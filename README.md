@@ -5,10 +5,10 @@ the pack's own caves, sealed from each other by unbreakable bands with natural g
 and Create stone and dressed to match a set of reference pictures. Made for a pack with Tectonic, Terrain Slabs,
 Immersive Weathering and Create (not Better Combat, which replaces the same attack as the timed swings).
 
-**Status: 0.12.2: milestone 1's world generation and cave looks, the cave hunters, stage 1 of the rune overhaul
-(rune rows on swords, bows and crossbows; see [Runes](#runes)) and timed swings for swords and axes (see
-[Swords and axes](#swords-and-axes)).** The first build's runs were removed (git history keeps them); they return in
-later milestones, built on these caves.
+**Status (0.25.0):** the four deep layers with their creatures, the Basalt Galleries' lava cycle, quakes and
+eruptions, the Hollow Choir, runes on weapons, armor and tools set at the enchanting table (see [Runes](#runes)),
+timed swings with a guard and parry for swords (see [Swords and axes](#swords-and-axes)), and vanilla's hostile mobs
+in groups that fight harder.
 
 ## Requirements
 
@@ -131,12 +131,13 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   and the Asurine Geodes beside it; the deep dark's caverns on two tiers, with an ancient city in about one cell in
   seven and the Hollow Choir's arena in about one cell in three (below). The network's rooms and tunnels join them.
   The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
-* Each layer has a flat water table (lava in the Wasteland, at y -663, and in the Basalt Galleries, at y -823), with
-  lakes perched above it.
-* **The Basalt Galleries' lava cycle:** every 20 minutes the lava sea rises 40 blocks, to y -783, and drains again, on
-  one clock for everyone on the server: about 13.5 calm minutes, a minute and a half of warnings (deep rumbles closer
-  and closer together, the view trembling, the lava bubbling and smoking), a 2-minute rise (a block every 3 seconds),
-  a minute at full under heavy smoke and a 2-minute drain with hissing steam. There is no timer on screen. The low
+* Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
+  lakes perched above it. The server log lists every layer's rows and table when it starts.
+* **The Basalt Galleries' lava cycle:** every 20 minutes the lava sea rises 40 blocks and falls again, on one clock
+  for everyone on the server: about 15 calm minutes, a minute and a half of warnings (deep rumbles closer and closer
+  together, the view trembling, the lava bubbling and smoking), a 2-minute rise as a smooth plane in four climbs of
+  15 seconds with breaks of 20 between them, a minute at full under heavy smoke and a 15-second fall back to its
+  table. There is no timer on screen. The low
   halls, the Causeway's column path, the canyon floors, the bedrock landing and its flights flood; the ledges, arches,
   the Obsidian Tubes and the way down from the entry landing stay dry, and from any low place dry ground is a short
   walk away. The lava fills only air (and fire and spilled lava) and takes back only what it brought, putting back
@@ -145,8 +146,12 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   full, the **terrain reset** puts everything changed in the Galleries since the last one (blocks broken or placed,
   lava let flow) back as it was generated, round the players there (mined ores come back as plain rock; containers
   break and drop their contents once the lava is down); `/remix reset` tells where it is, `/remix reset now` runs it at
-  once. Quakes and eruptions are not built yet: `/remix quake` and `/remix erupt` say so, and their sections of
-  `explorationremix-world.toml` do nothing in this build.
+  once. **Quakes** come every 3 to 7 minutes, with light tremors between them: blocks players placed fall unless
+  natural rock is at most two blocks under them (so pillars and bridges come down, steps and low walls stay), and in
+  a big quake basalt comes loose from the ceilings round the players there, grit and a crack first. **Eruptions** in
+  the Caldera throw up a fountain of lava and lava bombs that blow craters in the rock, every few minutes and more often
+  while the lava rises. What quakes and eruptions break goes back with the terrain reset; their sections of
+  `explorationremix-world.toml` tune them, and `/remix quake now` and `/remix erupt now` set one off.
 * **Upper caves** are the pack's own (Tectonic's and Immersive Weathering's caves stay as they are), with entrances
   into them from the surface and more plants. The deep dark and its ancient cities moved down into the Blue Reaches;
   where the pack put the deep dark above the first band, its ordinary caves are back.
@@ -343,23 +348,42 @@ to hang as a trophy, and two runes. It can be called again with three new keys.
 
 ## Runes
 
-Runes are items set into a row on a sword, bow or crossbow. A row reads in speaking order, carrier first: `Spark, On
-hit, Burst` is a spark that bursts where it hits, and `Fan` copies whatever follows it. A sword casts on the cast key
-(**R** by default) and again each time it is ready while the key is held; right click stays the game's own (a shield
-in the other hand blocks). A bow or crossbow casts with a full shot, its arrow the first carrier. Each cast is paid from the gear's energy in full or not at all; full-strength sword hits on creatures
-fighting you charge the sword, and Siphon knocks loose white motes that refill it. Slots wake as a run goes deeper.
-Press **K** with the gear in hand, once nothing has hurt you for 5 seconds, to edit the row; a rune that does nothing
-is grey and says why. The creative tab **Runes** holds every rune. Limits and who runes may touch (other players
-only with `runesHurtPlayers` on) are in the server config `explorationremix-runes.toml`.
+Runes replace vanilla enchanting. They are items set into sockets at an enchanting table: use the table with a
+weapon, a piece of armor (held or worn) or a tool, and the view eases onto the table with the gear's sockets floating
+over the book. Runes come from the rune stones hidden in each layer, from the hostile creatures killed underground
+(now and then one of their layer's collect runes) and from librarians; chests hold none (an enchanted book in a chest
+comes as a plain book), and gear found or worn by mobs comes plain.
+
+* **Weapons** (swords, bows, crossbows) have three sockets: an **active** rune (what is cast), a **modifier** (how:
+  Swift, Heavy, Wide, Seek, Arc, Bounce, Pierce, Siphon, Fan) and a **passive** (an element over the whole weapon, or
+  On hit or After a moment). A sword casts on the cast key (**R** by default) and again each time it is ready while
+  the key is held; a bow or crossbow casts with a full shot, and its own actives (Glow, Rope, Snare, Volley, Mine) go
+  off where the arrow lands. Each cast is paid from the weapon's energy; full-strength hits on creatures fighting you
+  charge it, and Siphon knocks loose white motes that refill it. Every active rune has a second, stronger phase,
+  awake while your XP level is at or above the rune's own.
+* **Armor**: each piece has an effect socket of its own (helmet: Lantern, Sense, Far Sight; chestplate: Glide, Second
+  Wind, Steadfast; leggings: Stride, Climb, Swim; boots: Leap, Feather, Frost Walk) and two collect sockets. A collect
+  rune (Mend, Vigor, Fleet, Thirst, Ward, Wisdom) does nothing alone: on three pieces its set wakes, on all four it is
+  full, and the action bar says so.
+* **Tools** have one socket: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch).
+* **Looks**: a weapon's active rune lays its own pattern of light over it while it has the energy to cast, coming back
+  with a short flare and a soft note when it is ready again; an armor effect rune gives its piece a look of its own, and
+  a woken collect set rises over its pieces as a band of light in the set's colour.
+
+The creative tab **Runes** holds every rune. Limits and who runes may touch (other players only with
+`runesHurtPlayers` on) are in the server config `explorationremix-runes.toml`.
 
 | Command | Does |
 |---|---|
 | `/remix rune give <rune\|all> [count]` | rune items |
-| `/remix rune row <runes>` | sets the held gear's row: rune ids in order, `_` for an empty slot, `\|` for a cast break |
-| `/remix rune clear` | empties the held gear's row |
-| `/remix rune energy [amount]` | fills the held gear's energy, or sets it |
-| `/remix rune depth <0\|1\|2\|auto>` | the run depth that wakes extra slots, kept until `auto` |
-| `/remix rune info` | the held gear's row, how it reads and what each cast costs |
+| `/remix rune set <runes>` | sets the held weapon's sockets: rune ids in any order, each to the socket of its kind |
+| `/remix rune armor <piece> <runes>` | sets the sockets of the piece worn there (`_` alone empties it) |
+| `/remix rune tool <rune\|clear>` | sets the socket of the tool in your main hand |
+| `/remix rune clear` | empties the held weapon's sockets |
+| `/remix rune energy [amount]` | fills the held weapon's energy, or sets it |
+| `/remix rune table <pos>` | opens the rune sockets of what you hold and wear at the enchanting table there |
+| `/remix rune info` | the held weapon's runes read out at your XP level, with its energy |
+| `/remix rune worn` | what the runes you wear do, and how far each collect set has come |
 
 ## Swords and axes
 
@@ -368,13 +392,16 @@ quarter of a second after the press; light swings in a row make a chain (a sword
 an axe's slower slash and chop), and after the chain's last swing comes a 1.2 second cooldown in which only a strong
 attack can be made. Held, the swing turns strong: the blade draws back and fires on its own half a second after the
 press (an axe's 0.7), lunges about a block and a half and strikes everything in its line; then nothing can start for
-1.2 seconds. Every swing that lands is at full strength (vanilla's charge bar is gone for these weapons). A strong
-attack that lands while a Mossback or a Skein rears to strike stops the strike and leaves it reeling. Marks under the
-crosshair show the chain and the cooldown. A press on a block the weapon is meant for (an axe on wood, a sword on a
-cobweb) with nothing in reach mines it as ever. When a runed sword gets back the energy for its next cast, a pale
-blue-white light runs over the whole sword's own pixels from the pommel to the tip, once, and fades, with a quiet
-shimmer and a soft note in your own hands; then, for as long as it has that energy, its pixels sparkle here and there
-(under shader packs too, and on swords drawn by their own renderer, such as Create's cardboard sword).
+2 seconds. Held in mid-air, a sword's attack is a jump attack that comes down hard on its target alone, up to twice
+as hard again after a fall of about eight blocks, with the same 2-second cooldown. Every swing that lands is at full
+strength (vanilla's charge bar is gone for these weapons). A strong attack that lands while a Mossback or a Skein
+rears to strike stops the strike and leaves it reeling. Marks under the crosshair show the chain and the cooldown. A
+press on a block the weapon is meant for (an axe on wood, a sword on a cobweb) with nothing in reach mines it as ever.
+
+A sword **guards** on right click (when the other hand's own use, a shield or food, doesn't take the click): a guard
+takes two thirds off a blow from the front and halves its push, and blocks arrows from the front. Raised just before a
+blow lands, it **parries**: the attacker is thrown back a step and reels, a parried arrow flies back, and the sword
+gains energy as from a full hit. A shield still blocks everything, as ever.
 
 ## Commands
 
