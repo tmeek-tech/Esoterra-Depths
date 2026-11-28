@@ -1,5 +1,6 @@
 package com.explorationremix.devtools;
 
+import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.feature.JoinDeadEndsFeature;
 import com.explorationremix.world.gen.DeepMaterials;
@@ -623,6 +624,10 @@ public final class RemixCommands {
     private static final String FROST_GROTTO = "frost_fern_grotto";
     /** How many of the Frost Fern Grotto's nearest caves its view tries. */
     private static final int GROTTO_TRIES = 6;
+    /** The longest an Upper Caves biome search may hold the server's thread (it then stops where it got to). */
+    private static final long SEARCH_NANOS = 15_000_000_000L;
+    /** How far across, and up or down, a biome teleport looks for a floor round the spot where the search met the biome. */
+    private static final int STAND_ACROSS = 16, STAND_UPDOWN = 24;
 
     /** An entrance's name (its biome's), lower case, or null for any other name. */
     @javax.annotation.Nullable
@@ -644,10 +649,9 @@ public final class RemixCommands {
     private static int tpEntrance(CommandContext<CommandSourceStack> c, String name, int n) throws CommandSyntaxException {
         ServerPlayer pl = c.getSource().getPlayerOrException();
         Entrances e = DeepWorld.entrances();
-        if (e == null) {
-            c.getSource().sendFailure(Component.literal("There are no entrances in this world (replaceVanillaCaveBiomes is off)."));
-            return 0;
-        }
+        // Upper Caves grown from noise (upperCaves.noiseShapes, the default) plan no entrance sites: the biome's nearest
+        // cave instead, found as the Frost Fern Grotto's is
+        if (e == null) return tpUpperBiome(c, name, entranceBiome(name));
         Entrances.Chamber g = nearestEntrance(e, c.getSource().getPosition(), name, n);
         if (g == null) {
             c.getSource().sendFailure(Component.literal("No " + name + " found within " + SEARCH_CELLS * Entrances.CELL + " blocks."));
@@ -663,16 +667,35 @@ public final class RemixCommands {
 
     /** The nearest Frost Fern Grotto (found by its biome, within 640 blocks): onto its floor. */
     private static int tpFrostGrotto(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        return tpUpperBiome(c, FROST_GROTTO, com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO);
+    }
+
+    /** The nearest cave of an Upper Caves biome (found by its biome, within 640 blocks): onto its floor. */
+    private static int tpUpperBiome(CommandContext<CommandSourceStack> c, String name, net.minecraft.resources.ResourceLocation biome)
+            throws CommandSyntaxException {
         ServerPlayer pl = c.getSource().getPlayerOrException();
-        BlockPos at = findBiome((ServerLevel) pl.level(), BlockPos.containing(c.getSource().getPosition()), com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO);
+        ServerLevel level = (ServerLevel) pl.level();
+        BlockPos from = BlockPos.containing(c.getSource().getPosition());
+        BlockPos at = findBiome(level, from, biome);
         if (at == null) {
-            c.getSource().sendFailure(Component.literal("No Frost Fern Grotto within 640 blocks."));
+            c.getSource().sendFailure(Component.literal("No " + name + " within 640 blocks (or as far as 15 seconds of looking reached)."));
             return 0;
         }
-        BlockPos stand = findStand((ServerLevel) pl.level(), at.getX(), at.getY(), at.getZ());
-        BlockPos to = stand != null ? stand : at;
-        teleport(pl, to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
-        say(c, "frost_fern_grotto at " + to.getX() + " " + to.getY() + " " + to.getZ());
+        // The biome's spot is only where the search met it, often inside the rock round the cave (a spot taken as it was
+        // left the rig's tester to suffocate in a wall): a floor near it, or near the next of its caves
+        BlockPos stand = findStandNear(level, at, STAND_ACROSS, STAND_UPDOWN);
+        if (stand == null) {
+            for (BlockPos other : findBiomes(level, from, biome, GROTTO_TRIES, 40)) {
+                stand = findStandNear(level, other, STAND_ACROSS, STAND_UPDOWN);
+                if (stand != null) break;
+            }
+        }
+        if (stand == null) {
+            c.getSource().sendFailure(Component.literal("Found " + name + " at " + at.toShortString() + ", but no floor to stand on near it."));
+            return 0;
+        }
+        teleport(pl, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+        say(c, name + " at " + stand.getX() + " " + stand.getY() + " " + stand.getZ());
         return 1;
     }
 
@@ -697,9 +720,17 @@ public final class RemixCommands {
         net.minecraft.world.level.biome.Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
         com.explorationremix.world.gen.DeepBiomeResolver r = new com.explorationremix.world.gen.DeepBiomeResolver(src::getNoiseBiome, t);
         int x0 = from.getX(), z0 = from.getZ();
+        // Each look asks the Upper Caves' noise shapes, the pack's ground over them included, about a column of its own:
+        // far rings cost minutes, all on the server's thread (a grotto-less spot froze the rig's server for over two).
+        // So the search gives up after SEARCH_NANOS, with what it found by then.
+        long until = System.nanoTime() + SEARCH_NANOS;
         for (int ring = 0; ring <= 40; ring++) {
             for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
                 if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                if (System.nanoTime() > until) {
+                    ExplorationRemix.LOGGER.info("Biome search for {} stopped after {} s, {} blocks out", id, SEARCH_NANOS / 1_000_000_000L, ring * 16);
+                    return found;
+                }
                 int x = x0 + i * 16, z = z0 + j * 16;
                 for (int y = t.shape.packFloor + 8; y <= t.shape.packFloor + 184; y += 8) {
                     var b = r.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), net.minecraft.core.QuartPos.fromBlock(y),
@@ -739,14 +770,27 @@ public final class RemixCommands {
             // thawed halls deep inside.
             if (ent.equals("frozen_rootvaults") && (n == 0 || n == 1)) chill = n;
             key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, entranceBiome(ent));
-            Entrances.Chamber g = e != null ? nearestEntrance(e, c.getSource().getPosition(), ent, n) : null;
-            if (g == null) {
-                c.getSource().sendFailure(Component.literal("No " + ent + (n >= 0 ? " " + n : "") + " found within "
-                        + SEARCH_CELLS * Entrances.CELL + " blocks."));
-                return 0;
+            if (e == null) {
+                // grown from noise, with no planned sites (nor their looks and thawed halls to pick by): the biome's
+                // nearest caves, well apart, as the Frost Fern Grotto's view finds them
+                look = -1;
+                chill = -1;
+                tries = findBiomes(level, BlockPos.containing(c.getSource().getPosition()), entranceBiome(ent), GROTTO_TRIES, 40);
+                if (tries.isEmpty()) {
+                    c.getSource().sendFailure(Component.literal("No " + ent + " within 640 blocks (or as far as 15 seconds of looking reached)."));
+                    return 0;
+                }
+                around = tries.get(0);
+            } else {
+                Entrances.Chamber g = nearestEntrance(e, c.getSource().getPosition(), ent, n);
+                if (g == null) {
+                    c.getSource().sendFailure(Component.literal("No " + ent + (n >= 0 ? " " + n : "") + " found within "
+                            + SEARCH_CELLS * Entrances.CELL + " blocks."));
+                    return 0;
+                }
+                around = BlockPos.containing(g.cx, g.water + 2, g.cz);
+                radius = (int) Math.min(40, Math.max(g.a, g.b) + 6);
             }
-            around = BlockPos.containing(g.cx, g.water + 2, g.cz);
-            radius = (int) Math.min(40, Math.max(g.a, g.b) + 6);
         } else if (name.equalsIgnoreCase(LUSH_VERIDIUM)) {
             key = net.minecraft.world.level.biome.Biomes.LUSH_CAVES;
             around = lushJunction(level, e, c.getSource().getPosition());
@@ -762,7 +806,7 @@ public final class RemixCommands {
             tries = findBiomes(level, BlockPos.containing(c.getSource().getPosition()), com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO,
                     GROTTO_TRIES, 40);
             if (tries.isEmpty()) {
-                c.getSource().sendFailure(Component.literal("No Frost Fern Grotto within 640 blocks."));
+                c.getSource().sendFailure(Component.literal("No Frost Fern Grotto within 640 blocks (or as far as 15 seconds of looking reached)."));
                 return 0;
             }
             around = tries.get(0);
@@ -801,10 +845,13 @@ public final class RemixCommands {
             if (w != null && (v == null || w.score() > v.score())) v = w;
         }
         if (v == null) {
-            BlockPos stand = findStand(level, around.getX(), around.getY(), around.getZ());
-            BlockPos at = stand != null ? stand : around;
-            teleport(pl, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            say(c, name + ": no wide view found near " + at.toShortString());
+            BlockPos stand = findStandNear(level, around, STAND_ACROSS, STAND_UPDOWN);
+            if (stand == null) {
+                c.getSource().sendFailure(Component.literal(name + ": no wide view, nor a floor to stand on, near " + around.toShortString()));
+                return 0;
+            }
+            teleport(pl, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+            say(c, name + ": no wide view found near " + stand.toShortString());
             return 1;
         }
         level.getChunk(((int) Math.floor(v.x())) >> 4, ((int) Math.floor(v.z())) >> 4, ChunkStatus.FULL, true);
@@ -1073,7 +1120,9 @@ public final class RemixCommands {
     private static int entrances(CommandContext<CommandSourceStack> c, int cells) {
         Entrances e = DeepWorld.entrances();
         if (e == null) {
-            c.getSource().sendFailure(Component.literal("There are no entrances in this world (replaceVanillaCaveBiomes is off)."));
+            c.getSource().sendFailure(Component.literal(DeepWorld.shapes() != null
+                    ? "This world's Upper Caves are grown from noise (upperCaves.noiseShapes), so there are no planned entrance sites to list."
+                    : "There are no entrances in this world (replaceVanillaCaveBiomes is off)."));
             return 0;
         }
         Vec3 from = c.getSource().getPosition();
@@ -1290,6 +1339,39 @@ public final class RemixCommands {
         say(c, String.format(Locale.ROOT, "%s %d at %d %d %d: view at %.0f %.0f %.0f facing %.0f, pitch %.0f, %.0f blocks deep; %s", k, n,
                 at[0], at[1], at[2], v.x(), v.y(), v.z(), v.yaw(), v.pitch(), v.reach(), desc));
         return 1;
+    }
+
+    /**
+     * The nearest spot {@link #findStand} would take in the columns within across blocks of at (nearest rings first),
+     * up to updown blocks above or below it; or null.
+     */
+    @javax.annotation.Nullable
+    private static BlockPos findStandNear(ServerLevel level, BlockPos at, int across, int updown) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int ring = 0; ring <= across; ring++) {
+            BlockPos best = null;
+            int bestD = Integer.MAX_VALUE;
+            for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+                if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                int x = at.getX() + i, z = at.getZ() + j;
+                ChunkAccess chunk = level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+                for (int dy = 0; dy <= updown; dy++) {
+                    int d = i * i + j * j + dy * dy;
+                    if (d >= bestD) break;
+                    for (int sgn = -1; sgn <= 1; sgn += 2) {
+                        int y = at.getY() + dy * sgn;
+                        if (chunk.getBlockState(p.set(x, y, z)).isAir() && chunk.getBlockState(p.set(x, y + 1, z)).isAir()
+                                && chunk.getBlockState(p.set(x, y - 1, z)).isSolid()) {
+                            best = new BlockPos(x, y, z);
+                            bestD = d;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (best != null) return best;
+        }
+        return null;
     }
 
     /** A real block position with air for feet and head and something solid underneath, near (x, y, z). */

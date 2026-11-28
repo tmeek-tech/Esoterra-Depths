@@ -365,6 +365,15 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     }
 
     public byte state() { return entityData.get(DATA_STATE); }
+    /**
+     * Server: whether it is creeping up on swarm {@code s}, or striking into it. The swarm never sees that one coming,
+     * though its fireflies flee every other hunter on the move ({@link FireflySwarm#hunterFlushRange}).
+     */
+    public boolean stalking(FireflySwarm s) {
+        if (s == null || prey != s) return false;
+        byte st = state();
+        return st == STALK || (atSwarm && (st == REAR || st == LUNGE));
+    }
     /** Server: lying dormant, no player near ({@link #WAKE_RANGE}). */
     public boolean dormant() { return dormant; }
     @Nullable public Direction surface() {

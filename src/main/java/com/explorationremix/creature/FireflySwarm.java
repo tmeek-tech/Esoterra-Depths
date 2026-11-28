@@ -100,6 +100,14 @@ public class FireflySwarm extends Entity {
      * blocks, 3 sneaking; it was 3 for everyone.)
      */
     public static final double FLUSH = 6.0, FLUSH_SNEAK = 3.0, FLUSH_SPRINT = 2.0, FLUSH_HEARD = 2.0;
+    /**
+     * A Skein or giant Skein on the move startles a landed swarm as a player does, so a swarm bursting up warns of a
+     * hunter coming (0.25.0; prey fleeing hunters was Taran's favourite idea in the first brief): within {@link #FLUSH}
+     * of it moving, {@link #FLUSH_SNEAK} creeping (under {@link #HUNTER_WALK} blocks a tick), {@link #FLUSH} and
+     * {@link #FLUSH_SPRINT} running (from {@link #HUNTER_RUN}). A hunter standing still (under {@link #HUNTER_STILL})
+     * goes unseen, as does a Skein stalking this swarm, so it can still be caught.
+     */
+    static final double HUNTER_STILL = 0.03, HUNTER_WALK = 0.12, HUNTER_RUN = 0.3;
     /** It picks its patch to land on within this of its centre, and never where a player would startle it at once. */
     static final int PERCH_REACH = 4;
     static final double PERCH_SHY = FLUSH + 1.5;
@@ -330,11 +338,12 @@ public class FireflySwarm extends Entity {
     }
 
     /**
-     * Player {@code p} startled the landed swarm: it goes up off the rock with a flutter (its fireflies in a wave from
-     * the side nearest them, on every client) and flies hard away from them until it is {@link #GOAL_MIN} to
-     * {@link #GOAL_MAX} blocks off, where it settles again a few seconds later. Nothing when it has not landed.
+     * A player, or a hunter ({@link #hunter}), {@code p} startled the landed swarm: it goes up off the rock with a
+     * flutter (its fireflies in a wave from the side nearest them, on every client) and flies hard away from them until
+     * it is {@link #GOAL_MIN} to {@link #GOAL_MAX} blocks off, where it settles again a few seconds later. Nothing when
+     * it has not landed.
      */
-    public void flush(Player p) {
+    public void flush(Entity p) {
         if (level().isClientSide || isRemoved() || !landed()) return;
         Vec3 from = p.getEyePosition();
         entityData.set(DATA_FLUSH_FROM, new Vector3f((float) from.x, (float) from.y, (float) from.z));
@@ -388,6 +397,19 @@ public class FireflySwarm extends Entity {
      */
     static double flushRange(boolean sneaking, boolean sprinting) {
         return sneaking ? FLUSH_SNEAK : sprinting ? FLUSH + FLUSH_SPRINT : FLUSH;
+    }
+
+    /**
+     * How near a hunter moving {@code moved} blocks a tick may come before a landed swarm takes off: none standing
+     * still, {@link #FLUSH_SNEAK} creeping, {@link #FLUSH} moving, {@link #FLUSH} and {@link #FLUSH_SPRINT} running.
+     */
+    static double hunterFlushRange(double moved) {
+        return moved < HUNTER_STILL ? 0.0 : moved < HUNTER_WALK ? FLUSH_SNEAK : moved < HUNTER_RUN ? FLUSH : FLUSH + FLUSH_SPRINT;
+    }
+
+    /** What its fireflies flee besides players: the Skein, which eats them, and the giant Skein. */
+    static boolean hunter(Entity e) {
+        return (e instanceof SkeinEntity || e instanceof GiantSkeinEntity) && e.isAlive();
     }
 
     // ------------------------------------------------------------------------------------------------ what it is not
@@ -590,7 +612,7 @@ public class FireflySwarm extends Entity {
      */
     private void fleeing(Vec3 c) {
         flushTicks++;
-        Player p = startler != null && level() instanceof ServerLevel l && l.getEntity(startler) instanceof Player pl && pl.isAlive() ? pl : null;
+        Entity p = startler != null && level() instanceof ServerLevel l && l.getEntity(startler) instanceof LivingEntity le && le.isAlive() ? le : null;
         if (p != null && p.level() == level()) startledFrom = p.position();
         boolean far = c.distanceTo(startledFrom) >= goal;
         if (far || flushTicks > FLUSH_FLIGHT) { endFlight(true); return; }
@@ -651,6 +673,8 @@ public class FireflySwarm extends Entity {
         if (tickCount % 2 == 0) {
             Player p = startlingPlayer();
             if (p != null) { flush(p); return; }
+            LivingEntity h = startlingHunter();
+            if (h != null) { flush(h); return; }
         }
         if (tickCount % 20 == 0 && !perchHolds(anchor(), anchorRock())) { takeOff(null); return; }
         if (landTicks <= 0) takeOff(null);
@@ -676,6 +700,30 @@ public class FireflySwarm extends Entity {
             if (d >= flushRange(sneaking, p.isSprinting())) continue;
             if (d >= FLUSH_HEARD && !clear(p.getEyePosition(), c)) continue;
             best = p;
+            bestD = d;
+        }
+        return best;
+    }
+
+    /**
+     * The nearest hunter ({@link #hunter}) on the move that has come near enough to startle it from its patch: within
+     * its {@link #hunterFlushRange} of its nearest fireflies, and in its sight unless within {@link #FLUSH_HEARD}; never
+     * a Skein stalking it ({@link SkeinEntity#stalking}). How fast a hunter moves is how far it went in a tick, this
+     * one or the last. Null when there is none.
+     */
+    @Nullable
+    private LivingEntity startlingHunter() {
+        Vec3 c = centre();
+        double extent = patchExtent(count());
+        LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (LivingEntity h : level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(extent + FLUSH + FLUSH_SPRINT),
+                FireflySwarm::hunter)) {
+            double d = Math.sqrt(h.getBoundingBox().distanceToSqr(c)) - extent;
+            if (d >= bestD || d >= hunterFlushRange(Math.sqrt(h.distanceToSqr(h.xo, h.yo, h.zo)))) continue;
+            if (h instanceof SkeinEntity s && s.stalking(this)) continue;
+            if (d >= FLUSH_HEARD && !clear(h.getEyePosition(), c)) continue;
+            best = h;
             bestD = d;
         }
         return best;
@@ -1010,7 +1058,11 @@ public class FireflySwarm extends Entity {
                     .append(" at ").append(anchor().toShortString()).append(", ").append(landTicks / 20).append("s more");
         } else {
             b.append(landAt != null ? "flying in to land at " + (perch == null ? "?" : perch.toShortString()) : "flying");
-            if (startledFrom != null) b.append(String.format(java.util.Locale.ROOT, " (startled: %.0f of %.0f blocks off)", centre().distanceTo(startledFrom), goal));
+            if (startledFrom != null) {
+                Entity by = startler != null && level() instanceof ServerLevel l ? l.getEntity(startler) : null;
+                b.append(String.format(java.util.Locale.ROOT, " (startled%s: %.0f of %.0f blocks off)", by != null ? " by " + by.getName().getString() : "",
+                        centre().distanceTo(startledFrom), goal));
+            }
             else if (fleeTicks > 0) b.append(" (fleeing)");
             else if (restTicks > 0) b.append(resettling ? " (landing again in " : " (no landing for ").append(restTicks / 20).append("s)");
             else if (resettling) b.append(" (looking to land again)");
