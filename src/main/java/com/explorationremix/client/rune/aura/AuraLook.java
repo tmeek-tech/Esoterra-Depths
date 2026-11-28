@@ -1,9 +1,13 @@
 package com.explorationremix.client.rune.aura;
 
 import com.explorationremix.rune.effect.CastColours;
+import com.explorationremix.rune.engine.ArmorRunes;
+import com.explorationremix.rune.engine.ArmorSet;
+import com.explorationremix.rune.engine.Piece;
 import com.explorationremix.rune.engine.Element;
 import com.explorationremix.rune.engine.RuneId;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -52,8 +56,9 @@ import java.util.List;
  *   <li>Frost Walk: rime creeps up from the soles, glittering.</li>
  * </ul>
  * A full collect set (all four pieces carry it) adds a subtle light: every few seconds a faint band of its colour rises
- * over the whole suit from the soles to the crown ({@link #set}); two full sets rise together, their colours blended
- * into one ({@link #setColour(List)}).
+ * over the whole suit from the soles to the crown ({@link #set}); an awake set (three pieces carry it) at half strength
+ * on those three; two sets showing on a piece rise together, their colours blended into one ({@link #setsOn},
+ * {@link #setColour(List, float[])}).
  */
 public final class AuraLook {
     private AuraLook() {}
@@ -127,20 +132,56 @@ public final class AuraLook {
     }
 
     /**
-     * The light of a suit's full collect sets: one set's own colour, two sets' colours blended into one (each channel
-     * their mean), as they rise together (Taran's card answer, 28 Nov 2026).
+     * How strongly an awake collect set's light shows (three pieces carry it) against a full set's (all four): half
+     * (Taran's card answer, 28 Nov 2026: "Three pieces show the rising light at half strength, and all four at full").
      */
-    public static int setColour(List<RuneId> full) {
-        if (full.isEmpty()) return setColour((RuneId) null);
-        int r = 0, g = 0, b = 0;
-        for (RuneId c : full) {
-            int rgb = setColour(c);
-            r += (rgb >> 16) & 255;
-            g += (rgb >> 8) & 255;
-            b += rgb & 255;
+    public static final float AWAKE_SET = 0.5F;
+
+    /**
+     * The collect sets whose light shows on {@code piece} of {@code worn}, into {@code out}, each one's strength into
+     * {@code strength} (two at most, as a piece has two collect sockets): a full set on every piece at full strength,
+     * an awake set ({@link ArmorSet#WAKES} pieces carry it) at {@link #AWAKE_SET} on the pieces that carry it. Returns
+     * the strongest (0: none).
+     */
+    public static float setsOn(ArmorSet worn, Piece piece, List<RuneId> out, float[] strength) {
+        out.clear();
+        float most = 0.0F;
+        ArmorRunes mine = worn.piece(piece);
+        for (RuneId c : worn.collects()) {
+            float k = worn.full(c) ? 1.0F : worn.awake(c) && mine != null && mine.collects(c) ? AWAKE_SET : 0.0F;
+            if (k <= 0.0F || out.size() >= strength.length) continue;
+            strength[out.size()] = k;
+            out.add(c);
+            most = Math.max(most, k);
         }
-        int n = full.size();
-        return Math.round((float) r / n) << 16 | Math.round((float) g / n) << 8 | Math.round((float) b / n);
+        return most;
+    }
+
+    /**
+     * The light of the sets showing on a piece: one set's own colour; two sets' colours blended into one, each in
+     * proportion to how strongly it shows ({@code strength}, as {@link #setsOn} gives), as they rise together
+     * (Taran's card answer, 28 Nov 2026).
+     */
+    public static int setColour(List<RuneId> sets, float[] strength) {
+        if (sets.isEmpty()) return setColour((RuneId) null);
+        float r = 0.0F, g = 0.0F, b = 0.0F, w = 0.0F;
+        for (int i = 0; i < sets.size(); i++) {
+            int rgb = setColour(sets.get(i));
+            float k = strength[i];
+            r += k * ((rgb >> 16) & 255);
+            g += k * ((rgb >> 8) & 255);
+            b += k * (rgb & 255);
+            w += k;
+        }
+        if (w <= 0.0F) return setColour(sets.get(0));
+        return Math.round(r / w) << 16 | Math.round(g / w) << 8 | Math.round(b / w);
+    }
+
+    /** Full sets' light: one set's own colour, two sets' colours blended evenly (each channel their mean). */
+    public static int setColour(List<RuneId> full) {
+        float[] even = new float[full.size()];
+        Arrays.fill(even, 1.0F);
+        return setColour(full, even);
     }
 
     /** A full collect set's light: each set its own colour. */

@@ -2,12 +2,15 @@ package com.explorationremix.client.rune.aura;
 
 import com.explorationremix.rune.effect.CastColours;
 import com.explorationremix.rune.effect.RuneFx;
+import com.explorationremix.rune.engine.ArmorRunes;
+import com.explorationremix.rune.engine.ArmorSet;
 import com.explorationremix.rune.engine.Element;
 import com.explorationremix.rune.engine.Piece;
 import com.explorationremix.rune.engine.RuneId;
 import com.explorationremix.rune.engine.RuneKind;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -379,6 +382,50 @@ class AuraTest {
         }
         assertNotEquals(vigor, both);
         assertNotEquals(ward, both);
+    }
+
+    /** Worn runes for the tests: each piece's two collect runes, helmet, chestplate, leggings, boots (null: none). */
+    private static ArmorSet suit(RuneId[]... pieces) {
+        ArmorRunes[] worn = new ArmorRunes[Piece.values().length];
+        for (int i = 0; i < pieces.length; i++) worn[i] = new ArmorRunes(null, pieces[i][0], pieces[i].length > 1 ? pieces[i][1] : null);
+        return new ArmorSet(worn);
+    }
+
+    @Test
+    void threePiecesShowTheirSetAtHalfStrengthOnThosePieces() {
+        List<RuneId> sets = new ArrayList<>();
+        float[] strength = new float[2];
+        RuneId[] mend = {RuneId.MEND}, none = {null};
+        // three pieces carry Mend: it is awake, and its light shows at half strength on those three, not on the helmet
+        ArmorSet three = suit(none, mend, mend, mend);
+        assertEquals(0.0F, AuraLook.setsOn(three, Piece.HELMET, sets, strength));
+        assertTrue(sets.isEmpty());
+        assertEquals(AuraLook.AWAKE_SET, AuraLook.setsOn(three, Piece.BOOTS, sets, strength));
+        assertEquals(List.of(RuneId.MEND), sets);
+        assertEquals(0.5F, AuraLook.AWAKE_SET, "half strength");
+        // all four: a full set, at full strength on every piece
+        ArmorSet four = suit(mend, mend, mend, mend);
+        for (Piece p : Piece.values()) {
+            assertEquals(1.0F, AuraLook.setsOn(four, p, sets, strength), p.name());
+            assertEquals(List.of(RuneId.MEND), sets);
+        }
+        // two pieces wake nothing
+        assertEquals(0.0F, AuraLook.setsOn(suit(none, none, mend, mend), Piece.BOOTS, sets, strength));
+        // a full Vigor set and Ward awake on three: the helmet shows Vigor alone; the others both, Vigor's colour the
+        // stronger in the blend, and the band as strong as the full set
+        RuneId[] vigor = {RuneId.VIGOR}, both = {RuneId.VIGOR, RuneId.WARD};
+        ArmorSet mixed = suit(vigor, both, both, both);
+        assertEquals(1.0F, AuraLook.setsOn(mixed, Piece.HELMET, sets, strength));
+        assertEquals(List.of(RuneId.VIGOR), sets);
+        assertEquals(1.0F, AuraLook.setsOn(mixed, Piece.LEGS, sets, strength));
+        assertEquals(List.of(RuneId.VIGOR, RuneId.WARD), sets);
+        assertEquals(1.0F, strength[0]);
+        assertEquals(AuraLook.AWAKE_SET, strength[1]);
+        int v = AuraLook.setColour(RuneId.VIGOR), w = AuraLook.setColour(RuneId.WARD), blend = AuraLook.setColour(sets, strength);
+        for (int shift : new int[] {16, 8, 0}) {
+            float expect = (((v >> shift) & 255) + 0.5F * ((w >> shift) & 255)) / 1.5F;
+            assertEquals(expect, (blend >> shift) & 255, 0.5F, "weighted by how strongly each shows");
+        }
     }
 
     @Test
