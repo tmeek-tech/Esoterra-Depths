@@ -45,9 +45,11 @@ import java.util.Optional;
  * equipped on a unique visual effect? ... Having a full set of collect runes should also give the armor a subtle visual
  * effect"): a piece whose effect rune is at work wears its rune's own pattern of light on a layer a little larger than
  * the piece, in that rune's own shade between light blue and lilac; and a suit whose four pieces all carry one collect
- * rune (a full set) has a faint band of that set's colour rising over it from the soles to the crown every few seconds
- * (two full sets rise together, their colours blended into one: Taran's card answer, 28 Nov 2026). A piece's look flares while its rune is at work: a Leap's jump, Second Wind, a glide, a
- * pull up a ledge, and your own Far Sight while you peer.
+ * rune (a full set) has a faint band of that set's colour rising over it from the soles to the crown every few seconds.
+ * Taran's card answers (28 Nov 2026): two sets rise together, their colours blended into one (0.24.8); three pieces
+ * carrying one collect rune (an awake set) show its band at half strength, on those three pieces (0.24.9). A piece's
+ * look flares while its rune is at work: a Leap's jump, Second Wind, a glide, a pull up a ledge, and your own Far Sight
+ * while you peer.
  *
  * <p>Shown on players and on armor stands, in the world and in the inventory's picture of the player. The layer is cut
  * from the armor as it is drawn (HumanoidArmorLayer's model, caught as it is drawn): each face of each box cut into the
@@ -148,11 +150,13 @@ public final class ArmorAura {
         Piece piece = RuneGear.piece(slot);
         ArmorSet set = WornRunes.of(e);
         RuneId effect = set.effect(piece);
-        List<RuneId> full = new ArrayList<>(2);
-        for (RuneId c : set.collects()) if (set.full(c)) full.add(c);
-        if (effect == null && full.isEmpty()) return;
+        // the collect sets whose light shows on this piece: full sets, and awake sets (three pieces) on their pieces
+        List<RuneId> sets = new ArrayList<>(2);
+        float[] strength = new float[2];
+        float most = AuraLook.setsOn(set, piece, sets, strength);
+        if (effect == null && sets.isEmpty()) return;
         try {
-            AuraDraw.Lit lit = light(e, piece, effect, full, pose, hm, texture);
+            AuraDraw.Lit lit = light(e, piece, effect, sets, strength, most, pose, hm, texture);
             AuraDraw.put(lit, AuraDraw.Shaders.inUse(), buffers);
         } catch (RuntimeException ex) {
             // a model this doesn't understand (another mod's armor): it goes without its look
@@ -294,8 +298,8 @@ public final class ArmorAura {
 
     // ------------------------------------------------------------------------------------------------ the look
 
-    private static AuraDraw.Lit light(LivingEntity e, Piece piece, RuneId effect, List<RuneId> full, PoseStack pose, HumanoidModel<?> m,
-                                      ResourceLocation texture) {
+    private static AuraDraw.Lit light(LivingEntity e, Piece piece, RuneId effect, List<RuneId> sets, float[] setStrength,
+                                      float setMost, PoseStack pose, HumanoidModel<?> m, ResourceLocation texture) {
         Tex tex = texture(texture);
         if (tex.w == 0 || !capture(pose, m)) return null;
         Minecraft mc = Minecraft.getInstance();
@@ -303,9 +307,9 @@ public final class ArmorAura {
         float t = HeldAura.lookClock(partial);
         float stride = e.walkAnimation.position(partial);
         float strength = effect == null ? 0.0F : 1.0F + atWork(e, effect, t);
-        // two full sets rise together, their colours blended into one
-        boolean set = !full.isEmpty();
-        int er = AuraLook.armorColour(effect), sr = AuraLook.setColour(full);
+        // the sets rise together, their colours blended into one
+        boolean set = !sets.isEmpty();
+        int er = AuraLook.armorColour(effect), sr = AuraLook.setColour(sets, setStrength);
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
         boolean inWorld = AuraDraw.inLevel();
         Vector3f eye = inWorld ? AuraDraw.eye(view) : null;
@@ -352,7 +356,7 @@ public final class ArmorAura {
                     we = white[0];
                 }
                 if (set) {
-                    ls = AuraLook.set(cell, t, white);
+                    ls = AuraLook.set(cell, t, white) * setMost;
                     ws = white[0];
                 }
                 // the rim round a box's faces stands out as flat panes from the side: kept faint
