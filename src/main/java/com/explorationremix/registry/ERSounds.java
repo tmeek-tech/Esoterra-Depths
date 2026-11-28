@@ -93,7 +93,7 @@ public final class ERSounds {
 
     // The timed swings (0.12.0, client.combat.SwingClient and combat.swing.Swordplay; tools/synth_swing_sounds.py makes
     // them): a light swing's quick whoosh, the chain's chop (heavier), a strong attack's thrust, the rising hum as a held
-    // swing turns strong, and the quiet shimmer and note of a rune sword's ready light (client.combat.RuneGlow).
+    // swing turns strong, and the quiet shimmer and note of a rune weapon ready to cast again (client.rune.aura.HeldAura).
     public static final RegistryObject<SoundEvent> SWING_LIGHT = register("swing.light");
     public static final RegistryObject<SoundEvent> SWING_HEAVY = register("swing.heavy");
     public static final RegistryObject<SoundEvent> SWING_THRUST = register("swing.thrust");

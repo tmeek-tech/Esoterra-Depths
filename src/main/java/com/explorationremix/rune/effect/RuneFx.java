@@ -64,27 +64,7 @@ public final class RuneFx {
     private RuneFx() {}
 
     /** A rune's colour: its element's, or the rune's own when it has none. */
-    public static int colour(RuneId rune, Element e) {
-        if (e != Element.NONE) return e.colour;
-        return switch (rune) {
-            case SPARK -> 0xFFE9A8;
-            case SHARD -> 0xBDEBFF;
-            case ORB -> 0xD6A8FF;
-            // the bow's runes: a cold white flare, and light blues and lilacs
-            case GLOW -> 0xE4EEFF;
-            case ROPE -> 0xA9CCFF;
-            case SNARE -> 0xB4B9FF;
-            case VOLLEY -> 0xC3D6FF;
-            case MINE -> 0x9AAEFF;
-            case BURST -> 0xFFC48A;
-            case CLEAVE -> 0xE8F4FF;
-            case FIELD -> 0xC8FFD8;
-            case BARRIER -> 0x9FE4FF;
-            case DASH -> 0xFFFFFF;
-            case REEL -> 0xB8FFF0;
-            default -> 0xFFFFFF;
-        };
-    }
+    public static int colour(RuneId rune, Element e) { return CastColours.of(rune, e); }
 
     public static DustParticleOptions dust(int rgb, float scale) {
         return new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255.0F, ((rgb >> 8) & 255) / 255.0F, (rgb & 255) / 255.0F),

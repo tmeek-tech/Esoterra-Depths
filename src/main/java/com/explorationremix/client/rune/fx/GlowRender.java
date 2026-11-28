@@ -42,9 +42,10 @@ public final class GlowRender extends RenderType {
     public static RenderType glow(ResourceLocation texture) { return GLOW.apply(texture); }
 
     /**
-     * A rune sword's ready light on its blade, seen from outside without a shader pack (RuneGlow): untextured squares on
-     * the blade's own texels, added by their alpha, nudged towards the eye so they win against the blade they lie on, and
-     * drawn after the held items (it is one of the buffers the game draws last, see RenderBuffersMixin).
+     * The rune looks' layers over weapons and armor, seen in the world without a shader pack (client.rune.aura.AuraDraw;
+     * before 0.24.7 a rune sword's ready light): untextured squares on the piece's own texels and just past them, added by
+     * their alpha, nudged towards the eye so they win against the piece they lie over, and drawn after the held items and
+     * the armor (it is one of the buffers the game draws last, see RenderBuffersMixin).
      */
     public static final RenderType BLADE = create("explorationremix_blade_light", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192,
             false, false, CompositeState.builder()

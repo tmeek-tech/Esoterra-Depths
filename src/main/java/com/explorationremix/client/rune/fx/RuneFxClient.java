@@ -208,7 +208,10 @@ public final class RuneFxClient implements RuneFx.ClientSide {
             case PHASE -> phase(r, at, rgb, fx.a() > 0.5F, mc.player != null && fx.entity() == mc.player.getId());
             case SHOCKWAVE -> shockwave(l, r, at, rgb, e, s, fx.a(), dist);
             case SNARE -> snare(r, at, rgb, s);
-            case ARMOR -> armor(r, at, rgb, Math.round(fx.a()), mc.player != null && fx.entity() == mc.player.getId());
+            case ARMOR -> {
+                armor(r, at, rgb, Math.round(fx.a()), mc.player != null && fx.entity() == mc.player.getId());
+                com.explorationremix.client.rune.aura.ArmorAura.atWork(fx.entity(), Math.round(fx.a()));
+            }
             case SMASH -> smash(l, r, at, d, s, fx.rgb(), dist, mc.player != null && fx.entity() == mc.player.getId());
             case PARRY -> {
                 parry(r, at, d, mc.player != null && fx.entity() == mc.player.getId());

@@ -334,8 +334,9 @@ public final class DevShots {
      * 0 to 8), "! look yaw pitch", "! gui on|off" (the hotbar and HUD), "! hitboxes on|off" (the boxes swings land on),
      * "! view first|third|front" (the camera),
      * "! swing light|strong combo tau" (the player's own timed swing held still tau ticks in; "! swing off" lets go),
-     * "! glow tick" (the ready light on the sword in hand held still that many ticks into its play; "! glow off" lets go),
-     * "! sparkle tick" (a charged sword's sparkle held still at that tick of its clock; "! sparkle off" lets go),
+     * "! aura clock t" (the rune looks on weapons and armor held still at tick t of their clock; "! aura clock off" lets
+     * go), "! aura flare age" (every weapon's flare held that many ticks in; "! aura flare off" lets go), "! aura force
+     * on|off" (every rune weapon in hand shows its look, whatever its energy),
      * "! table gear|choose|hover|set|out arg" (the enchanting table's rune view, open: show a piece of gear's sockets
      * (hand, helmet, chestplate, leggings or boots), choose a socket, hold the mouse over a socket, a risen rune, a box
      * of the gear column ("gear helmet"), a set of the tally ("set mend") or "out", set a rune, take one out), "! close" (the open screen) and "! snap name"
@@ -424,26 +425,20 @@ public final class DevShots {
             }
             // "! poselog": the next guard pose set on a player's model, and the arm as its item is drawn, to the log
             case "poselog" -> com.explorationremix.client.combat.SwingPoses.devLog();
-            case "glow" -> {
-                if (arg.equals("off")) {
-                    com.explorationremix.client.combat.RuneGlow.devHold(-1.0F);
-                } else {
-                    try {
-                        com.explorationremix.client.combat.RuneGlow.devHold(Float.parseFloat(arg));
-                    } catch (NumberFormatException ex) {
-                        return false;
+            case "aura" -> {
+                if (s.length < 4) return false;
+                String value = s[3];
+                try {
+                    switch (arg) {
+                        case "clock" -> com.explorationremix.client.rune.aura.HeldAura.devClock(value.equals("off") ? -1.0F : Float.parseFloat(value));
+                        case "flare" -> com.explorationremix.client.rune.aura.HeldAura.devFlare(value.equals("off") ? -1.0F : Float.parseFloat(value));
+                        case "force" -> com.explorationremix.client.rune.aura.HeldAura.devForce(value.equals("on"));
+                        default -> {
+                            return false;
+                        }
                     }
-                }
-            }
-            case "sparkle" -> {
-                if (arg.equals("off")) {
-                    com.explorationremix.client.combat.RuneGlow.devSparkle(-1.0F);
-                } else {
-                    try {
-                        com.explorationremix.client.combat.RuneGlow.devSparkle(Float.parseFloat(arg));
-                    } catch (NumberFormatException ex) {
-                        return false;
-                    }
+                } catch (NumberFormatException ex) {
+                    return false;
                 }
             }
             case "view" -> mc.options.setCameraType(switch (arg) {

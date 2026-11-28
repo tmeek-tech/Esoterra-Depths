@@ -58,6 +58,7 @@
     "client.RenderBuffersMixin",
     "client.ItemInHandRendererMixin",
     "client.ItemRendererMixin",
+    "client.HumanoidArmorLayerMixin",
     "client.GameRendererMixin",
     "client.ItemInHandLayerMixin",
     "client.HumanoidModelMixin",
