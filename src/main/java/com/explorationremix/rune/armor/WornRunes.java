@@ -6,7 +6,7 @@ import com.explorationremix.rune.engine.ArmorRunes;
 import com.explorationremix.rune.engine.ArmorSet;
 import com.explorationremix.rune.engine.Piece;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Map;
@@ -14,9 +14,9 @@ import java.util.WeakHashMap;
 
 /**
  * The runes a player wears, read as a set (ArmorSet), on either side: the server's effects and the player's own game (a
- * glide, a leap, a ledge pull) read the same thing. Read often (every tick, and in movement), so each player's set is
+ * glide, a leap, a ledge pull) read the same thing. Read often (every tick, and in movement), so each wearer's set is
  * kept until a worn piece or its runes change; a stack's runes are a tag of their own, replaced (never changed in place)
- * when the table sets them.
+ * when the table sets them. Since 0.24.7 an armor stand's too, for the rune looks its armor shows (ArmorAura).
  */
 public final class WornRunes {
     private static final class Kept {
@@ -26,13 +26,13 @@ public final class WornRunes {
     }
 
     /** One map a side: the server's thread and the client's never share one. */
-    private static final Map<Player, Kept> SERVER = new WeakHashMap<>(), CLIENT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Kept> SERVER = new WeakHashMap<>(), CLIENT = new WeakHashMap<>();
 
     private WornRunes() {}
 
     /** What {@code p} wears. */
-    public static ArmorSet of(Player p) {
-        Map<Player, Kept> map = p.level().isClientSide ? CLIENT : SERVER;
+    public static ArmorSet of(LivingEntity p) {
+        Map<LivingEntity, Kept> map = p.level().isClientSide ? CLIENT : SERVER;
         Kept k = map.computeIfAbsent(p, x -> new Kept());
         boolean same = true;
         for (Piece pc : Piece.values()) {
