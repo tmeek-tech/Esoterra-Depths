@@ -4,6 +4,8 @@ import com.explorationremix.rune.effect.CastColours;
 import com.explorationremix.rune.engine.Element;
 import com.explorationremix.rune.engine.RuneId;
 
+import java.util.List;
+
 /**
  * What each rune's look is (0.24.7, Taran 2026-11-28: "Can you have active runes and effect runes give the item it's
  * equipped on a unique visual effect?"): how bright each cell of a piece's shell is at a moment, and how near white,
@@ -50,7 +52,8 @@ import com.explorationremix.rune.engine.RuneId;
  *   <li>Frost Walk: rime creeps up from the soles, glittering.</li>
  * </ul>
  * A full collect set (all four pieces carry it) adds a subtle light: every few seconds a faint band of its colour rises
- * over the whole suit from the soles to the crown ({@link #set}); two full sets take turns.
+ * over the whole suit from the soles to the crown ({@link #set}); two full sets rise together, their colours blended
+ * into one ({@link #setColour(List)}).
  */
 public final class AuraLook {
     private AuraLook() {}
@@ -121,6 +124,23 @@ public final class AuraLook {
             case FROST_WALK -> 0xC4E2FF;
             default -> 0xC8DCFF;
         };
+    }
+
+    /**
+     * The light of a suit's full collect sets: one set's own colour, two sets' colours blended into one (each channel
+     * their mean), as they rise together (Taran's card answer, 28 Nov 2026).
+     */
+    public static int setColour(List<RuneId> full) {
+        if (full.isEmpty()) return setColour((RuneId) null);
+        int r = 0, g = 0, b = 0;
+        for (RuneId c : full) {
+            int rgb = setColour(c);
+            r += (rgb >> 16) & 255;
+            g += (rgb >> 8) & 255;
+            b += rgb & 255;
+        }
+        int n = full.size();
+        return Math.round((float) r / n) << 16 | Math.round((float) g / n) << 8 | Math.round((float) b / n);
     }
 
     /** A full collect set's light: each set its own colour. */
@@ -760,8 +780,6 @@ public final class AuraLook {
         return 0.16F * band;
     }
 
-    /** Which of a suit's full sets shows at tick {@code t}, when it has {@code n} (they take turns, one rise each). */
-    public static int setTurn(float t, int n) { return n <= 1 ? 0 : (int) (Math.floor(t / SET_EVERY) % n); }
 
     // ------------------------------------------------------------------------------------------------ how strong it shows
 

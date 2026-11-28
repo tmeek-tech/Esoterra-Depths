@@ -46,7 +46,7 @@ import java.util.Optional;
  * effect"): a piece whose effect rune is at work wears its rune's own pattern of light on a layer a little larger than
  * the piece, in that rune's own shade between light blue and lilac; and a suit whose four pieces all carry one collect
  * rune (a full set) has a faint band of that set's colour rising over it from the soles to the crown every few seconds
- * (two full sets take turns). A piece's look flares while its rune is at work: a Leap's jump, Second Wind, a glide, a
+ * (two full sets rise together, their colours blended into one: Taran's card answer, 28 Nov 2026). A piece's look flares while its rune is at work: a Leap's jump, Second Wind, a glide, a
  * pull up a ledge, and your own Far Sight while you peer.
  *
  * <p>Shown on players and on armor stands, in the world and in the inventory's picture of the player. The layer is cut
@@ -303,8 +303,9 @@ public final class ArmorAura {
         float t = HeldAura.lookClock(partial);
         float stride = e.walkAnimation.position(partial);
         float strength = effect == null ? 0.0F : 1.0F + atWork(e, effect, t);
-        RuneId set = full.isEmpty() ? null : full.get(AuraLook.setTurn(t, full.size()));
-        int er = AuraLook.armorColour(effect), sr = AuraLook.setColour(set);
+        // two full sets rise together, their colours blended into one
+        boolean set = !full.isEmpty();
+        int er = AuraLook.armorColour(effect), sr = AuraLook.setColour(full);
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
         boolean inWorld = AuraDraw.inLevel();
         Vector3f eye = inWorld ? AuraDraw.eye(view) : null;
@@ -350,7 +351,7 @@ public final class ArmorAura {
                     le = AuraLook.armor(effect, cell, t, seed, stride, white) * strength;
                     we = white[0];
                 }
-                if (set != null) {
+                if (set) {
                     ls = AuraLook.set(cell, t, white);
                     ws = white[0];
                 }
