@@ -9,6 +9,7 @@ import com.explorationremix.rune.engine.RuneKind;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -367,8 +368,17 @@ class AuraTest {
         }
         c.h = 16;
         assertEquals(0.0F, AuraLook.set(c, AuraLook.SET_RISE + 10, white), "then rests until the next");
-        assertEquals(0, AuraLook.setTurn(50, 1));
-        assertNotEquals(AuraLook.setTurn(50, 2), AuraLook.setTurn(50 + AuraLook.SET_EVERY, 2), "two full sets take turns");
+        // one full set rises in its own colour; two rise together in one colour blended from both, whichever way round
+        assertEquals(AuraLook.setColour(RuneId.MEND), AuraLook.setColour(List.of(RuneId.MEND)));
+        int vigor = AuraLook.setColour(RuneId.VIGOR), ward = AuraLook.setColour(RuneId.WARD);
+        int both = AuraLook.setColour(List.of(RuneId.VIGOR, RuneId.WARD));
+        assertEquals(both, AuraLook.setColour(List.of(RuneId.WARD, RuneId.VIGOR)));
+        for (int shift : new int[] {16, 8, 0}) {
+            float mean = (((vigor >> shift) & 255) + ((ward >> shift) & 255)) / 2.0F;
+            assertEquals(mean, (both >> shift) & 255, 0.5F, "each channel the two sets' mean");
+        }
+        assertNotEquals(vigor, both);
+        assertNotEquals(ward, both);
     }
 
     @Test
