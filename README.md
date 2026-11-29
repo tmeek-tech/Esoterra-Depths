@@ -79,20 +79,20 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   to 30 across, small fork rooms where three ways meet, a few short galleries and a great hall with an arch, on four
   storeys 25 apart joined by staged climbs. There are no dead ends: every room has at least two ways out. Its refuge,
   the **Ash Hollows**, is two pale, bare domed rooms per cell, each cut into a quiet tunnel.
-  **Ember urchins** (0.23.7) walk its tunnels, about one to every hundred blocks of them: each a black ball of cooled
-  crust a block and a quarter across, glowing orange in its cracks, held up in the middle of the tunnel on thirty long
-  springy spines braced on the walls, the floor and the roof, so that it fills the way from wall to wall. It creeps
-  along at a quarter of a walk, a spine or two stepping at a time, crosses caves on its lower spines and wades lava, and
-  casts a dim light round it, so its black spines show against the rock from down the tunnel. Its spines turn towards
-  you and its embers flare hot as you come near; touching one pricks (about two hearts on Normal, none on Peaceful),
-  sets you burning and shoves you back, and a sword blow pricks the one who struck it. Since 0.24.3 it chases: see it
-  within sixteen blocks, or hurt it from anywhere near, and it flares with a hiss and after half a second scuttles
-  after you at a player's walk, its needles rattling, round bends and up and down between storeys, pressing in to
-  prick and shove you on whenever it catches you. Walking keeps it where it is behind you; a sprint, ducking out of its
-  sight for five seconds, or getting 32 blocks off makes it give up and creep on its way again, and it will not follow
-  you into the Ash Hollows. It never chases in Peaceful. Forty hearts behind armor make it a long fight, so the way past
-  one is to slip by, go round by another tunnel, or run. It drops a few ember spines that burn in a furnace as long as
-  a blaze rod.
+  **Heliozoa** (0.23.7; called Ember Urchins until 0.25.2) walk its tunnels, about one to every hundred blocks of
+  them: each a black ball of cooled crust a block and a quarter across, glowing orange in its cracks, held up in the
+  middle of the tunnel on thirty long springy spines braced on the walls, the floor and the roof, so that it fills the
+  way from wall to wall. It creeps along at a quarter of a walk, a spine or two stepping at a time, crosses caves on
+  its lower spines and wades lava, and casts a dim light round it, so its black spines show against the rock from down
+  the tunnel. Its spines turn towards you and its embers flare hot as you come near; touching one pricks (about two
+  hearts on Normal, none on Peaceful), sets you burning and shoves you back, and a sword blow pricks the one who
+  struck it. Since 0.24.3 it chases: see it within sixteen blocks, or hurt it from anywhere near, and it flares with a
+  hiss and after half a second scuttles after you at a player's walk, its needles rattling, round bends and up and
+  down between storeys, pressing in to prick and shove you on whenever it catches you. Walking keeps it where it is
+  behind you; a sprint, ducking out of its sight for five seconds, or getting 32 blocks off makes it give up and creep
+  on its way again, and it will not follow you into the Ash Hollows. It never chases in Peaceful. Forty hearts behind
+  armor make it a long fight, so the way past one is to slip by, go round by another tunnel, or run. It drops a few of
+  its ember-tipped spines (Heliozoa Spines), which burn in a furnace as long as a blaze rod.
 * **Basalt Galleries** (0.5; halls since 0.20.4): the biggest caves in the game, domed halls about 80 to 130 blocks
   across and up to about 90 tall, each its own cave behind ragged basalt walls that break here and there, and every
   hall opens into each of its neighbours through a doorway; their floors are a landscape of ledges and low ground round
@@ -432,12 +432,13 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix foes` | the reworked hostile mobs within 24 blocks of you: what each is doing, its health and what it is after; how many hold a turn at you and how many wait; how long since you were last hurt, and whether your health is coming back |
 | `/remix foes hold <targets> <move> <phase> <ticks> <at>` | holds mobs still `at` ticks into a phase of a move `ticks` long (`slam windup 10 5`), drawn so on every game that sees them, for pictures; give them `NoAI` first, or their own fight poses them otherwise |
 | `/remix foes release <targets>` | lets them go |
-| `/remix ember spawn` | an ember urchin where you look, stood up on its spines over the floor there |
-| `/remix ember list [radius]` | the ember urchins round you (64 blocks), nearest first: where each is and what it is doing |
-| `/remix ember tp [n] [distance]` | to the n-th nearest ember urchin, standing 8 blocks (or the distance given) ahead of it on its tunnel's floor, facing it |
-| `/remix ember flare` | the nearest ember urchin flares, as if hurt, for ten seconds |
-| `/remix ember refill` | one ember urchin set down out of sight round you now, as the top-up near players would |
-| `/remix ember counts` | the floors looked at and the ember urchins set down with the world since the server started, and by the top-up |
+| `/remix ember spawn` | a heliozoa where you look, stood up on its spines over the floor there |
+| `/remix ember list [radius]` | the heliozoa round you (64 blocks), nearest first: where each is, what it is doing (whom it chases) and how fast it goes |
+| `/remix ember tp [n] [distance]` | to the n-th nearest heliozoa, standing 8 blocks (or the distance given) ahead of it on its tunnel's floor, facing it |
+| `/remix ember flare` | the nearest heliozoa flares, as if hurt, for ten seconds |
+| `/remix ember chase` | the nearest heliozoa (within 32 blocks) comes for you, as if you hurt it |
+| `/remix ember refill` | one heliozoa set down out of sight round you now, as the top-up near players would |
+| `/remix ember counts` | the floors looked at and the heliozoa set down with the world since the server started, and by the top-up |
 | `/remix choir` | the Hollow Choir's arena nearest you: where its bowl, rim and ceiling are, which cavern tier it is cut into, where its three sockets stand, how many are filled, and, if the Choir is up, its phase, tendrils standing, health and sprouts |
 | `/remix choir tp` | onto that arena's rim, looking in across the bowl |
 | `/remix choir city` | the heart of the nearest planned ancient city, where its reliquary holds one choir key |

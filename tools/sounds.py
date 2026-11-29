@@ -297,8 +297,8 @@ EMBER_EVENTS = {
 }
 EMBER_SUBTITLES = {
     "ember_urchin.crackle": "Embers crackle", "ember_urchin.step": "Needles tick on rock",
-    "ember_urchin.hiss": "Ember Urchin hisses", "ember_urchin.hurt": "Ember Urchin cracks",
-    "ember_urchin.death": "Ember Urchin goes out",
+    "ember_urchin.hiss": "Heliozoa hisses", "ember_urchin.hurt": "Heliozoa cracks",
+    "ember_urchin.death": "Heliozoa goes out",
 }
 CREATURE_EVENTS.update(EMBER_EVENTS)
 CREATURE_SUBTITLES.update(EMBER_SUBTITLES)
