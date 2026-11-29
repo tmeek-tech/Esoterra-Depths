@@ -31,7 +31,7 @@ public final class SwingRules {
     /** The cooldown under way's length (ticks): a heavy attack's, or the light chain's. */
     private static int cooldownLength(State s, WeaponProfile w) { return s.cooldownFromStrong ? w.heavyCooldown() : w.cooldown(); }
 
-    /** The earliest a swing of kind {@code k} may land after the last one (game time). */
+    /** The earliest a swing of kind {@code k} may land after the last one (the server's clock in 50 ms ticks, as Swordplay keeps it). */
     public static long earliest(State s, WeaponProfile w, SwingKind k) {
         long last = s.lastLand;
         if (s.cooldown) {
