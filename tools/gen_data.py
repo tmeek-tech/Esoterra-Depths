@@ -286,7 +286,10 @@ BLOCK_TAGS = {
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
                                         "vent_beads", "seep_crust",
                                         # 0.23.1: the rune stones (any tool breaks them, a pickaxe best, as their stone)
-                                        *rune_stones.BLOCK_IDS],
+                                        *rune_stones.BLOCK_IDS,
+                                        # 0.25.1: the Hollow Choir's brazier and its trophy bell need a pickaxe to drop
+                                        # (the tag was mended by hand in 0.25.1; written here so a new run keeps them)
+                                        "choir_brazier", "choir_bell"],
     ("minecraft", "mineable/axe"): ["orange_shelf_fungus", "ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
@@ -1216,6 +1219,8 @@ def lang(extra):
     out.update(CHOIR_WORDS)
     # the blue fireflies (creature.FireflySwarm; tools/fireflies.py paints their glow): one entity is a whole swarm
     out[f"entity.{MOD}.firefly_swarm"] = "Blue Fireflies"
+    # 0.25.2: the Cave Bats (creature.BatColony; tools/cave_bats.py paints them): one entity is a whole colony
+    out[f"entity.{MOD}.bat_colony"] = "Cave Bats"
     write(os.path.join(ASSETS, "lang", "en_us.json"), dict(sorted(out.items())))
 
 

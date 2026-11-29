@@ -1303,6 +1303,9 @@ UPPER_MODIFIER_FEATURES = [
     # 0.18.6: grass trails and roots over the lip of the plains' sinkholes, and ivy spilling over it in the pits hung with
     # ivy (SinkholeRimFeature): the top of the shaft lies in the surface's biome, out of the sinkhole biome's reach.
     ("upper/sinkhole_rim", {"type": f"{MOD}:sinkhole_rim", "config": {}}, [], f"#{MOD}:upper/plains", "top_layer_modification"),
+    # 0.25.2: the Cave Bats' colonies, hung from high ceilings all through the Upper Caves as each chunk is made
+    # (CaveBatsFeature, BatHomes): in every overworld chunk, once a chunk's caves and plants are in.
+    ("upper/cave_bats", {"type": f"{MOD}:cave_bats", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
 ]
 
 # ----------------------------------------------------------------------------------------------- Rootvaults tags

@@ -853,6 +853,65 @@
     ],
     "subtitle": "subtitles.explorationremix.firefly.flutter"
   },
+  "cave_bats.burst": {
+    "sounds": [
+      {
+        "name": "explorationremix:creature/cave_bats/burst1",
+        "volume": 1.0
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/burst2",
+        "volume": 1.0
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/burst3",
+        "volume": 1.0
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.cave_bats.burst"
+  },
+  "cave_bats.flight": {
+    "sounds": [
+      {
+        "name": "explorationremix:creature/cave_bats/flight1",
+        "volume": 1.0
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/flight2",
+        "volume": 1.0
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/flight3",
+        "volume": 1.0
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.cave_bats.flight"
+  },
+  "cave_bats.chitter": {
+    "sounds": [
+      {
+        "name": "explorationremix:creature/cave_bats/chitter1",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/chitter2",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/chitter3",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/chitter4",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.cave_bats.chitter"
+  },
   "giant_skein.step": {
     "sounds": [
       {

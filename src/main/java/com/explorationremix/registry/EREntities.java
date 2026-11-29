@@ -7,6 +7,7 @@ import com.explorationremix.creature.EmberUrchinEntity;
 import com.explorationremix.creature.FireflySwarm;
 import com.explorationremix.creature.GiantSkeinEntity;
 import com.explorationremix.creature.MossbackDen;
+import com.explorationremix.creature.BatColony;
 import com.explorationremix.creature.MossbackEntity;
 import com.explorationremix.creature.SkeinEntity;
 import com.explorationremix.creature.StiltMantisEntity;
@@ -151,6 +152,16 @@ public final class EREntities {
     // a swing can hit (it blocks nothing); clients track it from eight chunks off, as its lights show far.
     public static final RegistryObject<EntityType<FireflySwarm>> FIREFLY_SWARM = ENTITIES.register("firefly_swarm",
             () -> EntityType.Builder.<FireflySwarm>of(FireflySwarm::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(8).build("firefly_swarm"));
+
+    /**
+     * A colony of Cave Bats (creature.BatColony, 0.25.2): one entity for the whole colony, its bats simulated and drawn
+     * on each client, as the firefly swarms are. MISC for the same reasons (no mob cap, no attributes; it despawns by
+     * its own rules); its box is only what a swing can hit. Clients track it from eight chunks off and hear of its
+     * centre's moves every other tick, so the stream of bats following its path flows smoothly.
+     */
+    public static final RegistryObject<EntityType<BatColony>> BAT_COLONY = ENTITIES.register("bat_colony",
+            () -> EntityType.Builder.<BatColony>of(BatColony::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(2)
+                    .build("bat_colony"));
 
     /**
      * A lava bomb thrown by an eruption (world.eruption.Eruptions): bursts where it lands. Seen from 10 chunks away, and

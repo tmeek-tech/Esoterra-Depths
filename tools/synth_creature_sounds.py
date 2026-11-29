@@ -8,7 +8,7 @@ Deterministic: the same script gives the same sounds.
 
 Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/creature/<name>/*.ogg
 (tools/sounds.py lists them in sounds.json). Run from anywhere: python3 tools/synth_creature_sounds.py [mossback]
-[skein] [firefly] [stilt_mantis] [chimney_lurker] [ember_urchin] (all when none is named).
+[skein] [firefly] [stilt_mantis] [chimney_lurker] [ember_urchin] [cave_bats] (all when none is named).
 """
 import os, sys
 import numpy as np
@@ -677,12 +677,115 @@ def ember_death(rng):
 
 EMBER_MAKERS = {"crackle": ember_crackle, "tap": ember_tap, "hiss": ember_hiss, "hurt": ember_hurt, "death": ember_death}
 
+# =============================================================================================== the cave bats
+# 0.25.2: a colony of Cave Bats. Many leathery wings at once: each bat's wings beat eight to eleven times a second, and
+# each stroke is a soft, papery puff of air with a faint snap of membrane as the wing turns over at the top. Bursting
+# off the roost they go in a wave (most let go in the first half second), so the rush swells fast and then thins out as
+# the colony streams away, with a few thin startled squeaks over it; the stream going by swells and fades as it
+# passes; hanging, a colony chitters now and then (quick thin chirps, falling in pitch) and shuffles a wing. Nothing
+# throaty and no deep thump: it should read as many small things, not one big one.
+
+BAT_COUNTS = {"burst": 3, "flight": 3, "chitter": 4}
+
+
+def wingbeats(rng, n, at, life, rate, fc, snap=0.25):
+    """One bat's wings from {at} seconds for {life} seconds: soft puffs of air at its beat {rate}, a snap at each top."""
+    out = np.zeros(n)
+    i0 = int(at * SR)
+    m = min(n - i0, int((life + 0.05) * SR))
+    if m <= 16:
+        return out
+    tt = np.arange(m) / SR
+    r = rate * (1.0 - 0.1 * tt / life)                                # it settles into its flight
+    phase = 2 * np.pi * np.cumsum(r) / SR + rng.uniform(0, 2 * np.pi)
+    stroke = np.maximum(0.0, np.sin(phase)) ** 2.2                    # the downstroke's push of air
+    air = S.filt(rng.standard_normal(m), S.bandpass(fc, 0.8))
+    turn = np.maximum(0.0, np.cos(phase - 0.35)) ** 24                 # the wing turning over at the top
+    crack = S.filt(rng.standard_normal(m), S.highpass(2600, 2)) * turn * snap
+    env = np.minimum(1.0, tt / 0.02) * np.exp(-tt / (life * 0.5))
+    out[i0:i0 + m] = (air * (0.25 + stroke) + crack) * env
+    return out
+
+
+def squeak(rng, n, at, f0, f1, length, amp):
+    """A thin chirp falling from f0 to f1 over {length} seconds, a little rough."""
+    out = np.zeros(n)
+    i0 = int(at * SR)
+    m = min(n - i0, int(length * SR))
+    if m <= 8:
+        return out
+    k = np.arange(m) / m
+    f = f0 * (f1 / f0) ** k
+    a = np.sin(np.pi * k) ** 0.7 * amp
+    out[i0:i0 + m] = S.tone(f * (1.0 + 0.01 * rng.standard_normal(m)), a, ((1, 1.0), (2, 0.25), (3, 0.08)))
+    return out
+
+
+def bat_burst(rng):
+    """A colony bursting off its roost: a sudden swelling rush of many leathery wings, thinning as they stream away."""
+    dur = rng.uniform(2.2, 2.7)
+    n = secs(dur)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k in range(int(rng.integers(30, 40))):
+        at = min(dur - 0.8, rng.exponential(0.14) + rng.uniform(0.0, 0.3))
+        out += wingbeats(rng, n, at, rng.uniform(0.7, 1.7), rng.uniform(8.5, 11.5), rng.uniform(520, 1500), 0.3) * rng.uniform(0.4, 1.0)
+    # the first push of air as the roost lets go, and the startled squeaks over it
+    whoosh = S.filt(rng.standard_normal(n), S.bandpass(rng.uniform(380, 520), 0.6))
+    out += whoosh * np.minimum(1.0, t / 0.05) * np.exp(-t / 0.35) * 0.55
+    for _ in range(int(rng.integers(3, 7))):
+        out += squeak(rng, n, rng.uniform(0.02, 0.6), rng.uniform(5200, 7200), rng.uniform(3000, 4200), rng.uniform(0.02, 0.045), 0.08)
+    x = S.filt(out, S.lowpass(6500, 2))
+    x = S.filt(x, S.highpass(150, 2))
+    x = S.fade_edges(x, 0.01)
+    return S.normalize_peak(cave(x, rng, 0.45, 0.24), -3.0)
+
+
+def bat_flight(rng):
+    """The stream going by: a rush of wings swelling as it nears and fading as it passes."""
+    dur = rng.uniform(1.3, 1.7)
+    n = secs(dur)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k in range(int(rng.integers(16, 22))):
+        at = rng.uniform(0.0, dur - 0.5)
+        out += wingbeats(rng, n, at, rng.uniform(0.35, 0.8), rng.uniform(8.0, 10.5), rng.uniform(600, 1400), 0.2) * rng.uniform(0.5, 1.0)
+    out *= np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.3                # the pass: near in the middle
+    x = S.filt(out, S.lowpass(5500, 2))
+    x = S.filt(x, S.highpass(180, 2))
+    x = S.fade_edges(x, 0.02)
+    return S.normalize_peak(cave(x, rng, 0.35, 0.2), -6.0)
+
+
+def bat_chitter(rng):
+    """A colony overhead: a few quick, thin chirps falling in pitch, now and then two together, and a wing shuffled."""
+    dur = rng.uniform(0.8, 1.3)
+    n = secs(dur)
+    out = np.zeros(n)
+    at = rng.uniform(0.02, 0.12)
+    while at < dur - 0.15:
+        f0 = rng.uniform(5800, 8200)
+        out += squeak(rng, n, at, f0, f0 * rng.uniform(0.55, 0.7), rng.uniform(0.012, 0.03), rng.uniform(0.4, 1.0))
+        if rng.random() < 0.35:                                         # a second bat answers at once
+            out += squeak(rng, n, at + rng.uniform(0.03, 0.06), f0 * rng.uniform(0.85, 1.1), f0 * 0.6, 0.02, 0.5)
+        at += rng.uniform(0.06, 0.22)
+    if rng.random() < 0.6:                                              # a wing shuffled against the rest
+        out += wingbeats(rng, n, rng.uniform(0.1, dur - 0.4), 0.2, rng.uniform(9, 12), rng.uniform(900, 1600), 0.15) * 0.5
+    x = S.filt(out, S.lowpass(9000, 2))
+    x = S.filt(x, S.highpass(400, 2))
+    x = S.fade_edges(x, 0.01)
+    return S.normalize_peak(cave(x, rng, 0.3, 0.16), -8.0)
+
+
+BAT_MAKERS = {"burst": bat_burst, "flight": bat_flight, "chitter": bat_chitter}
+
 # each creature's sounds (how many of each), their makers and the base of their seeds
 CREATURES = {"mossback": (COUNTS, MAKERS, 7700), "skein": (SKEIN_COUNTS, SKEIN_MAKERS, 9100),
              "firefly": (FIREFLY_COUNTS, FIREFLY_MAKERS, 9900),
              "stilt_mantis": (MANTIS_COUNTS, MANTIS_MAKERS, 10300),
              "chimney_lurker": (LURKER_COUNTS, LURKER_MAKERS, 10700),
-             "ember_urchin": (EMBER_COUNTS, EMBER_MAKERS, 11300)}
+             "ember_urchin": (EMBER_COUNTS, EMBER_MAKERS, 11300),
+             "cave_bats": (BAT_COUNTS, BAT_MAKERS, 11900)}
 
 
 def make(name):
