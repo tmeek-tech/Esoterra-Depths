@@ -1,4 +1,4 @@
-"""Exploration Remix's Cave Bats (0.25.3): the one texture every bat is drawn with. textures.py merges this file's PAINTERS.
+"""Exploration Remix's Cave Bats (0.25.3, brown since 0.25.5): the one texture every bat is drawn with. textures.py merges this file's PAINTERS.
 
 A bat is a few small boxes and four panels of wing (creature.bat.BatShape lays them out), so the whole bat fits in one
 32 by 32 texture, cut into parts: its back's fur and its belly's (the top left), its face and the fur of its head
@@ -8,23 +8,27 @@ the top, a bone, and its trailing edge along the bottom scalloped between the fi
 (the renderer draws the bats as cut-outs). The hand's half has its fingers in it: one along the top to the tip, one
 corner to corner, one down the wrist's side.
 
-Slate grey all through, cool and dark (Taran's card pick: slate grey bats), with no warm brown in it and no cyan: the
-fur a soft blue-grey with paler tips, the belly a shade lighter, the membrane a deep grey-black a touch bluer, the
-bones and the ears' edges a lighter slate. The Cave Bats are the mod's own; nothing here is taken from any other game.
+Vanilla's brown (Taran's card pick, 29 Nov 2026: vanilla's brown bats, over the slate grey first built): the colours
+are vanilla's own bat's, so a colony reads as the bats a player knows, only many of them. The fur a dark earth brown
+mottled with darker streaks and a few tawny tips, the belly a shade lighter, the membrane vanilla's greyer leather
+brown, the bones its paler tan, the edges near black-brown, and the eyes vanilla's two pale points. Only the colours
+come from vanilla's bat; the layout and the painting are the Cave Bats' own.
 """
 import random
 from PIL import Image
 
 SIZE = 32
 
-FUR = [(52, 57, 66), (58, 63, 73), (64, 70, 80), (72, 78, 89)]
-FUR_TIP = (86, 93, 105)
-BELLY = [(70, 76, 87), (78, 84, 96), (86, 92, 104)]
-SKIN = [(36, 39, 46), (40, 44, 52), (45, 49, 58)]
-BONE = (78, 86, 99)
-BONE_DARK = (62, 68, 79)
-EYE = (12, 13, 16)
-NOSE = (30, 32, 37)
+# vanilla's bat (textures/entity/bat.png, 1.20.1): fur 201808 312410 392c18 524020, wing leather 413829 4c3e30 554632,
+# bones 5a4c31 5e4e34, edges 231507 352719, eyes f6f2f6
+FUR = [(32, 24, 8), (49, 36, 16), (57, 44, 24), (57, 44, 24)]
+FUR_TIP = (82, 64, 32)
+BELLY = [(57, 44, 24), (66, 52, 30), (82, 64, 32)]
+SKIN = [(65, 56, 41), (76, 62, 48), (85, 70, 50)]
+BONE = (94, 78, 52)
+BONE_DARK = (53, 39, 25)
+EYE = (246, 242, 246)
+NOSE = (35, 21, 7)
 
 
 def _fur(px, x0, y0, x1, y1, ramp, rng, tips=0.18, streak=True):
@@ -85,15 +89,14 @@ def _bat():
     # back (0..8, 0..8) and belly (0..8, 8..16)
     _fur(px, 0, 0, 8, 8, FUR, rng)
     _fur(px, 0, 8, 8, 16, BELLY, rng, tips=0.08, streak=False)
-    # the face (8..16, 0..8): fur, two small dark eyes, a dark little muzzle with its nose
+    # the face (8..16, 0..8): fur, two eyes (vanilla's pale points over a dark socket), a dark little muzzle
     _fur(px, 8, 0, 16, 8, FUR[1:], rng, tips=0.1, streak=False)
     for x, y in ((10, 3), (13, 3)):
         px[x, y] = EYE + (255,)
-        px[x, y + 1] = EYE + (255,)
+        px[x, y + 1] = NOSE + (255,)
     for x in range(11, 13):
         px[x, 5] = NOSE + (255,)
         px[x, 6] = NOSE + (255,)
-    px[11, 6] = EYE + (255,)
     # the head's fur (8..16, 8..16)
     _fur(px, 8, 8, 16, 16, FUR, rng, tips=0.12)
     # an ear (16..20, 0..6): thin skin, paler at its rim, darker inside
