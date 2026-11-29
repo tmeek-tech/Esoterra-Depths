@@ -21,13 +21,13 @@ import java.util.Locale;
 /**
  * {@code /remix lava}: the Basalt Galleries' lava cycle, for operators testing a world.
  * <ul>
- *     <li>{@code /remix lava}: the phase (and the climb or break in the rise), the time left in it, the lava plane's
+ *     <li>{@code /remix lava}: the phase (and how fast the lava climbs in the rise), the time left in it, the lava plane's
  *     height and surface, how many chunks round the players in or near the Galleries still drain lava blocks an older
  *     build left, and what that has cost per tick</li>
  *     <li>{@code /remix lava set <calm|warning|rise|full|drain> [seconds]}: jumps the clock to that far into a phase
  *     (it stays held if it was frozen)</li>
- *     <li>{@code /remix lava level <0-40>}: jumps the lava to the moment that many rows of the band are first under its
- *     surface and holds the clock there</li>
+ *     <li>{@code /remix lava level <rows>}: jumps the lava to the moment that many rows of the band are first under its
+ *     surface and holds the clock there (0 to the rise, 127 rows since 0.25.4: more is the full lava)</li>
  *     <li>{@code /remix lava freeze}, {@code unfreeze}: holds the clock, or lets it run on</li>
  *     <li>{@code /remix lava length <minutes>}: the cycle's length from now on, keeping the place in the phase (0: back
  *     to the config's)</li>
@@ -45,7 +45,7 @@ public final class LavaCommands {
                         .executes(c -> set(c, StringArgumentType.getString(c, "phase"), 0))
                         .then(Commands.argument("seconds", DoubleArgumentType.doubleArg(0, 24 * 3600))
                                 .executes(c -> set(c, StringArgumentType.getString(c, "phase"), DoubleArgumentType.getDouble(c, "seconds"))))))
-                .then(Commands.literal("level").then(Commands.argument("height", IntegerArgumentType.integer(0, LavaFlood.RISE))
+                .then(Commands.literal("level").then(Commands.argument("height", IntegerArgumentType.integer(0, 1024))
                         .executes(c -> level(c, IntegerArgumentType.getInteger(c, "height")))))
                 .then(Commands.literal("freeze").executes(c -> freeze(c, true)))
                 .then(Commands.literal("unfreeze").executes(c -> freeze(c, false)))
@@ -161,12 +161,12 @@ public final class LavaCommands {
         return 1;
     }
 
-    /** In the rise, which climb it is in or which break it waits in (" (climb 2 of 4)", " (break after climb 2, 12 s left)"); else nothing. */
+    /** In the rise, how fast the lava climbs now (" (climbing 0.79 blocks a second)"); else nothing. */
     static String stage(LavaCycle cycle, LavaCycle.State s) {
-        LavaCycle.Stage st = cycle.stage(s);
-        if (st == null) return "";
-        if (st.climbing()) return String.format(Locale.ROOT, " (climb %d of %d)", st.index() + 1, cycle.stages());
-        return String.format(Locale.ROOT, " (break after climb %d, %s left)", st.index() + 1, LavaFlood.seconds(st.left()));
+        if (s.phase() != LavaCycle.Phase.RISE) return "";
+        // over the second round this tick (20 ticks)
+        double perSecond = cycle.height(s.tick() + 10.0) - cycle.height(s.tick() - 10.0);
+        return String.format(Locale.ROOT, " (climbing %.2f blocks a second)", perSecond);
     }
 
     private static ServerLevel overworld(CommandContext<CommandSourceStack> c) {

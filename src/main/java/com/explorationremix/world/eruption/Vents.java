@@ -73,6 +73,12 @@ final class Vents {
     }
 
     /**
+     * True when the risen lava has covered vent {@code r}: the plane's surface stands over its mouth (0.25.4: the lava now
+     * floods the whole lower Galleries, and a vent erupts only until it goes under, Taran's card).
+     */
+    static boolean covered(Read r) { return LavaFlood.underPlane(r.mouthY()); }
+
+    /**
      * Scans the column (x, z) down from row {@code from}, which must be open, through open cells to the first cell that is
      * not, no lower than {@code lowest}. Returns {that row, the first lava row passed or {@link #NONE}}, or null when the
      * chunk is not loaded, the start is not open or nothing stops the scan by {@code lowest}.

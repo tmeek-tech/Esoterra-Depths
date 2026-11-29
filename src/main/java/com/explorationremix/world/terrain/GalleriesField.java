@@ -2822,6 +2822,14 @@ public final class GalleriesField {
      * {@link #opensThrough}).
      */
     static final double CR_DROP = 6, CR_IN = 4, CR_S = 0.65, CR_REACH = 42, J_OPEN = 0.5;
+
+    /**
+     * The lowest row the Galleries' lava flood leaves dry under a layer whose top row is {@code top} (0.25.4: Taran's
+     * "flood the whole lower Galleries"): the rock top of the Wasteland's crater floors round the ways up (T - CR_DROP,
+     * a row under a ramp's head). The risen lava fills every row under it, so it stands a block under the lip of every
+     * hole and ramp head, the high ground and the ruins go under, and nothing of the Wasteland's floor does.
+     */
+    public static int floodBrim(int top) { return top - (int) CR_DROP; }
     /**
      * The crater's rim and the ramp's gully (the ways down as natural rock: a level collar ran the whole way round every
      * hole, and a ramp's first stretch ran under the layer's top rows, a lidded slot): {@link #ringOf} reads the ring up to

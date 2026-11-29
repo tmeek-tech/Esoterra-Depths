@@ -11,12 +11,20 @@ import java.util.Arrays;
  *
  * <p><b>0.21.6</b> (Taran, 2026-11-24: "a smoothly rising plane instead of real blocks ... rise in stages with breaks
  * in-between, and fall all at once"): the lava is a plane ({@link LavaPlane}) whose height over its table,
- * {@link #height}, is a smooth number of blocks, not a whole one. The rise is {@link #stages()} climbs of an equal share
- * of the {@link #rise()} blocks, each easing in and out, with breaks between them that take {@link #breakShare()} of
- * the rise; the lava holds through the full phase and then falls back to its table in one smooth drop over the drain,
- * which is short (15 seconds of the 20 minutes). {@link State#level()} is still a whole number of blocks: the rows of
+ * {@link #height}, is a smooth number of blocks, not a whole one. Until 0.25.4 the rise was climbs of an equal share
+ * of the {@link #rise()} blocks, each easing in and out, with breaks between them; the lava holds through the full
+ * phase and then falls back to its table in one smooth drop over the drain, which is short (15 seconds of the 20
+ * minutes). {@link State#level()} is still a whole number of blocks: the rows of
  * the flood band whose middle is under the plane's surface, which the quakes and the terrain reset read as "under the
  * sea". Before 0.21.6 the lava was real blocks that climbed one row at a time at an even pace over the whole rise.
+ *
+ * <p><b>0.25.4</b> (Taran, 2026-11-29: "rise all at once instead of in steps and make it flood the whole lower
+ * Galleries"): the rise is one climb with no breaks, from the table to the brim of the ways up into the Wasteland
+ * ({@link #rise()} is now 127 blocks with the layer's default shape, set by {@code LavaFlood} from it), at a steady pace that
+ * gathers speed over the rise's first tenth and slows into the brim over its last ({@link #EASE_SHARE}, Taran's card:
+ * "steady with a soft start and stop"). The warning phase is the quakes' build-up: three minutes in which they come
+ * closer and closer together ({@code world.quake.QuakeSchedule}), then the three-minute rise, a minute full, and the
+ * same 15-second fall.
  */
 public final class LavaCycle {
     /** The phases in order. A cycle starts calm and ends with the drain. */
@@ -40,17 +48,17 @@ public final class LavaCycle {
     /** Taran's cycle: 20 minutes. */
     public static final int DEFAULT_LENGTH = 20 * MINUTE;
     /**
-     * The phases' shares of the default cycle, in minutes: 15.25 calm, 1.5 warning, 2 rise (four climbs and three
-     * breaks), 1 full, a 15-second drain (0.21.6; until then 13.5 calm and a 2-minute drain).
+     * The phases' shares of the default cycle, in minutes: 12.75 calm, a 3-minute build-up of quakes (the warning), a
+     * 3-minute rise, 1 full and a 15-second fall (0.25.4, Taran's cards; 0.21.6 had 15.25 calm, 1.5 warning and a
+     * 2-minute rise in four climbs with breaks between them, and before that 13.5 calm and a 2-minute drain).
      */
-    public static final double[] DEFAULT_SHARES = {15.25, 1.5, 2.0, 1.0, 0.25};
-    /** Taran's pick (2026-11-24): four climbs of 10 blocks, about 15 seconds each, with 20-second breaks between. */
-    public static final int DEFAULT_STAGES = 4;
-    /** The share of the rise spent in the breaks between its climbs: 60 of the default rise's 120 seconds. */
-    public static final double DEFAULT_BREAK_SHARE = 0.5;
-    /** The most climbs a rise may have, and the largest share of it the breaks may take (a climb always has some time). */
-    public static final int MAX_STAGES = 20;
-    public static final double MAX_BREAK_SHARE = 0.9;
+    public static final double[] DEFAULT_SHARES = {12.75, 3.0, 3.0, 1.0, 0.25};
+    /**
+     * The share of the rise at each end that the lava spends changing speed: it gathers speed evenly over the first
+     * tenth, climbs steadily, and slows evenly into the brim over the last tenth (18 seconds each with the defaults).
+     * Its steady speed is a ninth over the rise's average: 0.78 blocks a second for 127 blocks in 3 minutes.
+     */
+    public static final double EASE_SHARE = 0.1;
     /**
      * How far under the top of its block the surface of a lava source with nothing over it sits (vanilla draws it at
      * 8/9 of the block): the plane's surface is the lava table's Y less this, plus its height, so it starts level with
@@ -62,25 +70,14 @@ public final class LavaCycle {
     private final int[] starts;
     private final int total;
     private final int rise;
-    private final int stages;
-    private final double breakShare;
 
     /**
      * A cycle with these phase lengths in ticks (one per {@link Phase}, any may be 0 but not all) in which the lava
-     * climbs {@code rise} blocks in Taran's four climbs.
+     * climbs {@code rise} blocks over its rise, in one go.
      */
-    public LavaCycle(int[] lengths, int rise) { this(lengths, rise, DEFAULT_STAGES, DEFAULT_BREAK_SHARE); }
-
-    /**
-     * A cycle with these phase lengths in ticks in which the lava climbs {@code rise} blocks in {@code stages} climbs
-     * (held between 1 and {@link #MAX_STAGES}) with breaks between them taking {@code breakShare} of the rise (held
-     * between 0 and {@link #MAX_BREAK_SHARE}; ignored with one climb, which takes the whole rise).
-     */
-    public LavaCycle(int[] lengths, int rise, int stages, double breakShare) {
+    public LavaCycle(int[] lengths, int rise) {
         if (lengths.length != PHASES.length) throw new IllegalArgumentException("one length per phase: " + Arrays.toString(lengths));
         if (rise < 0) throw new IllegalArgumentException("rise " + rise);
-        this.stages = Math.max(1, Math.min(MAX_STAGES, stages));
-        this.breakShare = this.stages == 1 || !(breakShare > 0) ? 0 : Math.min(MAX_BREAK_SHARE, breakShare);
         this.lengths = lengths.clone();
         this.starts = new int[PHASES.length];
         long sum = 0;
@@ -94,7 +91,7 @@ public final class LavaCycle {
         this.rise = rise;
     }
 
-    /** The default cycle: Taran's 20 minutes and four climbs, with the given rise. */
+    /** The default cycle: Taran's 20 minutes, with the given rise. */
     public static LavaCycle standard(int rise) { return new LavaCycle(scale(DEFAULT_LENGTH, DEFAULT_SHARES), rise); }
 
     /**
@@ -142,10 +139,6 @@ public final class LavaCycle {
     public int start(Phase p) { return starts[p.ordinal()]; }
     /** How many blocks the lava climbs over its table. */
     public int rise() { return rise; }
-    /** How many climbs the rise is made of. */
-    public int stages() { return stages; }
-    /** The share of the rise spent in the breaks between its climbs (0 with one climb). */
-    public double breakShare() { return breakShare; }
     /** A copy of the phase lengths, in phase order. */
     public int[] lengths() { return lengths.clone(); }
 
@@ -200,12 +193,37 @@ public final class LavaCycle {
         };
     }
 
-    /** The lava's height {@code into} ticks into a rise of {@code len} ticks: climb k of n takes it from k / n to (k + 1) / n of the rise. */
+    /** The lava's height {@code into} ticks into a rise of {@code len} ticks: one climb, steady between its eased ends. */
     private double riseHeight(double into, int len) {
         if (len <= 0) return rise;
-        Stage st = stage(into, len);
-        double done = st.climbing() ? ease(st.into() / st.length()) : 1;
-        return rise * (st.index() + done) / stages;
+        return rise * glide(into / len);
+    }
+
+    /**
+     * How far through the rise the lava is ({@code 0} to {@code 1}) at {@code u} of the way through its time: its speed
+     * grows evenly from still to steady over the first {@link #EASE_SHARE}, holds, and falls evenly back to still over
+     * the last, so the surface never jumps or jerks and reaches the brim at the end.
+     */
+    static double glide(double u) {
+        if (!(u > 0)) return 0;
+        if (u >= 1) return 1;
+        double a = EASE_SHARE, v = 1 / (1 - a);
+        if (u < a) return v * u * u / (2 * a);
+        if (u > 1 - a) {
+            double r = 1 - u;
+            return 1 - v * r * r / (2 * a);
+        }
+        return v * (u - a / 2);
+    }
+
+    /**
+     * How fast the lava climbs at {@code u} of the way through the rise, as a share of its steady speed: 0 still, 1
+     * steady (the sounds and the shaking follow it).
+     */
+    public static double pace(double u) {
+        if (!(u > 0) || u >= 1) return 0;
+        double a = EASE_SHARE;
+        return Math.min(1, Math.min(u, 1 - u) / a);
     }
 
     /** Smoothstep: 0 at 0, 1 at 1, still at both ends. */
@@ -226,42 +244,6 @@ public final class LavaCycle {
         return (int) Math.min(rise, Math.ceil(x));
     }
 
-    /** The climbs' length and the breaks' in a rise of {@code len} ticks: {climb, break}. */
-    private double[] parts(int len) {
-        double climbs = len * (1 - breakShare);
-        double c = climbs / stages;
-        double b = stages > 1 ? (len - climbs) / (stages - 1) : 0;
-        return new double[]{c, b};
-    }
-
-    /**
-     * Where a rise of {@code len} ticks stands {@code into} ticks in: which climb (0 to {@link #stages()} - 1), whether
-     * the lava is climbing or in the break after that climb, and how far into that part and how long it is. The last
-     * climb has no break after it: the full phase follows.
-     */
-    public Stage stage(double into, int len) {
-        double[] cb = parts(Math.max(1, len));
-        double c = cb[0], b = cb[1], span = c + b;
-        int k = (int) Math.max(0, Math.min(stages - 1, Math.floor(into / span)));
-        double local = Math.max(0, into - k * span);
-        if (local < c || k == stages - 1) return new Stage(k, true, Math.min(local, c), c);
-        return new Stage(k, false, local - c, b);
-    }
-
-    /** Where the rise stands at {@code s} (in the rise), or null in any other phase. */
-    public Stage stage(State s) {
-        return s.phase() == Phase.RISE ? stage(s.into(), s.phaseLength()) : null;
-    }
-
-    /**
-     * A part of the rise: climb {@code index} (0 first) while {@code climbing}, else the break after it; {@code into}
-     * ticks into that part of {@code length} ticks.
-     */
-    public record Stage(int index, boolean climbing, double into, double length) {
-        /** Ticks until this part ends. */
-        public double left() { return Math.max(0, length - into); }
-    }
-
     /** The cycle tick {@code into} ticks into phase p (into is held inside the phase). */
     public int tickOf(Phase p, int into) {
         int len = lengths[p.ordinal()];
@@ -271,8 +253,7 @@ public final class LavaCycle {
 
     /**
      * The first cycle tick at which {@code h} rows of the flood band are under the lava ({@link State#level()}): the
-     * start of the calm for 0, the start of the full phase for the whole rise, and the moment in the rise's climbs in
-     * between. When the rise is empty or too short to take every height, the drain's first tick at or under h is used if
+     * start of the calm for 0, the start of the full phase for the whole rise, and the moment in the rise in between. When the rise is empty or too short to take every height, the drain's first tick at or under h is used if
      * it comes nearer; when neither stands at h, the nearest height under it.
      */
     public int tickForLevel(int h) {

@@ -13,17 +13,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class EruptionScheduleTest {
     /** The pick's numbers: 3 to 7 minutes calm, 1 to 2 rising, waking within 40 s, a 4 s warning, a 10 s burst. */
     static final EruptionSchedule.Settings PICK = new EruptionSchedule.Settings(3, 7, 1, 2, 40, 4, 10, 48, 1.5);
-    /** "One huge eruption per cycle as the lava rises". */
-    static final EruptionSchedule.Settings ONE = new EruptionSchedule.Settings(0, 7, 3, 3, 20, 4, 30, 48, 2.0);
+    /** "One huge eruption per cycle as the lava rises": a rising gap longer than the rise and the full lava together (4 minutes since 0.25.4). */
+    static final EruptionSchedule.Settings ONE = new EruptionSchedule.Settings(0, 7, 4.5, 4.5, 20, 4, 30, 48, 2.0);
     /** "Frequent and small". */
     static final EruptionSchedule.Settings FREQUENT = new EruptionSchedule.Settings(1, 2, 0.5, 1, 40, 4, 6, 48, 1.0);
 
-    /** The cycle of the pick: 20 minutes of calm 18300, warning 1800, rise 2400, full 1200 and fall 300 ticks (0.21.6). */
-    static final LavaCycle CYCLE = LavaCycle.standard(40);
+    /** The cycle of the pick: 20 minutes of calm 15300, build-up 3600, rise 3600, full 1200 and fall 300 ticks (0.25.4). */
+    static final LavaCycle CYCLE = LavaCycle.standard(127);
 
     @Test
     void theCycleIsTheOneTheSpecCounts() {
-        assertArrayEquals(new int[]{18300, 1800, 2400, 1200, 300}, CYCLE.lengths());
+        assertArrayEquals(new int[]{15300, 3600, 3600, 1200, 300}, CYCLE.lengths());
     }
 
     @Test
@@ -103,7 +103,7 @@ class EruptionScheduleTest {
 
     @Test
     void thePickOverCycles() {
-        // 3-4 eruptions over the 17 calm minutes (calm, warning, drain) and 2-3 over the rise and the full lava, on average
+        // 3-4 eruptions over the 16 calm minutes (calm, build-up, fall) and 2-3 over the 4 of the rise and the full lava, on average
         int[] perPhase = new int[5];
         int cycles = 200;
         runCycles(new EruptionSchedule(5), PICK, cycles, perPhase, null);
@@ -133,7 +133,7 @@ class EruptionScheduleTest {
         int[] perPhase = new int[5];
         runCycles(new EruptionSchedule(8), FREQUENT, 50, perPhase, null);
         double perCycle = (perPhase[0] + perPhase[1] + perPhase[2] + perPhase[3] + perPhase[4]) / 50.0;
-        // 17 calm minutes at 1.5 and 3 rising minutes at 0.75: about 11 + 4
+        // 16 calm minutes at 1.5 and 4 rising minutes at 0.75: about 11 + 5
         assertTrue(perCycle > 12 && perCycle < 18, String.valueOf(perCycle));
     }
 

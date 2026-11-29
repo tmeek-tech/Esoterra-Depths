@@ -12,6 +12,10 @@ import java.util.List;
  *     <li><b>A big quake</b> ({@link #big}): a hard jolt at its onset (a downward kick of the view, half as much roll),
  *     then a slow rolling sway of 0.6 to 1.3 a second with the roll as large as the rest (the ground rocking), a light
  *     buzz on top, and a thump of the field of view at the onset. About 2.5 degrees of roll at full strength.</li>
+ *     <li><b>The nonstop quake of the lava's rise</b> ({@link #rise}, 0.25.4): a big quake's rolling sway that goes on, at
+ *     {@link #RISE_ROLL} of its size between surges, swelling to {@link #SURGE_PEAK} at each surge every 5 to 10 seconds
+ *     with a kick of the view (the first, as the quakes run together, a big quake's whole onset), fading out as the
+ *     lava slows into the brim.</li>
  *     <li><b>A tremor or a climb answer</b> ({@link #tremor}): a short shiver of 10 to 12 a second, no sway, no jolt.</li>
  *     <li><b>An eruption's jolt</b> ({@link Jolts}): a kick when its boom arrives, timed in client ticks.</li>
  * </ul>
@@ -36,6 +40,17 @@ final class Shake {
     static final double FAINT = 0.35;
     /** Over how many rows above the Galleries' top a quake fades out. */
     static final int FADE_ROWS = 48;
+    /**
+     * The nonstop quake rolls at this share of a big quake's sway between its surges and swells to {@link #SURGE_PEAK} in
+     * one (Taran's card: "rolling about half a big quake with surges every 5-10 s").
+     */
+    static final double RISE_ROLL = 0.5, SURGE_PEAK = 0.85;
+    /** A surge swells over this many ticks, holds, and has sunk back by {@link #SURGE_LEN} ticks after it began. */
+    static final int SURGE_RISE = 10, SURGE_LEN = 70, SURGE_FALL = 45;
+    /** A surge's kick is this share of a big quake's onset jolt (the first surge's, the onset itself, is the whole of it). */
+    static final double SURGE_KICK = 0.5;
+    /** The nonstop quake fades out over its last this many ticks (a quarter of a short one): the lava slowing into the brim. */
+    static final int RISE_FALL = 360;
 
     /** The client's {@code tremorEffects} choices, in the order of ERClientConfig.TremorEffects. */
     static final int ALL = 0, WHERE_BLOCKS_FALL = 1, NONE = 2;
@@ -91,6 +106,34 @@ final class Shake {
     }
 
     /**
+     * Adds the nonstop quake of the lava's rise {@code t} ticks into it, of {@code duration} ticks at strength {@code s},
+     * at height factor {@code h}, its phases drawn from {@code seed} and its surges at {@code surges} ticks in
+     * ({@code QuakeSchedule.surges}, as the server's topples come). A held one adds nothing (as {@link #quake}).
+     */
+    void rise(double t, int duration, double s, double h, int seed, int[] surges, boolean held) {
+        if (held || t < 0 || t >= duration || h <= 0) return;
+        double env = riseEnvelope(t, duration);
+        int k = lastSurge(t, surges);
+        double since = k < 0 ? Double.POSITIVE_INFINITY : t - surges[k];
+        double level = RISE_ROLL + (SURGE_PEAK - RISE_ROLL) * surgeSwell(since);
+        // the kick of each surge: the first, the onset, a big quake's whole jolt and thump of the field of view; they
+        // fade with the quake's end, not with its sway's rise (the onset kicks at once, as a big quake's does)
+        double share = (k == 0 ? 1 : SURGE_KICK) * riseFade(t, duration);
+        double jolt = share * (0.8 + 1.2 * s) * h * Math.pow(BIG_JOLT_DECAY, since);
+        pitch += jolt;
+        roll += 0.5 * jolt;
+        if (since < FOV_TICKS) fov -= share * (1 + 2 * s) * h * (1 - since / FOV_TICKS);
+        // the sway, as a big quake's: the ground rocking, the roll as large as yaw and pitch together
+        double a = (1.0 + 1.5 * s) * h * env * level;
+        if (a > 0) {
+            yaw += 0.5 * a * (0.7 * Math.sin(0.20 * t + phase(seed, 1)) + 0.3 * Math.sin(0.33 * t + phase(seed, 2)));
+            roll += a * (0.65 * Math.sin(0.24 * t + phase(seed, 3)) + 0.35 * Math.sin(0.41 * t + phase(seed, 4)));
+            pitch += 0.35 * a * Math.sin(0.29 * t + phase(seed, 5));
+            pitch += 0.12 * s * h * env * level * Math.sin(3.3 * t + phase(seed, 6));
+        }
+    }
+
+    /**
      * Adds a tremor or a climb answer {@code t} ticks into it, of {@code duration} ticks at strength {@code s}, at height
      * factor {@code h}, felt by {@code f} (1 in full, {@link #FAINT} faintly): a fine shiver of pitch and roll.
      */
@@ -115,6 +158,42 @@ final class Shake {
     static double bigEnvelope(double t, int duration) {
         if (t < 0 || t >= duration) return 0;
         return smooth(t / BIG_RISE) * smooth((duration - t) / BIG_FALL);
+    }
+
+    /**
+     * The nonstop quake's sway at {@code t} ticks in, 0 to 1: up over 20 ticks as a big quake's, and fading over its last
+     * {@link #RISE_FALL} ticks (a quarter of one shorter than four times that).
+     */
+    static double riseEnvelope(double t, int duration) {
+        if (t < 0 || t >= duration) return 0;
+        return smooth(t / BIG_RISE) * riseFade(t, duration);
+    }
+
+    /** The nonstop quake's fade at {@code t} ticks in: 1, falling smoothly to 0 over its last {@link #RISE_FALL} ticks. */
+    static double riseFade(double t, int duration) {
+        if (t < 0 || t >= duration) return 0;
+        double fall = Math.max(1, Math.min(RISE_FALL, duration / 4.0));
+        return smooth((duration - t) / fall);
+    }
+
+    /** How far a surge has swollen {@code since} ticks after it began, 0 to 1 (0 once it has sunk back, and before it). */
+    static double surgeSwell(double since) {
+        if (!(since >= 0) || since >= SURGE_LEN) return 0;
+        return smooth(since / SURGE_RISE) * smooth((SURGE_LEN - since) / SURGE_FALL);
+    }
+
+    /** The last of {@code surges} (ticks in, rising) that has begun by {@code t}, or -1. */
+    static int lastSurge(double t, int[] surges) {
+        int k = -1;
+        for (int i = 0; i < surges.length && surges[i] <= t; i++) k = i;
+        return k;
+    }
+
+    /** The nonstop quake's strength in the air at {@code t} ticks in, 0 to 1 (its dust follows it). */
+    static double riseLevel(double t, int duration, int[] surges) {
+        int k = lastSurge(t, surges);
+        double swell = k < 0 ? 0 : surgeSwell(t - surges[k]);
+        return riseEnvelope(t, duration) * (RISE_ROLL + (SURGE_PEAK - RISE_ROLL) * swell);
     }
 
     /** A tremor's shiver at {@code t} ticks in, 0 to 1: up in 3 ticks, dying away over its last 35. */

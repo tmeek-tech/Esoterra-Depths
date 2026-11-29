@@ -21,12 +21,14 @@ import java.util.function.Supplier;
  *
  * <p>Version 3 (0.9.0): the quake and eruption messages gained their ids, timing, holds and the rest, and the ceiling
  * debris message is new. Version 4 (0.21.6): the sync carries the rise's climbs and the share of it their breaks take,
- * as the client draws the lava's plane at the height the server reckons. A client of another version is refused
- * cleanly when it joins.
+ * as the client draws the lava's plane at the height the server reckons. Version 5 (0.25.4): the rise is one climb, so
+ * the sync drops those two and says instead whether the quakes run (they are the build-up's warning then, and the
+ * client's own lava rumbles keep quiet), and a quake may be the rise's own ({@link Quake#RISE}). A client of another
+ * version is refused cleanly when it joins.
  */
 public final class LavaNet {
     /** The channel's protocol version: any change to a message's fields needs a new one. */
-    static final String VERSION = "4";
+    static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(ExplorationRemix.MOD_ID, "lava"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -46,17 +48,17 @@ public final class LavaNet {
 
     /**
      * Where the lava cycle is: whether it runs at all, the cycle tick when sent, the phase lengths, whether the clock is
-     * held, the lava table's Y, how far the lava rises, the Galleries' top and bottom Y, and how the rise climbs (its
-     * climbs and the share of it the breaks between them take, {@link LavaCycle}). The client counts on from the tick
-     * with its own game time until the next one; sent on joining, on each phase change, after a command and every few
-     * seconds to players in or near the Galleries. About 50 bytes.
+     * held, the lava table's Y, how far the lava rises, the Galleries' top and bottom Y, and whether the quakes run
+     * (their build-up is then the warning, and the client's own rumbles in it keep quiet). The client counts on from
+     * the tick with its own game time until the next one; sent on joining, on each phase change, after a command and
+     * every few seconds to players in or near the Galleries. About 40 bytes.
      */
-    public record Sync(boolean on, int tick, int[] lengths, boolean frozen, int tableY, int rise, int top, int bottom, int stages, double breakShare) {
+    public record Sync(boolean on, int tick, int[] lengths, boolean frozen, int tableY, int rise, int top, int bottom, boolean quakes) {
         /** Tells the client the cycle does not run here (no deep world, or turned off). */
-        static Sync off() { return new Sync(false, 0, new int[]{1, 0, 0, 0, 0}, true, 0, 0, 0, 0, 1, 0); }
+        static Sync off() { return new Sync(false, 0, new int[]{1, 0, 0, 0, 0}, true, 0, 0, 0, 0, false); }
 
-        /** The cycle this sync describes (its lengths, rise and climbs). */
-        public LavaCycle cycle() { return new LavaCycle(lengths, rise, stages, breakShare); }
+        /** The cycle this sync describes (its lengths and rise). */
+        public LavaCycle cycle() { return new LavaCycle(lengths, rise); }
 
         void write(FriendlyByteBuf b) {
             b.writeBoolean(on);
@@ -67,13 +69,12 @@ public final class LavaNet {
             b.writeVarInt(rise);
             b.writeInt(top);
             b.writeInt(bottom);
-            b.writeVarInt(stages);
-            b.writeDouble(breakShare);
+            b.writeBoolean(quakes);
         }
 
         static Sync read(FriendlyByteBuf b) {
             return new Sync(b.readBoolean(), b.readVarInt(), b.readVarIntArray(), b.readBoolean(), b.readInt(), b.readVarInt(), b.readInt(), b.readInt(),
-                    b.readVarInt(), b.readDouble());
+                    b.readBoolean());
         }
 
         void handle(Supplier<NetworkEvent.Context> ctx) {
@@ -83,8 +84,9 @@ public final class LavaNet {
 
     /**
      * A quake in the Basalt Galleries, to a player in or near them ({@code world.quake.Quakes}): {@code kind}
-     * {@link #TREMOR}, {@link #BIG} or {@link #CLIMB} (the ground answering a climb) starts or goes on, {@link #END}
-     * stops quake {@code id} on the client at once. It started at game time {@code start} and lasts {@code duration}
+     * {@link #TREMOR}, {@link #BIG}, {@link #CLIMB} (the ground answering a climb) or {@link #RISE} (0.25.4: the ground
+     * shaking nonstop from the end of the lava's build-up until it has risen) starts or goes on, {@link #END} stops quake
+     * {@code id} on the client at once. It started at game time {@code start} and lasts {@code duration}
      * ticks at {@code strength} (0 to 1); the client's shake is drawn from {@code seed}. {@code held} is how many ticks
      * into it the quake is held (the client plays that moment steadily), or -1 while it runs; {@code felt} is this
      * player's own: false for a tremor that toppled nothing near them (played faintly now and then, or not at all, by
@@ -92,7 +94,7 @@ public final class LavaNet {
      * hold and a release. The blocks that fall are the server's own. About 26 bytes.
      */
     public record Quake(byte kind, int id, long start, int duration, float strength, int seed, int held, boolean felt) {
-        public static final byte TREMOR = 0, BIG = 1, CLIMB = 2, END = 3;
+        public static final byte TREMOR = 0, BIG = 1, CLIMB = 2, END = 3, RISE = 4;
 
         /** Stops quake {@code id} on the client. */
         public static Quake end(int id) { return new Quake(END, id, 0, 0, 0, 0, -1, false); }

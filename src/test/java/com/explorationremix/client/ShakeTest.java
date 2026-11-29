@@ -12,7 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * large as the yaw), a tremor shivers fast (8 to 13 a second) and faintly when it toppled nothing near, the lava's
  * warning is drawn exactly as 0.8.0 drew it, nothing shakes while a quake or the lava clock is held, the client's
  * strength and Distortion Effects scale it, and an eruption's jolt comes with its boom, round(d / 2) ticks after the
- * burst at d blocks.
+ * burst at d blocks. The rise's nonstop quake (0.25.4) rolls at half a big quake, swells to 0.85 at each surge with a
+ * kick, opens with a big quake's whole onset and fades out over its last 18 seconds.
  */
 class ShakeTest {
     private static final int[] SEEDS = {1, 7, 12345, -99, 2026, Integer.MIN_VALUE, Integer.MAX_VALUE};
@@ -78,6 +79,78 @@ class ShakeTest {
     private static double sway(double t, double s, int seed) {
         double env = Shake.bigEnvelope(t, 1200);
         return 0.35 * (1.0 + 1.5 * s) * env * Math.sin(0.29 * t + Shake.phase(seed, 5)) + 0.12 * s * env * Math.sin(3.3 * t + Shake.phase(seed, 6));
+    }
+
+    /** A nonstop quake as the rise's: 3811 ticks, its surges drawn as the server draws them. */
+    private static final int RISE_TICKS = 3811;
+
+    @Test
+    void theRisesQuakeRollsAtHalfABigQuakeAndSwellsAtEachSurge() {
+        for (int seed : SEEDS) {
+            int[] surges = com.explorationremix.world.quake.QuakeSchedule.surges(seed, RISE_TICKS);
+            assertTrue(surges.length > 15 && surges[0] == 0);
+            int calm = 0, peak = 0;
+            for (int t = 100; t < RISE_TICKS - Shake.RISE_FALL; t++) {
+                int k = Shake.lastSurge(t, surges);
+                double since = t - surges[k];
+                Shake rise = new Shake(), big = new Shake();
+                rise.rise(t, RISE_TICKS, 1, 1, seed, surges, false);
+                big.big(t, 2 * RISE_TICKS, 1, 1, seed);       // a big quake's sway at the same moment, in its hold
+                if (since >= Shake.SURGE_LEN) {
+                    // between surges: half a big quake's sway (the yaw has no kick in it)
+                    assertEquals(0.5 * big.yaw, rise.yaw, 1e-12, "seed " + seed + " at " + t);
+                    calm++;
+                } else if (since >= Shake.SURGE_RISE && since <= Shake.SURGE_LEN - Shake.SURGE_FALL) {
+                    // at a surge's height: 0.85 of it
+                    assertEquals(0.85 * big.yaw, rise.yaw, 1e-12, "seed " + seed + " at " + t);
+                    peak++;
+                }
+                assertTrue(Math.abs(rise.roll) <= 0.85 * 2.5 + 1.1, "roll " + rise.roll);
+            }
+            assertTrue(calm > 500 && peak > 200, calm + " calm ticks, " + peak + " at a surge's height");
+        }
+    }
+
+    @Test
+    void theRisesQuakeOpensWithABigQuakesJoltAndKicksAtEachSurge() {
+        int[] surges = com.explorationremix.world.quake.QuakeSchedule.surges(2026, RISE_TICKS);
+        // the onset: a big quake's own, the kick and the thump of the field of view at once
+        Shake onset = new Shake(), big = new Shake();
+        onset.rise(0, RISE_TICKS, 1, 1, 2026, surges, false);
+        big.big(0, 1200, 1, 1, 2026);
+        assertEquals(big.pitch, onset.pitch, 1e-9);
+        assertEquals(big.roll, onset.roll, 1e-9);
+        assertEquals(-3.0, onset.fov, 1e-9);
+        // a later surge: half the kick, half the thump, gone in 8 ticks
+        int at = surges[3];
+        Shake kick = new Shake(), gone = new Shake();
+        kick.rise(at, RISE_TICKS, 1, 1, 2026, surges, false);
+        gone.rise(at + Shake.FOV_TICKS, RISE_TICKS, 1, 1, 2026, surges, false);
+        assertEquals(-1.5, kick.fov, 1e-9);
+        assertEquals(0, gone.fov, 0);
+        // fading out over the last 18 seconds: weaker and weaker, nothing at the end
+        double was = Double.MAX_VALUE;
+        for (int t = RISE_TICKS - Shake.RISE_FALL; t <= RISE_TICKS; t += 30) {
+            double level = Shake.riseLevel(t, RISE_TICKS, new int[]{0});
+            assertTrue(level <= was + 1e-12, "fading at " + t);
+            was = level;
+        }
+        assertEquals(0, Shake.riseLevel(RISE_TICKS - 0.01, RISE_TICKS, surges), 1e-6);
+        for (double t : new double[]{-1, RISE_TICKS, RISE_TICKS + 50}) {
+            Shake none = new Shake();
+            none.rise(t, RISE_TICKS, 1, 1, 2026, surges, false);
+            assertEquals(0, Math.abs(none.yaw) + Math.abs(none.pitch) + Math.abs(none.roll) + Math.abs(none.fov), 0, "at " + t);
+        }
+        // held (a picture): nothing; and by its height factor, linearly
+        Shake held = new Shake(), half = new Shake(), full = new Shake();
+        held.rise(500, RISE_TICKS, 1, 1, 2026, surges, true);
+        assertEquals(0, Math.abs(held.yaw) + Math.abs(held.pitch) + Math.abs(held.roll) + Math.abs(held.fov), 0);
+        full.rise(500, RISE_TICKS, 0.9, 1, 2026, surges, false);
+        half.rise(500, RISE_TICKS, 0.9, 0.5, 2026, surges, false);
+        assertEquals(0.5 * full.roll, half.roll, 1e-12);
+        // the dust follows it: half between surges, 0.85 at a surge's height
+        assertEquals(0.5, Shake.riseLevel(1000, RISE_TICKS, new int[]{0}), 1e-12);
+        assertEquals(0.85, Shake.riseLevel(1015, RISE_TICKS, new int[]{0, 1000}), 1e-12);
     }
 
     @Test

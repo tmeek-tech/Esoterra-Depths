@@ -103,13 +103,13 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   now and then. The Wasteland lets out into the halls about every 120 blocks: a crater in its lowest tunnels opens into a
   hall's vault, and a ramp winds down from it to the hall's floor (the walls give way round the holes and the ramps, so
   a ramp that meets one comes down through a gap in it). Walkable arches and bridges cross the halls, and flights of
-  stairs lead from the bedrock landing up out of the flood and from the entry landing down to the halls; there are no
+  stairs lead from the bedrock landing up to the halls and from the entry landing down to them; there are no
   climbs.
   **High ground** (0.22.4): most of a hall's walkable ground lies 20 to 40 blocks over its floor, on tablelands with
   cliff edges, ledges along the walls and rock bridges between them, so you often walk high over the lava's lakes. The
   ramps from the Wasteland come down onto the tops; one that would end over a chasm runs on as a level bridge to solid
   ground.
-  **Ruins** (0.22.4): about every 400 blocks a half-fallen cluster stands on the high ground, over the flood's reach:
+  **Ruins** (0.22.4): about every 400 blocks a half-fallen cluster stands on the high ground (the lava's flood covers it too):
   a broken tower, a pillared hall, a stepped shrine or a great gate in the middle, and six or seven small ruins round it
   (wall pieces, column stubs and fallen columns, huts' footings, small arches, lava braziers, wells, stair stubs). They
   are built of dark deepslate: bricks, tiles, polished and chiseled deepslate, basalt pillars (the `stone` of the
@@ -123,7 +123,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   **Ember crust** (0.22.9) lights the rest: basalt, or smooth basalt, crazed with fine cracks, a few of them still
   glowing lava orange (0.24.1), the stone round it up close. Lit cracks run down the joints between the columns of the walls and the high ground's cliffs,
   small webs of cooling cracks lie across the tops about every ten blocks, and cracks run over the vaults, in the halls,
-  the Caldera, the Causeway and the Basalt Rifts (never under the flood's mark, where the lava lights the walls, nor on
+  the Caldera, the Causeway and the Basalt Rifts (never under the lava's old tide mark 40 blocks over its table, nor on
   the clusters hanging from the vaults). Each
   gives light 13; together they light about two thirds of the high ground, with dark stretches between. Mined with a
   pickaxe it drops itself, a light block that looks like basalt.
@@ -133,25 +133,32 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
 * Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
   lakes perched above it. The server log lists every layer's rows and table when it starts.
-* **The Basalt Galleries' lava cycle:** every 20 minutes the lava sea rises 40 blocks and falls again, on one clock
-  for everyone on the server: about 15 calm minutes, a minute and a half of warnings (deep rumbles closer and closer
-  together, the view trembling, the lava bubbling and smoking), a 2-minute rise as a smooth plane in four climbs of
-  15 seconds with breaks of 20 between them, a minute at full under heavy smoke and a 15-second fall back to its
-  table. There is no timer on screen. The low
-  halls, the Causeway's column path, the canyon floors, the bedrock landing and its flights flood; the ledges, arches,
-  the Obsidian Tubes and the way down from the entry landing stay dry, and from any low place dry ground is a short
-  walk away. The lava fills only air (and fire and spilled lava) and takes back only what it brought, putting back
-  exactly what it took (the glow, and the lava falls as they were), so placed blocks, torches and the world's own lava
-  pools stay. The shake can be turned off (`screenShake` in `explorationremix-client.toml`). While the lava stands
-  full, the **terrain reset** puts everything changed in the Galleries since the last one (blocks broken or placed,
-  lava let flow) back as it was generated, round the players there (mined ores come back as plain rock; containers
-  break and drop their contents once the lava is down); `/remix reset` tells where it is, `/remix reset now` runs it at
-  once. **Quakes** come every 3 to 7 minutes, with light tremors between them: blocks players placed fall unless
-  natural rock is at most two blocks under them (so pillars and bridges come down, steps and low walls stay), and in
-  a big quake basalt comes loose from the ceilings round the players there, grit and a crack first. **Eruptions** in
-  the Caldera throw up a fountain of lava and lava bombs that blow craters in the rock, every few minutes and more often
-  while the lava rises. What quakes and eruptions break goes back with the terrain reset; their sections of
-  `explorationremix-world.toml` tune them, and `/remix quake now` and `/remix erupt now` set one off.
+* **The Basalt Galleries' lava cycle:** every 20 minutes the lava floods the whole lower Galleries and falls again,
+  on one clock for everyone on the server: 12.75 calm minutes, a 3-minute build-up, a 3-minute rise, a minute at full
+  under heavy smoke and a 15-second fall back to its table. The build-up is the warning: big quakes that come closer
+  and closer together, a minute apart at first and each gap two thirds of the last, growing from half strength to
+  full, until the ground shakes nonstop ten seconds before the lava starts to climb. The ground goes on shaking through
+  the whole rise, rolling at about half a big quake with a surge every 5 to 10 seconds, rock falling from the ceilings
+  round the players and blocks they placed toppling at each surge. The lava rises in one go as a smooth plane, 127
+  blocks from its table to a block under the lips of the ways up into the Wasteland (it gathers speed over its first
+  18 seconds, climbs at about 0.8 blocks a second and slows into the brim over its last 18), so everything in the
+  lower Galleries goes under, the high ground and the ruins too: when the quakes start coming closer together, make for
+  a ramp up into the Wasteland (they come down into the halls about every 120 blocks, and the crater floors round them
+  stay dry). There is no timer on screen. The lava is a plane, not blocks: it places and takes nothing, and whatever
+  stands under its surface is in lava as in vanilla lava (set alight, slowed, items burning; the fire-proof are safe).
+  The Caldera's vents stop erupting once the lava covers them. The shake can be turned off (`screenShake` in
+  `explorationremix-client.toml`). While the lava stands full, the **terrain reset** puts everything changed in the
+  Galleries since the last one (blocks broken or placed, lava let flow) back as it was generated, round the players in
+  or near them (up to 48 blocks into the Wasteland; mined ores come back as plain rock; containers break and drop their
+  contents once the lava is down); `/remix reset` tells where it is, `/remix reset now` runs it at once. In the calm,
+  **quakes** come every 3 to 7 minutes, with light tremors between them, none in the minute before the build-up:
+  blocks players placed fall unless natural rock is at most two blocks under them (so pillars and bridges come down,
+  steps and low walls stay), and in a big quake basalt comes loose from the ceilings round the players there, grit and
+  a crack first. **Eruptions** in the Caldera throw up a fountain of lava and lava bombs that blow craters in the rock,
+  every few minutes and more often while the lava rises. What quakes and eruptions break goes back with the terrain
+  reset; their sections of `explorationremix-world.toml` tune them (the cycle's phases are `calmTime`, `buildUpTime`,
+  `riseTime`, `fullTime` and `fallTime` in minutes, under `lavaCycle`), and `/remix quake now` and `/remix erupt now`
+  set one off (`/remix quake now rise` the nonstop quake of the rise).
 * **Upper caves** are the pack's own (Tectonic's and Immersive Weathering's caves stay as they are), with entrances
   into them from the surface and more plants. The deep dark and its ancient cities moved down into the Blue Reaches;
   where the pack put the deep dark above the first band, its ordinary caves are back.
@@ -420,8 +427,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/remix census [radius]` | how overgrown and lit the caves around you are, per biome |
 | `/remix lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |
-| `/remix lava set <phase> [seconds]` | jumps the cycle to that far into `calm`, `warning`, `rise`, `full` or `drain` |
-| `/remix lava level <0-40>` | jumps the lava to that height over its table and holds the cycle there |
+| `/remix lava set <phase> [seconds]` | jumps the cycle to that far into `calm`, `warning` (the quakes' build-up), `rise`, `full` or `drain` |
+| `/remix lava level <blocks>` | jumps the lava to that height over its table (0 to 127 with the layer's default shape) and holds the cycle there |
 | `/remix lava freeze`, `/remix lava unfreeze` | holds the cycle where it is, or lets it run on |
 | `/remix lava length <minutes>` | the cycle's length from now on, keeping its place in the phase (0: back to the config's) |
 | `/remix deadends [radius]` | the blind cave ends left above the old floor in the loaded chunks round you, what lies round them, how many generation joined and why the rest were not, any lava in the caves there, and how many of the surface biome's ore placements generation let into the plant caves' and entrances' rock |

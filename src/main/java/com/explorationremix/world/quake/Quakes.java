@@ -52,14 +52,21 @@ import java.util.function.IntConsumer;
  * in or near the Galleries ({@link LavaNet.Quake}), whose clients play its shake, sound and dust. Not saved: the
  * schedule is drawn again when the server starts, and a quake running then is simply over.
  *
+ * <p><b>0.25.4: the lava's quakes.</b> The lava's build-up is big quakes that come closer and closer together, on the
+ * lava's clock, and then the nonstop quake of the rise ({@link QuakeSchedule#RISE}) shakes the ground until the lava has
+ * risen: told and felt like a big quake, with a topple pass at each of its surges (so what is built while the lava rises
+ * still falls) and ceiling rock coming down round each player about every 2 seconds ({@link Debris}). It goes with the
+ * cycle: one the clock has left behind (a command moved it, or the cycle was turned off) ends.
+ *
  * <p><b>Gates</b> (spec 3.1), every tick, after the flood and the reset ({@code LavaFlood.tick}), with the lava cycle on
  * or off:
  * <ol>
  *     <li>With {@code quakes.enabled} off, any running quake ends (its end is sent to the clients) and everything is
  *     forgotten; the schedule is drawn again when it comes back on.</li>
  *     <li>Nothing starts on its own while the lava clock is held ({@link LavaFlood#held}, which DevShots' setup does) or
- *     while a quake or an eruption is held by command; big quakes keep out of the lava's warning and the first 30 seconds of its rise,
- *     and tremors then run silent (the warning is the layer's only clock). Commands still start quakes.</li>
+ *     while a quake or an eruption is held by command; the calm's own big quakes and tremors keep out of the lava's
+ *     window, from the minute before its build-up until the next calm (0.25.4; until then big quakes kept out of the
+ *     lava's warning and rise, and tremors ran silent in them). Commands still start quakes.</li>
  *     <li>The players in or near the Galleries ({@link NearChunks#players}) are the <b>watchers</b>, who are told of
  *     every quake; those of them not in spectator mode are the <b>actors</b>, who drive whatever changes the world. A
  *     quake due with no actor is skipped. {@code /remix quake spectators act} (not saved) makes spectators actors too,
@@ -91,6 +98,8 @@ public final class Quakes {
 
     /** How far from the block placed a climb answer is told and felt, in blocks. */
     static final int CLIMB_RANGE = 48;
+    /** How long {@code /remix quake now rise} shakes when it gives no seconds, in ticks. */
+    static final int RISE_COMMAND = 600;
 
     // ------------------------------------------------------------------------------------------- state of this server
     @Nullable private static QuakeSchedule schedule;
@@ -146,6 +155,14 @@ public final class Quakes {
         final Map<UUID, Boolean> told = new HashMap<>();
         /** What it did, for the status. */
         int toppled, fell, givenBack, takenOut, lowered, debris, shattered;
+        /**
+         * For the nonstop quake of the rise: whether the schedule started it for the lava's cycle (it ends when the clock
+         * leaves the build-up and the rise), the ticks into it its surges come at ({@link QuakeSchedule#surges}), and how
+         * many of them have had their topple pass.
+         */
+        boolean ofLava;
+        @Nullable int[] surges;
+        int passes;
 
         Event(int kind, int id, long start, int duration, float strength, int seed, boolean silent, @Nullable BlockPos origin,
               @Nullable UUID placer) {
@@ -163,6 +180,9 @@ public final class Quakes {
         /** Ticks into it now. */
         int into(long now) { return held >= 0 ? held : (int) Math.min(Integer.MAX_VALUE, now - start); }
 
+        /** A big quake or the nonstop quake of the rise: told at its start, felt by everyone, ceiling rock falls in it. */
+        boolean shakesAll() { return kind == QuakeSchedule.BIG || kind == QuakeSchedule.RISE; }
+
         LavaNet.Quake message(boolean felt) {
             return new LavaNet.Quake((byte) kind, id, start, duration, strength, seed, held, felt);
         }
@@ -177,7 +197,7 @@ public final class Quakes {
          * {@link Topple#FELT_RANGE} blocks of a block its find found (elsewhere the client plays it faintly now and then).
          */
         boolean feltBy(ServerPlayer p) {
-            if (kind == QuakeSchedule.BIG) return true;
+            if (shakesAll()) return true;
             if (pass == null) return false;
             double r2 = (double) Topple.FELT_RANGE * Topple.FELT_RANGE;
             for (int i = 0; i < pass.found.size(); i++) {
@@ -207,8 +227,9 @@ public final class Quakes {
         }
         List<ServerPlayer> watchers = NearChunks.players(level, band);
         List<ServerPlayer> actors = actors(watchers);
-        int quiet = QuakeSchedule.quietLeft(cycleOn, state.phase() == LavaCycle.Phase.WARNING, state.phase() == LavaCycle.Phase.RISE,
-                state.into(), state.left(), riseLength());
+        QuakeSchedule.Lava lava = lava(cycleOn, state);
+        // the nonstop quake goes with the lava's cycle: one the clock has left behind ends
+        endLeftBehind(level, lava, now);
         Build.tick(level, now);
         // toppling has its own switch: off, its jobs, queues and answers are forgotten and the quakes only shake
         Topple.Work w = null;
@@ -221,7 +242,7 @@ public final class Quakes {
                     // quakes.climbTremors was turned off (the config is read live)
                     if (actors.isEmpty() || !cfg.quakeClimbTremors.get()) continue;
                     BlockPos at = BlockPos.of(a.pos());
-                    begin(level, QuakeSchedule.CLIMB, now, a.duration(), a.strength(), a.seed(), quiet > 0, at, a.placer(), watchers, actors, w);
+                    begin(level, QuakeSchedule.CLIMB, now, a.duration(), a.strength(), a.seed(), false, at, a.placer(), watchers, actors, w);
                 }
             }
             // the builds under players first: a player's safety does not wait for the budget
@@ -232,6 +253,7 @@ public final class Quakes {
         for (Iterator<Event> it = RUNNING.iterator(); it.hasNext(); ) {
             Event e = it.next();
             if (e.held < 0) {
+                surge(e, w);
                 work(e, w, watchers, actors);
                 Debris.picks(level, e, actors, watchers, now);
             }
@@ -244,12 +266,62 @@ public final class Quakes {
         // the ceiling blocks warned of drop when their time comes (a held quake's wait)
         Debris.tick(level, now);
         if (w != null) Topple.atOnce(w);
-        // gate 2: nothing starts on its own while the lava clock, a quake or an eruption is held; the quiet window of the
-        // warning
+        // gate 2: nothing starts on its own while the lava clock, a quake or an eruption is held; the calm's quakes keep
+        // out of the lava's window, whose own quakes the schedule starts on the lava's clock
         QuakeSchedule.Settings s = settings(cfg);
         boolean held = LavaFlood.held() || anyHeld() || com.explorationremix.world.eruption.Eruptions.held();
-        QuakeSchedule.Start start = schedule(level).tick(now, s, quiet, held, !actors.isEmpty());
-        if (start != null) begin(level, start.kind(), now, start.duration(), start.strength(), start.seed(), start.silent(), null, null, watchers, actors, w);
+        QuakeSchedule.Start start = schedule(level).tick(now, s, lava, held, !actors.isEmpty(), shaking());
+        if (start != null) {
+            Event e = begin(level, start.kind(), now, start.duration(), start.strength(), start.seed(), start.silent(), null, null, watchers, actors, w);
+            e.ofLava = start.kind() == QuakeSchedule.RISE;
+        }
+    }
+
+    /** Where the lava cycle stands for the schedule, or null with it off (or before the server's plane has its cycle). */
+    @Nullable
+    private static QuakeSchedule.Lava lava(boolean cycleOn, LavaCycle.State state) {
+        LavaCycle c = cycleOn ? com.explorationremix.world.lava.LavaPlane.SERVER.cycle() : null;
+        return c == null ? null : QuakeSchedule.Lava.of(c, state);
+    }
+
+    /** True while a big quake, a tremor or the nonstop quake runs (a climb answer does not count). */
+    private static boolean shaking() {
+        for (Event e : RUNNING) if (e.kind != QuakeSchedule.CLIMB) return true;
+        return false;
+    }
+
+    /**
+     * The nonstop quake the schedule started for the lava ends early when the clock has left the build-up and the rise
+     * with more than {@link #LEFT_BEHIND} ticks of it to go (a command moved the clock, or the cycle was turned off); at
+     * its natural end it simply runs out.
+     */
+    private static void endLeftBehind(ServerLevel level, @Nullable QuakeSchedule.Lava lava, long now) {
+        if (lava != null && (lava.phase() == LavaCycle.Phase.WARNING || lava.phase() == LavaCycle.Phase.RISE)) return;
+        for (Iterator<Event> it = RUNNING.iterator(); it.hasNext(); ) {
+            Event e = it.next();
+            if (!e.ofLava || e.held >= 0 || e.duration - e.into(now) <= LEFT_BEHIND) continue;
+            endEarly(level, e);
+            it.remove();
+        }
+    }
+
+    /** A nonstop quake with no more than this many ticks to go when its lava's rise is over runs out on its own. */
+    static final int LEFT_BEHIND = 40;
+
+    /**
+     * The nonstop quake's surges (0.25.4): at each, once the last pass has taken all it found, a new topple pass looks
+     * the chunks round the players over again, so what is built while the lava rises falls too. Its first pass is the
+     * one it began with.
+     */
+    private static void surge(Event e, @Nullable Topple.Work w) {
+        if (e.kind != QuakeSchedule.RISE || e.surges == null || w == null) return;
+        int into = e.into(w.now);
+        int next = e.passes + 1;
+        if (next >= e.surges.length || into < e.surges[next]) return;
+        if (e.pass != null && !e.pass.finished()) return;
+        e.passes = next;
+        e.pass = new Topple.Pass(null, e.seed + next * 0x9E3779B9);
+        e.fallsAt = Long.MAX_VALUE;
     }
 
     /**
@@ -279,7 +351,8 @@ public final class Quakes {
      */
     private static void found(Event e, Topple.Work w, List<ServerPlayer> watchers) {
         answer(e);
-        if (e.kind == QuakeSchedule.BIG) {
+        if (e.shakesAll()) {
+            // a big quake's blocks fall from 20 ticks in; a surge's of the nonstop quake as soon as they are found
             e.fallsAt = Math.min(e.fallsAt, e.start + BIG_FALLS);
         } else {
             announce(e, watchers);
@@ -420,9 +493,9 @@ public final class Quakes {
     public static boolean held() { return anyHeld(); }
 
     /**
-     * Starts a quake of {@code kind} at game time {@code now}: a big quake (or a tremor) takes the place of one running,
-     * whose end is sent; a big quake is told to the watchers at once, a tremor and a climb answer once their find is
-     * done. With toppling on ({@code w} not null) its pass starts now. Returns it.
+     * Starts a quake of {@code kind} at game time {@code now}: a big quake, a tremor or the nonstop quake takes the place
+     * of one running, whose end is sent; a big quake and the nonstop quake are told to the watchers at once, a tremor and
+     * a climb answer once their find is done. With toppling on ({@code w} not null) its pass starts now. Returns it.
      */
     private static Event begin(ServerLevel level, int kind, long now, int duration, float strength, int seed, boolean silent, @Nullable BlockPos origin,
                                @Nullable UUID placer, List<ServerPlayer> watchers, List<ServerPlayer> actors, @Nullable Topple.Work w) {
@@ -438,8 +511,9 @@ public final class Quakes {
         }
         Event e = new Event(kind, nextId++, now, duration, strength, seed, silent, origin, placer);
         RUNNING.add(e);
+        if (kind == QuakeSchedule.RISE) e.surges = QuakeSchedule.surges(seed, duration);
         if (w != null) e.pass = new Topple.Pass(origin, seed);
-        if (kind == QuakeSchedule.BIG) {
+        if (e.shakesAll()) {
             announce(e, watchers);
             e.fallsAt = now + BIG_FALLS;
         }
@@ -565,8 +639,8 @@ public final class Quakes {
 
     /**
      * {@code /remix quake}: when the next tremor and big quake come and what the last one did; {@code now [tremor|big|
-     * climb] [seconds] [strength]} starts one at once (a climb answer at the source's block), even while the lava warns
-     * or its clock is held; {@code hold [ticks]} holds the newest running quake that many ticks in (now if left out), for
+     * climb|rise] [seconds] [strength]} starts one at once (a climb answer at the source's block; {@code rise} the nonstop
+     * quake of the lava's rise, 30 seconds unless told), even while the lava warns or its clock is held; {@code hold [ticks]} holds the newest running quake that many ticks in (now if left out), for
      * pictures, and {@code release} lets it go on (and lets go of the staged drops); {@code drop [<pos>] [above
      * <blocks>]} stages a ceiling drop near the position, which hangs that many blocks over its landing row until the
      * release, for pictures; {@code build <pos> <height> [ticksPerBlock] [rider <player>]} towers
@@ -578,7 +652,8 @@ public final class Quakes {
                 .then(Commands.literal("now").executes(c -> now(c, QuakeSchedule.BIG, -1, -1))
                         .then(nowOf("tremor", QuakeSchedule.TREMOR))
                         .then(nowOf("big", QuakeSchedule.BIG))
-                        .then(nowOf("climb", QuakeSchedule.CLIMB)))
+                        .then(nowOf("climb", QuakeSchedule.CLIMB))
+                        .then(nowOf("rise", QuakeSchedule.RISE)))
                 .then(Commands.literal("hold").executes(c -> hold(c, -1))
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(0)).executes(c -> hold(c, IntegerArgumentType.getInteger(c, "ticks")))))
                 .then(Commands.literal("release").executes(Quakes::release))
@@ -607,8 +682,10 @@ public final class Quakes {
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> nowOf(String name, int kind) {
+        // the nonstop quake runs as long as a rise: up to 10 minutes by command
+        int most = kind == QuakeSchedule.RISE ? 600 : 60;
         return Commands.literal(name).executes(c -> now(c, kind, -1, -1))
-                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 60))
+                .then(Commands.argument("seconds", IntegerArgumentType.integer(1, most))
                         .executes(c -> now(c, kind, IntegerArgumentType.getInteger(c, "seconds"), -1))
                         .then(Commands.argument("strength", FloatArgumentType.floatArg(0, 1))
                                 .executes(c -> now(c, kind, IntegerArgumentType.getInteger(c, "seconds"), FloatArgumentType.getFloat(c, "strength")))));
@@ -629,12 +706,6 @@ public final class Quakes {
         return level;
     }
 
-    /** The lava's rise in ticks, for the quiet window: the server's plane's cycle, or 0 with the cycle off. */
-    private static int riseLength() {
-        LavaCycle c = com.explorationremix.world.lava.LavaPlane.SERVER.cycle();
-        return c == null ? 0 : c.length(LavaCycle.Phase.RISE);
-    }
-
     private static int status(CommandContext<CommandSourceStack> c) {
         ServerLevel level = galleries(c);
         if (level == null) return 0;
@@ -646,10 +717,8 @@ public final class Quakes {
                 : "the next tremor in " + (q == null || !q.begun() ? "a moment" : time(q.nextTremor() - now));
         String big = q == null || !q.begun() ? "a moment" : time(q.nextBig() - now);
         LavaCycle.State st = lastState;
-        int quiet = st == null ? 0 : QuakeSchedule.quietLeft(lastCycleOn, st.phase() == LavaCycle.Phase.WARNING, st.phase() == LavaCycle.Phase.RISE,
-                st.into(), st.left(), riseLength());
-        say(c, String.format(Locale.ROOT, "Quakes%s: %s, the next big quake in %s%s", held, tremor, big,
-                quiet > 0 ? "; quiet while the lava warns and rises (" + time(quiet) + " left)" : ""));
+        QuakeSchedule.Lava lava = st == null ? null : lava(lastCycleOn, st);
+        say(c, String.format(Locale.ROOT, "Quakes%s: %s, the next big quake of the calm in %s%s", held, tremor, big, lavaWindow(lava)));
         Event l = last;
         if (l != null) {
             say(c, String.format(Locale.ROOT, "  last: %s %s ago, %d s at strength %.2f: %d placed blocks toppled (%d fell, %d given back to the lava, "
@@ -707,9 +776,14 @@ public final class Quakes {
         QuakeSchedule q = schedule(level);
         QuakeSchedule.Settings s = settings(cfg);
         long now = level.getGameTime();
-        int duration = seconds > 0 ? seconds * 20 : kind == QuakeSchedule.BIG ? q.drawBigDuration(s) : 30 + Math.round(q.drawFloat() * 20);
+        int duration = seconds > 0 ? seconds * 20 : switch (kind) {
+            case QuakeSchedule.BIG -> q.drawBigDuration(s);
+            case QuakeSchedule.RISE -> RISE_COMMAND;
+            default -> 30 + Math.round(q.drawFloat() * 20);
+        };
         float str = strength >= 0 ? strength : switch (kind) {
             case QuakeSchedule.BIG -> q.drawBigStrength();
+            case QuakeSchedule.RISE -> QuakeSchedule.RISE_STRENGTH;
             case QuakeSchedule.TREMOR -> 0.15F + q.drawFloat() * 0.2F;
             default -> 0.25F + q.drawFloat() * 0.15F;
         };
@@ -720,6 +794,11 @@ public final class Quakes {
         if (kind == QuakeSchedule.BIG) {
             q.bigStarted(now, duration, s);
             say(c, String.format(Locale.ROOT, "A big quake starts: %d s at strength %.2f (%d players feel it).", Math.round(duration / 20.0), str, e.told.size()));
+            return 1;
+        }
+        if (kind == QuakeSchedule.RISE) {
+            say(c, String.format(Locale.ROOT, "A nonstop quake starts, as in the lava's rise: %d s at strength %.2f with %d surges (%d players feel it).",
+                    Math.round(duration / 20.0), str, e.surges == null ? 0 : e.surges.length, e.told.size()));
             return 1;
         }
         CommandSourceStack src = c.getSource();
@@ -830,7 +909,31 @@ public final class Quakes {
         return switch (kind) {
             case QuakeSchedule.BIG -> "big quake";
             case QuakeSchedule.TREMOR -> "tremor";
+            case QuakeSchedule.RISE -> "nonstop quake";
             default -> "climb answer";
+        };
+    }
+
+    /**
+     * The status's word on the lava's own quakes: in the build-up when its next quake comes or that the ground shakes
+     * nonstop, in the rise that it shakes until the lava has risen, and in the lava's window that the calm's quakes wait.
+     */
+    private static String lavaWindow(@Nullable QuakeSchedule.Lava lava) {
+        if (lava == null) return "";
+        int w = lava.buildUp(), stop = QuakeSchedule.nonstopFrom(w);
+        return switch (lava.phase()) {
+            case CALM -> String.format(Locale.ROOT, "; the lava's build-up of quakes in %s", time(lava.left()));
+            case WARNING -> {
+                int into = lava.into(), from = QuakeSchedule.runUpStart(stop, w);
+                if (into >= from) yield "; the ground shakes nonstop until the lava has risen";
+                int k = 0;
+                while (k < stop && QuakeSchedule.runUpStart(k, w) <= into) k++;
+                if (k >= stop) yield String.format(Locale.ROOT, "; the build-up: the ground shakes nonstop in %s", time(from - into));
+                yield String.format(Locale.ROOT, "; the build-up: quake %d of %d in %s, nonstop in %s", k + 1, stop,
+                        time(QuakeSchedule.runUpStart(k, w) - into), time(from - into));
+            }
+            case RISE -> String.format(Locale.ROOT, "; the ground shakes nonstop until the lava has risen (%s)", time(lava.left()));
+            default -> String.format(Locale.ROOT, "; the calm's quakes wait for the next calm (%s)", time(lava.toCalm()));
         };
     }
 

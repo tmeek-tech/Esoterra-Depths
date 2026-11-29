@@ -3,6 +3,7 @@ package com.explorationremix.world.lava;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.terrain.GalleriesField;
 import com.explorationremix.world.terrain.Shape;
 import com.explorationremix.world.terrain.Terrain;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -40,12 +41,17 @@ import java.util.Locale;
 import java.util.function.Predicate;
 
 /**
- * The Basalt Galleries' lava cycle on the server: one shared lava sea that rises {@link #RISE} blocks over the
- * Galleries' lava table and falls again on the layer's own clock ({@link LavaClock}, kept in the overworld's saved
- * data), never set off by players. Does nothing when the deep world is not installed.
+ * The Basalt Galleries' lava cycle on the server: one shared lava sea that rises over the Galleries' lava table and
+ * falls again on the layer's own clock ({@link LavaClock}, kept in the overworld's saved data), never set off by
+ * players. Does nothing when the deep world is not installed.
  *
- * <p><b>0.21.6: a plane, not blocks.</b> The risen sea is the {@link LavaPlane}: a smooth surface that climbs in
- * stages with breaks between and falls back in one quick drop ({@link LavaCycle}), with no lava blocks under it. This
+ * <p><b>0.25.4: the whole lower Galleries.</b> The sea rises in one go ({@link LavaCycle}) from its table to a block under
+ * the brim of the ways up into the Wasteland ({@link Band#rise}, 127 blocks with the layer's pinned height: Taran's
+ * "flood the whole lower Galleries"), so the high ground and the ruins go under and a player must climb out; until then
+ * it rose {@link #RISE} blocks, in climbs.
+ *
+ * <p><b>0.21.6: a plane, not blocks.</b> The risen sea is the {@link LavaPlane}: a smooth surface that climbs (in
+ * stages with breaks between until 0.25.4) and falls back in one quick drop ({@link LavaCycle}), with no lava blocks under it. This
  * class sets the server's plane every tick and tells the clients where the cycle is, so each draws the plane at the same
  * height; whatever is under its surface is in lava ({@link LavaPlane}), and {@link #seaRows} gives the quakes, debris,
  * eruptions and the terrain reset its rows. The block flood below now only drains: a chunk saved by an older build with
@@ -85,7 +91,11 @@ import java.util.function.Predicate;
 public final class LavaFlood {
     private LavaFlood() {}
 
-    /** How many blocks the Galleries' lava climbs over its table at the height of its cycle. */
+    /**
+     * How many blocks the block sea of the builds before 0.21.6 climbed over the table: the rows every chunk's flood
+     * record holds ({@link LavaChunk}), kept so the lava blocks such a build left still drain. The plane climbs
+     * {@link Band#rise} blocks since 0.25.4.
+     */
     public static final int RISE = Terrain.surge(Terrain.GALLERIES);
     /**
      * A player up to this many blocks over the Galleries' top counts as near them: 0.5.0's reach (the band's 16 rows and
@@ -103,7 +113,11 @@ public final class LavaFlood {
     /** True for a block state the rising lava would take: a section without one is skipped whole. */
     private static final Predicate<BlockState> TAKEN = s -> Flood.takes(kindOf(s));
 
-    /** Where the flood is: the lava table's Y, the rise, the Galleries' top and bottom, and the Y under which a player is near. */
+    /**
+     * Where the flood is: the lava table's Y, the rise (the rows from the table up to the Galleries' brim,
+     * {@code GalleriesField.floodBrim}, that the risen lava fills), the Galleries' top and bottom, and the Y under which
+     * a player is near.
+     */
     public record Band(int tableY, int rise, int top, int bottom, int nearY) {}
 
     // ------------------------------------------------------------------------------------------- state of this server
@@ -204,7 +218,13 @@ public final class LavaFlood {
             ExplorationRemix.LOGGER.warn("Lava cycle off: this world has no Basalt Galleries with a lava table");
             return;
         }
-        int table = s.waterY(g), rise = Terrain.surge(g);
+        // 0.25.4: the lava fills the lower Galleries to a block under the brim of the ways up into the Wasteland
+        int table = s.waterY(g), rise = GalleriesField.floodBrim(s.top(g)) - table;
+        if (rise <= 0) {
+            ExplorationRemix.LOGGER.error("Lava cycle off: the Basalt Galleries' lava table at y {} is not under their brim at y {}", table,
+                    GalleriesField.floodBrim(s.top(g)));
+            return;
+        }
         // never touch anything outside the Galleries: the whole band must lie inside the layer
         for (int y = table; y < table + rise; y++) {
             if (s.layerAt(y) != g) {
@@ -236,7 +256,6 @@ public final class LavaFlood {
         long now = level.getGameTime();
         LavaClock clock = data.clock;
         if (clock.advance(now, nextLengths(clock.lengthOverride()))) data.setDirty();
-        clock.climbs(ERConfig.INSTANCE.lavaClimbs.get(), ERConfig.INSTANCE.lavaBreakShare.get());
         LavaCycle cycle = clock.cycle(band.rise());
         LavaCycle.State s = cycle.at(clock.tick(now));
         boolean on = ERConfig.INSTANCE.lavaCycleEnabled.get();
@@ -585,9 +604,8 @@ public final class LavaFlood {
         Band b = band;
         if (b == null || data == null || !ERConfig.INSTANCE.lavaCycleEnabled.get()) return LavaNet.Sync.off();
         LavaClock c = data.clock;
-        LavaCycle cycle = c.cycle(b.rise());
         return new LavaNet.Sync(true, c.tick(level.getGameTime()), c.lengths(), c.frozen(), b.tableY(), b.rise(), b.top(), b.bottom(),
-                cycle.stages(), cycle.breakShare());
+                ERConfig.INSTANCE.quakesEnabled.get());
     }
 
     private static void send(ServerLevel level, PacketDistributor.PacketTarget to) { LavaNet.CHANNEL.send(to, sync(level)); }
@@ -707,10 +725,6 @@ public final class LavaFlood {
         for (LavaCycle.Phase p : LavaCycle.Phase.values()) {
             if (sb.length() > 0) sb.append(", ");
             sb.append(p.id()).append(' ').append(minutes(c.length(p)));
-            if (p == LavaCycle.Phase.RISE && c.stages() > 1 && c.length(p) > 0) {
-                LavaCycle.Stage first = c.stage(0, c.length(p)), brk = c.stage(first.length(), c.length(p));
-                sb.append(String.format(Locale.ROOT, " (%d climbs of %s, %s breaks)", c.stages(), seconds(first.length()), seconds(brk.length())));
-            }
         }
         return sb.toString();
     }

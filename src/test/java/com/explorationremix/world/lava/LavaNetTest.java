@@ -12,30 +12,35 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LavaNetTest {
     @Test
-    void theVersionIsFour() {
+    void theVersionIsFive() {
         // any change to a message's fields needs a new version, so an old client is refused cleanly when it joins
-        // (4: 0.21.6's sync carries the rise's climbs)
-        assertEquals("4", LavaNet.VERSION);
+        // (4: 0.21.6's sync carried the rise's climbs; 5: 0.25.4's says whether the quakes run instead, and the nonstop quake)
+        assertEquals("5", LavaNet.VERSION);
     }
 
     @Test
-    void aSyncComesBackAsSentWithItsClimbs() {
-        LavaNet.Sync s = new LavaNet.Sync(true, 20_700, new int[]{18300, 1800, 2400, 1200, 300}, false, -1890, 40, -1850, -1920, 4, 0.5);
+    void aSyncComesBackAsSent() {
+        LavaNet.Sync s = new LavaNet.Sync(true, 20_700, new int[]{15300, 3600, 3600, 1200, 300}, false, -774, 127, -641, -784, true);
         FriendlyByteBuf b = buf();
         s.write(b);
-        assertTrue(b.readableBytes() <= 56, "about 50 bytes: " + b.readableBytes());
+        assertTrue(b.readableBytes() <= 44, "about 40 bytes: " + b.readableBytes());
         LavaNet.Sync back = LavaNet.Sync.read(b);
         assertEquals(0, b.readableBytes());
         assertArrayEquals(s.lengths(), back.lengths());
         assertEquals(new LavaNet.Sync(back.on(), back.tick(), s.lengths(), back.frozen(), back.tableY(), back.rise(), back.top(), back.bottom(),
-                back.stages(), back.breakShare()), s);
+                back.quakes()), s);
         // the client's cycle is the server's: the same height at every tick
-        LavaCycle server = new LavaCycle(s.lengths(), 40, 4, 0.5), client = back.cycle();
+        LavaCycle server = new LavaCycle(s.lengths(), 127), client = back.cycle();
         for (int t = 0; t < 24000; t += 13) assertEquals(server.height(t), client.height(t), 0, "at " + t);
         LavaNet.Sync off = LavaNet.Sync.off();
         assertFalse(off.on());
+        assertFalse(off.quakes());
         off.write(b = buf());
         assertFalse(LavaNet.Sync.read(b).on());
+        // quakes off: the client plays the build-up's rumbles itself
+        LavaNet.Sync quiet = new LavaNet.Sync(true, 0, s.lengths(), true, -774, 127, -641, -784, false);
+        quiet.write(b = buf());
+        assertFalse(LavaNet.Sync.read(b).quakes());
     }
 
     private static FriendlyByteBuf buf() { return new FriendlyByteBuf(Unpooled.buffer()); }
@@ -47,6 +52,7 @@ class LavaNetTest {
                 new LavaNet.Quake(LavaNet.Quake.TREMOR, 1, 0, 30, 0.15F, 0, -1, false),
                 new LavaNet.Quake(LavaNet.Quake.CLIMB, 1 << 20, -5, 50, 0.4F, Integer.MAX_VALUE, 49, false),
                 new LavaNet.Quake(LavaNet.Quake.BIG, 3, 1000, 250, 1F, Integer.MIN_VALUE, 0, true),
+                new LavaNet.Quake(LavaNet.Quake.RISE, 12, 18_689, 3811, 1F, 77, -1, true),
                 LavaNet.Quake.end(42)};
         for (LavaNet.Quake q : all) {
             FriendlyByteBuf b = buf();
