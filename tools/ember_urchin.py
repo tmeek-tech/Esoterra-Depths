@@ -331,7 +331,7 @@ def geometry_json(parts):
 
 
 def item_texture(path):
-    """The Ember Urchin Spine (its drop, and a long-burning fuel): a black needle from corner to corner with an
+    """The Heliozoa Spine (its drop, and a long-burning fuel): a black needle from corner to corner with an
     orange-hot point, a pale glint along it."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
@@ -364,8 +364,9 @@ def write(assets, write_json):
     item_texture(os.path.join(item_dir, NAME + "_spine.png"))
     write_json(os.path.join(assets, "models", "item", NAME + "_spine.json"),
                {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{NAME}_spine"}})
-    return {f"entity.{MOD}.{NAME}": "Ember Urchin", f"item.{MOD}.{NAME}_spawn_egg": "Ember Urchin Spawn Egg",
-            f"item.{MOD}.{NAME}_spine": "Ember Urchin Spine",
+    # shown as the Heliozoa since 0.25.2 (its ids stay ember_urchin)
+    return {f"entity.{MOD}.{NAME}": "Heliozoa", f"item.{MOD}.{NAME}_spawn_egg": "Heliozoa Spawn Egg",
+            f"item.{MOD}.{NAME}_spine": "Heliozoa Spine",
             f"death.attack.{MOD}.{NAME}": "%1$s was pricked to death by %2$s",
             f"death.attack.{MOD}.{NAME}.item": "%1$s was pricked to death by %2$s"}
 

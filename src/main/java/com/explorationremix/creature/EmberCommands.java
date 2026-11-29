@@ -27,18 +27,19 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix ember: looking after the Wasteland's ember urchins while testing (operators only).
+ * /remix ember: looking after the Wasteland's heliozoa (shown as the Ember Urchin from 0.23.7 to 0.25.1; the ember_urchin
+ * ids and this command's name kept) while testing (operators only).
  * <ul>
  *     <li>{@code /remix ember spawn}: one where you look, stood up on its spines over the floor there</li>
- *     <li>{@code /remix ember list [radius]}: the urchins round you, nearest first: where, what each is doing, and how
+ *     <li>{@code /remix ember list [radius]}: the heliozoa round you, nearest first: where, what each is doing, and how
  *     fast it goes (blocks a second, over the last second or so)</li>
- *     <li>{@code /remix ember tp [n] [distance]}: to the nth nearest urchin (from 1), standing that far off it (8
+ *     <li>{@code /remix ember tp [n] [distance]}: to the nth nearest heliozoa (from 1), standing that far off it (8
  *     blocks, or the distance given) on the floor of its tunnel ahead of it, facing it</li>
  *     <li>{@code /remix ember flare}: the nearest flares (as if hurt) for ten seconds</li>
  *     <li>{@code /remix ember chase}: the nearest (within 32) comes for you, as if you hurt it (0.24.3); its chase
  *     shows in {@code list}</li>
  *     <li>{@code /remix ember refill}: one set down out of sight round you now, as the top-up would, whatever the count</li>
- *     <li>{@code /remix ember counts}: floors looked at and urchins set down with the world since the game started, and
+ *     <li>{@code /remix ember counts}: floors looked at and heliozoa set down with the world since the game started, and
  *     by the top-up</li>
  * </ul>
  */
@@ -80,7 +81,7 @@ public final class EmberCommands {
         e.setDown(at.x, at.y, at.z, Math.atan2(look.z, look.x));
         level.addFreshEntity(e);
         Vec3 shown = at;
-        src.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "An ember urchin at %.1f %.1f %.1f", shown.x, shown.y, shown.z)), true);
+        src.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "A heliozoa at %.1f %.1f %.1f", shown.x, shown.y, shown.z)), true);
         return 1;
     }
 
@@ -96,7 +97,7 @@ public final class EmberCommands {
         CommandSourceStack src = c.getSource();
         Vec3 p = src.getPosition();
         List<EmberUrchinEntity> all = near(src, radius);
-        StringBuilder b = new StringBuilder(all.size() + " ember urchin(s) within " + radius + " blocks");
+        StringBuilder b = new StringBuilder(all.size() + " heliozoa within " + radius + " blocks");
         for (EmberUrchinEntity e : all.subList(0, Math.min(all.size(), 16)))
             b.append(String.format(Locale.ROOT, "\n %.1f %.1f %.1f (%d off): %s", e.getX(), e.getY() + EmberUrchinEntity.HALF, e.getZ(),
                     (int) e.position().distanceTo(p), e.describe()));
@@ -112,7 +113,7 @@ public final class EmberCommands {
         }
         List<EmberUrchinEntity> all = near(src, 512);
         if (all.size() < n) {
-            src.sendFailure(Component.literal("Only " + all.size() + " ember urchin(s) within 512 blocks"));
+            src.sendFailure(Component.literal("Only " + all.size() + " heliozoa within 512 blocks"));
             return 0;
         }
         EmberUrchinEntity e = all.get(n - 1);
@@ -132,7 +133,7 @@ public final class EmberCommands {
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
         player.teleportTo(level, spot.x, spot.y, spot.z, yaw, pitch);
         Vec3 shown = spot;
-        src.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "%.1f blocks off an ember urchin at %.1f %.1f %.1f: %s",
+        src.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "%.1f blocks off a heliozoa at %.1f %.1f %.1f: %s",
                 shown.distanceTo(m), m.x, m.y, m.z, e.describe())), true);
         return 1;
     }
@@ -155,11 +156,11 @@ public final class EmberCommands {
     private static int flare(CommandContext<CommandSourceStack> c) {
         List<EmberUrchinEntity> all = near(c.getSource(), 64);
         if (all.isEmpty()) {
-            c.getSource().sendFailure(Component.literal("No ember urchin within 64 blocks"));
+            c.getSource().sendFailure(Component.literal("No heliozoa within 64 blocks"));
             return 0;
         }
         all.get(0).flareFor(200);
-        c.getSource().sendSuccess(() -> Component.literal("The nearest ember urchin flares"), false);
+        c.getSource().sendSuccess(() -> Component.literal("The nearest heliozoa flares"), false);
         return 1;
     }
 
@@ -171,14 +172,14 @@ public final class EmberCommands {
         }
         List<EmberUrchinEntity> all = near(src, 32);
         if (all.isEmpty()) {
-            src.sendFailure(Component.literal("No ember urchin within 32 blocks"));
+            src.sendFailure(Component.literal("No heliozoa within 32 blocks"));
             return 0;
         }
         if (!all.get(0).chaseFor(player)) {
             src.sendFailure(Component.literal("It chases no one in creative, spectating or in Peaceful"));
             return 0;
         }
-        src.sendSuccess(() -> Component.literal("The nearest ember urchin comes for you"), false);
+        src.sendSuccess(() -> Component.literal("The nearest heliozoa comes for you"), false);
         return 1;
     }
 
@@ -189,13 +190,13 @@ public final class EmberCommands {
             return 0;
         }
         int n = EmberRefill.lookRound(src.getLevel(), player, true);
-        src.sendSuccess(() -> Component.literal(n > 0 ? "An ember urchin set down out of sight" : "No spot out of sight found this time"), false);
+        src.sendSuccess(() -> Component.literal(n > 0 ? "A heliozoa set down out of sight" : "No spot out of sight found this time"), false);
         return n;
     }
 
     private static int counts(CommandContext<CommandSourceStack> c) {
         c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "With the world: %d floors looked at, %d urchins set down. Top-up: %d looks, %d set down.",
+                "With the world: %d floors looked at, %d heliozoa set down. Top-up: %d looks, %d set down.",
                 EmberUrchinsFeature.FLOORS.get(), EmberUrchinsFeature.PLACED.get(), EmberRefill.LOOKS, EmberRefill.PLACED)), false);
         return 1;
     }

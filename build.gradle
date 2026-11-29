@@ -138,4 +138,6 @@ test {
     ['lurker.clips', 'lurker.only', 'lurker.fps', 'lurker.colour', 'lurker.zoom', 'lurker.debug', 'lurker.trace', 'lurker.az', 'lurker.could', 'lurker.x0', 'lurker.z0', 'lurker.size', 'lurker.flue', 'lurker.wide', 'lurker.narrow', 'lurker.seats'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the ember urchin's (EmberClips' scenes and its walks through the Wasteland, 0.23.7)
     ['ember.clips', 'ember.only', 'ember.fps', 'ember.zoom', 'ember.debug', 'ember.seeds', 'ember.ticks', 'ember.x', 'ember.z', 'ember.sheet', 'ember.draw'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    // and the Cave Bats' (BatClips, 0.25.2): a roost bursting, the stream down a hall, a bat up close
+    ['bats.clips', 'bats.only', 'bats.fps'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }
