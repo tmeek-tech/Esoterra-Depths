@@ -20,14 +20,15 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Draws a colony's bats (the client's {@link BatFlock}), each as {@link BatShape} lays it out: a small furred body and
- * head with two ears, and two wings of leathery membrane that beat as it flies and wrap round it as it hangs. In vanilla's
- * bat browns (tools/cave_bats.py paints the texture, its wings' trailing edges scalloped by cut-out), lit by the
- * light where each bat is rather than where the colony's centre is, so a stream pouring past a torch flickers light
- * and dark as it goes. Drawn both sides (the wings are single panels), as cut-outs: no glow, no blending.
+ * Draws a colony's bats (the client's {@link BatFlock}), each as {@link BatShape} lays it out: vanilla's own bat, its
+ * boxes cut from vanilla's bat texture (so a resource pack that changes the bat changes these too), with two wings that
+ * beat as it flies and wrap round it as it hangs, lit by the light where each bat is rather than where the colony's
+ * centre is, so a stream pouring past a torch flickers light and dark as it goes. Drawn both sides (the wings are
+ * single panels), as cut-outs: no glow, no blending.
  */
 public class BatColonyRenderer extends EntityRenderer<BatColony> {
-    public static final ResourceLocation TEXTURE = new ResourceLocation(ExplorationRemix.MOD_ID, "textures/entity/bat_colony/bat.png");
+    /** Vanilla's bat texture (0.25.6: the colonies are vanilla's bats, Taran's pick). */
+    public static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/bat.png");
     /** For the shot driver's "! bats" ({@link #devLog}): colonies drawn, and bats in them, since the last look. */
     private static int devDrawn, devBats;
 

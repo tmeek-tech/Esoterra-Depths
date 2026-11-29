@@ -139,5 +139,5 @@ test {
     // and the ember urchin's (EmberClips' scenes and its walks through the Wasteland, 0.23.7)
     ['ember.clips', 'ember.only', 'ember.fps', 'ember.zoom', 'ember.debug', 'ember.seeds', 'ember.ticks', 'ember.x', 'ember.z', 'ember.sheet', 'ember.draw'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the Cave Bats' (BatClips, 0.25.2): a roost bursting, the stream down a hall, a bat up close
-    ['bats.clips', 'bats.only', 'bats.fps'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    ['bats.clips', 'bats.only', 'bats.fps', 'bats.texture'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }

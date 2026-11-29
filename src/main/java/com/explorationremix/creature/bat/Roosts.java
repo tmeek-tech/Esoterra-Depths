@@ -16,10 +16,13 @@ import java.util.List;
 public final class Roosts {
     private Roosts() {}
 
-    /** How far apart two hanging bats keep, about (blocks): wingtip to wingtip, folded. */
-    public static final double SPACING = 0.3;
+    /**
+     * How far apart two hanging bats keep, about (blocks): wingtip to wingtip, folded (0.34 since 0.25.6, when they took
+     * vanilla's chunkier bat, wings wrapped in front of it).
+     */
+    public static final double SPACING = 0.34;
     /** A second pass, when there is too little ceiling, lets them hang this close. */
-    static final double CRAMPED = 0.2;
+    static final double CRAMPED = 0.24;
     /** No bat hangs further from the anchor than this. */
     public static final double REACH = 3.2;
     /** The points on a face: a three by three grid, each nudged up to {@link #NUDGE}. */

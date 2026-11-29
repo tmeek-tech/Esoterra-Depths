@@ -1,17 +1,20 @@
 package com.explorationremix.creature.bat;
 
 /**
- * How one bat of a {@link BatFlock} is drawn. Its body and head are small boxes with two ears on top; each wing is two
- * panels of membrane, the arm's (shoulder and hip to wrist) and the hand's (wrist out to the tip, swept back), so a
- * beat bends at the wrist as a bat's does: the arm leads and the hand follows a little after, and on the upstroke the
- * wing draws in a little. Flying, the bat's head leads the way it flies, banked into its turns; hanging, it hangs head
- * down from its point under the ceiling, its feet at the point and its wings wrapped round its belly, now and then
- * stretching one out; between the two it turns over by the shortest way round, as one swinging up onto the rock.
+ * How one bat of a {@link BatFlock} is drawn: as vanilla's own bat, its boxes cut from its own texture (0.25.6, Taran:
+ * "more like cute vanilla bats, especially their face"), moved by the flock's flight. A body box with the feet under
+ * it; a head as wide as the body with the two big ears on top and vanilla's face, its two pale eyes at the face's
+ * edges; and on each side two flat panels of wing cut from vanilla's, the arm's and the hand's, so a beat bends at the
+ * wrist: the arm leads and the hand follows a little after, and on the upstroke the wing draws in a little. Flying, the
+ * bat's head leads the way it flies, banked into its turns, its face forward and its ears up; hanging, it hangs head
+ * down from its point under the ceiling, its feet at the point and its wings wrapped round it as vanilla's are, its
+ * head turned to look out (upside down, as vanilla's does), now and then stretching a wing out; between the two it
+ * turns over by the shortest way round, as one swinging up onto the rock.
  *
- * <p>A bat is about {@link #SIZE} times {@link #SPAN} across the wings (a block and a little more), each its own size
- * ({@link #scale}). Plain numbers and no game
- * classes, so the game's renderer and the offline test pictures draw the very same bat: corners come out through a
- * {@link Sink}, four to a quad, with the texture's coordinates (0 to 1 across its 32 by 32 pixels) and a normal.
+ * <p>At {@link #SIZE} a bat is vanilla's size, {@link #SPAN} across the wings (a little under a block), each its own
+ * size about that ({@link #scale}). Plain numbers and no game classes, so the game's renderer and the offline test
+ * pictures draw the very same bat: corners come out through a {@link Sink}, four to a quad, with the texture's
+ * coordinates (0 to 1 across vanilla's 64 by 64 bat texture) and a normal.
  */
 public final class BatShape {
     private BatShape() {}
@@ -22,25 +25,36 @@ public final class BatShape {
         void vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz);
     }
 
+    /**
+     * Every bat is drawn this much bigger than the frame's numbers below: vanilla's size (its model's pixels drawn at
+     * 0.35 of a sixteenth of a block), so a colony hanging on a far ceiling reads as the bats players know.
+     */
+    public static final double SIZE = 1.75;
+
     // ------------------------------------------------------------------------------------------------ sizes
     // In the bat's own frame: x to its left, y out of its back, z out of its head (so the frame turns into the world's
-    // without a mirror: x is y across z); blocks, before its own scale. It is the same either side, so a wing "side 1"
-    // is its left and "side -1" its right.
-    static final double BODY_W = 0.034, BODY_H = 0.028, BODY_BACK = -0.072, BODY_FRONT = 0.058;
-    static final double HEAD_W = 0.027, HEAD_LO = -0.02, HEAD_HI = 0.028, HEAD_BACK = 0.05, HEAD_FRONT = 0.104;
-    static final double EAR_X = 0.016, EAR_Z = 0.074, EAR_TALL = 0.044, EAR_WIDE = 0.011, EAR_LEAN = 0.014;
-    /** Where the wing joins the body (the shoulder; its trailing edge joins at the hip, behind it). */
-    static final double SHOULDER_X = 0.03, SHOULDER_Y = 0.01, SHOULDER_Z = 0.03, HIP_Z = -0.06;
-    /** The arm (shoulder to wrist) and the hand (wrist to tip), out from the body. */
-    static final double ARM = 0.125, HAND = 0.16;
-    /** The wing's trailing edge: at the wrist (behind the shoulder), and halfway out the hand; the tip's sweep back. */
-    static final double TRAIL_WRIST = -0.125, TRAIL_HAND = -0.12, TIP_SWEEP = -0.07;
-    /** The tail's membrane runs back this far behind the hips. */
-    static final double TAIL = -0.115;
+    // without a mirror: x is y across z); blocks, before its own scale, counted in vanilla's model pixels (PX). It is
+    // the same either side, so a wing "side 1" is its left and "side -1" its right.
+    /** One of vanilla's model pixels, in the frame's blocks: at {@link #SIZE}, vanilla's 0.35 of a sixteenth of a block. */
+    static final double PX = 0.35 / 16.0 / SIZE;
+    /**
+     * Vanilla's bat model in its own space (pixels; x to the bat's left, y down from its head to its feet, z out of its
+     * back): the head a 6 cube about (0, 0, 0), the body 6 by 12 by 6 under it from y 4, the feet a plate under that,
+     * the ears on top of the head. The frame's middle is the body's, vanilla's y {@link #BODY_MID}; the head sits a
+     * pixel nearer the body than vanilla's model has it ({@link #HEAD_Z}, closing the gap a level body would show from
+     * the side), and the wings a pixel back with it, so hanging, the eyes still just clear the wrapped wings.
+     */
+    static final double BODY_MID = 10.0, HEAD_Z = 9.0;
+    /** The wings' root, along the body near its back (pixels from its middle), and the arm and the hand, out from it. */
+    static final double WING_X = 2.0, WING_Y = 2.0, ARM = 10.0, HAND = 8.0;
+    /** Each panel's leading and trailing edge along the body (pixels, z): vanilla's wing, a pixel back. */
+    static final double ARM_LEAD = 8.0, ARM_TRAIL = -8.0, HAND_LEAD = 7.0, HAND_TRAIL = -5.0;
     /** Across the wings, tip to tip, at its own size 1. */
-    public static final double SPAN = 2.0 * (SHOULDER_X + ARM + HAND);
-    /** Hanging, its body's middle is this far under the point its feet grip. */
-    static final double HANG_DROP = -BODY_BACK + 0.012;
+    public static final double SPAN = 2.0 * (WING_X + ARM + HAND) * PX;
+    /** Hanging, its body's middle is this far under the point its feet grip (its feet at the point). */
+    static final double HANG_DROP = 12.0 * PX;
+    /** Hanging, the tips of its ears (the lowest of it) are this far under its body's middle. */
+    static final double HANG_EARS = (HEAD_Z + 6.0) * PX;
 
     // ------------------------------------------------------------------------------------------------ the wingbeat
     /** The arm's angle above level at the middle of its beat, how far it beats either way, and the hand's (degrees). */
@@ -48,28 +62,26 @@ public final class BatShape {
     /** How far behind the arm the hand beats (radians of the beat). */
     static final double HAND_LAG = 0.85;
     /** On the upstroke the wing draws in: the arm to this share of its reach, the hand to this. */
-    static final double UP_ARM = 0.9, UP_HAND = 0.62;
-    /** Folded: the arm swung down this far past level and the hand on round under the belly, both drawn in to this share. */
-    static final double FOLD_ARM = -100.0, FOLD_HAND = -78.0, FOLD_SPAN = 0.3;
+    static final double UP_ARM = 0.92, UP_HAND = 0.78;
+    /**
+     * Folded, as vanilla's resting bat: the arm swung round past the body's side to in front of its belly, the hand on
+     * round across the belly to the other side (degrees; the wings stay their full size, wrapped round it).
+     */
+    static final double FOLD_ARM = -72.0, FOLD_HAND = -99.0;
     /** A hanging bat's stretch: the wing half out, down and to the side, opened this far at most. */
     static final double STRETCH_ARM = -40.0, STRETCH_HAND = 18.0, STRETCH_OPEN = 0.7;
+    /** The head's turn about its middle (radians): flying, a quarter turn up so its face looks ahead; hanging, none. */
+    static final double HEAD_FLYING = -Math.PI / 2.0;
 
     // ------------------------------------------------------------------------------------------------ the texture
-    // 32 by 32 pixels (tools/cave_bats.py paints it): its back and belly fur, its face and the fur of its head, its
-    // ears, and the two halves of a wing's membrane (the arm's on the left, the hand's on the right), each with its
-    // leading edge along the top and its trailing edge, scalloped between the fingers, along the bottom.
-    static final float[] BACK = px(0, 0, 8, 8), BELLY = px(0, 8, 8, 16), FACE = px(8, 0, 16, 8), HEAD = px(8, 8, 16, 16),
-            EAR = px(16, 0, 20, 6), WING_ARM = px(0, 16, 16, 32), WING_HAND = px(16, 16, 32, 32), TAIL_SKIN = px(20, 8, 28, 14);
+    // Vanilla's bat texture, 64 by 64 pixels: the boxes are cut from it as vanilla's model cuts them (cube), the wing
+    // panels from the front faces of vanilla's wing boxes, each with its root at the leading edge's start.
+    /** The arm's panel (root at the leading edge first, then the wrist) and the hand's (the wrist, then the tip). */
+    static final float[] WING_ARM = tx(53, 1, 43, 17), WING_HAND = tx(33, 17, 25, 29);
 
-    private static float[] px(int x0, int y0, int x1, int y1) {
-        return new float[]{x0 / 32.0F, y0 / 32.0F, x1 / 32.0F, y1 / 32.0F};
+    private static float[] tx(int u0, int v0, int u1, int v1) {
+        return new float[]{u0 / 64.0F, v0 / 64.0F, u1 / 64.0F, v1 / 64.0F};
     }
-
-    /**
-     * Every bat is drawn this much bigger than the frame's numbers above (a small bat's, a span of {@link #SPAN}): about
-     * a vanilla bat's size, so a colony hanging on a far ceiling still reads as bats, not specks.
-     */
-    public static final double SIZE = 1.75;
 
     /** A bat's own size: {@link #SIZE} times 0.9 to 1.1, from its number. */
     public static double scale(long seed, int id) {
@@ -115,17 +127,16 @@ public final class BatShape {
         double s = scale;
         double cx = C[0] - ox, cy = C[1] - oy, cz = C[2] - oz;
 
-        // the body and the head
-        box(cx, cy, cz, s, -BODY_W, -BODY_H, BODY_BACK, BODY_W, BODY_H, BODY_FRONT, BACK, BELLY, BACK, out);
-        box(cx, cy, cz, s, -HEAD_W, HEAD_LO, HEAD_BACK, HEAD_W, HEAD_HI, HEAD_FRONT, HEAD, HEAD, FACE, out);
-        // the ears, leaning back a little
-        for (int side = -1; side <= 1; side += 2) {
-            set(0, side * (EAR_X - EAR_WIDE), HEAD_HI, EAR_Z + 0.006);
-            set(1, side * (EAR_X + EAR_WIDE), HEAD_HI, EAR_Z - 0.006);
-            set(2, side * (EAR_X + EAR_WIDE * 0.35), HEAD_HI + EAR_TALL, EAR_Z - EAR_LEAN);
-            set(3, side * (EAR_X - EAR_WIDE * 0.25), HEAD_HI + EAR_TALL * 0.92, EAR_Z - EAR_LEAN + 0.004);
-            quad(cx, cy, cz, s, 0, 1, 2, 3, EAR, side < 0, out);
-        }
+        // the body and the feet under it, as vanilla's model has them
+        part(0.0, BODY_MID);
+        cube(cx, cy, cz, s, -3, 4, -3, 6, 12, 6, 0, 16, false, ALL, out);
+        cube(cx, cy, cz, s, -5, 16, 0, 10, 6, 1, 0, 34, false, NORTH, out);
+        // the head and its ears: flying, turned a quarter up so its face looks ahead and its ears stand up; hanging, as
+        // vanilla's hangs, its face looking out from its belly's side, upside down, its ears down
+        part(HEAD_FLYING * (1.0 - h), HEAD_Z);
+        cube(cx, cy, cz, s, -3, -3, -3, 6, 6, 6, 0, 0, false, ALL, out);
+        cube(cx, cy, cz, s, -4, -6, -2, 3, 4, 1, 24, 0, false, ALL, out);
+        cube(cx, cy, cz, s, 1, -6, -2, 3, 4, 1, 24, 0, true, ALL, out);
 
         // the wings
         double beat = f.flap(i, t);
@@ -138,18 +149,13 @@ public final class BatShape {
             if (stretch > 0.0 && (side < 0) == right) o = Math.max(o, STRETCH_OPEN * stretch * h);
             wing(cx, cy, cz, s, side, beat, o, h, out);
         }
-        // the tail's membrane between the legs
-        set(0, SHOULDER_X * 0.8, SHOULDER_Y - 0.004, HIP_Z);
-        set(1, -SHOULDER_X * 0.8, SHOULDER_Y - 0.004, HIP_Z);
-        set(2, -0.006, SHOULDER_Y - 0.008, TAIL);
-        set(3, 0.006, SHOULDER_Y - 0.008, TAIL);
-        quad(cx, cy, cz, s, 0, 1, 2, 3, TAIL_SKIN, true, out);
     }
 
     /**
-     * One wing ({@code side} 1 its left, -1 its right): the arm's panel from the shoulder and hip out to the wrist, the
-     * hand's from the wrist out to the tip. How far up each is comes from the beat, blended to the folded pose as the
-     * wing closes ({@code open} 0) and, hanging ({@code hang}), to the stretched pose rather than the beat.
+     * One wing ({@code side} 1 its left, -1 its right), as vanilla's two flat panels: the arm's from its root along the
+     * body out to the wrist, the hand's from the wrist out to the tip, each as long along the body as vanilla's (the
+     * texture's cut-out gives the wing its shape). How far up each is comes from the beat, blended to the folded pose as
+     * the wing closes ({@code open} 0) and, hanging ({@code hang}), to the stretched pose rather than the beat.
      */
     private static void wing(double cx, double cy, double cz, double s, int side, double beat, double open, double hang, Sink out) {
         double sin = Math.sin(beat), up = Math.max(0.0, Math.cos(beat));
@@ -159,25 +165,21 @@ public final class BatShape {
         double armReach = lerp(1.0 - (1.0 - UP_ARM) * up, 1.0, hang), handReach = lerp(1.0 - (1.0 - UP_HAND) * up, 1.0, hang);
         double arm = Math.toRadians(lerp(FOLD_ARM, armSpread, open));
         double hand = arm + Math.toRadians(lerp(FOLD_HAND, handSpread, open));
-        double ar = ARM * lerp(FOLD_SPAN, armReach, open), hr = HAND * lerp(FOLD_SPAN, handReach, open);
-        double ax = Math.cos(arm), ay = Math.sin(arm), hx = Math.cos(hand), hy = Math.sin(hand);
-        // shoulder, wrist, the trailing edge at the wrist, the hip
-        double sx = SHOULDER_X, sy = SHOULDER_Y, sz = SHOULDER_Z;
-        double wx = sx + ax * ar, wy = sy + ay * ar, wz = sz + 0.006 * (ar / ARM);
-        double fold = 0.45 + 0.55 * (ar / ARM);           // a closing wing's chord bunches up too
-        double px = sx + ax * ar * 0.9, py = sy + ay * ar * 0.9, pz = sz + TRAIL_WRIST * fold;
-        double k = hr / HAND;
-        // the tip, and the trailing edge halfway out the hand
-        double tx = wx + hx * hr, ty = wy + hy * hr, tz = wz + TIP_SWEEP * k;
-        double mx = wx + hx * hr * 0.55, my = wy + hy * hr * 0.55, mz = wz + TRAIL_HAND * fold * (0.5 + 0.5 * k);
-        set(0, side * sx, sy, sz);
-        set(1, side * wx, wy, wz);
-        set(2, side * px, py, pz);
-        set(3, side * sx, sy, HIP_Z);
-        set(4, side * tx, ty, tz);
-        set(5, side * mx, my, mz);
+        double ar = ARM * lerp(1.0, armReach, open), hr = HAND * lerp(1.0, handReach, open);
+        // the root, the wrist and the tip, across the body
+        double rx = WING_X, ry = WING_Y;
+        double wx = rx + Math.cos(arm) * ar, wy = ry + Math.sin(arm) * ar;
+        double tx = wx + Math.cos(hand) * hr, ty = wy + Math.sin(hand) * hr;
+        set(0, side * rx * PX, ry * PX, ARM_LEAD * PX);
+        set(1, side * wx * PX, wy * PX, ARM_LEAD * PX);
+        set(2, side * wx * PX, wy * PX, ARM_TRAIL * PX);
+        set(3, side * rx * PX, ry * PX, ARM_TRAIL * PX);
         quad(cx, cy, cz, s, 0, 1, 2, 3, WING_ARM, side < 0, out);
-        quad(cx, cy, cz, s, 1, 4, 5, 2, WING_HAND, side < 0, out);
+        set(4, side * wx * PX, wy * PX, HAND_LEAD * PX);
+        set(5, side * tx * PX, ty * PX, HAND_LEAD * PX);
+        set(6, side * tx * PX, ty * PX, HAND_TRAIL * PX);
+        set(7, side * wx * PX, wy * PX, HAND_TRAIL * PX);
+        quad(cx, cy, cz, s, 4, 5, 6, 7, WING_HAND, side < 0, out);
     }
 
     // ------------------------------------------------------------------------------------------------ corners
@@ -186,18 +188,68 @@ public final class BatShape {
         P[k][0] = x; P[k][1] = y; P[k][2] = z;
     }
 
-    /**
-     * The quad on the frame points a, b, c, d (in the bat's frame, {@code s} times its size, about its body's middle
-     * at (cx, cy, cz)), cut from the texture's {@code uv} with a's corner at its top left; its normal from its corners.
-     */
-    private static void quad(double cx, double cy, double cz, double s, int a, int b, int c, int d, float[] uv, Sink out) {
-        quad(cx, cy, cz, s, a, b, c, d, uv, false, out);
-    }
+    // the part being drawn: vanilla's model space (pixels) into the bat's frame (blocks), row by row (x, y, z, 1)
+    private static final double[] T = new double[12];
 
     /**
-     * As {@link #quad(double, double, double, double, int, int, int, int, float[], Sink)}, its normal turned over when
-     * {@code flip}: a sheet (a wing, an ear, the tail) lit from the side it shows outward whichever way round its
-     * corners run, so the wing mirrored across the body is lit as the other is.
+     * Sets the part being drawn: vanilla's model space into the bat's frame (its x the frame's, its z out of the back the
+     * frame's y, its y down from the head the frame's -z), turned {@code turn} radians about x round vanilla's (0, 0, 0),
+     * which then lies {@code z} pixels along the frame's z.
+     */
+    private static void part(double turn, double z) {
+        double c = Math.cos(turn), sn = Math.sin(turn);
+        T[0] = PX; T[1] = 0.0; T[2] = 0.0; T[3] = 0.0;
+        T[4] = 0.0; T[5] = sn * PX; T[6] = c * PX; T[7] = 0.0;
+        T[8] = 0.0; T[9] = -c * PX; T[10] = sn * PX; T[11] = z * PX;
+    }
+
+    /** Corner k at (x, y, z) in vanilla's model space, into the bat's frame by the part being drawn. */
+    private static void corner(int k, double x, double y, double z) {
+        set(k, T[0] * x + T[1] * y + T[2] * z + T[3], T[4] * x + T[5] * y + T[6] * z + T[7], T[8] * x + T[9] * y + T[10] * z + T[11]);
+    }
+
+    /** A box's faces, as vanilla names them (its y runs down, its north is the front). */
+    static final int DOWN = 1, UP = 2, WEST = 4, NORTH = 8, EAST = 16, SOUTH = 32, ALL = 63;
+
+    /**
+     * One of vanilla's boxes, laid out and cut from its texture as vanilla's model does it: from (x0, y0, z0) in its
+     * model space, w by h by d pixels, its texture's corner at (u, v), mirrored as vanilla's left ear is; only the faces
+     * in {@code faces}.
+     */
+    private static void cube(double cx, double cy, double cz, double s, double x0, double y0, double z0, double w, double h, double d,
+                             int u, int v, boolean mirror, int faces, Sink out) {
+        double xa = mirror ? x0 + w : x0, xb = mirror ? x0 : x0 + w, y1 = y0 + h, z1 = z0 + d;
+        corner(0, xa, y0, z0);
+        corner(1, xb, y0, z0);
+        corner(2, xb, y1, z0);
+        corner(3, xa, y1, z0);
+        corner(4, xa, y0, z1);
+        corner(5, xb, y0, z1);
+        corner(6, xb, y1, z1);
+        corner(7, xa, y1, z1);
+        if ((faces & DOWN) != 0) quad(cx, cy, cz, s, 5, 4, 0, 1, u + d + w, v, u + d, v + d, mirror, out);
+        if ((faces & UP) != 0) quad(cx, cy, cz, s, 2, 3, 7, 6, u + d + w + w, v + d, u + d + w, v, mirror, out);
+        if ((faces & WEST) != 0) quad(cx, cy, cz, s, 0, 4, 7, 3, u + d, v + d, u, v + d + h, mirror, out);
+        if ((faces & NORTH) != 0) quad(cx, cy, cz, s, 1, 0, 3, 2, u + d + w, v + d, u + d, v + d + h, mirror, out);
+        if ((faces & EAST) != 0) quad(cx, cy, cz, s, 5, 1, 2, 6, u + d + d + w, v + d, u + d + w, v + d + h, mirror, out);
+        if ((faces & SOUTH) != 0) quad(cx, cy, cz, s, 4, 5, 6, 7, u + d + d + w + w, v + d, u + d + d + w, v + d + h, mirror, out);
+    }
+
+    /** As {@link #quad(double, double, double, double, int, int, int, int, float[], boolean, Sink)}, cut from texture pixels. */
+    private static void quad(double cx, double cy, double cz, double s, int a, int b, int c, int d,
+                             double u0, double v0, double u1, double v1, boolean flip, Sink out) {
+        UV[0] = (float) (u0 / 64.0); UV[1] = (float) (v0 / 64.0); UV[2] = (float) (u1 / 64.0); UV[3] = (float) (v1 / 64.0);
+        quad(cx, cy, cz, s, a, b, c, d, UV, flip, out);
+    }
+
+    private static final float[] UV = new float[4];
+
+    /**
+     * The quad on the frame points a, b, c, d (in the bat's frame, {@code s} times its size, about its body's middle
+     * at (cx, cy, cz)), cut from the texture's {@code uv} (u0, v0, u1, v1) with a at (u0, v0), b at (u1, v0), c at
+     * (u1, v1), d at (u0, v1); its normal from its corners, turned over when {@code flip}: a sheet (a wing) lit from the
+     * side it shows outward whichever way round its corners run, so the wing mirrored across the body is lit as the
+     * other is, and a mirrored box's faces outward as the other's are.
      */
     private static void quad(double cx, double cy, double cz, double s, int a, int b, int c, int d, float[] uv, boolean flip, Sink out) {
         int base = 8;
@@ -224,29 +276,6 @@ public final class BatShape {
 
     private static void emit(Sink out, double[] w, float u, float v, double nx, double ny, double nz) {
         out.vertex((float) w[0], (float) w[1], (float) w[2], u, v, (float) nx, (float) ny, (float) nz);
-    }
-
-    /**
-     * A box in the bat's frame from (x0, y0, z0) to (x1, y1, z1): its top (out of the back) cut from {@code top}, its
-     * underside from {@code under}, its front from {@code front}, the rest from {@code top}.
-     */
-    private static void box(double cx, double cy, double cz, double s, double x0, double y0, double z0, double x1, double y1, double z1,
-                            float[] top, float[] under, float[] front, Sink out) {
-        // +y, -y
-        set(0, x0, y1, z1); set(1, x1, y1, z1); set(2, x1, y1, z0); set(3, x0, y1, z0);
-        quad(cx, cy, cz, s, 0, 1, 2, 3, top, out);
-        set(0, x0, y0, z0); set(1, x1, y0, z0); set(2, x1, y0, z1); set(3, x0, y0, z1);
-        quad(cx, cy, cz, s, 0, 1, 2, 3, under, out);
-        // +z (its face or chest, top edge up), -z
-        set(0, x1, y1, z1); set(1, x0, y1, z1); set(2, x0, y0, z1); set(3, x1, y0, z1);
-        quad(cx, cy, cz, s, 0, 1, 2, 3, front, out);
-        set(0, x0, y1, z0); set(1, x1, y1, z0); set(2, x1, y0, z0); set(3, x0, y0, z0);
-        quad(cx, cy, cz, s, 0, 1, 2, 3, top, out);
-        // +x, -x
-        set(0, x1, y1, z0); set(1, x1, y1, z1); set(2, x1, y0, z1); set(3, x1, y0, z0);
-        quad(cx, cy, cz, s, 0, 1, 2, 3, top, out);
-        set(0, x0, y1, z1); set(1, x0, y1, z0); set(2, x0, y0, z0); set(3, x0, y0, z1);
-        quad(cx, cy, cz, s, 0, 1, 2, 3, top, out);
     }
 
     // ------------------------------------------------------------------------------------------------ frames

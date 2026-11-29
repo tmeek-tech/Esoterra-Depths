@@ -8,7 +8,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** How a bat is drawn: hanging head down under its point, wings spread in flight, never torn turning over between. */
+/**
+ * How a bat is drawn: hanging head down under its point, wings spread in flight, never torn turning over between; and
+ * as vanilla's bat (0.25.6), its face looking ahead in flight and out from its belly's side hanging.
+ */
 class BatShapeTest {
     static final long SEED = 31L;
 
@@ -42,11 +45,11 @@ class BatShapeTest {
                 wide = Math.max(wide, Math.hypot(c[0] - s.x(), c[2] - s.z()));
             }
             assertTrue(highest <= s.y() + 0.04 * scale, "nothing much above its feet: " + (highest - s.y()));
-            double drop = (BatShape.HANG_DROP + BatShape.HEAD_FRONT) * scale;
-            assertEquals(s.y() - drop, lowest, 0.01, "its head the lowest of it");
+            double drop = (BatShape.HANG_DROP + BatShape.HANG_EARS) * scale;
+            assertEquals(s.y() - drop, lowest, 0.01, "its head the lowest of it, its ears down as vanilla's hang");
             if (f.stretch(i) == 0.0) {
                 still++;
-                assertTrue(wide < 0.12 * scale, "wings wrapped round it, not spread: " + wide);
+                assertTrue(wide < 10.5 * BatShape.PX * scale, "wings wrapped round it, not spread: " + wide);
             } else assertTrue(wide < (BatShape.SPAN * 0.5 + 0.05) * scale, "a wing half out: " + wide);
         }
         assertTrue(still > 12, "most hang still");
@@ -73,6 +76,42 @@ class BatShapeTest {
         }
         assertTrue(widest > 0.4 * BatShape.SPAN * scale, "spread wide on the beat: " + widest);
         assertTrue(furthest < (BatShape.SPAN * 0.5 + 0.05) * scale, "no part flung out: " + furthest);
+    }
+
+    /** The normal of bat i's face: the one quad cut wholly from vanilla's face (u and v 6 to 12 of its 64). */
+    static double[] faceNormal(BatFlock f, int i, double t) {
+        List<float[]> all = new ArrayList<>();
+        BatShape.draw(f, i, t, BatShape.scale(SEED, f.id(i)), SEED, 0.0, 0.0, 0.0,
+                (x, y, z, u, v, nx, ny, nz) -> all.add(new float[]{u * 64.0F, v * 64.0F, nx, ny, nz}));
+        double[] n = null;
+        for (int q = 0; q + 3 < all.size(); q += 4) {
+            boolean face = true;
+            for (int k = q; k < q + 4; k++) face &= all.get(k)[0] >= 5.99F && all.get(k)[0] <= 12.01F && all.get(k)[1] >= 5.99F && all.get(k)[1] <= 12.01F;
+            if (!face) continue;
+            assertNull(n, "one face");
+            float[] c = all.get(q);
+            n = new double[]{c[2], c[3], c[4]};
+        }
+        assertNotNull(n, "a face");
+        return n;
+    }
+
+    @Test
+    void itsFaceLooksAheadFlyingAndOutHanging() {
+        BatFlock f = new BatFlock(SEED);
+        int i = f.add(0.0, 4.0, 0.0);
+        for (int t = 0; t < 20; t++) f.step(0.0, 4.0, 0.0, BatFlock.ANYWHERE);
+        assertEquals(0.0, f.hang(i, 1.0), "flying");
+        double[] n = faceNormal(f, i, 1.0);
+        double hx = f.fx(i, 1.0), hy = f.fy(i, 1.0), hz = f.fz(i, 1.0), hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+        assertTrue((n[0] * hx + n[1] * hy + n[2] * hz) / hl > 0.99, "flying, its face looks the way it flies");
+
+        BatFlock g = new BatFlock(SEED);
+        int j = g.add(0.5, 3.0, 0.5);
+        g.seat(j, new Spot(0.5, 4.0 - Roosts.LIFT, 0.5, 1.0));
+        double[] m = faceNormal(g, j, 1.0);
+        assertEquals(0.0, m[1], 1e-5, "hanging, it looks out level, as vanilla's does");
+        assertTrue(m[0] * Math.cos(1.0) + m[2] * Math.sin(1.0) < -0.99, "out from its belly's side, away from its back");
     }
 
     @Test
