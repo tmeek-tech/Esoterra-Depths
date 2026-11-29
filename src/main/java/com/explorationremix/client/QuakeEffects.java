@@ -6,6 +6,7 @@ import com.explorationremix.registry.ERParticles;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.world.lava.LavaNet;
 import com.explorationremix.world.quake.Fall;
+import com.explorationremix.world.quake.QuakeSchedule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -48,9 +49,10 @@ import java.util.Map;
  *     {@link CameraShake}), plays the quake's crack and long dry grinding of stone ({@code quake.rumble}) and shakes grit
  *     out of the rock over the player; a tremor or a climb answer shivers the view, crackles ({@code quake.tremor}) and
  *     drops a little grit, in full when it toppled something within 32 blocks of the player and otherwise by the
- *     client's {@code tremorEffects} (by default one in three faintly). All of it is scaled by the player's height: in
- *     full in the Galleries' rows, fading out over the 48 rows above. A held quake does not shake; its dust goes on at
- *     the held moment's strength.</li>
+ *     client's {@code tremorEffects} (by default one in three faintly). The nonstop quake of the lava's rise (0.25.4)
+ *     rocks the view as a big quake does, rolling at half its size between surges ({@link Shake#rise}), and grinds again
+ *     at each surge, its grit following it. All of it is scaled by the player's height: in full in the Galleries' rows,
+ *     fading out over the 48 rows above. A held quake does not shake; its dust goes on at the held moment's strength.</li>
  *     <li><b>Ceiling debris</b> ({@link LavaNet.Debris}): a block about to drop cracks overhead ({@code quake.crack},
  *     heard from far below with its direction) and trickles grit, and grit patters on the floor where it will land; this
  *     is gameplay, so it shows with caveParticles off and at "Minimal" (forced, thinned by hand). A falling block too far
@@ -117,30 +119,37 @@ public final class QuakeEffects {
 
     /** One quake as this client knows it. */
     private static final class Quake {
-        boolean big;
+        boolean big, rise;
         long start;
         int duration, seed, held = -1;
         float strength;
         boolean felt, sounded;
-        @Nullable SoundInstance sound;
+        /** Its sounds: the onset's, and for the nonstop quake each surge's grinding (stopped together at its end). */
+        final List<SoundInstance> sounds = new ArrayList<>();
+        /** For the nonstop quake: the ticks into it its surges come at, and the last surge whose grinding has played. */
+        int[] surges = new int[0];
+        int heardSurge = -1;
         /** Grit owed to the air, carried from tick to tick. */
         double dust;
 
         void set(LavaNet.Quake q) {
             big = q.kind() == LavaNet.Quake.BIG;
+            boolean again = rise && seed == q.seed() && duration == q.duration();
+            rise = q.kind() == LavaNet.Quake.RISE;
             start = q.start();
             duration = q.duration();
             strength = q.strength();
             seed = q.seed();
             held = q.held();
             felt = q.felt();
+            if (rise && !again) surges = QuakeSchedule.surges(seed, duration);
         }
 
         /** Ticks into it at game time {@code now} and the partial tick: the held moment while it is held. */
         double into(long now, float partial) { return held >= 0 ? held : now - start + partial; }
 
-        /** How this player feels it: a big quake in full, a tremor by {@code tremorEffects} and its {@code felt}. */
-        double share() { return big ? 1 : Shake.tremorShare(tremorMode(), felt, seed); }
+        /** How this player feels it: a big quake and the nonstop quake in full, a tremor by {@code tremorEffects} and its {@code felt}. */
+        double share() { return big || rise ? 1 : Shake.tremorShare(tremorMode(), felt, seed); }
     }
 
     /** One ceiling block warned of: waiting to drop, or in the air. */
@@ -193,7 +202,7 @@ public final class QuakeEffects {
         own(level);
         if (q.kind() == LavaNet.Quake.END) {
             Quake e = QUAKES.remove(q.id());
-            if (e != null && e.sound != null) mc.getSoundManager().stop(e.sound);
+            if (e != null) for (SoundInstance si : e.sounds) mc.getSoundManager().stop(si);
             return;
         }
         // a quake already known (told again on a hold or a release, or after coming back near) only moves on
@@ -267,16 +276,39 @@ public final class QuakeEffects {
     /** A quake's sound, once, when it is first seen running (one that has nearly run out is left silent). */
     private static void onset(Minecraft mc, ClientLevel level, Quake e) {
         Player player = mc.player;
-        long left = e.duration - (level.getGameTime() - e.start);
+        long into = level.getGameTime() - e.start, left = e.duration - into;
         if (player == null || left < Math.min(40, e.duration / 2)) return;
+        if (e.rise) {
+            // the nonstop quake grinds at each surge (quakes()); seen late, from the surge it is in
+            e.heardSurge = Shake.heardBefore(into, e.surges);
+            return;
+        }
         double f = e.share() * height(level, player);
         float volume = (float) ((e.big ? 0.6 + 0.4 * e.strength : 0.3 + 0.3 * e.strength) * f);
+        grind(mc, level, e, e.big ? ERSounds.QUAKE_RUMBLE.get() : ERSounds.QUAKE_TREMOR.get(), volume);
+    }
+
+    /** A quake's sound all round the listener, kept with it so its end stops it: the whole cavern shakes. */
+    private static void grind(Minecraft mc, ClientLevel level, Quake e, SoundEvent sound, float volume) {
         if (volume < 0.02F) return;
-        SoundEvent sound = e.big ? ERSounds.QUAKE_RUMBLE.get() : ERSounds.QUAKE_TREMOR.get();
-        // all round the listener: the whole cavern shakes
-        e.sound = new SimpleSoundInstance(sound.getLocation(), SoundSource.AMBIENT, Math.min(1, volume), 0.95F + 0.1F * level.random.nextFloat(),
+        SoundInstance si = new SimpleSoundInstance(sound.getLocation(), SoundSource.AMBIENT, Math.min(1, volume), 0.95F + 0.1F * level.random.nextFloat(),
                 level.random, false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
-        mc.getSoundManager().play(e.sound);
+        e.sounds.removeIf(old -> !mc.getSoundManager().isActive(old));
+        e.sounds.add(si);
+        mc.getSoundManager().play(si);
+    }
+
+    /**
+     * The nonstop quake's grinding: each surge (5 to 10 seconds apart) plays the big quake's long rumble again, the onset
+     * louder, so they run into one another the whole way up. One whose surge has nearly gone by is left out.
+     */
+    private static void surgeSound(Minecraft mc, ClientLevel level, Player player, Quake e, double t) {
+        int k = Shake.surgeToHear(t, e.surges, e.heardSurge);
+        if (k < 0) return;
+        e.heardSurge = k;
+        if (t - e.surges[k] > Shake.SURGE_RISE * 2 || e.duration - t < 40) return;
+        double f = height(level, player);
+        grind(mc, level, e, ERSounds.QUAKE_RUMBLE.get(), (float) ((k == 0 ? 1.0 : 0.7) * (0.6 + 0.4 * e.strength) * f));
     }
 
     // ================================================================================================ the shake
@@ -288,7 +320,8 @@ public final class QuakeEffects {
         if (h <= 0) return;
         long now = level.getGameTime();
         for (Quake e : QUAKES.values()) {
-            out.quake(e.big, e.into(now, partial), e.duration, e.strength, h, e.share(), e.seed, e.held >= 0);
+            if (e.rise) out.rise(e.into(now, partial), e.duration, e.strength, h, e.seed, e.surges, e.held >= 0);
+            else out.quake(e.big, e.into(now, partial), e.duration, e.strength, h, e.share(), e.seed, e.held >= 0);
         }
     }
 
@@ -348,6 +381,7 @@ public final class QuakeEffects {
     private static void quakes(ClientLevel level, Player player, Vec3 cam, long now, RandomSource random) {
         boolean particles = ERClientConfig.INSTANCE.caveParticles.get();
         double h = height(level, player);
+        Minecraft mc = Minecraft.getInstance();
         for (Iterator<Quake> it = QUAKES.values().iterator(); it.hasNext(); ) {
             Quake e = it.next();
             double t = e.into(now, 0);
@@ -355,8 +389,10 @@ public final class QuakeEffects {
                 it.remove();
                 continue;
             }
+            if (e.rise && e.held < 0 && e.sounded) surgeSound(mc, level, player, e, t);
             if (!particles || h <= 0) continue;
-            double rate = e.big ? BIG_DUST * e.strength * Shake.bigEnvelope(t, e.duration)
+            double rate = e.rise ? BIG_DUST * e.strength * Shake.riseLevel(t, e.duration, e.surges)
+                    : e.big ? BIG_DUST * e.strength * Shake.bigEnvelope(t, e.duration)
                     : TREMOR_DUST * e.share() * Shake.tremorEnvelope(t, e.duration);
             e.dust += rate * h / 20;
             for (; e.dust >= 1; e.dust--) dust(level, cam, random);

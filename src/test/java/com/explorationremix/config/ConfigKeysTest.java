@@ -66,30 +66,34 @@ class ConfigKeysTest {
     }
 
     /**
-     * 0.21.6, the lava plane: the calm and the fall have new names for their new defaults (15.25 calm minutes, a
-     * 15-second fall), so a file written before keeps none of the old 13.5 and 2; the rise's climbs and breaks are new.
+     * 0.25.4, the one-go flood: every phase share has a new name for its new default (12.75 calm minutes, a 3-minute
+     * build-up of quakes, a 3-minute rise, a minute full, a 15-second fall), so a file written before keeps none of
+     * 0.21.6's 15.25, 1.5 and 2; the rise's climbs and breaks are gone.
      */
     @Test
-    void theLavaCycleKeysAreThePlanes() {
-        assertFalse(WORLD.contains("lavaCycle.calm"), "the old calm share is still in the config");
-        assertFalse(WORLD.contains("lavaCycle.drain"), "the old drain share is still in the config");
-        assertEquals(15.25, spec(WORLD, "lavaCycle.calmMinutes").getDefault());
-        assertEquals(1.5, spec(WORLD, "lavaCycle.warning").getDefault());
-        assertEquals(2.0, spec(WORLD, "lavaCycle.rise").getDefault());
-        assertEquals(1.0, spec(WORLD, "lavaCycle.full").getDefault());
-        assertEquals(0.25, spec(WORLD, "lavaCycle.fallMinutes").getDefault());
-        assertEquals(4, spec(WORLD, "lavaCycle.climbs").getDefault());
-        assertEquals(0.5, spec(WORLD, "lavaCycle.breakShare").getDefault());
-        // the defaults are LavaCycle's own
+    void theLavaCycleKeysAreTheFloods() {
+        for (String k : List.of("lavaCycle.calm", "lavaCycle.drain", "lavaCycle.calmMinutes", "lavaCycle.warning", "lavaCycle.rise",
+                "lavaCycle.full", "lavaCycle.fallMinutes", "lavaCycle.climbs", "lavaCycle.breakShare")) {
+            assertFalse(WORLD.contains(k), k + " is still in the config");
+        }
+        assertEquals(20.0, spec(WORLD, "lavaCycle.cycleMinutes").getDefault());
+        assertEquals(12.75, spec(WORLD, "lavaCycle.calmTime").getDefault());
+        assertEquals(3.0, spec(WORLD, "lavaCycle.buildUpTime").getDefault());
+        assertEquals(3.0, spec(WORLD, "lavaCycle.riseTime").getDefault());
+        assertEquals(1.0, spec(WORLD, "lavaCycle.fullTime").getDefault());
+        assertEquals(0.25, spec(WORLD, "lavaCycle.fallTime").getDefault());
+        // the defaults are LavaCycle's own, and add up to the cycle's 20 minutes
         double[] shares = com.explorationremix.world.lava.LavaCycle.DEFAULT_SHARES;
-        assertEquals(shares[0], (double) spec(WORLD, "lavaCycle.calmMinutes").getDefault());
-        assertEquals(shares[4], (double) spec(WORLD, "lavaCycle.fallMinutes").getDefault());
-        assertEquals(com.explorationremix.world.lava.LavaCycle.DEFAULT_STAGES, spec(WORLD, "lavaCycle.climbs").getDefault());
-        assertEquals(com.explorationremix.world.lava.LavaCycle.DEFAULT_BREAK_SHARE, (double) spec(WORLD, "lavaCycle.breakShare").getDefault());
-        // Taran's other picks fit the ranges: three climbs with 40-second breaks, six with 12-second ones
-        assertTrue(spec(WORLD, "lavaCycle.climbs").test(3) && spec(WORLD, "lavaCycle.climbs").test(6));
-        assertTrue(spec(WORLD, "lavaCycle.breakShare").test(80.0 / 120));
-        assertFalse(spec(WORLD, "lavaCycle.breakShare").test(1.0), "a rise needs some time to climb");
+        String[] keys = {"calmTime", "buildUpTime", "riseTime", "fullTime", "fallTime"};
+        double sum = 0;
+        for (int i = 0; i < keys.length; i++) {
+            assertEquals(shares[i], (double) spec(WORLD, "lavaCycle." + keys[i]).getDefault(), keys[i]);
+            sum += shares[i];
+        }
+        assertEquals(20.0, sum, 1e-12);
+        // a phase may be turned off, but not made negative
+        assertTrue(spec(WORLD, "lavaCycle.buildUpTime").test(0.0));
+        assertFalse(spec(WORLD, "lavaCycle.riseTime").test(-1.0));
     }
 
     @Test

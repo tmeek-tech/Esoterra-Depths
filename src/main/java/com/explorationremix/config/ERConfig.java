@@ -37,8 +37,8 @@ public final class ERConfig {
     public final LayerConfig[] layers = new LayerConfig[4];
     // The Basalt Galleries' lava cycle (world.lava.LavaFlood), read while the server runs.
     public final ForgeConfigSpec.BooleanValue lavaCycleEnabled;
-    public final ForgeConfigSpec.DoubleValue lavaCycleMinutes, lavaCalm, lavaWarning, lavaRise, lavaFull, lavaDrain, lavaBreakShare;
-    public final ForgeConfigSpec.IntValue lavaChecksPerTick, lavaChangesPerTick, lavaRadius, lavaClimbs;
+    public final ForgeConfigSpec.DoubleValue lavaCycleMinutes, lavaCalm, lavaWarning, lavaRise, lavaFull, lavaDrain;
+    public final ForgeConfigSpec.IntValue lavaChecksPerTick, lavaChangesPerTick, lavaRadius;
     // 0.9.0: the Basalt Galleries' quakes (world.quake.Quakes) and the Caldera's eruptions (world.eruption.Eruptions), and
     // 0.5.1's terrain reset (world.lava.TerrainReset), read while the server runs. Keys whose meaning or default changed
     // from 0.8.0's are new names, so Forge drops the old ones from a player's file and writes the new defaults.
@@ -185,26 +185,29 @@ public final class ERConfig {
                 .define("denRifts", true);
         b.pop();
 
-        // 0.21.6: the sea is a smooth plane that climbs in stages and falls at once; the calm and the fall have new names
-        // (calmMinutes, fallMinutes) for their new defaults, so a file written before keeps none of the old 13.5 and 2.0
-        b.comment("The Basalt Galleries' lava cycle: one lava sea, a smooth surface over the whole layer, that rises 40 blocks over the layer's",
-                "lava table in climbs with breaks between them and falls back at once, on the layer's own clock, the same for every player,",
-                "with warning signs before it rises and before each climb. Anything under its surface is in lava. Read while the server runs.")
+        // 0.25.4: the sea rises in one go to the brim of the lower Galleries, after a build-up of quakes. The phases' shares
+        // have new names (calmTime and the rest) for their new defaults, so a file written before keeps none of 0.21.6's
+        // 15.25, 1.5 and 2.0 (Forge keeps a key's old value while it is in range, and drops keys it no longer knows: the
+        // climbs and breakShare of 0.21.6's stepped rise go)
+        b.comment("The Basalt Galleries' lava cycle: one lava sea, a smooth surface over the whole layer, that rises over the layer's lava",
+                "table in one go and falls back at once, on the layer's own clock, the same for every player. It fills the lower Galleries",
+                "to a block under the brim of the ways up into the Wasteland (127 blocks), so the high ground and the ruins go under and",
+                "you must climb out. Quakes come closer and closer together before it rises and shake the ground all the way up. Anything",
+                "under its surface is in lava. Read while the server runs.")
                 .push("lavaCycle");
         lavaCycleEnabled = b.comment("Run the cycle. Turned off, the lava stays down at its table.")
                 .define("enabled", true);
         lavaCycleMinutes = b.comment("Length of one cycle in minutes of game time. A change takes effect when the next cycle begins.")
                 .defineInRange("cycleMinutes", 20.0, 1.0, 240.0);
         lavaCalm = b.comment("How the cycle is shared out between its phases, in proportion (the defaults are minutes of the 20-minute cycle):",
-                "calm, with the lava at its table.").defineInRange("calmMinutes", 15.25, 0.0, 1000.0);
-        lavaWarning = b.comment("Warning: rumbles, shaking and smoke, the lava still at its table.").defineInRange("warning", 1.5, 0.0, 1000.0);
-        lavaRise = b.comment("Rise: the lava climbs 40 blocks in its climbs, with the breaks between them.").defineInRange("rise", 2.0, 0.0, 1000.0);
-        lavaFull = b.comment("Full: the lava stays at its height while the land resets.").defineInRange("full", 1.0, 0.0, 1000.0);
-        lavaDrain = b.comment("Fall: the lava drops back to its table in one smooth fall.").defineInRange("fallMinutes", 0.25, 0.0, 1000.0);
-        lavaClimbs = b.comment("How many climbs the rise is made of, each an equal share of the 40 blocks (1: one steady climb).")
-                .defineInRange("climbs", 4, 1, 20);
-        lavaBreakShare = b.comment("The share of the rise spent in the breaks between its climbs, when the lava holds still (0.5: half of it;",
-                "with the defaults, four climbs of 15 seconds and three breaks of 20).").defineInRange("breakShare", 0.5, 0.0, 0.9);
+                "calm, with the lava at its table.").defineInRange("calmTime", 12.75, 0.0, 1000.0);
+        lavaWarning = b.comment("Build-up, the lava still at its table: big quakes, the first at its start, each gap two thirds of the last, until",
+                "the ground shakes nonstop just before the lava rises (with quakes off: rumbles, shaking and smoke).")
+                .defineInRange("buildUpTime", 3.0, 0.0, 1000.0);
+        lavaRise = b.comment("Rise: the lava climbs to the brim in one go, steadily, gathering speed at its start and slowing at its end, the",
+                "ground shaking nonstop.").defineInRange("riseTime", 3.0, 0.0, 1000.0);
+        lavaFull = b.comment("Full: the lava stays at the brim while the land resets.").defineInRange("fullTime", 1.0, 0.0, 1000.0);
+        lavaDrain = b.comment("Fall: the lava drops back to its table in one smooth fall.").defineInRange("fallTime", 0.25, 0.0, 1000.0);
         lavaChecksPerTick = b.comment("Most blocks the drain looks at in one tick, over all players: only for lava blocks a build before 0.21.6 left",
                 "in the Galleries (the sea was blocks then), which drain when a player comes near.").defineInRange("checksPerTick", 16384, 256, 1_000_000);
         lavaChangesPerTick = b.comment("Most of those blocks the drain changes in one tick, over all players (each one is re-lit and sent to the",

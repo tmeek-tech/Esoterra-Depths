@@ -36,12 +36,15 @@ import javax.annotation.Nullable;
  * The lava cycle's warning signs, on each client: no clock on the screen, only the layer itself telling you, as the
  * rain does in Rain World. Played only in the Basalt Galleries, and stronger the nearer you are to the lava's surface.
  * <ul>
- *     <li><b>Warning</b> (the lava still at its table): deep rumbles through the rock, far apart at first and closer
- *     and louder toward the rise, each with a jolt of the view over a slight tremor that grows; the lava's surface
- *     bubbling and bursting more and more, with pops, smoke and embers.</li>
- *     <li><b>Rise</b>, in climbs with breaks between them (0.21.6): while it climbs, a continuous low surge, lava popping
- *     and smoking all over its surface and a gentle steady shake; in a break the lava holds, the surge sinks and the
- *     surface settles, then stirs again, and a rumble with a jolt of the view comes just before the next climb.</li>
+ *     <li><b>Warning</b>, the build-up (the lava still at its table): the lava's surface bubbling and bursting more and
+ *     more, with pops, smoke and embers. Since 0.25.4 the quakes are the build-up's warning (Taran's card: "no, quakes
+ *     are the warning"), so this plays no rumbles or shaking of its own while the server runs quakes; with them off, deep
+ *     rumbles through the rock, far apart at first and closer and louder toward the rise, each with a jolt of the view
+ *     over a slight tremor that grows.</li>
+ *     <li><b>Rise</b>, in one go since 0.25.4 (in climbs with breaks between them from 0.21.6): a continuous low surge
+ *     that swells as the lava gathers speed and sinks as it slows into the brim, and lava popping and smoking all over
+ *     its surface; the nonstop quake shakes the ground (with quakes off, a gentle steady shake and a rumble now and
+ *     then).</li>
  *     <li><b>Full</b>: heavy smoke over the lava while the surge dies away.</li>
  *     <li><b>Fall</b> (the drain, now one quick drop): a deep rumble and a jolt as it goes, the surge with it, and
  *     hissing and steam off the wet basalt the lava has just left, which go on cooling a while into the calm.</li>
@@ -67,13 +70,14 @@ public final class LavaWarnings {
     /** Sounds left this second, so a busy surface does not pile up pops and hisses. */
     private static int pops, hisses;
     @Nullable private static Surge surge;
-    /** The break (by its climb) whose warning before the next climb has played, or -1; the phase a tick ago. */
-    private static int warnedClimb = -1;
+    /** The phase a tick ago. */
     @Nullable private static LavaCycle.Phase lastPhase;
-    /** A break stirs again over its last this many ticks, and the rumble before the next climb comes this many before it. */
-    static final int STIR = 120, WARN_AHEAD = 40;
     /** The wet basalt goes on steaming this many ticks into the calm after the fall. */
     static final int COOL_AFTER = 400;
+    /** The rise's surge never sinks under this share as the lava gathers speed or slows, and the full phase's starts from it. */
+    static final float SURGE_FLOOR = 0.35F;
+    /** The steam off the wet basalt is looked for this far under and over the player, in rows. */
+    static final int COOL_UNDER = 16, COOL_OVER = 24;
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
     private static final BlockPos.MutableBlockPos ABOVE = new BlockPos.MutableBlockPos();
 
@@ -120,7 +124,6 @@ public final class LavaWarnings {
         cycle = null;
         syncedAt = Long.MIN_VALUE;
         LavaPlane.CLIENT.off();
-        warnedClimb = -1;
         lastPhase = null;
         shake = shakeBefore = jolt = 0;
         // leaving the world stops every sound
@@ -153,47 +156,35 @@ public final class LavaWarnings {
             float near = (float) Mth.clamp(1 - above / 64.0, 0.3, 1.0);
             double u = st.progress();
             int full = s.tableY() + s.rise();
+            // 0.25.4: with the server's quakes on they are the build-up's warning and shake the rise
+            boolean quakes = s.quakes();
             switch (st.phase()) {
                 case WARNING -> {
-                    tremor = (float) (0.04 + 0.22 * u) * near;
-                    if (--nextRumble <= 0) {
-                        rumble(random, (float) (0.35 + 0.65 * u) * near, (float) (0.4 + 0.9 * u) * near);
-                        nextRumble = (int) (Mth.lerp(u, 300, 50) * (0.75 + 0.5 * random.nextDouble()));
+                    if (!quakes) {
+                        tremor = (float) (0.04 + 0.22 * u) * near;
+                        if (--nextRumble <= 0) {
+                            rumble(random, (float) (0.35 + 0.65 * u) * near, (float) (0.4 + 0.9 * u) * near);
+                            nextRumble = (int) (Mth.lerp(u, 300, 50) * (0.75 + 0.5 * random.nextDouble()));
+                        }
                     }
                     surface(level, player, random, surface, up, above, (int) (16 + 48 * u), (float) u);
-                    warnedClimb = -1;
                 }
                 case RISE -> {
-                    LavaCycle.Stage sg = cycle.stage(st);
-                    if (sg == null || sg.climbing()) {
-                        // a climb: the surge, a steady shake, the surface popping all over
+                    // one climb: the surge swells as the lava gathers speed and sinks as it slows into the brim
+                    surgeVolume = SURGE_FLOOR + (1 - SURGE_FLOOR) * (float) LavaCycle.pace(u);
+                    if (!quakes) {
                         tremor = 0.3F * near;
-                        // it swells in over two seconds, from where the break left it after the first climb
-                        surgeVolume = sg == null ? 1 : (float) Math.min(1, (sg.index() > 0 ? 0.5 : 0) + sg.into() / 40);
                         if (--nextRumble <= 0) {
                             rumble(random, 0.6F * near, 0.6F * near);
                             nextRumble = 160 + random.nextInt(140);
                         }
-                        surface(level, player, random, surface, up, above, 72, 1);
-                    } else {
-                        // a break: the lava holds, the surge sinks and the surface settles; over the break's last
-                        // seconds it stirs again, and a rumble with a jolt comes just before the next climb
-                        double left = sg.left();
-                        float stir = (float) Mth.clamp(1 - left / STIR, 0, 1);
-                        tremor = (0.06F + 0.16F * stir) * near;
-                        surgeVolume = 0.12F + 0.4F * stir * stir;
-                        surface(level, player, random, surface, up, above, (int) (12 + 52 * stir), 0.15F + 0.85F * stir);
-                        if (warnedClimb != sg.index() && left <= WARN_AHEAD && !s.frozen()) {
-                            rumble(random, 0.9F * near, 1.2F * near);
-                            warnedClimb = sg.index();
-                        }
-                        nextRumble = 120 + random.nextInt(80);
                     }
+                    surface(level, player, random, surface, up, above, 72, 1);
                 }
                 case FULL -> {
                     float fade = Math.max(0, 1 - st.into() / 300F);
-                    tremor = 0.3F * near * fade;
-                    surgeVolume = fade;
+                    tremor = quakes ? 0 : 0.3F * near * fade;
+                    surgeVolume = SURGE_FLOOR * fade;
                     smoke(level, player, random, surface, up, above);
                 }
                 case DRAIN -> {
@@ -205,7 +196,6 @@ public final class LavaWarnings {
                 }
                 default -> {
                     nextRumble = 100;
-                    warnedClimb = -1;
                     // the basalt the fall left goes on steaming a while into the calm
                     if (st.into() < COOL_AFTER) cooling(level, player, random, surface, full, 0.5F * (1 - st.into() / (float) COOL_AFTER));
                 }
@@ -294,13 +284,16 @@ public final class LavaWarnings {
         }
     }
 
-    /** Hissing and steam off the basalt the draining lava has just left (the band between its surface and its full height). */
+    /**
+     * Hissing and steam off the basalt the draining lava has just left (the band between its surface and its full height),
+     * near the player's own rows: since 0.25.4 that band is the whole lower Galleries.
+     */
     private static void cooling(ClientLevel level, Player player, RandomSource random, double surface, int full, float strength) {
-        int from = Mth.ceil(surface);
-        if (full <= from) return;
+        int from = Math.max(Mth.ceil(surface), player.getBlockY() - COOL_UNDER), to = Math.min(full, player.getBlockY() + COOL_OVER);
+        if (to <= from) return;
         boolean particles = ERClientConfig.INSTANCE.caveParticles.get();
         for (int k = 0; k < 80; k++) {
-            int y = from + random.nextInt(full - from);
+            int y = from + random.nextInt(to - from);
             POS.set(player.getBlockX() + random.nextInt(49) - 24, y, player.getBlockZ() + random.nextInt(49) - 24);
             BlockState s = level.getBlockState(POS);
             if (s.isAir() || !s.getFluidState().isEmpty() || !s.isFaceSturdy(level, POS, Direction.UP)) continue;

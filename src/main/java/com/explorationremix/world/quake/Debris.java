@@ -36,7 +36,12 @@ import java.util.UUID;
 
 /**
  * Ceiling debris (0.9.0, spec 4.4): in a big quake, and only with the terrain reset putting the holes back
- * ({@code terrainDamage}), natural ceiling rock comes loose round the players and falls.
+ * ({@code terrainDamage}), natural ceiling rock comes loose round the players and falls. In the nonstop quake of the
+ * lava's rise (0.25.4, Taran's card: "all the way up, about one every 2 s") it comes loose all the while, a pick every
+ * {@link #RISE_EVERY} ticks for each player at the default {@code debrisPerQuake} (in proportion to it otherwise), with
+ * twice its picks' blocks for a player at most (as a big quake's 16 picks may take 32) and {@code debrisMax} for each
+ * minute of it; a block that landed keeps the next ones off its column for {@link #LANDED_KEEP} ticks only, so the
+ * columns round a player who stays put do not run out over its minutes.
  *
  * <ul>
  *     <li><b>Picks</b> (4.4.1). For each actor whose feet are in the layer, {@code round(debrisPerQuake × strength)}
@@ -66,8 +71,11 @@ final class Debris {
     static final int PICKS_FROM = 10, PICKS_TO_END = 40;
     /** Most picks in one tick, over all players. */
     static final int PICKS_PER_TICK = 2;
-    /** Most blocks for one player in one quake. */
+    /** Most blocks for one player in one big quake. */
     static final int PER_PLAYER = 32;
+    /** The nonstop quake of the rise picks once every this many ticks for each player at the default debrisPerQuake ({@link #DEFAULT_PER_QUAKE}). */
+    static final int RISE_EVERY = 40;
+    static final int DEFAULT_PER_QUAKE = 16;
     /** Columns tried for one pick. */
     static final int TRIES = 8;
     /** No block comes down within this many blocks (either way) of one of the same quake that landed. */
@@ -81,13 +89,38 @@ final class Debris {
 
     private static final Direction[] SIDES = {Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH};
 
+    /**
+     * The nonstop quake of the rise forgets a landed block's column this many ticks after it landed (a big quake's
+     * length), so over its minutes the picks round a player who stays put do not run out of columns.
+     */
+    static final int LANDED_KEEP = 200;
+
     /** What one quake's debris has done so far. */
     static final class Plan {
         /** For each player: picks done (or skipped), blocks taken. */
         final Map<UUID, int[]> players = new HashMap<>();
         int blocks;
-        /** The columns of the blocks that landed. */
+        /** The columns of the blocks that landed, and the game time each landed at. */
         final LongArrayList landed = new LongArrayList();
+        final LongArrayList landedAt = new LongArrayList();
+
+        void landed(int x, int z, long at) {
+            landed.add(column(x, z));
+            landedAt.add(at);
+        }
+
+        /** Forgets the blocks that landed before game time {@code before}. */
+        void forget(long before) {
+            int keep = 0;
+            for (int i = 0; i < landed.size(); i++) {
+                if (landedAt.getLong(i) < before) continue;
+                landed.set(keep, landed.getLong(i));
+                landedAt.set(keep, landedAt.getLong(i));
+                keep++;
+            }
+            landed.size(keep);
+            landedAt.size(keep);
+        }
     }
 
     /** One block warned of: waiting to drop, or in the air. */
@@ -150,7 +183,7 @@ final class Debris {
         @Override
         public void landed(FallingBlockEntity e, BlockPos at) {
             PIECES.remove(this);
-            if (event != null && event.drops != null) event.drops.landed.add(column(at.getX(), at.getZ()));
+            if (event != null && event.drops != null) event.drops.landed(at.getX(), at.getZ(), e.level().getGameTime());
         }
 
         @Override
@@ -174,17 +207,21 @@ final class Debris {
 
     // ================================================================================================ picks
 
-    /** One tick of a big quake that is not held: the picks that are due for its actors. */
+    /** One tick of a big quake or the nonstop quake that is not held: the picks that are due for its actors. */
     static void picks(ServerLevel level, Quakes.Event e, List<ServerPlayer> actors, List<ServerPlayer> watchers, long now) {
-        if (e.kind != QuakeSchedule.BIG || actors.isEmpty() || !terrainDamage()) return;
+        if (!e.shakesAll() || actors.isEmpty() || !terrainDamage()) return;
         LavaFlood.Band band = LavaFlood.band();
         if (band == null) return;
         ERConfig cfg = ERConfig.INSTANCE;
-        int n = (int) Math.round(cfg.quakeDebrisPerQuake.get() * (double) e.strength);
-        int max = cfg.quakeDebrisMax.get();
+        int perQuake = cfg.quakeDebrisPerQuake.get();
+        int n = picksFor(e.kind, e.duration, e.strength, perQuake);
+        int max = mostFor(e.kind, e.duration, cfg.quakeDebrisMax.get());
+        // a big quake's 16 picks may take up to 32 blocks for a player with their neighbours; the nonstop quake keeps that share
+        int perPlayer = e.kind == QuakeSchedule.RISE ? 2 * n : PER_PLAYER;
         if (n <= 0 || max <= 0) return;
         Plan plan = e.drops;
         if (plan == null) plan = e.drops = new Plan();
+        if (e.kind == QuakeSchedule.RISE) plan.forget(now - LANDED_KEEP);
         int into = e.into(now);
         int due = dueBy(into, n, e.duration);
         int budget = PICKS_PER_TICK;
@@ -199,15 +236,31 @@ final class Debris {
                 plan.players.put(p.getUUID(), a);
             }
             while (a[0] < due && budget > 0) {
-                if (a[1] >= PER_PLAYER || plan.blocks >= max) {
+                if (a[1] >= perPlayer || plan.blocks >= max) {
                     a[0] = due;
                     break;
                 }
                 a[0]++;
                 budget--;
-                pick(level, reader, band, e, plan, a, p, watchers, now, max);
+                pick(level, reader, band, e, plan, a, p, watchers, now, max, perPlayer);
             }
         }
+    }
+
+    /**
+     * How many picks a quake of {@code kind} makes for each player: a big quake {@code round(debrisPerQuake x strength)};
+     * the nonstop quake one every {@link #RISE_EVERY} ticks of its length at the default debrisPerQuake, in proportion to
+     * it otherwise (none at 0).
+     */
+    static int picksFor(int kind, int duration, float strength, int perQuake) {
+        if (kind == QuakeSchedule.RISE) return (int) Math.round(duration / (double) RISE_EVERY * perQuake / DEFAULT_PER_QUAKE);
+        return (int) Math.round(perQuake * (double) strength);
+    }
+
+    /** The most blocks a quake of {@code kind} brings down over all players: {@code debrisMax}, for each minute of the nonstop quake. */
+    static int mostFor(int kind, int duration, int debrisMax) {
+        if (kind != QuakeSchedule.RISE) return debrisMax;
+        return (int) Math.min(Integer.MAX_VALUE, (long) debrisMax * Math.max(1, Math.round(duration / 1200.0)));
     }
 
     /** The tick into a quake of {@code duration} ticks that pick {@code i} of {@code n} comes at. */
@@ -225,7 +278,7 @@ final class Debris {
 
     /** One pick round the player: up to {@link #TRIES} columns, and perhaps the found block's neighbours. */
     private static void pick(ServerLevel level, Reader reader, LavaFlood.Band band, Quakes.Event e, Plan plan, int[] a, ServerPlayer p,
-                             List<ServerPlayer> watchers, long now, int max) {
+                             List<ServerPlayer> watchers, long now, int max, int perPlayer) {
         RandomSource r = level.getRandom();
         double near = ERConfig.INSTANCE.quakeDebrisNear.get();
         double far = Math.max(NEAR_TO, ERConfig.INSTANCE.quakeDebrisRadius.get());
@@ -247,7 +300,7 @@ final class Debris {
             // a piece of a column end breaking off: 1 to 3 of its neighbours at the same row
             int more = 1 + r.nextInt(3), start = r.nextInt(4);
             for (int j = 0; j < 4 && more > 0; j++) {
-                if (a[1] >= PER_PLAYER || plan.blocks >= max) return;
+                if (a[1] >= perPlayer || plan.blocks >= max) return;
                 Direction dir = SIDES[(start + j) & 3];
                 int nx = x + dir.getStepX(), nz = z + dir.getStepZ();
                 if (busy(e, nx, nz) || nearLanded(plan, nx, nz)) continue;

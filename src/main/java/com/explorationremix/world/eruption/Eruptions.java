@@ -79,6 +79,8 @@ import java.util.UUID;
  * within {@code range} of for {@link #FORGET} ticks is forgotten. When one's eruption is due, one of its vents within
  * {@code range} of an actor is drawn, nearer ones more often ({@code ventNearBias}), read from the world's blocks
  * ({@link Vents#read}) and started. One eruption at a time in each Caldera, at most {@link #MAX_RUNNING} in the server.
+ * Since 0.25.4 the risen lava floods the whole lower Galleries: a vent erupts only until it covers the vent's mouth
+ * ({@link Vents#covered}, Taran's card), and an eruption whose vent goes under ends then.
  *
  * <p><b>Timeline</b> (spec 5.3): {@code warnSeconds} of warning, then a burst of {@code burstSeconds} (a quarter more or
  * less) at a strength of 0.8 to 1.2; the end is told {@link #TAIL} ticks after the burst, when the plume the client
@@ -279,6 +281,12 @@ public final class Eruptions {
                 e.holdAt = -1;
                 retell(level, e);
             }
+            if (e.held < 0 && Vents.covered(e.at)) {
+                // 0.25.4: the rising lava has swallowed the vent's mouth: its fountain goes under with it
+                endEarly(e);
+                it.remove();
+                continue;
+            }
             if (now % TELL_EVERY == 0) tellLate(level, e, watchers);
             if (e.held < 0) {
                 long t0 = System.nanoTime();
@@ -378,7 +386,8 @@ public final class Eruptions {
         for (int i : order) {
             Net.Vent v = near.get(i);
             Vents.Read at = Vents.read(level, band, v);
-            if (at == null) continue;
+            // a vent the risen lava covers erupts no more until it drains (0.25.4)
+            if (at == null || Vents.covered(at)) continue;
             begin(level, c, v, at, now, sched.drawStrength(), sched.drawSeed(), sched, s, phase, watchers);
             return;
         }
@@ -905,15 +914,22 @@ public final class Eruptions {
         vs.sort(Comparator.comparingDouble(v -> dist(v, from)));
         Net.Vent v = null;
         Vents.Read at = null;
+        boolean anyCovered = false;
         for (Net.Vent cand : vs) {
             at = Vents.read(level, band, cand);
+            if (at != null && Vents.covered(at)) {
+                anyCovered = true;
+                continue;
+            }
             if (at != null) {
                 v = cand;
                 break;
             }
         }
         if (v == null) {
-            c.getSource().sendFailure(Component.literal(String.format(Locale.ROOT, "There is no Caldera vent within %d blocks of here.", range)));
+            c.getSource().sendFailure(Component.literal(String.format(Locale.ROOT, anyCovered
+                    ? "There is no Caldera vent within %d blocks of here the risen lava leaves open."
+                    : "There is no Caldera vent within %d blocks of here.", range)));
             return 0;
         }
         EruptionSchedule sched = schedule(level);

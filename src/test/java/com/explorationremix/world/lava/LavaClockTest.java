@@ -1,14 +1,15 @@
 package com.explorationremix.world.lava;
 
 import com.explorationremix.world.lava.LavaCycle.Phase;
-import com.explorationremix.world.terrain.Terrain;
+import com.explorationremix.world.terrain.GalleriesField;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The lava cycle's clock: game time to cycle tick, roll-overs, holding it, setting it and changing its length. */
 class LavaClockTest {
-    private static final int RISE = Terrain.FLOOD_RISE;
+    /** The rise with the Galleries' pinned height: their brim over their default lava table. */
+    private static final int RISE = GalleriesField.floodBrim(-641) - (-774);
     private static final int[] STD = LavaCycle.scale(LavaCycle.DEFAULT_LENGTH, LavaCycle.DEFAULT_SHARES);
     /** A 2-minute cycle with the default shares. */
     private static final int[] SHORT = LavaCycle.scale(2400, LavaCycle.DEFAULT_SHARES);
@@ -25,7 +26,7 @@ class LavaClockTest {
         LavaClock late = new LavaClock(5_000_000L, STD);
         LavaCycle.State s = late.cycle(RISE).at(late.tick(5_000_000L));
         assertEquals(Phase.CALM, s.phase());
-        assertEquals(18300, s.left());
+        assertEquals(15300, s.left());
     }
 
     @Test
@@ -97,13 +98,13 @@ class LavaClockTest {
         LavaClock c = new LavaClock(0, STD);
         LavaCycle cycle = c.cycle(RISE);
         c.set(5000, cycle.tickOf(Phase.WARNING, 200));
-        assertEquals(18500, c.tick(5000));
+        assertEquals(15500, c.tick(5000));
         assertEquals(Phase.WARNING, cycle.at(c.tick(5000)).phase());
-        assertEquals(18510, c.tick(5010));
+        assertEquals(15510, c.tick(5010));
         // the next roll-over comes a whole cycle after the start the set implies
-        assertFalse(c.advance(5000 + 24000 - 18500 - 1, STD));
-        assertTrue(c.advance(5000 + 24000 - 18500, STD));
-        assertEquals(0, c.tick(5000 + 24000 - 18500));
+        assertFalse(c.advance(5000 + 24000 - 15500 - 1, STD));
+        assertTrue(c.advance(5000 + 24000 - 15500, STD));
+        assertEquals(0, c.tick(5000 + 24000 - 15500));
         // held, a set moves the held tick (wrapped round the cycle) and the clock stays held
         c.freeze(20_000);
         c.set(20_000, -1);
@@ -116,22 +117,22 @@ class LavaClockTest {
     @Test
     void aNewLengthKeepsThePlaceInThePhase() {
         LavaClock c = new LavaClock(0, STD);
-        long now = 20100 + 600;                         // a quarter of the way through the 2-minute rise
+        long now = 18900 + 900;                         // a quarter of the way through the 3-minute rise
         c.rescale(now, SHORT, 2400);
         assertArrayEquals(SHORT, c.lengths());
         assertEquals(2400, c.lengthOverride());
         LavaCycle.State s = c.cycle(RISE).at(c.tick(now));
         assertEquals(Phase.RISE, s.phase());
-        assertEquals(60, s.into(), "a quarter of the 12-second rise");
-        assertEquals(10, s.level(), "in the break after the first of its four climbs");
-        assertEquals(61, c.cycle(RISE).at(c.tick(now + 1)).into(), "and it runs on");
+        assertEquals(90, s.into(), "a quarter of the 18-second rise");
+        assertEquals(28, s.level(), "past its eased start, two ninths of the way up");
+        assertEquals(91, c.cycle(RISE).at(c.tick(now + 1)).into(), "and it runs on");
         // held, the place is kept in the held tick, and the clock stays held; 0 goes back to the config's length
         c.freeze(now);
         c.rescale(now + 1000, STD, 0);
         assertTrue(c.frozen());
         s = c.cycle(RISE).at(c.tick(now + 5000));
         assertEquals(Phase.RISE, s.phase());
-        assertEquals(600, s.into());
+        assertEquals(900, s.into());
         assertEquals(0, c.lengthOverride());
     }
 
