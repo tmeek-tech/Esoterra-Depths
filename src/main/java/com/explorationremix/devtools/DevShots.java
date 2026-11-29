@@ -425,6 +425,8 @@ public final class DevShots {
             }
             // "! poselog": the next guard pose set on a player's model, and the arm as its item is drawn, to the log
             case "poselog" -> com.explorationremix.client.combat.SwingPoses.devLog();
+            // "! bats": what this client holds of the Cave Bats colonies near, and how often they were drawn, to the log
+            case "bats" -> com.explorationremix.client.render.BatColonyRenderer.devLog(mc);
             case "aura" -> {
                 if (s.length < 4) return false;
                 String value = s[3];

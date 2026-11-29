@@ -123,6 +123,7 @@ public final class RemixCommands {
                 .then(com.explorationremix.world.eruption.Eruptions.command())
                 .then(com.explorationremix.world.lava.TerrainReset.command())
                 .then(com.explorationremix.creature.FireflyCommands.command())          // the blue fireflies
+                .then(com.explorationremix.creature.BatCommands.command())              // the Cave Bats (0.25.3)
                 .then(com.explorationremix.creature.MossbackCommands.command())
                 // the Skein
                 .then(com.explorationremix.creature.SkeinCommands.command())
