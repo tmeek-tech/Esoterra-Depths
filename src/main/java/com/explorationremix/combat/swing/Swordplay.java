@@ -94,7 +94,11 @@ public final class Swordplay {
         WeaponProfile w = Weapons.profile(p.getMainHandItem());
         if (w == null) return;
         P s = MAP.computeIfAbsent(p.getUUID(), u -> new P());
-        long now = level.getGameTime();
+        // the server's own clock in ticks of 50 ms, not its game time: the player's game times their swings in real
+        // ticks, and a server running behind (under 20 ticks a second) counts fewer game ticks between two of them, so
+        // checked against game time it dropped good swings (the first after a strong attack's cooldown below about 16
+        // ticks a second) while the player saw and heard them land
+        long now = net.minecraft.Util.getMillis() / 50L;
         if (lunge) {
             // more of a strong attack's thrust, while its lunge lasts
             if (seq != s.landSeq || s.landKind != SwingKind.STRONG || now - s.landTick > w.lungeTicks() + SwingRules.SLACK + 2) return;
