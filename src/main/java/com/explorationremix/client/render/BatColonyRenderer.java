@@ -21,8 +21,8 @@ import org.joml.Matrix4f;
 
 /**
  * Draws a colony's bats (the client's {@link BatFlock}), each as {@link BatShape} lays it out: a small furred body and
- * head with two ears, and two wings of dark membrane that beat as it flies and wrap round it as it hangs. Slate grey,
- * cool and dark (tools/cave_bats.py paints the texture, its wings' trailing edges scalloped by cut-out), lit by the
+ * head with two ears, and two wings of leathery membrane that beat as it flies and wrap round it as it hangs. In vanilla's
+ * bat browns (tools/cave_bats.py paints the texture, its wings' trailing edges scalloped by cut-out), lit by the
  * light where each bat is rather than where the colony's centre is, so a stream pouring past a torch flickers light
  * and dark as it goes. Drawn both sides (the wings are single panels), as cut-outs: no glow, no blending.
  */
