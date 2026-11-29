@@ -280,7 +280,7 @@ public final class QuakeEffects {
         if (player == null || left < Math.min(40, e.duration / 2)) return;
         if (e.rise) {
             // the nonstop quake grinds at each surge (quakes()); seen late, from the surge it is in
-            e.heardSurge = Shake.lastSurge(into, e.surges) - 1;
+            e.heardSurge = Shake.heardBefore(into, e.surges);
             return;
         }
         double f = e.share() * height(level, player);
@@ -303,8 +303,8 @@ public final class QuakeEffects {
      * louder, so they run into one another the whole way up. One whose surge has nearly gone by is left out.
      */
     private static void surgeSound(Minecraft mc, ClientLevel level, Player player, Quake e, double t) {
-        int k = Shake.lastSurge(t, e.surges);
-        if (k <= e.heardSurge) return;
+        int k = Shake.surgeToHear(t, e.surges, e.heardSurge);
+        if (k < 0) return;
         e.heardSurge = k;
         if (t - e.surges[k] > Shake.SURGE_RISE * 2 || e.duration - t < 40) return;
         double f = height(level, player);

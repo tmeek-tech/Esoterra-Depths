@@ -40,7 +40,8 @@ import java.util.UUID;
  * lava's rise (0.25.4, Taran's card: "all the way up, about one every 2 s") it comes loose all the while, a pick every
  * {@link #RISE_EVERY} ticks for each player at the default {@code debrisPerQuake} (in proportion to it otherwise), with
  * twice its picks' blocks for a player at most (as a big quake's 16 picks may take 32) and {@code debrisMax} for each
- * minute of it.
+ * minute of it; a block that landed keeps the next ones off its column for {@link #LANDED_KEEP} ticks only, so the
+ * columns round a player who stays put do not run out over its minutes.
  *
  * <ul>
  *     <li><b>Picks</b> (4.4.1). For each actor whose feet are in the layer, {@code round(debrisPerQuake × strength)}
@@ -88,13 +89,38 @@ final class Debris {
 
     private static final Direction[] SIDES = {Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH};
 
+    /**
+     * The nonstop quake of the rise forgets a landed block's column this many ticks after it landed (a big quake's
+     * length), so over its minutes the picks round a player who stays put do not run out of columns.
+     */
+    static final int LANDED_KEEP = 200;
+
     /** What one quake's debris has done so far. */
     static final class Plan {
         /** For each player: picks done (or skipped), blocks taken. */
         final Map<UUID, int[]> players = new HashMap<>();
         int blocks;
-        /** The columns of the blocks that landed. */
+        /** The columns of the blocks that landed, and the game time each landed at. */
         final LongArrayList landed = new LongArrayList();
+        final LongArrayList landedAt = new LongArrayList();
+
+        void landed(int x, int z, long at) {
+            landed.add(column(x, z));
+            landedAt.add(at);
+        }
+
+        /** Forgets the blocks that landed before game time {@code before}. */
+        void forget(long before) {
+            int keep = 0;
+            for (int i = 0; i < landed.size(); i++) {
+                if (landedAt.getLong(i) < before) continue;
+                landed.set(keep, landed.getLong(i));
+                landedAt.set(keep, landedAt.getLong(i));
+                keep++;
+            }
+            landed.size(keep);
+            landedAt.size(keep);
+        }
     }
 
     /** One block warned of: waiting to drop, or in the air. */
@@ -157,7 +183,7 @@ final class Debris {
         @Override
         public void landed(FallingBlockEntity e, BlockPos at) {
             PIECES.remove(this);
-            if (event != null && event.drops != null) event.drops.landed.add(column(at.getX(), at.getZ()));
+            if (event != null && event.drops != null) event.drops.landed(at.getX(), at.getZ(), e.level().getGameTime());
         }
 
         @Override
@@ -195,6 +221,7 @@ final class Debris {
         if (n <= 0 || max <= 0) return;
         Plan plan = e.drops;
         if (plan == null) plan = e.drops = new Plan();
+        if (e.kind == QuakeSchedule.RISE) plan.forget(now - LANDED_KEEP);
         int into = e.into(now);
         int due = dueBy(into, n, e.duration);
         int budget = PICKS_PER_TICK;

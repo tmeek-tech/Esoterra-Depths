@@ -153,6 +153,38 @@ class ShakeTest {
         assertEquals(0.85, Shake.riseLevel(1015, RISE_TICKS, new int[]{0, 1000}), 1e-12);
     }
 
+    /**
+     * The rig's client crashed at the rise's start (0.25.4, before release): its game time ran a tick or two behind the
+     * server's that started the quake, so it saw the quake at -2 ticks, counted the surges before -1 as heard, and then
+     * asked for the surge before the first. Each surge is now heard once, in order, from wherever the client first sees it.
+     */
+    @Test
+    void eachSurgeIsHeardOnceEvenWhenTheClientsClockRunsBehind() {
+        int[] surges = com.explorationremix.world.quake.QuakeSchedule.surges(2026, RISE_TICKS);
+        for (int seen : new int[]{-3, -2, -1, 0, 1, surges[2] - 1, surges[2], surges[2] + 30, RISE_TICKS - 100}) {
+            for (int lag = 0; lag <= 3; lag++) {
+                // seen at `seen` by the client's clock, which then falls back `lag` ticks (a time packet) and runs on
+                int heard = Shake.heardBefore(seen, surges);
+                assertTrue(heard >= -1, "seen at " + seen + ": " + heard);
+                java.util.List<Integer> got = new java.util.ArrayList<>();
+                for (int t = seen - lag; t < RISE_TICKS; t++) {
+                    int k = Shake.surgeToHear(t, surges, heard);
+                    if (k < 0) continue;
+                    assertTrue(k < surges.length && surges[k] <= t, "a surge that has begun, at " + t);
+                    heard = k;
+                    got.add(k);
+                }
+                int first = Math.max(0, Shake.lastSurge(seen, surges));
+                assertEquals(surges.length - first, got.size(), "seen at " + seen + ", lag " + lag + ": " + got);
+                for (int i = 0; i < got.size(); i++) assertEquals(first + i, got.get(i), "in order");
+            }
+        }
+        // before its start on this client's clock: nothing to hear, and nothing counted as heard
+        assertEquals(-1, Shake.surgeToHear(-2, surges, -2));
+        assertEquals(-1, Shake.heardBefore(-2, surges));
+        assertEquals(0, Shake.surgeToHear(0, surges, -1), "the onset's own grinding at 0");
+    }
+
     @Test
     void aTremorShiversFastAndFaintlyWhenItToppledNothingNear() {
         for (int seed : SEEDS) {

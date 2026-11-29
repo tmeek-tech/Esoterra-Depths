@@ -189,6 +189,24 @@ final class Shake {
         return k;
     }
 
+    /**
+     * The surge whose grinding starts now, {@code t} ticks into the nonstop quake with the surges up to {@code heard}
+     * already heard, or -1 for none. A client's game time can run a tick or two behind the server's that started the
+     * quake, so {@code t} can be under 0 for a moment: no surge has begun then, and none is heard.
+     */
+    static int surgeToHear(double t, int[] surges, int heard) {
+        int k = lastSurge(t, surges);
+        return k >= 0 && k > heard ? k : -1;
+    }
+
+    /**
+     * The surges counted as heard when the nonstop quake is first seen {@code t} ticks in: all before the one it is in,
+     * so the one it is in is heard (from its start, or late); -1 (none) when it has not begun on this client's clock.
+     */
+    static int heardBefore(double t, int[] surges) {
+        return Math.max(-1, lastSurge(t, surges) - 1);
+    }
+
     /** The nonstop quake's strength in the air at {@code t} ticks in, 0 to 1 (its dust follows it). */
     static double riseLevel(double t, int duration, int[] surges) {
         int k = lastSurge(t, surges);
