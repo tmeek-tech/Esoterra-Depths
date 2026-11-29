@@ -42,7 +42,14 @@ final class SoftRaster {
     /** A texture: ARGB texels. */
     record Tex(int[] argb, int tw, int th) {
         static Tex load(File f) throws IOException {
-            BufferedImage img = ImageIO.read(f);
+            return of(ImageIO.read(f));
+        }
+
+        static Tex load(java.io.InputStream in) throws IOException {
+            return of(ImageIO.read(in));
+        }
+
+        private static Tex of(BufferedImage img) {
             int[] a = img.getRGB(0, 0, img.getWidth(), img.getHeight(), null, 0, img.getWidth());
             return new Tex(a, img.getWidth(), img.getHeight());
         }

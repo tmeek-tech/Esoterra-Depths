@@ -195,11 +195,14 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Ivory Root Cavern's floors, and the floors of the halls that take its look, are pale calcite terraces with
     patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
     (0.24.6), and moss carpets grow only on the moss.
-  * **Cave Bats** (0.25.3; brown since 0.25.5): colonies of 20 to 40 bats in vanilla's browns, each about a vanilla
-    bat's size, hang packed together, head down, from high ceilings all through the Upper Caves, over at least five
-    blocks of open air, never near a Mossback den, one or two to a big cave. A Mossback on the move startles a colony
-    from 12 blocks off across the floor, however high the roost (16 while it runs; one lying still goes unseen): the
-    bats nearest it let go first and the rest follow in a wave, and the colony streams away from it in a long, weaving
+  * **Cave Bats** (0.25.3; vanilla's own bats since 0.25.6): colonies of 20 to 40 bats, each drawn as vanilla's bat
+    (its blocky head with the two pale eyes, its big ears, its body and wings, cut from vanilla's own bat texture) and
+    its size, hang packed together, head down with their wings wrapped round them and their faces looking out upside
+    down, from high ceilings all through the Upper Caves, over at least five blocks of open air, never near a Mossback
+    den, one or two to a big cave; no lone bats come out in the Upper Caves any more (every bat met there belongs to a
+    colony, and lone ones from before are gone as the caves load). A Mossback on the move startles a colony from 12
+    blocks off across the floor, however high the roost (16 while it runs; one lying still goes unseen): the bats
+    nearest it let go first and the rest follow in a wave, and the colony streams away from it in a long, weaving
     ribbon, 20 to 40 blocks from its roost (where rock stands behind the roost, out along the wall and down the nearest
     passage, never back past the lizard), with a rush of wings heard 40 blocks off; there it circles a few seconds and
     hangs up again from another ceiling, and once the Mossback has gone it flies home the way it came. A player only
@@ -465,7 +468,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix bats land`, `/remix bats home` | the nearest colony hangs at once from the best ceiling near it, or flies home now |
 | `/remix bats view [distance]` | into the air about 8 blocks (or the distance given) from the colony that went up last (in the last half minute) or else the nearest, a little under it, facing it |
 | `/remix bats lizard [distance] [hunt]` | a Mossback set down about 24 blocks (or the distance given) from the floor under the nearest colony, walking (or with `hunt`, running) there |
-| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, and those the slow spawner brought into caves made before |
+| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, those the slow spawner brought into caves made before, and the lone bats kept out of the Upper Caves |
 | `/remix bats density [radius] [samples]` | at random spots a player could stand on in the Upper Caves round you, how many colonies are within 32 and 64 blocks and in sight |
 | `/remix bats watch [ticks]` | every colony writes what it does (startles, flights, roosts, homecomings) to the server log as `[bats]` lines for a while |
 | `/remix choir` | the Hollow Choir's arena nearest you: where its bowl, rim and ceiling are, which cavern tier it is cut into, where its three sockets stand, how many are filled, and, if the Choir is up, its phase, tendrils standing, health and sprouts |

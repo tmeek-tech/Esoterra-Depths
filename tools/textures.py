@@ -88,7 +88,6 @@ import creatures  # noqa: E402
 import fireflies  # noqa: E402  (0.7: the blue fireflies' glow, in a file of its own)
 import particles  # noqa: E402
 import giant_skein  # noqa: E402  (0.18.8: the giant Skein's drop, its spine)
-import cave_bats  # noqa: E402  (0.25.3: the Cave Bats, one texture for every bat)
 PAINTERS.update(plants.PAINTERS)
 PAINTERS.update(plants_upper.PAINTERS)
 PAINTERS.update(plants_fern.PAINTERS)
@@ -101,7 +100,6 @@ PAINTERS.update(creatures.PAINTERS)
 PAINTERS.update(fireflies.PAINTERS)
 PAINTERS.update(particles.PAINTERS)
 PAINTERS.update(giant_skein.PAINTERS)
-PAINTERS.update(cave_bats.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add

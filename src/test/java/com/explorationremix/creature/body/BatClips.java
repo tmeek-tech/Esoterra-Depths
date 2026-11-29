@@ -17,10 +17,11 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Clips of a Cave Bats colony (0.25.3), drawn with its real texture and written as videos, to judge how the bats look
- * and fly: a colony hanging under the roof of a long hall, startled by something coming from one end, letting go in a
- * wave and streaming down the hall along the colony's path, circling at the far end and hanging up again under a lower
- * roof (seen from under the roost, from down the hall, and from where they hang up again); a roost close up; and one bat
+ * Clips of a Cave Bats colony (0.25.3), drawn with vanilla's bat texture as the game draws them (0.25.6) and written as
+ * videos, to judge how the bats look and fly: a colony hanging under the roof of a long hall, startled by something
+ * coming from one end, letting go in a wave and streaming down the hall along the colony's path, circling at the far end
+ * and hanging up again under a lower roof (seen from under the roost, from down the hall, and from where they hang up
+ * again); a roost close up; one bat hanging, its face close up from all round (stills); and one bat
  * close up in flight. The colony's centre is flown as the server flies it (hops in a row, the same speed and turn); the
  * bats are the client's own flock. Runs only when asked:
  * {@code ./gradlew test --tests '*BatClips*' -PslowTests -Dbats.clips=<dir>} (and -Dbats.only=burst,closeup).
@@ -126,10 +127,24 @@ class BatClips {
         String only = System.getProperty("bats.only", "");
         File dir = new File(out);
         dir.mkdirs();
-        SoftRaster.Tex tex = SoftRaster.Tex.load(new File("src/main/resources/assets/explorationremix/textures/entity/bat_colony/bat.png"));
+        SoftRaster.Tex tex = vanillaTexture();
         if (only.isEmpty() || only.contains("burst")) burst(dir, tex);
         if (only.isEmpty() || only.contains("roost")) roost(dir, tex);
         if (only.isEmpty() || only.contains("closeup")) closeup(dir, tex);
+        if (only.isEmpty() || only.contains("face")) face(dir, tex);
+    }
+
+    /**
+     * Vanilla's bat texture, which the bats are drawn with (0.25.6): from the game's own jar on the test classpath, or
+     * from the png named by -Dbats.texture.
+     */
+    static SoftRaster.Tex vanillaTexture() throws Exception {
+        String own = System.getProperty("bats.texture");
+        if (own != null) return SoftRaster.Tex.load(new File(own));
+        try (java.io.InputStream in = BatClips.class.getResourceAsStream("/assets/minecraft/textures/entity/bat.png")) {
+            Assumptions.assumeTrue(in != null, "no vanilla bat texture: give -Dbats.texture=<bat.png>");
+            return SoftRaster.Tex.load(in);
+        }
     }
 
     /** The colony startled from the hall's near end: the burst, the stream, the circling and the hanging up again. */
@@ -279,6 +294,56 @@ class BatClips {
             }
         }
         video(d, 40);
+    }
+
+    /**
+     * One bat hanging under a flat roof, close up from all round at its head's height and from under it, and one flying
+     * past, seen from ahead: its face, its ears, its wings wrapped round it (0.25.6, stills).
+     */
+    static void face(File dir, SoftRaster.Tex tex) throws Exception {
+        BlockWorld w = new BlockWorld().fill(-6, 4, -6, 6, 4, 6);
+        BatFlock f = new BatFlock(SEED + 3);
+        int i = f.add(0.5, 3.5, 0.5);
+        f.seat(i, new Roosts.Spot(0.5, 4.0 - Roosts.LIFT, 0.5, 0.0));
+        File d = new File(dir, "face");
+        d.mkdirs();
+        SoftRaster r = new SoftRaster(640, 640, 3);
+        double[] c = new double[3];
+        BatShape.centre(f, i, 1.0, BatShape.scale(SEED, f.id(i)), c);
+        Vector3d head = new Vector3d(c[0], c[1] - 0.25, c[2]);
+        for (int k = 0; k < 8; k++) {
+            double a = k * Math.PI / 4.0;
+            Vector3d eye = new Vector3d(head.x + Math.cos(a) * 0.9, head.y - 0.15, head.z + Math.sin(a) * 0.9);
+            r.camera(eye, head, 50);
+            r.clear(0x2a2f38);
+            drawWorld(r, w, eye, 8);
+            drawBats(r, f, 1.0, tex);
+            r.save(new File(d, String.format("hang_%d.png", k)));
+        }
+        Vector3d under = new Vector3d(head.x + 0.3, head.y - 1.1, head.z + 0.2);
+        r.camera(under, head, 50);
+        r.clear(0x2a2f38);
+        drawWorld(r, w, under, 8);
+        drawBats(r, f, 1.0, tex);
+        r.save(new File(d, "hang_under.png"));
+        // flying: heading along x, seen from ahead and a little to the side, at four points of the beat
+        BatFlock g = new BatFlock(SEED + 4);
+        g.add(0.0, 2.0, 0.0);
+        g.formation(BatFlock.MILL);
+        BatFlock.Space space = space(w);
+        for (int tick = 0, shot = 0; tick < 60 && shot < 4; tick++) {
+            g.step(0.0, 2.0, 0.0, space);
+            if (tick < 40 || tick % 4 != 0) continue;
+            Vector3d at = new Vector3d(g.x(0, 1.0), g.y(0, 1.0), g.z(0, 1.0));
+            Vector3d ahead = new Vector3d(g.fx(0, 1.0), 0.0, g.fz(0, 1.0)).normalize();
+            Vector3d side = new Vector3d(-ahead.z, 0.0, ahead.x);
+            Vector3d eye = new Vector3d(at).add(new Vector3d(ahead).mul(1.0)).add(new Vector3d(side).mul(0.35)).add(0.0, 0.2, 0.0);
+            r.camera(eye, at, 50);
+            r.clear(0x2a2f38);
+            drawWorld(r, w, eye, 8);
+            drawBats(r, g, 1.0, tex);
+            r.save(new File(d, String.format("fly_%d.png", shot++)));
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ drawing

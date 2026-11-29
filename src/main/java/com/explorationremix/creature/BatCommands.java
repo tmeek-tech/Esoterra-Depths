@@ -40,7 +40,8 @@ import java.util.Locale;
  *     <li>{@code /remix bats land}: the nearest colony hangs at once from the best ceiling within a few blocks</li>
  *     <li>{@code /remix bats home}: the nearest colony away from home flies home now, whatever is near its home</li>
  *     <li>{@code /remix bats homes}: the colonies set down with the world since the game started (and how many gave way
- *     to a colony near them), those loaded now, and the spawner's in caves made before</li>
+ *     to a colony near them), those loaded now, the spawner's in caves made before, and the lone bats kept out of the
+ *     Upper Caves ({@link LoneBats})</li>
  *     <li>{@code /remix bats view [distance]}: takes you into the air about that far from the colony that went up last
  *     (in the last half minute) or else the nearest (8 if not given), a little under it with a clear view of it, facing
  *     it</li>
@@ -305,6 +306,8 @@ public final class BatCommands {
                 loaded, kept, hanging, atHome, resting, (int) BatColony.REST_RANGE));
         say(c, String.format(Locale.ROOT, "Spawner in caves made before: %d looks round a player with none near, %d rolls came up, %d colonies came.",
                 BatSpawner.LOOKS, BatSpawner.ROLLS, BatSpawner.IN));
+        say(c, String.format(Locale.ROOT, "Lone bats in the Upper Caves: %d places looked at for one, %d of them dark enough (kept out), %d from before gone as they loaded.",
+                LoneBats.LOOKED, LoneBats.KEPT_OUT, LoneBats.CLEARED));
         return loaded;
     }
 
