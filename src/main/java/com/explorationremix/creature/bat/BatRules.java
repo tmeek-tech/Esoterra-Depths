@@ -1,7 +1,7 @@
 package com.explorationremix.creature.bat;
 
 /**
- * The Cave Bats' numbers that decide when a colony goes up (0.25.2, Taran's favourite idea from the first brief: prey
+ * The Cave Bats' numbers that decide when a colony goes up (0.25.3, Taran's favourite idea from the first brief: prey
  * as an alarm, "bat flocks fleeing predators"), as plain numbers so they can be tested without a world.
  *
  * <p>A colony hangs high on a cave ceiling, packed close. A Mossback on the move sends it off the rock from

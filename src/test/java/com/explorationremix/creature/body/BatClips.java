@@ -17,7 +17,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Clips of a Cave Bats colony (0.25.2), drawn with its real texture and written as videos, to judge how the bats look
+ * Clips of a Cave Bats colony (0.25.3), drawn with its real texture and written as videos, to judge how the bats look
  * and fly: a colony hanging under the roof of a long hall, startled by something coming from one end, letting go in a
  * wave and streaming down the hall along the colony's path, circling at the far end and hanging up again under a lower
  * roof (seen from under the roost, from down the hall, and from where they hang up again); a roost close up; and one bat

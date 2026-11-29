@@ -1219,7 +1219,7 @@ def lang(extra):
     out.update(CHOIR_WORDS)
     # the blue fireflies (creature.FireflySwarm; tools/fireflies.py paints their glow): one entity is a whole swarm
     out[f"entity.{MOD}.firefly_swarm"] = "Blue Fireflies"
-    # 0.25.2: the Cave Bats (creature.BatColony; tools/cave_bats.py paints them): one entity is a whole colony
+    # 0.25.3: the Cave Bats (creature.BatColony; tools/cave_bats.py paints them): one entity is a whole colony
     out[f"entity.{MOD}.bat_colony"] = "Cave Bats"
     write(os.path.join(ASSETS, "lang", "en_us.json"), dict(sorted(out.items())))
 

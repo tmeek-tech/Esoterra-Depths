@@ -3,7 +3,7 @@ package com.explorationremix.creature;
 import com.explorationremix.world.terrain.Hashing;
 
 /**
- * Where the Cave Bats' colonies live from the start (0.25.2): the rules of the world-gen feature that sets them down
+ * Where the Cave Bats' colonies live from the start (0.25.3): the rules of the world-gen feature that sets them down
  * as each chunk is made ({@code world.feature.CaveBatsFeature}) and of the spawner that brings a few out, slowly and out
  * of sight, in caves made before the bats were ({@link BatSpawner}), as plain numbers so they can be tested without a
  * world. All through the Upper Caves (Taran's card pick), one or two to a big cave (another pick): a colony hangs from

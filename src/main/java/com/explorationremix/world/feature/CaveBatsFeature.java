@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntBinaryOperator;
 
 /**
- * The Cave Bats' colonies, set down as each chunk of the Upper Caves is made (0.25.2), by the rules of
+ * The Cave Bats' colonies, set down as each chunk of the Upper Caves is made (0.25.3), by the rules of
  * {@link BatHomes}: a colony of 20 to 40 hanging at home from the chunk's highest cave ceiling, where the chunk's roll
  * says it is a home. They are there before anyone comes, and stay.
  *

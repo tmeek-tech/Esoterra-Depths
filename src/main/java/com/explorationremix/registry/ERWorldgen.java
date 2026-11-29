@@ -105,7 +105,7 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SKEINS = FEATURES.register("skeins", () -> new SkeinsFeature(NoneFeatureConfiguration.CODEC));
     // the Blue Reaches' firefly swarms, set down as each chunk is made (0.19.2), resting on their rock until someone comes
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FIREFLIES = FEATURES.register("fireflies", () -> new FirefliesFeature(NoneFeatureConfiguration.CODEC));
-    // the Upper Caves' Cave Bats, set down as each chunk is made (0.25.2), each colony hanging at home from a high ceiling
+    // the Upper Caves' Cave Bats, set down as each chunk is made (0.25.3), each colony hanging at home from a high ceiling
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CAVE_BATS = FEATURES.register("cave_bats", () -> new CaveBatsFeature(NoneFeatureConfiguration.CODEC));
     // the Deep Gardens' stilt mantis herds, set down as each chunk is made (0.20.0), grazing their groves of glow mats
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> STILT_MANTISES = FEATURES.register("stilt_mantises", () -> new StiltMantisesFeature(NoneFeatureConfiguration.CODEC));

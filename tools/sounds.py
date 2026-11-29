@@ -215,7 +215,7 @@ FIREFLY_SUBTITLES = {
 CREATURE_EVENTS.update(FIREFLY_EVENTS)
 CREATURE_SUBTITLES.update(FIREFLY_SUBTITLES)
 
-# 0.25.2's Cave Bats (tools/synth_creature_sounds.py bat): the rush of a colony's wings bursting off its roost, played
+# 0.25.3's Cave Bats (tools/synth_creature_sounds.py bat): the rush of a colony's wings bursting off its roost, played
 # loud enough to be sent 40 blocks (a sound's reach is sixteen blocks times the volume it is played at, BatColony
 # BURST_REACH) and fading over all of it, so it carries down the tunnels ahead of the Mossback; the softer rush of the
 # stream pouring past; and the thin chitter of a colony overhead, heard only close under it (12 blocks).
@@ -314,8 +314,8 @@ EMBER_EVENTS = {
 }
 EMBER_SUBTITLES = {
     "ember_urchin.crackle": "Embers crackle", "ember_urchin.step": "Needles tick on rock",
-    "ember_urchin.hiss": "Ember Urchin hisses", "ember_urchin.hurt": "Ember Urchin cracks",
-    "ember_urchin.death": "Ember Urchin goes out",
+    "ember_urchin.hiss": "Heliozoa hisses", "ember_urchin.hurt": "Heliozoa cracks",
+    "ember_urchin.death": "Heliozoa goes out",
 }
 CREATURE_EVENTS.update(EMBER_EVENTS)
 CREATURE_SUBTITLES.update(EMBER_SUBTITLES)

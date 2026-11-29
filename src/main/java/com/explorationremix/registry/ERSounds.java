@@ -91,7 +91,7 @@ public final class ERSounds {
     // startled up off the rock. The mod's own recordings (tools/synth_creature_sounds.py).
     public static final RegistryObject<SoundEvent> FIREFLY_FLUTTER = register("firefly.flutter");
 
-    // The Cave Bats (creature.BatColony, 0.25.2; tools/synth_creature_sounds.py bat makes them): the rush of a colony's
+    // The Cave Bats (creature.BatColony, 0.25.3; tools/synth_creature_sounds.py bat makes them): the rush of a colony's
     // wings bursting off its roost, heard down the tunnels (40 blocks); the softer rush of the stream going by; and the
     // thin chittering of a colony hanging overhead, heard only close under it.
     public static final RegistryObject<SoundEvent> BAT_BURST = register("cave_bats.burst");

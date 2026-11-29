@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 
 /**
- * A startled colony's way out through its cave, planned as it goes up (0.25.2), as plain numbers so it can be tested
+ * A startled colony's way out through its cave, planned as it goes up (0.25.3), as plain numbers so it can be tested
  * without a world.
  *
  * <p>Most colonies hang at the high edge of their cave, where the ceiling meets a wall, and a Mossback comes at them

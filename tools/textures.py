@@ -88,7 +88,7 @@ import creatures  # noqa: E402
 import fireflies  # noqa: E402  (0.7: the blue fireflies' glow, in a file of its own)
 import particles  # noqa: E402
 import giant_skein  # noqa: E402  (0.18.8: the giant Skein's drop, its spine)
-import cave_bats  # noqa: E402  (0.25.2: the Cave Bats, one texture for every bat)
+import cave_bats  # noqa: E402  (0.25.3: the Cave Bats, one texture for every bat)
 PAINTERS.update(plants.PAINTERS)
 PAINTERS.update(plants_upper.PAINTERS)
 PAINTERS.update(plants_fern.PAINTERS)

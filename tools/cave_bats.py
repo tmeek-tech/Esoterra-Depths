@@ -1,4 +1,4 @@
-"""Exploration Remix's Cave Bats (0.25.2): the one texture every bat is drawn with. textures.py merges this file's PAINTERS.
+"""Exploration Remix's Cave Bats (0.25.3): the one texture every bat is drawn with. textures.py merges this file's PAINTERS.
 
 A bat is a few small boxes and four panels of wing (creature.bat.BatShape lays them out), so the whole bat fits in one
 32 by 32 texture, cut into parts: its back's fur and its belly's (the top left), its face and the fur of its head

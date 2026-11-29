@@ -65,7 +65,9 @@ import java.util.Map;
 /**
  * The ember urchin of the Wasteland (0.23.7, Taran: "Can you add another urchin-like monster to the Wastelands? This one
  * should be more of a ball than a disk, be black with orange, ember-like details, and straddle the cave walls. It should
- * also walk around and be more of an obstacle to avoid than something to fight").
+ * also walk around and be more of an obstacle to avoid than something to fight"). Shown as the Heliozoa since 0.25.2
+ * (Taran: "Can you rename the Ember Urchin to Heliozoa?"); its ids (ember_urchin) and the code's names stay, so worlds
+ * keep theirs.
  *
  * <p>A black ball a block and a quarter across, plated, with embers in its seams, held in a tunnel's middle by thirty
  * long springy spines braced on its floor, walls and roof (its body, {@link EmberBody}, which bows each spine where it

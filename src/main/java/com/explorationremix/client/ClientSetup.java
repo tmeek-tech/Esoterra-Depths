@@ -93,7 +93,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(EREntities.MOSSBACK.get(), MossbackRenderer::new);
         // the blue fireflies: points of light drawn round the swarm's centre (no model)
         event.registerEntityRenderer(EREntities.FIREFLY_SWARM.get(), FireflySwarmRenderer::new);
-        // 0.25.2: the Cave Bats, each colony's bats drawn round its centre (no model: creature.bat.BatShape)
+        // 0.25.3: the Cave Bats, each colony's bats drawn round its centre (no model: creature.bat.BatShape)
         event.registerEntityRenderer(EREntities.BAT_COLONY.get(), BatColonyRenderer::new);
         // the Skein
         event.registerEntityRenderer(EREntities.SKEIN.get(), SkeinRenderer::new);

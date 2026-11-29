@@ -154,7 +154,7 @@ public final class EREntities {
             () -> EntityType.Builder.<FireflySwarm>of(FireflySwarm::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(8).build("firefly_swarm"));
 
     /**
-     * A colony of Cave Bats (creature.BatColony, 0.25.2): one entity for the whole colony, its bats simulated and drawn
+     * A colony of Cave Bats (creature.BatColony, 0.25.3): one entity for the whole colony, its bats simulated and drawn
      * on each client, as the firefly swarms are. MISC for the same reasons (no mob cap, no attributes; it despawns by
      * its own rules); its box is only what a swing can hit. Clients track it from eight chunks off and hear of its
      * centre's moves every other tick, so the stream of bats following its path flows smoothly.

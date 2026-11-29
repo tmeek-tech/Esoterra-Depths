@@ -47,7 +47,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Cave Bats (0.25.2): one entity is a whole colony of them, 20 to 40 ({@link BatRules#colonySize}), hanging packed
+ * Cave Bats (0.25.3): one entity is a whole colony of them, 20 to 40 ({@link BatRules#colonySize}), hanging packed
  * close from a high cave ceiling in the Upper Caves. The prey alarm of Taran's first brief: a Mossback on the move
  * sends the colony off the rock while the lizard is still crossing the cave ({@link BatRules#HUNTER} blocks, more
  * running, measured to the nearest bat; one lying still in the plants goes unseen), so a rush of wings down the tunnel
@@ -69,7 +69,7 @@ import java.util.UUID;
  * cap (an ambient one would crowd vanilla's lone bats out, which Taran's card leaves be) and wants no attributes.
  *
  * <p>The colonies set down with the world ({@link BatHomes}, world.feature.CaveBatsFeature) and those the spawner brings
- * out in caves made before 0.25.2 ({@link BatSpawner}) are {@link #kept()}: they stay for good. With no player within
+ * out in caves made before 0.25.3 ({@link BatSpawner}) are {@link #kept()}: they stay for good. With no player within
  * {@link #REST_RANGE} a kept colony rests on its roost, its ticks skipped; one away from home when the last player goes
  * is back on its home roost when the next one comes. Any other colony (one a command made without {@code kept}) goes
  * away as ambient mobs do once no player has been near it a while.

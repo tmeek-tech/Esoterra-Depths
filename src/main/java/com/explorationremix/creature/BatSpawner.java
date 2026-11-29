@@ -24,7 +24,7 @@ import javax.annotation.Nullable;
 import java.util.function.IntBinaryOperator;
 
 /**
- * Brings Cave Bats into Upper Caves made before they were (0.25.2; Taran's card pick: yes, slowly, out of sight). The
+ * Brings Cave Bats into Upper Caves made before they were (0.25.3; Taran's card pick: yes, slowly, out of sight). The
  * colonies are set down with the world ({@link BatHomes}), so caves made since have theirs; in caves made before, a
  * player exploring finds now and then that a colony has come: every {@link #EVERY} ticks, a player in the Upper Caves
  * with no colony within {@link #KEEP} blocks has a {@link #CHANCE} chance that one comes, to a high ceiling

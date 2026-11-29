@@ -678,7 +678,7 @@ def ember_death(rng):
 EMBER_MAKERS = {"crackle": ember_crackle, "tap": ember_tap, "hiss": ember_hiss, "hurt": ember_hurt, "death": ember_death}
 
 # =============================================================================================== the cave bats
-# 0.25.2: a colony of Cave Bats. Many leathery wings at once: each bat's wings beat eight to eleven times a second, and
+# 0.25.3: a colony of Cave Bats. Many leathery wings at once: each bat's wings beat eight to eleven times a second, and
 # each stroke is a soft, papery puff of air with a faint snap of membrane as the wing turns over at the top. Bursting
 # off the roost they go in a wave (most let go in the first half second), so the rush swells fast and then thins out as
 # the colony streams away, with a few thin startled squeaks over it; the stream going by swells and fades as it
