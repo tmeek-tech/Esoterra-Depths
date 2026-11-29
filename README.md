@@ -188,6 +188,18 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Ivory Root Cavern's floors, and the floors of the halls that take its look, are pale calcite terraces with
     patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
     (0.24.6), and moss carpets grow only on the moss.
+  * **Cave Bats** (0.25.2): colonies of 20 to 40 slate grey bats, each about a vanilla bat's size, hang packed
+    together, head down, from high ceilings all through the Upper Caves, over at least five blocks of open air, never
+    near a Mossback den, one or two to a big cave. A Mossback on the move startles a colony from 12 blocks off across
+    the floor, however high the roost (16 while it runs; one lying still goes unseen): the bats nearest it let go first
+    and the rest follow in a wave, and the colony streams away from it in a long, weaving ribbon, 20 to 40 blocks from
+    its roost (where rock stands behind the roost, out along the wall and down the nearest passage, never back past the
+    lizard), with a rush of wings heard 40 blocks off; there it circles a few seconds and hangs up again from another
+    ceiling, and once the Mossback has gone it flies home the way it came. A player only startles a
+    colony up close (4 blocks, 2 sneaking, 6 sprinting), so a colony bursting off the rock further from you than that
+    means something else is coming. Hanging, a colony chitters softly when you stand within 12 blocks, a bat now and
+    then stretches a wing or loops out under the roost and back, and a swing at one bursts it apart at once; nothing
+    catches them. In caves made before 0.25.2 colonies come now and then while you explore, always out of sight.
 * **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, giant lantern fungi with glowing
   caps, wisteria, lantern pods, lavender flowers and glowing gold flowers, silver ferns (placed on the side of a block
   they hang down it, as in the Silver Fern Rift), orange shelf fungi, lavender coral, pale coral fans, ember vines,
@@ -438,6 +450,15 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix ember flare` | the nearest ember urchin flares, as if hurt, for ten seconds |
 | `/remix ember refill` | one ember urchin set down out of sight round you now, as the top-up near players would |
 | `/remix ember counts` | the floors looked at and the ember urchins set down with the world since the server started, and by the top-up |
+| `/remix bats spawn [count]` | a colony of Cave Bats (kept for good) hanging at home from the ceiling over where you look |
+| `/remix bats list [radius]` | the colonies round you (64 blocks), nearest first, and what each is doing |
+| `/remix bats startle`, `/remix bats scatter` | the nearest colony goes up as if you had walked under it, or bursts apart as if struck at |
+| `/remix bats land`, `/remix bats home` | the nearest colony hangs at once from the best ceiling near it, or flies home now |
+| `/remix bats view [distance]` | into the air about 8 blocks (or the distance given) from the colony that went up last (in the last half minute) or else the nearest, a little under it, facing it |
+| `/remix bats lizard [distance] [hunt]` | a Mossback set down about 24 blocks (or the distance given) from the floor under the nearest colony, walking (or with `hunt`, running) there |
+| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, and those the slow spawner brought into caves made before |
+| `/remix bats density [radius] [samples]` | at random spots a player could stand on in the Upper Caves round you, how many colonies are within 32 and 64 blocks and in sight |
+| `/remix bats watch [ticks]` | every colony writes what it does (startles, flights, roosts, homecomings) to the server log as `[bats]` lines for a while |
 | `/remix choir` | the Hollow Choir's arena nearest you: where its bowl, rim and ceiling are, which cavern tier it is cut into, where its three sockets stand, how many are filled, and, if the Choir is up, its phase, tendrils standing, health and sprouts |
 | `/remix choir tp` | onto that arena's rim, looking in across the bowl |
 | `/remix choir city` | the heart of the nearest planned ancient city, where its reliquary holds one choir key |

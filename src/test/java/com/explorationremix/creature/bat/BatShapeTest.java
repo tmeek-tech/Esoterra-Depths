@@ -46,7 +46,7 @@ class BatShapeTest {
             assertEquals(s.y() - drop, lowest, 0.01, "its head the lowest of it");
             if (f.stretch(i) == 0.0) {
                 still++;
-                assertTrue(wide < 0.12, "wings wrapped round it, not spread: " + wide);
+                assertTrue(wide < 0.12 * scale, "wings wrapped round it, not spread: " + wide);
             } else assertTrue(wide < (BatShape.SPAN * 0.5 + 0.05) * scale, "a wing half out: " + wide);
         }
         assertTrue(still > 12, "most hang still");
@@ -92,8 +92,8 @@ class BatShapeTest {
                 double[] c = new double[3];
                 BatShape.centre(f, i, part, BatShape.scale(SEED, f.id(i)), c);
                 for (float[] p : cs)
-                    assertTrue(Math.sqrt((p[0] - c[0]) * (p[0] - c[0]) + (p[1] - c[1]) * (p[1] - c[1]) + (p[2] - c[2]) * (p[2] - c[2])) < 0.4,
-                            "held together");
+                    assertTrue(Math.sqrt((p[0] - c[0]) * (p[0] - c[0]) + (p[1] - c[1]) * (p[1] - c[1]) + (p[2] - c[2]) * (p[2] - c[2]))
+                            < 0.4 * BatShape.scale(SEED, f.id(i)), "held together");
             }
             hung = f.hanging(i);
         }
@@ -134,6 +134,6 @@ class BatShapeTest {
             min = Math.min(min, s);
             max = Math.max(max, s);
         }
-        assertTrue(min >= 0.9 && max <= 1.1 && max - min > 0.15);
+        assertTrue(min >= 0.9 * BatShape.SIZE && max <= 1.1 * BatShape.SIZE && max - min > 0.15 * BatShape.SIZE);
     }
 }

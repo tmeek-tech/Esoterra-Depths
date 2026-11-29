@@ -5,9 +5,10 @@ package com.explorationremix.creature.bat;
  * as an alarm, "bat flocks fleeing predators"), as plain numbers so they can be tested without a world.
  *
  * <p>A colony hangs high on a cave ceiling, packed close. A Mossback on the move sends it off the rock from
- * {@link #HUNTER} blocks (from {@link #HUNTER_RUN} while it runs), measured to the nearest of its bats, so the colony
- * pours away while the lizard is still crossing the cave toward it, often before a player sees the lizard; one lying
- * still in the plants (moving less than {@link #STILL} blocks a tick) goes unseen. A player only startles it up close,
+ * {@link #HUNTER} blocks (from {@link #HUNTER_RUN} while it runs), measured across the floor to the nearest of its bats
+ * (so a roost fourteen blocks up goes as soon as a low one; {@link #inBand}), and the colony pours away while the
+ * lizard is still crossing the cave toward it, often before a player sees the lizard; one lying still in the plants
+ * (moving less than {@link #STILL} blocks a tick) goes unseen. A player only startles it up close,
  * as vanilla's bats wake: within {@link #PLAYER} blocks, {@link #PLAYER_SNEAK} sneaking and {@link #PLAYER_RUN}
  * running, so a colony bursting further off than that from you means something else is coming. Nearer than
  * {@link #HEARD} (a player) or {@link #HUNTER_HEARD} (a Mossback's claws on the rock) they go whether they see it or not;
@@ -32,6 +33,11 @@ public final class BatRules {
     public static final double STILL = 0.03, RUNNING = 0.2;
     /** The furthest any of them startles a roost: how far round it a colony looks. */
     public static final double REACH = Math.max(HUNTER_RUN, PLAYER_RUN);
+    /**
+     * A Mossback's ranges are measured flat, as a player judges "twelve blocks off" across a cave, from this far under
+     * the colony's centre (the tallest caves' roosts) to this far over it; out of that band it counts for nothing.
+     */
+    public static final double BELOW = 24.0, ABOVE = 4.0;
 
     /** The colony's size for a roll in [0, 1): even from {@link #MIN} to {@link #MAX}. */
     public static int colonySize(double roll) {
@@ -47,6 +53,14 @@ public final class BatRules {
     /** How near a Mossback moving {@code moved} blocks a tick may come before a roost goes up: none lying still. */
     public static double hunterRange(double moved) {
         return moved < STILL ? 0.0 : moved < RUNNING ? HUNTER : HUNTER_RUN;
+    }
+
+    /**
+     * Whether something {@code rise} blocks over the colony's centre (negative under it; 0 when its height spans the
+     * centre's) lies in the band a Mossback's flat ranges hold for.
+     */
+    public static boolean inBand(double rise) {
+        return rise >= -BELOW && rise <= ABOVE;
     }
 
     /**

@@ -8,7 +8,8 @@ package com.explorationremix.creature.bat;
  * down from its point under the ceiling, its feet at the point and its wings wrapped round its belly, now and then
  * stretching one out; between the two it turns over by the shortest way round, as one swinging up onto the rock.
  *
- * <p>A bat is about {@link #SPAN} across the wings, each its own size ({@link #scale}). Plain numbers and no game
+ * <p>A bat is about {@link #SIZE} times {@link #SPAN} across the wings (a block and a little more), each its own size
+ * ({@link #scale}). Plain numbers and no game
  * classes, so the game's renderer and the offline test pictures draw the very same bat: corners come out through a
  * {@link Sink}, four to a quad, with the texture's coordinates (0 to 1 across its 32 by 32 pixels) and a normal.
  */
@@ -64,9 +65,15 @@ public final class BatShape {
         return new float[]{x0 / 32.0F, y0 / 32.0F, x1 / 32.0F, y1 / 32.0F};
     }
 
-    /** A bat's own size: 0.9 to 1.1, from its number. */
+    /**
+     * Every bat is drawn this much bigger than the frame's numbers above (a small bat's, a span of {@link #SPAN}): about
+     * a vanilla bat's size, so a colony hanging on a far ceiling still reads as bats, not specks.
+     */
+    public static final double SIZE = 1.75;
+
+    /** A bat's own size: {@link #SIZE} times 0.9 to 1.1, from its number. */
     public static double scale(long seed, int id) {
-        return 0.9 + 0.2 * Roosts.unit(seed, id, 40);
+        return SIZE * (0.9 + 0.2 * Roosts.unit(seed, id, 40));
     }
 
     /** Which of its wings a hanging bat stretches: its right (true) or its left. */

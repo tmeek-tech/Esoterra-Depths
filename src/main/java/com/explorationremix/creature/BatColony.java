@@ -2,6 +2,7 @@ package com.explorationremix.creature;
 
 import com.explorationremix.creature.bat.BatFlock;
 import com.explorationremix.creature.bat.BatRules;
+import com.explorationremix.creature.bat.FleeRoute;
 import com.explorationremix.creature.bat.Roosts;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERSounds;
@@ -81,12 +82,25 @@ public class BatColony extends Entity {
     static final double FLEE_SPEED = 0.3, HOME_SPEED = 0.17, APPROACH_SPEED = 0.15, MILL_DRIFT = 0.025;
     /** How much of the way to its wanted motion the centre turns a tick (the stream bends round with it). */
     static final double STEER = 0.2;
-    /** Fleeing, each hop goes this far, and the next is chosen this near the last. */
-    static final double HOP_MIN = 5.0, HOP_MAX = 10.0, HOP_REACHED = 1.6;
-    /** Startled, it flies until this far from what startled it (card: 20 to 40 blocks), or this long (ticks) at most. */
-    public static final double GOAL_MIN = 20.0, GOAL_MAX = 40.0;
-    static final int FLEE_FLIGHT = 240;
-    /** Random hops tried for each hop away. */
+    /** Each hop goes this far (a hop away as little as {@link #HOP_SHORT}), and the next is chosen this near the last. */
+    static final double HOP_MIN = 5.0, HOP_MAX = 10.0, HOP_REACHED = 1.6, HOP_SHORT = 3.0;
+    /**
+     * Fleeing, a hop scores what it gains from the threat across the floor and this much of what it gains from where
+     * the colony went up (once clear of the threat, it is getting far from its roost that keeps the stream going).
+     */
+    static final double FROM_WEIGHT = 0.35;
+    /**
+     * Startled, it flies until this far from where it went up, across the floor (card: stream away 20 to 40 blocks), and at least
+     * {@link #CLEAR_OF} from what startled it, or this long (ticks) at most.
+     */
+    public static final double GOAL_MIN = 20.0, GOAL_MAX = 40.0, CLEAR_OF = BatRules.HUNTER_RUN + 4.0;
+    static final int FLEE_FLIGHT = 320;
+    /** Following its way out: the furthest of the next this many points in clear sight within this is made for. */
+    static final int ROUTE_LOOK = 8;
+    static final double ROUTE_SIGHT = 12.0;
+    /** Rock in its way this many times since it last made a point of its way out: a new way from where it is. */
+    static final int ROUTE_BLOCKED = 3;
+    /** Random hops tried for each hop away: this many mostly away from the threat, and as many again all round. */
     static final int FLEE_TRIES = 18;
     /** The flight over, it circles this long (ticks) before it looks for somewhere to hang. */
     static final int MILL_MIN = 40, MILL_MAX = 100;
@@ -125,6 +139,15 @@ public class BatColony extends Entity {
      */
     public static final double REST_RANGE = 64.0;
     static final int REST_LOOK = 20;
+    /**
+     * A colony set down with the world that no player has met yet gives way to one within {@link #APART} in sight of it
+     * that outranks it ({@link #giveWay}), looking every {@link #APART_LOOK} ticks; a player within {@link #MET_RANGE}
+     * meets it, and from then on it stays.
+     */
+    static final double APART = 28.0, MET_RANGE = 48.0;
+    static final int APART_LOOK = 40;
+    /** How many set-down colonies gave way to another since the game started (for /remix bats homes). */
+    public static final java.util.concurrent.atomic.AtomicLong GAVE_WAY = new java.util.concurrent.atomic.AtomicLong();
     /** As ambient mobs: gone at once with no player within {@link #DESPAWN_FAR}, in time with none within {@link #DESPAWN_NEAR}. */
     static final double DESPAWN_FAR = 128.0, DESPAWN_NEAR = 32.0;
     /**
@@ -166,6 +189,8 @@ public class BatColony extends Entity {
     @Nullable private Vec3 startledFrom;
     private double goal;
     private int fleeTicks;
+    private final List<Vec3> route = new ArrayList<>();   // its way out (FleeRoute), point by point
+    private int blocked;                      // rock in its way since it last made a point of its way out
     // after a flight: circling round millAt, then flying in to hang at landPos
     @Nullable private Vec3 millAt;
     private int millTicks;
@@ -177,9 +202,14 @@ public class BatColony extends Entity {
     private boolean homing;
     private int homingTicks;
     private int flightTicks, chitterIn = CHITTER_MIN, flightSoundIn;
-    @Nullable private Vec3 fledFrom;          // where the centre was when it last went up (for the watch log)
+    @Nullable private Vec3 fledFrom;          // where the centre was when it last went up (its flight is measured from there)
+    private long wentUp = Long.MIN_VALUE;     // the game time it was last startled or struck (for /remix bats view)
     private int farTicks;
     private boolean kept, alone, resting;
+    /** Set down with the world and no player has come near it yet (see {@link #giveWay}). */
+    private boolean unmet;
+    /** Unmet, it has looked round and found no colony near that outranks it: those it outranks give way to it now. */
+    private boolean stands;
 
     // ------------------------------------------------------------------------------------------------ client
     @Nullable private BatFlock flock;
@@ -242,6 +272,7 @@ public class BatColony extends Entity {
         hangAt(anchor);
         home = anchor.immutable();
         kept = true;
+        unmet = true;
     }
 
     // ------------------------------------------------------------------------------------------------ the contract
@@ -298,7 +329,7 @@ public class BatColony extends Entity {
     /**
      * {@code by} startled it: off its roost if it hangs (its bats in a wave from the side nearest {@code by}, with a
      * rush of wings heard far down the tunnels), or away again if it flies; then it flies hard away from {@code by}
-     * until it is {@link #GOAL_MIN} to {@link #GOAL_MAX} blocks off.
+     * until it has come {@link #GOAL_MIN} to {@link #GOAL_MAX} blocks from where it went up, well clear of it.
      */
     public void startle(Entity by) {
         if (level().isClientSide || isRemoved()) return;
@@ -314,11 +345,14 @@ public class BatColony extends Entity {
     private void fleeFrom(Vec3 from, @Nullable Entity by, boolean struck) {
         boolean wasLanded = landed();
         if (level().getGameTime() <= watchUntil) {
-            double d = by != null ? Math.sqrt(by.getBoundingBox().distanceToSqr(centre())) - (wasLanded ? extent() : 0.0) : from.distanceTo(centre());
-            note(String.format(Locale.ROOT, "%s by %s %.1f blocks off (moving %.2f a tick)%s", struck ? "struck at" : wasLanded ? "startled off its roost" : "turned away",
-                    who(by), d, by != null ? moved(by) : 0.0, wasLanded ? (atHome() ? ", from home" : ", away from home") : ""));
+            double d = by instanceof MossbackEntity ? flat(by.getBoundingBox(), centre()) - (wasLanded ? extent() : 0.0)
+                    : by != null ? Math.sqrt(by.getBoundingBox().distanceToSqr(centre())) - (wasLanded ? extent() : 0.0) : from.distanceTo(centre());
+            note(String.format(Locale.ROOT, "%s by %s %.1f blocks off%s (moving %.2f a tick)%s", struck ? "struck at" : wasLanded ? "startled off its roost" : "turned away",
+                    who(by), d, by instanceof MossbackEntity ? String.format(Locale.ROOT, " across, %.1f under", -rise(by.getBoundingBox(), centre())) : "",
+                    by != null ? moved(by) : 0.0, wasLanded ? (atHome() ? ", from home" : ", away from home") : ""));
         }
         if (wasLanded || fledFrom == null) fledFrom = centre();
+        wentUp = level().getGameTime();
         Vector3f f = new Vector3f((float) from.x, (float) from.y, (float) from.z);
         if (struck) {
             entityData.set(DATA_STRIKE, f);
@@ -336,7 +370,8 @@ public class BatColony extends Entity {
         startledFrom = by != null ? by.position() : from;
         goal = GOAL_MIN + random.nextDouble() * (GOAL_MAX - GOAL_MIN);
         fleeTicks = 0;
-        target = fleeHop(centre(), startledFrom);
+        planRoute(centre());
+        target = route.isEmpty() ? fleeHop(centre(), startledFrom) : nextOnRoute(centre());
         retarget = target == null ? 5 : 50;
         setFlight(BatFlock.STREAM);
         flightSoundIn = 8 + random.nextInt(6);
@@ -412,6 +447,7 @@ public class BatColony extends Entity {
 
     @Override
     public void tick() {
+        if (!level().isClientSide && unmet && giveWay()) return;
         if (!level().isClientSide && restingNow()) return;
         super.tick();
         if (level().isClientSide) {
@@ -435,6 +471,69 @@ public class BatColony extends Entity {
             if (alone && !atHome()) goHomeUnseen();
         }
         return resting = alone && landed();
+    }
+
+    /**
+     * Server, for a colony set down with the world that no player has met: whether it gave way (and is gone) to another
+     * colony within {@link #APART} in clear sight of it that outranks it: one a player has met, the spawner's or a
+     * command's, or another set down unmet whose home ranks higher ({@link #rank}). The chunks' tallest ceilings often
+     * fall close together in one big cave; this leaves it one or two colonies (Taran's card pick) whatever order its
+     * chunks were made in. It gives way only to one that {@link #stands} (an unmet one may yet give way itself), so in
+     * a chain of three the last is not lost to the middle one that gives way to the first. Only ever one no player has
+     * seen, long before one comes near.
+     */
+    private boolean giveWay() {
+        if ((level().getGameTime() + getId()) % APART_LOOK != 0) return false;
+        if (playerWithin(MET_RANGE)) {
+            unmet = false;
+            return false;
+        }
+        Vec3 c = centre();
+        boolean waiting = false;
+        for (BatColony o : level().getEntitiesOfClass(BatColony.class, new AABB(c, c).inflate(APART), e -> e != this && e.isAlive())) {
+            if (!o.outranks(this)) continue;
+            Vec3 oc = o.centre();
+            if (oc.distanceToSqr(c) > APART * APART || !inSightLoaded(c, oc)) continue;
+            if (o.unmet && !o.stands) {
+                waiting = true;
+                continue;
+            }
+            note(String.format(Locale.ROOT, "gives way to the colony at %.1f %.1f %.1f (%.1f blocks off, in sight)", oc.x, oc.y, oc.z, oc.distanceTo(c)));
+            GAVE_WAY.incrementAndGet();
+            discard();
+            return true;
+        }
+        if (!waiting) stands = true;
+        return false;
+    }
+
+    /** Whether it outranks {@code other} (an unmet colony set down with the world) in {@link #giveWay}. */
+    private boolean outranks(BatColony other) {
+        if (!unmet) return true;
+        long a = rank(), b = other.rank();
+        return a != b ? a > b : getUUID().compareTo(other.getUUID()) > 0;
+    }
+
+    /** Its rank among unmet colonies: drawn from its home, so the same colonies stay whatever order they loaded in. */
+    private long rank() {
+        BlockPos h = home != null ? home : anchor();
+        long k = h.asLong() * 0x9E3779B97F4A7C15L;
+        k ^= k >>> 31;
+        k *= 0x7FB5D329728EA185L;
+        return k ^ (k >>> 27);
+    }
+
+    /**
+     * Two roosts in one cave: a clear line between their centres, or between points a little under each (a ceiling
+     * that sags between them hides the one from the other at the rock). False while any chunk between is unloaded.
+     */
+    private boolean inSightLoaded(Vec3 a, Vec3 b) {
+        BlockPos lo = BlockPos.containing(Math.min(a.x, b.x), Math.min(a.y, b.y) - 3.0, Math.min(a.z, b.z));
+        BlockPos hi = BlockPos.containing(Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z));
+        if (!level().hasChunksAt(lo, hi)) return false;
+        if (clear(a, b)) return true;
+        Vec3 a2 = a.add(0.0, -2.5, 0.0), b2 = b.add(0.0, -2.5, 0.0);
+        return open(level(), BlockPos.containing(a2)) && open(level(), BlockPos.containing(b2)) && clear(a2, b2);
     }
 
     private void goHomeUnseen() {
@@ -520,7 +619,7 @@ public class BatColony extends Entity {
     private boolean homeSafe() {
         if (home == null || !level().isLoaded(home) || !ceiling(level(), home)) return false;
         Vec3 h = roostPoint(home);
-        if (!level().getEntitiesOfClass(MossbackEntity.class, new AABB(h, h).inflate(HOME_CLEAR), LivingEntity::isAlive).isEmpty()) return false;
+        if (mossbackAround(h, HOME_CLEAR + extent())) return false;
         Player p = level().getNearestPlayer(h.x, h.y, h.z, HOME_PLAYER + 2.0, EntitySelector.NO_SPECTATORS);
         return p == null || p.getBoundingBox().distanceToSqr(h) > HOME_PLAYER * HOME_PLAYER;
     }
@@ -597,6 +696,7 @@ public class BatColony extends Entity {
             // rock ahead: back off, and a new way at once
             drift = drift.scale(-0.3);
             if (landAt != null) { abandonLanding(); roostFails++; }
+            if (startledFrom != null) blocked++;
             target = null;
             retarget = 0;
             return;
@@ -607,12 +707,26 @@ public class BatColony extends Entity {
         if (landAt != null && landPos != null && next.distanceToSqr(landAt) < 0.35 * 0.35) land();
     }
 
-    /** Startled: away from the threat a hop at a time until {@link #goal} blocks off, or the flight is long enough. */
+    /**
+     * Startled: along its way out ({@link #planRoute}) until it is {@link #goal} blocks from where it went up (across
+     * the floor) and {@link #CLEAR_OF} from the threat; with no way planned, or past its end, away from the threat a
+     * hop at a time; or until the flight is long enough.
+     */
     private void fleeing(Vec3 c) {
         fleeTicks++;
         Entity t = threat != null && level() instanceof ServerLevel l ? l.getEntity(threat) : null;
         if (t != null && t.isAlive() && t.level() == level()) startledFrom = t.position();
-        if (c.distanceTo(startledFrom) >= goal || fleeTicks > FLEE_FLIGHT) { endFlight(); return; }
+        if (fleeTicks > FLEE_FLIGHT) { endFlight(); return; }
+        if (!route.isEmpty()) {
+            if (blocked >= ROUTE_BLOCKED) planRoute(c);     // pushed off its way: a new way from here
+            if (target == null || retarget <= 0 || c.distanceToSqr(target) < HOP_REACHED * HOP_REACHED) {
+                target = nextOnRoute(c);
+                retarget = target == null ? 0 : 50;
+            }
+            if (target != null) return;
+        }
+        double flown = flatDistance(c, fledFrom != null ? fledFrom : startledFrom);
+        if (flown >= goal && c.distanceTo(startledFrom) >= CLEAR_OF) { endFlight(); return; }
         if (target == null ? retarget <= 0 : (retarget <= 0 || c.distanceToSqr(target) < HOP_REACHED * HOP_REACHED)) {
             target = fleeHop(c, startledFrom);
             retarget = target == null ? 5 : 50;
@@ -620,14 +734,62 @@ public class BatColony extends Entity {
         }
     }
 
+    /**
+     * Plans its way out from {@code c} ({@link FleeRoute}): through the cave's open air to {@link #goal} blocks from
+     * where it went up, round the rock that stands between its roost and "away", never back toward the threat.
+     */
+    private void planRoute(Vec3 c) {
+        route.clear();
+        blocked = 0;
+        target = null;
+        if (startledFrom == null) return;
+        Vec3 from = fledFrom != null ? fledFrom : c;
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        FleeRoute.Air air = (x, y, z) -> {
+            q.set(x, y, z);
+            return level().isLoaded(q) && open(level(), q);
+        };
+        for (FleeRoute.Point p : FleeRoute.plan(air, point(c), point(from), point(startledFrom), goal)) route.add(new Vec3(p.x(), p.y(), p.z()));
+        if (route.isEmpty()) note("no way out through the cave: it flies off hop by hop");
+        else note(String.format(Locale.ROOT, "its way out: %d points, ending %.1f blocks from where it went up, %.1f from the threat across the floor",
+                route.size(), flatDistance(route.get(route.size() - 1), from), flatDistance(route.get(route.size() - 1), startledFrom)));
+    }
+
+    private static FleeRoute.Point point(Vec3 v) {
+        return new FleeRoute.Point(v.x, v.y, v.z);
+    }
+
+    /**
+     * The next point to make for on its way out: of the next {@link #ROUTE_LOOK}, the furthest in clear sight within
+     * {@link #ROUTE_SIGHT} (the ones before it are passed), else the next. Null when it has flown its way to the end.
+     */
+    @Nullable
+    private Vec3 nextOnRoute(Vec3 c) {
+        while (!route.isEmpty() && route.get(0).distanceToSqr(c) < HOP_REACHED * HOP_REACHED) {
+            route.remove(0);
+            blocked = 0;
+        }
+        if (route.isEmpty()) return null;
+        for (int i = Math.min(route.size() - 1, ROUTE_LOOK); i > 0; i--) {
+            Vec3 p = route.get(i);
+            if (p.distanceToSqr(c) <= ROUTE_SIGHT * ROUTE_SIGHT && clear(c, p)) {
+                route.subList(0, i).clear();
+                return p;
+            }
+        }
+        return route.get(0);
+    }
+
     /** The flight is over: it circles where it is a few seconds, then looks for somewhere to hang. */
     private void endFlight() {
         if (startledFrom != null)
-            note(String.format(Locale.ROOT, "flight over after %d ticks, %.1f blocks from where it went up, %.1f from the threat; circling",
-                    fleeTicks, fledFrom != null ? fledFrom.distanceTo(centre()) : -1.0, startledFrom.distanceTo(centre())));
+            note(String.format(Locale.ROOT, "flight over after %d ticks, %.1f blocks from where it went up (across), %.1f from the threat; circling",
+                    fleeTicks, fledFrom != null ? flatDistance(fledFrom, centre()) : -1.0, startledFrom.distanceTo(centre())));
         startledFrom = null;
         threat = null;
         target = null;
+        route.clear();
+        blocked = 0;
         millAt = centre();
         millTicks = MILL_MIN + random.nextInt(MILL_MAX - MILL_MIN + 1);
         roostFails = 0;
@@ -635,22 +797,29 @@ public class BatColony extends Entity {
     }
 
     /**
-     * A hop away from {@code threat}: of {@link #FLEE_TRIES} points {@link #HOP_MIN} to {@link #HOP_MAX} blocks off,
-     * mostly away from it, open, roomy and in clear sight, the one that takes it furthest from it; null when none takes
-     * it further than it is.
+     * A hop away from {@code threat}, {@link #HOP_SHORT} to {@link #HOP_MAX} blocks off and a little down when it has
+     * just let go of the rock: of {@link #FLEE_TRIES} points mostly away from it and as many all round, the open, roomy
+     * one in clear sight that scores best ({@link #FROM_WEIGHT}). The all-round points find the way out where rock
+     * stands between the colony and "away" (a roost against the far wall of its cave): along the wall, never back
+     * toward the threat across the floor. Null when no hop takes it anywhere.
      */
     @Nullable
     private Vec3 fleeHop(Vec3 c, Vec3 threat) {
         Vec3 off = c.subtract(threat).multiply(1.0, 0.0, 1.0);
-        Vec3 away = off.lengthSqr() > 1.0E-4 ? off.normalize() : new Vec3(random.nextGaussian(), 0.0, random.nextGaussian()).normalize();
-        double now = c.distanceTo(threat);
+        Vec3 away = off.lengthSqr() > 1.0E-4 ? off.normalize() : flatHeading();
+        Vec3 from = fledFrom != null ? fledFrom : c;
+        double now = flatDistance(c, threat), out = c.distanceTo(from);
+        double sink = open(level(), BlockPos.containing(c).above()) ? 0.0 : 1.0;
         Vec3 best = null;
-        double bestScore = now + 0.5;
-        for (int i = 0; i < FLEE_TRIES; i++) {
-            Vec3 dir = away.add(random.nextGaussian() * 0.6, random.nextGaussian() * 0.22, random.nextGaussian() * 0.6);
-            if (dir.lengthSqr() < 1.0E-6) continue;
-            Vec3 t = c.add(dir.normalize().scale(HOP_MIN + random.nextDouble() * (HOP_MAX - HOP_MIN)));
-            double score = t.distanceTo(threat);
+        double bestScore = 0.5;
+        for (int i = 0; i < 2 * FLEE_TRIES; i++) {
+            Vec3 heading = i < FLEE_TRIES ? away.add(random.nextGaussian() * 0.6, 0.0, random.nextGaussian() * 0.6) : flatHeading();
+            if (heading.lengthSqr() < 1.0E-6) continue;
+            Vec3 t = c.add(heading.normalize().scale(HOP_SHORT + random.nextDouble() * (HOP_MAX - HOP_SHORT)))
+                    .add(0.0, random.nextGaussian() * 1.5 - sink, 0.0);
+            double gain = flatDistance(t, threat) - now;
+            if (gain < -0.5) continue;
+            double score = gain + FROM_WEIGHT * (t.distanceTo(from) - out);
             if (score <= bestScore) continue;
             BlockPos tp = BlockPos.containing(t);
             if (!level().isLoaded(tp) || !roomy(level(), tp) || !clear(c, t)) continue;
@@ -658,6 +827,16 @@ public class BatColony extends Entity {
             bestScore = score;
         }
         return best;
+    }
+
+    /** A level heading, any way round. */
+    private Vec3 flatHeading() {
+        double a = random.nextDouble() * Math.PI * 2.0;
+        return new Vec3(Math.cos(a), 0.0, Math.sin(a));
+    }
+
+    static double flatDistance(Vec3 a, Vec3 b) {
+        return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
     }
 
     /** A hop of a few blocks anywhere in clear sight (moving on from where there is nowhere to hang). */
@@ -852,8 +1031,9 @@ public class BatColony extends Entity {
 
     /**
      * The nearest Mossback on the move near enough to startle it off its roost: within its
-     * {@link BatRules#hunterRange} of the nearest bats, in sight unless within {@link BatRules#HUNTER_HEARD}. How fast
-     * it moves is how far it went in its last tick. Null when there is none.
+     * {@link BatRules#hunterRange} of the nearest bats measured across the floor, in the band under the roost
+     * ({@link BatRules#inBand}), in sight unless within {@link BatRules#HUNTER_HEARD} (that one counted straight). How
+     * fast it moves is how far it went in its last tick. Null when there is none.
      */
     @Nullable
     private LivingEntity startlingHunter() {
@@ -861,15 +1041,41 @@ public class BatColony extends Entity {
         double extent = extent();
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
-        for (MossbackEntity h : level().getEntitiesOfClass(MossbackEntity.class, new AABB(c, c).inflate(extent + BatRules.HUNTER_RUN + 2.0),
-                LivingEntity::isAlive)) {
-            double d = Math.sqrt(h.getBoundingBox().distanceToSqr(c)) - extent;
+        for (MossbackEntity h : level().getEntitiesOfClass(MossbackEntity.class, band(c, extent + BatRules.HUNTER_RUN + 2.0), LivingEntity::isAlive)) {
+            AABB b = h.getBoundingBox();
+            if (!BatRules.inBand(rise(b, c))) continue;
+            double d = flat(b, c) - extent;
             if (d >= bestD || d >= BatRules.hunterRange(moved(h))) continue;
-            if (d >= BatRules.HUNTER_HEARD && !clear(h.getEyePosition(), c)) continue;
+            if (Math.sqrt(b.distanceToSqr(c)) - extent >= BatRules.HUNTER_HEARD && !clear(h.getEyePosition(), c)) continue;
             best = h;
             bestD = d;
         }
         return best;
+    }
+
+    /** Whether any Mossback, still or not, lies within {@code range} of {@code at} across the floor, in the band under it. */
+    private boolean mossbackAround(Vec3 at, double range) {
+        for (MossbackEntity h : level().getEntitiesOfClass(MossbackEntity.class, band(at, range + 1.0), LivingEntity::isAlive)) {
+            AABB b = h.getBoundingBox();
+            if (BatRules.inBand(rise(b, at)) && flat(b, at) < range) return true;
+        }
+        return false;
+    }
+
+    /** The box round {@code at} that holds the band a Mossback counts in, {@code r} out to every side. */
+    private static AABB band(Vec3 at, double r) {
+        return new AABB(at.x - r, at.y - BatRules.BELOW - 1.0, at.z - r, at.x + r, at.y + BatRules.ABOVE + 1.0, at.z + r);
+    }
+
+    /** How far the box {@code b} lies from {@code at} across the floor (0 when it stands over or under it). */
+    static double flat(AABB b, Vec3 at) {
+        double dx = Math.max(0.0, Math.max(b.minX - at.x, at.x - b.maxX)), dz = Math.max(0.0, Math.max(b.minZ - at.z, at.z - b.maxZ));
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** How far the box {@code b} lies over {@code at} (negative under it; 0 when its height spans at's). */
+    static double rise(AABB b, Vec3 at) {
+        return b.minY > at.y ? b.minY - at.y : b.maxY < at.y ? b.maxY - at.y : 0.0;
     }
 
     /** A Mossback on the move within {@code range} of {@code at}, in sight of it; null when there is none. */
@@ -928,7 +1134,7 @@ public class BatColony extends Entity {
             if (shy) {
                 Player pl = level.getNearestPlayer(rp.x, rp.y, rp.z, keepOff + 2.0, EntitySelector.NO_SPECTATORS);
                 if (pl != null && pl.getBoundingBox().distanceToSqr(rp) < keepOff * keepOff) continue;
-                if (!level.getEntitiesOfClass(MossbackEntity.class, new AABB(rp, rp).inflate(BatRules.HUNTER), LivingEntity::isAlive).isEmpty()) continue;
+                if (mossbackAround(rp, BatRules.HUNTER + extent() + 2.0)) continue;
             }
             double score = Math.min(drop, 10) * 0.6 + patch * 0.25 - Math.sqrt(rp.distanceToSqr(c)) * 0.5;
             if (score <= bestScore || !clear(c, rp)) continue;
@@ -1024,6 +1230,7 @@ public class BatColony extends Entity {
         }
         tag.putInt("Away", awayTicks);
         if (kept) tag.putBoolean("Kept", true);
+        if (unmet) tag.putBoolean("Unmet", true);
     }
 
     @Override
@@ -1038,9 +1245,9 @@ public class BatColony extends Entity {
         for (int i = 0; i + 2 < l.size(); i += 3) path.add(new Vec3(l.getDouble(i), l.getDouble(i + 1), l.getDouble(i + 2)));
         awayTicks = tag.getInt("Away");
         kept = tag.getBoolean("Kept");
+        unmet = tag.getBoolean("Unmet");
     }
 
-    /** For /remix bats list: what it is doing. */
     /** For /remix bats watch: until this game time every colony writes what it does to the server log. */
     public static long watchUntil = -1L;
 
@@ -1056,6 +1263,10 @@ public class BatColony extends Entity {
         return e instanceof Player p ? "player " + p.getGameProfile().getName() : EntityType.getKey(e.getType()).getPath();
     }
 
+    /** The game time it was last startled or struck; Long.MIN_VALUE when never since it loaded. */
+    public long wentUp() { return wentUp; }
+
+    /** For /remix bats list: what it is doing. */
     public String describe() {
         StringBuilder b = new StringBuilder();
         if (landed()) {
@@ -1064,8 +1275,9 @@ public class BatColony extends Entity {
                     Math.sqrt(anchor().distSqr(home)), awayTicks / 20));
         } else if (startledFrom != null) {
             Entity by = threat != null && level() instanceof ServerLevel l ? l.getEntity(threat) : null;
-            b.append(String.format(Locale.ROOT, "fleeing%s, %.0f of %.0f blocks off", by != null ? " " + by.getName().getString() : "",
-                    centre().distanceTo(startledFrom), goal));
+            b.append(String.format(Locale.ROOT, "fleeing%s, %.0f of %.0f blocks from where it went up%s", by != null ? " " + by.getName().getString() : "",
+                    flatDistance(centre(), fledFrom != null ? fledFrom : startledFrom), goal,
+                    route.isEmpty() ? "" : ", " + route.size() + " points of its way out left"));
         } else if (homing) {
             b.append(String.format(Locale.ROOT, "flying home, %d points of its path left, %.0f blocks off", path.size(),
                     home == null ? 0.0 : Math.sqrt(centre().distanceToSqr(roostPoint(home)))));
@@ -1076,6 +1288,7 @@ public class BatColony extends Entity {
         }
         b.append(", ").append(count()).append(" bats, seed ").append(seed());
         if (kept) b.append(resting ? ", kept, resting (no player within " + (int) REST_RANGE + ")" : ", kept");
+        if (unmet) b.append(", no player met yet");
         if (home != null) b.append(", home ").append(home.toShortString());
         return b.toString();
     }

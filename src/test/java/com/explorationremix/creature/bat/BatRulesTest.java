@@ -49,6 +49,16 @@ class BatRulesTest {
     }
 
     @Test
+    void aMossbackCountsAcrossTheFloorUnderAHighRoost() {
+        assertTrue(inBand(0.0), "level with it");
+        assertTrue(inBand(-14.0), "on the floor fourteen blocks under a high roost: measured flat, so still in range");
+        assertTrue(inBand(-BELOW) && inBand(ABOVE));
+        assertFalse(inBand(-BELOW - 0.5), "far down a shaft under it");
+        assertFalse(inBand(ABOVE + 0.5), "up over the roost's rock");
+        assertTrue(BELOW >= 20.0, "the tallest caves' roosts");
+    }
+
+    @Test
     void aColonyHangsInAPatchAboutTwoBlocksAcross() {
         double e = patchExtent(30);
         assertTrue(e > 0.8 && e < 1.6, "thirty reach " + e + " from the anchor's middle");

@@ -39,10 +39,11 @@ import java.util.Locale;
  *     <li>{@code /remix bats scatter}: the nearest colony bursts away from you, as if struck</li>
  *     <li>{@code /remix bats land}: the nearest colony hangs at once from the best ceiling within a few blocks</li>
  *     <li>{@code /remix bats home}: the nearest colony away from home flies home now, whatever is near its home</li>
- *     <li>{@code /remix bats homes}: the colonies set down with the world since the game started, those loaded now, and
- *     the spawner's in caves made before</li>
- *     <li>{@code /remix bats view [distance]}: takes you into the air about that far from the nearest colony (8 if not
- *     given), a little under it with a clear view of it, facing it</li>
+ *     <li>{@code /remix bats homes}: the colonies set down with the world since the game started (and how many gave way
+ *     to a colony near them), those loaded now, and the spawner's in caves made before</li>
+ *     <li>{@code /remix bats view [distance]}: takes you into the air about that far from the colony that went up last
+ *     (in the last half minute) or else the nearest (8 if not given), a little under it with a clear view of it, facing
+ *     it</li>
  *     <li>{@code /remix bats lizard [distance] [hunt]}: sets a Mossback down on open floor about that far from the
  *     floor under the nearest colony (24 if not given; in its sight where there is such floor) and has it walk there,
  *     roaming (or hunting: running), to see the colony go up at it</li>
@@ -189,11 +190,21 @@ public final class BatCommands {
         return 1;
     }
 
-    /** Takes the player into the air about {@code distance} from the nearest colony, with a clear view of it, facing it. */
+    /** /remix bats view follows a colony that went up within this many ticks. */
+    private static final long FOLLOW = 600L;
+
+    /**
+     * Takes the player into the air about {@code distance} from the nearest colony (or the one that went up last),
+     * facing it, where nothing at all stands between: no rock, and no vines, leaves or water either.
+     */
     private static int view(CommandContext<CommandSourceStack> c, int distance) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         net.minecraft.server.level.ServerPlayer pl = c.getSource().getPlayerOrException();
         BatColony b = nearest(c);
         if (b == null) return 0;
+        // the one that went up last (in the last half minute), if any: the colony a test is following
+        long now = c.getSource().getLevel().getGameTime();
+        for (BatColony o : near(c, 96))
+            if (now - o.wentUp() < FOLLOW && (b.wentUp() < o.wentUp() || now - b.wentUp() >= FOLLOW)) b = o;
         ServerLevel level = c.getSource().getLevel();
         Vec3 at = b.landed() ? BatColony.roostPoint(b.anchor()) : b.centre();
         for (int ring = 0; ring < 5; ring++)
@@ -202,8 +213,9 @@ public final class BatCommands {
                     double a = Math.toRadians(15 * k + ring * 7), r = distance + ring * 1.5;
                     Vec3 eye = new Vec3(at.x + Math.cos(a) * r, at.y + dy, at.z + Math.sin(a) * r);
                     BlockPos e = BlockPos.containing(eye);
-                    if (!level.isLoaded(e) || !BatColony.open(level, e) || !BatColony.open(level, e.below())) continue;
-                    if (level.clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pl)).getType() != HitResult.Type.MISS) continue;
+                    if (!level.isLoaded(e) || !level.getBlockState(e).isAir() || !BatColony.open(level, e.below())) continue;
+                    // OUTLINE: hanging vines and leaves have no collision but hide the colony all the same
+                    if (level.clip(new ClipContext(eye, at, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, pl)).getType() != HitResult.Type.MISS) continue;
                     Vec3 to = at.subtract(eye);
                     float yaw = (float) (Math.toDegrees(Math.atan2(to.z, to.x)) - 90.0);
                     float pitch = (float) -Math.toDegrees(Math.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)));
@@ -287,8 +299,8 @@ public final class BatCommands {
             if (b.resting()) resting++;
         }
         long chunks = CaveBatsFeature.CHUNKS.get(), sites = CaveBatsFeature.SITES.get(), placed = CaveBatsFeature.PLACED.get();
-        say(c, String.format(Locale.ROOT, "Chunks made since the game started: %d; %d rolled low enough to look and had a site; %d colonies set down (%.3f a chunk); %d sites too near a den.",
-                chunks, sites, placed, chunks == 0 ? 0.0 : placed / (double) chunks, CaveBatsFeature.NEAR_DEN.get()));
+        say(c, String.format(Locale.ROOT, "Chunks made since the game started: %d; %d rolled low enough to look and had a site; %d colonies set down (%.3f a chunk); %d sites too near a den; %d gave way to a colony near.",
+                chunks, sites, placed, chunks == 0 ? 0.0 : placed / (double) chunks, CaveBatsFeature.NEAR_DEN.get(), BatColony.GAVE_WAY.get()));
         say(c, String.format(Locale.ROOT, "Loaded now: %d colonies, %d kept for good, %d hanging (%d at home), %d resting (no player within %d blocks).",
                 loaded, kept, hanging, atHome, resting, (int) BatColony.REST_RANGE));
         say(c, String.format(Locale.ROOT, "Spawner in caves made before: %d looks round a player with none near, %d rolls came up, %d colonies came.",

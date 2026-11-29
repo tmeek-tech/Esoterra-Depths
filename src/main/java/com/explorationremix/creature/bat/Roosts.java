@@ -17,9 +17,9 @@ public final class Roosts {
     private Roosts() {}
 
     /** How far apart two hanging bats keep, about (blocks): wingtip to wingtip, folded. */
-    public static final double SPACING = 0.27;
+    public static final double SPACING = 0.3;
     /** A second pass, when there is too little ceiling, lets them hang this close. */
-    static final double CRAMPED = 0.17;
+    static final double CRAMPED = 0.2;
     /** No bat hangs further from the anchor than this. */
     public static final double REACH = 3.2;
     /** The points on a face: a three by three grid, each nudged up to {@link #NUDGE}. */

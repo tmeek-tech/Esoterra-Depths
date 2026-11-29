@@ -46,7 +46,7 @@ public final class BatFlock {
     /** Streaming, the bats string out this many ticks of the centre's path behind it (the last of them), and cruising this many. */
     static final double STREAM_LAG = 22.0, CRUISE_LAG = 30.0;
     /** How far to either side of the path (and above or below it) a streaming bat flies, at most. */
-    static final double STREAM_WIDE = 0.95, STREAM_TALL = 0.55, CRUISE_WIDE = 1.3;
+    static final double STREAM_WIDE = 1.25, STREAM_TALL = 0.7, CRUISE_WIDE = 1.6;
     /** The weave each streaming bat flies across the path: how far, and how fast (radians a tick). */
     static final double WEAVE = 0.35, WEAVE_RATE = 0.21;
     /** Top speeds: streaming, cruising, circling, flying to its roost; a bat's own speed varies by {@link #OWN_SPEED} either way. */
@@ -59,11 +59,11 @@ public final class BatFlock {
     /** How hard it closes on its point: speed per block away, and the least it flies at. */
     static final double GAIN = 0.12, CRUISE_FLOOR = 0.06;
     /** Circling: the rings' sizes, and how high and low the loops go. */
-    static final double RING_MIN = 1.3, RING_MAX = 3.4, RING_BOB = 0.7;
+    static final double RING_MIN = 1.6, RING_MAX = 3.8, RING_BOB = 0.7;
     /** Of every ten bats, this many circle the colony's way round, the rest the other. */
     static final int WITH_THE_WHEEL = 8;
     /** Neighbours within this keep apart. */
-    static final double SEPARATION = 0.34, W_SEPARATE = 0.05;
+    static final double SEPARATION = 0.55, W_SEPARATE = 0.05;
     /** The jinks: every few ticks ({@link #JINK_MIN} to {@link #JINK_MAX}) a sideways flick this hard, up to {@link #JINK}. */
     static final double JINK = 0.09;
     static final int JINK_MIN = 5, JINK_MAX = 16;
