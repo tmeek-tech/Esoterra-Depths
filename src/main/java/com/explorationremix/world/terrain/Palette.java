@@ -23,6 +23,10 @@ public final class Palette {
     private final Perlin riftN;
     // 0.20.1: the wander of the Frost Fern Grotto's icy depths
     private final Perlin iceN;
+    // 0.27.2: the patches of budding sapphire in the Sapphire Geodes' lining
+    private final Perlin budN;
+    // 0.27.4: the wander of band 1's top and bottom edges
+    private final Perlin edgeN;
     /** What the noise fields of the two bottom layers tell the dressing ({@link LookQueries}). */
     private final LookQueries looks;
     /**
@@ -60,6 +64,8 @@ public final class Palette {
         heatN = new Perlin(Hashing.mix(s, 13, 0, 0));
         riftN = new Perlin(Hashing.mix(s, 14, 0, 0));
         iceN = new Perlin(Hashing.mix(s, 15, 0, 0));
+        budN = new Perlin(Hashing.mix(s, 16, 0, 0));
+        edgeN = new Perlin(Hashing.mix(s, 17, 0, 0));
     }
 
     /** The row the noise and the hashes read for a block in row y ({@link #LOW_FLOOR}). */
@@ -92,6 +98,12 @@ public final class Palette {
 
     // ============================================================================================== deep rock
 
+    /**
+     * Whether a block of the Sapphire Geodes' lining is budding sapphire: blobs of the noise a block or three across
+     * over 8% of the lining (a vanilla geode buds at 8.3%, scattered).
+     */
+    private boolean budding(int x, int y, int z) { return budN.noise3(x * 0.3, ny(y) * 0.3, z * 0.3) > 0.385; }
+
     /** Rock more than a few blocks from any open space. */
     public Rock interior(int li, int x, int y, int z) {
         double n = interiorN.noise3(x * 0.024, ny(y) * 0.034, z * 0.024);
@@ -121,6 +133,58 @@ public final class Palette {
         }
     }
 
+    // ============================================================================================== band 1
+
+    /**
+     * How far band 1's top and bottom edges wander from its rows (0.27.4): its band stone reaches up to this many rows
+     * over its top into the pack's old floor, or stops as many short of it, and likewise at its bottom into the Blue
+     * Reaches' seal ({@link Terrain#SEAL}, 4 rows of rock under the band that no cave opens), so where a den rift cuts
+     * through it its walls show a dark layer with natural edges, never a ruled stripe. About 16 rows thick, 10 to 22.
+     */
+    public static final int BAND_EDGE = 3;
+
+    /**
+     * Whether a block is band 1's band stone (0.27.4, Taran: "add band stone back between the upper caves and blue
+     * reaches"; from 0.14 to 0.27.3 band 1 was the Blue Reaches' rock, which can be dug): band 1's rows, give or take
+     * {@link #BAND_EDGE} at its top and bottom, each edge wandering with a slow noise and ragged by a block or so. The
+     * den rifts are the only ways through it. False everywhere when band 1 is plain rock ({@link Terrain#bandOne}).
+     */
+    public boolean bandStoneAt(int x, int y, int z) {
+        if (!t.bandOne || !t.denRifts) return false;
+        Shape s = t.shape;
+        int top = s.bandTop(1), bot = s.bandBottom(1);
+        if (y > top + BAND_EDGE || y < bot - BAND_EDGE) return false;
+        if (y >= bot + BAND_EDGE && y <= top - BAND_EDGE) return true;
+        return y > top - BAND_EDGE ? y <= top + bandEdge(x, z, 0) : y >= bot - bandEdge(x, z, 1);
+    }
+
+    /**
+     * How far band 1's top ({@code side} 0, up) or bottom (1, down) edge lies past its row over a column, -{@link
+     * #BAND_EDGE} to {@link #BAND_EDGE}: a slow wave some 25 blocks across with bumps a few blocks wide on it, and
+     * only now and then a lone column a row off its neighbours (a stronger column-to-column jitter drew the edge as a
+     * row of single-block teeth in the first pictures).
+     */
+    private int bandEdge(int x, int z, int side) {
+        double w = 1.2 * edgeN.noise2(x * 0.041 + 71.3 * side, z * 0.041 - 33.1 * side)
+                + 0.4 * edgeN.noise2(x * 0.17 - 12.7 + 40 * side, z * 0.17 + 51.9 - 40 * side);
+        double j = Hashing.unit(Hashing.mix(seed ^ 0x2B1E5A7D9C0F3E41L, x, side, z)) - 0.5;
+        int e = (int) Math.floor(BAND_EDGE * w + 0.35 * j + 0.5);
+        return e < -BAND_EDGE ? -BAND_EDGE : (e > BAND_EDGE ? BAND_EDGE : e);
+    }
+
+    /**
+     * The rock of band 1's rows ({@link Terrain#denRifts}): band stone ({@link #bandStoneAt}), and where its wandering
+     * edges stop short of its rows, the rock it meets there: the pack's old floor's deepslate over it, the Blue Reaches'
+     * deep rock under it. With band 1 plain rock ({@link Terrain#bandOne} off) all of it is the Blue Reaches' deep rock,
+     * as from 0.14 to 0.27.3.
+     */
+    public Rock bandOneRock(int x, int y, int z) {
+        if (bandStoneAt(x, y, z)) return Rock.BAND_STONE;
+        Shape s = t.shape;
+        if (t.bandOne && y > (s.bandTop(1) + s.bandBottom(1)) / 2) return Rock.DEEPSLATE;
+        return interior(Terrain.BLUE, x, y, z);
+    }
+
     // ============================================================================================== rock near open space
 
     /**
@@ -135,9 +199,10 @@ public final class Palette {
         int li = s.layerAt(y);
         if (li < 0) {
             int band = s.bandAt(y);
-            if (band == 1 && t.denRifts) return interior(Terrain.BLUE, x, y, z);
+            if (band == 1 && t.denRifts) return bandOneRock(x, y, z);
             return band > 0 ? Rock.BAND_STONE : Rock.DEEPSLATE;
         }
+        if (li == Terrain.BLUE && bandStoneAt(x, y, z)) return Rock.BAND_STONE;
         DeepBiome b = t.biomeAt(x, y, z);
         if (Terrain.basaltLook(li)) return basaltShell(lookBiome(b, x, y, z), li, x, y, z, above, below, wet);
         return shell(b, li, x, y, z, above, below, wet);
@@ -210,11 +275,15 @@ public final class Palette {
                 return Rock.CRIMSITE;
             }
             case ASURINE_GEODES: {
-                // Clean bands round the hollow (0.21.7, Taran's card: "Neat bands, tidy crystals"): the asurine lining,
-                // its floor too, a band of white calcite, a band of dark smooth basalt, then plain deepslate. The old
+                // Clean bands round the hollow (0.21.7, Taran's card: "Neat bands, tidy crystals"): the lining, its
+                // floor too, a band of white calcite, a band of dark smooth basalt, then plain deepslate. The old
                 // floors' patchwork of calcite and cobbled deepslate and the cobbled patches outside are gone.
+                // 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead ...?"): the lining is
+                // sapphire, as amethyst lines a vanilla geode, in place of Create's asurine, and about one block of it in
+                // twelve is budding sapphire, as in a vanilla geode, but in patches a block or three across rather than
+                // one by one, so the crystals grow back in clumps among the tidy clusters.
                 double g = t.geodeShellDepth(x, y, z);
-                if (g < 1.7) return Rock.ASURINE;
+                if (g < 1.7) return budding(x, y, z) ? Rock.BUDDING_SAPPHIRE : Rock.SAPPHIRE;
                 if (g < 3.1) return Rock.CALCITE;
                 if (g < 4.5) return Rock.SMOOTH_BASALT;
                 return Rock.DEEPSLATE;

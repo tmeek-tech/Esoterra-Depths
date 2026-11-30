@@ -35,7 +35,7 @@ NAMES = {
     "rootvaults": "Root Vaults", "silver_fern_rift": "Silver Fern Rift", "ivory_root_cavern": "Ivory Root Cavern",
     "frozen_rootvaults": "Frozen Root Vaults", "sinkhole": "Sinkhole", "oasis_hollow": "Oasis Hollow", "frost_fern_grotto": "Frost Fern Grotto",
     "lantern_lake": "Lantern Lake", "ember_gardens": "Ember Gardens", "rust_springs": "Rust Springs",
-    "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Asurine Geodes",
+    "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Sapphire Geodes",   # 0.27.2: sapphire (id kept)
     "basalt_galleries": "Basalt Galleries", "obsidian_tubes": "Obsidian Tubes",
     "wasteland": "Wasteland", "ash_hollows": "Ash Hollows",
     "caldera": "Caldera", "causeway": "Causeway", "scoria_canyons": "Basalt Rifts",   # 0.20.4: no scoria (id kept)
@@ -200,6 +200,16 @@ def uniform(lo, hi): return {"type": "minecraft:uniform", "value": {"min_inclusi
 def funiform(lo, hi): return {"type": "minecraft:uniform", "value": {"min_inclusive": lo, "max_exclusive": hi}}
 
 LIMESTONE = fallback("create:limestone", "minecraft:calcite")
+# 0.27.2: the sapphire crystals' mixes of amethyst's four sizes (the old asurine crystal is the cluster here and its bud
+# split between the large and medium buds, so a mix keeps its old share of big crystals and about its light).
+SAPPHIRE_MIX_WALLS = mix((simple(f"{MOD}:sapphire_cluster"), 3), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
+SAPPHIRE_MIX_FLOOR = mix((simple(f"{MOD}:sapphire_cluster"), 2), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1),
+                         (simple(f"{MOD}:small_sapphire_bud"), 1))
+SAPPHIRE_MIX_RIFT = mix((simple(f"{MOD}:sapphire_cluster"), 1), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
+# 0.27.6: the crystals on the budding sapphire's open faces, mostly big (half clusters, a third large buds, the rest
+# medium and small), so the beds read from across a hall; the small ones grow on as the budding sapphire ticks.
+SAPPHIRE_MIX_BUDDING = mix((simple(f"{MOD}:sapphire_cluster"), 6), (simple(f"{MOD}:large_sapphire_bud"), 4),
+                           (simple(f"{MOD}:medium_sapphire_bud"), 1), (simple(f"{MOD}:small_sapphire_bud"), 1))
 CRIMSITE = fallback("create:crimsite", "minecraft:granite")
 
 AIR = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air"]}
@@ -332,6 +342,14 @@ def attach(provider, faces, tries, on, radius=6, height=6, in_water=False, patch
     c = {"state": provider, "faces": faces, "tries": tries, "radius": radius, "height": height, "on": on, "in_water": in_water}
     if patch: c["patch"] = True
     return {"type": f"{MOD}:surface_attach", "config": c}
+
+
+def budding(provider, on, chance=1.0):
+    """Crystals on every open face of the chunk's budding blocks of kind on, as a grown amethyst geode has them, each
+    face by a roll of chance (BuddingCrystalsFeature, 0.27.6). Placed once a chunk, with no placement of its own."""
+    c = {"state": provider, "on": on}
+    if chance != 1.0: c["chance"] = chance
+    return {"type": f"{MOD}:budding_crystals", "config": c}
 
 
 def fall(fluid, min_drop, width=(1, 1), search=10, rock=f"#{MOD}:cave_rock", mode=None, tries=1, spread=0, sites=None, min_width=1):
@@ -525,9 +543,11 @@ def build_features():
             {"type": f"{MOD}:broken_machine", "config": {}},
             [count(6), SQUARE, layer("deep_gardens", above_water=True)] + floor(through=AIR_OR_WATER) + [BIOME])
     # The rift's crystals grow out of the blue asurine of its walls and ledges, not its floors (deep_blue_rift.jpg).
+    # Sapphire since 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the
+    # crystals in this mod look like recolored amethyst?"), in amethyst's four sizes: the rift's mix of one crystal to
+    # two buds as a cluster, a large and a medium bud.
     feature("deep_blue_rift/crystals", "underground_decoration", ["deep_blue_rift"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 1), (simple("explorationremix:asurine_bud"), 2)), "walls_ceiling", 56,
-                   f"#{MOD}:asurine_lining", radius=7, height=7),
+            attach(SAPPHIRE_MIX_RIFT, "walls_ceiling", 56, f"#{MOD}:asurine_lining", radius=7, height=7),
             [count(14), SQUARE, layer("blue_reaches", above_water=True), BIOME])
     # The geodes' crystals in tidy clusters (0.21.7, Taran's card: "Neat bands, tidy crystals": fewer, bigger clusters
     # and much less crust): a few broad clusters jutting from the walls, some hanging from the vault and a few standing
@@ -537,23 +557,24 @@ def build_features():
     # 0.22.8 (Taran, 25 Nov 2026: "increase the number of asurine crystals in asurine geodes"): still in clusters, but
     # many more of them, each a little fuller, and the walls' reaching a block higher: about five times the crystals of
     # 0.21.7 (seed 8675309's geode by the Deep Blue Rift at -275 -156 303 holds 346 crystals and buds, against 64).
+    # 0.27.2: the Sapphire Geodes (the biome's id kept), their lining sapphire (Palette), their crystals sapphire in
+    # amethyst's four sizes, in the same clusters and numbers: each old mix's crystals as clusters and its buds as large
+    # and medium buds (on the floor a small one too), so they shine about as before. The budding sapphire in the lining
+    # grows more, slowly, as budding amethyst does (block.BuddingSapphireBlock). No crust any more: the lining glitters.
     feature("asurine_geodes/crystals", "underground_decoration", ["asurine_geodes"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 3), (simple("explorationremix:asurine_bud"), 2)), "walls", 80,
-                   f"#{MOD}:asurine_lining", radius=4, height=6),
+            attach(SAPPHIRE_MIX_WALLS, "walls", 80, f"#{MOD}:sapphire_lining", radius=4, height=6),
             [count(32), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
     feature("asurine_geodes/crystal_clusters", "underground_decoration", ["asurine_geodes"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 3), (simple("explorationremix:asurine_bud"), 2)), "walls_ceiling", 64,
-                   f"#{MOD}:asurine_lining", radius=3, height=3),
+            attach(SAPPHIRE_MIX_WALLS, "walls_ceiling", 64, f"#{MOD}:sapphire_lining", radius=3, height=3),
             [count(24), SQUARE, layer("blue_reaches", above_water=True)] + ceiling(offset=0) + [BIOME])
     feature("asurine_geodes/floor_crystals", "underground_decoration", ["asurine_geodes"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 2), (simple("explorationremix:asurine_bud"), 3)), "floor", 36,
-                   f"#{MOD}:asurine_lining", radius=2, height=2),
+            attach(SAPPHIRE_MIX_FLOOR, "floor", 36, f"#{MOD}:sapphire_lining", radius=2, height=2),
             [count(20), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
-    # A little crust of glittering grains on the lining (0.22.8: the "Sugar" look), in small patches, after the
-    # crystals (0.21.7: an eighth of what there was: Taran asked for much less crust).
-    feature("asurine_geodes/crust", "underground_decoration", ["asurine_geodes"],
-            attach(simple(f"{MOD}:asurine_crust"), "walls_ceiling", 24, f"#{MOD}:asurine_lining", radius=3, height=3),
-            [count(15), SQUARE, layer("blue_reaches", above_water=True), BIOME])
+    # 0.27.6 (Taran, 2026-11-30: "Can you keep the fireflies out of sapphire geodes and have them generate with more
+    # crystals?"): a crystal on every open face of the budding sapphire, as a grown amethyst geode has them, after the
+    # clusters above, so the lining's budding patches stand in crystal beds. Once a chunk, over the chunk's own lining.
+    feature("asurine_geodes/budding_crystals", "underground_decoration", ["asurine_geodes"],
+            budding(SAPPHIRE_MIX_BUDDING, f"{MOD}:budding_sapphire"), [])
 
     # ---- vegetation rework, part A: sheets of ivy and lichen, wall ferns and brackets, before the floor and ceiling
     # plants take their spots. Ivy covers walls and ceilings but never floors, where a climbable sheet slows walking.
@@ -579,9 +600,10 @@ def build_features():
             [count(12), SQUARE, layer(up), band("green"), BIOME])
     # Low down, specks of blue lichen on its asurine, light blue from below, as in the Deep Blue Rift. Only on the
     # asurine and never in solid patches: over the moss of the blend they read as lapis. No asurine buds (0.20.8,
-    # Taran's ask: "Remove asurine buds from Silver Fern Rifts"): the crystals stay the Blue Reaches' own.
+    # Taran's ask: "Remove asurine buds from Silver Fern Rifts"): the crystals stay the Blue Reaches' own. Since 0.27.4
+    # on band 1's band stone too, where a den's rift cuts down through it.
     feature("silver_fern_rift/blue_lichen", "underground_decoration", ["silver_fern_rift"],
-            attach(simple(f"{MOD}:blue_lichen"), "walls", 40, f"#{MOD}:asurine_lining", radius=5, height=4),
+            attach(simple(f"{MOD}:blue_lichen"), "walls", 40, f"#{MOD}:fern_rift_lichen_rock", radius=5, height=4),
             [count(12), SQUARE, layer(up), band("blue"), BIOME])
     feature("ivory_root_cavern/brackets", "underground_decoration", ["ivory_root_cavern"],
             attach(simple(f"{MOD}:ivory_bracket"), "walls", 64, f"#{MOD}:cave_rock", radius=7, height=8),
@@ -592,7 +614,7 @@ def build_features():
             attach(simple(f"{MOD}:blue_lichen"), "walls_ceiling", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
             [count(128), SQUARE, layer("blue_reaches", above_water=True), BIOME])
     feature("deep_blue_rift/crust", "underground_decoration", ["deep_blue_rift"],
-            attach(simple(f"{MOD}:asurine_crust"), "walls", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
+            attach(simple(f"{MOD}:sapphire_crust"), "walls", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
             [count(40), SQUARE, layer("blue_reaches", above_water=True), BIOME])
 
     # ---- vegetation rework, part B: brown mushroom shelves up the Ember Gardens' walls and mushroom flesh in their
@@ -769,7 +791,8 @@ def build_features():
     # unless something glows in it. Each try starts just above the layer's water table, looks down through the water
     # for the bed, and keeps only spots in the water.
     feature("deep_blue_rift/stream_glow", "vegetal_decoration", ["deep_blue_rift"],
-            attach(mix((simple(f"{MOD}:blue_lichen"), 4), (simple(f"{MOD}:asurine_bud"), 3), (simple(f"{MOD}:asurine_crystal"), 1)),
+            attach(mix((simple(f"{MOD}:blue_lichen"), 4), (simple(f"{MOD}:medium_sapphire_bud"), 2), (simple(f"{MOD}:small_sapphire_bud"), 1),
+                       (simple(f"{MOD}:sapphire_cluster"), 1)),
                    "floor", 40, f"#{MOD}:blue_rift_walls", radius=5, height=2, in_water=True),
             [count(16), SQUARE,
              {"type": "minecraft:height_range", "height": {"type": f"{MOD}:layer_height", "layer": "blue_reaches", "above_fluid": 0, "fallback": -258}}]
@@ -822,21 +845,8 @@ def build_features():
     DEEP_SNOW = {"type": "minecraft:weighted_state_provider", "entries": [
         {"data": state("minecraft:snow", layers=1), "weight": 3}, {"data": state("minecraft:snow", layers=2), "weight": 3},
         {"data": state("minecraft:snow", layers=3), "weight": 1}]}
-    def ice_sheet(lo, hi):
-        """Ice over still water: the water's top layer, round the spot."""
-        return {"type": "minecraft:disk", "config": {
-            "state_provider": {"fallback": simple("minecraft:ice"), "rules": []},
-            "target": {"type": "minecraft:all_of", "predicates": [
-                {"type": "minecraft:matching_fluids", "fluids": "minecraft:water"}, dict(AIR, offset=[0, 1, 0])]},
-            "radius": uniform(lo, hi), "half_height": 1}}
-    def ice_rim(lo, hi):
-        """Ice along the edges of still water: the water's top layer where it touches rock, round the spot."""
-        rock = {"type": "minecraft:any_of", "predicates": [{"type": "minecraft:solid", "offset": o} for o in ([1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1])]}
-        return {"type": "minecraft:disk", "config": {
-            "state_provider": {"fallback": simple("minecraft:ice"), "rules": []},
-            "target": {"type": "minecraft:all_of", "predicates": [
-                {"type": "minecraft:matching_fluids", "fluids": "minecraft:water"}, dict(AIR, offset=[0, 1, 0]), rock]},
-            "radius": uniform(lo, hi), "half_height": 1}}
+    # (The ice sheets and rims over the cold caves' pools, from 0.4, gave way to the frozen water pass in 0.27.7:
+    # cold_caves/frozen_water below.)
     # From a random point down through the air to the water's surface.
     water_top = [{"type": "minecraft:environment_scan", "direction_of_search": "down",
                   "target_condition": {"type": "minecraft:matching_fluids", "fluids": "minecraft:water"},
@@ -923,7 +933,6 @@ def build_features():
             [count(8), SQUARE, layer(up)] + floor() + [thawed(), BIOME])
     feature("frozen_rootvaults/snow", "underground_decoration", fz, snow_patch(DEEP_SNOW, tries=64, xz=7, y=3),
             [count(32), SQUARE, layer(up)] + floor() + [BIOME])
-    feature("frozen_rootvaults/ice", "underground_decoration", fz, ice_sheet(3, 6), [count(12), SQUARE, layer(up)] + water_top + [BIOME])
     feature("sinkhole/moss", "underground_decoration", sk, "minecraft:moss_patch",
             [count(6), SQUARE, layer(up)] + floor() + [looks(SINKHOLE, cold=False), BIOME])
     # 0.18.6: about half the sinkholes are hung thick with Immersive Weathering's ivy down their walls and the rest keep
@@ -936,16 +945,14 @@ def build_features():
             [count(2), SQUARE, layer(up), looks(SINKHOLE, cold=True), BIOME])
     feature("sinkhole/snow", "underground_decoration", sk, snow,
             [count(16), SQUARE, layer(up)] + floor() + [looks(SINKHOLE, cold=True), BIOME])
-    feature("sinkhole/ice", "underground_decoration", sk, ice_sheet(2, 4),
-            [count(8), SQUARE, layer(up)] + water_top + [looks(SINKHOLE, cold=True), BIOME])
     # The Frost Fern Grotto (frost_fern_grotto.png, the picture Taran gave), since 0.20.1 sparser and icier the deeper
     # it lies (Taran: "less plant life ... small patches of frost moss with ferns and flowers ... without the blue
     # glowberry vines ... the deeper caves more icy"): small frost moss patches crowded with frosty ferns, asters and
     # glowing snowbells, fewer of them deeper; frost over the rock near the top; snow on the floors; icy-cave ice on the
-    # ceilings, over the pools' edges near the top and over whole pools deep down; ice crusting the deep walls (no glow
-    # since 0.20.7, no rime lichen since 0.14.0, no frostberries since 0.20.1); and the picture's dark speckled deepslate in
-    # patches on the walls (placed through the grotto's caves and the rock round them, so a patch shows where it cuts a
-    # wall), from the old floor up to under the highest grotto.
+    # ceilings; ice crusting the deep walls (no glow since 0.20.7, no rime lichen since 0.14.0, no frostberries since
+    # 0.20.1); and the picture's dark speckled deepslate in patches on the walls (placed through the grotto's caves and
+    # the rock round them, so a patch shows where it cuts a wall), from the old floor up to under the highest grotto.
+    # Its lakes and falls freeze at the end (0.27.7, cold_caves/frozen_water).
     for name, block, size, n in (("deepslate_patches", "minecraft:deepslate", 40, 6), ("cobbled_patches", "minecraft:cobbled_deepslate", 24, 3)):
         feature(f"frost_fern_grotto/{name}", "underground_ores", fg,
                 {"type": "minecraft:ore", "config": {
@@ -966,12 +973,7 @@ def build_features():
             [count(30), SQUARE, caves(), grotto_ice(0, 1), BIOME])
     feature("frost_fern_grotto/snow", "underground_decoration", fg, snow_patch(SNOW, tries=20, xz=5, y=2),
             [count(14), SQUARE, caves()] + floor() + [BIOME])
-    # Ice shelves along the water's edges near the top, the middle left open (the picture's stream); deep down the
-    # pools freeze over.
-    feature("frost_fern_grotto/ice", "underground_decoration", fg, ice_rim(3, 6),
-            [count(16), SQUARE, caves()] + water_top + [grotto_ice(1, 0.25), BIOME])
-    feature("frost_fern_grotto/frozen_pools", "underground_decoration", fg, ice_sheet(3, 7),
-            [count(14), SQUARE, caves()] + water_top + [grotto_ice(0, 1), BIOME])
+    # (0.27.7: its water freezes whole, lakes and falls, in the frozen water pass: cold_caves/frozen_water below.)
 
     # Plants: frostberries deep inside the frozen Root Vaults (since 0.20.1 there alone: Taran picked keeping them there,
     # where runes still burst them, and none in the grotto; the vaults' other plants grow on their moss patches); grass
@@ -1145,19 +1147,19 @@ def build_features():
             [PLANNED, count(8), SQUARE, layer(up)] + ceiling() + [BIOME])
     feature("rootvaults/tree_roots", "top_layer_modification", rv + ["frozen_rootvaults"], roots(uniform(4, 16), 0.3, uniform(1, 3)),
             [{"type": f"{MOD}:under_trees", "chance": 0.7}, BIOME])
+    # 0.27.7 (Taran: "Can you make it so that lakes and waterfalls in ice caves are frozen?"): the cold caves' water
+    # freezes, once everything else has grown in the chunk (FrozenWaterFeature, FrozenWater): the top of every lake and
+    # pool to clear ice with the water left under it (packed ice in patches along the shore), and every fall, spring and
+    # spill to a clear ice that never melts, frozen where its water would have run, rimed and hung with icicles, an ice
+    # cone where it lands. Once per chunk; it finds the cold caves' water itself (the grotto, the frozen Root Vaults and
+    # the sinkholes under snowy ground), so it takes no placement.
+    feature("cold_caves/frozen_water", "top_layer_modification", fg + fz + sk, {"type": f"{MOD}:frozen_water", "config": {}}, [])
     # The network's climbs get their vines, and the Blue Reaches' lips their shelf vines (section 10 of the network
     # design), once everything else has grown; then the ways are opened (open_way never removes a climbable block).
     network = [b for b in DEEP if b not in VENT_FIELD]
     feature("climb_vines", "top_layer_modification", network, {"type": f"{MOD}:climb_vines", "config": {}}, [])
     feature("shelf_vines", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:shelf_vines", "config": {}}, [])
     feature("open_way", "top_layer_modification", network, {"type": f"{MOD}:open_way", "config": {}}, [])
-    # 0.21.9: the Hollow Choir's arena, cut into a deep dark cavern's floor, and the reliquary at an ancient city's
-    # heart that holds one of the three keys that call it. Both run after the ways are opened and the sculk is laid, so
-    # they lay their stone over whatever the cavern and the city had. They are added to minecraft:deep_dark by the
-    # deep_dark_open_way modifier below, which is where the deep dark's own chunks get their features; declaring them
-    # here with no biome of their own keeps them out of every other biome's list.
-    feature("choir_arena", "top_layer_modification", [], {"type": f"{MOD}:choir_arena", "config": {}}, [])
-    feature("choir_reliquary", "top_layer_modification", [], {"type": f"{MOD}:choir_reliquary", "config": {}}, [])
     # The Mossback lairs on the den gates' upper landings (DenLairFeature): each den, and the bones and scraps within 30
     # blocks of it, once the ways are open. Band 1 is the Deep Blue Rift under every column, so this reaches every
     # chunk, and the feature works out from the plan which chunks hold a lair.
@@ -1321,8 +1323,15 @@ BLOCK_TAGS = {
                   "#minecraft:emerald_ores"]
                  + STAND_INS + optional(CREATE_STONES)
                  # 0.23.3: Minecraft Remix's real ores in the veins still count as the rock round them
-                 + [{"id": "#forge:ores", "required": False}],
+                 + [{"id": "#forge:ores", "required": False}]
+                 # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
+                 + [f"#{MOD}:sapphire_lining"],
     "asurine_lining": ["minecraft:deepslate_tiles"] + optional(["create:asurine"]),
+    # 0.27.2: the Sapphire Geodes' lining (Palette), which their crystals grow on
+    "sapphire_lining": [f"{MOD}:sapphire_block", f"{MOD}:budding_sapphire"],
+    # 0.27.4: what the Fern Rift's blue lichen grows on: its asurine, and band 1's band stone where a den's rift cuts
+    # through it, so specks of light blue carry the rift's blue band down into the dark layer.
+    "fern_rift_lichen_rock": [f"#{MOD}:asurine_lining", f"{MOD}:band_stone"],
     "blue_rift_walls": ["minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:gravel", "minecraft:tuff", "minecraft:calcite",
                         "minecraft:deepslate_tiles"] + optional(["create:asurine"]),
     # vegetation rework, part B: the Deep Gardens' plants grow from limestone, calcite and sand (no grass or moss) and
@@ -1490,8 +1499,7 @@ def write_all(data_dir, res_dir, write):
         "features": [f"{MOD}:{n}" for n, _, _ in DEEP_DARK_FEATURES], "step": "underground_decoration"})
     write(os.path.join(data_dir, "forge", "biome_modifier", "deep_dark_open_way.json"), {
         "type": "forge:add_features", "biomes": "minecraft:deep_dark",
-        "features": [f"{MOD}:climb_vines", f"{MOD}:shelf_vines", f"{MOD}:open_way",
-                     f"{MOD}:choir_arena", f"{MOD}:choir_reliquary"], "step": "top_layer_modification"})
+        "features": [f"{MOD}:climb_vines", f"{MOD}:shelf_vines", f"{MOD}:open_way"], "step": "top_layer_modification"})
     # Its sky and fog, dark like the Reaches' own (DEEP_DARK_SKY).
     write(os.path.join(data_dir, "forge", "biome_modifier", "deep_dark_sky.json"), {
         "type": f"{MOD}:dark_sky", "biomes": "minecraft:deep_dark",

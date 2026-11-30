@@ -11,7 +11,7 @@
     "tries": 40,
     "radius": 5,
     "height": 4,
-    "on": "#explorationremix:asurine_lining",
+    "on": "#explorationremix:fern_rift_lichen_rock",
     "in_water": false
   }
 }

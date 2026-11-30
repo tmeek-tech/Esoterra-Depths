@@ -262,6 +262,16 @@ public final class TerrainSlabsCompat {
         }
     }
 
+    /**
+     * A dry bottom slab Terrain Slabs laid, which water washes out: Terrain Slabs lets water from a source beside it, or
+     * from over it, break the slab and take its place. Water held in by one stays only while nothing makes it flow, so
+     * the frozen caves freeze it ({@code FrozenWaterFeature}). False without Terrain Slabs.
+     */
+    public static boolean washable(BlockState s) {
+        return s.getBlock() instanceof SlabBlock && s.getValue(SlabBlock.TYPE) == SlabType.BOTTOM
+                && !(s.hasProperty(BlockStateProperties.WATERLOGGED) && s.getValue(BlockStateProperties.WATERLOGGED)) && laid(s);
+    }
+
     /** A slab Terrain Slabs laid while generating the world (its own "generated" mark). */
     static boolean laid(BlockState s) {
         Object p = GENERATED.computeIfAbsent(s.getBlock(), TerrainSlabsCompat::generatedProperty);

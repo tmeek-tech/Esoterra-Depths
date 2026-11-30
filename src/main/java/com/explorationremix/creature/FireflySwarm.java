@@ -28,7 +28,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
@@ -489,20 +488,25 @@ public class FireflySwarm extends Entity {
      *
      * <p>A kept swarm whose home is in the Deep Dark goes instead, at a look with no player near enough to see it
      * ({@link #SEEN_FROM}): the swarms an older version set down there, in a world made before 0.19.8, leave the Deep
-     * Dark dark while nobody is looking (Taran's ask). True then too: this tick is over. So does one an older version
-     * set down in the rift's great chasm that the chasm's rule would not have kept ({@link #judgeChasm}, 0.20.8), so a
-     * world made before then thins out there as a new one is made.
+     * Dark dark while nobody is looking (Taran's ask). True then too: this tick is over. So, since 0.27.6, does one an
+     * older version set down in the Sapphire Geodes (Taran: "Can you keep the fireflies out of sapphire geodes ...?"),
+     * and one an older version set down in the rift's great chasm that the chasm's rule would not have kept
+     * ({@link #judgeChasm}, 0.20.8), so a world made before then thins out there as a new one is made.
      */
     private boolean restingNow() {
         if (!kept || isRemoved()) return resting = false;
         if ((tickCount + getId()) % REST_LOOK == 0) {
             alone = !playerWithin(REST_RANGE);
             if (!chasmChecked && !leavingChasm) judgeChasm();
-            if (alone && !playerWithin(SEEN_FROM) && (leavingChasm || livesInDeepDark())) {
-                if (leavingChasm) LEFT_CHASM++;
-                else LEFT_DEEP_DARK++;
-                discard();
-                return true;
+            if (alone && !playerWithin(SEEN_FROM)) {
+                BlueSpawnRules.Place gone = leavingChasm ? null : livesWhereNoneLive();
+                if (leavingChasm || gone != null) {
+                    if (leavingChasm) LEFT_CHASM++;
+                    else if (gone == BlueSpawnRules.Place.GEODES) LEFT_GEODES++;
+                    else LEFT_DEEP_DARK++;
+                    discard();
+                    return true;
+                }
             }
         }
         return resting = alone && landed() && count() > 0;
@@ -510,6 +514,8 @@ public class FireflySwarm extends Entity {
 
     /** For /remix fireflies homes, since the game started: swarms that left the Deep Dark unseen ({@link #restingNow}). */
     public static long LEFT_DEEP_DARK;
+    /** For /remix fireflies homes, since the game started: swarms that left the Sapphire Geodes unseen (0.27.6, {@link #restingNow}). */
+    public static long LEFT_GEODES;
     /** For /remix fireflies homes, since the game started: swarms that left the rift's great chasm unseen ({@link #judgeChasm}). */
     public static long LEFT_CHASM;
 
@@ -528,16 +534,24 @@ public class FireflySwarm extends Entity {
         if (!t.inRiftChasm(h.getX(), h.getY(), h.getZ())) { chasmChecked = true; return; }
         int reach = FireflyHomes.DRAW_REACH;
         if (!level().hasChunksAt(h.getX() - reach, h.getZ() - reach, h.getX() + reach, h.getZ() + reach)) return;
-        // the rift's own swarms only, as when the world is made: a geode's whose hall opens into the chasm stays
+        // the rift's own swarms only, as when the world is made: a geode's whose hall opens into the chasm is not the
+        // chasm's to judge (since 0.27.6 it leaves as every geode swarm does, livesWhereNoneLive)
         if (BlueReachesSpawner.placeAt(sl, h) != BlueSpawnRules.Place.RIFT) { chasmChecked = true; return; }
         if (FireflyHomes.keptInChasm(seed(), FirefliesFeature.drawn(level(), h))) chasmChecked = true;
         else leavingChasm = true;
     }
 
-    /** Whether its home is in the Deep Dark (0.19.8: no swarm lives there; it never strays from its home's biome). */
-    public boolean livesInDeepDark() {
+    /**
+     * The place its home is in when that is one of the Blue Reaches' where no swarm lives any more, else null: the Deep
+     * Dark (0.19.8) or the Sapphire Geodes (0.27.6). It never strays from its home's biome, so it would stay there for
+     * good. A swarm brought out anywhere else (a dev command's, or one outside the Blue Reaches) is left alone.
+     */
+    @Nullable
+    public BlueSpawnRules.Place livesWhereNoneLive() {
         BlockPos p = BlockPos.containing(home != null ? home : centre());
-        return level().isLoaded(p) && level().getBiome(p).is(Biomes.DEEP_DARK);
+        if (!level().isLoaded(p)) return null;
+        BlueSpawnRules.Place place = BlueSpawnRules.place(level().getBiome(p).unwrapKey().map(k -> k.location().toString()).orElse(""));
+        return place == BlueSpawnRules.Place.DEEP_DARK || place == BlueSpawnRules.Place.GEODES ? place : null;
     }
 
     private boolean playerWithin(double range) {
