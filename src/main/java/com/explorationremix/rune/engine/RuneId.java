@@ -33,8 +33,8 @@ import static com.explorationremix.rune.engine.RuneKind.TOOL;
  * runes sat in rows, then Echo) and Return is "arc" (until 0.22.6 it only lobbed bolts; then it became a boomerang).
  * Barrier, a wall of rune glass, was taken out in 0.27.0 (Taran): its id reads as Cleave, and its item became Cleave's.
  *
- * <p>Cleave {@link #chains}: one cast is a chain of slashes, each paid like a cast of its own, until the energy runs out
- * (Chain).
+ * <p>Cleave {@link #chains}: one cast is a chain of slashes, each paid like a cast of its own, on while the cast key is
+ * held until the energy runs out (Chain).
  */
 public enum RuneId {
     // ---- sword actives: shape, directional (Fan can copy it), damage, and the XP level of the second phase

@@ -215,7 +215,7 @@
   "rune.explorationremix.bounce.desc": "Bounces off walls instead of stopping.",
   "rune.explorationremix.bounty.desc": "More from ores, as Fortune II.",
   "rune.explorationremix.burst.desc": "A blast all round you; hits for 6. Your own blast throws you but never hurts you.",
-  "rune.explorationremix.cleave.desc": "A chain of wide slashes in front of you, five a second, each hitting for 3, until the energy runs out; the last is twice as wide and hard. Press again, swing or raise your guard to stop.",
+  "rune.explorationremix.cleave.desc": "Hold the cast key for a chain of wide slashes in front of you, five a second, each hitting for 3, until the energy runs out; the last is twice as wide and hard. Let go, swing or raise your guard to stop.",
   "rune.explorationremix.climb.desc": "Jump at a ledge up to two blocks over your head and you pull yourself up onto it.",
   "rune.explorationremix.collect_full": "Full set: %s",
   "rune.explorationremix.collect_three": "On three pieces: %s",

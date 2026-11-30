@@ -33,7 +33,10 @@ final class Caster {
     final ReleaseQueue<Executor.Pending> queue = new ReleaseQueue<>();
 
     final Hand main = new Hand(), off = new Hand();
-    /** The cast key is down: the runed sword in hand casts each time it is ready. */
+    /**
+     * The cast key is down: the runed sword in hand casts each time it is ready (a Cleave's chain slashes on while it
+     * is). Cleared when a chain ends however it ends, so a key held on starts no other.
+     */
     boolean castHeld;
     /** A Cleave's chain under way (Chains), or null. */
     @Nullable

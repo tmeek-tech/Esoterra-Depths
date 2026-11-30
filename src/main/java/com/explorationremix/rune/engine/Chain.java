@@ -2,12 +2,12 @@ package com.explorationremix.rune.engine;
 
 /**
  * The rules of a chain (0.27.0; Taran: "make cleave a fast chain of attacks that goes until you run out of energy"), for
- * an active rune that {@link RuneId#chains}. Taran's cards, the recommended picks:
+ * an active rune that {@link RuneId#chains}. Taran's cards, the recommended picks unless Taran chose otherwise:
  * <ul>
- *   <li>One press of the cast key starts it, and it slashes on its own, a slash every {@link #EVERY} ticks (five a
- *   second), each paid like a cast ({@link CastMachine#slash}), until the energy can't pay another. Pressing the key
- *   again stops it; so does a swing of the sword or raising its guard, and it ends at {@link #MOST} slashes whatever
- *   (Siphon's refunds could otherwise keep one going).</li>
+ *   <li>It slashes while the cast key is held (Taran's pick, 30 Nov: "Hold R to keep slashing"; 0.27.0 ran it from one
+ *   press), a slash every {@link #EVERY} ticks (five a second), each paid like a cast ({@link CastMachine#slash}), until
+ *   the energy can't pay another. Letting go stops it, so a tap is one slash; so does a swing of the sword or raising
+ *   its guard, and it ends at {@link #MOST} slashes whatever (Siphon's refunds could otherwise keep one going).</li>
  *   <li>The slash that spends the last of the energy is the finisher, twice as wide and twice as hard ({@link #finale});
  *   a chain stopped early has none, and neither has a chain of one slash.</li>
  *   <li>In its second phase every third slash flies on as the wave, and so does the finisher ({@link #wave}).</li>

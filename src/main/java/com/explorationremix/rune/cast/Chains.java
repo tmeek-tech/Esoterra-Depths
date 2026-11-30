@@ -17,12 +17,13 @@ import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nullable;
 
 /**
- * Cleave's chain on the server (0.27.0; its rules are Chain's). The cast key's press casts the first slash as any cast
- * goes (CastService); from then the sword slashes on its own every {@link Chain#EVERY} ticks, each slash paid from its
- * energy and played out as a cast of its own, aimed wherever its player looks then, until the energy can't pay another:
- * that last slash is the finisher. The player moves freely meanwhile. The cast key pressed again, a swing of the sword
- * or anything taken up in a hand (its guard raised, a shield, food) stops it at once, with no finisher; so does the sword
- * leaving the hand, a screen opening, dying or going to another world.
+ * Cleave's chain on the server (0.27.0, held since 0.28.3; its rules are Chain's). The cast key going down casts the
+ * first slash as any cast goes (CastService); while the key stays down the sword slashes on its own every
+ * {@link Chain#EVERY} ticks, each slash paid from its energy and played out as a cast of its own, aimed wherever its
+ * player looks then, until the energy can't pay another: that last slash is the finisher. The player moves freely
+ * meanwhile. Letting go of the key, a swing of the sword or anything taken up in a hand (its guard raised, a shield,
+ * food) stops it at once, with no finisher; so does the sword leaving the hand, a screen opening, dying or going to
+ * another world. However a chain ends, the key held on starts no other: it must be pressed again.
  */
 final class Chains {
     /** A chain under way: the sword (its hand and id), the world it began in, how strong it is, its slashes so far, the next's tick. */
@@ -51,14 +52,21 @@ final class Chains {
      * takes: unless that was its last, the rest follow on their own.
      */
     static void started(ServerPlayer p, Caster c, InteractionHand hand, int gearId, float strength, long now, float left, int cost) {
-        c.chain = Chain.last(0, left, cost) ? null : new Run(hand, gearId, p.serverLevel(), strength, now + Chain.EVERY);
+        if (Chain.last(0, left, cost)) end(c);
+        else c.chain = new Run(hand, gearId, p.serverLevel(), strength, now + Chain.EVERY);
     }
 
     /** Stops the chain where it is, with no finisher; true if one was running. */
     static boolean stop(@Nullable Caster c) {
         if (c == null || c.chain == null) return false;
-        c.chain = null;
+        end(c);
         return true;
+    }
+
+    /** The chain is over: the cast key held on starts no other (it must be pressed again). */
+    private static void end(Caster c) {
+        c.chain = null;
+        c.castHeld = false;
     }
 
     /** Each of the player's ticks while a chain runs: its next slash when its time comes, or its end. */
@@ -68,7 +76,7 @@ final class Chains {
         ItemStack gear = p.getItemInHand(run.hand);
         if (!p.isAlive() || p.isSpectator() || p.isUsingItem() || p.containerMenu != p.inventoryMenu || p.serverLevel() != run.level
                 || RuneGear.host(gear) != Host.SWORD || RuneGear.gearId(gear) != run.gearId) {
-            c.chain = null;
+            end(c);
             return;
         }
         if (now < run.nextAt) return;
@@ -76,13 +84,13 @@ final class Chains {
         Reading r = RuneGear.reading(gear, p);
         // the runes were changed under it (a command): nothing to chain any more
         if (spec == null || r == null || r.active() == null || !r.active().chains() || r.cast() == null) {
-            c.chain = null;
+            end(c);
             return;
         }
         CastState s = RuneGear.state(gear, spec, now);
         CastMachine.Outcome o = CastMachine.slash(s, r, now);
         if (!o.fired()) {
-            c.chain = null;
+            end(c);
             return;
         }
         int k = run.slashes;
@@ -93,6 +101,6 @@ final class Chains {
         Executor.cast(ctx, plan.roots, Origin.eyes(p));
         run.slashes = k + 1;
         run.nextAt = now + Chain.EVERY;
-        if (last) c.chain = null;
+        if (last) end(c);
     }
 }
