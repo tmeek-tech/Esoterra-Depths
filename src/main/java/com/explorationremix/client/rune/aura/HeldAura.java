@@ -51,11 +51,15 @@ import java.util.WeakHashMap;
 
 /**
  * A rune weapon's look in the hand (0.24.7, Taran 2026-11-28): its active rune's own pattern of light on a layer a
- * little larger than the weapon, shown only while the weapon has the energy to cast, in the colour of its casts or of
- * its element passive. It replaces the old ready light (0.12 to 0.24.6: a swell, a burst of stars and a sparkle):
- * when a weapon that ran short is ready to cast again, its look comes back with a short flare, and its holder hears the
- * ready sound. A bow's or crossbow's look grows brighter as it is drawn; your own weapon's look is stronger and paler
- * once its second phase is awake.
+ * little larger than the weapon, shown only while the weapon has the energy to cast, in one light blue that its element
+ * passive tints (0.28.0, Taran 2026-11-30; it was each rune's casts' colour, or its element's). It replaces the old
+ * ready light (0.12 to 0.24.6): when a weapon that ran short is ready to cast again, the old sweep runs from the hand to
+ * the tip (0.12 to 0.22.6's, back in 0.28.0; 0.24.7 had a short flare of the whole look), the look showing behind it,
+ * and its holder hears the ready sound. A bow's or crossbow's look grows brighter as it is drawn; your own weapon's look
+ * is stronger and paler once its second phase is awake. Since 0.28.0 the layer reaches one texel past the weapon's
+ * edges, fainter there, and the whole look is a little fainter (Taran: "make the effect for weapons smaller around the
+ * blade or more transparent"); it covers the weapon's sides too, its edges one texel thick, not only its front and back
+ * (Taran: "The effect only covers the front and back of the sword. Can you have it cover the sides too?").
  *
  * <p>The layer lies on what is actually drawn for the item: the faces of its model (or, for an item with its own
  * renderer such as Create's cardboard sword, the faces that renderer sends through ItemRenderer.renderQuadList), cut
@@ -70,6 +74,17 @@ public final class HeldAura {
     private static final double SEEN = 64.0;
     /** How far a face's layer stands off it, and a box's grows past its edges (texels). */
     static final float PUSH = 0.55F;
+    /**
+     * How far an item's edge's layer stands off it, and grows past its ends (texels): less than a face's, so the sides keep
+     * close; across the item's thickness it grows {@link #PUSH}, to meet the front's and back's layers.
+     */
+    static final float EDGE_PUSH = 0.2F;
+    /**
+     * An edge's light fades as it turns side-on to the eye (the cosine of its angle to the eye, from nothing at the first to
+     * all at the second): seen side-on, an item's many edges line up one behind another, and their light, added up, would
+     * draw hard bright streaks across it.
+     */
+    static final float EDGE_SIDE_ON = 0.12F, EDGE_FACE_ON = 0.5F;
     /** Your own weapon with its second phase awake: this much stronger, and this much nearer white. */
     static final float EMPOWERED = 1.25F, EMPOWERED_WHITE = 0.22F;
 
@@ -86,7 +101,7 @@ public final class HeldAura {
     private static final Map<Long, Hand> HANDS = new HashMap<>();
     private static final Set<Long> SEEN_NOW = new HashSet<>();
     private static int clock;
-    /** Dev: the looks' clock held still at this tick (-1: off); the flare held this many ticks in (-1: off); every look shown. */
+    /** Dev: the looks' clock held still at this tick (-1: off); the ready sweep held this many ticks in (-1: off); every look shown. */
     private static float devClock = -1.0F, devFlare = -1.0F;
     private static boolean devForce;
 
@@ -135,9 +150,9 @@ public final class HeldAura {
                 // another player's XP level is not sent to this game: only your own weapon shows its second phase
                 h.empowered = p == mc.player && r.empowered();
                 Object held = p == mc.player && hand == InteractionHand.MAIN_HAND ? new Held(stack.getItem(), p.getInventory().selected) : stack.getItem();
-                boolean flares = h.ready.update(held, readiness(r, spec, stack, now), clock);
+                boolean sweeps = h.ready.update(held, readiness(r, spec, stack, now), clock);
                 // only your own weapons are heard (runes.ready: a quiet shimmer and a soft note)
-                if (flares && p == mc.player) {
+                if (sweeps && p == mc.player) {
                     mc.level.playLocalSound(p.getX(), p.getEyeY(), p.getZ(), ERSounds.RUNES_READY.get(), SoundSource.PLAYERS, 0.5F,
                             0.97F + p.getRandom().nextFloat() * 0.06F, false);
                 }
@@ -157,7 +172,7 @@ public final class HeldAura {
     /** Dev ("! aura clock t"): the looks' clock held still at {@code t}; below 0, let go. */
     public static void devClock(float t) { devClock = t; }
 
-    /** Dev ("! aura flare age"): every weapon's flare held {@code age} ticks in; below 0, let go. */
+    /** Dev ("! aura sweep age"): every weapon's ready sweep held {@code age} ticks in; below 0, let go. */
     public static void devFlare(float age) { devFlare = age; }
 
     /** Dev ("! aura force on|off"): every rune weapon in hand shows its look, whatever its energy. */
@@ -187,8 +202,11 @@ public final class HeldAura {
         final boolean firstPerson, bow;
         final RuneId active;
         final Element element;
-        /** How strong its look is (with its flare, draw and phase), how near white beyond the look's own, and its clock. */
-        final float strength, white, t;
+        /**
+         * How strong its look is (with its draw and phase), how near white beyond the look's own, its clock, and how far
+         * its ready sweep has played (ticks; huge when none plays).
+         */
+        final float strength, white, t, age;
         final int seed;
         /** Where the item was placed (the hand's space); the projection and view it was drawn with; up in the world there. */
         final Matrix4f head, proj, view;
@@ -196,8 +214,8 @@ public final class HeldAura {
         final List<Matrix4f> poses = new ArrayList<>();
         final List<BakedQuad> quads = new ArrayList<>();
 
-        Capture(boolean firstPerson, boolean bow, RuneId active, Element element, float strength, float white, float t, int seed, Matrix4f head,
-                Matrix4f proj, Matrix4f view, Vector3f up) {
+        Capture(boolean firstPerson, boolean bow, RuneId active, Element element, float strength, float white, float t, float age, int seed,
+                Matrix4f head, Matrix4f proj, Matrix4f view, Vector3f up) {
             this.firstPerson = firstPerson;
             this.bow = bow;
             this.active = active;
@@ -205,6 +223,7 @@ public final class HeldAura {
             this.strength = strength;
             this.white = white;
             this.t = t;
+            this.age = age;
             this.seed = seed;
             this.head = new Matrix4f(head);
             this.proj = new Matrix4f(proj);
@@ -248,16 +267,16 @@ public final class HeldAura {
         if (h == null || h.active == null || AuraDraw.Shaders.shadowPass()) return;
         float partial = mc.getFrameTime();
         float shown = devForce ? 1.0F : h.ready.shown(partial);
-        if (shown <= 0.004F) return;
         float age = devFlare >= 0 ? devFlare : h.ready.age(clock + partial);
-        float flare = AuraLook.flare(age);
+        // the ready sweep plays from its first moment, while the look is still coming in behind it
+        if (shown <= 0.004F && !(age >= 0 && age < AuraLook.SWEEP_END)) return;
         boolean bow = RuneGear.host(stack) != Host.SWORD;
-        float strength = shown * (1.0F + flare) * (bow ? AuraLook.draw(drawn(p, hand, stack)) : 1.0F) * (h.empowered ? EMPOWERED : 1.0F);
-        float white = Math.min(1.0F, 0.45F * flare + (h.empowered ? EMPOWERED_WHITE : 0.0F));
+        float strength = AuraLook.WEAPON_GAIN * shown * (bow ? AuraLook.draw(drawn(p, hand, stack)) : 1.0F) * (h.empowered ? EMPOWERED : 1.0F);
+        float white = h.empowered ? EMPOWERED_WHITE : 0.0F;
         Matrix3f back = new Matrix3f(RenderSystem.getInverseViewRotationMatrix()).transpose();
         Vector3f up = back.transform(new Vector3f(0, 1, 0));
-        Capture c = new Capture(first, bow, h.active, h.element, strength, white, lookClock(partial), (int) key(p.getId(), hand) * 0x01000193, pose.last().pose(),
-                RenderSystem.getProjectionMatrix(), RenderSystem.getModelViewMatrix(), up);
+        Capture c = new Capture(first, bow, h.active, h.element, strength, white, lookClock(partial), age, (int) key(p.getId(), hand) * 0x01000193,
+                pose.last().pose(), RenderSystem.getProjectionMatrix(), RenderSystem.getModelViewMatrix(), up);
         BakedModel model = mc.getItemRenderer().getModel(stack, p.level(), p, p.getId() + ctx.ordinal());
         PoseStack at = new PoseStack();
         at.last().pose().set(pose.last().pose());
@@ -296,9 +315,12 @@ public final class HeldAura {
 
     // ------------------------------------------------------------------------------------------------ the faces
 
-    /** A face of an item's model as its layer sees it: its corners, the way it faces, its cells, and its texel. */
-    private record Face(float[] corners, float[] normal, AuraShell.Layout layout, boolean box, float texel) {
-        static final Face NONE = new Face(new float[12], new float[3], AuraShell.Layout.NONE, false, 0.0F);
+    /**
+     * A face of an item's model as its layer sees it: its corners, the way it faces, its cells, its texel, whether it shows
+     * its whole texture (a box's), and whether it is one texel across (a flat item's edge, or a narrow box's face).
+     */
+    private record Face(float[] corners, float[] normal, AuraShell.Layout layout, boolean box, float texel, boolean narrow) {
+        static final Face NONE = new Face(new float[12], new float[3], AuraShell.Layout.NONE, false, 0.0F, false);
     }
 
     /** Each face's cells, cut once for each rim (faces live as long as the models they belong to). */
@@ -306,7 +328,7 @@ public final class HeldAura {
 
     private static Face face(BakedQuad q, float rim) {
         Face[] f = FACES.computeIfAbsent(q, k -> new Face[2]);
-        int i = rim > 2.0F ? 1 : 0;
+        int i = rim > AuraLook.weaponRim(null) ? 1 : 0;
         if (f[i] == null) f[i] = cut(q, rim);
         return f[i];
     }
@@ -314,7 +336,8 @@ public final class HeldAura {
     /**
      * A face cut into the texels it shows (its corners and their texture coordinates read from its vertices). A face that
      * shows its whole texture is a box's (a model built of boxes): its layer has no rim, the box's faces growing to meet
-     * instead.
+     * instead. A face one texel across (a flat item's edge) has one cell on each of its texels and no rim (until 0.28.0
+     * such faces carried no layer, so a sword's sides showed none).
      */
     private static Face cut(BakedQuad q, float rim) {
         int[] v = q.getVertices();
@@ -335,15 +358,18 @@ public final class HeldAura {
         }
         AuraShell.Pixels px = (x, y) -> pixel(sprite, x, y);
         AuraShell.Layout l = AuraShell.layout(st, w, h, px, rim);
-        // an item's edges (strips one texel across, single texels, faces mapped aslant) carry no layer: the front's and
-        // back's rims already reach round the outline
-        if (l.count == 0 || Math.min(l.na, l.nb) <= 1) return Face.NONE;
-        boolean box = l.inside == l.na * l.nb;
-        if (box) l = AuraShell.layout(st, w, h, px, 0.0F);
+        if (l.count == 0) return Face.NONE;
         float[] n = new float[3];
         AuraShell.normal(pos, 0, n);
+        boolean narrow = Math.min(l.na, l.nb) <= 1;
+        // a face one texel across (strips along an item's outline, single texels) carries its own texels, no rim; a face
+        // mapped aslant none
+        if (narrow) l = AuraShell.edge(st, w, h, px);
+        if (l.count == 0) return Face.NONE;
+        boolean box = !narrow && l.inside == l.na * l.nb;
+        if (box) l = AuraShell.layout(st, w, h, px, 0.0F);
         float sa = dist(pos, 0, 3) / l.na, sb = dist(pos, 0, 9) / l.nb;
-        return new Face(pos, n, l, box, Math.min(sa, sb));
+        return new Face(pos, n, l, box, Math.min(sa, sb), narrow);
     }
 
     private static int pixel(TextureAtlasSprite sprite, int x, int y) {
@@ -364,10 +390,10 @@ public final class HeldAura {
         Matrix4f toHand = new Matrix4f(c.head).invert();
         Vector3f eye = AuraDraw.eye(c.view);
         boolean[] facing = new boolean[faceCount];
-        float[] side = new float[faceCount];
+        float[] toward = new float[faceCount];
         Vector3f a = new Vector3f(), b = new Vector3f();
         // which faces are turned to the eye (only those are drawn: the layer is seen once), and the flat item's plane
-        int n = 0, flatCells = 0, boxCells = 0, widest = -1;
+        int flatCells = 0, boxCells = 0, widest = -1;
         for (int i = 0; i < faceCount; i++) {
             Face f = face(c.quads.get(i), rim);
             faces[i] = f;
@@ -375,31 +401,55 @@ public final class HeldAura {
             Matrix4f m = c.poses.get(i);
             m.transformPosition(mid(f.corners, a), a);
             m.transformDirection(b.set(f.normal[0], f.normal[1], f.normal[2]));
-            facing[i] = b.dot(new Vector3f(eye).sub(a)) > 0;
+            Vector3f toEye = new Vector3f(eye).sub(a);
+            float d = b.dot(toEye), len = b.length() * toEye.length();
+            facing[i] = d > 0;
+            toward[i] = len > 1.0E-12F ? d / len : 0.0F;
             if (f.box) boxCells += f.layout.inside;
-            else {
+            else if (!f.narrow) {
                 flatCells += f.layout.inside;
                 if (widest < 0 || f.layout.inside > faces[widest].layout.inside) widest = i;
             }
-            if (facing[i]) n += f.layout.count;
         }
-        if (n == 0) return null;
-        // the plane of a flat item (in the hand's space), and which side of it each face is
+        // the plane of a flat item (in the hand's space), and which side of it each face is. It faces the model's front
+        // whichever of the item's front and back came first: a model's faces come in no fixed order from one game to the
+        // next (they are kept by direction in a HashMap), and the way the plane faces decides which side is the front
+        // and which edge is which, so a look would otherwise be mirrored in one game and not in the next (0.28.0)
         Vector3f plane = null;
+        float turn = widest >= 0 ? front(faces[widest].normal) : 1.0F;
         if (widest >= 0 && flatCells >= 1.5F * boxCells) {
             Matrix4f hand = new Matrix4f(toHand).mul(c.poses.get(widest));
-            plane = hand.transformDirection(new Vector3f(faces[widest].normal[0], faces[widest].normal[1], faces[widest].normal[2])).normalize();
+            float[] fn = faces[widest].normal;
+            plane = hand.transformDirection(new Vector3f(fn[0] * turn, fn[1] * turn, fn[2] * turn)).normalize();
         }
+        // a flat item's narrow faces are its edges (its sides); a model of boxes has none, its narrow faces being boxes'
+        // faces as its others are. The weapon's line is read from the cells on the texels of all its faces but its edges,
+        // turned to the eye or not, so it is the same seen from either side, and there when only an edge is turned to it
+        boolean[] edge = new boolean[faceCount], box = new boolean[faceCount];
+        int shown = 0, n = 0;
+        for (int i = 0; i < faceCount; i++) {
+            Face f = faces[i];
+            if (f.layout.count == 0) continue;
+            edge[i] = f.narrow && plane != null;
+            box[i] = f.box || f.narrow && plane == null;
+            if (facing[i]) {
+                shown += f.layout.count;
+                n += f.layout.count;
+            } else if (!edge[i]) {
+                n += f.layout.inside;
+            }
+        }
+        if (shown == 0) return null;
         float[] corners = new float[n * 12], mid = new float[n * 3], drawn = new float[n * 3], sizes = new float[n], drawnSizes = new float[n];
-        float[] cellSide = new float[n], out = new float[n], in = new float[n];
+        float[] cellSide = new float[n], out = new float[n], in = new float[n], gain = new float[n];
         int[] keys = new int[n];
-        boolean[] piece = new boolean[n];
+        boolean[] piece = new boolean[n], show = new boolean[n];
         float[] grown = new float[12], cell = new float[12];
         Matrix4f hand = new Matrix4f();
         int k = 0;
         for (int i = 0; i < faceCount; i++) {
             Face f = faces[i];
-            if (!facing[i] || f.layout.count == 0) continue;
+            if (f.layout.count == 0 || !facing[i] && edge[i]) continue;
             Matrix4f m = c.poses.get(i);
             toHand.mul(m, hand);
             float s = 0;
@@ -410,12 +460,23 @@ public final class HeldAura {
             } else {
                 s = 1.0F;
             }
-            side[i] = s;
-            AuraShell.inflate(f.corners, f.normal, PUSH * f.texel, f.box ? PUSH * f.texel : 0.0F, grown);
+            if (edge[i]) {
+                // an edge's layer keeps close to it, and reaches across the item's thickness (its side more nearly square
+                // to the item's plane) to meet the front's and back's
+                float[] fc = f.corners;
+                float da = Math.abs(hand.transformDirection(a.set(fc[3] - fc[0], fc[4] - fc[1], fc[5] - fc[2])).normalize().dot(plane));
+                float db = Math.abs(hand.transformDirection(b.set(fc[9] - fc[0], fc[10] - fc[1], fc[11] - fc[2])).normalize().dot(plane));
+                float close = EDGE_PUSH * f.texel, across = PUSH * f.texel;
+                AuraShell.inflate(fc, f.normal, close, da >= db ? across : close, da >= db ? close : across, grown);
+            } else {
+                AuraShell.inflate(f.corners, f.normal, PUSH * f.texel, box[i] ? PUSH * f.texel : 0.0F, grown);
+            }
             AuraShell.Layout l = f.layout;
             TextureAtlasSprite sprite = c.quads.get(i).getSprite();
             int salt = sprite == null ? 0 : sprite.contents().name().hashCode();
-            for (int j = 0; j < l.count; j++, k++) {
+            // a face turned away gives only its texels' cells, for the weapon's line
+            int cells = facing[i] ? l.count : l.inside;
+            for (int j = 0; j < cells; j++, k++) {
                 float a0 = l.ab[j * 4], b0 = l.ab[j * 4 + 1], a1 = l.ab[j * 4 + 2], b1 = l.ab[j * 4 + 3];
                 AuraShell.at(grown, 0, a0, b0, cell, 0);
                 AuraShell.at(grown, 0, a1, b0, cell, 3);
@@ -442,8 +503,10 @@ public final class HeldAura {
                 hand.transformPosition(cell[9], cell[10], cell[11], b);
                 sizes[k] = Math.min(s1, a.distance(b));
                 drawnSizes[k] = Math.min(dist(corners, k * 12, k * 12 + 3), dist(corners, k * 12, k * 12 + 9));
-                piece[k] = j < l.inside;
+                piece[k] = j < l.inside && !edge[i];
+                show[k] = facing[i];
                 cellSide[k] = s;
+                gain[k] = edge[i] ? AuraLook.smooth(EDGE_SIDE_ON, EDGE_FACE_ON, toward[i]) : 1.0F;
                 out[k] = l.out[j];
                 in[k] = l.in[j];
                 keys[k] = l.texels[j] * 31 + salt;
@@ -471,7 +534,8 @@ public final class HeldAura {
         Vector3f up = new Vector3f(c.up), level;
         Vector3f normalDrawn = null;
         if (plane != null && widest >= 0) {
-            normalDrawn = c.poses.get(widest).transformDirection(new Vector3f(faces[widest].normal[0], faces[widest].normal[1], faces[widest].normal[2])).normalize();
+            float[] fn = faces[widest].normal;
+            normalDrawn = c.poses.get(widest).transformDirection(new Vector3f(fn[0] * turn, fn[1] * turn, fn[2] * turn)).normalize();
             Vector3f inPlane = new Vector3f(up).sub(new Vector3f(normalDrawn).mul(up.dot(normalDrawn)));
             if (inPlane.length() > 0.25F) up = inPlane.normalize();
             level = new Vector3f(up).cross(normalDrawn).normalize();
@@ -481,12 +545,13 @@ public final class HeldAura {
             if (level.length() < 1.0E-4F) level.set(1, 0, 0);
             level.normalize();
         }
-        int rgb = AuraLook.weaponColour(c.active, c.element);
+        int rgb = AuraLook.weaponColour(c.element);
         float cr = ((rgb >> 16) & 255) / 255.0F, cg = ((rgb >> 8) & 255) / 255.0F, cb = (rgb & 255) / 255.0F;
         AuraDraw.Lit lit = new AuraDraw.Lit(c.proj, c.view);
         AuraLook.Cell cl = new AuraLook.Cell();
-        float[] white = new float[1];
+        float[] white = new float[1], sweepWhite = new float[1];
         for (int i = 0; i < n; i++) {
+            if (!show[i]) continue;
             cl.along = fr.along()[i];
             cl.a = cl.along * fr.length();
             cl.across = fr.across()[i];
@@ -497,12 +562,24 @@ public final class HeldAura {
             cl.out = out[i];
             cl.in = in[i];
             cl.key = keys[i];
-            float lum = AuraLook.weapon(c.active, cl, w, c.t, c.seed, white) * AuraLook.fade(cl.out, rim) * c.strength;
+            // the look (shown behind the ready sweep's band as it runs), and the sweep's own light on top
+            float look = AuraLook.weapon(c.active, cl, w, c.t, c.seed, white) * AuraLook.revealed(cl, w, c.age) * c.strength;
+            float sweep = AuraLook.sweep(cl, w, c.age, sweepWhite);
+            float lum = (look + sweep) * AuraLook.weaponFade(cl.out, rim) * gain[i];
             if (lum < 0.004F) continue;
-            float wh = Math.min(1.0F, white[0] + c.white);
+            float wh = Math.min(1.0F, (look * white[0] + sweep * sweepWhite[0]) / Math.max(1.0E-4F, look + sweep) + c.white);
             lit.square(corners, i * 12, cr + (1.0F - cr) * wh, cg + (1.0F - cg) * wh, cb + (1.0F - cb) * wh, Math.min(1.0F, lum));
         }
         return lit;
+    }
+
+    /**
+     * Whether a face (its normal in the model's space) is turned to the model's front, 1, or its back, -1: +z first (an
+     * item's front, as the game makes a flat item's model), then +y, then +x.
+     */
+    static float front(float[] n) {
+        float m = Math.abs(n[2]) > 1.0E-3F ? n[2] : Math.abs(n[1]) > 1.0E-3F ? n[1] : n[0];
+        return m < 0 ? -1.0F : 1.0F;
     }
 
     private static Vector3f mid(float[] c, Vector3f out) {

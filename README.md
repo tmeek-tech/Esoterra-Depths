@@ -358,9 +358,10 @@ comes as a plain book), and gear found or worn by mobs comes plain.
   rune (Mend, Vigor, Fleet, Thirst, Ward, Wisdom) does nothing alone: on three pieces its set wakes, on all four it is
   full, and the action bar says so.
 * **Tools** have one socket: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch).
-* **Looks**: a weapon's active rune lays its own pattern of light over it while it has the energy to cast, coming back
-  with a short flare and a soft note when it is ready again; an armor effect rune gives its piece a look of its own, and
-  a woken collect set rises over its pieces as a band of light in the set's colour.
+* **Looks**: a weapon's active rune lays its own pattern of light over it, close round the blade, its sides included,
+  and in light blue (an element passive tints it towards its own colour), while it has the energy to cast; when it is
+  ready again a bright band sweeps from the hand to the tip with a soft note. An armor effect rune gives its piece a look
+  of its own, and a woken collect set rises over its pieces as a band of light in the set's colour.
 
 The creative tab **Runes** holds every rune. Limits and who runes may touch (other players only with
 `runesHurtPlayers` on) are in the server config `explorationremix-runes.toml`.

@@ -136,6 +136,27 @@ class AuraTest {
     }
 
     @Test
+    void anItemsEdgesCarryACellOnEachOfTheirTexels() {
+        AuraShell.Pixels sword = (x, y) -> px(SWORD, x, y);
+        // the sword's tip from above: a face one texel across along the run of texels on its top row, as the game makes a
+        // flat item's sides (0.28.0: "Can you have it cover the sides too?")
+        AuraShell.Layout top = AuraShell.edge(new float[]{13, 0, 16, 0, 16, 1, 13, 1}, 16, 16, sword);
+        assertEquals(3, top.count, "one cell on each texel of the run");
+        assertEquals(top.count, top.inside, "and no rim");
+        for (int i = 0; i < top.count; i++) {
+            assertEquals(0, AuraShell.texelY(top.texels[i]));
+            assertTrue(px(SWORD, AuraShell.texelX(top.texels[i]), 0) != 0, "on the sword's own texels");
+            assertEquals(1.0F, top.in[i], "lit as the outline beside it on the front and back");
+            assertEquals(0.0F, top.out[i]);
+        }
+        assertEquals(3, AuraShell.edge(new float[]{0, 13, 0, 16, 1, 16, 1, 13}, 16, 16, sword).count, "down a column: the pommel's side");
+        assertEquals(1, AuraShell.edge(new float[]{2, 6, 3, 6, 3, 7, 2, 7}, 16, 16, sword).count, "a single texel's end");
+        assertEquals(4, AuraShell.edge(new float[]{2, 6, 9, 6, 9, 7, 2, 7}, 16, 16, sword).count, "cells only where the sword shows");
+        assertEquals(0, AuraShell.edge(new float[]{0, 0, 0, 16, 16, 16, 16, 0}, 16, 16, sword).count, "the front is no edge");
+        assertEquals(0, AuraShell.edge(new float[]{0, 0, 8, 4, 4, 12, -4, 8}, 16, 16, sword).count, "nor a face mapped aslant");
+    }
+
+    @Test
     void aBoxGrownMeetsItsNeighbours() {
         // a unit cube's top face and its north face share an edge; grown and pushed alike, they still meet
         float[] top = {0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0};
@@ -218,7 +239,7 @@ class AuraTest {
             c.out = l.out[i];
             c.in = l.in[i];
             c.key = l.texels[i];
-            out[i] = AuraLook.weapon(active, c, w, t, 77, white) * AuraLook.fade(c.out, AuraLook.weaponRim(active));
+            out[i] = AuraLook.weapon(active, c, w, t, 77, white) * AuraLook.weaponFade(c.out, AuraLook.weaponRim(active));
             if (whites != null) whites[i] = white[0];
         }
         return out;
@@ -296,12 +317,21 @@ class AuraTest {
         assertTrue(one > 0.4F && one < 0.8F, "the first ring shows well: " + one);
         assertTrue(corner < one && corner > 0.0F);
         assertEquals(0.0F, AuraLook.fade(1.7F, rim), "nothing past the rim");
-        // so a weapon's layer shows past its outline
+        // a weapon's layer shows a little past its outline: one ring of texels round its edges (not their corners), faint
         float[] look = swordLook(RuneId.CLEAVE, 150.0F, null);
         AuraShell.Layout l = front(SWORD, AuraLook.weaponRim(RuneId.CLEAVE));
-        float rimLight = 0;
-        for (int i = l.inside; i < l.count; i++) rimLight += look[i];
-        assertTrue(rimLight / (l.count - l.inside) > 0.08F, "the rim glows: " + rimLight / (l.count - l.inside));
+        assertTrue(l.count > l.inside, "a rim");
+        float rimLight = 0, ownLight = 0;
+        for (int i = l.inside; i < l.count; i++) {
+            assertEquals(1.0F, l.out[i], 1.0E-4F, "one texel out, edge to edge");
+            rimLight += look[i];
+        }
+        for (int i = 0; i < l.inside; i++) ownLight += look[i];
+        rimLight /= l.count - l.inside;
+        ownLight /= l.inside;
+        assertTrue(rimLight > 0.01F, "the rim glows: " + rimLight);
+        assertTrue(rimLight < 0.6F * ownLight, "fainter than the blade: " + rimLight + " against " + ownLight);
+        assertTrue(AuraLook.weaponRim(RuneId.FIELD) > AuraLook.weaponRim(RuneId.SPARK), "Field's mist a little further");
     }
 
     @Test
@@ -428,13 +458,55 @@ class AuraTest {
         }
     }
 
+    /** A cell {@code x} texels along a weapon (a sword's from the hand, a bow's along its line). */
+    private static AuraLook.Cell at(float x, AuraLook.Weapon w) {
+        AuraLook.Cell c = new AuraLook.Cell();
+        c.a = x;
+        c.along = x / w.length();
+        return c;
+    }
+
+    /** When a cell's sweep light peaks (ticks), and how bright. */
+    private static float[] peak(AuraLook.Cell c, AuraLook.Weapon w) {
+        float[] white = new float[1];
+        float best = 0, when = -1;
+        for (float a = 0; a < AuraLook.SWEEP_END; a += 0.1F) {
+            float v = AuraLook.sweep(c, w, a, white);
+            if (v > best) {
+                best = v;
+                when = a;
+            }
+        }
+        return new float[] {when, best};
+    }
+
     @Test
-    void theFlareIsShortAndTheDrawBrightens() {
-        assertEquals(0.0F, AuraLook.flare(-1.0F));
-        assertEquals(0.0F, AuraLook.flare(AuraLook.FLARE));
-        float peak = 0;
-        for (float a = 0; a < AuraLook.FLARE; a += 0.25F) peak = Math.max(peak, AuraLook.flare(a));
-        assertTrue(peak > 0.9F, "a real flare: " + peak);
+    void theReadySweepRunsFromTheHandToTheTip() {
+        AuraLook.Weapon sword = new AuraLook.Weapon(16, 2, 0.1F, false);
+        float[] white = new float[1];
+        AuraLook.Cell hilt = at(1, sword), middle = at(8, sword), tip = at(15.5F, sword);
+        assertEquals(0.0F, AuraLook.sweep(middle, sword, -1.0F, white), "not before it starts");
+        assertEquals(0.0F, AuraLook.sweep(middle, sword, AuraLook.SWEEP_END, white), "nor once it ends");
+        float[] h = peak(hilt, sword), m = peak(middle, sword), t = peak(tip, sword);
+        assertTrue(h[0] < m[0] && m[0] < t[0], "hand first, tip last: " + h[0] + ", " + m[0] + ", " + t[0]);
+        assertTrue(m[1] > 0.8F, "a bright band: " + m[1]);
+        assertTrue(t[1] > 0.95F, "the tip flares: " + t[1]);
+        assertTrue(t[0] < 10.0F, "it reaches the tip within half a second: " + t[0]);
+        AuraLook.sweep(middle, sword, m[0], white);
+        assertTrue(white[0] > 0.3F, "the band burns towards white: " + white[0]);
+        // the look shows only behind the band while it runs, and all of it before and after
+        assertTrue(AuraLook.revealed(hilt, sword, 3.0F) > 0.9F && AuraLook.revealed(tip, sword, 3.0F) < 0.05F);
+        assertEquals(1.0F, AuraLook.revealed(tip, sword, AuraLook.SWEEP_END));
+        assertEquals(1.0F, AuraLook.revealed(tip, sword, 1.0E9F), "a weapon that never ran short shows its look at once");
+        // a bow's runs out from its grip to both tips at once
+        AuraLook.Weapon bow = new AuraLook.Weapon(16, 1, 0.5F, true);
+        float[] grip = peak(at(8, bow), bow), lower = peak(at(0.5F, bow), bow), upper = peak(at(15.5F, bow), bow);
+        assertTrue(grip[0] < lower[0], "from the grip out");
+        assertEquals(lower[0], upper[0], 0.11F, "both tips together");
+    }
+
+    @Test
+    void aBowsDrawBrightensItsLook() {
         assertTrue(AuraLook.draw(1.0F) > AuraLook.draw(0.5F) && AuraLook.draw(0.5F) > AuraLook.draw(0.0F));
         assertTrue(AuraLook.draw(0.0F) > 0.4F, "an undrawn bow's look still shows");
         assertEquals(0.0F, AuraLook.pulse(-1, 16));
@@ -443,16 +515,27 @@ class AuraTest {
     }
 
     @Test
-    void elementsColourTheLooksAsTheyColourTheCasts() {
-        for (RuneId r : RuneId.ofKind(RuneKind.ACTION)) {
-            assertEquals(RuneFx.colour(r, Element.NONE), AuraLook.weaponColour(r, Element.NONE), r + ": the look in its casts' colour");
-            for (Element e : Element.values()) {
-                if (e == Element.NONE) continue;
-                assertEquals(e.colour, AuraLook.weaponColour(r, e), r + " with " + e);
-                assertEquals(CastColours.of(r, e), RuneFx.colour(r, e));
+    void looksAreLightBlueAndElementsTintThem() {
+        int blue = AuraLook.weaponColour(Element.NONE);
+        assertEquals(AuraLook.LOOK_BLUE, blue);
+        int r = (blue >> 16) & 255, g = (blue >> 8) & 255, b = blue & 255;
+        assertTrue(b == 255 && g < b - 30 && r < g, "a light blue, not cyan: " + Integer.toHexString(blue));
+        for (Element e : Element.values()) {
+            if (e == Element.NONE) continue;
+            int tint = AuraLook.weaponColour(e);
+            assertNotEquals(blue, tint, e + " changes the colour");
+            float toBlue = 0, toElement = 0;
+            for (int shift : new int[] {16, 8, 0}) {
+                float lb = (blue >> shift) & 255, el = (e.colour >> shift) & 255, got = (tint >> shift) & 255;
+                assertEquals(lb + (el - lb) * AuraLook.ELEMENT_TINT, got, 0.5F, e + ": a tint of the light blue");
+                toBlue += (got - lb) * (got - lb);
+                toElement += (got - el) * (got - el);
             }
+            // between 0.26.0's light tint (0.4) and 0.24.7's full colour: past halfway to the element's, but not all of it
+            assertTrue(toElement < toBlue && toElement > 0, e + ": between the light blue and its own colour, nearer its own");
         }
-        assertNotEquals(AuraLook.weaponColour(RuneId.SPARK, Element.NONE), AuraLook.weaponColour(RuneId.SPARK, Element.FROST));
+        // the casts keep their own colours
+        for (RuneId a : RuneId.ofKind(RuneKind.ACTION)) assertEquals(CastColours.of(a, Element.NONE), RuneFx.colour(a, Element.NONE));
     }
 
     // ------------------------------------------------------------------------------------------------ when it shows
