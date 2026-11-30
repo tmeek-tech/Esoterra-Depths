@@ -168,7 +168,7 @@ class ReaderTest {
     void overflowStrengthensOnlyWhatStrikes() {
         for (RuneId a : RuneId.ofKind(RuneKind.ACTION, Fits.SWORD)) {
             Reading r = Reader.read(new Loadout(a, null, RuneId.AFTER), SWORD, 0);
-            boolean strikes = a != RuneId.BARRIER && a != RuneId.DASH && a != RuneId.REEL;
+            boolean strikes = a != RuneId.DASH && a != RuneId.REEL;
             assertEquals(strikes, r.passiveIs(RuneId.AFTER), a.id);
             if (!strikes) assertEquals(Note.Reason.CANT_STRENGTHEN, r.note(Socket.PASSIVE).reason(), a.id);
         }

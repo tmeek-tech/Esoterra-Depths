@@ -17,7 +17,7 @@ import java.util.Set;
  * One player's casting on the server: what they have out (bolts and fields, for the limit), payloads waiting their
  * turn and what runs a little later, which weapon has been in each hand since when (the swap delay), their dashes, a
  * Reel pulling them, the throws of their own blasts, a crossbow shot about to fire, On hit's count, a Lantern's light,
- * and whether the weapon in hand has its second phase awake. Never saved.
+ * a Cleave's chain, and whether the weapon in hand has its second phase awake. Never saved.
  */
 final class Caster {
     /** A hand's gear: its id (0 for none), the inventory slot it is in, and since when. */
@@ -35,6 +35,9 @@ final class Caster {
     final Hand main = new Hand(), off = new Hand();
     /** The cast key is down: the runed sword in hand casts each time it is ready. */
     boolean castHeld;
+    /** A Cleave's chain under way (Chains), or null. */
+    @Nullable
+    Chains.Run chain;
 
     final List<Dashes.Dash> dashes = new ArrayList<>();
     /** Dashes since they last stood on the ground (or swam): one, or two with Dash's second phase. */

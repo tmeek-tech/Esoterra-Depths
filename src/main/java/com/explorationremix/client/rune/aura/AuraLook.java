@@ -239,7 +239,6 @@ public final class AuraLook {
             case BURST -> burst(c, w, t, white);
             case CLEAVE -> cleave(c, w, t, white);
             case FIELD -> field(c, t, seed, white);
-            case BARRIER -> barrier(c, w, t, seed, white);
             case DASH -> dash(c, t, seed, white);
             case REEL -> reel(c, w, t, white);
             case GLOW -> glow(c, t, seed, white);
