@@ -24,11 +24,17 @@ public final class BatRules {
 
     /** A player's reach on a roost: walking, sneaking, running (vanilla's bats wake at 4). */
     public static final double PLAYER = 4.0, PLAYER_SNEAK = 2.0, PLAYER_RUN = 6.0, HEARD = 2.0;
-    /** A Mossback's reach on a roost: on the move, running (a chase), and heard whatever lies between. */
-    public static final double HUNTER = 12.0, HUNTER_RUN = 16.0, HUNTER_HEARD = 5.0;
+    /**
+     * A Mossback's reach on a roost: on the move, running (a chase), and heard whatever lies between. Taran's card
+     * picked 12 and 16 when a Mossback roamed at 2 blocks a second and chased at 4.8; since 0.26.8 it roams at 2.6 and
+     * chases at 5.4 (6.4 in its rush), so the reach grew with it (the bats card's pick: further, the same warning
+     * time): a colony still goes up about six seconds before a roaming Mossback reaches it, three before a running one.
+     */
+    public static final double HUNTER = 16.0, HUNTER_RUN = 20.0, HUNTER_HEARD = 5.0;
     /**
      * How fast a Mossback is moving (blocks a tick, how far it went in the last tick): under {@link #STILL} it lies
-     * still and goes unseen; from {@link #RUNNING} it runs. Its roam is 0.1, its search 0.17, its chase 0.24.
+     * still and goes unseen; from {@link #RUNNING} it runs. Its roam is 0.13, its search 0.19, its chase 0.27 and its
+     * rush 0.32 (0.26.8; 85% of those on a wall).
      */
     public static final double STILL = 0.03, RUNNING = 0.2;
     /** The furthest any of them startles a roost: how far round it a colony looks. */

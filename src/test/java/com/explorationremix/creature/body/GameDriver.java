@@ -23,8 +23,12 @@ import java.util.Map;
  * heading while it moves; MossbackEntity's own orientation, step rule and body modes.
  */
 class GameDriver extends ClipDriver {
-    /** MossbackEntity.SPEED (blocks a tick at a speed modifier of 1) and its roaming and hunting modifiers. */
-    static final double SPEED = 0.2, ROAM = 0.5, CHASE = 1.2;
+    /** MossbackEntity.SPEED (blocks a tick at a speed modifier of 1) and its roaming, hunting and rushing modifiers. */
+    static final double SPEED = com.explorationremix.creature.MossbackEntity.SPEED, ROAM = com.explorationremix.creature.MossbackEntity.ROAM_SPEED,
+            CHASE = com.explorationremix.creature.MossbackEntity.CHASE_SPEED, BURST = com.explorationremix.creature.MossbackEntity.BURST_SPEED;
+    /** The paces the climbing tests run at, and what each is called in a report. */
+    static final double[] PACES = {ROAM, CHASE, BURST};
+    static String pace(double modifier) { return modifier >= BURST ? "rushing" : modifier > 1 ? "chasing" : "roaming"; }
     private static final double W = 1.4, H = 0.9;
     /** The entity tracker's update interval for the Mossback (EntityType's default). */
     private static final int UPDATE_INTERVAL = 3;

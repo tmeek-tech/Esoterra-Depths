@@ -1,5 +1,6 @@
 package com.explorationremix.creature.bat;
 
+import com.explorationremix.creature.MossbackEntity;
 import org.junit.jupiter.api.Test;
 
 import static com.explorationremix.creature.bat.BatRules.*;
@@ -38,14 +39,33 @@ class BatRulesTest {
     void aMossbackOnTheMoveSendsThemUpFromWellOff() {
         assertEquals(0.0, hunterRange(0.0), "one lying still in the plants goes unseen");
         assertEquals(0.0, hunterRange(STILL - 0.001));
-        // its roam, its walk home, a carry, its search: on the move
-        for (double moved : new double[]{0.1, 0.12, 0.13, 0.17}) assertEquals(HUNTER, hunterRange(moved), "moving " + moved);
-        assertEquals(HUNTER_RUN, hunterRange(0.24), "its chase: from further still");
+        // its walk home, a carry, its roam, its search (on a wall too): on the move
+        double floor = MossbackEntity.SPEED, wall = 0.85 * floor;
+        for (double pace : new double[]{0.6, 0.65, MossbackEntity.ROAM_SPEED, MossbackEntity.SEARCH_SPEED})
+            for (double moved : new double[]{pace * floor, pace * wall})
+                assertEquals(HUNTER, hunterRange(moved), "moving " + moved);
+        // its chase and its rush, on the floor and on a wall: running
+        for (double pace : new double[]{MossbackEntity.CHASE_SPEED, MossbackEntity.BURST_SPEED})
+            for (double moved : new double[]{pace * floor, pace * wall})
+                assertEquals(HUNTER_RUN, hunterRange(moved), "running " + moved);
         assertTrue(HUNTER >= 2.0 * PLAYER_RUN, "a burst from further off than a player could startle it means a hunter");
         assertTrue(HUNTER_HEARD < HUNTER && HUNTER_HEARD > PLAYER, "heard on the rock nearer than seen");
         assertEquals(Math.max(HUNTER_RUN, PLAYER_RUN), REACH);
-        assertEquals(12.0, HUNTER, "Taran's card pick: 12 blocks");
-        assertEquals(16.0, HUNTER_RUN, "and 16 running");
+        assertEquals(16.0, HUNTER, "16 blocks (the bats card, 0.26.8: further, the same warning time)");
+        assertEquals(20.0, HUNTER_RUN, "and 20 running");
+    }
+
+    /**
+     * The warning a colony gives (Taran's first card picked 12 blocks when a Mossback roamed at 0.1 a tick, 16 running
+     * when it chased at 0.24): it goes up about as long before a Mossback gets there as it did, now the lizard is faster.
+     */
+    @Test
+    void itGoesUpAsLongBeforeAFasterMossbackGetsThere() {
+        double roamBefore = 12.0 / 0.1, runBefore = 16.0 / 0.24;
+        double roam = HUNTER / (MossbackEntity.ROAM_SPEED * MossbackEntity.SPEED);
+        double run = HUNTER_RUN / (MossbackEntity.CHASE_SPEED * MossbackEntity.SPEED);
+        assertEquals(roamBefore, roam, 0.1 * roamBefore, "ticks of warning before a roaming Mossback arrives");
+        assertEquals(runBefore, run, 0.15 * runBefore, "ticks of warning before a running Mossback arrives");
     }
 
     @Test

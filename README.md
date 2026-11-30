@@ -200,13 +200,23 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Ivory Root Cavern's floors, and the floors of the halls that take its look, are pale calcite terraces with
     patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
     (0.24.6), and moss carpets grow only on the moss.
+  * **Mossbacks** (0.6; faster and sharper-eyed since 0.26.8): big mossy lizards about three blocks long, too wide
+    for a one-block crack, that walk the floors, walls and ceilings of the green caves and live in families at the den
+    gates down to the Blue Reaches. A roaming one walks about 2.6 blocks a second and now and then settles still and dim
+    among the plants to wait. It sees 24 blocks ahead and to its sides (it is blind only behind it) and notices you
+    within 6 blocks whichever way it faces, never through rock; sneaking, you are seen only 12 blocks off and can creep
+    up behind it, but sneaking won't shake one already after you. Spotting you it hisses, then for three seconds rushes
+    you faster than you can sprint (6.4 blocks a second) and after that runs just under a sprint (5.4), gaining at every
+    climb and turn; it rears for half a second before each lunge, clamps on and shakes you (about nine hearts over a
+    full hold unarmoured, five in iron) until you hit it hard enough, and gives up about 20 seconds after losing you.
   * **Cave Bats** (0.25.3; vanilla's own bats since 0.25.6): colonies of 20 to 40 bats, each drawn as vanilla's bat
     (its blocky head with the two pale eyes, its big ears, its body and wings, cut from vanilla's own bat texture) and
     its size, hang packed together, head down with their wings wrapped round them and their faces looking out upside
     down, from high ceilings all through the Upper Caves, over at least five blocks of open air, never near a Mossback
     den, one or two to a big cave; no lone bats come out in the Upper Caves any more (every bat met there belongs to a
-    colony, and lone ones from before are gone as the caves load). A Mossback on the move startles a colony from 12
-    blocks off across the floor, however high the roost (16 while it runs; one lying still goes unseen): the bats
+    colony, and lone ones from before are gone as the caves load). A Mossback on the move startles a colony from 16
+    blocks off across the floor, however high the roost (20 while it runs; one lying still goes unseen; 12 and 16
+    before 0.26.8, when Mossbacks were slower), about six seconds before a roaming one gets there: the bats
     nearest it let go first and the rest follow in a wave, and the colony streams away from it in a long, weaving
     ribbon, 20 to 40 blocks from its roost (where rock stands behind the roost, out along the wall and down the nearest
     passage, never back past the lizard), with a rush of wings heard 40 blocks off; there it circles a few seconds and
@@ -488,6 +498,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix bats ambush` | a Mossback set down lying still where the nearest colony's way to the sky passes low over a dry floor, its jaws in reach of it, and for two minutes every Mossback in wait by a stream snaps a bat out of it; you are taken to watch its jaws (then send the colony out with `dusk` or the time) |
 | `/remix bats mouth [distance]` | to watch the mouth of the nearest colony's way to the sky from outside, about 10 blocks (or the distance given) off the way its bats come out |
 | `/remix mossback hold [what]` | the nearest Mossback holds that animal (a Cave Bat if not named) up in its jaws for a minute, as just after a snap |
+| `/remix mossback sight` | what the nearest Mossback makes of you: how far off you are, how far round from its look, sneaking or not, rock between, and whether it sees you and would notice you |
+| `/remix mossback trace [ticks]` | logs what every Mossback within 64 blocks does every 4 ticks (state, rush, place, how far it went a tick, its quarry) as `[mossback trace]` lines in the server log |
 | `/remix choir` | the Hollow Choir's arena nearest you: where its bowl, rim and ceiling are, which cavern tier it is cut into, where its three sockets stand, how many are filled, and, if the Choir is up, its phase, tendrils standing, health and sprouts |
 | `/remix choir tp` | onto that arena's rim, looking in across the bowl |
 | `/remix choir city` | the heart of the nearest planned ancient city, where its reliquary holds one choir key |
