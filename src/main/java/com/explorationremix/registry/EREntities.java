@@ -2,6 +2,7 @@ package com.explorationremix.registry;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.RiftTrophyBlock;
+import com.explorationremix.block.StoneChestBlockEntity;
 import com.explorationremix.block.TubeWormsBlockEntity;
 import com.explorationremix.creature.ChimneyLurkerEntity;
 import com.explorationremix.creature.EmberUrchinEntity;
@@ -141,6 +142,11 @@ public final class EREntities {
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<TubeWormsBlockEntity>> TUBE_WORMS_TILE = BLOCK_ENTITIES.register("tube_worms",
             () -> BlockEntityType.Builder.of(TubeWormsBlockEntity::new, ERBlocks.TUBE_WORMS.get(), ERBlocks.WALL_TUBE_WORMS.get()).build(null));
+
+    /** 0.30.0: the stone chest's contents and lid (block.StoneChestBlockEntity). */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<StoneChestBlockEntity>> STONE_CHEST_TILE = BLOCK_ENTITIES.register("stone_chest",
+            () -> BlockEntityType.Builder.of(StoneChestBlockEntity::new, ERBlocks.STONE_CHEST.get()).build(null));
 
     // ---- the blue fireflies (creature.FireflySwarm): one entity is a whole swarm, and no mob, so MISC (not AMBIENT,
     // and never a monster): it counts against no mob cap, so it takes no place from the bats of its own caves, and

@@ -20,6 +20,7 @@ import com.explorationremix.block.PointedBlackDripstoneBlock;
 import com.explorationremix.block.RiftTrophyBlock;
 import com.explorationremix.block.ShelfFungusBlock;
 import com.explorationremix.block.SilverCattailsBlock;
+import com.explorationremix.block.StoneChestBlock;
 import com.explorationremix.block.SubmergedPlantBlock;
 import com.explorationremix.block.TallCavePlantBlock;
 import com.explorationremix.block.TallNeonPlantBlock;
@@ -251,6 +252,16 @@ public final class ERBlocks {
                 .requiresCorrectToolForDrops().strength(1.25F, 4.2F).sound(SoundType.BASALT).lightLevel(s -> EMBER_LIGHT)
                 .isValidSpawn((s, l, p, e) -> false);
     }
+
+    // ------------------------------------------------------------------------------------------- ruins and cities
+    /**
+     * 0.30.0, the stone chest (block.StoneChestBlock; Taran: "Can you add a stone chest and have it generate in ancient
+     * cities and Basalt Galleries ruins?"): carved from deepslate, as hard as polished deepslate and only a pickaxe takes
+     * it back; its lid slides open. Every chest of an ancient city and of the Galleries' ruins is one.
+     */
+    public static final RegistryObject<Block> STONE_CHEST = block("stone_chest", () -> new StoneChestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(3.5F, 6.0F).sound(SoundType.POLISHED_DEEPSLATE)));
 
     // (0.28.8: the cinder chain, which 0.5's climbs of the Galleries and the Wasteland's refuges hung and no world has
     // made since 0.8.0, left the game with the sage bush and grotto ivy; ERRemaps lets old worlds' go quietly.)

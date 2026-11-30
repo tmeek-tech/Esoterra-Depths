@@ -157,7 +157,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   (wall pieces, column stubs and fallen columns, huts' footings, small arches, lava braziers, wells, stair stubs). They
   are built of dark deepslate: bricks, tiles, polished and chiseled deepslate, basalt pillars (the `stone` of the
   `basalt_galleries/ruins` feature can pick Create's blue asurine, calcite or stone instead). The middle and up to
-  three huts round it each hold a chest of loot, and two or three blocks of a cluster's walls are rune stones that give
+  three huts round it each hold a chest of loot (a stone chest since 0.30.0), and two or three blocks of a cluster's walls are rune stones that give
   its runes when broken (0.23.1; until 0.24.5 the middle's chest held a rune as well). The terrain reset rebuilds a
   broken ruin, its chests empty.
   Nothing lives here: no plants and no mobs. Light comes from lava you can see: a few big lava falls, chains of shallow
@@ -175,6 +175,13 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   deep dark's caverns on two tiers, with an ancient city in about one cell in seven. The network's rooms and tunnels
   join them.
   The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
+* **Stone chests** (0.30.0): every chest of an ancient city (its ice box's and the golden apple's in its heart too) and
+  of the Galleries' ruins is a stone chest, carved from polished deepslate with a small arch on its front, holding the
+  loot it always held. Its heavy lid slides back over the box as it opens, slower than a wooden lid (16 ticks to its
+  10), its pace catching as stone drags on stone, and grinds home again with a thud; since it slides, a block over it
+  never keeps it shut. Eight polished deepslate round a hollow make one and a pickaxe takes it back; two side by side
+  join into a large stone chest with one long lid, as wooden ones do. Hoppers, comparators and the sneak that keeps
+  two apart work as on a wooden chest.
 * Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
   lakes perched above it. The server log lists every layer's rows and table when it starts.
 * **The Basalt Galleries' lava cycle:** every 20 minutes the lava floods the whole lower Galleries and falls again,

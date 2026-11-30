@@ -1,6 +1,7 @@
 package com.explorationremix.mixin;
 
 import com.explorationremix.world.feature.RuneStoneStructures;
+import com.explorationremix.world.feature.StoneChests;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -15,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Once a structure's pieces are built in a chunk, a stronghold's or an ancient city's rune stones go into that chunk's
- * share of its walls (0.23.1, {@link RuneStoneStructures}).
+ * share of its walls (0.23.1, {@link RuneStoneStructures}), and an ancient city's chests there become stone chests
+ * (0.30.0, {@link StoneChests}).
  */
 @Mixin(StructureStart.class)
 public abstract class StructureStartMixin {
@@ -23,5 +25,6 @@ public abstract class StructureStartMixin {
     private void er$runeStones(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box,
                                ChunkPos chunkPos, CallbackInfo ci) {
         RuneStoneStructures.placed((StructureStart) (Object) this, level, box, chunkPos);
+        StoneChests.placed((StructureStart) (Object) this, level, box, chunkPos);
     }
 }

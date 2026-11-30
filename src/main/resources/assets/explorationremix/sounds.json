@@ -1384,5 +1384,27 @@
       }
     ],
     "subtitle": "subtitles.explorationremix.rune_stone.flare"
+  },
+  "block.stone_chest.open": {
+    "sounds": [
+      {
+        "name": "explorationremix:stone_chest/open_1"
+      },
+      {
+        "name": "explorationremix:stone_chest/open_2"
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.block.stone_chest.open"
+  },
+  "block.stone_chest.close": {
+    "sounds": [
+      {
+        "name": "explorationremix:stone_chest/close_1"
+      },
+      {
+        "name": "explorationremix:stone_chest/close_2"
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.block.stone_chest.close"
   }
 }
