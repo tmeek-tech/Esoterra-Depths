@@ -7,6 +7,7 @@ import com.explorationremix.creature.ChimneyLurkerEntity;
 import com.explorationremix.creature.EmberUrchinEntity;
 import com.explorationremix.creature.FireflySwarm;
 import com.explorationremix.creature.GiantSkeinEntity;
+import com.explorationremix.creature.LurkerSpineItem;
 import com.explorationremix.creature.MossbackDen;
 import com.explorationremix.creature.BatColony;
 import com.explorationremix.creature.MossbackEntity;
@@ -97,8 +98,12 @@ public final class EREntities {
     public static final RegistryObject<Item> CHIMNEY_LURKER_SPAWN_EGG = ERBlocks.ITEMS.register("chimney_lurker_spawn_egg",
             () -> new ForgeSpawnEggItem(CHIMNEY_LURKER, 0x14121a, 0x9a84ff, new Item.Properties()));
 
-    /** What a vent urchin leaves: one of its spines (the 0.21.0 lurker's fang, its id kept), kept for crafting later. */
-    public static final RegistryObject<Item> CHIMNEY_LURKER_FANG = ERBlocks.ITEMS.register("chimney_lurker_fang", () -> new Item(new Item.Properties()));
+    /**
+     * What a vent urchin leaves: one of its spines (the 0.21.0 lurker's fang, its id kept), since 0.29.1 in its spider's
+     * colour, which lights Progression Remix's argon tubes (LurkerSpineItem).
+     */
+    public static final RegistryObject<Item> CHIMNEY_LURKER_FANG = ERBlocks.ITEMS.register("chimney_lurker_fang",
+            () -> new LurkerSpineItem(new Item.Properties()));
 
     // The ember urchin of the Wasteland (0.23.7, Taran's ask: "more of a ball than a disk, be black with orange, ember-like
     // details, and straddle the cave walls ... more of an obstacle to avoid than something to fight"). Its box is its
