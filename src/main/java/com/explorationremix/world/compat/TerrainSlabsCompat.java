@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraftforge.fml.loading.LoadingModList;
 
 import javax.annotation.Nullable;
@@ -31,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Terrain Slabs lays its slabs over every chunk at underground_structures, from the surface down to the world's
  * floor: a bottom slab in the open block at the foot of each one-block step of a floor, and a top slab in place of the
- * lowest block of each step of a ceiling, each made of the block it rests on or hangs from. Three things go wrong in the
+ * lowest block of each step of a ceiling, each made of the block it rests on or hangs from. Four things go wrong in the
  * pack:
  * <ul>
  *     <li>Features that run after it change that block and leave the slab in the old rock. In WWOO's stony peaks the
@@ -49,9 +51,17 @@ import java.util.concurrent.ConcurrentHashMap;
  *     <li>It takes powder snow for open air (powder snow has no collision box), so on snowy slopes, groves and peaks
  *     it lays rock slabs inside the powder snow the surface put down, and the snow over them is left floating half a
  *     block up. Here it lays no slab in place of powder snow, which keeps the snow whole.</li>
+ *     <li>It takes any fluid for open air too, and a slab can hold only water, so a slab laid in any other fluid puts
+ *     out the fluid in that block. Every Deep Gardens oil pool is mcremix's crude oil sunk one block into the floor
+ *     (GardensBlocks), so the pool's edge is a one-block step, and it laid a dry half slab of the pool's floor in every
+ *     block of oil along the shore: each pool had a dry ledge round its rim, half a block below the oil beside it.
+ *     Worse, its own fluid rule lets any fluid that flows into a laid slab break it, and a source of the thick oil
+ *     flows in at the strength that breaks one, so the first block changed beside a pool washed those ledges out into
+ *     low flowing oil. Here it lays no slab in place of a fluid other than water (water makes it a waterlogged slab, as
+ *     before), so the pools stay full to the rim and no laid slab touches the oil.</li>
  * </ul>
  *
- * <p>All three hang off {@code WorldGenRegion.setBlock} ({@code WorldGenRegionMixin}), the way every feature and
+ * <p>All four hang off {@code WorldGenRegion.setBlock} ({@code WorldGenRegionMixin}), the way every feature and
  * structure writes a block. Nothing changes without Terrain Slabs, with {@code compat.terrainSlabs} off in
  * {@code explorationremix-world.toml}, or for slabs a player placed. Safe on any thread.
  */
@@ -126,7 +136,7 @@ public final class TerrainSlabsCompat {
     public static void onLoadLevel() {
         boolean want = ERConfig.INSTANCE.terrainSlabs.get();
         on = want && SLAB_FOR != null;
-        if (on) ExplorationRemix.LOGGER.info("Terrain Slabs compat on: laid slabs follow the ground later features change, take the snow laid beside them, and none are laid in powder snow");
+        if (on) ExplorationRemix.LOGGER.info("Terrain Slabs compat on: laid slabs follow the ground later features change, take the snow laid beside them, and none are laid in powder snow or in oil");
         else if (SLAB_FOR != null) ExplorationRemix.LOGGER.info("Terrain Slabs compat off by config");
     }
 
@@ -136,12 +146,22 @@ public final class TerrainSlabsCompat {
 
     /**
      * Before a block is written during world generation: false refuses the write. Refused: a slab Terrain Slabs lays in
-     * place of powder snow.
+     * place of powder snow, or of a fluid other than water (the Deep Gardens' crude oil).
      */
     public static boolean allow(WorldGenRegion region, BlockPos pos, BlockState state) {
         if (!on || !(state.getBlock() instanceof SlabBlock) || !laid(state) || BUSY.get()[0]) return true;
         if (!region.hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))) return true;
-        return !region.getBlockState(pos).is(Blocks.POWDER_SNOW);
+        return holds(region.getBlockState(pos));
+    }
+
+    /**
+     * Whether Terrain Slabs may lay a slab in place of this block: not in powder snow, and not in a fluid a slab cannot
+     * hold (every fluid but water, which it turns into a waterlogged slab).
+     */
+    static boolean holds(BlockState here) {
+        if (here.is(Blocks.POWDER_SNOW)) return false;
+        FluidState fluid = here.getFluidState();
+        return fluid.isEmpty() || fluid.is(FluidTags.WATER);
     }
 
     /**
