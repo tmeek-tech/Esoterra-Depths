@@ -68,11 +68,36 @@ public final class AuraShell {
             this.nb = nb;
         }
 
-        /** A face of an item's edge (a strip one texel across): a flat item's sides, which its shell leaves out. */
+        /** A face of an item's edge (a strip one texel across): a flat item's sides, laid out by {@link #edge}. */
         public boolean strip() { return Math.min(na, nb) == 1 && Math.max(na, nb) > 1; }
 
         /** A face large both ways (a flat item's front or back). */
         public boolean broad() { return na >= 4 && nb >= 4; }
+    }
+
+    /** How far (texture pixels) a face's sides may run off the texture's rows and columns and still be cut along them. */
+    static final float SLACK = 0.25F;
+
+    /** Whether a face's texture runs square to its sides ({@code st} as for {@link #layout}). */
+    static boolean square(float[] st) {
+        float sa = st[2] - st[0], ta = st[3] - st[1];
+        float sb = st[6] - st[0], tb = st[7] - st[1];
+        return Math.abs(ta) <= SLACK && Math.abs(sb) <= SLACK || Math.abs(sa) <= SLACK && Math.abs(tb) <= SLACK;
+    }
+
+    /**
+     * The shell's cells over an edge of a flat item: a face one texel across (a generated item's sides, a strip along a
+     * run of its outline's texels, or a single texel's end), {@code st} as for {@link #layout}. One cell on each texel it
+     * shows, and no rim: each lies on the item's outline ({@code in} 1), so it is lit as the outline beside it on the front
+     * and back is (0.26.9, Taran 2026-11-30: "The effect only covers the front and back of the sword. Can you have it
+     * cover the sides too?"). None for a face whose texture runs aslant, or one wider than a texel both ways.
+     */
+    public static Layout edge(float[] st, int w, int h, Pixels pixels) {
+        if (!square(st)) return Layout.NONE;
+        Layout l = layout(st, w, h, pixels, 0.0F);
+        if (l.count == 0 || Math.min(l.na, l.nb) != 1) return Layout.NONE;
+        Arrays.fill(l.in, 1.0F);
+        return l;
     }
 
     /**
@@ -84,14 +109,13 @@ public final class AuraShell {
     public static Layout layout(float[] st, int w, int h, Pixels pixels, float rim) {
         float sa = st[2] - st[0], ta = st[3] - st[1];
         float sb = st[6] - st[0], tb = st[7] - st[1];
-        float slack = 0.25F;
         int na, nb;
         boolean square;
-        if (Math.abs(ta) <= slack && Math.abs(sb) <= slack) {
+        if (Math.abs(ta) <= SLACK && Math.abs(sb) <= SLACK) {
             na = cuts(sa);
             nb = cuts(tb);
             square = true;
-        } else if (Math.abs(sa) <= slack && Math.abs(tb) <= slack) {
+        } else if (Math.abs(sa) <= SLACK && Math.abs(tb) <= SLACK) {
             na = cuts(ta);
             nb = cuts(sb);
             square = true;
@@ -244,6 +268,11 @@ public final class AuraShell {
      * a box's six faces still meet at its edges). Into {@code out}.
      */
     public static void inflate(float[] c, float[] normal, float push, float grow, float[] out) {
+        inflate(c, normal, push, grow, grow, out);
+    }
+
+    /** As {@link #inflate(float[], float[], float, float, float[])}, grown {@code growA} past its a sides and {@code growB} past its b sides. */
+    public static void inflate(float[] c, float[] normal, float push, float growA, float growB, float[] out) {
         float ax = c[3] - c[0], ay = c[4] - c[1], az = c[5] - c[2];
         float bx = c[9] - c[0], by = c[10] - c[1], bz = c[11] - c[2];
         float nx, ny, nz;
@@ -264,15 +293,15 @@ public final class AuraShell {
         }
         float al = (float) Math.sqrt(ax * ax + ay * ay + az * az), bl = (float) Math.sqrt(bx * bx + by * by + bz * bz);
         float ux = 0, uy = 0, uz = 0, vx = 0, vy = 0, vz = 0;
-        if (al > 1.0E-9F && grow != 0) {
-            ux = ax / al * grow;
-            uy = ay / al * grow;
-            uz = az / al * grow;
+        if (al > 1.0E-9F && growA != 0) {
+            ux = ax / al * growA;
+            uy = ay / al * growA;
+            uz = az / al * growA;
         }
-        if (bl > 1.0E-9F && grow != 0) {
-            vx = bx / bl * grow;
-            vy = by / bl * grow;
-            vz = bz / bl * grow;
+        if (bl > 1.0E-9F && growB != 0) {
+            vx = bx / bl * growB;
+            vy = by / bl * growB;
+            vz = bz / bl * growB;
         }
         // corner 0 is (a 0, b 0), 1 (1, 0), 2 (1, 1), 3 (0, 1)
         float[] sa = {-1, 1, 1, -1}, sb = {-1, -1, 1, 1};

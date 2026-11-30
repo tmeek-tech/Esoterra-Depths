@@ -73,6 +73,11 @@ public final class HeldAura {
     private static final double SEEN = 64.0;
     /** How far a face's layer stands off it, and a box's grows past its edges (texels). */
     static final float PUSH = 0.55F;
+    /**
+     * How far an item's edge's layer stands off it, and grows past its ends (texels): less than a face's, so the sides keep
+     * close; across the item's thickness it grows {@link #PUSH}, to meet the front's and back's layers.
+     */
+    static final float EDGE_PUSH = 0.2F;
     /** Your own weapon with its second phase awake: this much stronger, and this much nearer white. */
     static final float EMPOWERED = 1.25F, EMPOWERED_WHITE = 0.22F;
 
@@ -303,9 +308,12 @@ public final class HeldAura {
 
     // ------------------------------------------------------------------------------------------------ the faces
 
-    /** A face of an item's model as its layer sees it: its corners, the way it faces, its cells, and its texel. */
-    private record Face(float[] corners, float[] normal, AuraShell.Layout layout, boolean box, float texel) {
-        static final Face NONE = new Face(new float[12], new float[3], AuraShell.Layout.NONE, false, 0.0F);
+    /**
+     * A face of an item's model as its layer sees it: its corners, the way it faces, its cells, its texel, whether it shows
+     * its whole texture (a box's), and whether it is one texel across (a flat item's edge, or a narrow box's face).
+     */
+    private record Face(float[] corners, float[] normal, AuraShell.Layout layout, boolean box, float texel, boolean narrow) {
+        static final Face NONE = new Face(new float[12], new float[3], AuraShell.Layout.NONE, false, 0.0F, false);
     }
 
     /** Each face's cells, cut once for each rim (faces live as long as the models they belong to). */
@@ -321,7 +329,8 @@ public final class HeldAura {
     /**
      * A face cut into the texels it shows (its corners and their texture coordinates read from its vertices). A face that
      * shows its whole texture is a box's (a model built of boxes): its layer has no rim, the box's faces growing to meet
-     * instead.
+     * instead. A face one texel across (a flat item's edge) has one cell on each of its texels and no rim (until 0.26.9
+     * such faces carried no layer, so a sword's sides showed none).
      */
     private static Face cut(BakedQuad q, float rim) {
         int[] v = q.getVertices();
@@ -342,15 +351,18 @@ public final class HeldAura {
         }
         AuraShell.Pixels px = (x, y) -> pixel(sprite, x, y);
         AuraShell.Layout l = AuraShell.layout(st, w, h, px, rim);
-        // an item's edges (strips one texel across, single texels, faces mapped aslant) carry no layer: the front's and
-        // back's rims already reach round the outline
-        if (l.count == 0 || Math.min(l.na, l.nb) <= 1) return Face.NONE;
-        boolean box = l.inside == l.na * l.nb;
-        if (box) l = AuraShell.layout(st, w, h, px, 0.0F);
+        if (l.count == 0) return Face.NONE;
         float[] n = new float[3];
         AuraShell.normal(pos, 0, n);
+        boolean narrow = Math.min(l.na, l.nb) <= 1;
+        // a face one texel across (strips along an item's outline, single texels) carries its own texels, no rim; a face
+        // mapped aslant none
+        if (narrow) l = AuraShell.edge(st, w, h, px);
+        if (l.count == 0) return Face.NONE;
+        boolean box = !narrow && l.inside == l.na * l.nb;
+        if (box) l = AuraShell.layout(st, w, h, px, 0.0F);
         float sa = dist(pos, 0, 3) / l.na, sb = dist(pos, 0, 9) / l.nb;
-        return new Face(pos, n, l, box, Math.min(sa, sb));
+        return new Face(pos, n, l, box, Math.min(sa, sb), narrow);
     }
 
     private static int pixel(TextureAtlasSprite sprite, int x, int y) {
@@ -371,10 +383,9 @@ public final class HeldAura {
         Matrix4f toHand = new Matrix4f(c.head).invert();
         Vector3f eye = AuraDraw.eye(c.view);
         boolean[] facing = new boolean[faceCount];
-        float[] side = new float[faceCount];
         Vector3f a = new Vector3f(), b = new Vector3f();
         // which faces are turned to the eye (only those are drawn: the layer is seen once), and the flat item's plane
-        int n = 0, flatCells = 0, boxCells = 0, widest = -1;
+        int flatCells = 0, boxCells = 0, widest = -1;
         for (int i = 0; i < faceCount; i++) {
             Face f = face(c.quads.get(i), rim);
             faces[i] = f;
@@ -384,13 +395,11 @@ public final class HeldAura {
             m.transformDirection(b.set(f.normal[0], f.normal[1], f.normal[2]));
             facing[i] = b.dot(new Vector3f(eye).sub(a)) > 0;
             if (f.box) boxCells += f.layout.inside;
-            else {
+            else if (!f.narrow) {
                 flatCells += f.layout.inside;
                 if (widest < 0 || f.layout.inside > faces[widest].layout.inside) widest = i;
             }
-            if (facing[i]) n += f.layout.count;
         }
-        if (n == 0) return null;
         // the plane of a flat item (in the hand's space), and which side of it each face is. It faces the model's front
         // whichever of the item's front and back came first: a model's faces come in no fixed order from one game to the
         // next (they are kept by direction in a HashMap), and the way the plane faces decides which side is the front
@@ -402,16 +411,34 @@ public final class HeldAura {
             float[] fn = faces[widest].normal;
             plane = hand.transformDirection(new Vector3f(fn[0] * turn, fn[1] * turn, fn[2] * turn)).normalize();
         }
+        // a flat item's narrow faces are its edges (its sides); a model of boxes has none, its narrow faces being boxes'
+        // faces as its others are. The weapon's line is read from the cells on the texels of all its faces but its edges,
+        // turned to the eye or not, so it is the same seen from either side, and there when only an edge is turned to it
+        boolean[] edge = new boolean[faceCount], box = new boolean[faceCount];
+        int shown = 0, n = 0;
+        for (int i = 0; i < faceCount; i++) {
+            Face f = faces[i];
+            if (f.layout.count == 0) continue;
+            edge[i] = f.narrow && plane != null;
+            box[i] = f.box || f.narrow && plane == null;
+            if (facing[i]) {
+                shown += f.layout.count;
+                n += f.layout.count;
+            } else if (!edge[i]) {
+                n += f.layout.inside;
+            }
+        }
+        if (shown == 0) return null;
         float[] corners = new float[n * 12], mid = new float[n * 3], drawn = new float[n * 3], sizes = new float[n], drawnSizes = new float[n];
         float[] cellSide = new float[n], out = new float[n], in = new float[n];
         int[] keys = new int[n];
-        boolean[] piece = new boolean[n];
+        boolean[] piece = new boolean[n], show = new boolean[n];
         float[] grown = new float[12], cell = new float[12];
         Matrix4f hand = new Matrix4f();
         int k = 0;
         for (int i = 0; i < faceCount; i++) {
             Face f = faces[i];
-            if (!facing[i] || f.layout.count == 0) continue;
+            if (f.layout.count == 0 || !facing[i] && edge[i]) continue;
             Matrix4f m = c.poses.get(i);
             toHand.mul(m, hand);
             float s = 0;
@@ -422,12 +449,23 @@ public final class HeldAura {
             } else {
                 s = 1.0F;
             }
-            side[i] = s;
-            AuraShell.inflate(f.corners, f.normal, PUSH * f.texel, f.box ? PUSH * f.texel : 0.0F, grown);
+            if (edge[i]) {
+                // an edge's layer keeps close to it, and reaches across the item's thickness (its side more nearly square
+                // to the item's plane) to meet the front's and back's
+                float[] fc = f.corners;
+                float da = Math.abs(hand.transformDirection(a.set(fc[3] - fc[0], fc[4] - fc[1], fc[5] - fc[2])).normalize().dot(plane));
+                float db = Math.abs(hand.transformDirection(b.set(fc[9] - fc[0], fc[10] - fc[1], fc[11] - fc[2])).normalize().dot(plane));
+                float close = EDGE_PUSH * f.texel, across = PUSH * f.texel;
+                AuraShell.inflate(fc, f.normal, close, da >= db ? across : close, da >= db ? close : across, grown);
+            } else {
+                AuraShell.inflate(f.corners, f.normal, PUSH * f.texel, box[i] ? PUSH * f.texel : 0.0F, grown);
+            }
             AuraShell.Layout l = f.layout;
             TextureAtlasSprite sprite = c.quads.get(i).getSprite();
             int salt = sprite == null ? 0 : sprite.contents().name().hashCode();
-            for (int j = 0; j < l.count; j++, k++) {
+            // a face turned away gives only its texels' cells, for the weapon's line
+            int cells = facing[i] ? l.count : l.inside;
+            for (int j = 0; j < cells; j++, k++) {
                 float a0 = l.ab[j * 4], b0 = l.ab[j * 4 + 1], a1 = l.ab[j * 4 + 2], b1 = l.ab[j * 4 + 3];
                 AuraShell.at(grown, 0, a0, b0, cell, 0);
                 AuraShell.at(grown, 0, a1, b0, cell, 3);
@@ -454,7 +492,8 @@ public final class HeldAura {
                 hand.transformPosition(cell[9], cell[10], cell[11], b);
                 sizes[k] = Math.min(s1, a.distance(b));
                 drawnSizes[k] = Math.min(dist(corners, k * 12, k * 12 + 3), dist(corners, k * 12, k * 12 + 9));
-                piece[k] = j < l.inside;
+                piece[k] = j < l.inside && !edge[i];
+                show[k] = facing[i];
                 cellSide[k] = s;
                 out[k] = l.out[j];
                 in[k] = l.in[j];
@@ -500,6 +539,7 @@ public final class HeldAura {
         AuraLook.Cell cl = new AuraLook.Cell();
         float[] white = new float[1], sweepWhite = new float[1];
         for (int i = 0; i < n; i++) {
+            if (!show[i]) continue;
             cl.along = fr.along()[i];
             cl.a = cl.along * fr.length();
             cl.across = fr.across()[i];

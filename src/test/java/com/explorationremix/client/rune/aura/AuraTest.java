@@ -136,6 +136,27 @@ class AuraTest {
     }
 
     @Test
+    void anItemsEdgesCarryACellOnEachOfTheirTexels() {
+        AuraShell.Pixels sword = (x, y) -> px(SWORD, x, y);
+        // the sword's tip from above: a face one texel across along the run of texels on its top row, as the game makes a
+        // flat item's sides (0.26.9: "Can you have it cover the sides too?")
+        AuraShell.Layout top = AuraShell.edge(new float[]{13, 0, 16, 0, 16, 1, 13, 1}, 16, 16, sword);
+        assertEquals(3, top.count, "one cell on each texel of the run");
+        assertEquals(top.count, top.inside, "and no rim");
+        for (int i = 0; i < top.count; i++) {
+            assertEquals(0, AuraShell.texelY(top.texels[i]));
+            assertTrue(px(SWORD, AuraShell.texelX(top.texels[i]), 0) != 0, "on the sword's own texels");
+            assertEquals(1.0F, top.in[i], "lit as the outline beside it on the front and back");
+            assertEquals(0.0F, top.out[i]);
+        }
+        assertEquals(3, AuraShell.edge(new float[]{0, 13, 0, 16, 1, 16, 1, 13}, 16, 16, sword).count, "down a column: the pommel's side");
+        assertEquals(1, AuraShell.edge(new float[]{2, 6, 3, 6, 3, 7, 2, 7}, 16, 16, sword).count, "a single texel's end");
+        assertEquals(4, AuraShell.edge(new float[]{2, 6, 9, 6, 9, 7, 2, 7}, 16, 16, sword).count, "cells only where the sword shows");
+        assertEquals(0, AuraShell.edge(new float[]{0, 0, 0, 16, 16, 16, 16, 0}, 16, 16, sword).count, "the front is no edge");
+        assertEquals(0, AuraShell.edge(new float[]{0, 0, 8, 4, 4, 12, -4, 8}, 16, 16, sword).count, "nor a face mapped aslant");
+    }
+
+    @Test
     void aBoxGrownMeetsItsNeighbours() {
         // a unit cube's top face and its north face share an edge; grown and pushed alike, they still meet
         float[] top = {0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0};
@@ -494,7 +515,7 @@ class AuraTest {
     }
 
     @Test
-    void looksAreLightBlueAndElementsTintThemLightly() {
+    void looksAreLightBlueAndElementsTintThem() {
         int blue = AuraLook.weaponColour(Element.NONE);
         assertEquals(AuraLook.LOOK_BLUE, blue);
         int r = (blue >> 16) & 255, g = (blue >> 8) & 255, b = blue & 255;
@@ -510,7 +531,8 @@ class AuraTest {
                 toBlue += (got - lb) * (got - lb);
                 toElement += (got - el) * (got - el);
             }
-            assertTrue(toBlue < toElement, e + ": nearer the light blue than its own colour");
+            // between 0.26.0's light tint (0.4) and 0.24.7's full colour: past halfway to the element's, but not all of it
+            assertTrue(toElement < toBlue && toElement > 0, e + ": between the light blue and its own colour, nearer its own");
         }
         // the casts keep their own colours
         for (RuneId a : RuneId.ofKind(RuneKind.ACTION)) assertEquals(CastColours.of(a, Element.NONE), RuneFx.colour(a, Element.NONE));

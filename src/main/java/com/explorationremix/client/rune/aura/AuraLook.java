@@ -72,7 +72,7 @@ public final class AuraLook {
         public float a;
         /** Texels across, from the weapon's middle line, in its own plane. */
         public float across;
-        /** +1 on the weapon's front, -1 on its back (0: a box's side). */
+        /** +1 on the weapon's front, -1 on its back (0: a box's side, or a flat item's edge). */
         public float side;
         /** Texels up in the world, and level in the world (square to up in the weapon's plane), from the weapon's middle. */
         public float up, level;
@@ -114,10 +114,11 @@ public final class AuraLook {
      */
     public static final int LOOK_BLUE = 0xA8CCFF;
     /**
-     * How far an element passive tints the light blue towards its own colour ("make it a lighter color change for
-     * elements"): a tint, not the element's full colour (as until 0.26.0).
+     * How far an element passive tints the light blue towards its own colour: 0.24.7 took the element's full colour,
+     * 0.26.0 a light tint, 0.4 ("make it a lighter color change for elements"); since 0.26.9 between the two (Taran, 30
+     * Nov 2026: "make the element color change somewhere between how it was in 0.24.7 and how it is in 0.26.0").
      */
-    public static final float ELEMENT_TINT = 0.4F;
+    public static final float ELEMENT_TINT = 0.7F;
 
     /** A weapon's look: light blue, tinted towards its element passive's colour when it carries one. */
     public static int weaponColour(Element e) {
