@@ -16,7 +16,7 @@ effects that make them satisfying to break."
            answering make a chord.
 
 The project's rules for its sounds hold: mono, 44.1 kHz, Vorbis q4, and nothing carrying weight below 40 Hz (each file
-is high-passed and checked as synth_choir_sounds.py checks the Choir's). Deterministic, with its own seed.
+is high-passed and checked by synth_kit.py). Deterministic, with its own seed.
 
 Needs numpy and ffmpeg with libvorbis (ffprobe for the check). Writes
 src/main/resources/assets/explorationremix/sounds/rune_stone/*.ogg, then checks them.
@@ -31,7 +31,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synth_sounds as S
-import synth_choir_sounds as C
+import synth_kit as K
 from synth_sounds import SR
 
 OUT = os.path.join(S.ROOT, "src/main/resources/assets/explorationremix/sounds/rune_stone")
@@ -75,7 +75,7 @@ def bell_at(rng, n, f0, partials, at, amp, attack=0.002, ring=1.0, beat=0.3):
     """A bell of these partials struck {at} seconds in, {amp} loud, into a buffer of n samples."""
     out = np.zeros(n)
     m = n - secs(at)
-    S.add_clipped(out, C.bell(rng, m, f0, partials, attack=attack, beat=beat, ring=ring, detune=0.002) * amp, secs(at))
+    S.add_clipped(out, K.bell(rng, m, f0, partials, attack=attack, beat=beat, ring=ring, detune=0.002) * amp, secs(at))
     return out
 
 
@@ -85,7 +85,7 @@ def shimmer(rng, n, at, length, top, bottom, amp):
     m = secs(length)
     x = rng.standard_normal(m)
     fc = np.geomspace(top, bottom, m)
-    y = C.moving_band(x, fc, q=2.5) * np.sin(np.pi * np.arange(m) / m) ** 1.5
+    y = K.moving_band(x, fc, q=2.5) * np.sin(np.pi * np.arange(m) / m) ** 1.5
     S.add_clipped(out, y / (np.max(np.abs(y)) + 1e-12) * amp, secs(at))
     return out
 
@@ -94,18 +94,18 @@ def break_(rng, variant):
     """A stone going: crack, grit, knock and air, then the glass chime with light falling through it."""
     n = secs(1.5)
     out = np.zeros(n)
-    S.add_clipped(out, C.crack(rng, centre=2300.0 + 250 * variant, seconds=0.03, decay=0.005, rebounds=2) * 0.9, 0)
-    S.add_clipped(out, C.crack(rng, centre=1400.0, seconds=0.02, decay=0.004, rebounds=1) * 0.5, secs(0.012))
-    S.add_clipped(out, C.stone_knock(rng, secs(0.25), 150, 220, 0.03) * 0.55, 0)
-    out += C.pebbles(n, rng, 0.01, 0.45, 110, 3200.0, amp=0.35, fade_s=0.14)
+    S.add_clipped(out, K.crack(rng, centre=2300.0 + 250 * variant, seconds=0.03, decay=0.005, rebounds=2) * 0.9, 0)
+    S.add_clipped(out, K.crack(rng, centre=1400.0, seconds=0.02, decay=0.004, rebounds=1) * 0.5, secs(0.012))
+    S.add_clipped(out, K.stone_knock(rng, secs(0.25), 150, 220, 0.03) * 0.55, 0)
+    out += K.pebbles(n, rng, 0.01, 0.45, 110, 3200.0, amp=0.35, fade_s=0.14)
     m = secs(0.2)
     puff = S.tone(np.linspace(130.0, 80.0, m), S.env_ad(m, 0.004, 0.05), ((1, 1.0), (2, 0.25)))
     S.add_clipped(out, puff * 0.35, 0)
     f0 = (740.0, 698.5)[variant % 2]
     out += bell_at(rng, n, f0, GLASS, 0.006, 0.55)
     out += shimmer(rng, n, 0.02, 0.75, 6500.0, 1600.0, 0.16)
-    out = C.arena(out, rng, n, decay=0.35, wet=0.22, lp=5000)
-    return S.normalize_peak(C.fade(C.hp(out, 45.0, 6), 0.002, 0.12), -1.5)
+    out = K.echo(out, rng, n, decay=0.35, wet=0.22, lp=5000)
+    return S.normalize_peak(K.fade(K.hp(out, 45.0, 6), 0.002, 0.12), -1.5)
 
 
 def catch(rng, variant):
@@ -114,21 +114,21 @@ def catch(rng, variant):
     out = np.zeros(n)
     m = secs(0.07)
     swell = rng.standard_normal(m) * np.linspace(0, 1, m) ** 2
-    S.add_clipped(out, C.one_shot(swell, S.bandpass(4200.0, 1.5)) * 0.12, 0)
+    S.add_clipped(out, K.one_shot(swell, S.bandpass(4200.0, 1.5)) * 0.12, 0)
     out += bell_at(rng, n, 1046.5, CELESTA, 0.06, 0.8, attack=0.003, ring=1.0 + 0.1 * variant, beat=0.2)
     for at, f in ((0.075, 3950.0), (0.11 + 0.02 * variant, 4700.0), (0.16, 5600.0)):
         S.add_clipped(out, bell_at(rng, secs(0.25), f, ((1.0, 1.0, 0.05), (2.7, 0.3, 0.03)), 0.0, 0.07 + 0.02 * rng.random()), secs(at))
-    out = C.arena(out, rng, n, decay=0.25, wet=0.18, lp=6000)
-    return S.normalize_peak(C.fade(C.hp(out, 60.0, 6), 0.002, 0.1), -2.0)
+    out = K.echo(out, rng, n, decay=0.25, wet=0.18, lp=6000)
+    return S.normalize_peak(K.fade(K.hp(out, 60.0, 6), 0.002, 0.1), -2.0)
 
 
 def flare(rng, variant):
     """A stone answering from inside the rock: the glass chime, softer and lower, muffled and ringing on."""
     n = secs(1.8)
     out = bell_at(rng, n, (587.3, 659.3, 784.0)[variant], GLASS, 0.0, 1.0, attack=0.008, ring=1.25, beat=0.4)
-    out = C.one_shot(out, S.lowpass(2600.0, 2))
-    out = C.arena(out, rng, n, decay=0.8, wet=0.55, lp=2400, dry=0.75)
-    return S.normalize_peak(C.fade(C.hp(out, 60.0, 6), 0.004, 0.25), -3.0)
+    out = K.one_shot(out, S.lowpass(2600.0, 2))
+    out = K.echo(out, rng, n, decay=0.8, wet=0.55, lp=2400, dry=0.75)
+    return S.normalize_peak(K.fade(K.hp(out, 60.0, 6), 0.004, 0.25), -3.0)
 
 
 MAKERS = {"hum": lambda rng, v: hum(rng), "break": break_, "catch": catch, "flare": flare}
@@ -141,12 +141,12 @@ def names():
 
 
 def check():
-    """As the Choir's check: every file there, mono, 44.1 kHz, about its length, not clipping, nothing low. And the
+    """The kit's check: every file there, mono, 44.1 kHz, about its length, not clipping, nothing low. And the
     hum must loop: its last few milliseconds run into its first without a jump."""
-    C.OUT = OUT
-    C.FILES = {s: v for s, v in FILES.items()}
-    problems = C.check()
-    x = C.decode(os.path.join(OUT, "hum.ogg"))
+    K.OUT = OUT
+    K.FILES = {s: v for s, v in FILES.items()}
+    problems = K.check()
+    x = K.decode(os.path.join(OUT, "hum.ogg"))
     # the step across the seam, against the largest step inside it
     seam = abs(x[0] - x[-1])
     inner = np.max(np.abs(np.diff(x)))
@@ -168,8 +168,8 @@ if __name__ == "__main__":
         main()
     problems = check()
     if "--previews" in args:
-        C.OUT = OUT
-        C.previews(args[args.index("--previews") + 1], ("hum", "break_1", "catch_1", "flare_1"))
+        K.OUT = OUT
+        K.previews(args[args.index("--previews") + 1], ("hum", "break_1", "catch_1", "flare_1"))
     for p in problems:
         print("PROBLEM:", p)
     sys.exit(1 if problems else 0)

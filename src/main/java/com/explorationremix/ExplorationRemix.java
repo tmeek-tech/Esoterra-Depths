@@ -65,8 +65,6 @@ public final class ExplorationRemix {
         MinecraftForge.EVENT_BUS.register(DeepWorldInstaller.class);
         MinecraftForge.EVENT_BUS.register(RemixCommands.class);
         MinecraftForge.EVENT_BUS.register(ERRemaps.class);
-        // 0.21.9: the far toll of a sleeping Hollow Choir arena, which is how one is found
-        MinecraftForge.EVENT_BUS.register(com.explorationremix.creature.choir.ChoirAmbience.class);
         // The Basalt Galleries' lava cycle: its per-chunk record, the server side and the channel to the clients.
         modBus.addListener(LavaChunk::register);
         MinecraftForge.EVENT_BUS.register(LavaFlood.class);

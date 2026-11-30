@@ -6,7 +6,6 @@ import com.explorationremix.block.NeonBlock;
 import com.explorationremix.client.model.Geometry;
 import com.explorationremix.client.model.TubeWormsModel;
 import com.explorationremix.client.render.ChimneyLurkerRenderer;
-import com.explorationremix.client.render.HollowChoirRenderer;
 import com.explorationremix.client.render.BatColonyRenderer;
 import com.explorationremix.client.render.FireflyLight;
 import com.explorationremix.client.render.FireflySwarmRenderer;
@@ -92,7 +91,6 @@ public final class ClientSetup {
         event.registerLayerDefinition(SkeinRenderer.LAYER, () -> Geometry.load("skein"));
         // 0.18.8: the giant Skein of the Deep Blue Rift, drawn the same way
         event.registerLayerDefinition(GiantSkeinRenderer.LAYER, () -> Geometry.load("giant_skein"));
-        // (nor the Hollow Choir since its remake, 0.26.5: its shape is rigged to its walking body, see ChoirModel)
     }
 
     @SubscribeEvent
@@ -112,8 +110,6 @@ public final class ClientSetup {
         event.registerEntityRenderer(EREntities.CHIMNEY_LURKER.get(), ChimneyLurkerRenderer::new);
         // 0.23.7: the ember urchin of the Wasteland
         event.registerEntityRenderer(EREntities.EMBER_URCHIN.get(), com.explorationremix.client.render.EmberUrchinRenderer::new);
-        // 0.21.9: the Hollow Choir of the Deep Dark
-        event.registerEntityRenderer(EREntities.HOLLOW_CHOIR.get(), HollowChoirRenderer::new);
         // 0.9.0: the eruptions' lava bombs, a spinning glowing block of magma in a halo
         event.registerEntityRenderer(EREntities.LAVA_BOMB.get(), LavaBombRenderer::new);
         // 0.20.6: the tube worms' plumes, moving

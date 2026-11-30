@@ -44,8 +44,6 @@ import com.explorationremix.world.feature.SkeinsFeature;
 import com.explorationremix.world.feature.SplitPatchFeature;
 import com.explorationremix.world.feature.StiltMantisesFeature;
 import com.explorationremix.world.feature.ChimneyLurkersFeature;
-import com.explorationremix.world.feature.ChoirArenaFeature;
-import com.explorationremix.world.feature.ChoirReliquaryFeature;
 import com.explorationremix.world.feature.FirefliesFeature;
 import com.explorationremix.world.feature.OutOfSightFilter;
 import com.explorationremix.world.feature.SurfaceAttachFeature;
@@ -119,12 +117,6 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> RUNE_STONE_VENTS = FEATURES.register("rune_stones_vents", () -> new com.explorationremix.world.feature.RuneStoneVentsFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> RUNE_STONE_PONDS = FEATURES.register("rune_stones_ponds", () -> new com.explorationremix.world.feature.RuneStonePondsFeature(NoneFeatureConfiguration.CODEC));
 
-    /**
-     * 0.21.9: the Hollow Choir's arena, cut into the floor of one of a Blue Reaches cell's own deep dark caverns, and
-     * the reliquary at an ancient city's heart holding one of the three keys that call it.
-     */
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> CHOIR_ARENA = FEATURES.register("choir_arena", () -> new ChoirArenaFeature(NoneFeatureConfiguration.CODEC));
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> CHOIR_RELIQUARY = FEATURES.register("choir_reliquary", () -> new ChoirReliquaryFeature(NoneFeatureConfiguration.CODEC));
     // the Galleries' floor lava (fix round 2 after the 0.8.0 pack runs): the field's rule laid on its floors
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FLOOR_LAVA = FEATURES.register("floor_lava", () -> new FloorLavaFeature(NoneFeatureConfiguration.CODEC));
     // 0.22.4: the lower Galleries' ruins, clusters planned on the tablelands' tops (GalleriesRuins) set chunk by chunk
