@@ -195,7 +195,7 @@ class RuneTagsTest {
 
     @Test
     void aBarrierSetInASwordBeforeItLeftIsACleaveNow() throws IOException {
-        // 0.26.6 took Barrier out (Taran): the rune in the socket reads as Cleave, so nothing is handed back or lost
+        // 0.27.0 took Barrier out (Taran): the rune in the socket reads as Cleave, so nothing is handed back or lost
         CompoundTag t = new CompoundTag();
         t.putString("a", "barrier");
         t.putString("m", "wide");

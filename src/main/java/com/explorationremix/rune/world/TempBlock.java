@@ -23,7 +23,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A block a rune makes, that undoes itself: Frost's ice on still water, a Glow flare's light, a struck silver fern's
  * unrolled fronds, the light a Lantern helmet carries, a Rope arrow's rope. (Barrier's rune glass left with Barrier in
- * 0.26.6; a wall of it saved in a world goes quietly, ERRemaps.)
+ * 0.27.0; a wall of it saved in a world goes quietly, ERRemaps.)
  * Placing one (by a rune, a command, a contraption putting it back, or a quake moving it) schedules its end, and the
  * scheduled tick is saved with the chunk, so it cleans itself up even if the chunk unloads first. It drops nothing,
  * pistons can't push it and Create can't carry it (tag {@code create:non_movable}).

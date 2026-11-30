@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nullable;
 
 /**
- * Cleave's chain on the server (0.26.6; its rules are Chain's). The cast key's press casts the first slash as any cast
+ * Cleave's chain on the server (0.27.0; its rules are Chain's). The cast key's press casts the first slash as any cast
  * goes (CastService); from then the sword slashes on its own every {@link Chain#EVERY} ticks, each slash paid from its
  * energy and played out as a cast of its own, aimed wherever its player looks then, until the energy can't pay another:
  * that last slash is the finisher. The player moves freely meanwhile. The cast key pressed again, a swing of the sword

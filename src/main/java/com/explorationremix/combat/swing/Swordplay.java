@@ -83,7 +83,7 @@ public final class Swordplay {
     static void started(ServerPlayer p, int seq, byte what, SwingKind kind, int combo) {
         if (!p.isAlive() || p.isSpectator() || Weapons.profile(p.getMainHandItem()) == null) return;
         p.resetLastActionTime();
-        // a swing of the sword stops a Cleave's chain (0.26.6)
+        // a swing of the sword stops a Cleave's chain (0.27.0)
         if (what == SwingNet.STARTED) com.explorationremix.rune.cast.CastService.swung(p);
         show(p, seq, what, kind, combo);
         if (what == SwingNet.UPGRADED) sound(p, ERSounds.SWING_CHARGE.get(), 0.6F, kind == SwingKind.JUMP ? 0.8F : 1.0F);

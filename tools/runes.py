@@ -10,7 +10,7 @@ changes from one rune to the next, and each glyph is drawn by hand on a 10 by 10
 
 This file also paints the textures the rune renderers tint (textures/entity/rune: white on transparent, a bright core
 and a soft alpha falloff), the blocks runes make for a while (Frost's ice, Glow's light, a struck fern's unrolled fronds, a
-Rope arrow's rope; Barrier's rune glass went with Barrier in 0.26.6), and
+Rope arrow's rope; Barrier's rune glass went with Barrier in 0.27.0), and
 writes the rune data: the item tags by the layer a rune is first found in (and each layer's collect runes), the rune
 damage type (shields never block it), Create's tag that keeps contraptions from carrying the rune blocks off, the loot
 modifier that makes the world's loot plain now that the enchanting table sets runes, and the English names.
@@ -39,7 +39,7 @@ ELEMENT_JAVA = os.path.join(ROOT, "src/main/java/com/explorationremix/rune/engin
 # kind is the socket it goes in (RuneKind: action is the active socket; effect and collect are armor's, tool a tool's);
 # the layer is where a rune is first found: 0 the Upper Caves, 1 the Blue Reaches, 2 the Deep Gardens. Some ids are
 # older than their names, so runes already found keep working: Overflow is "after" (once "After a Moment", then
-# Echo), Return is "arc". Barrier was taken out in 0.26.6: its id reads as Cleave and its item became Cleave's (ERRemaps).
+# Echo), Return is "arc". Barrier was taken out in 0.27.0: its id reads as Cleave and its item became Cleave's (ERRemaps).
 RUNES = {
     # sword actives
     "spark": ("Spark", "action", 0),

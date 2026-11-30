@@ -29,7 +29,7 @@ import java.util.Set;
  * air there (a block a chunk names that the game no longer has loads as air). In 0.26.2 the old Deep Gardens' plants,
  * Lantern Lake's and the Ember Gardens', which no world has grown since the vent field (0.18.10), left (Taran: "Can you
  * remove the Deep Gardens plants that aren't used anymore?"): they and their items go quietly, but for the three that
- * grew under water, which leave their water behind. In 0.26.6 the Barrier rune left (Taran: "get rid of the barrier
+ * grew under water, which leave their water behind. In 0.27.0 the Barrier rune left (Taran: "get rid of the barrier
  * rune"): a Barrier rune carried or stored becomes a Cleave rune (one already set in a sword reads as Cleave,
  * RuneId.byId), and a wall of its rune glass still standing when the world was saved goes quietly.
  */

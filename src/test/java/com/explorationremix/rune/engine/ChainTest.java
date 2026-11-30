@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Cleave's chain (0.26.6; Taran: "make cleave a fast chain of attacks that goes until you run out of energy, make dash
+ * Cleave's chain (0.27.0; Taran: "make cleave a fast chain of attacks that goes until you run out of energy, make dash
  * take less energy, and get rid of the barrier rune"): its slashes' cost and timing, where it ends, its finisher and its
  * waves, and what became of Barrier.
  */

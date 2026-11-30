@@ -126,7 +126,7 @@ public final class SwingClient {
     /** A dropped swing's hand goes back to rest in this many ticks. */
     static final float CANCEL_EASE = 4.0F;
     /**
-     * Cleave's chain (0.26.6): its slashes are a sword's light swings, quick enough for five a second; its finisher's a
+     * Cleave's chain (0.27.0): its slashes are a sword's light swings, quick enough for five a second; its finisher's a
      * little longer, held at the end of its cut.
      */
     static final WeaponProfile RUNE_SLASH = WeaponProfile.SWORD.withLight(2, 2), RUNE_FINALE = WeaponProfile.SWORD.withLight(3, 5);
@@ -504,7 +504,7 @@ public final class SwingClient {
     static final float DEV_JUMP_LAND = 12.0F;
 
     /**
-     * A slash of Cleave's chain by {@code player} (0.26.6; Taran's pick: the sword swings with each): a quick light swing,
+     * A slash of Cleave's chain by {@code player} (0.27.0; Taran's pick: the sword swings with each): a quick light swing,
      * a forehand and a backhand in turn ({@code slash} 0 the first), already into its cut as the slash's light appears;
      * the {@code finale} a longer one. A swing of their own still under way, or a raised guard, is left as it is (it has
      * ended the chain anyway).

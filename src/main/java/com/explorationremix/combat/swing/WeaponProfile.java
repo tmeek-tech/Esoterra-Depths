@@ -64,7 +64,7 @@ public record WeaponProfile(String name, int lightWindup, int holdAt, int strong
 
     public int lungeTicks() { return lunge.length; }
 
-    /** The same weapon with a quicker light swing: {@code windup} ticks to land and {@code recover} after (Cleave's chain, 0.26.6). */
+    /** The same weapon with a quicker light swing: {@code windup} ticks to land and {@code recover} after (Cleave's chain, 0.27.0). */
     public WeaponProfile withLight(int windup, int recover) {
         return new WeaponProfile(name, windup, holdAt, strongWindup, recover, strongRecover, chain, chainGap, cooldown, heavyCooldown, lunge,
                 lightCone, strongCone, strongReach, jumpMin, jumpRecover, jumpReach, jumpCone);

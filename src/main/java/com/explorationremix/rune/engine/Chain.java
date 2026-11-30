@@ -1,7 +1,7 @@
 package com.explorationremix.rune.engine;
 
 /**
- * The rules of a chain (0.26.6; Taran: "make cleave a fast chain of attacks that goes until you run out of energy"), for
+ * The rules of a chain (0.27.0; Taran: "make cleave a fast chain of attacks that goes until you run out of energy"), for
  * an active rune that {@link RuneId#chains}. Taran's cards, the recommended picks:
  * <ul>
  *   <li>One press of the cast key starts it, and it slashes on its own, a slash every {@link #EVERY} ticks (five a

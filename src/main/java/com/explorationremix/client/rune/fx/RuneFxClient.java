@@ -559,7 +559,7 @@ public final class RuneFxClient implements RuneFx.ClientSide {
     }
 
     /**
-     * A Cleave's slash: the crescent its blade of light cuts, brightest at its middle. A chain's slashes (0.26.6, Taran's
+     * A Cleave's slash: the crescent its blade of light cuts, brightest at its middle. A chain's slashes (0.27.0, Taran's
      * pick) cut each the other way to the one before, as the sword's forehand (right to left, falling) and backhand
      * (left to right, rising) go, mirrored for a {@code left}-handed player; each at its own height, and brighter as the
      * chain goes on. Its finisher is a broad, bright sweep with sparks thrown from its ends, a flash and a jolt.

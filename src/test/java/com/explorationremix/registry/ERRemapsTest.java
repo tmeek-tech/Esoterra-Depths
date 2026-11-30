@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class ERRemapsTest {
     @Test
     void aBarrierRuneBecomesACleaveRuneAndItsGlassGoesQuietly() {
-        // 0.26.6 (Taran: "get rid of the barrier rune")
+        // 0.27.0 (Taran: "get rid of the barrier rune")
         assertEquals("explorationremix:rune_cleave", ERRemaps.itemTo("rune_barrier"));
         assertEquals("", ERRemaps.blockTo("rune_barrier"));
         assertNull(ERRemaps.itemTo("rune_cleave"), "a rune the mod still has is no old one");

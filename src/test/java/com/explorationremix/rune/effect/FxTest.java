@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** What a Cleave's slash tells the clients (0.26.6): its arc, its place in its chain and its finisher, in one number. */
+/** What a Cleave's slash tells the clients (0.27.0): its arc, its place in its chain and its finisher, in one number. */
 class FxTest {
     @Test
     void aSlashsArcPlaceAndFinisherComeBackTheSame() {

@@ -31,7 +31,7 @@ import static com.explorationremix.rune.engine.RuneKind.TOOL;
  * <p>{@code layer} is where a rune is first found: 0 the Upper Caves, 1 the Blue Reaches, 2 the Deep Gardens. Some ids
  * are older than their names, so runes already found keep working: Overflow is "after" (it was "After a moment" when
  * runes sat in rows, then Echo) and Return is "arc" (until 0.22.6 it only lobbed bolts; then it became a boomerang).
- * Barrier, a wall of rune glass, was taken out in 0.26.6 (Taran): its id reads as Cleave, and its item became Cleave's.
+ * Barrier, a wall of rune glass, was taken out in 0.27.0 (Taran): its id reads as Cleave, and its item became Cleave's.
  *
  * <p>Cleave {@link #chains}: one cast is a chain of slashes, each paid like a cast of its own, until the energy runs out
  * (Chain).
@@ -214,7 +214,7 @@ public enum RuneId {
 
     /**
      * The rune with this id path, or null (never {@link #ARROW}); "overflow" and "echo" are Overflow too, "return" Return,
-     * and "barrier" Cleave (Barrier was taken out in 0.26.6, and a Barrier already set in a sword is a Cleave now).
+     * and "barrier" Cleave (Barrier was taken out in 0.27.0, and a Barrier already set in a sword is a Cleave now).
      */
     public static RuneId byId(String id) {
         if (id == null || id.isEmpty()) return null;
@@ -261,7 +261,7 @@ public enum RuneId {
     }
 
     /**
-     * One cast of it is a chain (Cleave, 0.26.6, Taran: "a fast chain of attacks that goes until you run out of
+     * One cast of it is a chain (Cleave, 0.27.0, Taran: "a fast chain of attacks that goes until you run out of
      * energy"): it slashes again and again, each slash paid as a cast of its own, until the energy can't pay another.
      * Its cost, delay and damage are a slash's.
      */
