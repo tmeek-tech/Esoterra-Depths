@@ -193,26 +193,6 @@ def blade(px, x0, top, lean, ramp, curve=0.0):
         put(px, x, 15 - i, ramp[min(len(ramp) - 1, int(t * len(ramp)))])
 
 
-def prisms(px, specs, faces):
-    """Crystal prisms standing on the bottom row. specs: (base x, width 2 or 3, height, lean per 4 rows).
-    faces: dict with 'dark', 'left', 'right', 'edge', 'tip' colours."""
-    for bx, w, h, lean in specs:
-        for i in range(h):
-            y = 15 - i
-            x = bx + int(lean * i / 4.0)
-            taper = i >= h - 2
-            if w == 3 and not taper:
-                put(px, x, y, faces["left"])
-                put(px, x + 1, y, faces["right"])
-                put(px, x + 2, y, faces["edge"])
-                put(px, x - 1, y, faces["dark"])
-            else:
-                put(px, x, y, faces["left"] if not taper else faces["right"])
-                put(px, x + 1, y, faces["edge"] if not taper else faces["tip"])
-        x = bx + int(lean * h / 4.0)
-        put(px, x, 15 - h, faces["tip"])
-
-
 def speckle_sheet(seed, count, rmin, rmax, ramp, coverage=None, stamp_fn=None):
     """A sheet of blobs that tiles across a wall or floor (lichens, moss carpets): count blobs, or blobs until this
     share of the tile is covered. stamp_fn(px, rng, x, y) draws something else than a blob."""
@@ -333,28 +313,6 @@ def _lantern_roots(v, tip):
 
 # ------------------------------------------------------------------------------------------------ Blue Reaches
 
-def asurine_crystal():
-    """A cluster of blue shards with white tips (the Asurine Geodes picture)."""
-    return grid([
-        "................",
-        ".......W........",
-        "......WL........",
-        "......LMD...W...",
-        "......LMD..WL...",
-        "...W..LMD..LM...",
-        "...LD.LMD..LMD..",
-        "..WLD.LMDK.LMD..",
-        "..LMD.LMDK.LMDK.",
-        "..LMDKLMDKLLMDK.",
-        "..LMDKLMDKLMMDK.",
-        ".WLMDKLMDKLMDK..",
-        ".LLMDKLMDKLMDKW.",
-        ".LMDDKLMDKLMDLM.",
-        "..MDKKMMDKMDKMD.",
-        "...DKKDDKKDKKD..",
-    ], {"W": "#A8D0FF", "L": "#4486EE", "M": "#3368D8", "D": "#2650B4", "K": "#1C3478"})
-
-
 def blue_glow_mushroom():
     """Round glowing caps on thin pale stems (the Deep Blue Rift picture)."""
     return grid([
@@ -455,7 +413,6 @@ def _line(x0, y0, x1, y1):
 PAINTERS = {
     "block/white_glow_flower": white_glow_flower,
     "block/lantern_fungus": lantern_fungus,
-    "block/asurine_crystal": asurine_crystal,
     "block/blue_glow_mushroom": blue_glow_mushroom,
     "block/blue_glow_vines": blue_glow_vines,
     "block/blue_glow_vines_plant": blue_glow_vines_plant,

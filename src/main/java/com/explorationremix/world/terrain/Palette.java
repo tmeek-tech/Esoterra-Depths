@@ -23,6 +23,8 @@ public final class Palette {
     private final Perlin riftN;
     // 0.20.1: the wander of the Frost Fern Grotto's icy depths
     private final Perlin iceN;
+    // 0.27.2: the patches of budding sapphire in the Sapphire Geodes' lining
+    private final Perlin budN;
     /** What the noise fields of the two bottom layers tell the dressing ({@link LookQueries}). */
     private final LookQueries looks;
     /**
@@ -60,6 +62,7 @@ public final class Palette {
         heatN = new Perlin(Hashing.mix(s, 13, 0, 0));
         riftN = new Perlin(Hashing.mix(s, 14, 0, 0));
         iceN = new Perlin(Hashing.mix(s, 15, 0, 0));
+        budN = new Perlin(Hashing.mix(s, 16, 0, 0));
     }
 
     /** The row the noise and the hashes read for a block in row y ({@link #LOW_FLOOR}). */
@@ -91,6 +94,12 @@ public final class Palette {
     }
 
     // ============================================================================================== deep rock
+
+    /**
+     * Whether a block of the Sapphire Geodes' lining is budding sapphire: blobs of the noise a block or three across
+     * over 8% of the lining (a vanilla geode buds at 8.3%, scattered).
+     */
+    private boolean budding(int x, int y, int z) { return budN.noise3(x * 0.3, ny(y) * 0.3, z * 0.3) > 0.385; }
 
     /** Rock more than a few blocks from any open space. */
     public Rock interior(int li, int x, int y, int z) {
@@ -210,11 +219,15 @@ public final class Palette {
                 return Rock.CRIMSITE;
             }
             case ASURINE_GEODES: {
-                // Clean bands round the hollow (0.21.7, Taran's card: "Neat bands, tidy crystals"): the asurine lining,
-                // its floor too, a band of white calcite, a band of dark smooth basalt, then plain deepslate. The old
+                // Clean bands round the hollow (0.21.7, Taran's card: "Neat bands, tidy crystals"): the lining, its
+                // floor too, a band of white calcite, a band of dark smooth basalt, then plain deepslate. The old
                 // floors' patchwork of calcite and cobbled deepslate and the cobbled patches outside are gone.
+                // 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead ...?"): the lining is
+                // sapphire, as amethyst lines a vanilla geode, in place of Create's asurine, and about one block of it in
+                // twelve is budding sapphire, as in a vanilla geode, but in patches a block or three across rather than
+                // one by one, so the crystals grow back in clumps among the tidy clusters.
                 double g = t.geodeShellDepth(x, y, z);
-                if (g < 1.7) return Rock.ASURINE;
+                if (g < 1.7) return budding(x, y, z) ? Rock.BUDDING_SAPPHIRE : Rock.SAPPHIRE;
                 if (g < 3.1) return Rock.CALCITE;
                 if (g < 4.5) return Rock.SMOOTH_BASALT;
                 return Rock.DEEPSLATE;

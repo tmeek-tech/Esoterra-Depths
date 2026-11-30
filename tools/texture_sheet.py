@@ -55,8 +55,7 @@ SHEET = [
     ("Basalt Galleries", [
         ("Basalt Galleries", [("cinder_bloom", "Cinder bloom", 5), ("cinder_bloom_2", "Cinder bloom 2", 5),
                               ("ash_fern", "Ash fern", 0), ("ash_fern_2", "Ash fern 2", 0),
-                              ("smoulder_lichen", "Smoulder lichen", 3), ("smoulder_lichen_2", "Smoulder lichen 2", 3),
-                              ("amber_shard", "Amber shard", 7), ("amber_shard_2", "Amber shard 2", 7)]),
+                              ("smoulder_lichen", "Smoulder lichen", 3), ("smoulder_lichen_2", "Smoulder lichen 2", 3)]),
     ]),
     ("Blue Reaches", [
         ("Deep Blue Rift", [("blue_glow_mushroom", "Blue glow mushroom", 10), ("blue_glow_mushroom_2", "Blue glow mushroom 2", 10),
@@ -67,9 +66,10 @@ SHEET = [
                             ("pagoda_fungus_top", "Pagoda fungus, top", 7), ("pagoda_fungus_bottom", "Pagoda fungus, bottom", 7),
                             ("pagoda_fungus_top_2", "Pagoda fungus 2, top", 7), ("pagoda_fungus_bottom_2", "Pagoda fungus 2, bottom", 7),
                             ("blue_lichen", "Blue lichen", 4), ("blue_lichen_2", "Blue lichen 2", 4), ("blue_lichen_3", "Blue lichen 3", 4)]),
-        ("Asurine Geodes and Deep Blue Rift", [("asurine_crystal", "Asurine crystal", 10), ("asurine_crystal_2", "Asurine crystal 2", 10),
-                                               ("asurine_bud", "Asurine bud", 5), ("asurine_bud_2", "Asurine bud 2", 5),
-                                               ("asurine_crust", "Asurine crust", 3), ("asurine_crust_2", "Asurine crust 2", 3)]),
+        # The crystals (sapphire, and the Wasteland's amber) are vanilla's amethyst recoloured as the game loads, so
+        # not painted here: python3 tools/amethyst_looks.py --sheet OUT.png CLIENT_JAR draws them (0.27.2).
+        ("Deep Blue Rift crust", [("sapphire_crust", "Sapphire crust", 3), ("sapphire_crust_2", "Sapphire crust 2", 3),
+                                  ("sapphire_crust_3", "Sapphire crust 3", 3), ("sapphire_crust_4", "Sapphire crust 4", 3)]),
     ]),
 ]
 

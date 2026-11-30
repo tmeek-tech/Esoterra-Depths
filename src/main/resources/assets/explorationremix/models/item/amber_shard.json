@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "minecraft:item/large_amethyst_bud",
   "textures": {
-    "layer0": "explorationremix:block/amber_shard"
+    "layer0": "minecraft:block/large_amethyst_bud_explorationremix_amber"
   }
 }

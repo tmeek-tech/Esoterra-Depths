@@ -51,7 +51,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 |---|---|---|---|---|
 | Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Silver Fern Rift, Ivory Root Cavern | | |
 | Band 1 | -65 to -80 | | | |
-| Blue Reaches | -81 to -272 | Asurine Geodes | Deep Blue Rift | deep dark |
+| Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
 | Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds | Vent Domes |
 | Band 3 | -481 to -496 | | | |
@@ -133,8 +133,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   gives light 13; together they light about two thirds of the high ground, with dark stretches between. Mined with a
   pickaxe it drops itself, a light block that looks like basalt.
 * **Blue Reaches** keep 0.2.0's sizes: the Deep Blue Rift, up to 160 blocks deep, with its ledge path, natural bridges
-  and the Asurine Geodes beside it; the deep dark's caverns on two tiers, with an ancient city in about one cell in
-  seven and the Hollow Choir's arena in about one cell in three (below). The network's rooms and tunnels join them.
+  and the Sapphire Geodes beside it (lined with sapphire whose budding patches grow clusters as amethyst's do); the
+  deep dark's caverns on two tiers, with an ancient city in about one cell in seven and the Hollow Choir's arena in
+  about one cell in three (below). The network's rooms and tunnels join them.
   The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
 * Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
   lakes perched above it. The server log lists every layer's rows and table when it starts.
@@ -235,7 +236,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
     short grows back by one a day to the size it was.
 * **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, giant lantern fungi with glowing
-  caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), asurine crystals,
+  caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
+  amber shards (vanilla's amethyst, recoloured as the game loads it),
   blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
   Basalt Galleries, cinder chains instead of
   vines in the lifeless biomes, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,

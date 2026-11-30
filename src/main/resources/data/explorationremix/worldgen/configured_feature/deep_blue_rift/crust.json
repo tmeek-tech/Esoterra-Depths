@@ -4,7 +4,7 @@
     "state": {
       "type": "minecraft:simple_state_provider",
       "state": {
-        "Name": "explorationremix:asurine_crust"
+        "Name": "explorationremix:sapphire_crust"
       }
     },
     "faces": "walls",
