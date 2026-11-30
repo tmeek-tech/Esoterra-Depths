@@ -331,11 +331,13 @@ public final class DevShots {
     /**
      * What the player does, for testing gear in the game: "! press use|attack|cast|inventory" (one click of that
      * key), "! hold use|attack|cast" and "! release use|attack|cast" (keep it held down until released), "! slot n" (hotbar slot
-     * 0 to 8), "! look yaw pitch", "! gui on|off" (the hotbar and HUD), "! hitboxes on|off" (the boxes swings land on),
+     * 0 to 8), "! look yaw pitch", "! gui on|off" (the hotbar and HUD), "! fov n" (the field of view, 30 to 110), "!
+     * hitboxes on|off" (the boxes swings land on),
      * "! view first|third|front" (the camera),
      * "! swing light|strong combo tau" (the player's own timed swing held still tau ticks in; "! swing off" lets go),
      * "! aura clock t" (the rune looks on weapons and armor held still at tick t of their clock; "! aura clock off" lets
-     * go), "! aura flare age" (every weapon's flare held that many ticks in; "! aura flare off" lets go), "! aura force
+     * go), "! aura sweep age" (every weapon's ready sweep held that many ticks in; "! aura sweep off" lets go; "flare"
+     * is its old name), "! aura force
      * on|off" (every rune weapon in hand shows its look, whatever its energy),
      * "! table gear|choose|hover|set|out arg" (the enchanting table's rune view, open: show a piece of gear's sockets
      * (hand, helmet, chestplate, leggings or boots), choose a socket, hold the mouse over a socket, a risen rune, a box
@@ -387,6 +389,15 @@ public final class DevShots {
                 }
             }
             case "gui" -> mc.options.hideGui = !arg.equals("on");
+            // "! fov n" (30 to 110): the field of view, narrowed to look closer at something small, as a held weapon seen
+            // from behind in third person; the shots start at 80
+            case "fov" -> {
+                try {
+                    mc.options.fov().set(Math.max(30, Math.min(110, Integer.parseInt(arg))));
+                } catch (NumberFormatException ex) {
+                    return false;
+                }
+            }
             // "! hitboxes on|off": the boxes the game strikes and picks by (F3+B), parts' boxes too, so a picture can
             // show whether a creature is drawn where it can be hit
             case "hitboxes" -> mc.getEntityRenderDispatcher().setRenderHitBoxes(arg.equals("on"));
@@ -433,7 +444,7 @@ public final class DevShots {
                 try {
                     switch (arg) {
                         case "clock" -> com.explorationremix.client.rune.aura.HeldAura.devClock(value.equals("off") ? -1.0F : Float.parseFloat(value));
-                        case "flare" -> com.explorationremix.client.rune.aura.HeldAura.devFlare(value.equals("off") ? -1.0F : Float.parseFloat(value));
+                        case "sweep", "flare" -> com.explorationremix.client.rune.aura.HeldAura.devFlare(value.equals("off") ? -1.0F : Float.parseFloat(value));
                         case "force" -> com.explorationremix.client.rune.aura.HeldAura.devForce(value.equals("on"));
                         default -> {
                             return false;
