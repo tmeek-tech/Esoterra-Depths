@@ -153,31 +153,45 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> EMBER_URCHIN_HURT = register("ember_urchin.hurt");
     public static final RegistryObject<SoundEvent> EMBER_URCHIN_DEATH = register("ember_urchin.death");
 
-    // The Hollow Choir of the Deep Dark (0.21.9, creature.choir.HollowChoirEntity): bells and voices, never vanilla's
-    // bell block and never the Warden: the summoning's swell, the toll it fights with and the same toll heard a
-    // hundred and fifty blocks off (which is also the trophy bell's idle note), a tendril's lift and its slam, a
-    // tendril parting, the crown dropping and climbing back, a hit on the open core, the last phase's bloom, a sprout
-    // rising, hurt, the hum while it is up, and its coming apart. The city reliquary's lid and a key going home are
-    // block sounds, not the Choir's.
+    // The Hollow Choir of the Deep Dark (the remake, 0.26.5, creature.choir.HollowChoirEntity): a six-legged beast of
+    // bone and sculk with a crest of singing pipes on its back. Nothing of it is vanilla's bell or the Warden's. Its
+    // coming (the swell, then the weight of it landing), its feet on the stone, a blade drawn and struck into the
+    // floor, a slam, its jaw snapping, its tail cutting the air, the long breath drawn in through its pipes, a ring of
+    // its song, its charge and a pillar smashed by it, a parry thrown back off its blade, its bone cracking open and
+    // its fall, getting up again, a phase's turn, a blow on it while it cannot be touched, hurt, the hum of it, its
+    // death, and its choir: three looped drones, each a step higher, that play while it fights. The far toll is an
+    // idle arena's (ChoirAmbience) and the trophy bell's; the reliquary's lid and a key going home are block sounds.
     public static final RegistryObject<SoundEvent> CHOIR_WAKE = register("choir.wake");
-    public static final RegistryObject<SoundEvent> CHOIR_TOLL = register("choir.toll");
     public static final RegistryObject<SoundEvent> CHOIR_TOLL_FAR = register("choir.toll_far");
-    public static final RegistryObject<SoundEvent> CHOIR_WINDUP = register("choir.windup");
+    public static final RegistryObject<SoundEvent> CHOIR_LAND = register("choir.land");
+    public static final RegistryObject<SoundEvent> CHOIR_STEP = register("choir.step");
+    public static final RegistryObject<SoundEvent> CHOIR_BLADE = register("choir.blade");
+    public static final RegistryObject<SoundEvent> CHOIR_SWING = register("choir.swing");
+    public static final RegistryObject<SoundEvent> CHOIR_STRIKE = register("choir.strike");
     public static final RegistryObject<SoundEvent> CHOIR_SLAM = register("choir.slam");
-    public static final RegistryObject<SoundEvent> CHOIR_TENDRIL_CUT = register("choir.tendril_cut");
-    public static final RegistryObject<SoundEvent> CHOIR_FALL = register("choir.fall");
+    public static final RegistryObject<SoundEvent> CHOIR_BITE = register("choir.bite");
+    public static final RegistryObject<SoundEvent> CHOIR_TAIL = register("choir.tail");
+    public static final RegistryObject<SoundEvent> CHOIR_BREATH = register("choir.breath");
+    public static final RegistryObject<SoundEvent> CHOIR_GATHER = register("choir.gather");
+    public static final RegistryObject<SoundEvent> CHOIR_SONG = register("choir.song");
+    public static final RegistryObject<SoundEvent> CHOIR_CHARGE = register("choir.charge");
+    public static final RegistryObject<SoundEvent> CHOIR_SMASH = register("choir.smash");
+    public static final RegistryObject<SoundEvent> CHOIR_PARRIED = register("choir.parried");
+    public static final RegistryObject<SoundEvent> CHOIR_CRACK = register("choir.crack");
+    public static final RegistryObject<SoundEvent> CHOIR_COLLAPSE = register("choir.collapse");
     public static final RegistryObject<SoundEvent> CHOIR_RISE = register("choir.rise");
-    public static final RegistryObject<SoundEvent> CHOIR_CORE = register("choir.core");
+    public static final RegistryObject<SoundEvent> CHOIR_PHASE = register("choir.phase");
+    public static final RegistryObject<SoundEvent> CHOIR_KNOCK = register("choir.knock");
     public static final RegistryObject<SoundEvent> CHOIR_BLOOM = register("choir.bloom");
     public static final RegistryObject<SoundEvent> CHOIR_SPROUT = register("choir.sprout");
     public static final RegistryObject<SoundEvent> CHOIR_HURT = register("choir.hurt");
     public static final RegistryObject<SoundEvent> CHOIR_IDLE = register("choir.idle");
     public static final RegistryObject<SoundEvent> CHOIR_DEATH = register("choir.death");
+    public static final RegistryObject<SoundEvent> CHOIR_DRONE_1 = register("choir.drone_1");
+    public static final RegistryObject<SoundEvent> CHOIR_DRONE_2 = register("choir.drone_2");
+    public static final RegistryObject<SoundEvent> CHOIR_DRONE_3 = register("choir.drone_3");
     public static final RegistryObject<SoundEvent> CHOIR_RELIQUARY = register("choir.reliquary");
     public static final RegistryObject<SoundEvent> CHOIR_KEY_SET = register("choir.key_set");
-    // 0.22.3: the grab's warning (the floor drawing in, then the pull) and a tendril taking root
-    public static final RegistryObject<SoundEvent> CHOIR_GRAB = register("choir.grab");
-    public static final RegistryObject<SoundEvent> CHOIR_ROOT = register("choir.root");
 
     // The rune stones (0.23.1, rune.stone.RuneStones): the hum while one is dug, rising with the pick's work (looped);
     // its breaking, a bright crack and a chime as the light bursts out; a freed rune reaching its player, a clear note
