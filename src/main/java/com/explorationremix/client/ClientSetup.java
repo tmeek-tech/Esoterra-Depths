@@ -14,6 +14,7 @@ import com.explorationremix.client.render.LavaBombRenderer;
 import com.explorationremix.client.render.MossbackRenderer;
 import com.explorationremix.client.render.SkeinRenderer;
 import com.explorationremix.client.render.StiltMantisRenderer;
+import com.explorationremix.client.render.StoneChestRenderer;
 import com.explorationremix.client.render.TubeWormsRenderer;
 import com.explorationremix.creature.LurkerSpineItem;
 import com.explorationremix.registry.ERBlocks;
@@ -121,6 +122,14 @@ public final class ClientSetup {
         event.registerEntityRenderer(EREntities.LAVA_BOMB.get(), LavaBombRenderer::new);
         // 0.20.6: the tube worms' plumes, moving
         event.registerBlockEntityRenderer(EREntities.TUBE_WORMS_TILE.get(), TubeWormsRenderer::new);
+        // 0.30.0: the stone chest, its lid sliding back
+        event.registerBlockEntityRenderer(EREntities.STONE_CHEST_TILE.get(), StoneChestRenderer::new);
+    }
+
+    /** 0.30.0: the stone chest's boxes and lids, which no blockstate names, baked for its renderer. */
+    @SubscribeEvent
+    public static void extraModels(ModelEvent.RegisterAdditional event) {
+        StoneChestRenderer.extraModels().forEach(event::register);
     }
 
     /** 0.20.6: the tube worms' blockstate models leave their plumes out where they are drawn moving. */

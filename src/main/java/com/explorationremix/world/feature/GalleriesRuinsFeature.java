@@ -1,6 +1,7 @@
 package com.explorationremix.world.feature;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.rune.stone.RuneStoneHost;
 import com.explorationremix.rune.stone.RuneStoneKind;
 import com.explorationremix.rune.stone.RuneStones;
@@ -44,10 +45,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * and stone are the others). A block of the plan goes in only where it leaves no
  * fluid loose: open air is never set beside a fluid (nor over one), a fluid is only ever replaced by a full block, and
  * the plan's lava goes in last, where its block holds it in the world as built (solid under it and on its four sides,
- * or lava; open over it), else it is a chiseled block. The chests take their loot tables: the big structure's ({@link
- * #RUNE_CHEST}) and the huts' ({@link #LOOT_CHEST}), which since 0.24.5 roll the same loot: the big structure's held a
- * rune as well until then, and Taran's rune stone card took it out ("Chest without its rune"), so the ruins' runes are
- * all in the two or three of the walls' blocks that are rune stones (0.23.1, {@link GalleriesRuins#runes}).
+ * or lava; open over it), else it is a chiseled block. The chests are stone chests (0.30.0, block.StoneChestBlock: a
+ * deepslate chest whose lid slides back) and take their loot tables: the big structure's ({@link #RUNE_CHEST}) and the
+ * huts' ({@link #LOOT_CHEST}), which since 0.24.5 roll the same loot: the big structure's held a rune as well until
+ * then, and Taran's rune stone card took it out ("Chest without its rune"), so the ruins' runes are all in the two or
+ * three of the walls' blocks that are rune stones (0.23.1, {@link GalleriesRuins#runes}).
  */
 public final class GalleriesRuinsFeature extends Feature<GalleriesRuinsFeature.Config> {
     /** The big structure's chest's table (named for the rune it held until 0.24.5, as an old world's chests still name
@@ -128,7 +130,7 @@ public final class GalleriesRuinsFeature extends Feature<GalleriesRuinsFeature.C
                     BlockState shaped = Block.updateFromNeighbourShapes(s, level, pos);
                     if (shaped != s && !shaped.isAir()) level.setBlock(pos, shaped, 2);
                 }
-        // the chests, with their tables
+        // the chests, stone ones (0.30.0), with their tables
         for (int[] ch : p.chests) {
             int x = ch[0], y = ch[1], z = ch[2];
             if (x < ax || x > bx || z < az || z > bz) continue;
@@ -137,7 +139,7 @@ public final class GalleriesRuinsFeature extends Feature<GalleriesRuinsFeature.C
             pos.set(x, y, z);
             if (!level.getBlockState(pos).getFluidState().isEmpty()) continue;
             int d = (c - GalleriesRuins.CHEST) & 3;
-            level.setBlock(pos, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, side(d)), 2);
+            level.setBlock(pos, ERBlocks.STONE_CHEST.get().defaultBlockState().setValue(ChestBlock.FACING, side(d)), 2);
             RandomizableContainerBlockEntity.setLootTable(level, ctx.random(), pos, ch[3] == 1 ? RUNE_CHEST : LOOT_CHEST);
             any = true;
         }

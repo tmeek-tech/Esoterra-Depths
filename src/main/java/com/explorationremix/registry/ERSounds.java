@@ -169,6 +169,13 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> FOE_WINDUP = register("foe.windup");
     public static final RegistryObject<SoundEvent> FOE_DRAW = register("foe.draw");
 
+    /**
+     * The stone chest (0.30.0, block.StoneChestBlock; tools/synth_stone_chest_sounds.py makes them): its heavy lid
+     * grinding back over the box as it opens, and grinding shut to a stone thud.
+     */
+    public static final RegistryObject<SoundEvent> STONE_CHEST_OPEN = register("block.stone_chest.open");
+    public static final RegistryObject<SoundEvent> STONE_CHEST_CLOSE = register("block.stone_chest.close");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ExplorationRemix.MOD_ID, name)));
     }

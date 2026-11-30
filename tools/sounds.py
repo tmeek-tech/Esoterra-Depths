@@ -353,6 +353,13 @@ RUNE_STONE_SUBTITLES = {
 CREATURE_EVENTS.update(RUNE_STONE_EVENTS)
 CREATURE_SUBTITLES.update(RUNE_STONE_SUBTITLES)
 
+# The stone chest (0.30.0; tools/synth_stone_chest_sounds.py makes the files): its heavy lid grinding open, and
+# grinding shut with a thud. StoneChestBlock.playSound plays them in place of vanilla's chest sounds.
+STONE_CHEST_EVENTS = {f"block.stone_chest.{s}": [{"name": f"{MOD}:stone_chest/{s}_{i}"} for i in (1, 2)] for s in ("open", "close")}
+STONE_CHEST_SUBTITLES = {"block.stone_chest.open": "Stone chest grinds open", "block.stone_chest.close": "Stone chest grinds shut"}
+CREATURE_EVENTS.update(STONE_CHEST_EVENTS)
+CREATURE_SUBTITLES.update(STONE_CHEST_SUBTITLES)
+
 
 def write_all(assets_dir, write):
     out = {}

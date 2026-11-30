@@ -12,6 +12,7 @@ import textures
 import plants_vent
 from plants_fern import HANGING_SIZES
 import rune_stones
+import stone_chest
 import worldgen
 import sounds
 import creatures
@@ -322,7 +323,9 @@ BLOCK_TAGS = {
                                         # 0.27.7: the frozen falls' ice, as vanilla's ice
                                         "waterfall_ice",
                                         # 0.28.6: a den's bone heap, as vanilla's bone block
-                                        "bone_pile"],
+                                        "bone_pile",
+                                        # 0.30.0: the stone chest, as the deepslate it is carved from
+                                        "stone_chest"],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
@@ -1224,8 +1227,10 @@ def tags():
     # Band stone: nothing breaks it, moves it or grows through it.
     # 0.23.1: and no feature carves or grows through a rune stone either, nor does a geode swallow one
     stones = [f"{MOD}:{b}" for b in rune_stones.BLOCK_IDS]
+    # 0.30.0: and no feature overwrites a stone chest, as none overwrites vanilla's chests
+    kept = {"features_cannot_replace": stones + [f"{MOD}:{stone_chest.BID}"], "geode_invalid_blocks": stones}
     for t in ("dragon_immune", "wither_immune", "features_cannot_replace", "geode_invalid_blocks"):
-        tag("minecraft", "blocks", t, [f"{MOD}:band_stone"] + (stones if t in ("features_cannot_replace", "geode_invalid_blocks") else []))
+        tag("minecraft", "blocks", t, [f"{MOD}:band_stone"] + kept.get(t, []))
     for (ns, name), ids in BLOCK_TAGS.items():
         tag(ns, "blocks", name, [f"{MOD}:{b}" for b in ids])
     tag(MOD, "blocks", "plants", [f"{MOD}:{b}" for b in BLOCKS if b not in NOT_PLANTS] + VANILLA_PLANTS)
@@ -1434,6 +1439,8 @@ def main():
     names.update(sapphire_items())
     # 0.23.1: the rune stones, a hidden block in each layer that frees runes when broken (rune_stones.py)
     names.update(rune_stones.write_all(RES, write))
+    # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py)
+    names.update(stone_chest.write_all(RES, write))
     # 0.12.0: the timed swords' blade light and swing sweep (textures/misc)
     swings.write_all(ASSETS)
     names.update(worldgen.write_all(DATA, RES, write))

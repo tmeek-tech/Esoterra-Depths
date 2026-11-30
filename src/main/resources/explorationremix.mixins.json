@@ -44,6 +44,7 @@
     "PlayerSweepMixin",
     "EntityLavaPlaneMixin",
     "StructureStartMixin",
+    "ChestSoundMixin",
     "accessor.AbstractSkeletonAccessor",
     "foes.SkeletonWeaponMixin",
     "foes.SlimeHoldMixin",
