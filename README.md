@@ -19,7 +19,7 @@ in groups that fight harder.
 | Java | 17 |
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
-| mcremix | optional: rusted machine parts in the Rust Springs, and (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens, the Wasteland and the Galleries, chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Create and vanilla parts, and vanilla's ores, stand in without it |
+| mcremix | optional: rusted machine parts in the Rust Springs, and (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Create and vanilla parts, and vanilla's ores, stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created (to y -832 before 0.19.6, when the
 Deep Gardens grew shorter). Existing chunks are not regenerated, so a world made with an older version keeps its old
@@ -100,11 +100,13 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   **Causeway**, a field of basalt columns over the lava with a path across their tops, are each one greater hall; the
   **Basalt Rifts** are rifts of basalt and smooth basalt banded with thin flows of scorchia over a lava river, with
   natural bridges; two **Obsidian Tubes** hubs per cell. The rock is basalt and smooth basalt, with a column of scorchia
-  now and then. The Wasteland lets out into the halls about every 120 blocks: a crater in its lowest tunnels opens into a
-  hall's vault, and a ramp winds down from it to the hall's floor (the walls give way round the holes and the ramps, so
-  a ramp that meets one comes down through a gap in it). Walkable arches and bridges cross the halls, and flights of
-  stairs lead from the bedrock landing up to the halls and from the entry landing down to them; there are no
-  climbs.
+  now and then, and no gold (since 0.25.9: no gold quartz in the walls, no gilded blackstone where the Wasteland's look
+  reaches down into the Galleries' top rows, and a last pass in each chunk sets any gold ore in the layer's rows back to
+  the rock it was drawn in, so Minecraft Remix's deep gold quartz veins stop at the Wasteland's floor). The Wasteland
+  lets out into the halls about every 120 blocks: a crater in its lowest tunnels opens into a hall's vault, and a ramp
+  winds down from it to the hall's floor (the walls give way round the holes and the ramps, so a ramp that meets one
+  comes down through a gap in it). Walkable arches and bridges cross the halls, and flights of stairs lead from the
+  bedrock landing up to the halls and from the entry landing down to them; there are no climbs.
   **High ground** (0.22.4): most of a hall's walkable ground lies 20 to 40 blocks over its floor, on tablelands with
   cliff edges, ledges along the walls and rock bridges between them, so you often walk high over the lava's lakes. The
   ramps from the Wasteland come down onto the tops; one that would end over a chasm runs on as a level bridge to solid

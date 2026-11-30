@@ -1274,6 +1274,12 @@ def build_features():
     # "asurine", "calcite" and "stone" are the others). All the Galleries' biomes carry it, so a cluster that reaches
     # over a biome's edge stays whole.
     feature("basalt_galleries/ruins", "top_layer_modification", GALLERIES, {"type": f"{MOD}:galleries_ruins", "config": {"stone": "deepslate"}}, [])
+    # No gold in the lower Galleries (GalleriesNoGoldFeature, 0.25.9; Taran: "Can you get rid of gold / gold quartz
+    # generating in the lower Basalt Galleries?"). The palette lays none there, but Minecraft Remix's ore bodies draw by
+    # height alone in every chunk, and its deep gold quartz veins reach past the Wasteland's floor into the Galleries'
+    # top rows. Once per chunk, after everything else, every gold ore and gilded blackstone in the Galleries' rows goes
+    # back to the rock it was drawn in. A rule of the layer, not of a biome: no biome filter, all its biomes carry it.
+    feature("basalt_galleries/no_gold", "top_layer_modification", GALLERIES, {"type": f"{MOD}:galleries_no_gold", "config": {}}, [])
     # (The Galleries' invisible lava glow, HallGlowFeature, left in 0.22.4, Taran: "remove the invisible light sources":
     # every light in the layer now has a source you can see.)
 
