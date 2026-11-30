@@ -162,7 +162,7 @@ final class PhaseTwo {
             double along = rel.dot(flat), across = Math.abs(rel.dot(side));
             if (along < -0.6 || along > WAVE_STEP + 0.6 || across > halfWidth + t.body().getBbWidth() * 0.5 || Math.abs(rel.y) > 1.6) continue;
             if (!ctx.firstStrike(w, t.body())) continue;
-            RuneHits.strike(ctx, w, t.body(), t.box(), m, flat, damage, 0.5F, null, at);
+            RuneHits.strike(ctx, w, t.body(), t.box(), m, flat, damage, ctx.holds() ? 0.0F : 0.5F, null, at);
         }
         RuneFx.wave(l, end, flat, (float) halfWidth, RuneFx.colour(w.rune, w.element), w.element);
         if (wall) {

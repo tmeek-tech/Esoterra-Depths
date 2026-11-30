@@ -55,6 +55,12 @@ public final class CastContext {
         this.siphon = new Siphon(paid);
     }
 
+    /**
+     * A chain's slash before its finisher: what it hits stays where it stands (no push, not even Tide's or its wave's),
+     * so the next slash lands too.
+     */
+    public boolean holds() { return slash >= 0 && !finale; }
+
     /** True the first time this rune (its slot) strikes this creature in this cast. */
     public boolean firstStrike(Act a, Entity e) { return struck.add(((long) (a.slot + 1) << 32) ^ (e.getId() & 0xFFFFFFFFL)); }
 

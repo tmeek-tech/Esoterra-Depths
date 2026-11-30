@@ -38,8 +38,9 @@ final class Instants {
     /** How long after a blast of your own landing can't hurt you (if no lower than you were). */
     static final int SAFE_TICKS = 30;
     /**
-     * How hard a chain's slash pushes, and its finisher: a slash only nudges, as a whole push would throw a creature out
-     * of reach of the next one; the finisher throws it back.
+     * How hard a cleave pushes: a chain's slashes not at all (CastContext.holds: a small push on each, five a second,
+     * carried a husk standing still six blocks off, out of reach of all but the first six slashes of fourteen), its
+     * finisher hard. A cleave that is no chain's slash, should one come, pushes as a sword's sweep does.
      */
     static final float SLASH_PUSH = 0.12F, FINALE_PUSH = 0.9F;
 
@@ -133,7 +134,7 @@ final class Instants {
 
     /**
      * One slash of a Cleave's chain (its place in it {@code ctx.slash}; Chain): what stands in its arc in front takes its
-     * damage and a nudge that keeps it in reach of the next. The finisher ({@code ctx.finale}, also On hit's free cleave)
+     * damage and stays where it stands, in reach of the next. The finisher ({@code ctx.finale}, also On hit's free cleave)
      * is twice as wide and twice as hard, reaches further and throws what it strikes back. In the second phase every
      * third slash and the finisher fly on as the wave (PhaseTwo).
      */
@@ -147,7 +148,8 @@ final class Instants {
         Vec3 flat = Origin.flat(dir);
         if (flat == Vec3.ZERO) flat = Origin.flat(ctx.owner.getLookAngle());
         float dmg = FlyingRune.damage(ctx, a) * (finale ? Chain.FINALE_DAMAGE : 1.0F);
-        float push = (finale ? FINALE_PUSH : SLASH_PUSH) + (finale ? 0.2F : 0.05F) * heavy;
+        // the chain's slashes hold what they hit where it stands, so the next slash lands too; the finisher throws it
+        float push = ctx.holds() ? 0.0F : finale ? FINALE_PUSH + 0.2F * heavy : SLASH_PUSH + 0.05F * heavy;
         LivingEntity first = null;
         for (RuneHits.Touch t : RuneHits.touched(ctx, new AABB(from, from).inflate(range), from)) {
             Vec3 m = RuneHits.middle(t.box());
