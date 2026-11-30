@@ -16,8 +16,10 @@ package com.explorationremix.world.terrain;
  *
  * <p>Since 0.14 (Taran, 2026-11-12: no unbreakable band, the Fern Rifts are the way between the Upper Caves and the Blue
  * Reaches) each den gate's passage is a deep rift ({@link #denRifts}): a ferny crack from the den's ledge on the old floor
- * down through band 1, which is plain rock, into the Blue Reaches' landing. Its floor follows the passage's course down,
- * so it walks like the passage did; its walls rise about 36 blocks over the den's ledge.
+ * down through band 1 into the Blue Reaches' landing. Its floor follows the passage's course down, so it walks like the
+ * passage did; its walls rise about 36 blocks over the den's ledge. From 0.14 to 0.26.6 band 1 was plain rock; since
+ * 0.26.7 it is band stone again ({@link #bandOne}, Taran, 2026-11-30), so the den rifts are the only ways through it, and
+ * each den's crack runs on to the Upper Caves' nearest Fern Rift ({@code UpperShapes}' den links).
  */
 public final class Terrain {
     /**
@@ -97,6 +99,12 @@ public final class Terrain {
      * through the band's unbreakable stone (0.14, {@link #denRift}). Set before any chunk is made, never changed after.
      */
     public volatile boolean denRifts = true;
+    /**
+     * Whether band 1 is band stone round the den rifts (0.26.7, Taran, 2026-11-30: "add band stone back between the upper
+     * caves and blue reaches"), so the den rifts are the only ways down to the Blue Reaches again; off, it is the Blue
+     * Reaches' deep rock, as from 0.14 to 0.26.6 ({@link Palette#bandStoneAt}). Set before any chunk is made.
+     */
+    public volatile boolean bandOne = true;
 
     /** The wobble of the gate passages and landings (0.2.0's noise field 18, kept so the gates do not move). */
     private final Perlin detail;
@@ -732,6 +740,74 @@ public final class Terrain {
                 g.lineNearest(px, pz, line);
                 d = Math.min(d, line[0]);
             }
+            Route.Link r = plans.ramp(g);
+            double dx = r.x2() - r.x1(), dz = r.z2() - r.z1(), len2 = dx * dx + dz * dz;
+            double t = len2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - r.x1()) * dx + (pz - r.z1()) * dz) / len2));
+            d = Math.min(d, Math.hypot(px - r.x1() - dx * t, pz - r.z1() - dz * t));
+        }
+        return d;
+    }
+
+    /**
+     * The den gates as the Upper Caves' noise shapes see them ({@link UpperShapes.Dens}): how far across a column lies from
+     * their works ({@link #denClearance}), the dens themselves, from which a crack runs on to the nearest rift (0.26.7,
+     * Taran: "have the mossback den connect to silver fern rifts"), and what such a link keeps clear of.
+     */
+    public UpperShapes.Dens upperDens() {
+        return new UpperShapes.Dens() {
+            @Override
+            public double clearance(int x, int z) { return denClearance(x, z); }
+
+            @Override
+            public java.util.List<UpperShapes.Den> near(double x, double z, double r) { return densNear(x, z, r); }
+
+            @Override
+            public double clearanceFor(long key, int x, int z) { return denClearanceFor(key, x, z); }
+        };
+    }
+
+    /** A den gate's key among every cell's den gates: its cell and its index there. */
+    public static long denKey(Plans.Gate g) {
+        return ((g.cellX & 0xFFFFFFL) << 32) | ((g.cellZ & 0xFFFFFFL) << 8) | (g.den & 0xFF);
+    }
+
+    /** How far past its ledge's middle a den's own ramp counts against its link to the rifts ({@link #denClearanceFor}). */
+    private static final double RAMP_FREE = 12;
+
+    /** The Mossback dens whose ledge (the den gate's upper landing) lies within r of (x, z) across, cell by cell. */
+    java.util.List<UpperShapes.Den> densNear(double x, double z, double r) {
+        java.util.List<UpperShapes.Den> out = new java.util.ArrayList<>();
+        for (int cx = plans.cellOf(x - r); cx <= plans.cellOf(x + r); cx++)
+            for (int cz = plans.cellOf(z - r); cz <= plans.cellOf(z + r); cz++)
+                for (Plans.Gate g : plans.denGates(cx, cz)) {
+                    if (Math.hypot(g.ux - x, g.uz - z) > r) continue;
+                    double bx = g.backX() - g.ux, bz = g.backZ() - g.uz, bl = Math.max(1e-9, Math.hypot(bx, bz));
+                    Route.Link ramp = plans.ramp(g);
+                    double rx = ramp.x2() - g.ux, rz = ramp.z2() - g.uz, rl = Math.max(1e-9, Math.hypot(rx, rz));
+                    out.add(new UpperShapes.Den(denKey(g), g.ux, g.uz, g.landR, (int) Math.round(g.uFloor), bx / bl, bz / bl, rx / rl, rz / rl));
+                }
+        return out;
+    }
+
+    /**
+     * As {@link #denClearance}, but for den {@code key}'s own works where its link to the rifts sets out: not its ledge,
+     * nor its ramp within {@link #RAMP_FREE} of the ledge's rim, nor its rift behind the ledge's middle; and its rift
+     * ahead of that, on its way down to the Blue Reaches, counts as if {@code UpperShapes.LINK_KEEP - LINK_KEEP_OWN}
+     * further off, so the link keeps {@code LINK_KEEP_OWN} from it.
+     */
+    double denClearanceFor(long key, int x, int z) {
+        double px = x + 0.5, pz = z + 0.5, d = Double.MAX_VALUE;
+        double[] line = LINE.get();
+        for (Plans.Gate g : plans.denGates(plans.cellOf(px), plans.cellOf(pz))) {
+            boolean own = denKey(g) == key;
+            double from = Math.hypot(px - g.ux, pz - g.uz);
+            if (!own) d = Math.min(d, from - g.landR);
+            if (denRifts) {
+                g.lineNearest(px, pz, line);
+                if (!own) d = Math.min(d, line[0]);
+                else if (line[1] > 0) d = Math.min(d, line[0] + UpperShapes.LINK_KEEP - UpperShapes.LINK_KEEP_OWN);
+            }
+            if (own && from <= g.landR + RAMP_FREE) continue;
             Route.Link r = plans.ramp(g);
             double dx = r.x2() - r.x1(), dz = r.z2() - r.z1(), len2 = dx * dx + dz * dz;
             double t = len2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - r.x1()) * dx + (pz - r.z1()) * dz) / len2));

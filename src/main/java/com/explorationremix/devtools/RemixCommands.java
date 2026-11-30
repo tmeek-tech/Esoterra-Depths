@@ -62,9 +62,14 @@ import java.util.Locale;
  *     <li>{@code /remix tp den}: onto the floor of the nearest den gate's upper landing, about 8 blocks from its
  *     middle, facing the mouth of its passage down</li>
  *     <li>{@code /remix dengates}: the den gates in the nine cells round you, nearest first: each one's index in its
- *     cell, the middle of its upper landing, how far away it is and the top of its ramp up into the pack's caves</li>
+ *     cell, the middle of its upper landing, how far away it is, the top of its ramp up into the pack's caves, and in
+ *     the Upper Caves from noise where its link to the rifts meets one (0.26.7)</li>
  *     <li>{@code /remix dengates reach}: for each of those whose landing is loaded, whether a flood through open blocks
  *     from its landing (loaded chunks only, never down its passage) gets out into the pack's caves or stays blind</li>
+ *     <li>{@code /remix dengates link [along]}, {@code /remix tp denlink [along]}: the spot on the floor of the nearest
+ *     den's link to the rifts (0.26.7), {@code along} blocks along it from the den's middle (20 if not given; negative:
+ *     that far short of where it meets the rift), facing on along it to the rift: said (from the console too), or
+ *     stood on</li>
  *     <li>{@code /remix tp bedrock}: the bedrock landing of the last layer's network in this cell, when the last layer
  *     is planned (since 0.5.1 the Galleries are not, and have no landing on the bedrock)</li>
  *     <li>{@code /remix tp biome <name>}: a deep biome's nearest place (Terrain.places: the networks' chambers of the
@@ -157,12 +162,18 @@ public final class RemixCommands {
                 // 0.21.9: the Hollow Choir's arena, its keys and the fight (ChoirCommands)
                 .then(ChoirCommands.branch())
                 .then(Commands.literal("dengates").executes(RemixCommands::denGates)
-                        .then(Commands.literal("reach").executes(RemixCommands::denReach)))
+                        .then(Commands.literal("reach").executes(RemixCommands::denReach))
+                        .then(Commands.literal("link").executes(c -> denLink(c, 20, false))
+                                .then(Commands.argument("along", IntegerArgumentType.integer(-400, 400))
+                                        .executes(c -> denLink(c, IntegerArgumentType.getInteger(c, "along"), false)))))
                 .then(Commands.literal("tp")
                         .then(Commands.argument("layer", IntegerArgumentType.integer(1, 8)).executes(c -> tpLayer(c, IntegerArgumentType.getInteger(c, "layer"))))
                         .then(Commands.literal("gate").then(Commands.argument("band", IntegerArgumentType.integer(1, 8))
                                 .executes(c -> tpGate(c, IntegerArgumentType.getInteger(c, "band")))))
                         .then(Commands.literal("den").executes(RemixCommands::tpDen))
+                        .then(Commands.literal("denlink").executes(c -> denLink(c, 20, true))
+                                .then(Commands.argument("along", IntegerArgumentType.integer(-400, 400))
+                                        .executes(c -> denLink(c, IntegerArgumentType.getInteger(c, "along"), true))))
                         .then(Commands.literal("deepvent").executes(RemixCommands::tpDeepVent))
                         .then(Commands.literal("bedrock").executes(RemixCommands::tpBedrock))
                         .then(Commands.literal("biome").then(Commands.argument("name", StringArgumentType.word())
@@ -405,6 +416,41 @@ public final class RemixCommands {
         return 1;
     }
 
+    /**
+     * The nearest den's link to the rifts (0.26.7, UpperShapes.DenLink): the spot on its floor {@code along} blocks along
+     * it from the den's middle (negative: short of where it meets the rift), facing on along it; said, and with
+     * {@code tp} the player stood there. Needs the Upper Caves from noise with their rifts on.
+     */
+    private static int denLink(CommandContext<CommandSourceStack> c, int along, boolean tp) throws CommandSyntaxException {
+        Terrain t = terrain(c);
+        if (t == null) return 0;
+        UpperShapes sh = DeepWorld.shapes();
+        if (sh == null) {
+            c.getSource().sendFailure(Component.literal("No Upper Caves from noise in this world, so no den links."));
+            return 0;
+        }
+        Vec3 from = c.getSource().getPosition();
+        double[] p = sh.denLinkStand(from.x, from.z, 900, along);
+        if (p == null) {
+            c.getSource().sendFailure(Component.literal("No den within 900 blocks has a link to the rifts."));
+            return 0;
+        }
+        double sx = Math.floor(p[0]) + 0.5, sz = Math.floor(p[2]) + 0.5;
+        float yaw = (float) p[3];
+        if (tp) {
+            ServerPlayer pl = c.getSource().getPlayerOrException();
+            ServerLevel level = pl.server.getLevel(Level.OVERWORLD);
+            if (level == null) return 0;
+            level.getChunk(((int) Math.floor(sx)) >> 4, ((int) Math.floor(sz)) >> 4, ChunkStatus.FULL, true);
+            BlockPos stand = findStand(level, (int) Math.floor(sx), (int) p[1], (int) Math.floor(sz));
+            double sy = stand != null && Math.abs(stand.getY() - p[1]) <= 3 ? stand.getY() : p[1];
+            pl.teleportTo(level, sx, sy, sz, yaw, 0);
+        }
+        say(c, String.format(Locale.ROOT, "The link of the den at %.0f %.0f, %.0f blocks long: %d along it, its floor at %.1f %.0f %.1f, facing on (yaw %.0f).",
+                p[5], p[6], p[4], along, sx, p[1], sz, yaw));
+        return 1;
+    }
+
     /** How far {@code /remix tp deepvent} looks. */
     private static final double DEEP_VENT_REACH = 1500;
 
@@ -413,8 +459,9 @@ public final class RemixCommands {
 
     /**
      * The den gates in the nine cells round the command's position, nearest first: each one's index in its cell, the
-     * middle of its upper landing (over its floor), how far away it is, and the top of its ramp up into the pack's
-     * caves. Works from the console.
+     * middle of its upper landing (over its floor), how far away it is, the top of its ramp up into the pack's caves,
+     * and with the Upper Caves from noise where its link to the rifts meets a rift (on the rift's floor) and how long
+     * it is (0.26.7). Works from the console.
      */
     private static int denGates(CommandContext<CommandSourceStack> c) {
         Terrain t = terrain(c);
@@ -426,10 +473,16 @@ public final class RemixCommands {
         all.sort(java.util.Comparator.comparingDouble(g -> Math.hypot(g.ux - from.x, g.uz - from.z)));
         say(c, String.format(Locale.ROOT, "%d den gates in the nine cells round %.0f %.0f (cells %d to %d, %d to %d), nearest first:", all.size(),
                 from.x, from.z, cx - 1, cx + 1, cz - 1, cz + 1));
+        UpperShapes sh = DeepWorld.shapes();
         for (Plans.Gate g : all) {
             Route.Link r = t.plans.ramp(g);
-            say(c, String.format(Locale.ROOT, "  cell %d %d #%d: landing %.0f %.0f %.0f, %.0f blocks away; ramp top %.0f %.0f %.0f", g.cellX, g.cellZ,
-                    g.den, g.ux, g.uFloor + 1, g.uz, Math.hypot(g.ux - from.x, g.uz - from.z), r.x2(), r.y2(), r.z2()));
+            String link = "";
+            if (sh != null && g.band == 1)
+                for (double[] l : sh.denLinksNear(g.ux, g.uz, 0.5))
+                    link = l.length > 2 ? String.format(Locale.ROOT, "; link meets a rift at %.0f %.0f %.0f, %.0f blocks long", l[2], g.uFloor + l[5], l[3], l[4])
+                            : "; no link to the rifts";
+            say(c, String.format(Locale.ROOT, "  cell %d %d #%d: landing %.0f %.0f %.0f, %.0f blocks away; ramp top %.0f %.0f %.0f%s", g.cellX, g.cellZ,
+                    g.den, g.ux, g.uFloor + 1, g.uz, Math.hypot(g.ux - from.x, g.uz - from.z), r.x2(), r.y2(), r.z2(), link));
         }
         return all.size();
     }

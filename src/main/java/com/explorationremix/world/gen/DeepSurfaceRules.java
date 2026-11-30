@@ -133,7 +133,7 @@ public final class DeepSurfaceRules {
             Terrain t = DeepWorld.terrain();
             if (t == null) return (x, y, z) -> null;
             int packFloor = t.shape.packFloor;
-            BlockState deepslate = DeepMaterials.state(Rock.DEEPSLATE);
+            BlockState deepslate = DeepMaterials.state(Rock.DEEPSLATE), bandStone = DeepMaterials.state(Rock.BAND_STONE);
             Holder<Biome> vaults = DeepBiomes.area(Entrances.Area.ROOTVAULTS), frozen = DeepBiomes.area(Entrances.Area.FROZEN_ROOTVAULTS);
             Holder<Biome> sinkhole = DeepBiomes.area(Entrances.Area.SINKHOLE), oasis = DeepBiomes.area(Entrances.Area.OASIS_HOLLOW);
             Holder<Biome> frost = DeepBiomes.frostGrotto();
@@ -150,7 +150,8 @@ public final class DeepSurfaceRules {
                     Rock r = t.palette.shell(x, y, z, a.er$stoneDepthAbove(), a.er$stoneDepthBelow(), a.er$waterHeight() != Integer.MIN_VALUE);
                     return DeepMaterials.state(r);
                 }
-                if (y <= packFloor + 5) return deepslate; // the pack's old bedrock floor
+                // the pack's old bedrock floor, where band 1's band stone reaches up into it here and there (0.26.7)
+                if (y <= packFloor + 5) return t.palette.bandStoneAt(x, y, z) ? bandStone : deepslate;
                 if (sh != null) {
                     // The noise shapes' roots, icicles, stalactites and stalagmites, whatever biome holds them.
                     int f = sh.formation(x, y, z);

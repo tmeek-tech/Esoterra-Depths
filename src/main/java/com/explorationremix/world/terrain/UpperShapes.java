@@ -18,8 +18,9 @@ package com.explorationremix.world.terrain;
  *     about {@link #RIFT_FLOOR} over the old floor, their walls stepping back in ledges every six blocks, a stream sunk
  *     into the floor's flat stretches (each held by a dry lip where the floor steps down), and springs high on the walls
  *     whose water falls into it. They never reach the ground, and they pinch shut short of the den gates' works
- *     ({@link Dens}), whose own rifts go on down into the Blue Reaches ({@code Terrain.denRift}). The Silver Fern Rift's
- *     look.</li>
+ *     ({@link Dens}), whose own rifts go on down into the Blue Reaches ({@code Terrain.denRift}); but from behind each
+ *     Mossback den a crack of the same kind runs on to the nearest of them (0.26.7, {@link DenLink}), so walking a rift
+ *     can lead to a den and the way down. The Silver Fern Rift's look.</li>
  *     <li><b>Halls</b>, about 60 to 85 blocks down: wide caverns where a slow field rises over its threshold, floors in
  *     three-block terraces with pools sunk into them, stalactites (icicles under cold ground) and stalagmites; here and
  *     there a chimney rises from the ceiling to a tunnel of the lower warren sheet. The Ivory Root Cavern's look.</li>
@@ -79,6 +80,22 @@ public final class UpperShapes {
      * 470, where the web ran on across it all.
      */
     static final double RIFT_CUT_SCALE = 220, RIFT_CUT = -0.05, RIFT_CUT_EASE = 0.15;
+    /**
+     * The den links (0.26.7, Taran, 2026-11-30: "have the mossback den connect to silver fern rifts"): from behind each
+     * Mossback den a crack of the rifts' own kind runs on to the nearest rift whose crack is open at full width, looked
+     * for from {@link #LINK_MIN} to {@link #LINK_REACH} blocks across from the den's middle on a {@link #LINK_STEP}-block
+     * grid ({@link DenLink}).
+     */
+    static final double LINK_REACH = 220, LINK_MIN = 36;
+    static final int LINK_STEP = 6;
+    /**
+     * A den link keeps this far across from every other den's works (their ledges, rifts and ramps) and from its own den's
+     * ramp past the ledge; from its own den's rift where that runs on ahead of the den, down to the Blue Reaches, it keeps
+     * {@link #LINK_KEEP_OWN}; and once off its den's ledge it never comes back within {@link #LINK_LEDGE_KEEP} of its rim.
+     */
+    static final double LINK_KEEP = 22, LINK_KEEP_OWN = 16, LINK_LEDGE_KEEP = 4;
+    /** How many of the nearest rifts a den's link tries, nearest first, until one can be reached. */
+    private static final int LINK_TRIES = 24;
     /**
      * Rock this thick or thinner between the shapes' open space and the pack's caves, one over the other, falls away
      * (see {@link #seam}): about 3 blocks (Taran, 2026-11-17).
@@ -154,7 +171,25 @@ public final class UpperShapes {
      */
     public interface Dens {
         double clearance(int x, int z);
+
+        /** The Mossback dens whose ledge lies within {@code r} of (x, z) across, in a fixed order (none for tests and tools). */
+        default java.util.List<Den> near(double x, double z, double r) { return java.util.List.of(); }
+
+        /**
+         * How far across (x, z) lies from the den gates' works, but for den {@code key}'s own ledge, its ramp near the
+         * ledge and its rift behind and over the ledge (where its link sets out): what a den's link keeps clear of
+         * ({@link #LINK_KEEP}).
+         */
+        default double clearanceFor(long key, int x, int z) { return clearance(x, z); }
     }
+
+    /**
+     * A Mossback den: the den gate's upper landing on the old floor ({@code Terrain}), where the den lies. Its key, its
+     * middle and radius across, the height its floor opens from, the way out behind it (a unit vector, opposite the way
+     * its own rift leaves it for the Blue Reaches), which its link to the rifts sets out along, and the way its ramp up
+     * into the pack's caves leaves it (a unit vector), which the link keeps off.
+     */
+    public record Den(long key, double x, double z, double radius, int floor, double backX, double backZ, double rampX, double rampZ) {}
 
     /**
      * The pack's own final density at a block, as the world builds it (positive in rock, negative in its caves and in the
@@ -309,12 +344,16 @@ public final class UpperShapes {
         /** The bulb whose reach takes in the column, per sheet, or null (only in the cache's columns, see fill). */
         final Bulb[] bulb = new Bulb[2];
 
-        // ---- rifts
-        boolean rOn;
+        // ---- rifts: rOn where the web's crack (rWeb) or a den's link (dOn) is open over the column
+        boolean rOn, rWeb;
         double rLine, rTop, rScale, rStep;
         int rFloor;
         boolean springDone;
         int springY;
+        // ---- a den's link to the rifts (0.26.7): the nearest one's crack over the column, as the web's (DenLink)
+        boolean dOn;
+        double dLine, dTop, dScale;
+        int dFloor;
 
         // ---- halls
         boolean hOn;
@@ -381,7 +420,7 @@ public final class UpperShapes {
         c.red = !c.wet && s.cover() == Overhead.Cover.BADLANDS;
         c.desert = !c.wet && s.cover() == Overhead.Cover.DESERT || c.red;
         c.tropical = c.forest && s.trees().tropical();
-        c.lean = clamp(1.2 * K2 * leanN.noise2(x / 600.0, z / 600.0), -1, 1);
+        c.lean = lean(x, z);
         c.forestW = forestShare(x, z);
         c.lo = 1e9;
         c.hi = -1e9;
@@ -401,7 +440,10 @@ public final class UpperShapes {
         c.stalBottom = Double.NaN;
         c.miteTop = NO_Y;
         warrenColumn(c);
-        c.rOn = rifts && riftColumn(c);
+        c.rStep = 3 * K2 * rC.noise2(x / 30.0, z / 30.0);
+        c.rWeb = rifts && riftColumn(c);
+        c.dOn = rifts && dens != null && denLinkColumn(c);
+        c.rOn = c.rWeb || c.dOn;
         c.hOn = halls && hallColumn(c);
         c.sOn = sinkholes && sinkColumn(c);
         // (any column: a bulb's edge may reach past its forest)
@@ -1477,6 +1519,26 @@ public final class UpperShapes {
     // ------------------------------------------------------------------------------------------------ rifts
 
     private boolean riftColumn(Col c) {
+        if (!webLine(c)) return false;
+        double x = c.x, z = c.z;
+        // deep down at the bottom of the Upper Caves, never reaching the ground
+        double floor = Math.max(packFloor + RIFT_FLOOR + 6 * K2 * rB.noise2(x / 140.0 + 9, z / 140.0 + 9), packFloor + RIFT_FLOOR_MIN);
+        int fq = 3 * (int) Math.ceil(floor / 3.0);
+        double top = Math.min(fq + RIFT_HEIGHT + 5 * K2 * rB.noise2(x / 80.0, z / 80.0), Math.min(c.gC - 24, c.low - (c.wet ? 12 : 8)));
+        if (top - fq < 12) return false;
+        c.rTop = top;
+        c.rFloor = fq;
+        c.lo = Math.min(c.lo, fq - 1);
+        c.hi = Math.max(c.hi, top + 1);
+        return true;
+    }
+
+    /**
+     * The web's crack over a column, across: how far it lies from the crack's middle line ({@code c.rLine}) and its width's
+     * scale ({@code c.rScale}), cut into separate rifts and pinched shut short of the den gates' works; false where it
+     * is shut. Needs only the column's lean.
+     */
+    private boolean webLine(Col c) {
         double x = c.x, z = c.z;
         double[] g = grads.get();
         double wx = 14 * K2 * rD.noise2(x / 120.0, z / 120.0, g);
@@ -1505,30 +1567,26 @@ public final class UpperShapes {
             c.rScale *= keep;
             if (c.rLine > RIFT_REACH * c.rScale + 3) return false;
         }
-        // deep down at the bottom of the Upper Caves, never reaching the ground
-        double floor = Math.max(packFloor + RIFT_FLOOR + 6 * K2 * rB.noise2(x / 140.0 + 9, z / 140.0 + 9), packFloor + RIFT_FLOOR_MIN);
-        int fq = 3 * (int) Math.ceil(floor / 3.0);
-        double top = Math.min(fq + RIFT_HEIGHT + 5 * K2 * rB.noise2(x / 80.0, z / 80.0), Math.min(c.gC - 24, c.low - (c.wet ? 12 : 8)));
-        if (top - fq < 12) return false;
-        c.rTop = top;
-        c.rFloor = fq;
-        c.rStep = 3 * K2 * rC.noise2(x / 30.0, z / 30.0);
-        c.lo = Math.min(c.lo, fq - 1);
-        c.hi = Math.max(c.hi, top + 1);
         return true;
     }
 
-    /** Signed distance to the rift's open space (negative inside). */
+    /** Signed distance to the rift's open space (negative inside): the web's crack and a den's link, whichever is nearer. */
     private double riftDist(Col c, int x, int y, int z) {
+        double d = c.rWeb ? crackDist(c, c.rLine, c.rFloor, c.rTop, c.rScale, x, y, z) : SOLID;
+        return c.dOn ? Math.min(d, crackDist(c, c.dLine, c.dFloor, c.dTop, c.dScale, x, y, z)) : d;
+    }
+
+    /** Signed distance to a rift's crack (negative inside), {@code line} across from its middle line, open from floor to top. */
+    private double crackDist(Col c, double line, int floor, double top, double scale, int x, int y, int z) {
         double yy = y + 0.5;
-        double dV = Math.max(c.rFloor - yy, yy - c.rTop);
-        if (dV > 1) return Math.max(dV, c.rLine - RIFT_REACH * c.rScale);
-        double t = clamp((yy - c.rFloor) / (c.rTop - c.rFloor), 0, 1);
+        double dV = Math.max(floor - yy, yy - top);
+        if (dV > 1) return Math.max(dV, line - RIFT_REACH * scale);
+        double t = clamp((yy - floor) / (top - floor), 0, 1);
         double lens = Math.sqrt(Math.sin(Math.PI * t));
         int step = (int) Math.floor((yy + c.rStep) / 6.0);
         double ledge = K3 * rC.noise3(x / 22.0, step * 1.7, z / 22.0);
-        double width = (RIFT_EDGE + RIFT_BELLY * lens + 1.0 * ledge) * c.rScale;
-        double d = c.rLine - width;
+        double width = (RIFT_EDGE + RIFT_BELLY * lens + 1.0 * ledge) * scale;
+        double d = line - width;
         if (d < 4 && d > -4) d += 0.7 * K3 * roughN.noise3(x / 7.0 + 40, y / 7.0, z / 7.0 + 40);
         return Math.max(d, dV);
     }
@@ -1542,7 +1600,7 @@ public final class UpperShapes {
         if (c.springDone) return c.springY;
         c.springDone = true;
         c.springY = NO_Y;
-        if (!c.rOn || c.rLine < RIFT_EDGE) return NO_Y;
+        if (!c.rWeb || c.dOn || c.rLine < RIFT_EDGE) return NO_Y;
         int cx = Math.floorDiv(c.x, 24), cz = Math.floorDiv(c.z, 24);
         long h = Hashing.mix(seed ^ 0x51F15EL, cx, cz, 7);
         if (Hashing.unit(h) > 0.45) return NO_Y;
@@ -1574,8 +1632,430 @@ public final class UpperShapes {
     private boolean riftPool(Col c) {
         if (c.rPoolDone) return c.rPool;
         c.rPoolDone = true;
-        c.rPool = c.rOn && riftDist(c, c.x, c.rFloor, c.z) <= -0.5 && holds(c.x, c.rFloor - 1, c.z, NO_Y) && packHolds(c.x, c.rFloor - 1, c.z);
+        c.rPool = c.rWeb && !c.dOn && riftDist(c, c.x, c.rFloor, c.z) <= -0.5 && holds(c.x, c.rFloor - 1, c.z, NO_Y) && packHolds(c.x, c.rFloor - 1, c.z);
         return c.rPool;
+    }
+
+    /** -1 where the region leans to rifts, 1 to halls. */
+    private double lean(int x, int z) { return clamp(1.2 * K2 * leanN.noise2(x / 600.0, z / 600.0), -1, 1); }
+
+    // ------------------------------------------------------------------------------------------------ den links
+
+    /** How far a den link's open space reaches across from its middle line (its widest at scale 1.3, and the roughness). */
+    private static final double LINK_PAD = RIFT_REACH * 1.3 + 4;
+    /** How far a den link's middle line can lie from its den's middle across: the search's reach and its bend. */
+    private static final double LINK_SPAN = LINK_REACH + 70;
+    /** A den link runs on this far past the middle line of the rift it meets, so the two cross rather than touch. */
+    private static final double LINK_OVER = 2.5;
+    /**
+     * A den link sets out from its den's middle at least this far round from the way its ramp leaves (radians), so it
+     * never runs up the ramp's way, and this far round from the way its den's own rift leaves for the Blue Reaches, so it
+     * never runs over the rift's way down.
+     */
+    private static final double LINK_OFF_RAMP = Math.toRadians(55), LINK_OFF_RIFT = Math.toRadians(75);
+    /** Columns are matched to the den links whose reach takes them in by tiles of this size (blocks). */
+    private static final int LINK_TILE = 64;
+    /** The den links planned so far, by den key; empty where no rift lies in reach. */
+    private final java.util.concurrent.ConcurrentHashMap<Long, java.util.Optional<DenLink>> denLinks = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The den links whose reach takes in a tile, by tile. */
+    private final java.util.concurrent.ConcurrentHashMap<Long, DenLink[]> linkTiles = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final DenLink[] NO_LINKS = new DenLink[0];
+
+    /**
+     * A Mossback den's link to the rifts (0.26.7, Taran: "have the mossback den connect to silver fern rifts"): a crack of
+     * the rifts' own kind ({@link #crackDist}: their cross-section, ledges and roughness), whose middle line sets out from
+     * the den's middle along the way out behind it and bends round to meet the nearest rift's crack square on, crossing a
+     * little past its middle line, wandering a few blocks either way as it goes (a slow noise along it, none at its
+     * ends). Its floor is the den's own across the den's ledge, then climbs in one-block steps to the rift's floor, which
+     * it reaches a few blocks short of the rift, so the way from the rift down to the den walks; its top runs from about
+     * {@link #RIFT_HEIGHT} over the den's floor to the rift's top, and like the rifts' keeps 24 or more under the ground.
+     * It holds no stream or spring, so no water runs down it to the den. A pure function of the seed, the den and the
+     * web, planned once per den ({@link #planLink}).
+     */
+    static final class DenLink {
+        final long key;
+        /** The middle line: its points across, about two blocks apart, and the arc length from the den's middle to each. */
+        final double[] px, pz, ps;
+        final double len;
+        /** The box round the middle line, across. */
+        final double minX, minZ, maxX, maxZ;
+        /** The den's floor and the rift's, and the arc lengths between which the floor climbs from one to the other. */
+        final int denFloor, riftFloor;
+        final double climbFrom, climbTo;
+        /** The top over the den's end and over the rift's, and the width's scale at each end. */
+        final double denTop, riftTop, denScale, riftScale;
+        /** Where it meets the rift (the rift's middle line there), for tests and the dev commands. */
+        final double meetX, meetZ;
+
+        DenLink(long key, double[] px, double[] pz, double[] ps, int denFloor, int riftFloor, double climbFrom, double climbTo,
+                double denTop, double riftTop, double denScale, double riftScale, double meetX, double meetZ) {
+            this.key = key;
+            this.px = px;
+            this.pz = pz;
+            this.ps = ps;
+            this.len = ps[ps.length - 1];
+            double a = Double.MAX_VALUE, b = Double.MAX_VALUE, c = -Double.MAX_VALUE, d = -Double.MAX_VALUE;
+            for (int i = 0; i < px.length; i++) {
+                a = Math.min(a, px[i]);
+                b = Math.min(b, pz[i]);
+                c = Math.max(c, px[i]);
+                d = Math.max(d, pz[i]);
+            }
+            minX = a;
+            minZ = b;
+            maxX = c;
+            maxZ = d;
+            this.denFloor = denFloor;
+            this.riftFloor = riftFloor;
+            this.climbFrom = climbFrom;
+            this.climbTo = climbTo;
+            this.denTop = denTop;
+            this.riftTop = riftTop;
+            this.denScale = denScale;
+            this.riftScale = riftScale;
+            this.meetX = meetX;
+            this.meetZ = meetZ;
+        }
+
+        /** The floor at arc length s: the den's, then climbing smoothly in one-block steps, then the rift's. */
+        int floorAt(double s) {
+            double t = smooth((s - climbFrom) / Math.max(1, climbTo - climbFrom));
+            return denFloor + (int) Math.floor((riftFloor - denFloor) * t + 0.5);
+        }
+
+        double topAt(double s) { return lerp(smooth(s / len), denTop, riftTop); }
+
+        double scaleAt(double s) { return lerp(smooth(s / len), denScale, riftScale); }
+
+        /** The point of the middle line nearest (x, z) across: {@code out[0]} how far it is, {@code out[1]} its arc length. */
+        void nearest(double x, double z, double[] out) {
+            double best = Double.MAX_VALUE, bs = 0;
+            for (int i = 0; i + 1 < px.length; i++) {
+                double ax = px[i], az = pz[i], dx = px[i + 1] - ax, dz = pz[i + 1] - az;
+                double l2 = dx * dx + dz * dz;
+                double u = l2 > 1e-12 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0;
+                u = u < 0 ? 0 : (u > 1 ? 1 : u);
+                double qx = ax + u * dx - x, qz = az + u * dz - z, d2 = qx * qx + qz * qz;
+                if (d2 < best) {
+                    best = d2;
+                    bs = ps[i] + u * (ps[i + 1] - ps[i]);
+                }
+            }
+            out[0] = Math.sqrt(best);
+            out[1] = bs;
+        }
+    }
+
+    /** The den's link to the rifts, or null where no rift lies in reach that a link can get to. */
+    DenLink denLink(Den d) {
+        java.util.Optional<DenLink> l = denLinks.get(d.key());
+        if (l == null) {
+            l = java.util.Optional.ofNullable(planLink(d));
+            java.util.Optional<DenLink> prev = denLinks.putIfAbsent(d.key(), l);
+            if (prev != null) l = prev;
+        }
+        return l.orElse(null);
+    }
+
+    /**
+     * The dens whose middle lies within r of (x, z) across and their links to the rifts (the dev commands): for each its
+     * middle, then where its link meets a rift, the link's length and how far it climbs to the rift's floor (only the
+     * middle where it has no link, or the rifts are off).
+     */
+    public java.util.List<double[]> denLinksNear(double x, double z, double r) {
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        if (dens == null) return out;
+        for (Den d : dens.near(x, z, r)) {
+            DenLink l = rifts ? denLink(d) : null;
+            out.add(l == null ? new double[]{d.x(), d.z()} : new double[]{d.x(), d.z(), l.meetX, l.meetZ, l.len, l.riftFloor - l.denFloor});
+        }
+        return out;
+    }
+
+    /**
+     * Where to stand in the link of the nearest den within r of (x, z) across that has one (the dev commands): at arc
+     * length {@code along} from the den's middle (negative: that far short of its end in the rift), on its floor, facing
+     * along it towards the rift: {x, floor y, z, yaw (Minecraft's: 0 facing +z, 90 facing -x), the link's length, the
+     * den's middle x, z}. Null where no den within r has one.
+     */
+    public double[] denLinkStand(double x, double z, double r, double along) {
+        if (dens == null || !rifts) return null;
+        Den best = null;
+        double bd = Double.MAX_VALUE;
+        for (Den d : dens.near(x, z, r)) {
+            double dd = Math.hypot(d.x() - x, d.z() - z);
+            if (dd < bd && denLink(d) != null) {
+                bd = dd;
+                best = d;
+            }
+        }
+        if (best == null) return null;
+        DenLink l = denLink(best);
+        double at = along < 0 ? Math.max(0, l.len + along) : Math.min(l.len, along);
+        int i = 0;
+        while (i + 2 < l.ps.length && at > l.ps[i + 1]) i++;
+        double u = clamp((at - l.ps[i]) / Math.max(1e-9, l.ps[i + 1] - l.ps[i]), 0, 1);
+        double tx = l.px[i + 1] - l.px[i], tz = l.pz[i + 1] - l.pz[i];
+        return new double[]{l.px[i] + u * tx, l.floorAt(at), l.pz[i] + u * tz, Math.toDegrees(Math.atan2(-tx, tz)), l.len, best.x(), best.z()};
+    }
+
+    /** The den links whose reach can take in the tile of (x, z). */
+    private DenLink[] linksOver(int x, int z) {
+        int tx = Math.floorDiv(x, LINK_TILE), tz = Math.floorDiv(z, LINK_TILE);
+        long k = ((long) tx << 32) | (tz & 0xFFFFFFFFL);
+        DenLink[] a = linkTiles.get(k);
+        if (a != null) return a;
+        double x0 = tx * (double) LINK_TILE, z0 = tz * (double) LINK_TILE;
+        java.util.List<DenLink> out = new java.util.ArrayList<>(2);
+        for (Den d : dens.near(x0 + LINK_TILE * 0.5, z0 + LINK_TILE * 0.5, LINK_SPAN + LINK_PAD + LINK_TILE)) {
+            DenLink l = denLink(d);
+            if (l == null || l.maxX + LINK_PAD < x0 || l.minX - LINK_PAD > x0 + LINK_TILE || l.maxZ + LINK_PAD < z0 || l.minZ - LINK_PAD > z0 + LINK_TILE)
+                continue;
+            out.add(l);
+        }
+        a = out.isEmpty() ? NO_LINKS : out.toArray(new DenLink[0]);
+        DenLink[] prev = linkTiles.putIfAbsent(k, a);
+        return prev != null ? prev : a;
+    }
+
+    /** A den link's crack over a column (the nearest, where two reach it): {@code c.dLine}, its floor, top and scale. */
+    private boolean denLinkColumn(Col c) {
+        DenLink[] ls = linksOver(c.x, c.z);
+        if (ls.length == 0) return false;
+        double px = c.x + 0.5, pz = c.z + 0.5;
+        double[] near = grads.get();
+        boolean on = false;
+        for (DenLink l : ls) {
+            if (px < l.minX - LINK_PAD || px > l.maxX + LINK_PAD || pz < l.minZ - LINK_PAD || pz > l.maxZ + LINK_PAD) continue;
+            l.nearest(px, pz, near);
+            double v = near[0], at = near[1];
+            double scale = l.scaleAt(at);
+            if (v > RIFT_REACH * scale + 3 || on && v >= c.dLine) continue;
+            int floor = l.floorAt(at);
+            double top = Math.min(l.topAt(at) + 4 * K2 * rB.noise2(c.x / 80.0 + 17, c.z / 80.0 + 17), Math.min(c.gC - 24, c.low - (c.wet ? 12 : 8)));
+            if (top - floor < 10) continue;
+            on = true;
+            c.dLine = v;
+            c.dFloor = floor;
+            c.dTop = top;
+            c.dScale = scale;
+        }
+        if (on) {
+            c.lo = Math.min(c.lo, c.dFloor - 1);
+            c.hi = Math.max(c.hi, c.dTop + 1);
+        }
+        return on;
+    }
+
+    /**
+     * A column worked out only as far as the web's crack needs (its coarse and lowest ground, the sea, its lean): what the
+     * den links' planning reads, so planning one never asks for another.
+     */
+    private Col probe(int x, int z) {
+        Col c = new Col();
+        c.x = x;
+        c.z = z;
+        c.valid = true;
+        c.gC = coarseGround(x, z);
+        c.low = lowGround(x, z);
+        c.wet = sea(x, z);
+        c.lean = lean(x, z);
+        c.lo = 1e9;
+        c.hi = -1e9;
+        c.rWeb = rifts && riftColumn(c);
+        return c;
+    }
+
+    /**
+     * Plans a den's link: the rifts' cracks open at full width within {@link #LINK_REACH} of the den (on a
+     * {@link #LINK_STEP}-block grid, near their middle lines), cheapest first (the distance, half again for a rift ahead of
+     * the den rather than behind it), each stretch of crack tried once, up to {@link #LINK_TRIES}; the first a link can
+     * reach ({@link #tryLink}) is the one. Null where none can be reached.
+     */
+    private DenLink planLink(Den d) {
+        int r = (int) LINK_REACH;
+        java.util.List<double[]> found = new java.util.ArrayList<>();
+        Col c = new Col();
+        for (int gx = -r; gx <= r; gx += LINK_STEP)
+            for (int gz = -r; gz <= r; gz += LINK_STEP) {
+                double dist = Math.hypot(gx, gz);
+                if (dist < LINK_MIN || dist > LINK_REACH) continue;
+                c.x = (int) Math.floor(d.x() + gx);
+                c.z = (int) Math.floor(d.z() + gz);
+                c.lean = lean(c.x, c.z);
+                if (!webLine(c) || c.rLine > LINK_STEP * 0.6 || c.rScale < 0.7) continue;
+                double cos = (gx * d.backX() + gz * d.backZ()) / dist;
+                found.add(new double[]{c.x, c.z, dist * (1.25 - 0.25 * cos)});
+            }
+        found.sort(java.util.Comparator.comparingDouble((double[] a) -> a[2]).thenComparingDouble(a -> a[0]).thenComparingDouble(a -> a[1]));
+        java.util.List<double[]> tried = new java.util.ArrayList<>();
+        for (double[] k : found) {
+            if (tried.size() >= LINK_TRIES) break;
+            boolean seen = false;
+            for (double[] o : tried) if (Math.hypot(o[0] - k[0], o[1] - k[1]) < 24) { seen = true; break; }
+            if (seen) continue;
+            tried.add(k);
+            DenLink l = tryLink(d, (int) k[0], (int) k[1]);
+            if (l != null) return l;
+        }
+        return null;
+    }
+
+    /**
+     * A link from den d to the rift near (x, z), or null where the rift there is too low to walk under, the climb to its
+     * floor too steep, or the link's way would pass within {@link #LINK_KEEP} of another den's works (or its own ramp or
+     * way down) or keep less than 16 blocks between its floor and the cap 24 under the ground.
+     */
+    private DenLink tryLink(Den d, int x, int z) {
+        // the rift there, on its crack's middle line
+        Col best = null;
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++) {
+                Col q = probe(x + dx, z + dz);
+                if (q.rWeb && (best == null || q.rLine < best.rLine)) best = q;
+            }
+        if (best == null || best.rTop - best.rFloor < 20 || best.rScale < 0.7) return null;
+        double ex = best.x + 0.5, ez = best.z + 0.5;
+        // the way its middle line runs there, and across it towards the den
+        double[] along = crackWay(best.x, best.z);
+        double nx = -along[1], nz = along[0];
+        if ((d.x() - ex) * nx + (d.z() - ez) * nz < 0) {
+            nx = -nx;
+            nz = -nz;
+        }
+        for (double a : setOuts(d, ex - d.x(), ez - d.z())) {
+            DenLink l = linkAlong(d, best, ex, ez, nx, nz, Math.cos(a), Math.sin(a));
+            if (l != null) return l;
+        }
+        return null;
+    }
+
+    /**
+     * The ways a den's link may set out from its den's middle towards a rift that lies (tx, tz) away across, as angles,
+     * best first: straight at it where that is clear of the den's ramp and rift ({@link #LINK_OFF_RAMP},
+     * {@link #LINK_OFF_RIFT}), else the clear ways nearest it on either side, so a rift ahead of the den is reached
+     * round one side of it or the other.
+     */
+    private static double[] setOuts(Den d, double tx, double tz) {
+        double want = Math.atan2(tz, tx);
+        double rift = Math.atan2(-d.backZ(), -d.backX()), ramp = Math.atan2(d.rampZ(), d.rampX());
+        double[] cand = {want, rift + LINK_OFF_RIFT, rift - LINK_OFF_RIFT, ramp + LINK_OFF_RAMP, ramp - LINK_OFF_RAMP};
+        double[] ok = new double[cand.length];
+        int n = 0;
+        for (double a : cand) {
+            if (turn(a, rift) < LINK_OFF_RIFT - 1e-6 || turn(a, ramp) < LINK_OFF_RAMP - 1e-6) continue;
+            ok[n++] = a;
+        }
+        // the clear way nearest the way to the rift first, then the nearest of the rest that turns off another way
+        double first = Double.NaN, second = Double.NaN;
+        for (int i = 0; i < n; i++) if (Double.isNaN(first) || turn(ok[i], want) < turn(first, want)) first = ok[i];
+        if (Double.isNaN(first)) return new double[0];
+        for (int i = 0; i < n; i++) {
+            if (turn(ok[i], first) < Math.toRadians(30)) continue;
+            if (Double.isNaN(second) || turn(ok[i], want) < turn(second, want)) second = ok[i];
+        }
+        return Double.isNaN(second) || turn(second, want) > Math.toRadians(120) ? new double[]{first} : new double[]{first, second};
+    }
+
+    /** The angle between two ways (radians, 0 to pi). */
+    private static double turn(double a, double b) { return Math.abs(Math.IEEEremainder(a - b, 2 * Math.PI)); }
+
+    /**
+     * A link from den d setting out along (ux, uz) to the rift whose middle line {@code best} lies on at (ex, ez), meeting
+     * it square on from the den's side (nx, nz); null where the climb to the rift's floor is too steep or the way is not
+     * clear ({@link #tryLink}).
+     */
+    private DenLink linkAlong(Den d, Col best, double ex, double ez, double nx, double nz, double ux, double uz) {
+        double sx = d.x(), sz = d.z();
+        double span = Math.hypot(ex - sx, ez - sz);
+        double k1 = clamp(0.4 * span, 14, 60), k2 = clamp(0.3 * span, 10, 40);
+        double p1x = sx + ux * k1, p1z = sz + uz * k1, p2x = ex + nx * k2, p2z = ez + nz * k2;
+        double p3x = ex - nx * LINK_OVER, p3z = ez - nz * LINK_OVER;
+        // the curve, finely, its length, then its wander along its normal, none at its ends
+        int n = 200;
+        double[] cx = new double[n + 1], cz = new double[n + 1], cs = new double[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            cx[i] = bez(sx, p1x, p2x, p3x, t);
+            cz[i] = bez(sz, p1z, p2z, p3z, t);
+            if (i > 0) cs[i] = cs[i - 1] + Math.hypot(cx[i] - cx[i - 1], cz[i] - cz[i - 1]);
+        }
+        double len0 = cs[n];
+        double amp = Math.min(6, 0.06 * len0);
+        double phase = 1000 * Hashing.unit(Hashing.mix(seed ^ 0x4C494E4B44454EL, d.key(), 0, 0));
+        double[] wx = new double[n + 1], wz = new double[n + 1];
+        for (int i = 0; i <= n; i++) {
+            int a = Math.max(0, i - 1), b = Math.min(n, i + 1);
+            double tx = cx[b] - cx[a], tz = cz[b] - cz[a], tl = Math.max(1e-9, Math.hypot(tx, tz));
+            double w = amp * K2 * roughN.noise2(cs[i] / 26.0 + phase, phase) * Math.sin(Math.PI * cs[i] / len0);
+            wx[i] = cx[i] - tz / tl * w;
+            wz[i] = cz[i] + tx / tl * w;
+        }
+        // resampled about two blocks apart, with its arc length
+        java.util.List<double[]> pts = new java.util.ArrayList<>();
+        pts.add(new double[]{wx[0], wz[0], 0});
+        double run = 0, last = 0;
+        for (int i = 1; i <= n; i++) {
+            run += Math.hypot(wx[i] - wx[i - 1], wz[i] - wz[i - 1]);
+            if (run - last >= 2 || i == n) {
+                pts.add(new double[]{wx[i], wz[i], run});
+                last = run;
+            }
+        }
+        int m = pts.size();
+        double[] px = new double[m], pz = new double[m], ps = new double[m];
+        for (int i = 0; i < m; i++) {
+            px[i] = pts.get(i)[0];
+            pz[i] = pts.get(i)[1];
+            ps[i] = pts.get(i)[2];
+        }
+        double len = ps[m - 1];
+        // the floor climbs from the den's across its ledge to the rift's a few blocks short of the rift: never steeper
+        // than two blocks up in three along at its steepest (the smooth step's middle), so it walks in one-block steps
+        double from = d.radius(), to = len - 8;
+        int riftFloor = best.rFloor;
+        if (to - from < 12 || (riftFloor - d.floor()) * 1.5 > 0.67 * (to - from)) return null;
+        DenLink l = new DenLink(d.key(), px, pz, ps, d.floor(), riftFloor, from, to, d.floor() + RIFT_HEIGHT, best.rTop, 0.95,
+                clamp(best.rScale, 0.8, 1.25), ex, ez);
+        // its way keeps clear of the other dens' works and its own ramp and way down, never comes back over its den's
+        // ledge once off it, and keeps deep enough under the ground
+        for (int i = 0; i < m; i++) {
+            if (ps[i] < d.radius() + 4) continue;
+            if (ps[i] >= d.radius() + 8 && Math.hypot(px[i] - sx, pz[i] - sz) < d.radius() + LINK_LEDGE_KEEP) return null;
+            int qx = (int) Math.floor(px[i]), qz = (int) Math.floor(pz[i]);
+            if (dens.clearanceFor(d.key(), qx, qz) < LINK_KEEP) return null;
+            if (i % 3 == 0) {
+                double cap = Math.min(coarseGround(qx, qz) - 24, lowGround(qx, qz) - (sea(qx, qz) ? 12 : 8));
+                if (cap - l.floorAt(ps[i]) < 16) return null;
+            }
+        }
+        return l;
+    }
+
+    /** The way a rift's crack runs at a column on or near its middle line: a unit vector across (either way along it). */
+    private double[] crackWay(int x, int z) {
+        Col c = new Col();
+        double best = Double.MAX_VALUE, ba = 0;
+        for (int k = 0; k < 32; k++) {
+            double a = Math.PI * k / 32;
+            double sum = 0;
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+                c.x = (int) Math.floor(x + 0.5 + sgn * 6 * Math.cos(a));
+                c.z = (int) Math.floor(z + 0.5 + sgn * 6 * Math.sin(a));
+                c.lean = lean(c.x, c.z);
+                sum += webLine(c) ? c.rLine : 20;
+            }
+            if (sum < best) {
+                best = sum;
+                ba = a;
+            }
+        }
+        return new double[]{Math.cos(ba), Math.sin(ba)};
+    }
+
+    private static double bez(double p0, double p1, double p2, double p3, double t) {
+        double u = 1 - t;
+        return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
     }
 
     // ------------------------------------------------------------------------------------------------ halls
@@ -2561,9 +3041,13 @@ public final class UpperShapes {
     public int[] pieceBand(int x, int z) {
         Col c = column(x, z);
         double lo = 1e9, hi = -1e9;
-        if (c.rOn && c.rLine < 12 * c.rScale) {
+        if (c.rWeb && c.rLine < 12 * c.rScale) {
             lo = c.rFloor;
             hi = Math.min(c.rTop, c.gF - 4);
+        }
+        if (c.dOn && c.dLine < 12 * c.dScale) {
+            lo = Math.min(lo, c.dFloor);
+            hi = Math.max(hi, Math.min(c.dTop, c.gF - 4));
         }
         if (c.hOn) {
             lo = Math.min(lo, c.hFloor - 1);
@@ -2668,7 +3152,8 @@ public final class UpperShapes {
                     c.wHh[i], c.wLine[i], c.wRoom[i]));
         if (c.mouth > 0) b.append(String.format(java.util.Locale.ROOT, "; mouth %.2f (roofed %.2f)", c.mouth, roofed(x, z)));
         if (c.link > 0) b.append(String.format(java.util.Locale.ROOT, "; link %.2f", c.link));
-        if (c.rOn) b.append(String.format(java.util.Locale.ROOT, "; rift floor %d top %.1f line %.1f scale %.2f", c.rFloor, c.rTop, c.rLine, c.rScale));
+        if (c.rWeb) b.append(String.format(java.util.Locale.ROOT, "; rift floor %d top %.1f line %.1f scale %.2f", c.rFloor, c.rTop, c.rLine, c.rScale));
+        if (c.dOn) b.append(String.format(java.util.Locale.ROOT, "; den link floor %d top %.1f line %.1f scale %.2f", c.dFloor, c.dTop, c.dLine, c.dScale));
         if (c.hOn) b.append(String.format(java.util.Locale.ROOT, "; hall floor %d ceiling %.1f", c.hFloor, c.hCeil));
         if (c.sOn) {
             b.append(String.format(java.util.Locale.ROOT, "; sinkhole lake %d score %.2f middle %d %d shelves %.2f fall %.2f slope %.2f ivy %.2f",
@@ -2783,7 +3268,7 @@ public final class UpperShapes {
                 return null;
             }
             case "rifts" -> {
-                if (!c.rOn || c.rLine > 2) return null;
+                if (!c.rWeb || c.rLine > 2) return null;
                 lo = c.rFloor + 2;
                 hi = (int) Math.ceil(c.rTop);
                 want = RIFTS;
