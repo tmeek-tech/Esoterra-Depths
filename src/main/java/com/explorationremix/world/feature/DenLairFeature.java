@@ -76,7 +76,7 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
                         }
                     }
                     for (DenLair.Point s : lair.scraps)
-                        if (inside(s.x(), s.z(), minX, minZ, maxX, maxZ)) any |= strew(level, lair, s, pos);
+                        if (inside(s.x(), s.z(), minX, minZ, maxX, maxZ)) any |= strew(level, lair, s, frost, pos);
                     any |= dress(level, lair, frost, den, minX, minZ, maxX, maxZ, pos);
                     // its family with it, so they are home before anyone comes (0.17.0), on the dressed floor
                     if (den != null) MossbackDen.settleFamily(level, den, ctx.random());
@@ -94,7 +94,7 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
      * block with a sturdy top. The lowest, so a ledge high over the landing never takes the scrap from the landing's
      * own floor. Only into air, so it never takes a plant's place, and never in the passage's mouth.
      */
-    private static boolean strew(WorldGenLevel level, DenLair lair, DenLair.Point s, BlockPos.MutableBlockPos pos) {
+    private static boolean strew(WorldGenLevel level, DenLair lair, DenLair.Point s, boolean frost, BlockPos.MutableBlockPos pos) {
         double dx = s.x() + 0.5 - lair.centreX, dz = s.z() + 0.5 - lair.centreZ;
         double up = Math.sqrt(Math.max(0.0, DenLair.REACH * DenLair.REACH - dx * dx - dz * dz));
         int top = Math.min(level.getMaxBuildHeight() - 1, lair.floorY + Math.min(DenLair.SCAN_ABOVE, (int) Math.floor(up)));
@@ -109,7 +109,7 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
             // the lowest floor up the column: strewn here or not at all
             if (!here.isAir() || !here.getFluidState().isEmpty() || lair.mouth(s.x(), y, s.z())) return false;
             BlockState scrap = ERBlocks.BONE_SCRAPS.get().defaultBlockState()
-                    .setValue(BoneScrapsBlock.LOOK, s.look()).setValue(BoneScrapsBlock.FACING, Direction.from2DDataValue(s.turn()));
+                    .setValue(BoneScrapsBlock.LOOK, BoneScrapsBlock.forFamily(s.look(), frost)).setValue(BoneScrapsBlock.FACING, Direction.from2DDataValue(s.turn()));
             level.setBlock(pos.set(s.x(), y, s.z()), scrap, 2);
             return true;
         }

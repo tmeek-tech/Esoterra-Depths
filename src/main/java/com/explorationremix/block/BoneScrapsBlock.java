@@ -26,6 +26,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class BoneScrapsBlock extends HorizontalDirectionalBlock {
     /** Which litter it shows: 0 ribs and vertebrae, 1 a skull fragment, 2 feathers and fur, 3 shed scales and hide. */
     public static final IntegerProperty LOOK = IntegerProperty.create("look", 0, 3);
+    /** The moss family's shed scales and green hide, which a frost family's den never shows (0.28.6). */
+    public static final int HIDE = 3;
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
 
     public BoneScrapsBlock(Properties properties) {
@@ -35,6 +37,9 @@ public class BoneScrapsBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, LOOK); }
+
+    /** The look a scrap shows round a den: a frost family's ribs and vertebrae where the moss family's would be hide. */
+    public static int forFamily(int look, boolean frost) { return frost && look == HIDE ? 0 : look; }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) { return SHAPE; }

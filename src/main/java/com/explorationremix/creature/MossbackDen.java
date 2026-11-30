@@ -1,6 +1,7 @@
 package com.explorationremix.creature;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.block.BoneScrapsBlock;
 import com.explorationremix.creature.climb.ClimbNodeEvaluator;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.EREntities;
@@ -291,6 +292,7 @@ public class MossbackDen extends BaseEntityBlock {
         BlockState scraps = block.defaultBlockState();
         BlockPos d = rec.pos;
         RandomSource r = level.random;
+        boolean frost = frostFamily(level, d);
         for (int i = 0; i < 32; i++) {
             int dx = r.nextInt(2 * SCRAPS_REACH + 1) - SCRAPS_REACH, dz = r.nextInt(2 * SCRAPS_REACH + 1) - SCRAPS_REACH;
             if (dx * dx + dz * dz > SCRAPS_REACH * SCRAPS_REACH) continue;
@@ -299,6 +301,7 @@ public class MossbackDen extends BaseEntityBlock {
                 BlockPos p = d.offset(dx, dy, dz);
                 if (!level.isLoaded(p)) break;
                 BlockState s = varied(block, scraps, r);
+                if (s.hasProperty(BoneScrapsBlock.LOOK)) s = s.setValue(BoneScrapsBlock.LOOK, BoneScrapsBlock.forFamily(s.getValue(BoneScrapsBlock.LOOK), frost));
                 if (!openFloor(level, p) || !s.canSurvive(level, p)) continue;
                 level.setBlock(p, s, Block.UPDATE_ALL);
                 rec.scraps++;
