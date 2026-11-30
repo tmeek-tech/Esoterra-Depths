@@ -36,7 +36,7 @@ import java.util.Set;
  * Reaches' crystals turned sapphire, in amethyst's sizes (Taran: "Can you make the asurine geode sapphire instead and
  * have all the crystals in this mod look like recolored amethyst?"): an asurine crystal becomes a sapphire cluster, an
  * asurine bud a small sapphire bud (each the same size as before, and facing and wet as it was) and asurine crust
- * sapphire crust, on the faces it covered. In 0.27.3 the Hollow Choir left the game (Taran: "Can you remove the Hollow
+ * sapphire crust, on the faces it covered. In 0.27.5 the Hollow Choir left the game (Taran: "Can you remove the Hollow
  * Chior? It's honestly the least exciting part of the mod"): its blocks (the reliquary in an ancient city, the arena's
  * key sockets and braziers, its sprouts, the trophy bell), its items (the keys, the bell, a brazier taken home, its
  * spawn egg) and the creature itself go quietly. Each block stood on a floor, so it leaves nothing hanging; an arena
@@ -77,7 +77,7 @@ public final class ERRemaps {
             "lilac_waterweed", "lantern_weed", "ember_anemone");
     /** Of those, the ones that grew only under water: their blocks turn into the water they stood in. */
     private static final Set<String> UNDERWATER = Set.of("lilac_waterweed", "lantern_weed", "ember_anemone");
-    /** 0.27.3: the Hollow Choir's blocks and items, which go quietly. */
+    /** 0.27.5: the Hollow Choir's blocks and items, which go quietly. */
     private static final Set<String> CHOIR_BLOCKS = Set.of("reliquary", "key_socket", "choir_brazier", "choir_sprout", "choir_bell");
     private static final Set<String> CHOIR_ITEMS = Set.of("choir_key", "choir_bell", "choir_brazier", "hollow_choir_spawn_egg");
     /** Creatures the mod no longer has: one saved in an old world is not loaded again. */

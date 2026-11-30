@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Building blocks for synthesised one-shots of stone and glass, and the check every file of such a set must pass.
-First written for the Hollow Choir's sounds (0.21.9), which left the game in 0.27.3; the rune stones' sounds
+First written for the Hollow Choir's sounds (0.21.9), which left the game in 0.27.5; the rune stones' sounds
 (synth_rune_stone_sounds.py) are made from them.
 
 The check holds the project's rules for its sounds: mono, 44.1 kHz, about the length each file should be, no clipping,

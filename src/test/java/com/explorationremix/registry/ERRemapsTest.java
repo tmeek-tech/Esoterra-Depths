@@ -20,7 +20,7 @@ class ERRemapsTest {
 
     @Test
     void theHollowChoirsBlocksItemsAndCreatureGoQuietly() {
-        // 0.27.3 (Taran: "Can you remove the Hollow Chior?")
+        // 0.27.5 (Taran: "Can you remove the Hollow Chior?")
         for (String b : new String[]{"reliquary", "key_socket", "choir_brazier", "choir_sprout", "choir_bell"})
             assertEquals("", ERRemaps.blockTo(b), b);
         for (String i : new String[]{"choir_key", "choir_bell", "choir_brazier", "hollow_choir_spawn_egg"})
