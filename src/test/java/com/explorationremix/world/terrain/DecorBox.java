@@ -60,7 +60,14 @@ final class DecorBox {
             "explorationremix:wasteland/cinder_blooms", "explorationremix:wasteland/ash_ferns", "explorationremix:ash_hollows/amber_shards",
             "explorationremix:climb_vines", "explorationremix:open_way",
             // gives back the lava of the pockets another mod's slab pass filled with water (none in these blocks)
-            "explorationremix:lava_pockets");
+            "explorationremix:lava_pockets",
+            // 0.29.9: dead coral patches (DeadCoralPatchFeature), in the Ash Hollows and thinning out past them into the
+            // Wasteland's tunnels, turn rock to coral and put sprigs and fans, which nobody bumps into, in open blocks; their
+            // only solid blocks in the way, the lumps a block high, keep off the walking channels and stand only where the
+            // walks round them stay as they were (WalkWindow, CoralPatchTest)
+            "explorationremix:ash_hollows/dead_coral", "explorationremix:wasteland/dead_coral",
+            // 0.23.7: sets down Heliozoa (EmberUrchinsFeature), creatures only, no block
+            "explorationremix:ember_urchins");
     static final int[] HX = {0, 1, 0, -1}, HZ = {-1, 0, 1, 0};   // north, east, south, west (Direction.Plane.HORIZONTAL)
     private static final int NONE = Integer.MIN_VALUE;
     private static final Path DATA = Path.of("src/main/resources/data/explorationremix/worldgen");
