@@ -8,6 +8,7 @@ import com.explorationremix.client.model.TubeWormsModel;
 import com.explorationremix.client.render.ChimneyLurkerRenderer;
 import com.explorationremix.client.render.HollowChoirRenderer;
 import com.explorationremix.client.render.BatColonyRenderer;
+import com.explorationremix.client.render.FireflyLight;
 import com.explorationremix.client.render.FireflySwarmRenderer;
 import com.explorationremix.client.render.GiantSkeinRenderer;
 import com.explorationremix.client.render.LavaBombRenderer;
@@ -27,6 +28,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -51,6 +53,12 @@ public final class ClientSetup {
                 if (item.get() instanceof BlockItem b && b.getBlock().defaultBlockState().hasProperty(NeonBlock.NEON)) ItemProperties.register(b, neon, colour);
             }
         });
+    }
+
+    @SubscribeEvent
+    public static void shaders(RegisterShadersEvent event) {
+        // 0.26.1: the fireflies' light, added softly against the water without a shader pack
+        FireflyLight.register(event);
     }
 
     @SubscribeEvent
