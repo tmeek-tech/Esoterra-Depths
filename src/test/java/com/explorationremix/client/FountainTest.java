@@ -320,7 +320,7 @@ class FountainTest {
     }
 
     /**
-     * 0.29.2: past its range, up to its far range, an eruption is heard from afar, at FAR_LOUD at the range's edge and
+     * 0.29.6: past its range, up to its far range, an eruption is heard from afar, at FAR_LOUD at the range's edge and
      * fainter with the root of the distance (a quarter at 800 blocks), never under FAR_FAINT; the far boom comes as late
      * as sound travels, at most 6 seconds; the far roar swells in from it smoothly and dies away with the fountain.
      */

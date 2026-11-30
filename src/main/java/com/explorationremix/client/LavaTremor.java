@@ -1,9 +1,10 @@
 package com.explorationremix.client;
 
 import com.explorationremix.world.lava.LavaCycle;
+import com.explorationremix.world.quake.QuakeSchedule;
 
 /**
- * The rising lava's own tremor (0.29.2), laid over the quakes so the lava's event never feels like a quake (Taran: "add
+ * The rising lava's own tremor (0.29.6), laid over the quakes so the lava's event never feels like a quake (Taran: "add
  * rising lava's tremors on top of the earthquakes to distinguish the feel of the two events"). A quake jolts and rolls
  * slowly; the lava throbs: a fine fast shiver of the view that swells and eases about once a second and never jolts
  * ({@link Shake#throb}), under a deep hum through the rock that climbs in pitch as the rise nears, and, between the
@@ -38,6 +39,11 @@ final class LavaTremor {
     static final int RUMBLE_FIRST = 500, RUMBLE_LAST = 220;
     /** A rumble keeps clear of a quake: none while one shakes or this many ticks after it. */
     static final int RUMBLE_CLEAR = 40;
+    /**
+     * Nor does one start this many ticks or less before the build-up's next quake: a rumble rolls for about 6.5 seconds,
+     * and a quake coming in under it would bury it (the rig heard two of six start 2 seconds before one).
+     */
+    static final int RUMBLE_AHEAD = 150;
 
     /**
      * The tremor's strength, 0 to 1, at {@code into} ticks into {@code phase} ({@code u} of the way through it): the build-up
@@ -90,6 +96,20 @@ final class LavaTremor {
     static int rumbleGap(double u, double r) {
         double gap = RUMBLE_FIRST + (RUMBLE_LAST - RUMBLE_FIRST) * clamp01(u);
         return (int) Math.round(gap * (0.75 + 0.5 * clamp01(r)));
+    }
+
+    /**
+     * Ticks from {@code into} ticks into a build-up of {@code w} ticks to the start of its next quake, the nonstop one
+     * included, when the server's quakes run ({@link QuakeSchedule#runUpStart}: the same clock as the server's), or
+     * {@link Integer#MAX_VALUE} when none is left.
+     */
+    static int toNextQuake(int into, int w) {
+        int stop = QuakeSchedule.nonstopFrom(w);
+        for (int k = 0; k <= stop; k++) {
+            int at = QuakeSchedule.runUpStart(k, w);
+            if (at > into) return at - into;
+        }
+        return Integer.MAX_VALUE;
     }
 
     private static double smooth(double x) {

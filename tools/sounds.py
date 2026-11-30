@@ -89,7 +89,7 @@ SUBTITLES = {
 
 
 # The Basalt Galleries' lava cycle, played by each client (LavaWarnings.java), not by a biome: the rumbles that warn of
-# a rise (synth_lava_sounds.py makes them), the rise's continuous surge, and since 0.29.2 the deep hum of the lava's own
+# a rise (synth_lava_sounds.py makes them), the rise's continuous surge, and since 0.29.6 the deep hum of the lava's own
 # tremor over the quakes (a seamless loop, not streamed so it never takes one of the game's 8 streamed sounds from the
 # rise's surge and the eruptions' roars; the client raises its pitch toward the rise).
 LAVA_EVENTS = {
@@ -110,7 +110,7 @@ LAVA_SUBTITLES = {"lava.rumble": "The deep rock rumbles", "lava.surge": "Lava su
 # vent's rumble as it warns (played at volume 6: 96 blocks), the deep boom of its burst and the roar of its fountain
 # (both placed at the vent with no fading, their volume set by the distance, so they are heard across the Caldera with
 # their direction; the roar a seamless loop, streamed), a lava bomb's whistle (a loop that follows it at volume 6: 96
-# blocks) and its far blast (volume 8: 128 blocks). 0.29.2: an eruption past its range is heard from afar, a muffled boom
+# blocks) and its far blast (volume 8: 128 blocks). 0.29.6: an eruption past its range is heard from afar, a muffled boom
 # and a low far roar (a seamless loop, not streamed: the game has only 8 streamed sounds at once, and up to three of
 # these may roar at a time), played as ambient sounds at the vent with no fading.
 QUAKE_EVENTS = {

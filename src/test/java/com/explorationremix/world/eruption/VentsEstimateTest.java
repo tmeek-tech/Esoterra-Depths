@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A far vent whose chunk is not loaded is taken from the field (Vents.estimate, 0.29.2): its crater floor the crater's
+ * A far vent whose chunk is not loaded is taken from the field (Vents.estimate, 0.29.6): its crater floor the crater's
  * depth under the stack's top, its rim that top just outside the crater, its mouth over both, no lava in it, the room
  * over it counted as the most; and every stack the field makes reads within the rows a world read accepts.
  */

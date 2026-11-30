@@ -328,7 +328,7 @@ class ShakeTest {
     // ================================================================================================ helpers
 
     /**
-     * The rising lava's own tremor (0.29.2): a fine shiver of 5 to 9 a second, mostly up and down, within its size, that
+     * The rising lava's own tremor (0.29.6): a fine shiver of 5 to 9 a second, mostly up and down, within its size, that
      * throbs with its pulse (from 0.3 of its size between the beats to all of it at each), and nothing at all at size 0.
      */
     @Test

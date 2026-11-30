@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes the Basalt Galleries' lava cycle sounds from scratch, with synth_sounds.py's building blocks: the rumbles that
-warn of a rise (lava_rumble1-3), the rise's continuous surge (lava_surge, a seamless loop) and, since 0.29.2, the deep
+warn of a rise (lava_rumble1-3), the rise's continuous surge (lava_surge, a seamless loop) and, since 0.29.6, the deep
 hum of the lava's own tremor over the quakes (lava_tremor, a seamless loop, drawn from a seed of its own so the older
 files stay byte for byte as they were). Kept apart from the biomes' ambient sounds so either set can be remade alone;
 deterministic, with its own random seeds.
@@ -85,7 +85,7 @@ TREMOR_HARMONICS = {1: 0.9, 2: 1.0, 3: 0.85, 4: 0.65, 5: 0.45, 6: 0.3, 7: 0.2, 8
 
 
 def lava_tremor(rng, seconds=TREMOR_SECONDS, f0=TREMOR_F0):
-    """The lava's own tremor (0.29.2): the rock humming as the lava pushes up under it, a rough tonal drone like a
+    """The lava's own tremor (0.29.6): the rock humming as the lava pushes up under it, a rough tonal drone like a
     volcano's harmonic tremor. Each harmonic of f0 is a narrow band of noise rather than a pure tone (so it roars and
     wavers like rock, never buzzes like a wire), over a sub-bass roll, with lava churning deep down and a slow swell, in a
     big dark hall. Nothing like the quakes' dry stone (synth_quake_sounds.py keeps those over 80 Hz). Loops."""
@@ -118,7 +118,7 @@ def main():
     for k in range(1, 4):
         save(f"lava_rumble{k}", lava_rumble(rng))
     save("lava_surge", lava_surge(rng), 3)
-    # 0.29.2, from its own seed (the files above stay as they were)
+    # 0.29.6, from its own seed (the files above stay as they were)
     save("lava_tremor", lava_tremor(np.random.default_rng(20261130)), 3)
 
 

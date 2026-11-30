@@ -5,7 +5,7 @@ rumble (quake_rumble1-2), a tremor's crackle (quake_tremor1-3), the crack overhe
 hiss of something falling into the lava (bomb_fizz1-2, shared with the eruptions' lava bombs); and the eruptions' own:
 a vent rumbling as it wakes (eruption_rumble), the deep boom of its burst (eruption_boom1-2), the roar of its fountain
 (eruption_roar, a seamless loop), a lava bomb's whistle in flight (bomb_whistle, a seamless loop) and its far blast
-(bomb_burst1-2); and since 0.29.2 an eruption heard from afar, through the rock, past its range: a muffled boom
+(bomb_burst1-2); and since 0.29.6 an eruption heard from afar, through the rock, past its range: a muffled boom
 (eruption_far_boom1-2) and a low far roar (eruption_far_roar, a seamless loop), made with a seed of their own so every
 older file stays as it was. The eruptions' sounds may be deep (the boom is a 30 to 50 Hz thump): they are heard as a vent
 bursts, and never stand for the lava's clock; the band check below is for the quake files alone.
@@ -31,7 +31,7 @@ from synth_sounds import (OUT, SR, add_clipped, add_wrapped, bandpass, brown, co
 from synth_lava_sounds import gloop, rumble_noise
 
 SEED = 20261107
-# The far eruption's files (0.29.2) draw from their own seed, after all the others.
+# The far eruption's files (0.29.6) draw from their own seed, after all the others.
 FAR_SEED = 20261130
 # The quake files and their lengths in seconds: each must keep under 1 % of its energy below 80 Hz.
 QUAKE_FILES = {"quake_rumble": (2, 10.0), "quake_tremor": (3, 1.5), "quake_crack": (3, 0.5), "quake_creak": (3, 1.0),
@@ -447,7 +447,7 @@ def main():
     save("bomb_whistle", bomb_whistle(rng))
     for k in range(1, 3):
         save(f"bomb_burst{k}", bomb_burst(rng))
-    # 0.29.2: the eruption heard from afar, from its own seed
+    # 0.29.6: the eruption heard from afar, from its own seed
     far = np.random.default_rng(FAR_SEED)
     for k in range(1, 3):
         save(f"eruption_far_boom{k}", eruption_far_boom(far))

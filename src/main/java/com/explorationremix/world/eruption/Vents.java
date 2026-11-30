@@ -78,7 +78,7 @@ final class Vents {
     }
 
     /**
-     * Vent {@code v} as the field made it, for one whose chunk is not loaded (0.29.2: a far Caldera erupts for the players
+     * Vent {@code v} as the field made it, for one whose chunk is not loaded (0.29.6: a far Caldera erupts for the players
      * who hear it from afar, a show only, and nothing of it is seen): its crater floor {@code depth} rows under the stack's
      * top, which stands {@code height} rows over the lava table; its rim that top just outside the crater, a little lower
      * ({@code GalleriesField.coneFloor}); no lava in it; the room over it unknown, counted as {@link #ROOM_CAP} (no bomb

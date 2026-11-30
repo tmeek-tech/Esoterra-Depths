@@ -15,7 +15,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The one camera hook for the Basalt Galleries' shaking (0.9.0): the lava's warning and, since 0.29.2, its own tremor
+ * The one camera hook for the Basalt Galleries' shaking (0.9.0): the lava's warning and, since 0.29.6, its own tremor
  * over the quakes (LavaWarnings), the quakes (QuakeEffects) and the eruptions' jolts, each with its own waveform, summed
  * by {@link Shake} and added to the view's angles. The gates are applied once, to the sum: nothing with the client's
  * screenShake off; scaled by its shakeStrength and the game's Distortion Effects; nothing while the lava clock, a quake

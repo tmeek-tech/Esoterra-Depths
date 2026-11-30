@@ -15,7 +15,7 @@ class LavaNetTest {
     void theVersionIsSix() {
         // any change to a message's fields needs a new version, so an old client is refused cleanly when it joins
         // (4: 0.21.6's sync carried the rise's climbs; 5: 0.25.4's says whether the quakes run instead, and the nonstop quake;
-        // 6: 0.29.2's eruption says how far it is heard from afar)
+        // 6: 0.29.6's eruption says how far it is heard from afar)
         assertEquals("6", LavaNet.VERSION);
     }
 

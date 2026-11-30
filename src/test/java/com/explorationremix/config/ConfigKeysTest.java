@@ -166,7 +166,7 @@ class ConfigKeysTest {
     }
 
     /**
-     * 0.29.2: an eruption is heard from afar up to farRange, the pick's 800 blocks (Taran's card; its other answers, 500
+     * 0.29.6: an eruption is heard from afar up to farRange, the pick's 800 blocks (Taran's card; its other answers, 500
      * and 1,000 blocks, are inside its range), and 0 turns that off.
      */
     @Test

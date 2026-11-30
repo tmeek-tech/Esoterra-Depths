@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  * debris message is new. Version 4 (0.21.6): the sync carries the rise's climbs and the share of it their breaks take,
  * as the client draws the lava's plane at the height the server reckons. Version 5 (0.25.4): the rise is one climb, so
  * the sync drops those two and says instead whether the quakes run (they are the build-up's warning then, and the
- * client's own lava rumbles keep quiet), and a quake may be the rise's own ({@link Quake#RISE}). Version 6 (0.29.2): an
+ * client's own lava rumbles keep quiet), and a quake may be the rise's own ({@link Quake#RISE}). Version 6 (0.29.6): an
  * eruption carries how far it is heard from afar ({@link Eruption#far}). A client of another version is refused cleanly
  * when it joins.
  */
@@ -128,7 +128,7 @@ public final class LavaNet {
      * at {@code strength} (0 to 1), its fountain and plume {@code scale} times their size (larger as the lava rises), its
      * particles drawn from {@code seed}. {@code held} is ticks into it while held, or -1; {@code range} is the server's
      * {@code heardRange}, how far the boom, the roar and the far particles reach; {@code far} is its {@code farRange}
-     * (0.29.2), how far past that it is heard from afar (a muffled boom and a far roar, nothing seen), or 0. The lava
+     * (0.29.6), how far past that it is heard from afar (a muffled boom and a far roar, nothing seen), or 0. The lava
      * bombs are the server's own entities. About 77 bytes.
      */
     public record Eruption(byte kind, int id, double x, double z, int floorY, int mouthY, float r, long start, int pre, int burst,

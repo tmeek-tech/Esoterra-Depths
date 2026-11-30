@@ -332,7 +332,7 @@ public final class QuakeEffects {
 
     /**
      * True while a big quake or the nonstop quake shakes on this client, or for {@code margin} ticks after the last of them
-     * ended (0.29.2: the lava's own rumbles keep to the still moments between the build-up's quakes).
+     * ended (0.29.6: the lava's own rumbles keep to the still moments between the build-up's quakes).
      */
     static boolean shaking(ClientLevel level, int margin) {
         if (owner.get() != level) return false;

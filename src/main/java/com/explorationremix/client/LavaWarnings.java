@@ -38,7 +38,7 @@ import javax.annotation.Nullable;
  * <ul>
  *     <li><b>Warning</b>, the build-up (the lava still at its table): the lava's surface bubbling and bursting more and
  *     more, with pops, smoke and embers. Since 0.25.4 the quakes are the build-up's warning (Taran's card: "no, quakes
- *     are the warning"); since 0.29.2 the lava's own tremor lies over them ({@link LavaTremor}): a throbbing shiver of
+ *     are the warning"); since 0.29.6 the lava's own tremor lies over them ({@link LavaTremor}): a throbbing shiver of
  *     the view and a deep hum through the rock, faint at first, growing and climbing in pitch toward the rise, and the
  *     lava's deep rumbles now and then between the quakes, each swelling the tremor (never a jolt: the jolts are the
  *     quakes'). With the quakes off, as before: deep rumbles through the rock, far apart at first and closer and louder
@@ -75,7 +75,7 @@ public final class LavaWarnings {
     private static int pops, hisses;
     @Nullable private static Surge surge;
     /**
-     * The lava's own tremor over the quakes (0.29.2, {@link LavaTremor}): its size in degrees now and a tick ago, its
+     * The lava's own tremor over the quakes (0.29.6, {@link LavaTremor}): its size in degrees now and a tick ago, its
      * pulse's phase now and a tick ago (in cycles, kept under 1) and throbs a second, the next of its rumbles, the age of
      * the last rumble's swell (-1: none) and its hum.
      */
@@ -168,14 +168,16 @@ public final class LavaWarnings {
         LavaCycle.State st = level.dimension() == Level.OVERWORLD ? now(level) : null;
         float tremor = 0, surgeVolume = 0, throbTarget = 0, humVolume = 0, humPitch = (float) LavaTremor.PITCH_FROM;
         if (st != null && s != null && cycle != null && s.quakes()) {
-            // 0.29.2: the rising lava's own tremor over the quakes, felt as they are (in full in the Galleries, fading
+            // 0.29.6: the rising lava's own tremor over the quakes, felt as they are (in full in the Galleries, fading
             // over the rows above), more strongly the nearer the lava's surface
             double h = Shake.height(player.getY(), s.bottom(), s.top());
             double u = st.progress(), lvl = LavaTremor.level(st.phase(), u, st.into());
             pulseRate = LavaTremor.rate(st.phase(), u, st.into());
             if (h > 0 && lvl > 0) {
                 float near = nearness(level, player, s);
-                if (st.phase() == LavaCycle.Phase.WARNING && !s.frozen()) lavaRumble(mc, level, level.random, u, (float) (near * h));
+                if (st.phase() == LavaCycle.Phase.WARNING && !s.frozen()) {
+                    lavaRumble(mc, level, level.random, u, (float) (near * h), LavaTremor.toNextQuake(st.into(), cycle.length(LavaCycle.Phase.WARNING)));
+                }
                 double swell = LavaTremor.SWELL * LavaTremor.swell(swellAge);
                 throbTarget = s.frozen() ? 0 : (float) (LavaTremor.PEAK * (lvl + swell) * near * h);
                 humVolume = (float) (LavaTremor.humVolume(lvl) * (0.5 + 0.5 * near) * h);
@@ -269,14 +271,15 @@ public final class LavaWarnings {
     }
 
     /**
-     * The lava's own deep rumbles in the build-up, over the quakes (0.29.2): when one is due, it waits while a quake shakes
-     * (and {@link LavaTremor#RUMBLE_CLEAR} ticks after), then rolls through the rock all round the listener at a volume
-     * growing toward the rise, {@code loud} by the player's nearness and height, and swells the tremor for its few seconds
-     * instead of jolting the view.
+     * The lava's own deep rumbles in the build-up, over the quakes (0.29.6): when one is due, it waits while a quake shakes
+     * (and {@link LavaTremor#RUMBLE_CLEAR} ticks after) or the next comes within {@link LavaTremor#RUMBLE_AHEAD} ticks
+     * ({@code toQuake}), then rolls through the rock all round the listener at a volume growing toward the rise,
+     * {@code loud} by the player's nearness and height, and swells the tremor for its few seconds instead of jolting the
+     * view.
      */
-    private static void lavaRumble(Minecraft mc, ClientLevel level, RandomSource random, double u, float loud) {
+    private static void lavaRumble(Minecraft mc, ClientLevel level, RandomSource random, double u, float loud, int toQuake) {
         if (--nextLavaRumble > 0) return;
-        if (QuakeEffects.shaking(level, LavaTremor.RUMBLE_CLEAR)) {
+        if (toQuake <= LavaTremor.RUMBLE_AHEAD || QuakeEffects.shaking(level, LavaTremor.RUMBLE_CLEAR)) {
             nextLavaRumble = 20;
             return;
         }
@@ -300,7 +303,7 @@ public final class LavaWarnings {
     static double clock(float partialTick) { return ticks + partialTick; }
 
     /**
-     * The lava's own tremor's size now, in degrees, between the last two ticks (0.29.2): CameraShake adds it with its
+     * The lava's own tremor's size now, in degrees, between the last two ticks (0.29.6): CameraShake adds it with its
      * throbbing waveform ({@link Shake#throb}) at its pulse's phase ({@link #pulse}), after the same gates.
      */
     static float throbAmplitude(float partialTick) { return Mth.lerp(partialTick, throbBefore, throb); }
@@ -451,7 +454,7 @@ public final class LavaWarnings {
     }
 
     /**
-     * The lava tremor's deep hum through the rock (0.29.2): loops all round the listener, following its target volume, and
+     * The lava tremor's deep hum through the rock (0.29.6): loops all round the listener, following its target volume, and
      * gliding to its target pitch, which climbs through the build-up (the game plays it at 0.5 to 2).
      */
     private static final class Hum extends AbstractTickableSoundInstance {

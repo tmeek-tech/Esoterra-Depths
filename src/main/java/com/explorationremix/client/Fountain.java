@@ -4,7 +4,7 @@ package com.explorationremix.client;
  * The numbers of an eruption as each client plays it (0.9.0, spec 5.5), kept apart from Minecraft so a test can follow
  * them, as {@link Shake} and {@link SmokePuff} are: how hard the fountain throws at each moment of the burst, how the
  * roar swells and dies, how loud the boom and the roar are from afar, when the vent's rumble may still start, how a lava
- * bomb's whistle rises and falls, how an eruption past its range is heard from afar (0.29.2), and how the far particles
+ * bomb's whistle rises and falls, how an eruption past its range is heard from afar (0.29.6), and how the far particles
  * are thinned and grown; and (the pack's look fixes) how many lava gobs, fireballs and ash puffs make the spectacle, how
  * the jet fans out, how long a gob flies, how the start's flash dies and how hard the plume is thrown. Time is in ticks into the burst (the server's game time against the
  * eruption's start, or the held moment), so a slow client and a held eruption play the same moment as the server.
@@ -237,7 +237,7 @@ final class Fountain {
     static double roarVolume(double d, int range) { return clamp(1.2 - d / Math.max(1, range), 0.1, 1); }
 
     // ------------------------------------------------------------------------------------------------ heard from afar
-    // (0.29.2, Taran: "make the Caldera's eruptions heard throughout the lower Galleries")
+    // (0.29.6, Taran: "make the Caldera's eruptions heard throughout the lower Galleries")
 
     /**
      * Past its range, up to its far range, an eruption is heard from afar: a muffled boom ({@code eruption.far_boom})

@@ -18,7 +18,7 @@ public final class ERSounds {
 
     /**
      * The Basalt Galleries' lava cycle (client.LavaWarnings): a rumble through the rock before the rise, the rise's surge,
-     * and since 0.29.2 the deep hum of the lava's own tremor over the quakes, which climbs in pitch toward the rise.
+     * and since 0.29.6 the deep hum of the lava's own tremor over the quakes, which climbs in pitch toward the rise.
      */
     public static final RegistryObject<SoundEvent> LAVA_RUMBLE = register("lava.rumble");
     public static final RegistryObject<SoundEvent> LAVA_SURGE = register("lava.surge");
@@ -37,7 +37,7 @@ public final class ERSounds {
     /**
      * The eruptions (client.EruptionEffects and client.BombEffects, 0.9.0; tools/synth_quake_sounds.py makes them): a
      * vent rumbling as it warns, the deep boom of its burst and the roar of its fountain, and both heard from afar
-     * (0.29.2: a muffled boom and a low far roar, for the players past the eruption's heardRange); a lava bomb's whistle
+     * (0.29.6: a muffled boom and a low far roar, for the players past the eruption's heardRange); a lava bomb's whistle
      * in flight, its far blast, and lava hissing where it or a ceiling block falls into the lava.
      */
     public static final RegistryObject<SoundEvent> ERUPTION_RUMBLE = register("eruption.rumble");

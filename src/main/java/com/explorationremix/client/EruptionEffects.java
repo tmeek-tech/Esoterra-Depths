@@ -54,7 +54,7 @@ import java.util.PriorityQueue;
  *     below by the fountain and billowing charcoal brown above, that climbs to the vault, spreads under it and goes on
  *     puffing for ten seconds after the fountain. All of it in full at strength 1, in gusts after the burst's first
  *     second, and larger by the eruption's {@code scale} once the lava rises.</li>
- *     <li><b>Heard from afar</b> (0.29.2, Taran: "make the Caldera's eruptions heard throughout the lower Galleries"):
+ *     <li><b>Heard from afar</b> (0.29.6, Taran: "make the Caldera's eruptions heard throughout the lower Galleries"):
  *     past the eruption's range, up to its far range, nothing of it is seen and its rumble does not carry, but its burst
  *     comes through the rock as a muffled boom ({@code eruption.far_boom}) and then a low far roar
  *     ({@code eruption.far_roar}) that swells in, lasts as long as the fountain and dies away with it; both placed at the
@@ -129,7 +129,7 @@ public final class EruptionEffects {
         /** The warning's lava pops' clock: a pop each time it passes 1 (it runs on while held, so a held warning pops too). */
         double popClock;
         @Nullable Roar roar;
-        /** Its roar heard from afar (0.29.2). */
+        /** Its roar heard from afar (0.29.6). */
         @Nullable Roar farRoar;
 
         void set(LavaNet.Eruption e) {
@@ -257,11 +257,11 @@ public final class EruptionEffects {
 
     /**
      * The eruption's sounds at {@code t} ticks into it, heard {@code d} blocks from the vent: the rumble, the boom, the
-     * roar; past its range, up to its far range, the far boom and the far roar instead (0.29.2), and past that nothing.
+     * roar; past its range, up to its far range, the far boom and the far roar instead (0.29.6), and past that nothing.
      */
     private static void sounds(Minecraft mc, ClientLevel level, Vent v, double t, double d) {
         RandomSource random = level.random;
-        // 0.29.2: with a far range, past its range it is heard from afar, and past that not at all
+        // 0.29.6: with a far range, past its range it is heard from afar, and past that not at all
         boolean past = v.far > v.range && d > v.range, afar = Fountain.heardFromAfar(d, v.range, v.far);
         // not yet begun on this clock: the rumble waits for it
         if (!v.rumbled && t >= 0) {
@@ -322,7 +322,7 @@ public final class EruptionEffects {
     }
 
     /**
-     * The fountain's roar heard from afar {@code d} blocks off, {@code tb} ticks into the burst (0.29.2): it swells in as
+     * The fountain's roar heard from afar {@code d} blocks off, {@code tb} ticks into the burst (0.29.6): it swells in as
      * the far boom arrives ({@link Fountain#farRoarEnvelope}) and lasts as long as the fountain, a share of the boom's
      * loudness, faint over the Galleries as the quakes are.
      */

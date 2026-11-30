@@ -16,7 +16,7 @@ import java.util.List;
  *     {@link #RISE_ROLL} of its size between surges, swelling to {@link #SURGE_PEAK} at each surge every 5 to 10 seconds
  *     with a kick of the view (the first, as the quakes run together, a big quake's whole onset), fading out as the
  *     lava slows into the brim.</li>
- *     <li><b>The rising lava's own tremor</b> ({@link #throb}, 0.29.2): laid over the build-up's quakes and the nonstop
+ *     <li><b>The rising lava's own tremor</b> ({@link #throb}, 0.29.6): laid over the build-up's quakes and the nonstop
  *     quake, a fine shiver of 5 to 9 a second that swells and eases about once a second, never a jolt or a sway, so the
  *     lava's event feels unlike a quake ({@link LavaTremor}).</li>
  *     <li><b>A tremor or a climb answer</b> ({@link #tremor}): a short shiver of 10 to 12 a second, no sway, no jolt.</li>
@@ -79,7 +79,7 @@ final class Shake {
     }
 
     /**
-     * Adds the rising lava's own tremor (0.29.2, {@link LavaTremor}) of amplitude {@code a} degrees at {@code t} on the
+     * Adds the rising lava's own tremor (0.29.6, {@link LavaTremor}) of amplitude {@code a} degrees at {@code t} on the
      * lava's clock, {@code phi} cycles into its pulse: a fine fast shiver of 5 to 9 a second, mostly up and down, a little
      * roll and less yaw, whose size swells and eases once a cycle between {@link #THROB_FLOOR} and the whole of it. No
      * jolt and no slow sway, so laid over a quake's roll it reads as something else: the lava throbbing under the rock.

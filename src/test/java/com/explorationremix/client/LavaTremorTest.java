@@ -1,13 +1,14 @@
 package com.explorationremix.client;
 
 import com.explorationremix.world.lava.LavaCycle;
+import com.explorationremix.world.quake.QuakeSchedule;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The rising lava's own tremor (LavaTremor, 0.29.2): it grows through the build-up and is strongest while the lava climbs,
+ * The rising lava's own tremor (LavaTremor, 0.29.6): it grows through the build-up and is strongest while the lava climbs,
  * easing into the brim and fading out at full, with nothing in the calm and the fall; its pulse quickens and its hum
  * climbs toward the rise, all without a step between the phases; the lava's own rumbles swell it for a few seconds and
  * come closer together toward the rise.
@@ -102,5 +103,27 @@ class LavaTremorTest {
         assertEquals(Math.round(LavaTremor.RUMBLE_LAST * 1.25), LavaTremor.rumbleGap(1, 1));
         // each rumble's swell is over before the next can come
         assertTrue(LavaTremor.SWELL_LEN < LavaTremor.rumbleGap(1, 0));
+    }
+
+    @Test
+    void aRumbleKeepsClearOfTheNextQuake() {
+        // the default 3-minute build-up: quakes at 0, 60, 100, 127, 144, 156 and 164 seconds, nonstop from 169.5
+        int w = 3600, stop = QuakeSchedule.nonstopFrom(w);
+        assertEquals(7, stop);
+        assertEquals(1200, LavaTremor.toNextQuake(0, w));
+        assertEquals(1, LavaTremor.toNextQuake(1199, w));
+        assertEquals(800, LavaTremor.toNextQuake(1200, w));
+        // the last before the nonstop quake counts too
+        assertEquals(QuakeSchedule.runUpStart(stop, w) - 3300, LavaTremor.toNextQuake(3300, w));
+        assertEquals(Integer.MAX_VALUE, LavaTremor.toNextQuake(QuakeSchedule.runUpStart(stop, w), w));
+        // the rig heard a rumble start 2 seconds before the quake at 144 s: now it waits for that quake to pass
+        assertTrue(LavaTremor.toNextQuake(2849, w) <= LavaTremor.RUMBLE_AHEAD);
+        // and the first three gaps still leave a rumble room to start, after even the longest quake (the config's 10
+        // seconds and a quarter more) and before the next comes near
+        for (int k = 1; k <= 3; k++) {
+            int gap = QuakeSchedule.runUpStart(k, w) - QuakeSchedule.runUpStart(k - 1, w);
+            int quake = Math.min(250, QuakeSchedule.runUpLength(k - 1, w));
+            assertTrue(gap - quake - LavaTremor.RUMBLE_CLEAR - LavaTremor.RUMBLE_AHEAD > 0, "gap " + k);
+        }
     }
 }
