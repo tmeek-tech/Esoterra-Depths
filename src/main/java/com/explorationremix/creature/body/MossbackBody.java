@@ -39,6 +39,11 @@ public final class MossbackBody {
             BEND_HIPS = Math.toRadians(32), BEND_TAIL = Math.toRadians(34);
     /** How much the neck and the head steer by the way the head leads rather than the body behind them. */
     static final double NECK_LEAD = 0.45, HEAD_LEAD = 0.65;
+    /**
+     * They steer by it fully while at least this much of it (the sine of its angle from their rock's way out) lies across
+     * their rock, and less, as the square of the share, where less does.
+     */
+    static final double LEAD_ACROSS = 0.5;
     /** The middle's height eases back to the rock by this share a tick after the box pops up or down. */
     static final double SETTLE_MIDDLE = 0.5;
     /** The tail: momentum kept a tick, its weight (blocks per tick per tick), stiffness at its base and tip. */
@@ -308,14 +313,22 @@ public final class MossbackBody {
         limitBend(pos[s], pos[nk], pos[h], spec.length(nk, h), BEND_NECK);
     }
 
-    /** The way on from b: straight on from a to b, turned by {@code share} toward the way the head leads (across the rock). */
+    /**
+     * The way on from b: straight on from a to b, turned by {@code share} toward the way the head leads (across the
+     * rock). Where that way points nearly straight out of the rock (the head hanging down a face that faces the way it
+     * heads, or meeting a wall it heads into), it says next to nothing of which way across the rock to lead, and leads
+     * less: a turn of a hair would otherwise swing the head out sideways.
+     */
     private void steer(Vector3d a, Vector3d b, double share, Vector3d rockUp, Vector3d out) {
         Vector3d on = t2.set(b).sub(a);
         if (on.lengthSquared() < 1.0E-9) on.set(leadEased);
         on.normalize();
         Vector3d lead = along(t3.set(leadEased), rockUp);
-        if (lead.lengthSquared() < 1.0E-6) lead.set(on);
-        else lead.normalize();
+        double across = lead.length();
+        if (across < 1.0E-6) { out.set(on); return; }
+        lead.div(across);
+        double w = Math.min(1.0, across / LEAD_ACROSS);
+        share *= w * w;
         out.set(on).mul(1.0 - share).fma(share, lead);
         if (out.lengthSquared() < 1.0E-6) out.set(on);
         out.normalize();
