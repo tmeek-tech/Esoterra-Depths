@@ -116,9 +116,11 @@ PARTICLES = {
 # (UpperCaveSounds, in every upper cave, the pack's own too), so their biomes keep only the drips, at the rate they had
 # (the birds were two in three of their additions); the frozen caves are cold and still; every Deep Gardens biome hushes,
 # a far vent sighing every half minute or so; the Galleries keep their pops' rate and lose the rolls of rumbling, which
-# stay the lava's warning; their refuge, the Obsidian Tubes, sounds like the Wasteland's.
+# stay the lava's warning; their refuge, the Obsidian Tubes, sounds like the Wasteland's. 0.28.1 (Taran: "make the ice
+# cracking noises only play when you're over a lake"): the frozen caves keep only their draft; the ice's ticks and far
+# singing went from their additions to the lake ice itself (the client's LakeIceSounds, over any frozen lake).
 UPPER_DRIPS = f"{MOD}:ambient.upper.additions"
-FROZEN = (f"{MOD}:ambient.frozen.loop", f"{MOD}:ambient.frozen.additions", 0.004)
+FROZEN = (f"{MOD}:ambient.frozen.loop", None, 0)
 HUSH = (f"{MOD}:ambient.gardens.loop", f"{MOD}:ambient.gardens.additions", 0.0015)
 GALLERIES_SOUND = (f"{MOD}:ambient.basalt.loop", f"{MOD}:ambient.basalt.additions", 0.0072)
 REFUGE_SOUND = (f"{MOD}:ambient.hollows.loop", f"{MOD}:ambient.hollows.additions", 0.004)

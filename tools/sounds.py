@@ -31,24 +31,30 @@ EVENTS = {
     # Upper Caves (0.20.9, Taran: "Change bird noises in the Upper Caves to calm, atmospheric cricket noises"): no biome
     # plays a loop here any more. The client's UpperCaveSounds plays the crickets in the mod's own upper caves, where
     # the birds were (card pick "Only where the birds were", 0.21.1; the client config can add the pack's own caves): a
-    # stereo bed, a soft far chorus of tree crickets (card pick "Far chorus only"), and a single cricket (two in a big
-    # cave) singing now and then from the rock near you, which goes quiet as you come close (positional, mono; card pick
-    # "Yes, it goes quiet"). The mod's own upper caves keep their water drips as additions. Made by
+    # stereo bed, a soft far chorus of tree crickets (card pick "Far chorus only"). 0.28.1 (Taran: "remove ... the bird
+    # noises in the upper caves"): the single crickets that sang now and then from the rock near you, slow pure chirps
+    # that read as a bird calling, are gone. The mod's own upper caves keep their water drips as additions. Made by
     # synth_layer_sounds.py, like everything new in 0.20.9.
     "ambient.upper.crickets": [own("crickets_loop", 0.75, stream=True)],
-    "ambient.upper.cricket": [own(f"cricket{i}", 0.5, attenuation_distance=24) for i in range(1, 5)],
     "ambient.upper.additions": [own(f"drip{i}", 0.5) for i in range(1, 5)],
     # The frozen caves (the Frozen Root Vaults and the Frost Fern Grottos; Taran's card pick "Cold and still"): no
-    # crickets in the cold, a thin draft, the tick of ice settling, and now and then (one in four) ice singing far off.
+    # crickets in the cold, a thin draft. 0.28.1 (Taran: "make the ice cracking noises only play when you're over a
+    # lake"): the ice's ticks and its far singing are no longer the biomes' additions, heard all through the cold caves;
+    # they are the lake ice's own (lake_ice.*, below).
     "ambient.frozen.loop": [own("cold_draft", 0.8, stream=True)],
-    "ambient.frozen.additions": [own(f"ice_tick{i}", 0.7, weight=3) for i in range(1, 4)] + [own(f"ice_song{i}", 0.6) for i in range(1, 4)],
     # Deep Gardens (0.20.9, Taran: "The Deep Gardens should be quiet"; card pick "Hushed, vents breathe up close"): a
-    # faint slow draft through the chimneys and a far vent sighing every half minute or so. A live vent's crown hisses and
-    # simmers, heard only within a few blocks (vent.simmer, VentCrownBlock). The drips and hot springs' bubbling of the
-    # old wet design are gone.
+    # faint slow draft through the chimneys and a far vent sighing every half minute or so. 0.28.1 (Taran: "remove the
+    # vent hissing noises in vents"): a live vent's crown no longer hisses and simmers up close; the far sighs stay (card
+    # pick "Keep the far sighs"). The drips and hot springs' bubbling of the old wet design are gone.
     "ambient.gardens.loop": [own("gardens_hush", 1.0, stream=True)],
     "ambient.gardens.additions": [own(f"vent_sigh{i}", 0.7) for i in range(1, 4)],
-    "vent.simmer": [own(f"vent_simmer{i}", 0.5, attenuation_distance=10) for i in range(1, 4)],
+    # Lake ice (0.28.1; the client's LakeIceSounds plays them over every frozen lake, river or sea, in the caves and under
+    # the sky: Taran's card pick "Every frozen lake"): the ice cracking round the player as they cross it, set in the ice
+    # a few blocks off (mono), and now and then the ice singing somewhere out across the lake (mono, set far out on the
+    # ice, so it carries further). Both dry, with no cave in them, so a lake under the sky sounds as right as one in a
+    # cave: they play on the blocks channel, where Sound Physics gives them the place's own echo.
+    "lake_ice.crack": [own(f"lake_crack{i}", 0.9, attenuation_distance=20) for i in range(1, 5)],
+    "lake_ice.song": [own(f"lake_song{i}", 1.0, attenuation_distance=48) for i in range(1, 4)],
     # Blue Reaches: a distant roar of falling water.
     "ambient.blue.loop": [own("blue_roar", 0.7, stream=True)],
     "ambient.blue.additions": [own(f"echo_drip{i}", 0.45, pitch=0.7) for i in range(1, 5)],
@@ -70,10 +76,11 @@ EVENTS = {
 }
 
 SUBTITLES = {
-    "ambient.upper.crickets": "Crickets chirp", "ambient.upper.cricket": "A cricket chirps",
+    "ambient.upper.crickets": "Crickets chirp",
     "ambient.upper.additions": "Water drips",
-    "ambient.frozen.loop": "A cold draft blows", "ambient.frozen.additions": "Ice settles",
-    "ambient.gardens.loop": "Air stirs", "ambient.gardens.additions": "A vent sighs far off", "vent.simmer": "A vent hisses",
+    "ambient.frozen.loop": "A cold draft blows",
+    "ambient.gardens.loop": "Air stirs", "ambient.gardens.additions": "A vent sighs far off",
+    "lake_ice.crack": "Lake ice cracks", "lake_ice.song": "Lake ice sings",
     "ambient.blue.loop": "Water roars far below", "ambient.blue.additions": "A drip echoes",
     "ambient.basalt.loop": "The deep rock rumbles", "ambient.basalt.additions": "Lava pops",
     "ambient.wasteland.loop": "The rock rumbles below", "ambient.wasteland.additions": "A distant rumble",

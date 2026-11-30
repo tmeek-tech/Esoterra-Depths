@@ -260,12 +260,17 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   above it, so no clouds (a shader pack's included) show past the edge of the drawn world in the deep caves.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
-  underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
-  and starting again once you have passed. The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
-  draft, and now and then the tick or the long falling song of ice. The Deep Gardens are hushed, a faint draft and a
-  far-off vent sighing now and then, and live vents hiss and simmer softly within a few blocks of their crowns. The
-  Basalt Galleries have a low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out.
-  `cricketCaves` and `nearCrickets` in `explorationremix-client.toml` say where the crickets sing.
+  underground). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin draft. The Deep Gardens are
+  hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a low, steady rumble of the
+  deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` in `explorationremix-client.toml`
+  says where the crickets sing. 0.28.1 took out three: the single crickets that sang from the rock near you (they read
+  as birds), the live vents' hiss up close, and the frozen caves' ice ticks heard everywhere in them.
+* **Lake ice** (0.28.1): over any frozen lake, river or sea, in the cold caves or under the sky, the ice talks. Standing
+  on it, or up to three blocks over it, you hear it crack now and then a few blocks off, twice as often while you walk
+  or run on it, and under you, deeper, when you drop onto it; every minute or so it sings somewhere far out across the
+  lake, a long falling whistle and its echoes off the far shores. A frozen puddle stays still: it takes ten blocks of ice
+  over water round you to make a lake. The sounds are dry and play on the blocks channel, set just over the ice, so
+  Sound Physics gives a cave lake its echo and leaves one under the sky open.
 
 ## Hostile mobs in groups
 
@@ -457,7 +462,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 ./gradlew build                 # jar in build/libs, runs the terrain tests
 python3 tools/gen_data.py       # regenerates every datapack JSON, model, texture and lang file from tools/*.py
 python3 tools/synth_sounds.py   # regenerates the drips, the Deep Blue Rift's roar and the rolls of distant rumbling
-python3 tools/synth_layer_sounds.py  # regenerates each layer's own ambience: crickets, ice, vents, the Galleries' rumble
+python3 tools/synth_layer_sounds.py  # regenerates each layer's own ambience (crickets, cold draft, vents, the Galleries' rumble) and the lake ice
 python3 tools/synth_lava_sounds.py  # regenerates the lava cycle's rumbles and surge
 python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' wind-up sounds
 ```

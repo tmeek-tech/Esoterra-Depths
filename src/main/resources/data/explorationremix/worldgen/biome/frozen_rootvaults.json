@@ -21,11 +21,7 @@
       },
       "probability": 0.005
     },
-    "ambient_sound": "explorationremix:ambient.frozen.loop",
-    "additions_sound": {
-      "sound": "explorationremix:ambient.frozen.additions",
-      "tick_chance": 0.004
-    }
+    "ambient_sound": "explorationremix:ambient.frozen.loop"
   },
   "spawners": {
     "monster": [
