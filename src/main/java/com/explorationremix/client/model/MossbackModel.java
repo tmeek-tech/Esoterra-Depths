@@ -76,7 +76,7 @@ public class MossbackModel extends EntityModel<MossbackEntity> {
         in.lookYaw = Mth.wrapDegrees(netHeadYaw) * Mth.DEG_TO_RAD;
         in.lookPitch = headPitch * Mth.DEG_TO_RAD;
         byte s = e.state();
-        in.thrash = s == MossbackEntity.GRAB;
+        in.thrash = s == MossbackEntity.GRAB || e.shakingCatch();
         in.eat = s == MossbackEntity.EAT;
         // dying, it rolls onto its back
         in.dying = e.deathTime > 0 ? Math.sqrt(Math.min(1.0, (e.deathTime + pt - 1.0) / 20.0 * 1.6)) : 0.0;

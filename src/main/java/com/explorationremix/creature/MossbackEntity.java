@@ -85,6 +85,10 @@ import java.util.UUID;
  * in its jaws along its crumbs, at a pace a walking player can follow, minding nobody unless it is hurt or someone
  * comes right up in front of it, and eats it at the den. One that catches nothing comes home after a while all the
  * same. Den-mates share their den as home, so they never fight each other; other families' lizards are rivals.
+ *
+ * <p>Lying still in the plants it can snap a Cave Bat out of a colony's stream flying past (0.25.7, Taran's card: "now
+ * and then, from ambush"; the colony decides it, {@link BatColony}): its jaws shoot open and shut on the bat, and a
+ * roamer carries it home in its jaws as any catch; a guard or a stray eats it where it lies.
  */
 public class MossbackEntity extends Monster implements ClimbMoveControl.Climber, WindUp {
     // ------------------------------------------------------------------------------------------------ tuning
@@ -124,16 +128,30 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
      * growl), so the strike can be timed. A strong attack landing in it stops the strike and stuns it (WindUp).
      */
     static final int REAR_TICKS = 10, LUNGE_TICKS = 10, MAX_HOLD = 80;
+    /**
+     * The snap at a bat flying past (0.25.7): its jaws close on it this many ticks in (the bat pulled in meanwhile, on the
+     * clients), it shakes it for {@link #SNAP_SHAKE} ticks, and it holds still with it, its head up, until
+     * {@link #SNAP_TICKS} before it goes on. It snaps at a bat within {@link #SNAP_REACH} of its jaws, not behind it (up
+     * to {@link #SNAP_SIDE} degrees off the way it looks), once at most for each pass of a colony ({@link #SNAP_AGAIN}
+     * ticks).
+     */
+    public static final int SNAP_BITE = 3, SNAP_SHAKE = 12, SNAP_TICKS = 50, SNAP_AGAIN = 200;
+    /** Holding its catch up after the snap, it rears this far (0 to 1; under the 0.45 that lifts its front feet). */
+    static final float SNAP_HOLD_REAR = 0.4F;
+    public static final double SNAP_REACH = 3.0, SNAP_SIDE = 110.0;
+    static final double SNAP_COS = Math.cos(Math.toRadians(SNAP_SIDE));
+    /** What it carries home after a snap: vanilla's bat (the colonies are vanilla's bats, and drawn as one in its jaws). */
+    public static final String BAT = "minecraft:bat";
 
     public static final TagKey<EntityType<?>> PREY = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(ExplorationRemix.MOD_ID, "mossback_prey"));
     private static final UUID HELD_SLOW = UUID.fromString("7d3c6b1e-2f4a-4c55-9a1b-6a0d7b1c9e21");
 
     // ------------------------------------------------------------------------------------------------ state
     public static final byte ROAM = 0, WAIT = 1, ALERT = 2, CHASE = 3, REAR = 4, LUNGE = 5, GRAB = 6, RECOIL = 7, SEARCH = 8,
-            EAT = 9, DROP = 10, CARRY = 11, HOME = 12;
+            EAT = 9, DROP = 10, CARRY = 11, HOME = 12, SNAP = 13;
     /** The state names, by id, for /remix mossback (MossbackCommands keeps its list in step with this one). */
     public static final String[] STATE_NAMES = {"roam", "wait", "alert", "chase", "rear", "lunge", "grab", "recoil", "search", "eat",
-            "drop", "carry", "home"};
+            "drop", "carry", "home", "snap"};
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(MossbackEntity.class, EntityDataSerializers.BYTE);
     /** The side its rock is on (a Direction's 3D value), or -1 while it falls or swims. */
     private static final EntityDataAccessor<Byte> DATA_SURFACE = SynchedEntityData.defineId(MossbackEntity.class, EntityDataSerializers.BYTE);
@@ -175,6 +193,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private boolean rearToDrop;
     private boolean frozen;                  // /remix mossback freeze: holds still where it is, in the state it is in
     @Nullable private MossbackWatch watch;   // /remix mossback watch: how it gets on, logged
+    private int snapTriedOn = -1;            // the colony it last had a try at as it flew past, and when
+    private long snapTriedAt = Long.MIN_VALUE / 2;
 
     // its family's den (see MossbackDen and DenRegistry; the den's record says which role it has)
     @Nullable private DenRegistry.Role role;
@@ -198,6 +218,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     /** Client: how far through its rear it is (0 to 1), for the tremble and the eyes' blaze, and ticks into it. */
     public float windup, windupO;
     private int windupTicks;
+    /** Client: ticks into a snap at a bat flying past. */
+    private int snapTicks;
     // client: the way it heads and the way out of its rock, eased; the way it heads now (its head leads with it)
     private Vec3 clientForward = new Vec3(0, 0, 1);
     private Vec3 clientUp = new Vec3(0, 1, 0);
@@ -530,6 +552,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             case DROP -> drop(t);
             case CARRY -> headHome(true);
             case HOME -> headHome(false);
+            case SNAP -> snap();
             default -> toState(ROAM, 0);
         }
         if (den != null && tickCount % 100 == 0) MossbackDen.checkIn(this);
@@ -746,6 +769,88 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         nav.stop();
         if (tickCount % 4 == 0 && spot(false)) return;
         if (stateTicks > stateLength) toState(ROAM, 0);
+    }
+
+    // --- the snap at a bat flying past (BatColony decides it)
+
+    /** Whether it lies still in the plants with its jaws empty: a bat flying past it may be snapped. */
+    public boolean lyingInWait() {
+        return state() == WAIT && ambushing && !carrying() && !frozen && isAlive() && !isDeadOrDying();
+    }
+
+    /** Whether a bat at {@code at} lies where its jaws can reach: near them, not behind it, nothing between. */
+    public boolean canSnapAt(Vec3 at) {
+        Vec3 m = mouth();
+        if (m.distanceToSqr(at) > SNAP_REACH * SNAP_REACH) return false;
+        Vec3 to = at.subtract(eyes());
+        double d = to.length();
+        if (d > 1.0E-3 && to.scale(1.0 / d).dot(lookDir()) < SNAP_COS) return false;
+        return level().clip(new ClipContext(eyes(), at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+    }
+
+    /** Its one try at colony {@code colony}'s stream as it flies past: false when it already had it this pass. */
+    public boolean triesFor(int colony, long now) {
+        if (colony == snapTriedOn && now - snapTriedAt < SNAP_AGAIN) return false;
+        snapTriedOn = colony;
+        snapTriedAt = now;
+        return true;
+    }
+
+    /**
+     * It snaps a bat out of the stream at {@code at}: it turns to it, its jaws shoot open (a bat's squeak, a snap), and
+     * {@link #SNAP_BITE} ticks on they shut on it; then it goes on with the bat in its jaws ({@link #snap}).
+     */
+    public void snapBat(Vec3 at) {
+        Vec3 to = at.subtract(bodyCentre());
+        Vec3 up = up();
+        Vec3 flat = to.subtract(up.scale(to.dot(up)));
+        if (flat.lengthSqr() > 1.0E-4) {
+            if (onFloor()) {
+                float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
+                setYRot(yaw);
+                yHeadRot = yaw;
+                yBodyRot = yaw;
+            } else {
+                forward = flat.normalize();
+                entityData.set(DATA_FORWARD, new Vector3f((float) forward.x, (float) forward.y, (float) forward.z));
+            }
+        }
+        getNavigation().stop();
+        toState(SNAP, SNAP_TICKS);
+        playSound(ERSounds.MOSSBACK_BITE.get(), 1.3F, 1.15F + random.nextFloat() * 0.15F);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.BAT_HURT, getSoundSource(), 0.9F, 0.9F + random.nextFloat() * 0.2F);
+    }
+
+    /**
+     * The snap: its jaws shut on the bat, it shakes it and holds it up a moment, and then home with it (a roamer) or eats
+     * it here. (Given its catch already, by /remix mossback hold, it keeps that one.)
+     */
+    private void snap() {
+        getNavigation().stop();
+        if (!onFloor()) setDeltaMovement(Vec3.ZERO);
+        if (stateTicks == SNAP_BITE && !carrying()) {
+            setCarried(BAT);
+            playSound(ERSounds.MOSSBACK_SHAKE.get(), 0.9F, 1.3F + random.nextFloat() * 0.15F);
+        }
+        if (stateTicks < stateLength) return;
+        if (!carrying()) setCarried(BAT);
+        hunger = 20 * 60 * (3 + random.nextInt(4));
+        if (isRoamer()) {
+            trip = RETURN;
+            toState(CARRY, 0);
+        } else {
+            toState(EAT, MEAL_TICKS);
+        }
+    }
+
+    /** For /remix bats ambush: it settles still in the plants where it is, to wait this long. */
+    public void lieInWait(int ticks) {
+        release(false);
+        setTarget(null);
+        setCarried("");
+        toState(WAIT, ticks);
+        waitSpot = blockPosition();
+        ambushing = true;
     }
 
     // --- senses
@@ -1317,7 +1422,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
                 lastSeen = le.position();
                 lastSeenTime = level().getGameTime();
                 byte s = state();
-                if (s == ROAM || s == WAIT || s == EAT || s == SEARCH || s == CARRY || s == HOME) {
+                if (s == ROAM || s == WAIT || s == EAT || s == SEARCH || s == CARRY || s == HOME || s == SNAP) {
                     chaseFrom = blockPosition();
                     toState(CHASE, 0);
                 }
@@ -1507,6 +1612,18 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         return true;
     }
 
+    /**
+     * For /remix mossback hold: it holds a catch of kind {@code id} up in its jaws, still, for {@code ticks}, as after a
+     * snap (and then goes on as after one).
+     */
+    public void holdCatch(String id, int ticks) {
+        release(false);
+        setTarget(null);
+        getNavigation().stop();
+        setCarried(id);
+        toState(SNAP, ticks);
+    }
+
     /** For /remix mossback foray: a roamer sets out on a foray now, whatever it was doing. */
     public boolean sendOut() {
         if (!isRoamer()) return false;
@@ -1611,10 +1728,11 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private void clientTick() {
         glowO = glow; jawO = jaw; rearO = rear; frillO = frill; windupO = windup;
         windupTicks = state() == REAR ? windupTicks + 1 : 0;
+        snapTicks = state() == SNAP ? snapTicks + 1 : 0;
         windup = windupTicks == 0 ? Math.max(0.0F, windup - 0.34F) : Math.min(1.0F, windupTicks / (float) REAR_TICKS);
         byte s = state();
         double moved = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getY() - yo) + Mth.square(getZ() - zo));
-        boolean lit = moved > 0.012 || s == ALERT || s == REAR || s == LUNGE || s == GRAB || s == DROP || isDeadOrDying();
+        boolean lit = moved > 0.012 || s == ALERT || s == REAR || s == LUNGE || s == GRAB || s == DROP || s == SNAP || isDeadOrDying();
         if (isDeadOrDying()) lit = deathTime < 10;
         glow = lit ? Math.min(1.0F, glow + 0.25F) : Math.max(0.0F, glow - 0.035F);
         float jawT = switch (s) {
@@ -1624,13 +1742,15 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             case ALERT -> 0.3F;
             case EAT -> 0.25F + 0.2F * Mth.sin(tickCount * 0.45F);
             case CARRY -> 0.22F;                      // a little open round the catch in its jaws
+            case SNAP -> snapTicks <= SNAP_BITE ? 1.0F : 0.22F;   // wide at the bat, then shut on it
             default -> 0.0F;
         };
         if (carrying()) jawT = Math.max(jawT, 0.22F);
-        jaw += (jawT - jaw) * 0.35F;
-        float rearT = s == REAR ? 1.0F : s == ALERT ? 0.35F : 0.0F;
-        rear += (rearT - rear) * 0.3F;
-        float frillT = (s == ALERT || s == REAR || s == LUNGE || s == GRAB || s == CHASE || s == DROP) ? 1.0F : 0.0F;
+        // a snap is quick: the jaws and the lunge of its head come at once
+        jaw += (jawT - jaw) * (s == SNAP ? 0.7F : 0.35F);
+        float rearT = s == REAR ? 1.0F : s == ALERT ? 0.35F : s == SNAP ? (snapTicks <= SNAP_BITE + 2 ? 0.9F : SNAP_HOLD_REAR) : 0.0F;
+        rear += (rearT - rear) * (s == SNAP ? 0.6F : 0.3F);
+        float frillT = (s == ALERT || s == REAR || s == LUNGE || s == GRAB || s == CHASE || s == DROP || s == SNAP) ? 1.0F : 0.0F;
         frill += (frillT - frill) * 0.25F;
 
         orientation();
@@ -1752,4 +1872,6 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     public float rear(float pt) { return Mth.lerp(pt, rearO, rear); }
     public float frill(float pt) { return Mth.lerp(pt, frillO, frill); }
     public float windup(float pt) { return Mth.lerp(pt, windupO, windup); }
+    /** Client: it shakes the bat it has just snapped (as it thrashes a catch it holds, briefly). */
+    public boolean shakingCatch() { return state() == SNAP && snapTicks > SNAP_BITE && snapTicks <= SNAP_BITE + SNAP_SHAKE; }
 }

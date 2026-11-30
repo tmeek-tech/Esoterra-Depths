@@ -3,6 +3,7 @@ package com.explorationremix.creature;
 import com.explorationremix.creature.bat.BatFlock;
 import com.explorationremix.creature.bat.BatRules;
 import com.explorationremix.creature.bat.FleeRoute;
+import com.explorationremix.creature.bat.MouthRoute;
 import com.explorationremix.creature.bat.Roosts;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERSounds;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
@@ -45,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Cave Bats (0.25.3): one entity is a whole colony of them, 20 to 40 ({@link BatRules#colonySize}), hanging packed
@@ -63,6 +66,17 @@ import java.util.UUID;
  * bats themselves ({@link BatFlock}) let go in a wave from the side nearest the threat, stream along the centre's path
  * as a ribbon, wheel round while the colony circles, and fly up one by one to hang from the ceiling's real faces
  * ({@link Roosts}).
+ *
+ * <p>Out at night (0.25.7, Taran's card: "roosts near a mouth stream out into the evening sky and come home by
+ * morning: a stream of bats shows you a way in"): a colony whose home roost has a way to the sky within
+ * {@link MouthRoute#REACH} blocks of cave ({@link MouthRoute}, planned once and kept) lets go of its roost at dusk, one
+ * bat after another, and pours along that way as a long ribbon, out of the cave's mouth and up across the evening sky,
+ * where its bats spread out each its own way; it is out for the night (drawn nowhere, its ticks skipped), and by morning
+ * it gathers in from across the sky, streams back in through the mouth and hangs at home. Where no player is near to see
+ * it go or come, it is simply out, or home. A Mossback lying still in the plants by its way may snap one of its bats out
+ * of the stream as it goes by (Taran's card: "now and then, from ambush"): the stream bursts away from the snap, and the
+ * lizard shakes the bat, holds it up a moment, and carries it home in its jaws (a den's roamer) or eats it there. A
+ * colony a bat short grows back by one a day to the size it was.
  *
  * <p>It is no mob: it has no health, never blocks anyone, is not pushed, sets off nothing, and an arrow flies through
  * it; a hit or a blast only bursts it off its roost. Its type is MISC, as a firefly swarm's is: it counts against no mob
@@ -162,6 +176,33 @@ public class BatColony extends Entity {
     static final double MILL_UNDER = 1.4;
     /** Bodies further than this beyond the colony's reach are not looked at by its bats. */
     static final double BODY_REACH = 4.0;
+    /** The night is looked at this often (ticks), resting or not: whether it is time to go out, or come home, and growing back. */
+    static final int NIGHT_LOOK = 20;
+    /** Out to the sky and home again, the centre flies this fast (blocks a tick), for this long at most (ticks). */
+    static final double TRIP_SPEED = 0.25;
+    /** Flown exactly through the cave on its way, a point of it is reached this close. */
+    static final double EXACT_REACHED = 0.1;
+    static final int TRIP_MAX = 1600;
+    /** Rock in its way this many times since it last reached a point of its way: the way is shut, and planned again. */
+    static final int TRIP_BLOCKED = 10;
+    /** A way to the sky, once planned, is kept this long (ticks: a week of days); one the unloaded world hid is looked for again after this. */
+    static final long WAY_KEEP = 7L * BatRules.DAY, WAY_RETRY = 1200L;
+    /** Home from the night, its bats come in from this far across the sky round where it starts back. */
+    static final double GATHER = 12.0;
+    /** The clients' bats spread across the sky this long (ticks) once it is out, then are let go. */
+    static final int DISPERSE_TICKS = 120;
+    /** The chance a Mossback lying in wait by its stream snaps a bat out of it, as the stream goes by within its reach. */
+    static final double SNAP_CHANCE = 0.5;
+    /** A move further than this in one go is a jump (out for the night, or back), not a flight: the clients put it there at once. */
+    static final double LEAP = 16.0;
+    /** What it does about the night: nothing, flying out to the sky, or flying home from it. */
+    static final byte STAY = 0, LEAVING = 1, RETURNING = 2;
+    /** For /remix bats homes, since the game started: bats snapped out of a stream; nights out begun and ended where a player could see. */
+    public static final AtomicLong SNAPPED = new AtomicLong(), WENT_OUT = new AtomicLong(), CAME_HOME = new AtomicLong();
+    /** For /remix bats ambush: until this game time a Mossback lying in wait by a stream always snaps a bat out of it. */
+    public static long sureSnapsUntil = Long.MIN_VALUE;
+    /** The game time a way to the sky was last planned: one colony plans its way in a tick, at most. */
+    private static long lastWayPlan = Long.MIN_VALUE;
 
     // ------------------------------------------------------------------------------------------------ synced
     private static final EntityDataAccessor<Boolean> DATA_LANDED = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.BOOLEAN);
@@ -175,8 +216,13 @@ public class BatColony extends Entity {
     /** How many times it has been struck, and from where (every bat lets go at once). */
     private static final EntityDataAccessor<Integer> DATA_SCATTERS = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> DATA_STRIKE = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.VECTOR3);
-    /** How its bats fly: BatFlock's STREAM, MILL or CRUISE. */
+    /** How its bats fly: BatFlock's STREAM, MILL, CRUISE or EMERGE. */
     private static final EntityDataAccessor<Byte> DATA_FLIGHT = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.BYTE);
+    /** Out for the night: its bats are out across the sky, drawn nowhere (the entity waits at its home roost). */
+    private static final EntityDataAccessor<Boolean> DATA_OUT = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.BOOLEAN);
+    /** How many of its bats Mossbacks have snapped out of its stream, and where the last one's jaws were (the clients pull that bat in). */
+    private static final EntityDataAccessor<Integer> DATA_SNAPS = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> DATA_JAWS = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.VECTOR3);
 
     // ------------------------------------------------------------------------------------------------ server
     @Nullable private BlockPos home;          // the roost it lives on, and goes back to
@@ -203,13 +249,30 @@ public class BatColony extends Entity {
     private int homingTicks;
     private int flightTicks, chitterIn = CHITTER_MIN, flightSoundIn;
     @Nullable private Vec3 fledFrom;          // where the centre was when it last went up (its flight is measured from there)
-    private long wentUp = Long.MIN_VALUE;     // the game time it was last startled or struck (for /remix bats view)
+    private long wentUp = Long.MIN_VALUE;     // the game time it was last startled or struck, or set off out or home for the night (for /remix bats view)
     private int farTicks;
     private boolean kept, alone, resting;
     /** Set down with the world and no player has come near it yet (see {@link #giveWay}). */
     private boolean unmet;
     /** Unmet, it has looked round and found no colony near that outranks it: those it outranks give way to it now. */
     private boolean stands;
+    // the night: what it does about it, along which points, how long it has flown them
+    private byte trip = STAY;
+    private final List<Vec3> tripRoute = new ArrayList<>();
+    private int tripTicks;
+    /** In the cave on its way (or about to go in at the mouth): flown point to point exactly, not by the stream's swing. */
+    private boolean tripExact;
+    // its way to the sky from home (MouthRoute): the points, which is the mouth, how far through the cave; the home and
+    // game time it was planned for (null: not yet), none found, and when to look again after the unloaded world hid it
+    private final List<Vec3> way = new ArrayList<>();
+    private int wayMouth;
+    private double wayCave;
+    @Nullable private BlockPos wayFor;
+    private long wayAt, wayRetryAt = Long.MIN_VALUE;
+    private boolean wayNone;
+    // the size it grows back to, a bat a day, and the day it last grew
+    private int full = BatRules.MIN;
+    private long grownDay = Long.MIN_VALUE;
 
     // ------------------------------------------------------------------------------------------------ client
     @Nullable private BatFlock flock;
@@ -221,6 +284,9 @@ public class BatColony extends Entity {
     private int[] spotOrder = new int[0];
     private double lerpX, lerpY, lerpZ;
     private int lerpSteps;
+    private int seenSnaps, disperseTicks;
+    private boolean dispersing, wasOut;
+    private final double[] flockBox = new double[6];
 
     public BatColony(EntityType<? extends BatColony> type, Level level) {
         super(type, level);
@@ -229,6 +295,7 @@ public class BatColony extends Entity {
         if (!level.isClientSide) {
             entityData.set(DATA_SEED, random.nextInt());
             setCount(BatRules.colonySize(random.nextDouble()));
+            full = count();
         }
     }
 
@@ -243,6 +310,9 @@ public class BatColony extends Entity {
         entityData.define(DATA_SCATTERS, 0);
         entityData.define(DATA_STRIKE, new Vector3f());
         entityData.define(DATA_FLIGHT, BatFlock.MILL);
+        entityData.define(DATA_OUT, false);
+        entityData.define(DATA_SNAPS, 0);
+        entityData.define(DATA_JAWS, new Vector3f());
     }
 
     /**
@@ -256,6 +326,7 @@ public class BatColony extends Entity {
         BatColony c = EREntities.BAT_COLONY.get().create(level);
         if (c == null) return null;
         c.setCount(count);
+        c.full = c.count();
         c.hangAt(anchor);
         c.home = anchor.immutable();
         c.kept = kept;
@@ -268,6 +339,7 @@ public class BatColony extends Entity {
      */
     public void setDownAtGeneration(BlockPos anchor, int count, int seed) {
         setCount(count);
+        full = count();
         entityData.set(DATA_SEED, seed);
         hangAt(anchor);
         home = anchor.immutable();
@@ -301,6 +373,18 @@ public class BatColony extends Entity {
     public boolean startled() { return startledFrom != null; }
     /** Whether it is on its way home. */
     public boolean homing() { return homing; }
+    /** Whether it is out for the night (its bats out across the sky, drawn nowhere). */
+    public boolean out() { return entityData.get(DATA_OUT); }
+    /** Whether it is flying out to the sky for the night, or home from it. */
+    public boolean leaving() { return trip == LEAVING; }
+    public boolean returning() { return trip == RETURNING; }
+    /** Its way to the sky from home, as planned (empty when it has none, or none was planned yet). */
+    public List<Vec3> way() { return wayNone ? List.of() : List.copyOf(way); }
+    /** Whether its way to the sky has been looked for (from its home as it is now), and found none. */
+    public boolean wayKnown() { return home != null && home.equals(wayFor); }
+    public boolean noWay() { return wayKnown() && wayNone; }
+    /** The size it grows back to. */
+    public int fullSize() { return full; }
 
     private void setCount(int n) { entityData.set(DATA_COUNT, Mth.clamp(n, 1, MAX_COUNT)); }
     private void setCentre(Vec3 c) { setPos(c.x, c.y - HALF, c.z); }
@@ -364,6 +448,8 @@ public class BatColony extends Entity {
         if (wasLanded) leaveRoost();
         abandonLanding();
         homing = false;
+        trip = STAY;                               // a fright puts off the night out (or home): it flees first
+        tripRoute.clear();
         millTicks = 0;
         millAt = null;
         threat = by != null ? by.getUUID() : null;
@@ -398,7 +484,7 @@ public class BatColony extends Entity {
 
     // ------------------------------------------------------------------------------------------------ what it is not
 
-    @Override public boolean isPickable() { return !isRemoved(); }      // a swing at it bursts it (see hurt)
+    @Override public boolean isPickable() { return !isRemoved() && !out(); }      // a swing at it bursts it (see hurt)
     @Override public boolean canBeHitByProjectile() { return false; }  // an arrow flies through
     @Override public boolean isPushable() { return false; }
     @Override public boolean canBeCollidedWith() { return false; }
@@ -408,9 +494,24 @@ public class BatColony extends Entity {
     @Override public boolean fireImmune() { return true; }
     @Override public boolean canChangeDimensions() { return false; }
 
+    /** Client: round its bats where it has them (a long ribbon, or bats spread across the sky), else round its box. */
     @Override
     public AABB getBoundingBoxForCulling() {
+        BatFlock f = flock;
+        if (level().isClientSide && f != null && f.bounds(flockBox))
+            return new AABB(flockBox[0], flockBox[1], flockBox[2], flockBox[3], flockBox[4], flockBox[5]).inflate(1.0);
         return getBoundingBox().inflate(landed() ? Roosts.REACH + 1.0 : 9.0);
+    }
+
+    /** Drawn while the nearest of its bats is in sight range (out for the night, only while they spread across the sky). */
+    @Override
+    public boolean shouldRender(double x, double y, double z) {
+        BatFlock f = flock;
+        if (f == null) return !out() && super.shouldRender(x, y, z);
+        if (!f.bounds(flockBox)) return false;
+        double dx = Math.max(0.0, Math.max(flockBox[0] - x, x - flockBox[3])), dy = Math.max(0.0, Math.max(flockBox[1] - y, y - flockBox[4])),
+                dz = Math.max(0.0, Math.max(flockBox[2] - z, z - flockBox[5]));
+        return shouldRenderAtSqrDistance(dx * dx + dy * dy + dz * dz);
     }
 
     @Override
@@ -422,7 +523,7 @@ public class BatColony extends Entity {
     /** A hit does it no harm: it bursts away from whatever struck it. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide || isInvulnerableTo(source)) return false;
+        if (level().isClientSide || isInvulnerableTo(source) || out()) return false;
         Entity direct = source.getDirectEntity();
         Vec3 from = direct != null ? direct.getEyePosition() : source.getSourcePosition();
         if (from != null) scatter(from, source.getEntity());
@@ -448,7 +549,11 @@ public class BatColony extends Entity {
     @Override
     public void tick() {
         if (!level().isClientSide && unmet && giveWay()) return;
-        if (!level().isClientSide && restingNow()) return;
+        if (!level().isClientSide) {
+            if ((tickCount + getId()) % NIGHT_LOOK == 0) nightLook();
+            if (out()) return;                     // out for the night: nothing to do here till morning
+        }
+        if (!level().isClientSide && (restingNow() || out())) return;    // (out: sent out unseen just now)
         super.tick();
         if (level().isClientSide) {
             clientTick();
@@ -468,9 +573,19 @@ public class BatColony extends Entity {
         if (!kept || isRemoved()) return resting = false;
         if ((tickCount + getId()) % REST_LOOK == 0) {
             alone = !playerWithin(REST_RANGE);
-            if (alone && !atHome()) goHomeUnseen();
+            if (alone && trip != STAY) {
+                // on its way out or home with nobody near it: on while a player may see the rest of its way, or there now
+                if (!seenOnItsWay()) tripUnseen();
+            } else if (alone && !atHome()) goHomeUnseen();
         }
         return resting = alone && landed();
+    }
+
+    /** On its way out for the night or home from it, with nobody near any of its way: out now, or home and hanging. */
+    private void tripUnseen() {
+        note("nobody near its way: " + (trip == LEAVING ? "out" : "home") + " unseen");
+        if (trip == LEAVING) outNow();
+        else homeNow();
     }
 
     /**
@@ -560,6 +675,9 @@ public class BatColony extends Entity {
         startledFrom = null;
         threat = null;
         homing = false;
+        trip = STAY;
+        tripRoute.clear();
+        tripExact = false;
         millTicks = 0;
         millAt = null;
         target = null;
@@ -641,6 +759,362 @@ public class BatColony extends Entity {
         return true;
     }
 
+    // ------------------------------------------------------------------------------------------------ the night
+
+    /**
+     * Server, every {@link #NIGHT_LOOK} ticks, resting or not: a bat grows back if a day has come round, and the night is
+     * looked at. Out, once its time to come home has come ({@link BatRules#backAt}), it comes home. Hanging at home at
+     * night with a way to the sky (planned now if it must be, one colony a tick), it goes out.
+     */
+    private void nightLook() {
+        grow();
+        if (home == null) return;
+        boolean night = BatRules.nightOut(level().getDayTime(), seed());
+        if (out()) {
+            if (!night) comeHome(false);
+            return;
+        }
+        if (!night || !atHome() || trip != STAY || !hasWay(false)) return;
+        goOut(false);
+    }
+
+    /** A bat back for each day that has come round since it last grew, up to the size it was. */
+    private void grow() {
+        long day = Math.floorDiv(level().getDayTime(), (long) BatRules.DAY);
+        if (grownDay == Long.MIN_VALUE || day < grownDay) { grownDay = day; return; }
+        if (day == grownDay) return;
+        if (count() < full) {
+            int n = (int) Math.min(full - count(), day - grownDay);
+            setCount(count() + n);
+            note("grew back " + n + (n == 1 ? " bat: " : " bats: ") + count() + " of " + full);
+        }
+        grownDay = day;
+    }
+
+    /**
+     * Whether it has a way to the sky from home: planned now if it has none for its home as it is (or one older than
+     * {@link #WAY_KEEP}), by one colony a tick at most unless {@code now}.
+     */
+    private boolean hasWay(boolean now) {
+        if (home == null) return false;
+        long t = level().getGameTime();
+        boolean planned = home.equals(wayFor);
+        if (planned && t - wayAt < WAY_KEEP) return !wayNone;
+        if (!now && (t < wayRetryAt || lastWayPlan == t)) return planned && !wayNone;
+        planWay(t);
+        return !wayNone;
+    }
+
+    /**
+     * Plans its way to the sky from home ({@link MouthRoute}) and keeps it. Only loaded blocks are read: when the
+     * unloaded world may have hidden a mouth, a way not found is looked for again after {@link #WAY_RETRY}.
+     */
+    private void planWay(long t) {
+        lastWayPlan = t;
+        Level level = level();
+        boolean[] hidden = {false};
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        FleeRoute.Air air = (x, y, z) -> {
+            q.set(x, y, z);
+            if (!level.isLoaded(q)) { hidden[0] = true; return false; }
+            return open(level, q);
+        };
+        MouthRoute.Ground ground = (x, z) -> {
+            if (!level.hasChunk(x >> 4, z >> 4)) { hidden[0] = true; return level.getMaxBuildHeight(); }
+            return level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        };
+        Vec3 r = roostPoint(home);
+        MouthRoute.Way w = MouthRoute.plan(air, ground, new FleeRoute.Point(r.x, r.y, r.z));
+        way.clear();
+        wayFor = home.immutable();
+        wayAt = t;
+        if (w == null) {
+            wayNone = true;
+            wayMouth = 0;
+            wayCave = 0.0;
+            if (hidden[0]) { wayFor = null; wayRetryAt = t + WAY_RETRY; }
+            note("no way to the sky within " + (int) MouthRoute.REACH + " blocks of cave" + (hidden[0] ? " (some of it not loaded: looked for again later)" : ""));
+            return;
+        }
+        for (FleeRoute.Point p : w.points()) way.add(new Vec3(p.x(), p.y(), p.z()));
+        wayNone = false;
+        wayMouth = w.mouth();
+        wayCave = w.cave();
+        note(String.format(Locale.ROOT, "its way to the sky: %d points, %.0f blocks of cave to the mouth at %.1f %.1f %.1f, ending at %.1f %.1f %.1f",
+                way.size(), wayCave, w.exit().x(), w.exit().y(), w.exit().z(), w.end().x(), w.end().y(), w.end().z()));
+    }
+
+    /** Where its way comes out of the cave (null without one). */
+    @Nullable
+    public Vec3 mouth() {
+        return wayNone || way.isEmpty() ? null : way.get(Math.min(wayMouth, way.size() - 1));
+    }
+
+    /** How far its way runs through the cave to the mouth (blocks; 0 without one). */
+    public double wayCave() { return wayNone ? 0.0 : wayCave; }
+
+    /** Whether a player (a spectator too) may see it go or come: within {@link #REST_RANGE} of its roost, its way's mouth or its end. */
+    private boolean seenOnItsWay() {
+        if (home != null && playerNear(roostPoint(home), REST_RANGE)) return true;
+        if (wayNone || way.isEmpty()) return false;
+        return playerNear(way.get(Math.min(wayMouth, way.size() - 1)), REST_RANGE) || playerNear(way.get(way.size() - 1), REST_RANGE);
+    }
+
+    private boolean playerNear(Vec3 at, double range) {
+        for (Player p : level().players()) if (p.distanceToSqr(at) < range * range) return true;
+        return false;
+    }
+
+    /** Out for the night: off along its way where a player may see it go (or always, {@code seen}), else out at once. */
+    private void goOut(boolean seen) {
+        if (seen || seenOnItsWay()) leaveForTheNight();
+        else outNow();
+    }
+
+    /**
+     * Home from the night: back along its way where a player may see it come soon after its time (or always,
+     * {@code seen}), else home at once.
+     */
+    private void comeHome(boolean seen) {
+        boolean soon = BatRules.since(level().getDayTime(), BatRules.backAt(seed())) < BatRules.SEEN_WINDOW;
+        if ((seen || (soon && seenOnItsWay())) && home != null && hasWay(seen)) homeFromTheNight();
+        else homeNow();
+    }
+
+    /** Off its roost calmly, one bat after another, and along its way out of the cave and up into the evening sky. */
+    private void leaveForTheNight() {
+        note("off out for the night along its way to the sky (" + way.size() + " points)");
+        WENT_OUT.incrementAndGet();
+        wentUp = level().getGameTime();
+        if (landed()) leaveRoost();
+        clearFlight();
+        trip = LEAVING;
+        tripTicks = 0;
+        blocked = 0;
+        tripRoute.addAll(way);
+        retarget = 0;
+        setFlight(BatFlock.EMERGE);
+        flightSoundIn = 30 + random.nextInt(20);
+    }
+
+    /** Out for the night now: drawn nowhere, waiting at its home roost (so its chunk stays its home's) till morning. */
+    private void outNow() {
+        note("out for the night");
+        clearFlight();
+        entityData.set(DATA_LANDED, false);
+        entityData.set(DATA_OUT, true);
+        if (home != null) setCentre(roostPoint(home));
+        drift = Vec3.ZERO;
+        path.clear();
+        awayTicks = 0;
+        fledFrom = null;
+        setFlight(BatFlock.MILL);
+    }
+
+    /** Back from the far end of its way across the sky (its bats gathering in), along it into the cave, and in to hang at home. */
+    private void homeFromTheNight() {
+        Vec3 start = way.get(way.size() - 1);
+        note(String.format(Locale.ROOT, "home from the night along its way, from %.1f %.1f %.1f", start.x, start.y, start.z));
+        CAME_HOME.incrementAndGet();
+        wentUp = level().getGameTime();
+        clearFlight();
+        entityData.set(DATA_OUT, false);
+        entityData.set(DATA_LANDED, false);
+        setCentre(start);
+        drift = Vec3.ZERO;
+        trip = RETURNING;
+        tripTicks = 0;
+        blocked = 0;
+        for (int i = way.size() - 2; i >= 0; i--) tripRoute.add(way.get(i));
+        // its way home should a fright turn it off it: home, then out along its way
+        path.clear();
+        path.add(roostPoint(home));
+        for (Vec3 p : way) { if (path.size() >= PATH_MAX) break; path.add(p); }
+        fledFrom = null;
+        retarget = 0;
+        setFlight(BatFlock.EMERGE);
+        flightSoundIn = 20;
+    }
+
+    /** Home now, hanging at once. With its home's ceiling gone, it flies about where home was and hangs where it can (home then). */
+    private void homeNow() {
+        note("home from the night");
+        clearFlight();
+        entityData.set(DATA_OUT, false);
+        if (home != null && level().isLoaded(home) && ceiling(level(), home)) {
+            hangAt(home);
+            path.clear();
+            awayTicks = 0;
+            return;
+        }
+        if (home != null) setCentre(roostPoint(home));
+        home = null;
+        entityData.set(DATA_LANDED, false);
+        millAt = centre();
+        millTicks = 20;
+        setFlight(BatFlock.MILL);
+    }
+
+    /**
+     * On its way out or home: on to the next point of its way ({@link #nextOnTrip}); at the end of it, out for the night,
+     * or in to hang at home. Its way shut ({@link #TRIP_BLOCKED}; the way is planned again) it is out for the night if it
+     * is out under the open sky already, else it circles and finds somewhere to hang; too long on it ({@link #TRIP_MAX})
+     * it is out, or off it.
+     */
+    private void tripTick(Vec3 c) {
+        tripTicks++;
+        if (blocked >= TRIP_BLOCKED) {
+            note("its way is shut: it will be planned again");
+            wayFor = null;
+            // out under the open sky already, it is out for the night
+            if (trip == LEAVING && c.y >= level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(c.x), Mth.floor(c.z))) outNow();
+            else endTrip();
+            return;
+        }
+        if (tripTicks > TRIP_MAX) {
+            note("too long on its way");
+            if (trip == LEAVING) outNow();
+            else endTrip();
+            return;
+        }
+        double reach = tripExact ? EXACT_REACHED : HOP_REACHED;
+        if (target == null || retarget <= 0 || c.distanceToSqr(target) < reach * reach) {
+            target = nextOnTrip(c);
+            retarget = target == null ? 0 : 60;
+            if (target == null) tripDone();
+        }
+    }
+
+    /**
+     * The next point of its way out or home: across the open sky the furthest of the next few in clear sight, but never
+     * on past the mouth into the cave; in the cave (and on the way in, from its mouth), one point after another, as the
+     * way was planned through it, flown to exactly ({@link #tripExact}: a stream swinging wide at a bend there, or
+     * diving in at the mouth, runs into its rock).
+     */
+    @Nullable
+    private Vec3 nextOnTrip(Vec3 c) {
+        List<Vec3> r = tripRoute;
+        double reach = tripExact ? EXACT_REACHED : HOP_REACHED;
+        while (!r.isEmpty() && r.get(0).distanceToSqr(c) < reach * reach) {
+            r.remove(0);
+            blocked = 0;
+        }
+        tripExact = false;
+        if (r.isEmpty()) return null;
+        // in the cave, or with the cave next after the point it makes for (its mouth, on the way in): exactly to that point
+        tripExact = underCover(c) || underCover(r.get(0)) || (r.size() > 1 && underCover(r.get(1)));
+        if (tripExact) return r.get(0);
+        for (int i = Math.min(r.size() - 1, ROUTE_LOOK); i > 0; i--) {
+            Vec3 p = r.get(i);
+            if (p.distanceToSqr(c) > ROUTE_SIGHT * ROUTE_SIGHT || !clear(c, p)) continue;
+            boolean inside = false;
+            for (int j = 0; j <= i && !inside; j++) inside = underCover(r.get(j));
+            if (inside) continue;
+            r.subList(0, i).clear();
+            blocked = 0;
+            return p;
+        }
+        return r.get(0);
+    }
+
+    /** Under the land's cover (rock, earth or trees over it): in the cave, not out under the open sky. */
+    private boolean underCover(Vec3 p) {
+        return p.y < level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(p.x), Mth.floor(p.z));
+    }
+
+    /** At the end of its way: out over the land, it is out for the night; home again, it flies in to hang at home (if safe). */
+    private void tripDone() {
+        if (trip == LEAVING) { outNow(); return; }
+        trip = STAY;
+        if (home != null && ceiling(level(), home) && homeSafe()) {
+            note("back in: flying in to hang at home");
+            landPos = home;
+            landAt = roostPoint(home);
+            approachTicks = 0;
+            target = landAt;
+            millAt = null;
+            setFlight(BatFlock.CRUISE);
+        } else {
+            note("back in, but home is not safe: it hangs near by");
+            endFlight();
+        }
+    }
+
+    private void endTrip() {
+        trip = STAY;
+        tripRoute.clear();
+        endFlight();
+    }
+
+    /** For /remix bats dusk: off out for the night now, along its way (planned now if need be). False when it has none or is out. */
+    public boolean leaveNow() {
+        if (out() || home == null || !hasWay(true)) return false;
+        if (!atHome()) {
+            clearFlight();
+            hangAt(home);
+        }
+        goOut(true);
+        return true;
+    }
+
+    /** For /remix bats dawn: home from the night now, along its way. False when it is not out. */
+    public boolean backNow() {
+        if (!out()) return false;
+        comeHome(true);
+        return true;
+    }
+
+    /** For /remix bats way: plans its way to the sky from home again now. False when it has none. */
+    public boolean planWayNow() {
+        if (home == null) return false;
+        planWay(level().getGameTime());
+        return !wayNone;
+    }
+
+    // ------------------------------------------------------------------------------------------------ the ambush
+
+    /**
+     * Server, every other tick its bats stream along: a Mossback lying still in the plants with its jaws within reach of
+     * the stream ({@link MossbackEntity#canSnapAt}), not behind it, has its one try at it as it goes by, and snaps a bat
+     * out of it {@link #SNAP_CHANCE} of the time.
+     */
+    private void ambush(Vec3 c) {
+        long now = level().getGameTime();
+        for (MossbackEntity m : level().getEntitiesOfClass(MossbackEntity.class, new AABB(c, c).inflate(MossbackEntity.SNAP_REACH + 3.0),
+                MossbackEntity::lyingInWait)) {
+            if (!m.canSnapAt(c) || !m.triesFor(getId(), now)) continue;
+            if (now > sureSnapsUntil && random.nextDouble() >= SNAP_CHANCE) {
+                note("went by a Mossback lying in wait #" + m.getId() + ": its snap missed");
+                continue;
+            }
+            snapped(m, c);
+            return;
+        }
+    }
+
+    /**
+     * Mossback {@code m} snapped a bat out of the stream at {@code at}: one bat fewer (the colony is gone with its last),
+     * the clients pull that bat into its jaws, and the stream bursts away from the snap.
+     */
+    private void snapped(MossbackEntity m, Vec3 at) {
+        Vec3 jaws = m.mouth();
+        note(String.format(Locale.ROOT, "a Mossback lying in wait #%d snapped a bat out of the stream (%.1f blocks from its jaws): %d left",
+                m.getId(), jaws.distanceTo(at), count() - 1));
+        SNAPPED.incrementAndGet();
+        m.snapBat(at);
+        entityData.set(DATA_JAWS, new Vector3f((float) jaws.x, (float) jaws.y, (float) jaws.z));
+        entityData.set(DATA_SNAPS, entityData.get(DATA_SNAPS) + 1);
+        if (count() <= 1) { discard(); return; }
+        setCount(count() - 1);
+        scatter(jaws, m);
+    }
+
+    /** Whether its bats are in a stream (fleeing, flying home or in, out to the sky or back): what a Mossback in wait can snap at. */
+    private boolean streaming() {
+        byte f = flight();
+        return f == BatFlock.STREAM || f == BatFlock.CRUISE || f == BatFlock.EMERGE;
+    }
+
     // ------------------------------------------------------------------------------------------------ in the air
 
     private void flyTick() {
@@ -655,9 +1129,17 @@ public class BatColony extends Entity {
                 return;
             }
         }
+        // a Mossback lying in wait by the stream may snap one of its bats out of it
+        if (tickCount % 2 == 0 && streaming()) {
+            ambush(c);
+            if (isRemoved()) return;
+        }
         if (startledFrom != null) fleeing(c);
         else if (homing) homingTick(c);
-        else if (landAt == null) {
+        else if (trip != STAY) {
+            tripTick(c);
+            if (out()) return;                     // out for the night now, parked at home: not to be steered back
+        } else if (landAt == null) {
             // moving on from where it found nowhere to hang: there, it circles a little and looks again
             if (target != null && c.distanceToSqr(target) < HOP_REACHED * HOP_REACHED) {
                 millAt = target;
@@ -679,7 +1161,7 @@ public class BatColony extends Entity {
     /** The centre's motion this tick: towards its target (or round where it circles), turning a share of the way. */
     private void steer(Vec3 c) {
         Vec3 aim = target != null ? target : millAt;
-        double speed = startledFrom != null ? FLEE_SPEED : homing || (target != null && landAt == null) ? HOME_SPEED
+        double speed = startledFrom != null ? FLEE_SPEED : trip != STAY ? TRIP_SPEED : homing || (target != null && landAt == null) ? HOME_SPEED
                 : landAt != null ? APPROACH_SPEED : MILL_DRIFT;
         Vec3 want = Vec3.ZERO;
         if (aim != null) {
@@ -689,14 +1171,14 @@ public class BatColony extends Entity {
             if (millAt != null && target == null) speed = Math.min(speed, d * 0.05);
             if (d > 1.0E-4) want = to.scale(Math.min(speed, d) / d);
         }
-        drift = drift.add(want.subtract(drift).scale(STEER));
+        drift = trip != STAY && tripExact ? want : drift.add(want.subtract(drift).scale(STEER));
         Vec3 next = c.add(drift);
         BlockPos here = BlockPos.containing(c);
         if (open(level(), here) && !open(level(), BlockPos.containing(next))) {
             // rock ahead: back off, and a new way at once
             drift = drift.scale(-0.3);
             if (landAt != null) { abandonLanding(); roostFails++; }
-            if (startledFrom != null) blocked++;
+            if (startledFrom != null || trip != STAY) blocked++;
             target = null;
             retarget = 0;
             return;
@@ -765,19 +1247,26 @@ public class BatColony extends Entity {
      */
     @Nullable
     private Vec3 nextOnRoute(Vec3 c) {
-        while (!route.isEmpty() && route.get(0).distanceToSqr(c) < HOP_REACHED * HOP_REACHED) {
-            route.remove(0);
+        return nextOn(route, c);
+    }
+
+    /** As {@link #nextOnRoute}, along any way {@code r} (its points passed are taken off it). */
+    @Nullable
+    private Vec3 nextOn(List<Vec3> r, Vec3 c) {
+        while (!r.isEmpty() && r.get(0).distanceToSqr(c) < HOP_REACHED * HOP_REACHED) {
+            r.remove(0);
             blocked = 0;
         }
-        if (route.isEmpty()) return null;
-        for (int i = Math.min(route.size() - 1, ROUTE_LOOK); i > 0; i--) {
-            Vec3 p = route.get(i);
+        if (r.isEmpty()) return null;
+        for (int i = Math.min(r.size() - 1, ROUTE_LOOK); i > 0; i--) {
+            Vec3 p = r.get(i);
             if (p.distanceToSqr(c) <= ROUTE_SIGHT * ROUTE_SIGHT && clear(c, p)) {
-                route.subList(0, i).clear();
+                r.subList(0, i).clear();
+                blocked = 0;
                 return p;
             }
         }
-        return route.get(0);
+        return r.get(0);
     }
 
     /** The flight is over: it circles where it is a few seconds, then looks for somewhere to hang. */
@@ -994,14 +1483,14 @@ public class BatColony extends Entity {
 
     /** While it flees, the rush of the stream going by now and then; quieter on the way home. */
     private void flightSound() {
-        boolean fleeing = startledFrom != null;
-        if (!fleeing && !homing) return;
+        boolean fleeing = startledFrom != null, tripping = trip != STAY;
+        if (!fleeing && !homing && !tripping) return;
         if (--flightSoundIn > 0) return;
         flightSoundIn = FLIGHT_MIN + random.nextInt(FLIGHT_MAX - FLIGHT_MIN + 1) + (fleeing ? 0 : 14);
-        if (!fleeing && homingTicks > 200) return;
+        if (!fleeing && !tripping && homingTicks > 200) return;
         Vec3 c = centre();
         level().playSound(null, c.x, c.y, c.z, ERSounds.BAT_FLIGHT.get(), SoundSource.NEUTRAL,
-                (fleeing ? FLIGHT_REACH : HOME_FLIGHT_REACH) / 16.0F, 0.95F + random.nextFloat() * 0.12F);
+                (fleeing || tripping ? FLIGHT_REACH : HOME_FLIGHT_REACH) / 16.0F, 0.95F + random.nextFloat() * 0.12F);
     }
 
     // ------------------------------------------------------------------------------------------------ who startles it
@@ -1231,6 +1720,21 @@ public class BatColony extends Entity {
         tag.putInt("Away", awayTicks);
         if (kept) tag.putBoolean("Kept", true);
         if (unmet) tag.putBoolean("Unmet", true);
+        tag.putInt("Full", full);
+        if (grownDay != Long.MIN_VALUE) tag.putLong("Grown", grownDay);
+        if (out()) tag.putBoolean("Out", true);
+        if (wayFor != null) {
+            tag.put("WayFor", NbtUtils.writeBlockPos(wayFor));
+            tag.putLong("WayAt", wayAt);
+            if (wayNone) tag.putBoolean("WayNone", true);
+            else {
+                ListTag w = new ListTag();
+                for (Vec3 p : way) { w.add(DoubleTag.valueOf(p.x)); w.add(DoubleTag.valueOf(p.y)); w.add(DoubleTag.valueOf(p.z)); }
+                tag.put("Way", w);
+                tag.putInt("WayMouth", wayMouth);
+                tag.putDouble("WayCave", wayCave);
+            }
+        }
     }
 
     @Override
@@ -1246,6 +1750,18 @@ public class BatColony extends Entity {
         awayTicks = tag.getInt("Away");
         kept = tag.getBoolean("Kept");
         unmet = tag.getBoolean("Unmet");
+        full = tag.contains("Full") ? Math.max(tag.getInt("Full"), count()) : count();
+        grownDay = tag.contains("Grown") ? tag.getLong("Grown") : Long.MIN_VALUE;
+        entityData.set(DATA_OUT, tag.getBoolean("Out"));
+        way.clear();
+        wayFor = tag.contains("WayFor") ? NbtUtils.readBlockPos(tag.getCompound("WayFor")) : null;
+        wayAt = tag.getLong("WayAt");
+        wayNone = tag.getBoolean("WayNone");
+        ListTag w = tag.getList("Way", Tag.TAG_DOUBLE);
+        for (int i = 0; i + 2 < w.size(); i += 3) way.add(new Vec3(w.getDouble(i), w.getDouble(i + 1), w.getDouble(i + 2)));
+        wayMouth = Mth.clamp(tag.getInt("WayMouth"), 0, Math.max(0, way.size() - 1));
+        wayCave = tag.getDouble("WayCave");
+        if (wayFor != null && !wayNone && way.isEmpty()) wayFor = null;      // a way that did not come back: planned again
     }
 
     /** For /remix bats watch: until this game time every colony writes what it does to the server log. */
@@ -1269,7 +1785,13 @@ public class BatColony extends Entity {
     /** For /remix bats list: what it is doing. */
     public String describe() {
         StringBuilder b = new StringBuilder();
-        if (landed()) {
+        if (out()) {
+            b.append("out for the night (home from ").append(BatRules.backAt(seed())).append(" of the day's time)");
+        } else if (trip == LEAVING) {
+            b.append("leaving for the night, ").append(tripRoute.size()).append(" points of its way to the sky left");
+        } else if (trip == RETURNING) {
+            b.append("home from the night, ").append(tripRoute.size()).append(" points of its way left");
+        } else if (landed()) {
             b.append(atHome() ? "hanging at home" : "hanging away from home").append(" at ").append(anchor().toShortString());
             if (!atHome() && home != null) b.append(String.format(Locale.ROOT, " (%.0f blocks off, %ds there)",
                     Math.sqrt(anchor().distSqr(home)), awayTicks / 20));
@@ -1286,7 +1808,13 @@ public class BatColony extends Entity {
         } else {
             b.append(millTicks > 0 ? "circling" : "looking for a ceiling").append(roostFails > 0 ? " (" + roostFails + " looks found none)" : "");
         }
-        b.append(", ").append(count()).append(" bats, seed ").append(seed());
+        b.append(", ").append(count()).append(" bats");
+        if (count() < full) b.append(" (").append(full).append(" before Mossbacks took some)");
+        b.append(", seed ").append(seed());
+        if (!wayKnown()) b.append(", its way to the sky not looked for yet");
+        else if (wayNone) b.append(", no way to the sky");
+        else b.append(String.format(Locale.ROOT, ", a way to the sky %.0f blocks of cave long (out %d to %d of the day's time)", wayCave,
+                BatRules.leaveAt(seed()), BatRules.backAt(seed())));
         if (kept) b.append(resting ? ", kept, resting (no player within " + (int) REST_RANGE + ")" : ", kept");
         if (unmet) b.append(", no player met yet");
         if (home != null) b.append(", home ").append(home.toShortString());
@@ -1300,6 +1828,13 @@ public class BatColony extends Entity {
 
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        if (Mth.square(x - getX()) + Mth.square(y - getY()) + Mth.square(z - getZ()) > LEAP * LEAP) {
+            // moved, not flown (out for the night, or back from it): there at once
+            setPos(x, y, z);
+            setOldPosAndRot();
+            lerpSteps = 0;
+            return;
+        }
         // glide to where the server says over the next few ticks instead of jumping there
         lerpX = x;
         lerpY = y;
@@ -1313,20 +1848,37 @@ public class BatColony extends Entity {
             lerpSteps--;
         }
         Vec3 c = centre();
+        if (out()) {
+            outOnClient(c);
+            return;
+        }
+        if (dispersing) {
+            // back before its bats were let go: they come anew
+            flock = null;
+            dispersing = false;
+        }
         boolean landed = landed();
         BatFlock f = flock;
         if (f == null || flockSeed != seed()) {
-            // first sight of it: its bats already about it (hanging from the ceiling, if it roosts)
+            // first sight of it: its bats already about it (hanging from the ceiling, if it roosts); home from the
+            // night, gathering in from across the sky round where it starts back
             f = flock = new BatFlock(seed());
             flockSeed = seed();
             seenFlushes = entityData.get(DATA_FLUSHES);
             seenScatters = entityData.get(DATA_SCATTERS);
-            for (int i = 0; i < Math.min(BatFlock.MAX, count()); i++) f.add(c.x, c.y, c.z);
+            seenSnaps = entityData.get(DATA_SNAPS);
+            boolean gather = wasOut && !landed;
+            for (int i = 0; i < Math.min(BatFlock.MAX, count()); i++) {
+                if (!gather) { f.add(c.x, c.y, c.z); continue; }
+                double a = random.nextDouble() * Math.PI * 2.0, r = GATHER * Math.sqrt(random.nextDouble());
+                f.add(c.x + Math.cos(a) * r, c.y + (random.nextDouble() - 0.3) * GATHER * 0.5, c.z + Math.sin(a) * r);
+            }
             wasLanded = landed;
             firstSight = true;
             roostedAt = null;
             settleWait = 0;
         }
+        wasOut = false;
         f.formation(flight());
         // startled or struck: the roost lets go in a wave (before the calm take-off below, which then leaves those
         // already letting go as they are)
@@ -1347,6 +1899,14 @@ public class BatColony extends Entity {
             roostedAt = null;
             frightened = true;
         }
+        // a Mossback lying in wait snapped one out of the stream: the bat nearest its jaws is pulled in (after the burst
+        // the snap set off, which would only send it flying again)
+        int snaps = entityData.get(DATA_SNAPS);
+        if (snaps != seenSnaps) {
+            seenSnaps = snaps;
+            Vector3f j = entityData.get(DATA_JAWS);
+            f.snatch(j.x, j.y, j.z);
+        }
         if (landed) {
             // newly hung up (or somewhere else): each bat is given its point; with no ceiling found (the blocks not
             // there yet) it tries again in a second
@@ -1361,7 +1921,8 @@ public class BatColony extends Entity {
         wasLanded = landed;
         firstSight = false;
 
-        int want = Math.min(BatFlock.MAX, count());
+        // those being pulled into a Mossback's jaws are still drawn, a few ticks more
+        int want = Math.min(BatFlock.MAX, count()) + f.snatched();
         while (f.size() > want) f.remove(f.size() - 1);
         while (f.size() < want) {
             int i = f.add(c.x, c.y, c.z);
@@ -1371,6 +1932,29 @@ public class BatColony extends Entity {
         Level level = level();
         // hanging, those in the air (flying up to hang, or out on a loop) circle a little under the roost, not in its rock
         f.step(c.x, c.y - (landed ? MILL_UNDER : 0.0), c.z, (x, y, z) -> open(level, BlockPos.containing(x, y, z)));
+    }
+
+    /**
+     * Out for the night: bats still in the air, out across the sky, spread each its own way for {@link #DISPERSE_TICKS}
+     * and are let go; a flock still hanging (out where nobody was near) is simply gone.
+     */
+    private void outOnClient(Vec3 c) {
+        wasOut = true;
+        BatFlock f = flock;
+        if (f == null) return;
+        if (!dispersing) {
+            if (f.flying() * 2 < f.size()) { flock = null; return; }
+            f.disperse();
+            dispersing = true;
+            disperseTicks = DISPERSE_TICKS;
+        }
+        f.clearBodies();
+        Level level = level();
+        f.step(c.x, c.y, c.z, (x, y, z) -> open(level, BlockPos.containing(x, y, z)));
+        if (--disperseTicks <= 0) {
+            flock = null;
+            dispersing = false;
+        }
     }
 
     /** Tells the flock about the bodies near enough to matter this tick (players and creatures), so its bats shy from them. */
