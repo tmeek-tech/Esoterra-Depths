@@ -327,6 +327,41 @@ class ShakeTest {
 
     // ================================================================================================ helpers
 
+    /**
+     * The rising lava's own tremor (0.29.2): a fine shiver of 5 to 9 a second, mostly up and down, within its size, that
+     * throbs with its pulse (from 0.3 of its size between the beats to all of it at each), and nothing at all at size 0.
+     */
+    @Test
+    void theLavasTremorThrobsWithAFineFastShiver() {
+        // a quarter tick apart (80 a second), at the crest of its pulse
+        int n = 1600;
+        double[] pitch = new double[n], roll = new double[n], yaw = new double[n];
+        for (int i = 0; i < n; i++) {
+            Shake sh = new Shake();
+            sh.throb(1, i * 0.25, 0.5);
+            pitch[i] = sh.pitch;
+            roll[i] = sh.roll;
+            yaw[i] = sh.yaw;
+            assertTrue(Math.abs(sh.pitch) <= 1 + 1e-6 && Math.abs(sh.roll) <= 0.55 + 1e-6 && Math.abs(sh.yaw) <= 0.25 + 1e-6, "beyond its size at " + i);
+        }
+        assertTrue(bandShare(pitch, 80, 5, 9, true, 2) > 0.95, "pitch outside 5-9 Hz");
+        assertTrue(bandShare(roll, 80, 5, 9, true, 2) > 0.95, "roll outside 5-9 Hz");
+        assertTrue(rms(pitch) > rms(roll) && rms(roll) > rms(yaw), "not mostly up and down");
+        // its pulse: the floor between the beats, all of it at each, once a cycle
+        assertEquals(Shake.THROB_FLOOR, Shake.throbPulse(0), 1e-12);
+        assertEquals(1, Shake.throbPulse(0.5), 1e-12);
+        assertEquals(Shake.throbPulse(0.2), Shake.throbPulse(1.2), 1e-9);
+        Shake between = new Shake(), beat = new Shake();
+        between.throb(1, 10, 0);
+        beat.throb(1, 10, 0.5);
+        assertEquals(Shake.THROB_FLOOR, between.pitch / beat.pitch, 1e-5);
+        Shake none = new Shake();
+        none.throb(0, 123.4, 0.5);
+        assertEquals(0, none.pitch);
+        assertEquals(0, none.roll);
+        assertEquals(0, none.yaw);
+    }
+
     private static double rms(double[] x) {
         double s = 0;
         for (double v : x) s += v * v;

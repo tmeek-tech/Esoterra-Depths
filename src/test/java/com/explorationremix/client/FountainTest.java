@@ -3,6 +3,7 @@ package com.explorationremix.client;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -316,5 +317,49 @@ class FountainTest {
             assertEquals(angle, drawn, 1e-12);
         }
         assertTrue(Fountain.BLAST_FORWARD < Fountain.GLOW_FORWARD && Fountain.GLOW_FORWARD < Fountain.BLAZE_FORWARD);
+    }
+
+    /**
+     * 0.29.2: past its range, up to its far range, an eruption is heard from afar, at FAR_LOUD at the range's edge and
+     * fainter with the root of the distance (a quarter at 800 blocks), never under FAR_FAINT; the far boom comes as late
+     * as sound travels, at most 6 seconds; the far roar swells in from it smoothly and dies away with the fountain.
+     */
+    @Test
+    void anEruptionPastItsRangeIsHeardFromAfar() {
+        assertFalse(Fountain.heardFromAfar(200, 256, 800));
+        assertFalse(Fountain.heardFromAfar(256, 256, 800));
+        assertTrue(Fountain.heardFromAfar(256.5, 256, 800));
+        assertTrue(Fountain.heardFromAfar(800, 256, 800));
+        assertFalse(Fountain.heardFromAfar(800.5, 256, 800));
+        // with no far range, or one inside the range, nothing is heard from afar
+        assertFalse(Fountain.heardFromAfar(300, 256, 0));
+        assertFalse(Fountain.heardFromAfar(450, 512, 400));
+        assertEquals(Fountain.FAR_LOUD, Fountain.farVolume(256, 256), 1e-12);
+        assertEquals(0.254, Fountain.farVolume(800, 256), 0.002);
+        double last = Fountain.FAR_LOUD;
+        for (int d = 256; d <= 2048; d++) {
+            double v = Fountain.farVolume(d, 256);
+            assertTrue(v <= last + 1e-12 && v >= Fountain.FAR_FAINT - 1e-12, "far volume " + v + " at " + d);
+            last = v;
+        }
+        assertEquals(Fountain.FAR_FAINT, Fountain.farVolume(2048, 64), 1e-12);
+        assertEquals(Shake.boomDelay(200), Fountain.farDelay(200));
+        assertEquals(Fountain.FAR_DELAY_MAX, Fountain.farDelay(800));
+        assertEquals(0, Fountain.farDelay(-5));
+        int burst = 200;
+        assertEquals(0, Fountain.farRoarEnvelope(-1, burst), 1e-12);
+        assertEquals(0, Fountain.farRoarEnvelope(0, burst), 1e-12);
+        assertEquals(0.5, Fountain.farRoarEnvelope(Fountain.FAR_ROAR_RISE / 2.0, burst), 1e-12);
+        assertEquals(1, Fountain.farRoarEnvelope(Fountain.FAR_ROAR_RISE, burst), 1e-12);
+        assertEquals(0.5, Fountain.farRoarEnvelope(burst - Fountain.FAR_ROAR_FADE / 2.0, burst), 1e-12);
+        assertEquals(0, Fountain.farRoarEnvelope(burst, burst), 1e-12);
+        double prev = 0;
+        for (int t = 0; t < burst; t++) {
+            double e = Fountain.farRoarEnvelope(t, burst);
+            assertTrue(Math.abs(e - prev) <= 0.06, "the far roar jumped at " + t);
+            prev = e;
+        }
+        // the roar under the boom
+        assertTrue(Fountain.FAR_ROAR > 0 && Fountain.FAR_ROAR < 1);
     }
 }

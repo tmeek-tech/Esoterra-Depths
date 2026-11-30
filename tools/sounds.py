@@ -89,13 +89,16 @@ SUBTITLES = {
 
 
 # The Basalt Galleries' lava cycle, played by each client (LavaWarnings.java), not by a biome: the rumbles that warn of
-# a rise (synth_lava_sounds.py makes them) and the rise's continuous surge.
+# a rise (synth_lava_sounds.py makes them), the rise's continuous surge, and since 0.29.2 the deep hum of the lava's own
+# tremor over the quakes (a seamless loop, not streamed so it never takes one of the game's 8 streamed sounds from the
+# rise's surge and the eruptions' roars; the client raises its pitch toward the rise).
 LAVA_EVENTS = {
     "lava.rumble": [own(f"lava_rumble{i}", 1.0) for i in range(1, 4)],
     "lava.surge": [own("lava_surge", 1.0, stream=True)],
+    "lava.tremor": [own("lava_tremor", 1.0)],
 }
 
-LAVA_SUBTITLES = {"lava.rumble": "The deep rock rumbles", "lava.surge": "Lava surges up"}
+LAVA_SUBTITLES = {"lava.rumble": "The deep rock rumbles", "lava.surge": "Lava surges up", "lava.tremor": "Lava hums below"}
 
 
 # 0.9.0's quakes (client.QuakeEffects plays them): the mod's own, made by synth_quake_sounds.py, mono so the positioned
@@ -107,7 +110,9 @@ LAVA_SUBTITLES = {"lava.rumble": "The deep rock rumbles", "lava.surge": "Lava su
 # vent's rumble as it warns (played at volume 6: 96 blocks), the deep boom of its burst and the roar of its fountain
 # (both placed at the vent with no fading, their volume set by the distance, so they are heard across the Caldera with
 # their direction; the roar a seamless loop, streamed), a lava bomb's whistle (a loop that follows it at volume 6: 96
-# blocks) and its far blast (volume 8: 128 blocks).
+# blocks) and its far blast (volume 8: 128 blocks). 0.29.2: an eruption past its range is heard from afar, a muffled boom
+# and a low far roar (a seamless loop, not streamed: the game has only 8 streamed sounds at once, and up to three of
+# these may roar at a time), played as ambient sounds at the vent with no fading.
 QUAKE_EVENTS = {
     "quake.rumble": [own(f"quake_rumble{i}", 1.0) for i in range(1, 3)],
     "quake.tremor": [own(f"quake_tremor{i}", 1.0) for i in range(1, 4)],
@@ -117,6 +122,8 @@ QUAKE_EVENTS = {
     "eruption.rumble": [own("eruption_rumble", 1.0)],
     "eruption.boom": [own(f"eruption_boom{i}", 1.0) for i in range(1, 3)],
     "eruption.roar": [own("eruption_roar", 1.0, stream=True)],
+    "eruption.far_boom": [own(f"eruption_far_boom{i}", 1.0) for i in range(1, 3)],
+    "eruption.far_roar": [own("eruption_far_roar", 1.0)],
     "lava_bomb.whistle": [own("bomb_whistle", 1.0)],
     "lava_bomb.burst": [own(f"bomb_burst{i}", 1.0) for i in range(1, 3)],
     "lava_bomb.fizz": [own(f"bomb_fizz{i}", 1.0) for i in range(1, 3)],
@@ -124,7 +131,8 @@ QUAKE_EVENTS = {
 QUAKE_SUBTITLES = {
     "quake.rumble": "The ground shakes", "quake.tremor": "The rock settles", "quake.crack": "Rock cracks overhead",
     "quake.creak": "The build creaks", "quake.debris": "Rock crashes down", "eruption.rumble": "A vent rumbles",
-    "eruption.boom": "An eruption bursts", "eruption.roar": "Lava roars", "lava_bomb.whistle": "A lava bomb whistles",
+    "eruption.boom": "An eruption bursts", "eruption.roar": "Lava roars", "eruption.far_boom": "An eruption booms far off",
+    "eruption.far_roar": "Lava roars far off", "lava_bomb.whistle": "A lava bomb whistles",
     "lava_bomb.burst": "A lava bomb bursts", "lava_bomb.fizz": "Lava hisses",
 }
 

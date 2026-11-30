@@ -15,11 +15,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The one camera hook for the Basalt Galleries' shaking (0.9.0): the lava's warning (LavaWarnings), the quakes
- * (QuakeEffects) and the eruptions' jolts, each with its own waveform, summed by {@link Shake} and added to the view's
- * angles. The gates are applied once, to the sum: nothing with the client's screenShake off; scaled by its
- * shakeStrength and the game's Distortion Effects; nothing while the lava clock, a quake or an eruption is held (a
- * picture is not shaken). A big quake's thump of the field of view follows the game's FOV Effects instead of Distortion Effects.
+ * The one camera hook for the Basalt Galleries' shaking (0.9.0): the lava's warning and, since 0.29.2, its own tremor
+ * over the quakes (LavaWarnings), the quakes (QuakeEffects) and the eruptions' jolts, each with its own waveform, summed
+ * by {@link Shake} and added to the view's angles. The gates are applied once, to the sum: nothing with the client's
+ * screenShake off; scaled by its shakeStrength and the game's Distortion Effects; nothing while the lava clock, a quake
+ * or an eruption is held (a picture is not shaken). A big quake's thump of the field of view follows the game's FOV Effects instead of Distortion Effects.
  *
  * <p>The angles hook runs at {@link EventPriority#LOW}: Create sets the yaw and pitch outright while its own camera
  * animates, and this adds after it. The player's real rotation is never touched, so aiming and the server are not
@@ -77,6 +77,7 @@ public final class CameraShake {
         float partial = (float) event.getPartialTick();
         SUM.clear();
         SUM.lava(LavaWarnings.amplitude(partial), LavaWarnings.clock(partial));
+        SUM.throb(LavaWarnings.throbAmplitude(partial), LavaWarnings.clock(partial), LavaWarnings.pulse(partial));
         QuakeEffects.shake(SUM, level, player, partial);
         JOLTS.sample(SUM, ticks + partial);
         if (SUM.yaw == 0 && SUM.pitch == 0 && SUM.roll == 0) return;

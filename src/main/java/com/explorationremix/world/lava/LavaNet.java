@@ -23,12 +23,13 @@ import java.util.function.Supplier;
  * debris message is new. Version 4 (0.21.6): the sync carries the rise's climbs and the share of it their breaks take,
  * as the client draws the lava's plane at the height the server reckons. Version 5 (0.25.4): the rise is one climb, so
  * the sync drops those two and says instead whether the quakes run (they are the build-up's warning then, and the
- * client's own lava rumbles keep quiet), and a quake may be the rise's own ({@link Quake#RISE}). A client of another
- * version is refused cleanly when it joins.
+ * client's own lava rumbles keep quiet), and a quake may be the rise's own ({@link Quake#RISE}). Version 6 (0.29.2): an
+ * eruption carries how far it is heard from afar ({@link Eruption#far}). A client of another version is refused cleanly
+ * when it joins.
  */
 public final class LavaNet {
     /** The channel's protocol version: any change to a message's fields needs a new one. */
-    static final String VERSION = "5";
+    static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(ExplorationRemix.MOD_ID, "lava"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -126,15 +127,16 @@ public final class LavaNet {
      * {@code r}. From game time {@code start}: {@code pre} ticks of smoke and rumbling, then a burst of {@code burst} ticks
      * at {@code strength} (0 to 1), its fountain and plume {@code scale} times their size (larger as the lava rises), its
      * particles drawn from {@code seed}. {@code held} is ticks into it while held, or -1; {@code range} is the server's
-     * {@code heardRange}, how far the boom, the roar and the far particles reach. The lava bombs are the server's own
-     * entities. About 75 bytes.
+     * {@code heardRange}, how far the boom, the roar and the far particles reach; {@code far} is its {@code farRange}
+     * (0.29.2), how far past that it is heard from afar (a muffled boom and a far roar, nothing seen), or 0. The lava
+     * bombs are the server's own entities. About 77 bytes.
      */
     public record Eruption(byte kind, int id, double x, double z, int floorY, int mouthY, float r, long start, int pre, int burst,
-                           float strength, float scale, long seed, int held, int range) {
+                           float strength, float scale, long seed, int held, int range, int far) {
         public static final byte START = 0, END = 1;
 
         /** Stops eruption {@code id} on the client. */
-        public static Eruption end(int id) { return new Eruption(END, id, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, -1, 0); }
+        public static Eruption end(int id) { return new Eruption(END, id, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, -1, 0, 0); }
 
         public void write(FriendlyByteBuf b) {
             b.writeByte(kind);
@@ -152,11 +154,12 @@ public final class LavaNet {
             b.writeLong(seed);
             b.writeVarInt(held + 1);
             b.writeVarInt(range);
+            b.writeVarInt(far);
         }
 
         public static Eruption read(FriendlyByteBuf b) {
             return new Eruption(b.readByte(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readInt(), b.readInt(), b.readFloat(), b.readLong(),
-                    b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readLong(), b.readVarInt() - 1, b.readVarInt());
+                    b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readLong(), b.readVarInt() - 1, b.readVarInt(), b.readVarInt());
         }
 
         void handle(Supplier<NetworkEvent.Context> ctx) {

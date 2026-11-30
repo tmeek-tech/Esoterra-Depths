@@ -165,6 +165,19 @@ class ConfigKeysTest {
         assertEquals(true, spec(CLIENT, "caves.caveParticles").getDefault());
     }
 
+    /**
+     * 0.29.2: an eruption is heard from afar up to farRange, the pick's 800 blocks (Taran's card; its other answers, 500
+     * and 1,000 blocks, are inside its range), and 0 turns that off.
+     */
+    @Test
+    void eruptionsAreHeardFromAfar() {
+        ForgeConfigSpec.ValueSpec far = spec(WORLD, "eruptions.farRange");
+        assertEquals(800, far.getDefault());
+        for (int v : new int[]{0, 500, 1000, 2048}) assertTrue(far.test(v), v + " is outside farRange's range");
+        assertFalse(far.test(-1));
+        assertFalse(far.test(2049));
+    }
+
     @Test
     void everyAlternativeIsInsideItsKeysRanges() {
         List<Map<String, Object>> alternatives = new ArrayList<>();

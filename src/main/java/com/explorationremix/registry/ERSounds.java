@@ -16,9 +16,13 @@ public final class ERSounds {
 
     private ERSounds() {}
 
-    /** The Basalt Galleries' lava cycle (client.LavaWarnings): a rumble through the rock before the rise, the rise's surge. */
+    /**
+     * The Basalt Galleries' lava cycle (client.LavaWarnings): a rumble through the rock before the rise, the rise's surge,
+     * and since 0.29.2 the deep hum of the lava's own tremor over the quakes, which climbs in pitch toward the rise.
+     */
     public static final RegistryObject<SoundEvent> LAVA_RUMBLE = register("lava.rumble");
     public static final RegistryObject<SoundEvent> LAVA_SURGE = register("lava.surge");
+    public static final RegistryObject<SoundEvent> LAVA_TREMOR = register("lava.tremor");
     /**
      * The quakes (client.QuakeEffects, 0.9.0; tools/synth_quake_sounds.py makes them, dry and with nothing under 80 Hz, so
      * they never sound like the lava's deep warning): a big quake's crack and long grinding of stone, a tremor's short
@@ -32,12 +36,15 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> QUAKE_DEBRIS = register("quake.debris");
     /**
      * The eruptions (client.EruptionEffects and client.BombEffects, 0.9.0; tools/synth_quake_sounds.py makes them): a
-     * vent rumbling as it warns, the deep boom of its burst and the roar of its fountain; a lava bomb's whistle in
-     * flight, its far blast, and lava hissing where it or a ceiling block falls into the lava.
+     * vent rumbling as it warns, the deep boom of its burst and the roar of its fountain, and both heard from afar
+     * (0.29.2: a muffled boom and a low far roar, for the players past the eruption's heardRange); a lava bomb's whistle
+     * in flight, its far blast, and lava hissing where it or a ceiling block falls into the lava.
      */
     public static final RegistryObject<SoundEvent> ERUPTION_RUMBLE = register("eruption.rumble");
     public static final RegistryObject<SoundEvent> ERUPTION_BOOM = register("eruption.boom");
     public static final RegistryObject<SoundEvent> ERUPTION_ROAR = register("eruption.roar");
+    public static final RegistryObject<SoundEvent> ERUPTION_FAR_BOOM = register("eruption.far_boom");
+    public static final RegistryObject<SoundEvent> ERUPTION_FAR_ROAR = register("eruption.far_roar");
     public static final RegistryObject<SoundEvent> LAVA_BOMB_WHISTLE = register("lava_bomb.whistle");
     public static final RegistryObject<SoundEvent> LAVA_BOMB_BURST = register("lava_bomb.burst");
     public static final RegistryObject<SoundEvent> LAVA_BOMB_FIZZ = register("lava_bomb.fizz");
