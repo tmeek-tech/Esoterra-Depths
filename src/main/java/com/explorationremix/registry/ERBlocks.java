@@ -3,6 +3,7 @@ package com.explorationremix.registry;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.BandStoneBlock;
 import com.explorationremix.block.BoneScrapsBlock;
+import com.explorationremix.block.BuddingSapphireBlock;
 import com.explorationremix.block.CavePlantBlock;
 import com.explorationremix.block.ChoirBellBlock;
 import com.explorationremix.block.ChoirBrazierBlock;
@@ -36,6 +37,7 @@ import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.world.level.block.AmethystBlock;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CarpetBlock;
@@ -89,9 +91,27 @@ public final class ERBlocks {
     // ERRemaps lets old worlds' go quietly.)
 
     // ------------------------------------------------------------------------------------------- Blue Reaches
-    public static final RegistryObject<Block> ASURINE_CRYSTAL = block("asurine_crystal", () -> new AmethystClusterBlock(7, 3,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).forceSolidOn().noOcclusion().sound(SoundType.AMETHYST_CLUSTER)
-                    .strength(1.5F).lightLevel(s -> 10).pushReaction(PushReaction.DESTROY)));
+    // Sapphire (0.26.4, Taran: "Can you make the asurine geode sapphire instead and have all the crystals in this mod
+    // look like recolored amethyst?"): amethyst's set, block, budding block, four sizes of crystal and shard
+    // (ERItems.SAPPHIRE_SHARD), in amethyst's shapes, sounds, hardness and drops and drawn as amethyst in sapphire's
+    // blues (tools/amethyst_looks.py). The crystals shine brighter than amethyst's, as the asurine crystals they
+    // replace did (10 and 5): the Blue Reaches are lit by them. ERRemaps turns old worlds' asurine crystals into
+    // clusters, their buds into small buds and their crust into sapphire crust.
+    /** Like a block of amethyst: it chimes when walked on or hit. */
+    public static final RegistryObject<Block> SAPPHIRE_BLOCK = block("sapphire_block", () -> new AmethystBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(1.5F).sound(SoundType.AMETHYST).requiresCorrectToolForDrops()));
+    /** The Sapphire Geodes' patches of budding sapphire, which grow buds into clusters as budding amethyst does. */
+    public static final RegistryObject<Block> BUDDING_SAPPHIRE = block("budding_sapphire", () -> new BuddingSapphireBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).randomTicks().strength(1.5F).sound(SoundType.AMETHYST)
+                    .requiresCorrectToolForDrops().pushReaction(PushReaction.DESTROY)));
+    public static final RegistryObject<Block> SMALL_SAPPHIRE_BUD = block("small_sapphire_bud",
+            () -> new AmethystClusterBlock(3, 4, crystal(SoundType.SMALL_AMETHYST_BUD, 4)));
+    public static final RegistryObject<Block> MEDIUM_SAPPHIRE_BUD = block("medium_sapphire_bud",
+            () -> new AmethystClusterBlock(4, 3, crystal(SoundType.MEDIUM_AMETHYST_BUD, 6)));
+    public static final RegistryObject<Block> LARGE_SAPPHIRE_BUD = block("large_sapphire_bud",
+            () -> new AmethystClusterBlock(5, 3, crystal(SoundType.LARGE_AMETHYST_BUD, 8)));
+    public static final RegistryObject<Block> SAPPHIRE_CLUSTER = block("sapphire_cluster",
+            () -> new AmethystClusterBlock(7, 3, crystal(SoundType.AMETHYST_CLUSTER, 10)));
     public static final RegistryObject<Block> BLUE_GLOW_MUSHROOM = block("blue_glow_mushroom",
             () -> new CavePlantBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.FUNGUS, 10), Block.box(3, 0, 3, 13, 12, 13)));
     /** Bright at the tip and dim along the strand, so the light pools under the ends instead of washing the rift evenly. */
@@ -162,13 +182,10 @@ public final class ERBlocks {
      */
     public static final RegistryObject<Block> THICK_BLUE_LICHEN = block("thick_blue_lichen",
             () -> new GlowLichenBlock(lichen(MapColor.COLOR_BLUE, SoundType.GLOW_LICHEN, 5)));
-    public static final RegistryObject<Block> ASURINE_BUD = block("asurine_bud", () -> new AmethystClusterBlock(3, 4,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).forceSolidOn().noOcclusion().sound(SoundType.SMALL_AMETHYST_BUD)
-                    .strength(1.5F).lightLevel(s -> 5).pushReaction(PushReaction.DESTROY)));
-    /** A crust of fine glittering asurine grains over the asurine (0.22.8: Taran's pick, "Sugar"): light only where it
-     * covers a face, like glow lichen. */
-    public static final RegistryObject<Block> ASURINE_CRUST = block("asurine_crust",
-            () -> new GlowLichenBlock(lichen(MapColor.COLOR_LIGHT_BLUE, SoundType.AMETHYST_CLUSTER, 3)));
+    /** A crust of fine glittering sapphire grains over the Deep Blue Rift's asurine (0.22.8 as asurine crust, Taran's
+     * pick: "Sugar"; sapphire since 0.26.4, and in the rift only): light only where it covers a face, like glow lichen. */
+    public static final RegistryObject<Block> SAPPHIRE_CRUST = block("sapphire_crust",
+            () -> new GlowLichenBlock(lichen(MapColor.COLOR_BLUE, SoundType.AMETHYST_CLUSTER, 3)));
     /**
      * 0.21.7: reeds two or three blocks tall by the rifts' water, which hide a player standing in them from the Skeins
      * (Taran's card picks: "Silver cattails", "Hidden while you're in them"). Its item sets down the whole plant. Drawn
@@ -189,7 +206,8 @@ public final class ERBlocks {
      */
     public static final RegistryObject<Block> POOL_PEARLS = block("pool_pearls",
             () -> new SubmergedPlantBlock(plant(MapColor.COLOR_CYAN, SoundType.WET_GRASS, 15).replaceable(), Block.box(0, 0, 0, 16, 1, 16)));
-    /** Amber crystals in the rock of the Wasteland and its refuge, the Ash Hollows. */
+    /** Amber crystals in the rock of the Wasteland and its refuge, the Ash Hollows: a large amethyst bud's shape, drawn
+     * as one in ambers since 0.26.4 (tools/amethyst_looks.py). */
     public static final RegistryObject<Block> AMBER_SHARD = block("amber_shard", () -> new AmethystClusterBlock(5, 3,
             BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).forceSolidOn().noOcclusion().sound(SoundType.LARGE_AMETHYST_BUD)
                     .strength(1.5F).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY)));
@@ -516,6 +534,12 @@ public final class ERBlocks {
     /** A flower: a plant set a little off the block's centre, like vanilla's, that burns. */
     private static BlockBehaviour.Properties flower(MapColor color, int light) {
         return plant(color, SoundType.GRASS, light).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava();
+    }
+
+    /** A sapphire crystal, as amethyst's of its size but for its light and colour. */
+    private static BlockBehaviour.Properties crystal(SoundType sound, int light) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).forceSolidOn().noOcclusion().sound(sound).strength(1.5F)
+                .lightLevel(s -> light).pushReaction(PushReaction.DESTROY);
     }
 
     /** A sheet of lichen or ivy over the rock (a GlowLichenBlock), giving light only where it covers a face. */

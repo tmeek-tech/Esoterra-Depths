@@ -7,16 +7,16 @@ textures.py merges this file after plants.py, so a painter here may repaint a pl
 Of the old Deep Gardens' plants (Lantern Lake's and the Ember Gardens') only the pool pearls are left: the others left
 the game in 0.26.2 (Taran: "Can you remove the Deep Gardens plants that aren't used anymore?"), no world having grown
 them since the vent field (0.18.10), whose own plants are tools/plants_vent.py's. The pearls glow on the upper caves'
-pool beds, and the amber shards, drawn here too, in the Wasteland's rock.
+pool beds. The Wasteland's amber shards are drawn by tools/amethyst_looks.py since 0.26.4.
 """
 import random
-from plants import blank, register, put, put_wrap, stamp, bezier, prisms, speckle_sheet
+from plants import blank, register, put, put_wrap, stamp, bezier, speckle_sheet
 from plants_upper import variants
 
 PAINTERS = {}
 
 
-# ------------------------------------------------------------------------------------------------ pool pearls, amber
+# ------------------------------------------------------------------------------------------------ pool pearls
 # Pool pearls: the turquoise glow from under the water in lantern_lake.jpg (the shallows) and ember_gardens.jpg (the
 # terrace pools). Under the shader only an emissive bed keeps the water turquoise.
 PEARL = ["#2E6F8A", "#3F9DB5", "#7FD6E6", "#B4EEF6"]   # turquoise, hue 187-198: nothing green
@@ -59,21 +59,7 @@ for _k in (1, 2):
              glow=["#7FD6E6", "#B4EEF6", PEARL_GLINT])
 
 
-# Amber shard: gold specks in the walls of the picture, grown into small clusters of amber crystal.
-AMBER_SHARD = {"dark": "#83531D", "left": "#A36024", "right": "#E0A55C", "edge": "#F5B964", "tip": "#FFE0A0"}
-AMBER_GLOW = ["#F5B964", "#FFE0A0"]
-
-
-def _amber_shard(v):
-    img = blank()
-    px = img.load()
-    prisms(px, [(3, 2, 6, -1), (6, 3, 9, 0), (11, 2, 7, 1)] if v == 1 else [(4, 3, 8, -1), (9, 3, 10, 0), (13, 2, 4, 1)],
-           AMBER_SHARD)
-    return img
-
-
-register(PAINTERS, "amber_shard", lambda: _amber_shard(1), glow=AMBER_GLOW)
-register(PAINTERS, "amber_shard_2", lambda: _amber_shard(2), glow=AMBER_GLOW)
+# (The amber shards are vanilla's large amethyst bud in ambers since 0.26.4: tools/amethyst_looks.py.)
 
 
 # ------------------------------------------------------------------------------------------------ Basalt Galleries

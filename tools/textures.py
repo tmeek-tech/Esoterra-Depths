@@ -88,6 +88,7 @@ import creatures  # noqa: E402
 import fireflies  # noqa: E402  (0.7: the blue fireflies' glow, in a file of its own)
 import particles  # noqa: E402
 import giant_skein  # noqa: E402  (0.18.8: the giant Skein's drop, its spine)
+import amethyst_looks  # noqa: E402  (0.26.4: the palettes that recolour vanilla's amethyst into the mod's crystals)
 PAINTERS.update(plants.PAINTERS)
 PAINTERS.update(plants_upper.PAINTERS)
 PAINTERS.update(plants_fern.PAINTERS)
@@ -100,6 +101,7 @@ PAINTERS.update(creatures.PAINTERS)
 PAINTERS.update(fireflies.PAINTERS)
 PAINTERS.update(particles.PAINTERS)
 PAINTERS.update(giant_skein.PAINTERS)
+PAINTERS.update(amethyst_looks.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add
@@ -107,7 +109,6 @@ PAINTERS.update(giant_skein.PAINTERS)
 GLOW = {
     "block/white_glow_flower": {"#F6F0DE", "#F4CF6A"},
     "block/lantern_fungus": {"#FFE29A", "#FFF3CC", "#FFDD86", "#F1B84F"},
-    "block/asurine_crystal": {"#A8D0FF", "#4486EE"},
     "block/blue_glow_mushroom": {"#A8D0FF", "#6AA6F6"},
     "block/blue_glow_vines": {"#8CC0FF", "#3F7FE8"},
     "block/blue_glow_vines_plant": {"#8CC0FF", "#3F7FE8"},

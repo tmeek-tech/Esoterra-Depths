@@ -85,7 +85,10 @@ public enum Rock {
     LIMESTONE_HEMATITE(0xa88f7c),
     CALCITE_HEMATITE(0xc9a89a),
     /** Minecraft Remix's diamonds in kimberlite (since 0.23.5), vanilla's deepslate diamond ore when it is missing. */
-    KIMBERLITE_DIAMOND(0x51625f);
+    KIMBERLITE_DIAMOND(0x51625f),
+    // ---- 0.26.4: the Sapphire Geodes' lining, the mod's sapphire blocks, budding in patches
+    SAPPHIRE(0x2440a0),
+    BUDDING_SAPPHIRE(0x1f358e);
 
     public final int color;
 

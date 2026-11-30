@@ -63,6 +63,7 @@
     {
       "id": "#forge:ores",
       "required": false
-    }
+    },
+    "#explorationremix:sapphire_lining"
   ]
 }

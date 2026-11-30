@@ -29,7 +29,10 @@ import java.util.Set;
  * air there (a block a chunk names that the game no longer has loads as air). In 0.26.2 the old Deep Gardens' plants,
  * Lantern Lake's and the Ember Gardens', which no world has grown since the vent field (0.18.10), left (Taran: "Can you
  * remove the Deep Gardens plants that aren't used anymore?"): they and their items go quietly, but for the three that
- * grew under water, which leave their water behind.
+ * grew under water, which leave their water behind. In 0.26.4 the Blue Reaches' crystals turned sapphire, in
+ * amethyst's sizes (Taran: "Can you make the asurine geode sapphire instead and have all the crystals in this mod look
+ * like recolored amethyst?"): an asurine crystal becomes a sapphire cluster, an asurine bud a small sapphire bud (each
+ * the same size as before, and facing and wet as it was) and asurine crust sapphire crust, on the faces it covered.
  */
 public final class ERRemaps {
     private ERRemaps() {}
@@ -37,20 +40,27 @@ public final class ERRemaps {
     private static final String IW = "immersive_weathering:";
     /** Old block -> its replacement, or "" to drop it. */
     private static final String BEADS = ExplorationRemix.MOD_ID + ":vent_beads";
+    private static final String SAPPHIRE_CLUSTER = ExplorationRemix.MOD_ID + ":sapphire_cluster";
+    private static final String SMALL_SAPPHIRE_BUD = ExplorationRemix.MOD_ID + ":small_sapphire_bud";
+    private static final String SAPPHIRE_CRUST = ExplorationRemix.MOD_ID + ":sapphire_crust";
     private static final Map<String, String> BLOCKS = Map.ofEntries(
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", ""), Map.entry("icicle", ""),
             Map.entry("icicle_plant", ""),
             Map.entry("vent_rock", "minecraft:blackstone"), Map.entry("live_vent_rock", "minecraft:blackstone"),
             Map.entry("spire_tip", BEADS),
             Map.entry("den_fissure", BEADS), Map.entry("vent_glow", BEADS), Map.entry("throat_vein", BEADS),
-            Map.entry("glow_ice", "minecraft:packed_ice"), Map.entry("glow", ""));
+            Map.entry("glow_ice", "minecraft:packed_ice"), Map.entry("glow", ""),
+            Map.entry("asurine_crystal", SAPPHIRE_CLUSTER), Map.entry("asurine_bud", SMALL_SAPPHIRE_BUD),
+            Map.entry("asurine_crust", SAPPHIRE_CRUST));
     private static final Map<String, String> ITEMS = Map.ofEntries(
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", IW + "frosty_fern"),
             Map.entry("icicle", IW + "icicle"), Map.entry("silver_wall_fern", ExplorationRemix.MOD_ID + ":silver_fern"),
             Map.entry("vent_rock", "minecraft:blackstone"), Map.entry("live_vent_rock", "minecraft:blackstone"),
             Map.entry("spire_tip", BEADS),
             Map.entry("den_fissure", BEADS), Map.entry("vent_glow", BEADS), Map.entry("throat_vein", BEADS),
-            Map.entry("glow_ice", "minecraft:packed_ice"));
+            Map.entry("glow_ice", "minecraft:packed_ice"),
+            Map.entry("asurine_crystal", SAPPHIRE_CLUSTER), Map.entry("asurine_bud", SMALL_SAPPHIRE_BUD),
+            Map.entry("asurine_crust", SAPPHIRE_CRUST));
     /** 0.26.2: the old Deep Gardens' plants (and their vines' bodies), which go quietly. */
     private static final List<String> OLD_GARDENS_PLANTS = List.of("wisteria", "wisteria_plant", "pale_wisteria", "pale_wisteria_plant",
             "lantern_pod", "lavender_flower", "gold_flower", "wisteria_petals", "pale_coral", "lavender_coral", "pale_coral_fan",

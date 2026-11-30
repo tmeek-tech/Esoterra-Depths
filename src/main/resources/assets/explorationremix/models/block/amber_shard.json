@@ -2,7 +2,7 @@
   "parent": "explorationremix:block/template/cross_glow",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "explorationremix:block/amber_shard",
-    "glow": "explorationremix:block/amber_shard_glow"
+    "cross": "minecraft:block/large_amethyst_bud_explorationremix_amber",
+    "glow": "minecraft:block/large_amethyst_bud_explorationremix_amber_glow"
   }
 }
