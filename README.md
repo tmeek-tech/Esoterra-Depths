@@ -191,7 +191,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     frost over the rock and its icy caves' icicle clusters on the ceilings, with rime glowing on the walls.
   * On the snowy surface Immersive Weathering's frost gives way to the mod's hoarfrost, in bigger patches on cliffs,
     banks and overhangs.
-  * **Frozen lakes and falls** (0.27.0): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
+  * **Frozen lakes and falls** (0.27.1): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
     sinkholes under snowy ground) every lake and pool has a sheet of clear ice over it that you can walk on, with the
     water left under it (white packed ice in patches along the shore); a torch melts a hole, as in vanilla. Every
     spring, waterfall and spill is frozen where its water would have run: down the wall, over the ledges of a cascade

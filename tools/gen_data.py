@@ -161,7 +161,7 @@ BLOCKS = {
     # Upper Caves rework: the Frost Fern Grotto and the frozen Root Vaults (their ferns, frost and icicles are
     # Immersive Weathering's)
     "frost_moss": ("Frost Moss", "cube"),
-    # 0.27.0: the clear ice of the cold caves' frozen falls, see-through as vanilla's ice is; it has no item, and silk
+    # 0.27.1: the clear ice of the cold caves' frozen falls, see-through as vanilla's ice is; it has no item, and silk
     # touch gives vanilla's ice (only to silk touch, as vanilla's ice drops nothing else)
     "waterfall_ice": ("Waterfall Ice", "cube", {"render_type": "minecraft:translucent", "no_item": True, "drop": "minecraft:ice",
                                                 "silk": True}),
@@ -275,12 +275,12 @@ BLOCK_TAGS = {
                                         # 0.25.1: the Hollow Choir's brazier and its trophy bell need a pickaxe to drop
                                         # (the tag was mended by hand in 0.25.1; written here so a new run keeps them)
                                         "choir_brazier", "choir_bell",
-                                        # 0.27.0: the frozen falls' ice, as vanilla's ice
+                                        # 0.27.1: the frozen falls' ice, as vanilla's ice
                                         "waterfall_ice"],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
-    # 0.27.0: no snow lies on a frozen fall, as none lies on vanilla's ice.
+    # 0.27.1: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # A cinder chain hangs from the chain above it, so a climb's whole column holds.
     (MOD, "hanging_supports"): ["lantern_roots", "lantern_roots_plant", "cinder_chain"],

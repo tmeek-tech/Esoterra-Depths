@@ -267,7 +267,7 @@ public final class ERBlocks {
             () -> new GlowLichenBlock(lichen(MapColor.SNOW, SoundType.POWDER_SNOW, 0)));
     // (0.20.1's glow ice left the game in 0.20.7, Taran: "Remove glow ice"; ERRemaps turns old worlds' into packed ice.)
     /**
-     * The clear ice of the cold caves' frozen falls (0.27.0): as slippery as vanilla's ice, but it never melts and
+     * The clear ice of the cold caves' frozen falls (0.27.1): as slippery as vanilla's ice, but it never melts and
      * leaves no water when broken. No item: silk touch gives vanilla's ice.
      */
     public static final RegistryObject<Block> WATERFALL_ICE = BLOCKS.register("waterfall_ice", () -> new WaterfallIceBlock(

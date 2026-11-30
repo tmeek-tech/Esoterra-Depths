@@ -42,7 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The cold caves' frozen lakes and falls (0.27.0, Taran: "Can you make it so that lakes and waterfalls in ice caves are
+ * The cold caves' frozen lakes and falls (0.27.1, Taran: "Can you make it so that lakes and waterfalls in ice caves are
  * frozen?"), from {@link FrozenWater}: once per chunk, last of the cold caves' features, so it meets the water as every
  * other feature left it (the pack's lakes, the shapes' pools, vanilla's springs and the mod's falls, whose columns are
  * set down at once). The cold caves are the Frost Fern Grotto, the frozen Root Vaults and the sinkholes under snowy

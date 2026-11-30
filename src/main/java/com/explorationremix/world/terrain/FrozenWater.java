@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 
 /**
- * Frozen lakes and waterfalls in the cold caves (0.27.0, Taran: "Can you make it so that lakes and waterfalls in ice
+ * Frozen lakes and waterfalls in the cold caves (0.27.1, Taran: "Can you make it so that lakes and waterfalls in ice
  * caves are frozen?"). Until then the Frost Fern Grotto, the frozen Root Vaults and the snowy sinkholes froze only some
  * of their water, in round sheets, and every waterfall ran. Now, once everything else has grown in a chunk:
  * <ul>
