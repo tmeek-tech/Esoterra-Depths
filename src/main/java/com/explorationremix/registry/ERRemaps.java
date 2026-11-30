@@ -9,7 +9,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.MissingMappingsEvent;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Worlds made with older versions hold blocks and items the mod no longer has. 0.4.0's frost ferns and icicles were
@@ -24,7 +26,10 @@ import java.util.Map;
  * Gardens' hot springs left with their sounds: a world keeps nothing of a sound, so every sound event of the mod's that a
  * world remembers and the mod no longer has goes quietly, with no error in the log. In 0.22.4 the Basalt Galleries'
  * invisible lava glow left (Taran: "remove the invisible light sources"): it goes quietly, and a chunk that held it reads
- * air there (a block a chunk names that the game no longer has loads as air).
+ * air there (a block a chunk names that the game no longer has loads as air). In 0.26.2 the old Deep Gardens' plants,
+ * Lantern Lake's and the Ember Gardens', which no world has grown since the vent field (0.18.10), left (Taran: "Can you
+ * remove the Deep Gardens plants that aren't used anymore?"): they and their items go quietly, but for the three that
+ * grew under water, which leave their water behind.
  */
 public final class ERRemaps {
     private ERRemaps() {}
@@ -46,21 +51,42 @@ public final class ERRemaps {
             Map.entry("spire_tip", BEADS),
             Map.entry("den_fissure", BEADS), Map.entry("vent_glow", BEADS), Map.entry("throat_vein", BEADS),
             Map.entry("glow_ice", "minecraft:packed_ice"));
+    /** 0.26.2: the old Deep Gardens' plants (and their vines' bodies), which go quietly. */
+    private static final List<String> OLD_GARDENS_PLANTS = List.of("wisteria", "wisteria_plant", "pale_wisteria", "pale_wisteria_plant",
+            "lantern_pod", "lavender_flower", "gold_flower", "wisteria_petals", "pale_coral", "lavender_coral", "pale_coral_fan",
+            "orange_shelf_fungus", "ember_vines", "ember_vines_plant", "rose_tendrils", "rose_tendrils_plant", "ochre_grass", "lilac_plume",
+            "lilac_waterweed", "lantern_weed", "ember_anemone");
+    /** Of those, the ones that grew only under water: their blocks turn into the water they stood in. */
+    private static final Set<String> UNDERWATER = Set.of("lilac_waterweed", "lantern_weed", "ember_anemone");
+
+    /** What an old block becomes: a block id, "" for nothing (air), or null when it is not one of the mod's old blocks. */
+    static String blockTo(String path) {
+        String to = BLOCKS.get(path);
+        if (to == null && OLD_GARDENS_PLANTS.contains(path)) to = UNDERWATER.contains(path) ? "minecraft:water" : "";
+        return to;
+    }
+
+    /** What an old item becomes: an item id, "" for nothing, or null when it is not one of the mod's old items. */
+    static String itemTo(String path) {
+        String to = ITEMS.get(path);
+        if (to == null && OLD_GARDENS_PLANTS.contains(path)) to = "";
+        return to;
+    }
 
     @SubscribeEvent
     public static void remap(MissingMappingsEvent event) {
         for (MissingMappingsEvent.Mapping<Block> m : event.getMappings(ForgeRegistries.Keys.BLOCKS, ExplorationRemix.MOD_ID)) {
-            String to = BLOCKS.get(m.getKey().getPath());
+            String to = blockTo(m.getKey().getPath());
             if (to == null) continue;
             ResourceLocation id = to.isEmpty() ? null : new ResourceLocation(to);
             if (id != null && ForgeRegistries.BLOCKS.containsKey(id)) m.remap(ForgeRegistries.BLOCKS.getValue(id));
             else m.ignore();
         }
         for (MissingMappingsEvent.Mapping<Item> m : event.getMappings(ForgeRegistries.Keys.ITEMS, ExplorationRemix.MOD_ID)) {
-            String to = ITEMS.get(m.getKey().getPath());
+            String to = itemTo(m.getKey().getPath());
             if (to == null) continue;
-            ResourceLocation id = new ResourceLocation(to);
-            if (ForgeRegistries.ITEMS.containsKey(id)) m.remap(ForgeRegistries.ITEMS.getValue(id));
+            ResourceLocation id = to.isEmpty() ? null : new ResourceLocation(to);
+            if (id != null && ForgeRegistries.ITEMS.containsKey(id)) m.remap(ForgeRegistries.ITEMS.getValue(id));
             else m.ignore();
         }
         for (MissingMappingsEvent.Mapping<SoundEvent> m : event.getMappings(ForgeRegistries.Keys.SOUND_EVENTS, ExplorationRemix.MOD_ID)) m.ignore();

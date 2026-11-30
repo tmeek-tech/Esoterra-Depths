@@ -50,49 +50,8 @@
       ]
     },
     "radius": 10,
-    "edge_chance": 0.55,
+    "edge_chance": 0.3,
     "overflow_chance": 0.08,
-    "edge": {
-      "type": "explorationremix:mix",
-      "entries": [
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "explorationremix:lavender_coral"
-            }
-          },
-          "weight": 2
-        },
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "explorationremix:pale_coral"
-            }
-          },
-          "weight": 3
-        },
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "explorationremix:pale_coral_fan"
-            }
-          },
-          "weight": 2
-        },
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "explorationremix:ember_anemone"
-            }
-          },
-          "weight": 5
-        }
-      ]
-    },
     "inner": {
       "type": "minecraft:simple_state_provider",
       "state": {

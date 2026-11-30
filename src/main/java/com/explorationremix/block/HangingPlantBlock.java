@@ -13,8 +13,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Something that hangs from the block above it: from a solid ceiling, or from the plants tagged
- * {@code explorationremix:hanging_supports} (lantern pods hang among the wisteria).
+ * Something that hangs from the block above it: from a solid ceiling, or from the blocks tagged
+ * {@code explorationremix:hanging_supports} (a cinder chain from the chain above it).
  */
 public class HangingPlantBlock extends Block {
     private final VoxelShape shape;

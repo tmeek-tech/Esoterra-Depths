@@ -15,8 +15,8 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A plant that grows only under water, like seagrass: lilac waterweed and lantern weed on Lantern Lake's bed, ember
- * anemones along the hot pools' rims. It is always waterlogged and holds on to its water: a bucket can't take it out,
+ * A plant that grows only under water, like seagrass: the pool pearls on the beds of the upper caves' pools and lake.
+ * It is always waterlogged and holds on to its water: a bucket can't take it out,
  * and when the plant is broken or loses its floor, the water stays.
  */
 public class SubmergedPlantBlock extends PoolPlantBlock {
