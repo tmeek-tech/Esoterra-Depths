@@ -19,7 +19,7 @@ package com.explorationremix.world.terrain;
  *     into the floor's flat stretches (each held by a dry lip where the floor steps down), and springs high on the walls
  *     whose water falls into it. They never reach the ground, and they pinch shut short of the den gates' works
  *     ({@link Dens}), whose own rifts go on down into the Blue Reaches ({@code Terrain.denRift}); but from behind each
- *     Mossback den a crack of the same kind runs on to the nearest of them (0.26.7, {@link DenLink}), so walking a rift
+ *     Mossback den a crack of the same kind runs on to the nearest of them (0.27.0, {@link DenLink}), so walking a rift
  *     can lead to a den and the way down. The Silver Fern Rift's look.</li>
  *     <li><b>Halls</b>, about 60 to 85 blocks down: wide caverns where a slow field rises over its threshold, floors in
  *     three-block terraces with pools sunk into them, stalactites (icicles under cold ground) and stalagmites; here and
@@ -81,7 +81,7 @@ public final class UpperShapes {
      */
     static final double RIFT_CUT_SCALE = 220, RIFT_CUT = -0.05, RIFT_CUT_EASE = 0.15;
     /**
-     * The den links (0.26.7, Taran, 2026-11-30: "have the mossback den connect to silver fern rifts"): from behind each
+     * The den links (0.27.0, Taran, 2026-11-30: "have the mossback den connect to silver fern rifts"): from behind each
      * Mossback den a crack of the rifts' own kind runs on to the nearest rift whose crack is open at full width, looked
      * for from {@link #LINK_MIN} to {@link #LINK_REACH} blocks across from the den's middle on a {@link #LINK_STEP}-block
      * grid ({@link DenLink}).
@@ -350,7 +350,7 @@ public final class UpperShapes {
         int rFloor;
         boolean springDone;
         int springY;
-        // ---- a den's link to the rifts (0.26.7): the nearest one's crack over the column, as the web's (DenLink)
+        // ---- a den's link to the rifts (0.27.0): the nearest one's crack over the column, as the web's (DenLink)
         boolean dOn;
         double dLine, dTop, dScale;
         int dFloor;
@@ -1594,7 +1594,9 @@ public final class UpperShapes {
     /**
      * A spring high on a rift's wall: one candidate column in each 24-block square (some squares have none) that lies in
      * the wall at some height in the crack's upper half; its block there opens and holds water that falls down the
-     * wall into the stream (the only water of the shapes that flows, {@link #SPRING}).
+     * wall into the stream (the only water of the shapes that flows, {@link #SPRING}). None within
+     * {@link #SPRING_LINK_KEEP} of where a den's link meets the rift, whose floor steps down to the den: water running
+     * along the rift's floor would run on down it.
      */
     int spring(Col c) {
         if (c.springDone) return c.springY;
@@ -1606,6 +1608,7 @@ public final class UpperShapes {
         if (Hashing.unit(h) > 0.45) return NO_Y;
         int sx = cx * 24 + 2 + (int) (Hashing.unit(Hashing.mix(h, 1, 0, 0)) * 20), sz = cz * 24 + 2 + (int) (Hashing.unit(Hashing.mix(h, 2, 0, 0)) * 20);
         if (sx != c.x || sz != c.z) return NO_Y;
+        if (nearLinkEnd(sx + 0.5, sz + 0.5, SPRING_LINK_KEEP)) return NO_Y;
         // the height where the crack's plain profile reaches this column, in its upper half
         double want = (c.rLine - 0.7) / c.rScale;
         double l = (want - RIFT_EDGE) / RIFT_BELLY;
@@ -1636,6 +1639,19 @@ public final class UpperShapes {
         return c.rPool;
     }
 
+    /** How far across from where a den's link meets its rift no spring opens ({@link #spring}). */
+    static final double SPRING_LINK_KEEP = 40;
+
+    /** Whether a den's link meets its rift within r of (x, z) across. */
+    private boolean nearLinkEnd(double x, double z, double r) {
+        if (dens == null) return false;
+        for (Den d : dens.near(x, z, LINK_SPAN + r)) {
+            DenLink l = denLink(d);
+            if (l != null && Math.hypot(l.meetX - x, l.meetZ - z) < r) return true;
+        }
+        return false;
+    }
+
     /** -1 where the region leans to rifts, 1 to halls. */
     private double lean(int x, int z) { return clamp(1.2 * K2 * leanN.noise2(x / 600.0, z / 600.0), -1, 1); }
 
@@ -1662,7 +1678,7 @@ public final class UpperShapes {
     private static final DenLink[] NO_LINKS = new DenLink[0];
 
     /**
-     * A Mossback den's link to the rifts (0.26.7, Taran: "have the mossback den connect to silver fern rifts"): a crack of
+     * A Mossback den's link to the rifts (0.27.0, Taran: "have the mossback den connect to silver fern rifts"): a crack of
      * the rifts' own kind ({@link #crackDist}: their cross-section, ledges and roughness), whose middle line sets out from
      * the den's middle along the way out behind it and bends round to meet the nearest rift's crack square on, crossing a
      * little past its middle line, wandering a few blocks either way as it goes (a slow noise along it, none at its

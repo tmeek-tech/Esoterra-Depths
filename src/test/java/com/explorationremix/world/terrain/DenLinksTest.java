@@ -7,7 +7,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Mossback dens' links to the Upper Caves' rifts (0.26.7, {@link UpperShapes.DenLink}) and band 1's band stone round
+ * The Mossback dens' links to the Upper Caves' rifts (0.27.0, {@link UpperShapes.DenLink}) and band 1's band stone round
  * the den rifts ({@link Palette#bandStoneAt}), against the made-up world of {@link EntrancesTest}: nearly every den gets a
  * link; each walks from the den's ledge to a rift open at full width in one-block steps with room to stand; it keeps clear
  * of the other dens' works and its own den's ramp and way down; no water stands or runs in it; and band 1 is band stone
@@ -34,7 +34,8 @@ class DenLinksTest {
     /**
      * Nearly every den near spawn gets a link; along it, block by block from the den's ledge to the rift it meets, there
      * is room to stand (three open blocks over the floor) and the floor never steps more than a block (a diagonal move
-     * taken as two straight ones); it ends on a rift whose crack is open at full width; and no block of it holds water.
+     * taken as two straight ones); it ends on a rift whose crack is open at full width; no block of it holds water; and
+     * no spring opens within {@link UpperShapes#SPRING_LINK_KEEP} of where it meets the rift.
      */
     @Test
     void everyDenWalksToARift() {
@@ -63,6 +64,12 @@ class DenLinksTest {
                     UpperShapes.Col m = s.column((int) Math.floor(l.meetX), (int) Math.floor(l.meetZ));
                     if (!(m.rWeb && m.rScale >= 0.7))
                         bad.add(tg + ": the link ends off a full rift at " + l.meetX + " " + l.meetZ + ": " + s.describe((int) l.meetX, (int) l.meetZ));
+                    // no spring near where it meets the rift, whose water would run along the rift's floor and down it
+                    int r = (int) UpperShapes.SPRING_LINK_KEEP, mx = (int) Math.floor(l.meetX), mz = (int) Math.floor(l.meetZ);
+                    for (int x = mx - r; x <= mx + r; x++) for (int z = mz - r; z <= mz + r; z++) {
+                        if (Math.hypot(x + 0.5 - l.meetX, z + 0.5 - l.meetZ) >= UpperShapes.SPRING_LINK_KEEP) continue;
+                        if (s.spring(s.column(x, z)) != Integer.MIN_VALUE) bad.add(tg + ": a spring at " + x + " " + z + ", " + (int) Math.hypot(x - l.meetX, z - l.meetZ) + " from where the link meets the rift");
+                    }
                 }
         }
         System.out.printf("%d of %d dens linked to a rift, %.0f blocks long on average, the longest %.0f%n", linked, dens, total / Math.max(1, linked), longest);
@@ -178,9 +185,9 @@ class DenLinksTest {
     }
 
     /**
-     * Band 1 is band stone from edge to edge (0.26.7): its rows but for {@link Palette#BAND_EDGE} at each end always, none
+     * Band 1 is band stone from edge to edge (0.27.0): its rows but for {@link Palette#BAND_EDGE} at each end always, none
      * further out, its edges wandering both ways, so it is 10 to 22 rows thick and about 16 on average; and with band 1
-     * plain rock ({@link Terrain#bandOne} off) there is none, as from 0.14 to 0.26.6.
+     * plain rock ({@link Terrain#bandOne} off) there is none, as from 0.14 to 0.26.9.
      */
     @Test
     void bandOneIsBandStoneWithWanderingEdges() {

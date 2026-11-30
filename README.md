@@ -60,7 +60,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 
 * **Bands** are 16 blocks of unbreakable band stone (none lies between the Wasteland and the Basalt Galleries: the
   Wasteland's caves open into the Galleries' ceiling). Band 1's top and bottom edges wander up to three blocks either
-  way, so it shows as a dark layer with natural edges (0.26.7; from 0.14 to 0.26.6 it was diggable rock), and the
+  way, so it shows as a dark layer with natural edges (0.27.0; from 0.14 to 0.26.9 it was diggable rock), and the
   Mossback dens' rifts down into the Blue Reaches are the only ways through it. Each has one **gate** per 600 by 600 block cell: a twisting
   passage between two landing chambers. The first gate's upper landing sits on the pack's old floor, with a ramp up
   into its caves.
@@ -198,7 +198,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * **No lava** above the old floor: lava springs, lava lakes and Tectonic's lava tunnels hold water instead.
   * **Mossback dens** lie on the old floor at y -64, each with a ramp up into the pack's caves and a ferny rift down
     through band 1 into the Blue Reaches. From behind each den a crack of the Silver Fern Rift's kind runs on to the
-    nearest Silver Fern Rift (0.26.7, with the Upper Caves from noise), most 60 to 130 blocks long, its floor climbing
+    nearest Silver Fern Rift (0.27.0, with the Upper Caves from noise), most 60 to 130 blocks long, its floor climbing
     in one-block steps to the rift's, so walking a rift can bring you to a den and the way down.
   * The Silver Fern Rift and the Ivory Root Cavern are set pieces 40 to 60 blocks across, carved into the pack's caves
     between y -64 and about y 0, never under an ocean or river. Strongholds and mineshafts stay above y -56 so the End
