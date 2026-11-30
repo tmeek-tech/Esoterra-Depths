@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Makes the Basalt Galleries' lava cycle sounds from scratch, with synth_sounds.py's building blocks: the rumbles that
-warn of a rise (lava_rumble1-3) and the rise's continuous surge (lava_surge, a seamless loop). Kept apart from the
-biomes' ambient sounds so either set can be remade alone; deterministic, with its own random seed.
+warn of a rise (lava_rumble1-3), the rise's continuous surge (lava_surge, a seamless loop) and, since 0.29.6, the deep
+hum of the lava's own tremor over the quakes (lava_tremor, a seamless loop, drawn from a seed of its own so the older
+files stay byte for byte as they were). Kept apart from the biomes' ambient sounds so either set can be remade alone;
+deterministic, with its own random seeds.
 
 Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/ambient/lava_*.ogg.
 Run from anywhere: python3 tools/synth_lava_sounds.py
@@ -75,11 +77,49 @@ def lava_surge(rng, seconds=36):
     return normalize_rms(x, -18)
 
 
+# The hum's fundamental and loop length: every harmonic makes whole cycles in the loop, so it repeats seamlessly. The
+# client plays it at 0.8 to 1.13 of its pitch (32 to 45 Hz) as the rise nears; small speakers hear its harmonics.
+TREMOR_F0, TREMOR_SECONDS = 40.0, 16
+# Its harmonics' strengths: the second and third carry it, the fundamental under them, the rest fading.
+TREMOR_HARMONICS = {1: 0.9, 2: 1.0, 3: 0.85, 4: 0.65, 5: 0.45, 6: 0.3, 7: 0.2, 8: 0.13, 9: 0.08, 10: 0.05}
+
+
+def lava_tremor(rng, seconds=TREMOR_SECONDS, f0=TREMOR_F0):
+    """The lava's own tremor (0.29.6): the rock humming as the lava pushes up under it, a rough tonal drone like a
+    volcano's harmonic tremor. Each harmonic of f0 is a narrow band of noise rather than a pure tone (so it roars and
+    wavers like rock, never buzzes like a wire), over a sub-bass roll, with lava churning deep down and a slow swell, in a
+    big dark hall. Nothing like the quakes' dry stone (synth_quake_sounds.py keeps those over 80 Hz). Loops."""
+    n = seconds * SR
+
+    def peaks(f):
+        out = np.zeros_like(f)
+        for k, a in TREMOR_HARMONICS.items():
+            w = 0.8 + 0.25 * k
+            out += a * np.exp(-0.5 * ((f - k * f0) / w) ** 2)
+        return out
+
+    drone = periodic_noise(n, rng, peaks) * slow_env(n, rng, 5, 0.35)
+    roll = rumble_noise(n, rng, 70) * slow_env(n, rng, 7, 0.5)
+    churn = np.zeros(n)
+    at = 0.0
+    while at < seconds:
+        add_wrapped(churn, gloop(rng), int(at * SR))
+        at += rng.exponential(0.9) + 0.2
+    churn = filt(churn, lowpass(400, 2)) * slow_env(n, rng, 4, 0.6)
+    x = 1.0 * drone + 0.45 * roll + 0.25 * churn
+    x = x + convolve_wrapped(x, reverb_ir(2.5, rng, 0.9, lp=700)) * 0.4
+    # nothing a speaker cannot play under 28 Hz eats the headroom
+    x = filt(x, highpass(28, 4))
+    return normalize_rms(x, -18)
+
+
 def main():
     rng = np.random.default_rng(20261101)
     for k in range(1, 4):
         save(f"lava_rumble{k}", lava_rumble(rng))
     save("lava_surge", lava_surge(rng), 3)
+    # 0.29.6, from its own seed (the files above stay as they were)
+    save("lava_tremor", lava_tremor(np.random.default_rng(20261130)), 3)
 
 
 if __name__ == "__main__":

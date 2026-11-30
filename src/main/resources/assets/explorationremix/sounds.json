@@ -253,6 +253,15 @@
     ],
     "subtitle": "subtitles.explorationremix.lava.surge"
   },
+  "lava.tremor": {
+    "sounds": [
+      {
+        "name": "explorationremix:ambient/lava_tremor",
+        "volume": 1.0
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.lava.tremor"
+  },
   "quake.rumble": {
     "sounds": [
       {
@@ -365,6 +374,28 @@
       }
     ],
     "subtitle": "subtitles.explorationremix.eruption.roar"
+  },
+  "eruption.far_boom": {
+    "sounds": [
+      {
+        "name": "explorationremix:ambient/eruption_far_boom1",
+        "volume": 1.0
+      },
+      {
+        "name": "explorationremix:ambient/eruption_far_boom2",
+        "volume": 1.0
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.eruption.far_boom"
+  },
+  "eruption.far_roar": {
+    "sounds": [
+      {
+        "name": "explorationremix:ambient/eruption_far_roar",
+        "volume": 1.0
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.eruption.far_roar"
   },
   "lava_bomb.whistle": {
     "sounds": [

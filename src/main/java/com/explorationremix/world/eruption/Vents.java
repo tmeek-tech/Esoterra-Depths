@@ -72,6 +72,26 @@ final class Vents {
         return new Read(x, z, axis[0], rim, mouth, axis[1], start, room(level, x, start, z));
     }
 
+    /** True when vent {@code v}'s chunk is loaded, so it is read from the world's blocks ({@link #read}). */
+    static boolean loaded(ServerLevel level, Net.Vent v) {
+        return level.getChunkSource().getChunkNow(Mth.floor(v.x) >> 4, Mth.floor(v.z) >> 4) != null;
+    }
+
+    /**
+     * Vent {@code v} as the field made it, for one whose chunk is not loaded (0.29.6: a far Caldera erupts for the players
+     * who hear it from afar, a show only, and nothing of it is seen): its crater floor {@code depth} rows under the stack's
+     * top, which stands {@code height} rows over the lava table; its rim that top just outside the crater, a little lower
+     * ({@code GalleriesField.coneFloor}); no lava in it; the room over it unknown, counted as {@link #ROOM_CAP} (no bomb
+     * is thrown from it). Within a row or so of a read.
+     */
+    static Read estimate(LavaFlood.Band band, Net.Vent v) {
+        int w = band.tableY();
+        double q = (v.r + 1) / Math.max(1, v.stackR);
+        int top = Mth.floor(w + v.height - v.depth), rim = Mth.floor(w + v.height - 2 * q * q);
+        int mouth = Math.max(top, rim) + 1;
+        return new Read(Mth.floor(v.x), Mth.floor(v.z), top, rim, mouth, NONE, mouth, ROOM_CAP);
+    }
+
     /**
      * True when the risen lava has covered vent {@code r}: the plane's surface stands over its mouth (0.25.4: the lava now
      * floods the whole lower Galleries, and a vent erupts only until it goes under, Taran's card).
