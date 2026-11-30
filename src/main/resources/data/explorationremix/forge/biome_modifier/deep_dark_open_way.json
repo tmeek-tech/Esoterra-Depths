@@ -4,9 +4,7 @@
   "features": [
     "explorationremix:climb_vines",
     "explorationremix:shelf_vines",
-    "explorationremix:open_way",
-    "explorationremix:choir_arena",
-    "explorationremix:choir_reliquary"
+    "explorationremix:open_way"
   ],
   "step": "top_layer_modification"
 }

@@ -3,6 +3,7 @@ package com.explorationremix.registry;
 import com.explorationremix.ExplorationRemix;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -29,7 +30,12 @@ import java.util.Set;
  * air there (a block a chunk names that the game no longer has loads as air). In 0.26.2 the old Deep Gardens' plants,
  * Lantern Lake's and the Ember Gardens', which no world has grown since the vent field (0.18.10), left (Taran: "Can you
  * remove the Deep Gardens plants that aren't used anymore?"): they and their items go quietly, but for the three that
- * grew under water, which leave their water behind.
+ * grew under water, which leave their water behind. In 0.27.3 the Hollow Choir left the game (Taran: "Can you remove the
+ * Hollow Chior? It's honestly the least exciting part of the mod"): its blocks (the reliquary in an ancient city, the
+ * arena's key sockets and braziers, its sprouts, the trophy bell), its items (the keys, the bell, a brazier taken home,
+ * its spawn egg) and the creature itself go quietly. Each block stood on a floor, so it leaves nothing hanging; an arena
+ * already dug into an old world stays as a bowl of deepslate with nothing in it, and a Choir saved mid-fight is not
+ * loaded again.
  */
 public final class ERRemaps {
     private ERRemaps() {}
@@ -58,18 +64,24 @@ public final class ERRemaps {
             "lilac_waterweed", "lantern_weed", "ember_anemone");
     /** Of those, the ones that grew only under water: their blocks turn into the water they stood in. */
     private static final Set<String> UNDERWATER = Set.of("lilac_waterweed", "lantern_weed", "ember_anemone");
+    /** 0.27.3: the Hollow Choir's blocks and items, which go quietly. */
+    private static final Set<String> CHOIR_BLOCKS = Set.of("reliquary", "key_socket", "choir_brazier", "choir_sprout", "choir_bell");
+    private static final Set<String> CHOIR_ITEMS = Set.of("choir_key", "choir_bell", "choir_brazier", "hollow_choir_spawn_egg");
+    /** Creatures the mod no longer has: one saved in an old world is not loaded again. */
+    private static final Set<String> OLD_ENTITIES = Set.of("hollow_choir");
 
     /** What an old block becomes: a block id, "" for nothing (air), or null when it is not one of the mod's old blocks. */
     static String blockTo(String path) {
         String to = BLOCKS.get(path);
         if (to == null && OLD_GARDENS_PLANTS.contains(path)) to = UNDERWATER.contains(path) ? "minecraft:water" : "";
+        if (to == null && CHOIR_BLOCKS.contains(path)) to = "";
         return to;
     }
 
     /** What an old item becomes: an item id, "" for nothing, or null when it is not one of the mod's old items. */
     static String itemTo(String path) {
         String to = ITEMS.get(path);
-        if (to == null && OLD_GARDENS_PLANTS.contains(path)) to = "";
+        if (to == null && (OLD_GARDENS_PLANTS.contains(path) || CHOIR_ITEMS.contains(path))) to = "";
         return to;
     }
 
@@ -90,5 +102,7 @@ public final class ERRemaps {
             else m.ignore();
         }
         for (MissingMappingsEvent.Mapping<SoundEvent> m : event.getMappings(ForgeRegistries.Keys.SOUND_EVENTS, ExplorationRemix.MOD_ID)) m.ignore();
+        for (MissingMappingsEvent.Mapping<EntityType<?>> m : event.getMappings(ForgeRegistries.Keys.ENTITY_TYPES, ExplorationRemix.MOD_ID))
+            if (OLD_ENTITIES.contains(m.getKey().getPath())) m.ignore();
     }
 }
