@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "frost=false": {
       "model": "explorationremix:block/mossback_den"
+    },
+    "frost=true": {
+      "model": "explorationremix:block/mossback_den_frost"
     }
   }
 }

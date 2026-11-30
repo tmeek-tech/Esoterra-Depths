@@ -1,6 +1,8 @@
 package com.explorationremix.world.feature;
 
 import com.explorationremix.block.BoneScrapsBlock;
+import com.explorationremix.block.DenLitterBlock;
+import com.explorationremix.block.HeapBlock;
 import com.explorationremix.creature.MossbackDen;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
@@ -12,7 +14,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -22,32 +27,24 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * The Mossback lairs at the den gates, the ways down from the Upper Caves to the Blue Reaches: on each gate's upper
  * landing a den ({@link MossbackDen}) on the floor ring round the passage's mouth, with its family of Mossbacks set
- * down on and round it (0.17.0, {@link MossbackDen#settleFamily}), bones and scraps strewn over
- * the floors within 30 blocks of it (the landing, the ramp up and any of the pack's caves in reach), and a few bone
- * blocks set into the landing floor. They are the only signs of a den; nothing marks the way to one further out.
+ * down on and round it (0.17.0, {@link MossbackDen#settleFamily}), and bones and scraps strewn over the floors within
+ * 30 blocks of it (the landing, the ramp up and any of the pack's caves in reach).
  * <p>
- * Runs in every chunk after the ways are opened (open_way), as band 1 is the Deep Blue Rift under every column. Where
- * everything goes is planned by {@link DenLair} from the seed and the gate, so every chunk agrees on it, and each chunk
- * writes only inside itself: the den from the one chunk that holds its spots, and each scrap or bone block from the
- * chunk holding its column.
+ * Since 0.28.6 the den has a look of its own round it (Taran: "Can you improve the look of Mossback dens?", the card
+ * picks in {@link DenLair}): the nest of moss bedding with a scoop for each lizard, its rim of heaped moss and the bone
+ * heap beside it; the den's moss over the rock round it, floors, walls and ceilings, with its spore stalks glowing faint
+ * green round the nest; claw marks on the rock near it and skins the lizards shed. A frost family's den (the ground
+ * above it cold, {@link MossbackDen#coldAbove}) is all of frost moss, its glow light blue. The bone blocks that were set
+ * into the landing floor are gone.
+ * <p>
+ * Runs in every chunk after the ways are opened (open_way), as band 1 is the Deep Blue Rift under every column, and
+ * after every plant (top_layer_modification): the dressing goes into open air, and the nest clears small plants from
+ * its floor. Where everything goes is planned by {@link DenLair} from the seed and the gate, so every chunk agrees on
+ * it, and each chunk writes only inside itself: the den from the one chunk that holds its spots, everything else from
+ * the chunk holding its column. The den goes down first and its family last, so the den finds the floor as it was and
+ * the family the dressing round it.
  */
 public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
-    /**
-     * Bone blocks look this far round their planned column (inside the chunk) for floor they can be set into: out to
-     * three blocks, nearest first, since much of a landing's floor is the bands' stone, which they never replace.
-     */
-    private static final int[][] AROUND = around(3);
-
-    private static int[][] around(int r) {
-        java.util.List<int[]> out = new java.util.ArrayList<>();
-        for (int dx = -r; dx <= r; dx++)
-            for (int dz = -r; dz <= r; dz++) out.add(new int[]{dx, dz});
-        // nearest first (ring by ring, then the straight-across ones before the diagonals); a stable sort keeps it fixed
-        out.sort(java.util.Comparator.comparingInt((int[] o) -> Math.max(Math.abs(o[0]), Math.abs(o[1])))
-                .thenComparingInt(o -> o[0] * o[0] + o[1] * o[1]));
-        return out.toArray(new int[0][]);
-    }
-
     public DenLairFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }
 
     @Override
@@ -66,19 +63,23 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
                 for (Plans.Gate g : plans.denGates(cellX + dcx, cellZ + dcz)) {
                     if (!DenLair.mayReach(g, minX, minZ, maxX, maxZ)) continue;
                     DenLair lair = DenLair.of(t.seed, g, plans.ramp(g));
+                    if (lair.spots.isEmpty()) continue;
+                    int[] first = lair.spots.get(0);
+                    boolean frost = MossbackDen.coldAbove(first[0], first[1]);
+                    BlockPos den = null;
                     if (lair.denIn(cp.x, cp.z)) {
-                        int[] den = lair.den((x, y, z) -> fits(level, x, y, z), (x, y, z) -> fitsAlone(level, x, y, z));
-                        if (den != null) {
-                            level.setBlock(pos.set(den[0], den[1], den[2]), ERBlocks.MOSSBACK_DEN.get().defaultBlockState(), 2);
-                            // its family with it, so they are home before anyone comes (0.17.0)
-                            MossbackDen.settleFamily(level, pos.immutable(), ctx.random());
+                        int[] at = lair.den((x, y, z) -> fits(level, x, y, z), (x, y, z) -> fitsAlone(level, x, y, z));
+                        if (at != null) {
+                            den = new BlockPos(at[0], at[1], at[2]);
+                            level.setBlock(den, ERBlocks.MOSSBACK_DEN.get().defaultBlockState().setValue(MossbackDen.FROST, frost), 2);
                             any = true;
                         }
                     }
-                    for (DenLair.Point b : lair.bones)
-                        if (inside(b.x(), b.z(), minX, minZ, maxX, maxZ)) any |= sinkBone(level, lair, b, minX, minZ, maxX, maxZ, pos);
                     for (DenLair.Point s : lair.scraps)
-                        if (inside(s.x(), s.z(), minX, minZ, maxX, maxZ)) any |= strew(level, lair, s, pos);
+                        if (inside(s.x(), s.z(), minX, minZ, maxX, maxZ)) any |= strew(level, lair, s, frost, pos);
+                    any |= dress(level, lair, frost, den, minX, minZ, maxX, maxZ, pos);
+                    // its family with it, so they are home before anyone comes (0.17.0), on the dressed floor
+                    if (den != null) MossbackDen.settleFamily(level, den, ctx.random());
                 }
         return any;
     }
@@ -93,7 +94,7 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
      * block with a sturdy top. The lowest, so a ledge high over the landing never takes the scrap from the landing's
      * own floor. Only into air, so it never takes a plant's place, and never in the passage's mouth.
      */
-    private static boolean strew(WorldGenLevel level, DenLair lair, DenLair.Point s, BlockPos.MutableBlockPos pos) {
+    private static boolean strew(WorldGenLevel level, DenLair lair, DenLair.Point s, boolean frost, BlockPos.MutableBlockPos pos) {
         double dx = s.x() + 0.5 - lair.centreX, dz = s.z() + 0.5 - lair.centreZ;
         double up = Math.sqrt(Math.max(0.0, DenLair.REACH * DenLair.REACH - dx * dx - dz * dz));
         int top = Math.min(level.getMaxBuildHeight() - 1, lair.floorY + Math.min(DenLair.SCAN_ABOVE, (int) Math.floor(up)));
@@ -108,38 +109,148 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
             // the lowest floor up the column: strewn here or not at all
             if (!here.isAir() || !here.getFluidState().isEmpty() || lair.mouth(s.x(), y, s.z())) return false;
             BlockState scrap = ERBlocks.BONE_SCRAPS.get().defaultBlockState()
-                    .setValue(BoneScrapsBlock.LOOK, s.look()).setValue(BoneScrapsBlock.FACING, Direction.from2DDataValue(s.turn()));
+                    .setValue(BoneScrapsBlock.LOOK, BoneScrapsBlock.forFamily(s.look(), frost)).setValue(BoneScrapsBlock.FACING, Direction.from2DDataValue(s.turn()));
             level.setBlock(pos.set(s.x(), y, s.z()), scrap, 2);
             return true;
         }
         return false;
     }
 
+    // ------------------------------------------------------------------------------------------------ the look
     /**
-     * A bone block set into the landing floor, so nothing sticks up: the floor block itself is replaced, at the planned
-     * column or the first of its neighbours inside this chunk whose floor lies near the landing's and may be replaced
-     * (never the bands' stone, which nothing breaks, nor anything in the passage's mouth).
+     * The den's look in this chunk's columns within {@link DenLair#MOSS_R} of its centre, in three passes: the den's
+     * moss over the rock where it meets the air; then the landing floor's nest, rim, bone heap and skins; then the moss
+     * carpets and spore stalks on every open floor, and the claw marks on the walls. Rock is only ever the overworld's
+     * plain stones (never the bands' stone, an ore or the pack's other stones), and everything else goes into open air,
+     * but for the nest, which clears small plants from its own floor. {@code den} is the den when this chunk has just
+     * laid it (else null), whose two by two the nest keeps clear for its lizard.
      */
-    private static boolean sinkBone(WorldGenLevel level, DenLair lair, DenLair.Point b, int minX, int minZ, int maxX, int maxZ,
-                                    BlockPos.MutableBlockPos pos) {
-        for (int[] o : AROUND) {
-            int x = b.x() + o[0], z = b.z() + o[1];
-            if (!inside(x, z, minX, minZ, maxX, maxZ)) continue;
-            for (int y = lair.floorY + DenLair.DEN_UP; y >= lair.floorY - DenLair.DEN_DOWN; y--) {
-                pos.set(x, y, z);
-                if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) continue;
-                pos.setY(y - 1);
-                BlockState floor = level.getBlockState(pos);
-                if (!floor.isFaceSturdy(level, pos, Direction.UP)) continue;
-                // the floor of this column: set the bone into it, or try the next column
-                // (a column another bone took is passed over, so each planned bone is its own block)
-                if (floor.isCollisionShapeFullBlock(level, pos) && !floor.is(Blocks.BONE_BLOCK) && !floor.hasBlockEntity() && floor.getFluidState().isEmpty()
-                        && !floor.is(BlockTags.FEATURES_CANNOT_REPLACE) && !floor.is(Blocks.BEDROCK) && !lair.mouth(x, y, z)) {
-                    level.setBlock(pos, Blocks.BONE_BLOCK.defaultBlockState(), 2);
-                    return true;
+    private static boolean dress(WorldGenLevel level, DenLair lair, boolean frost, BlockPos den, int minX, int minZ, int maxX, int maxZ,
+                                 BlockPos.MutableBlockPos pos) {
+        int r = (int) Math.ceil(DenLair.MOSS_R) + 1;
+        int cx = (int) Math.floor(lair.centreX), cz = (int) Math.floor(lair.centreZ);
+        int x0 = Math.max(minX, cx - r), x1 = Math.min(maxX, cx + r), z0 = Math.max(minZ, cz - r), z1 = Math.min(maxZ, cz + r);
+        if (x0 > x1 || z0 > z1) return false;
+        int yLo = Math.max(level.getMinBuildHeight() + 1, lair.floorY - DenLair.MOSS_BELOW - 1);
+        int yHi = Math.min(level.getMaxBuildHeight() - 2, lair.floorY + DenLair.MOSS_ABOVE + 1);
+        BlockState moss = frost ? ERBlocks.FROST_MOSS.get().defaultBlockState() : Blocks.MOSS_BLOCK.defaultBlockState();
+        BlockState carpet = frost ? ERBlocks.FROST_MOSS_CARPET.get().defaultBlockState() : Blocks.MOSS_CARPET.defaultBlockState();
+        BlockState stalks = (frost ? ERBlocks.FROST_SPORE_STALKS : ERBlocks.SPORE_STALKS).get().defaultBlockState();
+        Block heapMoss = (frost ? ERBlocks.FROST_MOSS_HEAP : ERBlocks.MOSS_HEAP).get();
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        boolean any = false;
+
+        // 1. the den's moss over the rock where it meets the air: floors, walls and ceilings
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++)
+                for (int y = yLo; y <= yHi; y++) {
+                    if (!lair.mossy(x, y, z)) continue;
+                    BlockState s = level.getBlockState(pos.set(x, y, z));
+                    if (!s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.FEATURES_CANNOT_REPLACE) || !bare(level, pos, q)) continue;
+                    level.setBlock(pos, moss, 2);
+                    any = true;
                 }
-                break;
+
+        // 2. the landing floor's nest: its bedding, its rim, the bone heap beside it, and the shed skins
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++) {
+                int heap = lair.heap(x, z), rim = lair.rim(x, z), bed = lair.bedding(x, z);
+                if (den != null && x - den.getX() >= 0 && x - den.getX() <= 1 && z - den.getZ() >= 0 && z - den.getZ() <= 1) {
+                    // a den that had to go to a spot off the nest's middle keeps its lizard's two by two: a scoop of its own
+                    heap = 0;
+                    rim = 0;
+                    bed = 2;
+                }
+                DenLair.Point skin = lair.skin(x, z);
+                if (heap == 0 && rim == 0 && bed < 0 && skin == null) continue;
+                int y = landing(level, lair, x, z, pos, q);
+                if (y == Integer.MIN_VALUE || lair.mouth(x, y, z)) continue;
+                Direction turn = Direction.from2DDataValue(lair.turn(x, z));
+                BlockState put;
+                if (heap > 0) put = ERBlocks.BONE_PILE.get().defaultBlockState().setValue(HeapBlock.LAYERS, heap);
+                else if (rim > 0) put = heapMoss.defaultBlockState().setValue(HeapBlock.LAYERS, rim);
+                else if (skin != null) put = ERBlocks.SHED_SKIN.get().defaultBlockState().setValue(DenLitterBlock.Skin.LOOK, skin.look())
+                        .setValue(DenLitterBlock.FACING, Direction.from2DDataValue(skin.turn()));
+                else put = ERBlocks.MOSSBACK_NEST.get().defaultBlockState()
+                        .setValue(DenLitterBlock.Nest.LOOK, bed + (frost ? DenLitterBlock.Nest.FROST : 0)).setValue(DenLitterBlock.FACING, turn);
+                level.setBlock(pos.set(x, y, z), put, 2);
+                any = true;
             }
+
+        // 3. the moss's carpets and spore stalks on every open floor round the nest, and the claw marks on the rock
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++)
+                for (int y = yLo + 1; y <= yHi; y++) {
+                    BlockState here = level.getBlockState(pos.set(x, y, z));
+                    if (!here.isAir()) continue;
+                    if (lair.marks(x, y, z) && scratch(level, lair, x, y, z, pos, q)) {
+                        any = true;
+                        continue;
+                    }
+                    q.set(x, y - 1, z);
+                    BlockState below = level.getBlockState(q);
+                    if (!below.isFaceSturdy(level, q, Direction.UP) || !below.getFluidState().isEmpty() || lair.mouth(x, y, z)) continue;
+                    if (lair.stalk(x, y, z)) {
+                        level.setBlock(pos, stalks, 2);
+                        any = true;
+                    } else if (lair.carpet(x, y, z) && (!below.is(moss.getBlock()) || lair.draw(x, y, z, 9) < 0.3)) {
+                        // over the bare floor (the bands' stone, the pack's stones), and now and then over the moss itself
+                        level.setBlock(pos, carpet, 2);
+                        any = true;
+                    }
+                }
+        return any;
+    }
+
+    /** Whether the block at {@code p} meets open air on any side (read across the chunk's edge, never written). */
+    private static boolean bare(WorldGenLevel level, BlockPos p, BlockPos.MutableBlockPos q) {
+        for (Direction d : Direction.values())
+            if (level.getBlockState(q.setWithOffset(p, d)).isAir()) return true;
+        return false;
+    }
+
+    /**
+     * The landing floor of column (x, z) for the nest: the lowest block from {@link DenLair#DEN_DOWN} under the den's
+     * height to {@link DenLair#DEN_UP} over it that is open (air, or a small plant the nest clears) over a sturdy floor
+     * that is no liquid. {@link Integer#MIN_VALUE} when there is none.
+     */
+    private static int landing(WorldGenLevel level, DenLair lair, int x, int z, BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos q) {
+        for (int y = lair.floorY - DenLair.DEN_DOWN; y <= lair.floorY + DenLair.DEN_UP; y++) {
+            q.set(x, y - 1, z);
+            BlockState below = level.getBlockState(q);
+            if (!below.isFaceSturdy(level, q, Direction.UP) || !below.getFluidState().isEmpty()) continue;
+            if (clearable(level, pos.set(x, y, z))) return y;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * Whether the nest may lie in block {@code p}: air, or a plant of one block that it clears (never half of a tall
+     * plant, nor one with more of itself above), with no liquid.
+     */
+    private static boolean clearable(WorldGenLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.isAir()) return true;
+        if (!s.getFluidState().isEmpty() || s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasBlockEntity()) return false;
+        if (!(s.canBeReplaced() || s.getBlock() instanceof BushBlock)) return false;
+        return !level.getBlockState(p.above()).is(s.getBlock());
+    }
+
+    /**
+     * Claw marks in the open block (x, y, z), on the first wall beside it (in an order of its own) that is bare plain
+     * stone or the bands' stone with a sturdy face towards it. False when it has no such wall.
+     */
+    private static boolean scratch(WorldGenLevel level, DenLair lair, int x, int y, int z, BlockPos.MutableBlockPos pos,
+                                   BlockPos.MutableBlockPos q) {
+        int start = (int) (lair.draw(x, y, z, 10) * 4);
+        for (int i = 0; i < 4; i++) {
+            Direction d = Direction.from2DDataValue((start + i) & 3);
+            q.set(x + d.getStepX(), y, z + d.getStepZ());
+            BlockState wall = level.getBlockState(q);
+            if (!(wall.is(BlockTags.BASE_STONE_OVERWORLD) || wall.is(ERBlocks.BAND_STONE.get()))) continue;
+            if (!wall.isFaceSturdy(level, q, d.getOpposite())) continue;
+            level.setBlock(pos.set(x, y, z), ERBlocks.CLAW_MARKS.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(d), true), 2);
+            return true;
         }
         return false;
     }
@@ -166,7 +277,9 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
         if (!level.getBlockState(q).isFaceSturdy(level, q, Direction.UP)) return false;
         q.set(x, y, z);
         BlockState s = level.getBlockState(q);
-        if (!(s.isAir() || s.canBeReplaced()) || !s.getFluidState().isEmpty()) return false;
+        // open, or the thin dressing a neighbouring chunk may already have laid round the den (its moss carpets)
+        boolean thin = s.isAir() || s.canBeReplaced() || s.is(Blocks.MOSS_CARPET) || s.is(ERBlocks.FROST_MOSS_CARPET.get());
+        if (!thin || !s.getFluidState().isEmpty()) return false;
         // nothing the lizard's box would catch on (thick snow), and no tall plant whose top would be left floating
         if (s.getCollisionShape(level, q).max(Direction.Axis.Y) > 0.1) return false;
         if (denCell && s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) return false;

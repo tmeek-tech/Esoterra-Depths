@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,look=0": {
+      "model": "explorationremix:block/mossback_nest"
+    },
+    "facing=east,look=0": {
+      "model": "explorationremix:block/mossback_nest",
+      "y": 90
+    },
+    "facing=south,look=0": {
+      "model": "explorationremix:block/mossback_nest",
+      "y": 180
+    },
+    "facing=west,look=0": {
+      "model": "explorationremix:block/mossback_nest",
+      "y": 270
+    },
+    "facing=north,look=1": {
+      "model": "explorationremix:block/mossback_nest_2"
+    },
+    "facing=east,look=1": {
+      "model": "explorationremix:block/mossback_nest_2",
+      "y": 90
+    },
+    "facing=south,look=1": {
+      "model": "explorationremix:block/mossback_nest_2",
+      "y": 180
+    },
+    "facing=west,look=1": {
+      "model": "explorationremix:block/mossback_nest_2",
+      "y": 270
+    },
+    "facing=north,look=2": {
+      "model": "explorationremix:block/mossback_nest_3"
+    },
+    "facing=east,look=2": {
+      "model": "explorationremix:block/mossback_nest_3",
+      "y": 90
+    },
+    "facing=south,look=2": {
+      "model": "explorationremix:block/mossback_nest_3",
+      "y": 180
+    },
+    "facing=west,look=2": {
+      "model": "explorationremix:block/mossback_nest_3",
+      "y": 270
+    },
+    "facing=north,look=3": {
+      "model": "explorationremix:block/mossback_nest_4"
+    },
+    "facing=east,look=3": {
+      "model": "explorationremix:block/mossback_nest_4",
+      "y": 90
+    },
+    "facing=south,look=3": {
+      "model": "explorationremix:block/mossback_nest_4",
+      "y": 180
+    },
+    "facing=west,look=3": {
+      "model": "explorationremix:block/mossback_nest_4",
+      "y": 270
+    },
+    "facing=north,look=4": {
+      "model": "explorationremix:block/mossback_nest_5"
+    },
+    "facing=east,look=4": {
+      "model": "explorationremix:block/mossback_nest_5",
+      "y": 90
+    },
+    "facing=south,look=4": {
+      "model": "explorationremix:block/mossback_nest_5",
+      "y": 180
+    },
+    "facing=west,look=4": {
+      "model": "explorationremix:block/mossback_nest_5",
+      "y": 270
+    },
+    "facing=north,look=5": {
+      "model": "explorationremix:block/mossback_nest_6"
+    },
+    "facing=east,look=5": {
+      "model": "explorationremix:block/mossback_nest_6",
+      "y": 90
+    },
+    "facing=south,look=5": {
+      "model": "explorationremix:block/mossback_nest_6",
+      "y": 180
+    },
+    "facing=west,look=5": {
+      "model": "explorationremix:block/mossback_nest_6",
+      "y": 270
+    },
+    "facing=north,look=6": {
+      "model": "explorationremix:block/mossback_nest_7"
+    },
+    "facing=east,look=6": {
+      "model": "explorationremix:block/mossback_nest_7",
+      "y": 90
+    },
+    "facing=south,look=6": {
+      "model": "explorationremix:block/mossback_nest_7",
+      "y": 180
+    },
+    "facing=west,look=6": {
+      "model": "explorationremix:block/mossback_nest_7",
+      "y": 270
+    },
+    "facing=north,look=7": {
+      "model": "explorationremix:block/mossback_nest_8"
+    },
+    "facing=east,look=7": {
+      "model": "explorationremix:block/mossback_nest_8",
+      "y": 90
+    },
+    "facing=south,look=7": {
+      "model": "explorationremix:block/mossback_nest_8",
+      "y": 180
+    },
+    "facing=west,look=7": {
+      "model": "explorationremix:block/mossback_nest_8",
+      "y": 270
+    }
+  }
+}

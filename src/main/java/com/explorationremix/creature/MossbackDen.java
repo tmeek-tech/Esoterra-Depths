@@ -1,7 +1,9 @@
 package com.explorationremix.creature;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.block.BoneScrapsBlock;
 import com.explorationremix.creature.climb.ClimbNodeEvaluator;
+import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
@@ -35,6 +37,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -64,6 +68,8 @@ import java.util.UUID;
  */
 public class MossbackDen extends BaseEntityBlock {
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
+    /** A frost family's den, drawn in frost moss to match its nest (0.28.6: DenLairFeature sets it with the nest). */
+    public static final BooleanProperty FROST = BooleanProperty.create("frost");
     /** How long a den lies empty after its whole family is gone: three in-game days. */
     public static final long EMPTY_TICKS = 3 * 24000L;
     /** A member killed while the rest of its family lives is replaced after this long (an in-game day). */
@@ -84,7 +90,11 @@ public class MossbackDen extends BaseEntityBlock {
 
     public MossbackDen(Properties props) {
         super(props);
+        registerDefaultState(stateDefinition.any().setValue(FROST, false));
     }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FROST); }
 
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
@@ -130,9 +140,24 @@ public class MossbackDen extends BaseEntityBlock {
      * (the surface biome is one snow falls on), so the den asks that too: a family is frost where the grotto would be.
      */
     static boolean coldDen(ServerLevelAccessor level, BlockPos pos) {
-        if (MossbackEntity.isColdPlace(level, pos)) return true;
+        return MossbackEntity.isColdPlace(level, pos) || coldAbove(pos.getX(), pos.getZ());
+    }
+
+    /** Whether the den's family is a frost one: its den drawn in frost moss with its nest (0.28.6), or a cold place. */
+    static boolean frostFamily(ServerLevelAccessor level, BlockPos den) {
+        BlockState s = level.getBlockState(den);
+        return (s.hasProperty(FROST) && s.getValue(FROST)) || coldDen(level, den);
+    }
+
+    /**
+     * Whether the ground above (x, z) is cold, which is what makes a den gate's den a frost family's: a pure function of
+     * the world's seed, so every chunk that dresses a den's nest agrees on it (DenLairFeature; a biome would not do, as
+     * the deep world picks its biomes chunk by chunk). The family's kind also asks its den's biome ({@link #coldDen}),
+     * which at a gate's landing is the Fern Rift's.
+     */
+    public static boolean coldAbove(int x, int z) {
         SurfaceOracle above = DeepWorld.oracle();
-        return above != null && above.at(pos.getX(), pos.getZ()).cold();
+        return above != null && above.at(x, z).cold();
     }
 
     // ------------------------------------------------------------------------------------------------ the family
@@ -146,7 +171,7 @@ public class MossbackDen extends BaseEntityBlock {
     public static void settleFamily(WorldGenLevel level, BlockPos den, RandomSource r) {
         if (!(level.getBlockEntity(den) instanceof Tile tile)) return;
         int size = familySize(den);
-        byte kind = coldDen(level, den) ? MossbackEntity.FROST : MossbackEntity.MOSS;       // one family, one kind
+        byte kind = frostFamily(level, den) ? MossbackEntity.FROST : MossbackEntity.MOSS;   // one family, one kind
         int cx = SectionPos.blockToSectionCoord(den.getX()), cz = SectionPos.blockToSectionCoord(den.getZ());
         List<UUID> born = new ArrayList<>();
         List<AABB> taken = new ArrayList<>();
@@ -267,6 +292,7 @@ public class MossbackDen extends BaseEntityBlock {
         BlockState scraps = block.defaultBlockState();
         BlockPos d = rec.pos;
         RandomSource r = level.random;
+        boolean frost = frostFamily(level, d);
         for (int i = 0; i < 32; i++) {
             int dx = r.nextInt(2 * SCRAPS_REACH + 1) - SCRAPS_REACH, dz = r.nextInt(2 * SCRAPS_REACH + 1) - SCRAPS_REACH;
             if (dx * dx + dz * dz > SCRAPS_REACH * SCRAPS_REACH) continue;
@@ -275,6 +301,7 @@ public class MossbackDen extends BaseEntityBlock {
                 BlockPos p = d.offset(dx, dy, dz);
                 if (!level.isLoaded(p)) break;
                 BlockState s = varied(block, scraps, r);
+                if (s.hasProperty(BoneScrapsBlock.LOOK)) s = s.setValue(BoneScrapsBlock.LOOK, BoneScrapsBlock.forFamily(s.getValue(BoneScrapsBlock.LOOK), frost));
                 if (!openFloor(level, p) || !s.canSurvive(level, p)) continue;
                 level.setBlock(p, s, Block.UPDATE_ALL);
                 rec.scraps++;
@@ -299,7 +326,9 @@ public class MossbackDen extends BaseEntityBlock {
     /** Open air on top of solid ground (never over a plant, a carpet or another scrap). */
     private static boolean openFloor(Level level, BlockPos p) {
         BlockState at = level.getBlockState(p);
-        if (!at.isAir() || !at.getFluidState().isEmpty()) return false;
+        // open air, or the moss carpet the den's moss laid over the floor round it (0.28.6), which the scrap takes
+        boolean open = at.isAir() || at.is(Blocks.MOSS_CARPET) || at.is(ERBlocks.FROST_MOSS_CARPET.get());
+        if (!open || !at.getFluidState().isEmpty()) return false;
         BlockPos below = p.below();
         return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP);
     }
@@ -403,7 +432,7 @@ public class MossbackDen extends BaseEntityBlock {
             if (seen(level, m.position().add(0, m.getBbHeight() / 2.0, 0))) return false;
             m.setDen(worldPosition);
             m.finalizeSpawn(level, level.getCurrentDifficultyAt(worldPosition), MobSpawnType.STRUCTURE, null, null);
-            m.setVariant(coldDen(level, worldPosition) ? MossbackEntity.FROST : MossbackEntity.MOSS);   // one family, one kind
+            m.setVariant(frostFamily(level, worldPosition) ? MossbackEntity.FROST : MossbackEntity.MOSS);   // one family, one kind
             DenRegistry.Member mem = rec.join(m.getUUID(), m.blockPosition(), true);
             m.learn(mem.role, rec.comeHome);
             level.addFreshEntityWithPassengers(m);

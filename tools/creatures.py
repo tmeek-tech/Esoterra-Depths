@@ -1031,7 +1031,8 @@ if __name__ == "__main__":
 from plants import blank, grid, put  # noqa: E402
 
 DEN_MOSS = ["#2F3E1E", "#3B4D24", "#4A5E2B", "#586E33", "#667D3B"]
-DEN_BONE = ["#B9AE8C", "#D8CDA8", "#ECE3C4"]
+# bleached bone: pale, nearly neutral greys (0.28.6: the old cream read warm against the rift's blue-grey rock)
+DEN_BONE = ["#ADB0A7", "#CDD0C7", "#E6E8E0"]
 HIDE = ["#24331A", "#2F4220", "#3D5528", "#4C6830", "#5C7B38"]
 HIDE_SPOT = "#8DAF3E"
 HIDE_EDGE = "#1B2614"
@@ -1089,7 +1090,7 @@ def _hide():
 # The bone scraps (gen_data.py's bone_scraps, one texture per look): litter lying on a den gate's landing and the floors
 # round it, mostly see-through so the rock shows between the pieces. The bones are the den's own ramp, pale against
 # the dark deepslate so they read in a dim cave, with a darker shade for their shadowed sides, cracks and gnawed ends.
-SCRAP_BONE = {"k": "#4A4334", "d": "#857A5E", "a": DEN_BONE[0], "b": DEN_BONE[1], "c": DEN_BONE[2]}
+SCRAP_BONE = {"k": "#3C3E3A", "d": "#7C7F77", "a": DEN_BONE[0], "b": DEN_BONE[1], "c": DEN_BONE[2]}
 # a pale flight feather (w lit vane, v and g its shaded side, e its edge, q the quill), wads of brown (n m f j) and grey
 # (s r l) fur from what was caught
 SCRAP_FUR = {"w": "#EEEAE0", "v": "#D3CCBE", "g": "#ADA595", "e": "#7A7366", "q": "#BFB49B",
