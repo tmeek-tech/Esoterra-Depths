@@ -83,45 +83,7 @@ for _k in (1, 2):
     register(PAINTERS, variants("weeping_ivy", 2)[_k - 1], (lambda k=_k: _weeping_ivy(k, True)))
 
 
-# Grotto ivy: teal_grotto.jpg, the dark teal ivy over the walls (#0C241A to #304A3D in the picture, brightened). A
-# sheet that tiles: runners, and three-lobed leaves lit from the top left with a dark vein, kept apart by gaps.
-GROTTO = ["#1F3A2B", "#2C4D38", "#3B6146", "#4E7855", "#6A9265"]
-IVY_LEAF = [".L.L.",
-            "LMMMm",
-            ".MvM.",
-            "..m..",
-            ]
-
-
-def _grotto_ivy(v):
-    rng = random.Random(7500 + v)
-    img = blank()
-    px = img.load()
-    for _ in range(3):  # runners under the leaves
-        x, y = rng.randrange(16), rng.randrange(16)
-        for _ in range(16):
-            put_wrap(px, x, y, GROTTO[0])
-            x += rng.choice((-1, 0, 0, 1))
-            y += 1
-    target = 0.55 if v == 1 else 0.65
-    tries = 0
-    while sum(1 for yy in range(16) for xx in range(16) if px[xx, yy][3] and px[xx, yy] != hexc(GROTTO[0])) < target * 256:
-        tries += 1
-        if tries > 400:
-            break
-        x, y = rng.randrange(16), rng.randrange(16)
-        shade = rng.randrange(2)
-        cols = {"L": GROTTO[3 + shade], "M": GROTTO[2 + shade], "m": GROTTO[1 + shade], "v": GROTTO[1]}
-        flip = rng.random() < 0.5
-        for dy, row in enumerate(IVY_LEAF):
-            for dx, ch in enumerate(row[::-1] if flip else row):
-                if ch != ".":
-                    put_wrap(px, x + dx, y + dy, cols[ch])
-    return img
-
-
-register(PAINTERS, "grotto_ivy", lambda: _grotto_ivy(1))
-register(PAINTERS, "grotto_ivy_2", lambda: _grotto_ivy(2))
+# (Grotto ivy, the teal grottos' wall ivy, left the game in 0.28.8: Immersive Weathering's ivy has grown there since 0.14.0.)
 
 
 
@@ -333,35 +295,7 @@ for _k in (1, 2):
     register(PAINTERS, variants("gold_threads_plant", 2)[_k - 1], (lambda k=_k: _gold_threads(k, False)), glow=DROP_GLOW)
     register(PAINTERS, variants("gold_threads", 2)[_k - 1], (lambda k=_k: _gold_threads(k, True)), glow=DROP_GLOW)
 
-# Sage bush: the round olive bushes on the cavern's terraces (#383513 to #59541F in the picture): one bush, or two.
-SAGE = ["#2F2C10", "#383513", "#4A4519", "#59541F", "#6E6A2C", "#8A8640"]
-
-
-def _sage_bush(v):
-    rng = random.Random(8900 + v)
-    img = blank()
-    px = img.load()
-    domes = [(7.5, 8.5, 6.8, 6.0)] if v == 1 else [(4.0, 10.0, 3.7, 4.2), (11.5, 8.0, 4.2, 5.8)]
-    for x in range(16):
-        for y in range(16):
-            for cx, cy, rx, ry in domes:
-                d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
-                if d > 1.0 - rng.random() * 0.25 or y > 13:
-                    continue
-                if rng.random() < 0.13:
-                    continue
-                light = 0.55 - 0.35 * ((x + 0.5 - cx) / rx + (y + 0.5 - cy) / ry) + (rng.random() - 0.5) * 0.45
-                put(px, x, y, SAGE[max(1, min(5, int(light * 5) + 1))])
-    for x, y in ((7, 15), (8, 15), (7, 14), (6, 13), (9, 13), (8, 14)):
-        put(px, x, y, SAGE[0])
-    if v == 2:
-        for x, y in ((3, 6), (10, 4), (13, 7)):
-            put(px, x, y, "#C9C08A")
-    return img
-
-
-register(PAINTERS, "sage_bush", lambda: _sage_bush(1))
-register(PAINTERS, "sage_bush_2", lambda: _sage_bush(2))
+# (The sage bush, the round olive bushes of the cavern's terraces, left the game in 0.28.8: none has grown since 0.14.0.)
 
 # More looks for the existing lantern fungus, in its palette and with its glow: two caps of two sizes.
 register(PAINTERS, "lantern_fungus_2", lambda: grid([

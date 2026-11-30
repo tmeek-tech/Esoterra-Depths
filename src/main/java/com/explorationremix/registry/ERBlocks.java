@@ -9,7 +9,6 @@ import com.explorationremix.block.ClawMarksBlock;
 import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
-import com.explorationremix.block.HangingPlantBlock;
 import com.explorationremix.block.HangingVinesBlock;
 import com.explorationremix.block.HangingVinesPlantBlock;
 import com.explorationremix.block.HeapBlock;
@@ -132,9 +131,9 @@ public final class ERBlocks {
             () -> new HangingVinesBlock(plant(MapColor.PLANT, SoundType.VINE, 0), ERBlocks.WEEPING_IVY_PLANT_REF));
     public static final RegistryObject<Block> WEEPING_IVY_PLANT = BLOCKS.register("weeping_ivy_plant",
             () -> new HangingVinesPlantBlock(plant(MapColor.PLANT, SoundType.VINE, 0), ERBlocks.WEEPING_IVY_REF));
-    /** Ivy over the walls and ceilings of the teal grottos and ravines: a sheet like glow lichen, giving no light. */
-    public static final RegistryObject<Block> GROTTO_IVY = block("grotto_ivy",
-            () -> new GlowLichenBlock(lichen(MapColor.COLOR_GREEN, SoundType.VINE, 0)));
+    // (0.28.8: grotto ivy left the game, Taran: "Can you delete sage bushes, grotto ivy, and anything else that's not used
+    // anymore?" No world has grown it since 0.14.0, when Immersive Weathering's ivy took its place; ERRemaps turns old
+    // worlds' into that ivy, on the same faces.)
 
     // ------------------------------------------------------------------------------------------- Silver Fern Rift
     public static final RegistryObject<Block> SILVER_FROND = BLOCKS.register("silver_frond",
@@ -161,8 +160,8 @@ public final class ERBlocks {
             () -> new HangingVinesBlock(plant(MapColor.GOLD, SoundType.HANGING_ROOTS, 9), ERBlocks.GOLD_THREADS_PLANT_REF));
     public static final RegistryObject<Block> GOLD_THREADS_PLANT = BLOCKS.register("gold_threads_plant",
             () -> new HangingVinesPlantBlock(plant(MapColor.GOLD, SoundType.HANGING_ROOTS, 5), ERBlocks.GOLD_THREADS_REF));
-    public static final RegistryObject<Block> SAGE_BUSH = block("sage_bush",
-            () -> new CavePlantBlock(plant(MapColor.PLANT, SoundType.AZALEA, 0).offsetType(BlockBehaviour.OffsetType.XZ), Block.box(1, 0, 1, 15, 13, 15)));
+    // (0.28.8: the sage bush left the game with grotto ivy; no world has grown it since 0.14.0, when Taran took it out of
+    // the halls. ERRemaps lets old worlds' go quietly.)
 
     // ------------------------------------------------------------------------------------------- Blue Reaches
     public static final RegistryObject<Block> GLOWBELL = block("glowbell",
@@ -244,16 +243,8 @@ public final class ERBlocks {
                 .isValidSpawn((s, l, p, e) -> false);
     }
 
-    /**
-     * Beads of cinder fused into a hanging chain. 0.5's climbs of the Galleries and of the Wasteland's bare refuges hung
-     * it; since 0.8.0 world generation places none (the two bottom layers are natural rock only), and it stays registered
-     * for worlds that have it. It climbs like a vine (minecraft:climbable) and hangs from a sturdy ceiling or from the
-     * chain above it (explorationremix:hanging_supports). No light: a few embers caught between its beads only glint (a
-     * glow overlay left out of the shader's glowing blocks).
-     */
-    public static final RegistryObject<Block> CINDER_CHAIN = block("cinder_chain", () -> new HangingPlantBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).noCollission().strength(0.5F).sound(SoundType.BASALT)
-                    .pushReaction(PushReaction.DESTROY).isValidSpawn((s, l, p, e) -> false), Block.box(5, 0, 5, 11, 16, 11)));
+    // (0.28.8: the cinder chain, which 0.5's climbs of the Galleries and the Wasteland's refuges hung and no world has
+    // made since 0.8.0, left the game with the sage bush and grotto ivy; ERRemaps lets old worlds' go quietly.)
     // (The Galleries' invisible lava glow, explorationremix:glow, left the game in 0.22.4, Taran: "remove the invisible
     // light sources"; ERRemaps turns old worlds' into air.)
 

@@ -24,8 +24,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * their vines are blue glow vines, the deep dark's too (whose dusk vines went in 0.14.3). (The old Deep Gardens' climbs
  * hung wisteria and ember vines until the vent field, 0.18.10, which has no planned climbs; both vines left the game in
  * 0.26.2.) The bottom layers have no planned climbs either and hang nothing: nothing grows in the Basalt Galleries or in
- * the Ash Hollows, and since 0.8.0 no made thing (the cinder chain) hangs there either, natural rock only. The voxel
- * harness's {@code markShafts} models exactly this column.
+ * the Ash Hollows, and since 0.8.0 no made thing hangs there either (the cinder chain, which left the game in 0.28.8),
+ * natural rock only. The voxel harness's {@code markShafts} models exactly this column.
  */
 public final class ClimbVinesFeature extends Feature<NoneFeatureConfiguration> {
     /** How far over the floor at a stage's top its vines may hang from. */

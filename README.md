@@ -19,7 +19,7 @@ harder.
 | Java | 17 |
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
-| mcremix | optional: rusted machine parts in the Rust Springs, and (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Create and vanilla parts, and vanilla's ores, stand in without it |
+| mcremix | optional: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created (to y -832 before 0.19.6, when the
 Deep Gardens grew shorter). Existing chunks are not regenerated, so a world made with an older version keeps its old
@@ -29,6 +29,10 @@ one made before 0.19.9, the den fissure, vent glow and throat vein blocks (and i
 0.26.2 the old Deep Gardens' plants (wisteria, lantern pods, coral, ember vines, rose tendrils and the rest of Lantern
 Lake's and the Ember Gardens', which no world has grown since the vent field) are gone from the game: in a world made
 before 0.18.10 they are gone where they grew (those that grew under water leave their water), and from inventories.
+Since 0.28.8 the sage bush, grotto ivy and cinder chain are gone too (no world has grown the first two since 0.14.0, or
+hung the chain since 0.8.0), and so are the old Deep Gardens biomes' last features, which no world has run since the
+vent field: grotto ivy turns into Immersive Weathering's ivy on the same faces, block and item, and the sage bush and
+cinder chain go, from inventories too.
 With Terrain Slabs, one made before 0.28.4 keeps the dry half slabs that mod laid round the inside of each crude oil
 pool it explored.
 
@@ -266,8 +270,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
   amber shards (vanilla's amethyst, recoloured as the game loads it),
   blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
-  Basalt Galleries, cinder chains instead of
-  vines in the lifeless biomes, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,
+  Basalt Galleries, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,
   embers over lava, and pollen in daylight shafts. Tuned for vanilla lighting without shaders: every biome carries
   enough glowing things to see by. While the camera is under the old world floor (y -64) the clouds are moved far
   above it, so no clouds (a shader pack's included) show past the edge of the drawn world in the deep caves.

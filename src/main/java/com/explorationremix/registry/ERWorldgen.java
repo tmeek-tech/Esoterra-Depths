@@ -2,7 +2,6 @@ package com.explorationremix.registry;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.feature.BiomeAroundFilter;
-import com.explorationremix.world.feature.BrokenMachineFeature;
 import com.explorationremix.world.feature.BuddingCrystalsFeature;
 import com.explorationremix.world.feature.CaveBatsFeature;
 import com.explorationremix.world.feature.CeilingRootsFeature;
@@ -28,7 +27,6 @@ import com.explorationremix.world.feature.LavaPocketsFeature;
 import com.explorationremix.world.feature.LayerHeight;
 import com.explorationremix.world.feature.LayerRangePlacement;
 import com.explorationremix.world.feature.MixStateProvider;
-import com.explorationremix.world.feature.MushroomShelfFeature;
 import com.explorationremix.world.feature.OpenSpanPlacement;
 import com.explorationremix.world.feature.OpenWayFeature;
 import com.explorationremix.world.feature.PitTraitFilter;
@@ -96,9 +94,8 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<DaylightShaftFeature.Config>> DAYLIGHT_SHAFT = FEATURES.register("daylight_shaft", () -> new DaylightShaftFeature(DaylightShaftFeature.Config.CODEC));
     public static final RegistryObject<Feature<CeilingRootsFeature.Config>> CEILING_ROOTS = FEATURES.register("ceiling_roots", () -> new CeilingRootsFeature(CeilingRootsFeature.Config.CODEC));
     public static final RegistryObject<Feature<GiantFungusFeature.Config>> GIANT_FUNGUS = FEATURES.register("giant_fungus", () -> new GiantFungusFeature(GiantFungusFeature.Config.CODEC));
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> BROKEN_MACHINE = FEATURES.register("broken_machine", () -> new BrokenMachineFeature(NoneFeatureConfiguration.CODEC));
-    // vegetation rework, part B: brown mushroom shelves stacked up the Ember Gardens' walls
-    public static final RegistryObject<Feature<MushroomShelfFeature.Config>> MUSHROOM_SHELF = FEATURES.register("mushroom_shelf", () -> new MushroomShelfFeature(MushroomShelfFeature.Config.CODEC));
+    // (0.28.8: broken_machine, the Rust Springs' rusted machines, and mushroom_shelf, the Ember Gardens' brown mushroom
+    // shelves, left the game: since the vent field (0.18.10) no world has those biomes, so nothing placed them.)
     // Upper Caves rework: the Root Vaults' veridium into the lush caves their descents open into, and the pack's blind
     // cave ends joined to other caves
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> VERIDIUM_SPREAD = FEATURES.register("veridium_spread", () -> new VeridiumSpreadFeature(NoneFeatureConfiguration.CODEC));

@@ -105,23 +105,14 @@
   "features": [
     [],
     [],
-    [
-      "explorationremix:ember_gardens/pools",
-      "explorationremix:ember_gardens/stalactites"
-    ],
     [],
     [],
     [],
     [],
-    [
-      "explorationremix:ember_gardens/mushroom_shelves",
-      "explorationremix:ember_gardens/mushroom_caps",
-      "explorationremix:ember_gardens/amber_shards"
-    ],
     [],
-    [
-      "explorationremix:ember_gardens/brown_mushrooms"
-    ],
+    [],
+    [],
+    [],
     [
       "explorationremix:climb_vines",
       "explorationremix:open_way"

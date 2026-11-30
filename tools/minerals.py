@@ -1,8 +1,8 @@
-"""Textures of the lifeless Basalt Galleries (0.5): the ember crust, glowing rock that lights their halls, and the cinder
-chain that their climbs hang in place of vines. (0.20.1's glow ice of the deep Frost Fern Grotto left the game in 0.20.7.)
+"""Textures of the lifeless Basalt Galleries (0.5): the ember crust, glowing rock that lights their halls. (0.20.1's glow
+ice of the deep Frost Fern Grotto left the game in 0.20.7, and the cinder chain their climbs hung until 0.8.0 in 0.28.8.)
 
 Same rules as tools/plants.py: 16 by 16, vanilla style (a short ramp of shades, hard pixels), drawn with its helpers,
-the colours those of the basalt pictures (plants_deep.CHAR and EMBER). Nothing here is alive. textures.py merges this
+the colours those of the basalt pictures. Nothing here is alive. textures.py merges this
 file after the plant files.
 
 Since 0.22.9 the ember crust is basalt (Taran, 2026-11-25: "re-add ember crust to light up the lower Galleries but give
@@ -13,8 +13,7 @@ the rock, and in two of them a stretch still glowing, which the glow overlay dra
 every face is the vanilla rock, so the crust is that rock up close, crazed.
 """
 import math, random
-from plants import blank, register, put, put_wrap
-from plants_deep import CHAR, EMBER
+from plants import blank, register, put
 
 PAINTERS = {}
 
@@ -122,35 +121,4 @@ for _name, _seed in EMBER_TOPS.items():
     register(PAINTERS, _name, lambda s=_seed: _crazed(s, False), glow=EMBER_CRACK)
 
 
-# Cinder chain: knobbly beads of dark cinder fused end to end, drawn upright in the middle of the tile (a cross model, so
-# it reads round from every side); four beads to a tile, so chains stack seamlessly. Embers caught where beads join
-# glint (a glow overlay), giving no light.
-BEAD = [".abbc.",
-        "abccdd",
-        "bccdde",
-        ".cdde."]
-# column of each bead's left edge (the tile repeats every four beads, so the strand never breaks between blocks)
-BEAD_X = [5, 5, 4, 5]
-BEAD_COLOURS = {"a": "#8E7F7B", "b": CHAR[3], "c": CHAR[2], "d": CHAR[1], "e": CHAR[0]}
-# (bead, side): an ember in the neck under that bead, on its left (-1) or right (1)
-CHAIN_EMBERS = [(0, 1), (2, -1)]
-
-
-def _cinder_chain():
-    img = blank()
-    px = img.load()
-    for k, bx in enumerate(BEAD_X):
-        y0 = 4 * k
-        for dy, row in enumerate(BEAD):
-            for dx, ch in enumerate(row):
-                if ch != ".":
-                    put(px, bx + dx, y0 + dy, BEAD_COLOURS[ch])
-    for k, side in CHAIN_EMBERS:
-        y = 4 * k + 3
-        x = BEAD_X[k] + (0 if side < 0 else 5)
-        put_wrap(px, x, y, EMBER[3])
-        put_wrap(px, x, y + 1, EMBER[2])
-    return img
-
-
-register(PAINTERS, "cinder_chain", _cinder_chain, glow=[EMBER[2], EMBER[3]])
+# (The cinder chain, the beads of cinder the Galleries' climbs hung until 0.8.0, left the game in 0.28.8.)
