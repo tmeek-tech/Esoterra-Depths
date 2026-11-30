@@ -81,6 +81,10 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   stages, with vines up one wall, so no fall is longer than 15 blocks. **Refuges** are bare, calm rooms with no
   plants; the **hunting ground** is the most overgrown part of a layer (nothing hunts yet); everything else is the
   layer's main biome.
+* **Rift Trophy** (0.28.9): the giant Skein of the Deep Blue Rift (one to a rift, gone for good once killed) drops one
+  of its long spines. Used on a wall with room above, the spine mounts there as a Rift Trophy: set in a piece of the
+  giant's pale shell, it rises two blocks in a sabre's curve, its tip glowing pale blue (light 7). It falls if its wall
+  goes, and breaking either half gives the spine back.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with mcremix) sunk into the low ground, stepping down
   slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.4, no slab is laid in the oil,

@@ -364,7 +364,9 @@ def write(assets, write_json):
     cv.eyes.save(os.path.join(tex_dir, "giant_skein_glow.png"))
     write_json(os.path.join(assets, "models", "item", "giant_skein_spawn_egg.json"), {"parent": "minecraft:item/template_spawn_egg"})
     return {f"entity.{MOD}.giant_skein": "Giant Skein", f"item.{MOD}.giant_skein_spawn_egg": "Giant Skein Spawn Egg",
-            f"item.{MOD}.giant_skein_spine": "Giant Skein Spine"}
+            f"item.{MOD}.giant_skein_spine": "Giant Skein Spine",
+            # 0.28.9: what it is for (block.RiftTrophyBlock.SpineItem's tooltip)
+            f"item.{MOD}.giant_skein_spine.tip": "Use it on a wall with room above to mount it as a trophy."}
 
 
 # =============================================================================================== its drop
@@ -408,7 +410,168 @@ def _spine_item():
     return img
 
 
-PAINTERS = {"item/giant_skein_spine": _spine_item}
+# =============================================================================================== the Rift Trophy
+# 0.28.9, Taran's pick on the drops card ("Rift trophy": "A spine mounts on your wall with its tip glowing pale blue, one
+# for each rift you have cleared"): the giant's spine set in a piece of its shell plate on a wall. Used on a wall, the
+# spine's item sets it there (block.RiftTrophyBlock); the giant drops one spine (gen_data's creature_data), so each
+# trophy stands for one rift. The model (gen_data kind "trophy") lies against the block to its south and faces north;
+# the blockstate turns it to the other three walls. The spine rises out of the plate in a sabre's curve, leaning out,
+# up, then over, into the block above, as a wall fern hangs into the one below. Each piece of it is a box along +y
+# turned about z (a model turns only by 22.5 degrees), started a little inside the end of the one before so the joints
+# show no gap; the last, its tip, is drawn lit, and the top of the one before it too.
+TROPHY_ROOT = (8.0, 4.5)           # where the spine leaves the plate (x, y), px
+TROPHY_SPINE = [                   # (length, thickness, turn about z in degrees, + leaning toward -x), root to tip
+    (9.0, 3.5, -22.5), (9.0, 2.5, 0.0), (8.0, 1.75, 22.5), (4.5, 1.0, 45.0)]
+TROPHY_OVERLAP = 1.0               # how far each piece starts inside the end of the one before, px
+TROPHY_Z = (12.75, 0.25)           # the spine's middle off the wall (z), and how much further out each piece stands
+# The plate: boxes against the wall, (x0, y0, x1, y1, z0) to z 16, a rounded shield; then the collar the spine is set
+# in, standing off its face round the spine's foot (x0, y0, x1, y1, z0, z1).
+TROPHY_PLATE = [(2.5, 2.5, 13.5, 7.0, 14.5), (3.5, 1.5, 12.5, 8.0, 14.5), (5.0, 0.5, 11.0, 8.5, 14.5)]
+TROPHY_SOCKET = (5.5, 3.0, 11.0, 6.5, 10.5, 14.5)
+TROPHY_TIP = "#BCD6FF"             # the very tip, palest; the rest of its light is the giant's own glow
+TROPHY_GLOW = {"block/rift_trophy_spine": {TROPHY_TIP, PALETTE["glow"][2], PALETTE["glow"][1]}}
+TROPHY_LIT_ROWS = 4                # the spine texture's rows that hold its light (from row 0, the tip)
+
+
+def trophy_pieces():
+    """The spine's pieces as laid: (base x, base y, length, thickness, turn, z middle), root to tip."""
+    out = []
+    x, y = TROPHY_ROOT
+    for i, (length, w, turn) in enumerate(TROPHY_SPINE):
+        out.append((x, y, length, w, turn, TROPHY_Z[0] - TROPHY_Z[1] * i))
+        a = math.radians(turn)
+        dx, dy = -math.sin(a), math.cos(a)
+        x, y = x + dx * (length - TROPHY_OVERLAP), y + dy * (length - TROPHY_OVERLAP)
+    return out
+
+
+def trophy_tip():
+    """Where the spine's point ends up (x, y), px: the top of the model."""
+    x, y, length, _w, turn, _z = trophy_pieces()[-1]
+    a = math.radians(turn)
+    return x - math.sin(a) * length, y + math.cos(a) * length
+
+
+def trophy_model():
+    """The Rift Trophy's model, textures #plate, #spine and #glow (#spine's light), facing north with its wall south."""
+    els = []
+    # the plate: its face the plate's texels (vanilla's mapping of a north face), its edges and back the pale rim
+    # (the plate texture's top rows and left columns)
+    for (x0, y0, x1, y1, z0) in TROPHY_PLATE:
+        d = 16.0 - z0
+        els.append({"from": [x0, y0, z0], "to": [x1, y1, 16.0], "faces": {
+            "north": {"uv": [16 - x1, 16 - y1, 16 - x0, 16 - y0], "texture": "#plate"},
+            "south": {"uv": [x0, 16 - y1, x1, 16 - y0], "texture": "#plate", "cullface": "south"},
+            "east": {"uv": [0, 16 - y1, d, 16 - y0], "texture": "#plate"},
+            "west": {"uv": [0, 16 - y1, d, 16 - y0], "texture": "#plate"},
+            "up": {"uv": [x0, 0, x1, d], "texture": "#plate"},
+            "down": {"uv": [x0, 0, x1, d], "texture": "#plate"}}})
+    # the collar: every face from its front's pale texels
+    x0, y0, x1, y1, z0, z1 = TROPHY_SOCKET
+    d = z1 - z0
+    front = [16 - x1, 16 - y1, 16 - x0, 16 - y0]
+    els.append({"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {
+        "north": {"uv": front, "texture": "#plate"},
+        "east": {"uv": [front[0], front[1], front[0] + d, front[3]], "texture": "#plate"},
+        "west": {"uv": [front[0], front[1], front[0] + d, front[3]], "texture": "#plate"},
+        "up": {"uv": [front[0], front[1], front[2], front[1] + min(d, y1 - y0)], "texture": "#plate"},
+        "down": {"uv": [front[0], front[1], front[2], front[1] + min(d, y1 - y0)], "texture": "#plate"}}})
+    # the spine: each piece takes its share of the strips (row 0 its tip, row 16 its root, in the collar)
+    pieces = trophy_pieces()
+    total = sum(p[2] for p in pieces)
+    walked = 0.0
+    for i, (bx, by, length, w, turn, zc) in enumerate(pieces):
+        tip = i == len(pieces) - 1
+        v1 = 16.0 * (1.0 - walked / total)
+        v0 = 16.0 * (1.0 - (walked + length) / total) if not tip else 0.0
+        walked += length
+        up_side = "east" if turn > 0 else "west"          # the side the turn tips toward the sky catches the light
+        strips = {"north": 0, up_side: 0, "south": 8, ("west" if up_side == "east" else "east"): 8}
+        faces = {f: {"uv": [u, v0, u + w, v1], "texture": "#spine"} for f, u in strips.items()}
+        faces["up"] = {"uv": [12, v0, 12 + w, v0 + w], "texture": "#spine"}
+        el = {"from": [bx - w / 2, by, zc - w / 2], "to": [bx + w / 2, by + length, zc + w / 2], "faces": faces}
+        if turn:
+            el["rotation"] = {"origin": [bx, by, zc], "axis": "z", "angle": turn}
+        lit = v0 < TROPHY_LIT_ROWS
+        if tip:
+            # the tip is its light, drawn once at full brightness
+            for f in el["faces"].values():
+                f["texture"] = "#glow"
+            els.append(dict(el, shade=False, forge_data={"block_light": 15}))
+        else:
+            els.append(el)
+            if lit:
+                # the light in this piece's top rows: the same box again, drawn with #glow at full brightness
+                els.append(dict(el, faces={f: dict(v, texture="#glow") for f, v in faces.items()}, shade=False,
+                                forge_data={"block_light": 15}))
+    return {"parent": "minecraft:block/block", "ambientocclusion": False, "elements": els}
+
+
+def _trophy_spine():
+    """The trophy spine's strips, its tip at row 0 and its root (set in the collar) at row 15: lit (u 0-3), side (4-7),
+    shaded (8-11) and its ends (12-15); steel blue at the root, paling up it, ringed every few rows where it grew, and
+    its top rows the light its tip still holds."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    pal = PALETTE["spine"]
+    glow = [TROPHY_TIP, PALETTE["glow"][2], PALETTE["glow"][2], PALETTE["glow"][1]]
+    for yy in range(16):
+        t = 1.0 - yy / 15.0
+        for xx in range(16):
+            strip = xx // 4
+            if yy < TROPHY_LIT_ROWS:
+                col = glow[min(3, yy + (1 if strip == 2 else 0))]
+            else:
+                k = 0.6 + 6.4 * t + (1.0, 0.2, -1.2, 0.6)[strip]
+                if yy % 4 == 1:
+                    k -= 0.9                                  # a growth ring
+                if xx % 4 == 0 and strip != 3:
+                    k += 0.4                                  # a glint down its lit edge
+                col = pal[max(0, min(len(pal) - 1, int(round(k))))]
+            px[xx, yy] = C(col)
+    return img
+
+
+def _trophy_plate():
+    """The piece of the giant's shell the spine is set in: pale ice-blue shell (lighter than a Skein's cobalt) with
+    growth lines across it, a pale rim round its outline (and in the top rows and left columns the model uses for its
+    edges), and the collar's face, pale as bone, its shadow round it."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    shell, rim = PALETTE["shell"], PALETTE["rim"]
+    rng = random.Random(2809)
+
+    def inside(x, y):
+        """Whether model point (x, y) is on the plate's face."""
+        return any(x0 <= x < x1 and y0 <= y < y1 for (x0, y0, x1, y1, _z) in TROPHY_PLATE)
+
+    for v in range(16):
+        for u in range(16):
+            x, y = 16 - u - 0.5, 16 - v - 0.5                # the north face's mapping, back to the model
+            k = 7.0 + 1.4 * (y - 4.5) / 4.0 - 0.8 * abs(x - 8.0) / 5.0 + rng.uniform(-0.45, 0.45)
+            if v % 3 == 0:
+                k -= 0.7                                      # growth lines
+            col = shell[max(0, min(len(shell) - 1, int(round(k))))]
+            if inside(x, y):
+                edge = not all(inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                if edge:
+                    col = rim[1] if y > 4.5 else rim[0]
+                sx0, sy0, sx1, sy1 = TROPHY_SOCKET[:4]
+                if sx0 <= x < sx1 and sy0 <= y < sy1:
+                    col = rim[2] if (u + v) % 3 == 0 else rim[1]  # the collar's face, pale as bone
+                elif sx0 - 1 <= x < sx1 + 1 and sy0 - 1 <= y < sy1 + 1:
+                    col = shell[2]                            # its shadow on the plate round it
+            px[u, v] = C(col)
+    for i in range(16):                                       # the edges' rim: top rows, left columns
+        for j in range(2):
+            px[i, j] = C(rim[0] if (i + j) % 3 else rim[1])
+            px[j, i] = C(rim[0] if (i + j) % 3 else rim[1])
+    return img
+
+
+PAINTERS = {"item/giant_skein_spine": _spine_item, "block/rift_trophy_spine": _trophy_spine,
+            "block/rift_trophy_plate": _trophy_plate}
+GLOW = dict(TROPHY_GLOW)
 
 
 # =============================================================================================== preview

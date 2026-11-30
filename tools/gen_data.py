@@ -15,6 +15,7 @@ import rune_stones
 import worldgen
 import sounds
 import creatures
+import giant_skein
 import runes
 import rune_table_art
 import swings
@@ -147,6 +148,10 @@ BLOCKS = {
     "blue_glow_mushroom": ("Blue Glow Mushroom", "cross", {"variants": 3}),
     "blue_glow_vines": ("Blue Glow Vines", "vine"),
     "blue_glow_vines_plant": ("Blue Glow Vines", "vine_body:blue_glow_vines", {"variants": 2}),
+    # 0.28.9, Taran's pick for the giant Skein's spine ("Rift trophy": "A spine mounts on your wall with its tip glowing
+    # pale blue, one for each rift you have cleared"): the spine set in a piece of its shell on a wall, two blocks tall
+    # (kind trophy). The spine's item places it; it drops the spine, once (the loot of kind tall).
+    "rift_trophy": ("Rift Trophy", "trophy", {"no_item": True, "drop": "giant_skein_spine"}),
     # the silver fern's item stands it on a floor or hangs it on a wall (silver_wall_fern), like a torch
     "silver_fern": ("Silver Fern", "fern", {"variants": 3}),
     # ---- vegetation rework, part A: Upper Caves and Blue Reaches
@@ -287,7 +292,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "bone_scraps", "bone_pile", "sapphire_block",
+NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "bone_scraps", "bone_pile", "sapphire_block", "rift_trophy",
                         "waterfall_ice"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
@@ -785,7 +790,7 @@ def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
             {"function": "minecraft:set_count", "count": n, "add": False,
              "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"mushrooms": str(n)}}]}
             for n in (2, 3))
-    if kind in ("tall", "tall_fern"):
+    if kind in ("tall", "tall_fern", "trophy"):
         # both halves break together and the plant drops once, from whichever half was broken, as vanilla's tall grass
         # does (0.20.2; so the breaking tool counts for either half): a half drops it while the other half still
         # stands by it
@@ -1118,6 +1123,17 @@ def block_assets():
                                                         for k in range(len(tops)) for r in (0, 90, 180, 270)]) for n in range(1, 9)}}
             item = {"parent": ref(f"{bid}_height4")}
             drop = opts.get("drop", bid)
+        elif kind == "trophy":
+            # 0.28.9: the Rift Trophy (giant_skein.trophy_model). The lower half draws all of it, reaching up into the
+            # upper, which is drawn as nothing (block.RiftTrophyBlock) and has a model only for the bits it breaks into;
+            # the model faces north from a wall to its south, and FACE4 turns it to the others.
+            models[bid] = dict(giant_skein.trophy_model(), render_type="minecraft:cutout", textures={
+                "plate": ref(bid + "_plate"), "spine": ref(bid + "_spine"), "glow": ref(bid + "_spine_glow"),
+                "particle": ref(bid + "_plate")})
+            models[bid + "_top"] = {"textures": {"particle": ref(bid + "_spine")}}
+            states = {"variants": {f"facing={f},half={h}": dict({"model": ref(bid)}, **turn) if h == "lower" else {"model": ref(bid + "_top")}
+                                   for f, turn in FACE4.items() for h in ("lower", "upper")}}
+            drop = opts["drop"]
         elif kind == "pointed":
             # vanilla's states and models (block/pointed_dripstone, two crossed planes), with our textures
             variants = {}
@@ -1259,14 +1275,13 @@ def creature_data():
                   runes.drop_pool(0.45, 0.1, [("collect/blue_reaches", None)])]})
     write(os.path.join(ASSETS, "models", "item", "skein_plate.json"),
           {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/skein_plate"}})
-    # 0.18.8: the giant Skein of the Deep Blue Rift, one to a rift and gone for good once killed, so it pays well: a
-    # handful of its long spines and big plates, and when a player kills it a rune of the Blue Reaches for certain and
-    # sometimes one of the Deep Gardens' too
+    # 0.18.8: the giant Skein of the Deep Blue Rift, one to a rift and gone for good once killed, so it pays well: its
+    # big plates, and when a player kills it a rune of the Blue Reaches for certain and sometimes one of the Deep
+    # Gardens' too. And one spine (0.28.9; it was three to five): the spine mounts as a Rift Trophy, one for each rift
+    # cleared (Taran's pick on the drops card), so looting adds none.
     write(os.path.join(DATA, "loot_tables", "entities", "giant_skein.json"), {
         "type": "minecraft:entity",
-        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:giant_skein_spine", "functions": [
-            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 3, "max": 5}},
-            {"function": "minecraft:looting_enchant", "count": {"type": "minecraft:uniform", "min": 0, "max": 2}}]}]},
+        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:giant_skein_spine"}]},
                   {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:skein_plate", "functions": [
                       {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 7}}]}]},
                   runes.drop_pool(1.0, 0.0, [("blue_reaches", None)]),

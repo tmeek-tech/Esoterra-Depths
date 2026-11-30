@@ -17,6 +17,7 @@ import com.explorationremix.block.NeonBlock;
 import com.explorationremix.block.NeonMushroomsBlock;
 import com.explorationremix.block.NeonPlantBlock;
 import com.explorationremix.block.PointedBlackDripstoneBlock;
+import com.explorationremix.block.RiftTrophyBlock;
 import com.explorationremix.block.ShelfFungusBlock;
 import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.block.SubmergedPlantBlock;
@@ -116,6 +117,13 @@ public final class ERBlocks {
             () -> new HangingVinesBlock(plant(MapColor.COLOR_BLUE, SoundType.CAVE_VINES, 10), ERBlocks.BLUE_GLOW_VINES_PLANT_REF));
     public static final RegistryObject<Block> BLUE_GLOW_VINES_PLANT = BLOCKS.register("blue_glow_vines_plant",
             () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_BLUE, SoundType.CAVE_VINES, 6), ERBlocks.BLUE_GLOW_VINES_REF));
+    /**
+     * 0.28.9: the giant Skein's spine mounted on a wall, two blocks tall, its tip lit (Taran's pick on the drops card,
+     * "Rift trophy"). Its item is the spine (EREntities.GIANT_SKEIN_SPINE); it breaks as a skull does, with no tool.
+     */
+    public static final RegistryObject<Block> RIFT_TROPHY = BLOCKS.register("rift_trophy", () -> new RiftTrophyBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.0F).sound(SoundType.BONE_BLOCK).noCollission()
+                    .noOcclusion().lightLevel(RiftTrophyBlock::light).pushReaction(PushReaction.DESTROY)));
 
     // ------------------------------------------------------------------------------------------- Silver Fern Rift
     public static final RegistryObject<Block> SILVER_FERN = BLOCKS.register("silver_fern",

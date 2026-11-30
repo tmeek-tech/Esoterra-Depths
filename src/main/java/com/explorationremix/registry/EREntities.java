@@ -1,6 +1,7 @@
 package com.explorationremix.registry;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.block.RiftTrophyBlock;
 import com.explorationremix.block.TubeWormsBlockEntity;
 import com.explorationremix.creature.ChimneyLurkerEntity;
 import com.explorationremix.creature.EmberUrchinEntity;
@@ -66,8 +67,12 @@ public final class EREntities {
     public static final RegistryObject<Item> GIANT_SKEIN_SPAWN_EGG = ERBlocks.ITEMS.register("giant_skein_spawn_egg",
             () -> new ForgeSpawnEggItem(GIANT_SKEIN, 0x7fa4d8, 0xdce9ff, new Item.Properties()));
 
-    /** What the giant Skein leaves: its long spines (and Skein plates), kept for crafting later. */
-    public static final RegistryObject<Item> GIANT_SKEIN_SPINE = ERBlocks.ITEMS.register("giant_skein_spine", () -> new Item(new Item.Properties()));
+    /**
+     * What the giant Skein leaves: one of its long spines (and Skein plates). Since 0.28.9 the spine mounts on a wall as
+     * a Rift Trophy, one for each rift cleared (Taran's pick on the drops card): it is that block's item.
+     */
+    public static final RegistryObject<Item> GIANT_SKEIN_SPINE = ERBlocks.ITEMS.register("giant_skein_spine",
+            () -> new RiftTrophyBlock.SpineItem(ERBlocks.RIFT_TROPHY.get(), new Item.Properties()));
 
     // The stilt mantis of the Deep Gardens (0.20.0): a tall grazer on stilt legs, in herds in the groves of glow mats.
     // Its box is narrow and tall (1.2 wide, 2.9 to the top of its head; its legs reach a block and a half past it, drawn
