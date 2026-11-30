@@ -39,6 +39,40 @@ public final class BatRules {
      */
     public static final double BELOW = 24.0, ABOVE = 4.0;
 
+    /**
+     * Out at night (0.25.7, Taran's card: "roosts near a mouth stream out into the evening sky and come home by
+     * morning"): a colony with a way to the sky leaves its roost at {@link #leaveAt} of the day's time (sunset is 12000)
+     * and comes home from {@link #backAt} (sunrise is 24000), each colony its own time in the spread so they do not all
+     * go at once. Times in ticks of the day's 24000.
+     */
+    public static final int DAY = 24000, DUSK = 12300, DUSK_SPREAD = 900, DAWN = 22300, DAWN_SPREAD = 700;
+    /**
+     * A colony goes or comes home where a player may see it (on its way, flying) only this long after its time; later
+     * (the world was away from players then, say) it is simply out, or home.
+     */
+    public static final int SEEN_WINDOW = 3000;
+
+    /** The day's time a colony of {@code seed} leaves for the night. */
+    public static int leaveAt(int seed) {
+        return DUSK + (int) Math.floor(Roosts.unit(seed, 0, 50) * DUSK_SPREAD);
+    }
+
+    /** The day's time a colony of {@code seed} comes home from the night. */
+    public static int backAt(int seed) {
+        return DAWN + (int) Math.floor(Roosts.unit(seed, 0, 51) * DAWN_SPREAD);
+    }
+
+    /** Whether a colony of {@code seed} would be out at the day's time {@code dayTime} (the level's, any day). */
+    public static boolean nightOut(long dayTime, int seed) {
+        int t = (int) Math.floorMod(dayTime, (long) DAY);
+        return t >= leaveAt(seed) && t < backAt(seed);
+    }
+
+    /** Ticks since the day's time {@code at} came round last, at the level's {@code dayTime}. */
+    public static int since(long dayTime, int at) {
+        return Math.floorMod((int) Math.floorMod(dayTime, (long) DAY) - at, DAY);
+    }
+
     /** The colony's size for a roll in [0, 1): even from {@link #MIN} to {@link #MAX}. */
     public static int colonySize(double roll) {
         int n = MIN + (int) Math.floor(Math.max(0.0, Math.min(0.999999, roll)) * (MAX - MIN + 1));

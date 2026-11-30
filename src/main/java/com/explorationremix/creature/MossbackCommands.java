@@ -46,6 +46,8 @@ import java.util.Locale;
  *     it (far enough for the den to bring out its family, near enough for them to come for you)</li>
  *     <li>{@code /remix mossback catch}: gives the nearest roamer a chicken in its jaws and sends it home with it (to try
  *     following one home)</li>
+ *     <li>{@code /remix mossback hold [what]}: the nearest Mossback holds that animal (a Cave Bat if not named) up in
+ *     its jaws, still, for a minute, as just after a snap (to picture a catch)</li>
  *     <li>{@code /remix mossback foray}: sends the nearest roamer out on a foray now (a guard stays at home)</li>
  *     <li>{@code /remix mossback watch [ticks] [mind|roam|hunt] [radius]}: logs how every Mossback within the radius (256
  *     by default) gets on for that long (6000 ticks by default; 0 stops): each stall, where it was sent somewhere and
@@ -90,6 +92,8 @@ public final class MossbackCommands {
                 .then(Commands.literal("away").then(Commands.argument("blocks", IntegerArgumentType.integer(17, 90))
                         .executes(c -> away(c, IntegerArgumentType.getInteger(c, "blocks")))))
                 .then(Commands.literal("catch").executes(MossbackCommands::giveCatch))
+                .then(Commands.literal("hold").executes(c -> hold(c, MossbackEntity.BAT))
+                        .then(Commands.argument("what", StringArgumentType.greedyString()).executes(c -> hold(c, StringArgumentType.getString(c, "what")))))
                 .then(Commands.literal("foray").executes(MossbackCommands::foray))
                 .then(Commands.literal("watch").executes(c -> watch(c, 6000, "", 256))
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 72000))
@@ -263,6 +267,18 @@ public final class MossbackCommands {
         MossbackEntity m = nearestRoamer(c);
         if (m == null || !m.giveCatch(net.minecraft.world.entity.EntityType.CHICKEN)) return 0;
         say(c, "Carrying a chicken home: " + m.describe());
+        return 1;
+    }
+
+    /** The nearest Mossback holds a catch up in its jaws (a Cave Bat if not named), still, for a minute: to picture it. */
+    private static int hold(CommandContext<CommandSourceStack> c, String what) {
+        List<MossbackEntity> all = near(c, 64);
+        if (all.isEmpty()) { c.getSource().sendFailure(Component.literal("No Mossback within 64 blocks.")); return 0; }
+        String id = what.contains(":") ? what : "minecraft:" + what;
+        if (net.minecraft.world.entity.EntityType.byString(id).isEmpty()) { c.getSource().sendFailure(Component.literal("No such animal: " + id)); return 0; }
+        MossbackEntity m = all.get(0);
+        m.holdCatch(id, 1200);
+        say(c, "Holding " + id + " in its jaws for a minute: " + m.describe());
         return 1;
     }
 

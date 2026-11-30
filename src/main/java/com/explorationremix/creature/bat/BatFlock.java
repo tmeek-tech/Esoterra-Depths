@@ -18,6 +18,11 @@ import java.util.Random;
  * from those nearest it, swerves from rock it is about to fly into, and shies from the bodies among them (players and
  * creatures). Sent to roost ({@link #settleOn}), each flies up under its point, flips over and hangs.
  *
+ * <p>Out at dusk and home at dawn (0.25.7, Taran's card: "roosts near a mouth stream out into the evening sky and come
+ * home by morning") the colony flies its way to the sky as a long ribbon ({@link #EMERGE}), and once out the bats spread
+ * across the sky each its own way ({@link #disperse}). A bat snapped out of the stream by a Mossback lying in wait
+ * ({@link #snatch}) is pulled into its jaws in a few ticks and is gone.
+ *
  * <p>Distances are in blocks, speeds in blocks a tick. Rock comes in through {@link Space}, so the flock needs no game
  * classes and can be tested on its own. What it keeps for drawing a bat ({@link BatShape}): where it is, which way its
  * head points and how its body is rolled, how far its wings are open, where it is in its wingbeat, and how far it has
@@ -26,10 +31,17 @@ import java.util.Random;
 public final class BatFlock {
     /** The most bats one flock holds. */
     public static final int MAX = BatRules.MOST;
-    /** What each bat is doing: hanging, letting go, flying, flying in to hang, or out on a short loop from the roost. */
-    public static final byte HANG = 0, DROP = 1, FLY = 2, ROOST = 3, SORTIE = 4;
-    /** What the flying bats do: stream along the centre's path, wheel round the centre, or string along it calmly. */
-    public static final byte STREAM = 1, MILL = 2, CRUISE = 3;
+    /**
+     * What each bat is doing: hanging, letting go, flying, flying in to hang, out on a short loop from the roost, or
+     * snatched (pulled into a Mossback's jaws, gone in a few ticks).
+     */
+    public static final byte HANG = 0, DROP = 1, FLY = 2, ROOST = 3, SORTIE = 4, SNATCHED = 5;
+    /**
+     * What the flying bats do: stream along the centre's path, wheel round the centre, string along it calmly, pour
+     * along it as a long ribbon (out to the sky at dusk, and home at dawn), or spread across the sky each its own way
+     * (the client's own, once a colony is out for the night; never sent).
+     */
+    public static final byte STREAM = 1, MILL = 2, CRUISE = 3, EMERGE = 4, DISPERSE = 5;
 
     /** Whether a point is open air a bat may fly through (not rock, not water). */
     @FunctionalInterface
@@ -45,8 +57,15 @@ public final class BatFlock {
     static final int TRAIL = 96;
     /** Streaming, the bats string out this many ticks of the centre's path behind it (the last of them), and cruising this many. */
     static final double STREAM_LAG = 22.0, CRUISE_LAG = 30.0;
+    /** Out to the sky or home again, the ribbon is this many ticks of the centre's path long, and this wide. */
+    static final double EMERGE_LAG = 60.0, EMERGE_WIDE = 1.0;
     /** How far to either side of the path (and above or below it) a streaming bat flies, at most. */
     static final double STREAM_WIDE = 1.25, STREAM_TALL = 0.7, CRUISE_WIDE = 1.6;
+    /** Spreading across the sky: each bat's own way is this far either side of the flock's (radians), climbing this much a block. */
+    static final double SPREAD = 1.3, CLIMB_MIN = 0.12, CLIMB_MAX = 0.45;
+    /** Snatched: pulled this share of the way into the jaws a tick, for this many ticks; a bat further than {@link #SNATCH_REACH} is just gone. */
+    static final double SNATCH_PULL = 0.45, SNATCH_REACH = 5.0;
+    static final int SNATCH_TICKS = 3;
     /** The weave each streaming bat flies across the path: how far, and how fast (radians a tick). */
     static final double WEAVE = 0.35, WEAVE_RATE = 0.21;
     /** Top speeds: streaming, cruising, circling, flying to its roost; a bat's own speed varies by {@link #OWN_SPEED} either way. */
@@ -123,8 +142,8 @@ public final class BatFlock {
     private final double[] fx = new double[MAX], fy = new double[MAX], fz = new double[MAX];
     private final double[] fxo = new double[MAX], fyo = new double[MAX], fzo = new double[MAX];
     private final double[] roll = new double[MAX], rollO = new double[MAX];
-    // letting go: the way away it flies (flat)
-    private final double[] ax = new double[MAX], az = new double[MAX];
+    // letting go: the way away it flies (flat); spreading across the sky, its own way, and how much it climbs
+    private final double[] ax = new double[MAX], az = new double[MAX], climb = new double[MAX];
     private final byte[] mode = new byte[MAX];
     private final int[] wait = new int[MAX];
     private final int[] jinkIn = new int[MAX];
@@ -191,6 +210,25 @@ public final class BatFlock {
         return n;
     }
 
+    /** How many bats are being pulled into a Mossback's jaws (still drawn, soon gone). */
+    public int snatched() {
+        int n = 0;
+        for (int i = 0; i < size; i++) if (mode[i] == SNATCHED) n++;
+        return n;
+    }
+
+    /** The box round every bat: min x, y, z then max x, y, z, into {@code out}; false when it has none. */
+    public boolean bounds(double[] out) {
+        if (size == 0) return false;
+        double x0 = Double.MAX_VALUE, y0 = x0, z0 = x0, x1 = -x0, y1 = -x0, z1 = -x0;
+        for (int i = 0; i < size; i++) {
+            x0 = Math.min(x0, x[i]); y0 = Math.min(y0, y[i]); z0 = Math.min(z0, z[i]);
+            x1 = Math.max(x1, x[i]); y1 = Math.max(y1, y[i]); z1 = Math.max(z1, z[i]);
+        }
+        out[0] = x0; out[1] = y0; out[2] = z0; out[3] = x1; out[4] = y1; out[5] = z1;
+        return true;
+    }
+
     // ------------------------------------------------------------------------------------------------ comings and goings
 
     /** A new bat near the centre, flying; returns its index, or -1 when the flock is full. */
@@ -246,7 +284,7 @@ public final class BatFlock {
         fx[i] = fx[last]; fy[i] = fy[last]; fz[i] = fz[last];
         fxo[i] = fxo[last]; fyo[i] = fyo[last]; fzo[i] = fzo[last];
         roll[i] = roll[last]; rollO[i] = rollO[last];
-        ax[i] = ax[last]; az[i] = az[last];
+        ax[i] = ax[last]; az[i] = az[last]; climb[i] = climb[last];
         mode[i] = mode[last]; wait[i] = wait[last]; jinkIn[i] = jinkIn[last];
         stretch[i] = stretch[last]; sortie[i] = sortie[last];
         id[i] = id[last];
@@ -262,7 +300,8 @@ public final class BatFlock {
 
     /** What the flying bats do from now on ({@link #STREAM}, {@link #MILL} or {@link #CRUISE}). */
     public void formation(byte f) {
-        if (f != STREAM && f != MILL && f != CRUISE) f = MILL;
+        if (f != STREAM && f != MILL && f != CRUISE && f != EMERGE) f = MILL;
+        if (formation == DISPERSE) return;           // spreading across the sky: the colony is out, and they go their own ways
         formation = f;
     }
 
@@ -283,6 +322,7 @@ public final class BatFlock {
 
     /** Sends a bat to hang from this point, after {@code delay} ticks more of flying. */
     public void settleOn(int i, Roosts.Spot s, int delay) {
+        if (mode[i] == SNATCHED) return;
         spotAt(i, s);
         if (mode[i] == HANG) return;
         mode[i] = ROOST;
@@ -291,6 +331,7 @@ public final class BatFlock {
 
     /** Hangs a bat from this point at once (a colony first seen roosting). */
     public void seat(int i, Roosts.Spot s) {
+        if (mode[i] == SNATCHED) return;
         spotAt(i, s);
         mode[i] = HANG;
         x[i] = xo[i] = s.x(); y[i] = yo[i] = s.y(); z[i] = zo[i] = s.z();
@@ -347,6 +388,7 @@ public final class BatFlock {
             if (mode[i] == HANG) nearest = Math.min(nearest, dist(i, px, py, pz));
         final double near = nearest;
         for (int i = 0; i < size; i++) {
+            if (mode[i] == SNATCHED) continue;            // in the jaws already
             hasSpot[i] = false;
             double dx = x[i] - px, dz = z[i] - pz, l = Math.sqrt(dx * dx + dz * dz);
             if (l < 1.0E-4) { double a = rng.nextDouble() * Math.PI * 2.0; dx = Math.cos(a); dz = Math.sin(a); l = 1.0; }
@@ -368,6 +410,51 @@ public final class BatFlock {
     public void burst(double px, double py, double pz) {
         flush(px, py, pz);
         for (int i = 0; i < size; i++) if (mode[i] == DROP) wait[i] = Math.max(wait[i], -1);
+    }
+
+    /**
+     * A Mossback lying in wait snapped a bat out of the stream with its jaws at (mx, my, mz): the flying bat nearest
+     * them is pulled in over {@link #SNATCH_TICKS} ticks and is gone (one further off than {@link #SNATCH_REACH}, should
+     * this client's bats have flown another line than the server's, is just gone). Returns the bat's index, or -1 when
+     * none is in the air.
+     */
+    public int snatch(double mx, double my, double mz) {
+        int best = -1;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < size; i++) {
+            if (mode[i] == HANG || mode[i] == SNATCHED) continue;
+            double d = dist(i, mx, my, mz);
+            if (d < bestD) { bestD = d; best = i; }
+        }
+        if (best < 0) return -1;
+        if (bestD > SNATCH_REACH) {
+            remove(best);
+            return best;
+        }
+        mode[best] = SNATCHED;
+        wait[best] = SNATCH_TICKS;
+        hasSpot[best] = false;
+        sx[best] = mx; sy[best] = my; sz[best] = mz;
+        return best;
+    }
+
+    /**
+     * The colony is out for the night: every bat leaves the ribbon and flies off across the sky its own way, the
+     * flock's heading spread {@link #SPREAD} either side, climbing as it goes, until the client lets the flock go.
+     */
+    public void disperse() {
+        double hx = 0.0, hz = 0.0;
+        for (int i = 0; i < size; i++) { hx += vx[i]; hz += vz[i]; }
+        double hl = Math.sqrt(hx * hx + hz * hz);
+        double base = hl > 1.0E-4 ? Math.atan2(hz, hx) : rng.nextDouble() * Math.PI * 2.0;
+        for (int i = 0; i < size; i++) {
+            double a = base + (rng.nextDouble() * 2.0 - 1.0) * SPREAD;
+            ax[i] = Math.cos(a); az[i] = Math.sin(a);
+            climb[i] = CLIMB_MIN + (CLIMB_MAX - CLIMB_MIN) * rng.nextDouble();
+            if (mode[i] != SNATCHED) { mode[i] = FLY; wait[i] = 0; hasSpot[i] = false; }
+        }
+        unroost();
+        formation = DISPERSE;
     }
 
     /**
@@ -418,11 +505,24 @@ public final class BatFlock {
                 case DROP -> dropTick(i, space);
                 case ROOST -> roostTick(i, cx, cy, cz, hurry, space);
                 case SORTIE -> sortieTick(i, hurry, space);
+                case SNATCHED -> snatchedTick(i);
                 default -> flyTick(i, cx, cy, cz, hurry, space);
             }
-            // the wingbeat: faster hurried, none hanging
-            if (mode[i] != HANG) flap[i] += 2.0 * Math.PI * flapRate[i] * (1.0 + FLAP_HURRY * hurry()) / 20.0;
+            // the wingbeat: faster hurried (beating hard in the jaws), none hanging
+            if (mode[i] != HANG) flap[i] += 2.0 * Math.PI * flapRate[i] * (1.0 + FLAP_HURRY * (mode[i] == SNATCHED ? 2.0 : hurry())) / 20.0;
         }
+        // the snatched, once in the jaws, are gone
+        for (int i = size - 1; i >= 0; i--) if (mode[i] == SNATCHED && wait[i] <= 0) remove(i);
+    }
+
+    /** Pulled into the jaws: a share of the way a tick, its wings beating, its head towards them. */
+    private void snatchedTick(int i) {
+        wait[i]--;
+        x[i] += (sx[i] - x[i]) * SNATCH_PULL; y[i] += (sy[i] - y[i]) * SNATCH_PULL; z[i] += (sz[i] - z[i]) * SNATCH_PULL;
+        vx[i] = x[i] - xo[i]; vy[i] = y[i] - yo[i]; vz[i] = z[i] - zo[i];
+        open[i] = 1.0;
+        hang[i] = 0.0;
+        face(i);
     }
 
     private void hangTick(int i) {
@@ -478,8 +578,13 @@ public final class BatFlock {
             out[0] = px; out[1] = py; out[2] = pz;
             return;
         }
-        boolean cruise = formation == CRUISE;
-        double behind = lag[i] * (cruise ? CRUISE_LAG : STREAM_LAG);
+        if (formation == DISPERSE) {
+            // across the sky its own way, climbing, never back down into the rock it came out of
+            out[0] = x[i] + ax[i] * 6.0; out[1] = y[i] + climb[i] * 6.0; out[2] = z[i] + az[i] * 6.0;
+            return;
+        }
+        boolean cruise = formation == CRUISE, emerge = formation == EMERGE;
+        double behind = lag[i] * (cruise ? CRUISE_LAG : emerge ? EMERGE_LAG : STREAM_LAG);
         trailAt(behind, out);
         double px = out[0], py = out[1], pz = out[2];
         // across the path there: its own side and height, and a weave
@@ -491,7 +596,7 @@ public final class BatFlock {
         if (hl < 1.0E-4) { dx = vx[i]; dz = vz[i]; hl = Math.sqrt(dx * dx + dz * dz); }
         if (hl < 1.0E-4) { dx = 1.0; dz = 0.0; hl = 1.0; }
         double lx = -dz / hl, lz = dx / hl;                   // flat, across the path
-        double wide = cruise ? CRUISE_WIDE : STREAM_WIDE;
+        double wide = cruise ? CRUISE_WIDE : emerge ? EMERGE_WIDE : STREAM_WIDE;
         double across = side[i] * wide + Math.sin(ticks * WEAVE_RATE * own[i] + bob[i]) * WEAVE;
         double up = rise[i] * STREAM_TALL;
         double ox = px + lx * across, oy = py + up, oz = pz + lz * across;
@@ -507,7 +612,8 @@ public final class BatFlock {
 
     private void flyTick(int i, double cx, double cy, double cz, double hurry, Space space) {
         aim(i, cx, cy, cz, space, aimed);
-        double top = (formation == STREAM ? STREAM_SPEED : formation == CRUISE ? CRUISE_SPEED : MILL_SPEED) * own[i] * hurry;
+        double top = (formation == STREAM || formation == EMERGE ? STREAM_SPEED : formation == CRUISE || formation == DISPERSE ? CRUISE_SPEED
+                : MILL_SPEED) * own[i] * hurry;
         steerTo(i, aimed[0], aimed[1], aimed[2], top, formation == MILL ? MILL_SPEED * 0.6 : CRUISE_FLOOR, space);
     }
 

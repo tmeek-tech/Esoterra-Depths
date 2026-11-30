@@ -3,6 +3,7 @@ package com.explorationremix.client.render;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.model.MossbackModel;
 import com.explorationremix.creature.MossbackEntity;
+import com.explorationremix.creature.bat.BatShape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -20,6 +22,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.LevelEvent;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -32,7 +36,9 @@ import java.util.Set;
  * walls, ceilings and the edges between them, its feet on the blocks under them. Two glowing layers go over the
  * texture: its eyes, always faintly lit, and its markings (flank spots, frill rims, throat), dark while it keeps still
  * and bright green (pale blue for the frost cousin) once it moves. Both are drawn as eyes are, so shader packs light
- * them. A third layer draws the catch a roamer carries home, limp in its jaws.
+ * them. A third layer draws the catch in its jaws (a roamer's on its way home, limp): a Cave Bat it snapped out of a
+ * stream (0.25.7) as the colonies' own bat, its face out past the tip of the jaws and its wings hanging down either
+ * side of them.
  */
 public class MossbackRenderer extends MobRenderer<MossbackEntity, MossbackModel> {
     private static final ResourceLocation[] TEXTURES = textures("");
@@ -143,6 +149,7 @@ public class MossbackRenderer extends MobRenderer<MossbackEntity, MossbackModel>
                            float partialTick, float age, float headYaw, float headPitch) {
             String id = e.carried();
             if (id.isEmpty() || e.isInvisible()) return;
+            if (id.equals(MossbackEntity.BAT)) { bat(pose, buffers, light, limbSwing, amount); return; }
             Entity d = dummy(id, e.level());
             if (d == null) return;
             d.setPos(e.getX(), e.getY(), e.getZ());
@@ -158,6 +165,47 @@ public class MossbackRenderer extends MobRenderer<MossbackEntity, MossbackModel>
             pose.scale(s, s, s);
             pose.translate(0.0F, -h * 0.5F, 0.0F);          // its middle between the jaws
             dispatcher.getRenderer(d).render(d, 0.0F, partialTick, pose, buffers, light);
+            pose.popPose();
+        }
+
+        /**
+         * A bat in its jaws is drawn this many times vanilla's size (a colony's bats are 0.9 to 1.1 of it: at vanilla's size,
+         * its wings drooping, it hid inside the jaws, which are wider than its body and nearly as wide as its wings;
+         * pictures of five ways of drawing it picked this), and holds its wings out this far under level at the shoulder,
+         * and on down from the wrist (degrees).
+         */
+        static final double HELD_SCALE = 1.25, HELD_ARM = -5.0, HELD_HAND = -40.0;
+        /** Its bat's frame in the jaws (row by row: where its left, its back and its head point), reused each frame. */
+        private final double[] frame = new double[9];
+
+        /**
+         * A Cave Bat in its jaws, drawn as the colonies' bats are ({@link BatShape}): held by its middle along the snout,
+         * a little askew, its head out past the jaws' tip and its wings hanging limp down either side, swinging a
+         * little as the lizard walks.
+         */
+        private void bat(PoseStack pose, MultiBufferSource buffers, int light, float limbSwing, float amount) {
+            pose.pushPose();
+            getParentModel().translateToJaw(pose);
+            // undo LivingEntityRenderer's flip as for any catch: up is up again, the snout towards -z
+            pose.mulPose(Axis.ZP.rotationDegrees(180.0F));
+            float swing = Mth.sin(limbSwing * 0.55F) * Math.min(1.0F, amount);
+            double yaw = Math.toRadians(18.0 + 6.0 * swing), roll = Math.toRadians(12.0);
+            // its head along the snout (towards -z), turned a little; its back up, rolled a little; its left square to both
+            double fx = -Math.sin(yaw), fy = 0.0, fz = -Math.cos(yaw);
+            double ux = Math.sin(roll) * Math.cos(yaw), uy = Math.cos(roll), uz = -Math.sin(roll) * Math.sin(yaw);
+            double lx = uy * fz - uz * fy, ly = uz * fx - ux * fz, lz = ux * fy - uy * fx;
+            double[] r = frame;
+            r[0] = lx; r[1] = ux; r[2] = fx;
+            r[3] = ly; r[4] = uy; r[5] = fy;
+            r[6] = lz; r[7] = uz; r[8] = fz;
+            PoseStack.Pose last = pose.last();
+            Matrix4f m = last.pose();
+            Matrix3f n = last.normal();
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(BatColonyRenderer.TEXTURE));
+            BatShape.Sink sink = (x, y, z, u, v, nx, ny, nz) -> vc.vertex(m, x, y, z).color(1.0F, 1.0F, 1.0F, 1.0F).uv(u, v)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+            // its middle a little ahead of the jaws' middle, so its head shows past their tip
+            BatShape.drawHeld(r, fx * 0.08, -0.02, fz * 0.08, BatShape.SIZE * HELD_SCALE, HELD_ARM + 6.0 * swing, HELD_HAND - 5.0 * swing, sink);
             pose.popPose();
         }
     }

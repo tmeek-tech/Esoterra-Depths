@@ -175,4 +175,31 @@ class BatShapeTest {
         }
         assertTrue(min >= 0.9 * BatShape.SIZE && max <= 1.1 * BatShape.SIZE && max - min > 0.15 * BatShape.SIZE);
     }
+
+    @Test
+    void heldInTheJawsItsWingsHangDownEitherSide() {
+        // its head along +z, its back up, its left along +x (the frame's columns: left, back, head)
+        double[] r = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        List<float[]> c = new ArrayList<>();
+        int[] quads = {0};
+        BatShape.drawHeld(r, 0.0, 0.0, 0.0, BatShape.SIZE, -25.0, -45.0, (x, y, z, u, v, nx, ny, nz) -> {
+            assertTrue(Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z));
+            assertTrue(u >= 0.0F && u <= 1.0F && v >= 0.0F && v <= 1.0F, "on the texture");
+            c.add(new float[]{x, y, z});
+            quads[0]++;
+        });
+        // the body's six faces, the feet's one, the head's six, the ears' twelve, and two panels to each wing
+        assertEquals((6 + 1 + 6 + 12 + 4) * 4, quads[0]);
+        float lowest = Float.MAX_VALUE, left = -Float.MAX_VALUE, right = Float.MAX_VALUE, ahead = -Float.MAX_VALUE;
+        for (float[] p : c) {
+            lowest = Math.min(lowest, p[1]);
+            left = Math.max(left, p[0]);
+            right = Math.min(right, p[0]);
+            ahead = Math.max(ahead, p[2]);
+        }
+        double s = BatShape.SIZE * BatShape.PX;
+        assertTrue(lowest < -8.0 * s, "the wings hang well under its body: " + lowest / s + " pixels");
+        assertTrue(left > 12.0 * s && right < -12.0 * s, "one out either side: " + left / s + ", " + right / s);
+        assertTrue(ahead > 8.0 * s, "its head out ahead of its middle: " + ahead / s);
+    }
 }

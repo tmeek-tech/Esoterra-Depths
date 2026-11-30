@@ -208,9 +208,17 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     hangs up again from another ceiling, and once the Mossback has gone it flies home the way it came. A player only
     startles a colony up close (4 blocks, 2 sneaking, 6 sprinting), so a colony bursting off the rock further from you
     than that means something else is coming. Hanging, a colony chitters softly when you stand within 12 blocks, a bat
-    now and then stretches a wing or loops out under the roost and back, and a swing at one bursts it apart at once;
-    nothing catches them. In caves made before 0.25.3 colonies come now and then while you explore, always out of
-    sight.
+    now and then stretches a wing or loops out under the roost and back, and a swing at one bursts it apart at once.
+    In caves made before 0.25.3 colonies come now and then while you explore, always out of sight.
+    Nights out (0.25.7): a colony whose roost lies within 64 blocks of cave from a way out to the sky lets go at dusk,
+    one bat after another, and pours along that way as a long ribbon, out of the cave's mouth and up across the evening
+    sky (clear of the hillside and the trees), where its bats spread out each its own way; by morning they gather in
+    from across the sky, stream back in through the mouth and hang at home again, so a stream of bats at dusk or dawn
+    shows you a way in. Where no player is near to see it go or come, a colony is simply out, or home. A Mossback lying
+    still in the plants by a stream's way may snap a bat out of it as it goes by (half the time it tries, once a pass):
+    its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
+    from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
+    short grows back by one a day to the size it was.
 * **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, giant lantern fungi with glowing
   caps, wisteria, lantern pods, lavender flowers and glowing gold flowers, silver ferns (placed on the side of a block
   they hang down it, as in the Silver Fern Rift), orange shelf fungi, lavender coral, pale coral fans, ember vines,
@@ -471,6 +479,11 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, those the slow spawner brought into caves made before, and the lone bats kept out of the Upper Caves |
 | `/remix bats density [radius] [samples]` | at random spots a player could stand on in the Upper Caves round you, how many colonies are within 32 and 64 blocks and in sight |
 | `/remix bats watch [ticks]` | every colony writes what it does (startles, flights, roosts, homecomings) to the server log as `[bats]` lines for a while |
+| `/remix bats way`, `/remix bats ways [radius]` | the nearest colony's way to the sky planned again now (its points, how far through the cave, where it comes out), or every colony's within 160 blocks (or the radius given): how many have one, how long they are |
+| `/remix bats dusk`, `/remix bats dawn` | the nearest colony with a way to the sky goes out for the night now along it, or the nearest one out comes home now |
+| `/remix bats ambush` | a Mossback set down lying still where the nearest colony's way to the sky passes low over a dry floor, its jaws in reach of it, and for two minutes every Mossback in wait by a stream snaps a bat out of it; you are taken to watch its jaws (then send the colony out with `dusk` or the time) |
+| `/remix bats mouth [distance]` | to watch the mouth of the nearest colony's way to the sky from outside, about 10 blocks (or the distance given) off the way its bats come out |
+| `/remix mossback hold [what]` | the nearest Mossback holds that animal (a Cave Bat if not named) up in its jaws for a minute, as just after a snap |
 | `/remix choir` | the Hollow Choir's arena nearest you: where its bowl, rim and ceiling are, which cavern tier it is cut into, where its three sockets stand, how many are filled, and, if the Choir is up, its phase, tendrils standing, health and sprouts |
 | `/remix choir tp` | onto that arena's rim, looking in across the bowl |
 | `/remix choir city` | the heart of the nearest planned ancient city, where its reliquary holds one choir key |

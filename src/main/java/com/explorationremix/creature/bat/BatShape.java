@@ -152,6 +152,27 @@ public final class BatShape {
     }
 
     /**
+     * One bat on its own, not of a flock (0.25.7: the catch a Mossback carries home in its jaws): its frame turned by
+     * {@code r} (row by row; its columns are where the bat's left, its back and its head point), its body's middle at
+     * (cx, cy, cz), {@code scale} times its size, its head up as in flight so its face looks along its head's way, and
+     * its wings out at the shoulder {@code arm} degrees above level (below it when negative: a limp bat's droop) and
+     * at the wrist {@code hand} degrees further round, both at their full reach.
+     */
+    public static synchronized void drawHeld(double[] r, double cx, double cy, double cz, double scale, double arm, double hand, Sink out) {
+        System.arraycopy(r, 0, M, 0, 9);
+        double s = scale;
+        part(0.0, BODY_MID);
+        cube(cx, cy, cz, s, -3, 4, -3, 6, 12, 6, 0, 16, false, ALL, out);
+        cube(cx, cy, cz, s, -5, 16, 0, 10, 6, 1, 0, 34, false, NORTH, out);
+        part(HEAD_FLYING, HEAD_Z);
+        cube(cx, cy, cz, s, -3, -3, -3, 6, 6, 6, 0, 0, false, ALL, out);
+        cube(cx, cy, cz, s, -4, -6, -2, 3, 4, 1, 24, 0, false, ALL, out);
+        cube(cx, cy, cz, s, 1, -6, -2, 3, 4, 1, 24, 0, true, ALL, out);
+        double a = Math.toRadians(arm), h = a + Math.toRadians(hand);
+        for (int side = -1; side <= 1; side += 2) panels(cx, cy, cz, s, side, a, h, ARM, HAND, out);
+    }
+
+    /**
      * One wing ({@code side} 1 its left, -1 its right), as vanilla's two flat panels: the arm's from its root along the
      * body out to the wrist, the hand's from the wrist out to the tip, each as long along the body as vanilla's (the
      * texture's cut-out gives the wing its shape). How far up each is comes from the beat, blended to the folded pose as
@@ -166,6 +187,14 @@ public final class BatShape {
         double arm = Math.toRadians(lerp(FOLD_ARM, armSpread, open));
         double hand = arm + Math.toRadians(lerp(FOLD_HAND, handSpread, open));
         double ar = ARM * lerp(1.0, armReach, open), hr = HAND * lerp(1.0, handReach, open);
+        panels(cx, cy, cz, s, side, arm, hand, ar, hr, out);
+    }
+
+    /**
+     * A wing's two panels, the arm {@code arm} radians above level across the body (its reach {@code ar} pixels) and
+     * the hand {@code hand} radians (its reach {@code hr}).
+     */
+    private static void panels(double cx, double cy, double cz, double s, int side, double arm, double hand, double ar, double hr, Sink out) {
         // the root, the wrist and the tip, across the body
         double rx = WING_X, ry = WING_Y;
         double wx = rx + Math.cos(arm) * ar, wy = ry + Math.sin(arm) * ar;

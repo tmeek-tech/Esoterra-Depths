@@ -101,7 +101,7 @@ public final class FleeRoute {
     }
 
     /** The block {@code start} is in if it has room round it, else the roomiest next to it; null when shut in. */
-    private static int[] startCell(Air air, Map<Long, Boolean> opens, Point start) {
+    static int[] startCell(Air air, Map<Long, Boolean> opens, Point start) {
         int x0 = floor(start.x()), y0 = floor(start.y()), z0 = floor(start.z());
         if (roomy(air, opens, x0, y0, z0)) return new int[]{x0, y0, z0};
         for (int dy = -1; dy <= 1; dy++)
@@ -124,7 +124,7 @@ public final class FleeRoute {
         return true;
     }
 
-    private static boolean open(Air air, Map<Long, Boolean> opens, int x, int y, int z) {
+    static boolean open(Air air, Map<Long, Boolean> opens, int x, int y, int z) {
         return opens.computeIfAbsent(key(x, y, z), k -> air.open(x, y, z));
     }
 
@@ -132,7 +132,7 @@ public final class FleeRoute {
         return Math.sqrt((x - p.x()) * (x - p.x()) + (z - p.z()) * (z - p.z()));
     }
 
-    private static long key(int x, int y, int z) {
+    static long key(int x, int y, int z) {
         return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF);
     }
 

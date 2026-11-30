@@ -242,6 +242,80 @@ class BatFlockTest {
         assertEquals(f.size(), f.flying());
     }
 
+    @Test
+    void aSnatchedBatIsPulledIntoTheJawsAndGone() {
+        BatFlock f = roosting(30, 31L);
+        f.flush(10.0, 1.0, 0.5);
+        f.formation(BatFlock.STREAM);
+        double cx = 0.5;
+        for (int t = 0; t < 40; t++) f.step(cx -= 0.3, 5.0, 0.5, OPEN_HALL);
+        // jaws by the stream: the bat nearest them is the one taken
+        double jx = f.x(7) + 1.0, jy = f.y(7) - 1.0, jz = f.z(7);
+        int nearest = -1;
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < f.size(); i++) {
+            double d = sq(f.x(i) - jx) + sq(f.y(i) - jy) + sq(f.z(i) - jz);
+            if (d < best) { best = d; nearest = i; }
+        }
+        int id = f.id(nearest);
+        assertEquals(nearest, f.snatch(jx, jy, jz));
+        assertEquals(1, f.snatched());
+        f.burst(jx, jy, jz);                     // the snap bursts the stream: the snatched one stays snatched
+        assertEquals(1, f.snatched());
+        double before = Math.sqrt(best);
+        f.step(cx -= 0.3, 5.0, 0.5, OPEN_HALL);
+        int at = -1;
+        for (int i = 0; i < f.size(); i++) if (f.id(i) == id) at = i;
+        assertTrue(at >= 0);
+        double after = Math.sqrt(sq(f.x(at) - jx) + sq(f.y(at) - jy) + sq(f.z(at) - jz));
+        assertTrue(after < before * 0.7, "pulled in: " + before + " to " + after);
+        for (int t = 0; t < BatFlock.SNATCH_TICKS; t++) f.step(cx -= 0.3, 5.0, 0.5, OPEN_HALL);
+        assertEquals(29, f.size(), "gone into the jaws");
+        assertEquals(0, f.snatched());
+        for (int i = 0; i < f.size(); i++) assertNotEquals(id, f.id(i), "that one, not another");
+    }
+
+    @Test
+    void outAcrossTheSkyTheyFlyApartEachItsOwnWay() {
+        BatFlock f = roosting(30, 32L);
+        f.takeOff();
+        f.formation(BatFlock.EMERGE);
+        double cx = 0.5;
+        for (int t = 0; t < 120; t++) f.step(cx += 0.25, 5.0, 0.5, BatFlock.ANYWHERE);
+        double[] box = new double[6];
+        assertTrue(f.bounds(box));
+        double before = Math.hypot(box[3] - box[0], box[5] - box[2]);
+        f.disperse();
+        f.formation(BatFlock.EMERGE);            // the colony's flight no longer steers them
+        assertEquals(BatFlock.DISPERSE, f.formation());
+        double y0 = 0.0;
+        for (int i = 0; i < f.size(); i++) y0 += f.y(i);
+        for (int t = 0; t < 80; t++) f.step(cx, 5.0, 0.5, BatFlock.ANYWHERE);
+        f.bounds(box);
+        double spread = Math.hypot(box[3] - box[0], box[5] - box[2]);
+        assertTrue(spread > before + 20.0, "spread out across the sky: " + before + " to " + spread);
+        double y1 = 0.0;
+        for (int i = 0; i < f.size(); i++) y1 += f.y(i);
+        assertTrue(y1 / f.size() > y0 / f.size() + 4.0, "climbing as they go");
+    }
+
+    @Test
+    void outToTheSkyTheRibbonIsLongerThanAFrightsStream() {
+        double[] len = new double[2];
+        byte[] ways = {BatFlock.STREAM, BatFlock.EMERGE};
+        for (int k = 0; k < 2; k++) {
+            BatFlock f = roosting(34, 33L);
+            f.takeOff();
+            f.formation(ways[k]);
+            double cx = 0.5;
+            for (int t = 0; t < 140; t++) f.step(cx += 0.25, 5.0, 0.5, BatFlock.ANYWHERE);
+            double[] box = new double[6];
+            f.bounds(box);
+            len[k] = box[3] - box[0];
+        }
+        assertTrue(len[1] > len[0] * 1.8, "the evening's ribbon: " + len[1] + " against " + len[0]);
+    }
+
     /** Pearson's correlation of two series. */
     static double correlation(double[] a, int[] b) {
         int n = a.length;

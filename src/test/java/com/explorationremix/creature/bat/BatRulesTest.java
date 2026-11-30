@@ -66,4 +66,24 @@ class BatRulesTest {
         assertEquals(0.4, patchExtent(0), 1e-9);
         assertTrue(patchExtent(MOST) < Roosts.REACH, "even the biggest fits in the reach the client hangs them in");
     }
+
+    @Test
+    void eachColonyGoesOutAtDuskAndIsHomeByMorning() {
+        for (int seed = 0; seed < 400; seed++) {
+            int out = BatRules.leaveAt(seed), back = BatRules.backAt(seed);
+            assertTrue(out >= 12300 && out < 13200, "after sunset: " + out);
+            assertTrue(back >= 22300 && back < 23000, "before sunrise: " + back);
+            assertFalse(BatRules.nightOut(6000, seed), "in at noon");
+            assertTrue(BatRules.nightOut(18000, seed), "out at midnight");
+            assertTrue(BatRules.nightOut(out, seed) && !BatRules.nightOut(out - 1, seed), "out from its time");
+            assertFalse(BatRules.nightOut(back, seed), "home from its time");
+            assertTrue(BatRules.nightOut(24000L * 37 + 18000, seed), "any day");
+        }
+        // not all at once
+        java.util.Set<Integer> times = new java.util.HashSet<>();
+        for (int seed = 0; seed < 50; seed++) times.add(BatRules.leaveAt(seed));
+        assertTrue(times.size() > 30, "each its own time: " + times.size());
+        assertEquals(100, BatRules.since(22400, 22300));
+        assertEquals(1700, BatRules.since(24000L * 5, 22300), "past midnight it wraps round");
+    }
 }
