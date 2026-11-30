@@ -29,10 +29,10 @@ one made before 0.19.9, the den fissure, vent glow and throat vein blocks (and i
 0.26.2 the old Deep Gardens' plants (wisteria, lantern pods, coral, ember vines, rose tendrils and the rest of Lantern
 Lake's and the Ember Gardens', which no world has grown since the vent field) are gone from the game: in a world made
 before 0.18.10 they are gone where they grew (those that grew under water leave their water), and from inventories.
-With Terrain Slabs, one made before 0.28.2 keeps the dry half slabs that mod laid round the inside of each crude oil
+With Terrain Slabs, one made before 0.28.4 keeps the dry half slabs that mod laid round the inside of each crude oil
 pool it explored.
 
-**Quark** (and Zeta, its library) works with the mod since 0.28.2. Zeta adds a feature to every biome, and with an
+**Quark** (and Zeta, its library) works with the mod since 0.28.4. Zeta adds a feature to every biome, and with an
 older version it went in among the deep dark's vines and kept ways, so the game stopped with "Feature order cycle
 found" as soon as a world made new ground.
 
@@ -79,7 +79,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   layer's main biome.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with mcremix) sunk into the low ground, stepping down
-  slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.2, no slab is laid in the oil,
+  slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.4, no slab is laid in the oil,
   so each pool stays full to its rim); the **Chimney Halls** below are
   dark halls under black dripstone, reaching the bottom in places; the **Vent Domes** at the bottom are cave-like
   domes round hollow blackstone vents, crowned and streaked with glowing vent beads, each vent's chamber sunk a few

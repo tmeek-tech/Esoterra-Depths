@@ -1499,7 +1499,7 @@ def write_all(data_dir, res_dir, write):
     write(os.path.join(data_dir, "forge", "biome_modifier", "deep_dark_sculk.json"), {
         "type": "forge:add_features", "biomes": "minecraft:deep_dark",
         "features": [f"{MOD}:{n}" for n, _, _ in DEEP_DARK_FEATURES], "step": "underground_decoration"})
-    # Added ahead of other mods' features (add_features_first, 0.28.2): the deep world's biomes list these three
+    # Added ahead of other mods' features (add_features_first, 0.28.4): the deep world's biomes list these three
     # before anything a mod adds to every biome, and the deep dark must keep that order or the game finds a feature
     # order cycle (Zeta's every-biome feature, under Quark, went between them before).
     write(os.path.join(data_dir, "forge", "biome_modifier", "deep_dark_open_way.json"), {

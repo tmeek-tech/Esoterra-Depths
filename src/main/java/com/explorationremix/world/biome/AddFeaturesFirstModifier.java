@@ -13,7 +13,7 @@ import net.minecraftforge.common.world.ModifiableBiomeInfo;
 
 /**
  * Forge's add_features, run before every other mod's: puts the features straight after the biome's own, ahead of
- * anything another mod adds to it in the usual phase (0.28.2). The game sorts every biome's features into one order,
+ * anything another mod adds to it in the usual phase (0.28.4). The game sorts every biome's features into one order,
  * and it stops with "Feature order cycle found" when two biomes hold the same features in a different order. The
  * deep dark's climbs, lips and kept ways (climb_vines, shelf_vines, open_way) come last in the deep world's own biomes,
  * which list them in their files, and a mod that adds a feature to every biome puts it after them there; with

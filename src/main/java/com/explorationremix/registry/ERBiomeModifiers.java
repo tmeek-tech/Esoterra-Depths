@@ -23,7 +23,7 @@ public final class ERBiomeModifiers {
     /** A dark sky and fog for biomes far under the ground (the deep dark in the Blue Reaches): special effects only. */
     public static final RegistryObject<Codec<DarkSkyModifier>> DARK_SKY =
             SERIALIZERS.register("dark_sky", () -> DarkSkyModifier.CODEC);
-    /** Forge's add_features ahead of every other mod's, so the deep dark keeps its features in the deep world's order (0.28.2). */
+    /** Forge's add_features ahead of every other mod's, so the deep dark keeps its features in the deep world's order (0.28.4). */
     public static final RegistryObject<Codec<AddFeaturesFirstModifier>> ADD_FEATURES_FIRST =
             SERIALIZERS.register("add_features_first", () -> AddFeaturesFirstModifier.CODEC);
 }
