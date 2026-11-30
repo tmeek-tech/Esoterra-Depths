@@ -9,6 +9,7 @@ import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.ERItems;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERParticles;
+import com.explorationremix.registry.ERRecipes;
 import com.explorationremix.registry.ERRemaps;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.registry.ERWorldgen;
@@ -64,6 +65,8 @@ public final class ExplorationRemix {
         ERBiomeModifiers.SERIALIZERS.register(modBus);
         ERSounds.SOUNDS.register(modBus);
         ERParticles.PARTICLES.register(modBus);
+        // 0.29.0: plating a piece of armor at a smithing table (plating.PlatingRecipe)
+        ERRecipes.SERIALIZERS.register(modBus);
         MinecraftForge.EVENT_BUS.register(DeepWorldInstaller.class);
         MinecraftForge.EVENT_BUS.register(RemixCommands.class);
         MinecraftForge.EVENT_BUS.register(ERRemaps.class);

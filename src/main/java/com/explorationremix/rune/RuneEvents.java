@@ -273,6 +273,8 @@ public final class RuneEvents {
             return;
         }
         ItemStack one = top.isEmpty() ? bottom : top;
+        // 0.29.0: a plated piece's plating comes off first, its runes staying on (PlatingEvents)
+        if (com.explorationremix.plating.Plating.of(one) != null) return;
         if (one.getCount() == 1 && RuneGear.hasRunes(one)) e.setOutput(RuneGear.ground(one));
     }
 
@@ -282,7 +284,7 @@ public final class RuneEvents {
         ItemStack top = e.getTopItem(), bottom = e.getBottomItem();
         if (!top.isEmpty() && !bottom.isEmpty()) return;
         ItemStack one = top.isEmpty() ? bottom : top;
-        if (!RuneGear.hasRunes(one)) return;
+        if (!RuneGear.hasRunes(one) || com.explorationremix.plating.Plating.of(one) != null) return;
         ServerPlayer user = grindstoneUser(one);
         if (user == null) {
             ExplorationRemix.LOGGER.warn("A grindstone took the runes off {} with no player using it; the runes stay on it", one);
