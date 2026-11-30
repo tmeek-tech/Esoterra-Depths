@@ -50,11 +50,12 @@ class BlueSpawnRulesTest {
 
     @Test
     void aSwarmComesBackSlowlyOnlyWhereTheCavesAreShortOfThem() {
-        // twice the old spawner's three to five round a player in the rift and the geodes, none in the Deep Dark (0.19.8)
+        // twice the old spawner's three to five round a player in the rift, none in the Deep Dark (0.19.8) nor, since
+        // 0.27.6, in the Sapphire Geodes
         assertEquals(6, swarmsKept(Place.RIFT));
         assertEquals(10, swarmsMax(Place.RIFT));
-        assertEquals(6, swarmsKept(Place.GEODES));
-        assertEquals(10, swarmsMax(Place.GEODES));
+        assertEquals(0, swarmsKept(Place.GEODES));
+        assertEquals(0, swarmsMax(Place.GEODES));
         assertEquals(0, swarmsKept(Place.DEEP_DARK));
         assertEquals(0, swarmsMax(Place.DEEP_DARK));
         assertEquals(0, swarmsMax(Place.OTHER));
@@ -63,7 +64,7 @@ class BlueSpawnRulesTest {
         assertTrue(wantSwarm(Place.RIFT, 0, true, true, 0.99), "once due, at every look until a hidden spot is found");
         assertFalse(wantSwarm(Place.RIFT, 6, true, false, 0.0), "the caves have theirs: none comes");
         assertFalse(wantSwarm(Place.RIFT, 6, true, true, 0.0), "not even when one was due");
-        assertTrue(wantSwarm(Place.GEODES, 0, true, false, 0.0));
+        assertFalse(wantSwarm(Place.GEODES, 0, true, true, 0.0), "none kept round a player in the geodes (0.27.6)");
         assertFalse(wantSwarm(Place.DEEP_DARK, 0, true, false, 0.0), "none kept round a player in the Deep Dark");
         assertFalse(wantSwarm(Place.DEEP_DARK, 0, true, true, 0.0), "not even when one was due");
         assertFalse(wantSwarm(Place.OTHER, 0, true, true, 0.0));
@@ -74,13 +75,17 @@ class BlueSpawnRulesTest {
     }
 
     @Test
-    void theRefugeHasFirefliesButNoSkeins() {
+    void theRefugeHasNeitherFirefliesNorSkeins() {
+        // 0.27.6, Taran's ask: "keep the fireflies out of sapphire geodes" (Skeins never lived there)
         assertFalse(skeinsLive(Place.GEODES));
         assertTrue(skeinsLive(Place.RIFT));
-        assertTrue(swarmsLive(Place.GEODES));
+        assertFalse(swarmsLive(Place.GEODES));
         assertTrue(swarmsLive(Place.RIFT));
         assertFalse(skeinSpot(Place.GEODES, -150, TOP, BOTTOM, 30, 30, 0));
-        assertTrue(swarmSpot(Place.GEODES, -150, TOP, BOTTOM, 30, 30));
+        assertFalse(swarmSpot(Place.GEODES, -150, TOP, BOTTOM, 30, 30));
+        assertTrue(swarmSpot(Place.RIFT, -150, TOP, BOTTOM, 30, 30));
+        // a player standing in a geode still has the rift's Skeins looked after round them, as in the Deep Dark
+        assertTrue(playerCounts(false, false, Place.GEODES, -150, TOP, BOTTOM));
     }
 
     @Test

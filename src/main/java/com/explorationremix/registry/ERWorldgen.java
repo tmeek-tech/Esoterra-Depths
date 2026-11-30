@@ -3,6 +3,7 @@ package com.explorationremix.registry;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.feature.BiomeAroundFilter;
 import com.explorationremix.world.feature.BrokenMachineFeature;
+import com.explorationremix.world.feature.BuddingCrystalsFeature;
 import com.explorationremix.world.feature.CaveBatsFeature;
 import com.explorationremix.world.feature.CeilingRootsFeature;
 import com.explorationremix.world.feature.ClimbVinesFeature;
@@ -76,6 +77,8 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> POND_SPILLS = FEATURES.register("pond_spills", () -> new PondSpillFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CATTAIL_BEDS = FEATURES.register("cattail_beds", () -> new CattailBedsFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<SurfaceAttachFeature.Config>> SURFACE_ATTACH = FEATURES.register("surface_attach", () -> new SurfaceAttachFeature(SurfaceAttachFeature.Config.CODEC));
+    /** 0.27.6: crystals on every open face of a chunk's budding sapphire, as a grown amethyst geode has them. */
+    public static final RegistryObject<Feature<BuddingCrystalsFeature.Config>> BUDDING_CRYSTALS = FEATURES.register("budding_crystals", () -> new BuddingCrystalsFeature(BuddingCrystalsFeature.Config.CODEC));
     public static final RegistryObject<Feature<GiantSpikeFeature.Config>> GIANT_SPIKE = FEATURES.register("giant_spike", () -> new GiantSpikeFeature(GiantSpikeFeature.Config.CODEC));
     public static final RegistryObject<Feature<PointedPatchFeature.Config>> POINTED_PATCH = FEATURES.register("pointed_patch", () -> new PointedPatchFeature(PointedPatchFeature.Config.CODEC));
     // 0.24.6: ground cover in noise-shaped patches split between two covers (the Ivory Root Caverns' moss, half of it limestone)

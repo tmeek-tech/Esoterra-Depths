@@ -112,6 +112,7 @@ public final class FireflyCommands {
             if (at[p.ordinal()] > 0) b.append(String.format(Locale.ROOT, " %s %d (%.0f%% by water or glowbells)", p.name().toLowerCase(Locale.ROOT),
                     at[p.ordinal()], 100.0 * drawnAt[p.ordinal()] / at[p.ordinal()]));
         say(c, b.append(". Left unseen since the game started: the Deep Dark ").append(FireflySwarm.LEFT_DEEP_DARK)
+                .append(", the Sapphire Geodes ").append(FireflySwarm.LEFT_GEODES)
                 .append(", the rift's great chasm ").append(FireflySwarm.LEFT_CHASM).append('.').toString());
         say(c, String.format(Locale.ROOT, "Refill: %d looks round a player with fewer swarms near than the caves keep, %d rolls came up, %d swarms came out.",
                 BlueReachesSpawner.SWARM_LOOKS, BlueReachesSpawner.SWARM_ROLLS, BlueReachesSpawner.SWARM_IN));

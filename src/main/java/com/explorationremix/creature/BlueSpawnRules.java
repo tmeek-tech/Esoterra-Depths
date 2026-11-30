@@ -9,11 +9,13 @@ package com.explorationremix.creature;
  * and stay. Round a player in the Blue Reaches (in Survival or Adventure) the spawner brings a new Skein out only now
  * and then, where none is left within {@link #REFILL_RADIUS} blocks (and never where {@link #SKEIN_MAX} are within
  * {@link #SKEIN_RADIUS} already), and a new swarm now and then where fewer than {@link #swarmsKept} are left within
- * {@link #SWARM_RADIUS} (six in the Deep Blue Rift and the Asurine Geodes): a swarm a Skein ate comes back slowly, out
- * of sight, and the caves of a world made before 0.19.2 fill in. Each comes out {@link #NEAR} blocks or further from
- * every player, out of every player's sight, and within the radius it is counted in (a sphere: height counts too), so
- * it counts as soon as it is out. The Asurine Geodes are a refuge: fireflies live there, Skeins never. A swarm is 30 to
- * 60 fireflies, and now and then ({@link #HUGE_SWARMS}) a huge one of 120 to 160 (0.16.0, Taran's pick).
+ * {@link #SWARM_RADIUS} (six in the Deep Blue Rift): a swarm a Skein ate comes back slowly, out of sight, and the
+ * caves of a world made before 0.19.2 fill in. Each comes out {@link #NEAR} blocks or further from every player, out of
+ * every player's sight, and within the radius it is counted in (a sphere: height counts too), so it counts as soon as it
+ * is out. The Sapphire Geodes are a refuge from both: Skeins never lived there, and since 0.27.6 no swarm does either
+ * (Taran: "Can you keep the fireflies out of sapphire geodes and have them generate with more crystals?"), so their
+ * crystals light them. A swarm is 30 to 60 fireflies, and now and then ({@link #HUGE_SWARMS}) a huge one of 120 to 160
+ * (0.16.0, Taran's pick).
  *
  * <p>The Deep Dark is neither's (0.19.8, Taran's ask: "keep the skein and the blue fireflies from spawning in the Deep
  * Dark"): it is left to the Warden, dark and still. No Skein or swarm is set down there with the world or brought out
@@ -78,9 +80,13 @@ public final class BlueSpawnRules {
         return p == Place.RIFT;
     }
 
-    /** Swarms live in the rift and the refuge (its geodes glimmer with them), never in the Deep Dark (0.19.8). */
+    /**
+     * Swarms live in the Deep Blue Rift only: never in the Deep Dark (0.19.8), nor since 0.27.6 in the Sapphire Geodes,
+     * which glimmered with them before and are lit by their crystals now (Taran's ask: "keep the fireflies out of
+     * sapphire geodes"). A swarm never strays from its home's biome, so the rift's never come in either.
+     */
     public static boolean swarmsLive(Place p) {
-        return p == Place.RIFT || p == Place.GEODES;
+        return p == Place.RIFT;
     }
 
     /**
@@ -96,9 +102,9 @@ public final class BlueSpawnRules {
 
     /**
      * The swarms round a player in this place (within {@link #SWARM_RADIUS}) the world is made with, about: six to ten
-     * in the rift and the geodes (0.19.2, Taran's pick: twice as many as the old spawner kept there), none in the Deep
-     * Dark (0.19.8). The spawner brings one out where fewer than the first are left; the second is the most it ever
-     * brings one out among.
+     * in the rift (0.19.2, Taran's pick: twice as many as the old spawner kept there; the geodes had as many until
+     * 0.27.6), none in the Deep Dark (0.19.8) or the Sapphire Geodes (0.27.6). The spawner brings one out where fewer
+     * than the first are left; the second is the most it ever brings one out among.
      */
     public static int swarmsKept(Place p) {
         return swarmsLive(p) ? 6 : 0;
