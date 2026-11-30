@@ -69,8 +69,11 @@ import java.util.UUID;
  * with moss and ferns on its back. It mostly roams its patch of a plant cave and sometimes settles still among the
  * plants to wait; still, it is dim and blends in, and its green markings light up as soon as it moves again.
  *
- * <p>It sees what is in front of it, not behind; it chases slower than a sprinting player, gives up about twenty
- * seconds after losing sight of you, and searches where it last saw you first. Close in, it rears up for half a second
+ * <p>It sees what is in front of it and to its sides, not behind, and notices what comes close whichever way it faces;
+ * a sneaking player it notices only half as far off, and not by coming close (0.26.8). It rushes a chase's first
+ * seconds faster than a sprinting player and then runs just under a sprint (0.26.8; before, it chased slower than a
+ * sprint all the way), gives up about twenty seconds after losing sight of you, and searches where it last saw you
+ * first. Close in, it rears up for half a second
  * (trembling, a glint in its eyes, an intake swelling to a growl: 0.12.0), its throat open: a hit from in front then
  * does far more, and spoils the lunge unless it was a light sword swing; a strong attack stops it whichever way it
  * comes. Then it lunges, or drops from its wall or ceiling, and clamps on to shake its catch,
@@ -93,7 +96,15 @@ import java.util.UUID;
 public class MossbackEntity extends Monster implements ClimbMoveControl.Climber, WindUp {
     // ------------------------------------------------------------------------------------------------ tuning
     public static final double HEALTH = 80.0, ARMOR = 4.0, SPEED = 0.2;
-    static final double ROAM_SPEED = 0.5, SEARCH_SPEED = 0.85, CHASE_SPEED = 1.2;
+    /**
+     * Its paces, as speed modifiers on {@link #SPEED} (blocks a tick on a floor; 85% of it on walls and ceilings, 80%
+     * swimming). 0.26.8 (Taran: faster, "they just seem like not really a threat"): it roams a brisker walk, 2.6 blocks
+     * a second (was 2, a player walks 4.3), searches at 3.8 (was 3.4), and hunts with a rush: for the first
+     * {@link #BURST_TICKS} of a chase 6.4 blocks a second, faster than a player's sprint (5.6), then 5.4, just under it
+     * (it chased at 4.8 before). It rushes again only {@link #BURST_REST} after its last rush ended: it tires.
+     */
+    public static final double ROAM_SPEED = 0.65, SEARCH_SPEED = 0.95, CHASE_SPEED = 1.35, BURST_SPEED = 1.6;
+    public static final int BURST_TICKS = 60, BURST_REST = 200;
     /** Heading home with a catch (2.6 blocks a second on a floor), or without one: a walking player keeps up. */
     static final double CARRY_SPEED = 0.65, HOME_SPEED = 0.6;
     static final int TERRITORY = 24, LEASH = 64;
@@ -117,10 +128,26 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     /** Carrying, it turns only on a player this close in front of it (or on what hurts it). */
     static final double CARRY_NOTICE = 5.0;
     static final int MEAL_TICKS = 240;
-    static final double SIGHT = 24.0, SIGHT_COS = Math.cos(Math.toRadians(65)), TOUCH = 1.8;
+    /**
+     * Its senses (0.26.8; before, it saw only 65 degrees either side of the way it looked and noticed nothing behind it
+     * short of a touch). It sees {@link #SIGHT} blocks ahead and to its sides, up to {@link #SIGHT_SIDE} degrees off
+     * the way it looks, so it is blind only in the wedge behind it; it notices anything within {@link #NEAR} blocks
+     * whichever way it faces (never through rock), and what touches it ({@link #TOUCH}) even round a corner. A sneaking
+     * player it notices only within {@link #SIGHT_SNEAK} and never by its near sense; once it chases you, it keeps
+     * track of you at its full sight, sneaking or not. Something invisible it notices only within {@link #INVISIBLE}.
+     */
+    public static final double SIGHT = 24.0, SIGHT_SIDE = 100.0, NEAR = 6.0, TOUCH = 1.8, SIGHT_SNEAK = 12.0, INVISIBLE = 6.0;
+    static final double SIGHT_COS = Math.cos(Math.toRadians(SIGHT_SIDE));
+    /** Carrying its catch home it turns only on a player right up in front of it: this far either side of its look. */
+    static final double CARRY_COS = Math.cos(Math.toRadians(65));
     static final int GIVE_UP_TICKS = 400, SEARCH_AFTER_TICKS = 80;
     static final double LUNGE_RANGE = 3.4;
-    static final float BITE = 5.0F, SHAKE_PLAYER = 2.5F, SHAKE_PREY = 4.0F, RIVAL_BITE = 6.0F;
+    /**
+     * Its bite as it clamps on, and each shake of a player it holds (one a second, at most three in a hold): half again
+     * as hard since 0.26.8 (was 5 and 2.5), as the tougher vanilla mobs were made, so a full hold costs about nine
+     * hearts unarmoured (about five in iron) before regeneration.
+     */
+    static final float BITE = 7.5F, SHAKE_PLAYER = 3.75F, SHAKE_PREY = 4.0F, RIVAL_BITE = 6.0F;
     static final float BREAK_FREE = 8.0F, THROAT_MULTIPLIER = 2.5F;
     /**
      * The rear before every strike (0.12.0, Taran's pick: half a second, the same from the plants or from a wall): seen
@@ -174,6 +201,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private int pauseTicks;
     @Nullable private Vec3 lastSeen;
     private long lastSeenTime, chaseStart;
+    private long burstUntil = Long.MIN_VALUE / 2;   // the game time its rush (at the start of a chase) ends
     private int hunger = 1200;
     private float grabDamage;
     @Nullable private LivingEntity heldRef;  // the catch itself, so it can be let go even after it left this level
@@ -192,6 +220,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     /** The rear under way ends in a drop from its wall or ceiling, not a lunge. */
     private boolean rearToDrop;
     private boolean frozen;                  // /remix mossback freeze: holds still where it is, in the state it is in
+    private long traceUntil;                 // /remix mossback trace: logs what it does every few ticks until then
     @Nullable private MossbackWatch watch;   // /remix mossback watch: how it gets on, logged
     private int snapTriedOn = -1;            // the colony it last had a try at as it flew past, and when
     private long snapTriedAt = Long.MIN_VALUE / 2;
@@ -872,7 +901,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         for (Player p : level().players()) {
             if (!huntable(p) || !around.contains(p.position()) || !withinLeash(p)) continue;
             double d = p.distanceToSqr(this);
-            if (d < best && (d < TOUCH * TOUCH || canSee(p))) { best = d; player = p; }
+            if (d < best && (d < TOUCH * TOUCH || notices(p))) { best = d; player = p; }
         }
         if (player != null) return player;
         long now = level().getGameTime();
@@ -903,7 +932,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         for (Player p : level().players()) {
             if (!huntable(p)) continue;
             double d = p.distanceToSqr(this);
-            if (d < best && canSee(p)) { best = d; near = p; }
+            if (d < best && (d < TOUCH * TOUCH || sees(p, CARRY_NOTICE, CARRY_COS, 0.0))) { best = d; near = p; }
         }
         return near;
     }
@@ -913,14 +942,37 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         return !isGuard() || e.blockPosition().distSqr(den) <= (double) GUARD_LEASH * GUARD_LEASH;
     }
 
-    /** It sees what is in front of it and in the open, not behind it. */
+    /**
+     * It sees what is in the open in front of it and to its sides, not behind it, and senses what is close by whichever
+     * way it faces: how it keeps track of what it hunts, sneaking or not.
+     */
     public boolean canSee(LivingEntity t) {
+        return sees(t, t.isInvisible() ? INVISIBLE : SIGHT, SIGHT_COS, NEAR);
+    }
+
+    /**
+     * Whether it notices {@code t} (a first sight, or finding it again while it searches): as {@link #canSee}, but a
+     * sneaking player only within {@link #SIGHT_SNEAK}, and never by its near sense.
+     */
+    public boolean notices(LivingEntity t) {
+        if (!sneaking(t)) return canSee(t);
+        return sees(t, t.isInvisible() ? Math.min(INVISIBLE, SIGHT_SNEAK) : SIGHT_SNEAK, SIGHT_COS, TOUCH);
+    }
+
+    static boolean sneaking(LivingEntity t) {
+        return t instanceof Player p && (p.isShiftKeyDown() || p.isCrouching());
+    }
+
+    /**
+     * Whether {@code t}'s eyes lie within {@code range} of its own, in the open (no rock between), and either within
+     * {@code near} or no further off the way it looks than the angle whose cosine is {@code cos}.
+     */
+    private boolean sees(LivingEntity t, double range, double cos, double near) {
         Vec3 eye = eyes();
         Vec3 to = t.getEyePosition().subtract(eye);
         double dist = to.length();
-        double range = t.isInvisible() ? 6.0 : SIGHT;
         if (dist > range) return false;
-        if (dist > TOUCH && to.scale(1.0 / dist).dot(lookDir()) < SIGHT_COS) return false;
+        if (dist > Math.max(near, TOUCH) && to.scale(1.0 / dist).dot(lookDir()) < cos) return false;
         HitResult hit = level().clip(new ClipContext(eye, t.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         return hit.getType() == HitResult.Type.MISS;
     }
@@ -969,7 +1021,28 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         getNavigation().stop();
         if (t == null) { toState(ROAM, 0); return; }
         getLookControl().setLookAt(t, 40.0F, 40.0F);
-        if (stateTicks >= stateLength) toState(CHASE, 0);
+        if (stateTicks >= stateLength) startChase();
+    }
+
+    /**
+     * A chase begins (its hiss over, something hurt it, or it found its quarry again while it searched): it rushes,
+     * unless its last rush ended less than {@link #BURST_REST} ago. A chase it takes up again after a recoil (a lunge
+     * that missed or was turned aside, a hold let go) goes on at its usual pace.
+     */
+    private void startChase() {
+        long now = level().getGameTime();
+        if (now >= burstUntil + BURST_REST) burstUntil = now + BURST_TICKS;
+        toState(CHASE, 0);
+    }
+
+    /** Whether it is rushing: the first seconds of a chase. */
+    public boolean rushing() {
+        return state() == CHASE && level().getGameTime() < burstUntil;
+    }
+
+    /** Its pace in a chase: the rush, then just under a player's sprint. */
+    private double chasePace() {
+        return level().getGameTime() < burstUntil ? BURST_SPEED : CHASE_SPEED;
     }
 
     private void chase(@Nullable LivingEntity t) {
@@ -986,6 +1059,9 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (now - lastSeenTime > SEARCH_AFTER_TICKS) { toState(SEARCH, 0); return; }
         if (pastLeash(t, sees)) { giveUp(); return; }
         PathNavigation nav = getNavigation();
+        double pace = chasePace();
+        // the rush ends between paths: on at its usual pace at once
+        if (nav.isInProgress()) nav.setSpeedModifier(pace);
         // a fresh path every half second, or as soon as one that reached its goal is walked; when the quarry is out of
         // reach (up a pillar, behind a crack) only every two seconds
         Path cur = nav.getPath();
@@ -993,7 +1069,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (stateTicks % every == 1 || (nav.isDone() && (cur == null || cur.canReach()) && unreachable == 0)) {
             Vec3 at = sees ? t.position() : lastSeen;
             Path p = nav.createPath(BlockPos.containing(at), 1);
-            if (p != null) nav.moveTo(p, CHASE_SPEED);
+            if (p != null) nav.moveTo(p, pace);
             unreachable = p != null && p.canReach() ? 0 : unreachable + 1;
         }
     }
@@ -1198,7 +1274,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
 
     private void search(@Nullable LivingEntity t) {
         long now = level().getGameTime();
-        if (t != null && canSee(t)) { lastSeen = t.position(); lastSeenTime = now; toState(CHASE, 0); return; }
+        // finding you again is noticing you: a player sneaking in hiding stays hidden unless it comes close
+        if (t != null && notices(t)) { lastSeen = t.position(); lastSeenTime = now; startChase(); return; }
         if (now - lastSeenTime > GIVE_UP_TICKS || lastSeen == null) { giveUp(); return; }
         // a guard never searches beyond its leash
         if (isGuard() && lastSeen.distanceToSqr(den.getX() + 1.0, den.getY(), den.getZ() + 1.0) > (double) GUARD_LEASH * GUARD_LEASH) { giveUp(); return; }
@@ -1211,7 +1288,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         }
         if (tickCount % 5 == 0) {
             LivingEntity seen = scan();
-            if (seen != null) { setTarget(seen); lastSeen = seen.position(); lastSeenTime = now; toState(CHASE, 0); }
+            if (seen != null) { setTarget(seen); lastSeen = seen.position(); lastSeenTime = now; startChase(); }
         }
     }
 
@@ -1234,7 +1311,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (stateTicks > 20 && tickCount % 5 == 0) {
             // eating, it still turns on a player close by
             for (Player p : level().players()) {
-                if (huntable(p) && p.distanceToSqr(this) < 36 && canSee(p)) { notice(p, false); return; }
+                if (huntable(p) && p.distanceToSqr(this) < 36 && notices(p)) { notice(p, false); return; }
             }
         }
         if (stateTicks >= stateLength) {
@@ -1424,7 +1501,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
                 byte s = state();
                 if (s == ROAM || s == WAIT || s == EAT || s == SEARCH || s == CARRY || s == HOME || s == SNAP) {
                     chaseFrom = blockPosition();
-                    toState(CHASE, 0);
+                    startChase();
                 }
             }
         }
@@ -1561,7 +1638,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
                 + " on " + (d == null ? "nothing" : d == Direction.DOWN ? "floor" : d == Direction.UP ? "ceiling" : "wall " + d.getName())
                 + ", health " + Math.round(getHealth()) + ", target " + (getTarget() == null ? "none" : getTarget().getName().getString())
                 + ", den " + (den == null ? "none" : den.toShortString()) + family() + (carrying() ? ", carrying " + carried() : "")
-                + (com.explorationremix.combat.Stagger.reeling(this) ? ", reeling" : "") + ", hunger " + hunger / 20 + "s" + motionNote();
+                + (rushing() ? ", rushing" : "") + (com.explorationremix.combat.Stagger.reeling(this) ? ", reeling" : "")
+                + ", hunger " + hunger / 20 + "s" + motionNote();
     }
 
     /** How it is moving, for {@link #describe}: in water or in the air, wedged, and where its path leads next. */
@@ -1665,7 +1743,41 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             if (airTicks > 0) airDist += Math.sqrt(Mth.square(getX() - xo) + Mth.square(getY() - yo) + Mth.square(getZ() - zo));
             updateForward();
             if (watch != null && !watch.tick(this)) watch = null;
+            traceTick();
         }
+    }
+
+    /** For /remix mossback trace: logs what it does every 4 ticks for {@code ticks} (0 stops). */
+    public void trace(int ticks) {
+        traceUntil = ticks <= 0 ? 0 : level().getGameTime() + ticks;
+    }
+
+    private void traceTick() {
+        if (traceUntil == 0 || level().getGameTime() % 4 != 0) return;
+        if (level().getGameTime() > traceUntil) { traceUntil = 0; return; }
+        LivingEntity t = getTarget();
+        double moved = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getY() - yo) + Mth.square(getZ() - zo));
+        Direction d = surface();
+        ExplorationRemix.LOGGER.info(String.format(java.util.Locale.ROOT, "[mossback trace] #%d t %d %s%s on %s at %.2f %.2f %.2f, moved %.3f a tick%s",
+                getId(), level().getGameTime(), STATE_NAMES[Math.max(0, Math.min(STATE_NAMES.length - 1, state()))], rushing() ? " (rushing)" : "",
+                d == null ? "nothing" : d.getName(), getX(), getY(), getZ(), moved,
+                t == null ? "" : String.format(java.util.Locale.ROOT, ", quarry %s %.1f off%s%s", t.getName().getString(), Math.sqrt(t.distanceToSqr(this)),
+                        canSee(t) ? ", in sight" : ", out of sight", sneaking(t) ? " sneaking" : "")));
+    }
+
+    /**
+     * For /remix mossback sight: what it makes of {@code t}, in words: how far its eyes are from t's, how many degrees
+     * round from the way it looks, sneaking or not, rock between or not, and whether it sees it (as it keeps track of
+     * what it hunts) and would notice it (a first sight).
+     */
+    public String sightOf(LivingEntity t) {
+        Vec3 to = t.getEyePosition().subtract(eyes());
+        double dist = to.length();
+        double off = dist < 1.0E-4 ? 0.0 : Math.toDegrees(Math.acos(Mth.clamp(to.scale(1.0 / dist).dot(lookDir()), -1.0, 1.0)));
+        boolean open = level().clip(new ClipContext(eyes(), t.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+        return String.format(java.util.Locale.ROOT, "%.1f blocks off, %.0f degrees round from its look (it sees %.0f each way, %.0f blocks; anything within %.0f any way), %s, %s: it %s you, and %s",
+                dist, off, SIGHT_SIDE, SIGHT, NEAR, sneaking(t) ? "sneaking (seen within " + (int) SIGHT_SNEAK + ", no near sense)" : "not sneaking",
+                open ? "nothing between" : "rock between", canSee(t) ? "sees" : "does not see", notices(t) ? "would notice you" : "would not notice you");
     }
 
     /** For /remix mossback watch: logs how it gets on for {@code ticks} (0 stops); with {@code roam} it keeps on the move. */
