@@ -862,7 +862,17 @@ public final class WastelandField {
      * noise, so it needs nothing else of the column ({@link Col#ash} is this).
      */
     public double ash(int x, int z) {
-        return clamp01((ashN.noise2(x / ASH_SCALE, z / ASH_SCALE) - ASH_LO) / (ASH_HI - ASH_LO));
+        return clamp01(ashClimate(x, z));
+    }
+
+    /**
+     * {@link #ash} unclamped: 0.5 on the Ash Hollows' edge, falling below 0 further out (about 0.045 a block where the edge
+     * is typical: -0.15 lies 15 blocks out from half the edge, 10 to 38 from nearly all of it, CoralPatchTest), so it tells
+     * how near a hollow the Wasteland's rock is. The dead coral thins out over it from the hollows into the tunnels (0.29.8,
+     * DeadCoralPatchFeature).
+     */
+    public double ashClimate(int x, int z) {
+        return (ashN.noise2(x / ASH_SCALE, z / ASH_SCALE) - ASH_LO) / (ASH_HI - ASH_LO);
     }
 
     /** The sheet whose tunnel or cave holds a block (its vault is nearest), or -1 in the rock. */

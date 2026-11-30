@@ -201,9 +201,13 @@ class PaletteLooksTest {
 
     private static int nz(Rock q) { return q == null ? 0 : q.name().hashCode(); }
 
-    /** The Wasteland's stones (and the Galleries' top rows', which may take its look at the join). */
+    /**
+     * The Wasteland's stones (and the Galleries' top rows', which may take its look at the join). No calcite or dripstone
+     * since 0.29.8 (Taran, 2026-11-30: "Can you remove calcite and dripstone from the Wasteland's refuges and add some dead
+     * corral in patches?"): the Ash Hollows were the only place either grew.
+     */
     private static final Set<Rock> WASTELAND_STONE = EnumSet.of(Rock.BASALT, Rock.SMOOTH_BASALT, Rock.BLACKSTONE,
-            Rock.GILDED_BLACKSTONE, Rock.MAGMA, Rock.OBSIDIAN, Rock.CRYING_OBSIDIAN, Rock.TUFF, Rock.CALCITE, Rock.DRIPSTONE,
+            Rock.GILDED_BLACKSTONE, Rock.MAGMA, Rock.OBSIDIAN, Rock.CRYING_OBSIDIAN, Rock.TUFF,
             Rock.SCORIA, Rock.SCORCHIA, Rock.BASALT_GOLD_QUARTZ, Rock.SMOOTH_BASALT_GOLD_QUARTZ);
     /**
      * The Galleries' stones under the join's blend (Taran, 2026-11-23: "Blackstone could be replaced with smooth basalt.
@@ -227,6 +231,39 @@ class PaletteLooksTest {
     private static final Set<Rock> JOIN_STONE = EnumSet.copyOf(WASTELAND_STONE);
     static {
         JOIN_STONE.addAll(GALLERIES_STONE);
+    }
+
+    /**
+     * The Ash Hollows, the Wasteland's refuge, without calcite or dripstone (0.29.8; Taran, 2026-11-30: "Can you remove
+     * calcite and dripstone from the Wasteland's refuges and add some dead corral in patches?"). Tuff took the calcite's
+     * flecks, seams and floors and smooth basalt the dripstone's floors, so over the join's rows their dry floor tops and
+     * their walls are those two stones alone, each a fair share of them, with every look the noise fields can give.
+     */
+    @Test
+    void ashHollowsWithoutCalciteOrDripstone() {
+        Terrain t = terrain();
+        Shape s = t.shape;
+        int lo = s.top(Terrain.GALLERIES) + Palette.JOIN_BLEND + 1, hi = s.top(Terrain.WASTELAND);
+        Random r = new Random(29);
+        Map<Rock, Integer> tops = new EnumMap<>(Rock.class), walls = new EnumMap<>(Rock.class);
+        for (Palette p : new Palette[]{new Palette(t, SEED, LookQueries.NONE), new Palette(t, SEED, new Stand()), t.palette}) {
+            for (int k = 0; k < 60000; k++) {
+                int x = r.nextInt(4000) - 2000, z = r.nextInt(4000) - 2000, y = s.bottom(Terrain.WASTELAND) + r.nextInt(s.height(Terrain.WASTELAND));
+                int above = 1 + r.nextInt(8), below = 1 + r.nextInt(8);
+                boolean wet = r.nextInt(4) == 0;
+                Rock q = p.shell(DeepBiome.ASH_HOLLOWS, Terrain.WASTELAND, x, y, z, above, below, wet);
+                assertFalse(q == Rock.CALCITE || q == Rock.DRIPSTONE, q + " in the Ash Hollows at " + x + " " + y + " " + z);
+                if (y < lo || y > hi) continue;
+                if (above == 1 && !wet) tops.merge(q, 1, Integer::sum);
+                if (above > 3 && below > 2) walls.merge(q, 1, Integer::sum);
+            }
+        }
+        for (Map<Rock, Integer> m : List.of(tops, walls)) {
+            String what = (m == tops ? "floor tops " : "walls ") + m;
+            int n = m.values().stream().mapToInt(Integer::intValue).sum();
+            assertEquals(EnumSet.of(Rock.TUFF, Rock.SMOOTH_BASALT), m.keySet(), what);
+            assertTrue(m.get(Rock.TUFF) > n / 4 && m.get(Rock.SMOOTH_BASALT) > n / 8, what);
+        }
     }
 
     @Test
