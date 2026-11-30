@@ -19,6 +19,18 @@ class ERRemapsTest {
     }
 
     @Test
+    void theCrustGoesQuietlyAndTheCrystalsTurnSapphire() {
+        // 0.28.5 (Taran's pick on the crust card: "Remove the crust"); the crystals since 0.27.2
+        for (String c : new String[]{"sapphire_crust", "asurine_crust"}) {
+            assertEquals("", ERRemaps.blockTo(c), c);
+            assertEquals("", ERRemaps.itemTo(c), c);
+        }
+        assertEquals("explorationremix:sapphire_cluster", ERRemaps.blockTo("asurine_crystal"));
+        assertEquals("explorationremix:small_sapphire_bud", ERRemaps.itemTo("asurine_bud"));
+        assertNull(ERRemaps.blockTo("blue_lichen"), "the rift's lichen stays");
+    }
+
+    @Test
     void theHollowChoirsBlocksItemsAndCreatureGoQuietly() {
         // 0.27.5 (Taran: "Can you remove the Hollow Chior?")
         for (String b : new String[]{"reliquary", "key_socket", "choir_brazier", "choir_sprout", "choir_bell"})
