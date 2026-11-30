@@ -36,6 +36,8 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
@@ -51,8 +53,9 @@ import java.util.List;
  *
  * <p>A chunk freezes its own still water, and the water near it in chunks already decorated that pours (a source one of
  * its fall features set into a wall over the edge), and writes up to {@link FrozenWater#REACH} blocks into the chunks
- * round it. A waterlogged block that would let its water out (a puddle slab with open space by it) is dried, its own and
- * those near it in chunks decorated before, where this chunk's features may have opened the space by them.
+ * round it. A waterlogged block that would let its water out (a puddle slab with open space by it, on a side its shape
+ * leaves open) is dried, its own and those near it in chunks decorated before, where this chunk's features may have
+ * opened the space by them.
  * Vanilla's ice takes the lakes, so a torch melts them back as in vanilla; the falls take {@link ERBlocks#WATERFALL_ICE},
  * which never melts, so no water ever runs from them.
  *
@@ -119,18 +122,23 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
         boolean[] any = {false};
         // a waterlogged block that shows its water, or would let it out, is dried first (open space by it, or a laid slab
         // beside or under it that its water would wash out): this chunk's, and those near it in chunks decorated before,
-        // whose own freeze came before what this chunk's features opened by them
-        for (BlockPos p : wet) {
-            boolean opens = false;
-            for (Direction d : Direction.values()) {
-                opens |= kindAt(level, pos.setWithOffset(p, d), fallIce, icicleKind) == FrozenWater.OPEN
-                        || d != Direction.UP && TerrainSlabsCompat.washable(level.getBlockState(pos));
-            }
-            if (!opens) continue;
-            BlockState s = level.getBlockState(p);
-            if (s.hasProperty(BlockStateProperties.WATERLOGGED) && s.getValue(BlockStateProperties.WATERLOGGED)) {
-                level.setBlock(p, s.setValue(BlockStateProperties.WATERLOGGED, false), 2);
-                any[0] = true;
+        // whose own freeze came before what this chunk's features opened by them. Drying a laid slab leaves one that water
+        // washes out, so the rest are looked at again until none changes.
+        for (boolean dried = true; dried; ) {
+            dried = false;
+            for (int i = 0; i < wet.size(); i++) {
+                BlockPos p = wet.get(i);
+                BlockState s = level.getBlockState(p);
+                boolean still = s.hasProperty(BlockStateProperties.WATERLOGGED) && s.getValue(BlockStateProperties.WATERLOGGED);
+                if (still && !opens(level, p, s, pos, fallIce, icicleKind)) continue;
+                if (still) {
+                    level.setBlock(p, s.setValue(BlockStateProperties.WATERLOGGED, false), 2);
+                    any[0] = true;
+                    dried = true;
+                }
+                wet.set(i, wet.get(wet.size() - 1));
+                wet.remove(wet.size() - 1);
+                i--;
             }
         }
 
@@ -202,6 +210,24 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
         };
         freeze(level.getSeed()).chunk(x0, z0, lo, hi, own.toLongArray(), spill.toLongArray(), world, sink);
         return any[0];
+    }
+
+    /**
+     * Whether a waterlogged block shows its water or would let it out: open space by it, or a laid slab beside or under
+     * it that its water would wash out, on a side its own shape leaves open (a bottom slab's water neither shows nor
+     * runs through its floor, so one over a shaft keeps it; dried, it would be a slab the water beside it washes out).
+     */
+    private static boolean opens(WorldGenLevel level, BlockPos p, BlockState s, BlockPos.MutableBlockPos pos, Block fallIce,
+                                 Block icicle) {
+        VoxelShape shape = s.getCollisionShape(level, p);
+        for (Direction d : Direction.values()) {
+            if (Block.isFaceFull(shape, d)) continue;
+            if (kindAt(level, pos.setWithOffset(p, d), fallIce, icicle) == FrozenWater.OPEN) return true;
+            BlockState n = level.getBlockState(pos);
+            if (d != Direction.UP && TerrainSlabsCompat.washable(n)
+                    && !Shapes.mergedFaceOccludes(shape, n.getCollisionShape(level, pos), d)) return true;
+        }
+        return false;
     }
 
     /** Whether a column lies in the chunks a chunk's features may change (its own and the eight round it). */
