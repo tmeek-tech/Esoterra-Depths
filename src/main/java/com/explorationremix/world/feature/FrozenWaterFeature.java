@@ -2,6 +2,7 @@ package com.explorationremix.world.feature;
 
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.compat.TerrainSlabsCompat;
 import com.explorationremix.world.gen.DeepBiomes;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.terrain.Entrances;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -40,7 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The cold caves' frozen lakes and falls (0.26.5, Taran: "Can you make it so that lakes and waterfalls in ice caves are
+ * The cold caves' frozen lakes and falls (0.26.6, Taran: "Can you make it so that lakes and waterfalls in ice caves are
  * frozen?"), from {@link FrozenWater}: once per chunk, last of the cold caves' features, so it meets the water as every
  * other feature left it (the pack's lakes, the shapes' pools, vanilla's springs and the mod's falls, whose columns are
  * set down at once). The cold caves are the Frost Fern Grotto, the frozen Root Vaults and the sinkholes under snowy
@@ -52,6 +54,11 @@ import java.util.List;
  * round it. A waterlogged block of its own that would let its water out (a puddle slab with open space by it) is dried.
  * Vanilla's ice takes the lakes, so a torch melts them back as in vanilla; the falls take {@link ERBlocks#WATERFALL_ICE},
  * which never melts, so no water ever runs from them.
+ *
+ * <p>The freeze sees the blocks as the game's water will once the world is played: sand or gravel with room under it is
+ * open (the first touch drops it, and the water it held runs), and a dry slab Terrain Slabs laid is one water washes out
+ * ({@link TerrainSlabsCompat#washable}), so still water under rock held in only by one freezes white. In the first rig
+ * world these left six one-block pockets of water at lake edges.
  */
 public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> {
     /** How far into the chunks round it a chunk looks for water that pours: the fall feature's search, and its front. */
@@ -106,11 +113,13 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
         if (own.isEmpty() && spill.isEmpty() && wet.isEmpty()) return false;
 
         boolean[] any = {false};
-        // a waterlogged block of this chunk that would let its water out is dried first
+        // a waterlogged block of this chunk that shows its water, or would let it out, is dried first (open space by it, or
+        // a laid slab beside or under it that its water would wash out)
         for (BlockPos p : wet) {
             boolean opens = false;
             for (Direction d : Direction.values()) {
-                opens |= kind(level.getBlockState(pos.setWithOffset(p, d)), fallIce, icicleKind) == FrozenWater.OPEN;
+                opens |= kindAt(level, pos.setWithOffset(p, d), fallIce, icicleKind) == FrozenWater.OPEN
+                        || d != Direction.UP && TerrainSlabsCompat.washable(level.getBlockState(pos));
             }
             if (!opens) continue;
             BlockState s = level.getBlockState(p);
@@ -123,7 +132,7 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
         SurfaceOracle oracle = DeepWorld.oracle();
         FrozenWater.World world = new FrozenWater.World() {
             @Override
-            public int kind(int x, int y, int z) { return FrozenWaterFeature.kind(level.getBlockState(pos.set(x, y, z)), fallIce, icicleKind); }
+            public int kind(int x, int y, int z) { return kindAt(level, pos.set(x, y, z), fallIce, icicleKind); }
 
             @Override
             public boolean icy(int x, int y, int z) { return cold.icy(x, y, z); }
@@ -139,6 +148,9 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
 
             @Override
             public boolean way(int x, int z, int y0, int y1) { return Walkway.near(x, z, y0, y1, WAY_MARGIN); }
+
+            @Override
+            public boolean washes(int x, int y, int z) { return TerrainSlabsCompat.washable(level.getBlockState(pos.set(x, y, z))); }
         };
         BlockState lakeIce = Blocks.ICE.defaultBlockState(), packed = Blocks.PACKED_ICE.defaultBlockState(),
                 blue = Blocks.BLUE_ICE.defaultBlockState(), fall = fallIce.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
@@ -154,15 +166,13 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
 
             @Override
             public void fall(int x, int y, int z) {
-                if (!near(cp, x, z)) return;
-                int k = kind(level.getBlockState(pos.set(x, y, z)), fallIce, icicleKind);
-                if (k == FrozenWater.SOLID) return;
+                if (!near(cp, x, z) || kindAt(level, pos.set(x, y, z), fallIce, icicleKind) == FrozenWater.SOLID) return;
                 set(fall);
             }
 
             @Override
             public void rime(int x, int y, int z, boolean isBlue) {
-                if (!near(cp, x, z) || kind(level.getBlockState(pos.set(x, y, z)), fallIce, icicleKind) != FrozenWater.OPEN) return;
+                if (!near(cp, x, z) || kindAt(level, pos.set(x, y, z), fallIce, icicleKind) != FrozenWater.OPEN) return;
                 set(isBlue ? blue : packed);
             }
 
@@ -248,6 +258,19 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
         if (s.is(Blocks.ICE) || s.is(Blocks.FROSTED_ICE)) return FrozenWater.WATER;
         if (s.is(fallIce) || icicle != null && s.is(icicle) || s.hasProperty(BlockStateProperties.WATERLOGGED)) return FrozenWater.SOLID;
         return s.canBeReplaced() || !s.blocksMotion() ? FrozenWater.OPEN : FrozenWater.SOLID;
+    }
+
+    /**
+     * {@link #kind} of the block at {@code pos}, where sand or gravel with room under it (open space, or water) is open:
+     * the first touch drops it (water flowing by, a step), and water it held in would run. Leaves {@code pos} as it was.
+     */
+    private static int kindAt(WorldGenLevel level, BlockPos.MutableBlockPos pos, Block fallIce, Block icicle) {
+        BlockState s = level.getBlockState(pos);
+        int k = kind(s, fallIce, icicle);
+        if (k != FrozenWater.SOLID || !(s.getBlock() instanceof FallingBlock) || pos.getY() <= level.getMinBuildHeight()) return k;
+        boolean free = FallingBlock.isFree(level.getBlockState(pos.move(Direction.DOWN)));
+        pos.move(Direction.UP);
+        return free ? FrozenWater.OPEN : k;
     }
 
     /** The cold caves, read from the biomes (by their four-block cells) and the sinkholes' cold ground. */

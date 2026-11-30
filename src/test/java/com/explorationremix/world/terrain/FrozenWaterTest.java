@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The cold caves' frozen lakes and falls (0.26.5, Taran: "Can you make it so that lakes and waterfalls in ice caves are
+ * The cold caves' frozen lakes and falls (0.26.6, Taran: "Can you make it so that lakes and waterfalls in ice caves are
  * frozen?"), over a cave of known shape decorated as one chunk of a world: a lake in a basin, a spring in a wall high
  * over the floor, a spring pouring onto a ledge, a wall of water open to the room (an aquifer's edge), a spring in the
  * roof of a narrow tunnel, and a spring and a lake in the chunks round it. After the freeze no water is left that could
@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class FrozenWaterTest {
     private static final byte ROCK = 0, AIR = 1, WATER = 2, LAKE = 3, PACKED = 4, BLUE = 5, FALL = 6, ICICLE = 7;
+    /** A slab Terrain Slabs laid, dry: rock to a run, but water beside it washes it out. */
+    private static final byte SLAB = 8;
     /** The scene: the chunk being decorated and the eight round it, 48 by 48, 40 high. */
     private static final int N = 48, H = 40;
     /** The scene's corner in the world, so the decorated chunk is the world's chunk (2, 2), at 32 to 47. */
@@ -36,7 +38,7 @@ class FrozenWaterTest {
 
     private static boolean in(int x, int y, int z) { return x >= 0 && x < N && y >= 0 && y < H && z >= 0 && z < N; }
 
-    private static boolean placed(byte b) { return b >= LAKE; }
+    private static boolean placed(byte b) { return b >= LAKE && b <= ICICLE; }
 
     private static void fill(byte[] v, int x0, int x1, int y0, int y1, int z0, int z1, byte b) {
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) v[idx(x, y, z)] = b;
@@ -67,6 +69,9 @@ class FrozenWaterTest {
         fill(v, 33, 35, FLOOR, 30, 12, 14, ROCK);
         v[idx(33, 20, 13)] = WATER;
         fill(v, 34, 38, 5, 7, 30, 34, WATER);
+        // under the stub of wall, a pocket of water held in toward the room only by a laid slab
+        v[idx(17, 7, 28)] = WATER;
+        v[idx(17, 7, 27)] = SLAB;
         return v;
     }
 
@@ -96,6 +101,9 @@ class FrozenWaterTest {
 
             @Override
             public double iciness(int x, int y, int z) { return 0.5; }
+
+            @Override
+            public boolean washes(int x, int y, int z) { return at(x, y, z) == SLAB; }
 
             /** A walking corridor across the room south of the first spring, at the floor. */
             @Override
@@ -214,6 +222,13 @@ class FrozenWaterTest {
     }
 
     @Test
+    void waterHeldInByALaidSlabFreezes() {
+        byte[] v = frozen(cave(), new ArrayList<>());
+        assertEquals(PACKED, v[idx(17, 7, 28)], "the pocket under the wall, which would wash out its slab");
+        assertEquals(SLAB, v[idx(17, 7, 27)], "the slab");
+    }
+
+    @Test
     void theNarrowTunnelStaysWalkable() {
         byte[] v = frozen(cave(), new ArrayList<>());
         assertEquals(FALL, v[idx(24, TUNNEL_Y + 3, TUNNEL_Z)], "the spring in the tunnel's roof");
@@ -254,7 +269,7 @@ class FrozenWaterTest {
             for (int[] d : d6) {
                 int nx = x + d[0], ny = y + d[1], nz = z + d[2];
                 byte n = in(nx, ny, nz) ? v[idx(nx, ny, nz)] : ROCK;
-                if (n == ROCK || n == WATER) {
+                if (n == ROCK || n == WATER || n == SLAB) {
                     held[idx(x, y, z)] = true;
                     q.add(new int[]{x, y, z});
                     break;

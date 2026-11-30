@@ -9,12 +9,13 @@ import java.util.Map;
 import java.util.PriorityQueue;
 
 /**
- * Frozen lakes and waterfalls in the cold caves (0.26.5, Taran: "Can you make it so that lakes and waterfalls in ice
+ * Frozen lakes and waterfalls in the cold caves (0.26.6, Taran: "Can you make it so that lakes and waterfalls in ice
  * caves are frozen?"). Until then the Frost Fern Grotto, the frozen Root Vaults and the snowy sinkholes froze only some
  * of their water, in round sheets, and every waterfall ran. Now, once everything else has grown in a chunk:
  * <ul>
  *     <li><b>Lakes.</b> The top of every still water (the pack's lakes, the shapes' pools, a sinkhole's lake) turns to
- *     clear ice with the water left under it, and along the shore, in patches, to white packed ice.</li>
+ *     clear ice with the water left under it, and along the shore, in patches, to white packed ice. Still water under
+ *     rock held in only by a block it would wash out ({@link World#washes}) freezes white.</li>
  *     <li><b>Where water would run.</b> Water that would pour out of its place (a spring in a wall, the edge of a lake
  *     open to a lower cave) freezes where it is, and its run is worked out as the game's own water would run it
  *     ({@link #run}: down while it can, along a ledge toward the nearest drop within four blocks, spreading where no
@@ -52,6 +53,12 @@ public final class FrozenWater {
 
         /** A way's walking corridor near a column (the den gates' ramps): no rime, cone or icicle there. */
         boolean way(int x, int z, int y0, int y1);
+
+        /**
+         * Whether water beside a block, or over it, would wash it out and run on (a dry slab Terrain Slabs laid): rock to
+         * a run, but still water held in by it freezes.
+         */
+        default boolean washes(int x, int y, int z) { return false; }
     }
 
     /** Where the ice goes. Each block is given one thing at most. */
@@ -91,8 +98,8 @@ public final class FrozenWater {
     static final double CONE_H = 0.22, CONE_H_MAX = 4.5, CONE_R = 0.16, CONE_R_MAX = 3.2;
     /** Open ways round a block (of eight) that keep it roomy enough for rime or a full cone at walking height. */
     static final int ROOMY = 5;
-    /** Chance of an icicle under a lip (a source's outflow, a stretch over a ledge), under rime, under a cone's overhang. */
-    static final double ICICLE_LIP = 0.65, ICICLE_RIME = 0.3;
+    /** Chance of an icicle under a lip (a source's outflow, a stretch over a ledge, the rime round them), and under rime. */
+    static final double ICICLE_LIP = 0.65, ICICLE_RIME = 0.4;
     /** Share of a lake's shore that is packed ice (a patchy field over it). */
     static final double SHORE_PACKED = 0.55;
 
@@ -219,6 +226,9 @@ public final class FrozenWater {
                 else budget -= run(x, y, z, v, ice, down, feet, lips, passed);
             } else if (own.contains(k) && v.kind(x, y + 1, z) == OPEN) {
                 lakes.add(k);
+            } else if (held(v, x, y, z)) {
+                // under rock, held in only by a laid slab the water would wash out: white ice, which never melts
+                ice.put(k, LAKE_PACKED);
             }
         }
         // the lakes' tops, where no run froze them first
@@ -249,6 +259,13 @@ public final class FrozenWater {
                 }
             }
         }
+    }
+
+    /** Water held in by a block it would wash out, beside it or under it ({@link World#washes}). */
+    private static boolean held(View v, int x, int y, int z) {
+        if (v.w.washes(x, y - 1, z)) return true;
+        for (int[] d : DIRS) if (v.w.washes(x + d[0], y, z + d[1])) return true;
+        return false;
     }
 
     /** What a block becomes: lake ice, white lake ice, a fall's clear ice, rime, blue rime, an icicle (index, length). */
@@ -443,12 +460,17 @@ public final class FrozenWater {
             int x = kx(k), y = ky(k), z = kz(k);
             double t = e.getValue();
             double share = RIME_TOP + (RIME_FOOT - RIME_TOP) * t * t;
-            if (lip.contains(k)) share = Math.max(share, RIME_LIP);
+            boolean atLip = lip.contains(k);
+            if (atLip) share = Math.max(share, RIME_LIP);
             for (int[] d : DIRS) {
                 int nx = x + d[0], nz = z + d[1];
                 if (!room(v, ice, nx, y, nz)) continue;
                 double s = share + (v.byRock(nx, y, nz) ? RIME_ROCK : 0);
-                if (lump(nx, y, nz) < s) first.merge(key(nx, y, nz), t, Math::max);
+                if (lump(nx, y, nz) < s) {
+                    first.merge(key(nx, y, nz), t, Math::max);
+                    // the rime round a lip overhangs the fall's top: icicles hang from it as from the lip
+                    if (atLip) lips.add(key(nx, y, nz));
+                }
             }
         }
         for (Map.Entry<Long, Double> e : first.entrySet()) {

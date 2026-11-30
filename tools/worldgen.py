@@ -822,7 +822,7 @@ def build_features():
     DEEP_SNOW = {"type": "minecraft:weighted_state_provider", "entries": [
         {"data": state("minecraft:snow", layers=1), "weight": 3}, {"data": state("minecraft:snow", layers=2), "weight": 3},
         {"data": state("minecraft:snow", layers=3), "weight": 1}]}
-    # (The ice sheets and rims over the cold caves' pools, 0.4 to 0.26.4, gave way to the frozen water pass in 0.26.5:
+    # (The ice sheets and rims over the cold caves' pools, 0.4 to 0.26.5, gave way to the frozen water pass in 0.26.6:
     # cold_caves/frozen_water below.)
     # From a random point down through the air to the water's surface.
     water_top = [{"type": "minecraft:environment_scan", "direction_of_search": "down",
@@ -929,7 +929,7 @@ def build_features():
     # ceilings; ice crusting the deep walls (no glow since 0.20.7, no rime lichen since 0.14.0, no frostberries since
     # 0.20.1); and the picture's dark speckled deepslate in patches on the walls (placed through the grotto's caves and
     # the rock round them, so a patch shows where it cuts a wall), from the old floor up to under the highest grotto.
-    # Its lakes and falls freeze at the end (0.26.5, cold_caves/frozen_water).
+    # Its lakes and falls freeze at the end (0.26.6, cold_caves/frozen_water).
     for name, block, size, n in (("deepslate_patches", "minecraft:deepslate", 40, 6), ("cobbled_patches", "minecraft:cobbled_deepslate", 24, 3)):
         feature(f"frost_fern_grotto/{name}", "underground_ores", fg,
                 {"type": "minecraft:ore", "config": {
@@ -950,7 +950,7 @@ def build_features():
             [count(30), SQUARE, caves(), grotto_ice(0, 1), BIOME])
     feature("frost_fern_grotto/snow", "underground_decoration", fg, snow_patch(SNOW, tries=20, xz=5, y=2),
             [count(14), SQUARE, caves()] + floor() + [BIOME])
-    # (0.26.5: its water freezes whole, lakes and falls, in the frozen water pass: cold_caves/frozen_water below.)
+    # (0.26.6: its water freezes whole, lakes and falls, in the frozen water pass: cold_caves/frozen_water below.)
 
     # Plants: frostberries deep inside the frozen Root Vaults (since 0.20.1 there alone: Taran picked keeping them there,
     # where runes still burst them, and none in the grotto; the vaults' other plants grow on their moss patches); grass
@@ -1124,7 +1124,7 @@ def build_features():
             [PLANNED, count(8), SQUARE, layer(up)] + ceiling() + [BIOME])
     feature("rootvaults/tree_roots", "top_layer_modification", rv + ["frozen_rootvaults"], roots(uniform(4, 16), 0.3, uniform(1, 3)),
             [{"type": f"{MOD}:under_trees", "chance": 0.7}, BIOME])
-    # 0.26.5 (Taran: "Can you make it so that lakes and waterfalls in ice caves are frozen?"): the cold caves' water
+    # 0.26.6 (Taran: "Can you make it so that lakes and waterfalls in ice caves are frozen?"): the cold caves' water
     # freezes, once everything else has grown in the chunk (FrozenWaterFeature, FrozenWater): the top of every lake and
     # pool to clear ice with the water left under it (packed ice in patches along the shore), and every fall, spring and
     # spill to a clear ice that never melts, frozen where its water would have run, rimed and hung with icicles, an ice

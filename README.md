@@ -191,6 +191,14 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     frost over the rock and its icy caves' icicle clusters on the ceilings, with rime glowing on the walls.
   * On the snowy surface Immersive Weathering's frost gives way to the mod's hoarfrost, in bigger patches on cliffs,
     banks and overhangs.
+  * **Frozen lakes and falls** (0.26.6): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
+    sinkholes under snowy ground) every lake and pool has a sheet of clear ice over it that you can walk on, with the
+    water left under it (white packed ice in patches along the shore); a torch melts a hole, as in vanilla. Every
+    spring, waterfall and spill is frozen where its water would have run: down the wall, over the ledges of a cascade
+    and out over the floor into the next pool, in waterfall ice, a clear ice streaked with the water's run that never
+    melts and leaves no water when broken (silk touch gives ice). White rime bulges over a frozen fall, thicker toward
+    its foot, icicles hang from its lip and the rime, and an ice cone builds up where it lands. A frozen fall never
+    shuts a passage its water left open: in a narrow tunnel the ice stops above head height.
   * **Fewer dead ends:** where one of the pack's caves ends blindly, a short tunnel (6 to 24 blocks, never steeper
     than a walkable slope) joins it to another cave nearby, so most ways through the caves loop.
   * **No lava** above the old floor: lava springs, lava lakes and Tectonic's lava tunnels hold water instead.

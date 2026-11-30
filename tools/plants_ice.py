@@ -207,7 +207,7 @@ register(PAINTERS, "hoarfrost", lambda: _hoarfrost(9812, 0.4, 2))
 register(PAINTERS, "hoarfrost_2", lambda: _hoarfrost(9840, 0.3, 2))
 
 
-# ------------------------------------------------------------------------------------------------ frozen falls (0.26.5)
+# ------------------------------------------------------------------------------------------------ frozen falls (0.26.6)
 # Waterfall ice, the clear ice the cold caves' falls froze into (block WaterfallIceBlock): see-through like vanilla's
 # ice and in its pale blue, with the water's run caught in it, so a frozen fall reads as water stopped mid-fall and not
 # as a lake's ice stood on end: faint bands down the block where the water ran thicker and thinner, a few pale streaks

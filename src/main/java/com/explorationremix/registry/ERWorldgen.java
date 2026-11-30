@@ -85,7 +85,7 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<SplitPatchFeature.Config>> SPLIT_PATCH = FEATURES.register("split_patch", () -> new SplitPatchFeature(SplitPatchFeature.Config.CODEC));
     // 0.20.7: the Frost Fern Grotto's ice columns grown from noise over each chunk (0.14.0's placed pillars are gone)
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ICE_COLUMNS = FEATURES.register("ice_columns", () -> new IceColumnsFeature(NoneFeatureConfiguration.CODEC));
-    // 0.26.5: the cold caves' lakes and falls frozen, once everything else has grown in a chunk
+    // 0.26.6: the cold caves' lakes and falls frozen, once everything else has grown in a chunk
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FROZEN_WATER = FEATURES.register("frozen_water", () -> new FrozenWaterFeature(NoneFeatureConfiguration.CODEC));
     // 0.20.1: ice crusting the deep Frost Fern Grotto's walls (its glowing veins left with the glow ice in 0.20.7)
     public static final RegistryObject<Feature<IceCrustFeature.Config>> ICE_CRUST = FEATURES.register("ice_crust", () -> new IceCrustFeature(IceCrustFeature.Config.CODEC));
