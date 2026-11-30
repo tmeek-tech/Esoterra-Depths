@@ -353,7 +353,8 @@ public final class ERConfig {
         b.comment("Fixes where other mods meet. Changes apply to newly generated chunks.").push("compat");
         terrainSlabs = b.comment("Keep Terrain Slabs' slabs made of the ground they lie on when a later feature changes that ground (as the",
                         "smooth basalt flows of WWOO's stony peaks do), cover them with the snow features lay beside them (WWOO's snow",
-                        "patches skip slabs), and lay none inside powder snow. Does nothing without Terrain Slabs.")
+                        "patches skip slabs), and lay none inside powder snow or in place of a fluid other than water (so the Deep",
+                        "Gardens' oil pools stay full to the rim). Does nothing without Terrain Slabs.")
                 .define("terrainSlabs", true);
         b.pop();
     }
