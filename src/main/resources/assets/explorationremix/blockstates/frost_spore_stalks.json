@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "explorationremix:block/frost_spore_stalks"
+      },
+      {
+        "model": "explorationremix:block/frost_spore_stalks_2"
+      },
+      {
+        "model": "explorationremix:block/frost_spore_stalks_3"
+      }
+    ]
+  }
+}

@@ -211,10 +211,29 @@ BLOCKS = {
     # (The Galleries' invisible lava glow left the game in 0.22.4, Taran: "remove the invisible light sources".)
     # A Mossback's den (creature.MossbackDen): trampled moss and gnawed bone on a den gate's upper landing. It drops
     # nothing, so nobody can carry one off to farm lizards.
-    "mossback_den": ("Mossback Den", "moss_carpet", {"texture": "mossback_den"}),
+    # 0.28.6: and in a frost family's frost moss (option frost: MossbackDen.FROST), so a frost den's middle matches its nest
+    "mossback_den": ("Mossback Den", "moss_carpet", {"texture": "mossback_den", "frost": "mossback_den_frost"}),
     # The bones and scraps round a den (DenLairFeature): ribs and vertebrae, a skull fragment, feathers and fur, and the
     # lizards' own shed scales and hide. A bone now and then.
     "bone_scraps": ("Bone Scraps", "litter", {"variants": 4, "drop": "minecraft:bone", "chance": 0.4}),
+    # 0.28.6, the dens' look (Taran, 2026-11-30: "Can you improve the look of Mossback dens?"; textures in
+    # tools/den_looks.py, laid out by world.feature.DenLair): the nest's bedding round the den, four looks of moss
+    # (trampled, fronds dragged in, a lizard's scoop, gnawed bone) and the same four in frost moss, with faint glowing
+    # specks (under the shader only the specks glow, shader_glow False); the rim of heaped moss round it and the bone
+    # heap beside it, piled in layers like snow (kind layers); the moss's glowing spore stalks round the nest (the
+    # shader lights them as it does the other glowing plants); claw marks on the rock and the skins the lizards shed.
+    # The litter and the marks drop nothing, as the den doesn't, so nobody carries a den off.
+    "mossback_nest": ("Mossback Nest", "litter", {"variants": 8, "shader_glow": False}),
+    "moss_heap": ("Heaped Moss", "layers", {"top": "minecraft:block/moss_block", "side": "minecraft:block/moss_block",
+                                            "drop": "minecraft:moss_carpet"}),
+    "frost_moss_heap": ("Heaped Frost Moss", "layers", {"top": f"{MOD}:block/frost_moss", "side": f"{MOD}:block/frost_moss",
+                                                        "drop": "frost_moss_carpet"}),
+    "bone_pile": ("Bone Pile", "layers", {"top": f"{MOD}:block/bone_pile_top", "tops": 3, "side": f"{MOD}:block/bone_pile_side",
+                                          "drop": "minecraft:bone", "chance": 0.5}),
+    "spore_stalks": ("Spore Stalks", "cross", {"variants": 3}),
+    "frost_spore_stalks": ("Frost Spore Stalks", "cross", {"variants": 3}),
+    "claw_marks": ("Claw Marks", "lichen", {"variants": 4}),
+    "shed_skin": ("Shed Skin", "litter", {"variants": 3}),
     # Deep Gardens, the vent field (textures.py's vent field section has Taran's look rules): black dripstone and the
     # giant mushrooms' pale stem; then the glowing blocks, each in the four neon colours (block.Neon), and the seeps'
     # dim light blue crust. Round 3: the vents and spires are vanilla blackstone (vent rock and live vent rock left the
@@ -260,6 +279,8 @@ BLOCKS = {
     "neon_mushrooms": ("Neon Mushrooms", "mushrooms", {"neon": True}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
+           # 0.28.6: a den's litter and marks, as the den itself
+           "mossback_nest", "claw_marks", "shed_skin",
            # 0.27.2: like budding amethyst, budding sapphire drops nothing, even to Silk Touch
            "budding_sapphire"}
 # The vent field's blocks: rock, never growth to /remix census (the whole blocks count as floor and ceiling).
@@ -267,7 +288,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps", "sapphire_block",
+NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps", "bone_pile", "sapphire_block",
                         "waterfall_ice"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
@@ -285,7 +306,9 @@ BLOCK_TAGS = {
     # Frost moss is ground, as vanilla's moss is: ferns, flowers and saplings grow on it (Immersive Weathering's frosty
     # ferns only grow on #minecraft:dirt), and moss patches may spread over it.
     ("minecraft", "dirt"): ["frost_moss"],
-    ("minecraft", "mineable/hoe"): ["frost_moss", "frost_moss_carpet"],
+    ("minecraft", "mineable/hoe"): ["frost_moss", "frost_moss_carpet",
+                                    # 0.28.6: a den's heaped moss, as vanilla's moss
+                                    "moss_heap", "frost_moss_heap"],
     ("minecraft", "mineable/pickaxe"): ["sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "sapphire_crust", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         "cinder_chain",
@@ -295,7 +318,9 @@ BLOCK_TAGS = {
                                         # 0.23.1: the rune stones (any tool breaks them, a pickaxe best, as their stone)
                                         *rune_stones.BLOCK_IDS,
                                         # 0.27.7: the frozen falls' ice, as vanilla's ice
-                                        "waterfall_ice"],
+                                        "waterfall_ice",
+                                        # 0.28.6: a den's bone heap, as vanilla's bone block
+                                        "bone_pile"],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
@@ -350,6 +375,17 @@ def _sheet(key, extra):
                   "faces": {"north": {"uv": [16, 0, 0, 16], "texture": key}, "south": {"uv": [0, 0, 16, 16], "texture": key}}}, **extra)]
 
 
+def _layers(n):
+    """A heap n layers of two pixels high: vanilla's snow_height model, with a #top and a #side."""
+    h = 2 * n
+    faces = {"down": {"uv": [0, 0, 16, 16], "texture": "#top", "cullface": "down"},
+             "up": dict({"uv": [0, 0, 16, 16], "texture": "#top"}, **({"cullface": "up"} if n == 8 else {}))}
+    for f in ("north", "east", "south", "west"):
+        faces[f] = {"uv": [0, 16 - h, 16, 16], "texture": "#side", "cullface": f}
+    return {"parent": "minecraft:block/block", "textures": {"particle": "#side"},
+            "elements": [{"from": [0, 0, 0], "to": [16, h, 16], "faces": faces}]}
+
+
 def _cube(keys, extra):
     """A whole block's cube, like vanilla's block/cube: keys maps each face drawn to its texture, each face culled
     against the block beside it."""
@@ -370,7 +406,7 @@ ROCKS = {"blackstone": ("minecraft:block/blackstone_top", "minecraft:block/black
          # 0.22.9: the Galleries' two stones, under the ember crust's cracks
          "basalt": ("minecraft:block/basalt_top", "minecraft:block/basalt_side"),
          "smooth_basalt": ("minecraft:block/smooth_basalt", "minecraft:block/smooth_basalt")}
-VANILLA_TEXTURES = {t for pair in ROCKS.values() for t in pair}
+VANILLA_TEXTURES = {t for pair in ROCKS.values() for t in pair} | {"minecraft:block/moss_block"}  # 0.28.6: the dens' heaped moss
 # An overlay's face groups, and the faces of the cube each covers.
 OVERLAY_FACES = {"top": ("up",), "side": SIDES, "bottom": ("down",)}
 
@@ -613,6 +649,9 @@ TEMPLATES = {
     **{f"neon_mushrooms_{n}": _mushrooms(n) for n in plants_vent.MUSHROOM_LOOKS},
     "carpet_glow": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _flat("#texture", {}) + _flat("#glow", EMISSIVE)},
     "lichen": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _sheet("#texture", {})},
+    # 0.28.6: a heap of 1 to 8 layers (kind layers), as vanilla's snow_height models: the sides show the lower part of
+    # their texture, so a low heap is the foot of a tall one
+    **{f"layers_{n}": _layers(n) for n in range(1, 9)},
     "lichen_glow": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _sheet("#texture", {}) + _sheet("#glow", EMISSIVE)},
     # the vent field's glowing whole blocks (kind glow_cube): the block, then its overlay over the same faces
     "cube_glow": {"parent": "minecraft:block/block", "textures": {"particle": "#all"},
@@ -936,6 +975,10 @@ def block_assets():
         elif kind == "moss_carpet":
             models[bid] = {"parent": "minecraft:block/carpet", "textures": {"wool": ref(opts["texture"])}}
             states = {"variants": {"": {"model": ref(bid)}}}
+            if opts.get("frost"):
+                # 0.28.6: the den in a frost family's frost moss (MossbackDen.FROST)
+                models[bid + "_frost"] = {"parent": "minecraft:block/carpet", "textures": {"wool": ref(opts["frost"])}}
+                states = {"variants": {"frost=false": {"model": ref(bid)}, "frost=true": {"model": ref(bid + "_frost")}}}
             item = {"parent": ref(bid)}
         elif kind == "carpet":
             for t in texs:
@@ -945,7 +988,7 @@ def block_assets():
             for t in texs:
                 models[t] = plane_model(t, f"{MOD}:block/template/carpet", "carpet", "texture")
             states = {"variants": {f"facing={f},look={k}": dict({"model": ref(t)}, **turn) for k, t in enumerate(texs) for f, turn in FACE4.items()}}
-            drop = opts["drop"]
+            drop = opts.get("drop", bid)
         elif kind == "lichen":
             for t in texs:
                 models[t] = plane_model(t, f"{MOD}:block/template/lichen", "lichen", "texture")
@@ -1067,6 +1110,20 @@ def block_assets():
             else:
                 states = {"variants": {"": {"model": ref(bid)}}}
                 item = {"parent": ref(bid)}
+        elif kind == "layers":
+            # 0.28.6 (block.HeapBlock): a heap in layers of two pixels like vanilla's snow, its top and sides from option
+            # top and side (option tops: that many looks of the top, <top>, <top>_2 ...); each height in every look,
+            # turned four ways, so a heap's tops never line up
+            tops = [opts["top"]] + [f"{opts['top']}_{k}" for k in range(2, opts.get("tops", 1) + 1)]
+            for n in range(1, 9):
+                for k, top in enumerate(tops):
+                    models[f"{bid}_height{2 * n}" + (f"_{k + 1}" if k else "")] = {
+                        "parent": f"{MOD}:block/template/layers_{n}", "textures": {"top": top, "side": opts["side"]}}
+            states = {"variants": {f"layers={n}": pick([dict({"model": ref(f"{bid}_height{2 * n}" + (f"_{k + 1}" if k else ""))},
+                                                             **({"y": r} if r else {}))
+                                                        for k in range(len(tops)) for r in (0, 90, 180, 270)]) for n in range(1, 9)}}
+            item = {"parent": ref(f"{bid}_height4")}
+            drop = opts.get("drop", bid)
         elif kind == "pointed":
             # vanilla's states and models (block/pointed_dripstone, two crossed planes), with our textures
             variants = {}

@@ -9,6 +9,7 @@
     "dune_lily",
     "filament_grass",
     "filament_tuft",
+    "frost_spore_stalks",
     "frostberry_vine",
     "frostberry_vine_plant",
     "glow_cap",
@@ -36,6 +37,7 @@
     "small_sapphire_bud",
     "smoulder_lichen",
     "snowbell",
+    "spore_stalks",
     "tall_filament_grass",
     "tall_seep_reeds",
     "thick_blue_lichen",
@@ -50,6 +52,7 @@
     "ash_fern",
     "cinder_chain",
     "ember_crust",
+    "mossback_nest",
     "smooth_ember_crust"
   ]
 }

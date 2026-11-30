@@ -1,0 +1,342 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks"
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2"
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3"
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4"
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks"
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2"
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3"
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "y": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "y": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "y": 180,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "y": 180,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "y": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "y": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "x": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "x": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "x": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": [
+        {
+          "model": "explorationremix:block/claw_marks",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_3",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "explorationremix:block/claw_marks_4",
+          "x": 90,
+          "uvlock": true
+        }
+      ]
+    }
+  ]
+}
