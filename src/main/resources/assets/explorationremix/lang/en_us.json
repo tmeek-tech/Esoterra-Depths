@@ -333,14 +333,12 @@
   "subtitles.explorationremix.ambient.basalt.loop": "The deep rock rumbles",
   "subtitles.explorationremix.ambient.blue.additions": "A drip echoes",
   "subtitles.explorationremix.ambient.blue.loop": "Water roars far below",
-  "subtitles.explorationremix.ambient.frozen.additions": "Ice settles",
   "subtitles.explorationremix.ambient.frozen.loop": "A cold draft blows",
   "subtitles.explorationremix.ambient.gardens.additions": "A vent sighs far off",
   "subtitles.explorationremix.ambient.gardens.loop": "Air stirs",
   "subtitles.explorationremix.ambient.hollows.additions": "A distant rumble",
   "subtitles.explorationremix.ambient.hollows.loop": "The rock rumbles far off",
   "subtitles.explorationremix.ambient.upper.additions": "Water drips",
-  "subtitles.explorationremix.ambient.upper.cricket": "A cricket chirps",
   "subtitles.explorationremix.ambient.upper.crickets": "Crickets chirp",
   "subtitles.explorationremix.ambient.wasteland.additions": "A distant rumble",
   "subtitles.explorationremix.ambient.wasteland.loop": "The rock rumbles below",
@@ -375,6 +373,8 @@
   "subtitles.explorationremix.guard.block": "Blade blocks",
   "subtitles.explorationremix.guard.parry": "Blade parries",
   "subtitles.explorationremix.guard.raise": "Blade raised",
+  "subtitles.explorationremix.lake_ice.crack": "Lake ice cracks",
+  "subtitles.explorationremix.lake_ice.song": "Lake ice sings",
   "subtitles.explorationremix.lava.rumble": "The deep rock rumbles",
   "subtitles.explorationremix.lava.surge": "Lava surges up",
   "subtitles.explorationremix.lava_bomb.burst": "A lava bomb bursts",
@@ -414,6 +414,5 @@
   "subtitles.explorationremix.swing.heavy": "Blade chops",
   "subtitles.explorationremix.swing.light": "Blade swishes",
   "subtitles.explorationremix.swing.smash": "Blade smashes down",
-  "subtitles.explorationremix.swing.thrust": "Blade thrusts",
-  "subtitles.explorationremix.vent.simmer": "A vent hisses"
+  "subtitles.explorationremix.swing.thrust": "Blade thrusts"
 }

@@ -21,7 +21,6 @@ import com.explorationremix.block.SubmergedPlantBlock;
 import com.explorationremix.block.TallCavePlantBlock;
 import com.explorationremix.block.TallNeonPlantBlock;
 import com.explorationremix.block.TubeWormsBlock;
-import com.explorationremix.block.VentCrownBlock;
 import com.explorationremix.block.WallTubeWormsBlock;
 import com.explorationremix.block.WaterfallIceBlock;
 import net.minecraft.core.Direction;
@@ -381,8 +380,11 @@ public final class ERBlocks {
     public static final RegistryObject<Block> THIN_GLOW_MAT = block("thin_glow_mat", () -> new NeonBlock(onDeepslate().mapColor(ERBlocks::neonMap).lightLevel(s -> 6)));
     /** The giant mushrooms' cap, neon all over with darker specks. */
     public static final RegistryObject<Block> GLOW_CAP = block("glow_cap", () -> new NeonBlock(mushroomBlock().mapColor(ERBlocks::neonMap).lightLevel(s -> 13)));
-    /** The bright mineral rim of a live vent's mouth: crystalline neon crust on blackstone, the brightest of the set. */
-    public static final RegistryObject<Block> VENT_CROWN = block("vent_crown", () -> new VentCrownBlock(onBlackstone().mapColor(ERBlocks::neonMap).lightLevel(s -> 15)));
+    /**
+     * The bright mineral rim of a live vent's mouth: crystalline neon crust on blackstone, the brightest of the set. Silent
+     * since 0.28.1 (Taran: "remove the vent hissing noises in vents"); from 0.20.9 it hissed and simmered up close.
+     */
+    public static final RegistryObject<Block> VENT_CROWN = block("vent_crown", () -> new NeonBlock(onBlackstone().mapColor(ERBlocks::neonMap).lightLevel(s -> 15)));
     /**
      * Vent beads (the spire tip until round 3): rounded neon mineral knobs on blackstone, on every face (0.19.4's
      * knobs, back in round 4). They cap the small live spires, mix with the crown over a live vent's top and run down its

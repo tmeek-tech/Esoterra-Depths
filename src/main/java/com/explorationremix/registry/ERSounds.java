@@ -43,19 +43,22 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> LAVA_BOMB_FIZZ = register("lava_bomb.fizz");
 
     // Each layer's own ambience (0.20.9; tools/synth_layer_sounds.py makes the new files, tools/sounds.py says which).
-    // The Upper Caves: crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves, a stereo bed and a
-    // cricket (two in a big cave) singing now and then on the rock near the player, which goes quiet as they come close;
-    // the mod's upper caves' water drips (their biomes' additions).
+    // The Upper Caves: a far chorus of crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves
+    // (the single crickets that sang near the player went in 0.28.1: they read as birds); the mod's upper caves' water
+    // drips (their biomes' additions).
     public static final RegistryObject<SoundEvent> UPPER_CRICKETS = register("ambient.upper.crickets");
-    public static final RegistryObject<SoundEvent> UPPER_CRICKET = register("ambient.upper.cricket");
     public static final RegistryObject<SoundEvent> UPPER_ADDITIONS = register("ambient.upper.additions");
-    // The frozen caves, cold and still: a thin draft, ice ticking and now and then singing
+    // The frozen caves, cold and still: a thin draft (their ice cracks and sings only over a lake since 0.28.1, below)
     public static final RegistryObject<SoundEvent> FROZEN_LOOP = register("ambient.frozen.loop");
-    public static final RegistryObject<SoundEvent> FROZEN_ADDITIONS = register("ambient.frozen.additions");
-    // The Deep Gardens' hush and a far vent's sigh; a live vent's simmer up close (block.VentCrownBlock)
+    // The Deep Gardens' hush and a far vent's sigh (a live vent's hiss up close went in 0.28.1)
     public static final RegistryObject<SoundEvent> GARDENS_LOOP = register("ambient.gardens.loop");
     public static final RegistryObject<SoundEvent> GARDENS_ADDITIONS = register("ambient.gardens.additions");
-    public static final RegistryObject<SoundEvent> VENT_SIMMER = register("vent.simmer");
+    /**
+     * Lake ice (0.28.1, client.LakeIceSounds): over any frozen lake, river or sea, the ice cracking round the player and
+     * now and then singing far out across it.
+     */
+    public static final RegistryObject<SoundEvent> LAKE_ICE_CRACK = register("lake_ice.crack");
+    public static final RegistryObject<SoundEvent> LAKE_ICE_SONG = register("lake_ice.song");
     public static final RegistryObject<SoundEvent> BLUE_LOOP = register("ambient.blue.loop");
     public static final RegistryObject<SoundEvent> BLUE_ADDITIONS = register("ambient.blue.additions");
     // The Galleries' low steady rumble and lava pops; the Wasteland hears the rumble fainter, with rolls far off

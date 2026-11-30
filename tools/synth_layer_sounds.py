@@ -5,14 +5,20 @@ Taran (23 Nov 2026): "Change bird noises in the Upper Caves to calm, atmospheric
 should be quiet and the Basalt Galleries should have a low rumble."
 
 - Upper Caves: a soft far chorus of tree crickets echoing in a big cave (crickets_loop; Taran chose the chorus alone
-  over one with slow field crickets nearer in the loop), and single nearer crickets (cricket1-4, mono, so the game can
-  set them on the rock round the player, where they go quiet as you come close).
-- Frozen caves (the Frozen Root Vaults and the Frost Fern Grottos): no crickets in the cold, a thin draft (cold_draft),
-  the tick of ice (ice_tick1-3) and now and then the long falling song of ice under strain (ice_song1-3).
-- Deep Gardens: a hush, a faint draft through the chimneys (gardens_hush), a far-off vent breathing out (vent_sigh1-3),
-  and, close to a live vent's crown only, its hiss and simmer (vent_simmer1-3, mono, placed at the vent).
+  over one with slow field crickets nearer in the loop). The single nearer crickets set on the rock round the player
+  (cricket1-4) went in 0.28.1 (Taran: "remove ... the bird noises in the upper caves").
+- Frozen caves (the Frozen Root Vaults and the Frost Fern Grottos): no crickets in the cold, a thin draft (cold_draft).
+  Their ice ticks (ice_tick1-3) and far singing (ice_song1-3) went in 0.28.1 (Taran: "make the ice cracking noises only
+  play when you're over a lake"): the lake ice has its own now, below.
+- Deep Gardens: a hush, a faint draft through the chimneys (gardens_hush) and a far-off vent breathing out
+  (vent_sigh1-3). A live vent's hiss and simmer up close (vent_simmer1-3) went in 0.28.1 (Taran: "remove the vent hissing
+  noises in vents").
 - Basalt Galleries: a low steady rumble of the deep rock (deep_rumble). Smooth on purpose: no cracks, no grinding, no
   rolls, so the lava's warning rumbles (synth_lava_sounds.py), which roll and grind, still stand out from it.
+- Lake ice (0.28.1, played by the client over any frozen lake, in the caves or under the sky): the ice cracking round the
+  player (lake_crack1-4) and singing far out across the lake (lake_song1-3). Mono, so the game sets them on the ice, and
+  dry, with no cave in them: a lake under the sky has none, and Sound Physics gives a cave's its echo. Made from their
+  own seed, after the rest, so every sound above stays as it was.
 
 The beds and the far sounds are stereo (the game plays a stereo file round the listener as it is; only mono files are
 placed in the world), so a chorus is wide and its crickets each have a side. Every loop repeats seamlessly: noise,
@@ -64,6 +70,15 @@ def level_to(x, db, peak_db=-1.0):
     pk = np.max(np.abs(y))
     lim = 10 ** (peak_db / 20)
     return y * (lim / pk) if pk > lim else y
+
+
+def short_db(x, win=0.1):
+    """A one-shot's loudness: the A-weighted level of its loudest {win} seconds (a whole file's level counts the quiet
+    after a short sound, so two cracks of one loudness would differ by their tails)."""
+    xa = filt(x, aweight)
+    n = min(int(win * SR), xa.shape[-1])
+    c = np.cumsum(np.concatenate([[0.0], (xa if xa.ndim == 1 else xa.mean(axis=0)) ** 2]))
+    return 10 * np.log10(np.max(c[n:] - c[:-n]) / n + 1e-24)
 
 
 def fade(x, a=0.01, b=None):
@@ -507,6 +522,81 @@ def deep_rumble(rng):
     return level_to(hp(x, 28, 6), -40, peak_db=-2.0)
 
 
+# ----------------------------------------------------------------------------------------------- lake ice (0.28.1)
+
+def falling_whistle(rng, dur, f_hi, f_lo, gain=1.0):
+    """A wave running through a sheet of ice, heard as a whistle falling from f_hi to f_lo over dur seconds: in ice the
+    high notes travel faster, so they arrive first (the frozen caves' ice_song had two of these)."""
+    m = int(dur * SR)
+    u = np.arange(m) / SR
+    t0 = dur / (np.sqrt(f_hi / f_lo) - 1)
+    f = f_hi * (t0 / (u + t0)) ** 2
+    env = np.minimum(1, u / 0.01) * np.exp(-u / (dur * 0.45)) * (0.4 + 0.6 * (1 - f / f_hi))
+    # dying away smoothly at the end (cut off there, a whistle clicks; the old song's cave hid it)
+    env *= np.sin(np.pi / 2 * np.clip((dur - u) / (0.3 * dur), 0, 1)) ** 2
+    return tone(f, env, ((1, 1.0), (2, 0.06))) * gain
+
+
+def lake_crack(rng):
+    """Lake ice cracking near the player (mono; the game sets it on the ice a few blocks off). The crisp snap and short
+    glassy ring of the frozen caves' old ice ticks, which Taran knew as ice cracking, now with the sheet's own voice
+    under them: a soft low give of the ice, a quick falling zing as the crack runs off through it (high notes first, as
+    in the ice song), and the sheet ringing on a moment, low and dark. Dry: no cave in it."""
+    n = int(1.2 * SR)
+    t = np.arange(n) / SR
+    # the snap: a tiny burst of noise, all highs
+    m = int(0.0025 * SR)
+    click = np.zeros(n)
+    click[:m] = rng.standard_normal(m) * np.exp(-np.arange(m) / (0.0006 * SR))
+    # (nothing over 12 kHz, which no one hears in it and the game's encoder drops, so it spends no headroom)
+    click = filt(click, lambda f: highpass(1800, 2)(f) * lowpass(12000, 2)(f))
+    # its short glassy ring
+    ring = np.zeros(n)
+    base = rng.uniform(2200, 3400)
+    for ratio, a, dec in ((1.0, 1.0, 0.05), (1.62, 0.6, 0.035), (2.37, 0.4, 0.025), (3.11, 0.25, 0.018)):
+        ring += a * np.sin(2 * np.pi * base * ratio * t + rng.uniform(0, 6)) * np.exp(-t / dec)
+    # the zing, a few milliseconds behind the snap
+    zing = np.zeros(n)
+    d = rng.uniform(0.07, 0.13)
+    add_clipped(zing, falling_whistle(rng, d, rng.uniform(5200, 7200), rng.uniform(900, 1400)), int(rng.uniform(0.003, 0.009) * SR))
+    # the sheet giving under the weight: a soft low thud, sagging a little in pitch
+    f0 = rng.uniform(55, 80)
+    give = tone(f0 * (1 - 0.12 * np.minimum(1, t / 0.2)), np.minimum(1, t / 0.005) * np.exp(-t / 0.1), ((1, 1.0), (2, 0.35), (3, 0.1)))
+    # and the sheet ringing on, low and dark, the ice's own (not a cave's)
+    body = filt(rng.standard_normal(n), lambda f: bandpass(rng.uniform(700, 1100), 1.2)(f) * lowpass(2200, 2)(f))
+    body *= np.exp(-t / 0.15) * (1 - np.exp(-t / 0.008))
+    body *= 0.012 / (np.std(body[:int(0.2 * SR)]) + 1e-12)
+    dry = click + 0.08 * ring + 0.06 * zing + 0.22 * give + body
+    # levelled by its loudest tenth of a second: a little over the old ticks, which were played at 0.7 all round the
+    # listener (this one is set a few blocks off, so it comes to the ear a little softer than it leaves the ice)
+    x = hp(dry, 35, 2)
+    x *= 10 ** ((-38 - short_db(x)) / 20)
+    pk = np.max(np.abs(x))
+    if pk > 10 ** (-3 / 20):
+        x *= 10 ** (-3 / 20) / pk
+    return fade(x, 0.001, 0.3)
+
+
+def lake_song(rng):
+    """Lake ice singing somewhere out across the lake (mono; the game sets it far out on the ice): the frozen caves' old
+    falling whistle and a fainter second one, then the wave coming back off the far shores through the ice, each echo
+    later, fainter, darker and more drawn out (the longer a wave runs in ice, the more its notes spread). Far off, so the
+    highs are worn. Dry: the lake's echoes are in the ice, not in a cave."""
+    n = int(4.4 * SR)
+    dry = np.zeros(n)
+    calls = [(0.05, 1.0)]
+    calls.append((rng.uniform(0.35, 0.6), rng.uniform(0.35, 0.55)))
+    for at, g in calls:
+        d, f_hi, f_lo = rng.uniform(0.45, 0.8), rng.uniform(3200, 4200), rng.uniform(180, 320)
+        add_clipped(dry, falling_whistle(rng, d, f_hi, f_lo, g), int(at * SR))
+        for k, (lag, eg, spread, dark) in enumerate(((rng.uniform(0.45, 0.7), 0.32, 1.35, 0.85),
+                                                      (rng.uniform(1.0, 1.4), 0.17, 1.8, 0.72),
+                                                      (rng.uniform(1.7, 2.3), 0.08, 2.4, 0.6))):
+            echo = falling_whistle(rng, d * spread, f_hi * dark, f_lo, g * eg)
+            add_clipped(dry, filt(echo, lowpass(4000 * dark, 1)), int((at + lag) * SR))
+    return fade(level_to(hp(far(dry, 5000), 120, 2), -36), 0.003, 0.8)
+
+
 # ----------------------------------------------------------------------------------------------- main
 
 def main():
@@ -521,23 +611,37 @@ def main():
     crng = np.random.default_rng(7)
     loop = crickets_loop(crng, "chorus")  # the page's "far chorus only" clip, Taran's pick
     save_ogg("crickets_loop", loop, 3)
+    # The sounds retired in 0.28.1 (the near crickets, the frozen caves' ice ticks and songs, the vents' simmer) are still
+    # made, though no longer saved, so that every sound after them comes out as it was heard.
     for k, (f0, period, chirps, syl) in enumerate(((3600, 1.1, 5, 3), (3950, 0.95, 6, 3), (3380, 1.3, 4, 4), (3750, 1.0, 5, 4)), 1):
-        save_ogg(f"cricket{k}", near_cricket(rng, f0, period, chirps, syl))
+        near_cricket(rng, f0, period, chirps, syl)
     save_ogg("cold_draft", cold_draft(rng), 3)
-    for k in range(1, 4):
-        save_ogg(f"ice_tick{k}", ice_tick(rng))
-    for k in range(1, 4):
-        save_ogg(f"ice_song{k}", ice_song(rng))
+    old_ticks = [ice_tick(rng) for _ in range(3)]
+    old_songs = [ice_song(rng) for _ in range(3)]
     save_ogg("gardens_hush", gardens_hush(rng), 3)
     for k in range(1, 4):
         save_ogg(f"vent_sigh{k}", vent_sigh(rng))
     for k in range(1, 4):
-        save_ogg(f"vent_simmer{k}", vent_simmer(rng))
+        vent_simmer(rng)
     save_ogg("deep_rumble", deep_rumble(rng), 3)
+    # 0.28.1: the lake ice's own, from a seed of their own
+    lrng = np.random.default_rng(20261130)
+    cracks = [lake_crack(lrng) for _ in range(4)]
+    songs = [lake_song(lrng) for _ in range(3)]
+    for k, x in enumerate(cracks, 1):
+        save_ogg(f"lake_crack{k}", x)
+    for k, x in enumerate(songs, 1):
+        save_ogg(f"lake_song{k}", x)
     if previews:
         save_mp3(os.path.join(previews, "crickets_both.mp3"), fade(both[:, :30 * SR], 1.5, 3))
         save_mp3(os.path.join(previews, "crickets_chorus.mp3"), fade(loop[:, :30 * SR], 1.5, 3))
         save_mp3(os.path.join(previews, "crickets_singers.mp3"), fade(crickets_loop(crng, "singers")[:, :30 * SR], 1.5, 3))
+        # the lake ice beside the frozen caves' old ticks and song, a moment's silence between
+        gap = np.zeros(int(1.2 * SR))
+        mono = lambda x: x.mean(axis=0) * np.sqrt(2) if x.ndim == 2 else x
+        save_mp3(os.path.join(previews, "old_ice_ticks_and_song.mp3"), np.concatenate([np.concatenate([mono(x), gap]) for x in old_ticks + old_songs[:1]]))
+        save_mp3(os.path.join(previews, "lake_ice_cracks.mp3"), np.concatenate([np.concatenate([x, gap]) for x in cracks]))
+        save_mp3(os.path.join(previews, "lake_ice_songs.mp3"), np.concatenate([np.concatenate([x, gap]) for x in songs]))
 
 
 if __name__ == "__main__":
