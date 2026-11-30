@@ -17,8 +17,8 @@ package com.explorationremix.world.terrain;
  * <p>Since 0.14 (Taran, 2026-11-12: no unbreakable band, the Fern Rifts are the way between the Upper Caves and the Blue
  * Reaches) each den gate's passage is a deep rift ({@link #denRifts}): a ferny crack from the den's ledge on the old floor
  * down through band 1 into the Blue Reaches' landing. Its floor follows the passage's course down, so it walks like the
- * passage did; its walls rise about 36 blocks over the den's ledge. From 0.14 to 0.26.9 band 1 was plain rock; since
- * 0.27.0 it is band stone again ({@link #bandOne}, Taran, 2026-11-30), so the den rifts are the only ways through it, and
+ * passage did; its walls rise about 36 blocks over the den's ledge. From 0.14 to 0.27.3 band 1 was plain rock; since
+ * 0.27.4 it is band stone again ({@link #bandOne}, Taran, 2026-11-30), so the den rifts are the only ways through it, and
  * each den's crack runs on to the Upper Caves' nearest Fern Rift ({@code UpperShapes}' den links).
  */
 public final class Terrain {
@@ -100,9 +100,9 @@ public final class Terrain {
      */
     public volatile boolean denRifts = true;
     /**
-     * Whether band 1 is band stone round the den rifts (0.27.0, Taran, 2026-11-30: "add band stone back between the upper
+     * Whether band 1 is band stone round the den rifts (0.27.4, Taran, 2026-11-30: "add band stone back between the upper
      * caves and blue reaches"), so the den rifts are the only ways down to the Blue Reaches again; off, it is the Blue
-     * Reaches' deep rock, as from 0.14 to 0.26.9 ({@link Palette#bandStoneAt}). Set before any chunk is made.
+     * Reaches' deep rock, as from 0.14 to 0.27.3 ({@link Palette#bandStoneAt}). Set before any chunk is made.
      */
     public volatile boolean bandOne = true;
 
@@ -750,7 +750,7 @@ public final class Terrain {
 
     /**
      * The den gates as the Upper Caves' noise shapes see them ({@link UpperShapes.Dens}): how far across a column lies from
-     * their works ({@link #denClearance}), the dens themselves, from which a crack runs on to the nearest rift (0.27.0,
+     * their works ({@link #denClearance}), the dens themselves, from which a crack runs on to the nearest rift (0.27.4,
      * Taran: "have the mossback den connect to silver fern rifts"), and what such a link keeps clear of.
      */
     public UpperShapes.Dens upperDens() {

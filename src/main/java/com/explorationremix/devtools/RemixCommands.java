@@ -63,11 +63,11 @@ import java.util.Locale;
  *     middle, facing the mouth of its passage down</li>
  *     <li>{@code /remix dengates}: the den gates in the nine cells round you, nearest first: each one's index in its
  *     cell, the middle of its upper landing, how far away it is, the top of its ramp up into the pack's caves, and in
- *     the Upper Caves from noise where its link to the rifts meets one (0.27.0)</li>
+ *     the Upper Caves from noise where its link to the rifts meets one (0.27.4)</li>
  *     <li>{@code /remix dengates reach}: for each of those whose landing is loaded, whether a flood through open blocks
  *     from its landing (loaded chunks only, never down its passage) gets out into the pack's caves or stays blind</li>
  *     <li>{@code /remix dengates link [along]}, {@code /remix tp denlink [along]}: the spot on the floor of the nearest
- *     den's link to the rifts (0.27.0), {@code along} blocks along it from the den's middle (20 if not given; negative:
+ *     den's link to the rifts (0.27.4), {@code along} blocks along it from the den's middle (20 if not given; negative:
  *     that far short of where it meets the rift), facing on along it to the rift: said (from the console too), or
  *     stood on</li>
  *     <li>{@code /remix tp bedrock}: the bedrock landing of the last layer's network in this cell, when the last layer
@@ -417,7 +417,7 @@ public final class RemixCommands {
     }
 
     /**
-     * The nearest den's link to the rifts (0.27.0, UpperShapes.DenLink): the spot on its floor {@code along} blocks along
+     * The nearest den's link to the rifts (0.27.4, UpperShapes.DenLink): the spot on its floor {@code along} blocks along
      * it from the den's middle (negative: short of where it meets the rift), facing on along it; said, and with
      * {@code tp} the player stood there. Needs the Upper Caves from noise with their rifts on.
      */
@@ -461,7 +461,7 @@ public final class RemixCommands {
      * The den gates in the nine cells round the command's position, nearest first: each one's index in its cell, the
      * middle of its upper landing (over its floor), how far away it is, the top of its ramp up into the pack's caves,
      * and with the Upper Caves from noise where its link to the rifts meets a rift (on the rift's floor) and how long
-     * it is (0.27.0). Works from the console.
+     * it is (0.27.4). Works from the console.
      */
     private static int denGates(CommandContext<CommandSourceStack> c) {
         Terrain t = terrain(c);

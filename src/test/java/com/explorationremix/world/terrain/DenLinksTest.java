@@ -7,7 +7,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Mossback dens' links to the Upper Caves' rifts (0.27.0, {@link UpperShapes.DenLink}) and band 1's band stone round
+ * The Mossback dens' links to the Upper Caves' rifts (0.27.4, {@link UpperShapes.DenLink}) and band 1's band stone round
  * the den rifts ({@link Palette#bandStoneAt}), against the made-up world of {@link EntrancesTest}: nearly every den gets a
  * link; each walks from the den's ledge to a rift open at full width in one-block steps with room to stand; it keeps clear
  * of the other dens' works and its own den's ramp and way down; no water stands or runs in it; and band 1 is band stone
@@ -185,9 +185,9 @@ class DenLinksTest {
     }
 
     /**
-     * Band 1 is band stone from edge to edge (0.27.0): its rows but for {@link Palette#BAND_EDGE} at each end always, none
+     * Band 1 is band stone from edge to edge (0.27.4): its rows but for {@link Palette#BAND_EDGE} at each end always, none
      * further out, its edges wandering both ways, so it is 10 to 22 rows thick and about 16 on average; and with band 1
-     * plain rock ({@link Terrain#bandOne} off) there is none, as from 0.14 to 0.26.9.
+     * plain rock ({@link Terrain#bandOne} off) there is none, as from 0.14 to 0.27.3.
      */
     @Test
     void bandOneIsBandStoneWithWanderingEdges() {

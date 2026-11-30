@@ -19,7 +19,7 @@ package com.explorationremix.world.terrain;
  *     into the floor's flat stretches (each held by a dry lip where the floor steps down), and springs high on the walls
  *     whose water falls into it. They never reach the ground, and they pinch shut short of the den gates' works
  *     ({@link Dens}), whose own rifts go on down into the Blue Reaches ({@code Terrain.denRift}); but from behind each
- *     Mossback den a crack of the same kind runs on to the nearest of them (0.27.0, {@link DenLink}), so walking a rift
+ *     Mossback den a crack of the same kind runs on to the nearest of them (0.27.4, {@link DenLink}), so walking a rift
  *     can lead to a den and the way down. The Silver Fern Rift's look.</li>
  *     <li><b>Halls</b>, about 60 to 85 blocks down: wide caverns where a slow field rises over its threshold, floors in
  *     three-block terraces with pools sunk into them, stalactites (icicles under cold ground) and stalagmites; here and
@@ -81,7 +81,7 @@ public final class UpperShapes {
      */
     static final double RIFT_CUT_SCALE = 220, RIFT_CUT = -0.05, RIFT_CUT_EASE = 0.15;
     /**
-     * The den links (0.27.0, Taran, 2026-11-30: "have the mossback den connect to silver fern rifts"): from behind each
+     * The den links (0.27.4, Taran, 2026-11-30: "have the mossback den connect to silver fern rifts"): from behind each
      * Mossback den a crack of the rifts' own kind runs on to the nearest rift whose crack is open at full width, looked
      * for from {@link #LINK_MIN} to {@link #LINK_REACH} blocks across from the den's middle on a {@link #LINK_STEP}-block
      * grid ({@link DenLink}).
@@ -350,7 +350,7 @@ public final class UpperShapes {
         int rFloor;
         boolean springDone;
         int springY;
-        // ---- a den's link to the rifts (0.27.0): the nearest one's crack over the column, as the web's (DenLink)
+        // ---- a den's link to the rifts (0.27.4): the nearest one's crack over the column, as the web's (DenLink)
         boolean dOn;
         double dLine, dTop, dScale;
         int dFloor;
@@ -1678,7 +1678,7 @@ public final class UpperShapes {
     private static final DenLink[] NO_LINKS = new DenLink[0];
 
     /**
-     * A Mossback den's link to the rifts (0.27.0, Taran: "have the mossback den connect to silver fern rifts"): a crack of
+     * A Mossback den's link to the rifts (0.27.4, Taran: "have the mossback den connect to silver fern rifts"): a crack of
      * the rifts' own kind ({@link #crackDist}: their cross-section, ledges and roughness), whose middle line sets out from
      * the den's middle along the way out behind it and bends round to meet the nearest rift's crack square on, crossing a
      * little past its middle line, wandering a few blocks either way as it goes (a slow noise along it, none at its

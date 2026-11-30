@@ -23,7 +23,7 @@ public final class Palette {
     private final Perlin riftN;
     // 0.20.1: the wander of the Frost Fern Grotto's icy depths
     private final Perlin iceN;
-    // 0.27.0: the wander of band 1's top and bottom edges
+    // 0.27.4: the wander of band 1's top and bottom edges
     private final Perlin edgeN;
     /** What the noise fields of the two bottom layers tell the dressing ({@link LookQueries}). */
     private final LookQueries looks;
@@ -127,7 +127,7 @@ public final class Palette {
     // ============================================================================================== band 1
 
     /**
-     * How far band 1's top and bottom edges wander from its rows (0.27.0): its band stone reaches up to this many rows
+     * How far band 1's top and bottom edges wander from its rows (0.27.4): its band stone reaches up to this many rows
      * over its top into the pack's old floor, or stops as many short of it, and likewise at its bottom into the Blue
      * Reaches' seal ({@link Terrain#SEAL}, 4 rows of rock under the band that no cave opens), so where a den rift cuts
      * through it its walls show a dark layer with natural edges, never a ruled stripe. About 16 rows thick, 10 to 22.
@@ -135,8 +135,8 @@ public final class Palette {
     public static final int BAND_EDGE = 3;
 
     /**
-     * Whether a block is band 1's band stone (0.27.0, Taran: "add band stone back between the upper caves and blue
-     * reaches"; from 0.14 to 0.26.9 band 1 was the Blue Reaches' rock, which can be dug): band 1's rows, give or take
+     * Whether a block is band 1's band stone (0.27.4, Taran: "add band stone back between the upper caves and blue
+     * reaches"; from 0.14 to 0.27.3 band 1 was the Blue Reaches' rock, which can be dug): band 1's rows, give or take
      * {@link #BAND_EDGE} at its top and bottom, each edge wandering with a slow noise and ragged by a block or so. The
      * den rifts are the only ways through it. False everywhere when band 1 is plain rock ({@link Terrain#bandOne}).
      */
@@ -167,7 +167,7 @@ public final class Palette {
      * The rock of band 1's rows ({@link Terrain#denRifts}): band stone ({@link #bandStoneAt}), and where its wandering
      * edges stop short of its rows, the rock it meets there: the pack's old floor's deepslate over it, the Blue Reaches'
      * deep rock under it. With band 1 plain rock ({@link Terrain#bandOne} off) all of it is the Blue Reaches' deep rock,
-     * as from 0.14 to 0.26.9.
+     * as from 0.14 to 0.27.3.
      */
     public Rock bandOneRock(int x, int y, int z) {
         if (bandStoneAt(x, y, z)) return Rock.BAND_STONE;

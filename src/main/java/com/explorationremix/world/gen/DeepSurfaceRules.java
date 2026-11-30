@@ -150,7 +150,7 @@ public final class DeepSurfaceRules {
                     Rock r = t.palette.shell(x, y, z, a.er$stoneDepthAbove(), a.er$stoneDepthBelow(), a.er$waterHeight() != Integer.MIN_VALUE);
                     return DeepMaterials.state(r);
                 }
-                // the pack's old bedrock floor, where band 1's band stone reaches up into it here and there (0.27.0)
+                // the pack's old bedrock floor, where band 1's band stone reaches up into it here and there (0.27.4)
                 if (y <= packFloor + 5) return t.palette.bandStoneAt(x, y, z) ? bandStone : deepslate;
                 if (sh != null) {
                     // The noise shapes' roots, icicles, stalactites and stalagmites, whatever biome holds them.

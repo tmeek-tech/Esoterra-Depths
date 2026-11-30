@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * cones, not on the walls and vault over them; crying obsidian sparingly;
  * columns that read one by one; no magma shore where the Wasteland keeps its lava off an opening; and the rock of layers
  * 0 and 1 and of the upper caves exactly as 0.5.0 made it (but where the Blue Reaches' ways moved, where main's den
- * gates brought their landings and moved the rift for them, and where band 1's band stone came back in 0.27.0).
+ * gates brought their landings and moved the rift for them, and where band 1's band stone came back in 0.27.4).
  */
 class PaletteLooksTest {
     private static final long SEED = 8675309L;
@@ -123,7 +123,7 @@ class PaletteLooksTest {
         // Cavern's iron hematite (in its stone, limestone or calcite), so the by-biome and upper caves answers move.
         // Hashed with every gold, copper and iron ore, vanilla's or the new, as one token for each metal, both answer the
         // same before and after (bcebb7668b40a196 by biome, b9b9c94cad6dddc0 upper caves): only which ore block an ore is
-        // changed. The interior, the public path and the cold caves answer as before. Pinned again for 0.27.0 (Taran,
+        // changed. The interior, the public path and the cold caves answer as before. Pinned again for 0.27.4 (Taran,
         // 2026-11-30: "add band stone back between the upper caves and blue reaches"): where the den gates are rifts band
         // 1 is band stone again (Palette.bandStoneAt), its top and bottom edges wandering up to three rows past its own,
         // which changes 1,934 of band 1's 2,000 samples (1,917 now band stone, 17 the old floor's deepslate where its top
@@ -158,8 +158,8 @@ class PaletteLooksTest {
                 hPublic = hPublic * 31 + p.shell(x, y, z, above, below, wet).name().hashCode();
             }
         }
-        // 0.14 to 0.26.9: band 1 was the Blue Reaches' deep rock where the den gates are rifts (Terrain.denRifts); from
-        // 0.27.0 it is band stone there again, with wandering edges (Terrain.bandOne). With the den rifts off it is band
+        // 0.14 to 0.27.3: band 1 was the Blue Reaches' deep rock where the den gates are rifts (Terrain.denRifts); from
+        // 0.27.4 it is band stone there again, with wandering edges (Terrain.bandOne). With the den rifts off it is band
         // stone row for row, as before 0.14, so the bands' part of the first answer is the last pin's
         long hPublicOld = hPublic;
         for (int b = 1; b <= 3; b++) for (int k = 0; k < 2000; k++) {

@@ -145,7 +145,7 @@ public final class DeepMaterials {
     /**
      * Rock below the pack's old floor, as decided while the noise is filled: bedrock at the very bottom, band stone in
      * the bands (band 1's with wandering edges where the den gates are rifts, {@code Palette.bandStoneAt}; from 0.14 to
-     * 0.26.9 the Blue Reaches' deep rock), and the layer's deep rock far from any open space. Returns null for rock near
+     * 0.27.3 the Blue Reaches' deep rock), and the layer's deep rock far from any open space. Returns null for rock near
      * open space, which is left as plain stone for the surface pass to dress per biome.
      */
     @Nullable
@@ -158,7 +158,7 @@ public final class DeepMaterials {
         }
         int li = s.layerAt(y);
         if (li < 0) {
-            // band 1 where the den gates are rifts: band stone with wandering edges (0.27.0; plain rock from 0.14 to 0.26.9)
+            // band 1 where the den gates are rifts: band stone with wandering edges (0.27.4; plain rock from 0.14 to 0.27.3)
             if (t.denRifts && s.bandAt(y) == 1) return BY_ORDINAL[t.palette.bandOneRock(x, y, z).ordinal()];
             return BY_ORDINAL[Rock.BAND_STONE.ordinal()];
         }

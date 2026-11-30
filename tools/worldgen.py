@@ -579,7 +579,7 @@ def build_features():
             [count(12), SQUARE, layer(up), band("green"), BIOME])
     # Low down, specks of blue lichen on its asurine, light blue from below, as in the Deep Blue Rift. Only on the
     # asurine and never in solid patches: over the moss of the blend they read as lapis. No asurine buds (0.20.8,
-    # Taran's ask: "Remove asurine buds from Silver Fern Rifts"): the crystals stay the Blue Reaches' own. Since 0.27.0
+    # Taran's ask: "Remove asurine buds from Silver Fern Rifts"): the crystals stay the Blue Reaches' own. Since 0.27.4
     # on band 1's band stone too, where a den's rift cuts down through it.
     feature("silver_fern_rift/blue_lichen", "underground_decoration", ["silver_fern_rift"],
             attach(simple(f"{MOD}:blue_lichen"), "walls", 40, f"#{MOD}:fern_rift_lichen_rock", radius=5, height=4),
@@ -1324,7 +1324,7 @@ BLOCK_TAGS = {
                  # 0.23.3: Minecraft Remix's real ores in the veins still count as the rock round them
                  + [{"id": "#forge:ores", "required": False}],
     "asurine_lining": ["minecraft:deepslate_tiles"] + optional(["create:asurine"]),
-    # 0.27.0: what the Fern Rift's blue lichen grows on: its asurine, and band 1's band stone where a den's rift cuts
+    # 0.27.4: what the Fern Rift's blue lichen grows on: its asurine, and band 1's band stone where a den's rift cuts
     # through it, so specks of light blue carry the rift's blue band down into the dark layer.
     "fern_rift_lichen_rock": [f"#{MOD}:asurine_lining", f"{MOD}:band_stone"],
     "blue_rift_walls": ["minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:gravel", "minecraft:tuff", "minecraft:calcite",
