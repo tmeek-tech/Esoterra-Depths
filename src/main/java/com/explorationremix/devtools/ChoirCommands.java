@@ -1,6 +1,7 @@
 package com.explorationremix.devtools;
 
 import com.explorationremix.block.KeySocketBlock;
+import com.explorationremix.creature.choir.ChoirActs;
 import com.explorationremix.creature.choir.ChoirSummon;
 import com.explorationremix.creature.choir.HollowChoirEntity;
 import com.explorationremix.registry.ERBlocks;
@@ -35,14 +36,13 @@ import javax.annotation.Nullable;
  * {@code choir}, {@code choir summon} and {@code choir phase} ask only where the command came from, so the rig can
  * drive a whole fight from the server console with {@code execute positioned <x> <y> <z> run remix choir ...} and no
  * player on the server at all. Only {@code tp}, {@code city} and {@code keys} need one, since they move a player or
- * put something in their hands. {@code choir cut} (0.22.0) parts every standing tendril, which is how the rig gets to
- * the open core and through the phases in a scripted fight.
+ * put something in their hands.
  *
- * <p>For the fight's warnings (0.22.3): {@code choir act <blow>} has the Choir strike that blow next, and
- * {@code choir pose <blow> <tick>} holds a blow still at one tick of its clock, so a picture can be taken of exactly
- * what a player is shown at that moment ({@code choir pose off} lets it go). {@code choir phase} sets a Choir that is
- * up to the start of that phase as well as dressing its arena, so the later phases' blows can be seen without the
- * minutes of fighting that lead to them.
+ * <p>For the fight (the remake, 0.26.5): {@code choir act <blow>} has the Choir strike that blow next (now, or
+ * {@code in} a number of ticks), {@code choir pose <act> <tick>} holds any act still at one tick of its clock, so a
+ * picture can be taken of exactly what a player is shown at that moment ({@code pose hold} holds it as it stands,
+ * {@code pose off} lets it go), {@code choir crack} breaks it open at once, and {@code choir phase} sets a Choir that is
+ * up to the start of that phase as well as dressing its arena.
  */
 public final class ChoirCommands {
     /** How many cells out an arena or a city is looked for (each is 600 blocks across). */
@@ -58,7 +58,7 @@ public final class ChoirCommands {
                 .then(Commands.literal("city").executes(ChoirCommands::tpCity))
                 .then(Commands.literal("keys").executes(ChoirCommands::keys))
                 .then(Commands.literal("summon").executes(ChoirCommands::summon))
-                .then(Commands.literal("cut").executes(ChoirCommands::cut))
+                .then(Commands.literal("crack").executes(ChoirCommands::crack))
                 .then(blows(Commands.literal("act"), false))
                 .then(blows(Commands.literal("pose"), true)
                         .then(Commands.literal("hold").executes(ChoirCommands::hold))
@@ -67,18 +67,19 @@ public final class ChoirCommands {
                         .executes(c -> phase(c, IntegerArgumentType.getInteger(c, "phase")))));
     }
 
-    /** The blows by name, each to be struck now ({@code act}) or held at a tick of its clock ({@code pose}). */
+    /** The blows by name, each to be struck now ({@code act}); and every act by name, to be held at a tick ({@code pose}). */
     private static LiteralArgumentBuilder<CommandSourceStack> blows(LiteralArgumentBuilder<CommandSourceStack> on, boolean held) {
-        String[] names = {"windup", "slam", "toll", "grab", "bloom"};
-        int[] kinds = {HollowChoirEntity.ACT_WINDUP, HollowChoirEntity.ACT_SLAM, HollowChoirEntity.ACT_TOLL,
-                HollowChoirEntity.ACT_GRAB, HollowChoirEntity.ACT_BLOOM};
-        for (int i = 0; i < names.length; i++) {
-            int kind = kinds[i];
-            if (held) on.then(Commands.literal(names[i]).then(Commands.argument("tick", IntegerArgumentType.integer(0, 200))
-                    .executes(c -> pose(c, kind, IntegerArgumentType.getInteger(c, "tick")))));
-            else if (kind != HollowChoirEntity.ACT_SLAM) on.then(Commands.literal(names[i]).executes(c -> act(c, kind, 0))
-                    .then(Commands.literal("in").then(Commands.argument("ticks", IntegerArgumentType.integer(1, 600))
-                            .executes(c -> act(c, kind, IntegerArgumentType.getInteger(c, "ticks"))))));
+        for (int kind = 0; kind < ChoirActs.NAMES.length; kind++) {
+            int k = kind;
+            if (held) {
+                if (k == ChoirActs.STALK) continue;
+                on.then(Commands.literal(ChoirActs.NAMES[k]).then(Commands.argument("tick", IntegerArgumentType.integer(0, 400))
+                        .executes(c -> pose(c, k, IntegerArgumentType.getInteger(c, "tick")))));
+            } else if (ChoirActs.blow(k)) {
+                on.then(Commands.literal(ChoirActs.NAMES[k]).executes(c -> act(c, k, 0))
+                        .then(Commands.literal("in").then(Commands.argument("ticks", IntegerArgumentType.integer(1, 600))
+                                .executes(c -> act(c, k, IntegerArgumentType.getInteger(c, "ticks"))))));
+            }
         }
         return on;
     }
@@ -150,9 +151,19 @@ public final class ChoirCommands {
         out.append(String.format("%n  floor radius %.0f, rim radius %.0f, %d tiers of seats %.0f deep in all",
                 ChoirSites.FLOOR_R, ChoirSites.RIM_R, ChoirSites.STEPS, ChoirSites.DEPTH));
         out.append("\n  sockets filled: ").append(filled).append(" of 3");
-        if (fighting != null)
-            out.append(String.format("%n  the Choir is up: phase %d, %d tendrils standing, %.0f of %.0f health, %d sprouts",
-                    fighting.phase(), fighting.standingCount(), fighting.getHealth(), fighting.getMaxHealth(), fighting.sprouts()));
+        if (fighting != null) {
+            out.append(String.format("%n  the Choir is up: phase %d, %s (tick %d), %.0f of %.0f health, cracked %.0f%%",
+                    fighting.phase(), ChoirActs.NAMES[fighting.act()], fighting.actTick(), fighting.getHealth(),
+                    fighting.getMaxHealth(), fighting.crackLevel() * 100));
+            out.append(String.format("%n  at %.1f, %.1f, %.1f facing %.0f, %.1f from the dais's middle",
+                    fighting.getX(), fighting.getY(), fighting.getZ(), net.minecraft.util.Mth.wrapDegrees(fighting.getYRot()),
+                    Math.hypot(fighting.getX() - s.x(), fighting.getZ() - s.z())));
+            for (int i = 0; i < HollowChoirEntity.PARTS; i++) {
+                net.minecraft.world.phys.AABB b = fighting.partBox(i);
+                out.append(String.format("%n  %s box %.1f..%.1f, %.1f..%.1f, %.1f..%.1f", HollowChoirEntity.PART_NAMES[i],
+                        b.minX, b.maxX, b.minY, b.maxY, b.minZ, b.maxZ));
+            }
+        }
         for (int[] sk : ChoirArena.sockets(s)) out.append(String.format("%n  socket at %d, %.0f, %d", sk[0], s.rimY() + 1, sk[1]));
         // what generation has actually built since the server started, which is how a missing casket is told from a
         // city that was never generated
@@ -245,22 +256,17 @@ public final class ChoirCommands {
         return 1;
     }
 
-    /** Parts every tendril the nearest arena's Choir has standing, so its crown falls and its core opens. */
-    private static int cut(CommandContext<CommandSourceStack> c) {
-        Terrain t = terrain(c);
-        if (t == null) return 0;
-        ServerLevel level = overworld(c);
-        net.minecraft.world.phys.Vec3 from = at(c);
-        ChoirSites.Site s = level == null ? null : nearest(t, from.x, from.z);
-        HollowChoirEntity choir = s == null ? null : ChoirSummon.fighting(level, s);
-        if (choir == null) {
-            c.getSource().sendFailure(Component.literal("No Hollow Choir is up near here."));
+    /** Breaks open the nearest arena's Choir at once, so its open heart can be tested without the fight that leads to it. */
+    private static int crack(CommandContext<CommandSourceStack> c) {
+        HollowChoirEntity choir = up(c);
+        if (choir == null) return 0;
+        if (!choir.devCrack()) {
+            c.getSource().sendFailure(Component.literal("It cannot be cracked now: it is coming down, turning a phase,"
+                    + " dying, or already lies cracked open."));
             return 0;
         }
-        int n = choir.devCutAll();
-        c.getSource().sendSuccess(() -> Component.literal(n == 0 ? "It has no tendril standing: the crown is down or on its way."
-                : "Cut " + n + " tendrils: the crown falls and the core opens."), false);
-        return n;
+        c.getSource().sendSuccess(() -> Component.literal("The Choir cracks open: its heart takes triple for five seconds."), false);
+        return 1;
     }
 
     /** The Choir that is up in the arena nearest the command, or null with the failure already said. */
@@ -276,13 +282,13 @@ public final class ChoirCommands {
         return choir;
     }
 
-    /** Has the Choir strike a blow now: a slam (by its wind-up) at whoever is nearest, a toll, a grab or a bloom. */
+    /** Has the Choir strike a blow now (or in a while) at whoever is nearest. */
     private static int act(CommandContext<CommandSourceStack> c, int kind, int in) {
         HollowChoirEntity choir = up(c);
         if (choir == null) return 0;
         if (!choir.devActIn(kind, in)) {
-            c.getSource().sendFailure(Component.literal("It cannot strike that now: it is coming down, open or climbing,"
-                    + " or (for a slam) nobody stands within a rooted tendril's reach."));
+            c.getSource().sendFailure(Component.literal("It cannot strike now: it is coming down, turning a phase,"
+                    + " or lies cracked open or getting up."));
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal(in > 0 ? "The Choir strikes in " + in + " ticks." : "The Choir strikes."), false);
@@ -306,12 +312,11 @@ public final class ChoirCommands {
         HollowChoirEntity choir = up(c);
         if (choir == null) return 0;
         if (!choir.devPose(kind, tick)) {
-            c.getSource().sendFailure(Component.literal("It cannot be held in that now: it is coming down, open or"
-                    + " climbing, or (for a slam) nobody stands within a rooted tendril's reach."));
+            c.getSource().sendFailure(Component.literal("It cannot be held now: it is still falling into the arena."));
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal(kind < 0 ? "The Choir is let go."
-                : "The Choir is held at tick " + tick + " of that blow."), false);
+                : "The Choir is held at tick " + tick + " of its " + ChoirActs.NAMES[kind] + "."), false);
         return 1;
     }
 
@@ -326,11 +331,11 @@ public final class ChoirCommands {
             return 0;
         }
         ChoirSummon.dress(level, s, phase);
-        // a Choir that is up goes to the start of that phase with it, its tendrils grown again
+        // a Choir that is up goes to the start of that phase with it
         HollowChoirEntity choir = ChoirSummon.fighting(level, s);
         if (choir != null && phase >= 1) choir.devPhase(phase);
         c.getSource().sendSuccess(() -> Component.literal(phase == 0
-                ? "The arena is dressed as it is at rest: braziers lit, the sculk back to the dais, no sprouts."
+                ? "The arena is dressed as it is at rest: braziers lit, the sculk back to the dais, its pillars standing."
                 : "The arena is dressed for phase " + phase + "."), false);
         return 1;
     }
