@@ -117,6 +117,7 @@ GLOW = {
     "block/blue_glow_vines_plant_2": {"#8CC0FF", "#3F7FE8"},
 }
 GLOW.update(plants.GLOW)
+GLOW.update(giant_skein.GLOW)  # 0.28.9: the Rift Trophy's lit tip
 
 
 # =============================================================================================== Deep Gardens round 2

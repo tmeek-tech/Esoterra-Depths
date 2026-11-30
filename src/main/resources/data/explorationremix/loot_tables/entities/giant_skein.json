@@ -6,25 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "explorationremix:giant_skein_spine",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 3,
-                "max": 5
-              }
-            },
-            {
-              "function": "minecraft:looting_enchant",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 0,
-                "max": 2
-              }
-            }
-          ]
+          "name": "explorationremix:giant_skein_spine"
         }
       ]
     },
