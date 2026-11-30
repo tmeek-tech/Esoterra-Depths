@@ -19,7 +19,7 @@ harder.
 | Java | 17 |
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
-| mcremix | optional: rusted machine parts in the Rust Springs, and (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Create and vanilla parts, and vanilla's ores, stand in without it |
+| mcremix | optional: rusted machine parts in the Rust Springs, and (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Create and vanilla parts, and vanilla's ores, stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created (to y -832 before 0.19.6, when the
 Deep Gardens grew shorter). Existing chunks are not regenerated, so a world made with an older version keeps its old
@@ -195,6 +195,12 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * **Oasis hollows** under deserts (sandstone) and badlands (red sandstone and terracotta): a domed hollow round a
     turquoise pool under a skylight, with fan palms, oasis grass, glowing dune lilies and sand trickling from the
     ceiling.
+  * **Gold** (0.28.7): the only gold above the first band is **Native Gold**, vanilla's gold ore under that name (the
+    deepslate one is Deepslate Native Gold), in the badlands: about one badlands chunk in three holds a cluster of 3
+    to 6, in the stone (or its granite, diorite and andesite) from y 32 up to the ground, always starting in a wall,
+    floor or roof that shows it (a cave, a river tunnel, a canyon side). It drops raw gold, as vanilla's does. With
+    Minecraft Remix, its gold quartz veins are taken out from the first band's bottom up to the sky, the badlands'
+    mesas too, so gold quartz is an ore of the deep layers. Ground made before 0.28.7 keeps the gold it had.
   * **Plant caves** are much more common: about half of the pack's ordinary caves grow plants, and nine in ten of
     those 25 to 65 blocks under the ground, so a way down crosses one almost anywhere. Under cold ground they are the
     **Frost Fern Grotto**: blue frost moss, Immersive Weathering's frosty ferns, snowbells and frostberry vines, its
@@ -432,6 +438,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix lava freeze`, `/remix lava unfreeze` | holds the cycle where it is, or lets it run on |
 | `/remix lava length <minutes>` | the cycle's length from now on, keeping its place in the phase (0: back to the config's) |
 | `/remix deadends [radius]` | the blind cave ends left above the old floor in the loaded chunks round you, what lies round them, how many generation joined and why the rest were not, any lava in the caves there, and how many of the surface biome's ore placements generation let into the plant caves' and entrances' rock |
+| `/remix gold [radius]` | the gold in the loaded chunks within that many chunks (8 if not given), and how many of them are badlands: Native Gold (how many, in how many chunks, its rows, the nearest), gold quartz above the first band (and how much under badlands) and under it, and what generation set down and took out since the server started; works from the server console with `execute positioned` |
+| `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
 | `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
 | `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
 | `/remix groups spawn <kind>` | a group of `undead`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |

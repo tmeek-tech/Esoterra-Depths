@@ -147,6 +147,8 @@ public final class RemixCommands {
                 .then(com.explorationremix.rune.RuneCommands.command())
                 // 0.23.1: the rune stones, where they are and standing by one (RuneStoneCommands)
                 .then(com.explorationremix.rune.stone.RuneStoneCommands.command())
+                // 0.28.7: Native Gold and the gold quartz above the first band (GoldCommands)
+                .then(com.explorationremix.world.feature.GoldCommands.command())
                 .then(Commands.literal("entrances").executes(c -> entrances(c, 8))
                         .then(Commands.argument("cells", IntegerArgumentType.integer(1, 24)).executes(c -> entrances(c, IntegerArgumentType.getInteger(c, "cells")))))
                 .then(Commands.literal("deadends").executes(c -> deadEnds(c, 4))
