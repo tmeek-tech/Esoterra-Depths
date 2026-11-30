@@ -128,8 +128,8 @@ public final class EREntities {
     // never saved away as lost (setPersistenceRequired). Sent every other tick, so the tendrils move smoothly, and
     // tracked from twelve chunks off so the fight reads from the rim.
     public static final RegistryObject<EntityType<HollowChoirEntity>> HOLLOW_CHOIR = ENTITIES.register("hollow_choir",
-            () -> EntityType.Builder.of(HollowChoirEntity::new, MobCategory.MONSTER).sized(4.6F, 2.4F)
-                    .clientTrackingRange(12).updateInterval(2).fireImmune().build("hollow_choir"));
+            () -> EntityType.Builder.of(HollowChoirEntity::new, MobCategory.MONSTER).sized(3.0F, 3.4F)
+                    .clientTrackingRange(12).updateInterval(1).fireImmune().build("hollow_choir"));
 
     public static final RegistryObject<Item> HOLLOW_CHOIR_SPAWN_EGG = ERBlocks.ITEMS.register("hollow_choir_spawn_egg",
             () -> new ForgeSpawnEggItem(HOLLOW_CHOIR, 0x101822, 0x8EC2FF, new Item.Properties()));

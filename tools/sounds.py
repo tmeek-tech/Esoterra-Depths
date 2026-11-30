@@ -320,12 +320,13 @@ EMBER_SUBTITLES = {
 CREATURE_EVENTS.update(EMBER_EVENTS)
 CREATURE_SUBTITLES.update(EMBER_SUBTITLES)
 
-# The Hollow Choir, the Deep Dark's boss (0.21.9; tools/synth_choir_sounds.py makes the files): a ring of bone plates
-# with bells under it, hanging over its arena on six tendrils. Everything it has is a struck bell and cold, hollow
-# voices; the stone and bone of the arena is the rest. The toll is what the fight is read by, so it carries across the
-# whole bowl; toll_far is the same bell from the other side of the cavern and the trophy bell's idle note, so it
-# carries 160 blocks (the arena's own hint, heard before it is found). The windup is the tell before a slam, so it has
-# to be heard before the slam lands. The reliquary and the key are block sounds in an ancient city, heard close up.
+# The Hollow Choir, the Deep Dark's boss (remade in 0.26.5; tools/synth_choir_sounds.py makes the files): a beast of
+# bone and sculk on six legs with a crest of bone pipes along its back. Everything it sings is cold voices and those
+# pipes; everything it does is bone and stone. The fight is read by its sounds as much as by the signs on the floor, so
+# the tells (a blade drawn back, a breath drawn in, its song gathering) carry across the whole bowl, and so do the rings
+# of its song and its song under the fight (the drones, looped by the player's game, one for each phase). toll_far is
+# the trophy bell's idle note and a sleeping arena's toll, heard 160 blocks off. The reliquary and the key are block
+# sounds in an ancient city, heard close up.
 def choir(name, volume=1.0, attenuation=None, count=1):
     """One of the Choir's files, or the several a sound has (name_1, name_2, ...)."""
     out = []
@@ -338,33 +339,52 @@ def choir(name, volume=1.0, attenuation=None, count=1):
 
 CHOIR_EVENTS = {
     "choir.wake": choir("wake", 1.0, 64),
-    "choir.toll": choir("toll", 1.0, 48),
     "choir.toll_far": choir("toll_far", 0.8, 160),
-    "choir.windup": choir("windup", 1.0, 24),
-    "choir.slam": choir("slam", 1.0, 32),
-    "choir.tendril_cut": choir("tendril_cut", 1.0, 20),
-    "choir.fall": choir("fall", 1.0, 32),
+    "choir.land": choir("land", 1.0, 64),
+    "choir.step": choir("step", 0.8, 24, count=3),
+    "choir.blade": choir("blade", 1.0, 32),
+    "choir.swing": choir("swing", 1.0, 32),
+    "choir.strike": choir("strike", 1.0, 32),
+    "choir.slam": choir("slam", 1.0, 40),
+    "choir.bite": choir("bite", 1.0, 24),
+    "choir.tail": choir("tail", 1.0, 28),
+    "choir.breath": choir("breath", 1.0, 40),
+    "choir.gather": choir("gather", 1.0, 48),
+    "choir.song": choir("song", 1.0, 56),
+    "choir.charge": choir("charge", 1.0, 48),
+    "choir.smash": choir("smash", 1.0, 48),
+    "choir.parried": choir("parried", 1.0, 24),
+    "choir.crack": choir("crack", 1.0, 48),
+    "choir.collapse": choir("collapse", 1.0, 40),
     "choir.rise": choir("rise", 1.0, 32),
-    "choir.core": choir("core", 0.9, count=3),
+    "choir.phase": choir("phase", 1.0, 64),
+    "choir.knock": choir("knock", 0.8, 16),
     "choir.bloom": choir("bloom", 1.0, 40),
     "choir.sprout": choir("sprout", 0.5, 12),
     "choir.hurt": choir("hurt", 1.0, 24, count=2),
     "choir.idle": choir("idle", 0.7, 32),
     "choir.death": choir("death", 1.0, 64),
+    "choir.drone_1": choir("drone_1", 1.0, 48),
+    "choir.drone_2": choir("drone_2", 1.0, 48),
+    "choir.drone_3": choir("drone_3", 1.0, 48),
     "choir.reliquary": choir("reliquary", 0.8),
     "choir.key_set": choir("key_set", 0.8),
-    "choir.grab": choir("grab", 1.0, 40),
-    "choir.root": choir("root", 0.8, 24),
 }
 CHOIR_SUBTITLES = {
-    "choir.wake": "The Hollow Choir wakes", "choir.toll": "Hollow Choir tolls",
-    "choir.toll_far": "A bell tolls far off", "choir.windup": "A tendril lifts",
-    "choir.slam": "A tendril slams down", "choir.tendril_cut": "A tendril parts",
-    "choir.fall": "The crown falls", "choir.rise": "The crown rises", "choir.core": "The core is struck",
+    "choir.wake": "The Hollow Choir wakes", "choir.toll_far": "A bell tolls far off",
+    "choir.land": "The Hollow Choir lands", "choir.step": "Hollow Choir steps",
+    "choir.blade": "A blade is drawn back", "choir.swing": "A blade sweeps", "choir.strike": "A blade strikes stone",
+    "choir.slam": "Hollow Choir slams down", "choir.bite": "Hollow Choir snaps", "choir.tail": "A tail lashes",
+    "choir.breath": "Hollow Choir draws breath", "choir.gather": "Hollow Choir's song gathers",
+    "choir.song": "Hollow Choir sings", "choir.charge": "Hollow Choir charges", "choir.smash": "A pillar shatters",
+    "choir.parried": "A blade is turned aside", "choir.crack": "Hollow Choir's heart cracks",
+    "choir.collapse": "Hollow Choir crashes down", "choir.rise": "Hollow Choir rises",
+    "choir.phase": "Hollow Choir's song rises", "choir.knock": "A blow glances off",
     "choir.bloom": "Sculk blooms", "choir.sprout": "A sprout rises", "choir.hurt": "Hollow Choir hurts",
     "choir.idle": "The Hollow Choir hums", "choir.death": "Hollow Choir dies",
+    "choir.drone_1": "The Hollow Choir sings", "choir.drone_2": "The Hollow Choir sings",
+    "choir.drone_3": "The Hollow Choir sings",
     "choir.reliquary": "A reliquary grinds open", "choir.key_set": "A choir key settles",
-    "choir.grab": "The floor draws in", "choir.root": "A tendril takes root",
 }
 CREATURE_EVENTS.update(CHOIR_EVENTS)
 CREATURE_SUBTITLES.update(CHOIR_SUBTITLES)
