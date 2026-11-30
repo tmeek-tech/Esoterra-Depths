@@ -107,6 +107,8 @@ public final class DeepMaterials {
                 case LIMESTONE_HEMATITE -> remix("limestone_hematite_ore", Blocks.IRON_ORE);
                 case CALCITE_HEMATITE -> remix("calcite_hematite_ore", Blocks.IRON_ORE);
                 case KIMBERLITE_DIAMOND -> remix("kimberlite_diamond_ore", Blocks.DEEPSLATE_DIAMOND_ORE);
+                case SAPPHIRE -> ERBlocks.SAPPHIRE_BLOCK.get().defaultBlockState();
+                case BUDDING_SAPPHIRE -> ERBlocks.BUDDING_SAPPHIRE.get().defaultBlockState();
             };
             STATES.put(r, s);
             BY_ORDINAL[r.ordinal()] = s;

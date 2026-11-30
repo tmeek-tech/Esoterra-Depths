@@ -123,7 +123,11 @@ class PaletteLooksTest {
         // Cavern's iron hematite (in its stone, limestone or calcite), so the by-biome and upper caves answers move.
         // Hashed with every gold, copper and iron ore, vanilla's or the new, as one token for each metal, both answer the
         // same before and after (bcebb7668b40a196 by biome, b9b9c94cad6dddc0 upper caves): only which ore block an ore is
-        // changed. The interior, the public path and the cold caves answer as before.
+        // changed. The interior, the public path and the cold caves answer as before. Pinned again for 0.27.2 (Taran,
+        // 2026-11-30: "Can you make the asurine geode sapphire instead ...?"): the Sapphire Geodes' lining is sapphire,
+        // budding in patches, where it was asurine, which changes the rock by biome at 618 of layer 0's 400,000 samples
+        // (550 sapphire, 68 budding) and through the public path at 190 of its 60,000 (174 and 16), all of them in the
+        // geodes' lining; hashed with sapphire as the asurine it replaced, all six answer as before.
         Terrain t = terrain();
         Palette p = t.palette;
         Shape s = t.shape;
@@ -179,10 +183,10 @@ class PaletteLooksTest {
         // all six at once, so a re-pin sees every part that moved
         final long fBiome = hBiome, fInterior = hInterior, fPublicOld = hPublicOld, fPublic = hPublic, fUpper = hUpper, fCold = hCold;
         assertAll(
-                () -> assertEquals("c061909819e7073c", String.format("%016x", fBiome), "layers 0 and 1, by biome"),
+                () -> assertEquals("912c98881109d76c", String.format("%016x", fBiome), "layers 0 and 1, by biome"),
                 () -> assertEquals("a79cc526d8233378", String.format("%016x", fInterior), "layers 0 and 1, interior"),
-                () -> assertEquals("c81dcb0ca816d613", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
-                () -> assertEquals("7e2604e376acf193", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
+                () -> assertEquals("283a805781cf6535", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
+                () -> assertEquals("de42ba2e506580b5", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
                 () -> assertEquals("11e0e6f63690f1e0", String.format("%016x", fUpper), "the upper caves but the cold ones"),
                 () -> assertEquals("ac2a7d75882ff5c5", String.format("%016x", fCold), "the frozen Root Vaults and the Frost Fern Grotto"));
     }

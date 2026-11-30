@@ -35,7 +35,7 @@ NAMES = {
     "rootvaults": "Root Vaults", "silver_fern_rift": "Silver Fern Rift", "ivory_root_cavern": "Ivory Root Cavern",
     "frozen_rootvaults": "Frozen Root Vaults", "sinkhole": "Sinkhole", "oasis_hollow": "Oasis Hollow", "frost_fern_grotto": "Frost Fern Grotto",
     "lantern_lake": "Lantern Lake", "ember_gardens": "Ember Gardens", "rust_springs": "Rust Springs",
-    "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Asurine Geodes",
+    "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Sapphire Geodes",   # 0.27.2: sapphire (id kept)
     "basalt_galleries": "Basalt Galleries", "obsidian_tubes": "Obsidian Tubes",
     "wasteland": "Wasteland", "ash_hollows": "Ash Hollows",
     "caldera": "Caldera", "causeway": "Causeway", "scoria_canyons": "Basalt Rifts",   # 0.20.4: no scoria (id kept)
@@ -200,6 +200,12 @@ def uniform(lo, hi): return {"type": "minecraft:uniform", "value": {"min_inclusi
 def funiform(lo, hi): return {"type": "minecraft:uniform", "value": {"min_inclusive": lo, "max_exclusive": hi}}
 
 LIMESTONE = fallback("create:limestone", "minecraft:calcite")
+# 0.27.2: the sapphire crystals' mixes of amethyst's four sizes (the old asurine crystal is the cluster here and its bud
+# split between the large and medium buds, so a mix keeps its old share of big crystals and about its light).
+SAPPHIRE_MIX_WALLS = mix((simple(f"{MOD}:sapphire_cluster"), 3), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
+SAPPHIRE_MIX_FLOOR = mix((simple(f"{MOD}:sapphire_cluster"), 2), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1),
+                         (simple(f"{MOD}:small_sapphire_bud"), 1))
+SAPPHIRE_MIX_RIFT = mix((simple(f"{MOD}:sapphire_cluster"), 1), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
 CRIMSITE = fallback("create:crimsite", "minecraft:granite")
 
 AIR = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air"]}
@@ -525,9 +531,11 @@ def build_features():
             {"type": f"{MOD}:broken_machine", "config": {}},
             [count(6), SQUARE, layer("deep_gardens", above_water=True)] + floor(through=AIR_OR_WATER) + [BIOME])
     # The rift's crystals grow out of the blue asurine of its walls and ledges, not its floors (deep_blue_rift.jpg).
+    # Sapphire since 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the
+    # crystals in this mod look like recolored amethyst?"), in amethyst's four sizes: the rift's mix of one crystal to
+    # two buds as a cluster, a large and a medium bud.
     feature("deep_blue_rift/crystals", "underground_decoration", ["deep_blue_rift"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 1), (simple("explorationremix:asurine_bud"), 2)), "walls_ceiling", 56,
-                   f"#{MOD}:asurine_lining", radius=7, height=7),
+            attach(SAPPHIRE_MIX_RIFT, "walls_ceiling", 56, f"#{MOD}:asurine_lining", radius=7, height=7),
             [count(14), SQUARE, layer("blue_reaches", above_water=True), BIOME])
     # The geodes' crystals in tidy clusters (0.21.7, Taran's card: "Neat bands, tidy crystals": fewer, bigger clusters
     # and much less crust): a few broad clusters jutting from the walls, some hanging from the vault and a few standing
@@ -537,23 +545,19 @@ def build_features():
     # 0.22.8 (Taran, 25 Nov 2026: "increase the number of asurine crystals in asurine geodes"): still in clusters, but
     # many more of them, each a little fuller, and the walls' reaching a block higher: about five times the crystals of
     # 0.21.7 (seed 8675309's geode by the Deep Blue Rift at -275 -156 303 holds 346 crystals and buds, against 64).
+    # 0.27.2: the Sapphire Geodes (the biome's id kept), their lining sapphire (Palette), their crystals sapphire in
+    # amethyst's four sizes, in the same clusters and numbers: each old mix's crystals as clusters and its buds as large
+    # and medium buds (on the floor a small one too), so they shine about as before. The budding sapphire in the lining
+    # grows more, slowly, as budding amethyst does (block.BuddingSapphireBlock). No crust any more: the lining glitters.
     feature("asurine_geodes/crystals", "underground_decoration", ["asurine_geodes"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 3), (simple("explorationremix:asurine_bud"), 2)), "walls", 80,
-                   f"#{MOD}:asurine_lining", radius=4, height=6),
+            attach(SAPPHIRE_MIX_WALLS, "walls", 80, f"#{MOD}:sapphire_lining", radius=4, height=6),
             [count(32), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
     feature("asurine_geodes/crystal_clusters", "underground_decoration", ["asurine_geodes"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 3), (simple("explorationremix:asurine_bud"), 2)), "walls_ceiling", 64,
-                   f"#{MOD}:asurine_lining", radius=3, height=3),
+            attach(SAPPHIRE_MIX_WALLS, "walls_ceiling", 64, f"#{MOD}:sapphire_lining", radius=3, height=3),
             [count(24), SQUARE, layer("blue_reaches", above_water=True)] + ceiling(offset=0) + [BIOME])
     feature("asurine_geodes/floor_crystals", "underground_decoration", ["asurine_geodes"],
-            attach(mix((simple("explorationremix:asurine_crystal"), 2), (simple("explorationremix:asurine_bud"), 3)), "floor", 36,
-                   f"#{MOD}:asurine_lining", radius=2, height=2),
+            attach(SAPPHIRE_MIX_FLOOR, "floor", 36, f"#{MOD}:sapphire_lining", radius=2, height=2),
             [count(20), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
-    # A little crust of glittering grains on the lining (0.22.8: the "Sugar" look), in small patches, after the
-    # crystals (0.21.7: an eighth of what there was: Taran asked for much less crust).
-    feature("asurine_geodes/crust", "underground_decoration", ["asurine_geodes"],
-            attach(simple(f"{MOD}:asurine_crust"), "walls_ceiling", 24, f"#{MOD}:asurine_lining", radius=3, height=3),
-            [count(15), SQUARE, layer("blue_reaches", above_water=True), BIOME])
 
     # ---- vegetation rework, part A: sheets of ivy and lichen, wall ferns and brackets, before the floor and ceiling
     # plants take their spots. Ivy covers walls and ceilings but never floors, where a climbable sheet slows walking.
@@ -592,7 +596,7 @@ def build_features():
             attach(simple(f"{MOD}:blue_lichen"), "walls_ceiling", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
             [count(128), SQUARE, layer("blue_reaches", above_water=True), BIOME])
     feature("deep_blue_rift/crust", "underground_decoration", ["deep_blue_rift"],
-            attach(simple(f"{MOD}:asurine_crust"), "walls", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
+            attach(simple(f"{MOD}:sapphire_crust"), "walls", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
             [count(40), SQUARE, layer("blue_reaches", above_water=True), BIOME])
 
     # ---- vegetation rework, part B: brown mushroom shelves up the Ember Gardens' walls and mushroom flesh in their
@@ -769,7 +773,8 @@ def build_features():
     # unless something glows in it. Each try starts just above the layer's water table, looks down through the water
     # for the bed, and keeps only spots in the water.
     feature("deep_blue_rift/stream_glow", "vegetal_decoration", ["deep_blue_rift"],
-            attach(mix((simple(f"{MOD}:blue_lichen"), 4), (simple(f"{MOD}:asurine_bud"), 3), (simple(f"{MOD}:asurine_crystal"), 1)),
+            attach(mix((simple(f"{MOD}:blue_lichen"), 4), (simple(f"{MOD}:medium_sapphire_bud"), 2), (simple(f"{MOD}:small_sapphire_bud"), 1),
+                       (simple(f"{MOD}:sapphire_cluster"), 1)),
                    "floor", 40, f"#{MOD}:blue_rift_walls", radius=5, height=2, in_water=True),
             [count(16), SQUARE,
              {"type": "minecraft:height_range", "height": {"type": f"{MOD}:layer_height", "layer": "blue_reaches", "above_fluid": 0, "fallback": -258}}]
@@ -1314,8 +1319,12 @@ BLOCK_TAGS = {
                   "#minecraft:emerald_ores"]
                  + STAND_INS + optional(CREATE_STONES)
                  # 0.23.3: Minecraft Remix's real ores in the veins still count as the rock round them
-                 + [{"id": "#forge:ores", "required": False}],
+                 + [{"id": "#forge:ores", "required": False}]
+                 # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
+                 + [f"#{MOD}:sapphire_lining"],
     "asurine_lining": ["minecraft:deepslate_tiles"] + optional(["create:asurine"]),
+    # 0.27.2: the Sapphire Geodes' lining (Palette), which their crystals grow on
+    "sapphire_lining": [f"{MOD}:sapphire_block", f"{MOD}:budding_sapphire"],
     "blue_rift_walls": ["minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:gravel", "minecraft:tuff", "minecraft:calcite",
                         "minecraft:deepslate_tiles"] + optional(["create:asurine"]),
     # vegetation rework, part B: the Deep Gardens' plants grow from limestone, calcite and sand (no grass or moss) and

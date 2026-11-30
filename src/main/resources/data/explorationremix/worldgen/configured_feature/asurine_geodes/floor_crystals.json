@@ -8,7 +8,7 @@
           "data": {
             "type": "minecraft:simple_state_provider",
             "state": {
-              "Name": "explorationremix:asurine_crystal"
+              "Name": "explorationremix:sapphire_cluster"
             }
           },
           "weight": 2
@@ -17,10 +17,28 @@
           "data": {
             "type": "minecraft:simple_state_provider",
             "state": {
-              "Name": "explorationremix:asurine_bud"
+              "Name": "explorationremix:large_sapphire_bud"
             }
           },
-          "weight": 3
+          "weight": 1
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "explorationremix:medium_sapphire_bud"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "explorationremix:small_sapphire_bud"
+            }
+          },
+          "weight": 1
         }
       ]
     },
@@ -28,7 +46,7 @@
     "tries": 36,
     "radius": 2,
     "height": 2,
-    "on": "#explorationremix:asurine_lining",
+    "on": "#explorationremix:sapphire_lining",
     "in_water": false
   }
 }
