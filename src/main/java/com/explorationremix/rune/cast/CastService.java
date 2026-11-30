@@ -92,18 +92,17 @@ public final class CastService {
     /**
      * The cast key (R by default; Taran, 2026-11-11 14:45: no longer right click, which stays the game's own, a shield's
      * included) went down or came up. Down casts the runed sword in hand at once (the main hand's, or else the off
-     * hand's); while it stays down, the sword casts again each time it is ready ({@link #tick}). Pressed while a Cleave's
-     * chain runs, it stops the chain instead (and is no hold to cast again with).
+     * hand's); while it stays down, the sword casts again each time it is ready ({@link #tick}). A Cleave's chain runs
+     * while it is held (Taran's pick, 30 Nov 2026: "Hold R to keep slashing"): letting go stops it with no finisher, so a
+     * tap is a single slash.
      */
     public static void castKey(ServerPlayer p, boolean down) {
         if (p instanceof FakePlayer) return;
         Caster c = caster(p);
-        if (down && Chains.stop(c)) {
-            c.castHeld = false;
-            return;
-        }
         c.castHeld = down;
-        if (down) castHeldSword(p);
+        if (!down) Chains.stop(c);
+        // down while a chain still runs (its let-go lost on the way): the chain goes on
+        else if (c.chain == null) castHeldSword(p);
     }
 
     /** The player began a swing of their sword (Swordplay): a Cleave's chain stops. */

@@ -120,7 +120,7 @@ class ChainTest {
 
     @Test
     void theTableSaysItIsAChain() {
-        assertEquals("A chain of cleaves. (5 energy a slash, five a second until the energy runs out)", Explain.castLine(read("cleave")));
+        assertEquals("A chain of cleaves. (5 energy a slash, five a second while the cast key is held)", Explain.castLine(read("cleave")));
         assertEquals("A chain of heavy cleaves.", Explain.cast(read("cleave heavy").cast()));
         assertEquals("A chain of three frost cleaves in a fan.", Explain.cast(read("cleave fan frost").cast()));
         assertEquals("Every third full swing that hits a foe makes a finishing cleave for free.", Explain.passiveLine(read("cleave on_hit")));

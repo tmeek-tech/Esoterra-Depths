@@ -110,7 +110,7 @@ DESC = {
     "shard": "A close spray of five needles, each striking for itself, hardest up close.",
     "orb": "A slow, heavy ball that hits for 7.",
     "burst": "A blast all round you; hits for 6. Your own blast throws you but never hurts you.",
-    "cleave": "A chain of wide slashes in front of you, five a second, each hitting for 3, until the energy runs out; the last is twice as wide and hard. Press again, swing or raise your guard to stop.",
+    "cleave": "Hold the cast key for a chain of wide slashes in front of you, five a second, each hitting for 3, until the energy runs out; the last is twice as wide and hard. Let go, swing or raise your guard to stop.",
     "field": "A patch on the ground that pulses into all who stand in it, with your weapon's element. Cast in the air, it drops to the floor.",
     "dash": "Throws you along your aim.",
     "reel": "Yanks a creature toward you, or pulls you to the wall it catches, up over its top when it can. Reaches 16 blocks; sneak to let go.",

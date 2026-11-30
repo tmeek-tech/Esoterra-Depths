@@ -53,7 +53,7 @@ public final class Explain {
         if (c.red()) {
             return "(costs " + c.cost() + (chain ? " a slash" : "") + ", this " + r.spec().host().word + " holds " + Math.round(r.spec().maxEnergy()) + ")";
         }
-        if (chain) return "(" + c.cost() + " energy a slash, " + Chain.rate() + " a second until the energy runs out)";
+        if (chain) return "(" + c.cost() + " energy a slash, " + Chain.rate() + " a second while the cast key is held)";
         StringBuilder b = new StringBuilder("(").append(c.cost()).append(" energy, ").append(seconds(Math.max(c.delay(), r.recovery())));
         if (c.cut()) b.append("; ").append(c.planned()).append(" of ").append(c.wanted()).append(" cast");
         return b.append(')').toString();
