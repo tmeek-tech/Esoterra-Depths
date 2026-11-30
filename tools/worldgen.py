@@ -610,14 +610,12 @@ def build_features():
     feature("ivory_root_cavern/brackets", "underground_decoration", ["ivory_root_cavern"],
             attach(simple(f"{MOD}:ivory_bracket"), "walls", 64, f"#{MOD}:cave_rock", radius=7, height=8),
             [count(3), SQUARE, layer(up), BIOME])
-    # The rift's blue walls are its asurine, near black under a shader: lichen threads and a sugary crust over about
-    # one asurine face in six turn them blue in patches, and leave the dark rock bare.
+    # The rift's blue walls are its asurine, near black under a shader: lichen threads turn them blue in patches, and
+    # leave the dark rock bare. 0.28.5 (Taran's pick on the crust card, 30 Nov 2026: "Remove the crust": "No crust
+    # anywhere; the lichen and crystals carry the rift's blue"): the sugary sapphire crust beside them is gone.
     feature("deep_blue_rift/lichen", "underground_decoration", ["deep_blue_rift"],
             attach(simple(f"{MOD}:blue_lichen"), "walls_ceiling", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
             [count(128), SQUARE, layer("blue_reaches", above_water=True), BIOME])
-    feature("deep_blue_rift/crust", "underground_decoration", ["deep_blue_rift"],
-            attach(simple(f"{MOD}:sapphire_crust"), "walls", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
-            [count(40), SQUARE, layer("blue_reaches", above_water=True), BIOME])
 
     # ---- vegetation rework, part B: brown mushroom shelves up the Ember Gardens' walls and mushroom flesh in their
     # blackstone ceilings (vanilla blocks; plants grow on the shelves, vines hang from the caps), amber crystals in the

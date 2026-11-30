@@ -136,8 +136,8 @@ BLOCKS = {
     # them since the vent field, 0.18.10. ERRemaps lets old worlds' go quietly.)
     # 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the crystals in this mod
     # look like recolored amethyst?"): the Blue Reaches' crystals are sapphire, vanilla's amethyst recoloured, in its four
-    # sizes, growing from budding sapphire in the geodes' sapphire lining. The old asurine crystal, bud and crust
-    # become the sapphire cluster, the small bud and the sapphire crust in old worlds (ERRemaps).
+    # sizes, growing from budding sapphire in the geodes' sapphire lining. The old asurine crystal and bud become the
+    # sapphire cluster and the small bud in old worlds (ERRemaps); their crust goes quietly since 0.28.5.
     "sapphire_block": ("Block of Sapphire", "cube", {"texture": amethyst_looks.sprite("block/amethyst_block", "sapphire")}),
     "budding_sapphire": ("Budding Sapphire", "cube", {"texture": amethyst_looks.sprite("block/budding_amethyst", "sapphire")}),
     "small_sapphire_bud": ("Small Sapphire Bud", "crystal", {"amethyst": "small_amethyst_bud", "look": "sapphire", "drops": "silk"}),
@@ -166,8 +166,8 @@ BLOCKS = {
     "blue_lichen": ("Blue Lichen", "lichen", {"variants": 3}),
     # 0.21.7: the streaks down the noise rifts' walls, climbable like vines (Taran's card: "Climbable lichen streaks")
     "thick_blue_lichen": ("Thick Blue Lichen", "lichen", {"variants": 2}),
-    # the glittering crust over the Deep Blue Rift's asurine, in sapphire since 0.27.2 (the Sugar look)
-    "sapphire_crust": ("Sapphire Crust", "lichen", {"variants": 4}),
+    # (0.28.5: the glittering sapphire crust over the Deep Blue Rift's asurine left, Taran's pick on the crust card:
+    # "Remove the crust". ERRemaps lets old worlds' go quietly, and the asurine crust before it.)
     # ---- vegetation rework, part B: Deep Gardens (no green) and Basalt Galleries. Of its Deep Gardens plants only the pool
     # pearls stay (0.26.2), on the upper caves' pool beds; the amber shards grow in the Wasteland.
     "pool_pearls": ("Pool Pearls", "carpet", {"variants": 2}),
@@ -310,7 +310,7 @@ BLOCK_TAGS = {
                                     # 0.28.6: a den's heaped moss, as vanilla's moss
                                     "moss_heap", "frost_moss_heap"],
     ("minecraft", "mineable/pickaxe"): ["sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
-                                        "sapphire_cluster", "sapphire_crust", "amber_shard", "ember_crust", "smooth_ember_crust",
+                                        "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         "cinder_chain",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",

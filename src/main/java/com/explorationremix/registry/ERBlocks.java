@@ -94,7 +94,7 @@ public final class ERBlocks {
     // (ERItems.SAPPHIRE_SHARD), in amethyst's shapes, sounds, hardness and drops and drawn as amethyst in sapphire's
     // blues (tools/amethyst_looks.py). The crystals shine brighter than amethyst's, as the asurine crystals they
     // replace did (10 and 5): the Blue Reaches are lit by them. ERRemaps turns old worlds' asurine crystals into
-    // clusters, their buds into small buds and their crust into sapphire crust.
+    // clusters and their buds into small buds; their crust goes quietly since 0.28.5.
     /** Like a block of amethyst: it chimes when walked on or hit. */
     public static final RegistryObject<Block> SAPPHIRE_BLOCK = block("sapphire_block", () -> new AmethystBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(1.5F).sound(SoundType.AMETHYST).requiresCorrectToolForDrops()));
@@ -180,10 +180,8 @@ public final class ERBlocks {
      */
     public static final RegistryObject<Block> THICK_BLUE_LICHEN = block("thick_blue_lichen",
             () -> new GlowLichenBlock(lichen(MapColor.COLOR_BLUE, SoundType.GLOW_LICHEN, 5)));
-    /** A crust of fine glittering sapphire grains over the Deep Blue Rift's asurine (0.22.8 as asurine crust, Taran's
-     * pick: "Sugar"; sapphire since 0.27.2, and in the rift only): light only where it covers a face, like glow lichen. */
-    public static final RegistryObject<Block> SAPPHIRE_CRUST = block("sapphire_crust",
-            () -> new GlowLichenBlock(lichen(MapColor.COLOR_BLUE, SoundType.AMETHYST_CLUSTER, 3)));
+    // (0.28.5: the sapphire crust over the Deep Blue Rift's asurine left, Taran's pick on the crust card: "Remove the
+    // crust". Old worlds' crust, sapphire or asurine, goes quietly: ERRemaps.)
     /**
      * 0.21.7: reeds two or three blocks tall by the rifts' water, which hide a player standing in them from the Skeins
      * (Taran's card picks: "Silver cattails", "Hidden while you're in them"). Its item sets down the whole plant. Drawn
