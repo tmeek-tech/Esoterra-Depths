@@ -256,7 +256,7 @@ public final class MossbackRig {
      * in vanilla's order (their outward normal is (c2 - c0) x (c3 - c1)). DOWN is the box's top as drawn (the model's
      * y grows downward).
      */
-    static double[][][] faces(CreatureShape.Box b) {
+    public static double[][][] faces(CreatureShape.Box b) {
         double g = b.inflate();
         double x0 = b.x() - g, y0 = b.y() - g, z0 = b.z() - g;
         double x1 = b.x() + b.w() + g, y1 = b.y() + b.h() + g, z1 = b.z() + b.d() + g;
