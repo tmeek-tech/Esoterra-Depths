@@ -32,6 +32,10 @@ before 0.18.10 they are gone where they grew (those that grew under water leave 
 With Terrain Slabs, one made before 0.28.2 keeps the dry half slabs that mod laid round the inside of each crude oil
 pool it explored.
 
+**Quark** (and Zeta, its library) works with the mod since 0.28.2. Zeta adds a feature to every biome, and with an
+older version it went in among the deep dark's vines and kept ways, so the game stopped with "Feature order cycle
+found" as soon as a world made new ground.
+
 **The Basalt Galleries are always 144 rows** (since 0.24.2). A settings file kept from an early build may still ask
 for 256 (`height` under `[world.basalt_galleries]`): that put the Galleries 112 rows deeper, with only rock between them
 and the Wasteland, so no way led down. The file is now put back to 144 on the next start; a world made with it ends at

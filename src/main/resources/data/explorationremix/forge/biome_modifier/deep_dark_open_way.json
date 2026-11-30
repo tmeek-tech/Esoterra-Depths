@@ -1,5 +1,5 @@
 {
-  "type": "forge:add_features",
+  "type": "explorationremix:add_features_first",
   "biomes": "minecraft:deep_dark",
   "features": [
     "explorationremix:climb_vines",
