@@ -47,5 +47,7 @@ class BatHomesTest {
         assertTrue(DROP_MIN < DROP_TALL && DROP_TALL <= DROP_LOOK);
         assertTrue(PATCH_MIN > 0 && PATCH_MIN <= 25);
         assertTrue(DEN_CLEAR > com.explorationremix.creature.bat.BatRules.HUNTER_RUN, "the den's lizards out of startling reach");
+        assertTrue(DEN_CLEAR > MossbackEntity.GUARD_RANGE + com.explorationremix.creature.bat.BatRules.HUNTER,
+                "out of reach of its guard roaming round the den");
     }
 }

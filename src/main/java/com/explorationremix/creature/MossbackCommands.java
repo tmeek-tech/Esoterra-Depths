@@ -49,6 +49,11 @@ import java.util.Locale;
  *     <li>{@code /remix mossback hold [what]}: the nearest Mossback holds that animal (a Cave Bat if not named) up in
  *     its jaws, still, for a minute, as just after a snap (to picture a catch)</li>
  *     <li>{@code /remix mossback foray}: sends the nearest roamer out on a foray now (a guard stays at home)</li>
+ *     <li>{@code /remix mossback sight}: what the nearest one makes of you: how far off you are, how far round from the
+ *     way it looks, sneaking or not, rock between, and whether it sees you and would notice you</li>
+ *     <li>{@code /remix mossback trace [ticks]}: logs what every one within 64 blocks does every 4 ticks for that long
+ *     (400 by default; 0 stops): its state, whether it rushes, where it is, how far it went a tick, its quarry and how
+ *     far off ({@code [mossback trace]} lines in the server log)</li>
  *     <li>{@code /remix mossback watch [ticks] [mind|roam|hunt] [radius]}: logs how every Mossback within the radius (256
  *     by default) gets on for that long (6000 ticks by default; 0 stops): each stall, where it was sent somewhere and
  *     stayed put, with the rock round it, and a summary ({@code [mossback watch]} and {@code [mossback stall]} lines in
@@ -95,6 +100,10 @@ public final class MossbackCommands {
                 .then(Commands.literal("hold").executes(c -> hold(c, MossbackEntity.BAT))
                         .then(Commands.argument("what", StringArgumentType.greedyString()).executes(c -> hold(c, StringArgumentType.getString(c, "what")))))
                 .then(Commands.literal("foray").executes(MossbackCommands::foray))
+                .then(Commands.literal("sight").executes(MossbackCommands::sight))
+                .then(Commands.literal("trace").executes(c -> trace(c, 400))
+                        .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 12000))
+                                .executes(c -> trace(c, IntegerArgumentType.getInteger(c, "ticks")))))
                 .then(Commands.literal("watch").executes(c -> watch(c, 6000, "", 256))
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 72000))
                                 .executes(c -> watch(c, IntegerArgumentType.getInteger(c, "ticks"), "", 256))
@@ -118,6 +127,26 @@ public final class MossbackCommands {
                                 .then(Commands.argument("seed", com.mojang.brigadier.arguments.LongArgumentType.longArg())
                                         .executes(c -> scatter(c, IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "radius"),
                                                 com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "seed")))))));
+    }
+
+    /** What the nearest Mossback makes of you: how far off and how far round from its look you are, and whether it sees you. */
+    private static int sight(CommandContext<CommandSourceStack> c) {
+        if (!(c.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity me)) {
+            c.getSource().sendFailure(Component.literal("Run this as a player (or with execute as)."));
+            return 0;
+        }
+        List<MossbackEntity> all = near(c, 64);
+        if (all.isEmpty()) { c.getSource().sendFailure(Component.literal("No Mossback within 64 blocks.")); return 0; }
+        say(c, all.get(0).sightOf(me));
+        return 1;
+    }
+
+    /** Logs what every Mossback within 64 blocks does every few ticks for {@code ticks} ([mossback trace] lines in the server log). */
+    private static int trace(CommandContext<CommandSourceStack> c, int ticks) {
+        List<MossbackEntity> all = near(c, 64);
+        for (MossbackEntity m : all) m.trace(ticks);
+        say(c, (ticks == 0 ? "Stopped tracing " : "Tracing ") + all.size() + " Mossbacks" + (ticks == 0 ? "" : " for " + ticks + " ticks ([mossback trace] lines in the server log)"));
+        return all.size();
     }
 
     private static int watch(CommandContext<CommandSourceStack> c, int ticks, String how, int radius) {
