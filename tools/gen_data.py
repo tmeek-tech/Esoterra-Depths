@@ -62,7 +62,9 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 # =============================================================================================== blocks
 # Every block the mod adds: id -> (English name, kind) or (English name, kind, options). Kinds decide the model,
 # blockstate, item and drop:
-#   cube        a full block with one texture (option texture: another sprite's, such as a recoloured amethyst one)
+#   cube        a full block with one texture (option texture: another sprite's, such as a recoloured amethyst one);
+#               option render_type its model's (default solid, as vanilla's cube_all), option drop the item it drops
+#               (default itself)
 #   cross       a plant drawn as two crossed planes (also single hanging plants and underwater plants)
 #   vine        the growing tip of a hanging vine; "vine_body:<tip>" is the length above it, which drops the tip's item
 #   crystal     a cluster that grows on any face, turned like vanilla's amethyst clusters. Option amethyst (0.27.2): drawn
@@ -177,6 +179,10 @@ BLOCKS = {
     # Upper Caves rework: the Frost Fern Grotto and the frozen Root Vaults (their ferns, frost and icicles are
     # Immersive Weathering's)
     "frost_moss": ("Frost Moss", "cube"),
+    # 0.27.7: the clear ice of the cold caves' frozen falls, see-through as vanilla's ice is; it has no item, and silk
+    # touch gives vanilla's ice (only to silk touch, as vanilla's ice drops nothing else)
+    "waterfall_ice": ("Waterfall Ice", "cube", {"render_type": "minecraft:translucent", "no_item": True, "drop": "minecraft:ice",
+                                                "silk": True}),
     "frost_moss_carpet": ("Frost Moss Carpet", "moss_carpet", {"texture": "frost_moss"}),
     "frost_aster": ("Frost Aster", "cross", {"variants": 2}),
     "snowbell": ("Snowbell", "cross", {"variants": 2}),
@@ -261,7 +267,8 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps", "sapphire_block"} | VENT_FIELD_BLOCKS
+NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps", "sapphire_block",
+                        "waterfall_ice"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
@@ -286,10 +293,14 @@ BLOCK_TAGS = {
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
                                         "vent_beads", "seep_crust",
                                         # 0.23.1: the rune stones (any tool breaks them, a pickaxe best, as their stone)
-                                        *rune_stones.BLOCK_IDS],
+                                        *rune_stones.BLOCK_IDS,
+                                        # 0.27.7: the frozen falls' ice, as vanilla's ice
+                                        "waterfall_ice"],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
+    # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
+    ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # A cinder chain hangs from the chain above it, so a climb's whole column holds.
     (MOD, "hanging_supports"): ["lantern_roots", "lantern_roots_plant", "cinder_chain"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
@@ -806,8 +817,11 @@ def block_assets():
         drop = bid
         if kind == "cube":
             models[bid] = {"parent": "minecraft:block/cube_all", "textures": {"all": opts.get("texture", ref(bid))}}
+            if "render_type" in opts:
+                models[bid]["render_type"] = opts["render_type"]
             states = {"variants": {"": {"model": ref(bid)}}}
             item = {"parent": ref(bid)}
+            drop = opts.get("drop", bid)
         elif kind == "cross" and opts.get("neon"):
             # a model list per colour: <id>_<colour>, <id>_<colour>_2 ...
             variants = {}

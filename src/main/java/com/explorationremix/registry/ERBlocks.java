@@ -23,6 +23,7 @@ import com.explorationremix.block.TallNeonPlantBlock;
 import com.explorationremix.block.TubeWormsBlock;
 import com.explorationremix.block.VentCrownBlock;
 import com.explorationremix.block.WallTubeWormsBlock;
+import com.explorationremix.block.WaterfallIceBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -278,6 +279,13 @@ public final class ERBlocks {
     public static final RegistryObject<Block> HOARFROST = block("hoarfrost",
             () -> new GlowLichenBlock(lichen(MapColor.SNOW, SoundType.POWDER_SNOW, 0)));
     // (0.20.1's glow ice left the game in 0.20.7, Taran: "Remove glow ice"; ERRemaps turns old worlds' into packed ice.)
+    /**
+     * The clear ice of the cold caves' frozen falls (0.27.7): as slippery as vanilla's ice, but it never melts and
+     * leaves no water when broken. No item: silk touch gives vanilla's ice.
+     */
+    public static final RegistryObject<Block> WATERFALL_ICE = BLOCKS.register("waterfall_ice", () -> new WaterfallIceBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.ICE).friction(0.98F).strength(0.5F).sound(SoundType.GLASS).noOcclusion()
+                    .isValidSpawn((s, l, p, e) -> false).isRedstoneConductor((s, l, p) -> false)));
 
     // ------------------------------------------------------------------------------------------- Sinkholes and oasis hollows
     /** Grass hanging over a sinkhole's rim from the turf above. */
