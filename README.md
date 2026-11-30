@@ -25,7 +25,10 @@ in groups that fight harder.
 Deep Gardens grew shorter). Existing chunks are not regenerated, so a world made with an older version keeps its old
 layout where it was explored, and one made before 0.19.6 loses its rows below y -784. One made before 0.19.7 keeps
 its old crude oil where it was explored, so pools there may not meet the new ones at the edge of explored ground. In
-one made before 0.19.9, the den fissure, vent glow and throat vein blocks (and items) turn into vent beads.
+one made before 0.19.9, the den fissure, vent glow and throat vein blocks (and items) turn into vent beads. Since
+0.26.2 the old Deep Gardens' plants (wisteria, lantern pods, coral, ember vines, rose tendrils and the rest of Lantern
+Lake's and the Ember Gardens', which no world has grown since the vent field) are gone from the game: in a world made
+before 0.18.10 they are gone where they grew (those that grew under water leave their water), and from inventories.
 
 **The Basalt Galleries are always 144 rows** (since 0.24.2). A settings file kept from an early build may still ask
 for 256 (`height` under `[world.basalt_galleries]`): that put the Galleries 112 rows deeper, with only rock between them
@@ -222,10 +225,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
     short grows back by one a day to the size it was.
 * **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, giant lantern fungi with glowing
-  caps, wisteria, lantern pods, lavender flowers and glowing gold flowers, silver ferns (placed on the side of a block
-  they hang down it, as in the Silver Fern Rift), orange shelf fungi, lavender coral, pale coral fans, ember vines,
-  asurine crystals, blue glow mushrooms and vines), glow berries thick in the upper caves, lantern weed on the lake
-  beds, lava falls and magma in the Wasteland and the Basalt Galleries, cinder chains instead of
+  caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), asurine crystals,
+  blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
+  Basalt Galleries, cinder chains instead of
   vines in the lifeless biomes, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,
   embers over lava, and pollen in daylight shafts. Tuned for vanilla lighting without shaders: every biome carries
   enough glowing things to see by. While the camera is under the old world floor (y -64) the clouds are moved far
