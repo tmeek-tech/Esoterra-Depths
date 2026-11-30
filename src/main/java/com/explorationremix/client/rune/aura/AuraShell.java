@@ -89,7 +89,7 @@ public final class AuraShell {
      * The shell's cells over an edge of a flat item: a face one texel across (a generated item's sides, a strip along a
      * run of its outline's texels, or a single texel's end), {@code st} as for {@link #layout}. One cell on each texel it
      * shows, and no rim: each lies on the item's outline ({@code in} 1), so it is lit as the outline beside it on the front
-     * and back is (0.26.9, Taran 2026-11-30: "The effect only covers the front and back of the sword. Can you have it
+     * and back is (0.28.0, Taran 2026-11-30: "The effect only covers the front and back of the sword. Can you have it
      * cover the sides too?"). None for a face whose texture runs aslant, or one wider than a texel both ways.
      */
     public static Layout edge(float[] st, int w, int h, Pixels pixels) {

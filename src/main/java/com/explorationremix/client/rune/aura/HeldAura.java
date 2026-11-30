@@ -52,11 +52,11 @@ import java.util.WeakHashMap;
 /**
  * A rune weapon's look in the hand (0.24.7, Taran 2026-11-28): its active rune's own pattern of light on a layer a
  * little larger than the weapon, shown only while the weapon has the energy to cast, in one light blue that its element
- * passive tints (0.26.9, Taran 2026-11-30; it was each rune's casts' colour, or its element's). It replaces the old
+ * passive tints (0.28.0, Taran 2026-11-30; it was each rune's casts' colour, or its element's). It replaces the old
  * ready light (0.12 to 0.24.6): when a weapon that ran short is ready to cast again, the old sweep runs from the hand to
- * the tip (0.12 to 0.22.6's, back in 0.26.9; 0.24.7 had a short flare of the whole look), the look showing behind it,
+ * the tip (0.12 to 0.22.6's, back in 0.28.0; 0.24.7 had a short flare of the whole look), the look showing behind it,
  * and its holder hears the ready sound. A bow's or crossbow's look grows brighter as it is drawn; your own weapon's look
- * is stronger and paler once its second phase is awake. Since 0.26.9 the layer reaches one texel past the weapon's
+ * is stronger and paler once its second phase is awake. Since 0.28.0 the layer reaches one texel past the weapon's
  * edges, fainter there, and the whole look is a little fainter (Taran: "make the effect for weapons smaller around the
  * blade or more transparent"); it covers the weapon's sides too, its edges one texel thick, not only its front and back
  * (Taran: "The effect only covers the front and back of the sword. Can you have it cover the sides too?").
@@ -336,7 +336,7 @@ public final class HeldAura {
     /**
      * A face cut into the texels it shows (its corners and their texture coordinates read from its vertices). A face that
      * shows its whole texture is a box's (a model built of boxes): its layer has no rim, the box's faces growing to meet
-     * instead. A face one texel across (a flat item's edge) has one cell on each of its texels and no rim (until 0.26.9
+     * instead. A face one texel across (a flat item's edge) has one cell on each of its texels and no rim (until 0.28.0
      * such faces carried no layer, so a sword's sides showed none).
      */
     private static Face cut(BakedQuad q, float rim) {
@@ -414,7 +414,7 @@ public final class HeldAura {
         // the plane of a flat item (in the hand's space), and which side of it each face is. It faces the model's front
         // whichever of the item's front and back came first: a model's faces come in no fixed order from one game to the
         // next (they are kept by direction in a HashMap), and the way the plane faces decides which side is the front
-        // and which edge is which, so a look would otherwise be mirrored in one game and not in the next (0.26.9)
+        // and which edge is which, so a look would otherwise be mirrored in one game and not in the next (0.28.0)
         Vector3f plane = null;
         float turn = widest >= 0 ? front(faces[widest].normal) : 1.0F;
         if (widest >= 0 && flatCells >= 1.5F * boxCells) {

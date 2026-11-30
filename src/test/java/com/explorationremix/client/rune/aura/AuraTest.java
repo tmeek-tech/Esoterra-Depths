@@ -139,7 +139,7 @@ class AuraTest {
     void anItemsEdgesCarryACellOnEachOfTheirTexels() {
         AuraShell.Pixels sword = (x, y) -> px(SWORD, x, y);
         // the sword's tip from above: a face one texel across along the run of texels on its top row, as the game makes a
-        // flat item's sides (0.26.9: "Can you have it cover the sides too?")
+        // flat item's sides (0.28.0: "Can you have it cover the sides too?")
         AuraShell.Layout top = AuraShell.edge(new float[]{13, 0, 16, 0, 16, 1, 13, 1}, 16, 16, sword);
         assertEquals(3, top.count, "one cell on each texel of the run");
         assertEquals(top.count, top.inside, "and no rim");
