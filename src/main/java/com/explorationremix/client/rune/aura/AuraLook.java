@@ -1,6 +1,5 @@
 package com.explorationremix.client.rune.aura;
 
-import com.explorationremix.rune.effect.CastColours;
 import com.explorationremix.rune.engine.ArmorRunes;
 import com.explorationremix.rune.engine.ArmorSet;
 import com.explorationremix.rune.engine.Piece;
@@ -21,9 +20,10 @@ import java.util.List;
  * lie on the wearer standing at rest (so a pattern stays put on a swinging arm): height above the soles, across and front
  * to back, the way round the body and round a limb, and the way each faces.
  *
- * <p>Weapons' looks show only while the weapon has the energy for its next cast (HeldAura), in the colour their casts
- * already have (RuneFx.colour), or an element passive's colour when one is set. Each look keeps a faint light over the
- * whole shell, so it reads as a layer round the piece, and moves its own way on top:
+ * <p>Weapons' looks show only while the weapon has the energy for its next cast (HeldAura), all in one light blue that an
+ * element passive tints lightly (Taran, 30 Nov 2026; until then each in its casts' colour, or its element's), and come
+ * back with a sweep of light from the hand to the tip ({@link #sweep}). Each look keeps a faint light over the whole
+ * shell, so it reads as a layer round the piece, and moves its own way on top:
  * <ul>
  *   <li>Spark: forked arcs crackle up and down the blade.</li>
  *   <li>Shard: frost along the edges, ice glitter, and glints cascading over diagonal facets from hilt to tip.</li>
@@ -108,8 +108,32 @@ public final class AuraLook {
 
     // ------------------------------------------------------------------------------------------------ colours
 
-    /** A weapon's look: its casts' colour, or its element's (CastColours, which the casts read too). */
-    public static int weaponColour(RuneId active, Element e) { return CastColours.of(active, e); }
+    /**
+     * The weapon looks' colour (Taran, 30 Nov 2026: "have the rune color default to light blue"): every active rune's
+     * look in one light blue, whatever colour its casts are.
+     */
+    public static final int LOOK_BLUE = 0xA8CCFF;
+    /**
+     * How far an element passive tints the light blue towards its own colour ("make it a lighter color change for
+     * elements"): a tint, not the element's full colour (as until 0.26.0).
+     */
+    public static final float ELEMENT_TINT = 0.4F;
+
+    /** A weapon's look: light blue, tinted towards its element passive's colour when it carries one. */
+    public static int weaponColour(Element e) {
+        if (e == null || e == Element.NONE) return LOOK_BLUE;
+        return mixRgb(LOOK_BLUE, e.colour, ELEMENT_TINT);
+    }
+
+    /** {@code k} of the way from colour {@code a} to {@code b}, channel by channel. */
+    static int mixRgb(int a, int b, float k) {
+        int out = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            float ca = (a >> shift) & 255, cb = (b >> shift) & 255;
+            out |= Math.round(ca + (cb - ca) * k) << shift;
+        }
+        return out;
+    }
 
     /** An armor effect rune's look: each its own shade between light blue and lilac. */
     public static int armorColour(RuneId effect) {
@@ -200,8 +224,18 @@ public final class AuraLook {
 
     // ------------------------------------------------------------------------------------------------ the shell's rim
 
-    /** How far past a weapon's own texels its shell reaches (texels): Field's mist a little further. */
-    public static float weaponRim(RuneId active) { return active == RuneId.FIELD ? 2.4F : 1.6F; }
+    /**
+     * How far past a weapon's own texels its shell reaches (texels): one ring of texels round its edges, Field's mist a
+     * ring further (Taran, 30 Nov 2026: "make the effect for weapons smaller around the blade or more transparent";
+     * 1.6 and 2.4 until then, which took in the corners too).
+     */
+    public static float weaponRim(RuneId active) { return active == RuneId.FIELD ? 1.5F : 1.0F; }
+
+    /** How strong a weapon's rim cells are against its own (a faint edge), and its whole look against 0.24.7's. */
+    public static final float WEAPON_RIM = 0.75F, WEAPON_GAIN = 0.85F;
+
+    /** How strong a weapon's shell is at a cell {@code out} texels out of its own: {@link #fade}, the rim kept faint. */
+    public static float weaponFade(float out, float rim) { return out > 0 ? WEAPON_RIM * fade(out, rim) : 1.0F; }
 
     /** How far past armor's own texels its shell reaches (texels). */
     public static final float ARMOR_RIM = 1.0F;
@@ -217,7 +251,7 @@ public final class AuraLook {
     }
 
     /** The light a weapon's shell keeps on its rim, on top of its look, so the layer shows past the weapon's edge. */
-    static final float HALO = 0.12F;
+    static final float HALO = 0.06F;
 
     // ------------------------------------------------------------------------------------------------ weapons
 
@@ -266,7 +300,8 @@ public final class AuraLook {
             float reach = (0.5F + 0.4F * unit(mix(h ^ 0x51ED27))) * w.length;
             float a0 = unit(mix(h ^ 0x1B873593)) * Math.max(0.0F, w.length - reach);
             if (c.a < a0 - 0.5F || c.a > a0 + reach + 0.5F) continue;
-            float lane = (unit(mix(h ^ 0x68E31DA4)) - 0.5F) * 2.0F * (w.half + 0.6F);
+            // on the blade itself (0.26.0: the shell reaches only a texel past it now)
+            float lane = (unit(mix(h ^ 0x68E31DA4)) - 0.5F) * 2.0F * Math.max(0.5F, w.half - 0.5F);
             float path = lane + zigzag(c.a, h, 1.25F);
             float hit = 1.0F - Math.abs(c.across - path) / 0.95F;
             // a fork leaves the arc partway and runs off at a slant for a few texels
@@ -334,7 +369,9 @@ public final class AuraLook {
                 * gauss((c.a - mid) * (c.a - mid) + c.across * c.across, 0.12F * w.length + 0.8F);
         float lum = WEAPON_BASE + well;
         float best = 0.0F;
-        float reach = w.half + 2.0F;
+        // on the shell's ring round the weapon (0.26.0: the shell reaches only a texel past it now; until then 1.6, and the
+        // motes circled two texels out)
+        float reach = w.half + 0.75F;
         for (int k = 0; k < 3; k++) {
             float speed = 6.283F / ORBIT * (1.0F + 0.17F * k);
             float rise = 0.3F * w.length * (float) Math.sin(t * 6.283F / (90.0F + 23.0F * k) + k * 2.1F);
@@ -401,8 +438,9 @@ public final class AuraLook {
     }
 
     /**
-     * Barrier: a force field: a bright skin standing just off the weapon (its rim's first ring), with ripples running
-     * along it from the hand to the tip, a faint lattice of panes on the weapon, and one pane flashing after another.
+     * Barrier: a force field: a bright skin on the weapon's outline and just off it (its rim's one ring), with ripples
+     * running along it from the hand to the tip, a faint lattice of panes on the weapon, and one pane flashing after
+     * another.
      */
     static final float PANE = 3.0F, PANE_EVERY = 7.0F, PANE_LIFE = 14.0F, RIPPLE = 24.0F;
 
@@ -416,8 +454,9 @@ public final class AuraLook {
             lum += 0.34F + 0.5F * ripple;
             wh = 0.3F + 0.35F * ripple;
         } else if (c.in == 1.0F) {
-            lum += 0.1F + 0.12F * ripple;
-            wh = 0.15F;
+            // the outline carries the skin too, now that the shell keeps close to the weapon (0.26.0)
+            lum += 0.22F + 0.32F * ripple;
+            wh = 0.2F + 0.25F * ripple;
         }
         float ra = c.a / PANE;
         int row = (int) Math.floor(ra);
@@ -824,13 +863,68 @@ public final class AuraLook {
 
     // ------------------------------------------------------------------------------------------------ how strong it shows
 
-    /** The flare as a weapon comes back to the energy for its cast, {@code age} ticks in: how much brighter (0 to 1.4). */
-    public static final float FLARE = 14.0F;
+    // ------------------------------------------------------------------------------------------------ the sweep when ready
 
-    public static float flare(float age) {
-        if (age < 0 || age >= FLARE) return 0.0F;
-        float k = age < 2.0F ? age / 2.0F : (float) Math.exp(-(age - 2.0F) / 3.5F);
-        return 1.4F * k * (1.0F - age / FLARE);
+    /**
+     * How long the sweep plays (ticks) as a weapon comes back to the energy for its cast: the ready light of 0.12 to
+     * 0.22.6, back at Taran's ask (30 Nov 2026: "add the sweep animation back for when the energy recharges"). A bright
+     * band runs from the end in the hand to the tip (a bow's from its grip out to both tips), the tip flaring as it gets
+     * there, then a short afterglow fades; the look shows behind the band ({@link #revealed}).
+     */
+    public static final float SWEEP_END = 26.0F;
+    /** Ticks the band takes to run from just below the end in the hand to just past the tip. */
+    static final float SWEEP = 9.0F;
+    /** Texels of the band's tail; of its way before and past the weapon; of the tip that flares. */
+    static final float TAIL = 2.5F, BEFORE = 2.0F, PAST = 3.0F, TIP = 2.0F;
+    /** The afterglow's strength, and when it starts to fade. */
+    static final float AFTER = 0.3F, AFTER_FADE = 12.0F;
+    /** How long the tip's flare takes to die down (ticks). */
+    static final float TIP_FADE = 4.0F;
+
+    /** Where a cell lies on the sweep's way (texels from its start): along a sword from the hand, out from a bow's grip. */
+    static float sweepAt(Cell c, Weapon w) { return w.bow ? w.fromGrip(c) : c.a; }
+
+    /** How long the sweep's way is (texels): a sword's length, a bow's longer limb. */
+    static float sweepLength(Weapon w) { return w.bow ? Math.max(w.grip, 1.0F - w.grip) * w.length : w.length; }
+
+    /** Where the band's front is ({@code texels} from the start) at tick {@code age}, on a way {@code len} texels long. */
+    static float front(float age, float len) { return smooth(0.0F, SWEEP, age) * (len + BEFORE + PAST) - BEFORE; }
+
+    /** When the band's front reaches the tip of a way {@code len} texels long. */
+    static float tipAt(float len) {
+        float y = (len + BEFORE) / (len + BEFORE + PAST);
+        // the inverse of smoothstep
+        float k = (float) (0.5 - Math.sin(Math.asin(1.0 - 2.0 * y) / 3.0));
+        return k * SWEEP;
+    }
+
+    /**
+     * The sweep's light on a cell at tick {@code age} of it (0 to 1; nothing before it starts or once it ends), and in
+     * {@code white[0]} how near white it burns (the band and the tip's flare burn whitest).
+     */
+    public static float sweep(Cell c, Weapon w, float age, float[] white) {
+        white[0] = 0.0F;
+        if (age < 0 || age >= SWEEP_END) return 0.0F;
+        float len = sweepLength(w), x = sweepAt(c, w);
+        if (len <= 0 || x < -1.0F) return 0.0F;
+        float d = front(age, len) - x;
+        float band = d >= 0 ? (float) Math.exp(-d / TAIL) : (float) Math.exp(d * 2.0F);
+        float after = d >= 0 ? AFTER * (1.0F - smooth(AFTER_FADE, SWEEP_END, age)) : 0.0F;
+        float flare = 0.0F;
+        if (x >= len - TIP) {
+            float at = tipAt(len);
+            flare = smooth(at - 1.5F, at, age) * (age < at ? 1.0F : (float) Math.exp(-(age - at) / TIP_FADE));
+        }
+        float end = 1.0F - smooth(SWEEP_END - 4.0F, SWEEP_END, age);
+        float hot = Math.max(band * 0.9F, flare);
+        white[0] = 0.5F * hot * end;
+        return Math.max(hot, after) * end;
+    }
+
+    /** How much of the look shows at a cell at tick {@code age} of the sweep: only behind the band (all of it otherwise). */
+    public static float revealed(Cell c, Weapon w, float age) {
+        if (age < 0 || age >= SWEEP) return 1.0F;
+        return smooth(-1.5F, 0.5F, front(age, sweepLength(w)) - sweepAt(c, w));
     }
 
     /**
