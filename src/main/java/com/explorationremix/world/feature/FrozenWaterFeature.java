@@ -55,14 +55,16 @@ import java.util.List;
  * Vanilla's ice takes the lakes, so a torch melts them back as in vanilla; the falls take {@link ERBlocks#WATERFALL_ICE},
  * which never melts, so no water ever runs from them.
  *
- * <p>The freeze sees the blocks as the game's water will once the world is played: sand or gravel with room under it is
- * open (the first touch drops it, and the water it held runs), and a dry slab Terrain Slabs laid is one water washes out
- * ({@link TerrainSlabsCompat#washable}), so still water under rock held in only by one freezes white. In the first rig
- * world these left six one-block pockets of water at lake edges.
+ * <p>The freeze sees the blocks as the game's water will once the world is played: sand or gravel that would drop is
+ * open (the first touch drops it, a whole column at once, and the water it held runs), and a dry slab Terrain Slabs laid
+ * is one water washes out ({@link TerrainSlabsCompat#washable}), so still water under rock held in only by one freezes
+ * white. In the rig worlds these left pockets of water at lake edges, and a lake drained through a plug of gravel.
  */
 public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> {
     /** How far into the chunks round it a chunk looks for water that pours: the fall feature's search, and its front. */
     static final int SPILL = 12;
+    /** How deep a column of sand or gravel is followed down to its foot, to see whether it would drop. */
+    private static final int FALLING_COLUMN = 32;
     /** How near a way's corridor no ice goes (rime, a cone, an icicle, a fall's block). */
     private static final double WAY_MARGIN = 1.0;
     private static final ResourceLocation ICICLE = new ResourceLocation("immersive_weathering", "icicle");
@@ -261,15 +263,24 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
     }
 
     /**
-     * {@link #kind} of the block at {@code pos}, where sand or gravel with room under it (open space, or water) is open:
-     * the first touch drops it (water flowing by, a step), and water it held in would run. Leaves {@code pos} as it was.
+     * {@link #kind} of the block at {@code pos}, where sand or gravel that would drop is open: with room under it (open
+     * space, or water), or on a column of it that has room under its foot, which drops whole. The first touch drops it
+     * (water flowing by, a step), and water it held in would run: a plug of gravel in a lake's floor over a shaft. Leaves
+     * {@code pos} as it was.
      */
     private static int kindAt(WorldGenLevel level, BlockPos.MutableBlockPos pos, Block fallIce, Block icicle) {
         BlockState s = level.getBlockState(pos);
         int k = kind(s, fallIce, icicle);
-        if (k != FrozenWater.SOLID || !(s.getBlock() instanceof FallingBlock) || pos.getY() <= level.getMinBuildHeight()) return k;
-        boolean free = FallingBlock.isFree(level.getBlockState(pos.move(Direction.DOWN)));
-        pos.move(Direction.UP);
+        if (k != FrozenWater.SOLID || !(s.getBlock() instanceof FallingBlock)) return k;
+        int y0 = pos.getY();
+        boolean free = false;
+        for (int i = 0; i < FALLING_COLUMN && pos.getY() > level.getMinBuildHeight(); i++) {
+            BlockState under = level.getBlockState(pos.move(Direction.DOWN));
+            if (under.getBlock() instanceof FallingBlock) continue;
+            free = FallingBlock.isFree(under);
+            break;
+        }
+        pos.setY(y0);
         return free ? FrozenWater.OPEN : k;
     }
 
