@@ -327,7 +327,10 @@ public final class ChoirSummon {
                 for (int h = 1; h <= st.height() + 1; h++) {
                     p.set(st.x() + dx, choir.floorY() + h, st.z() + dz);
                     BlockState b = sl.getBlockState(p);
-                    if (b.is(Blocks.POLISHED_DEEPSLATE) || b.is(Blocks.CHISELED_DEEPSLATE)) sl.destroyBlock(p, false, choir);
+                    // the Deep Dark's own sculk grows over a stump as the world is made, so whatever of the arena's
+                    // stone stands in its 2 x 2 comes down with it: a stump that left its sculk standing still counted
+                    // as standing, and every charge into it was a pillar's crack again
+                    if (arenaStone(b)) sl.destroyBlock(p, false, choir);
                 }
         double cx = st.x() + 1, cz = st.z() + 1;
         sl.playSound(null, cx, choir.floorY() + 2, cz, ERSounds.CHOIR_SMASH.get(), SoundSource.HOSTILE, 1.8F, 1.0F);
