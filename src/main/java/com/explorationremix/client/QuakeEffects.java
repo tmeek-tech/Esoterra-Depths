@@ -116,6 +116,8 @@ public final class QuakeEffects {
     private static WeakReference<ClientLevel> owner = new WeakReference<>(null);
     /** Positioned sounds left this tick. */
     private static int sounds = SOUNDS_PER_TICK;
+    /** The game time the last big quake or nonstop quake this client played came to its end (MIN_VALUE before one). */
+    private static long lastShakeEnd = Long.MIN_VALUE / 2;
 
     /** One quake as this client knows it. */
     private static final class Quake {
@@ -202,7 +204,10 @@ public final class QuakeEffects {
         own(level);
         if (q.kind() == LavaNet.Quake.END) {
             Quake e = QUAKES.remove(q.id());
-            if (e != null) for (SoundInstance si : e.sounds) mc.getSoundManager().stop(si);
+            if (e != null) {
+                for (SoundInstance si : e.sounds) mc.getSoundManager().stop(si);
+                ended(e, level.getGameTime());
+            }
             return;
         }
         // a quake already known (told again on a hold or a release, or after coming back near) only moves on
@@ -325,6 +330,29 @@ public final class QuakeEffects {
         }
     }
 
+    /**
+     * True while a big quake or the nonstop quake shakes on this client, or for {@code margin} ticks after the last of them
+     * ended (0.29.6: the lava's own rumbles keep to the still moments between the build-up's quakes).
+     */
+    static boolean shaking(ClientLevel level, int margin) {
+        if (owner.get() != level) return false;
+        long now = level.getGameTime();
+        if (now - lastShakeEnd < margin) return true;
+        for (Quake e : QUAKES.values()) {
+            if (!e.big && !e.rise) continue;
+            double t = e.into(now, 0);
+            if (t < e.duration + margin) return true;
+        }
+        return false;
+    }
+
+    /** A big quake or the nonstop quake {@code e} is gone at game time {@code now}: when it ended, for {@link #shaking}. */
+    private static void ended(Quake e, long now) {
+        if (!e.big && !e.rise) return;
+        long end = e.held >= 0 ? now : Math.min(now, e.start + e.duration);
+        lastShakeEnd = Math.max(lastShakeEnd, end);
+    }
+
     /** True while a quake this client plays is held by command (pictures: nothing shakes). */
     static boolean anyHeld() {
         for (Quake e : QUAKES.values()) if (e.held >= 0) return true;
@@ -387,6 +415,7 @@ public final class QuakeEffects {
             double t = e.into(now, 0);
             if (e.held < 0 && t > e.duration + 20) {
                 it.remove();
+                ended(e, now);
                 continue;
             }
             if (e.rise && e.held < 0 && e.sounded) surgeSound(mc, level, player, e, t);
@@ -588,5 +617,6 @@ public final class QuakeEffects {
         QUAKES.clear();
         PIECES.clear();
         CREAKS.clear();
+        lastShakeEnd = Long.MIN_VALUE / 2;
     }
 }

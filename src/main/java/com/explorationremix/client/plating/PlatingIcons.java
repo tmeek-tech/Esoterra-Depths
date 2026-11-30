@@ -42,7 +42,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Plated armor's icons (0.29.5, Taran 2026-11-30: "make unique overlays for the item textures for each piece of plated
+ * Plated armor's icons (0.29.8, Taran 2026-11-30: "make unique overlays for the item textures for each piece of plated
  * armor"): a plated piece, other mods' too, shows its plating's overlay for its kind of piece over its own icon, trims
  * and all, as leather armor shows its second layer. It takes the place of 0.29.0's small drop in the slot's corner.
  *

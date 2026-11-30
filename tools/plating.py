@@ -32,7 +32,7 @@ HIDE, FERN = MOSS["hide"], MOSS["fern"]
 # yellow would run to white in daylight)
 MOSS_GLOW = ["#5FA82C", "#86CC3E"]
 SHELL, DARK = creatures.SKEIN_PALETTE["shell"], creatures.SKEIN_PALETTE["dark"]
-# the rims a bluer light blue than the creature's own (Taran: no cyan), as the Skein Plate's own (0.29.5)
+# the rims a bluer light blue than the creature's own (Taran: no cyan), as the Skein Plate's own (0.29.8)
 RIM = creatures.PLATE_RIM
 
 
@@ -288,7 +288,7 @@ def mossback_inner(rng):
 
 
 # =============================================================================================== icons
-# 0.29.5 (Taran 2026-11-30: "make unique overlays for the item textures for each piece of plated armor"): what each
+# 0.29.8 (Taran 2026-11-30: "make unique overlays for the item textures for each piece of plated armor"): what each
 # plating adds to the icon of each kind of piece, drawn over the piece's own icon as leather armor's second layer is
 # (client.plating.PlatingIcons): textures/item/plating/<kind>_<piece>, and its model. Drawn for vanilla's armor icons,
 # whose outlines are the same in every material (OUTLINES) but for two: the turtle shell sits a pixel lower than other
@@ -502,7 +502,7 @@ def write_all(assets, data, write_json):
     assert "mossback_outer_glow" in made and "mossback_inner_glow" in made, "the Mossback plating's markings glow"
     for name, img in made.items():
         img.save(os.path.join(tex_dir, name + ".png"))
-    # 0.29.5: the overlays on a plated piece's icon, each with its model (client.plating.PlatingIcons bakes them)
+    # 0.29.8: the overlays on a plated piece's icon, each with its model (client.plating.PlatingIcons bakes them)
     icon_dir = os.path.join(assets, "textures", "item", "plating")
     os.makedirs(icon_dir, exist_ok=True)
     for name, img in icons().items():

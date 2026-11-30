@@ -1063,7 +1063,7 @@ def _den():
     return img
 
 
-# 0.29.5 (Taran 2026-11-30: "Can you draw better textures for the Mossback hide and the Skein pates"): both drops
+# 0.29.8 (Taran 2026-11-30: "Can you draw better textures for the Mossback hide and the Skein pates"): both drops
 # redrawn as what they are, in their creatures' own colours, which their plating's icons share (plating.py ICONS).
 # The Mossback Hide: a whole pelt laid flat, as vanilla draws leather, head end up and its legs spread at its corners:
 # the scaly back with the moss matted down its spine and a broken row of bright spots down each side, the pale belly

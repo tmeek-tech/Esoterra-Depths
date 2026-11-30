@@ -5,8 +5,10 @@ rumble (quake_rumble1-2), a tremor's crackle (quake_tremor1-3), the crack overhe
 hiss of something falling into the lava (bomb_fizz1-2, shared with the eruptions' lava bombs); and the eruptions' own:
 a vent rumbling as it wakes (eruption_rumble), the deep boom of its burst (eruption_boom1-2), the roar of its fountain
 (eruption_roar, a seamless loop), a lava bomb's whistle in flight (bomb_whistle, a seamless loop) and its far blast
-(bomb_burst1-2). The eruptions' sounds may be deep (the boom is a 30 to 50 Hz thump): they are heard only in the
-Caldera, as a vent bursts, and never stand for the lava's clock; the band check below is for the quake files alone.
+(bomb_burst1-2); and since 0.29.6 an eruption heard from afar, through the rock, past its range: a muffled boom
+(eruption_far_boom1-2) and a low far roar (eruption_far_roar, a seamless loop), made with a seed of their own so every
+older file stays as it was. The eruptions' sounds may be deep (the boom is a 30 to 50 Hz thump): they are heard as a vent
+bursts, and never stand for the lava's clock; the band check below is for the quake files alone.
 
 The quakes speak their own language, never the lava's: the lava cycle's warning (synth_lava_sounds.py) is a deep
 sub-bass roll with grinding and cracks, and it is the layer's only clock, so the quake files are dry stone, cracking,
@@ -23,17 +25,19 @@ Run from anywhere: python3 tools/synth_quake_sounds.py          (make and check)
 import json, os, subprocess, sys
 import numpy as np
 
-from synth_sounds import (OUT, SR, add_clipped, add_wrapped, bandpass, convolve, convolve_wrapped, env_ad, fade_edges,
-                          filt, highpass, lowpass, normalize_peak, normalize_rms, periodic_noise, pink, reverb_ir, save,
-                          slow_env, tone)
+from synth_sounds import (OUT, SR, add_clipped, add_wrapped, bandpass, brown, convolve, convolve_wrapped, env_ad,
+                          fade_edges, filt, highpass, lowpass, normalize_peak, normalize_rms, periodic_noise, pink, reverb_ir,
+                          save, slow_env, tone)
 from synth_lava_sounds import gloop, rumble_noise
 
 SEED = 20261107
+# The far eruption's files (0.29.6) draw from their own seed, after all the others.
+FAR_SEED = 20261130
 # The quake files and their lengths in seconds: each must keep under 1 % of its energy below 80 Hz.
 QUAKE_FILES = {"quake_rumble": (2, 10.0), "quake_tremor": (3, 1.5), "quake_crack": (3, 0.5), "quake_creak": (3, 1.0),
                "quake_land": (3, 1.2)}
 OTHER_FILES = {"bomb_fizz": (2, 1.2), "eruption_rumble": (1, 6.0), "eruption_boom": (2, 5.0), "eruption_roar": (1, 16.0),
-               "bomb_whistle": (1, 1.5), "bomb_burst": (2, 2.0)}
+               "bomb_whistle": (1, 1.5), "bomb_burst": (2, 2.0), "eruption_far_boom": (2, 7.0), "eruption_far_roar": (1, 12.0)}
 LOW_HZ, LOW_SHARE = 80.0, 0.01
 
 
@@ -317,6 +321,57 @@ def bomb_burst(rng, seconds=2.0):
     return fade_tail(normalize_peak(x, -1.5), 0.002, 0.3)
 
 
+def eruption_far_boom(rng, seconds=7.0):
+    """A vent bursting far off, heard through hundreds of blocks of rock: the near boom's crack and blast are gone, the
+    rock lets through only a soft deep thump, and then the halls between send it back again and again, a roll of dark
+    echoes that swells once and dies away, like thunder far off. Nothing bright, but a fair share of it over 120 Hz, so
+    small speakers still carry the roll."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    # the thump, softened by the rock: about 43 falling to 32 Hz, with a slow attack
+    m = int(1.8 * SR)
+    k = np.arange(m) / SR
+    f = rng.uniform(40, 46) - rng.uniform(9, 13) * np.clip(k / 0.5, 0, 1)
+    thump = np.zeros(n)
+    add_clipped(thump, tone(f, env_ad(m, 0.035, rng.uniform(0.45, 0.6)), ((1, 1.0), (2, 0.5), (3, 0.22), (4, 0.1))), 0)
+    # the echoes: each a swell of dark noise, coming back later, softer, longer and darker the farther it went
+    early = periodic_noise(n, rng, lambda f: brown(f) ** 0.5 * lowpass(480, 2)(f) * highpass(45, 3)(f))
+    late = periodic_noise(n, rng, lambda f: brown(f) ** 0.5 * lowpass(260, 2)(f) * highpass(35, 3)(f))
+    swell = np.zeros(n)
+    at, i = 0.0, 0
+    while at < seconds - 1.5:
+        d = rng.uniform(0.3, 0.55) * (1 + 0.2 * i)
+        mm = int(d * SR)
+        u = np.arange(mm) / mm
+        a = rng.uniform(0.6, 1.0) * (1.0 if i < 2 else 0.85) * np.exp(-at / rng.uniform(1.4, 1.9))
+        add_clipped(swell, a * np.sin(np.pi * np.sqrt(u)) ** 2, int(at * SR))
+        at += d * rng.uniform(0.45, 0.8)
+        i += 1
+    dark = np.clip(t / 2.5, 0, 1)
+    roll = swell * ((1 - dark) * early + dark * late)
+    # under it all, the hall's own deep rumble stirred up, wavering as it dies
+    bed = rumble_noise(n, rng, 90) * np.clip(t / 0.15, 0, 1) * np.exp(-t / rng.uniform(1.6, 2.1)) \
+        * (1 + 0.3 * np.sin(2 * np.pi * rng.uniform(1.6, 2.6) * t + rng.uniform(0, 6)))
+    x = 0.6 * thump + 1.1 * roll + 0.4 * bed
+    x = x + convolve(x, reverb_ir(5.0, rng, 1.8, lp=450))[:n] * 0.7
+    x = one_shot(x, lambda f: lowpass(600, 2)(f) * highpass(28, 4)(f))
+    return fade_tail(normalize_peak(x, -1.0), 0.01, 1.2)
+
+
+def eruption_far_roar(rng, seconds=12):
+    """A fountain of lava heard far off through the rock: the near roar's jet gone dull, a deep broad rush of 70 to 350 Hz
+    that surges and eases more slowly than the near one, a low rumble under it and nothing bright. A seamless loop: its
+    noise, its swells and its reverb wrap round its end."""
+    n = seconds * SR
+    rush = periodic_noise(n, rng, lambda f: pink(f) * highpass(70, 2)(f) * lowpass(330, 3)(f)) * slow_env(n, rng, 3.0, 0.5)
+    body = filt(periodic_noise(n, rng, pink), bandpass(150, 1.0)) * slow_env(n, rng, 5.0, 0.5)
+    deep = rumble_noise(n, rng, 70) * slow_env(n, rng, 4.0, 0.4)
+    x = 1.0 * rush + 0.6 * body + 0.6 * deep
+    x = x + convolve_wrapped(x, reverb_ir(3.0, rng, 1.2, lp=450)) * 0.5
+    x = filt(x, highpass(28, 4))
+    return normalize_rms(x, -15)
+
+
 # ----------------------------------------------------------------------------------------------- the check
 
 def probe(path):
@@ -392,6 +447,11 @@ def main():
     save("bomb_whistle", bomb_whistle(rng))
     for k in range(1, 3):
         save(f"bomb_burst{k}", bomb_burst(rng))
+    # 0.29.6: the eruption heard from afar, from its own seed
+    far = np.random.default_rng(FAR_SEED)
+    for k in range(1, 3):
+        save(f"eruption_far_boom{k}", eruption_far_boom(far))
+    save("eruption_far_roar", eruption_far_roar(far), 3)
 
 
 if __name__ == "__main__":

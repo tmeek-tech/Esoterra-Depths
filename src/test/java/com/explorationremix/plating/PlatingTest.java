@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Plated armor (0.29.0): a creature holds a blow against its striker while it sees them, forgets them out of sight
  * after {@link Grudge#LOSE} ticks or at once when they are gone; and the shipped files (tools/plating.py): the smithing
- * recipe, each look's textures in vanilla's armor layout, the Mossback Hide's glow, the words, and (0.29.5) the
+ * recipe, each look's textures in vanilla's armor layout, the Mossback Hide's glow, the words, and (0.29.8) the
  * overlays on a plated piece's icon and the drops' own icons.
  */
 class PlatingTest {

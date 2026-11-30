@@ -22,7 +22,7 @@ import java.util.Map;
  * other mods' too, takes one Mossback Hide or one Skein Plate at a smithing table, with no template ({@link
  * PlatingRecipe}; Taran's card pick "Smithing table"), and keeps its strength, enchantments and runes: the plating is
  * only a word on its tag ({@link #TAG}), drawn over the piece (client.plating.PlatingLook) and over its icon
- * (client.plating.PlatingIcons, 0.29.5). A grindstone takes it off, with nothing back ({@link PlatingEvents}).
+ * (client.plating.PlatingIcons, 0.29.8). A grindstone takes it off, with nothing back ({@link PlatingEvents}).
  *
  * <p>A full set of one creature's plating (Taran's pick "All four pieces"; mixed plating calms neither) makes that
  * creature leave the wearer be ({@link #calms}): the Mossbacks, their den guards too ("They let you through"), or the
