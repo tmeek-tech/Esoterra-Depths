@@ -16,6 +16,7 @@ import worldgen
 import sounds
 import creatures
 import giant_skein
+import plating
 import runes
 import rune_table_art
 import swings
@@ -1409,6 +1410,8 @@ def main():
         elif os.path.isfile(d): os.remove(d)
     names = block_assets()
     textures.write_all(os.path.join(ASSETS, "textures"))
+    # 0.29.0: the Mossback Hide and Skein Plate plating's looks on armor, its smithing recipe and its words (plating.py)
+    names.update(plating.write_all(ASSETS, DATA, write))
     # 0.27.2: the crystals recoloured from vanilla's amethyst, and the sapphire shard
     amethyst_looks.write_all(RES, write)
     names.update(sapphire_items())

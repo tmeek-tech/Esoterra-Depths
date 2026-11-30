@@ -1,5 +1,7 @@
 package com.explorationremix.creature;
 
+import com.explorationremix.plating.Grudge;
+import com.explorationremix.plating.Plating;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.combat.Stagger;
@@ -904,10 +906,14 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         if (s != CRAWL) waypoints.clear();
     }
 
+    /** Plated players who struck it, fought until it loses them (0.29.0, plating.Grudge). */
+    private final Grudge grudge = new Grudge();
+
     @Override
     protected void customServerAiStep() {
         // held for a picture of its strike (/remix giant hold): it does nothing else
         if (entityData.get(DATA_HELD) >= 0.0F) { stopDead(); return; }
+        grudge.tick(this);
         stateTicks++;
         if (strikeCooldown > 0) strikeCooldown--;
         if (dropCooldown > 0) dropCooldown--;
@@ -1378,6 +1384,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         if (hurt && !level().isClientSide && isAlive()) {
             dormant = false;
             Entity attacker = source.getEntity();
+            // a plated player who strikes it is fought all the same, until it loses them (0.29.0)
+            if (attacker instanceof Player p) grudge.struck(p.getUUID(), level().getGameTime());
             if (getHealth() < getMaxHealth() * RETREAT_AT && level().getGameTime() >= retreatUntil) {
                 // badly hurt: it draws off up its wall, away from whoever hurt it
                 retreatUntil = level().getGameTime() + RETREAT_TICKS;
@@ -1774,9 +1782,13 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         return hit.getType() == HitResult.Type.MISS;
     }
 
+    /**
+     * Whether it hunts {@code t}: anything alive here, but a player only in survival, and not one whose four pieces all
+     * wear Skein Plate plating unless they struck it (0.29.0, Taran's card pick "Giant leaves you be").
+     */
     private boolean huntable(LivingEntity t) {
         if (!t.isAlive() || t.isRemoved() || t.level() != level()) return false;
-        return !(t instanceof Player p) || (!p.isCreative() && !p.isSpectator());
+        return !(t instanceof Player p) || (!p.isCreative() && !p.isSpectator() && !Plating.calms(p, Plating.Kind.SKEIN, grudge));
     }
 
     // --- moving
