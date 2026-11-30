@@ -59,7 +59,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 | Basalt Galleries | -641 to -784 | Obsidian Tubes | Basalt Galleries; also the Caldera, the Causeway and the Basalt Rifts | none: nothing lives there |
 
 * **Bands** are 16 blocks of unbreakable band stone (none lies between the Wasteland and the Basalt Galleries: the
-  Wasteland's caves open into the Galleries' ceiling). Each has one **gate** per 600 by 600 block cell: a twisting
+  Wasteland's caves open into the Galleries' ceiling). Band 1's top and bottom edges wander up to three blocks either
+  way, so it shows as a dark layer with natural edges (0.27.4; from 0.14 to 0.27.3 it was diggable rock), and the
+  Mossback dens' rifts down into the Blue Reaches are the only ways through it. Each has one **gate** per 600 by 600 block cell: a twisting
   passage between two landing chambers. The first gate's upper landing sits on the pack's old floor, with a ramp up
   into its caves.
 * Each layer is a **cave network**, planned per cell: chambers joined by tunnels, with loops, side branches and dead
@@ -195,6 +197,10 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * **Fewer dead ends:** where one of the pack's caves ends blindly, a short tunnel (6 to 24 blocks, never steeper
     than a walkable slope) joins it to another cave nearby, so most ways through the caves loop.
   * **No lava** above the old floor: lava springs, lava lakes and Tectonic's lava tunnels hold water instead.
+  * **Mossback dens** lie on the old floor at y -64, each with a ramp up into the pack's caves and a ferny rift down
+    through band 1 into the Blue Reaches. From behind each den a crack of the Silver Fern Rift's kind runs on to the
+    nearest Silver Fern Rift (0.27.4, with the Upper Caves from noise), most 60 to 130 blocks long, its floor climbing
+    in one-block steps to the rift's, so walking a rift can bring you to a den and the way down.
   * The Silver Fern Rift and the Ivory Root Cavern are set pieces 40 to 60 blocks across, carved into the pack's caves
     between y -64 and about y 0, never under an ocean or river. Strongholds and mineshafts stay above y -56 so the End
     stays reachable.
@@ -465,6 +471,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix tp <1-4>` | the landing at the top of a layer |
 | `/remix tp gate <1-4>` | the landing above a band, where its gate starts |
 | `/remix tp bedrock` | the bedrock landing of the last layer's network in this cell |
+| `/remix dengates` | the Mossback dens' gates in the nine cells round you, nearest first, with the top of each ramp and where each den's crack meets a Silver Fern Rift; works from the server console |
+| `/remix tp denlink [along]` | onto the floor of the nearest den's crack to the rifts, `along` blocks from the den's middle (20 if not given; negative: that far short of the rift), facing on to the rift; `/remix dengates link [along]` says the spot without moving you |
 | `/remix tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow` and `frost_fern_grotto` |
 | `/remix view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
 | `/remix entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |

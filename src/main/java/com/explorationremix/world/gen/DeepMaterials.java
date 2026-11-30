@@ -146,9 +146,9 @@ public final class DeepMaterials {
 
     /**
      * Rock below the pack's old floor, as decided while the noise is filled: bedrock at the very bottom, band stone in
-     * the bands (band 1 the Blue Reaches' deep rock where the den gates are rifts), and the layer's deep rock far from any
-     * open space. Returns null for rock near open space, which is left
-     * as plain stone for the surface pass to dress per biome.
+     * the bands (band 1's with wandering edges where the den gates are rifts, {@code Palette.bandStoneAt}; from 0.14 to
+     * 0.27.3 the Blue Reaches' deep rock), and the layer's deep rock far from any open space. Returns null for rock near
+     * open space, which is left as plain stone for the surface pass to dress per biome.
      */
     @Nullable
     public static BlockState solid(Terrain t, int x, int y, int z, double density) {
@@ -160,10 +160,12 @@ public final class DeepMaterials {
         }
         int li = s.layerAt(y);
         if (li < 0) {
-            // band 1 is plain rock where the den gates are rifts (0.14): the Blue Reaches' deep rock, which can be dug
-            if (t.denRifts && s.bandAt(y) == 1) return BY_ORDINAL[t.palette.interior(Terrain.BLUE, x, y, z).ordinal()];
+            // band 1 where the den gates are rifts: band stone with wandering edges (0.27.4; plain rock from 0.14 to 0.27.3)
+            if (t.denRifts && s.bandAt(y) == 1) return BY_ORDINAL[t.palette.bandOneRock(x, y, z).ordinal()];
             return BY_ORDINAL[Rock.BAND_STONE.ordinal()];
         }
+        // band 1's bottom edge dips into the Blue Reaches' seal here and there
+        if (li == Terrain.BLUE && t.palette.bandStoneAt(x, y, z)) return BY_ORDINAL[Rock.BAND_STONE.ordinal()];
         if (density > 0.75) return BY_ORDINAL[t.palette.interior(li, x, y, z).ordinal()];
         return null;
     }
