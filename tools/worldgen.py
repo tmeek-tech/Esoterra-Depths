@@ -260,9 +260,10 @@ HALL, TEAL, RAVINE, SINKHOLE, HOLLOW = range(5)
 # Reaches (0.2.0's rift and deep dark), the lake beds, the wall growth and the rock features keep their counts.
 GARDENS_PLANTS = 2.5
 BASALT_PLANTS = 4.0
-# Census of 0.3.0 in game (seed 8675309, radius 4): Ember Gardens 20 % floor and 13 % ceiling against 35+ and 20+,
-# Lantern Lake 12 % floor against 15-25, Basalt Galleries 2 % floor against 3-5; scaled by target over measured.
-EMBER_FLOOR, EMBER_CEILING, LAKE_FLOOR, BASALT_FLOOR = 2.0, 1.8, 1.7, 2.0
+# Census of 0.3.0 in game (seed 8675309, radius 4): Ember Gardens 20 % floor against 35+, Basalt Galleries 2 % floor
+# against 3-5; scaled by target over measured. (The Ember Gardens' ceilings and Lantern Lake's floors had factors too
+# until their plants left in 0.26.2.)
+EMBER_FLOOR, BASALT_FLOOR = 2.0, 2.0
 def scaled(n, factor): return count(int(round(n * factor)))
 
 
@@ -310,11 +311,6 @@ def hanging_patch(column, tries=8, xz=4, y=2):
     return {"type": "minecraft:random_patch", "config": {
         "tries": tries, "xz_spread": xz, "y_spread": y,
         "feature": {"feature": column, "placement": ceiling(steps=2 * y + 2)}}}
-
-
-# Wisteria strands ending, one in seven, in a lantern pod, so the pods glow inside the curtains (lantern_lake.jpg).
-LILAC_TIPS = mix((simple(f"{MOD}:wisteria"), 6), (simple(f"{MOD}:lantern_pod"), 1))
-CREAM_TIPS = mix((simple(f"{MOD}:pale_wisteria"), 6), (simple(f"{MOD}:lantern_pod"), 1))
 
 
 def berry_vines(lo, hi, berries):
@@ -458,13 +454,12 @@ def build_features():
     feature("ivory_root_cavern/stalactites", "local_modifications", ["ivory_root_cavern"],
             spike(mix((LIMESTONE, 3), (simple("minecraft:calcite"), 2)), simple("minecraft:calcite"), (5, 14), (1.4, 3.2), 0.35),
             [PLANNED, count(3), SQUARE, layer(up)] + ceiling(offset=0) + [BIOME])
-    # A stair of pools on the Ember Gardens' treads, rims lit by anemones, beds glowing turquoise with pool pearls
-    # (ember_gardens.jpg).
+    # A stair of pools on the Ember Gardens' treads, beds glowing turquoise with pool pearls (ember_gardens.jpg). (Their
+    # rims' coral and anemones left the game in 0.26.2, with the old Deep Gardens' other plants: since the vent field,
+    # 0.18.10, no world has these three biomes, which stay for worlds that hold them.)
     feature("ember_gardens/pools", "local_modifications", ["ember_gardens"],
             pools(mix((LIMESTONE, 3), (simple("minecraft:calcite"), 1)),
                   mix((simple("minecraft:calcite"), 6), (LIMESTONE, 3)), 10,
-                  edge=mix((simple("explorationremix:lavender_coral"), 2), (simple(f"{MOD}:pale_coral"), 3),
-                           (simple("explorationremix:pale_coral_fan"), 2), (simple(f"{MOD}:ember_anemone"), 5)), edge_chance=0.55,
                   overflow=0.08, inner=simple(f"{MOD}:pool_pearls"), inner_chance=0.4),
             [count(36), SQUARE, layer("deep_gardens", above_water=True)] + floor() + [BIOME])
     # Cream stalactites from the pale parts of the Deep Gardens' ceilings, after the pools so no stalagmite rises from
@@ -526,13 +521,6 @@ def build_features():
             [count(50), SQUARE, layer(up), BIOME])
     feature("rootvaults/moss_ceiling", "underground_decoration", rv, "minecraft:moss_patch_ceiling",
             [count(16), SQUARE, layer(up)] + ceiling() + [looks(1, 2), BIOME])
-    # Shelf fungi scattered over the walls, and in stacked tiers (ember_gardens.jpg).
-    feature("ember_gardens/shelf_fungi", "underground_decoration", ["ember_gardens"],
-            attach(simple("explorationremix:orange_shelf_fungus"), "walls", 96, f"#{MOD}:cave_rock", radius=8, height=8),
-            [count(12), SQUARE, layer("deep_gardens", above_water=True), BIOME])
-    feature("ember_gardens/shelf_stacks", "underground_decoration", ["ember_gardens"],
-            attach(simple("explorationremix:orange_shelf_fungus"), "walls", 48, f"#{MOD}:cave_rock", radius=4, height=3),
-            [count(12), SQUARE, layer("deep_gardens", above_water=True), BIOME])
     feature("rust_springs/machines", "underground_decoration", ["rust_springs"],
             {"type": f"{MOD}:broken_machine", "config": {}},
             [count(6), SQUARE, layer("deep_gardens", above_water=True)] + floor(through=AIR_OR_WATER) + [BIOME])
@@ -741,26 +729,6 @@ def build_features():
                 "vegetation": simple("minecraft:moss_carpet"), "vegetation_chance": 0.15,
                 "radius": uniform(3, 6), "vertical_range": 4, "bare_share": 0.5, "split_scale": 9.0}},
             [count(3), SQUARE, layer(up)] + floor() + [BIOME])
-    feature("lantern_lake/wisteria", "vegetal_decoration", ["lantern_lake"],
-            hanging_patch(hanging_column("explorationremix:wisteria_plant", LILAC_TIPS, 1, 6), tries=10, xz=5, y=2),
-            [scaled(64, GARDENS_PLANTS), SQUARE, layer("deep_gardens")] + ceiling() + [BIOME])
-    feature("lantern_lake/wisteria_pods", "vegetal_decoration", ["lantern_lake"],
-            hanging_column("explorationremix:wisteria_plant", "explorationremix:lantern_pod", 1, 4),
-            [scaled(20, GARDENS_PLANTS), SQUARE, layer("deep_gardens")] + ceiling() + [BIOME])
-    feature("lantern_lake/lantern_pods", "vegetal_decoration", ["lantern_lake"],
-            patch(simple("explorationremix:lantern_pod"), state("explorationremix:lantern_pod"), tries=20, xz=5, y=6),
-            [scaled(10, GARDENS_PLANTS), SQUARE, layer("deep_gardens")] + ceiling() + [BIOME])
-    feature("lantern_lake/flowers", "vegetal_decoration", ["lantern_lake"],
-            patch(mix((simple("explorationremix:lavender_flower"), 3), (simple("explorationremix:gold_flower"), 2)),
-                  state("explorationremix:lavender_flower"), tries=56, xz=6, y=3, on=f"#{MOD}:garden_soil"),
-            [scaled(48, GARDENS_PLANTS * LAKE_FLOOR), SQUARE, layer("deep_gardens", above_water=True)] + floor() + [BIOME])
-    feature("ember_gardens/ember_vines", "vegetal_decoration", ["ember_gardens"],
-            hanging_patch(hanging_column("explorationremix:ember_vines_plant", "explorationremix:ember_vines", 1, 10), tries=10, xz=5, y=2),
-            [scaled(56, GARDENS_PLANTS * EMBER_CEILING), SQUARE, layer("deep_gardens")] + ceiling() + [BIOME])
-    feature("ember_gardens/coral", "vegetal_decoration", ["ember_gardens"],
-            patch(mix((simple("explorationremix:lavender_coral"), 2), (simple(f"{MOD}:pale_coral"), 2), (simple("explorationremix:pale_coral_fan"), 2)),
-                  state("explorationremix:lavender_coral"), tries=32, xz=5, y=2, on=f"#{MOD}:garden_soil"),
-            [scaled(56, GARDENS_PLANTS * EMBER_FLOOR), SQUARE, layer("deep_gardens", above_water=True)] + floor() + [BIOME])
     # 0.21.7: beds of silver cattails in the shallows and on the banks of the rifts' streams and shelf ponds, to hide in
     # from the Skeins (CattailBedsFeature; Taran's cards: "By water in the rifts", two to three blocks tall, mixed),
     # before the floor plants take the banks; every chunk, and the feature finds the water from the plan.
@@ -808,46 +776,18 @@ def build_features():
             + floor(steps=8, through=AIR_OR_WATER) + [IN_WATER, BIOME])
 
     # ---- vegetation rework, part B: the Deep Gardens grow no green, and their floor plants grow only from limestone,
-    # calcite and sand (garden_soil) and the mushroom shelves; under the lake they grow from its bed (lake_bed). The
-    # Ember Gardens (the hunting ground) are the most overgrown, Lantern Lake (the route) has some growth, the Rust
-    # Springs (a refuge) none. The Basalt Galleries get a little heat-loving growth; the Obsidian Tubes none.
+    # calcite and sand (garden_soil) and the mushroom shelves. The Ember Gardens (the hunting ground) are the most
+    # overgrown, Lantern Lake (the route) has some growth, the Rust Springs (a refuge) none. (Since 0.26.2 only their
+    # pool pearls and brown mushrooms are left: the mod's own plants of the old Deep Gardens left the game, no world
+    # having grown them since the vent field, 0.18.10.) The Basalt Galleries get a little heat-loving growth; the Obsidian
+    # Tubes none.
     gardens_floor = [layer("deep_gardens", above_water=True)] + floor() + [BIOME]
-    gardens_ceiling = [layer("deep_gardens")] + ceiling() + [BIOME]
-    lake_bed = [layer("deep_gardens")] + floor(through=AIR_OR_WATER) + [BIOME]
     soil = f"#{MOD}:garden_soil"
-    feature("lantern_lake/pale_wisteria", "vegetal_decoration", ["lantern_lake"],
-            hanging_patch(hanging_column(f"{MOD}:pale_wisteria_plant", CREAM_TIPS, 1, 6), tries=10, xz=5, y=2),
-            [scaled(48, GARDENS_PLANTS), SQUARE] + gardens_ceiling)
-    feature("lantern_lake/plumes", "vegetal_decoration", ["lantern_lake"],
-            patch(simple(f"{MOD}:lilac_plume"), state(f"{MOD}:lilac_plume"), tries=12, xz=4, y=2, on=soil),
-            [scaled(12, GARDENS_PLANTS * LAKE_FLOOR), SQUARE] + gardens_floor)
-    feature("lantern_lake/coral", "vegetal_decoration", ["lantern_lake"],
-            patch(mix((simple(f"{MOD}:pale_coral"), 2), (simple(f"{MOD}:lavender_coral"), 2)), state(f"{MOD}:pale_coral"), tries=20, xz=4, y=2,
-                  on=soil),
-            [scaled(32, GARDENS_PLANTS * LAKE_FLOOR), SQUARE] + gardens_floor)
-    feature("lantern_lake/petals", "vegetal_decoration", ["lantern_lake"],
-            patch(simple(f"{MOD}:wisteria_petals"), state(f"{MOD}:wisteria_petals"), tries=32, xz=5, y=2, on=soil),
-            [scaled(32, GARDENS_PLANTS * LAKE_FLOOR), SQUARE] + gardens_floor)
-    feature("lantern_lake/waterweed", "vegetal_decoration", ["lantern_lake"],
-            attach(simple(f"{MOD}:lilac_waterweed"), "floor", 96, f"#{MOD}:lake_bed", radius=7, height=2, in_water=True),
-            [count(40), SQUARE] + lake_bed)
-    feature("lantern_lake/lantern_weed", "vegetal_decoration", ["lantern_lake"],
-            attach(simple(f"{MOD}:lantern_weed"), "floor", 10, f"#{MOD}:lake_bed", radius=6, height=2, in_water=True),
-            [count(6), SQUARE] + lake_bed)
     # Pool pearls light the shallows round the islands and shores turquoise from the bed; the open water over the dark
     # bed stays dark (lantern_lake.jpg).
     feature("lantern_lake/pool_pearls", "vegetal_decoration", ["lantern_lake"],
             attach(simple(f"{MOD}:pool_pearls"), "floor", 96, soil, radius=6, height=2, in_water=True),
             [count(48), SQUARE, layer("deep_gardens")] + floor(through=AIR_OR_WATER) + [SHALLOW, BIOME])
-    feature("ember_gardens/rose_tendrils", "vegetal_decoration", ["ember_gardens"],
-            hanging_patch(hanging_column(f"{MOD}:rose_tendrils_plant", f"{MOD}:rose_tendrils", 2, 10), tries=10, xz=5, y=2),
-            [scaled(40, GARDENS_PLANTS * EMBER_CEILING), SQUARE] + gardens_ceiling)
-    feature("ember_gardens/plumes", "vegetal_decoration", ["ember_gardens"],
-            patch(simple(f"{MOD}:lilac_plume"), state(f"{MOD}:lilac_plume"), tries=16, xz=5, y=3, on=soil),
-            [scaled(32, GARDENS_PLANTS * EMBER_FLOOR), SQUARE] + gardens_floor)
-    feature("ember_gardens/ochre_grass", "vegetal_decoration", ["ember_gardens"],
-            patch(simple(f"{MOD}:ochre_grass"), state(f"{MOD}:ochre_grass"), tries=40, xz=6, y=3, on=soil),
-            [scaled(64, GARDENS_PLANTS * EMBER_FLOOR), SQUARE] + gardens_floor)
     feature("ember_gardens/brown_mushrooms", "vegetal_decoration", ["ember_gardens"],
             patch(simple("minecraft:brown_mushroom"), state("minecraft:brown_mushroom"), tries=16, xz=5, y=2, on=soil),
             [scaled(12, GARDENS_PLANTS * EMBER_FLOOR), SQUARE] + gardens_floor)
@@ -1386,9 +1326,9 @@ BLOCK_TAGS = {
     "blue_rift_walls": ["minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:gravel", "minecraft:tuff", "minecraft:calcite",
                         "minecraft:deepslate_tiles"] + optional(["create:asurine"]),
     # vegetation rework, part B: the Deep Gardens' plants grow from limestone, calcite and sand (no grass or moss) and
-    # from the brown mushroom shelves; under Lantern Lake's water they grow from its bed.
+    # from the brown mushroom shelves. (Lantern Lake's bed had a tag of its own, lake_bed, until its waterweed and
+    # lantern weed left in 0.26.2.)
     "garden_soil": ["minecraft:calcite", "minecraft:sand", "minecraft:brown_mushroom_block"] + optional(["create:limestone"]),
-    "lake_bed": ["minecraft:sand", "minecraft:gravel", "minecraft:clay", "minecraft:calcite"] + optional(["create:limestone"]),
     # The beds of the Rootvaults' streams and pools, where pool pearls grow.
     "grotto_bed": ["#minecraft:base_stone_overworld", "minecraft:gravel", "minecraft:clay", "minecraft:sand", "minecraft:calcite",
                    "minecraft:moss_block"] + optional(["create:limestone", "create:veridium"]),

@@ -123,22 +123,14 @@ BLOCKS = {
     # a vine since 0.14.3, so a hanging column of roots joins up (Taran: "lantern roots texture should connect")
     "lantern_roots": ("Lantern Roots", "vine"),
     "lantern_roots_plant": ("Lantern Roots", "vine_body:lantern_roots", {"variants": 2}),
-    "wisteria": ("Wisteria", "vine"),
-    "wisteria_plant": ("Wisteria", "vine_body:wisteria", {"variants": 3}),
-    "lantern_pod": ("Lantern Pod", "cross"),
-    "lavender_flower": ("Lavender Flower", "cross"),
-    "gold_flower": ("Gold Flower", "cross"),
+    # (0.26.2: the old Deep Gardens' plants, Lantern Lake's and the Ember Gardens', left the game; no world had grown
+    # them since the vent field, 0.18.10. ERRemaps lets old worlds' go quietly.)
     "asurine_crystal": ("Asurine Crystal", "crystal", {"variants": 2}),
     "blue_glow_mushroom": ("Blue Glow Mushroom", "cross", {"variants": 3}),
     "blue_glow_vines": ("Blue Glow Vines", "vine"),
     "blue_glow_vines_plant": ("Blue Glow Vines", "vine_body:blue_glow_vines", {"variants": 2}),
     # the silver fern's item stands it on a floor or hangs it on a wall (silver_wall_fern), like a torch
     "silver_fern": ("Silver Fern", "fern", {"variants": 3}),
-    "orange_shelf_fungus": ("Orange Shelf Fungus", "shelf", {"variants": 2}),
-    "lavender_coral": ("Lavender Coral", "cross", {"variants": 2}),
-    "pale_coral_fan": ("Pale Coral Fan", "coral_fan"),
-    "ember_vines": ("Ember Vines", "vine"),
-    "ember_vines_plant": ("Ember Vines", "vine_body:ember_vines", {"variants": 2}),
     # ---- vegetation rework, part A: Upper Caves and Blue Reaches
     "weeping_ivy": ("Weeping Ivy", "vine", {"variants": 2}),
     "weeping_ivy_plant": ("Weeping Ivy", "vine_body:weeping_ivy", {"variants": 3}),
@@ -158,19 +150,9 @@ BLOCKS = {
     "thick_blue_lichen": ("Thick Blue Lichen", "lichen", {"variants": 2}),
     "asurine_bud": ("Asurine Bud", "crystal", {"variants": 2}),
     "asurine_crust": ("Asurine Crust", "lichen", {"variants": 4}),
-    # ---- vegetation rework, part B: Deep Gardens (no green) and Basalt Galleries
-    "pale_wisteria": ("Pale Wisteria", "vine"),
-    "pale_wisteria_plant": ("Pale Wisteria", "vine_body:pale_wisteria", {"variants": 2}),
-    "wisteria_petals": ("Wisteria Petals", "carpet", {"variants": 3}),
-    "lilac_waterweed": ("Lilac Waterweed", "cross", {"variants": 3}),
-    "lantern_weed": ("Lantern Weed", "cross", {"variants": 2}),
+    # ---- vegetation rework, part B: Deep Gardens (no green) and Basalt Galleries. Of its Deep Gardens plants only the pool
+    # pearls stay (0.26.2), on the upper caves' pool beds; the amber shards grow in the Wasteland.
     "pool_pearls": ("Pool Pearls", "carpet", {"variants": 2}),
-    "pale_coral": ("Pale Coral", "cross", {"variants": 2}),
-    "ochre_grass": ("Ochre Grass", "cross", {"variants": 3, "weights": [3, 2, 2]}),
-    "lilac_plume": ("Lilac Plume", "tall", {"variants": 2}),
-    "ember_anemone": ("Ember Anemone", "cross", {"variants": 2}),
-    "rose_tendrils": ("Rose Tendrils", "vine"),
-    "rose_tendrils_plant": ("Rose Tendrils", "vine_body:rose_tendrils", {"variants": 2}),
     "amber_shard": ("Amber Shard", "crystal", {"variants": 2}),
     "cinder_bloom": ("Cinder Bloom", "cross", {"variants": 2}),
     "ash_fern": ("Ash Fern", "cross", {"variants": 2, "shader_glow": False}),
@@ -262,14 +244,12 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
 NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps"} | VENT_FIELD_BLOCKS
 
-# Blocks in vanilla tags: vines climb like weeping vines, and lantern pods can hang from wisteria.
+# Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
-    ("minecraft", "climbable"): ["wisteria", "wisteria_plant", "blue_glow_vines", "blue_glow_vines_plant", "ember_vines", "ember_vines_plant",
+    ("minecraft", "climbable"): ["blue_glow_vines", "blue_glow_vines_plant",
                                  # vegetation rework, part A: the new vines, and the ivy on the walls
                                  "weeping_ivy", "weeping_ivy_plant", "silver_frond",
                                  "silver_frond_plant", "gold_threads", "gold_threads_plant", "grotto_ivy",
-                                 # vegetation rework, part B
-                                 "pale_wisteria", "pale_wisteria_plant", "rose_tendrils", "rose_tendrils_plant",
                                  # Upper Caves rework
                                  "frostberry_vine", "frostberry_vine_plant", "trailing_grass", "trailing_grass_plant",
                                  # 0.5: the Galleries' climbs
@@ -290,11 +270,11 @@ BLOCK_TAGS = {
                                         # 0.25.1: the Hollow Choir's brazier and its trophy bell need a pickaxe to drop
                                         # (the tag was mended by hand in 0.25.1; written here so a new run keeps them)
                                         "choir_brazier", "choir_bell"],
-    ("minecraft", "mineable/axe"): ["orange_shelf_fungus", "ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
+    ("minecraft", "mineable/axe"): ["ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
     # A cinder chain hangs from the chain above it, so a climb's whole column holds.
-    (MOD, "hanging_supports"): ["wisteria", "wisteria_plant", "lantern_roots", "lantern_roots_plant", "pale_wisteria", "pale_wisteria_plant", "cinder_chain"],
+    (MOD, "hanging_supports"): ["lantern_roots", "lantern_roots_plant", "cinder_chain"],
 }
 # Vanilla growth that /remix census counts as plants, with every block above but those in NOT_PLANTS (tag
 # explorationremix:plants).
