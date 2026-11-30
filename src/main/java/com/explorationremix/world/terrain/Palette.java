@@ -441,8 +441,12 @@ public final class Palette {
      * The Galleries (Taran, 2026-11-23: "Blackstone could be replaced with smooth basalt. Don't use scoria but scorchia
      * could be used sparingly. Remove ember crust."): basalt and smooth basalt, scorchia sparingly (a few columns, the
      * Caldera's cinder cones, thin bands in the Basalt Rifts), magma where the lava touches the rock, obsidian and a
-     * little crying obsidian, tuff in the Obsidian Tubes, and a speck of gold ore; no blackstone or scoria. Since 0.22.9
-     * the ember crust again, as basalt and smooth basalt with a glowing crack in them (the ember crust's section).
+     * little crying obsidian, tuff in the Obsidian Tubes; no blackstone or scoria. Since 0.22.9 the ember crust again,
+     * as basalt and smooth basalt with a glowing crack in them (the ember crust's section). Since 0.25.9 no gold at all
+     * (Taran, 2026-11-30: "Can you get rid of gold / gold quartz generating in the lower Basalt Galleries?"): no gold
+     * quartz in the halls' walls, and a block of the Galleries that takes the Wasteland's look in the join's rows has
+     * neither its gold quartz nor its gilded blackstone. (Minecraft Remix's own deep gold quartz veins reach a few rows
+     * into the layer's top; GalleriesNoGoldFeature sets them back to rock last of all.)
      */
     private Rock basaltShell(DeepBiome b, int li, int x, int y, int z, int above, int below, boolean wet) {
         int look = lookLayer(li, x, y, z);
@@ -518,16 +522,19 @@ public final class Palette {
             }
             default: {
                 // The Wasteland, with the old Basalt Galleries' look: basalt columns and blackstone floors, gilded
-                // blackstone and gold, magma by its lava.
+                // blackstone and gold, magma by its lava. A block of the Galleries that takes this look in the join's
+                // rows keeps its blackstone but none of the gold (Taran, 2026-11-30: "Can you get rid of gold / gold
+                // quartz generating in the lower Basalt Galleries?").
+                boolean gold = li != Terrain.GALLERIES;
                 if (floor) {
                     if (wet) return n > 0.18 ? Rock.MAGMA : (n < -0.2 ? Rock.BLACKSTONE : Rock.BASALT);
                     if (y >= W - 1 && y <= W + 2 && n > -0.12 && !looks.lavaKept(x, y, z)) return Rock.MAGMA;
-                    if (speck(x, y, z) < 0.02) return Rock.GILDED_BLACKSTONE;
+                    if (gold && speck(x, y, z) < 0.02) return Rock.GILDED_BLACKSTONE;
                     return n > -0.1 ? Rock.BLACKSTONE : Rock.BASALT;
                 }
-                if (n > 0.28) return speck(x, y, z) < 0.035 ? Rock.GILDED_BLACKSTONE : Rock.BLACKSTONE;
+                if (n > 0.28) return gold && speck(x, y, z) < 0.035 ? Rock.GILDED_BLACKSTONE : Rock.BLACKSTONE;
                 Rock rock = n > 0.12 ? Rock.SMOOTH_BASALT : Rock.BASALT;
-                return speck(x, y, z) < 0.002 ? goldIn(rock) : rock;
+                return gold && speck(x, y, z) < 0.002 ? goldIn(rock) : rock;
             }
         }
     }
@@ -597,11 +604,12 @@ public final class Palette {
      * The halls (the first reference picture): walls of basalt columns, each its own stone (mostly basalt, some smooth
      * basalt, in bold patches, now and then a scorchia column); terraces of the same column tops, each the stone of its
      * column; hanging clusters of the same columns; undersides the stone of their columns; magma only where the lava
-     * touches the rock (basaltShell), and a speck of gold ore in the walls. Every face of a column is the column's stone,
-     * so each reads as one stone from end to end (decision 3, picture 1). Since 0.22.9 the ember crust lights them again:
-     * glowing joints down the walls and the high ground's cliffs, cooling cracks across its tops and the floors, cracks
-     * over the vaults, each in the stone of its column; the lava and its falls light the rest. (0.20.4 took the old,
-     * orange crust out; 0.22.4 took out the unseen glow.)
+     * touches the rock (basaltShell). Every face of a column is the column's stone, so each reads as one stone from end
+     * to end (decision 3, picture 1). Since 0.22.9 the ember crust lights them again: glowing joints down the walls and
+     * the high ground's cliffs, cooling cracks across its tops and the floors, cracks over the vaults, each in the stone
+     * of its column; the lava and its falls light the rest. (0.20.4 took the old, orange crust out; 0.22.4 took out the
+     * unseen glow; 0.25.9 took out the speck of gold quartz in the walls, Taran, 2026-11-30: "Can you get rid of gold /
+     * gold quartz generating in the lower Basalt Galleries?")
      */
     private Rock galleries(int x, int y, int z, boolean top, boolean floor, boolean ceil, boolean wet, double n, int W) {
         long cell = looks.columnCell(x, z);
@@ -615,7 +623,6 @@ public final class Palette {
             return crack(x, y, z, EMBER_VAULT) && !hanging(x, y, z) ? ember(r) : r;
         }
         Rock r = cell != 0 ? dryColumn(DeepBiome.BASALT_GALLERIES, cell, x, z) : n > 0.08 ? Rock.SMOOTH_BASALT : Rock.BASALT;
-        if (speck(x, y, z) < 0.003) return goldIn(r);
         return glowingJoint(x, y, z) && !hanging(x, y, z) ? ember(r) : r;
     }
 

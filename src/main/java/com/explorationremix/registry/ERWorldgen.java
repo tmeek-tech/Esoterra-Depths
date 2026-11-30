@@ -12,6 +12,7 @@ import com.explorationremix.world.feature.DenLairFeature;
 import com.explorationremix.world.feature.FallSitesPlacement;
 import com.explorationremix.world.feature.FallbackStateProvider;
 import com.explorationremix.world.feature.FloorLavaFeature;
+import com.explorationremix.world.feature.GalleriesNoGoldFeature;
 import com.explorationremix.world.feature.GalleriesRuinsFeature;
 import com.explorationremix.world.feature.FluidFallFeature;
 import com.explorationremix.world.feature.GiantFungusFeature;
@@ -134,6 +135,9 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ROOT_HAIRS = FEATURES.register("root_hairs", () -> new RootHairsFeature(NoneFeatureConfiguration.CODEC));
     // the lava's pockets another mod's slab pass filled with water, given back in the Wasteland and the Galleries (fix round 3)
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> LAVA_POCKETS = FEATURES.register("lava_pockets", () -> new LavaPocketsFeature(NoneFeatureConfiguration.CODEC));
+    // 0.25.9: no gold in the lower Galleries, the gold ores in their rows (Minecraft Remix's deep gold quartz veins) set
+    // back to the rock they were drawn in, last of all in each chunk
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> GALLERIES_NO_GOLD = FEATURES.register("galleries_no_gold", () -> new GalleriesNoGoldFeature(NoneFeatureConfiguration.CODEC));
 
     public static final RegistryObject<BlockStateProviderType<FallbackStateProvider>> FALLBACK_PROVIDER = STATE_PROVIDERS.register("fallback", () -> new BlockStateProviderType<>(FallbackStateProvider.CODEC));
     public static final RegistryObject<BlockStateProviderType<MixStateProvider>> MIX_PROVIDER = STATE_PROVIDERS.register("mix", () -> new BlockStateProviderType<>(MixStateProvider.CODEC));

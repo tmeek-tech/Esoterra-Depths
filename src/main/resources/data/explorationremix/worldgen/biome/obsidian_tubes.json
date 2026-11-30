@@ -54,7 +54,8 @@
       "explorationremix:climb_vines",
       "explorationremix:open_way",
       "explorationremix:lava_pockets",
-      "explorationremix:basalt_galleries/ruins"
+      "explorationremix:basalt_galleries/ruins",
+      "explorationremix:basalt_galleries/no_gold"
     ]
   ]
 }

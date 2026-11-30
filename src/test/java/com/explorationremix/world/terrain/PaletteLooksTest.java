@@ -198,11 +198,15 @@ class PaletteLooksTest {
      * Don't use scoria but scorchia could be used sparingly. Remove ember crust."): no blackstone, gilded blackstone or
      * scoria. The ember crust came back in 0.22.9 as basalt and smooth basalt with a glowing crack in them (Taran,
      * 2026-11-25: "re-add ember crust to light up the lower Galleries but give it a texture that blends in better with
-     * the basalt").
+     * the basalt"). No gold since 0.25.9 (Taran, 2026-11-30: "Can you get rid of gold / gold quartz generating in the
+     * lower Basalt Galleries?").
      */
     private static final Set<Rock> GALLERIES_STONE = EnumSet.of(Rock.BASALT, Rock.SMOOTH_BASALT, Rock.MAGMA, Rock.OBSIDIAN,
-            Rock.CRYING_OBSIDIAN, Rock.TUFF, Rock.SCORCHIA, Rock.BASALT_GOLD_QUARTZ, Rock.SMOOTH_BASALT_GOLD_QUARTZ,
-            Rock.SCORCHIA_GOLD_QUARTZ, Rock.EMBER_CRUST, Rock.SMOOTH_EMBER_CRUST);
+            Rock.CRYING_OBSIDIAN, Rock.TUFF, Rock.SCORCHIA, Rock.EMBER_CRUST, Rock.SMOOTH_EMBER_CRUST);
+    /** Every gold-bearing block the palette can name: the gold quartz in each rock, vanilla's gold ores, gilded blackstone. */
+    private static final Set<Rock> GOLD = EnumSet.of(Rock.GILDED_BLACKSTONE, Rock.GOLD_ORE, Rock.DEEPSLATE_GOLD_ORE,
+            Rock.LIMESTONE_GOLD_QUARTZ, Rock.DEEPSLATE_GOLD_QUARTZ, Rock.BLACKSTONE_GOLD_QUARTZ, Rock.BASALT_GOLD_QUARTZ,
+            Rock.SMOOTH_BASALT_GOLD_QUARTZ, Rock.SCORCHIA_GOLD_QUARTZ);
     /**
      * The rows either side of the join (Palette.lookLayer), where a block of either layer takes either layer's look: the
      * Wasteland's stones or the Galleries' (until 0.22.9 the Galleries' were all among the Wasteland's; the ember crust is
@@ -775,19 +779,59 @@ class PaletteLooksTest {
     }
 
     @Test
+    void noGoldInTheLowerGalleries() {
+        // Taran, 2026-11-30: "Can you get rid of gold / gold quartz generating in the lower Basalt Galleries?" Every row of
+        // the Galleries, the join's blend included (where a block may take the Wasteland's look), in every Galleries
+        // biome, with no look queries, with stand-ins and with the noise fields' own: no gold quartz, gold ore or gilded
+        // blackstone near open space or deep in the rock. The Wasteland over the join's rows keeps both.
+        Terrain t = terrain();
+        Shape s = t.shape;
+        int lo = s.bottom(Terrain.GALLERIES), hi = s.top(Terrain.GALLERIES), blend = hi - Palette.JOIN_BLEND;
+        int wasteland = hi + Palette.JOIN_BLEND, wTop = s.top(Terrain.WASTELAND);
+        Random r = new Random(41);
+        int wastelandLook = 0, wastelandBlack = 0;
+        Set<Rock> wastelandGold = EnumSet.noneOf(Rock.class);
+        for (Palette p : new Palette[]{new Palette(t, SEED, LookQueries.NONE), new Palette(t, SEED, new Stand()), t.palette}) {
+            Spread spread = new Spread(r, 4000, 512, 5000);
+            for (int k = 0; k < 120000; k++) {
+                int[] at = spread.next();
+                int x = at[0], z = at[1];
+                // a third of the samples in the join's blend, where the Wasteland's look reaches down into the Galleries
+                int y = k % 3 == 0 ? blend + 1 + r.nextInt(hi - blend) : lo + r.nextInt(hi - lo + 1);
+                DeepBiome b = GALLERIES[r.nextInt(GALLERIES.length)];
+                Rock q = p.shell(b, Terrain.GALLERIES, x, y, z, 1 + r.nextInt(8), 1 + r.nextInt(8), r.nextInt(4) == 0);
+                assertFalse(GOLD.contains(q), q + " in " + b + " at " + x + " " + y + " " + z);
+                Rock i = p.interior(Terrain.GALLERIES, x, y, z);
+                assertFalse(GOLD.contains(i), i + " deep in the Galleries at " + x + " " + y + " " + z);
+                if (b != DeepBiome.OBSIDIAN_TUBES && p.lookLayer(Terrain.GALLERIES, x, y, z) == Terrain.WASTELAND) {
+                    wastelandLook++;
+                    if (q == Rock.BLACKSTONE) wastelandBlack++;
+                }
+                int wy = wasteland + 1 + r.nextInt(wTop - wasteland);
+                Rock w = p.shell(DeepBiome.WASTELAND, Terrain.WASTELAND, x, wy, z, 1 + r.nextInt(8), 1 + r.nextInt(8), r.nextInt(4) == 0);
+                if (GOLD.contains(w)) wastelandGold.add(w);
+            }
+        }
+        // the blend was sampled: Galleries blocks with the Wasteland's look, its blackstone kept
+        assertTrue(wastelandLook > 1000 && wastelandBlack > 100, "Wasteland look in the Galleries' top rows: " + wastelandLook
+                + " samples, " + wastelandBlack + " of them blackstone");
+        assertTrue(wastelandGold.containsAll(EnumSet.of(Rock.GILDED_BLACKSTONE, Rock.BASALT_GOLD_QUARTZ, Rock.SMOOTH_BASALT_GOLD_QUARTZ)),
+                "the Wasteland keeps its gold: " + wastelandGold);
+    }
+
+    @Test
     void columnsReadOneByOne() {
         // over rows either side of the tide's mark: a block is in its column's stone, or smooth basalt where the tide
         // turned it
         Terrain t = terrain();
         Palette p = new Palette(t, SEED, new Stand());
         int W = t.shape.waterY(Terrain.GALLERIES), same = 0, all = 0;
-        Set<Rock> specks = EnumSet.of(Rock.BASALT_GOLD_QUARTZ, Rock.SMOOTH_BASALT_GOLD_QUARTZ, Rock.SCORCHIA_GOLD_QUARTZ);
         for (int c = 0; c < 2000; c++) {
             int x0 = Math.floorDiv(c * 3 * 37 - 100000, 3) * 3, z0 = (c * 3 * 53) % 6000 - 3000;   // the corner of a 3x3 column
             Map<Rock, Integer> count = new EnumMap<>(Rock.class);
             for (int y = W + 20; y < W + 70; y++) for (int dx = 0; dx < 3; dx++) for (int dz = 0; dz < 3; dz++) {
-                Rock q = p.shell(DeepBiome.BASALT_GALLERIES, Terrain.GALLERIES, x0 + dx, y, z0 + dz, 12, 12, false);
-                if (!specks.contains(q)) count.merge(q, 1, Integer::sum);
+                // (until 0.25.9 a speck of gold quartz in the walls, left out of the count)
+                count.merge(p.shell(DeepBiome.BASALT_GALLERIES, Terrain.GALLERIES, x0 + dx, y, z0 + dz, 12, 12, false), 1, Integer::sum);
             }
             int best = 0;
             for (Map.Entry<Rock, Integer> e : count.entrySet())
