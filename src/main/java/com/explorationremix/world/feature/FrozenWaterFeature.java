@@ -55,10 +55,11 @@ import java.util.List;
  * Vanilla's ice takes the lakes, so a torch melts them back as in vanilla; the falls take {@link ERBlocks#WATERFALL_ICE},
  * which never melts, so no water ever runs from them.
  *
- * <p>The freeze sees the blocks as the game's water will once the world is played: sand or gravel that would drop is
- * open (the first touch drops it, a whole column at once, and the water it held runs), and a dry slab Terrain Slabs laid
- * is one water washes out ({@link TerrainSlabsCompat#washable}), so still water under rock held in only by one freezes
- * white. In the rig worlds these left pockets of water at lake edges, and a lake drained through a plug of gravel.
+ * <p>The freeze sees the blocks as the game's water will once the world is played: sand or gravel that would drop into
+ * open space is open (the first touch drops it, a whole column at once, and the water it held runs), and a dry slab
+ * Terrain Slabs laid is one water washes out ({@link TerrainSlabsCompat#washable}), so still water under rock held in
+ * only by one freezes white. In the rig worlds these left pockets of water at lake edges, and a lake drained through a
+ * plug of gravel.
  */
 public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> {
     /** How far into the chunks round it a chunk looks for water that pours: the fall feature's search, and its front. */
@@ -263,10 +264,10 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
     }
 
     /**
-     * {@link #kind} of the block at {@code pos}, where sand or gravel that would drop is open: with room under it (open
-     * space, or water), or on a column of it that has room under its foot, which drops whole. The first touch drops it
-     * (water flowing by, a step), and water it held in would run: a plug of gravel in a lake's floor over a shaft. Leaves
-     * {@code pos} as it was.
+     * {@link #kind} of the block at {@code pos}, where sand or gravel that would drop into open space is open: with air
+     * under it, or on a column of it with air under its foot, which drops whole. The first touch drops it (water flowing
+     * by, a step), and water it held in would run: a plug of gravel in a lake's floor over a shaft. Sand or gravel over
+     * water only sinks, and the water closes over it, so it stays rock to the freeze. Leaves {@code pos} as it was.
      */
     private static int kindAt(WorldGenLevel level, BlockPos.MutableBlockPos pos, Block fallIce, Block icicle) {
         BlockState s = level.getBlockState(pos);
@@ -277,7 +278,7 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
         for (int i = 0; i < FALLING_COLUMN && pos.getY() > level.getMinBuildHeight(); i++) {
             BlockState under = level.getBlockState(pos.move(Direction.DOWN));
             if (under.getBlock() instanceof FallingBlock) continue;
-            free = FallingBlock.isFree(under);
+            free = FallingBlock.isFree(under) && under.getFluidState().isEmpty();
             break;
         }
         pos.setY(y0);
