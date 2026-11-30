@@ -2,6 +2,8 @@ package com.explorationremix.plating;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ArmorItem;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -10,6 +12,9 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -20,7 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Plated armor (0.29.0): a creature holds a blow against its striker while it sees them, forgets them out of sight
  * after {@link Grudge#LOSE} ticks or at once when they are gone; and the shipped files (tools/plating.py): the smithing
- * recipe, each look's textures in vanilla's armor layout, the Mossback Hide's glow, and the words.
+ * recipe, each look's textures in vanilla's armor layout, the Mossback Hide's glow, the words, and (0.29.8) the
+ * overlays on a plated piece's icon and the drops' own icons.
  */
 class PlatingTest {
     static final Path ASSETS = Path.of("src/main/resources/assets/explorationremix");
@@ -112,5 +118,47 @@ class PlatingTest {
         assertEquals(Set.of("mossback_outer.png", "mossback_inner.png", "mossback_outer_glow.png", "mossback_inner_glow.png",
                         "skein_outer.png", "skein_inner.png"),
                 Set.copyOf(Files.list(dir).map(p -> p.getFileName().toString()).toList()));
+    }
+
+    @Test
+    void iconsForEveryPiece() throws IOException {
+        // every kind of piece has its overlays, the usual shape first, for the names client.plating.PlatingIcons reads
+        Set<String> pieces = new HashSet<>();
+        for (ArmorItem.Type t : ArmorItem.Type.values()) pieces.add(t.getName());
+        assertEquals(pieces, Plating.ICON_SHAPES.keySet());
+        Path tex = ASSETS.resolve("textures/item/plating"), models = ASSETS.resolve("models/item/plating");
+        Set<String> made = new HashSet<>();
+        for (Plating.Kind k : Plating.Kind.values()) {
+            for (Map.Entry<String, List<String>> e : Plating.ICON_SHAPES.entrySet()) {
+                assertEquals("", e.getValue().get(0), e.getKey());
+                for (String shape : e.getValue()) {
+                    ResourceLocation icon = k.icon(e.getKey(), shape);
+                    String name = icon.getPath().substring("item/plating/".length());
+                    made.add(name);
+                    JsonObject model;
+                    try (Reader r = Files.newBufferedReader(models.resolve(name + ".json"))) {
+                        model = JsonParser.parseReader(r).getAsJsonObject();
+                    }
+                    assertEquals("minecraft:item/generated", model.get("parent").getAsString(), name);
+                    assertEquals(icon.toString(), model.getAsJsonObject("textures").get("layer0").getAsString(), name);
+                    assertTrue(painted(ImageIO.read(tex.resolve(name + ".png").toFile()), 16, 16) > 10, name);
+                }
+            }
+        }
+        assertEquals(made, Set.copyOf(Files.list(tex).map(p -> p.getFileName().toString().replace(".png", "")).toList()));
+        assertEquals(made, Set.copyOf(Files.list(models).map(p -> p.getFileName().toString().replace(".json", "")).toList()));
+        // the drops themselves
+        for (String drop : new String[] {"mossback_hide", "skein_plate"}) {
+            assertTrue(painted(ImageIO.read(ASSETS.resolve("textures/item/" + drop + ".png").toFile()), 16, 16) > 80, drop);
+        }
+    }
+
+    /** How many of an image's pixels are painted, checking its size. */
+    static int painted(BufferedImage img, int w, int h) {
+        assertEquals(w, img.getWidth());
+        assertEquals(h, img.getHeight());
+        int n = 0;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (img.getRGB(x, y) >>> 24 != 0) n++;
+        return n;
     }
 }

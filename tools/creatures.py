@@ -1063,27 +1063,73 @@ def _den():
     return img
 
 
+# 0.29.8 (Taran 2026-11-30: "Can you draw better textures for the Mossback hide and the Skein pates"): both drops
+# redrawn as what they are, in their creatures' own colours, which their plating's icons share (plating.py ICONS).
+# The Mossback Hide: a whole pelt laid flat, as vanilla draws leather, head end up and its legs spread at its corners:
+# the scaly back with the moss matted down its spine and a broken row of bright spots down each side, the pale belly
+# showing at its flanks and legs, and a dark edge, lit along the top and left.
+PELT = PALETTES["moss"]["hide"] + ["#617a40"]
+PELT_BELLY = ["#4a5232"] + PALETTES["moss"]["belly"]
+PELT_MOSS = PALETTES["moss"]["moss"]
+PELT_EDGE = ["#10160b", "#1f2a16"]                       # in shadow, lit
+PELT_SPOT = ["#86a83c", "#aacb4e"]
+PELT_SHAPE = [
+    "................",
+    "......####......",
+    "..##.######.##..",
+    "..############..",
+    "...##########...",
+    "...##########...",
+    "....########....",
+    "....########....",
+    "....########....",
+    "....########....",
+    "...##########...",
+    "...##########...",
+    "..############..",
+    "..###.####.###..",
+    "..##...##...##..",
+    "................",
+]
+
+
 def _hide():
-    """A folded hide: scaly green, a row of bright spots along it, a ragged dark edge."""
-    rng = random.Random(5160)
+    """The Mossback Hide: the pelt (PELT_SHAPE) lit from the top left."""
     img = blank()
     px = img.load()
-    rows = [(4, 11), (3, 12), (2, 13), (2, 13), (2, 14), (1, 14), (1, 14), (1, 14), (2, 14), (2, 13), (2, 13), (3, 12), (4, 11)]
-    for i, (a, b) in enumerate(rows):
-        y = 2 + i
-        a += rng.choice([0, 0, 1]); b -= rng.choice([0, 0, 1])
-        for x in range(a, b + 1):
-            edge = x in (a, b) or i in (0, len(rows) - 1)
-            if edge:
-                put(px, x, y, HIDE_EDGE)
+    inside = lambda x, y: 0 <= x < 16 and 0 <= y < 16 and PELT_SHAPE[y][x] == "#"
+    inner = set()
+    for y in range(16):
+        for x in range(16):
+            if not inside(x, y):
                 continue
-            scale = ((x + (y // 2) % 2) % 2 == 0) and y % 2 == 0          # a lattice of lit scale tops
-            shade = 2 + (1 if scale else 0) - (1 if x - a < 2 or b - x < 2 else 0) + rng.choice([0, 0, -1])
-            put(px, x, y, HIDE[max(0, min(4, shade))])
-    for x, y in [(4, 6), (7, 5), (10, 6), (5, 10), (9, 10), (12, 9)]:      # its markings, dull now it is dead
-        put(px, x, y, HIDE_SPOT)
-    for x in range(5, 11):                                                 # the fold across the middle
-        put(px, x, 8, HIDE[1])
+            if not all(inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                lit = not inside(x - 1, y) or not inside(x, y - 1)
+                dark = not inside(x + 1, y) or not inside(x, y + 1)
+                put(px, x, y, PELT_EDGE[1 if lit and not dark else 0])
+                continue
+            inner.add((x, y))
+            off = abs(x - 7.5)
+            if (y <= 3 or y >= 13) and not 5 <= x <= 10:                     # the legs
+                put(px, x, y, PELT_BELLY[2 if (x + y) % 2 else 1])
+            elif off >= 3.5 or (off >= 2.5 and (y < 4 or y > 11)):           # the flanks: the belly's edge
+                put(px, x, y, PELT_BELLY[2 + (y < 6) - (y > 10) - (x > 8)])
+            else:                                                            # the back: scales, their tops lit in a lattice
+                sx, sy = (x + (y // 2) % 2) % 2, y % 2
+                light = 3 + ((sx, sy) == (0, 0)) - ((sx, sy) == (1, 1)) + (y < 6) - (y > 10 or x > 9)
+                put(px, x, y, PELT[max(0, min(6, light))])
+    for y in range(2, 14):                                    # the moss down its spine, a frond off it here and there
+        x = 7 if y % 5 < 3 else 8
+        if (x, y) not in inner:
+            continue
+        put(px, x, y, PELT_MOSS[4] if y % 3 == 0 else PELT_MOSS[2])
+        if y % 4 == 1:
+            o = x - 1 if y % 8 == 1 else x + 1
+            if (o, y) in inner:
+                put(px, o, y, PELT_MOSS[3])
+    for x, y in ((5, 5), (10, 6), (5, 8), (10, 9), (6, 11), (9, 3)):     # its markings
+        if (x, y) in inner:
+            put(px, x, y, PELT_SPOT[1 if x < 8 else 0])
     return img
 
 
@@ -1190,37 +1236,47 @@ def _scraps_hide():
     ], SCRAP_HIDE)
 
 
-SKEIN_SHELL = ["#0E1940", "#16285E", "#1D3478", "#244293", "#2E52AD", "#3D66C4"]
-SKEIN_RIM = ["#6FB9D9", "#9FDCEE", "#D2F4FB"]
-SKEIN_SEAM = "#8FE8FF"
-SKEIN_EDGE = "#070C1D"
+# The Skein Plate: one of a Skein's shell plates, a broad oval scute seen from a little above: glossy cobalt lit at its
+# upper left, with a growth ring round its crown and the dead seam down its middle, its light blue rim along the lower
+# edge where it curls toward you, and a dark lip along the top.
+PLATE_SHELL = SKEIN_PALETTE["shell"] + ["#5079d0"]
+PLATE_RIM = ["#5B93CF", "#7FB2E3", "#B5D6F5"]             # bluer than the creature's own rims (Taran: no cyan)
+PLATE_DARK = ["#05091a"] + SKEIN_PALETTE["dark"]
 
 
-def _skein_plate():
-    """A Skein's shell plate: a broad curved scute, glossy cobalt lit along its crown, a pale glassy rim along its
-    edge, the dead seam's line down its middle, its underside's dark lip showing below."""
+def _scute():
+    """The Skein Plate: an oval 7.2 by 4.8 pixels across its middle, its upper half flatter, lit from the top left."""
     rng = random.Random(5170)
     img = blank()
     px = img.load()
-    for y in range(3, 13):
-        # an arched band, its ends drooping: the plate seen from above and a little behind
-        for x in range(1, 15):
-            dx = (x - 7.5) / 7.0
-            top = 4 + int(round(3.2 * dx * dx))
-            bottom = top + 7 - int(round(2.0 * dx * dx))
-            if not (top <= y <= bottom): continue
-            if y == top or x in (1, 14):
-                put(px, x, y, SKEIN_RIM[1 if rng.random() < 0.7 else 2])
-            elif y == bottom:
-                put(px, x, y, SKEIN_EDGE)
-            else:
-                crown = 1.0 - abs(dx)
-                shade = int(1 + 3.5 * crown - 0.6 * (y - top) / 4 + rng.choice([0, 0, -1, 1]))
-                put(px, x, y, SKEIN_SHELL[max(0, min(5, shade))])
-    for y in range(5, 10):                                                  # the seam, dull now it is dead
-        put(px, 7, y, SKEIN_SEAM if y % 2 else SKEIN_RIM[0])
-    put(px, 5, 6, SKEIN_RIM[2])                                             # a glint on the gloss
-    put(px, 6, 5, SKEIN_RIM[1])
+    cells = {}
+    for y in range(16):
+        for x in range(16):
+            u, v = (x - 7.5) / 7.2, (y - 8.0) / 4.8
+            if v < 0:
+                v *= 1.2
+            if u * u + v * v <= 1.0:
+                cells[(x, y)] = (u, v)
+    inside = lambda x, y: (x, y) in cells
+    for (x, y), (u, v) in cells.items():
+        side = not inside(x - 1, y) or not inside(x + 1, y)
+        if not inside(x, y + 1) or (side and v > 0.15):                     # the rim, lit toward the left
+            c = PLATE_RIM[2] if -0.7 < u < -0.15 else PLATE_RIM[1] if u < 0.4 else PLATE_RIM[0]
+        elif not inside(x, y + 2) and -0.75 < u < 0.75:                     # the rim's inner edge
+            c = PLATE_RIM[0] if u < 0.3 else PLATE_SHELL[6]
+        elif not inside(x, y - 1) or side:                                  # the dark lip
+            c = PLATE_DARK[3] if u < -0.2 else PLATE_DARK[2] if u < 0.4 else PLATE_DARK[1]
+        else:                                                               # the gloss, and a growth ring round the crown
+            light = 5.8 - 2.4 * u * u - 1.0 * u - 1.2 * max(0, v) + 0.5 * min(0, v) + rng.choice([0, 0, -0.3, 0.3])
+            if 0.42 < math.hypot(u, v) < 0.56 and v > -0.1:
+                light -= 1.4
+            c = PLATE_SHELL[max(0, min(7, int(round(light))))]
+        put(px, x, y, c)
+    for y in range(16):                                                     # the seam, dull now it is dead
+        if inside(7, y) and inside(7, y - 1) and inside(7, y + 2):
+            put(px, 7, y, PLATE_RIM[0] if y % 2 else PLATE_SHELL[7])
+    for x, y, k in ((4, 6, 2), (5, 5, 2), (6, 5, 1)):                       # a glint on the gloss
+        put(px, x, y, PLATE_RIM[k])
     return img
 
 
@@ -1274,7 +1330,7 @@ PAINTERS = {
     "block/bone_scraps_4": _scraps_hide,
     "item/mossback_hide": _hide,
     # the Skein's
-    "item/skein_plate": _skein_plate,
+    "item/skein_plate": _scute,
     # the vent urchin's (0.21.0 as the chimney lurker's fang, 0.21.3 its spine)
     "item/chimney_lurker_fang": _lurker_fang,
     # 0.29.1: a spine in its spider's colour (Taran's card pick "Its spider's colour"), its rings that neon
