@@ -125,6 +125,13 @@ public final class SwingClient {
 
     /** A dropped swing's hand goes back to rest in this many ticks. */
     static final float CANCEL_EASE = 4.0F;
+    /**
+     * Cleave's chain (0.27.0): its slashes are a sword's light swings, quick enough for five a second; its finisher's a
+     * little longer, held at the end of its cut.
+     */
+    static final WeaponProfile RUNE_SLASH = WeaponProfile.SWORD.withLight(2, 2), RUNE_FINALE = WeaponProfile.SWORD.withLight(3, 5);
+    /** A rune slash's swing number: no swing of the machine's, nor of the server's, ever has it. */
+    static final int RUNE_SEQ = -2;
 
     /** Everyone's swings, by player id. */
     private static final Map<Integer, Swing> SWINGS = new HashMap<>();
@@ -495,6 +502,24 @@ public final class SwingClient {
 
     /** A dev picture's jump attack comes down this many ticks in. */
     static final float DEV_JUMP_LAND = 12.0F;
+
+    /**
+     * A slash of Cleave's chain by {@code player} (0.27.0; Taran's pick: the sword swings with each): a quick light swing,
+     * a forehand and a backhand in turn ({@code slash} 0 the first), already into its cut as the slash's light appears;
+     * the {@code finale} a longer one. A swing of their own still under way, or a raised guard, is left as it is (it has
+     * ended the chain anyway).
+     */
+    public static void runeSlash(int player, int slash, boolean finale) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !(mc.level.getEntity(player) instanceof net.minecraft.world.entity.player.Player p)) return;
+        float now = clock + mc.getFrameTime();
+        Swing old = SWINGS.get(player);
+        if (old != null && old.seq != RUNE_SEQ && !old.over(now)) return;
+        if (GuardClient.guarding(p) || (p == mc.player && (MACHINE.busy() || GuardClient.lowering(now)))) return;
+        Hand from = old == null || old.over(now) ? Hand.REST : SwingRender.handAt(old, now);
+        WeaponProfile w = finale ? RUNE_FINALE : RUNE_SLASH;
+        SWINGS.put(player, new Swing(RUNE_SEQ, SwingKind.LIGHT, Math.max(0, slash) % 2, w, now - (w.lightWindup() - 1.4F), from));
+    }
 
     /** Another player's swing, as the server tells it. */
     static void show(SwingNet.Show s) {

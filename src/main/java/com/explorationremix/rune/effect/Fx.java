@@ -20,12 +20,13 @@ public record Fx(Kind kind, double x, double y, double z, float dx, float dy, fl
         IMPACT,
         /** A Burst: {@code size} its radius. */
         BURST,
-        /** A Cleave: {@code d} its way (flat), {@code size} its reach, {@code a} half its arc in radians. */
+        /**
+         * A Cleave's slash: {@code d} its way (flat), {@code size} its reach, {@code a} half its arc in radians and its
+         * place in its chain ({@link #cleaveA}), {@code entity} who slashed.
+         */
         CLEAVE,
         /** A Field opens ({@code a} 0) or pulses ({@code a} 1): {@code size} its radius. */
         FIELD,
-        /** A Barrier stands: {@code d} along the wall, {@code size} its width, {@code a} its height. */
-        BARRIER,
         /** A Dash: {@code d} the way; {@code entity} who dashed. */
         DASH,
         /** A beam from here to here plus {@code d} (Reel's line, Storm's leap): {@code size} its dots' size, {@code a} their spacing (0: close). */
@@ -94,6 +95,29 @@ public record Fx(Kind kind, double x, double y, double z, float dx, float dy, fl
         /** A freed rune reaches its player (0.23.1): at their chest, {@code size} 0 for a stone's first rune, 1 its second; {@code entity} the player. */
         STONE_CATCH
     }
+
+    /** For {@link Kind#CLEAVE}: what its finisher adds to {@code a}. */
+    static final float CLEAVE_FINALE = 2000.0F;
+
+    /**
+     * A Cleave's {@code a}: half its arc in radians (under 4), plus 4 for each place along its chain ({@code slash}, 0 the
+     * first, -1 none), plus {@link #CLEAVE_FINALE} for its finisher.
+     */
+    public static float cleaveA(float half, int slash, boolean finale) {
+        return Math.min(3.99F, Math.max(0.0F, half)) + 4.0F * (Math.max(-1, Math.min(slash, 400)) + 1) + (finale ? CLEAVE_FINALE : 0.0F);
+    }
+
+    /** A Cleave's half arc (radians), from its {@code a}. */
+    public static float cleaveHalf(float a) {
+        float r = a % CLEAVE_FINALE;
+        return r - 4.0F * (float) Math.floor(r / 4.0F);
+    }
+
+    /** A Cleave's place along its chain (-1 none), from its {@code a}. */
+    public static int cleaveSlash(float a) { return (int) Math.floor((a % CLEAVE_FINALE) / 4.0F) - 1; }
+
+    /** Whether a Cleave's {@code a} says it is the finisher. */
+    public static boolean cleaveFinale(float a) { return a >= CLEAVE_FINALE; }
 
     public Vec3 pos() { return new Vec3(x, y, z); }
 

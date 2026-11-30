@@ -44,9 +44,16 @@ public final class Explain {
         return capital(b.toString());
     }
 
-    /** "(26 energy, 0.4 s)", or why it can't fire. */
+    /**
+     * "(26 energy, 0.4 s)", or why it can't fire. A chain's are a slash's: "(5 energy a slash, five a second until the
+     * energy runs out)".
+     */
     public static String costs(Reading r, CastReading c) {
-        if (c.red()) return "(costs " + c.cost() + ", this " + r.spec().host().word + " holds " + Math.round(r.spec().maxEnergy()) + ")";
+        boolean chain = r.active() != null && r.active().chains();
+        if (c.red()) {
+            return "(costs " + c.cost() + (chain ? " a slash" : "") + ", this " + r.spec().host().word + " holds " + Math.round(r.spec().maxEnergy()) + ")";
+        }
+        if (chain) return "(" + c.cost() + " energy a slash, " + Chain.rate() + " a second until the energy runs out)";
         StringBuilder b = new StringBuilder("(").append(c.cost()).append(" energy, ").append(seconds(Math.max(c.delay(), r.recovery())));
         if (c.cut()) b.append("; ").append(c.planned()).append(" of ").append(c.wanted()).append(" cast");
         return b.append(')').toString();
@@ -65,8 +72,10 @@ public final class Explain {
         }
         return switch (p) {
             case ON_HIT -> bow ? "Every third arrow that hits a foe sets the " + a.noun() + " off there, for free."
+                    : a.chains() ? "Every third full swing that hits a foe makes a finishing " + a.noun() + " for free."
                     : "Every third full swing that hits a foe casts the " + a.noun() + " for free.";
-            case AFTER -> "Energy it gains past full makes its next cast a third stronger.";
+            case AFTER -> a.chains() ? "Energy it gains past full makes its next chain a third stronger."
+                    : "Energy it gains past full makes its next cast a third stronger.";
             case RECALL -> "Its arrows fly back to you once they land.";
             case QUICKDRAW -> r.spec().host() == Host.CROSSBOW ? "It loads in half the time." : "It draws in half the time.";
             default -> "";
@@ -161,6 +170,11 @@ public final class Explain {
         List<String> adj = new ArrayList<>();
         for (RuneId m : Act.MODS) if (a.count(m) > 0) adj.add(adjective(m));
         if (a.element != Element.NONE) adj.add(a.element.word);
+        if (a.rune.chains()) {
+            // "a chain of heavy cleaves", "a chain of three frost cleaves in a fan"
+            String links = (adj.isEmpty() ? "" : String.join(" ", adj) + " ") + a.rune.plural();
+            return "a chain of " + (a.copies > 1 ? number(a.copies) + " " + links + " in a fan" : links);
+        }
         String noun = a.copies > 1 ? (a.rune == RuneId.ARROW ? "arrows" : a.rune.plural()) : a.rune.noun();
         String body = adj.isEmpty() ? noun : String.join(" ", adj) + " " + noun;
         if (a.copies > 1) return number(a.copies) + " " + body + " in a fan";

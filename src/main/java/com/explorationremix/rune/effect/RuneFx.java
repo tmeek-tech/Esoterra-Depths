@@ -152,12 +152,25 @@ public final class RuneFx {
         elementSound(l, c, e, 0.9F);
     }
 
-    /** A Cleave from {@code from}, along {@code flat}, reaching {@code range}, its arc {@code half} radians either side. */
-    public static void cleave(ServerLevel l, Vec3 from, Vec3 flat, double range, double half, RuneId rune, Element e) {
-        send(l, Fx.Kind.CLEAVE, from, flat, colour(rune, e), e, (float) range, (float) half, -1, NEAR);
-        play(l, from, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.85F);
-        play(l, from, SoundEvents.TRIDENT_THROW, 0.7F, 1.25F);
-        elementSound(l, from, e, 0.6F);
+    /**
+     * A Cleave's slash by {@code caster} from {@code from}, along {@code flat}, reaching {@code range}, its arc {@code half}
+     * radians either side: slash {@code slash} of its chain (-1 none), or its finisher. A chain's slashes are quick and
+     * light, a little higher each one; the finisher rings out.
+     */
+    public static void cleave(ServerLevel l, Vec3 from, Vec3 flat, double range, double half, RuneId rune, Element e, int slash, boolean finale,
+                              int caster) {
+        send(l, Fx.Kind.CLEAVE, from, flat, colour(rune, e), e, (float) range, Fx.cleaveA((float) half, slash, finale), caster, NEAR);
+        if (finale) {
+            play(l, from, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
+            play(l, from, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 0.8F);
+            play(l, from, SoundEvents.TRIDENT_RIPTIDE_1, 0.5F, 1.35F);
+            elementSound(l, from, e, 0.8F);
+            return;
+        }
+        float rise = 0.035F * Math.min(Math.max(slash, 0), 10);
+        play(l, from, SoundEvents.PLAYER_ATTACK_SWEEP, 0.55F, 1.0F + rise + (slash % 2 == 0 ? 0.0F : 0.08F));
+        play(l, from, SoundEvents.TRIDENT_THROW, 0.3F, 1.4F + rise);
+        if (slash % 2 == 0) elementSound(l, from, e, 0.35F);
     }
 
     /** A Field opens ({@code pulse} false) or pulses round {@code c}. */
@@ -170,13 +183,6 @@ public final class RuneFx {
             play(l, c, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6F, 1.1F);
             elementSound(l, c, e, 0.5F);
         }
-    }
-
-    /** A Barrier wall stands round {@code mid}: {@code along} the way it runs. */
-    public static void barrier(ServerLevel l, Vec3 mid, Vec3 along, int width, int height, Element e) {
-        send(l, Fx.Kind.BARRIER, mid, along, colour(RuneId.BARRIER, e), e, width, height, -1, NEAR);
-        play(l, mid, SoundEvents.AMETHYST_BLOCK_PLACE, 1.0F, 0.8F);
-        play(l, mid, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6F, 1.3F);
     }
 
     /** A Dash sets off from {@code at}, going {@code dir}. */
@@ -444,7 +450,6 @@ public final class RuneFx {
         return switch (rune) {
             case BURST -> SoundEvents.FIREWORK_ROCKET_BLAST;
             case CLEAVE -> SoundEvents.PLAYER_ATTACK_SWEEP;
-            case BARRIER -> SoundEvents.AMETHYST_BLOCK_PLACE;
             case DASH -> SoundEvents.PHANTOM_FLAP;
             case REEL -> SoundEvents.FISHING_BOBBER_RETRIEVE;
             case FIELD -> SoundEvents.BEACON_ACTIVATE;

@@ -19,7 +19,7 @@ public final class RuneConfig {
 
     public final ForgeConfigSpec.BooleanValue runesHurtPlayers;
     public final ForgeConfigSpec.IntValue maxParts, maxActions, idleTicks;
-    public final ForgeConfigSpec.IntValue maxCarriers, releasesPerTick, maxBarrierBlocks, maxGlowBlocks, maxIceBlocks, maxFrondBlocks;
+    public final ForgeConfigSpec.IntValue maxCarriers, releasesPerTick, maxGlowBlocks, maxIceBlocks, maxFrondBlocks;
     public final ForgeConfigSpec.IntValue combatSeconds, swapTicks, maxMotes;
     public final ForgeConfigSpec.DoubleValue energyPerDamage, energyMaxPerHit, energyFloor, fadeDelaySeconds, fadePerSecond, refillPerSecond;
     public final ForgeConfigSpec.DoubleValue runeDamage;
@@ -37,7 +37,6 @@ public final class RuneConfig {
         maxCarriers = b.comment("Rune bolts and fields one player can have out at once. A cast that would pass it doesn't start and isn't",
                 "paid for; payloads that would pass it fizzle.").defineInRange("maxCarriers", 32, 1, 256);
         releasesPerTick = b.comment("Payloads one player's runes can let go in one tick; more wait their turn.").defineInRange("releasesPerTick", 16, 1, 256);
-        maxBarrierBlocks = b.comment("Barrier blocks one player can have standing; a new wall shatters the oldest.").defineInRange("maxBarrierBlocks", 12, 0, 256);
         maxGlowBlocks = b.comment("Glow motes one player can have lit; a new one puts out the oldest.").defineInRange("maxGlowBlocks", 16, 0, 256);
         maxMotes = b.comment("Siphon motes one player can have out at once; past it, new ones join the nearest, or one lying out of reach fades.")
                 .defineInRange("maxMotes", 64, 1, 512);
