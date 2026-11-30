@@ -55,9 +55,6 @@ AMBER = ("#4A2A0C", "#5A340F", "#633A12", "#663C12", "#74461A", "#83531D", "#945
          "#E8AE62", "#F5B964", "#FFD98F", "#FFF0C8")
 PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER}
 
-# The sapphire crust over the Deep Blue Rift's asurine (plants_upper._sugar, the "Sugar" look) in the sapphire's own
-# shades: shadow, dark, mid, lit, bright, sparkle.
-CRUST = (SAPPHIRE[3], SAPPHIRE[5], SAPPHIRE[7], SAPPHIRE[9], SAPPHIRE[11], SAPPHIRE[12])
 
 CRYSTALS = ("block/small_amethyst_bud", "block/medium_amethyst_bud", "block/large_amethyst_bud", "block/amethyst_cluster")
 # Which of vanilla's textures are drawn in which looks, and whether those looks have a glow overlay: the crystals glow

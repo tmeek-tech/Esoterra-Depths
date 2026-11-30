@@ -561,42 +561,8 @@ register(PAINTERS, "blue_lichen_3", lambda: _lichen_strands(9316), glow=[S_COL[2
 register(PAINTERS, "thick_blue_lichen", lambda: _thick_strands(9325), glow=[S_COL[2]])
 register(PAINTERS, "thick_blue_lichen_2", lambda: _thick_strands(9328), glow=[S_COL[2]])
 
-# Sapphire crust (0.22.8 as asurine crust; Taran's pick on the look card, 25 Nov 2026: "Sugar", in place of 0.21.7's
-# druse): fine glittering crystal over the asurine of the Deep Blue Rift's walls, which a shader leaves near black where
-# nothing glows (deep_blue_rift.jpg): a patch or two of sugary grains, a few of them bright sparkles, each patch's lower
-# right rim in shadow. The bright grains and the sparkles glow. 0.27.2 (Taran, 2026-11-30: the asurine geode sapphire,
-# every crystal recoloured amethyst): sapphire crust, in the sapphire's own shades (amethyst_looks.CRUST), and no
-# longer in the geodes, whose sapphire lining glitters itself (the crust card's recommended pick).
-C_FACE = amethyst_looks.CRUST   # shadow, dark, mid, lit, bright, sparkle
-
-
-def _sugar(seed):
-    rng = random.Random(seed)
-    img = blank()
-    px = img.load()
-    patch = [[False] * 16 for _ in range(16)]
-    for _ in range(2):
-        cx, cy, r = rng.uniform(4, 12), rng.uniform(4, 12), rng.uniform(2.5, 4.5)
-        for y in range(1, 15):
-            for x in range(1, 15):
-                if math.hypot(x + 0.5 - cx, y + 0.5 - cy) < r:
-                    patch[y][x] = True
-    for y in range(16):
-        for x in range(16):
-            if not patch[y][x]:
-                continue
-            if y < 15 and x < 15 and not patch[y + 1][x + 1]:   # the rim's lower right, in shadow
-                put(px, x, y, C_FACE[1])
-                continue
-            v = rng.random()
-            put(px, x, y, C_FACE[5] if v < 0.07 else C_FACE[4] if v < 0.3 else C_FACE[3] if v < 0.65 else C_FACE[2])
-    return img
-
-
-# Four looks (two did for the druse), as the round sugar patches would repeat plainly over a wall: two patches apart,
-# two small ones, a long one and a tall one.
-for _k, _seed in enumerate((9411, 9405, 9417, 9406)):
-    register(PAINTERS, "sapphire_crust" + (f"_{_k + 1}" if _k else ""), (lambda s=_seed: _sugar(s)), glow=[C_FACE[4], C_FACE[5]])
+# (0.28.5: the sapphire crust and its "Sugar" painter left with the crust: Taran's pick on the crust card,
+# "Remove the crust".)
 
 # More looks for the existing blue glow mushroom, in its palette and with its glow.
 BLUE_MUSHROOM = {"w": "#A8D0FF", "B": "#6AA6F6", "b": "#4486EE", "d": "#2650B4", "s": "#6F86B8", "S": "#4C6496"}
