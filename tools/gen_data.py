@@ -1313,7 +1313,19 @@ def lang(extra):
     out[f"entity.{MOD}.firefly_swarm"] = "Blue Fireflies"
     # 0.25.3: the Cave Bats (creature.BatColony; drawn as vanilla's bats, with its texture, since 0.25.6): one entity is a whole colony
     out[f"entity.{MOD}.bat_colony"] = "Cave Bats"
+    # 0.28.7: vanilla's gold ore is Native Gold (Taran: "Have vanilla gold ore generate rarely in badlands biomes and name
+    # it native gold"), the deepslate one too so the pair match in JEI. The two blocks take these keys of the mod's own
+    # (NativeGoldFeature.rename): a copy of vanilla's keys in assets/minecraft/lang loses to vanilla's own file, which
+    # Forge 1.20.1 lays over the mods' resources.
+    out.update(NATIVE_GOLD_NAMES)
     write(os.path.join(ASSETS, "lang", "en_us.json"), dict(sorted(out.items())))
+
+
+# The names vanilla's gold ores take (NativeGoldFeature.NAME_KEY and DEEPSLATE_NAME_KEY).
+NATIVE_GOLD_NAMES = {
+    f"block.{MOD}.native_gold": "Native Gold",
+    f"block.{MOD}.deepslate_native_gold": "Deepslate Native Gold",
+}
 
 
 # The mod's particle types (ERParticles): the first three and the lava spatter reuse vanilla sprites, the others have

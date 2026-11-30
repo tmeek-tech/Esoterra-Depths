@@ -63,7 +63,7 @@ public final class GalleriesNoGoldFeature extends Feature<NoneFeatureConfigurati
                     for (int dz = 0; dz < 16; dz++) {
                         BlockState s = sec.getBlockState(dx, y & 15, dz);
                         if (!gold(s)) continue;
-                        level.setBlock(pos.set(own.getMinBlockX() + dx, y, own.getMinBlockZ() + dz), rock(s.getBlock()), 2);
+                        level.setBlock(pos.set(own.getMinBlockX() + dx, y, own.getMinBlockZ() + dz), rock(s.getBlock(), Blocks.BASALT), 2);
                         any = true;
                     }
         }
@@ -75,9 +75,12 @@ public final class GalleriesNoGoldFeature extends Feature<NoneFeatureConfigurati
         return s.is(Tags.Blocks.ORES_GOLD) || s.is(Blocks.GILDED_BLACKSTONE);
     }
 
-    /** The rock a gold ore was drawn in: the block its id names ({@link Hosts#rock}), looked up once per ore. */
-    static BlockState rock(Block ore) {
-        return ROCK.computeIfAbsent(ore, o -> {
+    /**
+     * The rock a gold ore was drawn in: the block its id names ({@link Hosts#rock}), looked up once per ore, or
+     * {@code fallback} when the id names no block. Shared with the Upper Caves' pass ({@link UpperNoGoldQuartzFeature}).
+     */
+    static BlockState rock(Block ore, Block fallback) {
+        BlockState named = ROCK.computeIfAbsent(ore, o -> {
             if (o == Blocks.GILDED_BLACKSTONE) return Blocks.BLACKSTONE.defaultBlockState();
             ResourceLocation id = ForgeRegistries.BLOCKS.getKey(o);
             if (id != null) {
@@ -88,8 +91,9 @@ public final class GalleriesNoGoldFeature extends Feature<NoneFeatureConfigurati
                     if (b != null && b != Blocks.AIR) return b.defaultBlockState();
                 }
             }
-            return Blocks.BASALT.defaultBlockState();
+            return Blocks.AIR.defaultBlockState();   // no rock by that name: the caller's fallback
         });
+        return named.isAir() ? fallback.defaultBlockState() : named;
     }
 
     /** The rock names in ore ids, kept apart from the feature so a test can read them without the game. */

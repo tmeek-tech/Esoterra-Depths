@@ -1254,6 +1254,15 @@ UPPER_MODIFIER_FEATURES = [
     # 0.25.3: the Cave Bats' colonies, hung from high ceilings all through the Upper Caves as each chunk is made
     # (CaveBatsFeature, BatHomes): in every overworld chunk, once a chunk's caves and plants are in.
     ("upper/cave_bats", {"type": f"{MOD}:cave_bats", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
+    # 0.28.7 (Taran: "Can you keep gold quartz from generating in the upper caves? Have vanilla gold ore generate rarely
+    # in badlands biomes and name it native gold."): Minecraft Remix's ore bodies (every overworld chunk, at
+    # underground_ores) draw gold quartz veins by height alone; last of all in every overworld chunk, the gold quartz from
+    # the first band's bottom up goes back to its rock (UpperNoGoldQuartzFeature). Then Native Gold, vanilla's gold ore,
+    # in about one badlands chunk in three, as a small cluster in a wall of the stone from y 32 up (NativeGoldFeature).
+    # No placement: each runs once per chunk and keeps to that chunk. Never listed in the mod's own biome files, so every
+    # biome holds them in the same order (see the deep dark's add_features_first below).
+    ("upper/no_gold_quartz", {"type": f"{MOD}:upper_no_gold_quartz", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
+    ("upper/native_gold", {"type": f"{MOD}:native_gold", "config": {}}, [], "#minecraft:is_badlands", "top_layer_modification"),
 ]
 
 # ----------------------------------------------------------------------------------------------- Rootvaults tags

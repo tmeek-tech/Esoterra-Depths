@@ -13,6 +13,7 @@
     "accessor.ProjectileAccessor",
     "accessor.AbstractArrowAccessor",
     "accessor.ServerGamePacketListenerAccessor",
+    "accessor.BlockAccessor",
     "MinecraftServerMixin",
     "NoiseBasedChunkGeneratorMixin",
     "BiomeSourceMixin",

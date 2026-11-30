@@ -56,6 +56,8 @@ public final class ExplorationRemix {
         EREntities.BLOCK_ENTITIES.register(modBus);
         modBus.addListener(EREntities::onAttributes);
         ERWorldgen.FEATURES.register(modBus);
+        // 0.28.7: vanilla's gold ores take this mod's name keys, Native Gold (NativeGoldFeature)
+        modBus.addListener(com.explorationremix.world.feature.NativeGoldFeature::rename);
         ERWorldgen.PLACEMENT_TYPES.register(modBus);
         ERWorldgen.STATE_PROVIDERS.register(modBus);
         ERWorldgen.HEIGHT_PROVIDERS.register(modBus);
