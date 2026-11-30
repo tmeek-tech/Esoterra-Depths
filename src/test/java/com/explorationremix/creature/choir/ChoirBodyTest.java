@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Hollow Choir walking (the remake, 0.26.3): it stands on three feet or more at every moment, a foot put down stays
+ * The Hollow Choir walking (the remake, 0.26.5): it stands on three feet or more at every moment, a foot put down stays
  * where it was put, every foot stays within its leg's reach, and a striking blade comes down on its point.
  */
 class ChoirBodyTest {

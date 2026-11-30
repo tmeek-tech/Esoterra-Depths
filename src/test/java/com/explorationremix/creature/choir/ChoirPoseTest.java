@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Hollow Choir as drawn (the remake, 0.26.3), held to what the fight needs of it: every act draws it whole, and the
+ * The Hollow Choir as drawn (the remake, 0.26.5), held to what the fight needs of it: every act draws it whole, and the
  * boxes a sword strikes it by (laid on the server's frame) stand where the parts they stand for are drawn, however it
  * stands, so a blow lands where it is aimed. Its predecessor's tendrils were twice drawn away from their boxes.
  */

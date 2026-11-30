@@ -3,7 +3,7 @@ package com.explorationremix.creature.choir;
 import com.explorationremix.creature.body.CreatureShape;
 
 /**
- * The Hollow Choir measured (the remake, 0.26.3): its bones' lengths from its shape (geometry/hollow_choir.json, written
+ * The Hollow Choir measured (the remake, 0.26.5): its bones' lengths from its shape (geometry/hollow_choir.json, written
  * by tools/hollow_choir.py) and where everything hangs from its body, for the frame both sides pose it by
  * ({@link ChoirFrame}) and the walking body the player's game draws ({@link ChoirBody}).
  *

@@ -55,7 +55,7 @@ import java.util.UUID;
  * knocks rune energy loose as a full hit would; a parried arrow flies back at its shooter, and a parried bottle (a
  * witch's, 0.23.8) at its thrower, caught as it breaks on or beside the player. A boss's blows can't be
  * taken on a blade, nor a Mossback's shaking while it holds you, unless the boss says where each blow comes from
- * ({@link GuardedBlows}: the Hollow Choir's blade, jaw, tail and charge, 0.26.3).
+ * ({@link GuardedBlows}: the Hollow Choir's blade, jaw, tail and charge, 0.26.5).
  * A shield in the other hand still blocks everything, the vanilla way.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
@@ -137,7 +137,7 @@ public final class Guard {
     }
 
     /**
-     * A blow from a creature whose blows reach past its body (the Hollow Choir's, 0.26.3): what is asked about is the
+     * A blow from a creature whose blows reach past its body (the Hollow Choir's, 0.26.5): what is asked about is the
      * blow, where it comes from, and not the creature. Parried, it does nothing and the creature is told; blocked, it
      * does a third, as any blow does.
      */

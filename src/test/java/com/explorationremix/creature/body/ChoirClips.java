@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Stills of the Hollow Choir (the remake, 0.26.3) in each of its acts, drawn with its real texture and glow on a dim
+ * Stills of the Hollow Choir (the remake, 0.26.5) in each of its acts, drawn with its real texture and glow on a dim
  * deepslate floor, and a strip of it walking, laid out on contact sheets to judge how it looks before the game. Runs
  * only when asked: {@code ./gradlew test --tests '*ChoirClips*' -PslowTests -Dchoir.clips=<dir>} (and
  * -Dchoir.only=sweep,stab to draw some, -Dchoir.cam=front,side,low,top for the views, -Dchoir.size=480x300).

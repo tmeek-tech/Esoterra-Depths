@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The Hollow Choir's body laid out (the remake, 0.26.3): which way it lies, and what rearing and collapsing do to it. */
+/** The Hollow Choir's body laid out (the remake, 0.26.5): which way it lies, and what rearing and collapsing do to it. */
 class ChoirFrameTest {
     private static ChoirFrame lay(double yaw, ChoirActs.Pose p) {
         return new ChoirFrame(ChoirSpec.shared()).lay(10, 64, -3, yaw, 0, p, 0);

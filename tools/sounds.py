@@ -320,7 +320,7 @@ EMBER_SUBTITLES = {
 CREATURE_EVENTS.update(EMBER_EVENTS)
 CREATURE_SUBTITLES.update(EMBER_SUBTITLES)
 
-# The Hollow Choir, the Deep Dark's boss (remade in 0.26.3; tools/synth_choir_sounds.py makes the files): a beast of
+# The Hollow Choir, the Deep Dark's boss (remade in 0.26.5; tools/synth_choir_sounds.py makes the files): a beast of
 # bone and sculk on six legs with a crest of bone pipes along its back. Everything it sings is cold voices and those
 # pipes; everything it does is bone and stone. The fight is read by its sounds as much as by the signs on the floor, so
 # the tells (a blade drawn back, a breath drawn in, its song gathering) carry across the whole bowl, and so do the rings

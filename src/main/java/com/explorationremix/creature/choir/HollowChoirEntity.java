@@ -60,7 +60,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Hollow Choir (the remake, 0.26.3): the Deep Dark's boss, called into its own sunken arena ({@link ChoirSites}) by
+ * The Hollow Choir (the remake, 0.26.5): the Deep Dark's boss, called into its own sunken arena ({@link ChoirSites}) by
  * three keys taken from three ancient cities. A six-legged beast of bone and sculk, ten blocks long, with a pale bone
  * mask for a face, a cage of ribs over a heart of light, two front legs that end in long blades, and a crest of bone
  * pipes along its back that it sings through. It drops out of the dark onto the dais when it is called, and it never

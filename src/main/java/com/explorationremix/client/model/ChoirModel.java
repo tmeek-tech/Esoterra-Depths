@@ -24,7 +24,7 @@ import org.joml.Vector4f;
 import javax.annotation.Nullable;
 
 /**
- * The Hollow Choir as drawn (the remake, 0.26.3): its shape from tools/hollow_choir.py (geometry/hollow_choir.json)
+ * The Hollow Choir as drawn (the remake, 0.26.5): its shape from tools/hollow_choir.py (geometry/hollow_choir.json)
  * laid on its walking body each frame ({@link ChoirBody} and {@link ChoirPose}). One pose is worked out per frame
  * ({@link #setupAnim}) and drawn by the main pass and the glowing layer alike, as the ember urchin's is.
  *

@@ -153,7 +153,7 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> EMBER_URCHIN_HURT = register("ember_urchin.hurt");
     public static final RegistryObject<SoundEvent> EMBER_URCHIN_DEATH = register("ember_urchin.death");
 
-    // The Hollow Choir of the Deep Dark (the remake, 0.26.3, creature.choir.HollowChoirEntity): a six-legged beast of
+    // The Hollow Choir of the Deep Dark (the remake, 0.26.5, creature.choir.HollowChoirEntity): a six-legged beast of
     // bone and sculk with a crest of singing pipes on its back. Nothing of it is vanilla's bell or the Warden's. Its
     // coming (the swell, then the weight of it landing), its feet on the stone, a blade drawn and struck into the
     // floor, a slam, its jaw snapping, its tail cutting the air, the long breath drawn in through its pipes, a ring of

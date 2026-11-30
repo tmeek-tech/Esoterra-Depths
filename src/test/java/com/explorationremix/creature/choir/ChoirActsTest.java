@@ -6,7 +6,7 @@ import static com.explorationremix.creature.choir.ChoirActs.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Hollow Choir's clock (the remake, 0.26.3): every blow is wound up where it can be seen, lands once inside its act,
+ * The Hollow Choir's clock (the remake, 0.26.5): every blow is wound up where it can be seen, lands once inside its act,
  * and can be got out of the way of; the shapes the server strikes by are the ones the floor's signs show.
  */
 class ChoirActsTest {

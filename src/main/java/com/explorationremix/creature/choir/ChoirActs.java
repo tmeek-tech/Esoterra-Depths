@@ -1,7 +1,7 @@
 package com.explorationremix.creature.choir;
 
 /**
- * The Hollow Choir's fight on one clock (the remake, 0.26.3): what each of its acts does tick by tick, for the server's
+ * The Hollow Choir's fight on one clock (the remake, 0.26.5): what each of its acts does tick by tick, for the server's
  * blows ({@link HollowChoirEntity}), the body as drawn ({@link ChoirPose}) and the warnings on the floor
  * (client.render.ChoirSigns) alike, so what is seen, what is heard and what strikes cannot drift apart.
  *

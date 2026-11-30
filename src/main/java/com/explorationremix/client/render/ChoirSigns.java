@@ -20,7 +20,7 @@ import org.joml.Vector3d;
 import javax.annotation.Nullable;
 
 /**
- * The warnings the Hollow Choir's blows draw in the world (0.22.3; the remake, 0.26.3): where each will land, and a
+ * The warnings the Hollow Choir's blows draw in the world (0.22.3; the remake, 0.26.5): where each will land, and a
  * count down to when. Each is drawn from the same clock the server strikes by ({@link ChoirActs}), so a sign and its
  * blow cannot drift apart, and each is light added onto the floor in the Choir's own light blue, flat on the stone or
  * low over it: nothing here stands in the way of the view.

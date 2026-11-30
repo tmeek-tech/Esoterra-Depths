@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Hollow Choir's drawn shape (the remake, 0.26.3), rigged: every part a solid bone, its corners kept in its own
+ * The Hollow Choir's drawn shape (the remake, 0.26.5), rigged: every part a solid bone, its corners kept in its own
  * frame (pixels) with their place on the texture, for {@link ChoirPose} to lay on the body each frame. Every face keeps
  * the texture vanilla's model boxes give it (ModelPart.Cube's layout), so the painting lands where
  * tools/hollow_choir.py put it. Built once from the shape.

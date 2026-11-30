@@ -92,7 +92,7 @@ public final class ClientSetup {
         event.registerLayerDefinition(SkeinRenderer.LAYER, () -> Geometry.load("skein"));
         // 0.18.8: the giant Skein of the Deep Blue Rift, drawn the same way
         event.registerLayerDefinition(GiantSkeinRenderer.LAYER, () -> Geometry.load("giant_skein"));
-        // (nor the Hollow Choir since its remake, 0.26.3: its shape is rigged to its walking body, see ChoirModel)
+        // (nor the Hollow Choir since its remake, 0.26.5: its shape is rigged to its walking body, see ChoirModel)
     }
 
     @SubscribeEvent

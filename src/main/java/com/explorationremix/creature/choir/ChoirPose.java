@@ -5,7 +5,7 @@ import org.joml.Matrix3d;
 import org.joml.Vector3d;
 
 /**
- * The Hollow Choir as drawn this frame (the remake, 0.26.3): its rig ({@link ChoirRig}) laid on its frame
+ * The Hollow Choir as drawn this frame (the remake, 0.26.5): its rig ({@link ChoirRig}) laid on its frame
  * ({@link ChoirFrame}) and its walking body ({@link ChoirBody}) part way through the tick.
  *
  * <p>The spine, neck, head, jaw and tail lie where the frame puts them. The ribs hang from the chest's sides in two

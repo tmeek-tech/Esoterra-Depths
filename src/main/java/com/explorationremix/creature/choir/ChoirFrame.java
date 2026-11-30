@@ -3,7 +3,7 @@ package com.explorationremix.creature.choir;
 import org.joml.Vector3d;
 
 /**
- * Where the Hollow Choir's body lies at a moment (the remake, 0.26.3): the line of its spine through hips, belly and
+ * Where the Hollow Choir's body lies at a moment (the remake, 0.26.5): the line of its spine through hips, belly and
  * chest, its neck and head, its jaw and its tail, worked out the same way on both sides from where it stands, which way
  * it faces and how its act has it stand ({@link ChoirActs.Pose}). The server places the boxes a sword strikes from
  * this, and the player's game draws the body on it ({@link ChoirPose}), so a box is always where its part is drawn.

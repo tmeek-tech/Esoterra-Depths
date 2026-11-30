@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * Draws the Hollow Choir (the remake, 0.26.3): its body of bone and sculk as it walks ({@link ChoirModel}), its light
+ * Draws the Hollow Choir (the remake, 0.26.5): its body of bone and sculk as it walks ({@link ChoirModel}), its light
  * over it as eyes are drawn (so shader packs take it for a lamp), and the warnings its blows draw on the floor
  * ({@link ChoirSigns}).
  *

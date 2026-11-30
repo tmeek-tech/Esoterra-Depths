@@ -38,7 +38,7 @@ import javax.annotation.Nullable;
  * player on the server at all. Only {@code tp}, {@code city} and {@code keys} need one, since they move a player or
  * put something in their hands.
  *
- * <p>For the fight (the remake, 0.26.3): {@code choir act <blow>} has the Choir strike that blow next (now, or
+ * <p>For the fight (the remake, 0.26.5): {@code choir act <blow>} has the Choir strike that blow next (now, or
  * {@code in} a number of ticks), {@code choir pose <act> <tick>} holds any act still at one tick of its clock, so a
  * picture can be taken of exactly what a player is shown at that moment ({@code pose hold} holds it as it stands,
  * {@code pose off} lets it go), {@code choir crack} breaks it open at once, and {@code choir phase} sets a Choir that is

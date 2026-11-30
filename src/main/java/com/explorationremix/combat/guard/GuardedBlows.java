@@ -8,7 +8,7 @@ import javax.annotation.Nullable;
 
 /**
  * A creature whose blows reach from further off than its body (a boss's blade, its tail, its charge), so a raised
- * sword is asked about the blow itself rather than about the creature (0.26.3, the Hollow Choir's remake). A boss's
+ * sword is asked about the blow itself rather than about the creature (0.26.5, the Hollow Choir's remake). A boss's
  * blows are otherwise never taken on a blade ({@link Guard}): its body is far bigger than a guard's reach.
  */
 public interface GuardedBlows {

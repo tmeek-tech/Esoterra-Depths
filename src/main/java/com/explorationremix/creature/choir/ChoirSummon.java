@@ -47,7 +47,7 @@ import java.util.UUID;
 /**
  * Everything the Hollow Choir's arena does: taking the three keys, calling the Choir, dressing the bowl as the fight
  * goes on, what the fight's blows do to the world and to the players in it, and putting the arena back afterwards
- * (0.21.9; the remake, 0.26.3).
+ * (0.21.9; the remake, 0.26.5).
  *
  * <p>None of it is remembered anywhere. The arena is a pure function of its site ({@link ChoirArena}) and the fight's
  * dressing a pure function of the phase, so a reset is only laying phase 0 again (the pillars its charge smashed

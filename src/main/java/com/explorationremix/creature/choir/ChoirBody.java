@@ -3,7 +3,7 @@ package com.explorationremix.creature.choir;
 import org.joml.Vector3d;
 
 /**
- * The Hollow Choir's body as the player's game moves it (the remake, 0.26.3): where its six feet are, and how it stands
+ * The Hollow Choir's body as the player's game moves it (the remake, 0.26.5): where its six feet are, and how it stands
  * eased from tick to tick, for {@link ChoirPose} to draw. Plain numbers: the game hands it the ground under a point and
  * where the Choir is, and nothing here touches the game's classes.
  *

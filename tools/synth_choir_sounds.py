@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the Hollow Choir's sounds from scratch (no recordings): the Deep Dark's boss. Remade in 0.26.3 as a beast
+"""Makes the Hollow Choir's sounds from scratch (no recordings): the Deep Dark's boss. Remade in 0.26.5 as a beast
 of bone and sculk on six legs, with a crest of hollow bone pipes along its back that it sings through.
 
 Its voice is a choir of cold, hollow voices and the pipes of its crest, and nothing else. The voices are a glottal
@@ -547,7 +547,7 @@ def key_set(rng):
     return S.normalize_peak(fade(hp(x), 0.001, 0.22), -9.0)
 
 
-# ----------------------------------------------------------------------------------------------- the beast (0.26.3)
+# ----------------------------------------------------------------------------------------------- the beast (0.26.5)
 # The Choir remade as a six-legged beast with a crest of bone pipes along its back: everything it sings comes out of
 # those pipes and out of the cold voices, and everything it does lands as bone and stone.
 

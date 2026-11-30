@@ -1181,7 +1181,7 @@ def creature_data():
 ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune"}
 
 
-# What the Hollow Choir's arena says (0.21.9; the remake, 0.26.3, dropped the crown's line): the key's tooltip, how the
+# What the Hollow Choir's arena says (0.21.9; the remake, 0.26.5, dropped the crown's line): the key's tooltip, how the
 # three sockets stand, and the summoning. All of it is said on the action bar, so nothing fills the chat.
 CHOIR_WORDS = {
     f"item.{MOD}.choir_key.tip": "One of three. Set it in a socket at the Choir's bowl.",

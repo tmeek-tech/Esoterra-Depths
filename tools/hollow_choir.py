@@ -1,4 +1,4 @@
-"""The Hollow Choir (0.26.3, the remake): the Deep Dark boss's shape, its two entity textures, the sheet its warning
+"""The Hollow Choir (0.26.5, the remake): the Deep Dark boss's shape, its two entity textures, the sheet its warning
 signs are drawn from, and its two items' art.
 
 The Choir is a beast now, about ten blocks long from the tip of its mask to the end of its tail: a long body of bone

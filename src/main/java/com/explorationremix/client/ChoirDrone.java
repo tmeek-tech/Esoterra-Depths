@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The Hollow Choir's song under its fight (the remake, 0.26.3): a wordless choir holding a chord over the bowl from
+ * The Hollow Choir's song under its fight (the remake, 0.26.5): a wordless choir holding a chord over the bowl from
  * the moment it lands, one for each phase and each higher and fuller than the last, so the fight is heard rising. As a
  * phase turns the old chord fades out under the new one; it falls quiet while the Choir lies cracked, and dies away as
  * it dies. Reached from the Choir's client tick only through {@code DistExecutor}, so a dedicated server never loads it.
