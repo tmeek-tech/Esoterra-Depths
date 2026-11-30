@@ -14,7 +14,8 @@ import java.util.Set;
 /**
  * One cast while it plays out: who cast it, from which weapon, what it cost (for Siphon's refunds), how strong it is
  * (Overflow makes it a third stronger), and which creature each rune has already struck (one rune strikes a creature
- * once per cast, however many copies Fan made).
+ * once per cast, however many copies Fan made). Each slash of a Cleave's chain is a cast of its own (Chains), which
+ * knows its place in the chain and whether it is the finisher.
  */
 public final class CastContext {
     public final ServerPlayer owner;
@@ -27,6 +28,10 @@ public final class CastContext {
     public final Siphon siphon;
     /** 1, or more with Overflow's charge. */
     public final float strength;
+    /** Its place in a Cleave's chain (0 the first slash), or -1 for a cast that is no chain's. */
+    public final int slash;
+    /** The chain's finisher: the slash that spent the last of the energy (and On hit's free cleave). */
+    public final boolean finale;
     private final Set<Long> struck = new HashSet<>(), pulsed = new HashSet<>(), plants = new HashSet<>();
     /** How many plants of each kind (RunePlants) this cast has set off. */
     private final int[] plantCounts = new int[4];
@@ -35,7 +40,13 @@ public final class CastContext {
     private final java.util.Map<Integer, Integer> needles = new java.util.HashMap<>();
 
     public CastContext(ServerPlayer owner, Host host, float gearPower, int gearId, int paid, float strength) {
+        this(owner, host, gearPower, gearId, paid, strength, -1, false);
+    }
+
+    public CastContext(ServerPlayer owner, Host host, float gearPower, int gearId, int paid, float strength, int slash, boolean finale) {
         this.owner = owner;
+        this.slash = slash;
+        this.finale = finale;
         this.level = owner.serverLevel();
         this.host = host;
         this.strength = strength;

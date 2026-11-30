@@ -23,7 +23,7 @@ import java.util.List;
 /**
  * What the sword actives do in their second phase (awake while the caster's XP level is the rune's level or more), where
  * it is more than a number: Spark forks, Orb pulls and bursts, Burst's shockwave, Cleave's wave, Field's mire and Dash's
- * charge. Shard's hail is in FlyingRune, Barrier's bulwark and Reel's long line in Instants and Grapples, and the bow
+ * charge. Shard's hail is in FlyingRune, Reel's long line in Instants and Grapples, and the bow
  * actives' second phases in BowRunes. What a second phase makes strikes under its own number, so it may strike what the
  * rune itself struck (a shockwave hits what the burst hit).
  */

@@ -185,9 +185,19 @@ public final class RuneFxClient implements RuneFx.ClientSide {
             }
             case IMPACT -> impact(l, r, at, d, rgb, e, s, fx.a() > 0.5F, dist);
             case BURST -> burst(l, r, at, rgb, e, Math.max(0.5F, s), dist);
-            case CLEAVE -> cleave(l, r, at, d, rgb, e, s, fx.a());
+            case CLEAVE -> {
+                int slash = Fx.cleaveSlash(fx.a());
+                boolean finale = Fx.cleaveFinale(fx.a());
+                // the sword cuts with each slash: the slasher's arm, in your view or in theirs
+                if (slash >= 0 || finale) com.explorationremix.client.combat.SwingClient.runeSlash(fx.entity(), slash, finale);
+                // the cut goes as the sword does: a forehand first, then a rising backhand, and so on (a left-handed
+                // player's mirrored)
+                boolean backhand = slash >= 0 && slash % 2 == 1;
+                boolean left = l.getEntity(fx.entity()) instanceof net.minecraft.world.entity.player.Player pl
+                        && pl.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
+                cleave(l, r, at, d, rgb, e, s, Fx.cleaveHalf(fx.a()), slash, finale, backhand, left, dist);
+            }
             case FIELD -> field(l, r, at, rgb, e, s, fx.a() > 0.5F);
-            case BARRIER -> barrier(r, at, d, rgb, (int) s, (int) fx.a());
             case DASH -> dash(l, r, at, d, rgb, mc.player != null && fx.entity() == mc.player.getId());
             case BEAM -> beam(l, r, at, d, rgb, e, s, fx.a());
             case PIERCE -> pierce(l, r, at, d, rgb);
@@ -548,41 +558,74 @@ public final class RuneFxClient implements RuneFx.ClientSide {
         if (dist < feel) RuneCamera.shake((float) ((1.0 - dist / feel) * (1.0 + 0.25 * rad)));
     }
 
-    private static void cleave(ClientLevel l, RandomSource r, Vec3 from, Vec3 d, int rgb, Element e, float range, float half) {
+    /**
+     * A Cleave's slash: the crescent its blade of light cuts, brightest at its middle. A chain's slashes (0.26.6, Taran's
+     * pick) cut each the other way to the one before, as the sword's forehand (right to left, falling) and backhand
+     * (left to right, rising) go, mirrored for a {@code left}-handed player; each at its own height, and brighter as the
+     * chain goes on. Its finisher is a broad, bright sweep with sparks thrown from its ends, a flash and a jolt.
+     */
+    private static void cleave(ClientLevel l, RandomSource r, Vec3 from, Vec3 d, int rgb, Element e, float range, float half, int slash,
+                               boolean finale, boolean backhand, boolean left, double dist) {
         Vec3 flat = flat(d);
-        int n = count(16 + 3 * range);
-        int hot = mix(rgb, WHITE, 0.55F);
-        // the crescent the blade of light cuts: brightest at its middle, sweeping across in a tick or two
-        int arcDots = Math.max(10, (int) (half * range * 9));
+        // 1: from the right of the aim to the left
+        int way = (backhand ? -1 : 1) * (left ? -1 : 1);
+        boolean chain = slash >= 0 && !finale;
+        // a chain's slashes grow brighter as it goes on
+        float lit = chain ? Mth.clamp(0.45F + slash * 0.07F, 0.45F, 1.0F) : 1.0F;
+        // each its own height, and tilted as the blade goes: down across a forehand, up across a backhand
+        double lift = chain ? ((Math.floorMod(slash * 37 + 11, 7) - 3) * 0.06) : 0.05;
+        double tilt = (chain ? 0.32 : 0.12) * (backhand ? -1 : 1);
+        int hot = mix(rgb, WHITE, 0.35F + 0.4F * lit);
+        float big = finale ? 1.35F : chain ? 0.8F + 0.25F * lit : 1.0F;
+        int arcDots = count(Math.max(finale ? 18 : 8, (float) (half * range * (finale ? 9 : chain ? 5 : 9))));
         for (int i = 0; i <= arcDots; i++) {
             double t = (double) i / arcDots;
-            double ang = -half + 2 * half * t;
-            Vec3 p = from.add(turn(flat, ang).scale(range * 0.62)).add(0, -0.25 + 0.15 * Math.sin(t * Math.PI), 0);
+            // t runs the way the blade goes: from one end of the arc to the other
+            double ang = way * (half - 2 * half * t);
+            double y = -0.25 + lift + tilt * (0.5 - t) + 0.15 * Math.sin(t * Math.PI);
+            Vec3 p = from.add(turn(flat, ang).scale(range * 0.62)).add(0, y, 0);
             float mid = (float) Math.sin(t * Math.PI);
-            GlowParticle.dot(p).vel(turn(flat, ang + Math.PI / 2).scale(0.06)).colour(WHITE).fadeTo(rgb).size(0.1F + 0.12F * mid, 0.0F)
-                    .alpha(0.6F + 0.4F * mid).life(6 + (int) (3 * t)).drag(0.8F).spawn();
+            Vec3 along = turn(flat, ang - way * Math.PI / 2);
+            GlowParticle.dot(p).vel(along.scale(0.06 + (chain ? 0.04 : 0.0))).colour(WHITE).fadeTo(rgb).size((0.1F + 0.12F * mid) * big, 0.0F)
+                    .alpha((0.5F + 0.45F * mid) * (0.7F + 0.3F * lit)).life((chain ? 4 : 6) + (int) (3 * t)).drag(0.8F).spawn();
         }
+        int n = count((chain ? 8 : 16) + (chain ? 1.5F : 3.0F) * range);
         for (int i = 0; i < n; i++) {
             double t = n == 1 ? 0.5 : (double) i / (n - 1);
-            double ang = -half + 2 * half * t;
-            Vec3 way = turn(flat, ang);
-            Vec3 tangent = turn(flat, ang + Math.PI / 2);
-            for (int ring = 0; ring < 2; ring++) {
+            double ang = way * (half - 2 * half * t);
+            Vec3 out = turn(flat, ang);
+            Vec3 along = turn(flat, ang - way * Math.PI / 2);
+            double y = -0.25 + lift + tilt * (0.5 - t);
+            for (int ring = 0; ring < (chain ? 1 : 2); ring++) {
                 double reach = range * (ring == 0 ? 0.72 : 0.48);
-                Vec3 p = from.add(way.scale(reach)).add(0, -0.25 + (ring == 0 ? 0 : -0.1), 0);
-                GlowParticle.streak(p).vel(tangent.scale(0.22 + 0.1 * ring).add(way.scale(0.08))).colour(ring == 0 ? hot : rgb).fadeTo(dim(rgb, 0.5F))
-                        .size(ring == 0 ? 0.09F : 0.06F, 0.02F).life(7 + r.nextInt(4)).drag(0.82F).stretch(3.0F).spawn();
+                Vec3 p = from.add(out.scale(reach)).add(0, y + (ring == 0 ? 0 : -0.1), 0);
+                GlowParticle.streak(p).vel(along.scale(0.22 + 0.1 * ring).add(out.scale(0.08))).colour(ring == 0 ? hot : rgb).fadeTo(dim(rgb, 0.5F))
+                        .size((ring == 0 ? 0.09F : 0.06F) * big, 0.02F).life((chain ? 5 : 7) + r.nextInt(4)).drag(0.82F).stretch(3.0F).spawn();
             }
-            if (i % 4 == 0) {
+            if (i % (chain ? 6 : 4) == 0) {
                 ParticleOptions ep = RuneFx.elementParticle(e);
-                if (ep != null) vanilla(l, ep, from.add(way.scale(range * 0.6)).add(0, -0.25, 0), way.scale(0.05));
+                if (ep != null) vanilla(l, ep, from.add(out.scale(range * 0.6)).add(0, y, 0), out.scale(0.05));
             }
+        }
+        Vec3 heart = from.add(flat.scale(range * 0.55)).add(0, -0.25 + lift, 0);
+        if (chain) {
+            GlowParticle.flash(heart).colour(hot).fadeTo(rgb).size(0.2F, 0.5F + 0.25F * lit).alpha(0.3F + 0.3F * lit).life(3).spawn();
+            return;
         }
         for (int i = -1; i <= 1; i++) {
             Vec3 p = from.add(turn(flat, half * 0.7 * i).scale(range * 0.62)).add(0, -0.3, 0);
             vanilla(l, ParticleTypes.SWEEP_ATTACK, p, Vec3.ZERO);
         }
-        GlowParticle.flash(from.add(flat.scale(range * 0.55)).add(0, -0.25, 0)).colour(hot).fadeTo(rgb).size(0.3F, 0.9F).alpha(0.6F).life(4).spawn();
+        GlowParticle.flash(heart).colour(hot).fadeTo(rgb).size(0.3F, finale ? 1.4F : 0.9F).alpha(finale ? 0.8F : 0.6F).life(finale ? 6 : 4).spawn();
+        if (!finale) return;
+        // the finisher: sparks thrown from both ends of its sweep, and a jolt you feel close by
+        for (int end = -1; end <= 1; end += 2) {
+            Vec3 tip = from.add(turn(flat, half * end).scale(range * 0.7)).add(0, -0.2, 0);
+            Vec3 off = turn(flat, half * end);
+            sparks(r, tip, count(10), () -> cone(r, off, 50.0), 0.35, hot, 0.07F, 8, 0.02F);
+        }
+        GlowParticle.ring(heart, new Vec3(0, 1, 0)).colour(mix(rgb, WHITE, 0.5F)).fadeTo(rgb).size(0.4F, range * 0.9F).alpha(0.55F).life(8).spawn();
+        if (dist < 8.0) RuneCamera.shake(0.5F * (float) (1.0 - dist / 8.0));
     }
 
     private static void field(ClientLevel l, RandomSource r, Vec3 c, int rgb, Element e, float rad, boolean pulse) {
@@ -601,18 +644,6 @@ public final class RuneFxClient implements RuneFx.ClientSide {
         }
         ParticleOptions ep = RuneFx.elementParticle(e);
         if (ep != null) for (int i = 0; i < count(8); i++) vanilla(l, ep, c.add(flat(sphere(r)).scale(rad * r.nextDouble())).add(0, 0.2, 0), up.scale(0.05));
-    }
-
-    private static void barrier(RandomSource r, Vec3 mid, Vec3 along, int rgb, int width, int height) {
-        Vec3 a = flat(along);
-        Vec3 n = new Vec3(-a.z, 0, a.x);
-        int dots = count(width * height * 3);
-        for (int i = 0; i < dots; i++) {
-            Vec3 p = mid.add(a.scale((r.nextDouble() - 0.5) * width)).add(0, (r.nextDouble() - 0.5) * height, 0);
-            GlowParticle.dot(p).vel(n.scale((r.nextDouble() - 0.5) * 0.06).add(0, 0.02, 0)).colour(mix(rgb, WHITE, 0.5F)).fadeTo(rgb)
-                    .size(0.06F, 0.0F).life(10 + r.nextInt(8)).spawn();
-        }
-        GlowParticle.ring(mid, n).colour(mix(rgb, WHITE, 0.4F)).fadeTo(rgb).size(0.2F, Math.max(width, height) * 0.6F).alpha(0.6F).life(8).spawn();
     }
 
     private static void dash(ClientLevel l, RandomSource r, Vec3 at, Vec3 d, int rgb, boolean mine) {

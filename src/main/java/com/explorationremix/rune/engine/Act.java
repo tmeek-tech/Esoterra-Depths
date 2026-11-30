@@ -22,7 +22,10 @@ public final class Act {
     public final int copies;
     /** Its second phase is awake (the player's XP level is the rune's level or more). */
     public final boolean empowered;
-    /** The energy one copy costs: the action and the modifier on it. */
+    /**
+     * The energy one copy costs: the action and the modifier on it. A chain's slashes (Cleave's, {@link Chain}) pay half
+     * a modifier's cost, rounded up: each slash is a small cast, and a whole one on every slash would double its cost.
+     */
     public final int unitCost;
     /**
      * What each arrow past the first costs when Fan copies a bow's or crossbow's own arrow: the loosed arrow is free (it
@@ -39,7 +42,7 @@ public final class Act {
         this.copies = copies;
         this.empowered = empowered;
         int c = rune.cost;
-        for (int i = 0; i < MODS.length; i++) c += this.mods[i] * MODS[i].cost;
+        for (int i = 0; i < MODS.length; i++) c += this.mods[i] * modCost(rune, MODS[i]);
         this.unitCost = c;
     }
 
@@ -51,6 +54,9 @@ public final class Act {
 
     /** What copy {@code copy} (0 the middle one) costs: {@link #unitCost}, and for an extra arrow {@link #ARROW_COPY} more. */
     public int copyCost(int copy) { return unitCost + (rune == RuneId.ARROW && copy > 0 ? ARROW_COPY : 0); }
+
+    /** What modifier {@code m} adds to one copy of {@code rune}: its cost, or half of it (rounded up) on a chain's slash. */
+    public static int modCost(RuneId rune, RuneId m) { return rune.chains() ? (m.cost + 1) / 2 : m.cost; }
 
     public static int modIndex(RuneId m) {
         for (int i = 0; i < MODS.length; i++) if (MODS[i] == m) return i;

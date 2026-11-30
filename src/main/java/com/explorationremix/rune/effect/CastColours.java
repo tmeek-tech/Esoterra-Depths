@@ -28,7 +28,6 @@ public final class CastColours {
             case BURST -> 0xFFC48A;
             case CLEAVE -> 0xE8F4FF;
             case FIELD -> 0xC8FFD8;
-            case BARRIER -> 0x9FE4FF;
             case DASH -> 0xFFFFFF;
             case REEL -> 0xB8FFF0;
             default -> 0xFFFFFF;

@@ -194,6 +194,21 @@ class RuneTagsTest {
     }
 
     @Test
+    void aBarrierSetInASwordBeforeItLeftIsACleaveNow() throws IOException {
+        // 0.26.6 took Barrier out (Taran): the rune in the socket reads as Cleave, so nothing is handed back or lost
+        CompoundTag t = new CompoundTag();
+        t.putString("a", "barrier");
+        t.putString("m", "wide");
+        CompoundTag sword = new CompoundTag();
+        sword.put(RuneTags.LOADOUT, t);
+        sword = saved(sword);
+        assertEquals(new Loadout(RuneId.CLEAVE, RuneId.WIDE, null), RuneTags.readLoadout(sword));
+        assertEquals(List.of(RuneId.CLEAVE, RuneId.WIDE), RuneTags.storedRunes(sword), "a grindstone gives back a Cleave");
+        assertTrue(RuneTags.without(RuneTags.storedRunes(sword), RuneTags.readLoadout(sword).runes()).isEmpty(), "nothing goes back");
+        assertEquals(new Loadout(RuneId.CLEAVE, null, null), RuneTags.readLoadout(gearWithRow("barrier")), "nor from an old row");
+    }
+
+    @Test
     void overflowsChargeIsKeptWithTheWeapon() {
         CastState s = new CastState(30.0F, 100L, 90L, 0, 104L, 95L);
         s.brim = true;

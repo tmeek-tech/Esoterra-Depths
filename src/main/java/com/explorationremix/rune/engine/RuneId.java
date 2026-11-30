@@ -31,6 +31,10 @@ import static com.explorationremix.rune.engine.RuneKind.TOOL;
  * <p>{@code layer} is where a rune is first found: 0 the Upper Caves, 1 the Blue Reaches, 2 the Deep Gardens. Some ids
  * are older than their names, so runes already found keep working: Overflow is "after" (it was "After a moment" when
  * runes sat in rows, then Echo) and Return is "arc" (until 0.22.6 it only lobbed bolts; then it became a boomerang).
+ * Barrier, a wall of rune glass, was taken out in 0.26.6 (Taran): its id reads as Cleave, and its item became Cleave's.
+ *
+ * <p>Cleave {@link #chains}: one cast is a chain of slashes, each paid like a cast of its own, until the energy runs out
+ * (Chain).
  */
 public enum RuneId {
     // ---- sword actives: shape, directional (Fan can copy it), damage, and the XP level of the second phase
@@ -42,13 +46,11 @@ public enum RuneId {
             "Gravity: it drags foes near its path in toward it, and bursts where it stops."),
     BURST("burst", "Burst", ACTION, 14, 6, 6, 0, Fits.SWORD, Shape.INSTANT, false, 6.0F, 20,
             "Shockwave: a ring of force rolls out along the ground from the blast and throws foes off their feet."),
-    CLEAVE("cleave", "Cleave", ACTION, 10, 6, 4, 0, Fits.SWORD, Shape.INSTANT, true, 6.0F, 16,
-            "Wave: the slash flies on for ten blocks through everything in its way."),
+    CLEAVE("cleave", "Cleave", ACTION, 5, 6, 4, 0, Fits.SWORD, Shape.INSTANT, true, 3.0F, 16,
+            "Wave: every third slash and the finishing one fly on for ten blocks through everything in their way."),
     FIELD("field", "Field", ACTION, 16, 8, 8, 1, Fits.SWORD, Shape.FIELD, false, 1.0F, 14,
             "Mire: the ground in it holds creatures to a crawl, and it lasts twice as long."),
-    BARRIER("barrier", "Barrier", ACTION, 12, 6, 8, 0, Fits.SWORD, Shape.INSTANT, false, 0.0F, 10,
-            "Bulwark: a bigger wall that shoves aside whatever stands where it rises, for 16 seconds."),
-    DASH("dash", "Dash", ACTION, 10, 8, 8, 0, Fits.SWORD, Shape.SELF, false, 0.0F, 18,
+    DASH("dash", "Dash", ACTION, 6, 8, 8, 0, Fits.SWORD, Shape.SELF, false, 0.0F, 18,
             "Charge: you slam through what you dash into, and can dash twice before you land."),
     REEL("reel", "Reel", ACTION, 8, 5, 6, 1, Fits.SWORD, Shape.INSTANT, false, 0.0F, 8,
             "Long line: it reaches half as far again, and pulls twice before you land."),
@@ -210,12 +212,16 @@ public enum RuneId {
         return out;
     }
 
-    /** The rune with this id path, or null (never {@link #ARROW}); "overflow" and "echo" are Overflow too, and "return" Return. */
+    /**
+     * The rune with this id path, or null (never {@link #ARROW}); "overflow" and "echo" are Overflow too, "return" Return,
+     * and "barrier" Cleave (Barrier was taken out in 0.26.6, and a Barrier already set in a sword is a Cleave now).
+     */
     public static RuneId byId(String id) {
         if (id == null || id.isEmpty()) return null;
         String s = id.toLowerCase(Locale.ROOT);
         if (s.equals("overflow") || s.equals("echo")) return AFTER;
         if (s.equals("return")) return ARC;
+        if (s.equals("barrier")) return CLEAVE;
         for (RuneId r : RUNES) if (r.id.equals(s)) return r;
         return null;
     }
@@ -254,6 +260,13 @@ public enum RuneId {
                 || this == ARROW;
     }
 
+    /**
+     * One cast of it is a chain (Cleave, 0.26.6, Taran: "a fast chain of attacks that goes until you run out of
+     * energy"): it slashes again and again, each slash paid as a cast of its own, until the energy can't pay another.
+     * Its cost, delay and damage are a slash's.
+     */
+    public boolean chains() { return this == CLEAVE; }
+
     /** A bolt that flies through the air: Seek, Return, Bounce and Pierce can change it. */
     public boolean flies() { return this == SPARK || this == SHARD || this == ORB; }
 
@@ -266,7 +279,7 @@ public enum RuneId {
         return switch (this) {
             case SWIFT -> a.flies() || a == ARROW || a == DASH || a == REEL;
             case HEAVY -> a.damaging();
-            case WIDE -> a == BURST || a == FIELD || a == CLEAVE || a == BARRIER || a == SPARK || a == SHARD || a == ORB || a == GLOW || a == SNARE
+            case WIDE -> a == BURST || a == FIELD || a == CLEAVE || a == SPARK || a == SHARD || a == ORB || a == GLOW || a == SNARE
                     || a == VOLLEY || a == MINE;
             case SEEK -> a.flies() || a == ARROW;
             case ARC, BOUNCE -> a.flies();
@@ -282,7 +295,6 @@ public enum RuneId {
         return switch (this) {
             case SHARD -> "needle spray";
             case GLOW -> "flare";
-            case BARRIER -> "barrier wall";
             default -> title.toLowerCase(Locale.ROOT);
         };
     }

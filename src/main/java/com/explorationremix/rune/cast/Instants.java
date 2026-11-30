@@ -2,15 +2,13 @@ package com.explorationremix.rune.cast;
 
 import com.explorationremix.rune.effect.RuneFx;
 import com.explorationremix.rune.engine.Act;
+import com.explorationremix.rune.engine.Chain;
 import com.explorationremix.rune.engine.Element;
 import com.explorationremix.rune.engine.Plan;
 import com.explorationremix.rune.engine.RuneId;
-import com.explorationremix.rune.world.TempBlock;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -24,13 +22,11 @@ import javax.annotation.Nullable;
 
 /**
  * The actions that happen on the spot and hand what follows on at once, there: Burst (a blast all round), Cleave (a
- * slash in front), Barrier (a wall of rune glass across the aim) and Reel (yanks a creature toward the caster, or the
- * caster to a wall). Cast from the gear, a Burst goes off on the block aimed at when it is close (the ground at your
- * feet: a blast jump), else round the caster, and a Barrier stands a few blocks ahead; let go by a carrier, both happen
- * where it was. A blast of your own never hurts you but does throw you. In their second phase a Burst's shockwave
- * rolls out and a Cleave's wave flies on (PhaseTwo), a Barrier is a bulwark that shoves aside what stands where it
- * rises, and Reel reaches further and pulls twice before you land. A bow's actives go off where its arrow lands
- * (BowRunes).
+ * slash in front: one of a chain, Chains) and Reel (yanks a creature toward the caster, or the caster to a wall). Cast
+ * from the gear, a Burst goes off on the block aimed at when it is close (the ground at your feet: a blast jump), else
+ * round the caster; let go by a carrier, it happens where it was. A blast of your own never hurts you but does throw
+ * you. In their second phase a Burst's shockwave rolls out and a Cleave's wave flies on (PhaseTwo), and Reel reaches
+ * further and pulls twice before you land. A bow's actives go off where its arrow lands (BowRunes).
  */
 final class Instants {
     /** How close the block aimed at must be for a Burst cast from the gear to go off on it. */
@@ -41,6 +37,11 @@ final class Instants {
     static final double REEL_REACH = 16.0;
     /** How long after a blast of your own landing can't hurt you (if no lower than you were). */
     static final int SAFE_TICKS = 30;
+    /**
+     * How hard a chain's slash pushes, and its finisher: a slash only nudges, as a whole push would throw a creature out
+     * of reach of the next one; the finisher throws it back.
+     */
+    static final float SLASH_PUSH = 0.12F, FINALE_PUSH = 0.9F;
 
     private Instants() {}
 
@@ -50,7 +51,6 @@ final class Instants {
         Origin next = switch (a.rune) {
             case BURST -> burst(ctx, a, root ? burstCentre(ctx, dir) : o.pos(), o);
             case CLEAVE -> cleave(ctx, a, o.pos(), dir, o);
-            case BARRIER -> barrier(ctx, a, o.pos(), dir, root, o);
             case REEL -> reel(ctx, a, o, dir, root);
             case GLOW, ROPE, SNARE, VOLLEY, MINE -> BowRunes.run(ctx, node, o);
             default -> o;
@@ -131,14 +131,23 @@ final class Instants {
 
     // ------------------------------------------------------------------------------------------------ Cleave
 
+    /**
+     * One slash of a Cleave's chain (its place in it {@code ctx.slash}; Chain): what stands in its arc in front takes its
+     * damage and a nudge that keeps it in reach of the next. The finisher ({@code ctx.finale}, also On hit's free cleave)
+     * is twice as wide and twice as hard, reaches further and throws what it strikes back. In the second phase every
+     * third slash and the finisher fly on as the wave (PhaseTwo).
+     */
     private static Origin cleave(CastContext ctx, Act a, Vec3 from, Vec3 dir, Origin o) {
         ServerLevel l = ctx.level;
         int wide = a.count(RuneId.WIDE), heavy = a.count(RuneId.HEAVY);
-        double range = 3.5 + wide;
-        double cosHalf = Math.cos(Math.toRadians(Math.min(170.0, 55.0 + 15.0 * wide)));
+        boolean finale = ctx.finale;
+        double range = 3.5 + wide + (finale ? Chain.FINALE_REACH : 0.0);
+        double half = Math.toRadians(Math.min(170.0, (55.0 + 15.0 * wide) * (finale ? Chain.FINALE_ARC : 1.0F)));
+        double cosHalf = Math.cos(half);
         Vec3 flat = Origin.flat(dir);
         if (flat == Vec3.ZERO) flat = Origin.flat(ctx.owner.getLookAngle());
-        float dmg = FlyingRune.damage(ctx, a), push = 0.55F + 0.2F * heavy;
+        float dmg = FlyingRune.damage(ctx, a) * (finale ? Chain.FINALE_DAMAGE : 1.0F);
+        float push = (finale ? FINALE_PUSH : SLASH_PUSH) + (finale ? 0.2F : 0.05F) * heavy;
         LivingEntity first = null;
         for (RuneHits.Touch t : RuneHits.touched(ctx, new AABB(from, from).inflate(range), from)) {
             Vec3 m = RuneHits.middle(t.box());
@@ -151,78 +160,14 @@ final class Instants {
             RuneHits.strike(ctx, a, t.body(), t.box(), m, flat, dmg, push, null, from);
             if (first == null) first = t.body();
         }
-        // the slash: a sweep of light along its arc
-        RuneFx.cleave(l, from, flat, range, Math.acos(cosHalf), a.rune, a.element);
+        // the slash: a crescent of light along its arc, each of a chain's the other way to the one before, brighter as it goes
+        RuneFx.cleave(l, from, flat, range, half, a.rune, a.element, ctx.slash, finale, ctx.owner.getId());
         if (a.element != Element.NONE) RuneHits.world(ctx, a.element, from.add(flat.scale(range * 0.5)), range * 0.5);
         RunePlants.arc(ctx, from, flat, range, cosHalf);
-        if (a.empowered && a.slot != PhaseTwo.WAVE) PhaseTwo.wave(ctx, a, from, flat, 1.4 + 0.5 * wide, dmg * PhaseTwo.WAVE_DAMAGE);
+        if (a.empowered && a.slot != PhaseTwo.WAVE && Chain.wave(ctx.slash, finale)) {
+            PhaseTwo.wave(ctx, a, from, flat, (1.4 + 0.5 * wide) * (finale ? 1.5 : 1.0), dmg * PhaseTwo.WAVE_DAMAGE);
+        }
         return new Origin(from.add(flat.scale(1.5)), flat, first != null ? first : o.hit());
-    }
-
-    // ------------------------------------------------------------------------------------------------ Barrier
-
-    private static Origin barrier(CastContext ctx, Act a, Vec3 at, Vec3 dir, boolean root, Origin o) {
-        ServerLevel l = ctx.level;
-        int wide = a.count(RuneId.WIDE);
-        // the bulwark (second phase): bigger, longer, and it shoves aside what stands where it rises
-        int width = (a.empowered ? 5 : 3) + 2 * wide, height = (a.empowered ? 3 : 2) + wide;
-        int life = a.empowered ? 2 * TempBlock.Kind.BARRIER.life : TempBlock.Kind.BARRIER.life;
-        Vec3 flat = Origin.flat(dir);
-        if (flat == Vec3.ZERO) flat = Origin.flat(ctx.owner.getLookAngle());
-        if (flat == Vec3.ZERO) flat = new Vec3(0, 0, 1);
-        Vec3 right = new Vec3(-flat.z, 0, flat.x);
-        Vec3 centre;
-        int baseY;
-        if (root) {
-            centre = ctx.owner.position().add(flat.scale(2.5));
-            baseY = Mth.floor(ctx.owner.getY() + 0.01);
-        } else {
-            centre = at;
-            baseY = Mth.floor(at.y - (height - 1) * 0.5);
-        }
-        int made = 0;
-        java.util.List<BlockPos> blocked = new java.util.ArrayList<>();
-        for (int i = 0; i < width; i++) {
-            double off = i - (width - 1) * 0.5;
-            Vec3 p = centre.add(right.scale(off));
-            for (int h = 0; h < height; h++) {
-                // never round a creature (or the caster), nor over a frame or painting: TempBlocks.place
-                BlockPos bp = BlockPos.containing(p.x, baseY + h, p.z);
-                if (TempBlocks.place(l, bp, BARRIER_STATE.get(), ctx.owner, life)) made++;
-                else if (a.empowered) blocked.add(bp);
-            }
-        }
-        Vec3 mid = new Vec3(centre.x, baseY + height * 0.5, centre.z);
-        if (!blocked.isEmpty()) shove(ctx, blocked, flat, mid, life);
-        if (made > 0) RuneFx.barrier(l, mid, right, width, height, a.element);
-        else Executor.fizzle(ctx, mid);
-        return new Origin(mid, flat, o.hit());
-    }
-
-    private static final java.util.function.Supplier<net.minecraft.world.level.block.state.BlockState> BARRIER_STATE =
-            () -> com.explorationremix.rune.RuneRegistry.BARRIER.get().defaultBlockState();
-
-    /**
-     * The bulwark rises where creatures stand: they are shoved out to the side of the wall they stand on, and the wall
-     * fills in behind them a moment later (wherever they have gone from).
-     */
-    private static void shove(CastContext ctx, java.util.List<BlockPos> blocked, Vec3 flat, Vec3 mid, int life) {
-        ServerLevel l = ctx.level;
-        java.util.Set<LivingEntity> pushed = new java.util.HashSet<>();
-        for (BlockPos bp : blocked) {
-            for (RuneHits.Touch t : RuneHits.touched(ctx, new AABB(bp), Vec3.atCenterOf(bp))) {
-                if (!pushed.add(t.body())) continue;
-                Vec3 side = t.body().position().subtract(mid);
-                Vec3 way = side.dot(flat) >= 0 ? flat : flat.scale(-1);
-                RuneHits.push(t.body(), way, 0.9F);
-            }
-        }
-        if (pushed.isEmpty()) return;
-        RuneFx.play(l, mid, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 0.6F);
-        CastService.later(ctx.owner, 4, () -> {
-            if (Executor.gone(ctx)) return;
-            for (BlockPos bp : blocked) TempBlocks.place(l, bp, BARRIER_STATE.get(), ctx.owner, life);
-        });
     }
 
     // ------------------------------------------------------------------------------------------------ Reel

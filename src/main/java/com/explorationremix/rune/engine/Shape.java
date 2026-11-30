@@ -8,7 +8,7 @@ package com.explorationremix.rune.engine;
  *   <li>FIELD: a lingering patch; releases its payload where it first touches a creature, or after a moment at its
  *   middle.</li>
  *   <li>SELF: you, while you dash; releases when you hit a creature or a wall, or after a moment where you are.</li>
- *   <li>INSTANT: happens on the spot (Burst, Cleave, Barrier, Reel) and releases its payload at once, there.</li>
+ *   <li>INSTANT: happens on the spot (Burst, Cleave, Reel) and releases its payload at once, there.</li>
  * </ul>
  */
 public enum Shape {

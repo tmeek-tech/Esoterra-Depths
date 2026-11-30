@@ -395,7 +395,10 @@ comes as a plain book), and gear found or worn by mobs comes plain.
   the key is held; a bow or crossbow casts with a full shot, and its own actives (Glow, Rope, Snare, Volley, Mine) go
   off where the arrow lands. Each cast is paid from the weapon's energy; full-strength hits on creatures fighting you
   charge it, and Siphon knocks loose white motes that refill it. Every active rune has a second, stronger phase,
-  awake while your XP level is at or above the rune's own.
+  awake while your XP level is at or above the rune's own. Cleave is a chain (0.26.6): one press sets the sword
+  slashing in front of you five times a second, each slash paid from its energy, until the energy runs out; the slash
+  that spends the last of it is the finisher, twice as wide and hard. Press the cast key again, swing or raise the
+  guard to stop it early. (Barrier left in 0.26.6: old Barrier runes are Cleave runes now.)
 * **Armor**: each piece has an effect socket of its own (helmet: Lantern, Sense, Far Sight; chestplate: Glide, Second
   Wind, Steadfast; leggings: Stride, Climb, Swim; boots: Leap, Feather, Frost Walk) and two collect sockets. A collect
   rune (Mend, Vigor, Fleet, Thirst, Ward, Wisdom) does nothing alone: on three pieces its set wakes, on all four it is
