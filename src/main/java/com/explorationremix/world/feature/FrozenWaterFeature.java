@@ -51,15 +51,16 @@ import java.util.List;
  *
  * <p>A chunk freezes its own still water, and the water near it in chunks already decorated that pours (a source one of
  * its fall features set into a wall over the edge), and writes up to {@link FrozenWater#REACH} blocks into the chunks
- * round it. A waterlogged block of its own that would let its water out (a puddle slab with open space by it) is dried.
+ * round it. A waterlogged block that would let its water out (a puddle slab with open space by it) is dried, its own and
+ * those near it in chunks decorated before, where this chunk's features may have opened the space by them.
  * Vanilla's ice takes the lakes, so a torch melts them back as in vanilla; the falls take {@link ERBlocks#WATERFALL_ICE},
  * which never melts, so no water ever runs from them.
  *
  * <p>The freeze sees the blocks as the game's water will once the world is played: sand or gravel that would drop into
- * open space is open (the first touch drops it, a whole column at once, and the water it held runs), and a dry slab
- * Terrain Slabs laid is one water washes out ({@link TerrainSlabsCompat#washable}), so still water under rock held in
- * only by one freezes white. In the rig worlds these left pockets of water at lake edges, and a lake drained through a
- * plug of gravel.
+ * open space or running water is open (the first touch drops it, a whole column at once, and the water it held runs),
+ * and a dry slab Terrain Slabs laid is one water washes out ({@link TerrainSlabsCompat#washable}), so still water under
+ * rock held in only by one freezes white. In the rig worlds these left pockets of water at lake edges, and a lake
+ * drained through a plug of gravel.
  */
 public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> {
     /** How far into the chunks round it a chunk looks for water that pours: the fall feature's search, and its front. */
@@ -111,13 +112,14 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
             if (!self && !c.getStatus().isOrAfter(ChunkStatus.FEATURES)) continue;
             int ax = Math.max(cx << 4, x0 - SPILL), bx = Math.min((cx << 4) + 15, x0 + 15 + SPILL);
             int az = Math.max(cz << 4, z0 - SPILL), bz = Math.min((cz << 4) + 15, z0 + 15 + SPILL);
-            scan(c, ax, bx, az, bz, lo, hi, cold, self ? own : spill, self ? wet : null);
+            scan(c, ax, bx, az, bz, lo, hi, cold, self ? own : spill, wet);
         }
         if (own.isEmpty() && spill.isEmpty() && wet.isEmpty()) return false;
 
         boolean[] any = {false};
-        // a waterlogged block of this chunk that shows its water, or would let it out, is dried first (open space by it, or
-        // a laid slab beside or under it that its water would wash out)
+        // a waterlogged block that shows its water, or would let it out, is dried first (open space by it, or a laid slab
+        // beside or under it that its water would wash out): this chunk's, and those near it in chunks decorated before,
+        // whose own freeze came before what this chunk's features opened by them
         for (BlockPos p : wet) {
             boolean opens = false;
             for (Direction d : Direction.values()) {
@@ -209,8 +211,8 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
 
     /**
      * The still water of part of a chunk in the cold caves, as keys (a block of water, or a plant growing in it:
-     * kelp, sea grass); its waterlogged blocks there into {@code wet}, if given. Flowing water is left out: it is what a
-     * fall feature set down, and the runs go through it.
+     * kelp, sea grass); its waterlogged blocks there into {@code wet}. Flowing water is left out: it is what a fall
+     * feature set down, and the runs go through it.
      */
     private static void scan(ChunkAccess c, int ax, int bx, int az, int bz, int lo, int hi, Cold cold, LongArrayList out,
                              List<BlockPos> wet) {
@@ -235,7 +237,7 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
                         FluidState f = s.getFluidState();
                         if (f.isEmpty() || !f.is(FluidTags.WATER)) continue;
                         if (s.hasProperty(BlockStateProperties.WATERLOGGED)) {
-                            if (wet != null && cold.icy(x, y, z)) wet.add(new BlockPos(x, y, z));
+                            if (cold.icy(x, y, z)) wet.add(new BlockPos(x, y, z));
                             continue;
                         }
                         if (!f.isSource() || !cold.icy(x, y, z)) continue;
@@ -265,9 +267,10 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
 
     /**
      * {@link #kind} of the block at {@code pos}, where sand or gravel that would drop into open space is open: with air
-     * under it, or on a column of it with air under its foot, which drops whole. The first touch drops it (water flowing
-     * by, a step), and water it held in would run: a plug of gravel in a lake's floor over a shaft. Sand or gravel over
-     * water only sinks, and the water closes over it, so it stays rock to the freeze. Leaves {@code pos} as it was.
+     * or running water under it, or on a column of it with that under its foot, which drops whole. The first touch drops
+     * it (water flowing by, a step), and water it held in would run: a plug of gravel in a lake's floor over a shaft.
+     * Sand or gravel over still water only sinks, and the water closes over it, so it stays rock to the freeze. Leaves
+     * {@code pos} as it was.
      */
     private static int kindAt(WorldGenLevel level, BlockPos.MutableBlockPos pos, Block fallIce, Block icicle) {
         BlockState s = level.getBlockState(pos);
@@ -278,7 +281,7 @@ public final class FrozenWaterFeature extends Feature<NoneFeatureConfiguration> 
         for (int i = 0; i < FALLING_COLUMN && pos.getY() > level.getMinBuildHeight(); i++) {
             BlockState under = level.getBlockState(pos.move(Direction.DOWN));
             if (under.getBlock() instanceof FallingBlock) continue;
-            free = FallingBlock.isFree(under) && under.getFluidState().isEmpty();
+            free = FallingBlock.isFree(under) && !under.getFluidState().isSource();
             break;
         }
         pos.setY(y0);
