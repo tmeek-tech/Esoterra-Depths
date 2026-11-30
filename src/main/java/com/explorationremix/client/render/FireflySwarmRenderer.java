@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -29,6 +30,10 @@ import org.joml.Quaternionf;
  * <p>They are drawn as eyes are (full-bright, added to what is behind them), the render type shader packs treat as
  * glowing: under Complementary with Oculus the fireflies glow like a spider's eyes rather than being lit like rock.
  * The shader's block light is warm, so all of their colour is in the texture; the vertex colour only scales it.
+ *
+ * <p>Without a shader pack they are not drawn here but kept and drawn once the water is down ({@link FireflyDraw}):
+ * drawn with the other creatures, before the water, a pond's surface behind them was laid over them and they seemed to
+ * be under it (0.26.1).
  */
 public class FireflySwarmRenderer extends EntityRenderer<FireflySwarm> {
     public static final ResourceLocation TEXTURE = new ResourceLocation(ExplorationRemix.MOD_ID, "textures/entity/firefly_swarm/firefly.png");
@@ -61,31 +66,42 @@ public class FireflySwarmRenderer extends EntityRenderer<FireflySwarm> {
     @Override
     public void render(FireflySwarm e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         Flock f = e.flock();
-        if (f != null && f.size() > 0 && !e.isInvisible()) {
+        if (f != null && f.size() > 0 && !e.isInvisible() && !FireflyDraw.keep(e, partialTick)) {
             // the pose stands at the entity's drawn position; each firefly is placed relative to it
             double ex = Mth.lerp(partialTick, e.xOld, e.getX());
             double ey = Mth.lerp(partialTick, e.yOld, e.getY());
             double ez = Mth.lerp(partialTick, e.zOld, e.getZ());
-            Quaternionf facing = entityRenderDispatcher.cameraOrientation();
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(TEXTURE));
-            double ticks = e.tickCount + partialTick;
-            long seed = e.seed();
-            for (int i = 0; i < f.size(); i++) {
-                float b = (float) Pulse.brightness(seed, f.id(i), ticks, f.settledness(i, partialTick));
-                double x = f.x(i, partialTick), y = f.y(i, partialTick), z = f.z(i, partialTick);
-                float grow = haloGrowth(Math.sqrt(entityRenderDispatcher.distanceToSqr(x, y, z)));
-                float flare = (float) f.flare(i, partialTick);
-                pose.pushPose();
-                pose.translate(x - ex, y - ey, z - ez);
-                pose.mulPose(facing);
-                pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-                float halo = HALO * grow * (HALO_DIM + (1.0F - HALO_DIM) * b) * (1.0F + FLARE_HALO * flare);
-                quad(vc, pose, halo, Math.min(1.0F, b * HALO_LEVEL * (1.0F + FLARE_LEVEL * flare)), HALO_U0, HALO_U1);
-                quad(vc, pose, CORE * (1.0F + FLARE_CORE * flare), b, CORE_U0, CORE_U1);
-                pose.popPose();
-            }
+            draw(e, partialTick, pose, buffers.getBuffer(RenderType.eyes(TEXTURE)), ex, ey, ez,
+                    entityRenderDispatcher.cameraOrientation(), entityRenderDispatcher.camera.getPosition(), false);
         }
         super.render(e, yaw, partialTick, pose, buffers, light);
+    }
+
+    /**
+     * A swarm's fireflies, each placed relative to the point {@code ox oy oz} the pose stands at, facing the camera
+     * ({@code facing}), its halo sized by its distance from {@code eye}. With {@code fading} each firefly's alpha follows
+     * its brightness, as its colour does (where it is laid over the picture rather than added: see {@link FireflyDraw}).
+     */
+    static void draw(FireflySwarm e, float partialTick, PoseStack pose, VertexConsumer vc, double ox, double oy, double oz,
+                     Quaternionf facing, Vec3 eye, boolean fading) {
+        Flock f = e.flock();
+        if (f == null) return;
+        double ticks = e.tickCount + partialTick;
+        long seed = e.seed();
+        for (int i = 0; i < f.size(); i++) {
+            float b = (float) Pulse.brightness(seed, f.id(i), ticks, f.settledness(i, partialTick));
+            double x = f.x(i, partialTick), y = f.y(i, partialTick), z = f.z(i, partialTick);
+            float grow = haloGrowth(Math.sqrt(eye.distanceToSqr(x, y, z)));
+            float flare = (float) f.flare(i, partialTick);
+            pose.pushPose();
+            pose.translate(x - ox, y - oy, z - oz);
+            pose.mulPose(facing);
+            pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+            float halo = HALO * grow * (HALO_DIM + (1.0F - HALO_DIM) * b) * (1.0F + FLARE_HALO * flare);
+            quad(vc, pose, halo, Math.min(1.0F, b * HALO_LEVEL * (1.0F + FLARE_LEVEL * flare)), HALO_U0, HALO_U1, fading);
+            quad(vc, pose, CORE * (1.0F + FLARE_CORE * flare), b, CORE_U0, CORE_U1, fading);
+            pose.popPose();
+        }
     }
 
     /**
@@ -99,20 +115,21 @@ public class FireflySwarmRenderer extends EntityRenderer<FireflySwarm> {
 
     /**
      * One square of glow, {@code r} from its middle to each side, facing the camera, scaled to {@code level}, cut from
-     * the texture between {@code u0} and {@code u1}.
+     * the texture between {@code u0} and {@code u1}; its alpha scaled too when {@code fading}.
      */
-    private static void quad(VertexConsumer vc, PoseStack pose, float r, float level, float u0, float u1) {
+    private static void quad(VertexConsumer vc, PoseStack pose, float r, float level, float u0, float u1, boolean fading) {
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         Matrix3f n = last.normal();
-        vertex(vc, m, n, -r, -r, u0, 1.0F, level);
-        vertex(vc, m, n, r, -r, u1, 1.0F, level);
-        vertex(vc, m, n, r, r, u1, 0.0F, level);
-        vertex(vc, m, n, -r, r, u0, 0.0F, level);
+        float alpha = fading ? level : 1.0F;
+        vertex(vc, m, n, -r, -r, u0, 1.0F, level, alpha);
+        vertex(vc, m, n, r, -r, u1, 1.0F, level, alpha);
+        vertex(vc, m, n, r, r, u1, 0.0F, level, alpha);
+        vertex(vc, m, n, -r, r, u0, 0.0F, level, alpha);
     }
 
-    private static void vertex(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float u, float v, float level) {
-        vc.vertex(m, x, y, 0.0F).color(level, level, level, 1.0F).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+    private static void vertex(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float u, float v, float level, float alpha) {
+        vc.vertex(m, x, y, 0.0F).color(level, level, level, alpha).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
                 .uv2(FULL_BRIGHT).normal(n, 0.0F, 1.0F, 0.0F).endVertex();
     }
 }
