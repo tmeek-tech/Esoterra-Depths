@@ -90,11 +90,14 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   piece: Mossback Hide is torn, scaly hide over the back, shoulders, hood, thighs and ankles, with fern fronds on the
   back, shoulders, crown and thighs and markings that glow green, faint while you stand still and full while you move;
   Skein Plate is overlapping cobalt plates with light blue rims down the back, over the shoulders, the back of the head
-  and the shins. A plated piece shows its plating's drop in the corner of its slot and names it in its tooltip. With
-  all four pieces plated from one creature, those creatures leave you be: Mossbacks (their den guards let you through)
-  for Mossback Hide; Skeins, the giant Skein too, for Skein Plate. Mixed plating calms neither. One you strike fights
-  back until it loses you: out of its sight for 10 seconds, or 48 blocks off. A grindstone takes the plating off,
-  with nothing back and the enchantments kept.
+  and the shins. A plated piece's icon shows its plating too, drawn for each kind of piece (0.29.5: Mossback Hide as
+  mossy hide over a helmet's crown, a chestplate's shoulders, the waist and sides of leggings and the tops of boots;
+  Skein Plate as plates with light blue rims in the same places, and across the chest and the shins), and its tooltip
+  names it. With all four pieces plated from one creature, those creatures leave you be: Mossbacks (their den guards
+  let you through) for Mossback Hide; Skeins, the giant Skein too, for Skein Plate. Mixed plating calms neither. One
+  you strike fights back until it loses you: out of its sight for 10 seconds, or 48 blocks off. A grindstone takes the
+  plating off, with nothing back and the enchantments kept. The Mossback Hide and the Skein Plate themselves were
+  redrawn in 0.29.5: a whole pelt laid flat, and an oval cobalt scute with its light blue rim.
 * **Coloured spines** (0.29.1): a Chimney Spider's spines keep its colour, the neon of its vent (magenta, violet,
   lime or light blue), in their rings and their tooltip. With Progression Remix, a spine used on an Argon Tube lights
   its whole joined line in that colour (from Progression Remix 0.69.3). Spines from before keep their old look and
