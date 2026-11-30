@@ -45,8 +45,6 @@ import com.explorationremix.world.feature.SkeinsFeature;
 import com.explorationremix.world.feature.SplitPatchFeature;
 import com.explorationremix.world.feature.StiltMantisesFeature;
 import com.explorationremix.world.feature.ChimneyLurkersFeature;
-import com.explorationremix.world.feature.ChoirArenaFeature;
-import com.explorationremix.world.feature.ChoirReliquaryFeature;
 import com.explorationremix.world.feature.FirefliesFeature;
 import com.explorationremix.world.feature.OutOfSightFilter;
 import com.explorationremix.world.feature.SurfaceAttachFeature;
@@ -85,7 +83,7 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<SplitPatchFeature.Config>> SPLIT_PATCH = FEATURES.register("split_patch", () -> new SplitPatchFeature(SplitPatchFeature.Config.CODEC));
     // 0.20.7: the Frost Fern Grotto's ice columns grown from noise over each chunk (0.14.0's placed pillars are gone)
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ICE_COLUMNS = FEATURES.register("ice_columns", () -> new IceColumnsFeature(NoneFeatureConfiguration.CODEC));
-    // 0.27.5: the cold caves' lakes and falls frozen, once everything else has grown in a chunk
+    // 0.27.7: the cold caves' lakes and falls frozen, once everything else has grown in a chunk
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FROZEN_WATER = FEATURES.register("frozen_water", () -> new FrozenWaterFeature(NoneFeatureConfiguration.CODEC));
     // 0.20.1: ice crusting the deep Frost Fern Grotto's walls (its glowing veins left with the glow ice in 0.20.7)
     public static final RegistryObject<Feature<IceCrustFeature.Config>> ICE_CRUST = FEATURES.register("ice_crust", () -> new IceCrustFeature(IceCrustFeature.Config.CODEC));
@@ -122,12 +120,6 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> RUNE_STONE_VENTS = FEATURES.register("rune_stones_vents", () -> new com.explorationremix.world.feature.RuneStoneVentsFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> RUNE_STONE_PONDS = FEATURES.register("rune_stones_ponds", () -> new com.explorationremix.world.feature.RuneStonePondsFeature(NoneFeatureConfiguration.CODEC));
 
-    /**
-     * 0.21.9: the Hollow Choir's arena, cut into the floor of one of a Blue Reaches cell's own deep dark caverns, and
-     * the reliquary at an ancient city's heart holding one of the three keys that call it.
-     */
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> CHOIR_ARENA = FEATURES.register("choir_arena", () -> new ChoirArenaFeature(NoneFeatureConfiguration.CODEC));
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> CHOIR_RELIQUARY = FEATURES.register("choir_reliquary", () -> new ChoirReliquaryFeature(NoneFeatureConfiguration.CODEC));
     // the Galleries' floor lava (fix round 2 after the 0.8.0 pack runs): the field's rule laid on its floors
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FLOOR_LAVA = FEATURES.register("floor_lava", () -> new FloorLavaFeature(NoneFeatureConfiguration.CODEC));
     // 0.22.4: the lower Galleries' ruins, clusters planned on the tablelands' tops (GalleriesRuins) set chunk by chunk

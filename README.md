@@ -6,9 +6,9 @@ and Create stone and dressed to match a set of reference pictures. Made for a pa
 Immersive Weathering and Create (not Better Combat, which replaces the same attack as the timed swings).
 
 **Status (0.25.0):** the four deep layers with their creatures, the Basalt Galleries' lava cycle, quakes and
-eruptions, the Hollow Choir, runes on weapons, armor and tools set at the enchanting table (see [Runes](#runes)),
-timed swings with a guard and parry for swords (see [Swords and axes](#swords-and-axes)), and vanilla's hostile mobs
-in groups that fight harder.
+eruptions, runes on weapons, armor and tools set at the enchanting table (see [Runes](#runes)), timed swings with a
+guard and parry for swords (see [Swords and axes](#swords-and-axes)), and vanilla's hostile mobs in groups that fight
+harder.
 
 ## Requirements
 
@@ -136,8 +136,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   pickaxe it drops itself, a light block that looks like basalt.
 * **Blue Reaches** keep 0.2.0's sizes: the Deep Blue Rift, up to 160 blocks deep, with its ledge path, natural bridges
   and the Sapphire Geodes beside it (lined with sapphire whose budding patches grow clusters as amethyst's do); the
-  deep dark's caverns on two tiers, with an ancient city in about one cell in seven and the Hollow Choir's arena in
-  about one cell in three (below). The network's rooms and tunnels join them.
+  deep dark's caverns on two tiers, with an ancient city in about one cell in seven. The network's rooms and tunnels
+  join them.
   The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
 * Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
   lakes perched above it. The server log lists every layer's rows and table when it starts.
@@ -194,7 +194,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     frost over the rock and its icy caves' icicle clusters on the ceilings, with rime glowing on the walls.
   * On the snowy surface Immersive Weathering's frost gives way to the mod's hoarfrost, in bigger patches on cliffs,
     banks and overhangs.
-  * **Frozen lakes and falls** (0.27.5): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
+  * **Frozen lakes and falls** (0.27.7): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
     sinkholes under snowy ground) every lake and pool has a sheet of clear ice over it that you can walk on, with the
     water left under it (white packed ice in patches along the shore); a torch melts a hole, as in vanilla. Every
     spring, waterfall and spill is frozen where its water would have run: down the wall, over the ledges of a cascade
@@ -334,79 +334,6 @@ gone, so nothing heals you mid-fight. The hearts ripple while it works, as with 
 game rule turns it off with vanilla's. The wait, the rate, the cost, whether falls and fire restart the wait, and
 whether vanilla's healing stays are in `explorationremix-world.toml` (`[recovery]`).
 
-## The Hollow Choir
-
-The Deep Dark's boss (0.21.9). It does not wander and it cannot be stumbled into: you call it, into an arena that was
-always waiting, with three keys you have carried down from three ancient cities.
-
-**The keys.** Every planned ancient city has one **reliquary** at its heart, a casket on the city's own floor holding a
-single **choir key**. Three cities, three keys. Nothing else drops one.
-
-**The arena.** About one Blue Reaches cell in three has a **sunken amphitheatre**, cut into the floor of one of that
-cell's deep dark caverns: a round deepslate bowl 48 blocks across and 6 deep, three unclimbable tiers of seats round
-it, two ramps cut through them to walk in and out, broken pillars on the fighting floor and twelve braziers burning
-pale blue, each with a flame standing a block out of its bowl: six round the seats, three in on the fighting floor and
-three on the dais ring, since a bowl this wide cannot be lit from its edge alone. Nothing is built over the rim, so the cavern's own ceiling is the roof and you can see clean across the bowl
-from anywhere on it. A sleeping arena rings once every half minute or so, and the toll carries about 150 blocks
-through the rock, so you hear one before you find one; that and the pale blue glow are the only hints, and there is no
-trail and no pull on the keys to lead you there. Three **key sockets** stand on the rim walk, a third of a turn apart.
-Put a key in each and the Choir comes: the crown lowers out of the dark over the dais and its tendrils grow down
-from the ceiling to their roots, one after another (0.22.3). It holds its first blow for the four seconds that takes:
-time to see what has woken and to get down off the rim.
-
-**No Warden.** The arena stands in the Deep Dark, and vanilla's sculk grows sensors and shriekers wherever it likes,
-the rim walk included. The first key set in a socket strikes dumb every shrieker within about 60 blocks of the dais
-(0.22.0): they still shriek at a noise, but they warn nobody and can never call the Warden, here or after. The walk
-to an arena is as dangerous as the rest of the Deep Dark; the fight in it is the Choir's alone.
-
-**The fight.** A crown of bone plates hangs over the dais with a bell inside it, held up by six great sculk tendrils
-that run from the cavern's ceiling past the crown down to roots on the floor. The roots stand still, eight blocks out
-on the half spokes between the sockets (two of them in the paved lanes that run in from the ramps), and no broken
-pillar stands within reach of one (0.22.2; they turned with the
-crown before, and until this build each was drawn on the far side of the dais from where a sword found it). While the
-crown is up it cannot be hurt at all: a blow on it rings the bell and nothing more. The way in is the tendrils. Damage to a tendril wears that
-tendril through *and* tells on the Choir itself, so the bar moves while you work; cut the last standing tendril and the
-crown has nothing left to hang from. It falls, the bell opens, and for nine seconds the core inside takes everything
-you have. Then it climbs back and grows new tendrils, fewer and tougher each phase: six, then five, then four. A
-strong attack that lands while a tendril is rearing to slam spoils the slam and leaves the Choir stalled.
-
-**Its blows (0.22.3).** This mod has no dodge roll, no parry and no stamina, so every blow the Choir strikes shows
-where it will land and counts down to when, in its own light blue, and each has a plain way out that takes nothing but
-walking, jumping and a sword. The fight and the drawing read the same clock, so a sign and its blow cannot drift apart.
-
-* **Slam.** A tendril lets go of the ceiling and curls over, head first, to hang above a circle of light on the floor
-  where you stood when it began. The circle does not follow you. A disc fills it from the middle, and the blow lands as
-  the disc meets the circle: 1.6 seconds from the start in the first phase, 1.4 in the second, 1.2 in the third. Walk
-  out of the circle. Or land a strong attack on any tendril while one rears, which spoils the slam and stalls the
-  Choir. A slam leaves an opening too: the tendril's head lies where it struck for most of a second, and a blow on it
-  there cuts half as much again as one on its root. A slam that does land throws you out to the edge of its circle and
-  never up, so the blow is all it costs you, and the head it leaves is still in reach of your sword from where you
-  come down.
-* **Toll.** The bell rings and a ring of light drops out of the crown, lands round the dais a second later and runs
-  out over the floor as a low wall of light. Jump it as it reaches you, or stand behind a broken pillar: the ring stops
-  at anything solid, and you can see the gap it leaves. From the second phase there are two rings, and two strokes of
-  the bell to count them by. A ring that strikes throws you two blocks out; jump as you come down and you are over the
-  one behind it.
-* **Grab** (from the second phase, and at any time for a player up on the seats). Three ripples run in from the rim to
-  the dais, then everyone in the arena is drawn in after them: five blocks or so across the floor, and from the rim
-  all the way down on to it. It does not hurt, and nor does the fall; it brings you down off the seats and under the
-  next blow. A pillar between you and the dais holds you.
-* **Bloom** (the third phase). Every block of sculk in the bowl lights and brightens for a little over a second, then
-  pulses. Be on bare stone.
-
-A tendril that has been worn shows it (its bands dim as it is cut and flash when struck), a cut one whips away into the
-ceiling, and each sprout is tied to the crown by a thread of light for as long as it mends it.
-
-Three phases, and the arena changes with each: the braziers go out a ring at a time, outside in, and the sculk creeps
-further out over the floor, so the last phase is fought on ground that is nearly all sculk by the three flames left
-standing on the dais. It raises
-rooted **sprouts** to mend itself and blunt your blows; they are the only help it gets, and they can be cut down.
-Leave the bowl and it lets you go, putting the arena back as it was.
-
-Lose and nothing is spent: the Choir goes, the arena resets and your three keys stay in their sockets, so the next
-try costs only the walk back; use any filled socket and it comes again, whole. Win and it gives up about twenty levels' worth of experience, a **choir bell**
-to hang as a trophy, and two runes. It can be called again with three new keys.
-
 ## Runes
 
 Runes replace vanilla enchanting. They are items set into sockets at an enchanting table: use the table with a
@@ -522,19 +449,6 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix mossback hold [what]` | the nearest Mossback holds that animal (a Cave Bat if not named) up in its jaws for a minute, as just after a snap |
 | `/remix mossback sight` | what the nearest Mossback makes of you: how far off you are, how far round from its look, sneaking or not, rock between, and whether it sees you and would notice you |
 | `/remix mossback trace [ticks]` | logs what every Mossback within 64 blocks does every 4 ticks (state, rush, place, how far it went a tick, its quarry) as `[mossback trace]` lines in the server log |
-| `/remix choir` | the Hollow Choir's arena nearest you: where its bowl, rim and ceiling are, which cavern tier it is cut into, where its three sockets stand, how many are filled, and, if the Choir is up, its phase, tendrils standing, health and sprouts |
-| `/remix choir tp` | onto that arena's rim, looking in across the bowl |
-| `/remix choir city` | the heart of the nearest planned ancient city, where its reliquary holds one choir key |
-| `/remix choir keys` | three choir keys |
-| `/remix choir summon` | fills that arena's three sockets and calls the Choir |
-| `/remix choir cut` | parts every tendril that arena's Choir has standing, so the crown falls and the core opens |
-| `/remix choir phase <0-3>` | dresses that arena as it stands at rest or in a phase of the fight (the braziers, the sculk and the sprouts), without fighting through to it |
-| `/remix choir act <windup\|toll\|grab\|bloom>` | that arena's Choir strikes that blow now (`windup` is a slam on the nearest player); with `in <ticks>` after it, the blow begins that many ticks from now |
-| `/remix choir pose <windup\|slam\|toll\|grab\|bloom> <tick>` | holds that blow still at one tick of its clock, drawn exactly as it stands then, for a picture; nothing strikes while it is held |
-| `/remix choir pose hold`, `/remix choir pose off` | holds the fight as it stands, or lets it go; while it is held, a blow given with `act` plays once and the fight is held again |
-
-`/remix choir`, `/remix choir summon`, `/remix choir cut`, `/remix choir phase`, `/remix choir act` and `/remix choir pose` go by
-where the command came from rather than by a player, so they work from the server console with `execute positioned <x> <y> <z> run remix choir ...`.
 
 ## Building
 
@@ -545,7 +459,6 @@ python3 tools/synth_sounds.py   # regenerates the drips, the Deep Blue Rift's ro
 python3 tools/synth_layer_sounds.py  # regenerates each layer's own ambience: crickets, ice, vents, the Galleries' rumble
 python3 tools/synth_lava_sounds.py  # regenerates the lava cycle's rumbles and surge
 python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' wind-up sounds
-python3 tools/synth_choir_sounds.py # regenerates the Hollow Choir's tolls, bells, slams and the arena's far toll
 ```
 
 `src/preview` holds an offline preview (`TerrainPreview`) that draws each deep layer's network, sections through its

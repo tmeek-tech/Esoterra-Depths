@@ -1,6 +1,5 @@
 package com.explorationremix.registry;
 
-import com.explorationremix.item.ChoirKeyItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.RegistryObject;
 
@@ -14,13 +13,6 @@ public final class ERItems {
 
     /** Loads this class, so its items join {@link ERBlocks#ITEMS} before that register goes to the mod bus. */
     public static void load() { }
-
-    /**
-     * A choir key (0.21.9): one lies in the reliquary at the heart of every ancient city. Three, set in the three
-     * sockets of a Hollow Choir's arena, call the Choir. They do not stack far: three is the whole of a summoning.
-     */
-    public static final RegistryObject<Item> CHOIR_KEY = ERBlocks.ITEMS.register("choir_key",
-            () -> new ChoirKeyItem(new Item.Properties().stacksTo(3).rarity(net.minecraft.world.item.Rarity.RARE)));
 
     /**
      * A sapphire shard (0.27.2): what a grown sapphire cluster drops, as an amethyst cluster drops amethyst shards (four

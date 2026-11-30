@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The clear ice of a frozen fall (0.27.5, Taran: "Can you make it so that lakes and waterfalls in ice caves are
+ * The clear ice of a frozen fall (0.27.7, Taran: "Can you make it so that lakes and waterfalls in ice caves are
  * frozen?"): where a cold cave's water would have run, frozen as it fell (world.terrain.FrozenWater). See-through and as
  * slippery as vanilla's ice, streaked down its length with the water's run, but it never melts: it takes no random
  * ticks, so no torch or glowing plant thaws it, and broken it leaves nothing behind (vanilla's ice leaves water), so no

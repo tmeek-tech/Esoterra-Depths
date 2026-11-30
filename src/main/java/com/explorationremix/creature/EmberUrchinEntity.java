@@ -582,7 +582,7 @@ public class EmberUrchinEntity extends Monster {
 
     /**
      * Shoves {@code e} straight out from its middle, at once: a player's push is sent to them now (a push left for the
-     * game to send arrives a tick late and half spent: see ChoirSummon's fling), {@code was} how they moved before the prick.
+     * game to send arrives a tick late and half spent), {@code was} how they moved before the prick.
      */
     private void shove(LivingEntity e, Vec3 was, double strength) {
         double dx = e.getX() - mid.x, dz = e.getZ() - mid.z;

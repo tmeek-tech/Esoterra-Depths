@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The cold caves' frozen lakes and falls (0.27.5, Taran: "Can you make it so that lakes and waterfalls in ice caves are
+ * The cold caves' frozen lakes and falls (0.27.7, Taran: "Can you make it so that lakes and waterfalls in ice caves are
  * frozen?"), over a cave of known shape decorated as one chunk of a world: a lake in a basin, a spring in a wall high
  * over the floor, a spring pouring onto a ledge, a wall of water open to the room (an aquifer's edge), a spring in the
  * roof of a narrow tunnel, and a spring and a lake in the chunks round it. After the freeze no water is left that could

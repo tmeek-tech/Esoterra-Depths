@@ -11,7 +11,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import textures
 import plants_vent
 from plants_fern import HANGING_SIZES
-import choir_blocks
 import rune_stones
 import worldgen
 import sounds
@@ -180,7 +179,7 @@ BLOCKS = {
     # Upper Caves rework: the Frost Fern Grotto and the frozen Root Vaults (their ferns, frost and icicles are
     # Immersive Weathering's)
     "frost_moss": ("Frost Moss", "cube"),
-    # 0.27.5: the clear ice of the cold caves' frozen falls, see-through as vanilla's ice is; it has no item, and silk
+    # 0.27.7: the clear ice of the cold caves' frozen falls, see-through as vanilla's ice is; it has no item, and silk
     # touch gives vanilla's ice (only to silk touch, as vanilla's ice drops nothing else)
     "waterfall_ice": ("Waterfall Ice", "cube", {"render_type": "minecraft:translucent", "no_item": True, "drop": "minecraft:ice",
                                                 "silk": True}),
@@ -295,15 +294,12 @@ BLOCK_TAGS = {
                                         "vent_beads", "seep_crust",
                                         # 0.23.1: the rune stones (any tool breaks them, a pickaxe best, as their stone)
                                         *rune_stones.BLOCK_IDS,
-                                        # 0.25.1: the Hollow Choir's brazier and its trophy bell need a pickaxe to drop
-                                        # (the tag was mended by hand in 0.25.1; written here so a new run keeps them)
-                                        "choir_brazier", "choir_bell",
-                                        # 0.27.5: the frozen falls' ice, as vanilla's ice
+                                        # 0.27.7: the frozen falls' ice, as vanilla's ice
                                         "waterfall_ice"],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
-    # 0.27.5: no snow lies on a frozen fall, as none lies on vanilla's ice.
+    # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # A cinder chain hangs from the chain above it, so a climb's whole column holds.
     (MOD, "hanging_supports"): ["lantern_roots", "lantern_roots_plant", "cinder_chain"],
@@ -1248,47 +1244,14 @@ def creature_data():
             {"function": "minecraft:looting_enchant", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]}]})
     write(os.path.join(DATA, "damage_type", "ember_urchin.json"),
           {"message_id": f"{MOD}.ember_urchin", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player", "effects": "poking"})
-    # 0.21.9: the Hollow Choir of the Deep Dark. It costs three keys from three ancient cities and five minutes of a
-    # hard fight, and there is one of it per arena per summoning, so it pays like nothing else: the hollow bell itself,
-    # and two runes for certain, one of the Blue Reaches and one of either deep layer (Taran's pick: experience, a
-    # trophy and two runes). The experience is the entity's own (HollowChoirEntity.XP), not a drop.
-    write(os.path.join(DATA, "loot_tables", "entities", "hollow_choir.json"), {
-        "type": "minecraft:entity",
-        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:choir_bell"}]},
-                  runes.drop_pool(1.0, 0.0, [("blue_reaches", None)]),
-                  runes.drop_pool(1.0, 0.0, [("blue_reaches", 10), ("deep_gardens", 10)]),
-                  runes.drop_pool(1.0, 0.0, [("collect/deep_gardens", None)])]})
-    # A boss never staggers (combat.Stagger) and nothing shoves it off its dais.
-    tag("forge", "entity_types", "bosses", [f"{MOD}:hollow_choir"])
-    # The two of its blocks a player may keep drop themselves; the reliquary, the sockets and the sprouts do not
-    # (ERBlocks gives those noLootTable).
-    for bid in ("choir_brazier", "choir_bell"):
-        write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), {
-            "type": "minecraft:block",
-            "pools": [{"rolls": 1, "bonus_rolls": 0,
-                       "entries": [{"type": "minecraft:item", "name": f"{MOD}:{bid}"}],
-                       "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 
 
 # Entities that are not creatures (creatures.py names those): 0.5.1's lava bomb, thrown by the Caldera's eruptions.
 ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune"}
 
 
-# What the Hollow Choir's arena says (0.21.9; the remake, 0.26.5, dropped the crown's line): the key's tooltip, how the
-# three sockets stand, and the summoning. All of it is said on the action bar, so nothing fills the chat.
-CHOIR_WORDS = {
-    f"item.{MOD}.choir_key.tip": "One of three. Set it in a socket at the Choir's bowl.",
-    f"item.{MOD}.choir_key.tip2": "Every ancient city keeps one.",
-    f"message.{MOD}.choir.need": "The socket is empty. It wants a choir key.",
-    f"message.{MOD}.choir.keys": "%s of %s keys set.",
-    f"message.{MOD}.choir.keys_hush": "%s of %s keys set. No shrieker here can call the Warden now.",
-    f"message.{MOD}.choir.woken": "The Hollow Choir wakes.",
-}
-
-
 def lang(extra):
     out = dict(extra)
-    out.update(CHOIR_WORDS)
     # the blue fireflies (creature.FireflySwarm; tools/fireflies.py paints their glow): one entity is a whole swarm
     out[f"entity.{MOD}.firefly_swarm"] = "Blue Fireflies"
     # 0.25.3: the Cave Bats (creature.BatColony; drawn as vanilla's bats, with its texture, since 0.25.6): one entity is a whole colony
@@ -1380,8 +1343,6 @@ def main():
     biome_modifiers()
     names.update(sounds.write_all(ASSETS, write))
     names.update(creatures.write_all(ASSETS, write))
-    # 0.21.9: the Hollow Choir's own blocks, whose shapes and states fit none of the kinds above (choir_blocks.py)
-    names.update(choir_blocks.write_all(ASSETS, write))
     names.update(runes.write_all(RES, write, tag))
     # 0.20.5: the rune table's pixel art (textures/gui)
     rune_table_art.write_all(ASSETS)
