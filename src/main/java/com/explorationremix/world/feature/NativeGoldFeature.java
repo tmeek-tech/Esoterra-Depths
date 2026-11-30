@@ -1,5 +1,6 @@
 package com.explorationremix.world.feature;
 
+import com.explorationremix.mixin.accessor.BlockAccessor;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.terrain.Hashing;
@@ -19,13 +20,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Native Gold: vanilla's gold ore, named so in the game (assets/minecraft/lang), now and then in the badlands' stone
+ * Native Gold: vanilla's gold ore, named so in the game ({@link #rename}), now and then in the badlands' stone
  * (0.28.7; Taran, 2026-11-30: "Have vanilla gold ore generate rarely in badlands biomes and name it native gold.").
  * Above the first band it is the only gold there is: Minecraft Remix's gold quartz is taken out there
  * ({@link UpperNoGoldQuartzFeature}), so gold quartz is a find of the deep layers.
@@ -58,7 +60,23 @@ public final class NativeGoldFeature extends Feature<NoneFeatureConfiguration> {
     /** For /remix gold: badlands chunks looked at, clusters set down and their ores, since the game started. */
     public static final AtomicLong CHUNKS = new AtomicLong(), CLUSTERS = new AtomicLong(), ORES = new AtomicLong();
 
+    /** The name keys vanilla's gold ores take (this mod's lang names them Native Gold and Deepslate Native Gold). */
+    static final String NAME_KEY = "block.explorationremix.native_gold", DEEPSLATE_NAME_KEY = "block.explorationremix.deepslate_native_gold";
+
     public NativeGoldFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }
+
+    /**
+     * Names vanilla's gold ores Native Gold, block and item alike (an item of a block takes the block's key), wherever a
+     * name shows: the world, the inventory, JEI, Jade, a command's reply. Not by renaming vanilla's own keys in
+     * assets/minecraft/lang: Forge 1.20.1 lays the mods' resources under vanilla's (the game's log reads "mod_resources,
+     * vanilla"), so vanilla's own en_us.json wins every key it has. A key of this mod's own has no rival.
+     */
+    public static void rename(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            ((BlockAccessor) Blocks.GOLD_ORE).er$setDescriptionId(NAME_KEY);
+            ((BlockAccessor) Blocks.DEEPSLATE_GOLD_ORE).er$setDescriptionId(DEEPSLATE_NAME_KEY);
+        });
+    }
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {

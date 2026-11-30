@@ -55,9 +55,12 @@ class UpperGoldTest {
 
     @Test
     void vanillaGoldOreIsNativeGold() throws IOException {
-        JsonObject lang = json(RES.resolve("assets/minecraft/lang/en_us.json"));
-        assertEquals("Native Gold", lang.get("block.minecraft.gold_ore").getAsString());
-        assertEquals("Deepslate Native Gold", lang.get("block.minecraft.deepslate_gold_ore").getAsString());
+        // the gold ores take keys of the mod's own (NativeGoldFeature.rename), named in the mod's lang; a copy of vanilla's
+        // keys in assets/minecraft/lang would lose to vanilla's own file, laid over the mods' resources in Forge 1.20.1
+        JsonObject lang = json(RES.resolve("assets/explorationremix/lang/en_us.json"));
+        assertEquals("Native Gold", lang.get(NativeGoldFeature.NAME_KEY).getAsString());
+        assertEquals("Deepslate Native Gold", lang.get(NativeGoldFeature.DEEPSLATE_NAME_KEY).getAsString());
+        assertFalse(Files.exists(RES.resolve("assets/minecraft/lang")));
     }
 
     @Test

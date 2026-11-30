@@ -39,8 +39,6 @@ OWNED = [
     # 0.27.2: the atlas source that recolours vanilla's amethyst into the mod's crystals (amethyst_looks.py), and the
     # sapphire block's recipe and the advancement that shows it in the recipe book
     os.path.join(RES, "assets", "minecraft", "atlases"), os.path.join(DATA, "recipes"), os.path.join(DATA, "advancements"),
-    # 0.28.7: vanilla's gold ore renamed Native Gold (lang)
-    os.path.join(RES, "assets", "minecraft", "lang"),
 ]
 
 
@@ -1258,17 +1256,18 @@ def lang(extra):
     out[f"entity.{MOD}.firefly_swarm"] = "Blue Fireflies"
     # 0.25.3: the Cave Bats (creature.BatColony; drawn as vanilla's bats, with its texture, since 0.25.6): one entity is a whole colony
     out[f"entity.{MOD}.bat_colony"] = "Cave Bats"
-    write(os.path.join(ASSETS, "lang", "en_us.json"), dict(sorted(out.items())))
     # 0.28.7: vanilla's gold ore is Native Gold (Taran: "Have vanilla gold ore generate rarely in badlands biomes and name
-    # it native gold"; NativeGoldFeature), the deepslate one too so the pair match in JEI. Minecraft Remix renames the
-    # furnace in its own copy of this file; Forge reads every mod's copy, so both names hold.
-    write(os.path.join(RES, "assets", "minecraft", "lang", "en_us.json"), dict(sorted(VANILLA_NAMES.items())))
+    # it native gold"), the deepslate one too so the pair match in JEI. The two blocks take these keys of the mod's own
+    # (NativeGoldFeature.rename): a copy of vanilla's keys in assets/minecraft/lang loses to vanilla's own file, which
+    # Forge 1.20.1 lays over the mods' resources.
+    out.update(NATIVE_GOLD_NAMES)
+    write(os.path.join(ASSETS, "lang", "en_us.json"), dict(sorted(out.items())))
 
 
-# Vanilla blocks the mod renames (assets/minecraft/lang/en_us.json).
-VANILLA_NAMES = {
-    "block.minecraft.gold_ore": "Native Gold",
-    "block.minecraft.deepslate_gold_ore": "Deepslate Native Gold",
+# The names vanilla's gold ores take (NativeGoldFeature.NAME_KEY and DEEPSLATE_NAME_KEY).
+NATIVE_GOLD_NAMES = {
+    f"block.{MOD}.native_gold": "Native Gold",
+    f"block.{MOD}.deepslate_native_gold": "Deepslate Native Gold",
 }
 
 
