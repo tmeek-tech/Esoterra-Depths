@@ -55,7 +55,16 @@ public class StoneChestBlock extends ChestBlock {
         return level.isClientSide ? createTickerHelper(type, EREntities.STONE_CHEST_TILE.get(), StoneChestBlockEntity::lidTick) : null;
     }
 
-    /** As vanilla's chest, but a stone chest's names, and the lid slides: nothing over it keeps it shut. */
+    /**
+     * The chest and its partner, as vanilla's, but the lid slides: nothing over it keeps it shut (not a block, not a
+     * cat), for its screen, a comparator, or anything else that asks.
+     */
+    @Override
+    public DoubleBlockCombiner.NeighborCombineResult<? extends ChestBlockEntity> combine(BlockState state, Level level, BlockPos pos, boolean override) {
+        return super.combine(state, level, pos, true);
+    }
+
+    /** As vanilla's chest, but a stone chest's names. */
     @Nullable
     @Override
     public MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {

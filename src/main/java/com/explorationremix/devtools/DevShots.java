@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraftforge.api.distmarker.Dist;
@@ -354,7 +355,7 @@ public final class DevShots {
      * "! tip slot n|off" (the open container screen's slot n shows its tooltip as if hovered, its lines logged),
      * "! table gear|choose|hover|set|out arg" (the enchanting table's rune view, open: show a piece of gear's sockets
      * (hand, helmet, chestplate, leggings or boots), choose a socket, hold the mouse over a socket, a risen rune, a box
-     * of the gear column ("gear helmet"), a set of the tally ("set mend") or "out", set a rune, take one out), "! close" (the open screen) and "! snap name"
+     * of the gear column ("gear helmet"), a set of the tally ("set mend") or "out", set a rune, take one out), "! close" (the open screen), "! lid x y z open|shut" (a chest's lid there, on this client) and "! snap name"
      * (a picture of this very frame, without moving or settling, for things in flight and screens). False if the
      * line is none of these.
      */
@@ -480,6 +481,19 @@ public final class DevShots {
             case "close" -> {
                 if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.player.closeContainer();
                 else if (mc.screen != null) mc.setScreen(null);
+            }
+            // "! lid x y z open|shut" (0.30.0): the chest there opens or shuts its lid on this client alone, as if someone
+            // had opened it, so a picture can show a lid open without the chest's screen in the way
+            case "lid" -> {
+                if (s.length < 6) return false;
+                try {
+                    BlockPos pos = new BlockPos(Integer.parseInt(s[2]), Integer.parseInt(s[3]), Integer.parseInt(s[4]));
+                    if (mc.level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest)
+                        chest.triggerEvent(1, s[5].equals("open") ? 1 : 0);
+                    else ExplorationRemix.LOGGER.info("[shots] no chest at {}", pos);
+                } catch (NumberFormatException ex) {
+                    return false;
+                }
             }
             case "tip" -> {
                 // "! tip slot n" / "! tip off": a slot's tooltip drawn as if hovered (screenDrawn), its lines to the log

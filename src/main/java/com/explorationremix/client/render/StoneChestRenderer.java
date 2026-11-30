@@ -63,7 +63,7 @@ public final class StoneChestRenderer implements BlockEntityRenderer<StoneChestB
     }
 
     /** How far back the lid has slid (pixels) with the chest opened by o, 0 shut to 1 open. */
-    static float slide(float o) {
+    public static float slide(float o) {
         o = Mth.clamp(o, 0.0F, 1.0F);
         float u = o + JUDDER * Mth.sin(o * Mth.TWO_PI * GRINDS) / (Mth.TWO_PI * GRINDS);
         return SLIDE * u * u * (3.0F - 2.0F * u);
