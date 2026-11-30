@@ -4,9 +4,9 @@ package com.explorationremix.client;
  * The numbers of an eruption as each client plays it (0.9.0, spec 5.5), kept apart from Minecraft so a test can follow
  * them, as {@link Shake} and {@link SmokePuff} are: how hard the fountain throws at each moment of the burst, how the
  * roar swells and dies, how loud the boom and the roar are from afar, when the vent's rumble may still start, how a lava
- * bomb's whistle rises and falls, and how the far particles are thinned and grown; and (the pack's look fixes) how many
- * lava gobs, fireballs and ash puffs make the spectacle, how the jet fans out, how long a gob flies, how the start's
- * flash dies and how hard the plume is thrown. Time is in ticks into the burst (the server's game time against the
+ * bomb's whistle rises and falls, how an eruption past its range is heard from afar (0.29.6), and how the far particles
+ * are thinned and grown; and (the pack's look fixes) how many lava gobs, fireballs and ash puffs make the spectacle, how
+ * the jet fans out, how long a gob flies, how the start's flash dies and how hard the plume is thrown. Time is in ticks into the burst (the server's game time against the
  * eruption's start, or the held moment), so a slow client and a held eruption play the same moment as the server.
  */
 final class Fountain {
@@ -235,6 +235,51 @@ final class Fountain {
 
     /** The roar's volume heard {@code d} blocks from the vent, as far as the boom: never under 0.1 within its range. */
     static double roarVolume(double d, int range) { return clamp(1.2 - d / Math.max(1, range), 0.1, 1); }
+
+    // ------------------------------------------------------------------------------------------------ heard from afar
+    // (0.29.6, Taran: "make the Caldera's eruptions heard throughout the lower Galleries")
+
+    /**
+     * Past its range, up to its far range, an eruption is heard from afar: a muffled boom ({@code eruption.far_boom})
+     * and then a low far roar ({@code eruption.far_roar}), both placed at the vent with no fading (they keep their
+     * direction), at {@link #FAR_LOUD} at the range's edge and falling as the root of the distance grows
+     * ({@code sqrt(range / d)}: the halls and tunnels carry a sound along them rather than letting it spread every way,
+     * so it fades more slowly than in the open; 0.25 at 800 blocks of a range of 256, about the loudness of the
+     * Galleries' own rumble at its loudest), never under {@link #FAR_FAINT}.
+     */
+    static final double FAR_LOUD = 0.45, FAR_FAINT = 0.1;
+    /** The far roar is this share of the far boom's loudness. */
+    static final double FAR_ROAR = 0.6;
+    /**
+     * The far boom comes as late as sound travels ({@link Shake#boomDelay}, a block every half tick), but at most this
+     * many ticks after the burst starts; the far roar swells in from then.
+     */
+    static final int FAR_DELAY_MAX = 120;
+    /** The far roar swells over this many ticks from the far boom's arrival, and dies away over the burst's last this many. */
+    static final int FAR_ROAR_RISE = 30, FAR_ROAR_FADE = 60;
+
+    /**
+     * Whether an eruption seen and heard {@code range} blocks off, and heard from afar {@code far} blocks off (0: not at
+     * all), is heard from afar {@code d} blocks from its vent: past its range, up to its far range.
+     */
+    static boolean heardFromAfar(double d, int range, int far) { return far > range && d > range && d <= far; }
+
+    /** The far boom's volume heard {@code d} blocks from the vent, of an eruption seen and heard {@code range} blocks off. */
+    static double farVolume(double d, int range) { return clamp(FAR_LOUD * Math.sqrt(Math.max(1, range) / Math.max(1, d)), FAR_FAINT, FAR_LOUD); }
+
+    /** Ticks after the burst's start that its far boom arrives {@code d} blocks off. */
+    static int farDelay(double d) { return Math.min(FAR_DELAY_MAX, Shake.boomDelay(Math.max(0, d))); }
+
+    /**
+     * The far roar's share of its loudness {@code t} ticks after the far boom arrived, of a burst of {@code burst} ticks:
+     * swelling smoothly over {@link #FAR_ROAR_RISE} ticks, dying away over its last {@link #FAR_ROAR_FADE}; it lasts as
+     * long as the burst, as late as the boom.
+     */
+    static double farRoarEnvelope(double t, int burst) {
+        if (t < 0 || t >= burst) return 0;
+        double up = clamp(t / FAR_ROAR_RISE, 0, 1);
+        return up * up * (3 - 2 * up) * Math.min(1, (burst - t) / FAR_ROAR_FADE);
+    }
 
     /**
      * The share of a spawner's particles shown at {@code d} blocks from the camera: all of them within {@link #NEAR}

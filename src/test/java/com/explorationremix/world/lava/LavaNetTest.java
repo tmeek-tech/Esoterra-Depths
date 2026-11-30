@@ -12,10 +12,11 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LavaNetTest {
     @Test
-    void theVersionIsFive() {
+    void theVersionIsSix() {
         // any change to a message's fields needs a new version, so an old client is refused cleanly when it joins
-        // (4: 0.21.6's sync carried the rise's climbs; 5: 0.25.4's says whether the quakes run instead, and the nonstop quake)
-        assertEquals("5", LavaNet.VERSION);
+        // (4: 0.21.6's sync carried the rise's climbs; 5: 0.25.4's says whether the quakes run instead, and the nonstop quake;
+        // 6: 0.29.6's eruption says how far it is heard from afar)
+        assertEquals("6", LavaNet.VERSION);
     }
 
     @Test
@@ -69,13 +70,14 @@ class LavaNetTest {
     void anEruptionComesBackAsSent() {
         LavaNet.Eruption[] all = {
                 new LavaNet.Eruption(LavaNet.Eruption.START, 9, -1234.5, 98765.25, -781, -770, 2.4F, 5_000_000L, 80, 200, 0.8F, 1.5F,
-                        -8_675_309L, -1, 256),
-                new LavaNet.Eruption(LavaNet.Eruption.START, 10, 0, 0, -800, -760, 1.6F, 0, 0, 40, 1F, 1F, Long.MAX_VALUE, 120, 2048),
+                        -8_675_309L, -1, 256, 800),
+                new LavaNet.Eruption(LavaNet.Eruption.START, 10, 0, 0, -800, -760, 1.6F, 0, 0, 40, 1F, 1F, Long.MAX_VALUE, 120, 2048, 0),
+                new LavaNet.Eruption(LavaNet.Eruption.START, 12, 77.5, -3.25, -790, -771, 2F, 1L, 80, 260, 1.2F, 1F, 5L, -1, 64, 2048),
                 LavaNet.Eruption.end(11)};
         for (LavaNet.Eruption e : all) {
             FriendlyByteBuf b = buf();
             e.write(b);
-            assertTrue(b.readableBytes() <= 80, "about 75 bytes: " + b.readableBytes());
+            assertTrue(b.readableBytes() <= 82, "about 77 bytes: " + b.readableBytes());
             assertEquals(e, LavaNet.Eruption.read(b));
             assertEquals(0, b.readableBytes());
         }

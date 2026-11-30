@@ -13,6 +13,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -53,6 +54,14 @@ import java.util.PriorityQueue;
  *     below by the fountain and billowing charcoal brown above, that climbs to the vault, spreads under it and goes on
  *     puffing for ten seconds after the fountain. All of it in full at strength 1, in gusts after the burst's first
  *     second, and larger by the eruption's {@code scale} once the lava rises.</li>
+ *     <li><b>Heard from afar</b> (0.29.6, Taran: "make the Caldera's eruptions heard throughout the lower Galleries"):
+ *     past the eruption's range, up to its far range, nothing of it is seen and its rumble does not carry, but its burst
+ *     comes through the rock as a muffled boom ({@code eruption.far_boom}) and then a low far roar
+ *     ({@code eruption.far_roar}) that swells in, lasts as long as the fountain and dies away with it; both placed at the
+ *     vent with no fading, so they keep their direction, fainter with the distance ({@link Fountain#farVolume}), as late
+ *     as sound travels (at most 6 seconds), in full in the Galleries and fading out over the rows above as the quakes
+ *     do ({@link Shake#height}). They shake nothing. Played as ambient sounds, so Sound Physics leaves them as they were
+ *     made, muffled and rolling.</li>
  * </ul>
  * Within 32 blocks the particles go through the game's own limits; farther out up to the eruption's range they are
  * forced and thinned by hand by the Particles option and the distance, and the gobs, the spatter and the fire are
@@ -112,12 +121,16 @@ public final class EruptionEffects {
     private static final class Vent {
         double x, z;
         float r, strength, scale;
-        int floorY, mouthY, pre, burst, held = -1, range;
+        int floorY, mouthY, pre, burst, held = -1, range, far;
         long start, seed;
         boolean rumbled, boomed;
+        /** Ticks after the burst's start that its boom arrived from afar here (0 for a boom heard near), or -1 before. */
+        int farDelay = -1;
         /** The warning's lava pops' clock: a pop each time it passes 1 (it runs on while held, so a held warning pops too). */
         double popClock;
         @Nullable Roar roar;
+        /** Its roar heard from afar (0.29.6). */
+        @Nullable Roar farRoar;
 
         void set(LavaNet.Eruption e) {
             x = e.x();
@@ -133,15 +146,26 @@ public final class EruptionEffects {
             seed = e.seed();
             held = e.held();
             range = e.range();
+            far = e.far();
         }
 
         /** Ticks into it at game time {@code now}: the held moment while it is held. */
         double into(long now) { return held >= 0 ? held : now - start; }
 
-        /** Stops its roar. */
+        /** Stops its roars. */
         void silence() {
+            silenceNear();
+            silenceFar();
+        }
+
+        void silenceNear() {
             if (roar != null) roar.end();
             roar = null;
+        }
+
+        void silenceFar() {
+            if (farRoar != null) farRoar.end();
+            farRoar = null;
         }
     }
 
@@ -231,13 +255,18 @@ public final class EruptionEffects {
         }
     }
 
-    /** The eruption's sounds at {@code t} ticks into it, heard {@code d} blocks from the vent: the rumble, the boom, the roar. */
+    /**
+     * The eruption's sounds at {@code t} ticks into it, heard {@code d} blocks from the vent: the rumble, the boom, the
+     * roar; past its range, up to its far range, the far boom and the far roar instead (0.29.6), and past that nothing.
+     */
     private static void sounds(Minecraft mc, ClientLevel level, Vent v, double t, double d) {
         RandomSource random = level.random;
+        // 0.29.6: with a far range, past its range it is heard from afar, and past that not at all
+        boolean past = v.far > v.range && d > v.range, afar = Fountain.heardFromAfar(d, v.range, v.far);
         // not yet begun on this clock: the rumble waits for it
         if (!v.rumbled && t >= 0) {
-            if (!Fountain.rumbleInTime(t, v.pre)) {
-                // too late for it: the warning goes unheard
+            if (!Fountain.rumbleInTime(t, v.pre) || past) {
+                // too late for it (or too far: it carries 96 blocks): the warning goes unheard
                 v.rumbled = true;
             } else if (v.held < 0 && spend(level)) {
                 v.rumbled = true;
@@ -248,29 +277,82 @@ public final class EruptionEffects {
         if (!v.boomed && t >= v.pre) {
             v.boomed = true;
             if (v.held < 0 && t < v.pre + BOOM_LATE) {
-                // as late as sound travels, and the view jolts as it arrives
-                int delay = Shake.boomDelay(d);
-                float volume = (float) Fountain.boomVolume(d, v.range);
-                mc.getSoundManager().playDelayed(new SimpleSoundInstance(ERSounds.ERUPTION_BOOM.get().getLocation(), SoundSource.BLOCKS, volume,
-                        0.9F + 0.15F * random.nextFloat(), random, false, 0, SoundInstance.Attenuation.NONE, v.x, v.mouthY + 0.5, v.z, false), delay);
-                CameraShake.jolt(delay, Shake.eruptionJolt(v.strength, d));
+                if (afar) {
+                    // muffled by the rock between, as late as sound travels (at most 6 s), shaking nothing
+                    v.farDelay = Fountain.farDelay(d);
+                    float volume = (float) (Fountain.farVolume(d, v.range) * heightShare(mc));
+                    if (volume > 0) {
+                        mc.getSoundManager().playDelayed(new SimpleSoundInstance(ERSounds.ERUPTION_FAR_BOOM.get().getLocation(), SoundSource.AMBIENT,
+                                volume, 0.85F + 0.15F * random.nextFloat(), random, false, 0, SoundInstance.Attenuation.NONE, v.x, v.mouthY + 0.5, v.z,
+                                false), v.farDelay);
+                    }
+                } else if (!past) {
+                    // as late as sound travels, and the view jolts as it arrives
+                    v.farDelay = 0;
+                    int delay = Shake.boomDelay(d);
+                    float volume = (float) Fountain.boomVolume(d, v.range);
+                    mc.getSoundManager().playDelayed(new SimpleSoundInstance(ERSounds.ERUPTION_BOOM.get().getLocation(), SoundSource.BLOCKS, volume,
+                            0.9F + 0.15F * random.nextFloat(), random, false, 0, SoundInstance.Attenuation.NONE, v.x, v.mouthY + 0.5, v.z, false), delay);
+                    CameraShake.jolt(delay, Shake.eruptionJolt(v.strength, d));
+                }
             }
         }
         double tb = t - v.pre;
+        if (afar) {
+            v.silenceNear();
+            farRoar(mc, v, tb, d);
+            return;
+        }
+        v.silenceFar();
         boolean bursting = tb >= 0 && tb < v.burst;
         if (!bursting) {
-            v.silence();
+            v.silenceNear();
             return;
         }
         float volume = d > v.range ? 0 : (float) (Fountain.roarEnvelope(tb, v.burst) * Fountain.roarVolume(d, v.range));
         // a roar the sound engine dropped (a reload, a device change) is started again; the old one is stopped first, so
         // one the engine still plays under another instance (a mod may swap it as it starts) is never doubled
-        if (v.roar != null && (v.roar.isStopped() || ticks % 20 == 0 && !mc.getSoundManager().isActive(v.roar))) v.silence();
-        if (v.roar == null) {
-            v.roar = new Roar(v.x, v.mouthY + 0.5, v.z, volume);
+        if (v.roar != null && (v.roar.isStopped() || ticks % 20 == 0 && !mc.getSoundManager().isActive(v.roar))) v.silenceNear();
+        // out of its range none is started (one playing fades out)
+        if (v.roar == null && d <= v.range) {
+            v.roar = new Roar(ERSounds.ERUPTION_ROAR.get(), SoundSource.BLOCKS, v.x, v.mouthY + 0.5, v.z, volume);
             mc.getSoundManager().play(v.roar);
         }
-        v.roar.target = volume;
+        if (v.roar != null) v.roar.target = volume;
+    }
+
+    /**
+     * The fountain's roar heard from afar {@code d} blocks off, {@code tb} ticks into the burst (0.29.6): it swells in as
+     * the far boom arrives ({@link Fountain#farRoarEnvelope}) and lasts as long as the fountain, a share of the boom's
+     * loudness, faint over the Galleries as the quakes are.
+     */
+    private static void farRoar(Minecraft mc, Vent v, double tb, double d) {
+        // one told after its boom hears the roar as late as the boom would have come
+        if (v.farDelay < 0) v.farDelay = Fountain.farDelay(d);
+        double tf = tb - v.farDelay;
+        if (tf < 0 || tf >= v.burst) {
+            v.silenceFar();
+            return;
+        }
+        float volume = (float) (Fountain.farRoarEnvelope(tf, v.burst) * Fountain.FAR_ROAR * Fountain.farVolume(d, v.range) * heightShare(mc));
+        if (v.farRoar != null && (v.farRoar.isStopped() || ticks % 20 == 0 && !mc.getSoundManager().isActive(v.farRoar))) v.silenceFar();
+        // none is started while it is not heard (under the Galleries, or as it swells in from nothing)
+        if (v.farRoar == null && volume <= 0.001F) return;
+        if (v.farRoar == null) {
+            v.farRoar = new Roar(ERSounds.ERUPTION_FAR_ROAR.get(), SoundSource.AMBIENT, v.x, v.mouthY + 0.5, v.z, volume);
+            mc.getSoundManager().play(v.farRoar);
+        }
+        v.farRoar.target = volume;
+    }
+
+    /**
+     * How much of an eruption heard from afar reaches this player from their height: in full in the Galleries, fading
+     * out over the rows above as the quakes do ({@link Shake#height}), by the Galleries' rows from the last Sync (in full
+     * with none: the server tells eruptions only to players in or near the Galleries).
+     */
+    private static double heightShare(Minecraft mc) {
+        LavaNet.Sync s = LavaWarnings.lastSync();
+        return s == null || mc.player == null ? 1 : Shake.height(mc.player.getY(), s.bottom(), s.top());
     }
 
     /**
@@ -482,14 +564,15 @@ public final class EruptionEffects {
     }
 
     /**
-     * A fountain's roar: loops at the vent with no fading by distance (its volume is set by the distance instead, so it
-     * is heard as far as the boom, with its direction), following the target the eruption gives it each tick.
+     * A fountain's roar, near or from afar: loops at the vent with no fading by distance (its volume is set by the
+     * distance instead, so it is heard as far as the boom, with its direction), following the target the eruption gives
+     * it each tick.
      */
     private static final class Roar extends AbstractTickableSoundInstance {
         float target;
 
-        Roar(double x, double y, double z, float volume) {
-            super(ERSounds.ERUPTION_ROAR.get(), SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
+        Roar(SoundEvent sound, SoundSource source, double x, double y, double z, float volume) {
+            super(sound, source, SoundInstance.createUnseededRandom());
             this.looping = true;
             this.delay = 0;
             this.volume = Math.max(0.01F, volume);
