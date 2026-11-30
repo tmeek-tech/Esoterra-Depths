@@ -21,7 +21,6 @@ SHEET = [
                         ("weeping_ivy_plant", "Weeping ivy", 0), ("weeping_ivy_plant_2", "Weeping ivy 2", 0),
                         ("weeping_ivy_plant_3", "Weeping ivy 3", 0), ("weeping_ivy", "Weeping ivy, tip", 0),
                         ("weeping_ivy_2", "Weeping ivy, tip 2", 0),
-                        ("grotto_ivy", "Grotto ivy", 0), ("grotto_ivy_2", "Grotto ivy 2", 0),
                         # pool pearls, made for the old Deep Gardens, the only one of their plants left (0.26.2)
                         ("pool_pearls", "Pool pearls", 4), ("pool_pearls_2", "Pool pearls 2", 4)]),
         ("Ivory Root Cavern", [("lantern_fungus", "Lantern fungus", 13), ("lantern_fungus_2", "Lantern fungus 2", 13),
@@ -30,8 +29,7 @@ SHEET = [
                                ("ivory_bracket", "Ivory bracket, top", 11), ("ivory_bracket_2", "Ivory bracket, top 2", 11),
                                ("ivory_bracket_under", "Ivory bracket, under", 11),
                                ("gold_threads_plant", "Gold threads", 5), ("gold_threads_plant_2", "Gold threads 2", 5),
-                               ("gold_threads", "Gold threads, tip", 9), ("gold_threads_2", "Gold threads, tip 2", 9),
-                               ("sage_bush", "Sage bush", 0), ("sage_bush_2", "Sage bush 2", 0)]),
+                               ("gold_threads", "Gold threads, tip", 9), ("gold_threads_2", "Gold threads, tip 2", 9)]),
         ("Silver Fern Rift", [("silver_fern", "Silver fern", 0), ("silver_fern_2", "Silver fern 2", 0), ("silver_fern_3", "Silver fern 3", 0),
                               ("silver_fern_fan", "Silver fern, fan", 0), ("silver_fern_fan_2", "Silver fern, fan 2", 0),
                               ("silver_fern_fan_3", "Silver fern, fan 3", 0),

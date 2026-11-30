@@ -152,7 +152,9 @@ BLOCKS = {
     # ---- vegetation rework, part A: Upper Caves and Blue Reaches
     "weeping_ivy": ("Weeping Ivy", "vine", {"variants": 2}),
     "weeping_ivy_plant": ("Weeping Ivy", "vine_body:weeping_ivy", {"variants": 3}),
-    "grotto_ivy": ("Grotto Ivy", "lichen", {"variants": 2}),
+    # (0.28.8: grotto ivy and the sage bush left the game, Taran: "Can you delete sage bushes, grotto ivy, and anything
+    # else that's not used anymore?" Neither has grown since 0.14.0; ERRemaps turns old worlds' grotto ivy into Immersive
+    # Weathering's ivy and lets their sage bushes go quietly.)
     "silver_frond": ("Silver Frond", "vine", {"variants": 2}),
     "silver_frond_plant": ("Silver Frond", "vine_body:silver_frond", {"variants": 2}),
     "tall_silver_fern": ("Tall Silver Fern", "tall_fern", {"variants": 2, "skirt": "silver_fern_fan"}),
@@ -160,7 +162,6 @@ BLOCKS = {
     "ivory_bracket": ("Ivory Bracket", "shelf", {"variants": 2, "glow_under": True}),
     "gold_threads": ("Gold Threads", "vine", {"variants": 2}),
     "gold_threads_plant": ("Gold Threads", "vine_body:gold_threads", {"variants": 2}),
-    "sage_bush": ("Sage Bush", "cross", {"variants": 2}),
     "glowbell": ("Glowbell", "cross", {"variants": 2, "resting": True}),
     "pagoda_fungus": ("Pagoda Fungus", "tall", {"variants": 2}),
     "blue_lichen": ("Blue Lichen", "lichen", {"variants": 3}),
@@ -195,9 +196,8 @@ BLOCKS = {
     "fan_palm": ("Fan Palm", "tall", {"variants": 2}),
     "oasis_grass": ("Oasis Grass", "cross", {"variants": 3, "weights": [3, 2, 2]}),
     "dune_lily": ("Dune Lily", "cross", {"variants": 2}),
-    # 0.5: the lifeless Basalt Galleries' glowing rock, and the chains their climbs hang in place of vines (also in the
-    # Wasteland's bare refuges). The chain gives no light, and its embers only glint (an overlay kept out of
-    # glowing_blocks.json). 0.22.9 (Taran, 2026-11-25: "re-add ember crust to light up the lower Galleries but give it a
+    # 0.5: the lifeless Basalt Galleries' glowing rock (the cinder chains their climbs hung in place of vines, which no
+    # world has made since 0.8.0, left the game in 0.28.8; ERRemaps lets old worlds' go quietly). 0.22.9 (Taran, 2026-11-25: "re-add ember crust to light up the lower Galleries but give it a
     # texture that blends in better with the basalt"): the ember crust is vanilla's basalt crazed with fine cracks, a few
     # still glowing lava orange (tools/minerals.py; 0.24.1, Taran's cards "Crazed crust" and "Lava orange"), the smooth
     # ember crust smooth basalt with the same cracks, so each is the stone round it. Three crazings to a face, each turned
@@ -207,7 +207,6 @@ BLOCKS = {
     "ember_crust": ("Ember Crust", "glow_cube", dict(EMBER_CRUST, rock="basalt")),
     "smooth_ember_crust": ("Smooth Ember Crust", "glow_cube", dict(EMBER_CRUST, rock="smooth_basalt")),
     # (0.20.1's glow ice, the deep Frost Fern Grotto's glowing veins, left the game in 0.20.7: Taran, "Remove glow ice".)
-    "cinder_chain": ("Cinder Chain", "cross", {"shader_glow": False}),
     # (The Galleries' invisible lava glow left the game in 0.22.4, Taran: "remove the invisible light sources".)
     # A Mossback's den (creature.MossbackDen): trampled moss and gnawed bone on a den gate's upper landing. It drops
     # nothing, so nobody can carry one off to farm lizards.
@@ -288,19 +287,17 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps", "bone_pile", "sapphire_block",
+NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "bone_scraps", "bone_pile", "sapphire_block",
                         "waterfall_ice"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
     ("minecraft", "climbable"): ["blue_glow_vines", "blue_glow_vines_plant",
-                                 # vegetation rework, part A: the new vines, and the ivy on the walls
+                                 # vegetation rework, part A: the new vines
                                  "weeping_ivy", "weeping_ivy_plant", "silver_frond",
-                                 "silver_frond_plant", "gold_threads", "gold_threads_plant", "grotto_ivy",
+                                 "silver_frond_plant", "gold_threads", "gold_threads_plant",
                                  # Upper Caves rework
                                  "frostberry_vine", "frostberry_vine_plant", "trailing_grass", "trailing_grass_plant",
-                                 # 0.5: the Galleries' climbs
-                                 "cinder_chain",
                                  # 0.21.7: the lichen streaks down the noise rifts' walls
                                  "thick_blue_lichen"],
     # Frost moss is ground, as vanilla's moss is: ferns, flowers and saplings grow on it (Immersive Weathering's frosty
@@ -311,7 +308,6 @@ BLOCK_TAGS = {
                                     "moss_heap", "frost_moss_heap"],
     ("minecraft", "mineable/pickaxe"): ["sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
-                                        "cinder_chain",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
                                         "vent_beads", "seep_crust",
@@ -321,13 +317,11 @@ BLOCK_TAGS = {
                                         "waterfall_ice",
                                         # 0.28.6: a den's bone heap, as vanilla's bone block
                                         "bone_pile"],
-    ("minecraft", "mineable/axe"): ["ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
+    ("minecraft", "mineable/axe"): ["ivory_bracket", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
-    # A cinder chain hangs from the chain above it, so a climb's whole column holds.
-    (MOD, "hanging_supports"): ["lantern_roots", "lantern_roots_plant", "cinder_chain"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
     ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire"],
 }

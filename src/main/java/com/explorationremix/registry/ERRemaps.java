@@ -43,7 +43,11 @@ import java.util.Set;
  * key sockets and braziers, its sprouts, the trophy bell), its items (the keys, the bell, a brazier taken home, its
  * spawn egg) and the creature itself go quietly. Each block stood on a floor, so it leaves nothing hanging; an arena
  * already dug into an old world stays as a bowl of deepslate with nothing in it, and a Choir saved mid-fight is not
- * loaded again.
+ * loaded again. In 0.28.8 the blocks no world grows any more left (Taran: "Can you delete sage bushes, grotto ivy, and
+ * anything else that's not used anymore?"): grotto ivy, which Immersive Weathering's ivy replaced in the caves in 0.14.0,
+ * becomes that ivy on the same faces of the rock, block and item; the sage bush (gone from the halls since 0.14.0) and
+ * the cinder chain (gone from the Galleries' climbs since 0.8.0) go quietly. A cinder chain hung only from the rock or
+ * the chain above it, so a whole chain goes at once and nothing is left hanging.
  */
 public final class ERRemaps {
     private ERRemaps() {}
@@ -61,7 +65,8 @@ public final class ERRemaps {
             Map.entry("den_fissure", BEADS), Map.entry("vent_glow", BEADS), Map.entry("throat_vein", BEADS),
             Map.entry("glow_ice", "minecraft:packed_ice"), Map.entry("glow", ""), Map.entry("rune_barrier", ""),
             Map.entry("asurine_crystal", SAPPHIRE_CLUSTER), Map.entry("asurine_bud", SMALL_SAPPHIRE_BUD),
-            Map.entry("asurine_crust", ""), Map.entry("sapphire_crust", ""));
+            Map.entry("asurine_crust", ""), Map.entry("sapphire_crust", ""),
+            Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""));
     private static final Map<String, String> ITEMS = Map.ofEntries(
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", IW + "frosty_fern"),
             Map.entry("icicle", IW + "icicle"), Map.entry("silver_wall_fern", ExplorationRemix.MOD_ID + ":silver_fern"),
@@ -70,7 +75,8 @@ public final class ERRemaps {
             Map.entry("den_fissure", BEADS), Map.entry("vent_glow", BEADS), Map.entry("throat_vein", BEADS),
             Map.entry("glow_ice", "minecraft:packed_ice"), Map.entry("rune_barrier", ExplorationRemix.MOD_ID + ":rune_cleave"),
             Map.entry("asurine_crystal", SAPPHIRE_CLUSTER), Map.entry("asurine_bud", SMALL_SAPPHIRE_BUD),
-            Map.entry("asurine_crust", ""), Map.entry("sapphire_crust", ""));
+            Map.entry("asurine_crust", ""), Map.entry("sapphire_crust", ""),
+            Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""));
     /** 0.26.2: the old Deep Gardens' plants (and their vines' bodies), which go quietly. */
     private static final List<String> OLD_GARDENS_PLANTS = List.of("wisteria", "wisteria_plant", "pale_wisteria", "pale_wisteria_plant",
             "lantern_pod", "lavender_flower", "gold_flower", "wisteria_petals", "pale_coral", "lavender_coral", "pale_coral_fan",

@@ -31,6 +31,19 @@ class ERRemapsTest {
     }
 
     @Test
+    void theBlocksNoWorldGrowsAnyMoreLeave() {
+        // 0.28.8 (Taran: "Can you delete sage bushes, grotto ivy, and anything else that's not used anymore?")
+        assertEquals("immersive_weathering:ivy", ERRemaps.blockTo("grotto_ivy"), "grotto ivy becomes the ivy that replaced it");
+        assertEquals("immersive_weathering:ivy", ERRemaps.itemTo("grotto_ivy"));
+        for (String b : new String[]{"sage_bush", "cinder_chain"}) {
+            assertEquals("", ERRemaps.blockTo(b), b);
+            assertEquals("", ERRemaps.itemTo(b), b);
+        }
+        assertNull(ERRemaps.blockTo("weeping_ivy"), "the Root Vaults' weeping ivy stays");
+        assertNull(ERRemaps.itemTo("ash_fern"), "the Wasteland's ash ferns stay");
+    }
+
+    @Test
     void theHollowChoirsBlocksItemsAndCreatureGoQuietly() {
         // 0.27.5 (Taran: "Can you remove the Hollow Chior?")
         for (String b : new String[]{"reliquary", "key_socket", "choir_brazier", "choir_sprout", "choir_bell"})

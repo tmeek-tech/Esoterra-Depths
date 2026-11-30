@@ -212,7 +212,6 @@ SAPPHIRE_MIX_RIFT = mix((simple(f"{MOD}:sapphire_cluster"), 1), (simple(f"{MOD}:
 # medium and small), so the beds read from across a hall; the small ones grow on as the budding sapphire ticks.
 SAPPHIRE_MIX_BUDDING = mix((simple(f"{MOD}:sapphire_cluster"), 6), (simple(f"{MOD}:large_sapphire_bud"), 4),
                            (simple(f"{MOD}:medium_sapphire_bud"), 1), (simple(f"{MOD}:small_sapphire_bud"), 1))
-CRIMSITE = fallback("create:crimsite", "minecraft:granite")
 
 AIR = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air"]}
 AIR_OR_WATER = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air", "minecraft:water"]}
@@ -223,10 +222,6 @@ BIOME = {"type": "minecraft:biome"}
 # (PlannedUpperFilter).
 PLANNED = {"type": f"{MOD}:planned_upper"}
 IN_WATER = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "blocks": ["minecraft:water"]}}
-# Shallow water: air three blocks up, so the spot is on a shore or under at most three blocks of water.
-SHALLOW = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "offset": [0, 3, 0],
-                                                                     "blocks": ["minecraft:air", "minecraft:cave_air"]}}
-PALE_CEILING = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "blocks": f"#{MOD}:pale_rock"}}
 def count(n): return {"type": "minecraft:count", "count": n}
 def rarity(n): return {"type": "minecraft:rarity_filter", "chance": n}
 def layer(name, inset=2, above_water=False): return {"type": f"{MOD}:layer_range", "layer": name, "inset": inset, "above_water": above_water}
@@ -270,12 +265,10 @@ HALL, TEAL, RAVINE, SINKHOLE, HOLLOW = range(5)
 # catches 0.35 to 0.43 times as many tries in the Deep Gardens and 0.24 to 0.25 times in the Basalt Galleries. Their
 # plant features that scan for their spot are scaled back by these factors until the census tunes them; the Blue
 # Reaches (0.2.0's rift and deep dark), the lake beds, the wall growth and the rock features keep their counts.
-GARDENS_PLANTS = 2.5
 BASALT_PLANTS = 4.0
-# Census of 0.3.0 in game (seed 8675309, radius 4): Ember Gardens 20 % floor against 35+, Basalt Galleries 2 % floor
-# against 3-5; scaled by target over measured. (The Ember Gardens' ceilings and Lantern Lake's floors had factors too
-# until their plants left in 0.26.2.)
-EMBER_FLOOR, BASALT_FLOOR = 2.0, 2.0
+# Census of 0.3.0 in game (seed 8675309, radius 4): Basalt Galleries 2 % floor against 3-5; scaled by target over
+# measured. (The old Deep Gardens' factors went with their plants, in 0.26.2 and 0.28.8.)
+BASALT_FLOOR = 2.0
 def scaled(n, factor): return count(int(round(n * factor)))
 
 
@@ -474,30 +467,10 @@ def build_features():
     feature("ivory_root_cavern/stalactites", "local_modifications", ["ivory_root_cavern"],
             spike(mix((LIMESTONE, 3), (simple("minecraft:calcite"), 2)), simple("minecraft:calcite"), (5, 14), (1.4, 3.2), 0.35),
             [PLANNED, count(3), SQUARE, layer(up)] + ceiling(offset=0) + [BIOME])
-    # A stair of pools on the Ember Gardens' treads, beds glowing turquoise with pool pearls (ember_gardens.jpg). (Their
-    # rims' coral and anemones left the game in 0.26.2, with the old Deep Gardens' other plants: since the vent field,
-    # 0.18.10, no world has these three biomes, which stay for worlds that hold them.)
-    feature("ember_gardens/pools", "local_modifications", ["ember_gardens"],
-            pools(mix((LIMESTONE, 3), (simple("minecraft:calcite"), 1)),
-                  mix((simple("minecraft:calcite"), 6), (LIMESTONE, 3)), 10,
-                  overflow=0.08, inner=simple(f"{MOD}:pool_pearls"), inner_chance=0.4),
-            [count(36), SQUARE, layer("deep_gardens", above_water=True)] + floor() + [BIOME])
-    # Cream stalactites from the pale parts of the Deep Gardens' ceilings, after the pools so no stalagmite rises from
-    # their water.
-    feature("ember_gardens/stalactites", "local_modifications", ["ember_gardens"],
-            spike(mix((LIMESTONE, 3), (simple("minecraft:calcite"), 1)), simple("minecraft:calcite"), (4, 12), (1.2, 2.4), 0.1),
-            [count(32), SQUARE, layer("deep_gardens")] + ceiling(offset=0) + [PALE_CEILING, BIOME])
-    feature("lantern_lake/stalactites", "local_modifications", ["lantern_lake"],
-            spike(mix((LIMESTONE, 3), (simple("minecraft:calcite"), 1)), simple("minecraft:calcite"), (3, 9), (1.0, 1.8), 0.15),
-            [count(16), SQUARE, layer("deep_gardens")] + ceiling(offset=0) + [PALE_CEILING, BIOME])
-    # Red spikes of mixed sizes, three or four to a spring (rust_springs.jpg).
-    feature("rust_springs/stalactites", "local_modifications", ["rust_springs"],
-            spike(mix((CRIMSITE, 4), (simple("minecraft:granite"), 1)), mix((CRIMSITE, 2), (simple("minecraft:red_terracotta"), 1)), (5, 13), (1.2, 2.8), 0.4),
-            [count(28), SQUARE, layer("deep_gardens")] + ceiling(offset=0) + [BIOME])
-    feature("rust_springs/pools", "local_modifications", ["rust_springs"],
-            pools(mix((simple("minecraft:calcite"), 3), (LIMESTONE, 2)),
-                  mix((LIMESTONE, 5), (simple("minecraft:calcite"), 3)), 11, overflow=0.12),
-            [count(20), SQUARE, layer("deep_gardens", above_water=True)] + floor() + [BIOME])
+    # (0.28.8: the old Deep Gardens' three biomes, Lantern Lake, the Ember Gardens and the Rust Springs, lost their
+    # features: their pools, stalactites, rusted machines, mushroom shelves and caps, amber shards, pool pearls and brown
+    # mushrooms. Since the vent field (0.18.10) no world has made those biomes, so nothing ran them; the biomes stay, for
+    # the chunks of worlds that hold them.)
     # The Wasteland keeps the old Basalt Galleries' rock features, but in a layer 128 tall instead of 288: a try that
     # starts at a random height in it (114 blocks to pick from above its lava, where the old layer had 274) lands within
     # a scan's reach of a floor or a vault about 2.4 times as often. So the rock features are about halved, which leaves
@@ -541,9 +514,6 @@ def build_features():
             [count(50), SQUARE, layer(up), BIOME])
     feature("rootvaults/moss_ceiling", "underground_decoration", rv, "minecraft:moss_patch_ceiling",
             [count(16), SQUARE, layer(up)] + ceiling() + [looks(1, 2), BIOME])
-    feature("rust_springs/machines", "underground_decoration", ["rust_springs"],
-            {"type": f"{MOD}:broken_machine", "config": {}},
-            [count(6), SQUARE, layer("deep_gardens", above_water=True)] + floor(through=AIR_OR_WATER) + [BIOME])
     # The rift's crystals grow out of the blue asurine of its walls and ledges, not its floors (deep_blue_rift.jpg).
     # Sapphire since 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the
     # crystals in this mod look like recolored amethyst?"), in amethyst's four sizes: the rift's mix of one crystal to
@@ -617,23 +587,7 @@ def build_features():
             attach(simple(f"{MOD}:blue_lichen"), "walls_ceiling", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
             [count(128), SQUARE, layer("blue_reaches", above_water=True), BIOME])
 
-    # ---- vegetation rework, part B: brown mushroom shelves up the Ember Gardens' walls and mushroom flesh in their
-    # blackstone ceilings (vanilla blocks; plants grow on the shelves, vines hang from the caps), amber crystals in the
-    # rock, a smouldering crust on the Basalt Galleries' walls. The caps only swap rock for rock, so they can't block a
-    # way; the shelves keep off it.
-    feature("ember_gardens/mushroom_shelves", "underground_decoration", ["ember_gardens"],
-            {"type": f"{MOD}:mushroom_shelf", "config": {"block": simple("minecraft:brown_mushroom_block", down=False),
-                                                       "tiers": uniform(2, 4), "spacing": uniform(2, 3), "depth": uniform(2, 4),
-                                                       "half_width": uniform(1, 3)}},
-            [count(20), SQUARE, layer("deep_gardens", above_water=True), BIOME])
-    feature("ember_gardens/mushroom_caps", "underground_decoration", ["ember_gardens"],
-            {"type": "minecraft:netherrack_replace_blobs", "config": {"target": state("minecraft:blackstone"),
-                                                          "state": state("minecraft:brown_mushroom_block"), "radius": uniform(2, 3)}},
-            [count(6), SQUARE, layer("deep_gardens")] + ceiling(offset=0) +
-            [{"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "blocks": "minecraft:blackstone"}}, BIOME])
-    feature("ember_gardens/amber_shards", "underground_decoration", ["ember_gardens"],
-            attach(simple(f"{MOD}:amber_shard"), "any", 24, f"#{MOD}:cave_rock", radius=6, height=6),
-            [count(6), SQUARE, layer("deep_gardens", above_water=True), BIOME])
+    # ---- vegetation rework, part B: amber crystals in the rock, a smouldering crust on the Wasteland's walls
     feature("wasteland/smoulder_lichen", "underground_decoration", ["wasteland"],
             attach(simple(f"{MOD}:smoulder_lichen"), "walls_ceiling", 32, f"#{MOD}:basalt_rock", radius=6, height=8),
             [count(6), SQUARE, layer("wasteland", above_water=True), BIOME])
@@ -798,22 +752,8 @@ def build_features():
              {"type": "minecraft:height_range", "height": {"type": f"{MOD}:layer_height", "layer": "blue_reaches", "above_fluid": 0, "fallback": -258}}]
             + floor(steps=8, through=AIR_OR_WATER) + [IN_WATER, BIOME])
 
-    # ---- vegetation rework, part B: the Deep Gardens grow no green, and their floor plants grow only from limestone,
-    # calcite and sand (garden_soil) and the mushroom shelves. The Ember Gardens (the hunting ground) are the most
-    # overgrown, Lantern Lake (the route) has some growth, the Rust Springs (a refuge) none. (Since 0.26.2 only their
-    # pool pearls and brown mushrooms are left: the mod's own plants of the old Deep Gardens left the game, no world
-    # having grown them since the vent field, 0.18.10.) The Basalt Galleries get a little heat-loving growth; the Obsidian
-    # Tubes none.
-    gardens_floor = [layer("deep_gardens", above_water=True)] + floor() + [BIOME]
-    soil = f"#{MOD}:garden_soil"
-    # Pool pearls light the shallows round the islands and shores turquoise from the bed; the open water over the dark
-    # bed stays dark (lantern_lake.jpg).
-    feature("lantern_lake/pool_pearls", "vegetal_decoration", ["lantern_lake"],
-            attach(simple(f"{MOD}:pool_pearls"), "floor", 96, soil, radius=6, height=2, in_water=True),
-            [count(48), SQUARE, layer("deep_gardens")] + floor(through=AIR_OR_WATER) + [SHALLOW, BIOME])
-    feature("ember_gardens/brown_mushrooms", "vegetal_decoration", ["ember_gardens"],
-            patch(simple("minecraft:brown_mushroom"), state("minecraft:brown_mushroom"), tries=16, xz=5, y=2, on=soil),
-            [scaled(12, GARDENS_PLANTS * EMBER_FLOOR), SQUARE] + gardens_floor)
+    # ---- vegetation rework, part B: the Wasteland gets a little heat-loving growth (the old Deep Gardens' plants, the
+    # rest of part B, left the game in 0.26.2 and their last features in 0.28.8); the Obsidian Tubes none.
     basalt_floor = [layer("wasteland", above_water=True)] + floor() + [BIOME]
     feature("wasteland/cinder_blooms", "vegetal_decoration", ["wasteland"],
             patch(simple(f"{MOD}:cinder_bloom"), state(f"{MOD}:cinder_bloom"), tries=12, xz=5, y=2, on=f"#{MOD}:basalt_rock"),
@@ -1040,7 +980,7 @@ def build_features():
             [count(10), SQUARE, caves()] + floor() + [grotto_ice(0.4, 1), BIOME])
 
     # ---- 0.5: the Basalt Galleries and the Ash Hollows. The Galleries are lifeless: no plant, lichen, vine, moss or
-    # creature in any of their biomes (their climbs hang cinder chains, ClimbVinesFeature), and brightly lit by rock and
+    # creature in any of their biomes (their rock is their only climb since 0.8.0), and brightly lit by rock and
     # lava alone: lava falls from the vaults and down the cliffs, lava pools on the terraces, the lava sea, magma, and the
     # palette's ember crust and crying obsidian (Palette.shell). Their halls are 60 to 110 across and 60 to 100 tall, where
     # a try that scans at most 32 blocks for a floor or a vault mostly misses: their features aim with span()
@@ -1343,15 +1283,11 @@ BLOCK_TAGS = {
     "fern_rift_lichen_rock": [f"#{MOD}:asurine_lining", f"{MOD}:band_stone"],
     "blue_rift_walls": ["minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:gravel", "minecraft:tuff", "minecraft:calcite",
                         "minecraft:deepslate_tiles"] + optional(["create:asurine"]),
-    # vegetation rework, part B: the Deep Gardens' plants grow from limestone, calcite and sand (no grass or moss) and
-    # from the brown mushroom shelves. (Lantern Lake's bed had a tag of its own, lake_bed, until its waterweed and
-    # lantern weed left in 0.26.2.)
-    "garden_soil": ["minecraft:calcite", "minecraft:sand", "minecraft:brown_mushroom_block"] + optional(["create:limestone"]),
+    # (The old Deep Gardens' soil, garden_soil, and their pale ceilings, pale_rock, went with those biomes' last
+    # features in 0.28.8; Lantern Lake's bed, lake_bed, with its plants in 0.26.2.)
     # The beds of the Rootvaults' streams and pools, where pool pearls grow.
     "grotto_bed": ["#minecraft:base_stone_overworld", "minecraft:gravel", "minecraft:clay", "minecraft:sand", "minecraft:calcite",
                    "minecraft:moss_block"] + optional(["create:limestone", "create:veridium"]),
-    # The Deep Gardens' pale ceilings, which grow cream stalactites.
-    "pale_rock": ["minecraft:calcite"] + optional(["create:limestone"]),
     # Upper Caves rework: rock that frost and rime grow on, ice and snow included.
     "frost_rock": [f"#{MOD}:cave_rock", "minecraft:packed_ice", "minecraft:ice", "minecraft:blue_ice", "minecraft:snow_block"],
     # 0.20.1: what the cold caves' frost moss patches grow over: moss's ground (rock and soil), and the snow and packed
