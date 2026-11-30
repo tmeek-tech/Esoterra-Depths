@@ -16,6 +16,9 @@ import java.util.List;
  *     {@link #RISE_ROLL} of its size between surges, swelling to {@link #SURGE_PEAK} at each surge every 5 to 10 seconds
  *     with a kick of the view (the first, as the quakes run together, a big quake's whole onset), fading out as the
  *     lava slows into the brim.</li>
+ *     <li><b>The rising lava's own tremor</b> ({@link #throb}, 0.29.6): laid over the build-up's quakes and the nonstop
+ *     quake, a fine shiver of 5 to 9 a second that swells and eases about once a second, never a jolt or a sway, so the
+ *     lava's event feels unlike a quake ({@link LavaTremor}).</li>
  *     <li><b>A tremor or a climb answer</b> ({@link #tremor}): a short shiver of 10 to 12 a second, no sway, no jolt.</li>
  *     <li><b>An eruption's jolt</b> ({@link Jolts}): a kick when its boom arrives, timed in client ticks.</li>
  * </ul>
@@ -51,6 +54,8 @@ final class Shake {
     static final double SURGE_KICK = 0.5;
     /** The nonstop quake fades out over its last this many ticks (a quarter of a short one): the lava slowing into the brim. */
     static final int RISE_FALL = 360;
+    /** The lava tremor's shiver never sinks under this share of itself between throbs. */
+    static final double THROB_FLOOR = 0.3;
 
     /** The client's {@code tremorEffects} choices, in the order of ERClientConfig.TremorEffects. */
     static final int ALL = 0, WHERE_BLOCKS_FALL = 1, NONE = 2;
@@ -71,6 +76,26 @@ final class Shake {
         yaw += (float) a * y;
         pitch += (float) a * p;
         roll += 0.6F * (float) a * r;
+    }
+
+    /**
+     * Adds the rising lava's own tremor (0.29.6, {@link LavaTremor}) of amplitude {@code a} degrees at {@code t} on the
+     * lava's clock, {@code phi} cycles into its pulse: a fine fast shiver of 5 to 9 a second, mostly up and down, a little
+     * roll and less yaw, whose size swells and eases once a cycle between {@link #THROB_FLOOR} and the whole of it. No
+     * jolt and no slow sway, so laid over a quake's roll it reads as something else: the lava throbbing under the rock.
+     */
+    void throb(double a, double t, double phi) {
+        if (a == 0) return;
+        double k = a * throbPulse(phi);
+        pitch += k * (0.7 * Math.sin(2.05 * t + 0.3) + 0.3 * Math.sin(2.71 * t + 1.9));
+        roll += 0.55 * k * (0.65 * Math.sin(1.87 * t + 2.2) + 0.35 * Math.sin(2.43 * t + 0.7));
+        yaw += 0.25 * k * Math.sin(1.63 * t + 1.1);
+    }
+
+    /** The lava tremor's pulse {@code phi} cycles in: from {@link #THROB_FLOOR} at each trough, smoothly up to 1 at each crest. */
+    static double throbPulse(double phi) {
+        double s = Math.sin(Math.PI * phi);
+        return THROB_FLOOR + (1 - THROB_FLOOR) * s * s;
     }
 
     /**

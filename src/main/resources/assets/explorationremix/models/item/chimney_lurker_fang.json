@@ -2,5 +2,31 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "explorationremix:item/chimney_lurker_fang"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "explorationremix:neon": 0.25
+      },
+      "model": "explorationremix:item/chimney_lurker_fang_magenta"
+    },
+    {
+      "predicate": {
+        "explorationremix:neon": 0.5
+      },
+      "model": "explorationremix:item/chimney_lurker_fang_violet"
+    },
+    {
+      "predicate": {
+        "explorationremix:neon": 0.75
+      },
+      "model": "explorationremix:item/chimney_lurker_fang_lime"
+    },
+    {
+      "predicate": {
+        "explorationremix:neon": 1.0
+      },
+      "model": "explorationremix:item/chimney_lurker_fang_light_blue"
+    }
+  ]
 }

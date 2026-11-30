@@ -68,9 +68,10 @@ import java.util.UUID;
  *     <li>Nothing starts on its own while the lava clock is held ({@link LavaFlood#held}, which DevShots' setup does) or
  *     while an eruption or a quake is held by command. Commands still start eruptions.</li>
  *     <li>The players in or near the Galleries are the watchers, who are told of the eruptions within
- *     {@code heardRange} of them; those not in spectator mode, or all of them with {@code /remix quake spectators act},
- *     are the actors ({@link Quakes#actors}), who wake the Calderas: only a Caldera with a vent within {@code range} of
- *     an actor keeps a clock, and only such a vent erupts.</li>
+ *     {@code heardRange} of them, or {@code farRange} (0.29.6: they hear it from afar); those not in spectator mode, or
+ *     all of them with {@code /remix quake spectators act}, are the actors ({@link Quakes#actors}), who wake the
+ *     Calderas: only a Caldera with a vent within {@code range} of an actor, or {@code farRange}, keeps a clock, and only
+ *     such a vent erupts.</li>
  * </ol>
  *
  * <p><b>Calderas.</b> Every {@link #LOOK_EVERY} ticks the vents round each actor are looked up
@@ -81,6 +82,16 @@ import java.util.UUID;
  * ({@link Vents#read}) and started. One eruption at a time in each Caldera, at most {@link #MAX_RUNNING} in the server.
  * Since 0.25.4 the risen lava floods the whole lower Galleries: a vent erupts only until it covers the vent's mouth
  * ({@link Vents#covered}, Taran's card), and an eruption whose vent goes under ends then.
+ *
+ * <p><b>Far eruptions</b> (0.29.6, Taran: "make the Caldera's eruptions heard throughout the lower Galleries"). The
+ * Calderas lie a few hundred blocks apart (measured over three seeds: the nearest vent is 260 to 340 blocks off at half
+ * of the layer's places, and three quarters of them have none within {@code range}), so most of the layer never heard an
+ * eruption. Every eruption is now told to the watchers within {@code farRange} too, whose clients hear it from afar past
+ * {@code heardRange}: a muffled boom and a low far roar, fainter with the distance and nothing seen
+ * ({@code EruptionEffects}). The Calderas within {@code farRange} of an actor keep their clocks as well; one due with no
+ * vent within {@code range} of an actor erupts as a distant show ({@link Eruption#distant}): no bombs, no burning,
+ * nothing it costs the server but its messages, its vent read from the world when its chunk is loaded and else taken
+ * from the field ({@link Vents#estimate}). At most {@link #MAX_FAR} of them at once, on top of the others.
  *
  * <p><b>Timeline</b> (spec 5.3): {@code warnSeconds} of warning, then a burst of {@code burstSeconds} (a quarter more or
  * less) at a strength of 0.8 to 1.2; the end is told {@link #TAIL} ticks after the burst, when the plume the client
@@ -106,8 +117,10 @@ public final class Eruptions {
     static final int MEMO_CELLS = 256;
     /** The cells' size, in blocks, and how far a cell's middle lies from its corners (rounded up). */
     static final int CELL = 64, CELL_REACH = 46;
-    /** Most eruptions running at once in the server. */
+    /** Most eruptions running at once in the server (distant ones apart). */
     static final int MAX_RUNNING = 3;
+    /** Most distant eruptions (shows for the players who hear them from afar) running at once, on top of {@link #MAX_RUNNING}. */
+    static final int MAX_FAR = 3;
     /** Players who came near are told every this many ticks. */
     static final int TELL_EVERY = 20;
     /** The eruption's end is told this many ticks after its burst, once the client's plume is done. */
@@ -181,8 +194,15 @@ public final class Eruptions {
         final int pre, burst;
         final float strength, scale;
         final long seed;
-        /** How far it is told, the config's {@code heardRange} when it started. */
+        /** How far it is seen and heard, the config's {@code heardRange} when it started. */
         final int range;
+        /** How far past that it is heard from afar, the config's {@code farRange} when it started (0.29.6). */
+        final int far;
+        /**
+         * Started with no actor within {@code range} of its Caldera's vents, for the players who hear it from afar: a show
+         * only, which throws no bombs and burns no one (0.29.6).
+         */
+        final boolean distant;
         /** Its own draws (its bombs'), from its seed, so a command's seed repeats it. */
         final Random random;
         /** Ticks into it while held by command, or -1. */
@@ -203,7 +223,7 @@ public final class Eruptions {
         final BurstCost cost = new BurstCost();
 
         Eruption(int id, Caldera caldera, Net.Vent vent, Vents.Read at, long start, int pre, int burst, float strength, float scale,
-                 long seed, int range) {
+                 long seed, int range, int far, boolean distant) {
             this.id = id;
             this.caldera = caldera;
             this.vent = vent;
@@ -215,6 +235,8 @@ public final class Eruptions {
             this.scale = scale;
             this.seed = seed;
             this.range = range;
+            this.far = far;
+            this.distant = distant;
             this.random = new Random(seed);
         }
 
@@ -235,7 +257,7 @@ public final class Eruptions {
 
         LavaNet.Eruption message() {
             return new LavaNet.Eruption(LavaNet.Eruption.START, id, vent.x, vent.z, at.top(), at.startY(), (float) vent.r, start, pre, burst,
-                    strength, scale, seed, held, range);
+                    strength, scale, seed, held, range, far);
         }
 
         /**
@@ -248,9 +270,10 @@ public final class Eruptions {
             if (lastCosted == null || id >= lastCosted.id) lastCosted = this;
         }
 
-        /** True for a player within its range of the mouth. */
+        /** True for a player within its range of the mouth, or its far range: those it is told to. */
         boolean reaches(ServerPlayer p) {
-            return p.distanceToSqr(vent.x, at.startY() + 0.5, vent.z) < (double) range * range;
+            double told = Math.max(range, far);
+            return p.distanceToSqr(vent.x, at.startY() + 0.5, vent.z) < told * told;
         }
     }
 
@@ -270,8 +293,8 @@ public final class Eruptions {
         lastPhase = phase;
         List<ServerPlayer> watchers = NearChunks.players(level, band);
         List<ServerPlayer> actors = Quakes.actors(watchers);
-        int range = cfg.eruptionRange.get();
-        if (now % LOOK_EVERY == 0) look(sched, actors, now, phase, s, range);
+        int range = cfg.eruptionRange.get(), far = cfg.eruptionFarRange.get();
+        if (now % LOOK_EVERY == 0) look(sched, actors, now, phase, s, Math.max(range, far));
         for (Caldera c : CALDERAS.values()) sched.phase(c.clock, phase, now, s);
         for (Iterator<Eruption> it = RUNNING.iterator(); it.hasNext(); ) {
             Eruption e = it.next();
@@ -288,7 +311,8 @@ public final class Eruptions {
                 continue;
             }
             if (now % TELL_EVERY == 0) tellLate(level, e, watchers);
-            if (e.held < 0) {
+            // a distant eruption is a show: it throws nothing and burns no one
+            if (e.held < 0 && !e.distant) {
                 long t0 = System.nanoTime();
                 launch(level, band, e, actors, now, cfg);
                 burn(level, e, now, cfg);
@@ -307,14 +331,15 @@ public final class Eruptions {
         if (LavaFlood.held() || held() || Quakes.held()) return;
         for (Caldera c : CALDERAS.values()) {
             if (!EruptionSchedule.due(c.clock, now) || busy(c, now)) continue;
-            if (active(now) >= MAX_RUNNING) break;
-            due(level, band, sched, s, c, actors, watchers, range, now, phase);
+            if (active(now, false) >= MAX_RUNNING && active(now, true) >= MAX_FAR) break;
+            due(level, band, sched, s, c, actors, watchers, range, far, now, phase);
         }
     }
 
     /**
-     * Every {@link #LOOK_EVERY} ticks: the vents within {@code range} of each actor, gathered into their Calderas (a new
-     * one gets its clock), and the Calderas no actor has been near for {@link #FORGET} ticks forgotten.
+     * Every {@link #LOOK_EVERY} ticks: the vents within {@code range} of each actor (the larger of {@code range} and
+     * {@code farRange}), gathered into their Calderas (a new one gets its clock), and the Calderas no actor has been near
+     * for {@link #FORGET} ticks forgotten.
      */
     private static void look(EruptionSchedule sched, List<ServerPlayer> actors, long now, int phase, EruptionSchedule.Settings s, int range) {
         Terrain t = DeepWorld.terrain();
@@ -359,23 +384,33 @@ public final class Eruptions {
 
     /**
      * Caldera {@code c}'s eruption is due: one of its vents within {@code range} of an actor is drawn (nearer ones more
-     * often) and read from the world, trying the others nearest first when it cannot be; with no vent near an actor the
-     * eruption is skipped (the next gap drawn), and with none that reads it is tried again {@link #RETRY} ticks on.
+     * often) and read from the world, trying the others nearest first when it cannot be. With no vent that near but some
+     * within {@code far} (0.29.6), it erupts as a distant show the same way, a vent whose chunk is not loaded taken from
+     * the field. With none within either the eruption is skipped (the next gap drawn), and with none that reads it is
+     * tried again {@link #RETRY} ticks on. While the server runs as many of that kind as it may, it waits, still due.
      */
     private static void due(ServerLevel level, LavaFlood.Band band, EruptionSchedule sched, EruptionSchedule.Settings s, Caldera c,
-                            List<ServerPlayer> actors, List<ServerPlayer> watchers, int range, long now, int phase) {
-        List<Net.Vent> near = new ArrayList<>();
-        List<Double> dist = new ArrayList<>();
+                            List<ServerPlayer> actors, List<ServerPlayer> watchers, int range, int far, long now, int phase) {
+        List<Net.Vent> near = new ArrayList<>(), heard = new ArrayList<>();
+        List<Double> nearDist = new ArrayList<>(), heardDist = new ArrayList<>();
         for (Net.Vent v : c.vents.values()) {
             double d = nearestActor(v, actors);
-            if (d > range) continue;
-            near.add(v);
-            dist.add(d);
+            if (d <= range) {
+                near.add(v);
+                nearDist.add(d);
+            } else if (d <= far) {
+                heard.add(v);
+                heardDist.add(d);
+            }
         }
-        if (near.isEmpty()) {
+        boolean distant = near.isEmpty();
+        List<Net.Vent> vents = distant ? heard : near;
+        if (vents.isEmpty()) {
             sched.started(c.clock, now, s);
             return;
         }
+        if (active(now, distant) >= (distant ? MAX_FAR : MAX_RUNNING)) return;
+        List<Double> dist = distant ? heardDist : nearDist;
         double[] d = new double[dist.size()];
         for (int i = 0; i < d.length; i++) d[i] = dist.get(i);
         int first = sched.pick(d, s.ventNearBias());
@@ -384,11 +419,12 @@ public final class Eruptions {
         for (int i = 0; i < d.length; i++) if (i != first) order.add(i);
         order.subList(1, order.size()).sort(Comparator.comparingDouble(i -> d[i]));
         for (int i : order) {
-            Net.Vent v = near.get(i);
-            Vents.Read at = Vents.read(level, band, v);
+            Net.Vent v = vents.get(i);
+            // a distant vent's chunk is seldom loaded: then the field's vent stands in for the world's
+            Vents.Read at = distant && !Vents.loaded(level, v) ? Vents.estimate(band, v) : Vents.read(level, band, v);
             // a vent the risen lava covers erupts no more until it drains (0.25.4)
             if (at == null || Vents.covered(at)) continue;
-            begin(level, c, v, at, now, sched.drawStrength(), sched.drawSeed(), sched, s, phase, watchers);
+            begin(level, c, v, at, now, sched.drawStrength(), sched.drawSeed(), sched, s, phase, watchers, distant);
             return;
         }
         EruptionSchedule.later(c.clock, now, RETRY);
@@ -406,14 +442,15 @@ public final class Eruptions {
 
     /**
      * Starts an eruption of vent {@code v} (read as {@code at}) of Caldera {@code c} at {@code now}: told to the watchers
-     * within its range at once, and the Caldera's next drawn from now (a command's moves the clock as the clock's own
-     * would, so none follows it at once).
+     * within its range or its far range at once, and the Caldera's next drawn from now (a command's moves the clock as
+     * the clock's own would, so none follows it at once). A {@code distant} one plans no bombs.
      */
     private static Eruption begin(ServerLevel level, Caldera c, Net.Vent v, Vents.Read at, long now, float strength, long seed,
-                                  EruptionSchedule sched, EruptionSchedule.Settings s, int phase, List<ServerPlayer> watchers) {
+                                  EruptionSchedule sched, EruptionSchedule.Settings s, int phase, List<ServerPlayer> watchers, boolean distant) {
+        ERConfig cfg = ERConfig.INSTANCE;
         Eruption e = new Eruption(nextId++, c, v, at, now, EruptionSchedule.pre(s), sched.drawBurst(s), strength,
-                EruptionSchedule.scale(phase, s.risingScale()), seed, ERConfig.INSTANCE.eruptionHeardRange.get());
-        e.plan = BombFlight.launches((int) Math.round(ERConfig.INSTANCE.eruptionBombs.get() * strength), e.burst, e.random);
+                EruptionSchedule.scale(phase, s.risingScale()), seed, cfg.eruptionHeardRange.get(), cfg.eruptionFarRange.get(), distant);
+        if (!distant) e.plan = BombFlight.launches((int) Math.round(cfg.eruptionBombs.get() * strength), e.burst, e.random);
         if (e.plan.length > 0) warmWays(at);
         RUNNING.add(e);
         c.last = e;
@@ -722,10 +759,10 @@ public final class Eruptions {
         return false;
     }
 
-    /** How many eruptions warn or burst now. */
-    private static int active(long now) {
+    /** How many eruptions warn or burst now, of the distant ones or of the others. */
+    private static int active(long now, boolean distant) {
         int n = 0;
-        for (Eruption e : RUNNING) if (e.active(now)) n++;
+        for (Eruption e : RUNNING) if (e.active(now) && e.distant == distant) n++;
         return n;
     }
 
@@ -788,7 +825,8 @@ public final class Eruptions {
 
     /**
      * {@code /remix erupt}: the Calderas near here, when each erupts next and what its last eruption did, where their
-     * vents stand, the bombs in flight and what the last burst cost the server a tick; {@code now [<pos>] [strength] [seed]} starts the vent nearest the position (the source's by default)
+     * vents stand, then those heard from afar (0.29.6) one line each, the bombs in flight and what the last burst cost the
+     * server a tick; {@code now [<pos>] [strength] [seed]} starts the vent nearest the position (the source's by default)
      * at once, even while the lava clock is held, a seed making it repeatable; {@code hold [ticks]} holds the running
      * eruption nearest the source that many ticks in (the burst's start if left out), for pictures, and {@code release}
      * lets it go on; {@code bomb <pos> [seed]} drops one bomb onto a position from 12 blocks over it, eruption or not, for
@@ -831,17 +869,23 @@ public final class Eruptions {
         if (level == null) return 0;
         ERConfig cfg = ERConfig.INSTANCE;
         long now = level.getGameTime();
-        int range = cfg.eruptionRange.get();
+        int range = cfg.eruptionRange.get(), far = cfg.eruptionFarRange.get();
         Vec3 here = c.getSource().getPosition();
         Terrain t = DeepWorld.terrain();
         LavaFlood.Band band = LavaFlood.band();
-        // the vents of every Caldera with one within range of here (a patch is at most about 210 blocks across)
-        List<Net.Vent> sites = new ArrayList<>(t.ventSitesNear(Mth.floor(here.x), Mth.floor(here.z), range + 220));
+        // the vents of every Caldera with one within range of here, or the far range (a patch is at most about 210 blocks
+        // across)
+        List<Net.Vent> sites = new ArrayList<>(t.ventSitesNear(Mth.floor(here.x), Mth.floor(here.z), Math.max(range, far) + 220));
         Map<Integer, List<Net.Vent>> byChamber = new LinkedHashMap<>();
         for (Net.Vent v : sites) byChamber.computeIfAbsent(v.chamber, k -> new ArrayList<>()).add(v);
-        List<Map.Entry<Integer, List<Net.Vent>>> near = new ArrayList<>();
-        for (Map.Entry<Integer, List<Net.Vent>> en : byChamber.entrySet()) if (nearest(en.getValue(), here) <= range) near.add(en);
+        List<Map.Entry<Integer, List<Net.Vent>>> near = new ArrayList<>(), heard = new ArrayList<>();
+        for (Map.Entry<Integer, List<Net.Vent>> en : byChamber.entrySet()) {
+            double d = nearest(en.getValue(), here);
+            if (d <= range) near.add(en);
+            else if (d <= far) heard.add(en);
+        }
         near.sort(Comparator.comparingDouble(en -> nearest(en.getValue(), here)));
+        heard.sort(Comparator.comparingDouble(en -> nearest(en.getValue(), here)));
         int phase = lastPhase < 0 ? EruptionSchedule.CALM : lastPhase;
         EruptionSchedule.Settings s = settings(cfg);
         String held = held() ? ", held" : LavaFlood.held() ? ", the lava clock is held so none start" : "";
@@ -850,18 +894,16 @@ public final class Eruptions {
         String every = EruptionSchedule.allows(phase, s)
                 ? String.format(Locale.ROOT, ", so each erupts every %s to %s minutes", num(lo), num(hi))
                 : "; none while the lava is " + phaseWord(phase);
-        say(c, String.format(Locale.ROOT, "Eruptions%s: %d Calderas within %d blocks of here; the lava is %s%s", held, near.size(), range,
-                phaseWord(phase), every));
+        String afar = far > range ? String.format(Locale.ROOT, " (%d more within %d, erupting as shows heard from afar)", heard.size(), far) : "";
+        say(c, String.format(Locale.ROOT, "Eruptions%s: %d Calderas within %d blocks of here%s; the lava is %s%s", held, near.size(), range,
+                afar, phaseWord(phase), every));
         for (Map.Entry<Integer, List<Net.Vent>> en : near) {
             Caldera cd = CALDERAS.get(en.getKey());
             int reach = 0;
             for (Net.Vent v : en.getValue()) if (dist(v, here) <= range) reach++;
-            String next = cd == null ? "asleep, with nobody near enough to wake it"
-                    : busy(cd, now) ? "erupting now" : cd.clock.nextAt() == EruptionSchedule.NEVER ? "no eruption due"
-                    : "the next eruption in " + time(cd.clock.nextAt() - now);
             Eruption l = cd == null ? null : cd.last;
             say(c, String.format(Locale.ROOT, "  Caldera %d (%d vents, %d within reach): %s; %s", en.getKey(), en.getValue().size(),
-                    reach, next, l == null ? "no eruption yet" : lastLine(l, now)));
+                    reach, nextLine(cd, now), l == null ? "no eruption yet" : lastLine(l, now)));
             List<Net.Vent> vs = new ArrayList<>(en.getValue());
             vs.sort(Comparator.comparingDouble(v -> dist(v, here)));
             StringBuilder b = new StringBuilder("  vents:");
@@ -873,6 +915,13 @@ public final class Eruptions {
             }
             say(c, b.toString());
         }
+        // 0.29.6: the Calderas heard from afar, one line each
+        for (Map.Entry<Integer, List<Net.Vent>> en : heard) {
+            Caldera cd = CALDERAS.get(en.getKey());
+            Eruption l = cd == null ? null : cd.last;
+            say(c, String.format(Locale.ROOT, "  Caldera %d (%d vents), %d blocks off, heard from afar: %s; %s", en.getKey(), en.getValue().size(),
+                    Math.round(nearest(en.getValue(), here)), nextLine(cd, now), l == null ? "no eruption yet" : lastLine(l, now)));
+        }
         Eruption lc = lastCosted;
         say(c, lc == null ? String.format(Locale.ROOT, "  bombs in flight: %d; no burst yet", BOMBS.size())
                 : String.format(Locale.ROOT, "  bombs in flight: %d; the last burst cost %.2f ms a tick (at most %.2f)", BOMBS.size(),
@@ -880,8 +929,19 @@ public final class Eruptions {
         return 1;
     }
 
+    /** The status's account of Caldera {@code cd}'s next eruption (null: not woken). */
+    private static String nextLine(@Nullable Caldera cd, long now) {
+        return cd == null ? "asleep, with nobody near enough to wake it"
+                : busy(cd, now) ? "erupting now" : cd.clock.nextAt() == EruptionSchedule.NEVER ? "no eruption due"
+                : "the next eruption in " + time(cd.clock.nextAt() - now);
+    }
+
     /** The status's account of eruption {@code l}. */
     private static String lastLine(Eruption l, long now) {
+        if (l.distant) {
+            return String.format(Locale.ROOT, "the last %s ago from the vent at %d %d %d, a show heard from afar (nobody was near)",
+                    time(now - l.start), Mth.floor(l.vent.x), l.at.top(), Mth.floor(l.vent.z));
+        }
         return String.format(Locale.ROOT, "the last %s ago from the vent at %d %d %d, %d bombs (%d near a player): %d craters (%d blocks), %d into the lava",
                 time(now - l.start), Mth.floor(l.vent.x), l.at.top(), Mth.floor(l.vent.z), l.bombs, l.near, l.craters, l.craterBlocks, l.intoLava);
     }
@@ -904,7 +964,7 @@ public final class Eruptions {
         ERConfig cfg = ERConfig.INSTANCE;
         int range = cfg.eruptionRange.get();
         long now = level.getGameTime();
-        if (active(now) >= MAX_RUNNING) {
+        if (active(now, false) >= MAX_RUNNING) {
             c.getSource().sendFailure(Component.literal("There are already 3 eruptions running."));
             return 0;
         }
@@ -916,7 +976,8 @@ public final class Eruptions {
         Vents.Read at = null;
         boolean anyCovered = false;
         for (Net.Vent cand : vs) {
-            at = Vents.read(level, band, cand);
+            // a vent out of the loaded chunks erupts too, as the field made it (a show: none of its bombs could fly)
+            at = Vents.loaded(level, cand) ? Vents.read(level, band, cand) : Vents.estimate(band, cand);
             if (at != null && Vents.covered(at)) {
                 anyCovered = true;
                 continue;
@@ -948,7 +1009,7 @@ public final class Eruptions {
         }
         List<ServerPlayer> watchers = NearChunks.players(level, band);
         Eruption e = begin(level, cd, v, at, now, strength > 0 ? strength : sched.drawStrength(), seed != null ? seed : sched.drawSeed(), sched, s,
-                phase, watchers);
+                phase, watchers, false);
         String show = e.plan.length == 0 ? ""
                 : !level.isPositionEntityTicking(BlockPos.containing(v.x, at.startY(), v.z)) ? ", a show only: no ticking ground within reach of its bombs"
                 : at.room() - BombFlight.ROOM_OVER < BombFlight.APEX_MIN ? ", a show only: too little room over the vent for its bombs" : "";

@@ -52,7 +52,7 @@ public final class ERConfig {
             eruptionWarnSeconds, eruptionBurstSeconds, eruptionBlastPower, eruptionCraterRock, eruptionBombDamage, eruptionBombKnockback,
             eruptionCraterMagma, eruptionRisingScale;
     public final ForgeConfigSpec.IntValue eruptionWakeSeconds, eruptionBombs, eruptionBombsNear, eruptionNearMinBlocks, eruptionNearMaxBlocks,
-            eruptionVentNearBias, eruptionVentBurn, eruptionEjecta, eruptionRange, eruptionHeardRange;
+            eruptionVentNearBias, eruptionVentBurn, eruptionEjecta, eruptionRange, eruptionHeardRange, eruptionFarRange;
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     public final ForgeConfigSpec.IntValue resetChangesPerTick;
@@ -252,8 +252,9 @@ public final class ERConfig {
         b.pop();
 
         b.comment("Eruptions in the Caldera of the Basalt Galleries: a vent smokes and rumbles, then throws up a fountain of lava and lava bombs",
-                "that blow craters in the rock. Only Calderas near players erupt; they wake as the lava rises. Craters go back with the",
-                "terrain reset; with it off, bombs blow none. Read while the server runs.").push("eruptions");
+                "that blow craters in the rock. Only Calderas near players erupt (those within farRange as shows heard from afar); they",
+                "wake as the lava rises. Craters go back with the terrain reset; with it off, bombs blow none. Read while the server",
+                "runs.").push("eruptions");
         eruptionsEnabled = b.comment("Have eruptions.").define("enabled", true);
         eruptionMinMinutes = b.comment("Shortest time between two eruptions of one Caldera while the lava is calm, warns or drains (0: none then).")
                 .defineInRange("minMinutes", 3.0, 0.0, 240.0);
@@ -287,6 +288,10 @@ public final class ERConfig {
         eruptionRange = b.comment("A Caldera erupts while a player in or near the Galleries is within this many blocks of one of its vents (bombs",
                 "only within the server's simulation distance).").defineInRange("range", 192, 32, 320);
         eruptionHeardRange = b.comment("Players within this many blocks of an erupting vent see and hear it.").defineInRange("heardRange", 256, 64, 2048);
+        eruptionFarRange = b.comment("Players farther than heardRange from an erupting vent, up to this many blocks, hear it from afar: a muffled boom",
+                "and a low far roar, fainter with the distance (faintly in the Wasteland's lowest caves). A Caldera this near a player",
+                "erupts too, a show with no bombs, when none of its vents is within range. 0: eruptions are heard only within",
+                "heardRange, and only Calderas within range erupt.").defineInRange("farRange", 800, 0, 2048);
         b.pop();
 
         b.comment("The Basalt Galleries' terrain reset: while the lava stands full, everything changed in the Galleries since the last reset",

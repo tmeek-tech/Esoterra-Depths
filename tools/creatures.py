@@ -1229,28 +1229,41 @@ LURKER_FANG = ["#08070B", "#0E0D13", "#15131B", "#1D1A25", "#272330", "#35304A"]
 LURKER_GLINT = ["#4A4468", "#7486D2", "#AABAF6"]
 
 
-def _lurker_fang():
+def _lurker_fang(glint=None):
     """A Vent Urchin Spine (its drop): one of its long walking needles, broken off at its knee: a black needle from its
     thick broken root (bottom left) to a fine point (top right), a dull sheen along its upper side and dull light blue
-    rings down it where its neon bands were, its point still faintly pale."""
+    rings down it where its neon bands were, its point still faintly pale. {@code glint}: the rings' and the point's
+    colours, dark to pale (a coloured spine's, _spine_glint)."""
+    rings = glint or LURKER_GLINT
     img = blank()
     px = img.load()
     for x in range(2, 14):                                    # its shaft: one diagonal, thickened toward its root
         y = 15 - x
         band = x in (5, 8, 11)
-        put(px, x, y, LURKER_GLINT[1] if band else LURKER_FANG[3 if x > 9 else 2])
+        put(px, x, y, rings[1] if band else LURKER_FANG[3 if x > 9 else 2])
         if x <= 10:                                           # its shadowed side, under and right
-            put(px, x + 1, y, LURKER_GLINT[0] if band else LURKER_FANG[1])
+            put(px, x + 1, y, rings[0] if band else LURKER_FANG[1])
         if x <= 6:                                            # its lit side, over and left, near its root
-            put(px, x, y - 1, LURKER_GLINT[0] if band else LURKER_FANG[5 if x > 3 else 4])
-    put(px, 14, 1, LURKER_GLINT[2])                           # its point, still faintly pale
-    put(px, 13, 2, LURKER_GLINT[1])
+            put(px, x, y - 1, rings[0] if band else LURKER_FANG[5 if x > 3 else 4])
+    put(px, 14, 1, rings[2])                                  # its point, still faintly pale
+    put(px, 13, 2, rings[1])
     # its broken root: a ragged dark end with a little dull violet in it
     for x, y in ((1, 14), (2, 14), (1, 13)):
         put(px, x, y, LURKER_FANG[0])
     put(px, 3, 13, "#3B2E58")
     put(px, 2, 13, LURKER_FANG[1])
     return img
+
+
+
+def _spine_glint(neon):
+    """A coloured spine's rings, dark to pale: its spider's neon (textures.NEON_RGB, block.Neon) dimmed where the ring
+    turns away, as it is, and paled toward white at the point."""
+    from textures import NEON_RGB  # textures imports this file, so only once both are loaded
+    r, g, b = NEON_RGB[neon]
+    shade = lambda k: "#%02X%02X%02X" % (round(r * k), round(g * k), round(b * k))
+    pale = "#%02X%02X%02X" % tuple(round(c + (255 - c) * 0.45) for c in (r, g, b))
+    return [shade(0.42), shade(0.8), pale]
 
 
 PAINTERS = {
@@ -1264,4 +1277,7 @@ PAINTERS = {
     "item/skein_plate": _skein_plate,
     # the vent urchin's (0.21.0 as the chimney lurker's fang, 0.21.3 its spine)
     "item/chimney_lurker_fang": _lurker_fang,
+    # 0.29.1: a spine in its spider's colour (Taran's card pick "Its spider's colour"), its rings that neon
+    **{f"item/chimney_lurker_fang_{n}": (lambda n=n: _lurker_fang(_spine_glint(n)))
+       for n in ("magenta", "violet", "lime", "light_blue")},
 }

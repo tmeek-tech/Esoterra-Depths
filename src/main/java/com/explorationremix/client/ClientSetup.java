@@ -15,6 +15,7 @@ import com.explorationremix.client.render.MossbackRenderer;
 import com.explorationremix.client.render.SkeinRenderer;
 import com.explorationremix.client.render.StiltMantisRenderer;
 import com.explorationremix.client.render.TubeWormsRenderer;
+import com.explorationremix.creature.LurkerSpineItem;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERParticles;
@@ -51,6 +52,12 @@ public final class ClientSetup {
                 // the neon blocks, and since 0.20.2 the vent field's neon plants
                 if (item.get() instanceof BlockItem b && b.getBlock().defaultBlockState().hasProperty(NeonBlock.NEON)) ItemProperties.register(b, neon, colour);
             }
+            // 0.29.1: a Chimney Spider Spine in its spider's colour (LurkerSpineItem): 0 a plain spine, then a quarter a
+            // colour, 1/4 magenta to 1 light blue
+            ItemProperties.register(EREntities.CHIMNEY_LURKER_FANG.get(), neon, (stack, level, entity, seed) -> {
+                Neon n = LurkerSpineItem.colour(stack);
+                return n == null ? 0.0F : (n.ordinal() + 1) / (float) Neon.values().length;
+            });
         });
     }
 
