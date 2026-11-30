@@ -89,6 +89,7 @@ import fireflies  # noqa: E402  (0.7: the blue fireflies' glow, in a file of its
 import particles  # noqa: E402
 import giant_skein  # noqa: E402  (0.18.8: the giant Skein's drop, its spine)
 import amethyst_looks  # noqa: E402  (0.27.2: the palettes that recolour vanilla's amethyst into the mod's crystals)
+import den_looks  # noqa: E402  (0.28.6: the Mossback dens' nest, spore stalks, claw marks, shed skins and bone heap)
 PAINTERS.update(plants.PAINTERS)
 PAINTERS.update(plants_upper.PAINTERS)
 PAINTERS.update(plants_fern.PAINTERS)
@@ -102,6 +103,7 @@ PAINTERS.update(fireflies.PAINTERS)
 PAINTERS.update(particles.PAINTERS)
 PAINTERS.update(giant_skein.PAINTERS)
 PAINTERS.update(amethyst_looks.PAINTERS)
+PAINTERS.update(den_looks.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add

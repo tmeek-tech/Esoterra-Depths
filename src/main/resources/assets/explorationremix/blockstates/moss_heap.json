@@ -1,0 +1,140 @@
+{
+  "variants": {
+    "layers=1": [
+      {
+        "model": "explorationremix:block/moss_heap_height2"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height2",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height2",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height2",
+        "y": 270
+      }
+    ],
+    "layers=2": [
+      {
+        "model": "explorationremix:block/moss_heap_height4"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height4",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height4",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height4",
+        "y": 270
+      }
+    ],
+    "layers=3": [
+      {
+        "model": "explorationremix:block/moss_heap_height6"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height6",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height6",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height6",
+        "y": 270
+      }
+    ],
+    "layers=4": [
+      {
+        "model": "explorationremix:block/moss_heap_height8"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height8",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height8",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height8",
+        "y": 270
+      }
+    ],
+    "layers=5": [
+      {
+        "model": "explorationremix:block/moss_heap_height10"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height10",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height10",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height10",
+        "y": 270
+      }
+    ],
+    "layers=6": [
+      {
+        "model": "explorationremix:block/moss_heap_height12"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height12",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height12",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height12",
+        "y": 270
+      }
+    ],
+    "layers=7": [
+      {
+        "model": "explorationremix:block/moss_heap_height14"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height14",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height14",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height14",
+        "y": 270
+      }
+    ],
+    "layers=8": [
+      {
+        "model": "explorationremix:block/moss_heap_height16"
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height16",
+        "y": 90
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height16",
+        "y": 180
+      },
+      {
+        "model": "explorationremix:block/moss_heap_height16",
+        "y": 270
+      }
+    ]
+  }
+}

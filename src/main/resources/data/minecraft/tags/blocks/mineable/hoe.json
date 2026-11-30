@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "explorationremix:frost_moss",
-    "explorationremix:frost_moss_carpet"
+    "explorationremix:frost_moss_carpet",
+    "explorationremix:moss_heap",
+    "explorationremix:frost_moss_heap"
   ]
 }

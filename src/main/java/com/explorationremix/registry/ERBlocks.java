@@ -5,11 +5,14 @@ import com.explorationremix.block.BandStoneBlock;
 import com.explorationremix.block.BoneScrapsBlock;
 import com.explorationremix.block.BuddingSapphireBlock;
 import com.explorationremix.block.CavePlantBlock;
+import com.explorationremix.block.ClawMarksBlock;
+import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
 import com.explorationremix.block.HangingPlantBlock;
 import com.explorationremix.block.HangingVinesBlock;
 import com.explorationremix.block.HangingVinesPlantBlock;
+import com.explorationremix.block.HeapBlock;
 import com.explorationremix.block.Neon;
 import com.explorationremix.block.NeonBlock;
 import com.explorationremix.block.NeonMushroomsBlock;
@@ -343,6 +346,42 @@ public final class ERBlocks {
     public static final RegistryObject<Block> BONE_SCRAPS = block("bone_scraps", () -> new BoneScrapsBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.SAND).replaceable().noCollission().noOcclusion().strength(0.1F)
                     .sound(SoundType.BONE_BLOCK).pushReaction(PushReaction.DESTROY)));
+    // ---------------------------------------------------------------------------------- a den's look (0.28.6)
+    // Taran: "Can you improve the look of Mossback dens?" All laid by DenLairFeature round each den (world.feature.DenLair
+    // plans where): the nest of bedding with a scoop for each lizard, its rim of heaped moss, the bone heap beside it, the
+    // moss's glowing spore stalks round it, claw marks on the rock and shed skins. The den's own litter drops nothing.
+    /** The nest's bedding: four looks of moss and the same four of frost moss, thin litter with faint glowing specks. */
+    public static final RegistryObject<Block> MOSSBACK_NEST = block("mossback_nest", () -> new DenLitterBlock.Nest(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).replaceable().noCollission().noOcclusion().strength(0.1F)
+                    .sound(SoundType.MOSS_CARPET).noLootTable().pushReaction(PushReaction.DESTROY)));
+    /** The rim of heaped moss round a nest, in layers like snow; a moss carpet from it. */
+    public static final RegistryObject<Block> MOSS_HEAP = block("moss_heap", () -> new HeapBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(0.1F).sound(SoundType.MOSS).pushReaction(PushReaction.DESTROY)));
+    /** And a frost family's, of frost moss. */
+    public static final RegistryObject<Block> FROST_MOSS_HEAP = block("frost_moss_heap", () -> new HeapBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.1F).sound(SoundType.MOSS).pushReaction(PushReaction.DESTROY)));
+    /** The heap of picked bones beside a nest, in layers; a bone from it now and then. */
+    public static final RegistryObject<Block> BONE_PILE = block("bone_pile", () -> new HeapBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.BONE_BLOCK).pushReaction(PushReaction.DESTROY)));
+    /**
+     * The den moss's spore stalks: little stalks round the nest, each tipped with a capsule that glows faint green (the
+     * frost moss's light blue). They give no light of their own, so only the capsules shine and no dim brown light
+     * spreads round them; they are what shows of a den across a dark cave.
+     */
+    public static final RegistryObject<Block> SPORE_STALKS = block("spore_stalks",
+            () -> new CavePlantBlock(plant(MapColor.COLOR_LIGHT_GREEN, SoundType.MOSS_CARPET, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XZ),
+                    Block.box(3, 0, 3, 13, 11, 13)));
+    public static final RegistryObject<Block> FROST_SPORE_STALKS = block("frost_spore_stalks",
+            () -> new CavePlantBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.MOSS_CARPET, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XZ),
+                    Block.box(3, 0, 3, 13, 11, 13)));
+    /** Claw marks raked into the rock round a den: a sheet on a face of the rock, as glow lichen lies. */
+    public static final RegistryObject<Block> CLAW_MARKS = block("claw_marks", () -> new ClawMarksBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).replaceable().noCollission().strength(0.2F).sound(SoundType.STONE)
+                    .noLootTable().pushReaction(PushReaction.DESTROY)));
+    /** A skin a Mossback shed, lying about its den: a crumpled sheet, a foot's glove or the tail's sleeve. */
+    public static final RegistryObject<Block> SHED_SKIN = block("shed_skin", () -> new DenLitterBlock.Skin(
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).replaceable().noCollission().noOcclusion().strength(0.1F)
+                    .sound(SoundType.MOSS_CARPET).noLootTable().pushReaction(PushReaction.DESTROY)));
 
     // =========================================================================================== Deep Gardens round 2
     // The vent field, the Deep Gardens' caves from y -289 to -480 (world.terrain.GardensVentField). Taran's pick for its

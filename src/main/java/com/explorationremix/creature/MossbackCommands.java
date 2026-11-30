@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -499,8 +500,11 @@ public final class MossbackCommands {
             return 1;
         }
         for (Found f : found) {
-            say(c, String.format(Locale.ROOT, "%s, %.0f blocks, %s: %s", f.pos.toShortString(), Math.sqrt(f.pos.distToCenterSqr(p)),
-                    level.getBiome(f.pos).unwrapKey().map(k -> k.location().getPath()).orElse("?"), f.tile.describe(level, now)));
+            BlockState den = level.getBlockState(f.pos);
+            boolean frost = den.hasProperty(MossbackDen.FROST) && den.getValue(MossbackDen.FROST);
+            say(c, String.format(Locale.ROOT, "%s, %.0f blocks, %s, %s den: %s", f.pos.toShortString(), Math.sqrt(f.pos.distToCenterSqr(p)),
+                    level.getBiome(f.pos).unwrapKey().map(k -> k.location().getPath()).orElse("?"), frost ? "frost" : "moss",
+                    f.tile.describe(level, now)));
             for (String line : f.tile.describeMembers(level)) say(c, "  " + line);
         }
         return found.size();
