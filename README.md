@@ -115,7 +115,11 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   about 5 wide and 6 to 8 tall bend every 14 blocks or so and run at most 36 blocks from door to door between caves 15
   to 30 across, small fork rooms where three ways meet, a few short galleries and a great hall with an arch, on four
   storeys 25 apart joined by staged climbs. There are no dead ends: every room has at least two ways out. Its refuge,
-  the **Ash Hollows**, is two pale, bare domed rooms per cell, each cut into a quiet tunnel.
+  the **Ash Hollows**, is two pale, bare domed rooms per cell, each cut into a quiet tunnel. Their rock is tuff and smooth
+  basalt (no calcite or dripstone since 0.29.9), with patches of dead coral on the floors like the bones of an old reef:
+  beds of coral blocks four to nine across, two or three kinds in clumps, a few lumps a block high (never on a walking
+  line), coral creeping a few blocks up the walls they meet, and dead coral sprigs and fans on and around them. Past
+  each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches.
   **Heliozoa** (0.23.7; called Ember Urchins until 0.25.2) walk its tunnels, about one to every hundred blocks of
   them: each a black ball of cooled crust a block and a quarter across, glowing orange in its cracks, held up in the
   middle of the tunnel on thirty long springy spines braced on the walls, the floor and the roof, so that it fills the
