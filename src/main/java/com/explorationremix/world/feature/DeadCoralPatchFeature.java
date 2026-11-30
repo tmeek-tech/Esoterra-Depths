@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 
 /**
- * Patches of dead coral on the floors of the Ash Hollows, the Wasteland's refuge (0.29.8; Taran, 2026-11-30: "Can you
+ * Patches of dead coral on the floors of the Ash Hollows, the Wasteland's refuge (0.29.9; Taran, 2026-11-30: "Can you
  * remove calcite and dripstone from the Wasteland's refuges and add some dead corral in patches?"): the bones of an old
  * reef on the bare tuff and smooth basalt, grey like the rock round them, so the refuge stays bare and safe-looking. Each
  * patch is planned by {@link CoralPatch}: a bed of coral blocks in the floor, two or three kinds in clumps, a few lumps a

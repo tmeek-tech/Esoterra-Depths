@@ -868,7 +868,7 @@ public final class WastelandField {
     /**
      * {@link #ash} unclamped: 0.5 on the Ash Hollows' edge, falling below 0 further out (about 0.045 a block where the edge
      * is typical: -0.15 lies 15 blocks out from half the edge, 10 to 38 from nearly all of it, CoralPatchTest), so it tells
-     * how near a hollow the Wasteland's rock is. The dead coral thins out over it from the hollows into the tunnels (0.29.8,
+     * how near a hollow the Wasteland's rock is. The dead coral thins out over it from the hollows into the tunnels (0.29.9,
      * DeadCoralPatchFeature).
      */
     public double ashClimate(int x, int z) {

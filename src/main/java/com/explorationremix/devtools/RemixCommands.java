@@ -83,7 +83,7 @@ import java.util.Locale;
  *     1 red) or the n-th place of a deep biome (set pieces first, then nearest first). The Upper Caves' places are
  *     searched round the command's position, so {@code execute positioned} can aim the search. dead_coral and
  *     dead_coral_tunnel look down at the n-th patch of the Ash Hollows' dead coral, in a hollow or in the tunnels past
- *     its edge (CoralCommands, 0.29.8).</li>
+ *     its edge (CoralCommands, 0.29.9).</li>
  *     <li>{@code /remix slice [x|z] [half width]}: a picture of the blocks under you, written to remix_slices/</li>
  *     <li>{@code /remix census [radius]}: how overgrown and lit the caves around you are, per biome (PlantCensus)</li>
  *     <li>{@code /remix lava ...}: the Basalt Galleries' lava cycle: where it is, and setting, holding or lengthening it
@@ -819,7 +819,7 @@ public final class RemixCommands {
         if (name.equalsIgnoreCase("mossback")) return com.explorationremix.creature.MossbackCommands.look(c, pl, Math.max(0, n));
         if (name.equalsIgnoreCase("skein")) return com.explorationremix.creature.SkeinCommands.look(c, pl, Math.max(0, n));
         if (name.equalsIgnoreCase("giant")) return com.explorationremix.creature.GiantSkeinCommands.look(c, pl, Math.max(0, n));
-        // 0.29.8: the Ash Hollows' dead coral, in a hollow or in the tunnels past its edge (CoralCommands)
+        // 0.29.9: the Ash Hollows' dead coral, in a hollow or in the tunnels past its edge (CoralCommands)
         if (name.equalsIgnoreCase("dead_coral") || name.equalsIgnoreCase("dead_coral_tunnel"))
             return com.explorationremix.world.feature.CoralCommands.look(c, pl, Math.max(0, n), name.equalsIgnoreCase("dead_coral_tunnel"));
         String ent = entrance(name);

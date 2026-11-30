@@ -203,7 +203,7 @@ class PaletteLooksTest {
 
     /**
      * The Wasteland's stones (and the Galleries' top rows', which may take its look at the join). No calcite or dripstone
-     * since 0.29.8 (Taran, 2026-11-30: "Can you remove calcite and dripstone from the Wasteland's refuges and add some dead
+     * since 0.29.9 (Taran, 2026-11-30: "Can you remove calcite and dripstone from the Wasteland's refuges and add some dead
      * corral in patches?"): the Ash Hollows were the only place either grew.
      */
     private static final Set<Rock> WASTELAND_STONE = EnumSet.of(Rock.BASALT, Rock.SMOOTH_BASALT, Rock.BLACKSTONE,
@@ -234,7 +234,7 @@ class PaletteLooksTest {
     }
 
     /**
-     * The Ash Hollows, the Wasteland's refuge, without calcite or dripstone (0.29.8; Taran, 2026-11-30: "Can you remove
+     * The Ash Hollows, the Wasteland's refuge, without calcite or dripstone (0.29.9; Taran, 2026-11-30: "Can you remove
      * calcite and dripstone from the Wasteland's refuges and add some dead corral in patches?"). Tuff took the calcite's
      * flecks, seams and floors and smooth basalt the dripstone's floors, so over the join's rows their dry floor tops and
      * their walls are those two stones alone, each a fair share of them, with every look the noise fields can give.

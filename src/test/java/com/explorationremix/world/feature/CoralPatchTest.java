@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The dead coral patches of the Ash Hollows, the Wasteland's refuge ({@link CoralPatch}, {@link DeadCoralPatchFeature};
- * 0.29.8, Taran, 2026-11-30: "Can you remove calcite and dripstone from the Wasteland's refuges and add some dead corral in
+ * 0.29.9, Taran, 2026-11-30: "Can you remove calcite and dripstone from the Wasteland's refuges and add some dead corral in
  * patches?"), laid on rooms of their own: what each part of a patch may set and where, its size and kinds, its lumps' rules
  * (one block high, room to stand on them, off the walking channels, only with the walk check's leave), and that it follows
  * its floor, keeps off fluids and keeps to its area.

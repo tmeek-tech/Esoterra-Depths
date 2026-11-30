@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * One patch of dead coral on a cave floor, planned over a block query so the tests can lay it on their own blocks.
- * {@link DeadCoralPatchFeature} lays these in the Ash Hollows, the Wasteland's refuge (0.29.8; Taran, 2026-11-30: "Can you
+ * {@link DeadCoralPatchFeature} lays these in the Ash Hollows, the Wasteland's refuge (0.29.9; Taran, 2026-11-30: "Can you
  * remove calcite and dripstone from the Wasteland's refuges and add some dead corral in patches?").
  *
  * <p>A patch is the bones of an old reef on bare rock:

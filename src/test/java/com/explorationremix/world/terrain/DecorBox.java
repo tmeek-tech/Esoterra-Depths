@@ -61,7 +61,7 @@ final class DecorBox {
             "explorationremix:climb_vines", "explorationremix:open_way",
             // gives back the lava of the pockets another mod's slab pass filled with water (none in these blocks)
             "explorationremix:lava_pockets",
-            // 0.29.8: dead coral patches (DeadCoralPatchFeature), in the Ash Hollows and thinning out past them into the
+            // 0.29.9: dead coral patches (DeadCoralPatchFeature), in the Ash Hollows and thinning out past them into the
             // Wasteland's tunnels, turn rock to coral and put sprigs and fans, which nobody bumps into, in open blocks; their
             // only solid blocks in the way, the lumps a block high, keep off the walking channels and stand only where the
             // walks round them stay as they were (WalkWindow, CoralPatchTest)

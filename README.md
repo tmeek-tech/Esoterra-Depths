@@ -116,7 +116,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   to 30 across, small fork rooms where three ways meet, a few short galleries and a great hall with an arch, on four
   storeys 25 apart joined by staged climbs. There are no dead ends: every room has at least two ways out. Its refuge,
   the **Ash Hollows**, is two pale, bare domed rooms per cell, each cut into a quiet tunnel. Their rock is tuff and smooth
-  basalt (no calcite or dripstone since 0.29.8), with patches of dead coral on the floors like the bones of an old reef:
+  basalt (no calcite or dripstone since 0.29.9), with patches of dead coral on the floors like the bones of an old reef:
   beds of coral blocks four to nine across, two or three kinds in clumps, a few lumps a block high (never on a walking
   line), coral creeping a few blocks up the walls they meet, and dead coral sprigs and fans on and around them. Past
   each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches.

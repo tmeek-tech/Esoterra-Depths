@@ -90,7 +90,7 @@ public final class ERWorldgen {
     // 0.20.1: ice crusting the deep Frost Fern Grotto's walls (its glowing veins left with the glow ice in 0.20.7)
     public static final RegistryObject<Feature<IceCrustFeature.Config>> ICE_CRUST = FEATURES.register("ice_crust", () -> new IceCrustFeature(IceCrustFeature.Config.CODEC));
     public static final RegistryObject<Feature<TerracePoolsFeature.Config>> TERRACE_POOLS = FEATURES.register("terrace_pools", () -> new TerracePoolsFeature(TerracePoolsFeature.Config.CODEC));
-    // 0.29.8: patches of dead coral in the Ash Hollows, the Wasteland's refuge (Taran, 2026-11-30)
+    // 0.29.9: patches of dead coral in the Ash Hollows, the Wasteland's refuge (Taran, 2026-11-30)
     public static final RegistryObject<Feature<DeadCoralPatchFeature.Config>> DEAD_CORAL_PATCH = FEATURES.register("dead_coral_patch", () -> new DeadCoralPatchFeature(DeadCoralPatchFeature.Config.CODEC));
     public static final RegistryObject<Feature<ColumnClusterFeature.Config>> COLUMN_CLUSTER = FEATURES.register("column_cluster", () -> new ColumnClusterFeature(ColumnClusterFeature.Config.CODEC));
     public static final RegistryObject<Feature<FluidFallFeature.Config>> FLUID_FALL = FEATURES.register("fluid_fall", () -> new FluidFallFeature(FluidFallFeature.Config.CODEC));

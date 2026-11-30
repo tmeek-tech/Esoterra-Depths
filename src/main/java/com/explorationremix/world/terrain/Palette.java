@@ -507,7 +507,7 @@ public final class Palette {
      * Rock near open space in the Wasteland and the Galleries. Natural stone only (Taran, 2026-11-02: "Polished
      * blackstone doesn't fit. It looks too unnatural."), never Create's cut or layered forms, and no stripe at a fixed
      * height. The Wasteland: basalt, smooth basalt, blackstone and gilded blackstone, magma and tuff (calcite and dripstone
-     * until 0.29.8, in the Ash Hollows).
+     * until 0.29.9, in the Ash Hollows).
      * The Galleries (Taran, 2026-11-23: "Blackstone could be replaced with smooth basalt. Don't use scoria but scorchia
      * could be used sparingly. Remove ember crust."): basalt and smooth basalt, scorchia sparingly (a few columns, the
      * Caldera's cinder cones, thin bands in the Basalt Rifts), magma where the lava touches the rock, obsidian and a
@@ -552,7 +552,7 @@ public final class Palette {
                 return tubes(x, y, z, top, floor, ceil, wet, n);
             case ASH_HOLLOWS: {
                 // The Wasteland's refuge: bare rock that reads as safe against the dark, overgrown tunnels round it.
-                // Tuff and smooth basalt, walls and floors alike; no magma underfoot. Since 0.29.8 no calcite or dripstone
+                // Tuff and smooth basalt, walls and floors alike; no magma underfoot. Since 0.29.9 no calcite or dripstone
                 // (Taran, 2026-11-30: "Can you remove calcite and dripstone from the Wasteland's refuges and add some dead
                 // corral in patches?"): tuff took the calcite's flecks, seams and pale floors, smooth basalt the
                 // dripstone's floors, and the pale accent is the dead coral's patches (DeadCoralPatchFeature).
