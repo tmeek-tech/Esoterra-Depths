@@ -132,6 +132,10 @@ public final class Plans {
         /** Arc length of the den rift's middle line at its far end, past the lower landing (it starts at -{@link #LINE_BACK}). */
         public double lineEnd() { return lineS[lineS.length - 1]; }
 
+        /** The den rift's middle line's end behind the upper landing, {@link #LINE_BACK} behind its centre, across. */
+        public double backX() { return lineX[0]; }
+        public double backZ() { return lineZ[0]; }
+
         /**
          * The den rift's floor at arc length s along its middle line: level with the upper landing's floor behind its
          * centre, then evenly down to a block over the lower landing's, which it reaches as the line comes to the lower
