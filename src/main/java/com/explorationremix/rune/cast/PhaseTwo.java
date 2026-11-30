@@ -23,7 +23,7 @@ import java.util.List;
 /**
  * What the sword actives do in their second phase (awake while the caster's XP level is the rune's level or more), where
  * it is more than a number: Spark forks, Orb pulls and bursts, Burst's shockwave, Cleave's wave, Field's mire and Dash's
- * charge. Shard's hail is in FlyingRune, Barrier's bulwark and Reel's long line in Instants and Grapples, and the bow
+ * charge. Shard's hail is in FlyingRune, Reel's long line in Instants and Grapples, and the bow
  * actives' second phases in BowRunes. What a second phase makes strikes under its own number, so it may strike what the
  * rune itself struck (a shockwave hits what the burst hit).
  */
@@ -162,7 +162,7 @@ final class PhaseTwo {
             double along = rel.dot(flat), across = Math.abs(rel.dot(side));
             if (along < -0.6 || along > WAVE_STEP + 0.6 || across > halfWidth + t.body().getBbWidth() * 0.5 || Math.abs(rel.y) > 1.6) continue;
             if (!ctx.firstStrike(w, t.body())) continue;
-            RuneHits.strike(ctx, w, t.body(), t.box(), m, flat, damage, 0.5F, null, at);
+            RuneHits.strike(ctx, w, t.body(), t.box(), m, flat, damage, ctx.holds() ? 0.0F : 0.5F, null, at);
         }
         RuneFx.wave(l, end, flat, (float) halfWidth, RuneFx.colour(w.rune, w.element), w.element);
         if (wall) {

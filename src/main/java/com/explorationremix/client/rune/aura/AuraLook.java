@@ -31,7 +31,6 @@ import java.util.List;
  *   <li>Burst: a heartbeat: two rings thump out from the middle of the blade, again and again.</li>
  *   <li>Cleave: a bright sheen runs up each edge, honed light, while the edges glow.</li>
  *   <li>Field: a slow mist drifts up through the shell and spills past the edges.</li>
- *   <li>Barrier: a lattice of panes, one pane lighting after another.</li>
  *   <li>Dash: streaks race from the tip to the hilt, as if it were already moving.</li>
  *   <li>Reel: a dotted line winds round the blade and reels in towards the hand.</li>
  *   <li>Glow (bows): soft flecks fade in and out along the limbs, like fireflies.</li>
@@ -275,7 +274,6 @@ public final class AuraLook {
             case BURST -> burst(c, w, t, white);
             case CLEAVE -> cleave(c, w, t, white);
             case FIELD -> field(c, t, seed, white);
-            case BARRIER -> barrier(c, w, t, seed, white);
             case DASH -> dash(c, t, seed, white);
             case REEL -> reel(c, w, t, white);
             case GLOW -> glow(c, t, seed, white);
@@ -437,51 +435,6 @@ public final class AuraLook {
         float breath = 0.85F + 0.15F * (float) Math.sin(t * 0.08F);
         white[0] = 0.15F * mist;
         return (0.07F + 0.55F * mist) * breath;
-    }
-
-    /**
-     * Barrier: a force field: a bright skin on the weapon's outline and just off it (its rim's one ring), with ripples
-     * running along it from the hand to the tip, a faint lattice of panes on the weapon, and one pane flashing after
-     * another.
-     */
-    static final float PANE = 3.0F, PANE_EVERY = 7.0F, PANE_LIFE = 14.0F, RIPPLE = 24.0F;
-
-    static float barrier(Cell c, Weapon w, float t, int seed, float[] white) {
-        float lum = 0.06F;
-        float wh = 0.0F;
-        float ripple = 0.5F + 0.5F * (float) Math.sin(6.283F * (c.a / 7.0F - t / RIPPLE));
-        ripple *= ripple;
-        if (c.out > 0 && c.out <= 1.5F) {
-            // the skin (the fade takes the corners down a little, so it reads as a smooth bubble)
-            lum += 0.34F + 0.5F * ripple;
-            wh = 0.3F + 0.35F * ripple;
-        } else if (c.in == 1.0F) {
-            // the outline carries the skin too, now that the shell keeps close to the weapon (0.26.9)
-            lum += 0.22F + 0.32F * ripple;
-            wh = 0.2F + 0.25F * ripple;
-        }
-        float ra = c.a / PANE;
-        int row = (int) Math.floor(ra);
-        float off = (row & 1) == 0 ? 0.0F : 0.5F;
-        float rc = (c.across + 20.0F) / PANE + off;
-        int col = (int) Math.floor(rc);
-        float la = ra - row, lc = rc - col;
-        boolean line = la < 0.34F || lc < 0.34F;
-        if (line && c.out == 0) lum += 0.08F;
-        // panes light one after another
-        int rows = Math.max(1, (int) Math.ceil(w.length / PANE));
-        int c0 = (int) Math.floor((20.0F - w.half - 1.0F) / PANE), c1 = (int) Math.floor((20.0F + w.half + 1.0F) / PANE + 0.5F);
-        long last = (long) Math.floor(t / PANE_EVERY);
-        for (long j = last; j >= last - (long) Math.ceil(PANE_LIFE / PANE_EVERY); j--) {
-            int h = mix(seed * 0x45D9F3B ^ mix((int) j));
-            int pr = (int) (unit(h) * rows), pc = c0 + (int) (unit(mix(h)) * Math.max(1, c1 - c0 + 1));
-            if (pr != row || pc != col || c.out > 0) continue;
-            float g = flash(t - j * PANE_EVERY, 2.0F, 5.0F);
-            lum += (line ? 0.35F : 0.6F) * g;
-            wh = Math.max(wh, 0.4F * g);
-        }
-        white[0] = wh;
-        return lum;
     }
 
     /** Dash: streaks race from the tip to the hilt in a few lanes, each with a bright head and a fading tail. */

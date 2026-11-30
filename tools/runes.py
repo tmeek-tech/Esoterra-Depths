@@ -9,8 +9,8 @@ changes from one rune to the next, and each glyph is drawn by hand on a 10 by 10
 16.
 
 This file also paints the textures the rune renderers tint (textures/entity/rune: white on transparent, a bright core
-and a soft alpha falloff), the blocks runes make for a while (Barrier glass, Frost's ice, Glow's light, a struck fern's
-unrolled fronds, a Rope arrow's rope), and
+and a soft alpha falloff), the blocks runes make for a while (Frost's ice, Glow's light, a struck fern's unrolled fronds, a
+Rope arrow's rope; Barrier's rune glass went with Barrier in 0.27.0), and
 writes the rune data: the item tags by the layer a rune is first found in (and each layer's collect runes), the rune
 damage type (shields never block it), Create's tag that keeps contraptions from carrying the rune blocks off, the loot
 modifier that makes the world's loot plain now that the enchanting table sets runes, and the English names.
@@ -39,7 +39,7 @@ ELEMENT_JAVA = os.path.join(ROOT, "src/main/java/com/explorationremix/rune/engin
 # kind is the socket it goes in (RuneKind: action is the active socket; effect and collect are armor's, tool a tool's);
 # the layer is where a rune is first found: 0 the Upper Caves, 1 the Blue Reaches, 2 the Deep Gardens. Some ids are
 # older than their names, so runes already found keep working: Overflow is "after" (once "After a Moment", then
-# Echo), Return is "arc".
+# Echo), Return is "arc". Barrier was taken out in 0.27.0: its id reads as Cleave and its item became Cleave's (ERRemaps).
 RUNES = {
     # sword actives
     "spark": ("Spark", "action", 0),
@@ -48,7 +48,6 @@ RUNES = {
     "burst": ("Burst", "action", 0),
     "cleave": ("Cleave", "action", 0),
     "field": ("Field", "action", 1),
-    "barrier": ("Barrier", "action", 0),
     "dash": ("Dash", "action", 0),
     "reel": ("Reel", "action", 1),
     # bow and crossbow actives: each goes off where its arrow lands
@@ -111,9 +110,8 @@ DESC = {
     "shard": "A close spray of five needles, each striking for itself, hardest up close.",
     "orb": "A slow, heavy ball that hits for 7.",
     "burst": "A blast all round you; hits for 6. Your own blast throws you but never hurts you.",
-    "cleave": "A wide slash in front of you; hits for 6.",
+    "cleave": "A chain of wide slashes in front of you, five a second, each hitting for 3, until the energy runs out; the last is twice as wide and hard. Press again, swing or raise your guard to stop.",
     "field": "A patch on the ground that pulses into all who stand in it, with your weapon's element. Cast in the air, it drops to the floor.",
-    "barrier": "A wall of rune glass across your aim, for 8 seconds.",
     "dash": "Throws you along your aim.",
     "reel": "Yanks a creature toward you, or pulls you to the wall it catches, up over its top when it can. Reaches 16 blocks; sneak to let go.",
     "glow": "A flare: where the arrow sticks, a light burns for a minute; a creature it strikes glows through walls.",
@@ -123,7 +121,7 @@ DESC = {
     "mine": "A mine stays where the arrow lands, and goes off when a hostile creature comes near.",
     "swift": "Faster, with a shorter delay.",
     "heavy": "Hits harder and knocks back further, but slower.",
-    "wide": "Bigger: a wider blast, a longer wall, a fatter bolt.",
+    "wide": "Bigger: a wider blast or slash, a fatter bolt.",
     "seek": "Bends toward the nearest creature that is fighting you.",
     "arc": "Flies out and comes back to you, striking what it passes both ways.",
     "bounce": "Bounces off walls instead of stopping.",
@@ -164,7 +162,7 @@ DESC = {
 # The blocks runes make for a while (RuneRegistry: TempBlock). They have no items and drop nothing. rune_frond is a
 # struck silver fern's fronds, unrolled down the rock (0.18.7, RunePlants); its textures are the fern's, painted with
 # the other plants (plants_upper.py). rune_lantern is Lantern's light, which follows the player: it is never drawn.
-BLOCKS = {"rune_barrier": "Rune Barrier", "rune_ice": "Rune Ice", "rune_light": "Rune Light", "rune_frond": "Unrolled Fronds",
+BLOCKS = {"rune_ice": "Rune Ice", "rune_light": "Rune Light", "rune_frond": "Unrolled Fronds",
           "rune_lantern": "Rune Lantern", "rune_rope": "Rune Rope"}
 ENTITIES = {"rune_bolt": "Rune Bolt", "rune_field": "Rune Field", "rune_mote": "Siphon Mote"}
 
@@ -197,7 +195,9 @@ LANG = {
     f"rune.{MOD}.collect_three": "On three pieces: %s",
     f"rune.{MOD}.collect_full": "Full set: %s",
     f"rune.{MOD}.cost": "Costs %s energy",
+    f"rune.{MOD}.cost_slash": "Costs %s energy a slash",
     f"rune.{MOD}.cost_each": "Adds %s energy to the cast it changes",
+    f"rune.{MOD}.cost_each_chain": "Adds %s energy to the cast it changes, %s to each slash of a Cleave",
     f"rune.{MOD}.phase_two": "Phase two at level %s: %s",
     f"rune.{MOD}.set_at_table": "Set it into your gear at an enchanting table",
     f"rune.{MOD}.no_runes": "No runes: set them at an enchanting table",
@@ -468,19 +468,6 @@ GLYPHS = {
         ".##....##.",
         "...####...",
         "..........",
-        "..........",
-    ],
-    # a short brick wall
-    "barrier": [
-        "..........",
-        "..........",
-        "##########",
-        "#...#....#",
-        "#...#....#",
-        "##########",
-        "#.#....#.#",
-        "#.#....#.#",
-        "##########",
         "..........",
     ],
     # a double chevron
@@ -1189,33 +1176,6 @@ ENTITY_TEXTURES = {
 
 # =============================================================================================== the blocks
 
-def rune_barrier():
-    """Rune glass: clear pale blue, a brighter edge, a faint glowing rune across it."""
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    rng = random.Random(7411)
-    for y in range(16):
-        for x in range(16):
-            edge = x in (0, 15) or y in (0, 15)
-            if edge:
-                px[x, y] = (196, 236, 255, 170 if (x in (0, 15) and y in (0, 15)) else 150)
-            else:
-                px[x, y] = (150, 214, 250, 72 + rng.choice([0, 0, 0, 8]))
-    # a sheen across the top left corner
-    for (x, y) in ((2, 4), (3, 3), (4, 2), (2, 6), (3, 5), (4, 4), (5, 3), (6, 2)):
-        px[x, y] = (214, 244, 255, 120)
-    # the rune: a stem with two arms raised (protection), faint but lit
-    rune = [(8, y) for y in range(5, 13)] + [(7, 7), (6, 6), (5, 5), (9, 7), (10, 6), (11, 5)]
-    for (x, y) in rune:
-        for (nx, ny) in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
-            if (nx, ny) not in rune and 0 < nx < 15 and 0 < ny < 15:
-                r, g, b, al = px[nx, ny]
-                px[nx, ny] = (max(r, 180), max(g, 230), 255, max(al, 104))
-    for (x, y) in rune:
-        px[x, y] = (226, 248, 255, 190)
-    return img
-
-
 def rune_ice():
     """Clear pale ice with a few fine white cracks, which run on across the edges so a sheet of it tiles."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -1291,7 +1251,7 @@ def rune_rope(fast=False, end=False):
     return img
 
 
-BLOCK_TEXTURES = {"rune_barrier": rune_barrier, "rune_ice": rune_ice, "rune_light": rune_light,
+BLOCK_TEXTURES = {"rune_ice": rune_ice, "rune_light": rune_light,
                   "rune_rope": rune_rope, "rune_rope_end": lambda: rune_rope(end=True),
                   "rune_rope_fast": lambda: rune_rope(fast=True), "rune_rope_fast_end": lambda: rune_rope(fast=True, end=True)}
 
@@ -1394,15 +1354,13 @@ def frond_states():
 
 
 def block_models():
-    """Barrier glass and ice are clear full blocks; Glow's light a tiny bright cube that light comes from; a fern's
+    """Ice is a clear full block; Glow's light a tiny bright cube that light comes from; a fern's
     unrolled fronds (frond_models); Lantern's light nothing at all (it is never drawn, only its breaking dust)."""
     six = ("down", "up", "north", "south", "west", "east")
     light = f"{MOD}:block/rune_light"
     ropes = {look: rope_model(look) for look in ("rune_rope", "rune_rope_end", "rune_rope_fast", "rune_rope_fast_end")}
     ropes.update({look + "_lip": rope_lip_model(look) for look in ("rune_rope", "rune_rope_fast")})
     return dict(frond_models(), **ropes, **{
-        "rune_barrier": {"parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent",
-                         "textures": {"all": f"{MOD}:block/rune_barrier"}},
         "rune_ice": {"parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent",
                      "textures": {"all": f"{MOD}:block/rune_ice"}},
         "rune_lantern": {"textures": {"particle": light}},

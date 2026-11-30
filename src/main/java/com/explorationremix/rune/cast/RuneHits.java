@@ -167,7 +167,7 @@ public final class RuneHits {
         float mult = r == Reactions.Reaction.SHATTER ? Reactions.SHATTER_MULT : r == Reactions.Reaction.THAW ? Reactions.THAW_MULT : 1.0F;
         if (damage <= 0.0F && mult > 1.0F) damage = 2.0F * ctx.power;      // an arrow's shatter or thaw still adds its bit
         else damage *= mult;
-        if (a.element == Element.TIDE) push += 0.15F;
+        if (a.element == Element.TIDE && !ctx.holds()) push += 0.15F;
         boolean hurt;
         // the hit wears the creature's poise as this rune does: an Orb hard, a Field's pulse a little
         com.explorationremix.combat.CombatEvents.runePoise(poise(a));
