@@ -114,9 +114,10 @@ public final class AuraLook {
      */
     public static final int LOOK_BLUE = 0xA8CCFF;
     /**
-     * How far an element passive tints the light blue towards its own colour: 0.24.7 took the element's full colour,
-     * 0.26.0 a light tint, 0.4 ("make it a lighter color change for elements"); since 0.26.9 between the two (Taran, 30
-     * Nov 2026: "make the element color change somewhere between how it was in 0.24.7 and how it is in 0.26.0").
+     * How far an element passive tints the light blue towards its own colour: 0.24.7 took the element's full colour, and
+     * the review build 0.26.0 a light tint, 0.4 (Taran, 30 Nov 2026: "make it a lighter color change for elements"); 0.26.9
+     * goes between the two (Taran, later that day: "make the element color change somewhere between how it was in 0.24.7
+     * and how it is in 0.26.0").
      */
     public static final float ELEMENT_TINT = 0.7F;
 
@@ -301,7 +302,7 @@ public final class AuraLook {
             float reach = (0.5F + 0.4F * unit(mix(h ^ 0x51ED27))) * w.length;
             float a0 = unit(mix(h ^ 0x1B873593)) * Math.max(0.0F, w.length - reach);
             if (c.a < a0 - 0.5F || c.a > a0 + reach + 0.5F) continue;
-            // on the blade itself (0.26.0: the shell reaches only a texel past it now)
+            // on the blade itself (0.26.9: the shell reaches only a texel past it now)
             float lane = (unit(mix(h ^ 0x68E31DA4)) - 0.5F) * 2.0F * Math.max(0.5F, w.half - 0.5F);
             float path = lane + zigzag(c.a, h, 1.25F);
             float hit = 1.0F - Math.abs(c.across - path) / 0.95F;
@@ -370,7 +371,7 @@ public final class AuraLook {
                 * gauss((c.a - mid) * (c.a - mid) + c.across * c.across, 0.12F * w.length + 0.8F);
         float lum = WEAPON_BASE + well;
         float best = 0.0F;
-        // on the shell's ring round the weapon (0.26.0: the shell reaches only a texel past it now; until then 1.6, and the
+        // on the shell's ring round the weapon (0.26.9: the shell reaches only a texel past it now; until then 1.6, and the
         // motes circled two texels out)
         float reach = w.half + 0.75F;
         for (int k = 0; k < 3; k++) {
@@ -455,7 +456,7 @@ public final class AuraLook {
             lum += 0.34F + 0.5F * ripple;
             wh = 0.3F + 0.35F * ripple;
         } else if (c.in == 1.0F) {
-            // the outline carries the skin too, now that the shell keeps close to the weapon (0.26.0)
+            // the outline carries the skin too, now that the shell keeps close to the weapon (0.26.9)
             lum += 0.22F + 0.32F * ripple;
             wh = 0.2F + 0.25F * ripple;
         }

@@ -6,7 +6,7 @@ import com.explorationremix.rune.engine.RuneId;
 /**
  * The colour each active rune's casts are drawn in (its bolts, flashes and rings), or its element's when the weapon
  * carries an element passive. Pure; RuneFx reads it. (The weapon's own look in the hand read it too, 0.24.7 to 0.25.7;
- * since 0.26.0 the looks are all one light blue, AuraLook.weaponColour.)
+ * since 0.26.9 the looks are all one light blue, AuraLook.weaponColour.)
  */
 public final class CastColours {
     private CastColours() {}
