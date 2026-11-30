@@ -32,8 +32,8 @@ HIDE, FERN = MOSS["hide"], MOSS["fern"]
 # yellow would run to white in daylight)
 MOSS_GLOW = ["#5FA82C", "#86CC3E"]
 SHELL, DARK = creatures.SKEIN_PALETTE["shell"], creatures.SKEIN_PALETTE["dark"]
-# the rims a bluer light blue than the creature's own (Taran: no cyan)
-RIM = ["#5B93CF", "#7FB2E3", "#B5D6F5"]
+# the rims a bluer light blue than the creature's own (Taran: no cyan), as the Skein Plate's own (0.29.8)
+RIM = creatures.PLATE_RIM
 
 
 def rgba(hex_colour):
@@ -287,6 +287,187 @@ def mossback_inner(rng):
     return t
 
 
+# =============================================================================================== icons
+# 0.29.8 (Taran 2026-11-30: "make unique overlays for the item textures for each piece of plated armor"): what each
+# plating adds to the icon of each kind of piece, drawn over the piece's own icon as leather armor's second layer is
+# (client.plating.PlatingIcons): textures/item/plating/<kind>_<piece>, and its model. Drawn for vanilla's armor icons,
+# whose outlines are the same in every material (OUTLINES) but for two: the turtle shell sits a pixel lower than other
+# helmets and netherite boots are narrower at the top, so those have overlays of their own, <kind>_<piece>_<shape>
+# (SHAPES, in step with plating.Plating.ICON_SHAPES). The game gives every piece, other mods' too, the one that best
+# fits its icon. In the drops' own colours (creatures.py):
+#   Mossback Hide: e and E the hide's edge (in shadow, lit), h hide, H its pale underside where an edge curls, b the
+#   palest of it, s a marking, m and M the moss matted on it.
+#   Skein Plate: d a plate's dark upper edge, p plate (lighter toward its rim), g a glint, k the seam, r and R its rim.
+ICONS = {
+    ("mossback", "helmet"): [
+        "................",
+        "................",
+        "................",
+        ".....EmMMmE.....",
+        "....EhhmMhhe....",
+        "...EhshhmhhsE...",
+        "...EHh.hh.hHe...",
+        "...eb......be...",
+        "...e............",
+    ],
+    ("skein", "helmet"): [
+        "................",
+        "................",
+        "................",
+        ".....dddddd.....",
+        "....dpgppkpd....",
+        "...dpgppppkpd...",
+        "...rrRRrrrrrr...",
+    ],
+    ("mossback", "chestplate"): [
+        "................",
+        "................",
+        ".EmMmE....EmMmE.",
+        ".EhshE....Ehshe.",
+        ".EhhhHe..EHhhhe.",
+        ".ehhsHe..eHshhe.",
+        ".eHbHe....eHbHe.",
+        "..e..e....e..e..",
+    ],
+    ("skein", "chestplate"): [
+        "................",
+        "................",
+        ".ddddd....ddddd.",
+        ".dpgpd....dpgpd.",
+        ".dpppd....dpppd.",
+        ".rrRrrr..rrrRrr.",
+        "................",
+        "................",
+        "...dddddddddd...",
+        "...dpgppkpppd...",
+        "...dpppppkppd...",
+        "...rrRRrrrrrr...",
+    ],
+    ("mossback", "leggings"): [
+        "................",
+        "................",
+        "....EmMMmmE.....",
+        "...EhhshhhshE...",
+        "...EHhhHHhhHe...",
+        "...Ehs....sHe...",
+        "...eH......He...",
+        "...eb......be...",
+        "...e........e...",
+    ],
+    ("skein", "leggings"): [
+        "................",
+        "................",
+        "....dddddddd....",
+        "...dpgppkpppd...",
+        "...rrrRRrrrrr...",
+        "................",
+        "...dppd..dppd...",
+        "...dgpd..dgpd...",
+        "...rRrr..rrRr...",
+    ],
+    ("mossback", "boots"): [
+        "................",
+        "................",
+        "................",
+        "....EMm..mME....",
+        "...Ehsh..hshe...",
+        "...eHHe..eHHe...",
+        "...e.be..eb.e...",
+    ],
+    ("skein", "boots"): [
+        "................",
+        "................",
+        "................",
+        "....ddd..ddd....",
+        "...dpgd..dpgd...",
+        "...dppd..dppd...",
+        "...rRrr..rrRr...",
+        "................",
+        "................",
+        "..dppp....pppd..",
+        ".rrRrr....rrRrr.",
+    ],
+}
+# netherite boots' tops, rows 3 to 5: narrower, and out at the boots' outer sides
+NETHERITE_TOPS = {
+    "mossback": ["...EM......ME...", "...Ehs....she...", "...eHH....HHe..."],
+    "skein": ["...dd......dd...", "...dgd....dgd...", "...dpd....dpd..."],
+}
+# each piece's shapes, the usual one ("") first: how each other one's overlay is made from the usual one's
+SHAPES = {
+    "helmet": {"": lambda kind, rows: rows, "turtle": lambda kind, rows: ["." * 16] + rows},
+    "chestplate": {"": lambda kind, rows: rows},
+    "leggings": {"": lambda kind, rows: rows},
+    "boots": {"": lambda kind, rows: rows, "netherite": lambda kind, rows: rows[:3] + NETHERITE_TOPS[kind] + rows[6:]},
+}
+
+
+def _outline(top, *runs):
+    """An icon's outline: its rows from row {@code top}, each run a row and how many times it repeats."""
+    rows = ["." * 16] * top
+    for row, n in runs:
+        rows += [row] * n
+    return rows + ["." * 16] * (16 - len(rows))
+
+
+# vanilla's armor icons' outlines (iron's, and gold's, diamond's, chainmail's, netherite's and both of leather's layers
+# together are the same), and the two shapes' own; each overlay keeps inside its own
+OUTLINES = {
+    "helmet": _outline(3, (".....######.....", 1), ("....########....", 1), ("...##########...", 6), ("....##....##....", 1)),
+    "helmet_turtle": _outline(4, (".....######.....", 1), ("....########....", 1), ("...##########...", 5),
+                              ("....##....##....", 1)),
+    "chestplate": _outline(2, (".#####....#####.", 2), (".######..######.", 1), (".##############.", 3),
+                           ("...##########...", 5), ("....########....", 1), (".....######.....", 1)),
+    "leggings": _outline(2, ("....########....", 1), ("...##########...", 4), ("...####..####...", 7)),
+    "boots": _outline(3, ("....###..###....", 1), ("...####..####...", 5), ("..#####..#####..", 1),
+                      (".######..######.", 2), (".####......####.", 1)),
+    "boots_netherite": _outline(3, ("...##......##...", 1), ("...###....###...", 2), ("...####..####...", 3),
+                                ("..#####..#####..", 1), (".######..######.", 2), (".####......####.", 1)),
+}
+
+
+def _icon_colour(ch, x, y, rows, rng):
+    P = creatures
+    if ch == "h":                                   # hide: scales, their tops lit in a lattice, darker to the right
+        sx, sy = (x + (y // 2) % 2) % 2, y % 2
+        light = 4 + ((sx, sy) == (0, 0)) - ((sx, sy) == (1, 1)) - (x > 8)
+        return P.PELT[max(2, min(6, light + rng.choice([0, 0, 0, -1])))]
+    if ch == "p":                                   # plate: lighter toward its rim below, darker to the right
+        below = 0
+        while y + below + 1 < 16 and rows[y + below + 1][x] in "pgk":
+            below += 1
+        return P.PLATE_SHELL[max(2, min(6, 5 - below - (x > 8)))]
+    return {
+        "e": P.PELT_EDGE[0], "E": P.PELT_EDGE[1], "s": P.PELT_SPOT[1 if x < 8 else 0], "m": P.PELT_MOSS[2],
+        "M": P.PELT_MOSS[4], "b": P.PELT_BELLY[3], "H": P.PELT_BELLY[2 if (x + y) % 2 else 1],
+        "d": P.PLATE_DARK[2 if x < 8 else 1], "g": P.PLATE_RIM[2], "k": P.PLATE_RIM[0],
+        "r": P.PLATE_RIM[1 if x < 9 else 0], "R": P.PLATE_RIM[2],
+    }[ch]
+
+
+def icons():
+    """Each overlay: name -> image, every piece's usual one and its other shapes'."""
+    out = {}
+    for (kind, piece), usual in ICONS.items():
+        for shape, make in SHAPES[piece].items():
+            rows = make(kind, usual)
+            rows = rows + ["." * 16] * (16 - len(rows))
+            assert len(rows) == 16 and all(len(r) == 16 for r in rows), (kind, piece, shape)
+            name = f"{kind}_{piece}" + (f"_{shape}" if shape else "")
+            outline = OUTLINES[piece + (f"_{shape}" if shape else "")]
+            rng = random.Random(name)
+            img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+            px = img.load()
+            for y, row in enumerate(rows):
+                for x, ch in enumerate(row):
+                    if ch == ".":
+                        continue
+                    assert outline[y][x] == "#", f"{name}: ({x}, {y}) is past the piece's edge"
+                    px[x, y] = rgba(_icon_colour(ch, x, y, rows, rng))
+            out[name] = img
+    return out
+
+
 # =============================================================================================== writing
 LOOKS = {"skein": (skein_outer, skein_inner), "mossback": (mossback_outer, mossback_inner)}
 
@@ -313,13 +494,21 @@ NAMES = {
 
 
 def write_all(assets, data, write_json):
-    """The plating's textures (textures/models/plating), its recipe and its words (returned for the lang file)."""
+    """The plating's textures (textures/models/plating), its icons' overlays (textures/item/plating, ICONS), its recipe
+    and its words (returned for the lang file)."""
     tex_dir = os.path.join(assets, "textures", "models", "plating")
     os.makedirs(tex_dir, exist_ok=True)
     made = textures()
     assert "mossback_outer_glow" in made and "mossback_inner_glow" in made, "the Mossback plating's markings glow"
     for name, img in made.items():
         img.save(os.path.join(tex_dir, name + ".png"))
+    # 0.29.8: the overlays on a plated piece's icon, each with its model (client.plating.PlatingIcons bakes them)
+    icon_dir = os.path.join(assets, "textures", "item", "plating")
+    os.makedirs(icon_dir, exist_ok=True)
+    for name, img in icons().items():
+        img.save(os.path.join(icon_dir, name + ".png"))
+        write_json(os.path.join(assets, "models", "item", "plating", name + ".json"),
+                   {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/plating/{name}"}})
     write_json(os.path.join(data, "recipes", "plating.json"), {"type": f"{MOD}:plating"})
     return dict(NAMES)
 
