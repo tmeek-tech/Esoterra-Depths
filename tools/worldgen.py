@@ -418,6 +418,18 @@ FEATURES = []
 SET_PIECES = {"silver_fern_rift", "ivory_root_cavern"}
 
 
+def dead_coral(**extra):
+    """Dead coral patches (0.29.9, DeadCoralPatchFeature, planned by CoralPatch; Taran, 2026-11-30: "Can you remove
+    calcite and dripstone from the Wasteland's refuges and add some dead corral in patches?"), with the cards' picks: a
+    bed of coral blocks with sprigs and fans, 4 to 9 blocks across, two or three kinds in clumps, one to three lumps a
+    block high off the walking lines, creeping up to three rows up the walls. extra adds the Wasteland's thinning out
+    past the hollows (outside, fade_to)."""
+    config = {"radius": 4.5, "kinds": uniform(2, 3), "lumps": uniform(1, 3), "sprig_chance": 0.4, "fan_share": 0.45,
+              "wall_fan_chance": 0.35, "creep": 3}
+    config.update(extra)
+    return {"type": f"{MOD}:dead_coral_patch", "config": config}
+
+
 def feature(name, step, biomes, configured, placement):
     # In the upper layer, aim the tries of a set piece's own features at the set piece, and the Rootvaults' at the
     # grottos (layer_range's focus); features shared between them keep both.
@@ -588,6 +600,11 @@ def build_features():
             [count(128), SQUARE, layer("blue_reaches", above_water=True), BIOME])
 
     # ---- vegetation rework, part B: amber crystals in the rock, a smouldering crust on the Wasteland's walls
+    # 0.29.9: first the Ash Hollows' dead coral thinning out into the tunnels past each hollow (Taran's card, 2026-11-30:
+    # "Thin out into the tunnels"): over the hollows' climate (WastelandField.ashClimate), fewer and smaller patches the
+    # further out, none past fade_to (about 15 blocks out from half the edge, CoralPatchTest).
+    feature("wasteland/dead_coral", "underground_decoration", ["wasteland"], dead_coral(outside=True, fade_to=-0.15),
+            [count(2), SQUARE, layer("wasteland", above_water=True), BIOME])
     feature("wasteland/smoulder_lichen", "underground_decoration", ["wasteland"],
             attach(simple(f"{MOD}:smoulder_lichen"), "walls_ceiling", 32, f"#{MOD}:basalt_rock", radius=6, height=8),
             [count(6), SQUARE, layer("wasteland", above_water=True), BIOME])
@@ -1020,6 +1037,9 @@ def build_features():
     feature("ash_hollows/lava_pool", "local_modifications", ["ash_hollows"],
             pools(mix((simple("minecraft:smooth_basalt"), 2), (simple("minecraft:tuff"), 1)), simple("minecraft:magma_block"), 3, lava=True),
             [count(3), SQUARE, layer("wasteland", above_water=True)] + floor() + [BIOME])
+    # 0.29.9: and patches of dead coral on their floors, the bones of an old reef (dead_coral), before the shards.
+    feature("ash_hollows/dead_coral", "underground_decoration", ["ash_hollows"], dead_coral(),
+            [count(2), SQUARE, layer("wasteland", above_water=True), BIOME])
     feature("ash_hollows/amber_shards", "underground_decoration", ["ash_hollows"],
             attach(simple(f"{MOD}:amber_shard"), "any", 8, f"#{MOD}:cave_rock", radius=5, height=4),
             [count(2), SQUARE, layer("wasteland", above_water=True), BIOME])
