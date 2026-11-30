@@ -95,6 +95,10 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   for Mossback Hide; Skeins, the giant Skein too, for Skein Plate. Mixed plating calms neither. One you strike fights
   back until it loses you: out of its sight for 10 seconds, or 48 blocks off. A grindstone takes the plating off,
   with nothing back and the enchantments kept.
+* **Coloured spines** (0.29.1): a Chimney Spider's spines keep its colour, the neon of its vent (magenta, violet,
+  lime or light blue), in their rings and their tooltip. With Progression Remix, a spine used on an Argon Tube lights
+  its whole joined line in that colour (from Progression Remix 0.69.3). Spines from before keep their old look and
+  colour nothing.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with mcremix) sunk into the low ground, stepping down
   slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.4, no slab is laid in the oil,

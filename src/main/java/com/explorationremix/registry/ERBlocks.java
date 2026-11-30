@@ -26,6 +26,7 @@ import com.explorationremix.block.TallNeonPlantBlock;
 import com.explorationremix.block.TubeWormsBlock;
 import com.explorationremix.block.WallTubeWormsBlock;
 import com.explorationremix.block.WaterfallIceBlock;
+import com.explorationremix.creature.LurkerSpineItem;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -481,10 +482,12 @@ public final class ERBlocks {
             .title(Component.translatable("itemGroup." + ExplorationRemix.MOD_ID))
             .icon(() -> new ItemStack(LANTERN_FUNGUS.get()))
             // a neon block's item once in each colour (it places the colour its BlockStateTag names); the plants of the
-            // vent field too (0.20.2)
+            // vent field too (0.20.2), and the Chimney Spider Spine in each spider's colour (0.29.1)
             .displayItems((params, out) -> ITEMS.getEntries().forEach(i -> {
                 if (i.get() instanceof BlockItem b && b.getBlock().defaultBlockState().hasProperty(NeonBlock.NEON)) {
                     for (Neon n : Neon.values()) out.accept(NeonBlock.stack(b, n));
+                } else if (i.get() instanceof LurkerSpineItem spine) {
+                    for (Neon n : Neon.values()) out.accept(LurkerSpineItem.stack(spine, n));
                 } else {
                     out.accept(i.get());
                 }
