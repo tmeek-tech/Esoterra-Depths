@@ -12,9 +12,10 @@ import com.explorationremix.world.terrain.Hashing;
  * out, out of sight, only where the caves round a player have lost theirs ({@link BlueSpawnRules#wantSwarm}).
  *
  * <p>Twice as many as the old spawner kept round a player (Taran's pick, 19 Nov 2026): six to ten within
- * {@link BlueSpawnRules#SWARM_RADIUS} blocks of a player in the Deep Blue Rift or the Asurine Geodes
- * ({@link BlueSpawnRules#swarmsKept}, {@link BlueSpawnRules#swarmsMax}); none in the Deep Dark, which is left dark
- * (0.19.8, Taran's ask; it had two to four round a player before). They are drawn to water and
+ * {@link BlueSpawnRules#SWARM_RADIUS} blocks of a player in the Deep Blue Rift ({@link BlueSpawnRules#swarmsKept},
+ * {@link BlueSpawnRules#swarmsMax}); none in the Deep Dark, which is left dark (0.19.8, Taran's ask; it had two to four
+ * round a player before), nor since 0.27.6 in the Sapphire Geodes, which their crystals light (Taran's ask; they had
+ * as many as the rift). They are drawn to water and
  * glowbells (Taran's pick): open cave air with water or a glowbell near it ({@link #DRAW_REACH}) is {@link #DRAW}
  * times as likely to be a swarm's home as open air over bare rock, so most of the rift's swarms hang over its streams,
  * pools and glowbells and the bare halls get fewer, but not none.
@@ -30,8 +31,9 @@ import com.explorationremix.world.terrain.Hashing;
  * <p>The numbers were set in the test pack (seed 8675309, the 625 chunks round spawn, 19 Nov 2026): 0.8 swarms a chunk;
  * at random spots a player could stand on, within 40 blocks, 7 on average in the rift (half the spots 4 or more, a tenth
  * 17 or more: its narrow ways have few, its big halls by the streams many), 9 in the geodes; 53% of the rift's swarms
- * by water or glowbells. (The Deep Dark then had 3.4. Its tries make no home since 0.19.8; every try still draws what
- * it drew, so the rift's and the geodes' swarms stay where they were, but for the few a Deep Dark home had kept away.)
+ * by water or glowbells. (The Deep Dark then had 3.4. Its tries make no home since 0.19.8, nor the geodes' since
+ * 0.27.6; every try still draws what it drew, so the rift's swarms stay where they were, but for the few a Deep Dark or
+ * geode home in the same chunk had kept away.)
  *
  * <p>The rift's great chasm ({@link #CHASM_KEEP}, 0.20.8) was measured the same way (seed 8675309, round the rift of
  * cell 0 0, 23 Nov 2026): it was home to 506 of the 723 rift swarms there, and at spots a player could stand on in it
@@ -67,11 +69,11 @@ public final class FireflyHomes {
      */
     public static final double DRAW = 22.0;
     /**
-     * The chance that a try over bare rock is a home, by place, each set in the test pack so a player there has about
-     * the counts of {@link BlueSpawnRules#swarmsKept} to {@link BlueSpawnRules#swarmsMax} round them: the geodes' wide
-     * dry halls give many tries room, so theirs is lower than the rift's. The Deep Dark has none.
+     * The chance that a try over bare rock in the rift is a home, set in the test pack so a player there has about the
+     * counts of {@link BlueSpawnRules#swarmsKept} to {@link BlueSpawnRules#swarmsMax} round them. The Deep Dark has
+     * none, and since 0.27.6 nor have the Sapphire Geodes (theirs was 0.012: their wide dry halls gave many tries room).
      */
-    public static final double RIFT_BARE = 0.045, GEODES_BARE = 0.012;
+    public static final double RIFT_BARE = 0.045;
 
     /**
      * The great chasm of the Deep Blue Rift keeps only some of the swarms the rules above give it (0.20.8, Taran's ask:
@@ -106,13 +108,13 @@ public final class FireflyHomes {
 
     /**
      * The chance that a try at a spot in {@code p} is a swarm's home; {@code drawn}, with water or glowbells by it. None
-     * where swarms do not live ({@link BlueSpawnRules#swarmsLive}: the Deep Dark, and outside the Blue Reaches).
+     * where swarms do not live ({@link BlueSpawnRules#swarmsLive}: the Deep Dark, the Sapphire Geodes, and outside the
+     * Blue Reaches).
      */
     public static double chance(Place p, boolean drawn) {
         double bare = switch (p) {
             case RIFT -> RIFT_BARE;
-            case GEODES -> GEODES_BARE;
-            case DEEP_DARK, OTHER -> 0.0;
+            case GEODES, DEEP_DARK, OTHER -> 0.0;
         };
         return Math.min(1.0, drawn ? bare * DRAW : bare);
     }
