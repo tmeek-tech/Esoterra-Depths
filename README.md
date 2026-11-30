@@ -359,8 +359,13 @@ Each kind has a move of its own:
 * **Slimes** squash before each hop, and hurt only in a landing slam that throws you, never by touch.
 * **Vindicators** chop overhead with the axe, slowly; **pillagers** show each bolt before it goes.
 
-They flinch when hit and sway while they reel; zombies shamble and skeletons stalk. The Nether's and the End's mobs and
-this mod's own creatures are untouched. The kinds, the damage and health, the wind-ups' length, the glint and how many
+Their bodies move as bodies do (0.29.3). A blow bends them at the hips with their feet kept on the ground, each part
+follows the one it hangs from a moment late and settles with a little give, a move broken off eases out instead of
+jumping back to rest, and their feet stay on the ground as they walk. A hit rocks them away from where it came from and
+they wobble back; while they reel they stand on their feet with their arms hanging. Standing, they breathe and shift
+their weight now and then. Each zombie shambles its own way, the same in every game (it comes from the zombie's id): a
+limp on one leg, a lurch bent over its feet, a foot that drags or a steady walk, with its head tilted and its arms held
+unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own creatures are untouched. The kinds, the damage and health, the wind-ups' length, the glint and how many
 strike at once are in `explorationremix-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
 vanilla's fights back), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
 
