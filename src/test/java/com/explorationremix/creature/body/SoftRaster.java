@@ -7,8 +7,11 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 
-/** A small z-buffered software renderer for the body's clips: textured or flat triangles, lit from one side. */
-final class SoftRaster {
+/**
+ * A small z-buffered software renderer for the body's clips: textured or flat triangles, lit from one side (public since
+ * 0.29.1, for the vanilla foes' clips too).
+ */
+public final class SoftRaster {
     final int w, h, ss;
     private final int[] rgb;
     private final float[] depth;
@@ -16,15 +19,15 @@ final class SoftRaster {
     private double focal;
     private final Vector3d light = new Vector3d(-0.45, 0.8, -0.35).normalize();
     /** How lit the scene is (1 daylight; lower for a dim cave): glow is never dimmed. */
-    double dim = 1.0;
+    public double dim = 1.0;
 
-    SoftRaster(int w, int h, int supersample) {
+    public SoftRaster(int w, int h, int supersample) {
         this.w = w * supersample; this.h = h * supersample; this.ss = supersample;
         rgb = new int[this.w * this.h];
         depth = new float[this.w * this.h];
     }
 
-    void camera(Vector3d eyeAt, Vector3d target, double fovDeg) {
+    public void camera(Vector3d eyeAt, Vector3d target, double fovDeg) {
         eye.set(eyeAt);
         fwd.set(target).sub(eyeAt).normalize();
         new Vector3d(fwd).cross(0, 1, 0, right);
@@ -34,18 +37,18 @@ final class SoftRaster {
         focal = (w / 2.0) / Math.tan(Math.toRadians(fovDeg) / 2.0);
     }
 
-    void clear(int color) {
+    public void clear(int color) {
         java.util.Arrays.fill(rgb, color);
         java.util.Arrays.fill(depth, Float.MAX_VALUE);
     }
 
     /** A texture: ARGB texels. */
-    record Tex(int[] argb, int tw, int th) {
-        static Tex load(File f) throws IOException {
+    public record Tex(int[] argb, int tw, int th) {
+        public static Tex load(File f) throws IOException {
             return of(ImageIO.read(f));
         }
 
-        static Tex load(java.io.InputStream in) throws IOException {
+        public static Tex load(java.io.InputStream in) throws IOException {
             return of(ImageIO.read(in));
         }
 
@@ -58,7 +61,7 @@ final class SoftRaster {
     private final double[] sx = new double[3], sy = new double[3], sz = new double[3];
 
     /** A triangle: world corners, texture coords (ignored without a texture), the face's normal, and a flat colour. */
-    void tri(double[] p0, double[] p1, double[] p2, double[] uv0, double[] uv1, double[] uv2, Tex tex, int flat,
+    public void tri(double[] p0, double[] p1, double[] p2, double[] uv0, double[] uv1, double[] uv2, Tex tex, int flat,
              double nx, double ny, double nz, double glow) {
         double[][] p = {p0, p1, p2};
         for (int i = 0; i < 3; i++) {
@@ -162,7 +165,7 @@ final class SoftRaster {
     }
 
     /** A dot drawn over everything (debug marks), in world space. */
-    void dot(double[] p, int color, int radius) {
+    public void dot(double[] p, int color, int radius) {
         double dx = p[0] - eye.x, dy = p[1] - eye.y, dz = p[2] - eye.z;
         double cz = dx * fwd.x + dy * fwd.y + dz * fwd.z;
         if (cz < 0.05) return;
@@ -174,7 +177,12 @@ final class SoftRaster {
                 if (xx >= 0 && yy >= 0 && xx < w && yy < h && (xx - x) * (xx - x) + (yy - y) * (yy - y) <= r * r) rgb[yy * w + xx] = color;
     }
 
-    void save(File f) throws IOException {
+    public void save(File f) throws IOException {
+        ImageIO.write(image(), "png", f);
+    }
+
+    /** What is drawn, at its own size (each pixel the mean of its supersamples). */
+    public BufferedImage image() {
         int ow = w / ss, oh = h / ss;
         BufferedImage img = new BufferedImage(ow, oh, BufferedImage.TYPE_INT_RGB);
         for (int y = 0; y < oh; y++)
@@ -188,6 +196,6 @@ final class SoftRaster {
                 int k = ss * ss;
                 img.setRGB(x, y, ((r / k) << 16) | ((g / k) << 8) | (b / k));
             }
-        ImageIO.write(img, "png", f);
+        return img;
     }
 }

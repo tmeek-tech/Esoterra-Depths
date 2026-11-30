@@ -86,7 +86,7 @@ public final class ERClientConfig {
         b.pop();
         b.push("fights");
         foePoses = b.comment("Pose vanilla's hostile mobs for their moves: the wind-up before each blow, the blow, the stumble after a miss,",
-                "a flinch when hit, a sway while reeling, and a zombie's shamble and a skeleton's stalk. Turn it off if another mod",
+                "a flinch when hit, a sway while reeling, their breath standing, and each zombie's own shamble and a skeleton's stalk. Turn it off if another mod",
                 "animates them (the wind-ups still have their sound and glint).").define("foePoses", true);
         b.pop();
     }
