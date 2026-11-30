@@ -19,6 +19,7 @@ import creatures
 import runes
 import rune_table_art
 import swings
+import amethyst_looks
 import check_data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +37,9 @@ OWNED = [
     os.path.join(DATA, "damage_type"), os.path.join(RES, "data", "create", "tags"),
     # and the loot modifier that makes the world's loot plain (0.22.6)
     os.path.join(DATA, "loot_modifiers"), os.path.join(RES, "data", "forge", "loot_modifiers"),
+    # 0.27.2: the atlas source that recolours vanilla's amethyst into the mod's crystals (amethyst_looks.py), and the
+    # sapphire block's recipe and the advancement that shows it in the recipe book
+    os.path.join(RES, "assets", "minecraft", "atlases"), os.path.join(DATA, "recipes"), os.path.join(DATA, "advancements"),
 ]
 
 
@@ -59,11 +63,16 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 # =============================================================================================== blocks
 # Every block the mod adds: id -> (English name, kind) or (English name, kind, options). Kinds decide the model,
 # blockstate, item and drop:
-#   cube        a full block with one texture; option render_type its model's (default solid, as vanilla's cube_all),
-#               option drop the item it drops (default itself)
+#   cube        a full block with one texture (option texture: another sprite's, such as a recoloured amethyst one);
+#               option render_type its model's (default solid, as vanilla's cube_all), option drop the item it drops
+#               (default itself)
 #   cross       a plant drawn as two crossed planes (also single hanging plants and underwater plants)
 #   vine        the growing tip of a hanging vine; "vine_body:<tip>" is the length above it, which drops the tip's item
-#   crystal     a cluster that grows on any face, turned like vanilla's amethyst clusters
+#   crystal     a cluster that grows on any face, turned like vanilla's amethyst clusters. Option amethyst (0.27.2): drawn
+#               as that vanilla amethyst texture (amethyst_cluster, large_amethyst_bud ...) recoloured in option look
+#               (amethyst_looks.py), with its glow, and held as vanilla's item of the same size; option drops "cluster"
+#               (amethyst's: shards, four to a pickaxe with Fortune's bonus, the cluster to Silk Touch, two otherwise)
+#               or "silk" (amethyst's buds: only to Silk Touch)
 #   coral_fan   a flat fan, like vanilla's coral fans
 #   shelf       bracket fungus on a wall, turned to face away from it
 #   tall        a two-block plant: textures <id>_bottom and <id>_top; drops from its lower half only
@@ -126,7 +135,16 @@ BLOCKS = {
     "lantern_roots_plant": ("Lantern Roots", "vine_body:lantern_roots", {"variants": 2}),
     # (0.26.2: the old Deep Gardens' plants, Lantern Lake's and the Ember Gardens', left the game; no world had grown
     # them since the vent field, 0.18.10. ERRemaps lets old worlds' go quietly.)
-    "asurine_crystal": ("Asurine Crystal", "crystal", {"variants": 2}),
+    # 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the crystals in this mod
+    # look like recolored amethyst?"): the Blue Reaches' crystals are sapphire, vanilla's amethyst recoloured, in its four
+    # sizes, growing from budding sapphire in the geodes' sapphire lining. The old asurine crystal, bud and crust
+    # become the sapphire cluster, the small bud and the sapphire crust in old worlds (ERRemaps).
+    "sapphire_block": ("Block of Sapphire", "cube", {"texture": amethyst_looks.sprite("block/amethyst_block", "sapphire")}),
+    "budding_sapphire": ("Budding Sapphire", "cube", {"texture": amethyst_looks.sprite("block/budding_amethyst", "sapphire")}),
+    "small_sapphire_bud": ("Small Sapphire Bud", "crystal", {"amethyst": "small_amethyst_bud", "look": "sapphire", "drops": "silk"}),
+    "medium_sapphire_bud": ("Medium Sapphire Bud", "crystal", {"amethyst": "medium_amethyst_bud", "look": "sapphire", "drops": "silk"}),
+    "large_sapphire_bud": ("Large Sapphire Bud", "crystal", {"amethyst": "large_amethyst_bud", "look": "sapphire", "drops": "silk"}),
+    "sapphire_cluster": ("Sapphire Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "sapphire", "drops": "cluster"}),
     "blue_glow_mushroom": ("Blue Glow Mushroom", "cross", {"variants": 3}),
     "blue_glow_vines": ("Blue Glow Vines", "vine"),
     "blue_glow_vines_plant": ("Blue Glow Vines", "vine_body:blue_glow_vines", {"variants": 2}),
@@ -149,19 +167,20 @@ BLOCKS = {
     "blue_lichen": ("Blue Lichen", "lichen", {"variants": 3}),
     # 0.21.7: the streaks down the noise rifts' walls, climbable like vines (Taran's card: "Climbable lichen streaks")
     "thick_blue_lichen": ("Thick Blue Lichen", "lichen", {"variants": 2}),
-    "asurine_bud": ("Asurine Bud", "crystal", {"variants": 2}),
-    "asurine_crust": ("Asurine Crust", "lichen", {"variants": 4}),
+    # the glittering crust over the Deep Blue Rift's asurine, in sapphire since 0.27.2 (the Sugar look)
+    "sapphire_crust": ("Sapphire Crust", "lichen", {"variants": 4}),
     # ---- vegetation rework, part B: Deep Gardens (no green) and Basalt Galleries. Of its Deep Gardens plants only the pool
     # pearls stay (0.26.2), on the upper caves' pool beds; the amber shards grow in the Wasteland.
     "pool_pearls": ("Pool Pearls", "carpet", {"variants": 2}),
-    "amber_shard": ("Amber Shard", "crystal", {"variants": 2}),
+    # 0.27.2: vanilla's large amethyst bud in ambers (amethyst_looks.py), as the shard's size is the large bud's
+    "amber_shard": ("Amber Shard", "crystal", {"amethyst": "large_amethyst_bud", "look": "amber"}),
     "cinder_bloom": ("Cinder Bloom", "cross", {"variants": 2}),
     "ash_fern": ("Ash Fern", "cross", {"variants": 2, "shader_glow": False}),
     "smoulder_lichen": ("Smoulder Lichen", "lichen", {"variants": 2}),
     # Upper Caves rework: the Frost Fern Grotto and the frozen Root Vaults (their ferns, frost and icicles are
     # Immersive Weathering's)
     "frost_moss": ("Frost Moss", "cube"),
-    # 0.27.1: the clear ice of the cold caves' frozen falls, see-through as vanilla's ice is; it has no item, and silk
+    # 0.27.5: the clear ice of the cold caves' frozen falls, see-through as vanilla's ice is; it has no item, and silk
     # touch gives vanilla's ice (only to silk touch, as vanilla's ice drops nothing else)
     "waterfall_ice": ("Waterfall Ice", "cube", {"render_type": "minecraft:translucent", "no_item": True, "drop": "minecraft:ice",
                                                 "silk": True}),
@@ -241,13 +260,16 @@ BLOCKS = {
     "silver_cattails": ("Glow Sedge", "cattails", {"variants": 3}),
     "neon_mushrooms": ("Neon Mushrooms", "mushrooms", {"neon": True}),
 }
-NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass"}
+NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
+           # 0.27.2: like budding amethyst, budding sapphire drops nothing, even to Silk Touch
+           "budding_sapphire"}
 # The vent field's blocks: rock, never growth to /remix census (the whole blocks count as floor and ceiling).
 VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", "glow_mat", "thin_glow_mat", "glow_cap", "vent_crown",
                      "vent_beads", "seep_crust"}
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps", "waterfall_ice"} | VENT_FIELD_BLOCKS
+NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "cinder_chain", "bone_scraps", "sapphire_block",
+                        "waterfall_ice"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
@@ -265,7 +287,8 @@ BLOCK_TAGS = {
     # ferns only grow on #minecraft:dirt), and moss patches may spread over it.
     ("minecraft", "dirt"): ["frost_moss"],
     ("minecraft", "mineable/hoe"): ["frost_moss", "frost_moss_carpet"],
-    ("minecraft", "mineable/pickaxe"): ["asurine_crystal", "asurine_bud", "asurine_crust", "amber_shard", "ember_crust", "smooth_ember_crust",
+    ("minecraft", "mineable/pickaxe"): ["sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
+                                        "sapphire_cluster", "sapphire_crust", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         "cinder_chain",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
@@ -275,15 +298,17 @@ BLOCK_TAGS = {
                                         # 0.25.1: the Hollow Choir's brazier and its trophy bell need a pickaxe to drop
                                         # (the tag was mended by hand in 0.25.1; written here so a new run keeps them)
                                         "choir_brazier", "choir_bell",
-                                        # 0.27.1: the frozen falls' ice, as vanilla's ice
+                                        # 0.27.5: the frozen falls' ice, as vanilla's ice
                                         "waterfall_ice"],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "grotto_ivy", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
-    # 0.27.1: no snow lies on a frozen fall, as none lies on vanilla's ice.
+    # 0.27.5: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # A cinder chain hangs from the chain above it, so a climb's whole column holds.
     (MOD, "hanging_supports"): ["lantern_roots", "lantern_roots_plant", "cinder_chain"],
+    # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
+    ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire"],
 }
 # Vanilla growth that /remix census counts as plants, with every block above but those in NOT_PLANTS (tag
 # explorationremix:plants).
@@ -760,6 +785,23 @@ def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
             "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [entry], "conditions": [{"condition": "minecraft:survives_explosion"}]}]}
 
 
+SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"enchantments": [{"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}}
+
+
+def cluster_loot(bid, shard):
+    """Vanilla's amethyst cluster's drops with our cluster and shard (0.27.2): the cluster itself to Silk Touch (a Gentle
+    pickaxe), four shards to a pickaxe (#minecraft:cluster_max_harvestables) with Fortune's bonus (a Bounty pickaxe's),
+    two to anything else."""
+    return {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:alternatives", "children": [
+        {"type": "minecraft:item", "name": f"{MOD}:{bid}", "conditions": [SILK_TOUCH]},
+        {"type": "minecraft:item", "name": shard,
+         "conditions": [{"condition": "minecraft:match_tool", "predicate": {"tag": "minecraft:cluster_max_harvestables"}}],
+         "functions": [{"function": "minecraft:set_count", "count": 4, "add": False},
+                       {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}]},
+        {"type": "minecraft:item", "name": shard,
+         "functions": [{"function": "minecraft:set_count", "count": 2, "add": False}, {"function": "minecraft:explosion_decay"}]}]}]}]}
+
+
 def block_assets():
     lang = {}
     used_glow = set()
@@ -778,7 +820,7 @@ def block_assets():
         extra_items = {}
         drop = bid
         if kind == "cube":
-            models[bid] = {"parent": "minecraft:block/cube_all", "textures": {"all": ref(bid)}}
+            models[bid] = {"parent": "minecraft:block/cube_all", "textures": {"all": opts.get("texture", ref(bid))}}
             if "render_type" in opts:
                 models[bid]["render_type"] = opts["render_type"]
             states = {"variants": {"": {"model": ref(bid)}}}
@@ -848,6 +890,15 @@ def block_assets():
                                                                for r in (0, 90, 180, 270)])
             states = {"variants": variants}
             item, extra_items = neon_items(bid, textures.NEONS, lambda c: {"parent": ref(f"{bid}_{c}_2")})
+        elif kind == "crystal" and opts.get("amethyst"):
+            # 0.27.2: vanilla's amethyst texture of this size in the block's colours (amethyst_looks.py), drawn again
+            # through its glow palette at full brightness, turned as vanilla's; held as vanilla's item of this size
+            tex = "block/" + opts["amethyst"]
+            models[bid] = {"parent": f"{MOD}:block/template/cross_glow", "render_type": "minecraft:cutout",
+                           "textures": {"cross": amethyst_looks.sprite(tex, opts["look"]),
+                                        "glow": amethyst_looks.sprite(tex, opts["look"], glow=True)}}
+            states = {"variants": {f"facing={f}": dict({"model": ref(bid)}, **turn) for f, turn in FACE6.items()}}
+            item = {"parent": "minecraft:item/" + opts["amethyst"], "textures": {"layer0": amethyst_looks.sprite(tex, opts["look"])}}
         elif kind in ("cross", "vine", "crystal") or kind.startswith("vine_body:"):
             for t in texs:
                 models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
@@ -1040,6 +1091,10 @@ def block_assets():
             as_rock.add(bid)
         for mname, m in models.items():
             for key, tex in m["textures"].items():
+                if tex in amethyst_looks.SPRITES:  # 0.27.2: vanilla's amethyst, recoloured by the game as it loads
+                    if key.endswith("glow") and opts.get("shader_glow", True):
+                        glowing.add(bid)
+                    continue
                 if tex.startswith("minecraft:"):  # vanilla's, which the game has: only the rocks' (a typo is refused)
                     assert tex in VANILLA_TEXTURES, f"{bid}: {tex} is not one of the vanilla textures gen_data knows (ROCKS)"
                     continue
@@ -1057,18 +1112,44 @@ def block_assets():
             item, extra_items = None, {}
         if item is not None:
             for name_, m_ in dict(extra_items, **{bid: item}).items():
-                for tex in m_.get("textures", {}).values():  # an item's sprite needs a painter too
-                    assert tex.split(":", 1)[1] in textures.PAINTERS, f"{bid}: no painter for its item's {tex}"
+                for tex in m_.get("textures", {}).values():  # an item's sprite needs a painter too (or the atlas source)
+                    assert tex in amethyst_looks.SPRITES or tex.split(":", 1)[1] in textures.PAINTERS, f"{bid}: no painter for its item's {tex}"
                 write(os.path.join(ASSETS, "models", "item", name_ + ".json"), m_)
-        if bid not in NO_DROP:
+        if bid in NO_DROP:
+            pass
+        elif opts.get("drops") == "cluster":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), cluster_loot(bid, SHARD))
+        else:
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"),
                   loot(bid, drop, kind, opts.get("chance"), opts.get("neon", False), opts.get("shears", False),
-                       opts.get("silk", False)))
+                       opts.get("silk", False) or opts.get("drops") == "silk"))
     unused = set(textures.GLOW) - used_glow
     assert not unused, f"glow overlays no model draws: {sorted(unused)}"
     write(os.path.join(ASSETS, "glowing_blocks.json"), {"blocks": sorted(glowing), "as_rock": sorted(as_rock)})
     lang[f"itemGroup.{MOD}"] = "Exploration Remix"
     return lang
+
+
+# =============================================================================================== sapphire shards
+# 0.27.2: what a sapphire cluster drops, as amethyst's drops shards: vanilla's amethyst shard recoloured, and four of
+# them make a block of sapphire, as amethyst's do (the advancement puts the recipe in the recipe book once a shard is
+# held, as vanilla's does for amethyst).
+SHARD = f"{MOD}:sapphire_shard"
+
+
+def sapphire_items():
+    write(os.path.join(ASSETS, "models", "item", "sapphire_shard.json"),
+          {"parent": "minecraft:item/generated", "textures": {"layer0": amethyst_looks.sprite("item/amethyst_shard", "sapphire")}})
+    write(os.path.join(DATA, "recipes", "sapphire_block.json"),
+          {"type": "minecraft:crafting_shaped", "category": "building", "key": {"#": {"item": SHARD}}, "pattern": ["##", "##"],
+           "result": {"item": f"{MOD}:sapphire_block"}, "show_notification": True})
+    write(os.path.join(DATA, "advancements", "recipes", "building_blocks", "sapphire_block.json"),
+          {"parent": "minecraft:recipes/root",
+           "criteria": {"has_sapphire_shard": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": [SHARD]}]}},
+                        "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": f"{MOD}:sapphire_block"}}},
+           "requirements": [["has_sapphire_shard", "has_the_recipe"]], "rewards": {"recipes": [f"{MOD}:sapphire_block"]},
+           "sends_telemetry_event": False})
+    return {f"item.{MOD}.sapphire_shard": "Sapphire Shard"}
 
 
 # =============================================================================================== biomes
@@ -1287,6 +1368,9 @@ def main():
         elif os.path.isfile(d): os.remove(d)
     names = block_assets()
     textures.write_all(os.path.join(ASSETS, "textures"))
+    # 0.27.2: the crystals recoloured from vanilla's amethyst, and the sapphire shard
+    amethyst_looks.write_all(RES, write)
+    names.update(sapphire_items())
     # 0.23.1: the rune stones, a hidden block in each layer that frees runes when broken (rune_stones.py)
     names.update(rune_stones.write_all(RES, write))
     # 0.12.0: the timed swords' blade light and swing sweep (textures/misc)

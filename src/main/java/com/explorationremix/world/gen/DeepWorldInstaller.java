@@ -143,10 +143,10 @@ public final class DeepWorldInstaller {
         boolean merging = false;
         if (upperOn && cfg.upperNoise.get()) {
             // The Upper Caves from noise: no planned entrances, no set pieces (the den gates stay).
-            // (the rifts lie as deep as the den gates' works and keep clear of them)
+            // (the rifts lie as deep as the den gates' works and keep clear of them, but for each den's link to the nearest)
             // where they meet the pack's own caves through thin rock, the two merge into one cave (asks the pack's density)
             PackProbe probe = cfg.upperMerge.get() ? new PackProbe(packState, noise.getCellWidth(), noise.getCellHeight()) : null;
-            UpperShapes shapes = new UpperShapes(seed, currentMin, oracle, terrain::denClearance, probe, cfg.upperWarrens.get(), cfg.upperRifts.get(),
+            UpperShapes shapes = new UpperShapes(seed, currentMin, oracle, terrain.upperDens(), probe, cfg.upperWarrens.get(), cfg.upperRifts.get(),
                     cfg.upperHalls.get(), cfg.upperSinkholes.get(), cfg.upperWormTunnels.get());
             terrain.upperPieces = false;
             merging = shapes.merging();

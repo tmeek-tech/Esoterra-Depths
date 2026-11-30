@@ -1,9 +1,13 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:asurine_crystal",
-    "explorationremix:asurine_bud",
-    "explorationremix:asurine_crust",
+    "explorationremix:sapphire_block",
+    "explorationremix:budding_sapphire",
+    "explorationremix:small_sapphire_bud",
+    "explorationremix:medium_sapphire_bud",
+    "explorationremix:large_sapphire_bud",
+    "explorationremix:sapphire_cluster",
+    "explorationremix:sapphire_crust",
     "explorationremix:amber_shard",
     "explorationremix:ember_crust",
     "explorationremix:smooth_ember_crust",

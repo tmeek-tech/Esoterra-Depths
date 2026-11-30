@@ -21,16 +21,15 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A block a rune makes, that undoes itself: a Barrier's glass wall, Frost's ice on still water, a Glow flare's light, a
- * struck silver fern's unrolled fronds, the light a Lantern helmet carries, a Rope arrow's rope.
+ * A block a rune makes, that undoes itself: Frost's ice on still water, a Glow flare's light, a struck silver fern's
+ * unrolled fronds, the light a Lantern helmet carries, a Rope arrow's rope. (Barrier's rune glass left with Barrier in
+ * 0.27.0; a wall of it saved in a world goes quietly, ERRemaps.)
  * Placing one (by a rune, a command, a contraption putting it back, or a quake moving it) schedules its end, and the
  * scheduled tick is saved with the chunk, so it cleans itself up even if the chunk unloads first. It drops nothing,
  * pistons can't push it and Create can't carry it (tag {@code create:non_movable}).
  */
 public class TempBlock extends Block {
     public enum Kind {
-        /** 8 s of rune glass; back to air. */
-        BARRIER(160),
         /** About 10 s of walkable ice on still water; back to water. */
         ICE(200),
         /** A minute of light where a Glow mote stopped; back to air. */
@@ -88,17 +87,13 @@ public class TempBlock extends Block {
         super.onRemove(state, level, pos, newState, moving);
     }
 
-    /** Ends it now: glass shatters, ice melts, a light goes out. */
+    /** Ends it now: ice melts, a light goes out. */
     public void fade(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (!state.is(this)) return;
         level.setBlock(pos, restored(), Block.UPDATE_ALL);
         double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
         switch (kind) {
-            case BARRIER -> {
-                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.BLOCKS, 0.5F, 1.4F);
-                level.sendParticles(ParticleTypes.END_ROD, x, y, z, 3, 0.3, 0.3, 0.3, 0.01);
-            }
             case ICE -> {
                 level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.3F, 1.6F);
                 level.sendParticles(ParticleTypes.SPLASH, x, y + 0.4, z, 4, 0.3, 0.1, 0.3, 0.0);

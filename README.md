@@ -51,7 +51,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 |---|---|---|---|---|
 | Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Silver Fern Rift, Ivory Root Cavern | | |
 | Band 1 | -65 to -80 | | | |
-| Blue Reaches | -81 to -272 | Asurine Geodes | Deep Blue Rift | deep dark |
+| Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
 | Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds | Vent Domes |
 | Band 3 | -481 to -496 | | | |
@@ -59,7 +59,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 | Basalt Galleries | -641 to -784 | Obsidian Tubes | Basalt Galleries; also the Caldera, the Causeway and the Basalt Rifts | none: nothing lives there |
 
 * **Bands** are 16 blocks of unbreakable band stone (none lies between the Wasteland and the Basalt Galleries: the
-  Wasteland's caves open into the Galleries' ceiling). Each has one **gate** per 600 by 600 block cell: a twisting
+  Wasteland's caves open into the Galleries' ceiling). Band 1's top and bottom edges wander up to three blocks either
+  way, so it shows as a dark layer with natural edges (0.27.4; from 0.14 to 0.27.3 it was diggable rock), and the
+  Mossback dens' rifts down into the Blue Reaches are the only ways through it. Each has one **gate** per 600 by 600 block cell: a twisting
   passage between two landing chambers. The first gate's upper landing sits on the pack's old floor, with a ramp up
   into its caves.
 * Each layer is a **cave network**, planned per cell: chambers joined by tunnels, with loops, side branches and dead
@@ -133,8 +135,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   gives light 13; together they light about two thirds of the high ground, with dark stretches between. Mined with a
   pickaxe it drops itself, a light block that looks like basalt.
 * **Blue Reaches** keep 0.2.0's sizes: the Deep Blue Rift, up to 160 blocks deep, with its ledge path, natural bridges
-  and the Asurine Geodes beside it; the deep dark's caverns on two tiers, with an ancient city in about one cell in
-  seven and the Hollow Choir's arena in about one cell in three (below). The network's rooms and tunnels join them.
+  and the Sapphire Geodes beside it (lined with sapphire whose budding patches grow clusters as amethyst's do); the
+  deep dark's caverns on two tiers, with an ancient city in about one cell in seven and the Hollow Choir's arena in
+  about one cell in three (below). The network's rooms and tunnels join them.
   The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
 * Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
   lakes perched above it. The server log lists every layer's rows and table when it starts.
@@ -191,7 +194,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     frost over the rock and its icy caves' icicle clusters on the ceilings, with rime glowing on the walls.
   * On the snowy surface Immersive Weathering's frost gives way to the mod's hoarfrost, in bigger patches on cliffs,
     banks and overhangs.
-  * **Frozen lakes and falls** (0.27.1): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
+  * **Frozen lakes and falls** (0.27.5): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
     sinkholes under snowy ground) every lake and pool has a sheet of clear ice over it that you can walk on, with the
     water left under it (white packed ice in patches along the shore); a torch melts a hole, as in vanilla. Every
     spring, waterfall and spill is frozen where its water would have run: down the wall, over the ledges of a cascade
@@ -202,6 +205,10 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * **Fewer dead ends:** where one of the pack's caves ends blindly, a short tunnel (6 to 24 blocks, never steeper
     than a walkable slope) joins it to another cave nearby, so most ways through the caves loop.
   * **No lava** above the old floor: lava springs, lava lakes and Tectonic's lava tunnels hold water instead.
+  * **Mossback dens** lie on the old floor at y -64, each with a ramp up into the pack's caves and a ferny rift down
+    through band 1 into the Blue Reaches. From behind each den a crack of the Silver Fern Rift's kind runs on to the
+    nearest Silver Fern Rift (0.27.4, with the Upper Caves from noise), most 60 to 130 blocks long, its floor climbing
+    in one-block steps to the rift's, so walking a rift can bring you to a den and the way down.
   * The Silver Fern Rift and the Ivory Root Cavern are set pieces 40 to 60 blocks across, carved into the pack's caves
     between y -64 and about y 0, never under an ocean or river. Strongholds and mineshafts stay above y -56 so the End
     stays reachable.
@@ -243,7 +250,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
     short grows back by one a day to the size it was.
 * **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, giant lantern fungi with glowing
-  caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), asurine crystals,
+  caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
+  amber shards (vanilla's amethyst, recoloured as the game loads it),
   blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
   Basalt Galleries, cinder chains instead of
   vines in the lifeless biomes, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,
@@ -413,7 +421,11 @@ comes as a plain book), and gear found or worn by mobs comes plain.
   the key is held; a bow or crossbow casts with a full shot, and its own actives (Glow, Rope, Snare, Volley, Mine) go
   off where the arrow lands. Each cast is paid from the weapon's energy; full-strength hits on creatures fighting you
   charge it, and Siphon knocks loose white motes that refill it. Every active rune has a second, stronger phase,
-  awake while your XP level is at or above the rune's own.
+  awake while your XP level is at or above the rune's own. Cleave is a chain (0.27.0): one press sets the sword
+  slashing in front of you five times a second, each slash paid from its energy, until the energy runs out; the slash
+  that spends the last of it is the finisher, twice as wide and hard. The slashes hold what they hit where it stands;
+  the finisher throws it back. Press the cast key again, swing or raise the guard to stop it early. (Barrier left in
+  0.27.0: old Barrier runes are Cleave runes now.)
 * **Armor**: each piece has an effect socket of its own (helmet: Lantern, Sense, Far Sight; chestplate: Glide, Second
   Wind, Steadfast; leggings: Stride, Climb, Swim; boots: Leap, Feather, Frost Walk) and two collect sockets. A collect
   rune (Mend, Vigor, Fleet, Thirst, Ward, Wisdom) does nothing alone: on three pieces its set wakes, on all four it is
@@ -467,6 +479,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix tp <1-4>` | the landing at the top of a layer |
 | `/remix tp gate <1-4>` | the landing above a band, where its gate starts |
 | `/remix tp bedrock` | the bedrock landing of the last layer's network in this cell |
+| `/remix dengates` | the Mossback dens' gates in the nine cells round you, nearest first, with the top of each ramp and where each den's crack meets a Silver Fern Rift; works from the server console |
+| `/remix tp denlink [along]` | onto the floor of the nearest den's crack to the rifts, `along` blocks from the den's middle (20 if not given; negative: that far short of the rift), facing on to the rift; `/remix dengates link [along]` says the spot without moving you |
 | `/remix tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow` and `frost_fern_grotto` |
 | `/remix view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
 | `/remix entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |

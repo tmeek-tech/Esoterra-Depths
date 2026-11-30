@@ -119,6 +119,26 @@ public final class CastMachine {
         return new Outcome(Kind.CAST, c, cost, s.energy, 0);
     }
 
+    /**
+     * The next slash of a running chain ({@link Chain}): paid in full like a cast, but it doesn't wait for the weapon to
+     * be ready (the chain keeps its own time). On {@link Kind#CAST} the weapon has paid and waits its recovery from this
+     * slash, so a chain that ends here is followed by the usual wait; short of energy it sputters and nothing changes.
+     */
+    public static Outcome slash(CastState s, Reading r, long now) {
+        HostSpec h = r.spec();
+        CastReading cast = r.cast();
+        if (cast == null) return new Outcome(Kind.NOTHING, -1, 0, energyAt(s, h, now), 0);
+        if (cast.red()) return new Outcome(Kind.ALL_RED, -1, 0, energyAt(s, h, now), 0);
+        float have = energyAt(s, h, now);
+        if (have + 1.0E-4F < cast.cost()) return new Outcome(Kind.SPUTTER, 0, cast.cost(), have, 0);
+        s.energy = have - cast.cost();
+        s.energyTick = now;
+        s.lastCast = now;
+        s.cursor = 0;
+        s.readyAt = now + Math.max(cast.delay(), r.recovery());
+        return new Outcome(Kind.CAST, 0, cast.cost(), s.energy, 0);
+    }
+
     /** Fraction of the wait done, for the recovery sweep (1 when ready). */
     public static float readiness(CastState s, long now, int waitTotal) {
         if (now >= s.readyAt || waitTotal <= 0) return 1.0F;

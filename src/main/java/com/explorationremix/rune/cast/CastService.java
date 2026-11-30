@@ -92,12 +92,24 @@ public final class CastService {
     /**
      * The cast key (R by default; Taran, 2026-11-11 14:45: no longer right click, which stays the game's own, a shield's
      * included) went down or came up. Down casts the runed sword in hand at once (the main hand's, or else the off
-     * hand's); while it stays down, the sword casts again each time it is ready ({@link #tick}).
+     * hand's); while it stays down, the sword casts again each time it is ready ({@link #tick}). Pressed while a Cleave's
+     * chain runs, it stops the chain instead (and is no hold to cast again with).
      */
     public static void castKey(ServerPlayer p, boolean down) {
         if (p instanceof FakePlayer) return;
-        caster(p).castHeld = down;
+        Caster c = caster(p);
+        if (down && Chains.stop(c)) {
+            c.castHeld = false;
+            return;
+        }
+        c.castHeld = down;
         if (down) castHeldSword(p);
+    }
+
+    /** The player began a swing of their sword (Swordplay): a Cleave's chain stops. */
+    public static void swung(ServerPlayer p) {
+        if (p instanceof FakePlayer) return;
+        Chains.stop(casterOrNull(p));
     }
 
     private static void castHeldSword(ServerPlayer p) {
@@ -207,7 +219,12 @@ public final class CastService {
         boolean brim = s.brim && r.passiveIs(RuneId.AFTER);
         s.brim = false;
         RuneGear.setState(gear, s);
-        CastContext ctx = new CastContext(p, spec.host(), spec.power(), id, o.cost(), brim ? Explain.OVERFLOW : 1.0F);
+        float strength = brim ? Explain.OVERFLOW : 1.0F;
+        // a Cleave's first slash starts its chain (Chains): the rest follow on their own
+        boolean chain = arrow == null && r.active() != null && r.active().chains();
+        CastContext ctx = chain ? new CastContext(p, spec.host(), spec.power(), id, o.cost(), strength, 0, false)
+                : new CastContext(p, spec.host(), spec.power(), id, o.cost(), strength);
+        if (chain) Chains.started(p, c, hand, id, strength, now, s.energy, o.cost());
         if (brim) RuneFx.play(p.serverLevel(), p.getEyePosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.9F);
         if (arrow != null) {
             if (brim) arrow.setBaseDamage(arrow.getBaseDamage() * Explain.OVERFLOW);
@@ -376,7 +393,10 @@ public final class CastService {
         });
     }
 
-    /** On hit's free cast for the sword: the active rune, cast from where they look, costing nothing and waiting on nothing. */
+    /**
+     * On hit's free cast for the sword: the active rune, cast from where they look, costing nothing and waiting on
+     * nothing. A Cleave's is one slash, its chain's finisher.
+     */
     private static void freeCast(ServerPlayer p, int gearId) {
         if (p.isRemoved() || !p.isAlive() || p.isSpectator()) return;
         ItemStack gear = p.getMainHandItem();
@@ -387,7 +407,8 @@ public final class CastService {
         Plan plan = Plan.expand(cast, RuneConfig.limits());
         Caster c = caster(p);
         if (fits(p, c, plan) != Result.CAST) return;
-        CastContext ctx = new CastContext(p, r.spec().host(), r.spec().power(), gearId, 0, 1.0F);
+        CastContext ctx = r.active() != null && r.active().chains() ? new CastContext(p, r.spec().host(), r.spec().power(), gearId, 0, 1.0F, -1, true)
+                : new CastContext(p, r.spec().host(), r.spec().power(), gearId, 0, 1.0F);
         castFx(p, InteractionHand.MAIN_HAND, plan, true);
         RuneFx.play(p.serverLevel(), p.getEyePosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6F, 1.7F);
         Executor.cast(ctx, plan.roots, Origin.eyes(p));
@@ -436,7 +457,8 @@ public final class CastService {
         Caster c = caster(p);
         long now = p.level().getGameTime();
         trackHands(p, c, now);
-        if (c.castHeld) castHeldSword(p);
+        if (c.chain != null) Chains.tick(p, c, now);
+        else if (c.castHeld) castHeldSword(p);
         if (!c.dashes.isEmpty() || c.airDashes > 0) Dashes.tick(p, c, now);
         if (c.pull != null) Grapples.tick(p, c, now);
         if (c.launch != null) {
