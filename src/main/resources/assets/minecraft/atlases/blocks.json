@@ -1,0 +1,41 @@
+{
+  "sources": [
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "minecraft:block/small_amethyst_bud",
+        "minecraft:block/medium_amethyst_bud",
+        "minecraft:block/large_amethyst_bud",
+        "minecraft:block/amethyst_cluster"
+      ],
+      "palette_key": "explorationremix:palette/amethyst",
+      "permutations": {
+        "explorationremix_sapphire": "explorationremix:palette/sapphire",
+        "explorationremix_sapphire_glow": "explorationremix:palette/sapphire_glow"
+      }
+    },
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "minecraft:block/large_amethyst_bud"
+      ],
+      "palette_key": "explorationremix:palette/amethyst",
+      "permutations": {
+        "explorationremix_amber": "explorationremix:palette/amber",
+        "explorationremix_amber_glow": "explorationremix:palette/amber_glow"
+      }
+    },
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "minecraft:block/amethyst_block",
+        "minecraft:block/budding_amethyst",
+        "minecraft:item/amethyst_shard"
+      ],
+      "palette_key": "explorationremix:palette/amethyst",
+      "permutations": {
+        "explorationremix_sapphire": "explorationremix:palette/sapphire"
+      }
+    }
+  ]
+}

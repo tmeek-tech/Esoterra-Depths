@@ -11,7 +11,8 @@ leaflets instead run on into the tile below, drawn wrapped, and are the same in 
 import math, random
 from PIL import Image
 from plants_fern import LIT as FERN_LIT, STALK as FERN_STALK, BACK_LIT as FERN_BACK_LIT, BACK_STALK
-from plants import (hexc, grid, blank, _line, register, put, stamp, sway, bezier, prisms, put_wrap)
+from plants import (hexc, grid, blank, _line, register, put, stamp, sway, bezier, put_wrap)
+import amethyst_looks
 
 PAINTERS = {}
 
@@ -560,25 +561,13 @@ register(PAINTERS, "blue_lichen_3", lambda: _lichen_strands(9316), glow=[S_COL[2
 register(PAINTERS, "thick_blue_lichen", lambda: _thick_strands(9325), glow=[S_COL[2]])
 register(PAINTERS, "thick_blue_lichen_2", lambda: _thick_strands(9328), glow=[S_COL[2]])
 
-# Asurine buds: small crystals among the big ones (asurine_geodes.jpg, deep_blue_rift.jpg).
-ASURINE = {"dark": "#1C3478", "left": "#3368D8", "right": "#4486EE", "edge": "#6AA6F6", "tip": "#A8D0FF"}
-
-
-def _asurine_bud(v):
-    img = blank()
-    px = img.load()
-    prisms(px, [(4, 2, 5, -1), (7, 3, 7, 0), (11, 2, 4, 1)] if v == 1 else [(5, 3, 6, -1), (10, 2, 5, 1)], ASURINE)
-    return img
-
-
-register(PAINTERS, "asurine_bud", lambda: _asurine_bud(1), glow=["#6AA6F6", "#A8D0FF"])
-register(PAINTERS, "asurine_bud_2", lambda: _asurine_bud(2), glow=["#6AA6F6", "#A8D0FF"])
-
-# Asurine crust (0.22.8; Taran's pick on the look card, 25 Nov 2026: "Sugar", in place of 0.21.7's druse): fine
-# glittering crystal over the asurine of the geodes' lining and the rifts' walls, which a shader leaves near black where
-# nothing glows (asurine_geodes.jpg, deep_blue_rift.jpg): a patch or two of sugary grains, a few of them bright
-# sparkles, each patch's lower right rim in shadow. The bright grains and the sparkles glow.
-C_FACE = ("#1A2B66", "#2A4AA8", "#3F6BD4", "#5E92EE", "#8EBEFF", "#BEDCFF")   # shadow, dark, mid, lit, bright, sparkle
+# Sapphire crust (0.22.8 as asurine crust; Taran's pick on the look card, 25 Nov 2026: "Sugar", in place of 0.21.7's
+# druse): fine glittering crystal over the asurine of the Deep Blue Rift's walls, which a shader leaves near black where
+# nothing glows (deep_blue_rift.jpg): a patch or two of sugary grains, a few of them bright sparkles, each patch's lower
+# right rim in shadow. The bright grains and the sparkles glow. 0.27.2 (Taran, 2026-11-30: the asurine geode sapphire,
+# every crystal recoloured amethyst): sapphire crust, in the sapphire's own shades (amethyst_looks.CRUST), and no
+# longer in the geodes, whose sapphire lining glitters itself (the crust card's recommended pick).
+C_FACE = amethyst_looks.CRUST   # shadow, dark, mid, lit, bright, sparkle
 
 
 def _sugar(seed):
@@ -607,22 +596,9 @@ def _sugar(seed):
 # Four looks (two did for the druse), as the round sugar patches would repeat plainly over a wall: two patches apart,
 # two small ones, a long one and a tall one.
 for _k, _seed in enumerate((9411, 9405, 9417, 9406)):
-    register(PAINTERS, "asurine_crust" + (f"_{_k + 1}" if _k else ""), (lambda s=_seed: _sugar(s)), glow=[C_FACE[4], C_FACE[5]])
+    register(PAINTERS, "sapphire_crust" + (f"_{_k + 1}" if _k else ""), (lambda s=_seed: _sugar(s)), glow=[C_FACE[4], C_FACE[5]])
 
-# More looks for the existing asurine crystal and blue glow mushroom, in their palettes and with their glow.
-ASURINE_CRYSTAL = {"dark": "#1C3478", "left": "#3368D8", "right": "#4486EE", "edge": "#4486EE", "tip": "#A8D0FF"}
-
-
-def asurine_crystal_2():
-    """Fewer, taller shards than the first look."""
-    img = blank()
-    px = img.load()
-    prisms(px, [(2, 2, 9, -1), (6, 3, 13, 0), (11, 2, 10, 1), (13, 2, 6, 1)], ASURINE_CRYSTAL)
-    return img
-
-
-register(PAINTERS, "asurine_crystal_2", asurine_crystal_2, glow=["#A8D0FF", "#4486EE"])
-
+# More looks for the existing blue glow mushroom, in its palette and with its glow.
 BLUE_MUSHROOM = {"w": "#A8D0FF", "B": "#6AA6F6", "b": "#4486EE", "d": "#2650B4", "s": "#6F86B8", "S": "#4C6496"}
 register(PAINTERS, "blue_glow_mushroom_2", lambda: grid([
     "................",
