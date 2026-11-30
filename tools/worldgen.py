@@ -206,6 +206,10 @@ SAPPHIRE_MIX_WALLS = mix((simple(f"{MOD}:sapphire_cluster"), 3), (simple(f"{MOD}
 SAPPHIRE_MIX_FLOOR = mix((simple(f"{MOD}:sapphire_cluster"), 2), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1),
                          (simple(f"{MOD}:small_sapphire_bud"), 1))
 SAPPHIRE_MIX_RIFT = mix((simple(f"{MOD}:sapphire_cluster"), 1), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
+# 0.27.6: the crystals on the budding sapphire's open faces, mostly big (half clusters, a third large buds, the rest
+# medium and small), so the beds read from across a hall; the small ones grow on as the budding sapphire ticks.
+SAPPHIRE_MIX_BUDDING = mix((simple(f"{MOD}:sapphire_cluster"), 6), (simple(f"{MOD}:large_sapphire_bud"), 4),
+                           (simple(f"{MOD}:medium_sapphire_bud"), 1), (simple(f"{MOD}:small_sapphire_bud"), 1))
 CRIMSITE = fallback("create:crimsite", "minecraft:granite")
 
 AIR = {"type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air"]}
@@ -338,6 +342,14 @@ def attach(provider, faces, tries, on, radius=6, height=6, in_water=False, patch
     c = {"state": provider, "faces": faces, "tries": tries, "radius": radius, "height": height, "on": on, "in_water": in_water}
     if patch: c["patch"] = True
     return {"type": f"{MOD}:surface_attach", "config": c}
+
+
+def budding(provider, on, chance=1.0):
+    """Crystals on every open face of the chunk's budding blocks of kind on, as a grown amethyst geode has them, each
+    face by a roll of chance (BuddingCrystalsFeature, 0.27.6). Placed once a chunk, with no placement of its own."""
+    c = {"state": provider, "on": on}
+    if chance != 1.0: c["chance"] = chance
+    return {"type": f"{MOD}:budding_crystals", "config": c}
 
 
 def fall(fluid, min_drop, width=(1, 1), search=10, rock=f"#{MOD}:cave_rock", mode=None, tries=1, spread=0, sites=None, min_width=1):
@@ -558,6 +570,11 @@ def build_features():
     feature("asurine_geodes/floor_crystals", "underground_decoration", ["asurine_geodes"],
             attach(SAPPHIRE_MIX_FLOOR, "floor", 36, f"#{MOD}:sapphire_lining", radius=2, height=2),
             [count(20), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
+    # 0.27.6 (Taran, 2026-11-30: "Can you keep the fireflies out of sapphire geodes and have them generate with more
+    # crystals?"): a crystal on every open face of the budding sapphire, as a grown amethyst geode has them, after the
+    # clusters above, so the lining's budding patches stand in crystal beds. Once a chunk, over the chunk's own lining.
+    feature("asurine_geodes/budding_crystals", "underground_decoration", ["asurine_geodes"],
+            budding(SAPPHIRE_MIX_BUDDING, f"{MOD}:budding_sapphire"), [])
 
     # ---- vegetation rework, part A: sheets of ivy and lichen, wall ferns and brackets, before the floor and ceiling
     # plants take their spots. Ivy covers walls and ceilings but never floors, where a climbable sheet slows walking.
