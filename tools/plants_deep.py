@@ -7,7 +7,7 @@ textures.py merges this file after plants.py, so a painter here may repaint a pl
 Of the old Deep Gardens' plants (Lantern Lake's and the Ember Gardens') only the pool pearls are left: the others left
 the game in 0.26.2 (Taran: "Can you remove the Deep Gardens plants that aren't used anymore?"), no world having grown
 them since the vent field (0.18.10), whose own plants are tools/plants_vent.py's. The pearls glow on the upper caves'
-pool beds. The Wasteland's amber shards are drawn by tools/amethyst_looks.py since 0.26.4.
+pool beds. The Wasteland's amber shards are drawn by tools/amethyst_looks.py since 0.27.2.
 """
 import random
 from plants import blank, register, put, put_wrap, stamp, bezier, speckle_sheet
@@ -59,7 +59,7 @@ for _k in (1, 2):
              glow=["#7FD6E6", "#B4EEF6", PEARL_GLINT])
 
 
-# (The amber shards are vanilla's large amethyst bud in ambers since 0.26.4: tools/amethyst_looks.py.)
+# (The amber shards are vanilla's large amethyst bud in ambers since 0.27.2: tools/amethyst_looks.py.)
 
 
 # ------------------------------------------------------------------------------------------------ Basalt Galleries

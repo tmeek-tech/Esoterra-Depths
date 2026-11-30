@@ -123,7 +123,7 @@ class PaletteLooksTest {
         // Cavern's iron hematite (in its stone, limestone or calcite), so the by-biome and upper caves answers move.
         // Hashed with every gold, copper and iron ore, vanilla's or the new, as one token for each metal, both answer the
         // same before and after (bcebb7668b40a196 by biome, b9b9c94cad6dddc0 upper caves): only which ore block an ore is
-        // changed. The interior, the public path and the cold caves answer as before. Pinned again for 0.26.4 (Taran,
+        // changed. The interior, the public path and the cold caves answer as before. Pinned again for 0.27.2 (Taran,
         // 2026-11-30: "Can you make the asurine geode sapphire instead ...?"): the Sapphire Geodes' lining is sapphire,
         // budding in patches, where it was asurine, which changes the rock by biome at 618 of layer 0's 400,000 samples
         // (550 sapphire, 68 budding) and through the public path at 190 of its 60,000 (174 and 16), all of them in the

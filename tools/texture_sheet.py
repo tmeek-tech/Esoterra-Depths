@@ -67,7 +67,7 @@ SHEET = [
                             ("pagoda_fungus_top_2", "Pagoda fungus 2, top", 7), ("pagoda_fungus_bottom_2", "Pagoda fungus 2, bottom", 7),
                             ("blue_lichen", "Blue lichen", 4), ("blue_lichen_2", "Blue lichen 2", 4), ("blue_lichen_3", "Blue lichen 3", 4)]),
         # The crystals (sapphire, and the Wasteland's amber) are vanilla's amethyst recoloured as the game loads, so
-        # not painted here: python3 tools/amethyst_looks.py --sheet OUT.png CLIENT_JAR draws them (0.26.4).
+        # not painted here: python3 tools/amethyst_looks.py --sheet OUT.png CLIENT_JAR draws them (0.27.2).
         ("Deep Blue Rift crust", [("sapphire_crust", "Sapphire crust", 3), ("sapphire_crust_2", "Sapphire crust 2", 3),
                                   ("sapphire_crust_3", "Sapphire crust 3", 3), ("sapphire_crust_4", "Sapphire crust 4", 3)]),
     ]),

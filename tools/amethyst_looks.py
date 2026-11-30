@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The mod's crystals drawn as vanilla's amethyst, recoloured (0.26.4).
+"""The mod's crystals drawn as vanilla's amethyst, recoloured (0.27.2).
 
 Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the crystals in this mod look like
 recolored amethyst?"

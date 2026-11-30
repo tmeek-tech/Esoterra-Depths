@@ -23,7 +23,7 @@ public final class ERItems {
             () -> new ChoirKeyItem(new Item.Properties().stacksTo(3).rarity(net.minecraft.world.item.Rarity.RARE)));
 
     /**
-     * A sapphire shard (0.26.4): what a grown sapphire cluster drops, as an amethyst cluster drops amethyst shards (four
+     * A sapphire shard (0.27.2): what a grown sapphire cluster drops, as an amethyst cluster drops amethyst shards (four
      * to a pickaxe, more with Fortune or a Bounty rune, two to anything else); four craft a block of sapphire.
      */
     public static final RegistryObject<Item> SAPPHIRE_SHARD = ERBlocks.ITEMS.register("sapphire_shard", () -> new Item(new Item.Properties()));

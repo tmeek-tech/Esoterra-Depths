@@ -88,7 +88,7 @@ import creatures  # noqa: E402
 import fireflies  # noqa: E402  (0.7: the blue fireflies' glow, in a file of its own)
 import particles  # noqa: E402
 import giant_skein  # noqa: E402  (0.18.8: the giant Skein's drop, its spine)
-import amethyst_looks  # noqa: E402  (0.26.4: the palettes that recolour vanilla's amethyst into the mod's crystals)
+import amethyst_looks  # noqa: E402  (0.27.2: the palettes that recolour vanilla's amethyst into the mod's crystals)
 PAINTERS.update(plants.PAINTERS)
 PAINTERS.update(plants_upper.PAINTERS)
 PAINTERS.update(plants_fern.PAINTERS)

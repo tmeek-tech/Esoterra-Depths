@@ -91,7 +91,7 @@ public final class ERBlocks {
     // ERRemaps lets old worlds' go quietly.)
 
     // ------------------------------------------------------------------------------------------- Blue Reaches
-    // Sapphire (0.26.4, Taran: "Can you make the asurine geode sapphire instead and have all the crystals in this mod
+    // Sapphire (0.27.2, Taran: "Can you make the asurine geode sapphire instead and have all the crystals in this mod
     // look like recolored amethyst?"): amethyst's set, block, budding block, four sizes of crystal and shard
     // (ERItems.SAPPHIRE_SHARD), in amethyst's shapes, sounds, hardness and drops and drawn as amethyst in sapphire's
     // blues (tools/amethyst_looks.py). The crystals shine brighter than amethyst's, as the asurine crystals they
@@ -183,7 +183,7 @@ public final class ERBlocks {
     public static final RegistryObject<Block> THICK_BLUE_LICHEN = block("thick_blue_lichen",
             () -> new GlowLichenBlock(lichen(MapColor.COLOR_BLUE, SoundType.GLOW_LICHEN, 5)));
     /** A crust of fine glittering sapphire grains over the Deep Blue Rift's asurine (0.22.8 as asurine crust, Taran's
-     * pick: "Sugar"; sapphire since 0.26.4, and in the rift only): light only where it covers a face, like glow lichen. */
+     * pick: "Sugar"; sapphire since 0.27.2, and in the rift only): light only where it covers a face, like glow lichen. */
     public static final RegistryObject<Block> SAPPHIRE_CRUST = block("sapphire_crust",
             () -> new GlowLichenBlock(lichen(MapColor.COLOR_BLUE, SoundType.AMETHYST_CLUSTER, 3)));
     /**
@@ -207,7 +207,7 @@ public final class ERBlocks {
     public static final RegistryObject<Block> POOL_PEARLS = block("pool_pearls",
             () -> new SubmergedPlantBlock(plant(MapColor.COLOR_CYAN, SoundType.WET_GRASS, 15).replaceable(), Block.box(0, 0, 0, 16, 1, 16)));
     /** Amber crystals in the rock of the Wasteland and its refuge, the Ash Hollows: a large amethyst bud's shape, drawn
-     * as one in ambers since 0.26.4 (tools/amethyst_looks.py). */
+     * as one in ambers since 0.27.2 (tools/amethyst_looks.py). */
     public static final RegistryObject<Block> AMBER_SHARD = block("amber_shard", () -> new AmethystClusterBlock(5, 3,
             BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).forceSolidOn().noOcclusion().sound(SoundType.LARGE_AMETHYST_BUD)
                     .strength(1.5F).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY)));

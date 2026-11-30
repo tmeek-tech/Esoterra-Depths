@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Budding sapphire (0.26.4): budding amethyst's twin, in patches in the Sapphire Geodes' lining. On one random tick
+ * Budding sapphire (0.27.2): budding amethyst's twin, in patches in the Sapphire Geodes' lining. On one random tick
  * in five it picks a side; a small bud starts there in air or in still water, and a bud already facing out that side
  * grows a size, small to medium to large to a cluster. A pickaxe breaks it for nothing, silk touch included, and a
  * piston breaks it, as budding amethyst.

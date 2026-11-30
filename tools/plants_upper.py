@@ -564,7 +564,7 @@ register(PAINTERS, "thick_blue_lichen_2", lambda: _thick_strands(9328), glow=[S_
 # Sapphire crust (0.22.8 as asurine crust; Taran's pick on the look card, 25 Nov 2026: "Sugar", in place of 0.21.7's
 # druse): fine glittering crystal over the asurine of the Deep Blue Rift's walls, which a shader leaves near black where
 # nothing glows (deep_blue_rift.jpg): a patch or two of sugary grains, a few of them bright sparkles, each patch's lower
-# right rim in shadow. The bright grains and the sparkles glow. 0.26.4 (Taran, 2026-11-30: the asurine geode sapphire,
+# right rim in shadow. The bright grains and the sparkles glow. 0.27.2 (Taran, 2026-11-30: the asurine geode sapphire,
 # every crystal recoloured amethyst): sapphire crust, in the sapphire's own shades (amethyst_looks.CRUST), and no
 # longer in the geodes, whose sapphire lining glitters itself (the crust card's recommended pick).
 C_FACE = amethyst_looks.CRUST   # shadow, dark, mid, lit, bright, sparkle

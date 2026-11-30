@@ -35,7 +35,7 @@ NAMES = {
     "rootvaults": "Root Vaults", "silver_fern_rift": "Silver Fern Rift", "ivory_root_cavern": "Ivory Root Cavern",
     "frozen_rootvaults": "Frozen Root Vaults", "sinkhole": "Sinkhole", "oasis_hollow": "Oasis Hollow", "frost_fern_grotto": "Frost Fern Grotto",
     "lantern_lake": "Lantern Lake", "ember_gardens": "Ember Gardens", "rust_springs": "Rust Springs",
-    "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Sapphire Geodes",   # 0.26.4: sapphire (id kept)
+    "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Sapphire Geodes",   # 0.27.2: sapphire (id kept)
     "basalt_galleries": "Basalt Galleries", "obsidian_tubes": "Obsidian Tubes",
     "wasteland": "Wasteland", "ash_hollows": "Ash Hollows",
     "caldera": "Caldera", "causeway": "Causeway", "scoria_canyons": "Basalt Rifts",   # 0.20.4: no scoria (id kept)
@@ -200,7 +200,7 @@ def uniform(lo, hi): return {"type": "minecraft:uniform", "value": {"min_inclusi
 def funiform(lo, hi): return {"type": "minecraft:uniform", "value": {"min_inclusive": lo, "max_exclusive": hi}}
 
 LIMESTONE = fallback("create:limestone", "minecraft:calcite")
-# 0.26.4: the sapphire crystals' mixes of amethyst's four sizes (the old asurine crystal is the cluster here and its bud
+# 0.27.2: the sapphire crystals' mixes of amethyst's four sizes (the old asurine crystal is the cluster here and its bud
 # split between the large and medium buds, so a mix keeps its old share of big crystals and about its light).
 SAPPHIRE_MIX_WALLS = mix((simple(f"{MOD}:sapphire_cluster"), 3), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
 SAPPHIRE_MIX_FLOOR = mix((simple(f"{MOD}:sapphire_cluster"), 2), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1),
@@ -531,7 +531,7 @@ def build_features():
             {"type": f"{MOD}:broken_machine", "config": {}},
             [count(6), SQUARE, layer("deep_gardens", above_water=True)] + floor(through=AIR_OR_WATER) + [BIOME])
     # The rift's crystals grow out of the blue asurine of its walls and ledges, not its floors (deep_blue_rift.jpg).
-    # Sapphire since 0.26.4 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the
+    # Sapphire since 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the
     # crystals in this mod look like recolored amethyst?"), in amethyst's four sizes: the rift's mix of one crystal to
     # two buds as a cluster, a large and a medium bud.
     feature("deep_blue_rift/crystals", "underground_decoration", ["deep_blue_rift"],
@@ -545,7 +545,7 @@ def build_features():
     # 0.22.8 (Taran, 25 Nov 2026: "increase the number of asurine crystals in asurine geodes"): still in clusters, but
     # many more of them, each a little fuller, and the walls' reaching a block higher: about five times the crystals of
     # 0.21.7 (seed 8675309's geode by the Deep Blue Rift at -275 -156 303 holds 346 crystals and buds, against 64).
-    # 0.26.4: the Sapphire Geodes (the biome's id kept), their lining sapphire (Palette), their crystals sapphire in
+    # 0.27.2: the Sapphire Geodes (the biome's id kept), their lining sapphire (Palette), their crystals sapphire in
     # amethyst's four sizes, in the same clusters and numbers: each old mix's crystals as clusters and its buds as large
     # and medium buds (on the floor a small one too), so they shine about as before. The budding sapphire in the lining
     # grows more, slowly, as budding amethyst does (block.BuddingSapphireBlock). No crust any more: the lining glitters.
@@ -1327,10 +1327,10 @@ BLOCK_TAGS = {
                  + STAND_INS + optional(CREATE_STONES)
                  # 0.23.3: Minecraft Remix's real ores in the veins still count as the rock round them
                  + [{"id": "#forge:ores", "required": False}]
-                 # 0.26.4: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
+                 # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
                  + [f"#{MOD}:sapphire_lining"],
     "asurine_lining": ["minecraft:deepslate_tiles"] + optional(["create:asurine"]),
-    # 0.26.4: the Sapphire Geodes' lining (Palette), which their crystals grow on
+    # 0.27.2: the Sapphire Geodes' lining (Palette), which their crystals grow on
     "sapphire_lining": [f"{MOD}:sapphire_block", f"{MOD}:budding_sapphire"],
     "blue_rift_walls": ["minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:gravel", "minecraft:tuff", "minecraft:calcite",
                         "minecraft:deepslate_tiles"] + optional(["create:asurine"]),

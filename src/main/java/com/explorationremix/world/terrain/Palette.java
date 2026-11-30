@@ -23,7 +23,7 @@ public final class Palette {
     private final Perlin riftN;
     // 0.20.1: the wander of the Frost Fern Grotto's icy depths
     private final Perlin iceN;
-    // 0.26.4: the patches of budding sapphire in the Sapphire Geodes' lining
+    // 0.27.2: the patches of budding sapphire in the Sapphire Geodes' lining
     private final Perlin budN;
     /** What the noise fields of the two bottom layers tell the dressing ({@link LookQueries}). */
     private final LookQueries looks;
@@ -222,7 +222,7 @@ public final class Palette {
                 // Clean bands round the hollow (0.21.7, Taran's card: "Neat bands, tidy crystals"): the lining, its
                 // floor too, a band of white calcite, a band of dark smooth basalt, then plain deepslate. The old
                 // floors' patchwork of calcite and cobbled deepslate and the cobbled patches outside are gone.
-                // 0.26.4 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead ...?"): the lining is
+                // 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead ...?"): the lining is
                 // sapphire, as amethyst lines a vanilla geode, in place of Create's asurine, and about one block of it in
                 // twelve is budding sapphire, as in a vanilla geode, but in patches a block or three across rather than
                 // one by one, so the crystals grow back in clumps among the tidy clusters.
