@@ -14,7 +14,10 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A plant of the hot pools' edges (coral and coral fans): it grows in the water or just out of it. */
+/**
+ * A plant that grows in the water or just out of it. The old Deep Gardens' coral and coral fans were these until 0.26.2;
+ * now only {@link SubmergedPlantBlock} builds on it.
+ */
 public class PoolPlantBlock extends CavePlantBlock implements SimpleWaterloggedBlock {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
