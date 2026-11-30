@@ -12,7 +12,7 @@ import java.util.List;
  *   carrying the rune); the others change the rune the arrow carries, or the arrow when they can't change the rune.
  *   A bow with a modifier and no active rune still shapes its arrows.</li>
  *   <li>An element passive is the element of the active rune too. On hit and Overflow need an active rune (on a sword,
- *   Overflow one that strikes: not Barrier, Dash or Reel; a bow's arrow always strikes); a bow's Recall and Quickdraw
+ *   Overflow one that strikes: not Dash or Reel; a bow's arrow always strikes); a bow's Recall and Quickdraw
  *   always work.</li>
  *   <li>A rune that doesn't fit the weapon (a sword's active on a bow) does nothing, and shows grey: the server hands
  *   such runes back, so it is only ever seen for a moment.</li>

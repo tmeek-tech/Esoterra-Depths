@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The blocks runes make for a while (Barrier glass, Frost's ice, Glow's light, a struck fern's fronds, a Lantern's light, a rope),
+ * The blocks runes make for a while (Frost's ice, Glow's light, a struck fern's fronds, a Lantern's light, a rope),
  * kept to a few per player: a new one
  * past the limit ends that player's oldest still standing first. Runes only ever fill air (and still water, for ice),
  * never round anything standing or hanging there, and only where their caster could build (not in adventure mode,
@@ -59,7 +59,6 @@ public final class TempBlocks {
 
     private static int cap(TempBlock.Kind k) {
         return switch (k) {
-            case BARRIER -> RuneConfig.get(RuneConfig.INSTANCE.maxBarrierBlocks);
             case ICE -> RuneConfig.get(RuneConfig.INSTANCE.maxIceBlocks);
             case LIGHT -> RuneConfig.get(RuneConfig.INSTANCE.maxGlowBlocks);
             case FROND -> RuneConfig.get(RuneConfig.INSTANCE.maxFrondBlocks);
@@ -72,7 +71,6 @@ public final class TempBlocks {
 
     private static Block block(TempBlock.Kind k) {
         return switch (k) {
-            case BARRIER -> RuneRegistry.BARRIER.get();
             case ICE -> RuneRegistry.ICE.get();
             case LIGHT -> RuneRegistry.LIGHT.get();
             case FROND -> RuneRegistry.FROND.get();

@@ -44,8 +44,8 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Everything the runes add to the game: one item per rune, the blocks runes make for a while (Barrier glass, Frost's
- * ice, Glow's light, a Lantern's, a Rope's), the flying and lingering runes and Siphon's motes, the rune table, and the creative tab. Kept
+ * Everything the runes add to the game: one item per rune, the blocks runes make for a while (Frost's ice, Glow's
+ * light, a Lantern's, a Rope's), the flying and lingering runes and Siphon's motes, the rune table, and the creative tab. Kept
  * apart from the rest of the mod's registries so the rune code stays in its own packages. Since 0.22.6 also the loot
  * modifier that makes the world's loot plain (rune.loot.Plain).
  */
@@ -88,12 +88,6 @@ public final class RuneRegistry {
     }
 
     // ------------------------------------------------------------------------------------------------ blocks
-
-    /** Barrier glass: 8 s, breakable, drops nothing; creatures can't spawn on it. */
-    public static final RegistryObject<Block> BARRIER = BLOCKS.register("rune_barrier", () -> new TempBlock(TempBlock.Kind.BARRIER,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.3F).sound(SoundType.AMETHYST).noOcclusion()
-                    .noLootTable().lightLevel(s -> 6).isValidSpawn((s, l, p, t) -> false).isRedstoneConductor((s, l, p) -> false)
-                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false).pushReaction(PushReaction.BLOCK)));
 
     /** Frost's ice on still water: about 10 s, walkable and slippery; back to water when it melts or breaks. */
     public static final RegistryObject<Block> ICE = BLOCKS.register("rune_ice", () -> new TempBlock(TempBlock.Kind.ICE,

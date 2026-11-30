@@ -1,6 +1,7 @@
 package com.explorationremix.rune.item;
 
 import com.explorationremix.rune.RuneRegistry;
+import com.explorationremix.rune.engine.Act;
 import com.explorationremix.rune.engine.Fits;
 import com.explorationremix.rune.engine.RuneId;
 import net.minecraft.network.chat.Component;
@@ -69,10 +70,15 @@ public class RuneItem extends Item {
             tips.add(Component.translatable("rune.explorationremix.collect_full", rune.full).withStyle(s -> s.withColor(0xE0D4FF)));
         }
         if (rune.isAction()) {
-            tips.add(Component.translatable("rune.explorationremix.cost", rune.cost).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            tips.add(Component.translatable(rune.chains() ? "rune.explorationremix.cost_slash" : "rune.explorationremix.cost", rune.cost)
+                    .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
             tips.add(Component.translatable("rune.explorationremix.phase_two", rune.phaseLevel, rune.phaseTwo).withStyle(s -> s.withColor(0xA9B8E8)));
         } else if (rune.cost > 0) {
-            tips.add(Component.translatable("rune.explorationremix.cost_each", rune.cost).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            // a modifier that changes a Cleave adds half as much to each of its chain's slashes (Act.modCost)
+            int slash = Act.modCost(RuneId.CLEAVE, rune);
+            tips.add((rune.changes(RuneId.CLEAVE) && slash != rune.cost
+                    ? Component.translatable("rune.explorationremix.cost_each_chain", rune.cost, slash)
+                    : Component.translatable("rune.explorationremix.cost_each", rune.cost)).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         }
         tips.add(Component.translatable("rune.explorationremix.set_at_table").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }
