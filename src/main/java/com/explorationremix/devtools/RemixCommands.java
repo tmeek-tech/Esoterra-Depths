@@ -147,6 +147,7 @@ public final class RemixCommands {
                 .then(com.explorationremix.rune.RuneCommands.command())
                 // 0.23.1: the rune stones, where they are and standing by one (RuneStoneCommands)
                 .then(com.explorationremix.rune.stone.RuneStoneCommands.command())
+                .then(com.explorationremix.plating.PlatingCommands.command())          // plated armor (0.29.0)
                 // 0.28.7: Native Gold and the gold quartz above the first band (GoldCommands)
                 .then(com.explorationremix.world.feature.GoldCommands.command())
                 .then(Commands.literal("entrances").executes(c -> entrances(c, 8))

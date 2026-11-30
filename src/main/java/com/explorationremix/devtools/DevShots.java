@@ -80,8 +80,20 @@ public final class DevShots {
     private static int repliesBefore;
     private static double startX, startY, startZ;
     private static final List<String> log = new ArrayList<>();
+    /** The slot of the open container screen whose tooltip is drawn as if hovered ("! tip slot n"), or -1. */
+    private static int tipSlot = -1;
 
     private DevShots() {}
+
+    /** "! tip slot n": that slot's tooltip, drawn where a pointer over it would show it, on every frame until "! tip off". */
+    @SubscribeEvent
+    public static void screenDrawn(net.minecraftforge.client.event.ScreenEvent.Render.Post e) {
+        if (LIST == null || tipSlot < 0 || !(e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> scr)) return;
+        if (tipSlot >= scr.getMenu().slots.size()) return;
+        net.minecraft.world.inventory.Slot slot = scr.getMenu().getSlot(tipSlot);
+        if (!slot.hasItem()) return;
+        e.getGuiGraphics().renderTooltip(Minecraft.getInstance().font, slot.getItem(), scr.getGuiLeft() + slot.x + 8, scr.getGuiTop() + slot.y + 8);
+    }
 
     @SubscribeEvent
     public static void frame(TickEvent.RenderTickEvent e) {
@@ -339,6 +351,7 @@ public final class DevShots {
      * go), "! aura sweep age" (every weapon's ready sweep held that many ticks in; "! aura sweep off" lets go; "flare"
      * is its old name), "! aura force
      * on|off" (every rune weapon in hand shows its look, whatever its energy),
+     * "! tip slot n|off" (the open container screen's slot n shows its tooltip as if hovered, its lines logged),
      * "! table gear|choose|hover|set|out arg" (the enchanting table's rune view, open: show a piece of gear's sockets
      * (hand, helmet, chestplate, leggings or boots), choose a socket, hold the mouse over a socket, a risen rune, a box
      * of the gear column ("gear helmet"), a set of the tally ("set mend") or "out", set a rune, take one out), "! close" (the open screen) and "! snap name"
@@ -467,6 +480,20 @@ public final class DevShots {
             case "close" -> {
                 if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.player.closeContainer();
                 else if (mc.screen != null) mc.setScreen(null);
+            }
+            case "tip" -> {
+                // "! tip slot n" / "! tip off": a slot's tooltip drawn as if hovered (screenDrawn), its lines to the log
+                if (arg.equals("off")) { tipSlot = -1; break; }
+                if (!arg.equals("slot") || s.length < 4) return false;
+                tipSlot = Integer.parseInt(s[3]);
+                if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> scr && tipSlot < scr.getMenu().slots.size()) {
+                    net.minecraft.world.item.ItemStack stack = scr.getMenu().getSlot(tipSlot).getItem();
+                    StringBuilder lines = new StringBuilder();
+                    for (net.minecraft.network.chat.Component c : net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, stack)) {
+                        lines.append(lines.length() == 0 ? "" : " | ").append(c.getString());
+                    }
+                    log.add("! tip slot " + tipSlot + ": " + lines);
+                }
             }
             case "snap" -> {
                 if (arg.isEmpty()) return false;

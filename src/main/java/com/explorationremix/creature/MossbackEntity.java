@@ -1,5 +1,7 @@
 package com.explorationremix.creature;
 
+import com.explorationremix.plating.Grudge;
+import com.explorationremix.plating.Plating;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.combat.WindUp;
 import com.explorationremix.combat.swing.Swordplay;
@@ -540,6 +542,9 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         }
     }
 
+    /** Plated players who struck it, fought until it loses them (0.29.0, plating.Grudge). */
+    private final Grudge grudge = new Grudge();
+
     @Override
     protected void customServerAiStep() {
         if (frozen) {                                   // held in place for a picture (/remix mossback freeze)
@@ -547,6 +552,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             setDeltaMovement(Vec3.ZERO);
             return;
         }
+        grudge.tick(this);
         updateSurface();
         // in water deeper than its legs it swims up and keeps its head out, as other land beasts do
         if (isInWater() && getFluidHeight(FluidTags.WATER) > getFluidJumpThreshold()) getJumpControl().jump();
@@ -977,9 +983,14 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         return hit.getType() == HitResult.Type.MISS;
     }
 
+    /**
+     * Whether it hunts {@code t}: a player in survival, unless all four of their pieces wear Mossback Hide plating and
+     * they have not struck it (0.29.0; a den's guards too, so they let a plated player through the gate); anything else
+     * within its leash.
+     */
     private boolean huntable(LivingEntity t) {
         if (!t.isAlive() || t.isRemoved() || t.level() != level()) return false;
-        if (t instanceof Player p) return !p.isCreative() && !p.isSpectator();
+        if (t instanceof Player p) return !p.isCreative() && !p.isSpectator() && !Plating.calms(p, Plating.Kind.MOSSBACK, grudge);
         return t.distanceToSqr(this) < (double) LEASH * LEASH;
     }
 
@@ -1492,6 +1503,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
                 toState(RECOIL, 25);
                 playSound(ERSounds.MOSSBACK_HURT.get(), 1.5F, 1.3F);
             }
+            // a plated player who strikes it is fought all the same, until it loses them (0.29.0)
+            if (attacker instanceof Player p) grudge.struck(p.getUUID(), level().getGameTime());
             if (attacker instanceof LivingEntity le && le != this && huntable(le) && !denMate(le) && state() != GRAB && getTarget() != le
                     && (getTarget() == null || !(getTarget() instanceof Player))) {
                 dropCatch();                       // hurt while it carries its catch home: it lets go and fights

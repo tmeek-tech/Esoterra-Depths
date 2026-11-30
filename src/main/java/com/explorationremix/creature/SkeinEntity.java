@@ -1,5 +1,7 @@
 package com.explorationremix.creature;
 
+import com.explorationremix.plating.Grudge;
+import com.explorationremix.plating.Plating;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.combat.Stagger;
@@ -703,8 +705,12 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         if (s != JOURNEY) { journeyTo = null; journeyRift = null; }
     }
 
+    /** Plated players who struck it, fought until it loses them (0.29.0, plating.Grudge). */
+    private final Grudge grudge = new Grudge();
+
     @Override
     protected void customServerAiStep() {
+        grudge.tick(this);
         updateSurface();
         // in water deeper than its legs it swims up and keeps its head out, as other land beasts do
         if (isInWater() && getFluidHeight(FluidTags.WATER) > getFluidJumpThreshold()) getJumpControl().jump();
@@ -1198,9 +1204,13 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return hit.getType() == HitResult.Type.MISS;
     }
 
+    /**
+     * Whether it hunts {@code t}: anything alive here, but a player only in survival, and not one whose four pieces all
+     * wear Skein Plate plating unless they struck it (0.29.0).
+     */
     private boolean huntable(LivingEntity t) {
         if (!t.isAlive() || t.isRemoved() || t.level() != level()) return false;
-        return !(t instanceof Player p) || (!p.isCreative() && !p.isSpectator());
+        return !(t instanceof Player p) || (!p.isCreative() && !p.isSpectator() && !Plating.calms(p, Plating.Kind.SKEIN, grudge));
     }
 
     /** It rears at {@code t} (its rattle), then lunges. */
@@ -1391,6 +1401,8 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide && isAlive()) {
             Entity attacker = source.getEntity();
+            // a plated player who strikes it is fought all the same, until it loses them (0.29.0)
+            if (attacker instanceof Player p) grudge.struck(p.getUUID(), level().getGameTime());
             if (attacker instanceof LivingEntity le && le != this && huntable(le)) answer(le);
         }
         return hurt;

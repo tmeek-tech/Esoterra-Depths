@@ -85,6 +85,16 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   of its long spines. Used on a wall with room above, the spine mounts there as a Rift Trophy: set in a piece of the
   giant's pale shell, it rises two blocks in a sabre's curve, its tip glowing pale blue (light 7). It falls if its wall
   goes, and breaking either half gives the spine back.
+* **Plated armor** (0.29.0): any piece of armor, other mods' too, takes one **Mossback Hide** or one **Skein Plate** at
+  a smithing table, with no template, and keeps its strength, enchantments and runes. The plating is drawn over the
+  piece: Mossback Hide is torn, scaly hide over the back, shoulders, hood, thighs and ankles, with fern fronds on the
+  back, shoulders, crown and thighs and markings that glow green, faint while you stand still and full while you move;
+  Skein Plate is overlapping cobalt plates with light blue rims down the back, over the shoulders, the back of the head
+  and the shins. A plated piece shows its plating's drop in the corner of its slot and names it in its tooltip. With
+  all four pieces plated from one creature, those creatures leave you be: Mossbacks (their den guards let you through)
+  for Mossback Hide; Skeins, the giant Skein too, for Skein Plate. Mixed plating calms neither. One you strike fights
+  back until it loses you: out of its sight for 10 seconds, or 48 blocks off. A grindstone takes the plating off,
+  with nothing back and the enchantments kept.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with mcremix) sunk into the low ground, stepping down
   slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.4, no slab is laid in the oil,
@@ -398,6 +408,8 @@ The creative tab **Runes** holds every rune. Limits and who runes may touch (oth
 | `/remix rune armor <piece> <runes>` | sets the sockets of the piece worn there (`_` alone empties it) |
 | `/remix rune tool <rune\|clear>` | sets the socket of the tool in your main hand |
 | `/remix rune clear` | empties the held weapon's sockets |
+| `/remix plating test` | runs a smithing table and a grindstone through plating a piece and taking it off, and checks a full set, a mixed one and a struck creature's grudge (your armor is put back after) |
+| `/remix plating near` | your plating set, and each Mossback, Skein and giant Skein within 32 blocks with whom it is after |
 | `/remix rune energy [amount]` | fills the held weapon's energy, or sets it |
 | `/remix rune table <pos>` | opens the rune sockets of what you hold and wear at the enchanting table there |
 | `/remix rune info` | the held weapon's runes read out at your XP level, with its energy |
