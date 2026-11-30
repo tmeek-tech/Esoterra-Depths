@@ -52,13 +52,13 @@ class ClimbAiTest {
     void itWalksToAWallsFootAndClimbsItWithoutFloatingUpBesideIt() {
         List<String> bad = new ArrayList<>();
         for (Scene s : WALLS)
-            for (double modifier : new double[]{GameDriver.ROAM, GameDriver.CHASE})
+            for (double modifier : GameDriver.PACES)
                 for (double sz : new double[]{-1.5, -0.6, 0.0, 0.7, 1.3}) {
                     GameDriver d = run(s.world.get(), -3.0, sz, 1, 0, 11, 4, sz, modifier, 600);
                     // cresting a step it may let go for a tick or two and drop a little onto it; floating up beside the
                     // wall it fell back a block or more
                     if (!d.arrived() || d.maxFall > 0.25)
-                        bad.add(String.format("%s, %s from z %.1f: %s, fell %.2f", s.name, modifier > 1 ? "chasing" : "roaming", sz,
+                        bad.add(String.format("%s, %s from z %.1f: %s, fell %.2f", s.name, GameDriver.pace(modifier), sz,
                                 d.arrived() ? "arrived" : "never arrived", d.maxFall));
                 }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
@@ -77,12 +77,12 @@ class ClimbAiTest {
         for (int i = 0; i < RISES.size(); i++) {
             Scene s = RISES.get(i);
             int top = new int[]{0, 1, 1, 2}[i];
-            for (double modifier : new double[]{GameDriver.ROAM, GameDriver.CHASE})
+            for (double modifier : GameDriver.PACES)
                 for (int phase = 0; phase < 20; phase++) {
                     double sx = -3.0 + phase * 0.05, sz = 0.3 + phase * 0.037;
                     GameDriver d = run(s.world.get(), sx, sz, 1, 0, 9, top, sz, modifier, 400);
                     if (!d.arrived() || d.maxFall > 0.25)
-                        bad.add(String.format("%s, %s from (%.2f, %.2f): %s, fell %.2f", s.name, modifier > 1 ? "chasing" : "roaming", sx, sz,
+                        bad.add(String.format("%s, %s from (%.2f, %.2f): %s, fell %.2f", s.name, GameDriver.pace(modifier), sx, sz,
                                 d.arrived() ? "arrived" : "never arrived", d.maxFall));
                 }
         }
@@ -126,13 +126,13 @@ class ClimbAiTest {
     void itGetsPastWhereMossbacksWereFoundStuck() {
         List<String> bad = new ArrayList<>();
         for (Stuck s : STUCK)
-            for (double modifier : new double[]{GameDriver.ROAM, GameDriver.CHASE})
+            for (double modifier : GameDriver.PACES)
                 for (int phase = 0; phase < 3; phase++) {
                     // the first two start just where one was found stuck
                     double p = s.sy != 0.0 ? 0.0 : phase;
                     GameDriver d = run(s, modifier, p, 900);
                     if (!d.arrived() || d.maxFall > 0.25)
-                        bad.add(String.format("%s, %s, start %d: %s at (%.2f %.2f %.2f) after %d ticks, fell %.2f", s.name, modifier > 1 ? "chasing" : "roaming",
+                        bad.add(String.format("%s, %s, start %d: %s at (%.2f %.2f %.2f) after %d ticks, fell %.2f", s.name, GameDriver.pace(modifier),
                                 phase, d.arrived() ? "arrived" : "never arrived", d.x, d.y, d.z, d.ticks, d.maxFall));
                     if (s.sy != 0.0) break;
                 }
@@ -151,10 +151,10 @@ class ClimbAiTest {
         assertTrue(stalls.size() >= 22, "only " + stalls.size() + " recorded stalls");
         List<String> bad = new ArrayList<>();
         for (RecordedStall s : stalls)
-            for (double modifier : new double[]{GameDriver.ROAM, GameDriver.CHASE}) {
+            for (double modifier : GameDriver.PACES) {
                 GameDriver d = s.replay(modifier, 400);
                 if (!d.arrived() || d.maxFall > 0.25)
-                    bad.add(String.format("%s, %s: %s at (%.2f %.2f %.2f) after %d ticks, fell %.2f", s.name(), modifier > 1 ? "chasing" : "roaming",
+                    bad.add(String.format("%s, %s: %s at (%.2f %.2f %.2f) after %d ticks, fell %.2f", s.name(), GameDriver.pace(modifier),
                             d.arrived() ? "arrived" : "never arrived", d.x, d.y, d.z, d.ticks, d.maxFall));
             }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
@@ -164,7 +164,7 @@ class ClimbAiTest {
     void itNeverWedgesBetweenTwoCornersItCutsAcross() {
         List<String> bad = new ArrayList<>();
         for (boolean block : new boolean[]{false, true})
-            for (double modifier : new double[]{GameDriver.ROAM, GameDriver.CHASE}) {
+            for (double modifier : GameDriver.PACES) {
                 // a diagonal step from the node at (1, 0, 1) to (2, 0, 2) cuts past cells (3, 0, 1) and (1, 0, 3)
                 BlockWorld w = floor().slab(3, 0, 1);
                 if (block) w.block(1, 0, 3);
@@ -172,7 +172,7 @@ class ClimbAiTest {
                 GameDriver d = run(w, 2.0, 2.0, 1, 1, 5, 0, 5, modifier, 300);
                 if (!d.arrived())
                     bad.add(String.format("a slab and %s at the corners, %s: stuck at (%.2f %.2f %.2f)", block ? "a block" : "a slab",
-                            modifier > 1 ? "chasing" : "roaming", d.x, d.y, d.z));
+                            GameDriver.pace(modifier), d.x, d.y, d.z));
             }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }

@@ -33,8 +33,11 @@ public final class BatHomes {
     public static final int PATCH_MIN = 9;
     /** The ground's surface this far round a home is at least {@link #COVER_ROUND} over it too (a roof all round). */
     public static final int ROUND = 6, COVER_ROUND = 6;
-    /** No home within this of a Mossback den gate's upper landing (blocks). */
-    public static final double DEN_CLEAR = 28.0;
+    /**
+     * No home within this of a Mossback den gate's upper landing (blocks): its guard roams 14 blocks round the den, and
+     * a colony out of its startling reach from there (16, since 0.26.8) is not sent up every few minutes.
+     */
+    public static final double DEN_CLEAR = 32.0;
     /** The chance a chunk's best site is a home: over a drop of {@link #DROP_MIN}, and over a tall hall's. */
     public static final double CHANCE = 0.22, CHANCE_TALL = 0.4;
 
