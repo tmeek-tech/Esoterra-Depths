@@ -313,7 +313,8 @@ class CoralPatchTest {
 
     /**
      * The Ash Hollows lay their patches before their amber shards, and the Wasteland lays the ones that thin out past them
-     * (Taran's card, 2026-11-30: "Thin out into the tunnels") before its lichen and shards; no other biome lays either.
+     * (Taran's card, 2026-11-30: "Thin out into the tunnels") before its lichen and shards; no other biome lays either,
+     * and the data generator (tools/worldgen.py) writes both, so making the data again keeps them.
      */
     @Test
     void theHollowsAndTheTunnelsPastThem() throws IOException {
@@ -333,7 +334,7 @@ class CoralPatchTest {
                     if (!id.endsWith("/dead_coral")) continue;
                     assertEquals(mine, id, b.getFileName() + " lays " + id);
                     assertEquals(7, s, "the dead coral's step (underground decoration) in " + b.getFileName());
-                    assertEquals(0, steps.get(s).indexOf(id), "the dead coral after other decorations in " + b.getFileName());
+                    assertEquals(0, steps.get(s).indexOf(id), "the dead coral not first among the decorations in " + b.getFileName());
                 }
                 if (mine != null) assertTrue(steps.get(7).contains(mine), b.getFileName() + " lays no dead coral");
             }
@@ -348,6 +349,11 @@ class CoralPatchTest {
             // a plan reaches CoralPatch.reach(radius) from its origin: within the chunks round the one being decorated
             assertTrue(CoralPatch.reach(c.get("radius").getAsDouble()) <= 16, part + ": a patch reaching past the chunks round its own");
         }
+        // the files are generated: tools/gen_data.py wipes the worldgen folders and writes back only what
+        // tools/worldgen.py declares, so a patch missing there is lost the next time the data is made
+        String gen = Files.readString(Path.of("tools/worldgen.py"));
+        for (String part : new String[]{"ash_hollows", "wasteland"})
+            assertTrue(gen.contains("feature(\"" + part + "/dead_coral\""), part + "/dead_coral is not written by tools/worldgen.py");
     }
 
     /**
