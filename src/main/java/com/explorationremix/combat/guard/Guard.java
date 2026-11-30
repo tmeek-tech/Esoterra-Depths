@@ -54,7 +54,8 @@ import java.util.UUID;
  * parried one (just after the guard went up) does nothing, throws the creature back a step and leaves it reeling, and
  * knocks rune energy loose as a full hit would; a parried arrow flies back at its shooter, and a parried bottle (a
  * witch's, 0.23.8) at its thrower, caught as it breaks on or beside the player. A boss's blows can't be
- * taken on a blade (the Hollow Choir's slams and tolls reach from afar), nor a Mossback's shaking while it holds you.
+ * taken on a blade, nor a Mossback's shaking while it holds you, unless the boss says where each blow comes from
+ * ({@link GuardedBlows}: the Hollow Choir's blade, jaw, tail and charge, 0.26.3).
  * A shield in the other hand still blocks everything, the vanilla way.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
@@ -117,6 +118,10 @@ public final class Guard {
             return;
         }
         if (!(direct instanceof LivingEntity attacker) || src.getEntity() != attacker || src.is(DamageTypeTags.IS_PROJECTILE)) return;
+        if (attacker instanceof GuardedBlows blows) {
+            guardBlow(e, p, src, attacker, blows);
+            return;
+        }
         if (attacker.getType().is(Tags.EntityTypes.BOSSES) || (attacker instanceof MossbackEntity m && m.held() == p)) return;
         if (!near(p, attacker) || !inFront(p, attacker)) return;
         long now = p.level().getGameTime();
@@ -129,6 +134,38 @@ public final class Guard {
         blockingSource = src;
         blockingTick = now;
         blockFx(p, attacker.getEyePosition(), e.getAmount());
+    }
+
+    /**
+     * A blow from a creature whose blows reach past its body (the Hollow Choir's, 0.26.3): what is asked about is the
+     * blow, where it comes from, and not the creature. Parried, it does nothing and the creature is told; blocked, it
+     * does a third, as any blow does.
+     */
+    private static void guardBlow(LivingAttackEvent e, ServerPlayer p, DamageSource src, LivingEntity attacker, GuardedBlows blows) {
+        Vec3 from = blows.blowFrom(p);
+        if (from == null) return;
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), d = from.subtract(eye);
+        if (!GuardRules.inFront(look.x, look.y, look.z, d.x, d.y, d.z)) return;
+        long now = p.level().getGameTime();
+        if (blows.parryable() && GuardRules.parries(state(p), now)) {
+            e.setCanceled(true);
+            Vec3 at = blade(p);
+            RuneFx.parry(p.serverLevel(), at, from.subtract(at), p.getId());
+            p.level().playSound(null, at.x, at.y, at.z, ERSounds.GUARD_PARRY.get(), SoundSource.PLAYERS, 1.0F,
+                    0.85F + p.getRandom().nextFloat() * 0.1F);
+            blows.parriedBy(p);
+            CastService.parried(p, attacker);
+            return;
+        }
+        blocking = p;
+        blockingSource = src;
+        blockingTick = now;
+        blockFx(p, from, e.getAmount());
+    }
+
+    /** Whether a blow landing on {@code p} this tick was taken on their blade (and so pushes half as hard). */
+    public static boolean blockedNow(Player p) {
+        return blocking == p && blockingTick == p.level().getGameTime();
     }
 
     /** A blocked blow does a third of its damage, and wears the blade. */

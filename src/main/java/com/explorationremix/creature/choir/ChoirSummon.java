@@ -46,19 +46,18 @@ import java.util.UUID;
 
 /**
  * Everything the Hollow Choir's arena does: taking the three keys, calling the Choir, dressing the bowl as the fight
- * goes on, the fight's own strikes on the world, and putting the arena back afterwards (0.21.9).
+ * goes on, what the fight's blows do to the world and to the players in it, and putting the arena back afterwards
+ * (0.21.9; the remake, 0.26.3).
  *
  * <p>None of it is remembered anywhere. The arena is a pure function of its site ({@link ChoirArena}) and the fight's
- * dressing a pure function of the phase, so a reset is only laying phase 0 again, and nothing has to survive a reload
- * but the three sockets' own blockstates and the Choir itself.
+ * dressing a pure function of the phase, so a reset is only laying phase 0 again (the pillars its charge smashed
+ * included), and nothing has to survive a reload but the three sockets' own blockstates and the Choir itself.
  */
 public final class ChoirSummon {
     /** How far from the dais the toll of an idle arena is heard (Taran's pick). */
     public static final int HEARD = 150;
-    /** How many sprouts a phase raises, and how far out over the floor they come (the dais itself stays clear). */
-    private static final int SPROUTS = 8;
-    private static final double SPROUT_R = ChoirSites.FLOOR_R * 0.8;
-    private static final long SALT_SPROUT = 7001;
+    /** A player in the air is thrown this share as far along the floor, so they land where one who stood would have. */
+    static final double AIR_SHARE = 0.6;
     /**
      * How far from the dais a sculk shrieker is struck dumb ({@link #hush}): well past where a fighter still counts as
      * fighting ({@link HollowChoirEntity#KEEP}), the eight blocks a sculk sensor hears them over and the eight more a
@@ -145,15 +144,15 @@ public final class ChoirSummon {
                 .withStyle(ChatFormatting.GRAY), true);
     }
 
-    /** Calls the Choir into an arena: the braziers blaze, the bowl rings, and the crown comes down from the dark. */
+    /** Calls the Choir into an arena: the braziers blaze, the bowl rings, and it drops out of the dark onto the dais. */
     public static void summon(ServerLevel level, ChoirSites.Site s, @Nullable Player by) {
         if (fighting(level, s) != null) return;
         HollowChoirEntity choir = EREntities.HOLLOW_CHOIR.get().create(level);
         if (choir == null) return;
         hush(level, s);
         dress(level, s, 0);
-        // it starts high over the dais and comes down (HollowChoirEntity.settle places it)
-        choir.settle(s, s.ceil());
+        // it starts high over the dais and drops out of the dark onto it (HollowChoirEntity.settle places it)
+        choir.settle(s, s.ceil(), by);
         choir.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(s.x(), s.floorY(), s.z())),
                 MobSpawnType.TRIGGERED, null, null);
         level.addFreshEntity(choir);
@@ -183,7 +182,7 @@ public final class ChoirSummon {
      */
     public static void hush(HollowChoirEntity choir) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        ChoirSites.Site s = siteAt(sl, BlockPos.containing(choir.daisX(), choir.floorY(), choir.daisZ()));
+        ChoirSites.Site s = choir.site();
         if (s != null) hush(sl, s);
     }
 
@@ -215,12 +214,13 @@ public final class ChoirSummon {
     // -------------------------------------------------------------------------------------------- dressing the bowl
 
     /**
-     * Lays the arena out for a phase: the sculk comes as far out as that phase reaches, the braziers of the rings it
-     * has taken go out, and its sprouts rise. Phase 0 is the arena at rest, so a reset is this with 0.
+     * Lays the arena out for a phase: the sculk comes as far out as that phase reaches and the braziers of the rings it
+     * has taken go out. Phase 0 is the arena at rest, so a reset is this with 0: that also stands the pillars its charge
+     * smashed back up, and clears away any sprout an older Choir left (the remake has none: the fight is a duel).
      */
     public static void dress(HollowChoirEntity choir, int phase) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        ChoirSites.Site s = siteAt(sl, BlockPos.containing(choir.daisX(), choir.floorY(), choir.daisZ()));
+        ChoirSites.Site s = choir.site();
         if (s != null) dress(sl, s, phase);
     }
 
@@ -239,6 +239,7 @@ public final class ChoirSummon {
                 BlockState want = phase <= 0 ? ChoirArena.surface(s, x, z)
                         : ChoirArena.sculkAt(s, x, z, phase) ? Blocks.SCULK.defaultBlockState() : ChoirArena.surface(s, x, z);
                 if (!now.is(want.getBlock())) level.setBlock(p, want, 2);
+                if (phase <= 0 && level.getBlockState(p.set(x, y + 1, z)).is(ERBlocks.CHOIR_SPROUT.get())) level.removeBlock(p, false);
             }
         // the braziers, outwards in: the seats' ring goes out in phase 2, the floor's in phase 3, and the three on the
         // dais burn to the end, so the bowl closes in on a lit dais rather than on the dark
@@ -250,19 +251,18 @@ public final class ChoirSummon {
             if (st.is(ERBlocks.CHOIR_BRAZIER.get()) && st.getValue(ChoirBrazierBlock.LIT) != lit)
                 level.setBlock(p, st.setValue(ChoirBrazierBlock.LIT, lit), 2);
         }
-        // the sprouts: raised from phase 2, and cleared away at rest. A sprout brings its own sculk with it, since
-        // the phase's own creep has not always reached that far in; the column loop above takes that back at phase 0.
-        for (BlockPos sp : sproutSpots(s)) {
-            BlockState st = level.getBlockState(sp);
-            boolean want = phase >= 2;
-            if (want && st.isAir() && arenaStone(level.getBlockState(sp.below()))) {
-                level.setBlock(sp.below(), Blocks.SCULK.defaultBlockState(), 2);
-                level.setBlock(sp, ERBlocks.CHOIR_SPROUT.get().defaultBlockState(), 2);
-                level.playSound(null, sp, ERSounds.CHOIR_SPROUT.get(), SoundSource.HOSTILE, 0.5F, 1.0F);
-            } else if (!want && st.is(ERBlocks.CHOIR_SPROUT.get())) {
-                level.removeBlock(sp, false);
-            }
-        }
+        // the pillars, stood back up where the charge broke them (into air only: never over a player's blocks)
+        if (phase <= 0)
+            for (ChoirArena.Stump st : ChoirArena.stumps(s))
+                for (int dx = 0; dx < 2; dx++)
+                    for (int dz = 0; dz < 2; dz++) {
+                        int x = st.x() + dx, z = st.z() + dz;
+                        int foot = ChoirArena.topY(s, x + 0.5, z + 0.5);
+                        if (foot == ChoirArena.NONE) continue;
+                        for (int h = 1; h <= st.height(); h++)
+                            if (level.getBlockState(p.set(x, foot + h, z)).isAir())
+                                level.setBlock(p, ChoirArena.stumpBlock(h == st.height()), 2);
+                    }
     }
 
     /** The arena's own ground, which the fight may dress and undress: its worked deepslate and the sculk over it. */
@@ -272,60 +272,72 @@ public final class ChoirSummon {
                 || st.is(Blocks.POLISHED_DEEPSLATE) || st.is(Blocks.CHISELED_DEEPSLATE);
     }
 
-    /** Where this arena's sprouts stand: hashed spots over the inner floor, the same every time. */
-    public static List<BlockPos> sproutSpots(ChoirSites.Site s) {
-        List<BlockPos> out = new ArrayList<>(SPROUTS);
-        for (int i = 0; out.size() < SPROUTS && i < SPROUTS * 6; i++) {
-            long h = Hashing.mix(s.hash(), SALT_SPROUT, i, 0);
-            double a = Hashing.range(h, 0, Math.PI * 2);
-            double r = Hashing.range(Hashing.mix(h, 1, 0, 0), ChoirArena.DAIS_RING + 1, SPROUT_R);
-            int x = (int) Math.floor(s.x() + r * Math.cos(a)), z = (int) Math.floor(s.z() + r * Math.sin(a));
-            int y = ChoirArena.topY(s, x + 0.5, z + 0.5);
-            if (y == ChoirArena.NONE || !ChoirArena.onFloor(s, x + 0.5, z + 0.5)) continue;
-            BlockPos p = new BlockPos(x, y + 1, z);
-            boolean near = false;
-            for (BlockPos q : out) if (q.distSqr(p) < 9) near = true;
-            if (!near) out.add(p);
-        }
-        return out;
+    // -------------------------------------------------------------------------------------------------- the pillars
+
+    /** True when a pillar's foot block still stands (its charge has not smashed it this fight). */
+    static boolean standing(Level level, ChoirArena.Stump st, int floorY) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = 0; dx < 2; dx++)
+            for (int dz = 0; dz < 2; dz++)
+                if (!level.getBlockState(p.set(st.x() + dx, floorY + 1, st.z() + dz)).isAir()) return true;
+        return false;
     }
 
-    public static List<BlockPos> sproutSpots(HollowChoirEntity choir) {
-        ChoirSites.Site s = siteAt(choir.level(), BlockPos.containing(choir.daisX(), choir.floorY(), choir.daisZ()));
-        return s == null ? List.of() : sproutSpots(s);
+    /** The standing pillar whose 2 x 2 (grown by {@code pad} round it) holds the point, or null. */
+    @Nullable
+    static ChoirArena.Stump stumpAt(HollowChoirEntity choir, double x, double z, double pad) {
+        for (ChoirArena.Stump st : choir.stumps()) {
+            if (x < st.x() - pad || x > st.x() + 2 + pad || z < st.z() - pad || z > st.z() + 2 + pad) continue;
+            if (standing(choir.level(), st, choir.floorY())) return st;
+        }
+        return null;
+    }
+
+    /**
+     * Whether its body would stand in a pillar at (x, z) facing {@code yaw}: its length, hips to chest, against each
+     * standing pillar. A move that takes it further out of one it already stands in is let through, so it never sticks.
+     */
+    static boolean pillarsIn(HollowChoirEntity choir, double x, double z, float yaw) {
+        double yr = Math.toRadians(yaw), fx = -Math.sin(yr), fz = Math.cos(yr);
+        double limit = HollowChoirEntity.GIRTH + 1.0;
+        for (ChoirArena.Stump st : choir.stumps()) {
+            double cx = st.x() + 1, cz = st.z() + 1;
+            double now = spine(cx, cz, x, z, fx, fz);
+            if (now >= limit) continue;
+            if (now < spine(cx, cz, choir.getX(), choir.getZ(), fx, fz) - 1e-6 && standing(choir.level(), st, choir.floorY()))
+                return true;
+        }
+        return false;
+    }
+
+    /** How far a point lies from its spine, laid from (x, z) along (fx, fz). */
+    private static double spine(double px, double pz, double x, double z, double fx, double fz) {
+        double ax = x - fx * HollowChoirEntity.BACK_REACH, az = z - fz * HollowChoirEntity.BACK_REACH;
+        double len = HollowChoirEntity.BACK_REACH + HollowChoirEntity.FRONT_REACH;
+        double t = Mth.clamp((px - ax) * fx + (pz - az) * fz, 0, len);
+        return Math.hypot(px - (ax + fx * t), pz - (az + fz * t));
+    }
+
+    /** Its charge meeting a pillar: the pillar comes down in pieces (it is put back once the fight is over). */
+    static void smash(HollowChoirEntity choir, ChoirArena.Stump st) {
+        if (!(choir.level() instanceof ServerLevel sl)) return;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = 0; dx < 2; dx++)
+            for (int dz = 0; dz < 2; dz++)
+                for (int h = 1; h <= st.height() + 1; h++) {
+                    p.set(st.x() + dx, choir.floorY() + h, st.z() + dz);
+                    BlockState b = sl.getBlockState(p);
+                    if (b.is(Blocks.POLISHED_DEEPSLATE) || b.is(Blocks.CHISELED_DEEPSLATE)) sl.destroyBlock(p, false, choir);
+                }
+        double cx = st.x() + 1, cz = st.z() + 1;
+        sl.playSound(null, cx, choir.floorY() + 2, cz, ERSounds.CHOIR_SMASH.get(), SoundSource.HOSTILE, 1.8F, 1.0F);
+        motes(sl, cx, choir.floorY() + 1.5, cz, 2.0, 40);
     }
 
     // -------------------------------------------------------------------------------------------------- the strikes
 
-    /**
-     * A tendril's slam: it hurts and throws back whoever is standing in the circle it comes down on, which is the
-     * circle that was marked on the floor since the tendril began to rear ({@link ChoirActs#slamStrikes}). They are
-     * thrown out of the circle and never up: (rootX, rootZ) is the root of the tendril that struck, which is the way
-     * a player in the very middle is thrown on from.
-     */
-    public static void slam(HollowChoirEntity choir, double x, double y, double z, double rootX, double rootZ) {
-        if (!(choir.level() instanceof ServerLevel sl)) return;
-        double ax = x - rootX, az = z - rootZ, al = Math.hypot(ax, az);
-        if (al < 0.05) { ax = x - choir.daisX(); az = z - choir.daisZ(); al = Math.hypot(ax, az); }
-        if (al < 0.05) { ax = 1; az = 0; al = 1; }
-        ax *= ChoirActs.SLAM_ALONG / al;
-        az *= ChoirActs.SLAM_ALONG / al;
-        for (Player p : sl.players()) {
-            if (p.isSpectator() || !p.isAlive()) continue;
-            double dx = p.getX() - x, dz = p.getZ() - z;
-            if (!ChoirActs.slamStrikes(Math.hypot(dx, dz), p.getY() - y)) continue;
-            Vec3 was = p.getDeltaMovement();
-            p.hurt(sl.damageSources().mobAttack(choir), HollowChoirEntity.SLAM_HURT);
-            double d = Math.hypot(dx + ax, dz + az), keep = unbraced(p);
-            if (d < 1e-3) { dx = 0; dz = 0; d = ChoirActs.SLAM_ALONG; }
-            fling(p, was, (dx + ax) / d * ChoirActs.SLAM_THROW * keep, ChoirActs.SLAM_LIFT * keep,
-                    (dz + az) / d * ChoirActs.SLAM_THROW * keep);
-        }
-        motes(sl, x, y + 0.1, z, ChoirActs.SLAM_R, 36);
-    }
-
     /** What a player's armour leaves of a throw: netherite braces its wearer against a tenth of one a piece. */
-    private static double unbraced(Player p) {
+    static double unbraced(Player p) {
         return Math.max(0, 1 - p.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
     }
 
@@ -333,18 +345,16 @@ public final class ChoirSummon {
      * Throws a player, at once and to the number: (x, y, z) is what they move at from the next tick, in place of
      * whatever a blow's own knock gave them ({@code was} is how the game had them moving before the blow).
      *
-     * <p>A push left for the game to pass on is passed on a tick late. By then the game has run the player a tick on
-     * by its own reckoning, through the floor's drag and into whatever stood in the way, and what it sends is what
-     * that left: half the push, and none of its lift if there was a brazier to step up on. So this sends the throw
-     * itself, the way the game does when one player strikes another, and puts its own reckoning back as it was.
-     * A player in the air is given less along the floor ({@link ChoirActs#AIR_SHARE}), so they land where one who
-     * stood would have.
+     * <p>A push left for the game to pass on is passed on a tick late. By then the game has run the player a tick on by
+     * its own reckoning, through the floor's drag and into whatever stood in the way, and what it sends is what that
+     * left: half the push, and none of its lift if there was a brazier to step up on. So this sends the throw itself,
+     * the way the game does when one player strikes another, and puts its own reckoning back as it was.
      */
-    private static void fling(Player p, Vec3 was, double x, double y, double z) {
+    static void fling(Player p, Vec3 was, double x, double y, double z) {
         p.setDeltaMovement(was);
         p.hurtMarked = false;
         if (!p.isAlive()) return;
-        double share = p.onGround() ? 1 : ChoirActs.AIR_SHARE;
+        double share = p.onGround() ? 1 : AIR_SHARE;
         Vec3 v = new Vec3(x * share, y, z * share);
         if (p instanceof ServerPlayer sp && sp.connection != null) {
             sp.connection.send(new ClientboundSetEntityMotionPacket(sp.getId(), v));
@@ -355,19 +365,18 @@ public final class ChoirSummon {
     }
 
     /**
-     * What stands in a toll's way: for each slice of the floor round a dais, how far out the nearest solid thing
-     * stands, or more than any ring runs where the slice is clear. Solid is anything standing on the floor with a
-     * body at least half a block tall: the bowl's broken pillars and whatever a player builds, but not its braziers,
-     * which are low enough for a ring to pass over.
-     * Both sides work this out from the blocks themselves as a ring lands, so the gap a player sees in the ring behind
-     * a pillar is the gap it leaves.
+     * What stands in a song's way: for each slice of the floor round where it sings, how far out the nearest solid
+     * thing stands, or more than any ring runs where the slice is clear. Solid is anything on the floor with a body at
+     * least half a block tall: the bowl's pillars, the seats' first riser, whatever a player builds, but not the
+     * braziers, which are low enough for a ring to pass over, nor the Choir's own legs. Both sides work this out from
+     * the blocks themselves as the first ring leaves, so the gap a player sees in a ring behind a pillar is its gap.
      */
-    public static void tollWalls(Level level, double cx, int floorY, double cz, float[] out) {
+    public static void songWalls(Level level, double cx, int floorY, double cz, float[] out) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int s = 0; s < out.length; s++) {
             double a = ChoirActs.sliceAngle(s), cos = Math.cos(a), sin = Math.sin(a);
             float wall = Float.MAX_VALUE;
-            for (double r = ChoirActs.TOLL_R0; r <= ChoirActs.TOLL_R1; r += 0.25) {
+            for (double r = ChoirActs.SONG_R0; r <= ChoirActs.SONG_MAX; r += 0.25) {
                 p.set(Mth.floor(cx + r * cos), floorY + 1, Mth.floor(cz + r * sin));
                 BlockState st = level.getBlockState(p);
                 if (st.isAir()) continue;
@@ -381,83 +390,82 @@ public final class ChoirSummon {
     }
 
     /**
-     * One tick of a toll's ring where it is now: it hurts whoever it passes with their feet on the floor and nothing
-     * solid between them and the dais ({@link ChoirActs#tollStrikes}), and each of them once.
+     * One draw of its breath ({@code k} of three): whoever stands in the cone off its mouth, with nothing solid between,
+     * is drawn in toward it, harder the further out they are ({@link ChoirActs#tug}). It never hurts, the fall it takes
+     * them off the seats included: whoever it lifts off them comes down slowly.
      */
-    public static void tollRing(HollowChoirEntity choir, double radius, Set<UUID> struck) {
+    static void breath(HollowChoirEntity choir, Vec3 mouth, float yaw, int k) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        int phase = choir.phase();
-        double floor = choir.floorY() + 1;
-        for (Player p : sl.players()) {
-            if (p.isSpectator() || !p.isAlive() || struck.contains(p.getUUID())) continue;
-            double dx = p.getX() - choir.daisX(), dz = p.getZ() - choir.daisZ();
-            float wall = choir.tollWall[ChoirActs.tollSlice(dx, dz)];
-            if (!ChoirActs.tollStrikes(phase, radius, Math.hypot(dx, dz), p.getY() - floor, wall)) continue;
-            struck.add(p.getUUID());
-            Vec3 was = p.getDeltaMovement();
-            p.hurt(sl.damageSources().mobAttack(choir), HollowChoirEntity.TOLL_HURT);
-            double d = Math.max(1e-6, Math.hypot(dx, dz)), keep = unbraced(p);
-            fling(p, was, dx / d * ChoirActs.TOLL_THROW * keep, ChoirActs.TOLL_LIFT * keep,
-                    dz / d * ChoirActs.TOLL_THROW * keep);
-        }
-    }
-
-    /**
-     * The grab: everyone the fight still holds is drawn in towards the dais, harder the further out they stand
-     * ({@link ChoirActs#grabPull}). It never hurts, and that includes the fall: whoever it takes off the seats or the
-     * rim comes down slowly.
-     */
-    public static void grab(HollowChoirEntity choir) {
-        if (!(choir.level() instanceof ServerLevel sl)) return;
+        double yr = Math.toRadians(yaw), fx = -Math.sin(yr), fz = Math.cos(yr);
         for (Player p : sl.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
-            double dx = choir.daisX() - p.getX(), dz = choir.daisZ() - p.getZ();
-            double d = Math.hypot(dx, dz);
-            double pull = ChoirActs.grabPull(d);
-            if (d > HollowChoirEntity.KEEP || pull <= 0) continue;
-            fling(p, p.getDeltaMovement(), dx / d * pull, ChoirActs.GRAB_LIFT, dz / d * pull);
-            if (p.getY() > choir.floorY() + 1.5)
-                p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
+            double dx = p.getX() - mouth.x, dz = p.getZ() - mouth.z, d = Math.hypot(dx, dz);
+            if (d > ChoirActs.BREATH_RANGE || d < 2.5) continue;
+            double cos = (dx * fx + dz * fz) / d;
+            if (cos < Math.cos(ChoirActs.BREATH_HALF) || !choir.sees(p, mouth)) continue;
+            double pull = ChoirActs.tug(d) * unbraced(p);
+            fling(p, p.getDeltaMovement(), -dx / d * pull, ChoirActs.TUG_LIFT, -dz / d * pull);
+            if (p.getY() > choir.floorY() + 2.0)
+                p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 50, 0, false, false, false));
         }
-        motes(sl, choir.daisX(), choir.floorY() + 2, choir.daisZ(), 5, 24);
+        if (k == 0) motes(sl, mouth.x, mouth.y - 0.5, mouth.z, 1.0, 10);
     }
 
-    /** The bloom of the last phase: the sculk pulses, and only clean stone is safe to stand on. */
-    public static void bloom(HollowChoirEntity choir) {
+    /** The bloom of the last phase: the sculk pulses, and only clean stone (or the air over it) is safe to be on. */
+    static void bloom(HollowChoirEntity choir) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        for (Player p : sl.players()) {
+        for (Player p : new ArrayList<>(sl.players())) {
             if (p.isSpectator() || !p.isAlive()) continue;
             double d = Math.hypot(p.getX() - choir.daisX(), p.getZ() - choir.daisZ());
             if (d > ChoirSites.RIM_R) continue;
             BlockPos under = BlockPos.containing(p.getX(), p.getY() - 0.2, p.getZ());
-            if (!sl.getBlockState(under).is(Blocks.SCULK) && !sl.getBlockState(under.below()).is(Blocks.SCULK)) continue;
-            p.hurt(sl.damageSources().mobAttack(choir), HollowChoirEntity.BLOOM_HURT);
+            boolean onSculk = sl.getBlockState(under).is(Blocks.SCULK) || sl.getBlockState(under.below()).is(Blocks.SCULK);
+            if (!onSculk || p.getY() - (under.getY() + 1) > 0.35) continue;
+            choir.hit(p, ChoirActs.BLOOM, null, 0, 0.25, 0);
+        }
+        motes(sl, choir.daisX(), choir.floorY() + 1.2, choir.daisZ(), ChoirSites.FLOOR_R, 60);
+    }
+
+    /** It lands on the dais out of the dark: the weight of it rings through the bowl, and whoever is near is thrown off. */
+    static void land(HollowChoirEntity choir) {
+        if (!(choir.level() instanceof ServerLevel sl)) return;
+        sl.playSound(null, choir.getX(), choir.getY() + 1, choir.getZ(), ERSounds.CHOIR_LAND.get(), SoundSource.HOSTILE, 2.2F, 1.0F);
+        for (double r = 2; r < 9; r += 2.2) ring(sl, choir.getX(), choir.getY() + 0.3, choir.getZ(), r, (int) (r * 6));
+        for (Player p : sl.players()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            double dx = p.getX() - choir.getX(), dz = p.getZ() - choir.getZ(), d = Math.hypot(dx, dz);
+            if (d > 7 || p.getY() > choir.getY() + 2) continue;
+            d = Math.max(0.3, d);
+            double k = unbraced(p) * (1 - d / 9);
+            fling(p, p.getDeltaMovement(), dx / d * 1.1 * k, 0.45 * k, dz / d * 1.1 * k);
         }
     }
 
-    /** A tendril reaching the floor and taking root there: a knock through the stone and a puff of its motes. */
-    public static void rootFx(HollowChoirEntity choir, int place) {
+    /** Cracked through: its bone splits with a flash of its light. */
+    static void crackFx(HollowChoirEntity choir) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        Vec3 f = choir.tendrilFoot(place);
-        sl.playSound(null, f.x, f.y + 1, f.z, ERSounds.CHOIR_ROOT.get(), SoundSource.HOSTILE, 0.9F,
-                0.9F + sl.random.nextFloat() * 0.2F);
-        motes(sl, f.x, f.y + 1.1, f.z, 1.2, 14);
+        Vec3 c = choir.along(1.2, 0);
+        motes(sl, c.x, choir.getY() + 2.4, c.z, 1.8, 46);
     }
 
-    /** A blow on the crown while it is up: the bell rings and the player is told why nothing happened. */
-    public static void clang(HollowChoirEntity choir, Player by) {
+    /** It crashes down onto its keel. */
+    static void crash(HollowChoirEntity choir) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        by.displayClientMessage(Component.translatable("message.explorationremix.choir.held")
-                .withStyle(ChatFormatting.GRAY), true);
-        motes(sl, choir.getX(), choir.getY(), choir.getZ(), HollowChoirEntity.CROWN_R + 0.6, 16);
+        sl.playSound(null, choir.getX(), choir.getY() + 1, choir.getZ(), ERSounds.CHOIR_COLLAPSE.get(), SoundSource.HOSTILE, 1.8F, 1.0F);
+        motes(sl, choir.getX(), choir.getY() + 0.2, choir.getZ(), 4.0, 50);
     }
 
-    /** A tendril parting: its root bursts and the cut end whips up. */
-    public static void tendrilCutFx(HollowChoirEntity choir, int place) {
+    /** A blade struck down into the stone. */
+    static void stabFx(HollowChoirEntity choir, double x, double y, double z) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        Vec3 f = choir.tendrilFoot(place);
-        motes(sl, f.x, f.y + 1, f.z, 1.6, 40);
-        motes(sl, f.x, f.y + 4, f.z, 1.2, 25);
+        motes(sl, x, y + 0.1, z, ChoirActs.STAB_R, 18);
+    }
+
+    /** Its weight come down on the stone. */
+    static void slamFx(HollowChoirEntity choir, double x, double y, double z) {
+        if (!(choir.level() instanceof ServerLevel sl)) return;
+        ring(sl, x, y + 0.2, z, ChoirActs.SLAM_R, 30);
+        motes(sl, x, y + 0.1, z, ChoirActs.SLAM_R, 26);
     }
 
     // ------------------------------------------------------------------------------------------- won, lost, let go
@@ -465,7 +473,7 @@ public final class ChoirSummon {
     /** The fight is over: put the arena back, and on a win empty the three sockets so it waits for three new keys. */
     public static void give(HollowChoirEntity choir, boolean won) {
         if (!(choir.level() instanceof ServerLevel sl)) return;
-        ChoirSites.Site s = siteAt(sl, BlockPos.containing(choir.daisX(), choir.floorY(), choir.daisZ()));
+        ChoirSites.Site s = choir.site();
         if (s == null) return;
         dress(sl, s, 0);
         if (!won) return;
@@ -485,7 +493,7 @@ public final class ChoirSummon {
     }
 
     /** A circle of the Choir's pale motes over the floor. */
-    private static void ring(ServerLevel level, double x, double y, double z, double rad, int n) {
+    static void ring(ServerLevel level, double x, double y, double z, double rad, int n) {
         for (int i = 0; i < n; i++) {
             double a = i * 2 * Math.PI / n;
             mote(level, x + rad * Math.cos(a), y, z + rad * Math.sin(a), ChoirLook.GLOW_RGB);
@@ -493,7 +501,7 @@ public final class ChoirSummon {
     }
 
     /** A puff of motes round a point. */
-    private static void motes(ServerLevel level, double x, double y, double z, double rad, int n) {
+    static void motes(ServerLevel level, double x, double y, double z, double rad, int n) {
         for (int i = 0; i < n; i++) {
             double a = level.random.nextDouble() * Math.PI * 2, r = rad * level.random.nextDouble();
             mote(level, x + r * Math.cos(a), y + level.random.nextDouble() * 1.2, z + r * Math.sin(a),

@@ -1,32 +1,36 @@
-"""The Hollow Choir (0.22.0): the Deep Dark boss's shape, its two entity textures and its two items' art.
+"""The Hollow Choir (0.26.3, the remake): the Deep Dark boss's shape, its two entity textures, the sheet its warning
+signs are drawn from, and its two items' art.
 
-The boss hangs in the air over a sunken arena on six long tendrils that reach down to the floor. There is no body: a
-ring-shaped crown of pale bone plates about four and a half blocks across, four bone ribs arching up over the middle of
-the ring, five small bone bells swinging under it, and a knot of sculk hanging in the middle on which all of its light
-lives. It is the mod's own creature and nothing of the Warden's: no face, no arms, no legs, no heartbeat, and its light
-is a cold light blue, never the Warden's cyan.
+The Choir is a beast now, about ten blocks long from the tip of its mask to the end of its tail: a long body of bone
+and sculk slung between six legs, a crest of hollow bone pipes standing up along its back (the tallest about seven
+blocks off the floor), a pale eyeless mask for a face with a hinged jaw under it, and a cage of ribs round its chest
+with its heart hanging inside, glowing light blue through the gaps. The front pair of legs is longer than the rest and
+ends in bone blades. It is the mod's own creature and nothing of the Warden's: no ears, no glowing chest of souls, no
+heartbeat sound, and its light is a cold light blue, never the Warden's cyan.
 
-Its model is a handful of loose pieces that the renderer draws again and again, turning a copy each time, so the whole
-ring, the ribs, the bells and the six tendrils come out of six root parts (the names are the renderer's contract):
-  plate  one of the ring's eight bone plates, already out at the ring's front   (copies at k * 45 degrees)
-  rib    one rib, a chain of five parts arching from the ring up over the middle (copies at k * 90 degrees)
-  bell   one bell under the ring, every box below its pivot so the renderer can swing it (k * 72 degrees)
-  core   the knot of sculk hanging in the middle, its cracks lit
-  seg    one segment of a tendril, drawn a dozen and more times down a curve, a ring of light at its root end
-  foot   a tendril's end on the floor: a knuckle and three claws
-Model space is vanilla's, as the mod's other creatures use it (creatures.py): units of 1/16 block, y grows downward,
-the creature faces -z, x is to the left.
+The game poses every part itself (creature.choir.ChoirPose): each part is a few boxes round its joint, with no rest
+pose of its own (pivots and rotations are all zero). Two kinds of part:
+  - body parts (the chest, belly and hips, the two pieces of neck, the head and jaw, the three pieces of tail, the
+    heart) lie in the body's own frame: forward is -z, up is -y, left is +x. The chest, belly, neck and head reach
+    forward (-z) from the joint behind them; the hips and the tail reach backward (+z) from the joint in front.
+  - rods (the legs' femurs and tibias, the ribs, the pipes of the crest) run along their own +y from the joint they
+    hang from. A leg's +x is the side its knee bends toward (out and up); a rib's +x is outward; a pipe's +z is the
+    body's forward, so a pipe's mouth is on its south face.
+Lengths along a rod are the bone's own (ChoirSpec reads them from here). Model space is vanilla's: units of 1/16
+block, y grows downward.
 
 Textures are painted face by face in vanilla's box layout (creatures.faces), but each texel is coloured by where it
-lies in model space (texel_point), so the bone's weathering and cracks and the core's crazing run on across the seams
-between boxes. The glow overlay is the lit pixels again at full brightness: the game draws it added over the texture,
-so under a lit pixel the texture keeps only a dark tint of it (UNDER), as the vent urchin's does.
+lies in its part's own space (texel_point), so the bone's weathering and cracks run on across the seams between boxes.
+The glow overlay is the lit pixels again at full brightness: the game draws it added over the texture, so under a lit
+pixel the texture keeps only a dark tint of it (UNDER). The game draws the overlay part by part at its own strength
+(the heart pulses, the pipes flare as it sings, the blades as they rear), so every lit texel belongs to one kind of
+light: the heart's, the eyes', the pipes' mouths, the blades' edges, or the sculk's specks.
 
 Taran's colour rules: nothing warm anywhere (no orange, yellow or green) and no cyan or teal. So the bone is a cool
-neutral off-white, not the warm ivory of the mossback's den, and the light is light blue only (GLOW).
+neutral off-white, the sculk a near-black with a cold violet cast, and the light is light blue only (GLOW).
 
 Called by creatures.write_all; python3 tools/hollow_choir.py paints into src/main/resources, and with a directory
-after it also writes previews there.
+after it also writes a sheet of the textures there.
 """
 import json
 import math
@@ -42,111 +46,176 @@ from creatures import B, P, faces  # noqa: E402
 
 MOD = cr.MOD
 NAME = "hollow_choir"
-TEX_W, TEX_H = 128, 128
-
+TEX_W, TEX_H = 512, 256
 
 # ================================================================================================ shape (pixels)
-# The crown ring: eight bone plates round the y axis, each built out at the ring's front (-z) and turned into place by
-# the renderer. The ring is 72 px across the outer lips, about four and a half blocks.
-RING_OUT, RING_IN = 36, 20
-PLATE_COPIES = 8
-PLATE_BOXES = [
-    B("lip", (-7, -2, -RING_OUT), (14, 4, 8)),  # the thick outer lip, weathered along its rim
-    B("plate", (-7, -1.5, -28), (14, 3, 5)),    # the plate itself, thinner
-    B("inner", (-7, -1, -RING_IN - 3), (14, 2, 3)),   # the thin inner edge, a fine line of light along it
-    B("keel", (-2, -3, -35), (4, 1, 14)),       # a keel raised along the top (up is -y)
+# The spine, back to front: the hips (24 px, back from the waist), the belly (22 px, waist to shoulders) and the chest
+# (36 px, shoulders to the root of the neck). Each body part's own origin is the joint on the line of its back.
+HIPS, BELLY, CHEST = 24, 22, 36
+NECK = (12, 10)
+TAIL = (16, 14, 12)
+# The legs, front to back: femur and tibia (the tibia's last few pixels are the claw, or the front pair's point). The
+# front pair are the longest, and carry the blades.
+LEGS = ("front_left", "front_right", "mid_left", "mid_right", "hind_left", "hind_right")
+FEMUR = {"front": 38, "mid": 36, "hind": 38}
+TIBIA = {"front": 56, "mid": 46, "hind": 48}
+# The ribs: four down each side of the chest, each two rods (the upper bows out, the lower curves in under the heart).
+RIBS = 4
+RIB_UPPER, RIB_LOWER = 14, 13
+# The crest: a row of seven pipes standing along the back, front to back, as (width, length), fanned out like a sail
+# (ChoirSpec stands them: the front ones lean forward, the hind ones back); the tallest stands over the shoulders. And
+# three smaller pipes splayed out from each side of the chest's top.
+CREST = ((6, 26), (7, 40), (8, 54), (7, 50), (7, 40), (6, 28), (5, 18))
+SIDE_PIPES = ((5, 24), (4, 20), (4, 16))
+
+
+def rod(name, boxes):
+    return P(name, "root", (0, 0, 0), (0, 0, 0), boxes)
+
+
+def body(name, boxes):
+    return P(name, "root", (0, 0, 0), (0, 0, 0), boxes)
+
+
+def pipe(name, w, length):
+    """A pipe of the crest along +y: the bone tube, a lip round its open end, a collar of sculk where it grows out of
+    the back. Its mouth (painted on the south face, the body's forward) is a few pixels above the collar."""
+    h = w / 2.0
+    return rod(name, [
+        B("pipe", (-h, 0, -h), (w, length, w)),
+        B("lip", (-h - 0.5, length - 3, -h - 0.5), (w + 1, 3, w + 1)),
+        B("collar", (-h - 1, -1, -h - 1), (w + 2, 4, w + 2)),
+    ])
+
+
+def femur(name, length):
+    """A thigh: a sculk rod with a bone plate down its outer side and a knob of bone where it leaves the body."""
+    return rod(name, [
+        B("sculk", (-3.5, 0, -3.5), (7, length, 7)),
+        B("plate", (3.5, 5, -3), (2, length - 12, 6)),
+        B("knob", (-4.5, -4.5, -4.5), (9, 9, 9)),
+    ])
+
+
+def tibia(name, length):
+    """A shin: a knee, the bone, narrowing to the claw it stands on (the last five pixels)."""
+    return rod(name, [
+        B("knee", (-4, -4, -4), (8, 8, 8)),
+        B("bone", (-2.5, 2, -2.5), (5, length - 14, 5)),
+        B("bone", (-2, length - 12, -2), (4, 7, 4)),
+        B("claw", (-1.5, length - 5, -1.5), (3, 5, 3)),
+    ])
+
+
+def blade(name, length):
+    """A front leg's shin: a knee and the bone, with a fin of bone down its outer edge for a blade, narrowing to a long
+    point (the last eight pixels) that it walks on and strikes with."""
+    return rod(name, [
+        B("knee", (-4, -4, -4), (8, 8, 8)),
+        B("bone", (-2.5, 2, -2.5), (5, length - 16, 5)),
+        B("blade", (2.5, 5, -1), (6, length - 18, 2)),
+        B("bone", (-2, length - 14, -2), (4, 6, 4)),
+        B("claw", (-1.5, length - 8, -1.5), (3, 8, 3)),
+    ])
+
+
+PARTS = [
+    # the chest: the backbone along its top, the upper mass the crest grows from, the diaphragm closing the cage behind,
+    # the breastbone keel the ribs close on, and the bone collar the neck leaves from
+    body("chest", [
+        B("spine", (-4, -4, -CHEST), (8, 4, CHEST)),
+        B("sculk", (-11, 0, -34), (22, 15, 32)),
+        B("sculk", (-9, 15, -13), (18, 9, 12)),
+        B("keel", (-2.5, 24, -33), (5, 3, 25)),
+        B("collar", (-9, -3, -38), (18, 15, 4)),
+    ]),
+    # the heart, hanging in the cage under the chest's mass by the vessels it is fed through
+    body("heart", [
+        B("heart", (-6, -6, -6), (12, 12, 12)),
+        B("vessel", (-2, -12, -3), (4, 7, 4)),
+        B("vessel", (2, -10, 1), (3, 5, 3)),
+        B("vessel", (-5, -9, 2), (3, 4, 3)),
+    ]),
+    body("belly", [
+        B("spine", (-3, -3, -BELLY), (6, 3, BELLY)),
+        B("sculk", (-8, 0, -21), (16, 14, 20)),
+        B("girdle", (-9, 1, -17), (18, 11, 5)),
+    ]),
+    body("hips", [
+        B("spine", (-3, -3, 0), (6, 3, HIPS)),
+        B("sculk", (-10, 0, 1), (20, 15, 22)),
+        B("pelvis", (-12.5, 2, 5), (4, 10, 13)),
+        B("pelvis", (8.5, 2, 5), (4, 10, 13)),
+    ]),
+    body("neck1", [
+        B("sculk", (-7, -2, -NECK[0]), (14, 13, NECK[0])),
+        B("plate", (-5, -5, -11), (10, 3, 10)),
+    ]),
+    body("neck2", [
+        B("sculk", (-6, -2, -NECK[1]), (12, 11, NECK[1])),
+        B("plate", (-4, -4, -9), (8, 2, 8)),
+    ]),
+    # the head: the back of its skull, the long pale mask with no eyes in it (two narrow slits of light under its
+    # brow), the snout, the upper teeth, and two horns of bone swept back over the skull from the ends of its brow,
+    # rising a little as they go
+    body("head", [
+        B("sculk", (-7, -5, -9), (14, 11, 10)),
+        B("mask", (-9, -8, -22), (18, 13, 15)),
+        B("snout", (-7, -6, -28), (14, 10, 6)),
+        B("brow", (-10, -10, -21), (20, 3, 8)),
+        B("teeth", (-6, 4.5, -27), (12, 2, 17)),
+        B("hpipe", (6.5, -10, -13), (3, 3, 11)),
+        B("hpipe", (7, -11.5, -2), (2, 2, 9)),
+        B("hpipe", (-9.5, -10, -13), (3, 3, 11)),
+        B("hpipe", (-9, -11.5, -2), (2, 2, 9)),
+    ]),
+    # the jaw, hinged under the back of the mask
+    body("jaw", [
+        B("jaw", (-6, 0, -19), (12, 4, 19)),
+        B("teeth", (-5, -2, -18), (10, 2, 16)),
+    ]),
+    body("tail1", [
+        B("sculk", (-7, -1, 0), (14, 12, TAIL[0])),
+        B("spine", (-2.5, -4, 0), (5, 3, TAIL[0])),
+    ]),
+    body("tail2", [
+        B("sculk", (-5, -1, 0), (10, 9, TAIL[1])),
+        B("spine", (-2, -3, 0), (4, 2, TAIL[1])),
+    ]),
+    # the tail's end: a bone spike, and three little pipes fanned up off it
+    body("tail3", [
+        B("sculk", (-3.5, -1, 0), (7, 6, TAIL[2])),
+        B("spine", (-1.5, -2.5, 0), (3, 2, 10)),
+        B("spike", (-1.5, 0, TAIL[2]), (3, 3, 8)),
+        B("tpipe", (-1, -9, 6), (2, 8, 2)),
+        B("tpipe", (2, -7, 5), (2, 6, 2)),
+        B("tpipe", (-4, -7, 5), (2, 6, 2)),
+    ]),
 ]
-
-# A rib: a chain of five parts from the ring's inner edge, arching up (-y) and inward (+z) to end near the axis, each
-# one shorter and thinner than the one before. (length, width, height, turn about x at its root); a positive turn about
-# x tips a part's +z up, and each part starts a pixel inside the one before so the joints show no gap as they bend.
-RIB_ROOT = 24
-RIB_COPIES = 4
-RIB_SEGS = ((9, 6, 4, 20), (9, 5, 4, 18), (8, 4, 3, 20), (6, 3, 3, 14), (5, 2, 2, 12))
-
-# A bell: a short stem, a shoulder, the cup and its flared mouth, all of it below the pivot it swings on.
-BELL_COPIES = 5
-BELL_PIVOT = (0, 2, -20)
-BELL_BOXES = [
-    B("bell", (-1, 0, -1), (2, 4, 2)),          # the stem it hangs by
-    B("bell", (-2.5, 4, -2.5), (5, 3, 5)),      # the shoulder
-    B("bell", (-3.5, 7, -3.5), (7, 4, 7)),      # the cup
-    B("mouth", (-4, 11, -4), (8, 2, 8)),        # the flared mouth, its rim lit
-]
-
-# The core: a knot of sculk, a cluster of lumps rather than a cube, inside x -11..11, y -12..12, z -11..11. Its top is
-# the narrowest of it, so the four ribs arch clear over it.
-CORE_BOXES = [
-    B("sculk", (-8, -4, -8), (16, 11, 16)),     # the mass of it
-    B("sculk", (-4, -11, -4), (8, 7, 8)),       # the lobe it hangs by, narrow so the ribs arch clear over it
-    B("sculk", (-6, 6, -6), (12, 6, 12)),       # the lobe hanging under it
-    B("sculk", (7, 0, -4), (4, 8, 8)),          # a lump to either side, low enough for the ribs to pass
-    B("sculk", (-11, 0, -4), (4, 8, 8)),
-    B("sculk", (-4, 1, -11), (8, 7, 4)),        # one in front
-    B("sculk", (-4, 2, 7), (8, 6, 4)),          # one behind
-]
-
-# A tendril segment: from its root end at z 0 to its tip at z -16, a wide collar at the root and a narrower waist out
-# to the tip (so a chain of them reads as knuckled cord). The ring of light sits on the collar, BAND px from the root.
-SEG_BOXES = [
-    B("band", (-5, -5, -5), (10, 10, 5)),
-    B("cord", (-4, -4, -16), (8, 8, 11)),
-]
-BAND = 2.5
-
-# A foot: the knuckle at the tendril's end with the pad it rests on, and three claws splaying out and down (+y is down)
-# about 8 px out and 6 px down.
-FOOT_BOXES = [
-    B("knuckle", (-5, -5, -5), (10, 9, 10)),
-    B("knuckle", (-3, 4, -3), (6, 2, 6)),       # the pad under it
-]
-CLAWS = 3
-CLAW_OUT, CLAW_DROP, CLAW_BEND = 2.0, 26.0, 20.0
-
-
-def rib_parts():
-    """The rib's chain: the part named rib and its four children."""
-    out = []
-    parent, pivot = "root", (0, 0, -RIB_ROOT)
-    for k, (length, w, h, turn) in enumerate(RIB_SEGS):
-        name = "rib" if k == 0 else f"rib{k + 1}"
-        out.append(P(name, parent, pivot, (turn, 0, 0), [B("rib", (-w / 2, -h / 2, 0), (w, h, length))]))
-        parent, pivot = name, (0, 0, length - 1)
-    return out
-
-
-def claw_parts():
-    """The foot's three claws, each a stout segment and a hooked tip, turned about the knuckle. A part turned by
-    (drop, azimuth, 0) sends its -z box out along the azimuth and `drop` degrees down."""
-    out = []
-    for k in range(CLAWS):
-        a = math.radians(k * 360.0 / CLAWS)
-        pivot = (-CLAW_OUT * math.sin(a), 2, -CLAW_OUT * math.cos(a))
-        out.append(P(f"foot_claw{k}", "foot", pivot, (CLAW_DROP, math.degrees(a), 0),
-                     [B("claw", (-1.5, -1.5, -5), (3, 3, 5))]))
-        out.append(P(f"foot_claw{k}_tip", f"foot_claw{k}", (0, 0, -4), (CLAW_BEND, 0, 0),
-                     [B("claw", (-1, -1, -4), (2, 2, 4))]))
-    return out
-
-
-PARTS = [P("plate", "root", (0, 0, 0), (0, 0, 0), PLATE_BOXES)] + rib_parts() + [
-    P("bell", "root", BELL_PIVOT, (0, 0, 0), BELL_BOXES),
-    P("core", "root", (0, 0, 0), (0, 0, 0), CORE_BOXES),
-    P("seg", "root", (0, 0, 0), (0, 0, 0), SEG_BOXES),
-    P("foot", "root", (0, 0, 0), (0, 0, 0), FOOT_BOXES),
-] + claw_parts()
+for side in ("l", "r"):
+    for k in range(RIBS):
+        PARTS += [rod(f"rib_{side}{k}_a", [B("rib", (-1.5, 0, -1.5), (3, RIB_UPPER, 3))]),
+                  rod(f"rib_{side}{k}_b", [B("rib", (-1.5, 0, -1.5), (3, RIB_LOWER, 3))])]
+for k, (w, length) in enumerate(CREST):
+    PARTS.append(pipe(f"pipe{k}", w, length))
+for side in ("l", "r"):
+    for k, (w, length) in enumerate(SIDE_PIPES):
+        PARTS.append(pipe(f"side_{side}{k}", w, length))
+for leg in LEGS:
+    kind = leg.split("_")[0]
+    PARTS.append(femur(f"{leg}_femur", FEMUR[kind]))
+    PARTS.append((blade if kind == "front" else tibia)(f"{leg}_tibia", TIBIA[kind]))
 
 
 def share_key(name):
-    """Parts the renderer draws as copies of one another share one place on the texture."""
-    if name.startswith("foot_claw"):
-        return "foot_claw_tip" if name.endswith("_tip") else "foot_claw"
+    """Parts that are the same bone share one place on the texture: every upper rib, and every lower one."""
+    if name.startswith("rib_"):
+        return "rib_" + name[-1]
     return name
 
 
 def pack(parts):
-    """The texture's layout: one place per part (creatures.pack), the three claws sharing one, so a claw is painted
-    once and all three read alike."""
+    """The texture's layout: one place per part (creatures.pack), the ribs sharing theirs."""
     first, proto = {}, []
     for p in parts:
         key = share_key(p["name"])
@@ -176,15 +245,16 @@ def _ramp(*hexes):
 # Bone: a cool neutral off-white down to a weathered grey, no warmth in it anywhere.
 BONE = _ramp("#1F1E25", "#2B2A33", "#3A3844", "#4A4855", "#5B5967", "#6D6B79", "#807E8B", "#94929E", "#A8A6B1",
              "#BCBAC4", "#CFCDD6", "#E2E1E8", "#F0EFF4")
-# Sculk: near-black with a cold blue-violet cast, as the vent urchin's shell.
-SCULK = _ramp("#07060B", "#0A0910", "#0E0C15", "#12101A", "#171420", "#1C1828", "#231E31")
-# Up inside a bell, and the shadow under its rim.
-HOLLOW = _ramp("#17161C", "#1F1E26", "#292832")
+# Sculk: near-black with a cold blue-violet cast.
+SCULK = _ramp("#07060B", "#0A0910", "#0E0C15", "#12101A", "#171420", "#1C1828", "#231E31", "#2A2439")
+# Inside a pipe, a mouth and between the teeth.
+HOLLOW = _ramp("#0B0A0F", "#121117", "#1A1920")
 # The light: light blue only, dim to bright.
-GLOW = _ramp("#8EC2FF", "#A6D2FF", "#BFE2FF")
+GLOW = _ramp("#7FB6F5", "#8EC2FF", "#A6D2FF", "#BFE2FF", "#D8EEFF")
 
-# How lit each face of a box reads (the arena is lit from above, and y grows downward).
-FACE_LIGHT = {"top": 1.0, "north": 0.74, "west": 0.66, "east": 0.60, "south": 0.52, "bottom": 0.34}
+# How lit each face of a body part reads (lit from above; y grows downward): kept gentle, since the game shades the
+# faces of an entity by which way they turn as well.
+FACE_LIGHT = {"top": 1.0, "north": 0.80, "west": 0.74, "east": 0.70, "south": 0.64, "bottom": 0.50}
 
 
 def shade(ramp, t):
@@ -201,9 +271,13 @@ class Canvas:
         self.px, self.gx = self.img.load(), self.glow.load()
 
     def put(self, x, y, c, lit=False):
-        """Colours texel (x, y). A lit texel goes on the overlay at full brightness and the texture keeps only a dark
-        tint of it, so the two together come out its own light blue."""
+        """Colours texel (x, y); None leaves it see-through. A lit texel goes on the overlay at full brightness and the
+        texture keeps only a dark tint of it, so the two together come out its own light blue."""
         if not (0 <= x < TEX_W and 0 <= y < TEX_H):
+            return
+        if c is None:
+            self.px[x, y] = (0, 0, 0, 0)
+            self.gx[x, y] = (0, 0, 0, 0)
             return
         c = tuple(c[:3])
         if lit:
@@ -211,10 +285,11 @@ class Canvas:
             self.gx[x, y] = c + (255,)
         else:
             self.px[x, y] = c + (255,)
+            self.gx[x, y] = (0, 0, 0, 0)
 
 
 def texel_point(box, face, i, j):
-    """Where texel (i, j) of a box's face lies, in model pixels (vanilla's box layout, as creatures.faces)."""
+    """Where texel (i, j) of a box's face lies, in the part's own pixels (vanilla's box layout, as creatures.faces)."""
     (x0, y0, z0), (w, h, d) = box["origin"], box["size"]
     x1, y1, z1 = x0 + w, y0 + h, z0 + d
     return {
@@ -235,8 +310,8 @@ def _hash3(i, j, k, salt):
 
 
 def noise3(p, cell, salt):
-    """Smooth value noise over model space, in [0, 1). It is the same at the same point whichever face a texel belongs
-    to, so what it draws runs on across the seams between boxes."""
+    """Smooth value noise over a part's space, in [0, 1). It is the same at the same point whichever face a texel
+    belongs to, so what it draws runs on across the seams between boxes."""
     out = 0.0
     fx, fy, fz = p[0] / cell, p[1] / cell, p[2] / cell
     x0, y0, z0 = math.floor(fx), math.floor(fy), math.floor(fz)
@@ -258,107 +333,176 @@ def crack(p, cell, salt, width):
     return 0.0 if a > width else 1.0 - a / width
 
 
-def bone(face, p, i, j, fw, fh, lit=0.0, cracked=1.0):
-    """Bone: matte, finely grained, a little darker round each face's weathered edge, with a few hairline cracks."""
-    t = 0.55 + 0.38 * FACE_LIGHT[face] + lit
-    t += 0.14 * (noise3(p, 7.0, 11) - 0.5) + 0.10 * (noise3(p, 2.2, 23) - 0.5)
-    if i == 0 or i == fw - 1 or j == 0 or j == fh - 1:
-        t -= 0.09
-    k = crack(p, 9.0, 31, 0.011)
+def edge(i, j, fw, fh):
+    return i == 0 or i == fw - 1 or j == 0 or j == fh - 1
+
+
+def bone(face, p, i, j, fw, fh, lit=0.0, cracked=1.0, flat=False, salt=0):
+    """Bone: matte, finely grained, a little darker round each face's weathered edge, with hairline cracks. A plate
+    (flat=False) is shaded by the way its face turns; a rod is not, since it turns every way as it moves."""
+    t = 0.60 + lit + (0.30 * (FACE_LIGHT[face] - 0.75) if not flat else 0.0)
+    t += 0.12 * (noise3(p, 7.0, 11 + salt) - 0.5) + 0.09 * (noise3(p, 2.2, 23 + salt) - 0.5)
+    if edge(i, j, fw, fh):
+        t -= 0.07
+    k = crack(p, 9.0, 31 + salt, 0.011)
     if k > 0.0:
-        t -= (0.24 + 0.18 * k) * cracked
+        t -= (0.22 + 0.18 * k) * cracked
     return shade(BONE, t), False
 
 
-def sculk(face, p, lit=0.0):
-    """Sculk: near-black with a cold blue-violet cast, lumpy."""
-    t = 0.30 + 0.40 * FACE_LIGHT[face] + lit
-    t += 0.34 * (noise3(p, 4.0, 13) - 0.5) + 0.18 * (noise3(p, 1.7, 17) - 0.5)
+def sculk(face, p, lit=0.0, specks=0.02, salt=0):
+    """Sculk: near-black with a cold blue-violet cast, lumpy, with a few specks of its light in it."""
+    if specks > 0 and _hash3(int(math.floor(p[0])), int(math.floor(p[1])), int(math.floor(p[2])), 101 + salt) < specks:
+        return shade(GLOW, 0.2 + 0.5 * noise3(p, 3.0, 103)), True
+    t = 0.34 + 0.30 * FACE_LIGHT[face] + lit
+    t += 0.32 * (noise3(p, 4.0, 13 + salt) - 0.5) + 0.18 * (noise3(p, 1.7, 17 + salt) - 0.5)
     return shade(SCULK, t), False
 
 
-def plate_texel(mat, face, p, i, j, fw, fh):
-    if mat == "inner":
-        # the fine line of light along the plate's inner edge: its inner face, and one texel over and under it
-        if face == "south":
-            return GLOW[2 if j == 0 else 1], True
-        if face in ("top", "bottom") and j == 0:
-            return GLOW[0], True
-        return bone(face, p, i, j, fw, fh)
-    if mat == "keel":
-        return bone(face, p, i, j, fw, fh, lit=0.07 if face == "top" else 0.0)
+def spine_texel(face, p, i, j, fw, fh, box):
+    """The backbone: bone in vertebrae, a dark gap every four pixels along it, a raised line down the middle of its top."""
+    along = p[2]
+    if abs(math.fmod(along + 400.0, 4.0) - 2.0) > 1.5:
+        return shade(BONE, 0.30 + 0.1 * noise3(p, 2.0, 5)), False
+    lift = 0.0
+    if face == "top":
+        mid = box["origin"][0] + box["size"][0] / 2.0
+        lift = 0.10 if abs(p[0] - mid) < 1.0 else 0.0
+    return bone(face, p, i, j, fw, fh, lit=lift, cracked=0.6)
+
+
+def mask_texel(face, p, i, j, fw, fh, box):
+    """The mask: the palest bone on it, smooth, with two narrow slits of light down each side under the brow where eyes
+    would be, and a faint seam down the middle of its face."""
+    x0, y0, z0 = box["origin"]
+    w, h, d = box["size"]
+    if face in ("west", "east"):
+        # the slits sit in the front half of each side, measured from the mask's front (its least z)
+        from_front = p[2] - z0
+        row = p[1] - y0
+        if 1.0 <= row < 2.0 and 2.0 <= from_front < 10.0:
+            return shade(GLOW, 0.75 if 3.0 <= from_front < 8.0 else 0.4), True
+        if 3.0 <= row < 4.0 and 3.0 <= from_front < 7.0:
+            return shade(GLOW, 0.45), True
+    if face in ("north", "top") and abs(p[0]) < 0.6:
+        return shade(BONE, 0.58), False
+    return bone(face, p, i, j, fw, fh, lit=0.10, cracked=0.5, salt=7)
+
+
+def teeth_texel(face, p, i, j, fw, fh, box):
+    """A row of teeth: a tooth every other pixel along it, pale at the point and greyer at the root, nothing between."""
+    along = p[2]
+    if math.floor(along) % 2 == 1 and face != "top" and face != "bottom":
+        return None, False
+    if face in ("top", "bottom"):
+        return shade(BONE, 0.62 + 0.15 * noise3(p, 2.0, 41)), False
+    return shade(BONE, 0.70 + 0.12 * noise3(p, 1.5, 43)), False
+
+
+def heart_texel(face, p, mat):
+    """The heart: its own light, a vein-work of a dimmer blue over it; a vessel is sculk with its light running in it."""
+    if mat == "vessel":
+        k = crack(p, 3.0, 57, 0.06)
+        if k > 0.3:
+            return shade(GLOW, 0.3 + 0.4 * k), True
+        return sculk(face, p, lit=0.06, specks=0.0)
+    k = max(crack(p, 5.0, 61, 0.05), 0.8 * crack(p, 3.0, 67, 0.04))
+    if k > 0.25:
+        return shade(GLOW, 0.10 + 0.25 * (1 - k)), True
+    return shade(GLOW, 0.55 + 0.45 * noise3(p, 3.0, 71)), True
+
+
+def pipe_texel(mat, face, p, i, j, fw, fh, box):
+    """A pipe of the crest: a bone tube ringed every eight pixels, hollow at its open end (the bottom face, as the rod
+    runs), a lip round that end, and its mouth a few pixels over the collar on the south face: a dark slit, lit along
+    its lower lip, which the game brightens as it sings."""
+    x0, y0, z0 = box["origin"]
+    w, h, d = box["size"]
+    if mat == "collar":
+        return sculk(face, p, lit=0.04, specks=0.05, salt=3)
     if mat == "lip":
-        # the ring's outer rim takes the weather: darker, and more of it cracked
-        outer = face == "north" or (face in ("top", "bottom") and j >= fh - 2)
-        return bone(face, p, i, j, fw, fh, lit=-0.07 if outer else 0.0, cracked=1.6 if outer else 1.0)
-    return bone(face, p, i, j, fw, fh)
-
-
-def bell_texel(mat, face, p, i, j, fw, fh):
-    if mat != "mouth":
-        return bone(face, p, i, j, fw, fh)
+        if face == "bottom":
+            if edge(i, j, fw, fh):
+                return shade(BONE, 0.72), False
+            if i == 1 or i == fw - 2 or j == 1 or j == fh - 2:
+                return shade(BONE, 0.42), False
+            return shade(HOLLOW, 0.3), False
+        return bone(face, p, i, j, fw, fh, lit=0.08, cracked=0.4, flat=True, salt=13)
+    # the tube
     if face == "bottom":
-        # the mouth seen from under the bell: its rim lit, the hollow dark, the clapper hanging in it
-        if i in (0, fw - 1) or j in (0, fh - 1):
-            return GLOW[1], True
-        if 2 < i < fw - 3 and 2 < j < fh - 3:
-            return shade(BONE, 0.52 + 0.3 * noise3(p, 2.0, 41)), False
-        return shade(HOLLOW, 0.2 + 0.6 * noise3(p, 2.5, 43)), False
-    if face != "top" and j == fh - 1:
-        return GLOW[0], True                       # the rim's edge, seen from the side
-    return bone(face, p, i, j, fw, fh)
+        if edge(i, j, fw, fh):
+            return shade(BONE, 0.55), False
+        return shade(HOLLOW, 0.15 + 0.3 * noise3(p, 2.0, 79)), False
+    up = p[1]
+    if face == "south" and w >= 4:
+        if 5.0 <= up < 7.0 and 1 <= i < fw - 1:
+            return shade(HOLLOW, 0.2), False
+        if 7.0 <= up < 8.0 and 1 <= i < fw - 1:
+            return shade(GLOW, 0.65), True
+    ring = abs(math.fmod(up + 400.0, 8.0) - 4.0) > 3.4
+    return bone(face, p, i, j, fw, fh, lit=-0.10 if ring else 0.02, cracked=0.7, flat=True, salt=17)
 
 
-def core_texel(face, p):
-    """The knot of sculk: two crack fields crossing it, lit along their middles."""
-    k = max(crack(p, 11.0, 61, 0.016), crack(p, 7.0, 71, 0.011))
-    if k > 0.0:
-        return GLOW[2 if k > 0.62 else (1 if k > 0.26 else 0)], True
-    return sculk(face, p)
+def blade_texel(face, p, i, j, fw, fh, box):
+    """A blade's fin: bone, paler toward its edge (the east face, outermost), and the very edge lit a faint blue that
+    the game brightens as the blade is raised to strike."""
+    x0, y0, z0 = box["origin"]
+    w, h, d = box["size"]
+    if face == "east":
+        return shade(GLOW, 0.35 + 0.3 * noise3(p, 3.0, 83)), True
+    out = (p[0] - x0) / max(1.0, w)
+    return bone(face, p, i, j, fw, fh, lit=-0.05 + 0.18 * out, cracked=0.8, flat=True, salt=19)
 
 
-def seg_texel(mat, face, p):
-    if mat == "band":
-        z = p[2]
-        if abs(z + BAND) < 0.6:
-            return GLOW[2], True                   # the thin ring of light near the segment's root end
-        if abs(z + BAND + 1.0) < 0.6:
-            return GLOW[0], True
-        return sculk(face, p, lit=0.06)
-    return sculk(face, p)
+def claw_texel(face, p, i, j, fw, fh, box):
+    """A claw or a blade's point: greyer bone where it leaves the shin, paling to its tip."""
+    y0 = box["origin"][1]
+    h = box["size"][1]
+    along = max(0.0, min(1.0, (p[1] - y0) / max(1.0, h)))
+    return bone(face, p, i, j, fw, fh, lit=-0.16 + 0.26 * along, cracked=0.3, flat=True, salt=23)
 
 
-def foot_texel(mat, face, p, i, j, fw, fh, box):
-    if mat == "knuckle":
-        return sculk(face, p, lit=0.05)
-    # a claw: bone, dark where it leaves the knuckle and pale towards its point (the box runs from z 0 to -d)
-    d = box["size"][2]
-    along = max(0.0, min(1.0, -(p[2] - box["origin"][2] - d) / d))
-    return bone(face, p, i, j, fw, fh, lit=-0.12 + 0.26 * along, cracked=0.5)
+ROD_BONE = ("bone", "knee", "knob", "plate", "rib")
+BODY_BONE = ("keel", "collar", "girdle", "pelvis", "brow", "snout", "jaw", "spike", "hpipe", "tpipe")
 
 
-def paint_box(cv, box):
+def texel(part, mat, face, p, i, j, fw, fh, box):
+    if mat == "sculk":
+        return sculk(face, p, specks=0.025, salt=len(part))
+    if mat == "spine":
+        return spine_texel(face, p, i, j, fw, fh, box)
+    if mat == "mask":
+        return mask_texel(face, p, i, j, fw, fh, box)
+    if mat == "teeth":
+        return teeth_texel(face, p, i, j, fw, fh, box)
+    if mat in ("heart", "vessel"):
+        return heart_texel(face, p, mat)
+    if mat in ("pipe", "lip", "collar"):
+        return pipe_texel(mat, face, p, i, j, fw, fh, box)
+    if mat == "blade":
+        return blade_texel(face, p, i, j, fw, fh, box)
+    if mat == "claw":
+        return claw_texel(face, p, i, j, fw, fh, box)
+    if mat == "rib":
+        # a rib: rounded, darker down its two edges, paler along its outer face (south as the rod runs)
+        return bone(face, p, i, j, fw, fh, lit=0.06 if face == "east" else -0.02, cracked=0.5, flat=True, salt=29)
+    if mat in ROD_BONE:
+        return bone(face, p, i, j, fw, fh, lit=0.04 if mat in ("knee", "knob") else 0.0, flat=True, salt=31)
+    if mat in BODY_BONE:
+        lit = {"brow": 0.08, "snout": 0.10, "keel": -0.02, "collar": 0.0, "girdle": -0.04, "pelvis": 0.0,
+               "jaw": 0.04, "spike": 0.02, "hpipe": 0.0, "tpipe": 0.0}[mat]
+        return bone(face, p, i, j, fw, fh, lit=lit, cracked=0.8, salt=37)
+    raise ValueError(mat)
+
+
+def paint_box(cv, part, box):
     mat = box["mat"]
     for face, (x0, y0, fw, fh) in faces(box).items():
         if fw == 0 or fh == 0:
             continue
         for j in range(fh):
             for i in range(fw):
-                p = texel_point(box, face, i, j)
-                if mat in ("lip", "plate", "inner", "keel"):
-                    c, lit = plate_texel(mat, face, p, i, j, fw, fh)
-                elif mat == "rib":
-                    c, lit = bone(face, p, i, j, fw, fh)
-                elif mat in ("bell", "mouth"):
-                    c, lit = bell_texel(mat, face, p, i, j, fw, fh)
-                elif mat == "sculk":
-                    c, lit = core_texel(face, p)
-                elif mat in ("band", "cord"):
-                    c, lit = seg_texel(mat, face, p)
-                elif mat in ("knuckle", "claw"):
-                    c, lit = foot_texel(mat, face, p, i, j, fw, fh, box)
-                else:
-                    raise ValueError(mat)
+                c, lit = texel(part, mat, face, texel_point(box, face, i, j), i, j, fw, fh, box)
                 cv.put(x0 + i, y0 + j, c, lit)
 
 
@@ -366,32 +510,44 @@ def paint():
     cv = Canvas()
     for p in PROTO:
         for b in p["boxes"]:
-            paint_box(cv, b)
+            paint_box(cv, p["name"], b)
     return cv
 
 
 def check(cv):
-    """Every texel of every face the shape uses is painted (no see-through gaps on a solid box), and something glows."""
+    """Every texel of every solid face the shape uses is painted (the teeth alone have gaps), something glows, and no
+    two places on the texture overlap."""
     px = cv.img.load()
-    for p in PARTS:
+    for p in PROTO:
         for b in p["boxes"]:
+            if b["mat"] == "teeth":
+                continue
             for face, (x0, y0, fw, fh) in faces(b).items():
                 for j in range(fh):
                     for i in range(fw):
                         assert px[x0 + i, y0 + j][3] == 255, f"{NAME}: {p['name']} {face} ({i}, {j}) unpainted"
     assert cv.glow.getbbox(), f"{NAME}: no glowing pixels"
+    taken = {}
+    for p in PROTO:
+        for b in p["boxes"]:
+            w, h, d = b["size"]
+            u, v = b["uv"]
+            for y in range(v, v + d + h):
+                for x in range(u, u + 2 * (w + d)):
+                    assert (x, y) not in taken, f"{NAME}: {p['name']} overlaps {taken[(x, y)]} at {x},{y}"
+                    taken[(x, y)] = p["name"]
 
 
 # ================================================================================================ its signs
-# What the fight draws on the floor to warn of a blow (0.22.3, client.render.ChoirSigns): a slam's circle and the disc
-# that fills it, a toll's ring and the low wall of light that runs with it, the grab's ripples, the sculk lit before a
-# bloom. They are added onto whatever is under them, so black is nothing and a pixel's brightness is its strength.
-# The sheet holds no colour and no soft edges of its own: the renderer gives every corner it draws the Choir's light
-# blue at the strength it wants there, so a ring's glow fades smoothly however far a pixel is stretched, and the
-# sheet only says where there is light at all. Its pieces (the renderer's contract; each is x, y, width, height in
-# pixels, with clear pixels between any two):
+# What the fight draws on the floor to warn of a blow (client.render.ChoirSigns): the circles where a blade or a
+# slam will land and the discs that fill them, the arc a sweep will cut, the lane of a charge, the ring of its song
+# and the low wall of light that runs with it, the sculk lit before a bloom. They are added onto whatever is under
+# them, so black is nothing and a pixel's brightness is its strength. The sheet holds no colour and no soft edges of
+# its own: the renderer gives every corner it draws the Choir's light blue at the strength it wants there, so a
+# ring's glow fades smoothly however far a pixel is stretched, and the sheet only says where there is light at all.
+# Its pieces (the renderer's contract; each is x, y, width, height in pixels, with clear pixels between any two):
 SIGN_SIZE = 64
-SIGN_WHITE = (56, 0, 8, 8)       # plain light: every ring, disc, wall and thread is drawn from the middle of this
+SIGN_WHITE = (56, 0, 8, 8)       # plain light: every ring, disc, wall and lane is drawn from the middle of this
 SIGN_TILES = ((0, 24, 16, 16), (16, 24, 16, 16), (32, 24, 16, 16), (48, 24, 16, 16))   # sculk veins, four of them
 SIGN_TINT = (128, 190, 255)      # the light blue the renderer draws them in, for the preview only
 
@@ -510,83 +666,15 @@ def write(assets, write_json):
             f"item.{MOD}.choir_key": "Choir Key", f"item.{MOD}.choir_bell": "Choir Bell"}
 
 
-# ================================================================================================ preview
-# The boss laid out the way the renderer is meant to lay it out, as one tree of parts for creatures.render: the eight
-# plates, the four ribs, the five bells, the core, and six tendrils of segments curving out and down to their feet.
-TENDRILS = 6
-SEG_LEN = 16
-TENDRIL_RADIUS = 30
-TENDRIL_DROP, TENDRIL_BEND = 55.0, 3.0
-
-
-def _copies(root, tag, pivot, rot):
-    """A copy of a part and everything under it, renamed with tag, the root's pivot and rotation set."""
-    names, out = {root}, []
-    for p in PARTS:
-        if p["name"] != root and p["parent"] not in names:
-            continue
-        names.add(p["name"])
-        q = dict(p, name=p["name"] + tag, parent="root" if p["name"] == root else p["parent"] + tag)
-        if p["name"] == root:
-            q["pivot"], q["rot"] = list(pivot), list(rot)
-        out.append(q)
-    return out
-
-
-def _turn(pivot, az):
-    """A pivot at the ring's front turned az radians about the y axis (as a part's y rotation turns it)."""
-    x, y, z = pivot
-    return (x * math.cos(az) + z * math.sin(az), y, -x * math.sin(az) + z * math.cos(az))
-
-
-def layout(root_y=0.0, segs=8):
-    """The whole boss, with its ring at model y root_y."""
-    parts = []
-    for k in range(PLATE_COPIES):
-        parts += _copies("plate", f"_p{k}", (0, root_y, 0), (0, k * 360.0 / PLATE_COPIES, 0))
-    for k in range(RIB_COPIES):
-        a = k * 2 * math.pi / RIB_COPIES
-        piv = _turn((0, 0, -RIB_ROOT), a)
-        parts += _copies("rib", f"_r{k}", (piv[0], piv[1] + root_y, piv[2]), (0, math.degrees(a), 0))
-    for k in range(BELL_COPIES):
-        a = k * 2 * math.pi / BELL_COPIES
-        piv = _turn(BELL_PIVOT, a)
-        parts += _copies("bell", f"_b{k}", (piv[0], piv[1] + root_y, piv[2]), (0, math.degrees(a), 0))
-    parts += _copies("core", "_c", (0, root_y, 0), (0, 0, 0))
-    for k in range(TENDRILS if segs else 0):
-        a = k * 2 * math.pi / TENDRILS
-        piv = _turn((0, 2, -TENDRIL_RADIUS), a)
-        start = (piv[0], piv[1] + root_y, piv[2])
-        out, down = 0.0, 0.0
-        for s in range(segs):
-            tag = f"_t{k}_{s}"
-            if s == 0:
-                parts += _copies("seg", tag, start, (TENDRIL_DROP, math.degrees(a), 0))
-            else:
-                seg = dict(PARTS[SEG_INDEX], name="seg" + tag, parent=f"seg_t{k}_{s - 1}",
-                           pivot=[0, 0, -SEG_LEN], rot=[TENDRIL_BEND, 0, 0])
-                parts.append(seg)
-            th = math.radians(TENDRIL_DROP + TENDRIL_BEND * s)
-            out += SEG_LEN * math.cos(th)
-            down += SEG_LEN * math.sin(th)
-        foot = (start[0] - out * math.sin(a), start[1] + down, start[2] - out * math.cos(a))
-        parts += _copies("foot", f"_f{k}", foot, (0, math.degrees(a), 0))
-    return parts
-
-
-SEG_INDEX = next(i for i, p in enumerate(PARTS) if p["name"] == "seg")
-
-
 def montage(out_dir):
-    """The two entity textures 4x side by side (the colour, the glow and the two together as the game lights them),
-    and the two item textures at 8x."""
+    """The entity texture 2x three ways (the colour, the glow and the two together as the game lights them)."""
     from PIL import ImageChops
     os.makedirs(out_dir, exist_ok=True)
     cv = paint()
     check(cv)
     lit = ImageChops.add(cv.img, cv.glow)
     lit.putalpha(cv.img.getchannel("A"))
-    pad, s = 8, 4
+    pad, s = 8, 2
     sheet = Image.new("RGBA", (3 * TEX_W * s + 4 * pad, TEX_H * s + 2 * pad), (46, 44, 54, 255))
     for n, im in enumerate((cv.img, cv.glow, lit)):
         big = im.resize((TEX_W * s, TEX_H * s), Image.NEAREST)
@@ -594,39 +682,7 @@ def montage(out_dir):
         sheet.paste(Image.alpha_composite(under, big), (pad + n * (TEX_W * s + pad), pad))
     path = os.path.join(out_dir, "hollow_choir_textures.png")
     sheet.save(path)
-    s = 8
-    items = Image.new("RGBA", (2 * 16 * s + 3 * pad, 16 * s + 2 * pad), (46, 44, 54, 255))
-    for n, painter in enumerate(PAINTERS.values()):
-        big = painter().resize((16 * s, 16 * s), Image.NEAREST)
-        under = Image.new("RGBA", big.size, (22, 21, 28, 255))
-        items.paste(Image.alpha_composite(under, big), (pad + n * (16 * s + pad), pad))
-    items_path = os.path.join(out_dir, "hollow_choir_items.png")
-    items.save(items_path)
-    s = 8
-    sheet = signs().resize((SIGN_SIZE * s, SIGN_SIZE * s), Image.NEAREST)
-    under = Image.new("RGBA", sheet.size, (22, 21, 28, 255))
-    signs_path = os.path.join(out_dir, "hollow_choir_signs.png")
-    ImageChops.add(under, ImageChops.multiply(sheet, Image.new("RGBA", sheet.size, SIGN_TINT + (255,)))).save(signs_path)
-    return [path, items_path, signs_path]
-
-
-def renders(out_dir, size=560, segs=8):
-    """Software renders of the whole boss and of its crown from below, to see the shape (creatures.render)."""
-    os.makedirs(out_dir, exist_ok=True)
-    cv = paint()
-    out = []
-    shots = [(layout(-94.0, segs), 34, 20, 23.0, (18, 17, 24)),      # the whole of it, hanging on its tendrils
-             (layout(14.0, 0), 28, 14, 10.0, (18, 17, 24)),           # the crown alone: the ribs, the bells, the core
-             (layout(14.0, 0), 24, -30, 10.0, (18, 17, 24)),          # from under it, as the arena sees it
-             (layout(10.0, 1), 0, 78, 10.0, (18, 17, 24))]            # from over it
-    for i, (parts, yaw, pitch, dist, bg) in enumerate(shots):
-        img = cr.render(parts, cv.img, {}, yaw, pitch, size, dist=dist, glow=cv.glow, glow_level=1.0, bg=bg,
-                        light_level=0.85)
-        path = os.path.join(out_dir, f"hollow_choir_{i}.png")
-        img.save(path)
-        out.append(path)
-        print("preview", path, flush=True)
-    return out
+    return [path]
 
 
 def _write_json(path, obj):
@@ -640,10 +696,11 @@ if __name__ == "__main__":
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     assets = os.path.join(root, "src", "main", "resources", "assets", MOD)
     names = write(assets, _write_json)
-    print(f"{len(PARTS)} parts, {sum(len(p['boxes']) for p in PARTS)} boxes, {len(PROTO)} on the texture")
+    used = max(b["uv"][1] + b["size"][2] + b["size"][1] for p in PROTO for b in p["boxes"])
+    print(f"{len(PARTS)} parts, {sum(len(p['boxes']) for p in PARTS)} boxes, {len(PROTO)} on the texture, "
+          f"{used} of {TEX_H} rows used")
     for k, v in names.items():
         print(" ", k, "=", v)
     if len(sys.argv) > 1:
         for path in montage(sys.argv[1]):
             print("preview", path)
-        renders(sys.argv[1])

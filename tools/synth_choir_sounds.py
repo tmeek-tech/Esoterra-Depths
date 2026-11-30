@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Makes the Hollow Choir's sounds from scratch (no recordings): the Deep Dark's boss, a ring of pale bone plates with
-bells hanging under it and a knot of sculk at its heart, over a sunken stone arena on six long tendrils.
+"""Makes the Hollow Choir's sounds from scratch (no recordings): the Deep Dark's boss. Remade in 0.26.3 as a beast
+of bone and sculk on six legs, with a crest of hollow bone pipes along its back that it sings through.
 
-Its voice is a struck bell and a choir of cold, hollow voices, and nothing else. The bell is inharmonic (the tierce, a
-minor third among its partials, is what makes a bell cold), and every partial is doubled a fraction of a hertz away
-from itself, so it beats and warbles as a real bell does and the ring never sits still. The voices are a glottal tone
-through a throat shaped for a dark vowel, each a few cents off the others and none of them steady, so a chord beats
-slowly and never settles; the breath that carries them is half of what you hear. Everything physical is stone and
-bone: dry cracks, dull knocks, grinding, grit. Nothing here is the Warden's, and nothing is vanilla's bell block: no
-heartbeat, no sonic boom, no bright struck metal, no brass, no scream, no animal roar.
+Its voice is a choir of cold, hollow voices and the pipes of its crest, and nothing else. The voices are a glottal
+tone through a throat shaped for a dark vowel, each a few cents off the others and none of them steady, so a chord
+beats slowly and never settles; the breath that carries them is half of what you hear. The pipes are air columns of
+bone, the open ones full and the stopped ones hollow (odd partials only), with breath ringing in them and a chiff as
+they speak. Its chords are the old bell's partials (a minor triad spread over two octaves), and its song under the
+fight climbs with each phase. Everything physical is stone and bone: dry cracks, dull knocks, the floor taking its
+weight, grit. The bell is still here only as the trophy bell and the far toll of a sleeping arena. Nothing here is the
+Warden's: no heartbeat, no sonic boom, no bright struck metal, no brass, no scream, no animal roar.
 
 Where the sounds sit: the bell's hum tone is 84 Hz, so its prime, tierce, quint and nominal stack up through the 200
 to 600 Hz band, which is where a small speaker hears it and where the toll has to carry across the arena. Nothing
@@ -16,15 +17,16 @@ below 40 Hz carries any weight, and every file is high-passed at 33 Hz (the chec
 its energy below 25 Hz): the project has been bitten before by sounds that were almost all under 20 Hz and so were
 never heard at all (see the old basalt rumble in synth_layer_sounds.py). Mono, 44.1 kHz, Vorbis q4, as the other
 creatures' sounds are (tools/sounds.py lists them in sounds.json, with toll_far carrying 160 blocks). Deterministic,
-with its own seed: the same script gives the same files every run.
+each file from its own seed (its name's): the same script gives the same files every run.
 
 Needs numpy and ffmpeg with libvorbis (ffprobe for the check, matplotlib for --previews). Writes
 src/main/resources/assets/explorationremix/sounds/creature/hollow_choir/*.ogg, then checks them.
 Run from anywhere: python3 tools/synth_choir_sounds.py                 (make them, then check them)
+                   python3 tools/synth_choir_sounds.py --only song,step (make only those, then check them all)
                    python3 tools/synth_choir_sounds.py --check         (check the files as they are)
                    python3 tools/synth_choir_sounds.py --previews DIR  (also WAVs and plots of a few)
 """
-import json, os, subprocess, sys
+import json, os, subprocess, sys, zlib
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,12 +40,15 @@ LOW_HZ, LOW_SHARE = 25.0, 0.005  # nothing below 25 Hz: it is never heard in gam
 HP_HZ, HP_ORDER = 33.0, 8        # the high-pass that holds that line (-19 dB at 25 Hz, nothing at all under 20)
 
 # every file: how many of it (one keeps the bare name, several are name_1, name_2, ...) and how long it should be
-FILES = {"wake": (1, 4.0), "toll": (1, 2.5), "toll_far": (1, 3.5), "windup": (1, 0.9), "slam": (1, 1.2),
-         "tendril_cut": (1, 1.1), "fall": (1, 2.0), "rise": (1, 2.0), "core": (3, 0.6), "bloom": (1, 2.2),
-         "sprout": (1, 0.5), "hurt": (2, 0.7), "idle": (1, 5.0), "death": (1, 5.0), "reliquary": (1, 1.6),
-         "key_set": (1, 1.2), "grab": (1, 1.6), "root": (1, 0.6)}
+FILES = {"wake": (1, 4.0), "toll_far": (1, 3.5), "land": (1, 2.6), "step": (3, 0.5), "blade": (1, 0.9),
+         "swing": (1, 0.7), "strike": (1, 0.8), "slam": (1, 1.2), "bite": (1, 0.6), "tail": (1, 0.9),
+         "breath": (1, 2.0), "gather": (1, 1.0), "song": (1, 2.4), "charge": (1, 2.2), "smash": (1, 1.6),
+         "parried": (1, 0.9), "crack": (1, 2.2), "collapse": (1, 1.8), "rise": (1, 2.0), "phase": (1, 3.0),
+         "knock": (1, 0.4), "bloom": (1, 2.2), "sprout": (1, 0.5), "hurt": (2, 0.7), "idle": (1, 5.0),
+         "death": (1, 5.0), "drone_1": (1, 8.0), "drone_2": (1, 8.0), "drone_3": (1, 8.0), "reliquary": (1, 1.6),
+         "key_set": (1, 1.2)}
 TOLERANCE = 0.15                 # how far a file may be off its length, in seconds
-PREVIEWS = ("toll", "toll_far", "wake", "death", "rise", "slam")
+PREVIEWS = ("song", "drone_1", "drone_3", "land", "crack", "parried")
 
 
 # ----------------------------------------------------------------------------------------------- building blocks
@@ -252,6 +257,65 @@ def choir(rng, n, f0, ratios, vowels=("oo", "oh", "uh", "aw"), spread=0.004, bre
 CHORD = (1.0, 2.0, 2.4, 3.0, 4.0)   # the choir sings the bell's partials: a minor triad spread over two octaves
 
 
+# ----------------------------------------------------------------------------------------------- the pipes
+
+def pipe(rng, n, f0, breath=0.45, stopped=False, hmax=24, fmax=5200, vib=0.003, drift=0.005, chiff=0.0):
+    """One bone pipe of its crest sounding: the air column's partials (a stopped pipe has only the odd ones, which is
+    what makes it hollow), the breath through it ringing at the same partials, and, as it speaks, a chiff of breath
+    before the note settles. f0 may be a curve, for a pipe whose note slides."""
+    t = np.arange(n) / SR
+    base = float(np.mean(f0))
+    wobble = unit(S.filt(rng.standard_normal(n), S.lowpass(1.1, 2)))
+    f = np.asarray(f0, dtype=float) * (1 + drift * wobble
+                                       + vib * np.sin(2 * np.pi * rng.uniform(4.6, 6.2) * t + rng.uniform(0, 6.28)))
+    ks = [k for k in range(1, hmax + 1, 2 if stopped else 1) if base * k <= fmax]
+    tone = unit(S.tone(np.broadcast_to(f, (n,)), np.ones(n), [(k, 1.0 / k ** 1.7) for k in ks]))
+
+    def shape(ff):
+        g = 0.02 * S.highpass(900, 1)(ff)
+        for k in ks[:5]:
+            g = g + S.bandpass(base * k, 22)(ff) / k
+        return g * S.lowpass(4200, 2)(ff)
+
+    x = tone + breath * unit(one_shot(rng.standard_normal(n), shape))
+    if chiff:
+        m = min(n, secs(0.12))
+        c = one_shot(burst(rng, 0.08, 0.025), S.bandpass(base * 3.2, 1.1))[:m]
+        x[:len(c)] += chiff * c / (np.max(np.abs(c)) + 1e-12) * 3
+    return unit(x)
+
+
+def pipes(rng, n, f0, ratios, breath=0.45, spread=0.004, tilt=0.2, chiff=0.0):
+    """Several pipes of the crest at once on a chord, open and stopped ones in turn, each a few cents off true."""
+    out = np.zeros(n)
+    for i, r in enumerate(ratios):
+        f = np.asarray(f0, dtype=float) * r * (1 + spread * rng.standard_normal())
+        out += pipe(rng, n, f, breath=breath, stopped=i % 2 == 1, chiff=chiff) * rng.uniform(0.75, 1.0) / (1 + tilt * i)
+    return unit(out)
+
+
+def thud(rng, n, f_lo=58, f_hi=70, drop=16, decay=0.14, at=0.0):
+    """The floor taking a great weight: a deep knock that sags as it goes, with the dull push of the air under it."""
+    out = np.zeros(n)
+    m = min(n - secs(at), secs(0.7))
+    k = np.arange(m) / SR
+    S.add_clipped(out, S.tone(rng.uniform(f_lo, f_hi) - drop * np.clip(k / 0.15, 0, 1), S.env_ad(m, 0.004, decay),
+                              ((1, 1.0), (2, 0.35), (3.1, 0.12))), secs(at))
+    S.add_clipped(out, one_shot(burst(rng, 0.18, decay * 0.4), S.lowpass(300, 2)) * 0.7, secs(at))
+    return out
+
+
+def whoosh(rng, n, f_from, f_to, length, q=1.0, at=0.0):
+    """Something long and heavy cutting the air: a band of breath sweeping from one pitch to another, swelling as it
+    passes. Starts at {at} and lasts {length} seconds."""
+    out = np.zeros(n)
+    m = secs(length)
+    u = np.linspace(0, 1, m)
+    band = unit(moving_band(rng.standard_normal(m), f_from + (f_to - f_from) * u, q, frame=512))
+    S.add_clipped(out, band * np.sin(np.pi * u) ** 1.5, secs(at))
+    return out
+
+
 # ----------------------------------------------------------------------------------------------- the sounds
 
 def wake(rng):
@@ -273,18 +337,6 @@ def wake(rng):
     return S.normalize_peak(fade(hp(x), 0.002, 0.25), -2.0)
 
 
-def toll(rng):
-    """The attack toll: the bell struck once and hard, the strike right out in front of it, then the ring going out
-    over the floor. The whole fight is read by this, so it is the loudest thing here and it sits where a small speaker
-    hears it: the tierce, the quint and the nominal, 200 to 600 Hz."""
-    n = secs(2.5)
-    t = np.arange(n) / SR
-    struck = bell(rng, n, F0, ring=0.62, beat=0.5)
-    travel = choir(rng, n, F0, (2.0, 2.4, 3.0, 4.0), spread=0.005, breath=0.4)
-    out = (1 - np.exp(-t / 0.3)) * np.exp(-t / 0.85)      # the ring leaving: it swells, passes and is gone
-    x = 1.0 * struck + 0.8 * clapper(rng, n) + 0.45 * travel * out
-    x = arena(x, rng, n, decay=0.6, wet=0.38, lp=2600)
-    return S.normalize_peak(fade(hp(x), 0.0015, 0.2), -1.0)
 
 
 def toll_far(rng):
@@ -300,25 +352,6 @@ def toll_far(rng):
     return S.normalize_peak(fade(hp(x), 0.06, 0.5), -9.0)
 
 
-def windup(rng):
-    """A tendril lifting: stone-hard chitin dragged over itself, slipping and catching, its catches quickening and its
-    ring rising. Dry, with no tail at all: it stops dead, and the slam follows."""
-    n = secs(0.9)
-    t = np.arange(n) / SR
-    end = 0.84
-    pulses = np.zeros(n)
-    at = 0.0
-    while at < end:
-        u = at / end
-        pulses[secs(at)] += np.sin(np.pi * min(1.0, u * 1.12)) ** 0.5 * rng.uniform(0.6, 1.0)
-        at += 1.0 / (26 + 78 * u ** 1.3) * rng.uniform(0.8, 1.2)
-    u = np.clip(t / end, 0, 1)
-    low = unit(moving_band(pulses, 300 + 620 * u, 3.0, frame=1024))
-    high = unit(moving_band(pulses, 1000 + 1200 * u, 2.0, frame=1024))
-    grind = unit(moving_band(rng.standard_normal(n), 520 + 700 * u, 1.1)) * 0.1 * (0.3 + 0.7 * u)
-    x = (low + 0.18 * high + grind) * np.clip((end + 0.02 - t) / 0.01, 0, 1)
-    x = arena(x, rng, n, decay=0.12, wet=0.08, lp=3000) * np.clip((end + 0.03 - t) / 0.012, 0, 1)
-    return S.normalize_peak(fade(hp(x), 0.004, 0.004), -5.0)
 
 
 def slam(rng):
@@ -346,49 +379,8 @@ def slam(rng):
     return S.normalize_peak(fade(hp(x), 0.001, 0.1), -1.5)
 
 
-def tendril_cut(rng):
-    """A tendril parting: a wet snap as it gives, and the note it was holding falling away out of it."""
-    n = secs(1.1)
-    t = np.arange(n) / SR
-    snap = np.zeros(n)
-    S.add_clipped(snap, one_shot(burst(rng, 0.016, 0.0022), S.bandpass(rng.uniform(800, 1400), 0.9)), 0)
-    S.add_clipped(snap, one_shot(burst(rng, 0.14, 0.03), S.bandpass(rng.uniform(260, 420), 1.2)) * 0.8, secs(0.002))
-    S.add_clipped(snap, pebbles(secs(0.3), rng, 0.0, 0.2, 70, 1600, amp=0.3, fade_s=0.08) * 0.6, secs(0.004))
-    sung = F0 * 3.0 * (1 - 0.22 * np.clip((t - 0.1) / 0.7, 0, 1))        # the note it was holding, sliding away
-    note = voice(rng, n, sung, "oh", breath=0.4)
-    note = note * np.clip((t - 0.05) / 0.06, 0, 1) * np.exp(-np.maximum(0, t - 0.1) / 0.3)
-    x = 1.0 * snap + 0.55 * note
-    x = arena(x, rng, n, decay=0.45, wet=0.3, lp=2400)
-    return S.normalize_peak(fade(hp(x), 0.001, 0.12), -4.0)
 
 
-def fall(rng):
-    """The crown coming down when the last tendril is cut: a long sagging groan out of what is left of the voices, and
-    a heavy settle of bone and stone at the end of it."""
-    n = secs(2.0)
-    t = np.arange(n) / SR
-    sag = F0 * (1 - 0.3 * np.clip(t / 1.3, 0, 1) ** 1.3)
-    groan = choir(rng, n, sag, (1.0, 2.0, 2.4), spread=0.008, breath=0.5, each=1, tilt=0.15)
-    groan = groan * (0.72 + 0.28 * np.sin(2 * np.pi * rng.uniform(19, 26) * t)) * np.minimum(1, t / 0.1)
-    groan = groan * np.clip((1.38 - t) / 0.2, 0, 1)
-    settle = np.zeros(n)
-    at = 1.22
-    m = secs(0.45)
-    k = np.arange(m) / SR
-    S.add_clipped(settle, S.tone(rng.uniform(66, 80) - 18 * np.clip(k / 0.12, 0, 1),
-                                 S.env_ad(m, 0.004, 0.1), ((1, 1.0), (2, 0.35), (3.3, 0.12))), secs(at))
-    clatter = np.zeros(n)
-    hit = at
-    while hit < at + 0.5:
-        plate = np.zeros(secs(0.2))
-        S.add_clipped(plate, burst(rng, 0.012, 0.0018), 0)
-        plate = one_shot(plate, S.bandpass(rng.uniform(700, 1800), 0.8))
-        S.add_clipped(clatter, (plate + 0.8 * bone(rng, secs(0.2), 340, 1200, 0.04)) * rng.uniform(0.25, 1.0), secs(hit))
-        hit += rng.uniform(0.035, 0.11)
-    grit = pebbles(n, rng, at, 1.9, 30, 2200, amp=0.35, fade_s=0.3)
-    x = 0.8 * groan + 1.0 * settle + 0.7 * clatter + 0.35 * grit
-    x = arena(x, rng, n, decay=0.65, wet=0.33, lp=2400)
-    return S.normalize_peak(fade(hp(x), 0.02, 0.15), -2.0)
 
 
 def rise(rng):
@@ -408,28 +400,11 @@ def rise(rng):
     return S.normalize_peak(fade(hp(x), 0.03, 0.2), -3.0)
 
 
-def core(rng):
-    """A hit landing on the open core: a soft hollow thud in the sculk with one brief overtone over it. Nothing
-    metallic, nothing that rings on."""
-    n = secs(0.6)
-    t = np.arange(n) / SR
-    f = rng.uniform(96, 132)
-    body = S.tone(np.full(n, f) * (1 - 0.06 * np.clip(t / 0.1, 0, 1)),
-                  np.minimum(1, t / 0.006) * np.exp(-t / rng.uniform(0.1, 0.14)), ((1, 1.0), (2, 0.25)))
-    over = S.tone(np.full(n, f * rng.uniform(2.6, 3.2)), np.minimum(1, t / 0.004) * np.exp(-t / 0.055), ((1, 1.0),))
-    pock = one_shot(burst(rng, 0.05, 0.012), S.bandpass(rng.uniform(300, 480), 0.7))
-    pock = np.pad(pock, (0, max(0, n - len(pock))))[:n]
-    soft = one_shot(burst(rng, 0.12, 0.035), S.bandpass(rng.uniform(900, 1400), 0.8)) * 0.25   # the wet of the sculk
-    soft = np.pad(soft, (0, max(0, n - len(soft))))[:n]
-    x = one_shot(1.0 * body + 0.3 * over + 0.5 * pock + soft, S.lowpass(3000, 2))
-    x = arena(x, rng, n, decay=0.3, wet=0.18, lp=2200)
-    return S.normalize_peak(fade(hp(x), 0.002, 0.08), -7.0)
 
 
-# The fight's clock (creature.choir.ChoirActs), in seconds: the bloom's sculk brightens for 24 ticks before it pulses, and
-# the grab's ripples run in for 20 before it pulls. Each of the two sounds starts with its warning and has its blow at
-# that moment, so what is heard counts down with what is seen.
-BLOOM_AT, GRAB_AT = 1.2, 1.0
+# The fight's clock (creature.choir.ChoirActs), in seconds: the bloom's sculk brightens for 24 ticks before it pulses.
+# The sound starts with its warning and has its blow at that moment, so what is heard counts down with what is seen.
+BLOOM_AT = 1.2
 
 
 def bloom(rng):
@@ -466,44 +441,8 @@ def bloom(rng):
     return S.normalize_peak(fade(hp(x), 0.004, 0.14), -3.0)
 
 
-def grab(rng):
-    """The grab's warning and the grab: the floor drawing in. Three dry rasps run in over the stone, each nearer and
-    higher than the last, with the voices drawing one long breath in behind them; then, a second in, the pull itself:
-    the breath cut off, and a low hollow knock as everything in the bowl is taken a step towards the dais."""
-    n = secs(1.6)
-    t = np.arange(n) / SR
-    rasp = np.zeros(n)
-    for k in range(3):
-        m = secs(0.5)
-        u = np.arange(m) / m
-        band = unit(moving_band(rng.standard_normal(m), 320 + 260 * k + (700 + 300 * k) * u ** 1.5, 1.4, frame=1024))
-        S.add_clipped(rasp, band * np.sin(np.pi * u ** 0.7) ** 2 * (0.55 + 0.22 * k), secs(0.25 * k))
-    draw = np.clip(t / GRAB_AT, 0, 1)
-    breath = choir(rng, n, F0 * 2 * (1 + 0.5 * draw ** 2), (1.0, 1.5), spread=0.006, breath=0.9)
-    breath = breath * draw ** 1.5 * np.clip((GRAB_AT + 0.015 - t) / 0.015, 0, 1)
-    grit = pebbles(n, rng, 0.05, GRAB_AT, 40, 1800, amp=0.5) * draw
-    pull = np.zeros(n)
-    m = secs(0.45)
-    k = np.arange(m) / SR
-    S.add_clipped(pull, S.tone(rng.uniform(70, 82) - 18 * np.clip(k / 0.12, 0, 1), S.env_ad(m, 0.004, 0.11),
-                               ((1, 1.0), (2, 0.35), (3.1, 0.12))), secs(GRAB_AT))
-    S.add_clipped(pull, bone(rng, secs(0.2), 300, 620, 0.045) * 0.7, secs(GRAB_AT))
-    S.add_clipped(pull, one_shot(burst(rng, 0.12, 0.035), S.lowpass(320, 2)) * 0.6, secs(GRAB_AT))
-    x = 0.45 * rasp + 0.4 * breath + 0.25 * grit + 1.4 * pull
-    x = arena(x, rng, n, decay=0.45, wet=0.28, lp=2400)
-    return S.normalize_peak(fade(hp(x), 0.004, 0.12), -3.0)
 
 
-def root(rng):
-    """A tendril reaching the floor and taking root: the hard end of it knocked into the stone, the stone giving a
-    little under it, and its grit settling."""
-    n = secs(0.6)
-    x = stone_knock(rng, n, 150, 230, 0.03)
-    S.add_clipped(x, bone(rng, secs(0.18), 280, 560, 0.04) * 0.6, secs(0.002))
-    S.add_clipped(x, crack(rng, rng.uniform(700, 1300), 0.02, 0.004) * 0.45, secs(0.01))
-    x = x + pebbles(n, rng, 0.03, 0.4, 35, 2100, amp=0.3, fade_s=0.12)
-    x = arena(x, rng, n, decay=0.3, wet=0.2, lp=2600)
-    return S.normalize_peak(fade(hp(x), 0.001, 0.08), -6.0)
 
 
 def sprout(rng):
@@ -608,10 +547,321 @@ def key_set(rng):
     return S.normalize_peak(fade(hp(x), 0.001, 0.22), -9.0)
 
 
-MAKERS = {"wake": wake, "toll": toll, "toll_far": toll_far, "windup": windup, "slam": slam,
-          "tendril_cut": tendril_cut, "fall": fall, "rise": rise, "core": core, "bloom": bloom, "sprout": sprout,
-          "hurt": hurt, "idle": idle, "death": death, "reliquary": reliquary, "key_set": key_set,
-          "grab": grab, "root": root}
+# ----------------------------------------------------------------------------------------------- the beast (0.26.3)
+# The Choir remade as a six-legged beast with a crest of bone pipes along its back: everything it sings comes out of
+# those pipes and out of the cold voices, and everything it does lands as bone and stone.
+
+def land(rng):
+    """It comes down out of the dark onto its dais: every foot at once on the stone, the floor taking its weight in one
+    deep blow, stone breaking under its claws, its bones settling a moment after, and its crest shocked into a gasp."""
+    n = secs(2.6)
+    t = np.arange(n) / SR
+    smash = np.zeros(n)
+    S.add_clipped(smash, one_shot(burst(rng, 0.12, 0.035), S.bandpass(rng.uniform(380, 600), 0.6)), secs(0.003))
+    for _ in range(6):
+        S.add_clipped(smash, crack(rng, rng.uniform(800, 2000), 0.03, 0.006) * rng.uniform(0.3, 0.7),
+                      secs(rng.uniform(0.0, 0.12)))
+    clatter = np.zeros(n)
+    at = 0.18
+    while at < 0.75:
+        S.add_clipped(clatter, bone(rng, secs(0.2), 320, 1100, 0.04) * rng.uniform(0.25, 0.8), secs(at))
+        at += rng.uniform(0.04, 0.12)
+    shards = pebbles(n, rng, 0.04, 1.4, 40, 2200, amp=0.45, fade_s=0.5)
+    gasp = pipes(rng, n, F0 * 2, CHORD[:4], breath=0.8)
+    gasp = gasp * np.clip((t - 0.02) / 0.05, 0, 1) * np.exp(-np.maximum(0, t - 0.05) / 0.5)
+    x = 0.85 * thud(rng, n, decay=0.18) + 1.0 * smash + 0.6 * clatter + 0.5 * shards + 0.35 * gasp
+    x = arena(x, rng, n, decay=0.9, wet=0.4, lp=2400)
+    return S.normalize_peak(fade(hp(x), 0.001, 0.3), -1.0)
+
+
+def step(rng):
+    """A foot of it coming down on the stone: a heavy, dull knock through the floor, and the click of its claw."""
+    n = secs(0.5)
+    x = thud(rng, n, 72, 96, 14, rng.uniform(0.05, 0.08)) * 0.9
+    S.add_clipped(x, stone_knock(rng, secs(0.25), 150, 240, 0.02) * 0.6, 0)
+    S.add_clipped(x, bone(rng, secs(0.1), 900, 1700, 0.012, modes=3) * 0.25, secs(rng.uniform(0.0, 0.01)))
+    x = x + pebbles(n, rng, 0.01, 0.3, 25, 2000, amp=0.15, fade_s=0.1)
+    x = arena(x, rng, n, decay=0.35, wet=0.2, lp=2200)
+    return S.normalize_peak(fade(hp(x), 0.001, 0.08), -6.0)
+
+
+def blade(rng):
+    """A blade drawn back to strike: a bone edge dragged hard along bone, rising, and one pipe of the crest climbing a
+    fourth with it, so the blow is heard coming. It stops short: the blow is its own sound."""
+    n = secs(0.9)
+    t = np.arange(n) / SR
+    u = np.clip(t / 0.8, 0, 1)
+    scrape = unit(moving_band(rng.standard_normal(n), 900 + 1600 * u ** 1.3, 2.2, frame=1024))
+    scrape = scrape * (0.35 + 0.65 * swells(n, rng, 0.0, 0.8, gap=(0.02, 0.06), length=(0.03, 0.1)))
+    scrape = scrape * np.sin(np.pi * np.clip(t / 0.84, 0, 1)) ** 0.6
+    note = pipe(rng, n, F0 * 4 * (1 + 0.333 * u ** 1.5), breath=0.5, stopped=True)
+    note = note * np.clip(t / 0.15, 0, 1) * np.clip((0.86 - t) / 0.04, 0, 1)
+    x = 0.55 * scrape + 0.6 * note
+    x = arena(x, rng, n, decay=0.25, wet=0.15, lp=3200)
+    return S.normalize_peak(fade(hp(x), 0.004, 0.03), -4.0)
+
+
+def swing(rng):
+    """A blade swept across the floor in front of it: a deep, broad rush of air the length of the bowl's edge, with the
+    long bone of it humming as it goes."""
+    n = secs(0.7)
+    t = np.arange(n) / SR
+    rush = whoosh(rng, n, 260, 900, 0.32, q=0.8) + 0.6 * whoosh(rng, n, 700, 2400, 0.26, q=1.2, at=0.03)
+    hum = S.tone(np.full(n, rng.uniform(150, 175)) * (1 + 0.25 * np.clip(t / 0.3, 0, 1)),
+                 np.sin(np.pi * np.clip(t / 0.34, 0, 1)) ** 2, ((1, 1.0), (2, 0.4), (3, 0.2)))
+    x = 1.0 * rush + 0.35 * hum
+    x = arena(x, rng, n, decay=0.3, wet=0.2, lp=2800)
+    return S.normalize_peak(fade(hp(x), 0.004, 0.06), -3.0)
+
+
+def strike(rng):
+    """A blade's point driven into the stone: a hard crack as it bites, the knock of the weight behind it, and chips of
+    the floor flying."""
+    n = secs(0.8)
+    hit = np.zeros(n)
+    S.add_clipped(hit, one_shot(burst(rng, 0.02, 0.003), S.bandpass(rng.uniform(1100, 1700), 0.8)), secs(0.005))
+    S.add_clipped(hit, bone(rng, secs(0.25), 500, 1000, 0.05) * 0.8, secs(0.005))
+    S.add_clipped(hit, crack(rng, rng.uniform(900, 1500), 0.03, 0.006) * 0.7, secs(0.008))
+    chips = pebbles(n, rng, 0.02, 0.6, 50, 2400, amp=0.4, fade_s=0.2)
+    x = 1.0 * hit + 0.9 * thud(rng, n, 80, 100, 18, 0.06, at=0.005) + 0.45 * chips
+    x = arena(x, rng, n, decay=0.4, wet=0.25, lp=2800)
+    return S.normalize_peak(fade(hp(x), 0.002, 0.08), -1.5)
+
+
+def bite(rng):
+    """Its jaws snapping shut: a hiss of breath as they swing, then the bone of them meeting, hard and hollow, twice."""
+    n = secs(0.6)
+    t = np.arange(n) / SR
+    hiss = one_shot(rng.standard_normal(n), S.bandpass(2600, 1.2)) * np.clip(t / 0.05, 0, 1) * np.clip((0.07 - t) / 0.02, 0, 1)
+    clack = np.zeros(n)
+    for k, at in enumerate((0.065, 0.082)):
+        S.add_clipped(clack, clapper(rng, secs(0.15), 700, 1100) * (1.0 if k == 0 else 0.55), secs(at))
+        S.add_clipped(clack, bone(rng, secs(0.2), 380, 700, 0.05) * 0.7, secs(at))
+    x = 0.25 * unit(hiss) + 1.0 * clack + 0.5 * thud(rng, n, 100, 130, 20, 0.05, at=0.065)
+    x = arena(x, rng, n, decay=0.35, wet=0.22, lp=2600)
+    return S.normalize_peak(fade(hp(x), 0.002, 0.06), -3.0)
+
+
+def tail(rng):
+    """Its tail lashing round behind it: a heavy rush low in the air, and the bones of it rattling end to end as it
+    swings."""
+    n = secs(0.9)
+    rush = whoosh(rng, n, 180, 620, 0.45, q=0.7) + 0.5 * whoosh(rng, n, 500, 1500, 0.38, q=1.0, at=0.05)
+    rattle = np.zeros(n)
+    at = 0.04
+    while at < 0.5:
+        S.add_clipped(rattle, bone(rng, secs(0.08), 700, 1500, 0.01, modes=3) * rng.uniform(0.3, 0.8), secs(at))
+        at += rng.uniform(0.018, 0.05)
+    x = 1.0 * rush + 0.45 * rattle
+    x = arena(x, rng, n, decay=0.35, wet=0.22, lp=2600)
+    return S.normalize_peak(fade(hp(x), 0.004, 0.08), -4.0)
+
+
+def breath(rng):
+    """It draws the air of the bowl in through every pipe of its crest: a long, hollow, rising in-breath that whistles
+    higher as it pulls, for as long as the pull lasts, and stops dead."""
+    n = secs(2.0)
+    t = np.arange(n) / SR
+    u = np.clip(t / 1.85, 0, 1)
+    air = unit(moving_band(rng.standard_normal(n), 380 + 1500 * u ** 1.2, 1.4, frame=2048))
+    whistle = pipes(rng, n, F0 * 4 * (1 + 0.5 * u ** 1.4), (1.0, 1.5, 2.0), breath=1.4)
+    env = np.clip(t / 0.35, 0, 1) ** 1.5 * np.clip((1.9 - t) / 0.02, 0, 1)
+    x = (0.8 * air + 0.5 * whistle) * env
+    x = arena(x, rng, n, decay=0.5, wet=0.3, lp=2600)
+    return S.normalize_peak(fade(hp(x), 0.01, 0.06), -3.0)
+
+
+def gather(rng):
+    """Its song gathering in its pipes: the voices and the crest swelling up together out of nothing onto one held
+    chord, for the last moment before the ring leaves it. Cut off at its height: the ring is its own sound."""
+    n = secs(1.0)
+    t = np.arange(n) / SR
+    swell = np.clip(t / 0.92, 0, 1) ** 2.2
+    voices = choir(rng, n, F0 * (0.97 + 0.03 * swell), CHORD, breath=0.45)
+    crest = pipes(rng, n, F0 * 2 * (0.97 + 0.03 * swell), (1.0, 1.5, 2.0), breath=0.6)
+    x = (0.8 * voices + 0.6 * crest) * swell * np.clip((0.95 - t) / 0.012, 0, 1)
+    x = arena(x, rng, n, decay=0.3, wet=0.12, lp=2600, dry=1.0)
+    return S.normalize_peak(fade(hp(x), 0.02, 0.04), -4.0)
+
+
+def song(rng):
+    """A ring of its song leaving it: the whole chord struck at once by voices and pipes together, a bright rap of
+    bone at its front, and the sound of it going out across the floor: swelling, passing and gone."""
+    n = secs(2.4)
+    t = np.arange(n) / SR
+    out = (1 - np.exp(-t / 0.03)) * np.exp(-t / 0.75)
+    voices = choir(rng, n, F0 * (1 + 0.02 * np.exp(-t / 0.1)), CHORD, breath=0.4)
+    crest = pipes(rng, n, F0 * 2, (1.0, 1.5, 2.0, 3.0), breath=0.5, chiff=0.6)
+    rap = np.zeros(n)
+    S.add_clipped(rap, clapper(rng, secs(0.15)), 0)
+    S.add_clipped(rap, bone(rng, secs(0.3), 500, 900, 0.06) * 0.6, 0)
+    x = (0.85 * voices + 0.75 * crest) * out + 0.5 * rap
+    x = arena(x, rng, n, decay=0.9, wet=0.45, lp=2400)
+    return S.normalize_peak(fade(hp(x), 0.001, 0.3), -1.0)
+
+
+def charge(rng):
+    """It lowers its head and runs: every pipe of the crest bellowing at once and climbing a fifth, and its feet
+    pounding the floor faster and faster under it."""
+    n = secs(2.2)
+    t = np.arange(n) / SR
+    climb = 1 + 0.5 * np.clip(t / 0.9, 0, 1) ** 1.3
+    bellow = pipes(rng, n, F0 * climb, (1.0, 1.06, 1.5, 2.0, 2.12), breath=0.9, spread=0.01, tilt=0.1)
+    bellow = bellow * np.clip(t / 0.15, 0, 1) * np.exp(-np.maximum(0, t - 0.9) / 0.4)
+    feet = np.zeros(n)
+    at, gap = 0.12, 0.2
+    while at < 2.0:
+        S.add_clipped(feet, thud(rng, secs(0.4), 64, 84, 14, 0.06) * rng.uniform(0.6, 1.0), secs(at))
+        S.add_clipped(feet, stone_knock(rng, secs(0.2)) * 0.3, secs(at))
+        at += gap
+        gap = max(0.1, gap * 0.9)
+    x = 0.9 * bellow + 0.8 * feet
+    x = arena(x, rng, n, decay=0.6, wet=0.3, lp=2400)
+    return S.normalize_peak(fade(hp(x), 0.004, 0.15), -2.0)
+
+
+def smash(rng):
+    """A broken pillar of the bowl smashed through: a great crack of stone, the pillar breaking apart and coming down in
+    pieces, and its rubble running out over the floor."""
+    n = secs(1.6)
+    hit = np.zeros(n)
+    S.add_clipped(hit, one_shot(burst(rng, 0.06, 0.012), S.bandpass(rng.uniform(600, 900), 0.6)), 0)
+    for _ in range(8):
+        S.add_clipped(hit, crack(rng, rng.uniform(500, 1800), 0.035, 0.008) * rng.uniform(0.35, 0.9),
+                      secs(rng.uniform(0.0, 0.18)))
+    fall_ = np.zeros(n)
+    for at in (0.22, 0.38, 0.5):
+        S.add_clipped(fall_, thud(rng, secs(0.6), 70, 95, 16, 0.08) * rng.uniform(0.5, 0.9), secs(at + rng.uniform(0, 0.05)))
+        S.add_clipped(fall_, stone_knock(rng, secs(0.25)) * 0.5, secs(at))
+    rubble = pebbles(n, rng, 0.05, 1.45, 55, 1700, amp=0.6, fade_s=0.55)
+    x = 1.3 * hit + 0.55 * thud(rng, n, 56, 66, 14, 0.16) + 0.5 * fall_ + 0.75 * rubble
+    x = arena(x, rng, n, decay=0.7, wet=0.35, lp=2400)
+    return S.normalize_peak(fade(hp(x), 0.001, 0.2), -1.5)
+
+
+def parried(rng):
+    """A blade turned aside: bone struck hard on bone, ringing for a moment, and the crest yelping as the beast is
+    thrown back off it."""
+    n = secs(0.9)
+    t = np.arange(n) / SR
+    ring = np.zeros(n)
+    S.add_clipped(ring, one_shot(burst(rng, 0.012, 0.0018), S.bandpass(rng.uniform(1800, 2600), 0.8)), 0)
+    S.add_clipped(ring, bone(rng, secs(0.5), 600, 900, 0.16, modes=5), 0)
+    S.add_clipped(ring, bell(rng, secs(0.6), F0 * 4, CLANG, attack=0.002, ring=0.25, beat=1.5) * 0.45, 0)
+    yelp = pipes(rng, n, F0 * 3 * (1 + 0.12 * np.clip((t - 0.06) / 0.1, 0, 1)), (1.0, 1.41), breath=0.6, spread=0.008)
+    yelp = yelp * np.clip((t - 0.05) / 0.03, 0, 1) * np.exp(-np.maximum(0, t - 0.1) / 0.14)
+    x = 1.0 * ring + 0.45 * yelp
+    x = arena(x, rng, n, decay=0.4, wet=0.25, lp=3000)
+    return S.normalize_peak(fade(hp(x), 0.001, 0.08), -2.0)
+
+
+def crack_(rng):
+    """Its heart cracking open: bone splintering round it, and the chord it holds breaking, its voices falling apart
+    from each other a tritone down, while a thin glassy shiver of sculk runs on under them."""
+    n = secs(2.2)
+    t = np.arange(n) / SR
+    split = np.zeros(n)
+    at = 0.0
+    while at < 0.3:
+        S.add_clipped(split, crack(rng, rng.uniform(900, 2400), 0.03, 0.006, rebounds=3) * rng.uniform(0.4, 1.0), secs(at))
+        at += rng.uniform(0.02, 0.07)
+    S.add_clipped(split, bone(rng, secs(0.3), 380, 800, 0.06) * 0.8, 0)
+    fallk = 1 - 0.29 * np.clip((t - 0.15) / 1.2, 0, 1) ** 1.2
+    cry = choir(rng, n, F0 * fallk, (2.0, 2.4, 2.83, 3.0), spread=0.012, breath=0.5, each=1, tilt=0.1)
+    cry = cry * np.clip((t - 0.05) / 0.06, 0, 1) * np.exp(-np.maximum(0, t - 0.25) / 0.6)
+    shiver = one_shot(rng.standard_normal(n), S.bandpass(3600, 3.0)) * np.exp(-t / 0.7)
+    shiver = shiver * (0.6 + 0.4 * np.sin(2 * np.pi * 17 * t))
+    x = 1.0 * split + 0.8 * cry + 0.25 * unit(shiver) * np.exp(-t / 0.7)
+    x = arena(x, rng, n, decay=0.8, wet=0.4, lp=2400)
+    return S.normalize_peak(fade(hp(x), 0.001, 0.25), -1.0)
+
+
+def collapse(rng):
+    """It crashes down onto its keel: its legs going out from under it, the weight of it hitting the floor, and every
+    bone of it clattering to rest."""
+    n = secs(1.8)
+    clatter = np.zeros(n)
+    hit = 0.16
+    while hit < 0.75:
+        plate = np.zeros(secs(0.2))
+        S.add_clipped(plate, burst(rng, 0.012, 0.0018), 0)
+        plate = one_shot(plate, S.bandpass(rng.uniform(700, 1800), 0.8))
+        S.add_clipped(clatter, (plate + 0.8 * bone(rng, secs(0.2), 340, 1200, 0.04)) * rng.uniform(0.25, 1.0), secs(hit))
+        hit += rng.uniform(0.03, 0.1)
+    scrape = whoosh(rng, n, 300, 520, 0.25, q=0.8) * 0.5
+    grit = pebbles(n, rng, 0.12, 1.6, 30, 2200, amp=0.35, fade_s=0.4)
+    x = 0.5 * scrape + 0.7 * thud(rng, n, 60, 72, 18, 0.16, at=0.1) + 0.9 * clatter + 0.4 * grit
+    x = arena(x, rng, n, decay=0.65, wet=0.33, lp=2400)
+    return S.normalize_peak(fade(hp(x), 0.003, 0.15), -2.0)
+
+
+def phase(rng):
+    """A phase turning: it rears and sings out, the chord it has held climbing to a higher one and every pipe joining
+    in, while something low and huge sinks away under it, as the bowl darkens."""
+    n = secs(3.0)
+    t = np.arange(n) / SR
+    up = 1 + 0.125 * np.clip((t - 0.5) / 0.8, 0, 1) ** 1.5           # a tone up
+    voices = choir(rng, n, F0 * up, CHORD, breath=0.45)
+    crest = pipes(rng, n, F0 * 2 * up, (1.0, 1.5, 2.0, 3.0), breath=0.5)
+    env = np.clip(t / 0.4, 0, 1) * np.clip((3.0 - t) / 1.4, 0, 1) ** 1.2
+    sink = S.tone(np.full(n, 96.0) * (1 - 0.3 * np.clip(t / 2.5, 0, 1)), np.clip(t / 0.6, 0, 1) * np.exp(-t / 1.2),
+                  ((1, 1.0), (2, 0.5), (3, 0.2)))
+    x = (0.85 * voices + 0.7 * crest) * env + 0.5 * sink
+    x = arena(x, rng, n, decay=1.0, wet=0.5, lp=2200)
+    return S.normalize_peak(fade(hp(x), 0.01, 0.4), -1.5)
+
+
+def knock(rng):
+    """A blow that does nothing: a dull knock off bone too hard to mark."""
+    n = secs(0.4)
+    x = stone_knock(rng, n, 180, 260, 0.025)
+    S.add_clipped(x, bone(rng, secs(0.15), 420, 700, 0.03) * 0.7, 0)
+    x = arena(x, rng, n, decay=0.25, wet=0.15, lp=2400)
+    return S.normalize_peak(fade(hp(x), 0.001, 0.06), -6.0)
+
+
+# Its song under the fight (client.ChoirDrone): a chord held by its voices and the pipes of its crest, one for each
+# phase, each higher and fuller than the last and the last one urgent. Each loops: the end of it runs on into its start.
+DRONES = {1: (1.0, (1.0, 2.0, 2.4), (1.0, 1.5), 0.0),
+          2: (9 / 8, (1.0, 2.0, 2.4, 3.0), (1.0, 1.5, 2.0), 0.0),
+          3: (4 / 3, (1.0, 2.0, 2.4, 3.0, 4.0), (1.0, 1.5, 2.0, 3.0), 2.2)}
+DRONE_S, DRONE_XF = 8.0, 1.5
+
+
+def drone(rng, k):
+    n, xf = secs(DRONE_S), secs(DRONE_XF)
+    m = n + xf
+    t = np.arange(m) / SR
+    root, chord, crest_chord, pulse = DRONES[k]
+    voices = choir(rng, m, F0 * root, chord, breath=0.45, each=2)
+    crest = pipes(rng, m, F0 * 2 * root, crest_chord, breath=0.7)
+    swell = 0.7 + 0.3 * np.sin(2 * np.pi * t / 4.0 + rng.uniform(0, 6.28))   # a slow breath in and out, twice a loop
+    x = 0.8 * voices + (0.4 + 0.1 * k) * crest * swell
+    if pulse:
+        x = x * (0.78 + 0.22 * np.sin(2 * np.pi * pulse * t))
+    x = hp(x)
+    # the loop: its last stretch laid over its first, the one fading in as the other fades out
+    w = np.sin(np.linspace(0, np.pi / 2, xf)) ** 2
+    out = x[:n].copy()
+    out[:xf] = x[:xf] * w + x[n:n + xf] * (1 - w)
+    return S.normalize_rms(out, -21)
+
+
+def drone_1(rng): return drone(rng, 1)
+
+
+def drone_2(rng): return drone(rng, 2)
+
+
+def drone_3(rng): return drone(rng, 3)
+
+
+MAKERS = {"wake": wake, "toll_far": toll_far, "land": land, "step": step, "blade": blade, "swing": swing,
+          "strike": strike, "slam": slam, "bite": bite, "tail": tail, "breath": breath, "gather": gather,
+          "song": song, "charge": charge, "smash": smash, "parried": parried, "crack": crack_,
+          "collapse": collapse, "rise": rise, "phase": phase, "knock": knock, "bloom": bloom, "sprout": sprout,
+          "hurt": hurt, "idle": idle, "death": death, "drone_1": drone_1, "drone_2": drone_2, "drone_3": drone_3,
+          "reliquary": reliquary, "key_set": key_set}
 
 
 def names():
@@ -728,16 +978,19 @@ def previews(folder, wanted=PREVIEWS):
         print(f"{name}: {wav} and {os.path.join(folder, name + '.png')}")
 
 
-def main():
+def main(only=None):
+    """Makes every file (or only those named), each from its own seed: its name's, so adding or dropping a sound
+    leaves the rest as they were."""
     S.OUT = OUT
-    for k, (sound, name, i, _) in enumerate(names()):
-        S.save(name, MAKERS[sound](np.random.default_rng(SEED + 31 * k + i)))
+    for sound, name, i, _ in names():
+        if only and name not in only and sound not in only: continue
+        S.save(name, MAKERS[sound](np.random.default_rng(SEED + zlib.crc32(name.encode()) % 1000003)))
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     if "--check" not in args:
-        main()
+        main([a for a in args[args.index("--only") + 1].split(",")] if "--only" in args else None)
     problems = check()
     if "--previews" in args:
         previews(args[args.index("--previews") + 1])

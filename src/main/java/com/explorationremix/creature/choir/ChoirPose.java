@@ -1,215 +1,302 @@
 package com.explorationremix.creature.choir;
 
+import com.explorationremix.creature.body.TwoBoneIk;
+import org.joml.Matrix3d;
+import org.joml.Vector3d;
+
 /**
- * The line a tendril of the Hollow Choir lies along (0.22.3): standing from its root to the cavern's ceiling, reared
- * over a mark on the floor, or anywhere between the two. Plain sums, so the renderer draws from them and a test can
- * hold them to what the fight needs: the standing cord passes through its own box, a reared one still leaves its
- * root through it, a tendril that strikes ends exactly on its mark, and none of it passes through the crown.
+ * The Hollow Choir as drawn this frame (the remake, 0.26.3): its rig ({@link ChoirRig}) laid on its frame
+ * ({@link ChoirFrame}) and its walking body ({@link ChoirBody}) part way through the tick.
  *
- * <p>Two lines and a bend between. <em>Standing</em>, the cord runs straight up from its root and bows in towards
- * the crown over the crown's head, as a thing the crown hangs from would. <em>Reared</em>, it has let go of the
- * ceiling and is a crook: it climbs straight out of the same root, turns over, runs to above its mark and comes
- * straight down on its head, as a snake's does. Both are cut into the same number of pieces by length along the cord.
+ * <p>The spine, neck, head, jaw and tail lie where the frame puts them. The ribs hang from the chest's sides in two
+ * bones each, bowing out and curving in under the heart, and spring open like a cage door when it is cracked. The
+ * pipes of the crest stand up off the back, leaning back as the act has them and shivering as it sings. Each leg
+ * reaches from its hip to its foot (two-bone IK), its knee up and out to the side; a front leg that strikes reaches for
+ * its blade's point instead.
  *
- * <p>A tendril part-way between is not each point part-way between: a cord going up and one coming down cancel
- * half-way, and the cord would fold to a point there. It is each <em>piece</em> part-way between, in the way it
- * points and in how long it is, laid end to end from the root. So the cord curls over as one thing, as a fern's
- * head unrolls, no piece of it ever shrinks to nothing, and its root never moves.
+ * <p>Plain numbers and JOML: the game hands it light and takes its quads (client.model.ChoirModel).
  */
 public final class ChoirPose {
-    private ChoirPose() {}
-
-    /**
-     * How far a standing tendril bows in towards the crown, how far over the crown's own height the bow is deepest,
-     * and how far above and below that it is taken up over. The bow is all above a player's reach: 0.22.2 had it
-     * deepest at the crown's own height, which put the cord most of a block inside its root at head height, half out
-     * of the box a sword finds it by.
-     */
-    public static final double LEAN = 1.6, LEAN_OVER = 3.5, LEAN_SPAN = 5.0;
-    /** A standing tendril runs this far up past the ceiling the arena knows of, so its end is always in the rock. */
-    public static final double BURY = 3.0;
-    /** A tendril is cut into pieces about this long, and never more than this many of them. */
-    public static final double SEG_STEP = 1.5;
-    public static final int SEGS_MAX = 48;
-
-    /**
-     * The crook, out on the open floor: how far over its root a reared tendril climbs before it turns, how tight it
-     * may turn at most, how wide a turn it makes at the least, and how high over its mark its head hangs while it
-     * waits. A mark nearer the root than a least turn is wide is reached by leaning back first, as a snake does.
-     */
-    public static final double RISE = 7.0, HOOK = 5.0, HOOK_MIN = 1.5, HOVER = 5.0;
-    /**
-     * The same under the crown, which hangs over the dais: a head that waited five blocks up there would wait inside
-     * it, so the tendril comes in low and flat under the crown's rim instead. And how far from the dais's middle the
-     * one gives way to the other.
-     */
-    public static final double RISE_UNDER = 2.5, HOOK_UNDER = 0.8, HOVER_UNDER = 1.8, UNDER_R0 = 3.0, UNDER_R1 = 5.5;
-    /** A reared tendril climbs straight this far out of its root before it leans, and comes straight down at least this far on its head. */
-    public static final double CLEAR = 3.0, FALL_MIN = 0.5;
-    /** How far ahead of its root a tendril's head is in bending over, as a share of the whole rearing ({@link #bent}). */
-    public static final double HEAD_FIRST = 0.6;
-    /** How finely each stretch of the crook is measured before the whole is cut into pieces of even length. */
-    private static final int CLIMB = 12, CORNER = 10, RUN = 8, FALL = 8, FINE = 1 + CLIMB + CORNER + RUN + CORNER + FALL;
-
-    /** How many pieces a tendril standing {@code height} tall is drawn from. */
-    public static int segments(double height) {
-        return Math.max(4, Math.min(SEGS_MAX, (int) Math.round(height / SEG_STEP)));
+    /** The packed light at a point of the world. */
+    public interface Light {
+        int at(double x, double y, double z);
     }
 
-    /**
-     * How open the air is over a mark at (tx, tz) for a tendril rooted at (rx, rz), both measured from the dais's
-     * middle: 1 out on the floor and 0 under the crown, easing from the one to the other between. A tendril that has
-     * to pass the crown to reach its mark goes clean over it or clean under, and nothing between.
-     */
-    public static double open(double rx, double rz, double tx, double tz) {
-        double m = Math.hypot(tx, tz);
-        double dx = tx - rx, dz = tz - rz, l2 = dx * dx + dz * dz;
-        // the nearest the way from root to mark comes to the middle, and whether that is before it gets there
-        double t = l2 < 1e-9 ? 1 : Math.max(0, Math.min(1, -(rx * dx + rz * dz) / l2));
-        if (t < 1 - 1e-6 && Math.hypot(rx + dx * t, rz + dz * t) < UNDER_R0) return m >= UNDER_R0 ? 1 : 0;
-        double u = Math.max(0, Math.min(1, (m - UNDER_R0) / (UNDER_R1 - UNDER_R0)));
-        return u * u * (3 - 2 * u);
+    /** Takes each corner of each quad, four to a quad (positions from the origin given to compute, in blocks). */
+    public interface Sink {
+        void vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz, int light, float glow);
     }
 
-    /** How high over its mark a reared head hangs, by how open the air over the mark is ({@link #open}). */
-    public static double hover(double open) { return HOVER_UNDER + (HOVER - HOVER_UNDER) * open; }
-
-    /** How far in a standing tendril bows at a height, as a share of {@link #LEAN}: all of it {@link #LEAN_OVER} over the crown. */
-    public static double bow(double y, double crownY) {
-        double near = Math.max(0, Math.min(1, 1 - Math.abs(y - (crownY + LEAN_OVER)) / LEAN_SPAN));
-        return near * near * (3 - 2 * near);
+    /** What the moment adds: its age, its phase, how near it is to cracking, how long it has been dying. */
+    public static final class Inputs {
+        public double age;
+        public int phase = 1;
+        /** 0 to 1: how full its crack is; its heart shows brighter through the ribs as it fills. */
+        public double crack;
+        /** 0 to 1: how far through its death. */
+        public double dying;
+        /** A blow just landed on it (0 to 1, fading). */
+        public double flinch;
     }
 
+    /** Ribs: how far the upper bone bows out at rest and how far the lower curves back in under the heart (radians). */
+    static final double RIB_OUT = 0.30, RIB_IN = -1.05, RIB_OPEN = 1.35;
+
+    public final ChoirRig rig;
+    private final ChoirSpec spec;
+    public final ChoirFrame frame;
+    private final ChoirActs.Pose pose = new ChoirActs.Pose();
+
+    private final Matrix3d[] lin;
+    private final Vector3d[] org;
+    private final int[] partLight;
+    private final float[] partGlow;
+    private final float[] x, y, z, qx, qy, qz;
+    private boolean ready;
+
+    /** This frame, for checks: each leg's hip, knee and foot, and how far short of its foot it fell. */
+    public final Vector3d[] hipAt = vectors(6), kneeAt = vectors(6), footAt = vectors(6);
+    public final double[] reachMiss = new double[6];
+
+    private final Vector3d t0 = new Vector3d(), t1 = new Vector3d(), t2 = new Vector3d(), t3 = new Vector3d();
+    private final Vector3d ax = new Vector3d(), ay = new Vector3d(), az = new Vector3d(), pl = new Vector3d(), en = new Vector3d();
+
+    public ChoirPose(ChoirRig rig) {
+        this.rig = rig;
+        this.spec = rig.spec;
+        this.frame = new ChoirFrame(spec);
+        int np = rig.partCount;
+        lin = new Matrix3d[np];
+        org = vectors(np);
+        for (int i = 0; i < np; i++) lin[i] = new Matrix3d();
+        partLight = new int[np];
+        partGlow = new float[np];
+        x = new float[rig.vertexCount]; y = new float[rig.vertexCount]; z = new float[rig.vertexCount];
+        int nq = rig.quadCount();
+        qx = new float[nq]; qy = new float[nq]; qz = new float[nq];
+    }
+
+    private static Vector3d[] vectors(int n) {
+        Vector3d[] v = new Vector3d[n];
+        for (int i = 0; i < n; i++) v[i] = new Vector3d();
+        return v;
+    }
+
+    public boolean ready() { return ready; }
+
     /**
-     * The points of a tendril, {@code n + 1} of them into {@code out}, from its root up. The root (rx, ry, rz) is
-     * where the cord leaves the floor; {@code topY} is the height the standing cord runs up to and {@code crownY} the
-     * crown's; (inX, inZ) is the way from the root to the dais's middle, {@link #LEAN} long; {@code reach} is 0
-     * standing and 1 reared right over; (tx, ty, tz) is where the cord's far end is when it is reared, its head,
-     * hanging over the mark or down on it; and {@code open} is how open the air over the mark is ({@link #open}).
+     * Poses the rig on {@code body} part way ({@code pt}) through the tick. Positions are kept from (ox, oy, oz);
+     * {@code light} may be null (everything lit by {@code fallback}).
      */
-    public static void curve(double[][] out, int n, double rx, double ry, double rz, double topY, double crownY,
-                             double inX, double inZ, double reach, double tx, double ty, double tz, double open) {
-        if (reach <= 0) {
-            for (int i = 0; i <= n; i++) {
-                double y = ry + (topY - ry) * i / n;
-                double bow = bow(y, crownY);
-                out[i][0] = rx + inX * bow;
-                out[i][1] = y;
-                out[i][2] = rz + inZ * bow;
+    public void compute(ChoirBody body, double pt, Inputs in, double ox, double oy, double oz, Light light, int fallback) {
+        ready = true;
+        body.pose(pt, pose);
+        double bx = body.xO + (body.x - body.xO) * pt, by = body.yO + (body.y - body.yO) * pt, bz = body.zO + (body.z - body.zO) * pt;
+        // a heave as each tripod takes the weight, while it walks
+        double stride = body.strideO + (body.stride - body.strideO) * pt;
+        double bob = Math.min(1, body.speed / 0.12) * 0.07 * (1 - pose.collapse);
+        by += bob * Math.abs(Math.sin(stride * Math.PI));
+        // a blow landing on it: a shudder down its length
+        pose.roll += 0.05 * in.flinch * Math.sin(in.age * 2.1);
+        frame.lay(bx, by, bz, body.yaw(pt), body.aim(pt), pose, in.age);
+        ChoirFrame fr = frame;
+
+        int lBody = light == null ? fallback : light.at(fr.chest.o.x, fr.chest.o.y + 0.5, fr.chest.o.z);
+        int lHead = light == null ? fallback : light.at(fr.head.o.x, fr.head.o.y, fr.head.o.z);
+        int lTail = light == null ? fallback : light.at(fr.tail[1].o.x, fr.tail[1].o.y, fr.tail[1].o.z);
+        int lCrest = light == null ? fallback : light.at(fr.chest.o.x, fr.chest.o.y + 2.5, fr.chest.o.z);
+
+        // ---- the light each kind of part carries, for the glow pass
+        double beat = beat(in.age, in.phase);
+        float heartGlow = (float) Math.min(1.6, (0.30 + 0.55 * in.crack + 0.25 * beat) * (1 + 0.7 * pose.ribs));
+        float bodyGlow = (float) (in.phase >= 3 ? 0.75 : in.phase == 2 ? 0.6 : 0.5);
+        float eyes = (float) (0.75 + 0.35 * Math.max(0, Math.min(1, pose.jaw)) + 0.3 * in.flinch);
+        float pipes = (float) Math.min(1.4, 0.18 + 1.1 * Math.max(0, pose.song - 0.1));
+        float edge = (float) (0.15 + 0.85 * Math.max(0, Math.min(1, pose.edge)));
+        double fade = 1 - Math.max(0, Math.min(1, (in.dying - 0.55) / 0.45));
+        if (in.dying > 0) {
+            // dying: everything flares as it sings its last, then the light goes out of it
+            double flare = Math.sin(Math.PI * Math.min(1, in.dying / 0.55));
+            heartGlow = (float) ((heartGlow + 1.2 * flare) * fade);
+            bodyGlow = (float) ((bodyGlow + 0.5 * flare) * fade);
+            eyes = (float) ((eyes + 0.5 * flare) * fade);
+            pipes = (float) ((pipes + 0.8 * flare) * fade);
+            edge = (float) (edge * fade);
+        }
+        float[] glowOf = {bodyGlow, heartGlow, eyes, pipes, edge};
+        for (int i = 0; i < rig.partCount; i++) partGlow[i] = glowOf[rig.kind[i]];
+
+        // ---- the spine, the neck, the head, the jaw, the tail
+        seg(rig.hips, fr.hips, lBody);
+        seg(rig.belly, fr.belly, lBody);
+        seg(rig.chest, fr.chest, lBody);
+        seg(rig.neck1, fr.neck1, lHead);
+        seg(rig.neck2, fr.neck2, lHead);
+        seg(rig.head, fr.head, lHead);
+        seg(rig.jaw, fr.jaw, lHead);
+        for (int k = 0; k < 3; k++) seg(rig.tail[k], fr.tail[k], lTail);
+
+        // ---- the heart, swelling with each beat
+        double swell = 1 + 0.07 * beat + 0.05 * pose.ribs;
+        lin[rig.heart].set(fr.chest.x.x, fr.chest.x.y, fr.chest.x.z, fr.chest.y.x, fr.chest.y.y, fr.chest.y.z,
+                fr.chest.z.x, fr.chest.z.y, fr.chest.z.z).scale(swell / 16.0);
+        org[rig.heart].set(fr.heart);
+        partLight[rig.heart] = lBody;
+
+        // ---- the ribs, closed round the heart or sprung open
+        ChoirFrame.Segment c = fr.chest;
+        double open = Math.max(0, Math.min(1, pose.ribs));
+        for (int s = 0; s < 2; s++) {
+            double side = s == 0 ? 1 : -1;
+            for (int k = 0; k < ChoirSpec.RIBS; k++) {
+                // a rattle as the heart nears breaking, front ribs first
+                double rattle = in.crack > 0.6 ? 0.04 * (in.crack - 0.6) / 0.4 * Math.sin(in.age * 1.7 + k * 1.3 + s) : 0;
+                double up = RIB_OUT + open * RIB_OPEN + rattle, lo = RIB_IN + open * (RIB_OPEN + 0.55);
+                Vector3d hinge = c.point(side * ChoirSpec.RIB_SIDE, ChoirSpec.RIB_DOWN, ChoirSpec.RIB_Z[k], t0);
+                // down the chest's side, turned out by an angle about its length
+                t1.set(c.y).mul(Math.cos(up)).fma(side * Math.sin(up), c.x);
+                Vector3d mid = t2.set(hinge).fma(spec.ribUpper, t1);
+                t3.set(c.y).mul(Math.cos(lo)).fma(side * Math.sin(lo), c.x);
+                en.set(mid).fma(spec.ribLower, t3);
+                pl.set(c.x).mul(side);
+                rod(rig.rib[s][k][0], hinge, mid, pl);
+                rod(rig.rib[s][k][1], mid, en, pl);
+                partLight[rig.rib[s][k][0]] = lBody;
+                partLight[rig.rib[s][k][1]] = lBody;
             }
-            return;
         }
-        // the crook, in the upright plane through the root and the mark: s along the floor towards the mark, h up
-        double dx = tx - rx, dz = tz - rz;
-        double far = Math.hypot(dx, dz);
-        double ux, uz;
-        if (far > 0.05) { ux = dx / far; uz = dz / far; }
-        else { double l = Math.max(1e-6, Math.hypot(inX, inZ)); ux = inX / l; uz = inZ / l; }
-        double half = Math.max(HOOK_MIN, far / 2);                 // half the width of its turn over the top
-        double back = far - 2 * half;                              // where the turn starts: at the root or behind it
-        double turn = Math.min(half, HOOK_UNDER + (HOOK - HOOK_UNDER) * open);
-        double rise = RISE_UNDER + (RISE - RISE_UNDER) * open - 1.5 * back;
-        double top = Math.max(ty + FALL_MIN, ry + rise);           // where it stops climbing and where it starts down
-        double run = 2 * half - 2 * turn, dome = 0.08 * run * open;
-        double clear = Math.min(CLEAR, (top - ry) * 0.5);
-        double[] s = new double[FINE + 1], h = new double[FINE + 1], len = new double[FINE + 1];
-        int k = 0;
-        // straight out of the root, as far as a sword swings
-        h[k++] = ry;
-        // the rest of the climb: leaning back if the mark is too near to turn over on
-        for (int j = 0; j <= CLIMB; j++, k++) {
-            double v = j / (double) CLIMB;
-            h[k] = ry + clear + (top - ry - clear) * v;
-            s[k] = back * v * v * (3 - 2 * v);
-        }
-        // the turn over: from straight up to level
-        for (int j = 1; j <= CORNER; j++, k++) {
-            double p = Math.PI / 2 * j / CORNER;
-            s[k] = back + turn * (1 - Math.cos(p));
-            h[k] = top + turn * Math.sin(p);
-        }
-        // the run to above the mark, a little arched where there is room for it
-        for (int j = 1; j <= RUN; j++, k++) {
-            double t = j / (double) RUN, bump = Math.sin(Math.PI * t);
-            s[k] = back + turn + run * t;
-            h[k] = top + turn + dome * bump * bump;
-        }
-        // the turn down: from level to straight down
-        for (int j = 1; j <= CORNER; j++, k++) {
-            double p = Math.PI / 2 * j / CORNER;
-            s[k] = far - turn + turn * Math.sin(p);
-            h[k] = top + turn * Math.cos(p);
-        }
-        // the fall, straight down on to its head
-        for (int j = 1; j <= FALL; j++, k++) {
-            s[k] = far;
-            h[k] = top + (ty - top) * j / FALL;
-        }
-        for (int i = 1; i <= FINE; i++) len[i] = len[i - 1] + Math.hypot(s[i] - s[i - 1], h[i] - h[i - 1]);
 
-        // cut into pieces of a length; and part-way reared, each piece part-way from standing to where the crook has
-        // it, laid end to end from the root
-        double stand = (topY - ry) / n;
-        double wasAlong = 0, wasUp = ry, along = 0, up = ry, bentAlong = 0, bentUp = ry;
-        double wasBow = bow(ry, crownY), bowed = wasBow;
-        k = 1;
-        for (int i = 0; i <= n; i++) {
-            if (i > 0) {
-                double want = len[FINE] * i / n;
-                while (k < FINE && len[k] < want) k++;
-                double span = len[k] - len[k - 1];
-                double f = span < 1e-9 ? 1 : Math.max(0, Math.min(1, (want - len[k - 1]) / span));
-                along = s[k - 1] + (s[k] - s[k - 1]) * f;
-                up = h[k - 1] + (h[k] - h[k - 1]) * f;
-            }
-            if (reach >= 1) {
-                out[i][0] = rx + ux * along;
-                out[i][1] = up;
-                out[i][2] = rz + uz * along;
-                continue;
-            }
-            if (i > 0) {
-                double ds = along - wasAlong, dh = up - wasUp, piece = Math.hypot(ds, dh);
-                double points = piece < 1e-9 ? Math.PI / 2 : Math.atan2(dh, ds);
-                double w = bent(reach, (i - 0.5) / n), draw = 1 - (1 - w) * (1 - w);
-                // it draws in sooner than it bends
-                double l = stand + (piece - stand) * draw, a = Math.PI / 2 + (points - Math.PI / 2) * w;
-                bentAlong += l * Math.cos(a);
-                bentUp += l * Math.sin(a);
-                wasAlong = along;
-                wasUp = up;
-                // and what is left of the bow it stood with: each piece keeps a share of its own slant, so the bow
-                // is let out along the cord and never squeezed into a wriggle as the cord draws in
-                double bow = bow(ry + (topY - ry) * i / n, crownY);
-                bowed += (bow - wasBow) * (1 - w) * l / stand;
-                wasBow = bow;
-            }
-            out[i][0] = rx + ux * bentAlong + inX * bowed;
-            out[i][1] = bentUp;
-            out[i][2] = rz + uz * bentAlong + inZ * bowed;
+        // ---- the crest: the row along the back, and the splayed pipes either side
+        for (int k = 0; k < ChoirSpec.CREST; k++) {
+            int at = ChoirSpec.CREST_ON[k];
+            ChoirFrame.Segment on = at == 0 ? fr.chest : at == 1 ? fr.belly : fr.hips;
+            double shiver = pose.song > 0.3 ? 0.045 * (pose.song - 0.3) * Math.sin(in.age * 2.6 + k * 1.9) : 0;
+            double lean = ChoirSpec.CREST_LEAN[k] + pose.lean * (0.7 + 0.06 * k) + shiver;
+            Vector3d base = on.point(0, at == 0 ? -4 : -3, ChoirSpec.CREST_Z[k], t0);
+            t1.set(on.y).mul(-Math.cos(lean)).fma(Math.sin(lean), on.z);
+            t2.set(base).fma(spec.crest[k], t1);
+            rod(rig.pipe[k], base, t2, on.x);
+            partLight[rig.pipe[k]] = lCrest;
         }
-        // reared, the head is on its mark to the last decimal, whatever the sums above have rounded
-        if (reach >= 1) { out[n][0] = tx; out[n][1] = ty; out[n][2] = tz; }
+        for (int s = 0; s < 2; s++) {
+            double side = s == 0 ? 1 : -1;
+            for (int k = 0; k < ChoirSpec.SIDE_PIPES; k++) {
+                double shiver = pose.song > 0.3 ? 0.05 * (pose.song - 0.3) * Math.sin(in.age * 3.1 + k * 2.3 + s * 1.1) : 0;
+                double splay = ChoirSpec.SIDE_SPLAY + shiver, lean = ChoirSpec.SIDE_LEAN + pose.lean * 0.8;
+                Vector3d base = c.point(side * 9, -2, ChoirSpec.SIDE_Z[k], t0);
+                t1.set(c.y).mul(-Math.cos(splay)).fma(side * Math.sin(splay), c.x);
+                t1.mul(Math.cos(lean)).fma(Math.sin(lean), c.z).normalize();
+                t2.set(base).fma(spec.side[k], t1);
+                rod(rig.side[s][k], base, t2, c.x);
+                partLight[rig.side[s][k]] = lCrest;
+            }
+        }
+
+        // ---- the legs
+        for (int i = 0; i < 6; i++) {
+            ChoirBody.Foot ft = body.feet[i];
+            double side = ChoirSpec.left(i) ? 1 : -1;
+            int pair = ChoirSpec.pair(i);
+            ChoirFrame.Segment on = spec.hipPart[i] == 0 ? fr.chest : fr.hips;
+            Vector3d hip = on.point(spec.hip[i], hipAt[i]);
+            Vector3d foot = ft.drawn(pt, footAt[i]);
+            // the knee: up and out to its side, the front pair's a little forward and the hind pair's back
+            pl.set(fr.u).mul(0.75).fma(side * 0.7, fr.l).fma(pair == 0 ? 0.3 : pair == 2 ? -0.25 : 0, fr.f);
+            if (pose.collapse > 0) pl.fma(-0.5 * pose.collapse, fr.u);
+            Vector3d knee = kneeAt[i];
+            TwoBoneIk.solve(hip, foot, pl, spec.femur[i], spec.tibia[i], knee, en);
+            reachMiss[i] = en.distance(foot);
+            int lFoot = light == null ? fallback : light.at(foot.x, foot.y + 0.4, foot.z);
+            t3.set(fr.u).mul(0.5).fma(side, fr.l);
+            rod(rig.leg[i][0], hip, knee, t3);
+            t3.set(fr.l).mul(side).fma(0.3, fr.u);
+            rod(rig.leg[i][1], knee, en, t3);
+            partLight[rig.leg[i][0]] = lBody;
+            partLight[rig.leg[i][1]] = mix(lBody, lFoot, 0.6);
+        }
+
+        // ---- the vertices
+        int vc = rig.vertexCount;
+        for (int i = 0; i < vc; i++) {
+            int part = rig.vPart[i];
+            Matrix3d m = lin[part];
+            Vector3d o = org[part];
+            double lx = rig.vx[i], ly = rig.vy[i], lz = rig.vz[i];
+            x[i] = (float) (o.x + m.m00 * lx + m.m10 * ly + m.m20 * lz - ox);
+            y[i] = (float) (o.y + m.m01 * lx + m.m11 * ly + m.m21 * lz - oy);
+            z[i] = (float) (o.z + m.m02 * lx + m.m12 * ly + m.m22 * lz - oz);
+        }
+        for (int q = 0, i = 0; q < qx.length; q++, i += 4) {
+            double a0 = x[i + 2] - x[i], a1 = y[i + 2] - y[i], a2 = z[i + 2] - z[i];
+            double b0 = x[i + 3] - x[i + 1], b1 = y[i + 3] - y[i + 1], b2 = z[i + 3] - z[i + 1];
+            double c0 = a1 * b2 - a2 * b1, c1 = a2 * b0 - a0 * b2, c2 = a0 * b1 - a1 * b0;
+            double len = Math.sqrt(c0 * c0 + c1 * c1 + c2 * c2);
+            if (len < 1.0E-12) { qx[q] = 0; qy[q] = 1; qz[q] = 0; }
+            else { qx[q] = (float) (c0 / len); qy[q] = (float) (c1 / len); qz[q] = (float) (c2 / len); }
+        }
+    }
+
+    /** Hands every quad's corners to {@code sink}; with {@code bright} they all take {@code fullBright}. */
+    public void emit(Sink sink, int fullBright, boolean bright) {
+        if (!ready) return;
+        for (int q = 0, i = 0; q < qx.length; q++) {
+            float nx = qx[q], ny = qy[q], nz = qz[q];
+            int part = rig.vPart[i];
+            int lt = bright ? fullBright : partLight[part];
+            float g = partGlow[part];
+            for (int c = 0; c < 4; c++, i++) sink.vertex(x[i], y[i], z[i], rig.vu[i], rig.vv[i], nx, ny, nz, lt, g);
+        }
     }
 
     /**
-     * How far a piece of the cord has bent over, 0 standing to 1 where the crook has it, by how far the tendril has
-     * reared and where along the cord the piece is, 0 at the root and 1 at the head. The head goes first: it has
-     * tipped over and hangs looking down while the cord under it is still coming over, so it reaches its mark from
-     * above and from the root's side, never from beyond it.
+     * Its heart's beat, 0 to 1: slow and heavy, quicker each phase. A double beat, like a heart's, but there is no sound
+     * to it: the Choir is heard only through its pipes.
      */
-    public static double bent(double reach, double along) {
-        double q = Math.max(0, Math.min(1, reach * (1 + HEAD_FIRST) - HEAD_FIRST * (1 - along)));
-        return q * q * (3 - 2 * q);
+    public static double beat(double age, int phase) {
+        double period = phase >= 3 ? 22 : phase == 2 ? 28 : 34;
+        double t = (age % period) / period;
+        double a = Math.exp(-Math.pow((t - 0.08) / 0.05, 2)), b = 0.6 * Math.exp(-Math.pow((t - 0.24) / 0.05, 2));
+        return Math.min(1, a + b);
     }
 
-    /** How long a line of points is, first to last. */
-    public static double length(double[][] at, int n) {
-        double l = 0;
-        for (int i = 1; i <= n; i++)
-            l += Math.sqrt(sq(at[i][0] - at[i - 1][0]) + sq(at[i][1] - at[i - 1][1]) + sq(at[i][2] - at[i - 1][2]));
-        return l;
+    // ------------------------------------------------------------------------------------------------ helpers
+
+    private void seg(int part, ChoirFrame.Segment s, int light) {
+        frameOf(part, s.o, s.x, s.y, s.z);
+        partLight[part] = light;
     }
 
-    private static double sq(double v) { return v * v; }
+    /** A rod part from {@code a} toward {@code b} (its own y), its own x turned toward {@code hot}. */
+    private void rod(int part, Vector3d a, Vector3d b, Vector3d hot) {
+        ay.set(b).sub(a);
+        if (ay.lengthSquared() < 1.0E-12) ay.set(0, -1, 0);
+        ay.normalize();
+        ax.set(hot);
+        square(ax, ay);
+        ax.cross(ay, az);
+        az.normalize();
+        frameOf(part, a, ax, ay, az);
+    }
+
+    private void frameOf(int part, Vector3d origin, Vector3d xa, Vector3d ya, Vector3d za) {
+        double k = 1 / 16.0;
+        lin[part].set(xa.x * k, xa.y * k, xa.z * k, ya.x * k, ya.y * k, ya.z * k, za.x * k, za.y * k, za.z * k);
+        org[part].set(origin);
+    }
+
+    /** Makes v square to the unit vector a (and unit); if it lies along a, any way square to a. */
+    private static void square(Vector3d v, Vector3d a) {
+        v.fma(-v.dot(a), a);
+        if (v.lengthSquared() < 1.0E-10) {
+            if (Math.abs(a.y) < 0.9) v.set(0, 1, 0); else v.set(1, 0, 0);
+            v.fma(-v.dot(a), a);
+        }
+        v.normalize();
+    }
+
+    static int mix(int a, int b, double t) {
+        int ab = a & 0xFFFF, as = (a >>> 16) & 0xFFFF, bb = b & 0xFFFF, bs = (b >>> 16) & 0xFFFF;
+        int block = (int) Math.round(ab + (bb - ab) * t), sky = (int) Math.round(as + (bs - as) * t);
+        return block | (sky << 16);
+    }
 }
