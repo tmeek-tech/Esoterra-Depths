@@ -151,8 +151,7 @@
     [
       "explorationremix:frozen_rootvaults/hoarfrost",
       "explorationremix:frozen_rootvaults/moss_patches",
-      "explorationremix:frozen_rootvaults/snow",
-      "explorationremix:frozen_rootvaults/ice"
+      "explorationremix:frozen_rootvaults/snow"
     ],
     [
       "minecraft:spring_water",
@@ -166,7 +165,8 @@
     [
       "minecraft:freeze_top_layer",
       "explorationremix:rootvaults/ceiling_roots",
-      "explorationremix:rootvaults/tree_roots"
+      "explorationremix:rootvaults/tree_roots",
+      "explorationremix:cold_caves/frozen_water"
     ]
   ]
 }

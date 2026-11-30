@@ -142,8 +142,7 @@
       "explorationremix:sinkhole/moss",
       "explorationremix:sinkhole/ivy",
       "explorationremix:sinkhole/hoarfrost",
-      "explorationremix:sinkhole/snow",
-      "explorationremix:sinkhole/ice"
+      "explorationremix:sinkhole/snow"
     ],
     [
       "minecraft:spring_water",
@@ -159,7 +158,8 @@
       "explorationremix:sinkhole/sugar_cane"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "explorationremix:cold_caves/frozen_water"
     ]
   ]
 }

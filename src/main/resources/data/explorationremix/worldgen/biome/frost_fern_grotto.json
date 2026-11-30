@@ -151,9 +151,7 @@
       "explorationremix:frost_fern_grotto/moss_patches",
       "explorationremix:frost_fern_grotto/frost",
       "explorationremix:frost_fern_grotto/ice_crust",
-      "explorationremix:frost_fern_grotto/snow",
-      "explorationremix:frost_fern_grotto/ice",
-      "explorationremix:frost_fern_grotto/frozen_pools"
+      "explorationremix:frost_fern_grotto/snow"
     ],
     [
       "minecraft:spring_water"
@@ -162,7 +160,8 @@
       "explorationremix:frost_fern_grotto/floor_icicles"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "explorationremix:cold_caves/frozen_water"
     ]
   ]
 }

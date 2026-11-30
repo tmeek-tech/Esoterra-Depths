@@ -205,3 +205,47 @@ def _hoarfrost(seed, coverage, stars):
 
 register(PAINTERS, "hoarfrost", lambda: _hoarfrost(9812, 0.4, 2))
 register(PAINTERS, "hoarfrost_2", lambda: _hoarfrost(9840, 0.3, 2))
+
+
+# ------------------------------------------------------------------------------------------------ frozen falls (0.26.5)
+# Waterfall ice, the clear ice the cold caves' falls froze into (block WaterfallIceBlock): see-through like vanilla's
+# ice and in its pale blue, with the water's run caught in it, so a frozen fall reads as water stopped mid-fall and not
+# as a lake's ice stood on end: faint bands down the block where the water ran thicker and thinner, a few pale streaks
+# that waver as they go down, white threads of air drawn out along the flow and small bubbles caught in it. Every band
+# and streak wraps at the tile's edges, so a column of these blocks is one run of ice from lip to foot, and blocks side
+# by side one sheet. Vanilla's ice's own shades and see-through (alpha 190), so a fall frozen onto a frozen lake is the
+# same ice; light blue only (hue 214 to 220), no cyan.
+FALL_ICE = {"deep": (134, 174, 253, 190), "mid": (146, 185, 254, 190), "light": (161, 195, 255, 190),
+            "streak": (188, 212, 255, 190), "air": (222, 235, 255, 200)}
+# The streaks: column, how far it wavers, the waver's phase (rows), and its shade.
+FALL_STREAKS = [(1, 0.9, 3.0, "streak"), (6, 1.0, 11.0, "streak"), (11, 0.8, 7.0, "streak"), (9, 0.7, 0.0, "deep")]
+# Threads of air (column, first row, length) and bubbles (column, row).
+FALL_AIR = [(3, 2, 4), (13, 9, 3)]
+FALL_BUBBLES = [(8, 13), (4, 10), (14, 3), (10, 6), (0, 7)]
+
+
+def _waterfall_ice():
+    import math
+    img = blank()
+    px = img.load()
+    tau = 2 * math.pi
+    for y in range(16):
+        for x in range(16):
+            # bands down the block (period 16 across, so they wrap), barely changing down it (period 16 too)
+            v = (0.5 + 0.28 * math.sin(tau * (x + 1.5) / 16) + 0.17 * math.sin(tau * 2 * (x + 4.0) / 16)
+                 + 0.07 * math.sin(tau * (y + 3 * x) / 16))
+            px[x, y] = FALL_ICE["deep" if v < 0.3 else "mid" if v < 0.62 else "light"]
+    for x0, amp, phase, shade in FALL_STREAKS:
+        for y in range(16):
+            x = x0 + round(amp * math.sin(tau * (y + phase) / 16))
+            px[x % 16, y] = FALL_ICE[shade]
+    for x, y0, n in FALL_AIR:
+        for k in range(n):
+            px[x % 16, (y0 + k) % 16] = FALL_ICE["air"]
+    for x, y in FALL_BUBBLES:
+        px[x % 16, y % 16] = FALL_ICE["air"]
+        px[x % 16, (y + 1) % 16] = FALL_ICE["streak"]
+    return img
+
+
+PAINTERS["block/waterfall_ice"] = _waterfall_ice
