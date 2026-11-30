@@ -26,15 +26,16 @@ FROND = ["#33502A", "#456B33", "#57813C", "#6E9A48", "#88B25A"]
 FROST = ["#3A5874", "#4E7699", "#5F89AE", "#749FC4", "#8DB7D8", "#AACDE8", "#C2DDEF"]
 # and the pale fronds dragged into it: a cool blue-grey (never the teal a grey-green fern drifts to)
 SILVER = ["#5A6878", "#6E7D8E", "#8696A6", "#A0AFBE", "#BFCAD6"]
-BONE = {"k": "#4A4334", "d": "#857A5E", "a": creatures.DEN_BONE[0], "b": creatures.DEN_BONE[1], "c": creatures.DEN_BONE[2]}
+BONE = creatures.SCRAP_BONE
 # a frost den's bones, bleached and rimed: pale cool greys, so nothing in a frost nest reads warm
 BONE_FROST = {"k": "#3E4A55", "d": "#7D8A94", "a": "#A9B5BD", "b": "#C6D0D6", "c": "#E2E9ED"}
 # a shed skin: pale, papery and cool grey (nothing warm or cream about it), its scales' outlines a shade darker, faint
 # ghosts of the green spots it had
 SKIN = {"e": "#8F9993", "a": "#AEB7B1", "b": "#C6CEC8", "c": "#D9E0DA", "h": "#EAEFEA", "s": "#BCCBB6", "k": "#717A75"}
-# the glow: the moss family's flank spots (mossback_flare: #C4EC50, #E2FF86), a touch greener, and the frost family's
-# light blue (bluer than its flare's #8FE8FF, which leans to cyan)
-GLOW_MOSS = ("#A9E04E", "#D9FB96")
+# the glow: the moss family's flank spots (mossback_flare: #C4EC50, #E2FF86) turned greener, so nothing in a den leans
+# yellow (0.28.6, after the first look in the game), and the frost family's light blue (bluer than its flare's #8FE8FF,
+# which leans to cyan)
+GLOW_MOSS = ("#8FDD62", "#CDF6B0")
 GLOW_FROST = ("#8DC4FF", "#DCEFFF")
 
 
@@ -119,11 +120,7 @@ def _bedding(seed, kind, moss, frond, glow, bone=BONE):
         _frond_flat(px, 4, 14, 0.9, -0.45, 6, frond, rng, curl=-1)
         _speck(px, 7, 9, glow, big=True)
     elif kind == "scoop":
-        # a shed scale or two caught in it, pale and papery
-        for x, y in ((4, 10), (11, 5)):
-            put(px, x, y, SKIN["b"])
-            put(px, x + 1, y, SKIN["c"])
-            put(px, x, y + 1, SKIN["a"])
+        # nothing in it but the moss pressed smooth (pale flecks here read as snow across a nest's scoops)
         _speck(px, 13, 12, glow)
     else:
         # a gnawed vertebra, a rib's curve and chips, worked into the moss
@@ -339,73 +336,79 @@ for _k in range(3):
 
 
 # ------------------------------------------------------------------------------------------------ the bone heap
-def _long_bone(px, x0, y0, dx, dy, n, wrap=True):
-    """A long bone lying across the heap: its shaft two wide, lit along its top edge, knobbed at both ends."""
-    f = put_wrap if wrap else put
-    m = math.hypot(dx, dy)
-    dx, dy = dx / m, dy / m
+# the shadows between heaped bones: a cool near-black, never brown; SHADOW is the shadow a bone casts on what lies under it
+GAP = ("#323236", "#3E3E42", "#4A4A4E")
+SHADOW = "#242428"
+
+
+def _stamp(px, cells):
+    """Lays a bone on the heap's top: its shadow first, a pixel down and to the right of it, falling over whatever lies
+    under it, then the bone itself. cells: (x, y, colour); wraps, so the tile tiles."""
+    own = {(x % 16, y % 16) for x, y, _ in cells}
+    for x, y, _ in cells:
+        if ((x + 1) % 16, (y + 1) % 16) not in own:
+            put_wrap(px, x + 1, y + 1, SHADOW)
+    for x, y, c in cells:
+        put_wrap(px, x, y, c)
+
+
+def _bone_cells(x0, y0, a, n):
+    """A long bone n long from (x0, y0) at angle a: a shaft two wide (lit along one edge) and a knuckled end at each
+    end, a pixel wider than the shaft each side, so it reads as a bone and not a stick."""
+    dx, dy = math.cos(a), math.sin(a)
     nx, ny = -dy, dx
+    cells = {}
     for i in range(n):
         x, y = x0 + dx * i, y0 + dy * i
-        f(px, int(round(x)), int(round(y)), BONE["b"])
-        f(px, int(round(x + nx)), int(round(y + ny)), BONE["a"] if i % 4 else BONE["d"])
-        f(px, int(round(x - nx)), int(round(y - ny)), BONE["c"])
-    for x, y in ((x0, y0), (x0 + dx * (n - 1), y0 + dy * (n - 1))):    # the knobs
-        for ox, oy, c in ((0, 0, "c"), (1, 0, "b"), (0, 1, "b"), (1, 1, "d"), (-1, 0, "b"), (0, -1, "c")):
-            f(px, int(round(x)) + ox, int(round(y)) + oy, BONE[c])
-
-
-def _rib(px, cx, cy, r, a0, a1):
-    """A rib's curve, lit on its outer side."""
-    steps = 20
-    for i in range(steps + 1):
-        a = a0 + (a1 - a0) * i / steps
-        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
-        put_wrap(px, int(round(x)), int(round(y)), BONE["b"])
-        put_wrap(px, int(round(cx + (r - 1) * math.cos(a))), int(round(cy + (r - 1) * math.sin(a))), BONE["d"])
-
-
-def _vertebra(px, x, y):
-    for ox, oy, c in ((0, 0, "c"), (1, 0, "b"), (2, 0, "a"), (0, 1, "b"), (1, 1, "k"), (2, 1, "a"), (0, 2, "a"), (1, 2, "a"), (2, 2, "d"),
-                      (-1, 1, "d"), (3, 1, "d"), (1, -1, "b")):
-        put_wrap(px, x + ox, y + oy, BONE[c])
-
-
-def _skull(px, x, y):
-    """A small skull from above, its eye holes dark, its snout to the right."""
-    rows = ["..cbba..", ".cbbbba.", "cbkbbkba", "bbbbbbad", ".abbbad.", "..dddd.."]
-    for oy, row in enumerate(rows):
-        for ox, ch in enumerate(row):
-            if ch != ".":
-                put_wrap(px, x + ox, y + oy, BONE[ch])
-
-
-# the shadows between heaped bones: a cool near-black, never brown
-GAP = ("#323236", "#3E3E42", "#4A4A4E")
+        cells[(int(round(x)), int(round(y)))] = BONE["b"]
+        cells[(int(round(x + nx)), int(round(y + ny)))] = BONE["c"]
+    for t in (0, n - 1):
+        x, y = x0 + dx * t, y0 + dy * t
+        out = -1 if t == 0 else 1
+        for k, c in ((-1, "a"), (0, "b"), (1, "c"), (2, "b")):
+            cells[(int(round(x + nx * k)), int(round(y + ny * k)))] = BONE[c]
+            cells[(int(round(x + nx * k + dx * out)), int(round(y + ny * k + dy * out)))] = BONE["a" if k in (-1, 2) else c]
+    return [(x, y, c) for (x, y), c in cells.items()]
 
 
 def _pile_top(seed):
-    """The heap's top: a jumble of long bones, ribs and vertebrae dropped every way, the dark between them showing, with
-    no one thing that stands out (a heap is many blocks of these, three looks each turned its own way); it tiles."""
+    """The heap's top: three long bones dropped across each other, a rib under them and a vertebra, each casting its
+    shadow on what it lies over and on the dark between them, so every bone reads on its own from a few blocks away
+    (0.28.6: a tile packed with small pieces read as pale gravel). A heap is many blocks of these, three looks each
+    turned its own way; it tiles."""
     rng = random.Random(seed)
     img = blank()
     px = img.load()
     for y in range(16):
         for x in range(16):
-            put(px, x, y, GAP[0] if rng.random() < 0.45 else GAP[1])
-    # the bones underneath first, then the ones on top over them
-    for _ in range(3):
-        a = rng.uniform(0, math.pi)
-        _rib(px, rng.uniform(0, 16), rng.uniform(0, 16), rng.uniform(3.5, 5.5), a, a + rng.uniform(1.2, 1.8))
-    for _ in range(5):
-        a = rng.uniform(0, 2 * math.pi)
-        _long_bone(px, rng.uniform(0, 16), rng.uniform(0, 16), math.cos(a), math.sin(a), rng.randint(5, 9))
+            put(px, x, y, GAP[0] if rng.random() < 0.55 else GAP[1])
+    # a rib underneath, its curve dimmer, in the others' shade
+    a = rng.uniform(0, 2 * math.pi)
+    cx, cy, r = rng.uniform(0, 16), rng.uniform(0, 16), rng.uniform(4.5, 6)
+    rib = []
+    for i in range(25):
+        t = a + 1.7 * i / 24
+        rib.append((int(round(cx + r * math.cos(t))), int(round(cy + r * math.sin(t))), BONE["a"]))
+        rib.append((int(round(cx + (r - 1) * math.cos(t))), int(round(cy + (r - 1) * math.sin(t))), BONE["d"]))
+    _stamp(px, rib)
+    # three long bones, spread over the tile and crossed at wide angles
+    base = rng.uniform(0, math.pi)
+    spots = [(3, 4), (10, 7), (5, 12)]
+    rng.shuffle(spots)
+    for k, (sx, sy) in enumerate(spots):
+        ang = base + k * math.pi / 3 + rng.uniform(-0.25, 0.25)
+        n = rng.randint(8, 11)
+        x0 = sx + rng.uniform(-1.5, 1.5) - math.cos(ang) * n / 2
+        y0 = sy + rng.uniform(-1.5, 1.5) - math.sin(ang) * n / 2
+        _stamp(px, _bone_cells(x0, y0, ang, n))
+    # a vertebra on top and two chips
+    vx, vy = rng.randrange(16), rng.randrange(16)
+    _stamp(px, [(vx + ox, vy + oy, BONE[c]) for ox, oy, c in
+                ((0, 0, "c"), (1, 0, "b"), (2, 0, "a"), (0, 1, "b"), (1, 1, "k"), (2, 1, "a"), (0, 2, "a"), (1, 2, "a"),
+                 (2, 2, "d"), (-1, 1, "d"), (3, 1, "d"), (1, -1, "b"))])
     for _ in range(2):
-        _vertebra(px, rng.randrange(16), rng.randrange(16))
-    for _ in range(5):                                               # chips, each with its shadow
         x, y = rng.randrange(16), rng.randrange(16)
-        put_wrap(px, x, y, BONE["a"])
-        put_wrap(px, x + 1, y, GAP[2])
+        _stamp(px, [(x, y, BONE["a"]), (x + 1, y, BONE["b"])])
     return img
 
 

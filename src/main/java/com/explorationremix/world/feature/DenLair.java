@@ -70,9 +70,9 @@ public final class DenLair {
     public static final int SCOOPS = 3;
     static final double SCOOP_AWAY = 2.4;
     /** The bone heap beside the nest: its middle HEAP_AWAY round the ring from the nest's (and a block further out),
-     *  HEAP_R across, HEAP_LAYERS high in the middle. */
+     *  HEAP_R across, HEAP_LAYERS high in the middle (a full block: a mound, not a mat). */
     public static final double HEAP_AWAY = 6.5, HEAP_R = 2.7;
-    public static final int HEAP_LAYERS = 6;
+    public static final int HEAP_LAYERS = 8;
     /** The den's moss covers the rock round it but for patches within MOSS_FULL of the centre, thinning out to none at
      *  MOSS_R; up to MOSS_ABOVE over the landing floor and MOSS_BELOW under it. */
     public static final double MOSS_FULL = 6, MOSS_R = 15;
