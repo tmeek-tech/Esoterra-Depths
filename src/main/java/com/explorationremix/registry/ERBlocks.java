@@ -19,7 +19,6 @@ import com.explorationremix.block.NeonMushroomsBlock;
 import com.explorationremix.block.NeonPlantBlock;
 import com.explorationremix.block.PointedBlackDripstoneBlock;
 import com.explorationremix.block.ReliquaryBlock;
-import com.explorationremix.block.PoolPlantBlock;
 import com.explorationremix.block.ShelfFungusBlock;
 import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.block.SubmergedPlantBlock;
@@ -85,17 +84,9 @@ public final class ERBlocks {
             () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_YELLOW, SoundType.HANGING_ROOTS, 8), ERBlocks.LANTERN_ROOTS_REF));
     static { item("lantern_roots", LANTERN_ROOTS); }
 
-    // ------------------------------------------------------------------------------------------- Lantern Lake
-    public static final RegistryObject<Block> WISTERIA = BLOCKS.register("wisteria",
-            () -> new HangingVinesBlock(plant(MapColor.COLOR_PURPLE, SoundType.CAVE_VINES, 0), ERBlocks.WISTERIA_PLANT_REF));
-    public static final RegistryObject<Block> WISTERIA_PLANT = BLOCKS.register("wisteria_plant",
-            () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_PURPLE, SoundType.CAVE_VINES, 0), ERBlocks.WISTERIA_REF));
-    public static final RegistryObject<Block> LANTERN_POD = block("lantern_pod",
-            () -> new HangingPlantBlock(plant(MapColor.COLOR_ORANGE, SoundType.CAVE_VINES, 14), Block.box(3, 2, 3, 13, 16, 13)));
-    public static final RegistryObject<Block> LAVENDER_FLOWER = block("lavender_flower",
-            () -> new CavePlantBlock(flower(MapColor.COLOR_PURPLE, 0), Block.box(3, 0, 3, 13, 14, 13)));
-    public static final RegistryObject<Block> GOLD_FLOWER = block("gold_flower",
-            () -> new CavePlantBlock(flower(MapColor.GOLD, 9), Block.box(3, 0, 3, 13, 13, 13)));
+    // (The old Deep Gardens' plants, Lantern Lake's and the Ember Gardens', left the game in 0.26.2, Taran: "Can you
+    // remove the Deep Gardens plants that aren't used anymore?" Since the vent field (0.18.10) no world grows them;
+    // ERRemaps lets old worlds' go quietly.)
 
     // ------------------------------------------------------------------------------------------- Blue Reaches
     public static final RegistryObject<Block> ASURINE_CRYSTAL = block("asurine_crystal", () -> new AmethystClusterBlock(7, 3,
@@ -116,19 +107,6 @@ public final class ERBlocks {
     /** Stands the fern on a floor, or hangs it on the side of a block (the silver wall fern), as a torch goes on a wall. */
     public static final RegistryObject<Item> SILVER_FERN_ITEM = ITEMS.register("silver_fern", () -> new StandingAndWallBlockItem(
             SILVER_FERN.get(), ERBlocks.SILVER_WALL_FERN.get(), new Item.Properties(), Direction.DOWN));
-
-    // ------------------------------------------------------------------------------------------- Ember Gardens
-    public static final RegistryObject<Block> ORANGE_SHELF_FUNGUS = block("orange_shelf_fungus", () -> new ShelfFungusBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.4F).noOcclusion().sound(SoundType.FUNGUS)
-                    .lightLevel(s -> 6).pushReaction(PushReaction.DESTROY).isValidSpawn((s, l, p, e) -> false)));
-    public static final RegistryObject<Block> LAVENDER_CORAL = block("lavender_coral",
-            () -> new PoolPlantBlock(plant(MapColor.COLOR_PURPLE, SoundType.WET_GRASS, 0), Block.box(2, 0, 2, 14, 15, 14)));
-    public static final RegistryObject<Block> PALE_CORAL_FAN = block("pale_coral_fan",
-            () -> new PoolPlantBlock(plant(MapColor.SAND, SoundType.WET_GRASS, 0), Block.box(2, 0, 2, 14, 4, 14)));
-    public static final RegistryObject<Block> EMBER_VINES = BLOCKS.register("ember_vines",
-            () -> new HangingVinesBlock(plant(MapColor.COLOR_ORANGE, SoundType.WEEPING_VINES, 10), ERBlocks.EMBER_VINES_PLANT_REF));
-    public static final RegistryObject<Block> EMBER_VINES_PLANT = BLOCKS.register("ember_vines_plant",
-            () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_ORANGE, SoundType.WEEPING_VINES, 10), ERBlocks.EMBER_VINES_REF));
 
     // =========================================================================================== vegetation rework, part A
     // ------------------------------------------------------------------------------------------- Rootvaults
@@ -204,43 +182,14 @@ public final class ERBlocks {
     /** The deep dark's only new plant: dark strands whose cold specks glow without giving light, so the dark stays dark. */
 
     // =========================================================================================== vegetation rework, part B
-    // No green in the Deep Gardens: lilac, cream, ochre, amber and rust.
-    // ------------------------------------------------------------------------------------------- Lantern Lake
-    /** Cream wisteria hanging beside the lilac; lantern pods hang from it too. */
-    public static final RegistryObject<Block> PALE_WISTERIA = BLOCKS.register("pale_wisteria",
-            () -> new HangingVinesBlock(plant(MapColor.SAND, SoundType.CAVE_VINES, 0), ERBlocks.PALE_WISTERIA_PLANT_REF));
-    public static final RegistryObject<Block> PALE_WISTERIA_PLANT = BLOCKS.register("pale_wisteria_plant",
-            () -> new HangingVinesPlantBlock(plant(MapColor.SAND, SoundType.CAVE_VINES, 0), ERBlocks.PALE_WISTERIA_REF));
-    /** Petals fallen from the wisteria, lying on the islands. */
-    public static final RegistryObject<Block> WISTERIA_PETALS = block("wisteria_petals",
-            () -> new CavePlantBlock(plant(MapColor.COLOR_PURPLE, SoundType.PINK_PETALS, 0).replaceable(), Block.box(0, 0, 0, 16, 1, 16)));
-    /** The lake bed's fronds, in place of seagrass. */
-    public static final RegistryObject<Block> LILAC_WATERWEED = block("lilac_waterweed",
-            () -> new SubmergedPlantBlock(plant(MapColor.COLOR_PURPLE, SoundType.WET_GRASS, 0).replaceable(), Block.box(2, 0, 2, 14, 12, 14)));
-    /** Glowing pods on the lake bed, in place of sea pickles. */
-    public static final RegistryObject<Block> LANTERN_WEED = block("lantern_weed",
-            () -> new SubmergedPlantBlock(plant(MapColor.COLOR_ORANGE, SoundType.WET_GRASS, 8), Block.box(3, 0, 3, 13, 13, 13)));
-    /** Glassy beads on the beds of the warm pools and the lake shallows; they glow turquoise through the water. */
+    // Made for the old Deep Gardens, whose other plants left in 0.26.2; these two still grow elsewhere.
+    /**
+     * Glassy beads on the beds of the Root Vaults' pools, the Ivory Root Cavern's lake and the oasis hollows' pools; they
+     * glow turquoise through the water.
+     */
     public static final RegistryObject<Block> POOL_PEARLS = block("pool_pearls",
             () -> new SubmergedPlantBlock(plant(MapColor.COLOR_CYAN, SoundType.WET_GRASS, 15).replaceable(), Block.box(0, 0, 0, 16, 1, 16)));
-    public static final RegistryObject<Block> PALE_CORAL = block("pale_coral",
-            () -> new PoolPlantBlock(plant(MapColor.SAND, SoundType.WET_GRASS, 0), Block.box(2, 0, 2, 14, 14, 14)));
-
-    // ------------------------------------------------------------------------------------------- Ember Gardens
-    public static final RegistryObject<Block> OCHRE_GRASS = block("ochre_grass",
-            () -> new CavePlantBlock(plant(MapColor.COLOR_ORANGE, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
-                    .ignitedByLava(), Block.box(2, 0, 2, 14, 13, 14)));
-    public static final RegistryObject<Block> LILAC_PLUME = tallBlock("lilac_plume",
-            () -> new TallCavePlantBlock(plant(MapColor.COLOR_PURPLE, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava(),
-                    Block.box(1, 0, 1, 15, 16, 15), Block.box(1, 0, 1, 15, 14, 15)));
-    /** The hot pools' glowing plant, along their rims under the water. */
-    public static final RegistryObject<Block> EMBER_ANEMONE = block("ember_anemone",
-            () -> new SubmergedPlantBlock(plant(MapColor.COLOR_ORANGE, SoundType.WET_GRASS, 11), Block.box(3, 0, 3, 13, 10, 13)));
-    public static final RegistryObject<Block> ROSE_TENDRILS = BLOCKS.register("rose_tendrils",
-            () -> new HangingVinesBlock(plant(MapColor.COLOR_BROWN, SoundType.WEEPING_VINES, 0), ERBlocks.ROSE_TENDRILS_PLANT_REF));
-    public static final RegistryObject<Block> ROSE_TENDRILS_PLANT = BLOCKS.register("rose_tendrils_plant",
-            () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_BROWN, SoundType.WEEPING_VINES, 0), ERBlocks.ROSE_TENDRILS_REF));
-    /** Amber crystals in the rock, in the Ember Gardens, the Wasteland and its refuge, the Ash Hollows. */
+    /** Amber crystals in the rock of the Wasteland and its refuge, the Ash Hollows. */
     public static final RegistryObject<Block> AMBER_SHARD = block("amber_shard", () -> new AmethystClusterBlock(5, 3,
             BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).forceSolidOn().noOcclusion().sound(SoundType.LARGE_AMETHYST_BUD)
                     .strength(1.5F).lightLevel(s -> 7).pushReaction(PushReaction.DESTROY)));
@@ -335,12 +284,8 @@ public final class ERBlocks {
             () -> new CavePlantBlock(flower(MapColor.SAND, 9), Block.box(3, 0, 3, 13, 14, 13)));
 
     // Vine tips and bodies point at each other, so they look each other up when first needed.
-    private static final Supplier<Block> WISTERIA_REF = () -> WISTERIA.get();
-    private static final Supplier<Block> WISTERIA_PLANT_REF = () -> WISTERIA_PLANT.get();
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();
     private static final Supplier<Block> BLUE_GLOW_VINES_PLANT_REF = () -> BLUE_GLOW_VINES_PLANT.get();
-    private static final Supplier<Block> EMBER_VINES_REF = () -> EMBER_VINES.get();
-    private static final Supplier<Block> EMBER_VINES_PLANT_REF = () -> EMBER_VINES_PLANT.get();
     // vegetation rework, part A
     private static final Supplier<Block> WEEPING_IVY_REF = () -> WEEPING_IVY.get();
     private static final Supplier<Block> WEEPING_IVY_PLANT_REF = () -> WEEPING_IVY_PLANT.get();
@@ -348,11 +293,6 @@ public final class ERBlocks {
     private static final Supplier<Block> SILVER_FROND_PLANT_REF = () -> SILVER_FROND_PLANT.get();
     private static final Supplier<Block> GOLD_THREADS_REF = () -> GOLD_THREADS.get();
     private static final Supplier<Block> GOLD_THREADS_PLANT_REF = () -> GOLD_THREADS_PLANT.get();
-    // vegetation rework, part B
-    private static final Supplier<Block> PALE_WISTERIA_REF = () -> PALE_WISTERIA.get();
-    private static final Supplier<Block> PALE_WISTERIA_PLANT_REF = () -> PALE_WISTERIA_PLANT.get();
-    private static final Supplier<Block> ROSE_TENDRILS_REF = () -> ROSE_TENDRILS.get();
-    private static final Supplier<Block> ROSE_TENDRILS_PLANT_REF = () -> ROSE_TENDRILS_PLANT.get();
     // Upper Caves rework
     private static final Supplier<Block> FROSTBERRY_VINE_REF = () -> FROSTBERRY_VINE.get();
     private static final Supplier<Block> FROSTBERRY_VINE_PLANT_REF = () -> FROSTBERRY_VINE_PLANT.get();
@@ -364,16 +304,11 @@ public final class ERBlocks {
 
     // Only the vine tips have items, like vanilla's weeping vines.
     static {
-        item("wisteria", WISTERIA);
         item("blue_glow_vines", BLUE_GLOW_VINES);
-        item("ember_vines", EMBER_VINES);
         // vegetation rework, part A
         item("weeping_ivy", WEEPING_IVY);
         item("silver_frond", SILVER_FROND);
         item("gold_threads", GOLD_THREADS);
-        // vegetation rework, part B
-        item("pale_wisteria", PALE_WISTERIA);
-        item("rose_tendrils", ROSE_TENDRILS);
         // Upper Caves rework
         item("frostberry_vine", FROSTBERRY_VINE);
         item("trailing_grass", TRAILING_GRASS);
