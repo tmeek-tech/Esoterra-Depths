@@ -81,7 +81,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>It is no mob: it has no health, never blocks anyone, is not pushed, sets off nothing, and an arrow flies through
  * it; a hit or a blast only bursts it off its roost. Its type is MISC, as a firefly swarm's is: it counts against no mob
- * cap (an ambient one would crowd vanilla's lone bats out, which Taran's card leaves be) and wants no attributes.
+ * cap and wants no attributes. Since 0.30.7 the colonies are the only bats in the world ({@link VanillaBats}).
  *
  * <p>The colonies set down with the world ({@link BatHomes}, world.feature.CaveBatsFeature) and those the spawner brings
  * out in caves made before 0.25.3 ({@link BatSpawner}) are {@link #kept()}: they stay for good. With no player within

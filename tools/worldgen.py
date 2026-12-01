@@ -1395,10 +1395,13 @@ CAVE_MONSTERS = [
 
 
 def spawners(name):
-    s = {"monster": CAVE_MONSTERS, "creature": [], "ambient": [{"type": "minecraft:bat", "weight": 10, "minCount": 8, "maxCount": 8}],
+    # No vanilla bats in any layer (0.30.7, Taran: "Remove vanilla bats everywhere."): the Cave Bats' colonies are the
+    # only bats. Until then every biome here but the Galleries' listed them in groups of 8. Other mods' biomes lose theirs
+    # to the biome modifier no_vanilla_bats.json (gen_data.biome_modifiers).
+    s = {"monster": CAVE_MONSTERS, "creature": [], "ambient": [],
          "underground_water_creature": [], "water_creature": [], "water_ambient": [], "misc": [], "axolotls": []}
     if name in GALLERIES:
-        # Nothing lives in the Basalt Galleries: no monster, bat or squid spawns in any of their biomes.
+        # Nothing lives in the Basalt Galleries: no monster or squid spawns in any of their biomes.
         return {group: [] for group in s}
     if name not in DRY:
         s["underground_water_creature"] = [{"type": "minecraft:glow_squid", "weight": 10, "minCount": 4, "maxCount": 6}]
