@@ -74,12 +74,23 @@ public final class Poise {
      * How much harder a jump attack lands for falling {@code drop} blocks before it (Taran's pick: up to double from about
      * 8 blocks; the fall hurts as any fall does): 1 for a hop, rising evenly to 2.
      */
-    public static float plunge(double drop) {
-        return 1.0F + clamp01((float) ((drop - PLUNGE_FROM) / (PLUNGE_FULL - PLUNGE_FROM)));
-    }
+    public static float plunge(double drop) { return 1.0F + plungeShare(drop); }
 
-    /** A jump attack's whole damage multiplier, for a drop of {@code drop} blocks. */
+    /** How far a drop of {@code drop} blocks goes towards a jump attack's most: 0 for a hop, 1 from about 8 blocks. */
+    public static float plungeShare(double drop) { return clamp01((float) ((drop - PLUNGE_FROM) / (PLUNGE_FULL - PLUNGE_FROM))); }
+
+    /** A sword's jump attack's whole damage multiplier, for a drop of {@code drop} blocks. */
     public static float jumpDamage(double drop) { return JUMP_DAMAGE * plunge(drop); }
+
+    /**
+     * An axe's jump attack, its two-handed slam (Taran 2026-12-01, card: twice an axe hit, as axes already hit half again
+     * harder than swords and the slam's shockwave adds more): the blow on the creature in front. Harder from higher as
+     * the sword's is. The shockwave round it is SlamRules'.
+     */
+    public static final float SLAM_JUMP_DAMAGE = 2.0F;
+
+    /** A jump attack's whole damage multiplier: an axe's slam ({@code slam}) or a sword's, for a drop of {@code drop} blocks. */
+    public static float jumpDamage(double drop, boolean slam) { return (slam ? SLAM_JUMP_DAMAGE : JUMP_DAMAGE) * plunge(drop); }
 
     /** A strong attack throws what it hits this much harder (blocks a tick, on top of the game's own knockback). */
     public static final float STRONG_PUSH = 0.45F;

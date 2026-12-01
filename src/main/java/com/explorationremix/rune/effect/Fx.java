@@ -93,7 +93,13 @@ public record Fx(Kind kind, double x, double y, double z, float dx, float dy, fl
          */
         STONE_FLARE,
         /** A freed rune reaches its player (0.23.1): at their chest, {@code size} 0 for a stone's first rune, 1 its second; {@code entity} the player. */
-        STONE_CATCH
+        STONE_CATCH,
+        /**
+         * An axe's jump attack slams down (2026-12-01): on the ground at {@code at} where the axe met it, {@code d} the way
+         * the player faced, {@code size} the shockwave's reach (blocks), {@code a} how hard the ground heaves (0 to 1),
+         * {@code rgb} the ground's block (its state id); {@code entity} the player.
+         */
+        HEAVE
     }
 
     /** For {@link Kind#CLEAVE}: what its finisher adds to {@code a}. */

@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,9 +20,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * A held blade seen from outside, in a timed swing: turned in the fist towards the line of the arm (SwingPoses), so a
  * thrust drives the point forward and a cut reaches out along the sweep, where vanilla would hold it square to the arm.
+ * While an axe's slam holds the axe in both hands, whatever is in the other hand is put away (not drawn).
  */
 @Mixin(ItemInHandLayer.class)
 public abstract class ItemInHandLayerMixin {
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void explorationremix$bothHands(LivingEntity holder, ItemStack stack, ItemDisplayContext ctx, HumanoidArm arm, PoseStack pose,
+                                           MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (holder instanceof Player p && arm != p.getMainArm() && !stack.isEmpty() && SwingPoses.bothHands(p)) ci.cancel();
+    }
+
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
     private void explorationremix$swingGrip(LivingEntity holder, ItemStack stack, ItemDisplayContext ctx, HumanoidArm arm, PoseStack pose,

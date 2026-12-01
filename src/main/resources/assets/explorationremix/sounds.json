@@ -750,6 +750,19 @@
     ],
     "subtitle": "subtitles.explorationremix.swing.smash"
   },
+  "swing.slam": {
+    "sounds": [
+      {
+        "name": "explorationremix:swing/slam1",
+        "volume": 1.0
+      },
+      {
+        "name": "explorationremix:swing/slam2",
+        "volume": 1.0
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.swing.slam"
+  },
   "guard.raise": {
     "sounds": [
       {
