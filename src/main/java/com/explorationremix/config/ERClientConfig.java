@@ -73,7 +73,7 @@ public final class ERClientConfig {
                 "Never in the frozen caves.")
                 .defineEnum("cricketCaves", Crickets.MOD_CAVES_ONLY);
         // 0.28.1 to 0.30.4 left this key out: the near crickets were taken for the bird noises Taran asked to be rid of,
-        // which were the bat roosts' chitter. An older file keeps its value; one written then takes the default again
+        // which were the upper caves' water drips. An older file keeps its value; one written then takes the default again
         nearCrickets = b.comment("Let a cricket (two in a big cave) sing now and then from the rock near you while the chorus plays.",
                 "Each goes quiet when you come within a few blocks and sings again once you have passed.").define("nearCrickets", true);
         b.pop();

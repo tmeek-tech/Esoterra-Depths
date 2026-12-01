@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "explorationremix:block/jellyfish_strands"
+      },
+      {
+        "model": "explorationremix:block/jellyfish_strands_2"
+      }
+    ]
+  }
+}

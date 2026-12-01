@@ -8,7 +8,8 @@ should be quiet and the Basalt Galleries should have a low rumble."
   over one with slow field crickets nearer in the loop), and single nearer crickets (cricket1-4, mono, so the game can
   set them on the rock round the player, where they go quiet as you come close). They were left out from 0.28.1 to
   0.30.4, taken for "the bird noises in the upper caves", and came back in 0.30.5 (Taran: "It wasn't the cricket
-  noises. The upper caves still have bird chirps.": those were the bat roosts' chitter, synth_creature_sounds.py).
+  noises. The upper caves still have bird chirps."). The chirps were the upper caves' water drips, a ringing tone
+  (synth_sounds.py, splashes since 0.31.2).
 - Frozen caves (the Frozen Root Vaults and the Frost Fern Grottos): no crickets in the cold, a thin draft (cold_draft).
   Their ice ticks (ice_tick1-3) and far singing (ice_song1-3) went in 0.28.1 (Taran: "make the ice cracking noises only
   play when you're over a lake"): the lake ice has its own now, below.

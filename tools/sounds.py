@@ -34,11 +34,13 @@ EVENTS = {
     # stereo bed, a soft far chorus of tree crickets (card pick "Far chorus only"), and a single cricket (two in a big
     # cave) singing now and then from the rock near you, which goes quiet as you come close (positional, mono; card pick
     # "Yes, it goes quiet"). That cricket was out from 0.28.1 to 0.30.4, taken for the bird noises Taran asked to be rid
-    # of; they were the bat roosts' chitter (Taran: "It wasn't the cricket noises"). The mod's own upper caves keep their
-    # water drips as additions. Made by synth_layer_sounds.py, like everything new in 0.20.9.
+    # of (Taran: "It wasn't the cricket noises"). Made by synth_layer_sounds.py, like everything new in 0.20.9. The mod's
+    # own upper caves keep their water drips as additions; before 0.31.2 those were a ringing tone that rose as it went,
+    # the bird chirps themselves (Taran: "It's a single chirp with a randomized pitch." "The subtitles say water drips."),
+    # and since 0.31.2 they are splashes (synth_sounds.py drip_splash), softer, about 11 dB under the old ones.
     "ambient.upper.crickets": [own("crickets_loop", 0.75, stream=True)],
     "ambient.upper.cricket": [own(f"cricket{i}", 0.5, attenuation_distance=24) for i in range(1, 5)],
-    "ambient.upper.additions": [own(f"drip{i}", 0.5) for i in range(1, 5)],
+    "ambient.upper.additions": [own(f"drip_splash{i}", 0.65) for i in range(1, 5)],
     # The frozen caves (the Frozen Root Vaults and the Frost Fern Grottos; Taran's card pick "Cold and still"): no
     # crickets in the cold, a thin draft. 0.28.1 (Taran: "make the ice cracking noises only play when you're over a
     # lake"): the ice's ticks and its far singing are no longer the biomes' additions, heard all through the cold caves;
@@ -57,9 +59,11 @@ EVENTS = {
     # cave: they play on the blocks channel, where Sound Physics gives them the place's own echo.
     "lake_ice.crack": [own(f"lake_crack{i}", 0.9, attenuation_distance=20) for i in range(1, 5)],
     "lake_ice.song": [own(f"lake_song{i}", 1.0, attenuation_distance=48) for i in range(1, 4)],
-    # Blue Reaches: a distant roar of falling water.
+    # Blue Reaches: a distant roar of falling water, and now and then a drip echoing off far walls: since 0.31.2 a splash
+    # under the old echoes (Taran: "Actually can you redo the Blue Reaches drips?"), no longer the upper caves' ringing
+    # tone, lower; about 10 dB softer than before.
     "ambient.blue.loop": [own("blue_roar", 0.7, stream=True)],
-    "ambient.blue.additions": [own(f"echo_drip{i}", 0.45, pitch=0.7) for i in range(1, 5)],
+    "ambient.blue.additions": [own(f"echo_splash{i}", 0.8, pitch=0.7) for i in range(1, 5)],
     # Basalt Galleries (0.20.9, Taran: "the Basalt Galleries should have a low rumble"): a low, steady rumble you can
     # hear (the old basalt_rumble kept 99.9% of its level below 20 Hz, so the Galleries were silent) and lava pops. The
     # rolls of rumbling are gone from here: with the lava's warnings (LavaWarnings) the only rumbles that roll, a roll
@@ -239,8 +243,8 @@ CREATURE_SUBTITLES.update(FIREFLY_SUBTITLES)
 # loud enough to be sent 40 blocks (a sound's reach is sixteen blocks times the volume it is played at, BatColony
 # BURST_REACH) and fading over all of it, so it carries down the tunnels ahead of the Mossback; the softer rush of the
 # stream pouring past. A colony hanging overhead squeaks now and then since 0.30.5 with vanilla's own bat sound (played
-# straight from BatColony, so nothing here): its thin chitter before (0.25.3 to 0.30.4, close under it, 12 blocks) was
-# the Upper Caves' bird chirps (Taran: "The upper caves still have bird chirps").
+# straight from BatColony, so nothing here; Taran's pick): its thin chitter before (0.25.3 to 0.30.4, close under it,
+# 12 blocks) was taken for the Upper Caves' bird chirps, which turned out to be the drips (0.31.2).
 BAT_EVENTS = {
     "cave_bats.burst": creature("burst", 3, 1.0, who="cave_bats"),
     "cave_bats.flight": creature("flight", 3, 1.0, who="cave_bats"),
