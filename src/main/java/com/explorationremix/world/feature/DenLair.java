@@ -32,7 +32,9 @@ import java.util.Map;
  * with a gap towards the landing's middle, where they come and go; the den's moss over the floors, walls and ceilings
  * out to {@link #MOSS_R} blocks, thinning out in patches. And the bones (Taran's card picks, 1 Dec 2026): {@link
  * #BONES_MIN} to {@link #BONES_MAX} single bone blocks on the landing floor round the nest, {@link #BONES_NEAR} to
- * {@link #BONES_FAR} blocks from its middle, each lying its own way.
+ * {@link #BONES_FAR} blocks from its middle, each lying its own way. The nest sits on the floor's ring between the mouth
+ * and the wall, so the bones keep to that ring ({@link #BONES_RULE}): the ground on the nest's far side is the landing's
+ * rock, where a bone would find no floor.
  */
 public final class DenLair {
     /** The den lies this far from the landing centre (blocks, to the middle of its block): on the floor ring round the mouth. */
@@ -82,6 +84,22 @@ public final class DenLair {
     static final double BONES_RAMP = Math.toRadians(30);
     /** The share of them set into the floor, their tops level with it; the rest lie on it (Taran's card pick: all on it). */
     static final double BONES_SUNK = 0;
+    /** Hashed tries for each round of the bones' places: a landing's floor is a ring round the mouth, a third or less of
+     *  the ground round the nest, so most tries miss it. */
+    private static final int BONES_TRIES = 256;
+
+    /**
+     * Where a bone may lie: on the landing's floor within {@code floor} of its radius (the wall curves up from about 0.83
+     * of it, give or take its noise), at least {@code mouthPad} clear of the passage's mouth beyond its radius, at least
+     * {@code lane} either way off the lizards' way out through the rim's gap (radians), no more than {@code far} from the
+     * nest's middle and at least {@code apart} from the other bones.
+     */
+    record BoneRule(double floor, double mouthPad, double lane, double far, double apart) {}
+
+    /** The rule for every den's bones. */
+    static final BoneRule BONES_RULE = new BoneRule(0.78, 2.5, Math.toRadians(20), BONES_FAR, BONES_APART);
+    /** Then, only for a den still short of BONES_MIN on a cramped landing (about one in a hundred), a looser one. */
+    static final BoneRule BONES_CRAMPED = new BoneRule(0.82, 2.0, 0, BONES_FAR + 2, 2);
     /** What each of the dressing's draws asks for (the last argument of its hash). 4, 6 and 7 were the bone heap's, the
      *  spore stalks' and the claw marks', left unused so the moss and its carpets keep their patches. */
     private static final int DRAW_BED = 1, DRAW_TURN = 2, DRAW_RIM = 3, DRAW_MOSS = 5, DRAW_CARPET = 8;
@@ -201,21 +219,28 @@ public final class DenLair {
             if (pick != null) scoops.add(pick);
         }
 
-        // the bones: a few single bone blocks round the nest, off its rim, apart from each other and out of the ramp's way
+        // the bones: a few single bone blocks on the landing's floor round the nest (never out past the landing's wall,
+        // where most of the ground round a nest on the ring is rock), off its rim, apart from each other and out of the
+        // ramp's way, the passage's mouth and the lizards' way out; a cramped landing gets a second, looser round
         long hb = Hashing.mix(Hashing.mix(seed, SALT_BONES, g.cellX, g.cellZ), g.den, 0, 0);
         int n = BONES_MIN + (int) (Hashing.unit(Hashing.mix(hb, 0, 0, 1)) * (BONES_MAX - BONES_MIN + 1));
+        double gap = Math.atan2(g.uz - cz, g.ux - cx);
         List<Bone> bones = new ArrayList<>();
-        for (int i = 0; i < 16 * n && bones.size() < n; i++) {
-            double a = Hashing.range(Hashing.mix(hb, i, 1, 0), 0, 2 * Math.PI);
-            double d = Hashing.range(Hashing.mix(hb, i, 2, 0), BONES_NEAR, BONES_FAR);
-            int x = (int) Math.floor(cx + Math.cos(a) * d), z = (int) Math.floor(cz + Math.sin(a) * d);
-            if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) <= RIM_OUT + 0.5) continue;                       // never on the rim
-            if (angleOff(Math.atan2(z + 0.5 - g.uz, x + 0.5 - g.ux), rampAngle) < BONES_RAMP) continue;    // nor the way up
-            boolean near = false;
-            for (Bone b : bones) if (Math.hypot(b.x() - x, b.z() - z) < BONES_APART) { near = true; break; }
-            if (near) continue;
-            int axis = Math.min(2, (int) (Hashing.unit(Hashing.mix(hb, i, 3, 0)) * 3));
-            bones.add(new Bone(x, z, axis, Hashing.unit(Hashing.mix(hb, i, 4, 0)) < BONES_SUNK));
+        BoneRule[] rounds = {BONES_RULE, BONES_CRAMPED};
+        for (int r = 0; r < rounds.length; r++) {
+            BoneRule rule = rounds[r];
+            int want = r == 0 ? n : BONES_MIN;
+            for (int i = 0; i < BONES_TRIES && bones.size() < want; i++) {
+                double a = Hashing.range(Hashing.mix(hb, i, 1, r), 0, 2 * Math.PI);
+                double d = Hashing.range(Hashing.mix(hb, i, 2, r), BONES_NEAR, rule.far());
+                int x = (int) Math.floor(cx + Math.cos(a) * d), z = (int) Math.floor(cz + Math.sin(a) * d);
+                if (!boneMayLie(g, rampAngle, floorY, cx, cz, gap, rule, x, z)) continue;
+                boolean near = false;
+                for (Bone b : bones) if (Math.hypot(b.x() - x, b.z() - z) < rule.apart()) { near = true; break; }
+                if (near) continue;
+                int axis = Math.min(2, (int) (Hashing.unit(Hashing.mix(hb, i, 3, r)) * 3));
+                bones.add(new Bone(x, z, axis, Hashing.unit(Hashing.mix(hb, i, 4, r)) < BONES_SUNK));
+            }
         }
         return new DenLair(g, rampAngle, List.copyOf(spots), chunkX, chunkZ, cx, cz, floorY, List.copyOf(bones), List.copyOf(scoops), hl);
     }
@@ -347,6 +372,21 @@ public final class DenLair {
         double dx = x + 0.5 - g.ux, dz = z + 0.5 - g.uz;
         double d = Math.hypot(dx, dz);
         return d >= RING_MIN && d <= RING_MAX && angleOff(Math.atan2(dz, dx), rampAngle) >= RAMP_CLEAR;
+    }
+
+    /**
+     * Whether a bone may lie in column (x, z) by {@code rule}, for a nest centred on (cx, cz) whose way out runs at
+     * {@code gap}: on the landing's floor, round the nest but off its rim, out of the ramp's way up, clear of the
+     * passage's mouth and off the lizards' way out. Its spacing from the other bones is the caller's.
+     */
+    static boolean boneMayLie(Plans.Gate g, double rampAngle, int floorY, double cx, double cz, double gap, BoneRule rule, int x, int z) {
+        double px = x + 0.5, pz = z + 0.5;
+        double fromNest = Math.hypot(px - cx, pz - cz);
+        if (fromNest <= RIM_OUT + 0.5 || fromNest > rule.far() + 1) return false;                       // never on the rim
+        if (Math.hypot(px - g.ux, pz - g.uz) > g.landR * rule.floor()) return false;                    // on the floor, not up the wall
+        if (angleOff(Math.atan2(pz - g.uz, px - g.ux), rampAngle) < BONES_RAMP) return false;           // nor the way up
+        if (rule.lane() > 0 && angleOff(Math.atan2(pz - cz, px - cx), gap) < rule.lane()) return false; // nor the way out
+        return !inMouth(g, px, pz, floorY - 1, floorY + 1, rule.mouthPad());                             // nor down the hole
     }
 
     /** Whether the lizard's 2 x 2 with its low corner at (x, z) comes near the passage's mouth in the landing floor. */

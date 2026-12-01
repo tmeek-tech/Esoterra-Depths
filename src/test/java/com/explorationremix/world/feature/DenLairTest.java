@@ -83,9 +83,9 @@ class DenLairTest {
     }
 
     @Test
-    void aFewBonesLieRoundTheNestApartAndOutOfTheWay() {
+    void aFewBonesLieOnTheLandingFloorRoundTheNestApartAndOutOfTheWay() {
         int[] axes = new int[3];
-        int lairs = 0, bones = 0, fewest = Integer.MAX_VALUE;
+        int lairs = 0, bones = 0, fewest = Integer.MAX_VALUE, loose = 0;
         for (Object[] e : gates()) {
             long seed = (Long) e[0];
             Plans.Gate g = (Plans.Gate) e[1];
@@ -94,18 +94,35 @@ class DenLairTest {
             assertTrue(l.bones.size() <= DenLair.BONES_MAX, "bones: " + l.bones.size());
             fewest = Math.min(fewest, l.bones.size());
             bones += l.bones.size();
+            double gap = Math.atan2(g.uz - l.centreZ, g.ux - l.centreX);
+            assertEquals(l.gapAngle, gap, 1e-9);
             for (int i = 0; i < l.bones.size(); i++) {
                 DenLair.Bone b = l.bones.get(i);
                 double d = Math.hypot(b.x() + 0.5 - l.centreX, b.z() + 0.5 - l.centreZ);
-                assertTrue(d > DenLair.RIM_OUT + 0.5 && d <= DenLair.BONES_FAR + 1, "round the nest, off its rim: " + d);
+                assertTrue(d > DenLair.RIM_OUT + 0.5 && d <= DenLair.BONES_CRAMPED.far() + 1, "round the nest, off its rim: " + d);
                 assertTrue(d < DenLair.REACH, "inside the lair's reach");
                 assertEquals(-1, l.bedding(b.x(), b.z()), "never on the bedding");
                 assertEquals(0, l.rim(b.x(), b.z()), "never on the rim");
-                double fromLanding = Math.atan2(b.z() + 0.5 - g.uz, b.x() + 0.5 - g.ux);
-                assertTrue(DenLair.angleOff(fromLanding, l.rampAngle) >= DenLair.BONES_RAMP, "out of the ramp's way up");
+                // on the landing's floor, never out past its wall, where the ground is rock
+                double fromLanding = Math.hypot(b.x() + 0.5 - g.ux, b.z() + 0.5 - g.uz);
+                assertTrue(fromLanding <= g.landR * DenLair.BONES_CRAMPED.floor(), "on the landing floor: " + fromLanding);
+                double way = Math.atan2(b.z() + 0.5 - g.uz, b.x() + 0.5 - g.ux);
+                assertTrue(DenLair.angleOff(way, l.rampAngle) >= DenLair.BONES_RAMP, "out of the ramp's way up");
+                // clear of the hole the passage cuts, by the plain passage numbers too
+                for (int y = l.floorY - 1; y <= l.floorY + 1; y++) {
+                    double t = g.tAt(y);
+                    if (Double.isNaN(t)) continue;
+                    assertTrue(Math.hypot(b.x() + 0.5 - g.px(t), b.z() + 0.5 - g.pz(t)) > g.radiusAt(t) + 1.9, "clear of the mouth");
+                }
+                assertFalse(l.mouth(b.x(), l.floorY, b.z()), "the feature never finds it in the mouth");
+                boolean strict = DenLair.boneMayLie(g, l.rampAngle, l.floorY, l.centreX, l.centreZ, gap, DenLair.BONES_RULE, b.x(), b.z());
+                assertTrue(strict || DenLair.boneMayLie(g, l.rampAngle, l.floorY, l.centreX, l.centreZ, gap, DenLair.BONES_CRAMPED, b.x(), b.z()));
+                if (!strict) loose++;
                 for (int j = 0; j < i; j++) {
                     DenLair.Bone o = l.bones.get(j);
-                    assertTrue(Math.hypot(b.x() - o.x(), b.z() - o.z()) >= DenLair.BONES_APART, "scattered, not a pile");
+                    double apart = Math.hypot(b.x() - o.x(), b.z() - o.z());
+                    assertTrue(apart >= DenLair.BONES_CRAMPED.apart(), "scattered, not a pile");
+                    if (apart < DenLair.BONES_APART) loose++;
                 }
                 assertTrue(b.axis() >= 0 && b.axis() <= 2);
                 axes[b.axis()]++;
@@ -125,9 +142,11 @@ class DenLairTest {
             for (int i = 0; i < l.spots.size(); i++) assertArrayEquals(l.spots.get(i), again.spots.get(i));
         }
         for (int k = 0; k < 3; k++) assertTrue(axes[k] > bones / 6, "each way of lying turns up: " + java.util.Arrays.toString(axes));
-        System.out.printf("bones: %.2f a den (fewest %d, %d lairs), lying up/x/z %s%n", bones / (double) lairs, fewest, lairs,
-                java.util.Arrays.toString(axes));
+        System.out.printf("bones: %.2f a den (fewest %d, %d lairs, %d by the looser rule), lying up/x/z %s%n", bones / (double) lairs,
+                fewest, lairs, loose, java.util.Arrays.toString(axes));
         assertTrue(fewest >= DenLair.BONES_MIN, "every den gets its few bones");
+        assertTrue(bones / (double) lairs > DenLair.BONES_MIN + 0.8, "about as many as asked for: " + bones / (double) lairs);
+        assertTrue(loose * 30 < bones, "the looser rule only for the odd cramped landing: " + loose);
     }
 
     @Test
