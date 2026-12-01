@@ -36,7 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * No vanilla bats at all (0.30.7; Taran, 2026-12-01: "Remove vanilla bats everywhere.", and in 0.31.7 the card "No, never
+ * No vanilla bats at all (0.30.7; Taran, 2026-12-01: "Remove vanilla bats everywhere.", and in 0.31.9 the card "No, never
  * any vanilla bat"): the Cave Bats' colonies ({@link BatColony}) are the only bats in the game, in every layer and
  * dimension.
  *
