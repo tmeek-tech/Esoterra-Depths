@@ -46,6 +46,14 @@ public final class Terrain {
      */
     public static boolean planned(int li) { return li < GARDENS; }
 
+    /**
+     * Whether a band has no gate through it (0.30.2): band 3, under the Deep Gardens, once the Wasteland lies under it,
+     * whose only ways through are the deep vents' throats (Taran, 2026-12-01: "Can you make them less rare and make it
+     * the only way down?"). Its gates are still planned, since the Deep Gardens' layout and the Wasteland's top sheet
+     * read their landings, which stay as rooms; only the passage between them is never carved.
+     */
+    public boolean bandSealed(int band) { return band == GARDENS + 2 && shape.layerCount > WASTELAND; }
+
     /** How far the layer's lava rises over its table at the height of its cycle: only the Galleries' does. */
     public static int surge(int li) { return li == GALLERIES ? FLOOD_RISE : 0; }
     public static final int AIR = 0, WATER = 1, LAVA = 2;
@@ -411,12 +419,13 @@ public final class Terrain {
 
     /**
      * The Deep Gardens' gate rooms, which the vent field carves into its storeys ({@link GardensRock}): band 2's lower
-     * landing and the foot of its passage on the top storey, band 3's upper landing and the head of its passage on the
-     * bottom storey, in the shapes the bands and the other layers give them ({@link #landing}, {@link #passage}), for
-     * the column's own cell. Rows are the layer's (0 = its bottom row).
+     * landing and the foot of its passage on the top storey, band 3's upper landing on the bottom storey (and the head
+     * of its passage, where band 3 has one: {@link #bandSealed}), in the shapes the bands and the other layers give
+     * them ({@link #landing}, {@link #passage}), for the column's own cell. Rows are the layer's (0 = its bottom row).
      */
     private GardensRock.Gates gardensGates() {
         int bottom = shape.bottom(GARDENS);
+        boolean down = !bandSealed(GARDENS + 2);
         return new GardensRock.Gates() {
             @Override
             public boolean open(int wx, int y, int wz) {
@@ -429,7 +438,7 @@ public final class Terrain {
                 if (dx < ex.landR + 4 && yy > ex.uFloor - 2 && yy < ex.uCy + ex.landHalf + 4
                         && landing(dx, ex.landR, ex.uCy, ex.landHalf, ex.uFloor, wx, yy, wz) < 0) return true;
                 if (yy > en.y1 - 3 && passage(en, wx, yy, wz) < 0) return true;
-                return yy < ex.y0 + 3 && passage(ex, wx, yy, wz) < 0;
+                return down && yy < ex.y0 + 3 && passage(ex, wx, yy, wz) < 0;
             }
 
             @Override
@@ -439,7 +448,7 @@ public final class Terrain {
                 if (inLanding(en.lx, en.lz, en.lCy, en, wx, yy, wz) || inLanding(ex.ux, ex.uz, ex.uCy, ex, wx, yy, wz)) return true;
                 // the passages too, with two blocks round them: no rubble, spire or dripstone narrows a way in or out
                 if (yy > en.y1 - 5 && passage(en, wx, yy, wz) < 2) return true;
-                return yy < ex.y0 + 5 && passage(ex, wx, yy, wz) < 2;
+                return down && yy < ex.y0 + 5 && passage(ex, wx, yy, wz) < 2;
             }
 
             private boolean inLanding(double lx, double lz, double cy, Plans.Gate g, int wx, int yy, int wz) {
@@ -453,8 +462,11 @@ public final class Terrain {
                 Plans.Gate en = plans.gate(2, cx, cz), ex = plans.gate(3, cx, cz);
                 if (Math.abs(wx - en.lx) < en.landR + 12 && Math.abs(wz - en.lz) < en.landR + 12) return true;
                 if (Math.abs(wx - ex.ux) < ex.landR + 12 && Math.abs(wz - ex.uz) < ex.landR + 12) return true;
-                double[] a = passBox(en), b = passBox(ex);
-                return (wx >= a[0] && wz >= a[1] && wx <= a[2] && wz <= a[3]) || (wx >= b[0] && wz >= b[1] && wx <= b[2] && wz <= b[3]);
+                double[] a = passBox(en);
+                if (wx >= a[0] && wz >= a[1] && wx <= a[2] && wz <= a[3]) return true;
+                if (!down) return false;
+                double[] b = passBox(ex);
+                return wx >= b[0] && wz >= b[1] && wx <= b[2] && wz <= b[3];
             }
         };
     }
@@ -510,8 +522,10 @@ public final class Terrain {
             int band = shape.bandAt(y);
             if (band == 0) return SOLID;
             Column c = column(x, z);
-            // Band 1 has every den gate of the cell; each deeper band has one gate.
+            // Band 1 has every den gate of the cell; each deeper band has one gate, but band 3, which only the deep vents'
+            // throats go through (fine)
             if (band == 1) return denPassages(c, x, y, z);
+            if (bandSealed(band)) return SOLID;
             return passage(plans.gate(band, c.cellX, c.cellZ), x, y, z);
         }
         // the Deep Gardens' blocks all come from the vent field, block by block (fine); rock here keeps band 3 sealed

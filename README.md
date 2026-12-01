@@ -71,9 +71,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 * **Bands** are 16 blocks of unbreakable band stone (none lies between the Wasteland and the Basalt Galleries: the
   Wasteland's caves open into the Galleries' ceiling). Band 1's top and bottom edges wander up to three blocks either
   way, so it shows as a dark layer with natural edges (0.27.4; from 0.14 to 0.27.3 it was diggable rock), and the
-  Mossback dens' rifts down into the Blue Reaches are the only ways through it. Each has one **gate** per 600 by 600 block cell: a twisting
-  passage between two landing chambers. The first gate's upper landing sits on the pack's old floor, with a ramp up
-  into its caves.
+  Mossback dens' rifts down into the Blue Reaches are the only ways through it. Band 2 has one **gate** per 600 by 600 block cell: a twisting
+  passage between two landing chambers. Band 3 has none since 0.30.2: the green deep vents' throats are the only ways
+  through it (see the Deep Gardens below).
 * Each layer is a **cave network**, planned per cell: chambers joined by tunnels, with loops, side branches and dead
   ends, on storeys about 46 blocks apart, carrying on into the neighbouring cells. At least two ways leave every
   landing (most have two or three), and you can walk from a layer's entry landing to its way down (in the last
@@ -110,7 +110,11 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   domes round hollow blackstone vents, crowned and streaked with glowing vent beads, each vent's chamber sunk a few
   blocks into the cave floor as a bowl with beads running down its inside walls. About a third of the rock is black
   dripstone, with pointed black dripstone under its cones; neon glow mats, thinning out in a scattered edge, and glow
-  caps light the floors. A few deep vents' throats wind down into the Wasteland's top tunnels.
+  caps light the floors. About half the deep vents, the ones beaded with green, lead down (0.30.2): spread out, about
+  one every 380 blocks, each one's throat winds down through band 3 into one of the Wasteland's top tunnels, and where
+  its spiral meets none it runs on in a winding tunnel of its own until it does. They are the only ways down from the
+  Deep Gardens, and walkable both ways, a block's step at a time. Their mouths in the Wasteland are left dark, so
+  finding the way back up is part of the challenge. The other deep vents stand as plain live vents.
 * **Wasteland** (0.5): the old Basalt Galleries' look in a tighter network made for close encounters. Winding tunnels
   about 5 wide and 6 to 8 tall bend every 14 blocks or so and run at most 36 blocks from door to door between caves 15
   to 30 across, small fork rooms where three ways meet, a few short galleries and a great hall with an arch, on four
@@ -465,7 +469,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix layers` | lists the layers and bands |
 | `/remix info` | where you are: layer, biome, and in a deep layer the network's chamber, tunnel, climb or rift there and the way down |
 | `/remix tp <1-4>` | the landing at the top of a layer |
-| `/remix tp gate <1-4>` | the landing above a band, where its gate starts |
+| `/remix tp gate <1-4>` | the landing above a band, where its gate starts (band 3 has none: see `/remix tp deepvent`) |
+| `/remix tp deepvent` | the floor of the nearest deep vent that leads down to the Wasteland (within 1500 blocks), facing its throat's mouth |
 | `/remix tp bedrock` | the bedrock landing of the last layer's network in this cell |
 | `/remix dengates` | the Mossback dens' gates in the nine cells round you, nearest first, with the top of each ramp and where each den's crack meets a Silver Fern Rift; works from the server console |
 | `/remix tp denlink [along]` | onto the floor of the nearest den's crack to the rifts, `along` blocks from the den's middle (20 if not given; negative: that far short of the rift), facing on to the rift; `/remix dengates link [along]` says the spot without moving you |

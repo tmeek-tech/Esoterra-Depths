@@ -21,21 +21,25 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The Deep Gardens' vent field (round 2, 0.19.1) as the game builds it: the throats' exit search on the preview's patch
  * (the preview's two exits at its vents' size), the layer is dry and stands in its three bands, the per-block pass is
- * the field's answer, each deep vent's throat winds down through band 3 and comes out in a Wasteland tunnel, the gates
- * open into the caves, no vent stands in the Seep Beds, a tile is the same from any window, and every answer is the
- * same on any thread. The
+ * the field's answer, a deep vent's throat winds down through band 3 and comes out in a Wasteland tunnel, about half
+ * the deep vents lead down so, spread out, and a player walks each way down, the gates open into the caves, no vent
+ * stands in the Seep Beds, a tile is the same from any window, and every answer is the same on any thread. The
  * field's blocks were checked against the preview block for block over its patch while it was ported (the preview's
  * data is not kept in the repository); these are the game's own promises.
  */
 class GardensFieldTest {
     static final long SEED = 8675309L;
     /**
-     * A 200 x 200 area round the seed's first standing deep vent from the origin ({@code throatsNear(0, 0, 1500, 1)}, as
-     * /remix tp deepvent finds it), at (-387.0, -254.8) since the vents grew half again (GardensSites.GIRTH): the one at
-     * (-247.7, 61.4) found no exit for its wider throat and stands plain.
+     * A 200 x 200 area round what was the seed's first standing deep vent from the origin, at (-387.0, -254.8) since the
+     * vents grew half again (GardensSites.GIRTH) until 0.30.2: the one at (-247.7, 61.4) found no exit for its wider
+     * throat then. Since 0.30.2 the one at (-247.7, 61.4) is one of the ways down (its throat runs on in a winding
+     * tunnel), and so the one at (-387.0, -254.8), 324 blocks off, is not: it stands as a plain live vent, and the area
+     * keeps its vents, beds, oil and plants for the layer's own tests.
      */
     static final int AX = -487, AZ = -355, AS = 200;
     static final double VX = -387.0, VZ = -254.8;
+    /** The seed's first way down from the origin ({@code throatsNear(0, 0, 1500, 1)}, as /remix tp deepvent finds it). */
+    static final double DX = -247.7, DZ = 61.4;
     private static Terrain shared;
 
     static synchronized Terrain terrain() {
@@ -68,8 +72,11 @@ class GardensFieldTest {
      * since round 3 raised the layer's bottom; -569 and -578 before), exactly as the preview's exit search found them,
      * and round 3's storeys and bigger domes left both so. Pinned again since the vents grew half again, their rings
      * with them (Rh 16.1 and 16.0, from 11.5 and 11.4): the first's wider ring meets tunnels from row -36 down but on no
-     * floor its level run can walk, and at row -47 its descent breaks into one, so it finds no exit (in the game it
-     * would stand plain); the second still comes out at row -50, by a 21-block outlet off a level run of 58.
+     * floor its level run can walk, and at row -47 its descent breaks into one, so its search finds no exit; the second
+     * still comes out at row -50, by a 21-block outlet off a level run of 58. Since 0.30.2 a throat whose search finds no
+     * exit runs on in a winding tunnel ({@link GardensExits#route}), so the pins are the search's own (with the winding
+     * tunnels off), and with them on the first comes down to row -39 and runs on in one (47 samples, about 23 blocks)
+     * to a Wasteland tunnel's floor at row -43, while the second is as before.
      */
     @Test
     void thePreviewsThroatsComeOutWhereThePreviewPutThem() {
@@ -89,14 +96,21 @@ class GardensFieldTest {
         GardensVents gv = new GardensVents(plan);
         GardensExits ex = new GardensExits(gv, terrain()::wasteView);
         List<String> got = new ArrayList<>();
+        List<GardensField.Exit> routed = new ArrayList<>();
         for (GardensPlan.DeepSite d : deeps) {
             GardensSites.Site v = sb.deepVent(d);
             if (v == null || v.form != 3) continue;
             GardensVents.Vent vt = gv.table(List.of(v), (x, y, z) -> 0).get(0);
+            ex.routes = false;
             got.add(String.format(Locale.ROOT, "%.1f %.1f: %s", d.x() - x0, d.z() - z0, ex.find(d, vt)));
+            ex.routes = true;
+            routed.add(ex.find(d, vt));
         }
         assertEquals(List.of("212.0 106.2: null",
                 "223.6 195.6: Exit[g=-50, levelLen=58.0, outletDep=249.0, outletLen=21.0]"), got);
+        System.out.println("thePreviewsThroatsComeOutWhereThePreviewPutThem: with the winding tunnels, " + routed);
+        assertEquals(List.of("Exit[g=-39, levelLen=1.0, outletDep=NaN, outletLen=NaN, route=47 samples to row -43]",
+                "Exit[g=-50, levelLen=58.0, outletDep=249.0, outletLen=21.0]"), routed.stream().map(String::valueOf).toList());
     }
 
     /**
@@ -152,10 +166,10 @@ class GardensFieldTest {
     }
 
     /**
-     * The deep vent of the area (its throat down to row -40, an outlet of 28.25 off its last turn): the throat opens at
-     * least one block in every row from the layer's floor down to its exit, the band 3 rows it opens are open in the
-     * game's per-block pass, and at its exit it meets a Wasteland tunnel: a throat block at the exit's rows has an open
-     * Wasteland block beside or under it that the throat did not carve.
+     * The seed's first way down from the origin, a throat that runs on in a winding tunnel (0.30.2): the throat opens at
+     * least one block in every row from the layer's floor down to its mouth, the band 3 rows it opens are open in the
+     * game's per-block pass, at its mouth it meets a Wasteland tunnel (a throat block at the mouth's rows has an open
+     * Wasteland block beside or under it that the throat did not carve), and a player walks it ({@link #aboutHalfTheDeepVentsLeadDownAndEachWalksBothWays}).
      */
     @Test
     void theDeepVentsThroatWindsDownIntoTheWasteland() {
@@ -163,20 +177,22 @@ class GardensFieldTest {
         GardensField g = t.gardens;
         int bot = t.shape.bottom(Terrain.GARDENS);
         GardensSites.Site vent = null;
-        for (GardensSites.Site s : g.ventsNear(VX - 1, VZ - 1, VX + 1, VZ + 1))
-            if (s.form == 3 && Math.hypot(s.x - VX, s.z - VZ) < 1) vent = s;
-        assertNotNull(vent, "no deep vent at " + VX + " " + VZ);
+        for (GardensSites.Site s : g.ventsNear(DX - 1, DZ - 1, DX + 1, DZ + 1))
+            if (s.form == 3 && Math.hypot(s.x - DX, s.z - DZ) < 1) vent = s;
+        assertNotNull(vent, "no deep vent at " + DX + " " + DZ);
         assertFalse(Double.isNaN(vent.throatLevel), "the deep vent has no exit");
-        int gs = vent.gStand, R = (int) GardensField.UNDER_REACH;
-        assertTrue(gs < -16 && gs >= GardensField.UNDER_LO, "the exit row " + gs);
+        assertNotNull(vent.route, "the deep vent's throat does not run on in a winding tunnel");
+        int gs = (int) vent.route[vent.route.length - 1][2], R = (int) GardensField.UNDER_REACH;
+        assertTrue(gs < -16 && gs >= GardensField.UNDER_LO, "the mouth's row " + gs);
+        assertTrue(gs <= vent.gStand, "the winding tunnel climbs from the throat's level run at row " + vent.gStand + " to its mouth at row " + gs);
         int[] perRow = new int[-GardensField.UNDER_LO];
         int meets = 0;
         List<String> fails = new ArrayList<>();
         GardensExits.Waste.View w = t.wasteView();
         byte[] col = new byte[GardensExits.SLAB], nb = new byte[GardensExits.SLAB];
         int[][] side = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int x = (int) VX - R; x <= (int) VX + R; x++)
-            for (int z = (int) VZ - R; z <= (int) VZ + R; z++) {
+        for (int x = (int) DX - R; x <= (int) DX + R; x++)
+            for (int z = (int) DZ - R; z <= (int) DZ + R; z++) {
                 boolean any = false;
                 for (int y = GardensField.UNDER_LO; y <= -1; y++) {
                     if (!g.throatUnder(x, y, z)) continue;
@@ -185,7 +201,7 @@ class GardensFieldTest {
                     if (y >= -16 && t.fine(x, y + bot, z, 1) >= 0 && fails.size() < 20) fails.add("band 3 shut at a throat block " + x + " " + (y + bot) + " " + z);
                 }
                 if (!any) continue;
-                // the exit: a throat block in its rows with Wasteland air beside or under it, outside the throat
+                // the mouth: a throat block in its rows with Wasteland air beside or under it, outside the throat
                 w.column(x, z, col);
                 for (int y = gs - 1; y <= Math.min(-17, gs + 4); y++) {
                     if (!g.throatUnder(x, y, z)) continue;
@@ -204,11 +220,98 @@ class GardensFieldTest {
             if (c == 0) fails.add("no throat block in row " + y);
             if (y % 5 == 0) rows.append(' ').append(y).append(':').append(c);
         }
-        System.out.printf(Locale.ROOT, "theDeepVentsThroatWindsDownIntoTheWasteland: exit row %d, level %.2f, outlet %.2f %.2f; throat blocks per row%s; %d open Wasteland faces at the exit%n",
-                gs, vent.throatLevel, vent.outletDep, vent.outletLen, rows, meets);
+        System.out.printf(Locale.ROOT, "theDeepVentsThroatWindsDownIntoTheWasteland: level run at row %d (%.2f), a winding tunnel of %d samples to row %d; throat blocks per row%s; %d open Wasteland faces at the mouth%n",
+                vent.gStand, vent.throatLevel, vent.route.length, gs, rows, meets);
         assertTrue(fails.isEmpty(), String.join("\n", fails));
-        assertTrue(meets > 0, "the throat meets no Wasteland tunnel at its exit");
+        assertTrue(meets > 0, "the throat meets no Wasteland tunnel at its mouth");
     }
+
+    /**
+     * The ways down are the only ones from the Deep Gardens to the Wasteland, so each must be walkable both ways (0.30.2):
+     * for the seed's three nearest the origin (a winding tunnel among them), a walk from the throat's mouth on the
+     * vent's floor, by steps of at most a block up or down with head room for the step, comes out in the Wasteland's
+     * own caves under band 3 (and the same steps lead back up). About half the tall deep sites lead down, spread out:
+     * every one that does outranks every other tall deep site within GardensField.DOWN_SPREAD, so no two ways down stand
+     * that close, and every one stands as a live vent with an exit (the search's, or a winding tunnel).
+     */
+    @Test
+    void aboutHalfTheDeepVentsLeadDownAndEachWalksBothWays() {
+        Terrain t = terrain();
+        GardensField g = t.gardens;
+        List<GardensField.Throat> ways = g.throatsNear(0, 0, 1500, 3);
+        assertEquals(3, ways.size(), "ways down near the origin");
+        assertEquals(DX, ways.get(0).x(), 0.05, "the first way down's x");
+        assertEquals(DZ, ways.get(0).z(), 0.05, "the first way down's z");
+        List<String> fails = new ArrayList<>();
+        for (GardensField.Throat w : ways) {
+            String r = walk(t, w);
+            System.out.printf(Locale.ROOT, "aboutHalfTheDeepVentsLeadDownAndEachWalksBothWays: the way down at %.1f %.1f (floor row %d, mouth row %d): %s%n", w.x(), w.z(), w.floorRow(), w.exitRow(), r);
+            if (r.startsWith("STUCK") || r.startsWith("no ")) fails.add(String.format(Locale.ROOT, "the way down at %.1f %.1f: %s", w.x(), w.z(), r));
+        }
+        assertTrue(fails.isEmpty(), String.join("\n", fails));
+        // the half that lead down, over a 3 x 3 km square: about one in two, and none within DOWN_SPREAD of another
+        List<GardensPlan.DeepSite> tall = new ArrayList<>(), down = new ArrayList<>();
+        for (GardensPlan.DeepSite d : t.gardens.plan.deepSitesNear(-1500, -1500, 1500, 1500, 0)) {
+            if (!GardensSites.mayThroat(d)) continue;
+            tall.add(d);
+            if (g.leadsDown(d)) down.add(d);
+        }
+        double share = down.size() / (double) tall.size();
+        System.out.printf(Locale.ROOT, "aboutHalfTheDeepVentsLeadDownAndEachWalksBothWays: %d of %d tall deep sites lead down (%.1f%%)%n", down.size(), tall.size(), 100 * share);
+        assertTrue(tall.size() > 100, "too few tall deep sites to count: " + tall.size());
+        assertTrue(share > 0.4 && share < 0.6, "the share of tall deep sites that lead down: " + share);
+        for (GardensPlan.DeepSite a : down)
+            for (GardensPlan.DeepSite b : down)
+                if (a != b) assertTrue(Math.hypot(a.x() - b.x(), a.z() - b.z()) > GardensField.DOWN_SPREAD,
+                        "two ways down " + Math.hypot(a.x() - b.x(), a.z() - b.z()) + " apart at " + a.x() + " " + a.z());
+    }
+
+    /**
+     * A walk from a way down's mouth on its vent's floor, by steps of at most one block up or down (a step up needs head
+     * room over the spot it leaves, a step down over the spot it reaches), as far as the Wasteland's own air under band 3
+     * (a spot whose feet and head are not the throat's), over the blocks as the game makes them ({@link NoiseVox}): what
+     * it found.
+     */
+    static String walk(Terrain t, GardensField.Throat w) {
+        int bot = t.shape.bottom(Terrain.GARDENS), R = (int) GardensField.UNDER_REACH + 8;
+        int ax = (int) Math.floor(w.x()), az = (int) Math.floor(w.z());
+        NoiseVox v = NoiseVox.build(t, ax - R, az - R, 2 * R + 1, 2 * R + 1, bot + GardensField.UNDER_LO - 1, bot + w.floorRow() + 10);
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        Set<Long> seen = new HashSet<>();
+        int mx = (int) Math.floor(w.mouthX()), mz = (int) Math.floor(w.mouthZ());
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                for (int y = bot + w.floorRow() - 4; y <= bot + w.floorRow() + 4; y++)
+                    if (stands(v, mx + dx, y, mz + dz) && seen.add(key(mx + dx, y, mz + dz))) q.add(new int[]{mx + dx, y, mz + dz, 0});
+        if (q.isEmpty()) return "no standing spot at the mouth";
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        int lowest = Integer.MAX_VALUE, n = 0;
+        while (!q.isEmpty()) {
+            int[] p = q.poll();
+            n++;
+            lowest = Math.min(lowest, p[1]);
+            if (p[1] < bot - 16 && !t.gardens.throatUnder(p[0], p[1] - bot, p[2]) && !t.gardens.throatUnder(p[0], p[1] + 1 - bot, p[2]))
+                return String.format(Locale.ROOT, "walks out into the Wasteland at %d %d %d after %d steps", p[0], p[1], p[2], p[3]);
+            for (int[] d : dirs) {
+                int x = p[0] + d[0], z = p[2] + d[1];
+                for (int dy = 1; dy >= -1; dy--) {
+                    int y = p[1] + dy;
+                    if (dy == 1 && v.rock(p[0], p[1] + 2, p[2])) continue;
+                    if (dy == -1 && v.rock(x, y + 2, z)) continue;
+                    if (!stands(v, x, y, z) || !seen.add(key(x, y, z))) continue;
+                    q.add(new int[]{x, y, z, p[3] + 1});
+                }
+            }
+        }
+        return "STUCK: the lowest spot reached is at Y " + lowest + " (" + n + " spots)";
+    }
+
+    /** Feet and head open over rock, inside the box (outside it all is rock). */
+    private static boolean stands(NoiseVox v, int x, int y, int z) {
+        return v.in(x, y - 1, z) && v.in(x, y + 1, z) && v.rock(x, y - 1, z) && !v.rock(x, y, z) && !v.rock(x, y + 1, z);
+    }
+
+    private static long key(int x, int y, int z) { return ((long) (x & 0x3FFFFF) << 42) | ((long) (z & 0x3FFFFF) << 20) | (y & 0xFFFFF); }
 
     /**
      * The gates into and out of the layer: each passage's centre line is open through the layer's rows (no spire,
@@ -216,7 +319,8 @@ class GardensFieldTest {
      * walk from its floor gets 45 blocks out). Three gates of the seed: the entry of cell 0,-1, where a dead spire grew
      * in the landing, the exit of cell -1,0, where rubble ran into the passage, and the entry of cell 1,-1, which no way
      * left until a lifeline ({@link GardensStoreys#lifeline}) joined it to the caves outside its ring (1 of 32 gates
-     * over 16 cells needed one).
+     * over 16 cells needed one). Since 0.30.2 an exit has no passage ({@link Terrain#bandSealed}: the deep vents' throats
+     * are the only ways down), so only its landing is asked of: it stays a room the caves open into.
      */
     @Test
     void theGatesOpenIntoTheField() throws Exception {
@@ -242,7 +346,7 @@ class GardensFieldTest {
         int bot = t.shape.bottom(Terrain.GARDENS), top = t.shape.top(Terrain.GARDENS);
         Plans.Gate g = t.plans.gate(b, cx, cz);
         String tg = "gate " + b + " of cell " + cx + "," + cz;
-        for (int i = 0; i <= 400; i++) {
+        for (int i = 0; i <= 400 && !t.bandSealed(b); i++) {
             double tt = i / 400.0;
             int x = (int) Math.floor(g.px(tt)), y = (int) Math.floor(g.py(tt)), z = (int) Math.floor(g.pz(tt));
             if (y < bot || y > top) continue;
@@ -641,7 +745,8 @@ class GardensFieldTest {
     /**
      * The field is a pure function of the seed: the per-block pass, fluid, biome and the blocks' codes and colours
      * answer the same on four threads in shuffled order, from a fresh instance whose caches fill while they ask, as on
-     * one (the Deep Gardens' rows over the area, and the rows under the layer the deep vent's throat opens).
+     * one (the Deep Gardens' rows over the area, and the rows under the layer round the first way down, whose throat and
+     * winding tunnel open them).
      */
     @Test
     void theFieldIsPureOnAnyThread() throws Exception {
@@ -652,8 +757,8 @@ class GardensFieldTest {
         int[][] pts = new int[n][];
         for (int k = 0; k < n; k++) {
             if (k % 4 == 3) {
-                // under the layer, round the deep vent
-                int x = (int) VX + r.nextInt(121) - 60, z = (int) VZ + r.nextInt(121) - 60;
+                // under the layer, round the first way down (its throat and its winding tunnel)
+                int x = (int) DX + r.nextInt(161) - 80, z = (int) DZ + r.nextInt(161) - 80;
                 pts[k] = new int[]{x, bot + GardensField.UNDER_LO + r.nextInt(-GardensField.UNDER_LO), z};
             } else pts[k] = new int[]{AX + r.nextInt(AS), bot + r.nextInt(top - bot + 1), AZ + r.nextInt(AS)};
         }
