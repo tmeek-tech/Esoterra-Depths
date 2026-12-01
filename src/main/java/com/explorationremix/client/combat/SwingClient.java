@@ -3,6 +3,7 @@ package com.explorationremix.client.combat;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.SwingAnim.Hand;
 import com.explorationremix.client.rune.fx.RuneCamera;
+import com.explorationremix.mixin.client.ItemInHandRendererAccessor;
 import com.explorationremix.combat.swing.SwingKind;
 import com.explorationremix.combat.swing.SwingMachine;
 import com.explorationremix.combat.swing.SwingNet;
@@ -110,6 +111,12 @@ public final class SwingClient {
         }
 
         SwingAnim.Keys keys() { return SwingAnim.keys(kind, combo, weapon); }
+
+        /** Whether both hands are on the weapon {@code now}: an axe's slam, from as it rises until it is on its way back. */
+        boolean twoHanded(float now) {
+            if (kind != SwingKind.JUMP || !weapon.slam() || cancelAt >= 0.0F || over(now)) return false;
+            return SwingAnim.phase(shape(), Math.max(0.0F, now - start)).back() < 0.5F;
+        }
 
         SwingAnim.Shape shape() {
             return new SwingAnim.Shape(kind, keys(), was, SwingAnim.keys(was, lightCombo, weapon), weapon.windup(was), upgradeAt, land(), hold());
@@ -256,7 +263,17 @@ public final class SwingClient {
         for (Iterator<Map.Entry<Integer, Swing>> it = SWINGS.entrySet().iterator(); it.hasNext(); ) {
             if (it.next().getValue().over(now)) it.remove();
         }
+        // both hands on the axe for its slam: whatever the off hand holds dips out of view (as vanilla lowers a hand whose
+        // item changes), and comes back up as the axe returns to rest
+        Swing own = mc.player == null ? null : SWINGS.get(mc.player.getId());
+        if (own != null && own.twoHanded(now)) {
+            ItemInHandRendererAccessor hands = (ItemInHandRendererAccessor) mc.gameRenderer.itemInHandRenderer;
+            hands.explorationremix$setOffHandHeight(Math.max(0.0F, hands.explorationremix$offHandHeightBefore() - OFF_HAND_DIP));
+        }
     }
+
+    /** How fast the off hand's item dips out of view for a slam (of its full height, a tick): as vanilla lowers a hand. */
+    static final float OFF_HAND_DIP = 0.4F;
 
     @SubscribeEvent
     public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut e) {
@@ -311,13 +328,15 @@ public final class SwingClient {
             send(new SwingNet.Land(seq, (byte) kind.ordinal(), (byte) combo, false, ids.stream().mapToInt(Integer::intValue).toArray()));
             boolean finisher = kind == SwingKind.LIGHT && combo >= w.chain() - 1;
             if (kind == SwingKind.JUMP) {
-                play(p, ERSounds.SWING_SMASH.get(), 1.0F, 1.0F);
+                play(p, w.slam() ? ERSounds.SWING_SLAM.get() : ERSounds.SWING_SMASH.get(), 1.0F, 1.0F);
                 // planted where they came down: no sliding on after the blow
                 Vec3 v = p.getDeltaMovement();
                 p.setDeltaMovement(v.x * 0.25, v.y, v.z * 0.25);
                 lungeWay = Vec3.ZERO;
-                RuneCamera.kick(ids.isEmpty() ? 1.4F : 2.4F, (p.getRandom().nextFloat() - 0.5F) * 0.4F);
-                RuneCamera.shake(ids.isEmpty() ? 0.45F : 0.7F);
+                // an axe's slam jolts harder: the ground heaves under it, whatever it struck
+                float jolt = w.slam() ? 1.35F : 1.0F;
+                RuneCamera.kick((ids.isEmpty() ? 1.4F : 2.4F) * jolt, (p.getRandom().nextFloat() - 0.5F) * 0.4F);
+                RuneCamera.shake((ids.isEmpty() ? 0.45F : 0.7F) * jolt);
                 return;
             }
             if (kind == SwingKind.STRONG) {

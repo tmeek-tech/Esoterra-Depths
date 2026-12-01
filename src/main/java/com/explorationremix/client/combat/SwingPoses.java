@@ -2,6 +2,7 @@ package com.explorationremix.client.combat;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.SwingAnim.Body;
+import com.explorationremix.combat.swing.SwingKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -62,6 +63,45 @@ public final class SwingPoses {
         // the other arm follows the body round
         ModelPart other = right ? m.leftArm : m.rightArm;
         other.yRot += w * by;
+        if (s.kind == SwingKind.JUMP && s.weapon.slam()) {
+            // an axe's slam: both hands on the handle, the other arm the swinging one's mirror, as far as the slam's own
+            // wind-up has risen (it began as a light swing, one-handed)
+            float tau = s.cancelAt >= 0.0F ? s.cancelAt - s.start : Math.max(0.0F, now - s.start);
+            float k = w * SwingAnim.easeOut(SwingAnim.risen(s.shape(), tau));
+            other.xRot = Mth.lerp(k, other.xRot, arm.xRot);
+            other.yRot = Mth.lerp(k, other.yRot, 2.0F * by - arm.yRot);
+            other.zRot = Mth.lerp(k, other.zRot, -arm.zRot);
+            other.z += k * b.armForward();
+            // and as the axe comes down the body bends into the blow, as vanilla bends it to crouch (the lean is the
+            // pose's own): the shoulders and head drop, the hips go back over the legs (one crouching is bent already)
+            float bend = w * SwingAnim.slamBend(s.shape(), tau);
+            if (bend > 0.0F && !m.crouching) {
+                m.body.y += bend * BEND_BODY;
+                m.head.y += bend * BEND_HEAD;
+                m.hat.copyFrom(m.head);
+                m.rightArm.y += bend * BEND_BODY;
+                m.leftArm.y += bend * BEND_BODY;
+                m.rightLeg.z += bend * BEND_HIPS;
+                m.leftLeg.z += bend * BEND_HIPS;
+            }
+        }
+    }
+
+    /** An axe's slam bends the body as a crouch does (model units): the body and shoulders drop, the head more, the hips go back. */
+    static final float BEND_BODY = 3.2F, BEND_HEAD = 4.2F, BEND_HIPS = 3.9F;
+
+    /**
+     * Whether player {@code p} holds their axe in both hands now (its slam raised, or coming down), so that whatever
+     * they hold in the other hand is put away for a moment (as it dips out of view in first person).
+     */
+    public static boolean bothHands(Player p) {
+        if (p.isPassenger() || p.isFallFlying() || p.isSwimming() || GuardClient.guarding(p)) return false;
+        SwingClient.Swing s = SwingClient.swing(p.getId());
+        if (s == null || s.kind != SwingKind.JUMP || !s.weapon.slam() || s.cancelAt >= 0.0F) return false;
+        float now = SwingClient.now(Minecraft.getInstance().getFrameTime());
+        if (s.over(now)) return false;
+        float tau = Math.max(0.0F, now - s.start);
+        return SwingAnim.risen(s.shape(), tau) >= 0.5F && SwingAnim.bodyWeight(s.shape(), tau) >= 0.5F;
     }
 
     /**
@@ -140,6 +180,12 @@ public final class SwingPoses {
             w = SwingAnim.bodyWeight(s.shape(), Math.max(0.0F, now - s.start));
         }
         if (w <= 0.0F) return 0.0F;
+        if (s.kind == SwingKind.JUMP && s.weapon.slam()) {
+            // an axe's slam: raised with its head back over the shoulders, then driven down into the ground ahead
+            float tau = s.cancelAt >= 0.0F ? s.cancelAt - s.start : Math.max(0.0F, now - s.start);
+            float light = (s.lightCombo >= s.weapon.chain() - 1 ? 0.55F : 0.75F) * armX;
+            return w * SwingAnim.slamGrip(s.shape(), tau, light);
+        }
         float k = switch (s.kind) {
             case STRONG -> 1.0F;
             // the smash falls point first, as the chop does

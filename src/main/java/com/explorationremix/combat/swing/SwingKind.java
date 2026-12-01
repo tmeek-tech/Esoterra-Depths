@@ -2,8 +2,9 @@ package com.explorationremix.combat.swing;
 
 /**
  * A light swing (tap the attack button), a strong attack (hold it), or a heavy jump attack (hold it in mid-air, Taran
- * 2026-11-25: the sword rises overhead and smashes down on the creature in front as you land). Strong and jump attacks
- * are the heavy ones: a longer cooldown follows them.
+ * 2026-11-25: the sword rises overhead and smashes down on the creature in front as you land; 2026-12-01, an axe's is a
+ * two-handed slam whose shockwave strikes the creatures round it too). Strong and jump attacks are the heavy ones: a
+ * longer cooldown follows them.
  */
 public enum SwingKind {
     LIGHT, STRONG, JUMP;

@@ -151,11 +151,18 @@ class SwingMachineTest {
         assertTrue(log2.lands.isEmpty(), log2.events.toString());
     }
 
+    /** Taran 2026-12-01: an axe held in mid-air slams down as the player lands, and the axe's own 2.2 s cooldown follows. */
     @Test
-    void anAxeHeldInMidAirMakesAStrongAttackAndATapInMidAirIsALightSwing() {
-        Log axe = run(new SwingMachine(WeaponProfile.AXE), 40, k -> k == 1, k -> k >= 1 && k < 30, jump(0, 11));
-        assertTrue(axe.has("4 upgrade"), axe.events.toString());
-        assertTrue(axe.lands.stream().allMatch(l -> l[2] == SwingKind.STRONG.ordinal()), axe.events.toString());
+    void anAxeHeldInMidAirSlamsAndATapInMidAirIsALightSwing() {
+        SwingMachine m = new SwingMachine(WeaponProfile.AXE);
+        Log axe = run(m, 40, k -> k == 1, k -> k >= 1 && k < 40, jump(0, 11));
+        assertTrue(axe.has("4 upgrade JUMP"), axe.events.toString());
+        assertTrue(axe.has("12 land JUMP 0"), axe.events.toString());
+        assertEquals(1, axe.lands.size(), axe.events.toString());
+        assertTrue(m.cooldownFromStrong() && m.cooldownTotal() == WeaponProfile.AXE.heavyCooldown() && m.cooldownTotal() == 44, "2.2 s");
+        // pressed late: on the ground from 11, but down only as the axe's slower wind-up allows (on 13)
+        Log late = run(new SwingMachine(WeaponProfile.AXE), 40, k -> k == 4, k -> k >= 4 && k < 40, jump(0, 10));
+        assertTrue(late.has("7 upgrade JUMP") && late.has("13 land JUMP 0"), late.events.toString());
         Log tap = run(new SwingMachine(SWORD), 40, k -> k == 1, k -> k == 1, jump(0, 11));
         assertTrue(tap.has("5 land LIGHT 0"), tap.events.toString());
     }

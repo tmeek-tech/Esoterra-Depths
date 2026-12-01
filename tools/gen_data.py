@@ -1400,7 +1400,7 @@ def creature_data():
 
 
 # Entities that are not creatures (creatures.py names those): 0.5.1's lava bomb, thrown by the Caldera's eruptions.
-ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune"}
+ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune", "ground_heave": "Heaving Ground"}
 
 
 def lang(extra):

@@ -131,6 +131,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(EntityType.SKELETON, UndeadRenderers.Skeletons::new);
         // 0.9.0: the eruptions' lava bombs, a spinning glowing block of magma in a halo
         event.registerEntityRenderer(EREntities.LAVA_BOMB.get(), LavaBombRenderer::new);
+        // 2026-12-01: the ground heaving round an axe's slam, its floor's blocks drawn lifted
+        event.registerEntityRenderer(EREntities.GROUND_HEAVE.get(), com.explorationremix.client.render.GroundHeaveRenderer::new);
         // 0.20.6: the tube worms' plumes, moving
         event.registerBlockEntityRenderer(EREntities.TUBE_WORMS_TILE.get(), TubeWormsRenderer::new);
         // 0.30.0: the stone chest, its lid sliding back
