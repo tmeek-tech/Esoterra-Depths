@@ -3,7 +3,8 @@
 (lower and heavier), a strong attack's thrust (sharp, with a thin ring of steel), the rising hum as a held swing turns
 strong, the quiet shimmer and note of a rune sword's ready light (0.12.2: subtler than 0.12.0's chime, which 0.12.1
 dropped), and the hunters' wind-ups: half a second that swells into the strike (the Mossback's throaty intake and
-growl, the Skein's clicks running faster and faster), so the strike can be timed by ear. Built from tones and filtered
+growl, the Skein's clicks running faster and faster), so the strike can be timed by ear. 2026-12-01: an axe's two-handed
+slam into the ground (a deeper boom, then the ground's rumble and stones settling). Built from tones and filtered
 noise with the helpers in synth_sounds.py. Deterministic.
 
 Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/swing/*.ogg,
@@ -156,6 +157,46 @@ def smash(rng):
     return S.normalize_peak(S.fade_edges(x, 0.004), -1.5)
 
 
+def slam(rng):
+    """An axe's two-handed jump attack (2026-12-01) coming down: a heavy rush of air as the axe falls, a deep boom as it
+    meets the ground with a crunch of broken grit, then the ground heaving round it: a low rumble rolling out and a
+    patter of stones settling back."""
+    dur = 1.1
+    n = secs(dur)
+    t = np.arange(n) / SR
+    hit = 0.16
+    rush = whoosh(rng, hit + 0.05, 190, 860, 330, 0.8, 1.2, q=0.9)
+    x = np.zeros(n)
+    x[:len(rush)] += S.normalize_peak(rush, 0.0) * 0.72
+    tt = np.maximum(0, t - hit)
+    on = t >= hit
+    # the boom: a low sine falling from about 100 to 50 Hz, struck hard
+    f = 50 * (1 + 1.0 * np.exp(-tt / 0.035))
+    boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.17) * on
+    body = S.filt(rng.standard_normal(n), S.bandpass(rng.uniform(110, 140), 1.0)) * np.exp(-tt / 0.1) * on
+    crunch = S.filt(rng.standard_normal(n), S.bandpass(1500, 0.7)) * np.exp(-tt / 0.05) * on
+    crack = S.filt(rng.standard_normal(n), S.lowpass(4500, 2)) * np.exp(-tt / 0.01) * on
+    # the heave: a low rumble swelling just after the hit and rolling away
+    rumble = S.filt(rng.standard_normal(n), S.lowpass(150, 2)) * np.minimum(1, tt / 0.05) * np.exp(-tt / 0.22) * on
+    # stones settling: short clicks, thinning out
+    patter = np.zeros(n)
+    k = secs(0.012)
+    for _ in range(int(rng.integers(18, 26))):
+        at = hit + 0.12 + rng.exponential(0.18)
+        if at > dur - 0.06:
+            continue
+        i = secs(at)
+        patter[i:i + k] += rng.standard_normal(k) * np.exp(-np.arange(k) / (SR * 0.003)) * rng.uniform(0.3, 1.0) \
+            * np.exp(-(at - hit) / 0.35)
+    patter = S.filt(patter, S.bandpass(rng.uniform(2300, 3000), 1.2))
+    x += boom * 1.0 + body / (np.std(body[on]) + 1e-9) * 0.3 + crunch / (np.std(crunch[on]) + 1e-9) * 0.14 \
+        + crack / (np.std(crack[on]) + 1e-9) * 0.22 + rumble / (np.std(rumble[on]) + 1e-9) * 0.35 \
+        + patter / (np.max(np.abs(patter)) + 1e-9) * 0.22
+    wet = S.convolve(x, S.reverb_ir(0.7, rng, 0.16, lp=1500))[:n]
+    x = S.filt(x + 0.3 * wet, S.lowpass(6500, 2))
+    return S.normalize_peak(S.fade_edges(x, 0.004), -1.5)
+
+
 def metal(rng, t, partials, at):
     """Struck metal from {at} seconds: (frequency, amplitude, decay) partials, each a little out of tune."""
     tt = np.maximum(0, t - at)
@@ -302,6 +343,7 @@ SETS = [
     ("swing", "charge", charge, 2, 4400),
     ("runes", "ready", ready, 2, 4500),
     ("swing", "smash", smash, 2, 4800),
+    ("swing", "slam", slam, 2, 5400),
     ("guard", "raise", guard_raise, 2, 4900),
     ("guard", "block", guard_block, 3, 5000),
     ("guard", "parry", guard_parry, 2, 5100),

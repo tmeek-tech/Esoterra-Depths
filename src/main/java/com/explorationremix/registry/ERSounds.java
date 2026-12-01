@@ -120,6 +120,8 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> RUNES_READY = register("runes.ready");
     // 0.22.7: a sword's heavy jump attack coming down, and a sword's guard (combat.guard): raised, a blow taken on it, a parry
     public static final RegistryObject<SoundEvent> SWING_SMASH = register("swing.smash");
+    // 2026-12-01: an axe's jump attack, a two-handed slam into the ground (combat.swing.AxeSlam)
+    public static final RegistryObject<SoundEvent> SWING_SLAM = register("swing.slam");
     public static final RegistryObject<SoundEvent> GUARD_RAISE = register("guard.raise");
     public static final RegistryObject<SoundEvent> GUARD_BLOCK = register("guard.block");
     public static final RegistryObject<SoundEvent> GUARD_PARRY = register("guard.parry");

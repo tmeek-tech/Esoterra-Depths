@@ -133,8 +133,29 @@ public final class SwingAnim {
             new Body(-2.95F, 0.15F, 0.0F, 0.0F, 0.1F, -0.15F),
             new Body(-0.45F, -0.1F, 0.0F, -1.8F, -0.05F, 0.38F));
 
+    // An axe's heavy jump attack (2026-12-01, Taran's card: both hands straight overhead, then down the middle into the
+    // ground): the axe raised high overhead, its head up out of view; brought straight down through the middle of the
+    // view, ending with its head driven into the ground just ahead and the handle running back to the hands. Third
+    // person, both arms go up over the head together (SwingPoses puts the other hand on the handle too), the body
+    // leaning back a little; then both come down before the body as it bends into the blow (SwingPoses bends it as a
+    // crouch does), the fists low before the knees.
+    static final Keys AXE_SLAM = new Keys(
+            Hand.of(-0.603F, 0.827F, 0.202F, 89.1F, -22.4F, 46.7F),
+            Hand.of(-0.584F, 0.674F, 0.142F, 108.0F, -26.6F, -27.9F),
+            Hand.of(-0.407F, 0.4F, 0.162F, -137.6F, -29.4F, 175.6F),
+            0.3F,
+            new Body(-2.9F, 0.0F, 0.42F, 0.0F, 0.0F, -0.12F),
+            new Body(-0.65F, -0.42F, 0.0F, -1.6F, 0.0F, 0.5F));
+
+    /**
+     * Third person, the axe's turn in the fists through its slam (radians, as SwingPoses' grip turn): raised, its head
+     * back over the shoulders; come down, its head in the ground a block ahead, the handle slanting back up to the fists
+     * (checked in the rig's held-item model: the head ends a fifth of a block off the ground, 41 degrees off upright).
+     */
+    static final float SLAM_GRIP_UP = -0.6F, SLAM_GRIP_DOWN = -1.3F;
+
     static Keys keys(SwingKind kind, int combo, WeaponProfile w) {
-        if (kind == SwingKind.JUMP) return SMASH;
+        if (kind == SwingKind.JUMP) return w.slam() ? AXE_SLAM : SMASH;
         if (kind == SwingKind.STRONG) return THRUST;
         if (combo >= w.chain() - 1) return CHOP;
         return combo % 2 == 0 ? SLASH : BACKHAND;
@@ -328,6 +349,30 @@ public final class SwingAnim {
         if (ph.cut > 0.0F) b = b.lerp(s.keys.bodyFollow, easeInOut(ph.cut));
         return b;
     }
+
+    /**
+     * How far a heavy swing's own wind-up has risen {@code tau} ticks in, 0 to 1: from when it turned heavy (a jump
+     * attack's in {@link #JUMP_RISE}, a strong attack's by the thrust); one that was heavy from its start, as its wind-up.
+     */
+    static float risen(Shape s, float tau) {
+        if (!s.kind.heavy()) return 0.0F;
+        if (s.upgradeAt < 0.0F) return phase(s, tau).windup;
+        float riseEnd = s.kind == SwingKind.JUMP ? s.upgradeAt + JUMP_RISE : s.land - THRUST_LEAD;
+        return Mth.clamp((tau - s.upgradeAt) / Math.max(0.5F, riseEnd - s.upgradeAt), 0.0F, 1.0F);
+    }
+
+    /**
+     * Third person, the axe's turn in the fists {@code tau} ticks into its slam: from the light swing's turn
+     * ({@code lightTurn}, the slam began as one) to the slam's own as it rises, then down with the cut.
+     */
+    static float slamGrip(Shape s, float tau, float lightTurn) {
+        Phase ph = phase(s, tau);
+        float raised = Mth.lerp(easeOut(risen(s, tau)), lightTurn, SLAM_GRIP_UP);
+        return Mth.lerp(easeInOut(ph.cut), raised, SLAM_GRIP_DOWN);
+    }
+
+    /** Third person, how far the body bends into an axe's slam {@code tau} ticks in, 0 to 1: as far as its cut has come. */
+    static float slamBend(Shape s, float tau) { return easeInOut(phase(s, tau).cut); }
 
     /** How much a third-person pose holds: all of it until the way back, then less and less. */
     static float bodyWeight(Shape s, float tau) { return 1.0F - smooth(phase(s, tau).back); }

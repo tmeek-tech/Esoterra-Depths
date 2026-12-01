@@ -116,7 +116,8 @@ public final class Swordplay {
             s.hit.clear();
             show(p, seq, SwingNet.LANDED, kind, s.landCombo);
             whoosh(p, kind, s.landCombo, w);
-            if (kind == SwingKind.JUMP) smash(p, level, targets.length > 0);
+            // a sword's jump attack: dust off the ground in front (an axe's slam heaves the ground once its blow is dealt)
+            if (kind == SwingKind.JUMP && !w.slam()) smash(p, level, targets.length > 0);
         }
         int most = s.landKind == SwingKind.STRONG ? STRONG_TARGETS : 1;
         for (int id : targets) {
@@ -127,9 +128,11 @@ public final class Swordplay {
             if (!s.hit.add(root.getId())) continue;
             strike(p, e, s.landKind, s.landCombo, w, s.landDrop);
         }
+        // an axe's jump attack (2026-12-01): after its blow, the shockwave round where the axe met the ground
+        if (!lunge && kind == SwingKind.JUMP && w.slam() && p.isAlive()) AxeSlam.land(p, level, s.landDrop, s.hit);
     }
 
-    /** A jump attack's landing: the thud of the blade and the player coming down, and dust off the ground in front. */
+    /** A sword's jump attack's landing: the thud of the blade and the player coming down, and dust off the ground in front. */
     private static void smash(ServerPlayer p, ServerLevel level, boolean struck) {
         Vec3 look = p.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0.0, look.z);
@@ -173,7 +176,7 @@ public final class Swordplay {
 
     /** The swing's whoosh, for everyone near but the swinger (their own game plays it the moment it lands). */
     private static void whoosh(ServerPlayer p, SwingKind kind, int combo, WeaponProfile w) {
-        if (kind == SwingKind.JUMP) sound(p, ERSounds.SWING_SMASH.get(), 1.0F, 1.0F);
+        if (kind == SwingKind.JUMP) sound(p, w.slam() ? ERSounds.SWING_SLAM.get() : ERSounds.SWING_SMASH.get(), 1.0F, 1.0F);
         else if (kind == SwingKind.STRONG) sound(p, ERSounds.SWING_THRUST.get(), 1.0F, 1.0F);
         else if (combo >= w.chain() - 1) sound(p, ERSounds.SWING_HEAVY.get(), 0.9F, 1.0F);
         else sound(p, ERSounds.SWING_LIGHT.get(), 0.8F, 1.0F);
