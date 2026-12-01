@@ -1250,6 +1250,11 @@ def biome_modifiers():
     write(os.path.join(DATA, "forge", "biome_modifier", "remove_iw_cave_icicles.json"), {
         "type": "forge:remove_features", "biomes": [f"{MOD}:frozen_rootvaults", f"{MOD}:frost_fern_grotto"],
         "features": "immersive_weathering:icicles", "steps": "top_layer_modification"})
+    # No vanilla bats anywhere (0.30.7, Taran: "Remove vanilla bats everywhere."): every biome of every mod and dimension
+    # (WWOO's vanilla biome files list them as vanilla does) drops vanilla's bat from its spawns, after every mod has
+    # added its own. The mod's own biomes list none (worldgen.spawners); creature/VanillaBats turns away the rest.
+    write(os.path.join(DATA, "forge", "biome_modifier", "no_vanilla_bats.json"), {
+        "type": "forge:remove_spawns", "biomes": {"type": "forge:any"}, "entity_types": "minecraft:bat"})
 
 
 def creature_data():
