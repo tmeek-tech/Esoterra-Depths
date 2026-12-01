@@ -51,9 +51,10 @@ package com.explorationremix.world.terrain;
  *
  * <p>The Root Vaults' tunnels (the warrens) keep off the sea (Taran, 2026-12-01: "Remove the empty rootvaults underneath
  * oceans"; since 0.14.3 they had run on under the sea floor bare, with no Root Vaults there): both fields of each sheet
- * climb toward the sea ({@link #SEA_NEAR}), so their zero lines, and the tunnels along them, bend round some 25 to 40
- * blocks short of the shore and come back the way they came. None runs under an ocean or a beach and none ends blind,
- * as a cut would leave them. See {@link #keepOffSeas}.
+ * climb toward the sea ({@link #SEA_FAR}), gently at first, so their zero lines, and the tunnels along them, bend round
+ * and come back where the climb meets each field's own depth: the network frays out over the last 70 or so blocks
+ * before the shore in loops of its own kind, most of its lines turning 30 to 65 blocks out and none nearer than about 20.
+ * None runs under an ocean or a beach and none ends blind, as a cut would leave them. See {@link #keepOffSeas}.
  *
  * <p>All of it is a pure function of the seed, the surface ({@link Overhead}) and the pack's density: safe on any
  * thread, the same on every call. Everything a column needs that does not depend on y is computed once per column and
@@ -140,19 +141,23 @@ public final class UpperShapes {
     /** The shapes' biomes stop this far from a river, so its walls keep the pack's look (a biome cell reaches 3.5 blocks). */
     static final double RIVER_BIOME = 5;
     /**
-     * The warrens keep off the sea (see the class notes): both fields of each sheet climb by up to {@link #SEA_BIAS} (more
-     * than either field ever reaches) between {@link #SEA_FAR} and {@link #SEA_NEAR} blocks from the sea ({@link #seaDist}),
-     * eased in and out, so no zero line, and no tunnel, comes nearer than SEA_NEAR; most bend round where the climb meets
-     * their field's own depth, 25 to 40 blocks out. Lines bend, they are never cut, so the tunnels still loop.
+     * The warrens keep off the sea (see the class notes): both fields of each sheet climb toward it ({@link #seaClimb}),
+     * from {@link #SEA_FAR} blocks out ({@link #seaDist}) by {@link #SEA_EASE_BIAS} to {@link #SEA_EASE}, about as steeply
+     * as the fields themselves slope (a steeper climb bends every line the same way and strings them into one tunnel along
+     * the shore), and then from {@link #SEA_STEEP} on, steeply, to {@link #SEA_BIAS} at {@link #SEA_NEAR} (more than either
+     * field ever reaches), so no zero line, and no tunnel, comes nearer than SEA_NEAR. A field's lines bend round where the
+     * climb meets its own depth: where the field lies shallow far out, where it lies deep near (it lies under 0.16 deep
+     * over half the ground, over 0.5 on one part in a hundred, never over 0.75). Lines bend, they are never cut, so the
+     * tunnels still loop.
      */
-    public static final double SEA_NEAR = 14, SEA_FAR = 44, SEA_BIAS = 1.5;
+    public static final double SEA_FAR = 70, SEA_EASE = 24, SEA_EASE_BIAS = 0.5, SEA_STEEP = 26, SEA_NEAR = 12, SEA_BIAS = 1.5;
     /**
      * Past the bend, the warrens' open space is shut this far from the nearest block of the sea (a room wider than the
      * margin the bend leaves), rounded off over {@link #SEA_SOFT}: the rock under a shore stays whole.
      */
     public static final double SEA_KEEP = 4, SEA_SOFT = 4;
     /** How far the sea is looked for round a 4x4 cell, in cells: past {@link #SEA_FAR} and the cells' blend. */
-    private static final int SEA_REACH = 14;
+    private static final int SEA_REACH = 20;
     /** The sea's distance where none lies in reach (blocks). */
     public static final float SEA_NONE = 4 * (SEA_REACH + 1);
 
@@ -253,7 +258,7 @@ public final class UpperShapes {
     private final RiverField rivers;
     /** Whether the shapes keep off the rivers (the config's choice; off, they run through them as before 0.30.3). */
     private final boolean keepRivers;
-    /** Whether the warrens keep off the sea (the config's choice; off, they run on under it as before 0.30.8). */
+    /** Whether the warrens keep off the sea (the config's choice; off, they run on under it as before 0.31.3). */
     private final boolean keepSeas;
     public final boolean warrens, rifts, halls, sinkholes;
     /** Vanilla's worm tunnels (the cave carver) above the old floor: off unless asked for (the canyons stay). */
@@ -357,7 +362,7 @@ public final class UpperShapes {
     /** True where the shapes keep off Tectonic's rivers ({@link #RIVER_KEEP}). */
     public boolean keepOffRivers() { return keepRivers; }
 
-    /** True where the warrens keep off the sea ({@link #SEA_NEAR}). */
+    /** True where the warrens keep off the sea ({@link #SEA_FAR}). */
     public boolean keepOffSeas() { return keepSeas; }
 
     /** Tectonic's rivers the shapes keep off, or null. */
@@ -629,16 +634,9 @@ public final class UpperShapes {
         double f2 = wC[i].noise2((x - wz) / 85.0 + 9, (z + wx) / 85.0 + 9, g);
         double g2x = (g[0] * (1 - wzx) + g[1] * wxx) / 85.0, g2z = (-g[0] * wzz + g[1] * (1 + wxz)) / 85.0;
         // the sea (Taran, 2026-12-01: "Remove the empty rootvaults underneath oceans"): both fields climb toward it, so
-        // their zero lines bend round short of it and come back, never cut (see SEA_NEAR)
+        // their zero lines bend round short of it and come back, never cut (see SEA_FAR)
         if (c.seaD < SEA_FAR) {
-            double t = (SEA_FAR - c.seaD) / (SEA_FAR - SEA_NEAR), b, db;
-            if (t >= 1) {
-                b = SEA_BIAS;
-                db = 0;
-            } else {
-                b = SEA_BIAS * t * t * (3 - 2 * t);
-                db = SEA_BIAS * 6 * t * (1 - t) / (SEA_FAR - SEA_NEAR);
-            }
+            double b = seaClimb(c.seaD), db = seaClimbSlope(c.seaD);
             // the climb's slope: up toward the sea, against the distance's own
             double bx = -db * c.seaGx, bz = -db * c.seaGz;
             f1 += b;
@@ -880,6 +878,22 @@ public final class UpperShapes {
      * {@link #SEA_REACH} cells, and with the sea not kept off.
      */
     public double seaDist(int x, int z) { return column(x, z).seaD; }
+
+    /**
+     * How far both fields of a sheet climb at {@code d} blocks from the sea ({@link #SEA_FAR}): a gentle climb of
+     * {@link #SEA_EASE_BIAS} from SEA_FAR in to {@link #SEA_EASE}, then a steep one to {@link #SEA_BIAS} from
+     * {@link #SEA_STEEP} in to {@link #SEA_NEAR}, each eased in and out.
+     */
+    static double seaClimb(double d) {
+        return SEA_EASE_BIAS * smooth((SEA_FAR - d) / (SEA_FAR - SEA_EASE))
+                + (SEA_BIAS - SEA_EASE_BIAS) * smooth((SEA_STEEP - d) / (SEA_STEEP - SEA_NEAR));
+    }
+
+    /** How fast {@link #seaClimb} rises per block nearer the sea. */
+    static double seaClimbSlope(double d) {
+        return SEA_EASE_BIAS * smoothSlope((SEA_FAR - d) / (SEA_FAR - SEA_EASE)) / (SEA_FAR - SEA_EASE)
+                + (SEA_BIAS - SEA_EASE_BIAS) * smoothSlope((SEA_STEEP - d) / (SEA_STEEP - SEA_NEAR)) / (SEA_STEEP - SEA_NEAR);
+    }
 
     /**
      * The warrens' distance {@code d} at a column, shut within {@link #SEA_KEEP} of the sea's nearest block, rounded off
@@ -3637,6 +3651,9 @@ public final class UpperShapes {
         t = t < 0 ? 0 : (t > 1 ? 1 : t);
         return t * t * (3 - 2 * t);
     }
+
+    /** The slope of {@link #smooth} at t. */
+    static double smoothSlope(double t) { return t <= 0 || t >= 1 ? 0 : 6 * t * (1 - t); }
 
     static double lerp(double t, double a, double b) { return a + t * (b - a); }
 

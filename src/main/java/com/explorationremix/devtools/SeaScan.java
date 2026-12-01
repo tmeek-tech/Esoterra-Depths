@@ -21,8 +21,8 @@ import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
- * {@code /remix seas}: the Root Vaults' tunnels (the warrens) against the sea ({@link UpperShapes#SEA_NEAR}): they bend
- * round short of every ocean and beach and come back. Both read the shapes' own functions, without making any chunk.
+ * {@code /remix seas}: the Root Vaults' tunnels (the warrens) against the sea ({@link UpperShapes#SEA_FAR}): they thin
+ * out toward every ocean and beach, bending round short of it and coming back. Both read the shapes' own functions, without making any chunk.
  * <ul>
  *     <li>{@code find [radius]} (default 800): on a 4-block grid, the sea's columns, the land's near it and the land's
  *     further off, and how many of each the warrens open under now and would with the sea not kept off; the nearest

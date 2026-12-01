@@ -77,7 +77,7 @@ public interface Overhead {
      * @param cover    what covers the ground ({@link Cover#FOREST} wherever trees grow)
      * @param cold     the surface biome is cold: snow falls on it (taigas, groves, snowy and frozen biomes)
      * @param sea      the sea or its shore: an ocean or a beach (a river is wet but not the sea). The Root Vaults' tunnels
-     *                 keep off it (see {@code UpperShapes.SEA_NEAR})
+     *                 keep off it (see {@code UpperShapes.SEA_FAR})
      */
     record Surface(int y, RootKind trees, boolean wet, boolean ravineOk, Cover cover, boolean cold, boolean sea) {
         /** A warm surface whose cover follows its trees: a forest, or nothing in particular; never the sea. */

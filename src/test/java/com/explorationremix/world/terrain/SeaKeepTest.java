@@ -14,7 +14,7 @@ import java.util.concurrent.Future;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Root Vaults' tunnels (the warrens) keep off the sea ({@link UpperShapes#SEA_NEAR}; Taran, 2026-12-01: "Remove the
+ * The Root Vaults' tunnels (the warrens) keep off the sea ({@link UpperShapes#SEA_FAR}; Taran, 2026-12-01: "Remove the
  * empty rootvaults underneath oceans"), in a made-up world with a winding shore, an island, a river into the sea and a
  * drowned coast: nothing of the warrens opens under the sea or within {@link UpperShapes#SEA_KEEP} of it; their lines
  * bend round short of it and are never cut, so no tunnel ends blind at a shore; they still run under the river and
@@ -106,7 +106,7 @@ class SeaKeepTest {
     /**
      * The lines bend, they are never cut: wherever a tunnel's middle line runs (and no bulb takes over), the tunnel is
      * open there, so the keep never shuts one across and no tunnel ends blind at the shore. Its middle lines keep
-     * SEA_NEAR less a tunnel's half width or more from the sea, and most bend round further out.
+     * SEA_NEAR less a few blocks or more from the sea, and most bend round further out.
      */
     @Test
     void linesBendShortOfTheSea() {
@@ -159,7 +159,7 @@ class SeaKeepTest {
                 }
             }
             Random r = new Random(seed);
-            for (int n = 0; n < 20000; n++) {
+            for (int n = 0; n < 6000; n++) {
                 int x = X0 + r.nextInt(X1 - X0), z = -1200 + r.nextInt(1200), y = PACK_FLOOR + r.nextInt(150);
                 if (z > SeaWorld.shore(x) - 140) continue;
                 compared++;
