@@ -30,11 +30,14 @@ import java.util.zip.ZipFile;
  * (0.23.8) and as they move now, on vanilla's own models and textures, with an mp4 and a contact sheet per scene.
  * <p>
  * {@code -Dfoes.clips=<dir>} writes them ({@code -Dfoes.only=zombie-slam,spider} for some), {@code -Dfoes.fps} (30),
- * {@code -Dfoes.assets} the game's client-extra jar for the textures.
+ * {@code -Dfoes.assets} the game's client-extra jar for the textures, {@code -Dfoes.versus=full} the left side as 0.29.3
+ * drew it (its wind-ups in full) instead of 0.23.8.
  */
 @Tag("slow")
 class FoeClips {
     private static final int W = 480, H = 400, SS = 2;
+    /** Set {@code -Dfoes.versus=full} to draw the left side as 0.29.3 drew it (full wind-ups) instead of 0.23.8's poses. */
+    private static final boolean FULL = "full".equals(System.getProperty("foes.versus"));
     private static final int SKY = 0x232831, TILE_A = 0x56604f, TILE_B = 0x4b5446;
 
     /** One mob in a scene: what the script says it does, and how it moves about. */
@@ -56,7 +59,8 @@ class FoeClips {
             this.x = x;
             this.z = z;
             this.yaw = yaw;
-            before = new FoeStage.Mob(kind, seed, true);
+            before = new FoeStage.Mob(kind, seed, !FULL);
+            if (FULL) before.d.windup = 1.0F;
             after = new FoeStage.Mob(kind, seed, false);
             FoeStage.copy(after.d, d);
         }
@@ -464,9 +468,9 @@ class FoeClips {
         // each side's label over its picture
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
         g.setColor(new Color(0xb8bcc6));
-        g.drawString("before (0.23.8)", 10, 45);
+        g.drawString(FULL ? "0.29.3 (full wind-ups)" : "before (0.23.8)", 10, 45);
         g.setColor(new Color(0xe8eaf0));
-        g.drawString("now (0.29.3)", W + 14, 45);
+        g.drawString(FULL ? "now (0.31.8, a little smaller)" : "now (0.31.8)", W + 14, 45);
         g.dispose();
         return img;
     }
