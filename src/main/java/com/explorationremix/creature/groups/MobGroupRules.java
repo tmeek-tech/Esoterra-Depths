@@ -6,11 +6,15 @@ package com.explorationremix.creature.groups;
  * holds together.
  *
  * <p>Taran's ask (2026-11-17) and card answers: creepers and slimes in the green Upper Caves (lush caves, the Frost Fern
- * Grotto, Root Vaults, frozen Root Vaults and Silver Fern Rifts); zombies and skeletons together on the surface in woods
- * and savannas; spiders and witches, in separate groups, in dark oak forests; husks in deserts, strays on snowy open
- * land and drowned in rivers and oceans, each in groups of their own kind; nowhere else any of vanilla's hostile mobs
- * but a lone enderman now and then. Groups of 3 to 5 (witch covens of 2), two or three of each home round a player, that
- * roam together and fight together.
+ * Grotto, Root Vaults, frozen Root Vaults and Silver Fern Rifts); zombies and skeletons on the surface in woods and
+ * savannas; spiders and witches, in separate groups, in dark oak forests; husks in deserts, strays on snowy open land and
+ * drowned in rivers and oceans, each in groups of their own kind; nowhere else any of vanilla's hostile mobs but a lone
+ * enderman now and then. Groups of 3 to 5 (witch covens of 2), two or three of each home round a player, that roam
+ * together and fight together.
+ *
+ * <p>Zombies and skeletons came out together, a skeleton leading, until Taran asked for them apart on 1 Dec 2026 ("Keep
+ * zombies and skeletons in separate groups"): a woods group is now all zombies or all skeletons, about half each, in all
+ * the woods (card answer), and the two kinds share the woods' two or three groups round a player.
  */
 public final class MobGroupRules {
     private MobGroupRules() {}
@@ -20,8 +24,10 @@ public final class MobGroupRules {
 
     /** What a group is made of, and the home it lives in. */
     public enum Kind {
-        /** Zombies and skeletons together, a skeleton leading (it heads for shade by day, and the zombies keep near it). */
-        UNDEAD(Home.WOODS),
+        /** Zombies, now and then a zombie villager among them, as the biome's own list weighs them. */
+        ZOMBIES(Home.WOODS),
+        /** Skeletons (each heads for shade by day, as vanilla's do). */
+        SKELETONS(Home.WOODS),
         SPIDERS(Home.DARK_OAK),
         WITCHES(Home.DARK_OAK),
         CREEPERS(Home.GREEN_CAVES),
@@ -35,7 +41,27 @@ public final class MobGroupRules {
         Kind(Home home) { this.home = home; }
 
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
+
+        /**
+         * The kind a member's saved group names, or null when it names none: a member of an old mixed group (saved as
+         * "undead" before zombies and skeletons were parted) goes with the others of its own kind, see {@link #LEGACY_UNDEAD}.
+         */
+        @javax.annotation.Nullable
+        public static Kind saved(String id, boolean skeleton) {
+            if (LEGACY_UNDEAD.equals(id)) return skeleton ? SKELETONS : ZOMBIES;
+            try {
+                return valueOf(id.toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
     }
+
+    /**
+     * What a mixed group of zombies and skeletons was saved as before they were parted: such a group, met again in an old
+     * world, splits into its zombies and its skeletons, each a group of its own (a straggler of one is no group, as ever).
+     */
+    public static final String LEGACY_UNDEAD = "undead";
 
     // ------------------------------------------------------------------------------------------------ distances
 
@@ -79,6 +105,8 @@ public final class MobGroupRules {
     public static final double WITCH_SHARE = 0.25;
     /** One green cave group in this many is slimes; the rest are creepers. */
     public static final double SLIME_SHARE = 0.5;
+    /** One woods group in this many is skeletons; the rest are zombies (Taran: "both in all the woods", about half each). */
+    public static final double SKELETON_SHARE = 0.5;
     /** A cave spider's share of a dark oak pack is its share of the biome's spider spawns times this. */
     public static final double CAVE_SPIDER_DAMPING = 0.5;
 
@@ -132,7 +160,7 @@ public final class MobGroupRules {
     /** Which kind of group a home gets ({@code roll} uniform in [0, 1)). */
     public static Kind kindFor(Home home, double roll) {
         return switch (home) {
-            case WOODS -> Kind.UNDEAD;
+            case WOODS -> roll < SKELETON_SHARE ? Kind.SKELETONS : Kind.ZOMBIES;
             case DARK_OAK -> roll < WITCH_SHARE ? Kind.WITCHES : Kind.SPIDERS;
             case GREEN_CAVES -> roll < SLIME_SHARE ? Kind.SLIMES : Kind.CREEPERS;
             case DESERT -> Kind.HUSKS;
@@ -156,13 +184,6 @@ public final class MobGroupRules {
     /** The fewest of a group that must find room to come out at all: all of a coven, else three (or all of a smaller one). */
     public static int fewest(Kind kind, int size) {
         return kind == Kind.WITCHES ? size : Math.min(size, 3);
-    }
-
-    /** How many skeletons a mixed group of {@code size} has: at least one of each, the split even. */
-    public static int skeletons(int size, double roll) {
-        if (size <= 1) return size;
-        int n = 1 + (int) (Math.max(0.0, Math.min(0.999999, roll)) * (size - 1));
-        return Math.max(1, Math.min(size - 1, n));
     }
 
     /**
@@ -201,8 +222,8 @@ public final class MobGroupRules {
 
     /**
      * Whether a blow is held back: a grouped monster's arrow, trident, potion or bite does not hurt another grouped
-     * monster, of its own group or the next, so groups never fall out among themselves (a skeleton shooting at you past
-     * a zombie, when two groups close on you together). A creeper's blast still hurts everything round it, and a monster
+     * monster, of its own group or the next, so groups never fall out among themselves (a skeleton group shooting at you
+     * past a zombie group, when two groups close on you together). A creeper's blast still hurts everything round it, and a monster
      * in no group fights as in vanilla.
      */
     public static boolean spared(boolean attackerGrouped, boolean victimGrouped, boolean explosion) {

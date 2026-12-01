@@ -341,7 +341,8 @@ Vanilla's hostile mobs come out in groups of their own kind, each kind in its ow
 spawns in the overworld:
 
 * **Woods and savannas** (forests, taigas, jungles, swamps, savannas, cherry groves, wooded badlands; under trees, not
-  in their open patches): zombies and skeletons together, a skeleton leading.
+  in their open patches): zombie groups and skeleton groups, about half each, never the two together. Each zombie
+  and each skeleton wears one of four looks of its own (see below).
 * **Dark oak forests:** spider packs (a few cave spiders among them where the biome has them) and witch covens of two.
 * **The green Upper Caves** (lush caves, Rootvaults and frozen Rootvaults, Silver Fern Rifts, the Frost Fern Grotto):
   creepers and slimes, in groups of their own kind.
@@ -500,7 +501,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
 | `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
 | `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
-| `/remix groups spawn <kind>` | a group of `undead`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
+| `/remix groups spawn <kind>` | a group of `zombies`, `skeletons`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
 | `/remix groups stats` | what the group spawner has done since the server started |
 | `/remix foes` | the reworked hostile mobs within 24 blocks of you: what each is doing, its health and what it is after; how many hold a turn at you and how many wait; how long since you were last hurt, and whether your health is coming back |
 | `/remix foes hold <targets> <move> <phase> <ticks> <at>` | holds mobs still `at` ticks into a phase of a move `ticks` long (`slam windup 10 5`), drawn so on every game that sees them, for pictures; give them `NoAI` first, or their own fight poses them otherwise |

@@ -16,6 +16,8 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
+
 /**
  * A skeleton's (or a stray's) fight, bow or not. With a bow it keeps its quarry in sight from up to
  * {@link FoeRules#BOW_RANGE}, stepping back from one nearer than {@link FoeRules#BACK_OFF} and to the sides as vanilla's
@@ -23,6 +25,10 @@ import net.minecraft.world.phys.Vec3;
  * bow: time to raise a guard and turn it back), and the arrow is aimed where a moving player will be
  * ({@link FoeRules#lead}). A player who reaches it is kicked away ({@link FoeRules#KICK}). With nothing to shoot with,
  * it fights as a zombie does, quicker and with a shorter reach.
+ *
+ * <p>Archers shoot at one quarry by turns ({@link FoeTurns#takeShot}, at most {@link Foes#archers} at a time): one
+ * holds its turn from the start of its draw through the pause after its shot, then goes to the back of the line; one
+ * waiting keeps its distance and strafes, its bow down, until its turn comes.
  */
 final class FoeBowGoal extends FoeFight {
     private final AbstractSkeleton archer;
@@ -30,6 +36,9 @@ final class FoeBowGoal extends FoeFight {
     private boolean strafeLeft, drawing;
     /** When this draw's tell went (game time); below 0: not yet. */
     private long toldAt = -1L;
+    /** The quarry it holds a turn to shoot at, or null; and whether its shot is spent (it is in the pause after it). */
+    @Nullable private LivingEntity shotAt;
+    private boolean spent;
 
     FoeBowGoal(AbstractSkeleton archer) {
         super(archer, 1.0);
@@ -84,8 +93,12 @@ final class FoeBowGoal extends FoeFight {
         shooting(t, d, sees);
     }
 
-    /** As vanilla's bow goal: in range and in sight it stands and strafes, else it closes in; it draws, tells, and lets go. */
+    /**
+     * As vanilla's bow goal: in range and in sight it stands and strafes, else it closes in; it draws, tells, and lets go,
+     * each draw in its turn.
+     */
     private void shooting(LivingEntity t, double d, boolean sees) {
+        if (shotAt != null && shotAt != t) giveTurn();
         if (sees != seeTime > 0) seeTime = 0;
         seeTime += sees ? 1 : -1;
         if (d <= FoeRules.BOW_RANGE && seeTime >= 20) {
@@ -107,11 +120,14 @@ final class FoeBowGoal extends FoeFight {
         }
         mob.getLookControl().setLookAt(t, 30.0F, 30.0F);
         long now = mob.level().getGameTime();
+        int most = Foes.archers();
         if (archer.isUsingItem()) {
             if (!sees && seeTime < -60) {
                 letDown();
                 return;
             }
+            // its draw holds its turn
+            if (drawing) FoeTurns.takeShot(mob, t, most);
             int drawn = archer.getTicksUsingItem();
             if (toldAt >= 0L && !sees) {
                 // its quarry ducked out of sight after the tell: the shot waits, and is told again when it is seen
@@ -131,21 +147,39 @@ final class FoeBowGoal extends FoeFight {
                 toldAt = -1L;
                 shoot(t, BowItem.getPowerForTime(drawn));
                 shotCool = mob.level().getDifficulty() == Difficulty.HARD ? 20 : 40;
+                spent = true;
                 Foes.phase(mob, FoeMove.SHOT, FoeMove.Phase.RECOVER, 6);
             }
-        } else if (--shotCool <= 0 && seeTime >= -60) {
-            archer.startUsingItem(ProjectileUtil.getWeaponHoldingHand(archer, item -> item instanceof BowItem));
-            drawing = true;
-            toldAt = -1L;
+        } else {
+            shotCool--;
+            if (spent) {
+                // its turn lasts through the pause after its shot, then the next in line has it (and it goes to the back)
+                if (shotCool > 0) FoeTurns.takeShot(mob, t, most);
+                else giveTurn();
+            }
+            if (!spent && shotCool <= 0 && seeTime >= -60 && FoeTurns.takeShot(mob, t, most)) {
+                archer.startUsingItem(ProjectileUtil.getWeaponHoldingHand(archer, item -> item instanceof BowItem));
+                drawing = true;
+                toldAt = -1L;
+                shotAt = t;
+            }
         }
     }
 
-    /** A draw under way is let down (it kicks, it lost sight of its quarry for long, or its bow went). */
+    /** A draw under way is let down (it kicks, it lost sight of its quarry for long, or its bow went), and its turn given back. */
     private void letDown() {
         if (drawing && archer.isUsingItem()) archer.stopUsingItem();
         if (toldAt >= 0L) Foes.phase(mob, FoeMove.SHOT, FoeMove.Phase.IDLE, 0);
         drawing = false;
         toldAt = -1L;
+        giveTurn();
+    }
+
+    /** Its turn to shoot goes to the next archer in line. */
+    private void giveTurn() {
+        if (shotAt != null) FoeTurns.giveShot(mob, shotAt);
+        shotAt = null;
+        spent = false;
     }
 
     /** Its arrow, aimed {@link FoeRules#LEAD} of the way to where a moving quarry will be when it gets there. */

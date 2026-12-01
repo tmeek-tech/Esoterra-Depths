@@ -15,6 +15,11 @@ import java.util.UUID;
  * once it has recovered from its blow; a turn not used within {@link #HOLD} ticks lapses (a mob that can't get
  * through). The mobs waiting stand round the quarry in the order they came ({@link #rank}): the first behind it, the
  * next on its flanks. Server side, never saved.
+ *
+ * <p>Archers take turns too, in a line of their own (Taran's card of 1 Dec 2026, built at its recommended answer while
+ * it is open: "two at a time, taking turns", once skeletons came out in groups of their own): an archer holds its
+ * shot from the start of its draw until it is ready to draw again, then goes to the back of the line, so a group of
+ * five shoots about as often as two would ({@link #takeShot}).
  */
 final class FoeTurns {
     /** A turn lapses this long after it was last held (ticks). */
@@ -30,6 +35,8 @@ final class FoeTurns {
     }
 
     private static final Map<UUID, Q> MAP = new HashMap<>();
+    /** The archers' line at each quarry: those holding a shot (strikers) and those waiting for one, first come first. */
+    private static final Map<UUID, Q> SHOTS = new HashMap<>();
 
     private FoeTurns() {}
 
@@ -127,5 +134,64 @@ final class FoeTurns {
         return q.waiting.size();
     }
 
-    static void clear() { MAP.clear(); }
+    // ------------------------------------------------------------------------------------------------ archers
+
+    /**
+     * Whether {@code mob} may shoot at {@code quarry} now: it holds a shot already (holding keeps it from lapsing), or
+     * one is free ({@code most} at a time; 0 or less: any number) and no archer has waited longer for it. One that may
+     * not yet joins the line, and keeps its place there while it keeps asking.
+     */
+    static boolean takeShot(Mob mob, LivingEntity quarry, int most) {
+        if (most <= 0) return true;
+        long now = mob.level().getGameTime();
+        Q q = SHOTS.computeIfAbsent(quarry.getUUID(), u -> new Q());
+        prune(q, now);
+        int i = q.strikers.indexOf(mob);
+        if (i >= 0) {
+            q.held.set(i, now);
+            return true;
+        }
+        int w = q.waiting.indexOf(mob);
+        if (w < 0) {
+            q.waiting.add(mob);
+            q.waited.add(now);
+            w = q.waiting.size() - 1;
+        } else q.waited.set(w, now);
+        if (w >= most - q.strikers.size()) return false;
+        q.waiting.remove(w);
+        q.waited.remove(w);
+        q.strikers.add(mob);
+        q.held.add(now);
+        return true;
+    }
+
+    /** {@code mob} is done shooting at {@code quarry} for now (its shot is spent, or it let its draw down): the next in line goes. */
+    static void giveShot(Mob mob, LivingEntity quarry) {
+        Q q = SHOTS.get(quarry.getUUID());
+        if (q == null) return;
+        int i = q.strikers.indexOf(mob);
+        if (i >= 0) {
+            q.strikers.remove(i);
+            q.held.remove(i);
+        }
+        int w = q.waiting.indexOf(mob);
+        if (w >= 0) {
+            q.waiting.remove(w);
+            q.waited.remove(w);
+        }
+        if (q.strikers.isEmpty() && q.waiting.isEmpty()) SHOTS.remove(quarry.getUUID());
+    }
+
+    /** How many archers hold a shot at {@code quarry} now, and how many wait for one (for the debug command). */
+    static int[] shots(LivingEntity quarry) {
+        Q q = SHOTS.get(quarry.getUUID());
+        if (q == null) return new int[]{0, 0};
+        prune(q, quarry.level().getGameTime());
+        return new int[]{q.strikers.size(), q.waiting.size()};
+    }
+
+    static void clear() {
+        MAP.clear();
+        SHOTS.clear();
+    }
 }
