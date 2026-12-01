@@ -257,6 +257,13 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     shuts a passage its water left open: in a narrow tunnel the ice stops above head height.
   * **Fewer dead ends:** where one of the pack's caves ends blindly, a short tunnel (6 to 24 blocks, never steeper
     than a walkable slope) joins it to another cave nearby, so most ways through the caves loop.
+  * **Tectonic's underground rivers** (0.30.3) keep their water whole: under a river's water line the mod's caves (the
+    Root Vaults, sinkholes, rifts and halls grown from noise) end about 4 blocks short of it, so no dry tube runs
+    through the water and none of it turns to stone; over the water line they open into the river's air, so a tunnel
+    can come out onto a river at the water's edge or high in its wall, and a thin floor over a river falls away into
+    it. No pool, spring, root, icicle or biome of the mod's caves reaches into a river; the plant caves still grow in
+    them, and a tunnel joining a dead end can come out onto a river over its water. `keepOffRivers` (under
+    `upperCaves` in `explorationremix-world.toml`) turns it off.
   * **No lava** above the old floor: lava springs, lava lakes and Tectonic's lava tunnels hold water instead.
   * **Mossback dens** lie on the old floor at y -64, each with a ramp up into the pack's caves and a ferny rift down
     through band 1 into the Blue Reaches. From behind each den a crack of the Silver Fern Rift's kind runs on to the
