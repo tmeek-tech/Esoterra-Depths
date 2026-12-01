@@ -229,6 +229,10 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     mouths, ravines and skylights deep snow and drifts, ice over the water, packed ice in the walls, Immersive
     Weathering's icicles in clusters, hoarfrost in big patches and giant icicles; further in it thaws to blue frost
     moss and limestone, and only deep inside grow frosty ferns, frost asters, snowbells and frostberry vines.
+    Their tunnels keep off the sea (0.32.3): over the last 70 or so blocks before an ocean or a beach they thin out,
+    bending round in loops and coming back (none nearer than about 20 blocks), so none runs on bare under the sea
+    floor any more and none ends blind at a coast; they still pass under rivers. `keepOffSeas` (under `upperCaves` in
+    `explorationremix-world.toml`) turns it off.
   * **Sinkholes** under plains, meadows and savannas: a pit open to the sky over a pool, undercut below its rim, with
     a talus slope down one side; grass, flowers and trailing grass in the daylight, lily pads and sugar cane by the
     pool. Under snowy plains they are snowed in.
@@ -510,6 +514,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow` and `frost_fern_grotto` |
 | `/remix view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
 | `/remix entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
+| `/remix seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |
+| `/remix seas map <x> <z> [radius]` | a picture of the ground round (x, z) from above (200 blocks each way if not given, at most 512), a pixel a block, with the Root Vaults' tunnels over it: white where they run now and ran before, violet where they ran before and no longer do, green where they run only now (their bends); in `remix_seas/`. Both are slow on ground nobody has asked about yet, and the server stands still while they run (8 minutes for `find 600`) |
 | `/remix slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/remix census [radius]` | how overgrown and lit the caves around you are, per biome |
 | `/remix lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |
