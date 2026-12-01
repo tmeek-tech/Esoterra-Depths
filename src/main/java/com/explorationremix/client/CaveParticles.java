@@ -1097,4 +1097,56 @@ public final class CaveParticles {
             }
         }
     }
+
+    /**
+     * 0.31.0: a spore drifting down from under a jellyfish cap (block.JellyfishCapBlock), the {@link Spore}'s mote a
+     * little larger: it sinks slowly, swaying from side to side as a seed does, fades in and out, and is gone two or
+     * three blocks under the cap, so the strands' curtain glitters without a snow of motes. Always full bright.
+     */
+    public static final class CapSpore extends TextureSheetParticle {
+        private final float size, phase;
+
+        CapSpore(ClientLevel level, double x, double y, double z, double r, double g, double b, SpriteSet sprites) {
+            super(level, x, y, z);
+            this.lifetime = 100 + random.nextInt(80);
+            this.gravity = 0;
+            this.friction = 0.98F;
+            this.xd = (random.nextDouble() - 0.5) * 0.004;
+            this.yd = -0.02 - random.nextDouble() * 0.01;
+            this.zd = (random.nextDouble() - 0.5) * 0.004;
+            this.size = 0.035F + random.nextFloat() * 0.025F;
+            this.phase = random.nextFloat() * Mth.TWO_PI;
+            this.quadSize = size;
+            this.setColor((float) r, (float) g, (float) b);
+            this.alpha = 0;
+            this.pickSprite(sprites);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (removed) return;
+            // a slow sway, a quarter of a block or so to each side, and a steady sink
+            float sway = Mth.sin(age * 0.09F + phase);
+            this.xd = this.xd * 0.9 + sway * 0.0016;
+            this.zd = this.zd * 0.9 + Mth.cos(age * 0.07F + phase) * 0.0012;
+            this.yd = Math.min(this.yd, -0.016);
+            float t = (float) age / lifetime;
+            this.alpha = 0.95F * Mth.clamp(t * 6, 0, 1) * Mth.clamp((1 - t) * 3, 0, 1);
+            this.quadSize = size * (0.75F + 0.25F * Mth.clamp(t * 4, 0, 1));
+        }
+
+        @Override
+        public int getLightColor(float partialTick) { return 0xF000F0; }
+
+        @Override
+        public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
+
+        public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+            @Override
+            public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double r, double g, double b) {
+                return new CapSpore(level, x, y, z, r, g, b, sprites);
+            }
+        }
+    }
 }
