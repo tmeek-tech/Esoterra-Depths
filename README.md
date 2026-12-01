@@ -275,6 +275,11 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Ivory Root Cavern's floors, and the floors of the halls that take its look, are pale calcite terraces with
     patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
     (0.24.6), and moss carpets grow only on the moss.
+  * Jellyfish caps (0.31.0) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
+    across, domed on top and thin at the rim, glowing white-gold underneath, with fine glowing strands (Jellyfish
+    Strands: threads with droplets of light) 2 to 8 blocks long hanging from them, longest in the middle, never down to
+    the floor, and a spore drifting down now and then. A cap lights the hall round it (light 13), one every 12 blocks of wall or so, and it bounces whatever lands on
+    it, as a slime block does (sneak to land on it).
   * **Mossbacks** (0.6; faster and sharper-eyed since 0.26.8): big mossy lizards about three blocks long, too wide
     for a one-block crack, that walk the floors, walls and ceilings of the green caves and live in families at the den
     gates down to the Blue Reaches. A roaming one walks about 2.6 blocks a second and now and then settles still and dim
@@ -312,8 +317,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
     short grows back by one a day to the size it was.
-* **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, giant lantern fungi with glowing
-  caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
+* **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, glowing jellyfish caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
   amber shards (vanilla's amethyst, recoloured as the game loads it),
   blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
   Basalt Galleries, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,
@@ -323,7 +327,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
-  and starting again once you have passed; now and then water drips somewhere in the cave, a soft splash (0.30.9: until
+  and starting again once you have passed; now and then water drips somewhere in the cave, a soft splash (0.31.2: until
   then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
   draft. The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
   low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
@@ -331,7 +335,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   close and the frozen caves' ice ticks heard everywhere in them. It took out the near crickets too, taken for the bird
   chirps, and 0.30.5 the bat roosts' chitter (a hanging colony squeaks now and then as vanilla bats do instead); the
   chirps were the drips, and the near crickets sing again. The Blue Reaches' drips echoing off far walls are splashes
-  too since 0.30.9.
+  too since 0.31.2.
 * **Lake ice** (0.28.1): over any frozen lake, river or sea, in the cold caves or under the sky, the ice talks. Standing
   on it, or up to three blocks over it, you hear it crack now and then a few blocks off, twice as often while you walk
   or run on it, and under you, deeper, when you drop onto it; every minute or so it sings somewhere far out across the

@@ -116,6 +116,13 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #               tip, frustum, middle, base) and direction (down hanging, up standing) on vanilla's own model, two
 #               crossed planes, with texture <id>_<down|up>_<thickness>; its item is held like vanilla's, with texture
 #               item/<id>
+#   jelly_cap   0.31.0: the jellyfish cap (block.JellyfishCapBlock, textures in tools/jellyfish_caps.py) in its four parts
+#               (property part): rim, half a block thick, and body, a whole block, on the cap's underside, which glows
+#               (drawn unshaded at full block light, without ambient occlusion) along with the lower edge of their sides
+#               (<id>_side and its glow overlay); dome, a whole block, and dome_rim, half a block, stacked on them, ivory
+#               all over (<id>_dome_side). The underside's parts take the tops <id>_top and <id>_top_2, the dome's the
+#               deeper <id>_crown and <id>_crown_2, the underside <id>_under and <id>_under_2; each part in both looks,
+#               turned four ways at random, so a cap's top and underside show no tiles. Its item places the body.
 # Options: variants (how many textures: <id>, <id>_2, <id>_3; the game picks one per block from its position, so it
 # never changes), weights (one per variant), drop (hanging_fern, litter: the item it drops), chance (litter: how often
 # it drops it), resting (cross: a GlowbellBlock, drawn with <look>_resting while it rests), glow_under (shelf: the
@@ -167,6 +174,15 @@ BLOCKS = {
     "tall_silver_fern": ("Tall Silver Fern", "tall_fern", {"variants": 2, "skirt": "silver_fern_fan"}),
     "silver_wall_fern": ("Hanging Silver Fern", "hanging_fern", {"variants": 2, "drop": "silver_fern"}),
     "ivory_bracket": ("Ivory Bracket", "shelf", {"variants": 2, "glow_under": True}),
+    # 0.31.0 (Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"): wide ivory caps on the halls' walls and on
+    # stems over their ledges, built of this block (world.feature.JellyCapFeature). Under Complementary it is lit as rock
+    # (shader_glow False), so a cap's top stays ivory lit by its own light and only its underside and rim glow, instead
+    # of the whole cap shining like a lamp.
+    "jellyfish_cap": ("Jellyfish Cap", "jelly_cap", {"shader_glow": False}),
+    # 0.31.0: the caps' strands, fine threads of glowing gold with droplets of light (jellyfish_caps.py), thinner than the
+    # lantern roots that hang from the cavern's ceilings, as the threads under the caps in Taran's picture
+    "jellyfish_strands": ("Jellyfish Strands", "vine", {"variants": 2}),
+    "jellyfish_strands_plant": ("Jellyfish Strands", "vine_body:jellyfish_strands", {"variants": 2}),
     "gold_threads": ("Gold Threads", "vine", {"variants": 2}),
     "gold_threads_plant": ("Gold Threads", "vine_body:gold_threads", {"variants": 2}),
     "glowbell": ("Glowbell", "cross", {"variants": 2, "resting": True}),
@@ -326,7 +342,7 @@ BLOCK_TAGS = {
                                         "bone_pile",
                                         # 0.30.0: the stone chest, as the deepslate it is carved from
                                         "stone_chest"],
-    ("minecraft", "mineable/axe"): ["ivory_bracket", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
+    ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
@@ -733,6 +749,37 @@ def shelf_model(tex, under, glow_under=False):
     return m
 
 
+# A glowing face drawn at full block light without ambient occlusion, which would shade its corners as if lit by the
+# world (the jellyfish cap's underside and the glowing edge of its rim).
+EMISSIVE_FLAT = {"forge_data": {"block_light": 15, "ambient_occlusion": False}}
+
+
+def jelly_cap_model(height, base, top, side, under=None):
+    """A part of the jellyfish cap (kind jelly_cap): a box height pixels high (16, or 8 for a rim) with its top and its
+    sides (their lower height rows, as vanilla's slabs show theirs). A part on the cap's underside (base) draws its
+    underside apart, unshaded and at full block light, and its sides a second time with their glow overlay over them;
+    a part of the dome is ivory all over, its bottom drawn with its top (it is hidden on the part under it)."""
+    v0 = 16 - height
+    box = {"from": [0, 0, 0], "to": [16, height, 16]}
+    faces = {f: {"uv": [0, v0, 16, 16], "texture": "#side", "cullface": f} for f in SIDES}
+    faces["up"] = dict({"uv": [0, 0, 16, 16], "texture": "#top"}, **({"cullface": "up"} if height == 16 else {}))
+    textures_ = {"particle": top, "top": top, "side": side}
+    if not base:
+        faces["down"] = {"uv": [0, 0, 16, 16], "texture": "#top", "cullface": "down"}
+        elements = [dict(box, faces=faces)]
+    else:
+        textures_.update(under=under, side_glow=side + "_glow")
+        elements = [dict(box, faces=faces),
+                    dict(box, shade=False, faces={f: dict({"uv": [0, v0, 16, 16], "texture": "#side_glow", "cullface": f}, **EMISSIVE_FLAT)
+                                                  for f in SIDES}),
+                    dict(box, shade=False, faces={"down": dict({"uv": [0, 0, 16, 16], "texture": "#under", "cullface": "down"}, **EMISSIVE_FLAT)})]
+    return {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": textures_, "elements": elements}
+
+
+# The jellyfish cap's parts (block.JellyfishCapBlock.Part): height in pixels, and whether it lies on the underside.
+JELLY_CAP_PARTS = {"rim": (8, True), "body": (16, True), "dome_rim": (8, False), "dome": (16, False)}
+
+
 def ref(tex):
     return f"{MOD}:block/{tex}"
 
@@ -1113,6 +1160,17 @@ def block_assets():
             else:
                 states = {"variants": {"": {"model": ref(bid)}}}
                 item = {"parent": ref(bid)}
+        elif kind == "jelly_cap":
+            variants = {}
+            for part, (height, base) in JELLY_CAP_PARTS.items():
+                entries = []
+                for k, (top, under) in enumerate(zip(variant_names(bid + ("_top" if base else "_crown"), 2), variant_names(bid + "_under", 2))):
+                    m = f"{bid}_{part}" + (f"_{k + 1}" if k else "")
+                    models[m] = jelly_cap_model(height, base, ref(top), ref(bid + ("_side" if base else "_dome_side")), ref(under) if base else None)
+                    entries += [dict({"model": ref(m)}, **({"y": r} if r else {})) for r in (0, 90, 180, 270)]
+                variants[f"part={part}"] = entries
+            states = {"variants": variants}
+            item = {"parent": ref(bid + "_body")}
         elif kind == "layers":
             # 0.28.6 (block.HeapBlock): a heap in layers of two pixels like vanilla's snow, its top and sides from option
             # top and side (option tops: that many looks of the top, <top>, <top>_2 ...); each height in every look,
@@ -1393,6 +1451,8 @@ PARTICLES = {
     # 0.20.2: the motes drifting up off the Deep Gardens' grass and small mushrooms, tinted their colour
     # (CaveParticles.Spore), painted by tools/plants_vent.py
     "spore": [f"{MOD}:spore_{i}" for i in range(2)],
+    # 0.31.0: the motes drifting down from under the jellyfish caps, the spores' sprites (CaveParticles.CapSpore)
+    "cap_spore": [f"{MOD}:spore_{i}" for i in range(2)],
 }
 
 
