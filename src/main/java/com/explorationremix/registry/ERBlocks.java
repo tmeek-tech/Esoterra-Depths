@@ -12,6 +12,7 @@ import com.explorationremix.block.HangingFernBlock;
 import com.explorationremix.block.HangingVinesBlock;
 import com.explorationremix.block.HangingVinesPlantBlock;
 import com.explorationremix.block.HeapBlock;
+import com.explorationremix.block.JellyfishCapBlock;
 import com.explorationremix.block.Neon;
 import com.explorationremix.block.NeonBlock;
 import com.explorationremix.block.NeonMushroomsBlock;
@@ -166,6 +167,14 @@ public final class ERBlocks {
     public static final RegistryObject<Block> IVORY_BRACKET = block("ivory_bracket", () -> new ShelfFungusBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F).noOcclusion().sound(SoundType.FUNGUS)
                     .lightLevel(s -> 11).pushReaction(PushReaction.DESTROY).isValidSpawn((s, l, p, e) -> false)));
+    /**
+     * 0.30.4 (Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"): a block of the wide ivory caps on the
+     * halls' walls and on stems over their ledges, in its four parts (JellyfishCapBlock); bouncy as slime, soft to cut,
+     * best with an axe, and no mob spawns on it.
+     */
+    public static final RegistryObject<Block> JELLYFISH_CAP = block("jellyfish_cap", () -> new JellyfishCapBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F).sound(SoundType.SLIME_BLOCK)
+                    .lightLevel(s -> 13).isValidSpawn((s, l, p, e) -> false)));
     public static final RegistryObject<Block> GOLD_THREADS = BLOCKS.register("gold_threads",
             () -> new HangingVinesBlock(plant(MapColor.GOLD, SoundType.HANGING_ROOTS, 9), ERBlocks.GOLD_THREADS_PLANT_REF));
     public static final RegistryObject<Block> GOLD_THREADS_PLANT = BLOCKS.register("gold_threads_plant",

@@ -290,11 +290,14 @@ def floor(offset=1, steps=32, through=AIR):
     return out
 
 
-def patch(provider, survive, tries=32, xz=6, y=3, on=None):
-    """Plants scattered around a spot: each where there is air, the plant can grow, and (optionally) on these blocks."""
+def patch(provider, survive, tries=32, xz=6, y=3, on=None, not_on=None):
+    """Plants scattered around a spot: each where there is air, the plant can grow, (optionally) on these blocks, and
+    (optionally) not on those."""
     preds = [AIR, {"type": "minecraft:would_survive", "state": survive}]
     if on:
         preds.append({"type": "minecraft:matching_blocks", "offset": [0, -1, 0], "blocks": on})
+    if not_on:
+        preds.append({"type": "minecraft:not", "predicate": {"type": "minecraft:matching_blocks", "offset": [0, -1, 0], "blocks": not_on}})
     return {"type": "minecraft:random_patch", "config": {
         "tries": tries, "xz_spread": xz, "y_spread": y,
         "feature": {"feature": {"type": "minecraft:simple_block", "config": {"to_place": provider}},
@@ -410,6 +413,18 @@ def pools(rim, bed, radius, edge=None, edge_chance=0.3, overflow=0.0, lava=False
         c["outline"] = "organic"
         c["least_radius"] = least
     return {"type": f"{MOD}:terrace_pools", "config": c}
+
+
+def jelly_caps(mode, **extra):
+    """The Ivory Root Cavern's jellyfish caps (0.30.4, JellyCapFeature; Taran, 2026-12-01: "Can you make the glowing
+    jellyfish caps?"), at the cards' picks: 3 to 7 across, a cap every 12 blocks or so, the lantern roots hanging from
+    them as their strands, 2 to 8 blocks long and longest in the middle, never down to the floor. mode "wall": on the
+    halls' walls (each try looks for its wall), at least min_drop blocks over the floor; "stem": on a pale stem over a
+    floor or a ledge."""
+    c = {"mode": mode, "cap": state(f"{MOD}:jellyfish_cap"), "strand": state(f"{MOD}:lantern_roots_plant"),
+         "strand_tip": state(f"{MOD}:lantern_roots"), "width": uniform(3, 7), "on": f"#{MOD}:cave_rock", "spacing": 12}
+    c.update(extra)
+    return {"type": f"{MOD}:jelly_cap", "config": c}
 
 
 def ref(cf): return cf  # a vanilla configured feature, by id
@@ -600,6 +615,13 @@ def build_features():
     feature("ivory_root_cavern/brackets", "underground_decoration", ["ivory_root_cavern"],
             attach(simple(f"{MOD}:ivory_bracket"), "walls", 64, f"#{MOD}:cave_rock", radius=7, height=8),
             [count(3), SQUARE, layer(up), BIOME])
+    # 0.30.4: the jellyfish caps on the halls' walls (Taran's card: "Walls, and on stems on ledges"; the brackets stay, as
+    # the card picked, but a cap grows over the few in its way): up to eight a chunk, each the widest cap that 24 tries
+    # round a spot in the hall's open air find room for, and none within about 12 blocks of another (spacing), so the
+    # walls fill to about one cap every 12 blocks (Taran's card). Before the hanging plants, which then grow round them.
+    feature("ivory_root_cavern/jellyfish_caps", "underground_decoration", ["ivory_root_cavern"],
+            jelly_caps("wall", tries=24, min_drop=5, replaceable=[f"{MOD}:ivory_bracket"]),
+            [count(8), SQUARE, layer(up), BIOME])
     # The rift's blue walls are its asurine, near black under a shader: lichen threads turn them blue in patches, and
     # leave the dark rock bare. 0.28.5 (Taran's pick on the crust card, 30 Nov 2026: "Remove the crust": "No crust
     # anywhere; the lichen and crystals carry the rift's blue"): the sugary sapphire crust beside them is gone.
@@ -690,15 +712,15 @@ def build_features():
     feature("silver_fern_rift/mushrooms", "vegetal_decoration", ["silver_fern_rift"],
             patch(simple(f"{MOD}:blue_glow_mushroom"), state(f"{MOD}:blue_glow_mushroom"), tries=5, xz=2, y=1),
             [count(3), SQUARE, layer(up)] + floor() + [band("blue"), BIOME])
-    feature("ivory_root_cavern/giant_lantern_fungi", "vegetal_decoration", ["ivory_root_cavern"],
-            {"type": f"{MOD}:giant_fungus", "config": {
-                "stem": state("minecraft:mushroom_stem"), "cap": state("minecraft:mushroom_stem", down=False),
-                "glow": state("minecraft:shroomlight"), "roots": state(f"{MOD}:lantern_roots_plant"),
-                "root_tip": state(f"{MOD}:lantern_roots"),
-                "height": uniform(2, 5), "radius": uniform(2, 3), "root_length": uniform(1, 4)}},
+    # 0.30.4: the giant lantern fungi (mushroom stem caps over shroomlight) are jellyfish caps on stems, as many and where
+    # they grew, on the floors and the ledges; a stem 3 to 6 tall leaves their strands room to hang 2 to 5 blocks.
+    feature("ivory_root_cavern/stemmed_jellyfish_caps", "vegetal_decoration", ["ivory_root_cavern"],
+            jelly_caps("stem", stem=state("minecraft:mushroom_stem"), stem_height=uniform(3, 6)),
             [count(2), SQUARE, layer(up)] + floor() + [BIOME])
+    # (0.30.4: never on a jellyfish cap's top, where a try's scan for the floor may stop)
     feature("ivory_root_cavern/lantern_fungi", "vegetal_decoration", ["ivory_root_cavern"],
-            patch(simple("explorationremix:lantern_fungus"), state("explorationremix:lantern_fungus"), tries=12, xz=5, y=3),
+            patch(simple("explorationremix:lantern_fungus"), state("explorationremix:lantern_fungus"), tries=12, xz=5, y=3,
+                  not_on=[f"{MOD}:jellyfish_cap"]),
             [count(5), SQUARE, layer(up)] + floor() + [BIOME])
     feature("ivory_root_cavern/lantern_roots", "vegetal_decoration", ["ivory_root_cavern"],
             attach(simple("explorationremix:lantern_roots"), "ceiling", 32, f"#{MOD}:cave_rock", radius=6, height=3),

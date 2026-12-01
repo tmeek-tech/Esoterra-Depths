@@ -62,4 +62,9 @@ public final class ERParticles {
      * (0 to 1 each) rides in the speed's three numbers.
      */
     public static final RegistryObject<SimpleParticleType> SPORE = PARTICLES.register("spore", () -> new SimpleParticleType(false));
+    /**
+     * 0.30.4: a mote of light drifting down from under a jellyfish cap, swaying as it falls and fading; its colour (0 to
+     * 1 each) rides in the speed's three numbers, as the spore's.
+     */
+    public static final RegistryObject<SimpleParticleType> CAP_SPORE = PARTICLES.register("cap_spore", () -> new SimpleParticleType(false));
 }

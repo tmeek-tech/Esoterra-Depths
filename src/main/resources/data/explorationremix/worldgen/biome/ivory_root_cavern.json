@@ -107,13 +107,14 @@
     [],
     [],
     [
-      "explorationremix:ivory_root_cavern/brackets"
+      "explorationremix:ivory_root_cavern/brackets",
+      "explorationremix:ivory_root_cavern/jellyfish_caps"
     ],
     [
       "explorationremix:ivory_root_cavern/waterfalls"
     ],
     [
-      "explorationremix:ivory_root_cavern/giant_lantern_fungi",
+      "explorationremix:ivory_root_cavern/stemmed_jellyfish_caps",
       "explorationremix:ivory_root_cavern/lantern_fungi",
       "explorationremix:ivory_root_cavern/lantern_roots",
       "explorationremix:ivory_root_cavern/lake_lichen",

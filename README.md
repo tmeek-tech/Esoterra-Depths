@@ -268,6 +268,11 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Ivory Root Cavern's floors, and the floors of the halls that take its look, are pale calcite terraces with
     patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
     (0.24.6), and moss carpets grow only on the moss.
+  * Jellyfish caps (0.30.4) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
+    across, domed on top and thin at the rim, glowing white-gold underneath, with glowing strands (lantern roots) 2 to 8
+    blocks long hanging from them, longest in the middle, never down to the floor, and a spore drifting down now and
+    then. A cap lights the hall round it (light 13), one every 12 blocks of wall or so, and it bounces whatever lands on
+    it, as a slime block does (sneak to land on it).
   * **Mossbacks** (0.6; faster and sharper-eyed since 0.26.8): big mossy lizards about three blocks long, too wide
     for a one-block crack, that walk the floors, walls and ceilings of the green caves and live in families at the den
     gates down to the Blue Reaches. A roaming one walks about 2.6 blocks a second and now and then settles still and dim
@@ -302,8 +307,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
     short grows back by one a day to the size it was.
-* **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, giant lantern fungi with glowing
-  caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
+* **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, glowing jellyfish caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
   amber shards (vanilla's amethyst, recoloured as the game loads it),
   blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
   Basalt Galleries, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,
