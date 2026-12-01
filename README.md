@@ -276,9 +276,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
     (0.24.6), and moss carpets grow only on the moss.
   * Jellyfish caps (0.30.4) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
-    across, domed on top and thin at the rim, glowing white-gold underneath, with glowing strands (lantern roots) 2 to 8
-    blocks long hanging from them, longest in the middle, never down to the floor, and a spore drifting down now and
-    then. A cap lights the hall round it (light 13), one every 12 blocks of wall or so, and it bounces whatever lands on
+    across, domed on top and thin at the rim, glowing white-gold underneath, with fine glowing strands (Jellyfish
+    Strands: threads with droplets of light) 2 to 8 blocks long hanging from them, longest in the middle, never down to
+    the floor, and a spore drifting down now and then. A cap lights the hall round it (light 13), one every 12 blocks of wall or so, and it bounces whatever lands on
     it, as a slime block does (sneak to land on it).
   * **Mossbacks** (0.6; faster and sharper-eyed since 0.26.8): big mossy lizards about three blocks long, too wide
     for a one-block crack, that walk the floors, walls and ceilings of the green caves and live in families at the den

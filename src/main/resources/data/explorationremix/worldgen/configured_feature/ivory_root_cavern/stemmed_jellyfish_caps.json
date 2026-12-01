@@ -6,10 +6,10 @@
       "Name": "explorationremix:jellyfish_cap"
     },
     "strand": {
-      "Name": "explorationremix:lantern_roots_plant"
+      "Name": "explorationremix:jellyfish_strands_plant"
     },
     "strand_tip": {
-      "Name": "explorationremix:lantern_roots"
+      "Name": "explorationremix:jellyfish_strands"
     },
     "width": {
       "type": "minecraft:uniform",
@@ -19,7 +19,7 @@
       }
     },
     "on": "#explorationremix:cave_rock",
-    "spacing": 12,
+    "spacing": 9,
     "stem": {
       "Name": "minecraft:mushroom_stem"
     },

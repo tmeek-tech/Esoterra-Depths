@@ -175,6 +175,13 @@ public final class ERBlocks {
     public static final RegistryObject<Block> JELLYFISH_CAP = block("jellyfish_cap", () -> new JellyfishCapBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F).sound(SoundType.SLIME_BLOCK)
                     .lightLevel(s -> 13).isValidSpawn((s, l, p, e) -> false)));
+    // 0.30.4: the caps' strands, fine threads of glowing gold hanging from a cap's underside, thinner than the lantern roots
+    // on the cavern's ceilings (as the threads under the caps in Taran's picture); hung by JellyCapFeature, never grown
+    public static final RegistryObject<Block> JELLYFISH_STRANDS = BLOCKS.register("jellyfish_strands",
+            () -> new HangingVinesBlock(plant(MapColor.GOLD, SoundType.HANGING_ROOTS, 9), ERBlocks.JELLYFISH_STRANDS_PLANT_REF));
+    public static final RegistryObject<Block> JELLYFISH_STRANDS_PLANT = BLOCKS.register("jellyfish_strands_plant",
+            () -> new HangingVinesPlantBlock(plant(MapColor.GOLD, SoundType.HANGING_ROOTS, 5), ERBlocks.JELLYFISH_STRANDS_REF));
+    static { item("jellyfish_strands", JELLYFISH_STRANDS); }
     public static final RegistryObject<Block> GOLD_THREADS = BLOCKS.register("gold_threads",
             () -> new HangingVinesBlock(plant(MapColor.GOLD, SoundType.HANGING_ROOTS, 9), ERBlocks.GOLD_THREADS_PLANT_REF));
     public static final RegistryObject<Block> GOLD_THREADS_PLANT = BLOCKS.register("gold_threads_plant",
@@ -342,6 +349,8 @@ public final class ERBlocks {
     // 0.14.3: lantern roots
     private static final Supplier<Block> LANTERN_ROOTS_REF = () -> LANTERN_ROOTS.get();
     private static final Supplier<Block> LANTERN_ROOTS_PLANT_REF = () -> LANTERN_ROOTS_PLANT.get();
+    private static final Supplier<Block> JELLYFISH_STRANDS_REF = () -> JELLYFISH_STRANDS.get();
+    private static final Supplier<Block> JELLYFISH_STRANDS_PLANT_REF = () -> JELLYFISH_STRANDS_PLANT.get();
 
     // Only the vine tips have items, like vanilla's weeping vines.
     static {

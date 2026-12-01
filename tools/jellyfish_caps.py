@@ -1,6 +1,7 @@
 """The Ivory Root Cavern's jellyfish caps (0.30.4; Taran, 2026-12-01: "Can you make the glowing jellyfish caps?", idea 1
 of the cavern's looks, from Taran's picture of the halls): wide ivory caps on the walls and on stems over the ledges,
-domed on top, glowing white-gold underneath, with long glowing strands (the lantern roots) hanging from them.
+domed on top, glowing white-gold underneath, with long glowing strands (fine threads with droplets of light, the
+block jellyfish_strands) hanging from them.
 
 A cap is built of one block, block.JellyfishCapBlock, in four parts (gen_data's kind jelly_cap): the rim, half a block
 thick, and the body, a whole block, lie on the cap's underside; the dome, a whole block, and its rim, half a block,
@@ -18,7 +19,7 @@ python3 tools/jellyfish_caps.py --sheet out.png   draws every texture here, larg
 import math, os, random, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from plants import blank, put, put_wrap, register  # noqa: E402
+from plants import blank, put, put_wrap, register, sway  # noqa: E402
 
 PAINTERS = {}
 
@@ -146,6 +147,47 @@ register(PAINTERS, "jellyfish_cap_side", lambda: _side(True), glow=GLOW_SIDE)
 register(PAINTERS, "jellyfish_cap_dome_side", lambda: _side(False))
 register(PAINTERS, "jellyfish_cap_under", lambda: _under(9420))
 register(PAINTERS, "jellyfish_cap_under_2", lambda: _under(9421))
+
+
+# ------------------------------------------------------------------------------------------------ the strands
+# The caps' own strands (jellyfish_strands, a hanging vine): fine threads of the underside's glow with droplets of light
+# along them, as the threads under the caps in Taran's picture, not a bush. Two threads to a tile, so a column of them
+# (the cross model shows the tile twice) reads as four fine threads. Both looks share the threads' columns, and each
+# thread leaves a tile's bottom row where it enters the top one (plants.sway repeats every 16 rows), so a hanging column
+# is one set of threads whichever looks it stacks; the looks differ in where the droplets hang, and the tip ends its
+# threads at different lengths, each in a bright drop.
+STRAND = [GOLD[1], GOLD[2]]  # the thread, a pixel wide, in two shades so it shimmers along its length
+DROP = [GOLD[3], GOLD[4]]  # its droplets of light, a bright pixel over a paler one
+THREADS = [(4, 0.8, 0.4), (11, 0.8, 2.9)]
+# per look, per thread: the rows its droplets hang on (the same every 16 rows); and the tip's two lengths
+DROPS = {1: [[2, 10], [6, 14]], 2: [[0, 7, 12], [3, 11]]}
+TIP_ENDS = {1: [11, 14], 2: [9, 13]}
+STRAND_GLOW = STRAND + DROP
+
+
+def _strands(look, tip):
+    img = blank()
+    px = img.load()
+    for k, thread in enumerate(THREADS):
+        xs = sway(*thread)
+        end = TIP_ENDS[look][k] if tip else 16
+        for y in range(end):
+            put(px, xs[y], y, STRAND[(y // 3 + k) % 2])
+        for r in DROPS[look][k]:
+            if r < end - 2:
+                put(px, xs[r], r, DROP[1])
+                put(px, xs[r + 1], r + 1, DROP[0])
+        if tip:
+            # the drop it ends in, a pixel longer than the thread
+            put(px, xs[end - 1], end - 1, DROP[0])
+            put(px, xs[end - 1], min(15, end), DROP[1])
+    return img
+
+
+register(PAINTERS, "jellyfish_strands", lambda: _strands(1, True), glow=STRAND_GLOW)
+register(PAINTERS, "jellyfish_strands_2", lambda: _strands(2, True), glow=STRAND_GLOW)
+register(PAINTERS, "jellyfish_strands_plant", lambda: _strands(1, False), glow=STRAND_GLOW)
+register(PAINTERS, "jellyfish_strands_plant_2", lambda: _strands(2, False), glow=STRAND_GLOW)
 
 
 # ------------------------------------------------------------------------------------------------ review sheet

@@ -110,7 +110,7 @@ public class JellyfishCapBlock extends Block {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!state.getValue(PART).underside() || random.nextInt(SPORE_CHANCE) != 0) return;
         BlockPos below = pos.below();
-        // only where the underside hangs free (its strands, the lantern roots, have no collision)
+        // only where the underside hangs free (its strands have no collision)
         if (!level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return;
         double x = pos.getX() + 0.1 + random.nextDouble() * 0.8, z = pos.getZ() + 0.1 + random.nextDouble() * 0.8;
         // warm white-gold, the underside's glow (the colour rides in the speed's three numbers)

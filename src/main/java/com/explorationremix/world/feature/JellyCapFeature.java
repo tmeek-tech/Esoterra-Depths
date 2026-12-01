@@ -19,7 +19,9 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -37,16 +39,17 @@ import java.util.List;
  * of the wall, not round a thin spike), one in the open against the rock, {@code min_drop} blocks of air under its
  * middle, and, of its columns in the open, at least {@value #UNDER_SHARE} with two blocks of air under them and as many
  * with air over their top: the rest rest on a step of the wall or run under an overhang, which cuts their dome off, as
- * a bracket fungus grows into the folds of the rock. Blocks of {@code replaceable} (the ivory brackets) count as air: a
- * cap grows over them. Mode {@code stem}: a cap on a pale stem standing on a floor or a ledge, all of it in the open,
+ * a bracket fungus grows into the folds of the rock. A cap is always one piece: columns in the open that rock cuts off
+ * from its middle are left out (and count as neither). Blocks of {@code replaceable} (the ivory brackets) count as air:
+ * a cap grows over them. Mode {@code stem}: a cap on a pale stem standing on a floor or a ledge, all of it in the open,
  * with two blocks or more under its underside but for the stem and air over its top.
  *
  * <p>Every cap keeps out of the ways' corridors ({@link Walkway#near}, as the giant lantern fungi it replaces did) and
  * keeps {@code spacing} blocks between caps (Taran's card: "One every 12 blocks of wall"): no block of another cap
  * within {@code spacing} - 3 of its middle, level with it or up to {@value #SPACING_RISE} blocks above or below, so no
- * cap's strands hang onto the cap under it. Its strands (the lantern roots) hang from seven columns in ten and always
- * from the middle, as long as {@link JellyCap#strand} says or as the room under them allows, and always end a block or
- * more over the floor (Taran's card: "never touching the floor").
+ * cap's strands hang onto the cap under it. Its strands (fine threads of glowing gold, {@code jellyfish_strands}) hang
+ * from half its columns and always from the middle, as long as {@link JellyCap#strand} says or as the room under them
+ * allows, and always end a block or more over the floor (Taran's card: "never touching the floor").
  *
  * <p>Everything a cap reads or writes lies in the chunk being decorated or one beside it, as features may.
  */
@@ -61,7 +64,9 @@ public final class JellyCapFeature extends Feature<JellyCapFeature.Config> {
      */
     static final double UNDER_SHARE = 0.75, OVER_SHARE = 0.75;
     /** The share of a cap's columns that hang a strand (the middle always does). */
-    static final double STRAND_SHARE = 0.7;
+    static final double STRAND_SHARE = 0.5;
+    /** The side of the square of columns {@link #plan} maps a cap's columns on (the widest cap, 7, and a column round it). */
+    private static final int GRID = 9;
     /** How far round the placement's spot a wall cap's tries wander, sideways and up or down. */
     private static final int TRY_SPREAD = 4, TRY_RISE = 6;
     /**
@@ -234,16 +239,19 @@ public final class JellyCapFeature extends Feature<JellyCapFeature.Config> {
     /**
      * Sorts a cap's columns round {@code anchor}: in the open (the underside's block is open; the two blocks under it and
      * those up to a block over its top are open or rock of the wall's kind), or rock (the underside's block is rock of
-     * the wall's kind: the column is left out). Null if any column holds anything else (another plant, water, a cap) or
-     * reaches outside the decorated chunks.
+     * the wall's kind: the column is left out). Of the columns in the open only those joined to the one nearest the
+     * middle count, so a cap is one piece, never cut in two by a fin of rock (the others are left out too). Null if any
+     * column holds anything else (another plant, water, a cap) or reaches outside the decorated chunks.
      */
     private static Plan plan(WorldGenLevel level, Config c, List<JellyCap.Cell> cells, BlockPos anchor, Bounds b) {
-        List<JellyCap.Cell> free = new ArrayList<>();
-        int rock = 0, under = 0, over = 0;
-        boolean anchored = false;
+        int n = cells.size(), rock = 0, middle = -1, y0 = anchor.getY();
+        boolean[] under = new boolean[n], over = new boolean[n];
+        int[][] grid = new int[GRID][GRID];
+        for (int[] row : grid) Arrays.fill(row, -1);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (JellyCap.Cell cell : cells) {
-            int x = anchor.getX() + cell.dx(), z = anchor.getZ() + cell.dz(), y0 = anchor.getY();
+        for (int i = 0; i < n; i++) {
+            JellyCap.Cell cell = cells.get(i);
+            int x = anchor.getX() + cell.dx(), z = anchor.getZ() + cell.dz();
             int top = y0 + (cell.halves() > 2 ? 1 : 0) + 1;
             if (!b.contains(x, y0 - 2, z) || !b.contains(x, top, z)) return null;
             BlockState base = level.getBlockState(p.set(x, y0, z));
@@ -252,23 +260,45 @@ public final class JellyCapFeature extends Feature<JellyCapFeature.Config> {
                 rock++;
                 continue;
             }
-            boolean clearUnder = true, clearOver = true;
+            under[i] = over[i] = true;
             for (int y = y0 - 2; y <= top; y++) {
                 if (y == y0) continue;
                 BlockState s = level.getBlockState(p.set(x, y, z));
                 if (open(s, c)) continue;
                 if (!s.is(c.on())) return null;
-                if (y < y0) clearUnder = false;
-                else clearOver = false;
+                if (y < y0) under[i] = false;
+                else over[i] = false;
             }
-            if (clearUnder) under++;
-            if (clearOver) over++;
+            grid[cell.dx() + GRID / 2][cell.dz() + GRID / 2] = i;
+            if (middle < 0 || cell.t() < cells.get(middle).t()) middle = i;
+        }
+        if (middle < 0) return null;
+        List<JellyCap.Cell> free = new ArrayList<>();
+        int clearUnder = 0, clearOver = 0;
+        boolean anchored = false;
+        boolean[] seen = new boolean[n];
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        seen[middle] = true;
+        queue.add(middle);
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            JellyCap.Cell cell = cells.get(i);
             free.add(cell);
+            if (under[i]) clearUnder++;
+            if (over[i]) clearOver++;
             for (Direction d : Direction.Plane.HORIZONTAL) {
-                if (level.getBlockState(p.set(x + d.getStepX(), y0, z + d.getStepZ())).is(c.on())) anchored = true;
+                int x = anchor.getX() + cell.dx() + d.getStepX(), z = anchor.getZ() + cell.dz() + d.getStepZ();
+                if (!anchored && level.getBlockState(p.set(x, y0, z)).is(c.on())) anchored = true;
+                int gx = cell.dx() + d.getStepX() + GRID / 2, gz = cell.dz() + d.getStepZ() + GRID / 2;
+                if (gx < 0 || gz < 0 || gx >= GRID || gz >= GRID) continue;
+                int j = grid[gx][gz];
+                if (j >= 0 && !seen[j]) {
+                    seen[j] = true;
+                    queue.add(j);
+                }
             }
         }
-        return free.isEmpty() ? null : new Plan(free, rock, anchored, under, over);
+        return new Plan(free, rock, anchored, clearUnder, clearOver);
     }
 
     /** How many blocks of air lie under {@code under}, counting no further than {@code enough}. */
@@ -309,7 +339,7 @@ public final class JellyCapFeature extends Feature<JellyCapFeature.Config> {
                 level.setBlock(p, s, 2);
             }
         }
-        // the strands, the middle's always and seven in ten of the rest (none under a stem)
+        // the strands, the middle's always and half of the rest (none under a stem)
         BlockPos middle = plan.middle(anchor);
         for (JellyCap.Cell cell : plan.free) {
             int x = anchor.getX() + cell.dx(), z = anchor.getZ() + cell.dz();

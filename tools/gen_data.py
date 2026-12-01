@@ -179,6 +179,10 @@ BLOCKS = {
     # (shader_glow False), so a cap's top stays ivory lit by its own light and only its underside and rim glow, instead
     # of the whole cap shining like a lamp.
     "jellyfish_cap": ("Jellyfish Cap", "jelly_cap", {"shader_glow": False}),
+    # 0.30.4: the caps' strands, fine threads of glowing gold with droplets of light (jellyfish_caps.py), thinner than the
+    # lantern roots that hang from the cavern's ceilings, as the threads under the caps in Taran's picture
+    "jellyfish_strands": ("Jellyfish Strands", "vine", {"variants": 2}),
+    "jellyfish_strands_plant": ("Jellyfish Strands", "vine_body:jellyfish_strands", {"variants": 2}),
     "gold_threads": ("Gold Threads", "vine", {"variants": 2}),
     "gold_threads_plant": ("Gold Threads", "vine_body:gold_threads", {"variants": 2}),
     "glowbell": ("Glowbell", "cross", {"variants": 2, "resting": True}),

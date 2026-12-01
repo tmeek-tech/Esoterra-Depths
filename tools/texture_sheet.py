@@ -33,6 +33,8 @@ SHEET = [
                                ("jellyfish_cap_crown", "Jellyfish cap, crown", 13), ("jellyfish_cap_crown_2", "Jellyfish cap, crown 2", 13),
                                ("jellyfish_cap_side", "Jellyfish cap, side", 13), ("jellyfish_cap_dome_side", "Jellyfish cap, dome side", 13),
                                ("jellyfish_cap_under", "Jellyfish cap, under", 15), ("jellyfish_cap_under_2", "Jellyfish cap, under 2", 15),
+                               ("jellyfish_strands_plant", "Jellyfish strands", 5), ("jellyfish_strands_plant_2", "Jellyfish strands 2", 5),
+                               ("jellyfish_strands", "Jellyfish strands, tip", 9), ("jellyfish_strands_2", "Jellyfish strands, tip 2", 9),
                                ("gold_threads_plant", "Gold threads", 5), ("gold_threads_plant_2", "Gold threads 2", 5),
                                ("gold_threads", "Gold threads, tip", 9), ("gold_threads_2", "Gold threads, tip 2", 9)]),
         ("Silver Fern Rift", [("silver_fern", "Silver fern", 0), ("silver_fern_2", "Silver fern 2", 0), ("silver_fern_3", "Silver fern 3", 0),
