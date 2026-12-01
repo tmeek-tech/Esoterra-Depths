@@ -50,10 +50,12 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> LAVA_BOMB_FIZZ = register("lava_bomb.fizz");
 
     // Each layer's own ambience (0.20.9; tools/synth_layer_sounds.py makes the new files, tools/sounds.py says which).
-    // The Upper Caves: a far chorus of crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves
-    // (the single crickets that sang near the player went in 0.28.1: they read as birds); the mod's upper caves' water
-    // drips (their biomes' additions).
+    // The Upper Caves: crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves, a stereo bed and a
+    // cricket (two in a big cave) singing now and then on the rock near the player, which goes quiet as they come close
+    // (out from 0.28.1 to 0.30.4, taken for the bird noises, which were the bat roosts' chitter); the mod's upper caves'
+    // water drips (their biomes' additions).
     public static final RegistryObject<SoundEvent> UPPER_CRICKETS = register("ambient.upper.crickets");
+    public static final RegistryObject<SoundEvent> UPPER_CRICKET = register("ambient.upper.cricket");
     public static final RegistryObject<SoundEvent> UPPER_ADDITIONS = register("ambient.upper.additions");
     // The frozen caves, cold and still: a thin draft (their ice cracks and sings only over a lake since 0.28.1, below)
     public static final RegistryObject<SoundEvent> FROZEN_LOOP = register("ambient.frozen.loop");
@@ -102,11 +104,11 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> FIREFLY_FLUTTER = register("firefly.flutter");
 
     // The Cave Bats (creature.BatColony, 0.25.3; tools/synth_creature_sounds.py bat makes them): the rush of a colony's
-    // wings bursting off its roost, heard down the tunnels (40 blocks); the softer rush of the stream going by; and the
-    // thin chittering of a colony hanging overhead, heard only close under it.
+    // wings bursting off its roost, heard down the tunnels (40 blocks), and the softer rush of the stream going by. A
+    // colony hanging overhead squeaks now and then with vanilla's own bat sound since 0.30.5 (Taran's pick): its thin
+    // chittering before (0.25.3 to 0.30.4) was the Upper Caves' bird chirps Taran asked to be rid of.
     public static final RegistryObject<SoundEvent> BAT_BURST = register("cave_bats.burst");
     public static final RegistryObject<SoundEvent> BAT_FLIGHT = register("cave_bats.flight");
-    public static final RegistryObject<SoundEvent> BAT_CHITTER = register("cave_bats.chitter");
 
     // The timed swings (0.12.0, client.combat.SwingClient and combat.swing.Swordplay; tools/synth_swing_sounds.py makes
     // them): a light swing's quick whoosh, the chain's chop (heavier), a strong attack's thrust, the rising hum as a held

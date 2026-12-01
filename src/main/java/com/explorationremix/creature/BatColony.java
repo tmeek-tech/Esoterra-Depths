@@ -18,6 +18,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -165,13 +166,26 @@ public class BatColony extends Entity {
     /** As ambient mobs: gone at once with no player within {@link #DESPAWN_FAR}, in time with none within {@link #DESPAWN_NEAR}. */
     static final double DESPAWN_FAR = 128.0, DESPAWN_NEAR = 32.0;
     /**
-     * The sounds' reach (blocks): the burst off the roost (card: 40), the stream going by, and the chitter of a colony
-     * overhead (card: 12, played while a player is within it). A sound's reach is sixteen blocks times its volume.
+     * The sounds' reach (blocks): the burst off the roost (card: 40) and the stream going by. A sound's reach is sixteen
+     * blocks times its volume (sixteen at the least).
      */
     static final float BURST_REACH = 40.0F, FLIGHT_REACH = 24.0F, HOME_FLIGHT_REACH = 16.0F;
-    static final double CHITTER_NEAR = 12.0;
-    /** The chitter every so often (ticks), and the stream's rush of wings every so often while it flees. */
-    static final int CHITTER_MIN = 120, CHITTER_MAX = 400, FLIGHT_MIN = 16, FLIGHT_MAX = 26;
+    /**
+     * Hanging, with a player within {@link #SQUEAK_NEAR} blocks, a colony gives a quiet squeak now and then, every
+     * {@link #SQUEAK_MIN} to {@link #SQUEAK_MAX} ticks, and one time in {@link #SECOND_ONE_IN} another bat squeaks
+     * {@link #SECOND_MIN} to {@link #SECOND_MAX} ticks after it: vanilla's own bat squeak at a vanilla bat's volume and
+     * pitch, so it reads as bats (0.30.5, Taran's card "Soft vanilla bat squeaks"). From 0.25.3 (card "Soft
+     * chittering") to 0.30.4 it chittered instead, every 6 to 20 seconds, and that thin chitter was the bird chirps Taran
+     * still heard in the Upper Caves after 0.28.1 ("It wasn't the cricket noises. The upper caves still have bird
+     * chirps.").
+     */
+    static final double SQUEAK_NEAR = 12.0;
+    static final int SQUEAK_MIN = 160, SQUEAK_MAX = 480, SECOND_ONE_IN = 3, SECOND_MIN = 4, SECOND_MAX = 9;
+    /** A vanilla bat's squeak volume (Bat.getSoundVolume), and how far to the side of the first a second bat squeaks. */
+    static final float SQUEAK_VOLUME = 0.1F;
+    static final double SECOND_SPREAD = 0.8;
+    /** The stream's rush of wings every so often while it flees (ticks). */
+    static final int FLIGHT_MIN = 16, FLIGHT_MAX = 26;
     /** Hanging, the bats still in the air circle this far under the roost. */
     static final double MILL_UNDER = 1.4;
     /** Bodies further than this beyond the colony's reach are not looked at by its bats. */
@@ -247,7 +261,8 @@ public class BatColony extends Entity {
     private int awayTicks, homeFails;
     private boolean homing;
     private int homingTicks;
-    private int flightTicks, chitterIn = CHITTER_MIN, flightSoundIn;
+    private int flightTicks, squeakIn = SQUEAK_MIN, flightSoundIn;
+    private long secondSqueakAt = -1;         // the game time another bat answers the last squeak, while it still hangs
     @Nullable private Vec3 fledFrom;          // where the centre was when it last went up (its flight is measured from there)
     private long wentUp = Long.MIN_VALUE;     // the game time it was last startled or struck, or set off out or home for the night (for /remix bats view)
     private int farTicks;
@@ -697,7 +712,7 @@ public class BatColony extends Entity {
             if (h != null) { startle(h); return; }
         }
         if ((tickCount + getId()) % 20 == 0 && !roostHolds(anchor())) { takeOff(); return; }
-        chitter();
+        squeak();
         if (home != null && !home.equals(anchor())) {
             awayTicks++;
             if (awayTicks >= HOME_AFTER && (tickCount + getId()) % HOME_LOOK == 0) {
@@ -712,15 +727,28 @@ public class BatColony extends Entity {
         }
     }
 
-    /** Hanging, with a player close under it: now and then the colony's thin chittering. */
-    private void chitter() {
-        if (--chitterIn > 0) return;
-        chitterIn = CHITTER_MIN + random.nextInt(CHITTER_MAX - CHITTER_MIN + 1);
+    /** Hanging, with a player close under it: now and then a quiet squeak, and sometimes another bat's just after. */
+    private void squeak() {
+        long now = level().getGameTime();
+        if (secondSqueakAt >= 0 && now >= secondSqueakAt) {
+            // only on time: a colony that went up before it was due leaves it unsaid
+            if (now == secondSqueakAt) squeakNow(SECOND_SPREAD);
+            secondSqueakAt = -1;
+        }
+        if (--squeakIn > 0) return;
+        squeakIn = SQUEAK_MIN + random.nextInt(SQUEAK_MAX - SQUEAK_MIN + 1);
         Vec3 c = centre();
-        Player p = level().getNearestPlayer(c.x, c.y, c.z, CHITTER_NEAR, EntitySelector.NO_SPECTATORS);
-        if (p == null) return;
-        level().playSound(null, c.x, c.y, c.z, ERSounds.BAT_CHITTER.get(), SoundSource.NEUTRAL, 0.5F,
-                0.95F + random.nextFloat() * 0.12F);
+        if (level().getNearestPlayer(c.x, c.y, c.z, SQUEAK_NEAR, EntitySelector.NO_SPECTATORS) == null) return;
+        squeakNow(0.0);
+        if (random.nextInt(SECOND_ONE_IN) == 0) secondSqueakAt = now + SECOND_MIN + random.nextInt(SECOND_MAX - SECOND_MIN + 1);
+    }
+
+    /** One bat's squeak from the roost, up to spread blocks to the side of its middle: vanilla's, as a bat makes it. */
+    private void squeakNow(double spread) {
+        Vec3 c = centre();
+        double x = c.x + (random.nextDouble() * 2.0 - 1.0) * spread, z = c.z + (random.nextDouble() * 2.0 - 1.0) * spread;
+        level().playSound(null, x, c.y, z, SoundEvents.BAT_AMBIENT, SoundSource.NEUTRAL, SQUEAK_VOLUME,
+                ((random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F) * 0.95F);
     }
 
     /** Off the roost calmly (its ceiling went, or it goes home): its bats let go one after another. */

@@ -681,11 +681,13 @@ EMBER_MAKERS = {"crackle": ember_crackle, "tap": ember_tap, "hiss": ember_hiss, 
 # 0.25.3: a colony of Cave Bats. Many leathery wings at once: each bat's wings beat eight to eleven times a second, and
 # each stroke is a soft, papery puff of air with a faint snap of membrane as the wing turns over at the top. Bursting
 # off the roost they go in a wave (most let go in the first half second), so the rush swells fast and then thins out as
-# the colony streams away, with a few thin startled squeaks over it; the stream going by swells and fades as it
-# passes; hanging, a colony chitters now and then (quick thin chirps, falling in pitch) and shuffles a wing. Nothing
-# throaty and no deep thump: it should read as many small things, not one big one.
+# the colony streams away, with a few thin startled squeaks over it (some 28 dB under the rush, heard as part of it);
+# the stream going by swells and fades as it passes. Nothing throaty and no deep thump: it should read as many small
+# things, not one big one. Hanging, a colony squeaks now and then with vanilla's own bat sound since 0.30.5: its chitter
+# made here before (0.25.3 to 0.30.4, quick thin chirps falling in pitch) was the bird chirps Taran still heard in the
+# Upper Caves. It was the last of the colony's sounds, so leaving it out changes none of the others' seeds.
 
-BAT_COUNTS = {"burst": 3, "flight": 3, "chitter": 4}
+BAT_COUNTS = {"burst": 3, "flight": 3}
 
 
 def wingbeats(rng, n, at, life, rate, fc, snap=0.25):
@@ -757,27 +759,7 @@ def bat_flight(rng):
     return S.normalize_peak(cave(x, rng, 0.35, 0.2), -6.0)
 
 
-def bat_chitter(rng):
-    """A colony overhead: a few quick, thin chirps falling in pitch, now and then two together, and a wing shuffled."""
-    dur = rng.uniform(0.8, 1.3)
-    n = secs(dur)
-    out = np.zeros(n)
-    at = rng.uniform(0.02, 0.12)
-    while at < dur - 0.15:
-        f0 = rng.uniform(5800, 8200)
-        out += squeak(rng, n, at, f0, f0 * rng.uniform(0.55, 0.7), rng.uniform(0.012, 0.03), rng.uniform(0.4, 1.0))
-        if rng.random() < 0.35:                                         # a second bat answers at once
-            out += squeak(rng, n, at + rng.uniform(0.03, 0.06), f0 * rng.uniform(0.85, 1.1), f0 * 0.6, 0.02, 0.5)
-        at += rng.uniform(0.06, 0.22)
-    if rng.random() < 0.6:                                              # a wing shuffled against the rest
-        out += wingbeats(rng, n, rng.uniform(0.1, dur - 0.4), 0.2, rng.uniform(9, 12), rng.uniform(900, 1600), 0.15) * 0.5
-    x = S.filt(out, S.lowpass(9000, 2))
-    x = S.filt(x, S.highpass(400, 2))
-    x = S.fade_edges(x, 0.01)
-    return S.normalize_peak(cave(x, rng, 0.3, 0.16), -8.0)
-
-
-BAT_MAKERS = {"burst": bat_burst, "flight": bat_flight, "chitter": bat_chitter}
+BAT_MAKERS = {"burst": bat_burst, "flight": bat_flight}
 
 # each creature's sounds (how many of each), their makers and the base of their seeds
 CREATURES = {"mossback": (COUNTS, MAKERS, 7700), "skein": (SKEIN_COUNTS, SKEIN_MAKERS, 9100),

@@ -225,10 +225,11 @@ class ConfigKeysTest {
 
     /**
      * The Upper Caves' crickets default to Taran's picks: the chorus only in the mod's own upper caves, where the birds
-     * were (card: "Only where the birds were", 0.21.1). The setting takes only its own values. It moved to a new key with
-     * its new default, so a file written by 0.20.9, whose default was every upper cave, takes it too: the old key is gone
-     * from the spec, and Forge drops a key the spec does not hold. The crickets near you went in 0.28.1 (Taran: "remove
-     * ... the bird noises in the upper caves"), and their setting with them.
+     * were (card: "Only where the birds were", 0.21.1), and the crickets near you that go quiet as you walk up (card: "Yes,
+     * it goes quiet"). Each setting takes only its own values. The first moved to a new key with its new default, so a
+     * file written by 0.20.9, whose default was every upper cave, takes it too: the old key is gone from the spec, and
+     * Forge drops a key the spec does not hold. The crickets near you were out from 0.28.1, taken for the bird noises
+     * Taran asked to be rid of, and came back in 0.30.5 (Taran: "It wasn't the cricket noises"), their setting with them.
      */
     @Test
     void theCricketsAreThePicks() {
@@ -237,7 +238,9 @@ class ConfigKeysTest {
         assertFalse(CLIENT.contains("sounds.crickets"), "0.20.9's key, whose saved default was every upper cave");
         for (ERClientConfig.Crickets c : ERClientConfig.Crickets.values()) assertTrue(where.test(c), c + " refused");
         assertFalse(where.test("BIRDS"));
-        assertFalse(CLIENT.contains("sounds.nearCrickets"), "the crickets near you, gone in 0.28.1");
+        ForgeConfigSpec.ValueSpec near = spec(CLIENT, "sounds.nearCrickets");
+        assertEquals(true, near.getDefault());
+        assertFalse(near.test(3));
     }
 
     @Test
