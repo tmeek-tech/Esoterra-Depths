@@ -41,6 +41,11 @@ package com.explorationremix.world.terrain;
  * ({@link #packHolds}), and the roots, icicles, stalactites and stalagmites only where they keep thick rock over (or
  * under) them ({@link #anchored}), so nothing is left on a crust over the pack's caves.
  *
+ * <p>Tectonic's underground rivers ({@link RiverField}) stay whole: every shape closes {@link #RIVER_KEEP} blocks short of a
+ * river's open space, its end rounded off, so a wall of rock stands between the two, and no pool, spring, root or
+ * stalactite of ours, nor any biome of ours, reaches into the river (Taran, 2026-12-01: "fix this mod's caves
+ * overlapping with Tectonic's river caves"). See {@link #keepOffRivers}.
+ *
  * <p>All of it is a pure function of the seed, the surface ({@link Overhead}) and the pack's density: safe on any
  * thread, the same on every call. Everything a column needs that does not depend on y is computed once per column and
  * cached per thread, and so is what the merge asks at each height.
@@ -112,6 +117,18 @@ public final class UpperShapes {
     private static final double SEAM_GATE = SEAM + 4;
     /** What a block is to the merge: rock to both, open in a shape, open in the pack's caves, or what stops a seam. */
     private static final int ROCK = 0, OURS = 1, PACK_OPEN = 2, STOP = 3;
+    /**
+     * The rock every shape leaves between itself and Tectonic's rivers ({@link RiverField}): its open space closes this
+     * many blocks short of a river's, so the river keeps its tunnel, its water, its pillars and its lanterns, and the rock
+     * between is thicker than a {@link #SEAM}, so it never falls away.
+     */
+    public static final double RIVER_KEEP = 4;
+    /** How far round a shape's end where it closes short of a river is rounded off (a dome, not a cut). */
+    static final double RIVER_SOFT = 4;
+    /** No still water, spring or formation of ours within this of a river: they stay inside the open space it keeps. */
+    static final double RIVER_DRY = RIVER_KEEP + RIVER_SOFT;
+    /** The shapes' biomes stop this far from a river, so its walls keep the pack's look (a biome cell reaches 3.5 blocks). */
+    static final double RIVER_BIOME = 5;
 
     /** What a formation block is made of (see {@link #formation}). */
     public static final int ROOT = 1, ICICLE = 2, STALACTITE = 3, STALAGMITE = 4, DRIP = 5;
@@ -206,6 +223,10 @@ public final class UpperShapes {
     private final Dens dens;
     /** The pack's caves the shapes merge with, or null to leave them a plain overlay (tests, tools, and the config's choice). */
     private final Pack pack;
+    /** Tectonic's rivers, or null for none (no Tectonic, tests and tools). */
+    private final RiverField rivers;
+    /** Whether the shapes keep off the rivers (the config's choice; off, they run through them as before 0.30.3). */
+    private final boolean keepRivers;
     public final boolean warrens, rifts, halls, sinkholes;
     /** Vanilla's worm tunnels (the cave carver) above the old floor: off unless asked for (the canyons stay). */
     public final boolean wormTunnels;
@@ -230,11 +251,19 @@ public final class UpperShapes {
 
     public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack, boolean warrens, boolean rifts, boolean halls,
                        boolean sinkholes, boolean wormTunnels) {
+        this(seed, packFloor, overhead, dens, pack, null, false, warrens, rifts, halls, sinkholes, wormTunnels);
+    }
+
+    /** As above, with Tectonic's rivers ({@code rivers}, or null for none), kept off if {@code keepRivers}. */
+    public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack, RiverField rivers, boolean keepRivers, boolean warrens,
+                       boolean rifts, boolean halls, boolean sinkholes, boolean wormTunnels) {
         this.seed = seed;
         this.packFloor = packFloor;
         this.overhead = overhead;
         this.dens = dens;
         this.pack = pack;
+        this.rivers = rivers;
+        this.keepRivers = keepRivers && rivers != null;
         this.warrens = warrens;
         this.rifts = rifts;
         this.halls = halls;
@@ -289,6 +318,12 @@ public final class UpperShapes {
 
     /** True where the shapes merge with the pack's caves ({@link #SEAM}). */
     public boolean merging() { return pack != null; }
+
+    /** True where the shapes keep off Tectonic's rivers ({@link #RIVER_KEEP}). */
+    public boolean keepOffRivers() { return keepRivers; }
+
+    /** Tectonic's rivers the shapes keep off, or null. */
+    public RiverField rivers() { return rivers; }
 
     /** All four shapes, worm tunnels off, no den gates (tests and tools). */
     public UpperShapes(long seed, int packFloor, Overhead overhead) {
@@ -385,6 +420,9 @@ public final class UpperShapes {
         int sBase, sLen;
         byte[] sKind;
         float[] sPack, sCarve;
+
+        // ---- Tectonic's rivers round the column's chunk (see riverDist), looked up on first use
+        RiverField.Tile rv;
     }
 
     /** The column's cached answers (package-private for the tests). */
@@ -406,6 +444,7 @@ public final class UpperShapes {
      */
     private void fill(Col c, boolean bulbs) {
         int x = c.x, z = c.z;
+        c.rv = null;
         Overhead.Surface s = overhead.at(x, z);
         c.s = s;
         c.gF = fineGround(x, z);
@@ -2484,7 +2523,10 @@ public final class UpperShapes {
     private double raw(Col c, int x, int y, int z) { return raw(c, x, y, z, true); }
 
     /** {@link #raw(Col, int, int, int)}, leaving the sinkhole out unless {@code sink}. */
-    private double raw(Col c, int x, int y, int z, boolean sink) {
+    private double raw(Col c, int x, int y, int z, boolean sink) { return raw(c, x, y, z, sink, true); }
+
+    /** {@link #raw(Col, int, int, int, boolean)}; without {@code keep}, as if no river were there (for the dev scans). */
+    private double raw(Col c, int x, int y, int z, boolean sink, boolean keep) {
         double d = SOLID;
         int owner = -1;
         for (int i = 0; i < 2; i++) {
@@ -2506,6 +2548,8 @@ public final class UpperShapes {
             if (s < d) { d = s; owner = SINKHOLES; }
             if (d > -0.5 && y == sinkSpring(c)) { d = -0.5; owner = SINKHOLES; }
         }
+        // Tectonic's rivers: every shape closes RIVER_KEEP short of a river's open space
+        if (keep && keepRivers && d < RIVER_KEEP + RIVER_SOFT) d = keepOff(c, y, d);
         // a root pillar or a bulb's root shuts its own blocks, and keeps the open space round it near enough to the rock
         // that the interpolation between noise cells (UpperFine) works its edges out block by block
         if (d < 0 && owner == WARRENS && c.forest && warrens && !othersOpen(c, x, y, z))
@@ -2526,6 +2570,71 @@ public final class UpperShapes {
     /** True where a rift, hall or sinkhole is open at a block. */
     private boolean othersOpen(Col c, int x, int y, int z) {
         return c.rOn && riftDist(c, x, y, z) < 0 || c.hOn && hallDist(c, x, y, z) < 0 || c.sOn && sinkDist(c, x, y, z) < 0;
+    }
+
+    // ------------------------------------------------------------------------------------------------ Tectonic's rivers
+
+    /**
+     * How far a height of a column lies from a river's open space ({@link RiverField#dist}): 0 in it, {@link RiverField#FAR}
+     * with none in reach or no rivers kept off.
+     */
+    private double riverDist(Col c, int y) {
+        if (!keepRivers || y < RiverField.Y_MIN - RiverField.REACH || y > RiverField.Y_MAX + RiverField.REACH) return RiverField.FAR;
+        RiverField.Tile t = c.rv;
+        if (t == null) c.rv = t = rivers.tile(c.x >> 4, c.z >> 4);
+        return t.dist(c.x, y, c.z);
+    }
+
+    /**
+     * The shapes' distance {@code d} at a height of a column, closed {@link #RIVER_KEEP} short of a river: the larger of
+     * it and the river's keep (positive within RIVER_KEEP of the river's open space), blended over {@link #RIVER_SOFT}
+     * where the two meet, so a tunnel that runs at a river ends in a round dome and a hall in a smooth wall.
+     */
+    private double keepOff(Col c, int y, double d) {
+        double r = riverDist(c, y);
+        if (r >= RIVER_KEEP + RIVER_SOFT) return d;
+        return smax(d, RIVER_KEEP - r, RIVER_SOFT);
+    }
+
+    /** The larger of a and b, rounded where they come within k of each other (a polynomial smooth maximum). */
+    static double smax(double a, double b, double k) {
+        double h = Math.max(k - Math.abs(a - b), 0) / k;
+        return Math.max(a, b) + h * h * k * 0.25;
+    }
+
+    /** True in a river's open space (its tunnel, its water, and the pack's caves that open into it). */
+    private boolean inRiver(Col c, int y) { return riverDist(c, y) == 0; }
+
+    /**
+     * For the dev scans: true where a shape would be open at a block if it ran on through the rivers (its open space before
+     * any still water, without {@link #RIVER_KEEP}).
+     */
+    public boolean openUnkept(int x, int y, int z) {
+        Col c = column(x, z);
+        return y >= c.lo && y <= c.hi && raw(c, x, y, z, true, false) < 0;
+    }
+
+    /**
+     * How far a block lies from the nearest of Tectonic's rivers, up to {@link RiverField#REACH} ({@link RiverField#FAR}
+     * past it, and where the shapes keep off no rivers).
+     */
+    public double riverDist(int x, int y, int z) {
+        if (!keepRivers || y < RiverField.Y_MIN - RiverField.REACH || y > RiverField.Y_MAX + RiverField.REACH) return RiverField.FAR;
+        return rivers.dist(x, y, z);
+    }
+
+    /** For the dev scans: {@link #riverDist(int, int, int)} whether or not the shapes keep off the rivers. */
+    public double riverDistAny(int x, int y, int z) { return rivers == null ? RiverField.FAR : rivers.dist(x, y, z); }
+
+    /** For the dev scans: the shape open at a block if it ran on through the rivers ("warrens" and so on), or null. */
+    public String openShape(int x, int y, int z) {
+        Col c = column(x, z);
+        if (y < c.lo || y > c.hi) return null;
+        for (int i = 0; i < 2; i++) if ((c.wOn[i] || c.bulb[i] != null) && vaultDist(c, i, x, y, z) < 0) return NAMES[WARRENS];
+        if (c.rOn && riftDist(c, x, y, z) < 0) return NAMES[RIFTS];
+        if (c.hOn && hallDist(c, x, y, z) < 0) return NAMES[HALLS];
+        if (c.sOn && sinkDist(c, x, y, z) < 0) return NAMES[SINKHOLES];
+        return null;
     }
 
     /** {@link #raw} at any block, {@link #SOLID} outside its column's range. */
@@ -2566,8 +2675,10 @@ public final class UpperShapes {
         }
     }
 
-    private static void addWater(Col c, int y) {
+    private void addWater(Col c, int y) {
         for (int i = 0; i < c.waterN; i++) if (c.waterY[i] == y) return;
+        // none in the rock a river keeps (the open space over it closes there), nor near enough that a river could take it
+        if (riverDist(c, y) < RIVER_DRY || riverDist(c, y + 1) < RIVER_DRY) return;
         c.waterY[c.waterN++] = y;
     }
 
@@ -2693,6 +2804,8 @@ public final class UpperShapes {
         if (y < c.lo || y > c.hi) return 0;
         boolean roots = c.forest && warrens && (c.wOn[0] || c.wOn[1] || c.bulb[0] != null || c.bulb[1] != null);
         if (c.fKind == 0 && Double.isNaN(c.stalBottom) && c.miteTop == NO_Y && !roots) return 0;
+        // none in the rock a river keeps: a formation is sealed rock, and would stand in the river where it reached in
+        if (riverDist(c, y) < RIVER_DRY) return 0;
         double d = SOLID;
         int owner = -1;
         for (int i = 0; i < 2; i++) {
@@ -2730,8 +2843,9 @@ public final class UpperShapes {
         Col c = column(x, z);
         if (y < c.lo || y > c.hi) return -1;
         if (water(c, y)) return WATER;
-        if (c.rOn && y == spring(c)) return SPRING;
-        if (c.sOn && y == sinkSpring(c)) return SPRING;
+        boolean dry = riverDist(c, y) < RIVER_DRY;
+        if (!dry && c.rOn && y == spring(c)) return SPRING;
+        if (!dry && c.sOn && y == sinkSpring(c)) return SPRING;
         return carve(c, x, y, z) < 0 ? AIR : -1;
     }
 
@@ -2743,8 +2857,9 @@ public final class UpperShapes {
         Col c = column(x, z);
         if (y < c.lo || y > c.hi) return -1;
         if (water(c, y)) return WATER;
-        if (c.rOn && y == spring(c)) return SPRING;
-        if (c.sOn && y == sinkSpring(c)) return SPRING;
+        boolean dry = riverDist(c, y) < RIVER_DRY;
+        if (!dry && c.rOn && y == spring(c)) return SPRING;
+        if (!dry && c.sOn && y == sinkSpring(c)) return SPRING;
         return carve0(c, x, y, z) < 0 ? AIR : -1;
     }
 
@@ -2841,7 +2956,8 @@ public final class UpperShapes {
         if (y < packFloor) return ROCK;
         if (formation(c.x, y, c.z) != 0 || rim(c.x, y, c.z)) return STOP;
         if (packAt(c, y) >= 0) return ROCK;
-        return y <= c.low - 6 ? PACK_OPEN : STOP;
+        // a river's open space is never merged into (the shapes keep off it, RIVER_KEEP)
+        return y <= c.low - 6 && !inRiver(c, y) ? PACK_OPEN : STOP;
     }
 
     /**
@@ -2926,6 +3042,7 @@ public final class UpperShapes {
     public int piece(int x, int y, int z) {
         Col c = column(x, z);
         if (y < c.lo - 6 || y > c.hi + 6 || y > c.gF - 6) return 0;
+        if (riverDist(c, y) < RIVER_BIOME) return 0;
         if (c.rOn && riftDist(c, x, y, z) < 6) return PIECE_RIFT;
         if (c.hOn && hallDist(c, x, y, z) < 6) return c.cold ? PIECE_COLD_HALL : PIECE_HALL;
         return 0;
@@ -2938,6 +3055,7 @@ public final class UpperShapes {
      * of the ground. Null elsewhere, and under other ground.
      */
     public Entrances.Area areaAt(int x, int y, int z) {
+        if (keepRivers && riverDist(column(x, z), y) < RIVER_BIOME) return null;
         Entrances.Area a = inArea(x, y, z);
         if (a != null) return a;
         a = inArea(x - 4, y, z);

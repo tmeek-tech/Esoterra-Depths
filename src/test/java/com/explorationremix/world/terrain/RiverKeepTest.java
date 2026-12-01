@@ -1,0 +1,230 @@
+package com.explorationremix.world.terrain;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Checks of the Upper Caves keeping off Tectonic's underground rivers ({@link RiverField}, {@link UpperShapes#RIVER_KEEP},
+ * 0.30.3) in the made-up world of {@link EntrancesTest} with the caves of {@link UpperMergeTest}, cut through by tall
+ * river tunnels every 96 blocks whose term is blended between the corners of noise cells and added to the terrain as
+ * Tectonic's is:
+ * <ul>
+ *     <li>the river field's distances are the exact Euclidean ones up to {@link RiverField#REACH};</li>
+ *     <li>the rivers stay the pack's: no block of a river's open space is a shape's, nor sealed or filled by one, and no
+ *     shape's open space comes within {@link UpperShapes#RIVER_KEEP} of it (run on through, the shapes cross them);</li>
+ *     <li>no still water, spring, formation or biome of the shapes' near a river, and still water still sits in rock;</li>
+ *     <li>away from the rivers the shapes are as they were.</li>
+ * </ul>
+ */
+class RiverKeepTest {
+    private static final long[] SEEDS = {8675309L, 12345L};
+    private static final int PACK_FLOOR = -64, R = 128;
+    private static final EntrancesTest.World WORLD = new EntrancesTest.World();
+
+    /** The made-up rivers' term before blending: tall tunnels winding along x every 96 blocks in z, -1 at their middle. */
+    static double riverRaw(int x, int y, int z) {
+        double zc = Math.round((z - 40) / 96.0) * 96.0 + 40 + 9 * Math.sin(x / 41.0);
+        double yc = 58 + 4 * Math.sin(x / 67.0 + z / 300.0);
+        double t = Math.hypot(z - zc, (y - yc) / 2.0) - 6.5;
+        return Math.max(-1, Math.min(0.2, t / 8.0));
+    }
+
+    /** The term as a noise chunk reads it: straight between the corners of its noise cell, 4 blocks across and 8 up. */
+    static double river(int x, int y, int z) {
+        int cx = Math.floorDiv(x, 4), cy = Math.floorDiv(y, 8), cz = Math.floorDiv(z, 4);
+        double fx = (x - cx * 4) / 4.0, fy = (y - cy * 8) / 8.0, fz = (z - cz * 4) / 4.0;
+        double v = 0;
+        for (int i = 0; i < 8; i++) {
+            int dx = i & 1, dy = (i >> 1) & 1, dz = (i >> 2) & 1;
+            double w = (dx == 1 ? fx : 1 - fx) * (dy == 1 ? fy : 1 - fy) * (dz == 1 ? fz : 1 - fz);
+            v += w * riverRaw((cx + dx) * 4, (cy + dy) * 8, (cz + dz) * 4);
+        }
+        return v;
+    }
+
+    /**
+     * The pack's density: the made-up caves with the rivers' term added as Tectonic adds it ({@code min(0.0002, term)})
+     * to terrain squeezed under 0.45, so a river opens where its term is deep or where the pack's caves run into it.
+     */
+    static double pack(int x, int y, int z) {
+        return Math.min(0.45, UpperMergeTest.pack(x, y, z)) + Math.min(0.0002, river(x, y, z));
+    }
+
+    private static RiverField field() { return new RiverField(RiverKeepTest::river, RiverKeepTest::pack); }
+
+    private static UpperShapes shapes(long seed, RiverField f, boolean keep) {
+        return new UpperShapes(seed, PACK_FLOOR, WORLD, null, RiverKeepTest::pack, f, keep, true, true, true, true, false);
+    }
+
+    /** A block of a river's open space, by the field's own rule. */
+    private static boolean riverOpen(int x, int y, int z) {
+        double r = river(x, y, z);
+        return r < RiverField.OPEN && (r < RiverField.OPEN_SURE || pack(x, y, z) < 0);
+    }
+
+    /** Open in the world as the deep world builds it: a shape's open space, or the pack's where nothing of ours seals it. */
+    private static boolean open(UpperShapes s, int x, int y, int z) {
+        return s.carve(x, y, z) < 0 || pack(x, y, z) < 0 && s.formation(x, y, z) == 0 && !s.rim(x, y, z);
+    }
+
+    /** Over six chunks round the rivers, every block from y 20 to 110: the field's distance is the exact one to the block. */
+    @Test
+    void distancesAreExactUpToReach() {
+        RiverField f = field();
+        int reach = RiverField.REACH, y0 = 20, y1 = 110;
+        // the river's open blocks over the chunks and REACH round them, then each block's nearest by brute force
+        int ax = -16 - reach, az = 16 - reach, nx = 48 + 2 * reach, nz = 32 + 2 * reach, ny = y1 - y0 + 1 + 2 * reach;
+        boolean[] open = new boolean[nx * nz * ny];
+        int count = 0;
+        for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) for (int j = 0; j < ny; j++) {
+            if (riverOpen(ax + i, y0 - reach + j, az + k)) {
+                open[(i * nz + k) * ny + j] = true;
+                count++;
+            }
+        }
+        assertTrue(count > 1000, "the made-up river misses the test chunks: " + count + " open blocks");
+        List<int[]> offsets = new ArrayList<>();
+        for (int dx = -reach; dx <= reach; dx++) for (int dy = -reach; dy <= reach; dy++) for (int dz = -reach; dz <= reach; dz++)
+            if (dx * dx + dy * dy + dz * dz <= reach * reach) offsets.add(new int[]{dx, dy, dz, dx * dx + dy * dy + dz * dz});
+        offsets.sort((p, q) -> Integer.compare(p[3], q[3]));
+        int checked = 0, inside = 0, near = 0;
+        for (int x = -16; x < 32; x++) for (int z = 16; z < 48; z++) for (int y = y0; y <= y1; y++) {
+            double exact = RiverField.FAR;
+            for (int[] o : offsets) {
+                int i = x + o[0] - ax, k = z + o[2] - az, j = y + o[1] - (y0 - reach);
+                if (open[(i * nz + k) * ny + j]) {
+                    exact = Math.sqrt(o[3]);
+                    break;
+                }
+            }
+            double got = f.dist(x, y, z);
+            if (exact == 0) inside++;
+            else if (exact <= reach) near++;
+            assertEquals(exact, got, 1 / 32.0 + 1e-9, "distance at " + x + " " + y + " " + z);
+            checked++;
+        }
+        System.out.printf("river field: %d blocks checked, %d in the river, %d within %d of it, every distance exact%n", checked, inside, near, reach);
+        assertTrue(inside > 0 && near > 0);
+    }
+
+    /**
+     * Over 256 x 256 columns: the rivers stay whole and the pack's. No shape is open in a river or within
+     * {@link UpperShapes#RIVER_KEEP} of one, no river block is sealed by ours, filled or given a fluid of ours; no still
+     * water, spring or formation of ours within {@link UpperShapes#RIVER_DRY}, and no biome of the shapes within
+     * {@link UpperShapes#RIVER_BIOME}. Run on through, the same shapes are open in the rivers.
+     */
+    @Test
+    void shapesKeepOffTheRivers() {
+        for (long seed : SEEDS) {
+            RiverField f = field();
+            UpperShapes s = shapes(seed, f, true);
+            int crossing = 0, riverBlocks = 0, near = 0, taken = 0, wet = 0, formed = 0, biomes = 0;
+            String first = null;
+            for (int x = -R; x < R; x++) for (int z = -R; z < R; z++) {
+                UpperShapes.Col c = s.column(x, z);
+                if (c.lo > c.hi) continue;
+                for (int y = Math.max(RiverField.Y_MIN, (int) c.lo - 6); y <= Math.min(RiverField.Y_MAX, (int) Math.ceil(c.hi) + 6); y++) {
+                    double r = f.dist(x, y, z);
+                    if (r >= RiverField.FAR) continue;
+                    String bad = null;
+                    if (r == 0) {
+                        riverBlocks++;
+                        if (s.openUnkept(x, y, z)) crossing++;
+                        if (s.formation(x, y, z) != 0 || s.rim(x, y, z) || s.fluid(x, y, z) != -1 || !open(s, x, y, z)) {
+                            taken++;
+                            bad = "river block taken";
+                        }
+                    }
+                    if (s.openKind(x, y, z) >= 0 && r < UpperShapes.RIVER_KEEP) {
+                        near++;
+                        bad = "ours " + r + " from the river";
+                    }
+                    int fl = s.fluid(x, y, z);
+                    if ((fl == UpperShapes.WATER || fl == UpperShapes.SPRING) && r < UpperShapes.RIVER_DRY) {
+                        wet++;
+                        bad = "water of ours " + r + " from the river";
+                    }
+                    if (s.formation(x, y, z) != 0 && r < UpperShapes.RIVER_DRY) {
+                        formed++;
+                        bad = "formation " + r + " from the river";
+                    }
+                    if ((s.piece(x, y, z) != 0 || s.areaAt(x, y, z) != null) && r < UpperShapes.RIVER_BIOME) {
+                        biomes++;
+                        bad = "biome of ours " + r + " from the river";
+                    }
+                    if (bad != null && first == null) first = bad + " at " + x + " " + y + " " + z;
+                }
+            }
+            System.out.printf("seed %d: %d river blocks near the shapes, %d of them in a shape run on through; kept off: %d taken, %d of ours within %.0f, %d wet, %d formations, %d biomes (first: %s)%n",
+                    seed, riverBlocks, crossing, taken, near, UpperShapes.RIVER_KEEP, wet, formed, biomes, first);
+            assertTrue(crossing > 500, "the made-up rivers hardly cross the shapes: nothing to test");
+            assertEquals(0, taken + near + wet + formed + biomes, "first " + first);
+        }
+    }
+
+    /** Still water of ours keeps water or rock beside and under it, the rivers included (the same rule as without them). */
+    @Test
+    void stillWaterSitsInRock() {
+        int[][] around = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}};
+        for (long seed : SEEDS) {
+            UpperShapes s = shapes(seed, field(), true);
+            int still = 0, spill = 0;
+            String first = null;
+            for (int x = -R; x < R; x++) for (int z = -R; z < R; z++) {
+                UpperShapes.Col c = s.column(x, z);
+                if (c.lo > c.hi) continue;
+                for (int y = (int) c.lo; y <= c.hi; y++) {
+                    if (s.fluid(x, y, z) != UpperShapes.WATER) continue;
+                    still++;
+                    for (int[] d : around) {
+                        int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+                        if (s.fluid(nx, ny, nz) == UpperShapes.WATER || !open(s, nx, ny, nz)) continue;
+                        spill++;
+                        if (first == null) first = "open " + nx + " " + ny + " " + nz + " beside water at " + x + " " + y + " " + z;
+                    }
+                }
+            }
+            System.out.printf("seed %d: %d blocks of still water, %d open blocks beside them (first: %s)%n", seed, still, spill, first);
+            assertTrue(still > 0, "no still water in the test area");
+            assertEquals(0, spill, "first " + first);
+        }
+    }
+
+    /**
+     * Where no river lies within {@link RiverField#REACH}, the shapes kept off the rivers are block for block the shapes
+     * run on through them (the keep changes nothing away from a river); and those run on through are open in the rivers,
+     * as before 0.30.3.
+     */
+    @Test
+    void unchangedAwayFromTheRivers() {
+        for (long seed : SEEDS) {
+            RiverField f = field();
+            UpperShapes kept = shapes(seed, f, true), through = shapes(seed, f, false);
+            int compared = 0, differ = 0, throughInRiver = 0;
+            String first = null;
+            for (int x = -R; x < R; x += 2) for (int z = -R; z < R; z += 2) {
+                UpperShapes.Col c = through.column(x, z);
+                if (c.lo > c.hi) continue;
+                for (int y = (int) c.lo - 2; y <= c.hi + 2; y++) {
+                    double r = f.dist(x, y, z);
+                    if (r == 0 && through.openKind(x, y, z) >= 0) throughInRiver++;
+                    if (r < RiverField.FAR) continue;
+                    compared++;
+                    if (kept.carve(x, y, z) != through.carve(x, y, z) || kept.fluid(x, y, z) != through.fluid(x, y, z)
+                            || kept.formation(x, y, z) != through.formation(x, y, z)) {
+                        differ++;
+                        if (first == null) first = x + " " + y + " " + z;
+                    }
+                }
+            }
+            System.out.printf("seed %d: %d blocks away from the rivers compared, %d differ (first %s); run on through, %d blocks of ours lie in a river%n",
+                    seed, compared, differ, first, throughInRiver);
+            assertTrue(throughInRiver > 0, "run on through, the shapes never reach a river: nothing to compare");
+            assertEquals(0, differ, "first " + first);
+        }
+    }
+}
