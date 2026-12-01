@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Makes Exploration Remix's first ambient sounds from scratch: wind, birds, drips with echoes, bubbling hot springs, the
 distant roar of falling water and the basalt rumble (since 0.20.9 only the drips, the roar and the rolls of rumbling are
-still saved: see RETIRED; synth_layer_sounds.py makes each layer's own ambience). Every loop is built to repeat seamlessly (its noise and its
+still saved: see RETIRED; synth_layer_sounds.py makes each layer's own ambience; since 0.30.7 the drips are splashes,
+drip_splash and echo_splash, for the ringing drips read as birds). Every loop is built to repeat seamlessly (its noise and its
 events wrap around the loop's end). Deterministic: the same script gives the same sounds.
 
 Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/ambient/*.ogg.
@@ -297,10 +298,148 @@ def rumble(rng, seconds=4.5):
     return fade_edges(normalize_peak(x, -2.0), 0.05)
 
 
+# ----------------------------------------------------------------------------------------------- splashes (0.30.7)
+# Taran (1 Dec 2026): "It's a single chirp with a randomized pitch." and "The subtitles say water drips." The drip above
+# is a pure tone rising by half again in its first hundredth of a second and ringing on for a tenth, at one of four
+# pitches picked at random, and its files were 25 dB louder than vanilla's drips: a bird's chirp. Then "Actually can you
+# redo the Blue Reaches drips?" and "And can you redo the Upper Caves drips too?": both are made again from a splash
+# with no pure tone in it, built the way vanilla's recorded drips sound: the slap of the impact, a short wet spray, the
+# dull plop of the water closing, two to four droplets falling back and only a faint low ring under it all. From their
+# own seed, after the rest, so every sound above stays as it was.
+
+def aweight(f):
+    f2 = f * f
+    ra = (12194 ** 2 * f2 ** 2) / ((f2 + 20.6 ** 2) * np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2))
+    return ra * 10 ** (2.0 / 20)
+
+
+def short_db(x, win=0.1):
+    """A one-shot's loudness: the A-weighted level of its loudest {win} seconds (as synth_layer_sounds.py has it)."""
+    xa = filt(x, aweight)
+    n = min(int(win * SR), len(xa))
+    c = np.cumsum(np.concatenate([[0.0], xa ** 2]))
+    return 10 * np.log10(np.max(c[n:] - c[:-n]) / n + 1e-24)
+
+
+def level_short(x, db, peak_db=-1.0):
+    """Scales a one-shot so its loudest tenth of a second sits at db dB(A), never past peak_db."""
+    y = x * 10 ** ((db - short_db(x)) / 20)
+    pk = np.max(np.abs(y))
+    lim = 10 ** (peak_db / 20)
+    return y * (lim / pk) if pk > lim else y
+
+
+def unit(x):
+    return x / (np.max(np.abs(x)) + 1e-12)
+
+
+def burst(rng, seconds, tau, shape, pad=8192):
+    """Noise {seconds} long dying away with time constant {tau}, through the magnitude response {shape} (padded, so the
+    circular filter's ring cannot wrap round onto its start)."""
+    k = max(8, int(seconds * SR))
+    x = np.zeros(k + pad)
+    x[:k] = rng.standard_normal(k) * np.exp(-np.arange(k) / (tau * SR))
+    return filt(x, shape)[:k + pad // 4]
+
+
+def plop(f0, glide, tau, seconds=0.08):
+    """A heavily damped low resonance sinking by {glide} of its pitch: the water closing over the drop. Gone within a
+    few cycles, so it is heard as a dull knock, not a note."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 - glide * (1 - np.exp(-t / 0.01)))
+    a = np.minimum(1, t / 0.0006) * np.exp(-t / tau)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * a
+
+
+def ring(f0, rise, tau, seconds=0.06):
+    """The faint low ring of the little bubble a drop pulls under, rising as it comes back up: short, low and kept well
+    under the splash. Alone, long and high, as the old drip had it, a rising ring is a bird's chirp."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 + rise * (1 - np.exp(-t / 0.004)))
+    a = np.minimum(1, t / 0.0005) * np.exp(-t / tau)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * a
+
+
+def splash(rng):
+    """One drop landing in still water, dry, as (body, ring): the slap of the impact, a short spray of noise after it,
+    the dull plop of the water closing over it and two to four droplets falling back; and apart from them the faint
+    low ring, so a cave's tail can be given the body alone and no tone hangs in it."""
+    n = int(0.4 * SR)
+    body = np.zeros(n)
+    fc = rng.uniform(1800, 3000)
+    add_clipped(body, unit(burst(rng, 0.01, rng.uniform(0.0005, 0.0009),
+                                 lambda f: bandpass(fc, 0.5)(f) * lowpass(9000, 2)(f))), 0)
+    fs = rng.uniform(1200, 2200)
+    add_clipped(body, unit(burst(rng, 0.04, rng.uniform(0.003, 0.006), lambda f: bandpass(fs, 0.6)(f))) * rng.uniform(0.2, 0.3),
+                int(0.001 * SR))
+    add_clipped(body, plop(rng.uniform(200, 320), rng.uniform(0.15, 0.3), rng.uniform(0.0035, 0.0055)) * rng.uniform(0.2, 0.3),
+                int(rng.uniform(0.001, 0.003) * SR))
+    rg = np.zeros(n)
+    add_clipped(rg, ring(rng.uniform(600, 950), rng.uniform(0.3, 0.5), rng.uniform(0.005, 0.008)) * rng.uniform(0.1, 0.22),
+                int(rng.uniform(0.001, 0.002) * SR))
+    t = rng.uniform(0.035, 0.06)
+    for k in range(int(rng.integers(2, 5))):
+        fd = rng.uniform(2200, 4500)
+        d = unit(burst(rng, 0.006, rng.uniform(0.0003, 0.0007), lambda f: bandpass(fd, 0.7)(f)))
+        add_clipped(body, d * rng.uniform(0.07, 0.18) * 0.75 ** k, int(t * SR))
+        t += rng.uniform(0.02, 0.06)
+    return body, rg
+
+
+LEAD = 0.004   # a moment's silence before the impact, so the fade in never touches it
+
+
+def cave_drip(rng, db=-24.0):
+    """A drip somewhere in an upper cave, a few blocks off: the splash, dulled a little by the distance, two or three
+    early reflections off the near rock and a short tail. No big echoes: those are the Blue Reaches'."""
+    body, rg = splash(rng)
+    dull = lowpass(rng.uniform(5500, 7500), 1)
+    body = filt(np.pad(body, (0, 4096)), dull)
+    rg = filt(np.pad(rg, (0, 4096)), dull)
+    n = int(1.3 * SR)
+    direct, dry = np.zeros(n), np.zeros(n)
+    at = int(LEAD * SR)
+    add_clipped(direct, body, at)
+    add_clipped(dry, rg, at)
+    t = 0.0
+    for k in range(3):
+        t += rng.uniform(0.006, 0.018)
+        g = 0.35 * 0.7 ** k
+        ref = lowpass(4000 - 900 * k, 1)
+        add_clipped(direct, filt(np.pad(body, (0, 4096)), ref)[:len(body)] * g, at + int(t * SR))
+        add_clipped(dry, filt(np.pad(rg, (0, 4096)), ref)[:len(rg)] * g, at + int(t * SR))
+    tail = convolve(direct, reverb_ir(1.2, rng, 0.28, lp=3200))[:n] * 0.32
+    return fade_edges(level_short(direct + dry + tail, db), 0.002)
+
+
+def echo_splash(rng, db=-21.0):
+    """A drop in a big cave: the splash, two or three slap-back echoes off far walls and a long dark tail, as the old
+    echo_drip had them, under a splash instead of a ringing tone."""
+    body, rg = splash(rng)
+    n = int(3.6 * SR)
+    wet, dry = np.zeros(n), np.zeros(n)
+    at = int(LEAD * SR)
+    add_clipped(wet, body, at)
+    add_clipped(dry, rg, at)
+    t = 0
+    for k in range(3):
+        t += rng.uniform(0.22, 0.45)
+        far = lowpass(2500 - 600 * k, 1)
+        g = 0.42 * 0.6 ** k
+        add_clipped(wet, filt(np.pad(body, (0, 2048)), far)[:len(body)] * g, at + int(t * SR))
+        add_clipped(dry, filt(np.pad(rg, (0, 2048)), far)[:len(rg)] * g, at + int(t * SR))
+    tail = convolve(wet, reverb_ir(3.0, rng, 0.9, lp=2200))[:n] * 0.5
+    return fade_edges(level_short(wet + dry + tail, db), 0.003)
+
+
 # Made but no longer saved since 0.20.9, when each layer got its own ambience (synth_layer_sounds.py): the upper caves'
 # wind and birds (now crickets), the Deep Gardens' drips and hot springs (now a hush) and the old basalt rumble (almost
-# all below 20 Hz, so never heard). Still made, so the random numbers the kept sounds draw stay the same.
-RETIRED = {"upper_wind", "bird1", "bird2", "bird3", "bird4", "gardens_drips", "springs_bubbling", "basalt_rumble"}
+# all below 20 Hz, so never heard); and since 0.30.7 the ringing drips, the upper caves' and the Blue Reaches' echoing
+# ones (now splashes, made at the end). Still made, so the random numbers the kept sounds draw stay the same.
+RETIRED = {"upper_wind", "bird1", "bird2", "bird3", "bird4", "gardens_drips", "springs_bubbling", "basalt_rumble",
+           "drip1", "drip2", "drip3", "drip4", "echo_drip1", "echo_drip2", "echo_drip3", "echo_drip4"}
 
 
 def keep(name, x, quality=4):
@@ -323,6 +462,12 @@ def main():
     keep("basalt_rumble", basalt_rumble(rng), 3)
     for k in range(1, 3):
         keep(f"rumble{k}", rumble(rng))
+    # 0.30.7: the drips again, as splashes, from a seed of their own
+    srng = np.random.default_rng(20261201)
+    for k in range(1, 5):
+        save(f"drip_splash{k}", cave_drip(srng))
+    for k in range(1, 5):
+        save(f"echo_splash{k}", echo_splash(srng))
 
 
 if __name__ == "__main__":
