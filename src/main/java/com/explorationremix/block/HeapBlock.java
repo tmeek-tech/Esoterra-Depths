@@ -17,9 +17,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A heap piled in layers of two pixels, like vanilla's snow (0.28.6): the heaped moss round a Mossback's nest and the
- * pile of bones beside it (world.feature.DenLairFeature). Unlike snow it neither melts nor gives under foot: its whole
- * height is solid. It stands on a sturdy floor or on a full heap of its own kind, and a heap's own item adds a layer.
+ * A heap piled in layers of two pixels, like vanilla's snow (0.28.6): the heaped moss round a Mossback's nest
+ * (world.feature.DenLairFeature; the pile of bones beside it left in 0.31.4). Unlike snow it neither melts nor gives
+ * under foot: its whole height is solid. It stands on a sturdy floor or on a full heap of its own kind, and a heap's own
+ * item adds a layer.
  */
 public class HeapBlock extends Block {
     public static final IntegerProperty LAYERS = BlockStateProperties.LAYERS;

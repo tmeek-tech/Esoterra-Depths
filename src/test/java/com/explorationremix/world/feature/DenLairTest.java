@@ -14,10 +14,10 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The den gates' lairs ({@link DenLair}): where the den may go on the landing ring, the scraps round it and, since
- * 0.28.6, the den's look (the nest, its rim and scoops, the bone heap, the moss, spore stalks, claw marks and skins),
- * all from the plan alone, and the den's floor search against a made-up floor. Only the helper: DenLairFeature itself
- * is a Feature, which needs the game's registries.
+ * The den gates' lairs ({@link DenLair}): where the den may go on the landing ring, the den's look since 0.28.6 (the
+ * nest, its rim and scoops, and the moss) and since 0.31.4 the few bone blocks round it, all from the plan alone, and
+ * the den's floor search against a made-up floor. Only the helper: DenLairFeature itself is a Feature, which needs the
+ * game's registries.
  */
 class DenLairTest {
     private static final long[] SEEDS = {8675309L, 12345L, -42L};
@@ -83,47 +83,51 @@ class DenLairTest {
     }
 
     @Test
-    void scrapsStayNearTheDenOffTheNestAndOutOfTheMouth() {
-        int[] looks = new int[4];
-        int[] turns = new int[4];
-        double inner = 0, outer = 0;
-        int lairs = 0;
+    void aFewBonesLieRoundTheNestApartAndOutOfTheWay() {
+        int[] axes = new int[3];
+        int lairs = 0, bones = 0, fewest = Integer.MAX_VALUE;
         for (Object[] e : gates()) {
             long seed = (Long) e[0];
             Plans.Gate g = (Plans.Gate) e[1];
             DenLair l = DenLair.of(seed, g, (Route.Link) e[2]);
             lairs++;
-            assertTrue(l.scraps.size() >= DenLair.SCRAPS_MIN - 2 && l.scraps.size() <= DenLair.SCRAPS_MAX, "scraps: " + l.scraps.size());
-            Set<Long> seen = new HashSet<>();
-            for (DenLair.Point p : l.scraps) {
-                assertTrue(seen.add(((long) p.x() << 32) ^ (p.z() & 0xFFFFFFFFL)), "one scrap to a column");
-                double d = Math.hypot(p.x() + 0.5 - l.centreX, p.z() + 0.5 - l.centreZ);
-                assertTrue(d <= DenLair.REACH + 1, "within reach of the den: " + d);
-                assertTrue(d >= DenLair.RIM_OUT - 0.5, "never on the nest or its rim: " + d);
-                assertEquals(0, l.heap(p.x(), p.z()), "never on the bone heap");
-                assertTrue(DenLair.mayReach(g, p.x(), p.z(), p.x(), p.z()), "the chunk holding it decorates this lair");
-                looks[p.look()]++;
-                turns[p.turn()]++;
-                if (d < 10) inner++;
-                else if (d >= 20) outer++;
+            assertTrue(l.bones.size() <= DenLair.BONES_MAX, "bones: " + l.bones.size());
+            fewest = Math.min(fewest, l.bones.size());
+            bones += l.bones.size();
+            for (int i = 0; i < l.bones.size(); i++) {
+                DenLair.Bone b = l.bones.get(i);
+                double d = Math.hypot(b.x() + 0.5 - l.centreX, b.z() + 0.5 - l.centreZ);
+                assertTrue(d > DenLair.RIM_OUT + 0.5 && d <= DenLair.BONES_FAR + 1, "round the nest, off its rim: " + d);
+                assertTrue(d < DenLair.REACH, "inside the lair's reach");
+                assertEquals(-1, l.bedding(b.x(), b.z()), "never on the bedding");
+                assertEquals(0, l.rim(b.x(), b.z()), "never on the rim");
+                double fromLanding = Math.atan2(b.z() + 0.5 - g.uz, b.x() + 0.5 - g.ux);
+                assertTrue(DenLair.angleOff(fromLanding, l.rampAngle) >= DenLair.BONES_RAMP, "out of the ramp's way up");
+                for (int j = 0; j < i; j++) {
+                    DenLair.Bone o = l.bones.get(j);
+                    assertTrue(Math.hypot(b.x() - o.x(), b.z() - o.z()) >= DenLair.BONES_APART, "scattered, not a pile");
+                }
+                assertTrue(b.axis() >= 0 && b.axis() <= 2);
+                axes[b.axis()]++;
+                assertFalse(b.sunk(), "Taran's card pick: every bone lies on the floor");
+                assertSame(b, l.bone(b.x(), b.z()));
+                assertTrue(DenLair.mayReach(g, b.x(), b.z(), b.x(), b.z()), "the chunk holding it decorates this lair");
+                // never on the den's own two by two
+                int[] first = l.spots.get(0);
+                assertFalse(b.x() - first[0] >= 0 && b.x() - first[0] <= 1 && b.z() - first[1] >= 0 && b.z() - first[1] <= 1);
             }
+            assertNull(l.bone((int) Math.floor(l.centreX), (int) Math.floor(l.centreZ)), "none in the nest's middle");
             for (int[] s : l.spots) assertTrue(DenLair.mayReach(g, s[0], s[1], s[0], s[1]));
             // the same lair every time it is asked for
             DenLair again = DenLair.of(seed, g, (Route.Link) e[2]);
-            assertEquals(l.scraps, again.scraps);
-            assertEquals(l.skins, again.skins);
+            assertEquals(l.bones, again.bones);
             assertEquals(l.spots.size(), again.spots.size());
             for (int i = 0; i < l.spots.size(); i++) assertArrayEquals(l.spots.get(i), again.spots.get(i));
         }
-        for (int k = 0; k < 4; k++) {
-            assertTrue(looks[k] > 0, "look " + k + " is used");
-            assertTrue(turns[k] > 0, "turn " + k + " is used");
-        }
-        // denser near the den: per block of floor plan, the ring from the nest to 10 holds more than the ring from 20 to 30
-        double innerDensity = inner / (Math.PI * (100 - DenLair.RIM_OUT * DenLair.RIM_OUT)), outerDensity = outer / (Math.PI * (900 - 400));
-        System.out.printf("scraps per 100 blocks: %.2f within 10 of the den, %.2f from 20 to 30 (%d lairs)%n",
-                innerDensity * 100 / lairs, outerDensity * 100 / lairs, lairs);
-        assertTrue(innerDensity > outerDensity * 2, "denser near the den");
+        for (int k = 0; k < 3; k++) assertTrue(axes[k] > bones / 6, "each way of lying turns up: " + java.util.Arrays.toString(axes));
+        System.out.printf("bones: %.2f a den (fewest %d, %d lairs), lying up/x/z %s%n", bones / (double) lairs, fewest, lairs,
+                java.util.Arrays.toString(axes));
+        assertTrue(fewest >= DenLair.BONES_MIN, "every den gets its few bones");
     }
 
     @Test
@@ -227,36 +231,6 @@ class DenLairTest {
     }
 
     @Test
-    void theBoneHeapLiesBesideTheNestRoundTheRingFromTheRamp() {
-        for (Object[] e : gates()) {
-            Plans.Gate g = (Plans.Gate) e[1];
-            DenLair l = DenLair.of((Long) e[0], g, (Route.Link) e[2]);
-            double fromNest = Math.hypot(l.heapX - l.centreX, l.heapZ - l.centreZ);
-            assertTrue(fromNest > DenLair.NEST_R + 1.5 && fromNest < DenLair.HEAP_AWAY + 1.5, "beside the nest: " + fromNest);
-            // round the ring the way that leads away from the ramp (or less towards it, for a nest across from it)
-            double nestA = Math.atan2(l.centreZ - g.uz, l.centreX - g.ux), heapA = Math.atan2(l.heapZ - g.uz, l.heapX - g.ux);
-            double otherWay = nestA - Math.IEEEremainder(heapA - nestA, 2 * Math.PI);
-            assertTrue(DenLair.angleOff(heapA, l.rampAngle) + 1e-9 >= DenLair.angleOff(otherWay, l.rampAngle), "the side away from the ramp");
-            int hx = (int) Math.floor(l.heapX), hz = (int) Math.floor(l.heapZ);
-            int top = l.heap(hx, hz), cells = 0;
-            for (int x = hx - 4; x <= hx + 4; x++)
-                for (int z = hz - 4; z <= hz + 4; z++) {
-                    int n = l.heap(x, z);
-                    double d = Math.hypot(x + 0.5 - l.heapX, z + 0.5 - l.heapZ);
-                    assertEquals(d <= DenLair.HEAP_R, n > 0, "the heap's footprint: " + d);
-                    assertTrue(n <= 8);
-                    if (n > 0) cells++;
-                    if (d > 1.6) assertTrue(n <= top, "highest in the middle");
-                }
-            assertTrue(top >= 4, "piled high in the middle: " + top);
-            assertTrue(cells >= 16, "a heap, not a pile of three: " + cells);
-            int[] first = l.spots.get(0);
-            for (int dx = 0; dx < 2; dx++)
-                for (int dz = 0; dz < 2; dz++) assertEquals(0, l.heap(first[0] + dx, first[1] + dz), "never on the den");
-        }
-    }
-
-    @Test
     void mossCoversTheRockNearTheDenInPatchesAndThinsOut() {
         double nearCover = 0, nearN = 0, midCover = 0, midN = 0, farCover = 0;
         for (Object[] e : gates()) {
@@ -273,55 +247,10 @@ class DenLairTest {
                         else if (d > 9 && d < 11) { midN++; if (m) midCover++; }
                         else if (d >= DenLair.MOSS_R) { if (m) farCover++; }
                     }
-            // and the carpets and stalks never lie on the nest
-            for (int x = cx - 5; x <= cx + 5; x++)
-                for (int z = cz - 5; z <= cz + 5; z++)
-                    if (Math.hypot(x + 0.5 - l.centreX, z + 0.5 - l.centreZ) <= DenLair.RIM_OUT) assertFalse(l.stalk(x, l.floorY, z));
         }
         System.out.printf("moss cover: %.0f%% near the den, %.0f%% 9-11 blocks out%n", 100 * nearCover / nearN, 100 * midCover / midN);
         assertTrue(nearCover / nearN > 0.8, "near the den the rock is mossed over but for patches");
         assertTrue(midCover / midN > 0.15 && midCover / midN < 0.7, "thinning out in patches further off");
         assertEquals(0, farCover, "none beyond the moss's reach");
-    }
-
-    @Test
-    void sporeStalksGlowRoundTheNestInClumpsAndClawMarksStayLowAndNear() {
-        int lairs = 0, stalks = 0, marks = 0, fewest = Integer.MAX_VALUE;
-        for (Object[] e : gates()) {
-            Plans.Gate g = (Plans.Gate) e[1];
-            DenLair l = DenLair.of((Long) e[0], g, (Route.Link) e[2]);
-            lairs++;
-            int cx = (int) Math.floor(l.centreX), cz = (int) Math.floor(l.centreZ), n = 0;
-            for (int x = cx - 16; x <= cx + 16; x++)
-                for (int z = cz - 16; z <= cz + 16; z++) {
-                    if (l.stalk(x, l.floorY, z)) {
-                        n++;
-                        double d = Math.hypot(x + 0.5 - l.centreX, z + 0.5 - l.centreZ);
-                        assertTrue(d > DenLair.RIM_OUT && d < DenLair.MOSS_R, "round the nest, within the moss: " + d);
-                        assertEquals(0, l.heap(x, z), "not on the heap");
-                    }
-                    for (int y = l.floorY - 3; y <= l.floorY + 8; y++)
-                        if (l.marks(x, y, z)) {
-                            marks++;
-                            assertTrue(y >= l.floorY - 1 && y <= l.floorY + DenLair.MARKS_UP, "low on the wall: " + (y - l.floorY));
-                            assertTrue(Math.hypot(x + 0.5 - l.centreX, z + 0.5 - l.centreZ) <= DenLair.MARKS_R, "near the den");
-                        }
-                }
-            stalks += n;
-            fewest = Math.min(fewest, n);
-            // the skins: a few, near the den, never on the heap, and a block or more apart
-            assertTrue(l.skins.size() >= DenLair.SKINS_MIN - 1 && l.skins.size() <= DenLair.SKINS_MAX, "skins: " + l.skins.size());
-            for (DenLair.Point p : l.skins) {
-                double d = Math.hypot(p.x() + 0.5 - l.centreX, p.z() + 0.5 - l.centreZ);
-                assertTrue(d >= DenLair.SKIN_NEAR - 1 && d <= DenLair.SKIN_FAR + 1, "near the den: " + d);
-                assertEquals(0, l.heap(p.x(), p.z()));
-                assertTrue(p.look() >= 0 && p.look() <= 2 && p.turn() >= 0 && p.turn() <= 3);
-                assertSame(p, l.skin(p.x(), p.z()));
-            }
-        }
-        System.out.printf("spore stalks: %.1f a den on a flat floor (fewest %d); claw marks: %.1f a den (of every open block)%n",
-                stalks / (double) lairs, fewest, marks / (double) lairs);
-        assertTrue(fewest >= 6, "every den shows a few glowing stalks");
-        assertTrue(stalks / (double) lairs < 40, "a scatter, not a field");
     }
 }

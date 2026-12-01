@@ -18,10 +18,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Litter lying flat on a Mossback den's floor (0.28.6, Taran: "Can you improve the look of Mossback dens?"): the nest's
- * bedding ({@link Nest}) and the skins the lizards shed ({@link Skin}). Like the bone scraps round a den
- * ({@link BoneScrapsBlock}) it is thin litter and nothing else: no collision (the lizards' paths and everything else
- * walk through it), a one-pixel outline to aim at, and it lies only on a sturdy floor, like a carpet. {@link #FACING}
- * turns it and each kind's own look property picks its picture, so a nest never repeats one tile.
+ * bedding ({@link Nest}). It is thin litter and nothing else: no collision (the lizards' paths and everything else walk
+ * through it), a one-pixel outline to aim at, and it lies only on a sturdy floor, like a carpet. {@link #FACING} turns
+ * it and each kind's own look property picks its picture, so a nest never repeats one tile. (The skins the lizards shed
+ * were a kind of it until 0.31.4, Taran: "In Mossback dens can you remove ... the shed skin".)
  */
 public abstract class DenLitterBlock extends HorizontalDirectionalBlock {
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
@@ -80,14 +80,5 @@ public abstract class DenLitterBlock extends HorizontalDirectionalBlock {
 
         /** By hand, the green moss's four. */
         @Override protected int handLooks(int looks) { return FROST; }
-    }
-
-    /** A skin a Mossback shed: 0 a crumpled sheet of it, 1 a foot's glove, 2 the tail's sleeve. */
-    public static final class Skin extends DenLitterBlock {
-        public static final IntegerProperty LOOK = IntegerProperty.create("look", 0, 2);
-
-        public Skin(Properties properties) { super(properties); }
-
-        @Override public IntegerProperty look() { return LOOK; }
     }
 }

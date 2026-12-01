@@ -19,9 +19,10 @@ import java.util.UUID;
 
 /**
  * Who lives in which Mossback den, for one level: each den's family (its members, their roles and where each was last
- * seen), how long the den lies empty after its family is gone, whether the family is called home, and how many scraps
- * its meals have left. The den's tile ticks and spawns, but the record lives here, so a death or a check-in counts
- * even while the den's chunk is unloaded: a roamer often walks and dies a hundred blocks or more from home.
+ * seen), how long the den lies empty after its family is gone, and whether the family is called home (a record saved
+ * before 0.31.4 also counted the bone scraps its meals had left, which is no longer read). The den's tile ticks and
+ * spawns, but the record lives here, so a death or a check-in counts even while the den's chunk is unloaded: a roamer
+ * often walks and dies a hundred blocks or more from home.
  */
 public final class DenRegistry extends SavedData {
     private static final String NAME = "explorationremix_mossback_dens";
@@ -67,8 +68,6 @@ public final class DenRegistry extends SavedData {
         public long emptyUntil;
         /** Its guard is gone: the roamers head home, and the first to arrive becomes the guard. */
         public boolean comeHome;
-        /** Scraps of bone its meals have left round it (never more than {@link MossbackDen#MAX_SCRAPS}). */
-        public int scraps;
         /** How many of its family the den has out now, counting those away (a killed one is replaced, see refillAt). */
         public int spawned;
         /** No member killed while the rest of the family lives is replaced before this game time. */
@@ -201,7 +200,6 @@ public final class DenRegistry extends SavedData {
             t.putLong("Pos", d.pos.asLong());
             t.putLong("EmptyUntil", d.emptyUntil);
             t.putBoolean("ComeHome", d.comeHome);
-            t.putInt("Scraps", d.scraps);
             t.putInt("Spawned", d.spawned);
             t.putLong("RefillAt", d.refillAt);
             ListTag ms = new ListTag();
@@ -228,7 +226,6 @@ public final class DenRegistry extends SavedData {
             Den d = new Den(BlockPos.of(t.getLong("Pos")));
             d.emptyUntil = t.getLong("EmptyUntil");
             d.comeHome = t.getBoolean("ComeHome");
-            d.scraps = t.getInt("Scraps");
             d.spawned = t.getInt("Spawned");
             d.refillAt = t.getLong("RefillAt");
             ListTag ms = t.getList("Members", Tag.TAG_COMPOUND);

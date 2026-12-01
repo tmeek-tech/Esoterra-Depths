@@ -117,7 +117,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     static final double FORAY_OUT = 120.0;
     /** This near its den, the way home is a straight path to it rather than the crumbs. */
     static final double DIRECT_HOME = 32.0;
-    /** Within this of its den and stuck {@link #HOME_NEAR_TICKS} on the way home, it counts as home. */
+    /** Within this of its den it counts as home: stuck {@link #HOME_NEAR_TICKS} on the way home, or eating its catch. */
     static final double HOME_NEAR = 8.0;
     static final int HOME_NEAR_TICKS = 300;
     /** How far and how long it may touch nothing (rounding an edge) before it falls. */
@@ -1331,14 +1331,14 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         }
     }
 
-    /** The catch it brought home is eaten: its bones go among the den's scraps, and a roamer rests before going out again. */
+    /**
+     * The catch it brought home is eaten, leaving nothing (since 0.31.4, Taran's card pick: its bones once went among
+     * the den's scraps), and a roamer rests before going out again.
+     */
     private void finishMeal() {
         setCarried("");
-        if (nearDen(MossbackDen.SCRAPS_REACH)) {
-            MossbackDen.leaveScraps(this);
-            // its guard died while it ate: it takes the guard's place now, rather than after another foray
-            if (calledHome) MossbackDen.arrivedHome(this);
-        }
+        // its guard died while it ate: it takes the guard's place now, rather than after another foray
+        if (nearDen(HOME_NEAR) && calledHome) MossbackDen.arrivedHome(this);
         if (isRoamer()) restAtHome(400 + random.nextInt(800));
     }
 
@@ -1349,13 +1349,12 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     }
 
     /**
-     * It lets go of the catch it carries (to fight, or because it was hurt): it is gone. At the den, half eaten, it
-     * leaves its bones there; on the way home, a roamer goes back to hunting.
+     * It lets go of the catch it carries (to fight, or because it was hurt): it is gone. At the den a roamer rests; on
+     * the way home it goes back to hunting.
      */
     private void dropCatch() {
         if (!carrying()) return;
-        boolean atDen = nearDen(MossbackDen.SCRAPS_REACH);
-        if (state() == EAT && atDen) MossbackDen.leaveScraps(this);
+        boolean atDen = nearDen(HOME_NEAR);
         setCarried("");
         if (isRoamer() && trip == RETURN && !calledHome) {
             if (atDen) restAtHome(200 + random.nextInt(400));
