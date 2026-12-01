@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A block of a jellyfish cap (0.30.4; Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"), the wide ivory
+ * A block of a jellyfish cap (0.30.6; Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"), the wide ivory
  * caps on the Ivory Root Cavern's walls and on stems over its ledges ({@code world.feature.JellyCapFeature}). A cap is
  * built of this block in four parts ({@link #PART}): on its flat underside the {@code rim}, half a block thick, round
  * the {@code body}, whole blocks; on them the {@code dome}, whole blocks, and the {@code dome_rim}, half a block, so

@@ -90,7 +90,7 @@ import particles  # noqa: E402
 import giant_skein  # noqa: E402  (0.18.8: the giant Skein's drop, its spine)
 import amethyst_looks  # noqa: E402  (0.27.2: the palettes that recolour vanilla's amethyst into the mod's crystals)
 import den_looks  # noqa: E402  (0.28.6: the Mossback dens' nest, spore stalks, claw marks, shed skins and bone heap)
-import jellyfish_caps  # noqa: E402  (0.30.4: the Ivory Root Cavern's jellyfish caps)
+import jellyfish_caps  # noqa: E402  (0.30.6: the Ivory Root Cavern's jellyfish caps)
 PAINTERS.update(plants.PAINTERS)
 PAINTERS.update(plants_upper.PAINTERS)
 PAINTERS.update(plants_fern.PAINTERS)

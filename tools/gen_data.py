@@ -116,7 +116,7 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #               tip, frustum, middle, base) and direction (down hanging, up standing) on vanilla's own model, two
 #               crossed planes, with texture <id>_<down|up>_<thickness>; its item is held like vanilla's, with texture
 #               item/<id>
-#   jelly_cap   0.30.4: the jellyfish cap (block.JellyfishCapBlock, textures in tools/jellyfish_caps.py) in its four parts
+#   jelly_cap   0.30.6: the jellyfish cap (block.JellyfishCapBlock, textures in tools/jellyfish_caps.py) in its four parts
 #               (property part): rim, half a block thick, and body, a whole block, on the cap's underside, which glows
 #               (drawn unshaded at full block light, without ambient occlusion) along with the lower edge of their sides
 #               (<id>_side and its glow overlay); dome, a whole block, and dome_rim, half a block, stacked on them, ivory
@@ -174,12 +174,12 @@ BLOCKS = {
     "tall_silver_fern": ("Tall Silver Fern", "tall_fern", {"variants": 2, "skirt": "silver_fern_fan"}),
     "silver_wall_fern": ("Hanging Silver Fern", "hanging_fern", {"variants": 2, "drop": "silver_fern"}),
     "ivory_bracket": ("Ivory Bracket", "shelf", {"variants": 2, "glow_under": True}),
-    # 0.30.4 (Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"): wide ivory caps on the halls' walls and on
+    # 0.30.6 (Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"): wide ivory caps on the halls' walls and on
     # stems over their ledges, built of this block (world.feature.JellyCapFeature). Under Complementary it is lit as rock
     # (shader_glow False), so a cap's top stays ivory lit by its own light and only its underside and rim glow, instead
     # of the whole cap shining like a lamp.
     "jellyfish_cap": ("Jellyfish Cap", "jelly_cap", {"shader_glow": False}),
-    # 0.30.4: the caps' strands, fine threads of glowing gold with droplets of light (jellyfish_caps.py), thinner than the
+    # 0.30.6: the caps' strands, fine threads of glowing gold with droplets of light (jellyfish_caps.py), thinner than the
     # lantern roots that hang from the cavern's ceilings, as the threads under the caps in Taran's picture
     "jellyfish_strands": ("Jellyfish Strands", "vine", {"variants": 2}),
     "jellyfish_strands_plant": ("Jellyfish Strands", "vine_body:jellyfish_strands", {"variants": 2}),
@@ -1446,7 +1446,7 @@ PARTICLES = {
     # 0.20.2: the motes drifting up off the Deep Gardens' grass and small mushrooms, tinted their colour
     # (CaveParticles.Spore), painted by tools/plants_vent.py
     "spore": [f"{MOD}:spore_{i}" for i in range(2)],
-    # 0.30.4: the motes drifting down from under the jellyfish caps, the spores' sprites (CaveParticles.CapSpore)
+    # 0.30.6: the motes drifting down from under the jellyfish caps, the spores' sprites (CaveParticles.CapSpore)
     "cap_spore": [f"{MOD}:spore_{i}" for i in range(2)],
 }
 

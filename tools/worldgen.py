@@ -416,7 +416,7 @@ def pools(rim, bed, radius, edge=None, edge_chance=0.3, overflow=0.0, lava=False
 
 
 def jelly_caps(mode, **extra):
-    """The Ivory Root Cavern's jellyfish caps (0.30.4, JellyCapFeature; Taran, 2026-12-01: "Can you make the glowing
+    """The Ivory Root Cavern's jellyfish caps (0.30.6, JellyCapFeature; Taran, 2026-12-01: "Can you make the glowing
     jellyfish caps?"), at the cards' picks: 3 to 7 across, a cap every 12 blocks or so, their strands (jellyfish_strands,
     fine glowing threads) 2 to 8 blocks long and longest in the middle, never down to the floor. mode "wall": on the
     halls' walls (each try looks for its wall), at least min_drop blocks over the floor; "stem": on a pale stem over a
@@ -615,7 +615,7 @@ def build_features():
     feature("ivory_root_cavern/brackets", "underground_decoration", ["ivory_root_cavern"],
             attach(simple(f"{MOD}:ivory_bracket"), "walls", 64, f"#{MOD}:cave_rock", radius=7, height=8),
             [count(3), SQUARE, layer(up), BIOME])
-    # 0.30.4: the giant lantern fungi (mushroom stem caps over shroomlight) are jellyfish caps on stems, as many and where
+    # 0.30.6: the giant lantern fungi (mushroom stem caps over shroomlight) are jellyfish caps on stems, as many and where
     # they grew, on the floors and the ledges; a stem 3 to 6 tall leaves their strands room to hang 2 to 5 blocks. Set
     # before the caps on the walls, which then fill the walls round them, and kept only about 9 blocks from other caps
     # (spacing 9: no cap block within 6 of a stemmed cap's middle), so they still find room between the walls' caps that
@@ -623,7 +623,7 @@ def build_features():
     feature("ivory_root_cavern/stemmed_jellyfish_caps", "underground_decoration", ["ivory_root_cavern"],
             jelly_caps("stem", stem=state("minecraft:mushroom_stem"), stem_height=uniform(3, 6), spacing=9),
             [count(2), SQUARE, layer(up)] + floor() + [BIOME])
-    # 0.30.4: the jellyfish caps on the halls' walls (Taran's card: "Walls, and on stems on ledges"; the brackets stay, as
+    # 0.30.6: the jellyfish caps on the halls' walls (Taran's card: "Walls, and on stems on ledges"; the brackets stay, as
     # the card picked, but a cap grows over the few in its way): up to eight a chunk, each the widest cap that 24 tries
     # round a spot in the hall's open air find room for, and none within about 12 blocks of another (spacing), so the
     # walls fill to about one cap every 12 blocks (Taran's card). Before the hanging plants, which then grow round them.
@@ -720,7 +720,7 @@ def build_features():
     feature("silver_fern_rift/mushrooms", "vegetal_decoration", ["silver_fern_rift"],
             patch(simple(f"{MOD}:blue_glow_mushroom"), state(f"{MOD}:blue_glow_mushroom"), tries=5, xz=2, y=1),
             [count(3), SQUARE, layer(up)] + floor() + [band("blue"), BIOME])
-    # (0.30.4: never on a jellyfish cap's top, where a try's scan for the floor may stop)
+    # (0.30.6: never on a jellyfish cap's top, where a try's scan for the floor may stop)
     feature("ivory_root_cavern/lantern_fungi", "vegetal_decoration", ["ivory_root_cavern"],
             patch(simple("explorationremix:lantern_fungus"), state("explorationremix:lantern_fungus"), tries=12, xz=5, y=3,
                   not_on=[f"{MOD}:jellyfish_cap"]),

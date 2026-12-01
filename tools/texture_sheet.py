@@ -28,7 +28,7 @@ SHEET = [
                                ("lantern_roots", "Lantern roots, tip", 8),
                                ("ivory_bracket", "Ivory bracket, top", 11), ("ivory_bracket_2", "Ivory bracket, top 2", 11),
                                ("ivory_bracket_under", "Ivory bracket, under", 11),
-                               # 0.30.4: the jellyfish caps
+                               # 0.30.6: the jellyfish caps
                                ("jellyfish_cap_top", "Jellyfish cap, top", 13), ("jellyfish_cap_top_2", "Jellyfish cap, top 2", 13),
                                ("jellyfish_cap_crown", "Jellyfish cap, crown", 13), ("jellyfish_cap_crown_2", "Jellyfish cap, crown 2", 13),
                                ("jellyfish_cap_side", "Jellyfish cap, side", 13), ("jellyfish_cap_dome_side", "Jellyfish cap, dome side", 13),

@@ -168,14 +168,14 @@ public final class ERBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F).noOcclusion().sound(SoundType.FUNGUS)
                     .lightLevel(s -> 11).pushReaction(PushReaction.DESTROY).isValidSpawn((s, l, p, e) -> false)));
     /**
-     * 0.30.4 (Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"): a block of the wide ivory caps on the
+     * 0.30.6 (Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"): a block of the wide ivory caps on the
      * halls' walls and on stems over their ledges, in its four parts (JellyfishCapBlock); bouncy as slime, soft to cut,
      * best with an axe, and no mob spawns on it.
      */
     public static final RegistryObject<Block> JELLYFISH_CAP = block("jellyfish_cap", () -> new JellyfishCapBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F).sound(SoundType.SLIME_BLOCK)
                     .lightLevel(s -> 13).isValidSpawn((s, l, p, e) -> false)));
-    // 0.30.4: the caps' strands, fine threads of glowing gold hanging from a cap's underside, thinner than the lantern roots
+    // 0.30.6: the caps' strands, fine threads of glowing gold hanging from a cap's underside, thinner than the lantern roots
     // on the cavern's ceilings (as the threads under the caps in Taran's picture); hung by JellyCapFeature, never grown
     public static final RegistryObject<Block> JELLYFISH_STRANDS = BLOCKS.register("jellyfish_strands",
             () -> new HangingVinesBlock(plant(MapColor.GOLD, SoundType.HANGING_ROOTS, 9), ERBlocks.JELLYFISH_STRANDS_PLANT_REF));

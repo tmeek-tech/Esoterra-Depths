@@ -10,7 +10,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The jellyfish caps' shape (0.30.4, Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"; cards: 3 to 7
+ * The jellyfish caps' shape (0.30.6, Taran, 2026-12-01: "Can you make the glowing jellyfish caps?"; cards: 3 to 7
  * across, strands 2 to 8 blocks and longest in the middle): round, domed to a crown in the middle and thin all round the
  * rim, built of the cap block's four parts, and its strands longest under the middle.
  */

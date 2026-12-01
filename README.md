@@ -275,7 +275,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Ivory Root Cavern's floors, and the floors of the halls that take its look, are pale calcite terraces with
     patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
     (0.24.6), and moss carpets grow only on the moss.
-  * Jellyfish caps (0.30.4) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
+  * Jellyfish caps (0.30.6) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
     across, domed on top and thin at the rim, glowing white-gold underneath, with fine glowing strands (Jellyfish
     Strands: threads with droplets of light) 2 to 8 blocks long hanging from them, longest in the middle, never down to
     the floor, and a spore drifting down now and then. A cap lights the hall round it (light 13), one every 12 blocks of wall or so, and it bounces whatever lands on
