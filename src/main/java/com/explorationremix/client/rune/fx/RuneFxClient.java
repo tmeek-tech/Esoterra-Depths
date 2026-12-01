@@ -3,6 +3,9 @@ package com.explorationremix.client.rune.fx;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.rune.stone.RuneStoneClient;
 import com.explorationremix.client.rune.stone.RuneStoneFx;
+import com.explorationremix.combat.swing.SlamRules;
+import com.explorationremix.entity.GroundHeave;
+import com.explorationremix.registry.EREntities;
 import com.explorationremix.rune.effect.Fx;
 import com.explorationremix.rune.effect.RuneBolt;
 import com.explorationremix.rune.effect.RuneField;
@@ -223,6 +226,7 @@ public final class RuneFxClient implements RuneFx.ClientSide {
                 com.explorationremix.client.rune.aura.ArmorAura.atWork(fx.entity(), Math.round(fx.a()));
             }
             case SMASH -> smash(l, r, at, d, s, fx.rgb(), dist, mc.player != null && fx.entity() == mc.player.getId());
+            case HEAVE -> heave(l, r, at, d, s, fx.a(), fx.rgb(), dist, mc.player != null && fx.entity() == mc.player.getId());
             case PARRY -> {
                 parry(r, at, d, mc.player != null && fx.entity() == mc.player.getId());
                 com.explorationremix.client.combat.GuardClient.struck(fx.entity(), true, 1.0F);
@@ -817,6 +821,51 @@ public final class RuneFxClient implements RuneFx.ClientSide {
         }
         // the player's own came with its jolt the moment it landed on their game
         if (!own && dist < 8.0) RuneCamera.shake((0.35F + 0.55F * k) * (float) (1.0 - dist / 8.0));
+    }
+
+    /**
+     * An axe's slam comes down (2026-12-01): a flash where its head meets the ground, a burst of grit and chips of the
+     * ground's own block thrown up round it, a faint ring running out over the ground with the shockwave to its edge, the
+     * ground itself heaving under it ({@link #startHeave}), and a jolt for anyone near (the slammer's own came with their
+     * landing).
+     */
+    private static void heave(ClientLevel l, RandomSource r, Vec3 at, Vec3 facing, float radius, float strength, int ground, double dist, boolean own) {
+        float k = Mth.clamp(strength, 0.3F, 1.0F);
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 way = flat(facing);
+        GlowParticle.flash(at.add(0, 0.2, 0)).colour(WHITE).fadeTo(0xD8DEE8).size(0.6F, 1.5F * k + 0.6F).alpha(0.7F).life(5).spawn();
+        // the shock's edge: a faint ring keeping pace with the heave, gone as it reaches the edge
+        int run = Math.max(3, Math.round(SlamRules.reach(radius)));
+        GlowParticle.ring(at.add(0, 0.1, 0), up).colour(0xE6EAF0).fadeTo(0x5E6268).size(0.4F, radius + 0.3F).ease(1.0F).alpha(0.4F * k).life(run + 1).spawn();
+        GlowParticle.ring(at.add(0, 0.06, 0), up).colour(0xEEF1F6).fadeTo(0x868A92).size(0.3F, 1.6F * k + 0.6F).alpha(0.6F).life(7).spawn();
+        sparks(r, at.add(0, 0.1, 0), count(8 + 8 * k), () -> cone(r, way.add(0, 1.2, 0), 55), 0.34 + 0.2 * k, 0xEEF3FC, 0.05F, 8, 1.0F);
+        BlockState st = Block.stateById(ground);
+        if (!st.isAir()) {
+            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, st);
+            for (int i = 0; i < count(26 + 20 * k); i++) {
+                Vec3 o = flat(sphere(r));
+                vanilla(l, bits, at.add(o.scale(0.2 + r.nextDouble() * 0.7)).add(0, 0.1, 0),
+                        o.scale(0.14 + 0.18 * k * r.nextDouble()).add(0, 0.16 + 0.18 * r.nextDouble(), 0));
+            }
+        }
+        for (int i = 0; i < count(8); i++) {
+            Vec3 o = flat(sphere(r));
+            vanilla(l, ParticleTypes.POOF, at.add(o.scale(0.5)).add(0, 0.1, 0), o.scale(0.1 + 0.06 * r.nextDouble()));
+        }
+        startHeave(l, at, radius, strength);
+        if (!own && dist < radius + 7.0) RuneCamera.shake((0.45F + 0.6F * k) * (float) (1.0 - dist / (radius + 7.0)));
+    }
+
+    /** Client-made entities' ids: far below any the server gives, and never two the same. */
+    private static int heaveIds = -1_500_000_000;
+
+    /** The ground heaves round {@code at} for a shockwave {@code radius} across, at {@code strength} (also the dev pictures' step). */
+    public static void startHeave(ClientLevel l, Vec3 at, double radius, float strength) {
+        GroundHeave g = new GroundHeave(EREntities.GROUND_HEAVE.get(), l);
+        g.start(at, radius, strength);
+        if (g.lifts().isEmpty()) return;
+        g.setId(heaveIds++);
+        l.putNonPlayerEntity(g.getId(), g);
     }
 
     /**

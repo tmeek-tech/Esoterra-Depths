@@ -71,6 +71,7 @@
     "client.SenseColourMixin",
     "client.PeerTurnMixin",
     "client.MultiPlayerGameModeAccessor",
+    "client.ItemInHandRendererAccessor",
     "client.LevelRendererAccessor",
     "client.FoeRenderMixin",
     "client.FoeLayerMixin"

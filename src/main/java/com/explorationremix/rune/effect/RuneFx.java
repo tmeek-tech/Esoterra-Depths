@@ -346,6 +346,18 @@ public final class RuneFx {
         play(l, at, groundSound, 1.0F, 0.6F);
     }
 
+    /**
+     * An axe's jump attack slams down (2026-12-01) at {@code at} where the axe met the ground ({@code ground} its block's
+     * state id), {@code flat} the way {@code player} faced: the ground heaves in a ring out to {@code radius} blocks, as
+     * hard as {@code strength} (0 to 1), with a deep thud and the crack of the ground's own block. Heard and seen further
+     * than a sword's.
+     */
+    public static void heave(ServerLevel l, Vec3 at, Vec3 flat, double radius, float strength, SoundEvent groundSound, int ground, int player) {
+        send(l, Fx.Kind.HEAVE, at, flat, ground, Element.NONE, (float) radius, strength, player, FAR);
+        play(l, at, SoundEvents.GENERIC_BIG_FALL, 1.0F, 0.62F);
+        play(l, at, groundSound, 1.0F, 0.5F);
+    }
+
     /** A sword's parry (0.22.7) at {@code at} on {@code player}'s blade, turning back what came along {@code -toward}. */
     public static void parry(ServerLevel l, Vec3 at, Vec3 toward, int player) {
         send(l, Fx.Kind.PARRY, at, toward, 0xFFFFFF, Element.NONE, 1.0F, 0.0F, player, FAR);
