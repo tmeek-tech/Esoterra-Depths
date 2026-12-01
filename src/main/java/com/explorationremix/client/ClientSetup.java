@@ -16,6 +16,8 @@ import com.explorationremix.client.render.SkeinRenderer;
 import com.explorationremix.client.render.StiltMantisRenderer;
 import com.explorationremix.client.render.StoneChestRenderer;
 import com.explorationremix.client.render.TubeWormsRenderer;
+import com.explorationremix.client.undead.UndeadModels;
+import com.explorationremix.client.undead.UndeadRenderers;
 import com.explorationremix.creature.LurkerSpineItem;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.EREntities;
@@ -23,6 +25,7 @@ import com.explorationremix.registry.ERParticles;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.item.ItemPropertyFunction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
@@ -99,6 +102,9 @@ public final class ClientSetup {
         event.registerLayerDefinition(SkeinRenderer.LAYER, () -> Geometry.load("skein"));
         // 0.18.8: the giant Skein of the Deep Blue Rift, drawn the same way
         event.registerLayerDefinition(GiantSkeinRenderer.LAYER, () -> Geometry.load("giant_skein"));
+        // the zombies' and skeletons' shapes for their looks: the left limbs on faces of their own, an outer layer
+        event.registerLayerDefinition(UndeadModels.ZOMBIE, UndeadModels::zombie);
+        event.registerLayerDefinition(UndeadModels.SKELETON, UndeadModels::skeleton);
     }
 
     @SubscribeEvent
@@ -118,6 +124,9 @@ public final class ClientSetup {
         event.registerEntityRenderer(EREntities.CHIMNEY_LURKER.get(), ChimneyLurkerRenderer::new);
         // 0.23.7: the ember urchin of the Wasteland
         event.registerEntityRenderer(EREntities.EMBER_URCHIN.get(), com.explorationremix.client.render.EmberUrchinRenderer::new);
+        // the zombies and skeletons, each in its own look (client.undead.UndeadLooks): in place of vanilla's renderers
+        event.registerEntityRenderer(EntityType.ZOMBIE, UndeadRenderers.Zombies::new);
+        event.registerEntityRenderer(EntityType.SKELETON, UndeadRenderers.Skeletons::new);
         // 0.9.0: the eruptions' lava bombs, a spinning glowing block of magma in a halo
         event.registerEntityRenderer(EREntities.LAVA_BOMB.get(), LavaBombRenderer::new);
         // 0.20.6: the tube worms' plumes, moving
