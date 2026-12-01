@@ -154,12 +154,14 @@ public final class DeepWorldInstaller {
                 rivers = new RiverField(tr, probe != null ? probe : new PackProbe(packState, noise.getCellWidth(), noise.getCellHeight()), settings.seaLevel());
             else ExplorationRemix.LOGGER.info("No underground rivers from Tectonic in this world{}", tr == null ? "" : " (switched off in its config)");
             UpperShapes shapes = new UpperShapes(seed, currentMin, oracle, terrain.upperDens(), probe, rivers, cfg.upperKeepOffRivers.get(),
-                    cfg.upperWarrens.get(), cfg.upperRifts.get(), cfg.upperHalls.get(), cfg.upperSinkholes.get(), cfg.upperWormTunnels.get());
+                    cfg.upperKeepOffSeas.get(), cfg.upperWarrens.get(), cfg.upperRifts.get(), cfg.upperHalls.get(), cfg.upperSinkholes.get(),
+                    cfg.upperWormTunnels.get());
             terrain.upperPieces = false;
             merging = shapes.merging();
             DeepWorld.setUpper(null, shapes, new PlantCaves(seed), oracle);
-            ExplorationRemix.LOGGER.info("Upper Caves from noise: warrens {}, rifts {}, halls {}, sinkholes {}, worm tunnels {}, merged with the pack's caves {}, kept off Tectonic's rivers {}",
-                    shapes.warrens, shapes.rifts, shapes.halls, shapes.sinkholes, shapes.wormTunnels, shapes.merging(), shapes.keepOffRivers());
+            ExplorationRemix.LOGGER.info("Upper Caves from noise: warrens {}, rifts {}, halls {}, sinkholes {}, worm tunnels {}, merged with the pack's caves {}, kept off Tectonic's rivers {}, warrens kept off the sea {}",
+                    shapes.warrens, shapes.rifts, shapes.halls, shapes.sinkholes, shapes.wormTunnels, shapes.merging(), shapes.keepOffRivers(),
+                    shapes.keepOffSeas());
         } else {
             DeepWorld.setUpper(upperOn ? new Entrances(seed, currentMin, oracle) : null, upperOn ? new PlantCaves(seed) : null, oracle);
         }

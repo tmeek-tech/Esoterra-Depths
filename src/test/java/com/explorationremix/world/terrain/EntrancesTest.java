@@ -52,7 +52,7 @@ class EntrancesTest {
                 case 5 -> { c = Cover.PLAINS; cold = true; }
                 default -> c = Cover.BADLANDS;
             }
-            return new Surface(y, k, wet, !wet && s != 3 && y >= 67, c, cold);
+            return new Surface(y, k, wet, !wet && s != 3 && y >= 67, c, cold, false);
         }
 
         static int ground(int x, int z) {

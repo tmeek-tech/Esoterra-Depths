@@ -49,6 +49,12 @@ package com.explorationremix.world.terrain;
  * caves overlapping with Tectonic's river caves", and on the card "Open into it above the water"). See
  * {@link #keepOffRivers}.
  *
+ * <p>The Root Vaults' tunnels (the warrens) keep off the sea (Taran, 2026-12-01: "Remove the empty rootvaults underneath
+ * oceans"; since 0.14.3 they had run on under the sea floor bare, with no Root Vaults there): both fields of each sheet
+ * climb toward the sea ({@link #SEA_NEAR}), so their zero lines, and the tunnels along them, bend round some 25 to 40
+ * blocks short of the shore and come back the way they came. None runs under an ocean or a beach and none ends blind,
+ * as a cut would leave them. See {@link #keepOffSeas}.
+ *
  * <p>All of it is a pure function of the seed, the surface ({@link Overhead}) and the pack's density: safe on any
  * thread, the same on every call. Everything a column needs that does not depend on y is computed once per column and
  * cached per thread, and so is what the merge asks at each height.
@@ -133,6 +139,22 @@ public final class UpperShapes {
     static final double RIVER_DRY = RIVER_KEEP + RIVER_SOFT;
     /** The shapes' biomes stop this far from a river, so its walls keep the pack's look (a biome cell reaches 3.5 blocks). */
     static final double RIVER_BIOME = 5;
+    /**
+     * The warrens keep off the sea (see the class notes): both fields of each sheet climb by up to {@link #SEA_BIAS} (more
+     * than either field ever reaches) between {@link #SEA_FAR} and {@link #SEA_NEAR} blocks from the sea ({@link #seaDist}),
+     * eased in and out, so no zero line, and no tunnel, comes nearer than SEA_NEAR; most bend round where the climb meets
+     * their field's own depth, 25 to 40 blocks out. Lines bend, they are never cut, so the tunnels still loop.
+     */
+    public static final double SEA_NEAR = 14, SEA_FAR = 44, SEA_BIAS = 1.5;
+    /**
+     * Past the bend, the warrens' open space is shut this far from the nearest block of the sea (a room wider than the
+     * margin the bend leaves), rounded off over {@link #SEA_SOFT}: the rock under a shore stays whole.
+     */
+    public static final double SEA_KEEP = 4, SEA_SOFT = 4;
+    /** How far the sea is looked for round a 4x4 cell, in cells: past {@link #SEA_FAR} and the cells' blend. */
+    private static final int SEA_REACH = 14;
+    /** The sea's distance where none lies in reach (blocks). */
+    public static final float SEA_NONE = 4 * (SEA_REACH + 1);
 
     /** What a formation block is made of (see {@link #formation}). */
     public static final int ROOT = 1, ICICLE = 2, STALACTITE = 3, STALAGMITE = 4, DRIP = 5;
@@ -231,6 +253,8 @@ public final class UpperShapes {
     private final RiverField rivers;
     /** Whether the shapes keep off the rivers (the config's choice; off, they run through them as before 0.30.3). */
     private final boolean keepRivers;
+    /** Whether the warrens keep off the sea (the config's choice; off, they run on under it as before 0.30.8). */
+    private final boolean keepSeas;
     public final boolean warrens, rifts, halls, sinkholes;
     /** Vanilla's worm tunnels (the cave carver) above the old floor: off unless asked for (the canyons stay). */
     public final boolean wormTunnels;
@@ -258,9 +282,15 @@ public final class UpperShapes {
         this(seed, packFloor, overhead, dens, pack, null, false, warrens, rifts, halls, sinkholes, wormTunnels);
     }
 
-    /** As above, with Tectonic's rivers ({@code rivers}, or null for none), kept off if {@code keepRivers}. */
+    /** As above, with Tectonic's rivers ({@code rivers}, or null for none), kept off if {@code keepRivers}; the warrens kept off the sea. */
     public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack, RiverField rivers, boolean keepRivers, boolean warrens,
                        boolean rifts, boolean halls, boolean sinkholes, boolean wormTunnels) {
+        this(seed, packFloor, overhead, dens, pack, rivers, keepRivers, true, warrens, rifts, halls, sinkholes, wormTunnels);
+    }
+
+    /** As above, the warrens kept off the sea if {@code keepSeas}. */
+    public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack, RiverField rivers, boolean keepRivers, boolean keepSeas,
+                       boolean warrens, boolean rifts, boolean halls, boolean sinkholes, boolean wormTunnels) {
         this.seed = seed;
         this.packFloor = packFloor;
         this.overhead = overhead;
@@ -268,6 +298,7 @@ public final class UpperShapes {
         this.pack = pack;
         this.rivers = rivers;
         this.keepRivers = keepRivers && rivers != null;
+        this.keepSeas = keepSeas;
         this.warrens = warrens;
         this.rifts = rifts;
         this.halls = halls;
@@ -326,6 +357,9 @@ public final class UpperShapes {
     /** True where the shapes keep off Tectonic's rivers ({@link #RIVER_KEEP}). */
     public boolean keepOffRivers() { return keepRivers; }
 
+    /** True where the warrens keep off the sea ({@link #SEA_NEAR}). */
+    public boolean keepOffSeas() { return keepSeas; }
+
     /** Tectonic's rivers the shapes keep off, or null. */
     public RiverField rivers() { return rivers; }
 
@@ -380,6 +414,8 @@ public final class UpperShapes {
         final int[] wPool = new int[2];
         /** 0..1: how far the ground round the column is forest (the Root Vaults widen there, 0.18.9). */
         double forestW;
+        /** How far the column lies from the sea ({@link #seaDist}, at most {@link #SEA_NONE}), and its slope along x and z. */
+        double seaD, seaGx, seaGz;
         /** The bulb whose reach takes in the column, per sheet, or null (only in the cache's columns, see fill). */
         final Bulb[] bulb = new Bulb[2];
 
@@ -482,6 +518,7 @@ public final class UpperShapes {
         c.rPoolDone = false;
         c.stalBottom = Double.NaN;
         c.miteTop = NO_Y;
+        seaColumn(c);
         warrenColumn(c);
         c.rStep = 3 * K2 * rC.noise2(x / 30.0, z / 30.0);
         c.rWeb = rifts && riftColumn(c);
@@ -589,9 +626,29 @@ public final class UpperShapes {
         double wzx = 8 * K2 * g[0] / 45.0, wzz = 8 * K2 * g[1] / 45.0;
         double f1 = wB[i].noise2((x + wx) / 70.0 + 3, (z + wz) / 70.0 + 3, g);
         double g1x = (g[0] * (1 + wxx) + g[1] * wzx) / 70.0, g1z = (g[0] * wxz + g[1] * (1 + wzz)) / 70.0;
-        double l1 = Math.abs(f1) / Math.max(Math.hypot(g1x, g1z), 0.53 / 70.0);
         double f2 = wC[i].noise2((x - wz) / 85.0 + 9, (z + wx) / 85.0 + 9, g);
         double g2x = (g[0] * (1 - wzx) + g[1] * wxx) / 85.0, g2z = (-g[0] * wzz + g[1] * (1 + wxz)) / 85.0;
+        // the sea (Taran, 2026-12-01: "Remove the empty rootvaults underneath oceans"): both fields climb toward it, so
+        // their zero lines bend round short of it and come back, never cut (see SEA_NEAR)
+        if (c.seaD < SEA_FAR) {
+            double t = (SEA_FAR - c.seaD) / (SEA_FAR - SEA_NEAR), b, db;
+            if (t >= 1) {
+                b = SEA_BIAS;
+                db = 0;
+            } else {
+                b = SEA_BIAS * t * t * (3 - 2 * t);
+                db = SEA_BIAS * 6 * t * (1 - t) / (SEA_FAR - SEA_NEAR);
+            }
+            // the climb's slope: up toward the sea, against the distance's own
+            double bx = -db * c.seaGx, bz = -db * c.seaGz;
+            f1 += b;
+            g1x += bx;
+            g1z += bz;
+            f2 += b;
+            g2x += bx;
+            g2z += bz;
+        }
+        double l1 = Math.abs(f1) / Math.max(Math.hypot(g1x, g1z), 0.53 / 70.0);
         double l2 = Math.abs(f2) / Math.max(Math.hypot(g2x, g2z), 0.53 / 85.0);
         c.wLine[i] = Math.min(l1, l2);
         // the way out from the line: up the slope of |f| (0.18.6, for the roots, which stand straight out of the walls)
@@ -712,6 +769,13 @@ public final class UpperShapes {
         final float[] lift = new float[key.length];
         /** Along x, and then along z too: the least cap (or lifted cap) in reach, plus the slope times the distance. */
         final float[] rowCap = new float[key.length], rowLift = new float[key.length], cone = new float[key.length], coneLift = new float[key.length];
+        /** The cell lies on the sea ({@link #seaGround}): -1 not known yet, 0 or 1. */
+        final byte[] sea = new byte[key.length];
+        /**
+         * Along x, how many cells off the nearest sea cell in reach lies (infinite for none); then the cell's distance to the
+         * sea in blocks ({@link #SEA_NONE} for none in reach).
+         */
+        final float[] seaRow = new float[key.length], seaDist = new float[key.length];
 
         Cells() { java.util.Arrays.fill(key, Long.MIN_VALUE); }
     }
@@ -725,8 +789,107 @@ public final class UpperShapes {
             k.key[i] = key;
             k.cap[i] = overhead.low(bx, bz) - (sea(bx, bz) ? 9 : 5);
             k.lift[i] = k.rowCap[i] = k.rowLift[i] = k.cone[i] = k.coneLift[i] = Float.NaN;
+            k.sea[i] = -1;
+            k.seaRow[i] = k.seaDist[i] = Float.NaN;
         }
         return i;
+    }
+
+    // ------------------------------------------------------------------------------------------------ the sea
+
+    /**
+     * True where the ground of (x, z)'s 4x4 column lies under the sea or on its shore: an ocean or a beach, or ground under
+     * the sea level with one of those within 16 blocks (a drowned coast). Rivers are not the sea: the warrens run on under
+     * them, as under any ground.
+     */
+    private boolean seaGround(int x, int z) {
+        Overhead.Surface s = overhead.at(x, z);
+        if (s.sea()) return true;
+        if (s.y() >= overhead.seaLevel()) return false;
+        for (int dx = -16; dx <= 16; dx += 8)
+            for (int dz = -16; dz <= 16; dz += 8)
+                if ((dx != 0 || dz != 0) && overhead.at(x + dx, z + dz).sea()) return true;
+        return false;
+    }
+
+    private boolean seaCell(Cells k, int cx, int cz) {
+        int i = slot(k, cx, cz);
+        byte b = k.sea[i];
+        if (b < 0) k.sea[i] = b = (byte) (seaGround((cx << 2) + 2, (cz << 2) + 2) ? 1 : 0);
+        return b == 1;
+    }
+
+    /** Along x from cell (cx, cz): how many cells off the nearest sea cell in reach lies, or infinity. */
+    private float seaRow(Cells k, int cx, int cz) {
+        int i = slot(k, cx, cz);
+        float r = k.seaRow[i];
+        if (r == r) return r;
+        r = Float.POSITIVE_INFINITY;
+        for (int d = 0; d <= SEA_REACH; d++)
+            if (seaCell(k, cx - d, cz) || seaCell(k, cx + d, cz)) {
+                r = d;
+                break;
+            }
+        k.seaRow[i] = r;
+        return r;
+    }
+
+    /**
+     * How far cell (cx, cz)'s middle lies from the nearest sea cell's middle, in blocks (straight across, exactly, worked
+     * out a row at a time), or {@link #SEA_NONE} with none within {@link #SEA_REACH} cells.
+     */
+    private float seaCellDist(Cells k, int cx, int cz) {
+        int i = slot(k, cx, cz);
+        float v = k.seaDist[i];
+        if (v == v) return v;
+        float best = Float.POSITIVE_INFINITY;
+        for (int dz = -SEA_REACH; dz <= SEA_REACH; dz++) {
+            float r = seaRow(k, cx, cz + dz);
+            if (r != Float.POSITIVE_INFINITY) best = Math.min(best, r * r + dz * dz);
+        }
+        v = best == Float.POSITIVE_INFINITY ? SEA_NONE : Math.min(SEA_NONE, (float) (4 * Math.sqrt(best)));
+        k.seaDist[i] = v;
+        return v;
+    }
+
+    /**
+     * The column's distance to the sea and its slope: the cells' distances, straight between their middles (as the caps
+     * are), so it changes smoothly along the ground and the warrens' lines bend smoothly; {@link #SEA_NONE} everywhere
+     * with the sea not kept off.
+     */
+    private void seaColumn(Col c) {
+        c.seaGx = c.seaGz = 0;
+        if (!keepSeas) {
+            c.seaD = SEA_NONE;
+            return;
+        }
+        Cells k = cells.get();
+        double u = (c.x + 0.5 - 2) / 4.0, v = (c.z + 0.5 - 2) / 4.0;
+        int ci = (int) Math.floor(u), cj = (int) Math.floor(v);
+        double fu = u - ci, fv = v - cj;
+        double a = seaCellDist(k, ci, cj), b = seaCellDist(k, ci + 1, cj), d = seaCellDist(k, ci, cj + 1), e = seaCellDist(k, ci + 1, cj + 1);
+        c.seaD = lerp(fv, lerp(fu, a, b), lerp(fu, d, e));
+        if (c.seaD >= SEA_NONE) return;
+        c.seaGx = lerp(fv, b - a, e - d) / 4.0;
+        c.seaGz = lerp(fu, d - a, e - b) / 4.0;
+    }
+
+    /**
+     * How far a column lies from the sea, in blocks: from the middle of the nearest 4x4 column of the sea (an ocean, a
+     * beach or a drowned coast; see {@link #seaGround}), so its nearest block lies about 2 nearer. {@link #SEA_NONE} past
+     * {@link #SEA_REACH} cells, and with the sea not kept off.
+     */
+    public double seaDist(int x, int z) { return column(x, z).seaD; }
+
+    /**
+     * The warrens' distance {@code d} at a column, shut within {@link #SEA_KEEP} of the sea's nearest block, rounded off
+     * over {@link #SEA_SOFT} where the two meet (only rooms wider than the bend's margin reach so far).
+     */
+    private static double seaKeep(Col c, double d) {
+        // the sea's nearest block lies within about 4 of the middle of its nearest cell (half the cell's diagonal and the
+        // blend between the cells), so the keep shuts within SEA_KEEP + 4 of that middle; a warren's open space reaches
+        // no more than 10 under its distance's zero (its half height, and the roughness), so further off it changes nothing
+        return c.seaD < SEA_KEEP + 4 + SEA_SOFT + 10 ? smax(d, SEA_KEEP + 4 - c.seaD, SEA_SOFT) : d;
     }
 
     /**
@@ -1492,7 +1655,7 @@ public final class UpperShapes {
 
     /** Signed distance to sheet i's tunnels (negative inside), without its pool, roots, bulb or anything else. */
     private double warrenDist(Col c, int i, int x, int y, int z) {
-        return Math.max(tunnelShell(c, i, x, y, z, Double.NaN), (c.wYc[i] - 0.6 * c.wHh[i]) - (y + 0.5));
+        return seaKeep(c, Math.max(tunnelShell(c, i, x, y, z, Double.NaN), (c.wYc[i] - 0.6 * c.wHh[i]) - (y + 0.5)));
     }
 
     /**
@@ -1519,7 +1682,7 @@ public final class UpperShapes {
         double rough = 0.5 * K3 * roughN.noise3(x / 6.0, y / 6.0, z / 6.0);
         double shell = bulbShell(b, x, y, z, rough);
         if (c.wOn[i]) shell = Math.min(shell, tunnelShell(c, i, x, y, z, rough));
-        return Math.max(shell, bulbFloor(c, i, b, x, z) - (y + 0.5));
+        return seaKeep(c, Math.max(shell, bulbFloor(c, i, b, x, z) - (y + 0.5)));
     }
 
     /** True where sheet i (tunnels or bulb) is open at a block. */
@@ -2637,6 +2800,29 @@ public final class UpperShapes {
     /** For the dev scans: {@link #riverDist(int, int, int)} whether or not the shapes keep off the rivers. */
     public double riverDistAny(int x, int y, int z) { return rivers == null ? RiverField.FAR : rivers.dist(x, y, z); }
 
+    /** For the dev scans: the same shapes with the warrens kept off the sea, or not. */
+    public UpperShapes keepingSeas(boolean keep) {
+        return keep == keepSeas ? this
+                : new UpperShapes(seed, packFloor, overhead, dens, pack, rivers, keepRivers, keep, warrens, rifts, halls, sinkholes, wormTunnels);
+    }
+
+    /** For the dev scans: true where a column's ground lies under the sea or on its shore ({@link #seaGround}). */
+    public boolean onSea(int x, int z) { return seaGround(x, z); }
+
+    /**
+     * For the dev scans: the warren sheets open at a column at their tunnels' middle height, bit i for sheet i (a bulb's
+     * dome counts).
+     */
+    public int warrenFootprint(int x, int z) {
+        Col c = column(x, z);
+        int bits = 0;
+        for (int i = 0; i < 2; i++) {
+            if (!c.wOn[i] && c.bulb[i] == null) continue;
+            if (vaultDist(c, i, x, (int) Math.floor(c.wYc[i]), z) < 0) bits |= 1 << i;
+        }
+        return bits;
+    }
+
     /** For the dev scans: the shape open at a block if it ran on through the rivers ("warrens" and so on), or null. */
     public String openShape(int x, int y, int z) {
         Col c = column(x, z);
@@ -3294,6 +3480,7 @@ public final class UpperShapes {
         Col c = column(x, z);
         StringBuilder b = new StringBuilder(String.format(java.util.Locale.ROOT, "ground %.1f (coarse %.1f, low %.1f) %s%s lean %.2f", c.gF, c.gC,
                 c.low, c.s.cover(), c.cold ? " cold" : "", c.lean));
+        if (c.seaD < SEA_NONE) b.append(String.format(java.util.Locale.ROOT, "; sea %.1f off%s", c.seaD, c.s.sea() ? " (on it)" : ""));
         for (int i = 0; i < 2; i++)
             if (c.wOn[i]) b.append(String.format(java.util.Locale.ROOT, "; warren %d y %.1f half %.1fx%.1f line %.1f room %.2f", i, c.wYc[i], c.wHw[i],
                     c.wHh[i], c.wLine[i], c.wRoom[i]));
