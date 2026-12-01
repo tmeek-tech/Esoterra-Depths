@@ -33,9 +33,11 @@
         "Name": "minecraft:magma_block"
       }
     },
-    "radius": 5,
+    "radius": 9,
     "edge_chance": 0.3,
     "overflow_chance": 0.0,
-    "lava": true
+    "lava": true,
+    "outline": "organic",
+    "least_radius": 2
   }
 }

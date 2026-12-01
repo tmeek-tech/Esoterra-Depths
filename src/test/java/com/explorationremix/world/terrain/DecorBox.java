@@ -2,6 +2,7 @@ package com.explorationremix.world.terrain;
 
 import com.explorationremix.world.feature.ColumnFit;
 import com.explorationremix.world.feature.Detour;
+import com.explorationremix.world.feature.PoolShape;
 import com.explorationremix.world.feature.TerracePoolsFeature;
 import com.explorationremix.world.feature.WalkWindow;
 import com.explorationremix.world.feature.Walkway;
@@ -76,6 +77,9 @@ final class DecorBox {
     static final class Config {
         final int[] count = new int[FEATURES], radius = new int[FEATURES], n = new int[FEATURES], hLo = new int[FEATURES], hHi = new int[FEATURES],
                 clearance = new int[FEATURES];
+        /** The pools' outlines: organic (0.30.1, from least[f] to radius[f]) or the disc of the radius. */
+        final boolean[] organic = new boolean[FEATURES];
+        final int[] least = new int[FEATURES];
         int greatAir, fallOffLo, fallOffHi, minDrop, search, widthLo, widthHi;
         /** Every feature id the two biomes place, by step. */
         final List<String> biomeFeatures = new ArrayList<>();
@@ -106,6 +110,8 @@ final class DecorBox {
                     continue;
                 }
                 c.radius[f] = cf.get("radius").getAsInt();
+                c.organic[f] = cf.has("outline") && cf.get("outline").getAsString().equals("organic");
+                c.least[f] = cf.has("least_radius") ? cf.get("least_radius").getAsInt() : 2;
                 if (f == HANGING || f == GREAT) {
                     c.n[f] = cf.get("count").getAsInt();
                     JsonObject h = cf.getAsJsonObject("height").getAsJsonObject("value");
@@ -269,10 +275,16 @@ final class DecorBox {
         if (t.biomeAt(x, oy, z) != (f == ASH_POOLS ? DeepBiome.ASH_HOLLOWS : DeepBiome.WASTELAND)) return;
         tries[f]++;
         jn = 0;
-        if (!pool(x, oy, z, cfg.radius[f], f)) return;
+        poolX = x;
+        poolZ = z;
+        if (!(cfg.organic[f] ? organicPool(r, x, oy, z, f) : pool(x, oy, z, cfg.radius[f], f))) return;
         placed[f]++;
-        check(f, x, oy, z);
+        // the window round the pool where it settled
+        check(f, poolX, oy, poolZ);
     }
+
+    /** The column a pool settled on (its try's, but for an organic pool that settled beside it). */
+    private int poolX, poolZ;
 
     private void underCeiling(Random r, int bx, int bz, int lo, int hi, int f) {
         int x = bx + r.nextInt(16), z = bz + r.nextInt(16), y = lo + r.nextInt(hi - lo + 1);
@@ -359,6 +371,42 @@ final class DecorBox {
             }
             if (!WalkWindow.keeps(this::walker, change)) { walks[f]++; return false; }
         }
+        setPool(ox, fy, oz, r, cell, lava, interior, f);
+        return true;
+    }
+
+    /**
+     * A lava pool with its own outline (TerracePoolsFeature.place, organic, lava, no overflow; 0.30.1) with its origin at
+     * (ox, oy, oz): the outline drawn from the try's random, kept off the ways by its whole reach, laid on the floor by
+     * the feature's own code ({@link PoolShape#lay}), set where the walks round it stay as they were.
+     */
+    private boolean organicPool(Random rnd, int ox, int oy, int oz, int f) {
+        int fy = oy - 1;
+        if (!poolFloor(ox, fy, oz)) return false;
+        PoolShape shape = PoolShape.organic(rnd.nextLong(), cfg.least[f], cfg.radius[f]);
+        PoolShape.Layout lay = shape.lay((dx, dz) -> poolFloor(ox + dx, fy, oz + dz));
+        if (lay.reached < 10 || lay.fluids < 4) return false;
+        int px = ox + lay.sx, pz = oz + lay.sz;
+        if (Walkway.nearWays(t, px, pz, fy, fy + 1, lay.extent + 1)) { guarded[f]++; return false; }
+        if (guards && Walkway.nearOpening(t, px, pz, fy, (int) Math.ceil(lay.extent) + 3)) { nearOpening[f]++; return false; }
+        poolX = px;
+        poolZ = pz;
+        int r = lay.r, size = 2 * r + 1;
+        if (guards && Walkway.channelled(t, fy)) {
+            WalkWindow.Change change = new WalkWindow.Change();
+            for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
+                if (!lay.fluid[(dz + r) * size + dx + r]) continue;
+                change.add(ox + dx, fy, oz + dz, Detour.OTHER).add(ox + dx, fy - 1, oz + dz, Detour.SOLID);
+            }
+            if (!WalkWindow.keeps(this::walker, change)) { walks[f]++; return false; }
+        }
+        setPool(ox, fy, oz, r, lay.cell, lay.fluid, lay.fluids, f);
+        return true;
+    }
+
+    /** Sets a pool's blocks: its lava (cells 1 with lava) on their beds, and its rim (the other cells 1); n lava blocks. */
+    private void setPool(int ox, int fy, int oz, int r, byte[] cell, boolean[] lava, int n, int f) {
+        int size = 2 * r + 1;
         for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
             int idx = (dz + r) * size + dx + r;
             if (cell[idx] != 1) continue;
@@ -368,8 +416,7 @@ final class DecorBox {
                 put(x, fy, z, NoiseVox.LAVA, K_POOL);
             } else put(x, fy, z, NoiseVox.ROCK, K_RIM);
         }
-        blocks[f] += interior;
-        return true;
+        blocks[f] += n;
     }
 
     /** Walkway.near for this terrain; with the guards off, the gates' part alone. */

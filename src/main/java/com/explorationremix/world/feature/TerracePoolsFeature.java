@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,11 +30,19 @@ import java.util.Optional;
  * walking channel ({@link Walkway#nearChannel}): it forms beside the channel, its rim flush along it. A lava pool keeps
  * 3 columns or more from the openings into the Galleries ({@link Walkway#nearOpening}), and forms only where the walks
  * round it stay as they were ({@link WalkWindow}).
+ *
+ * <p>Outline ({@code outline}): {@code disc}, the disc of the radius, the same for every pool of the feature (on a flat
+ * floor one stamped shape, a square with a one-block nub in the middle of each side); or {@code organic} (0.30.1, the
+ * lava pools of the Galleries, the Wasteland and the Ash Hollows), every pool its own outline drawn from its own seed,
+ * its size between {@code least_radius} and {@code radius}: lobed ponds, short winding flows, puddles beside them and
+ * islands in the big ones ({@link PoolShape}). An organic pool settles onto the open floor within a few columns of its
+ * try ({@link PoolShape#SETTLE}), keeps its whole reach off the ways as a disc keeps its radius, and its rim is the floor
+ * round its fluid alone.
  */
 public final class TerracePoolsFeature extends Feature<TerracePoolsFeature.Config> {
     public record Config(BlockStateProvider rim, BlockStateProvider bed, int radius, Optional<BlockStateProvider> edge,
                          float edgeChance, float overflowChance, boolean lava, Optional<BlockStateProvider> inner,
-                         float innerChance) implements FeatureConfiguration {
+                         float innerChance, Outline outline, int leastRadius) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockStateProvider.CODEC.fieldOf("rim").forGetter(Config::rim),
                 BlockStateProvider.CODEC.fieldOf("bed").forGetter(Config::bed),
@@ -43,10 +52,25 @@ public final class TerracePoolsFeature extends Feature<TerracePoolsFeature.Confi
                 Codec.floatRange(0, 1).optionalFieldOf("overflow_chance", 0F).forGetter(Config::overflowChance),
                 Codec.BOOL.optionalFieldOf("lava", false).forGetter(Config::lava),
                 BlockStateProvider.CODEC.optionalFieldOf("inner").forGetter(Config::inner),
-                Codec.floatRange(0, 1).optionalFieldOf("inner_chance", 0F).forGetter(Config::innerChance)
+                Codec.floatRange(0, 1).optionalFieldOf("inner_chance", 0F).forGetter(Config::innerChance),
+                Outline.CODEC.optionalFieldOf("outline", Outline.DISC).forGetter(Config::outline),
+                Codec.intRange(1, 15).optionalFieldOf("least_radius", 2).forGetter(Config::leastRadius)
         ).apply(i, Config::new));
 
         BlockState fluid() { return lava ? Blocks.LAVA.defaultBlockState() : Blocks.WATER.defaultBlockState(); }
+    }
+
+    /** A pool's outline: the disc of the radius, or its own organic one ({@link PoolShape}). */
+    public enum Outline implements StringRepresentable {
+        DISC("disc"), ORGANIC("organic");
+
+        public static final Codec<Outline> CODEC = StringRepresentable.fromEnum(Outline::values);
+        private final String name;
+
+        Outline(String name) { this.name = name; }
+
+        @Override
+        public String getSerializedName() { return name; }
     }
 
     public TerracePoolsFeature(Codec<Config> codec) { super(codec); }
@@ -59,48 +83,67 @@ public final class TerracePoolsFeature extends Feature<TerracePoolsFeature.Confi
         BlockPos o = ctx.origin();
         int fy = o.getY() - 1; // the floor's top block
         if (!floor(level, o.getX(), fy, o.getZ())) return false;
-        // Pools never flood a way or put a rim across it. Beside a way a water pool shrinks until its rim keeps a
-        // block clear of the way's corridor (in the network every room has ways through it); a lava pool keeps away
-        // altogether. The Wasteland's walking channels are kept by the floor test instead (floor()).
-        int r = c.radius();
-        int smallest = c.lava() ? r : Math.min(r, 3);
-        while (r >= smallest && Walkway.nearWays(o.getX(), o.getZ(), fy, fy + 1, r + 1)) r--;
-        if (r < smallest) return false;
-        if (c.lava() && Walkway.nearOpening(o.getX(), o.getZ(), fy, r + 3)) return false;
-        int size = 2 * r + 1;
-        byte[] cell = new byte[size * size]; // 0 unknown/outside, 1 flat floor in the region
-        ArrayDeque<int[]> queue = new ArrayDeque<>();
-        queue.add(new int[]{0, 0});
-        cell[r * size + r] = 1;
-        int count = 0;
-        while (!queue.isEmpty()) {
-            int[] p = queue.poll();
-            count++;
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                int nx = p[0] + d.getStepX(), nz = p[1] + d.getStepZ();
-                if (Math.abs(nx) > r || Math.abs(nz) > r || nx * nx + nz * nz > r * r) continue;
-                int idx = (nz + r) * size + nx + r;
-                if (cell[idx] != 0) continue;
-                if (!floor(level, o.getX() + nx, fy, o.getZ() + nz)) { cell[idx] = 2; continue; }
-                cell[idx] = 1;
-                queue.add(new int[]{nx, nz});
+        int r, size;
+        byte[] cell; // 1 the pool's cells (its fluid and rim), else left as they are
+        boolean[] water;
+        if (c.outline() == Outline.ORGANIC) {
+            // 0.30.1: the pool's own outline, drawn from its own seed, settled onto the open floor round the try. Where
+            // it settled it keeps off the ways and the openings as a disc keeps its radius: its rim a block clear of a
+            // way's corridor, all of it 3 columns or more from an opening (a lava pool is refused, never shrunk).
+            PoolShape shape = PoolShape.organic(random.nextLong(), c.leastRadius(), c.radius());
+            PoolShape.Layout lay = shape.lay((dx, dz) -> floor(level, o.getX() + dx, fy, o.getZ() + dz));
+            if (lay.reached < 10 || lay.fluids < 4) return false;
+            int px = o.getX() + lay.sx, pz = o.getZ() + lay.sz;
+            if (Walkway.nearWays(px, pz, fy, fy + 1, lay.extent + 1)) return false;
+            if (c.lava() && Walkway.nearOpening(px, pz, fy, (int) Math.ceil(lay.extent) + 3)) return false;
+            r = lay.r;
+            size = 2 * r + 1;
+            cell = lay.cell;
+            water = lay.fluid;
+        } else {
+            // Pools never flood a way or put a rim across it. Beside a way a water pool shrinks until its rim keeps a
+            // block clear of the way's corridor (in the network every room has ways through it); a lava pool keeps away
+            // altogether. The Wasteland's walking channels are kept by the floor test instead (floor()).
+            r = c.radius();
+            int smallest = c.lava() ? r : Math.min(r, 3);
+            while (r >= smallest && Walkway.nearWays(o.getX(), o.getZ(), fy, fy + 1, r + 1)) r--;
+            if (r < smallest) return false;
+            if (c.lava() && Walkway.nearOpening(o.getX(), o.getZ(), fy, r + 3)) return false;
+            size = 2 * r + 1;
+            cell = new byte[size * size]; // 0 unknown/outside, 1 flat floor in the region
+            ArrayDeque<int[]> queue = new ArrayDeque<>();
+            queue.add(new int[]{0, 0});
+            cell[r * size + r] = 1;
+            int count = 0;
+            while (!queue.isEmpty()) {
+                int[] p = queue.poll();
+                count++;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    int nx = p[0] + d.getStepX(), nz = p[1] + d.getStepZ();
+                    if (Math.abs(nx) > r || Math.abs(nz) > r || nx * nx + nz * nz > r * r) continue;
+                    int idx = (nz + r) * size + nx + r;
+                    if (cell[idx] != 0) continue;
+                    if (!floor(level, o.getX() + nx, fy, o.getZ() + nz)) { cell[idx] = 2; continue; }
+                    cell[idx] = 1;
+                    queue.add(new int[]{nx, nz});
+                }
             }
+            if (count < 10) return false;
+            int interior = 0;
+            water = new boolean[size * size];
+            for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
+                int idx = (dz + r) * size + dx + r;
+                if (cell[idx] != 1) continue;
+                boolean edge = false;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    int nx = dx + d.getStepX(), nz = dz + d.getStepZ();
+                    if (Math.abs(nx) > r || Math.abs(nz) > r || cell[(nz + r) * size + nx + r] != 1) { edge = true; break; }
+                }
+                if (!edge) { water[idx] = true; interior++; }
+            }
+            if (interior < 4) return false;
         }
-        if (count < 10) return false;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int interior = 0;
-        boolean[] water = new boolean[size * size];
-        for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
-            int idx = (dz + r) * size + dx + r;
-            if (cell[idx] != 1) continue;
-            boolean edge = false;
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                int nx = dx + d.getStepX(), nz = dz + d.getStepZ();
-                if (Math.abs(nx) > r || Math.abs(nz) > r || cell[(nz + r) * size + nx + r] != 1) { edge = true; break; }
-            }
-            if (!edge) { water[idx] = true; interior++; }
-        }
-        if (interior < 4) return false;
         // In the Wasteland a lava pool takes no floor a walk needs. Its lava is no floor and no way, so where its cells
         // close a gap (between the cave's own lava, or walls) a passage round it would be cut or left one way, and a nook
         // beside it whose way out crossed them a pit (0.8.0). The walks round it must stay as they were (WalkWindow).

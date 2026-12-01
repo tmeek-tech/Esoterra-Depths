@@ -986,7 +986,8 @@ class WastelandFieldTest {
      * place of the featureless box's main component that is still a place is walked into from the main component without
      * a walk back (on the whole box's graph, not only round each placement); lava keeps from the openings and the
      * channels keep their places as on the measured boxes. At least 15 pools and 50 falls must be placed for the check to
-     * mean anything: 15 and 52 are, with 4 pools kept off the walks. Fix round 3 (review3): every block a fall sets lies
+     * mean anything: 18 and 61 are, with 1 pool kept off the walks, since 0.30.1 gave every pool its own outline at 24
+     * tries a chunk (15 and 52 before, with 4 pools kept off the walks). Fix round 3 (review3): every block a fall sets lies
      * in the chunk being decorated (none outside, {@link DecorBox#fallsOutside}), at 80 tries a chunk; at the 48 before,
      * 52 falls set 225 of their 675 blocks in a neighbour chunk, and bound so they placed 31. (17 and 57 before, with 2
      * pools and 1 fall kept off the walks; 29 and 77 before the v2 Galleries landed, 0.8.0: the craters round every hole
@@ -1039,6 +1040,7 @@ class WastelandFieldTest {
      * none, the craters round the holes 180, and most of the rest find no 10 floor cells at one level. 5 are placed since
      * the v2 Galleries landed on fix round 2 (0.8.0): fix round 2's rougher cave floors left 13 of the 22 before it, the
      * craters round every hole the Galleries give a ramp 11, and the two together leave 5 (372 unguarded before both).
+     * 0.30.1: 5 still, every pool its own outline whose lava is 2 x 2 or more, at 24 tries a chunk (3 at the 16 before).
      */
     @Test
     void decorationsStayPlaced() {
