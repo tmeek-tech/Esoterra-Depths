@@ -3,7 +3,6 @@ package com.explorationremix.creature;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.world.entity.MobSpawnType;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -17,8 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * No vanilla bats anywhere ({@link VanillaBats}; 0.30.7, Taran, 2026-12-01: "Remove vanilla bats everywhere."): none of
- * the mod's biomes lists them, the biome modifier takes them out of every other biome, the data generator writes both,
- * and only a bat someone asks for (a spawn egg or a command) still comes.
+ * the mod's biomes lists them, the biome modifier takes them out of every other biome, and the data generator writes
+ * both. (Since 0.31.7 no spawn egg or command makes one either: that is the game's events, checked on the test rig.)
  */
 class VanillaBatsTest {
     private static final Path DATA = Path.of("src/main/resources/data/explorationremix");
@@ -48,15 +47,5 @@ class VanillaBatsTest {
         // the data is generated: tools/gen_data.py wipes the forge folder and writes back only what it declares
         assertTrue(Files.readString(Path.of("tools/gen_data.py")).contains("\"no_vanilla_bats.json\""),
                 "no_vanilla_bats.json is not written by tools/gen_data.py");
-    }
-
-    @Test
-    void onlyABatSomeoneAsksForComes() {
-        for (MobSpawnType asked : List.of(MobSpawnType.SPAWN_EGG, MobSpawnType.DISPENSER, MobSpawnType.COMMAND))
-            assertTrue(VanillaBats.askedFor(asked), asked.name());
-        for (MobSpawnType world : List.of(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION, MobSpawnType.SPAWNER,
-                MobSpawnType.STRUCTURE, MobSpawnType.EVENT, MobSpawnType.PATROL, MobSpawnType.JOCKEY, MobSpawnType.REINFORCEMENT,
-                MobSpawnType.MOB_SUMMONED, MobSpawnType.TRIGGERED, MobSpawnType.CONVERSION, MobSpawnType.BREEDING, MobSpawnType.BUCKET))
-            assertFalse(VanillaBats.askedFor(world), world.name());
     }
 }

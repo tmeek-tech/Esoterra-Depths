@@ -294,9 +294,10 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     its size, hang packed together, head down with their wings wrapped round them and their faces looking out upside
     down, from high ceilings all through the Upper Caves, over at least five blocks of open air, never near a Mossback
     den, one or two to a big cave. They are the only bats in the world: since 0.30.7 vanilla's lone bats come out
-    nowhere, in no layer or dimension (the Upper Caves lost them in 0.25.6, the deep layers kept them until then), no
-    structure, spawner or event makes one, and those from before are gone as their part of the world loads unless
-    named or leashed; one from a spawn egg or a command still comes. A Mossback on the move startles a colony from 16
+    nowhere, in no layer or dimension (the Upper Caves lost them in 0.25.6, the deep layers kept them until then),
+    nothing makes one (no structure, spawner or event, and since 0.31.7 no spawn egg or command either: `/summon
+    minecraft:bat` says so, and the bat spawn egg is gone from the creative menu), and every one from before, named or
+    not, is gone as its part of the world loads. A Mossback on the move startles a colony from 16
     blocks off across the floor, however high the roost (20 while it runs; one lying still goes unseen; 12 and 16
     before 0.26.8, when Mossbacks were slower), about six seconds before a roaming one gets there: the bats
     nearest it let go first and the rest follow in a wave, and the colony streams away from it in a long, weaving

@@ -355,7 +355,7 @@ public final class BatCommands {
         say(c, String.format(Locale.ROOT, "Spawner in caves made before: %d looks round a player with none near, %d rolls came up, %d colonies came.",
                 BatSpawner.LOOKS, BatSpawner.ROLLS, BatSpawner.IN));
         List<net.minecraft.resources.ResourceLocation> listing = VanillaBats.biomesListing(level.registryAccess());
-        say(c, String.format(Locale.ROOT, "Vanilla bats, kept out everywhere: among the spawns of %d of %d biomes%s; since the game started %d places looked at for one to come out by itself, %d of them dark enough (kept out), %d stopped as a structure, spawner or event made one, %d from before gone as they loaded.",
+        say(c, String.format(Locale.ROOT, "Vanilla bats, none anywhere: among the spawns of %d of %d biomes%s; since the game started %d places looked at for one to come out by itself, %d of them dark enough (kept out), %d stopped as something made one (a spawner, an egg, a command), %d from before gone as they loaded.",
                 listing.size(), VanillaBats.biomeCount(level.registryAccess()), listing.isEmpty() ? "" : " " + listing.subList(0, Math.min(5, listing.size())),
                 VanillaBats.LOOKED, VanillaBats.KEPT_OUT, VanillaBats.STOPPED, VanillaBats.CLEARED));
         int ways = 0, none = 0, unplanned = 0, out = 0;
