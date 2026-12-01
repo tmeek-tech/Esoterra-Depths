@@ -400,7 +400,8 @@ Their bodies move as bodies do (0.29.3). A blow bends them at the hips with thei
 follows the one it hangs from a moment late and settles with a little give, a move broken off eases out instead of
 jumping back to rest, and their feet stay on the ground as they walk. A hit rocks them away from where it came from and
 they wobble back; while they reel they stand on their feet with their arms hanging. Standing, they breathe and shift
-their weight now and then. Each zombie shambles its own way, the same in every game (it comes from the zombie's id): a
+their weight now and then. Since 0.31.8 each wind-up's pose is a little smaller, three quarters of what it was, while
+its sound, its glint and the blow itself are unchanged. Each zombie shambles its own way, the same in every game (it comes from the zombie's id): a
 limp on one leg, a lurch bent over its feet, a foot that drags or a steady walk, with its head tilted and its arms held
 unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own creatures are untouched. The kinds, the damage and health, the wind-ups' length, the glint and how many
 strike at once are in `explorationremix-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
