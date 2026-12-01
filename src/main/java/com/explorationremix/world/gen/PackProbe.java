@@ -37,9 +37,17 @@ public final class PackProbe implements UpperShapes.Pack {
      * @param cellW the noise cell's width and height in blocks (4 and 8 for vanilla and Tectonic)
      */
     public PackProbe(RandomState pack, int cellW, int cellH) {
+        this(pack.router().finalDensity(), cellW, cellH);
+    }
+
+    /**
+     * Any of the pack's density functions, already wired to the world's seed (taken from a {@link RandomState}'s router),
+     * read as a noise chunk reads it: Tectonic's rivers ({@link TectonicRivers}) are probed this way.
+     */
+    public PackProbe(DensityFunction wired, int cellW, int cellH) {
         this.cellW = cellW;
         this.cellH = cellH;
-        this.density = pack.router().finalDensity().mapAll(new Replica());
+        this.density = wired.mapAll(new Replica());
     }
 
     @Override
