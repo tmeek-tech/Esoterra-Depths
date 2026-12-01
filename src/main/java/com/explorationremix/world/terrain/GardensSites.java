@@ -96,6 +96,8 @@ final class GardensSites {
         double throatLevel = Double.NaN;
         /** A deep vent's outlet from its level run (the game's exit search): where it leaves and how long, else NaN. */
         double outletDep = Double.NaN, outletLen = Double.NaN;
+        /** A deep vent's winding tunnel on from its level run (GardensExits.route, 0.30.2), else null; never changed once set. */
+        double[][] route;
         double x, z, R, Rf, H, key, a0;
         /** The vent's girth against the first build's (GIRTH, or a step slimmer where its room was short). */
         double girth = 1;
@@ -130,6 +132,7 @@ final class GardensSites {
             s.throatLevel = throatLevel;
             s.outletDep = outletDep;
             s.outletLen = outletLen;
+            s.route = route;
             s.x = x;
             s.z = z;
             s.R = R;

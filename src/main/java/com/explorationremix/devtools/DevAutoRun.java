@@ -105,6 +105,10 @@ public final class DevAutoRun {
                     out.printf(Locale.ROOT, "gate %d: none (no band: %s opens into %s)%n", b, s.id(b - 2), s.id(b - 1));
                     continue;
                 }
+                if (t.bandSealed(b)) {
+                    out.printf(Locale.ROOT, "gate %d: none (the deep vents' throats are the only way through band %d)%n", b, b);
+                    continue;
+                }
                 Plans.Gate g = b == 1 ? den : t.plans.gate(b, cx, cz);
                 long t0 = System.nanoTime();
                 int samples = 0, solid = 0, wet = 0;

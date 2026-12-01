@@ -251,7 +251,9 @@ public final class RemixCommands {
         }
         if (li >= 0) {
             for (String line : t.describe(x, y, z)) say(c, "  " + line);
-            if (li + 2 <= s.layerCount && s.bandThickness(li + 2) > 0) {
+            if (t.bandSealed(li + 2)) {
+                say(c, "  this layer's way down: the deep vents' throats, nothing else (/remix tp deepvent finds the nearest)");
+            } else if (li + 2 <= s.layerCount && s.bandThickness(li + 2) > 0) {
                 Plans.Gate exit = t.plans.gate(li + 2, cx, cz);
                 say(c, String.format(Locale.ROOT, "  this layer's way down: gate %d at %.0f %.0f %.0f (%.0f blocks away)",
                         li + 2, exit.ux, exit.uFloor + 1, exit.uz, Math.hypot(exit.ux - x, exit.uz - z)));
@@ -325,6 +327,11 @@ public final class RemixCommands {
             return 0;
         }
         ServerPlayer pl = c.getSource().getPlayerOrException();
+        if (t.bandSealed(band)) {
+            c.getSource().sendFailure(Component.literal("Band " + band + " has no gate: the deep vents' throats are the only way through it."
+                    + " Try /remix tp deepvent."));
+            return 0;
+        }
         Plans.Gate g = gateHere(t, pl, band);
         if (g == null) {
             c.getSource().sendFailure(Component.literal("There is no band " + band + ": the layer above it opens into " + t.shape.id(band - 1) + "."));

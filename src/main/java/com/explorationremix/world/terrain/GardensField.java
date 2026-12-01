@@ -100,9 +100,22 @@ public final class GardensField {
 
     /**
      * An exit: the row the throat levels out at, its level run's length (blocks along the helix), and where an outlet
-     * leaves the level run and how long it runs (NaN for an exit off the ring itself).
+     * leaves the level run and how long it runs (NaN for an exit off the ring itself); or, for a throat whose spiral meets
+     * no tunnel at its floor (0.30.2), the winding tunnel it runs on in from its short level run ({@link
+     * GardensExits#route}: rows of x, z in the table's frame, floor row, width and height), else null.
      */
-    record Exit(int g, double levelLen, double outletDep, double outletLen) {}
+    record Exit(int g, double levelLen, double outletDep, double outletLen, double[][] route) {
+        Exit(int g, double levelLen, double outletDep, double outletLen) { this(g, levelLen, outletDep, outletLen, null); }
+
+        /** The row its mouth opens at: the route's last floor, else the level run's. */
+        int mouthRow() { return route == null ? g : (int) route[route.length - 1][2]; }
+
+        @Override
+        public String toString() {
+            String s = "Exit[g=" + g + ", levelLen=" + levelLen + ", outletDep=" + outletDep + ", outletLen=" + outletLen;
+            return route == null ? s + "]" : s + String.format(java.util.Locale.ROOT, ", route=%d samples to row %d]", route.length, mouthRow());
+        }
+    }
 
     GardensField(GardensPlan plan, GardensRock.Gates gates) {
         this.plan = plan;
@@ -587,13 +600,14 @@ public final class GardensField {
             GardensSites.Site v = sb.deepVent(d);
             if (v.form == 3) {
                 Exits ex = exits;
-                Exit e = ex == null ? null : ex.find(d, gv.table(List.of(v), (x, y, z) -> 0).get(0));
+                Exit e = ex == null || !leadsDown(d) ? null : ex.find(d, gv.table(List.of(v), (x, y, z) -> 0).get(0));
                 if (e == null) v = sb.deepVent(d, true);
                 else {
                     v.gStand = e.g();
                     v.throatLevel = e.levelLen();
                     v.outletDep = e.outletDep();
                     v.outletLen = e.outletLen();
+                    v.route = e.route();
                 }
             }
             out.add(v);
@@ -846,7 +860,9 @@ public final class GardensField {
             double d = Math.hypot(s.x + gv.ox - x, s.z + gv.oz - z);
             if (d > 40) continue;
             out.add(String.format(java.util.Locale.ROOT, "vent form %d at (%.0f, %.0f), %.0f away, top row %d, %s%s", s.form, s.x + gv.ox, s.z + gv.oz, d, s.ys,
-                    s.live ? "live" : "dead", s.form == 3 ? String.format(java.util.Locale.ROOT, ", throat to row %d%s", s.gStand, Double.isNaN(s.outletDep) ? "" : " by an outlet") : ""));
+                    s.live ? "live" : "dead", s.form == 3 ? String.format(java.util.Locale.ROOT, ", throat to row %d%s", s.gStand, s.route != null
+                            ? String.format(java.util.Locale.ROOT, " and a winding tunnel to row %d", (int) s.route[s.route.length - 1][2])
+                            : Double.isNaN(s.outletDep) ? "" : " by an outlet") : ""));
         }
         out.add(statLine());
         return out;
@@ -1031,16 +1047,52 @@ public final class GardensField {
         List<Throat> out = new ArrayList<>();
         for (GardensPlan.DeepSite d : ds) {
             if (out.size() >= max || Math.hypot(d.x() - x, d.z() - z) > reach) break;
-            if (exits == null || !GardensSites.mayThroat(d)) continue;
+            if (exits == null || !leadsDown(d)) continue;
             GardensSites.Site s = deepVentOf(d);
             if (s == null || Double.isNaN(s.throatLevel)) continue;
             // the helix starts level at the vent's floor, on the ring of radius Rh at angle phiP (no drift there yet)
             GardensVents.Vent v = gv.table(List.of(s), (qx, qy, qz) -> 0).get(0);
             double phi = v.t[35], rh = v.t[36];
-            out.add(new Throat(s.x + gv.ox, s.z + gv.oz, s.ys, s.gStand, v.cx + rh * Math.cos(phi) + gv.ox, v.cz + rh * Math.sin(phi) + gv.oz));
+            int exitRow = s.route != null ? (int) s.route[s.route.length - 1][2] : s.gStand;
+            out.add(new Throat(s.x + gv.ox, s.z + gv.oz, s.ys, exitRow, v.cx + rh * Math.cos(phi) + gv.ox, v.cz + rh * Math.sin(phi) + gv.oz));
         }
         return out;
     }
+
+    /**
+     * How far a deep vent that leads down keeps the other tall deep sites from leading down too (blocks): about half of
+     * them lead down, about one every 380 blocks (0.30.2).
+     */
+    static final double DOWN_SPREAD = 190.0;
+    private final Map<Long, Boolean> downs = new ConcurrentHashMap<>();
+
+    /**
+     * Whether a deep site's vent is one of the ways down from the Deep Gardens to the Wasteland (0.30.2; Taran,
+     * 2026-12-01: "Can you make them less rare and make it the only way down?", and on the card, "About half of
+     * them"): its gap is tall enough for a throat, and it outranks (a hash of its cell) every other such site within
+     * DOWN_SPREAD, so the ways down are spread out evenly with none crowding another. Its throat then finds its way
+     * into the Wasteland (the exit search, else a winding tunnel); the other deep sites stand as plain live vents.
+     */
+    boolean leadsDown(GardensPlan.DeepSite d) {
+        if (!GardensSites.mayThroat(d)) return false;
+        long key = ((long) d.i() << 32) | (d.kk() & 0xFFFFFFFFL);
+        Boolean b = downs.get(key);
+        if (b != null) return b;
+        double r = downRank(d);
+        boolean top = true;
+        for (GardensPlan.DeepSite q : plan.deepSitesNear(d.x() - DOWN_SPREAD, d.z() - DOWN_SPREAD, d.x() + DOWN_SPREAD, d.z() + DOWN_SPREAD, 0)) {
+            if (q.i() == d.i() && q.kk() == d.kk()) continue;
+            if (Math.hypot(q.x() - d.x(), q.z() - d.z()) > DOWN_SPREAD || !GardensSites.mayThroat(q)) continue;
+            if (downRank(q) > r) {
+                top = false;
+                break;
+            }
+        }
+        downs.putIfAbsent(key, top);
+        return top;
+    }
+
+    private double downRank(GardensPlan.DeepSite d) { return Hashing.unit(Hashing.mix(plan.seed, 3709, d.i(), d.kk())); }
 
     /** The standing deep vent of a deep site, with its exit, or null (no throat, or the vent did not stand). */
     GardensSites.Site deepVentOf(GardensPlan.DeepSite d) {
@@ -1054,18 +1106,26 @@ public final class GardensField {
         u.any = false;
         java.util.Arrays.fill(u.bits, 0L);
         int x0 = cx << 4, z0 = cz << 4;
-        double[] h0 = new double[1];
+        double[] h0 = new double[1], h1 = new double[2];
         // no exit search, no throat (every deep site is then a plain live vent)
         List<GardensPlan.DeepSite> near = exits == null ? List.of() : plan.deepSitesNear(x0, z0, x0 + 15, z0 + 15, UNDER_REACH);
         for (GardensPlan.DeepSite d : near) {
-            // a site whose gap is too short for a deep vent never has a throat: no need for the decisions round it
-            if (!GardensSites.mayThroat(d)) continue;
+            // a site whose gap is too short for a deep vent, or that is not one of the ways down, never has a throat: no
+            // need for the decisions round it
+            if (!leadsDown(d)) continue;
             GardensSites.Site s = deepVentOf(d);
             if (s == null || Double.isNaN(s.throatLevel)) continue;
             GardensVents.Vent v = gv.table(List.of(s), (x, y, z) -> 0).get(0);
             double[][] tab = GardensVents.throatTable(gv.throatPerm(s), v.t[6], s.gStand, v.t[36], GardensVents.DS, s.throatLevel, v.t[35], v.t[34]);
             double[][] cur = Double.isNaN(s.outletDep) ? null
                     : GardensExits.outletCurve(GardensExits.Site.of(gv, v), tab, s.outletDep, s.outletLen);
+            double[][] rt = s.route;
+            if (rt != null) {
+                // a winding tunnel that comes nowhere near the chunk carves nothing in it
+                double[] rb = GardensExits.routeBounds(rt);
+                double fx0 = x0 - gv.ox + 0.5, fz0 = z0 - gv.oz + 0.5;
+                if (fx0 + 15 < rb[0] || fz0 + 15 < rb[1] || fx0 > rb[2] || fz0 > rb[3]) rt = null;
+            }
             for (int i = 0; i < 16; i++)
                 for (int j = 0; j < 16; j++) {
                     int x = x0 + i, z = z0 + j, q = (i << 4 | j) << 1;
@@ -1082,6 +1142,16 @@ public final class GardensField {
                                 u.bits[q + (e >> 6)] |= 1L << (e & 63);
                                 u.any = true;
                             }
+                    // a winding tunnel's rows over its floor there (0.30.2)
+                    if (rt != null && GardensExits.routeColumn(rt, gv.ptube, x - gv.ox, z - gv.oz, x, z, h1) >= 0) {
+                        int f = (int) h1[1];
+                        for (int y = Math.max(UNDER_LO, f); y <= Math.min(-1, f + 10); y++)
+                            if (GardensExits.outletRow(gv.ptube, h1[0], f, x, y, z)) {
+                                int e = y - UNDER_LO;
+                                u.bits[q + (e >> 6)] |= 1L << (e & 63);
+                                u.any = true;
+                            }
+                    }
                 }
         }
         u.cx = cx;

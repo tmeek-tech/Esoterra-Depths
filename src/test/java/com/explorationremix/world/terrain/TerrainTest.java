@@ -53,14 +53,31 @@ class TerrainTest {
         assertEquals(0, Math.floorMod(s.floorY, 16));
     }
 
+    /**
+     * Every gate's passage is open and dry from landing to landing, but band 3's (since 0.30.2 the deep vents' throats
+     * are the only ways from the Deep Gardens down to the Wasteland, {@link Terrain#bandSealed}): along its line the
+     * band is rock, but where a way down's throat happens to pass.
+     */
     @Test
     void gatePassagesAreOpenFromLandingToLanding() {
         for (long seed : SEEDS) {
             Terrain t = terrain(seed);
+            assertTrue(t.bandSealed(Terrain.GARDENS + 2), "band 3 has gates, seed " + seed);
             for (int[] c : CELLS) for (int b = 1; b <= t.shape.layerCount; b++) {
                 // no band, no gate: the layer above opens into the one below
                 if (t.shape.bandThickness(b) == 0) continue;
                 Plans.Gate g = t.plans.gate(b, c[0], c[1]);
+                if (t.bandSealed(b)) {
+                    int bot = t.shape.bottom(Terrain.GARDENS);
+                    for (int i = 0; i <= 200; i++) {
+                        double tt = i / 200.0;
+                        int x = (int) Math.floor(g.px(tt)), y = (int) Math.floor(g.py(tt)), z = (int) Math.floor(g.pz(tt));
+                        if (t.shape.bandAt(y) != b || t.gardens.throatUnder(x, y - bot, z)) continue;
+                        assertTrue(t.rawDensity(x, y, z) > 0 && t.fine(x, y, z, t.rawDensity(x, y, z)) > 0,
+                                "band " + b + " open in its gate's passage at " + x + " " + y + " " + z + " seed " + seed);
+                    }
+                    continue;
+                }
                 for (int i = 0; i <= 200; i++) {
                     double tt = i / 200.0;
                     int x = (int) Math.floor(g.px(tt)), y = (int) Math.floor(g.py(tt)), z = (int) Math.floor(g.pz(tt));
@@ -77,7 +94,8 @@ class TerrainTest {
     /**
      * Gate 3 comes down onto the Wasteland's walking floor (fix round 1, landing-plaza): with no landing dome, the
      * passage's lower end is a tunnel of the field at the landing's floor, so within 2 blocks of the landing's centre a
-     * player stands with his feet within a row of it.
+     * player stands with his feet within a row of it. Since 0.30.2 band 3 has no passage ({@link Terrain#bandSealed}),
+     * but the Wasteland's top sheet still slides its tunnels to the landing, which stays a place to stand.
      */
     @Test
     void gateThreeEndsOnTheWalkingFloor() {

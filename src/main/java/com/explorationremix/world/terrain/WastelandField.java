@@ -641,7 +641,7 @@ public final class WastelandField {
         // the Wasteland reaches at most a few rows into the Galleries (its dips), and is rock under that
         if (y < bot - 8) d = Math.max(d, (bot - 8) - y);
         Plans.Gate en = c.en;
-        if (c.enNear && y > en.y1 - 3) d = Math.min(d, base.network.passage(en, x, y, z));
+        if (c.enNear && y > en.y1 - 3 && !base.bandSealed(li + 1)) d = Math.min(d, base.network.passage(en, x, y, z));
         return d;
     }
 
@@ -667,7 +667,9 @@ public final class WastelandField {
         // a terrace sets a whole column's floor up or down
         if (terr >= 0 && c8 > -TERRACE_MAX - 1 && c8 < TERRACE_MAX + 1) c8 += c.toff[terr];
         Plans.Gate en = c.en;
-        boolean pass = c.enNear && y > en.y1 - 3;
+        // the passage's foot from band 3, where band 3 has one (Terrain#bandSealed: since 0.30.2 the deep vents' throats
+        // are the only way through it, and the landing is a plain part of the top sheet's cave)
+        boolean pass = c.enNear && y > en.y1 - 3 && !base.bandSealed(li + 1);
         if (!span && !pass) return c8;
         double keep = -Terrain.SOLID, open = Terrain.SOLID, fill = -Terrain.SOLID;
         for (int k = 0; k < sheets; k++) {
