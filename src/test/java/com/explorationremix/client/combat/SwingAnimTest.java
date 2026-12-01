@@ -101,6 +101,15 @@ class SwingAnimTest {
             assertTrue(Math.abs(g - last) < 0.06F, "the grip jumps at " + t);
             last = g;
         }
+        // the body bends into the blow as it comes down, and no sooner
+        assertEquals(0.0F, SwingAnim.slamBend(s, land), 1.0E-6F);
+        assertEquals(1.0F, SwingAnim.slamBend(s, land + SwingAnim.JUMP_TAIL), 1.0E-6F);
+        float bent = 0.0F;
+        for (float t = up; t < land + 6.0F; t += 0.02F) {
+            float b = SwingAnim.slamBend(s, t);
+            assertTrue(b >= bent - 1.0E-6F && b - bent < 0.08F, "the bend jumps at " + t);
+            bent = b;
+        }
     }
 
     /** One swing's shape: {@code kind} (a light one until {@code upgradeAt}, if heavy), landing at {@code land}. */

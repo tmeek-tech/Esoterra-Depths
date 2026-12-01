@@ -100,9 +100,13 @@ class SlamRulesTest {
         assertTrue(SlamRules.tilt(top, SlamRules.RISE * 0.5F) > 0.0F, "rising");
         assertTrue(SlamRules.tilt(top, (SlamRules.RISE + SlamRules.FALL) * 0.5F) < 0.0F, "falling");
         for (float t = -1.0F; t <= SlamRules.SETTLE + 1.0F; t += 0.05F) {
-            assertTrue(Math.abs(SlamRules.tilt(top, t)) <= SlamRules.TILT_MOST + 1.0E-5F, "never past its most at " + t);
+            float tilt = SlamRules.tilt(top, t);
+            assertTrue(Math.abs(tilt) <= SlamRules.TILT_MOST + 1.0E-5F, "never past its most at " + t);
+            // its lower edge never dips under where its top lay at rest
+            assertTrue(0.5F * Math.sin(Math.toRadians(Math.abs(tilt))) <= SlamRules.lift(top, t) + 1.0E-5F, "sinks at " + t);
         }
         assertEquals(0.0F, SlamRules.tilt(top, SlamRules.SETTLE + 1.0F), 1.0E-6);
+        assertTrue(SlamRules.tilt(top, SlamRules.RISE * 0.25F) > SlamRules.TILT_MOST * 0.5F, "it tilts as it starts up");
     }
 
     @Test

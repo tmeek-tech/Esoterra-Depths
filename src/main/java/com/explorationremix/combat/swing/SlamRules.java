@@ -65,11 +65,11 @@ public final class SlamRules {
     /** Each block jumps up in {@code RISE} ticks from when the ring reaches it, is back down by {@code FALL}, then bounces once until {@code SETTLE}. */
     public static final float RISE = 2.0F, FALL = 5.0F, SETTLE = 7.5F;
     /** How high a block next to the axe jumps at full strength (blocks), and the share of that left at the ring's edge. */
-    public static final float HEIGHT = 0.36F, HEIGHT_EDGE = 0.45F;
+    public static final float HEIGHT = 0.5F, HEIGHT_EDGE = 0.5F;
     /** The bounce, as a share of the jump. */
     public static final float BOUNCE = 0.18F;
     /** A block tilts as it rises and falls, its side nearer the axe leading: this much (degrees) for each block a tick. */
-    public static final float TILT = 28.0F, TILT_MOST = 7.0F;
+    public static final float TILT = 32.0F, TILT_MOST = 12.0F;
 
     /** When the ring reaches a block {@code dist} from where the axe struck (ticks after the slam). */
     public static float reach(double dist) { return (float) (Math.max(0.0, dist) / SPEED); }
@@ -93,10 +93,14 @@ public final class SlamRules {
         return top * BOUNCE * (float) Math.sin(Math.PI * (tau - FALL) / (SETTLE - FALL));
     }
 
-    /** How far the block tilts then (degrees; its side nearer the axe up while it rises, down while it falls). */
+    /**
+     * How far the block tilts then (degrees; its side nearer the axe up while it rises, down while it falls): never so far
+     * that its lower edge dips under where its top lay at rest (it would sink into its neighbours there).
+     */
     public static float tilt(float top, float tau) {
         float rising = (lift(top, tau + 0.25F) - lift(top, tau - 0.25F)) * 2.0F;
-        return Math.max(-TILT_MOST, Math.min(TILT_MOST, rising * TILT));
+        float most = Math.min(TILT_MOST, (float) Math.toDegrees(Math.asin(Math.min(1.0F, 2.0F * lift(top, tau)))));
+        return Math.max(-most, Math.min(most, rising * TILT));
     }
 
     /** The whole heave of a ring {@code radius} across, from the slam until the last block has settled (ticks). */
