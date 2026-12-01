@@ -372,88 +372,91 @@ register(PAINTERS, "glowbell_2", lambda: _glowbell(2), glow=BELL_GLOW)
 register(PAINTERS, "glowbell_resting", lambda: _glowbell(1, True), glow=BELL_RESTING_GLOW)
 register(PAINTERS, "glowbell_2_resting", lambda: _glowbell(2, True), glow=BELL_RESTING_GLOW)
 
-# Pagoda fungus (Taran's "Draw more polished textures for ... pagoda fungus", 1 Dec 2026): a tiered fungus like
-# a pagoda, its tiers roofs that slope from a pale stalk out to eaves flicking up at their ends, each over a dark band
-# of gills, the top one under a spire. Only the eave lines and the spire's tip glow, so in the dark the fungus shows as
-# stacked lines of light. Drawn whole on a 16 by 32 grid and cut in two; the roofs are lit from the left (their right
-# halves a shade darker). Look 1 has four tiers, look 2 three and a taller spire.
-PAGODA = {"k": "#121A3C", "u": "#1C2856", "v": "#283C80",                             # gills: deepest, dark, a gill
-          "a": "#22408E", "b": "#2C52AE", "c": "#3866CC", "d": "#4479E0", "e": "#5590EE", # roof, dark to light
-          "G": "#6AA6F6", "H": "#A8D0FF",                                               # glowing: eaves, tips
-          "s": "#4F639C", "S": "#7086BE", "T": "#93A7D8"}                               # stalk: shade, lit, high
+# Pagoda fungus: a pale stalk with puffy caps to alternate sides, widest low down. Taran on 1 Dec 2026, after a redraw
+# as pagoda roofs: "Can you make the pagoda fungus more like the original but clean up the speckles and give it good
+# shading?" So the caps keep the first painter's layout and outlines, without its random flecks: each cap is shaded as
+# a dome lit from the upper left (pale top left, deep blue low on the right), over a row of gills, and its top edge and
+# ends glow light blue. The stalk is lit on its left and darkens under each cap. Drawn whole on a 16 by 32 grid and cut
+# in two; look 1 has five caps, look 2 four.
+PAGODA = {"1": "#1E2F6E", "2": "#28409A", "3": "#3356BC", "4": "#3F6BD4",               # cap, deep to light
+          "5": "#5283E4", "6": "#6E9BEC", "7": "#8DB2F0",
+          "u": "#141C44", "g": "#24357A",                                               # gills: shade, a gill
+          "G": "#6AA6F6", "H": "#A8D0FF",                                               # glowing: edges, rim tips
+          "S": "#7A8DC4", "s": "#53679E", "k": "#38467A"}                               # stalk: lit, shade, shadow
 PAGODA_GLOW = [PAGODA["G"], PAGODA["H"]]
 PAGODA_1 = [
     "................",
-    ".......HH.......",
-    ".......ed.......",
-    "......dedc......",
-    "...H.cdedcb.H...",
-    "....GGGGGGGG....",
-    ".....uvuuvu.....",
-    ".......TS.......",
-    "......dedc......",
-    "....bcdedcba....",
-    "..H.abcdcbaa.H..",
-    "...GGGGGGGGGG...",
-    "....kuvuuvuk....",
-    ".......TS.......",
-    ".......TS.......",
-    "......dedc......",
-    "....bcdedcba....",
-    "..abbccdcbbaaa..",
-    "H.aabbccbbaaaa.H",
-    ".GGGGGGGGGGGGGG.",
-    "..kuvuvuuvuvuk..",
-    ".......TS.......",
-    ".......TS.......",
-    "......dedc......",
-    "....bcdedcba....",
-    "..H.abcdcbaa.H..",
-    "...GGGGGGGGGG...",
-    "....kuvuuvuk....",
+    "................",
+    "................",
+    "................",
+    "....GGGGGGG.....",
+    "...G7666554G....",
+    "..G666655443G...",
+    "..G554443322G...",
+    "..HgugugugugH...",
+    ".......kk.......",
+    ".......77GGGGG..",
+    "......G6665543G.",
+    ".....G554443221G",
+    ".....HuguguguguH",
+    ".......kk.......",
+    "..GGGGG65G......",
+    "GG76666554GG....",
+    "G66665554433....",
+    "G55444333221G...",
+    "HguguguguguGH...",
+    ".......kk.......",
+    ".......SsGGGGG..",
+    ".......S766554G.",
+    ".......G5443321G",
+    ".GGGGGGHuguguguH",
+    "G666544Gk.......",
+    "G544332Gs.......",
+    "HguguguHs.......",
+    ".......kk.......",
     ".......Ss.......",
     ".......Ss.......",
-    "......sSss......",
-    ".....s.Ss.s.....",
+    ".......Ss.......",
 ]
 PAGODA_2 = [
-    ".......HH.......",
-    ".......ed.......",
-    ".......ed.......",
-    "......dedc......",
-    "....bcdedcba....",
-    "..H.abcdcbaa.H..",
-    "...GGGGGGGGGG...",
-    "....kuvuuvuk....",
-    ".......TS.......",
-    ".......TS.......",
-    "......dedc......",
-    "....bcdedcba....",
-    "..abbccdcbbaaa..",
-    "H.aabbccbbaaaa.H",
-    ".GGGGGGGGGGGGGG.",
-    "..kuvuvuuvuvuk..",
-    ".......TS.......",
-    ".......TS.......",
-    ".......TS.......",
-    "......dedc......",
-    "....bcdedcba....",
-    "..abbccdcbbaaa..",
-    "H.aabbccbbaaaa.H",
-    ".GGGGGGGGGGGGGG.",
-    "..kuvuvuuvuvuk..",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "....GGGGGGGG....",
+    "..GG76666554GG..",
+    "..666665554433..",
+    ".G555444333221G.",
+    ".HGguguguguguGH.",
+    ".......kk.......",
     ".......Ss.......",
     ".......Ss.......",
+    "..GGGGGSs.......",
+    "GG666544G.......",
+    "G5544332G.......",
+    "HgugugugH.......",
+    ".......k7GGGGG..",
+    "......G7766554GG",
+    "......666655443G",
+    ".....G554443322G",
+    ".....HGguguguguH",
+    ".......kk.......",
     ".......Ss.......",
     ".......Ss.......",
+    "...GGGG65G......",
+    ".GG6665554GG....",
+    "G55544433221G...",
+    "HGuguguguguGH...",
+    ".......kk.......",
     ".......Ss.......",
-    "......sSss......",
-    ".....s.Ss.s.....",
+    ".......Ss.......",
 ]
 
 
 def _pagoda(rows):
     """Both halves on one 16 by 32 canvas."""
+    assert len(rows) == 32
     canvas = Image.new("RGBA", (16, 32), (0, 0, 0, 0))
     cpx = canvas.load()
     for y, row in enumerate(rows):
