@@ -327,7 +327,7 @@ public final class ERBlocks {
     public static final RegistryObject<Block> OASIS_GRASS = block("oasis_grass",
             () -> new CavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
                     .ignitedByLava(), Block.box(2, 0, 2, 14, 13, 14)));
-    /** A pale lily by the oasis pools, its trumpets glowing amber. */
+    /** A pale lily by the oasis pools, its trumpet mouths glowing light blue. */
     public static final RegistryObject<Block> DUNE_LILY = block("dune_lily",
             () -> new CavePlantBlock(flower(MapColor.SAND, 9), Block.box(3, 0, 3, 13, 14, 13)));
 
