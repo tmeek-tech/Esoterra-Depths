@@ -1,6 +1,7 @@
 package com.explorationremix.world.terrain;
 
 import com.explorationremix.world.feature.Detour;
+import com.explorationremix.world.feature.PoolShape;
 import com.explorationremix.world.feature.WalkWindow;
 import com.explorationremix.world.feature.Walkway;
 import com.google.gson.JsonArray;
@@ -68,6 +69,9 @@ final class GalleriesDecor {
         final EnumSet<DeepBiome> biomes = EnumSet.noneOf(DeepBiome.class);
         // the configuration
         int radius, n, hLo, hHi, clearance;
+        /** TerracePoolsFeature's outline: organic (0.30.1, with its least radius) or the disc of the radius. */
+        boolean organic;
+        int least = 2;
         int minDrop, search = 10, wLo = 1, wHi = 1, minWidth = 1, tries = 1, spread;
         String mode = "wall";
         double[] fallSites;
@@ -179,7 +183,11 @@ final class GalleriesDecor {
         JsonObject cf = json(worldgen, "configured_feature/" + IDS[f]).getAsJsonObject("config");
         if (f == FLOOR) {
             if (cf.size() > 0) throw new IllegalStateException(IDS[f] + ": a configuration this emulation does not know: " + cf);
-        } else if (f == POOLS) a.radius = cf.get("radius").getAsInt();
+        } else if (f == POOLS) {
+            a.radius = cf.get("radius").getAsInt();
+            a.organic = cf.has("outline") && cf.get("outline").getAsString().equals("organic");
+            if (cf.has("least_radius")) a.least = cf.get("least_radius").getAsInt();
+        }
         else if (f == HANGING) {
             a.radius = cf.get("radius").getAsInt();
             a.n = cf.get("count").getAsInt();
@@ -287,7 +295,7 @@ final class GalleriesDecor {
             if (!a.biomes.contains(t.biomeAt(x, y, z))) continue;
             tries[f]++;
             boolean ok = switch (f) {
-                case POOLS -> pool(x, y, z, a.radius, f);
+                case POOLS -> a.organic ? organicPool(r, x, y, z, a, f) : pool(x, y, z, a.radius, f);
                 case HANGING -> hanging(r, x, y, z, a, f) > 0;
                 default -> fall(r, x, y, z, a, f);
             };
@@ -369,6 +377,29 @@ final class GalleriesDecor {
             if (!edge) { lava[idx] = true; interior++; }
         }
         if (interior < 4) return false;
+        return setPool(ox, fy, oz, r, cell, lava, interior, f);
+    }
+
+    /**
+     * A lava pool with its own outline (TerracePoolsFeature.place, organic, lava, no overflow; 0.30.1) with its origin at
+     * (ox, oy, oz): the outline drawn from the try's random, kept off the ways by its whole reach, laid on the floor by
+     * the feature's own code ({@link PoolShape#lay}).
+     */
+    private boolean organicPool(Random rnd, int ox, int oy, int oz, Feat a, int f) {
+        int fy = oy - 1;
+        if (!poolFloor(ox, fy, oz)) return false;
+        PoolShape shape = PoolShape.organic(rnd.nextLong(), a.least, a.radius);
+        PoolShape.Layout lay = shape.lay((dx, dz) -> poolFloor(ox + dx, fy, oz + dz));
+        if (lay.reached < 10 || lay.fluids < 4) return false;
+        int px = ox + lay.sx, pz = oz + lay.sz;
+        if (Walkway.nearWays(t, px, pz, fy, fy + 1, lay.extent + 1)) { guarded[f]++; return false; }
+        if (Walkway.nearOpening(t, px, pz, fy, (int) Math.ceil(lay.extent) + 3)) { guarded[f]++; return false; }
+        return setPool(ox, fy, oz, lay.r, lay.cell, lay.fluid, lay.fluids, f);
+    }
+
+    /** Sets a pool's blocks (cells 1: its lava and rim) where the walks round it stay as they were; n lava blocks. */
+    private boolean setPool(int ox, int fy, int oz, int r, byte[] cell, boolean[] lava, int n, int f) {
+        int size = 2 * r + 1;
         if (Walkway.channelled(t, fy)) {
             WalkWindow.Change change = new WalkWindow.Change();
             for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
@@ -386,7 +417,7 @@ final class GalleriesDecor {
                 put(x, fy, z, NoiseVox.LAVA, K_POOL);
             } else put(x, fy, z, NoiseVox.ROCK, K_RIM);
         }
-        blocks[f] += interior;
+        blocks[f] += n;
         return true;
     }
 

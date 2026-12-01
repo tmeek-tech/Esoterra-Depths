@@ -397,13 +397,18 @@ def spike(body, tip, length, radius, floor_chance, point=None):
     return {"type": f"{MOD}:giant_spike", "config": c}
 
 
-def pools(rim, bed, radius, edge=None, edge_chance=0.3, overflow=0.0, lava=False, inner=None, inner_chance=0.0):
+def pools(rim, bed, radius, edge=None, edge_chance=0.3, overflow=0.0, lava=False, inner=None, inner_chance=0.0, least=None):
+    """TerracePoolsFeature. With least (0.30.1), every pool draws its own organic outline, its size from least to radius
+    (PoolShape); without it, every pool is the disc of the radius."""
     c = {"rim": rim, "bed": bed, "radius": radius, "edge_chance": edge_chance, "overflow_chance": overflow}
     if edge: c["edge"] = edge
     if inner:
         c["inner"] = inner
         c["inner_chance"] = inner_chance
     if lava: c["lava"] = True
+    if least is not None:
+        c["outline"] = "organic"
+        c["least_radius"] = least
     return {"type": f"{MOD}:terrace_pools", "config": c}
 
 
@@ -493,10 +498,13 @@ def build_features():
     # column cells, terraces and hanging column ends already give the column look. Every hanging column stops 3 blocks
     # or more over the floor under it (clearance), so none closes a passage.
     # Small lava pools flush with the floor, beside the walking channels (whose cells a pool treats as no floor), kept
-    # 3 columns or more from the openings into the Galleries.
+    # 3 columns or more from the openings into the Galleries. 0.30.1: each its own outline, 2 to 5 in size (until then
+    # every one the disc of radius 4, a 5 x 5 square with a nub mid-side, 29 blocks; now 34 on average on a flat floor).
+    # The field's floors are rough, and an outline's lava is 2 x 2 or more (no lone line of lava, as a disc could leave
+    # on a ledge), so 24 tries a chunk instead of 16 keep about as many pools as before.
     feature("wasteland/lava_pools", "local_modifications", ["wasteland"],
-            pools(mix((simple("minecraft:blackstone"), 2), (simple("minecraft:basalt", axis="y"), 3)), simple("minecraft:magma_block"), 4, lava=True),
-            [count(16), SQUARE, layer("wasteland", above_water=True)] + floor() + [BIOME])
+            pools(mix((simple("minecraft:blackstone"), 2), (simple("minecraft:basalt", axis="y"), 3)), simple("minecraft:magma_block"), 5, lava=True, least=2),
+            [count(24), SQUARE, layer("wasteland", above_water=True)] + floor() + [BIOME])
     # Columns hanging from the vaults, longest in the middle of a cluster; the longest under the tallest caves' vaults,
     # where the floor is more than 16 below.
     feature("wasteland/hanging_columns", "local_modifications", ["wasteland"],
@@ -1018,10 +1026,16 @@ def build_features():
     # Lava pools on the halls' terraces and the Causeway's column tops, their rims flush with the floor: natural rims of
     # smooth basalt and basalt (0.5.1: no polished blackstone; 0.20.4, Taran: "Blackstone could be replaced with smooth
     # basalt"), rarer than 0.5.0's (rivers and lakes now form wherever the floor dips under the table, and the falls make
-    # their own pools).
+    # their own pools). 0.30.1 (Taran: "Can you fix all the lava pools in the lower Galleries having the same shape?"):
+    # every pool its own outline, from puddles to pools about 20 across (sizes 2 to 9: a third under 25 blocks, a quarter
+    # over 120; lobed ponds, short winding flows, puddles beside them, islands in the big ones), settled onto the open
+    # floor beside its try. Until then every pool was the disc of radius 5, a 7 x 7 square with a nub mid-side (53
+    # blocks). Still one try in 3 chunks: on a flat floor a pool now holds 78 blocks on average, but the big ones lose
+    # more to the terraces' steps, so the halls hold about as much lava as before (113 % on the test boxes, in three
+    # quarters as many pools; one try in 4 left 81 %).
     feature("basalt_galleries/lava_pools", "local_modifications", halls,
             pools(mix((simple("minecraft:smooth_basalt"), 3), (simple("minecraft:basalt", axis="y"), 2)),
-                  simple("minecraft:magma_block"), 5, lava=True),
+                  simple("minecraft:magma_block"), 9, lava=True, least=2),
             [rarity(3), SQUARE] + hall("floor", 6) + [BIOME])
     # 0.5.1: the standing columns, the hanging clusters and the Caldera's cones come from the Galleries' field (column
     # cells, hanging-cluster noise, cone cells), so basalt_galleries/columns, great_hanging_columns and caldera/vent_cones
@@ -1034,8 +1048,10 @@ def build_features():
             [rarity(4), SQUARE] + hall("ceiling", 16, -5, -1) + [BIOME])
     # The Ash Hollows, the Wasteland's refuge: bare and pale (Palette.shell), a still lava pool and a few amber shards
     # (crystal) their only light.
+    # 0.30.1: each pool its own outline, 2 to 3 in size (until then the disc of radius 3, a 3 x 3 square with a nub
+    # mid-side, 13 blocks; now 15 on average).
     feature("ash_hollows/lava_pool", "local_modifications", ["ash_hollows"],
-            pools(mix((simple("minecraft:smooth_basalt"), 2), (simple("minecraft:tuff"), 1)), simple("minecraft:magma_block"), 3, lava=True),
+            pools(mix((simple("minecraft:smooth_basalt"), 2), (simple("minecraft:tuff"), 1)), simple("minecraft:magma_block"), 3, lava=True, least=2),
             [count(3), SQUARE, layer("wasteland", above_water=True)] + floor() + [BIOME])
     # 0.29.9: and patches of dead coral on their floors, the bones of an old reef (dead_coral), before the shards.
     feature("ash_hollows/dead_coral", "underground_decoration", ["ash_hollows"], dead_coral(),
