@@ -40,8 +40,9 @@ import java.util.Locale;
  *     <li>{@code /remix bats land}: the nearest colony hangs at once from the best ceiling within a few blocks</li>
  *     <li>{@code /remix bats home}: the nearest colony away from home flies home now, whatever is near its home</li>
  *     <li>{@code /remix bats homes}: the colonies set down with the world since the game started (and how many gave way
- *     to a colony near them), those loaded now, the spawner's in caves made before, and the lone bats kept out of the
- *     Upper Caves ({@link LoneBats})</li>
+ *     to a colony near them), those loaded now, the spawner's in caves made before, and vanilla's bats, kept out of
+ *     everywhere ({@link VanillaBats}): the biomes still listing them (none, when the biome modifier works) and those
+ *     turned away</li>
  *     <li>{@code /remix bats view [distance]}: takes you into the air about that far from the colony that went up last
  *     (in the last half minute) or else the nearest (8 if not given), a little under it with a clear view of it, facing
  *     it</li>
@@ -353,8 +354,10 @@ public final class BatCommands {
                 loaded, kept, hanging, atHome, resting, (int) BatColony.REST_RANGE));
         say(c, String.format(Locale.ROOT, "Spawner in caves made before: %d looks round a player with none near, %d rolls came up, %d colonies came.",
                 BatSpawner.LOOKS, BatSpawner.ROLLS, BatSpawner.IN));
-        say(c, String.format(Locale.ROOT, "Lone bats in the Upper Caves: %d places looked at for one, %d of them dark enough (kept out), %d from before gone as they loaded.",
-                LoneBats.LOOKED, LoneBats.KEPT_OUT, LoneBats.CLEARED));
+        List<net.minecraft.resources.ResourceLocation> listing = VanillaBats.biomesListing(level.registryAccess());
+        say(c, String.format(Locale.ROOT, "Vanilla bats, kept out everywhere: among the spawns of %d of %d biomes%s; since the game started %d places looked at for one to come out by itself, %d of them dark enough (kept out), %d stopped as a structure, spawner or event made one, %d from before gone as they loaded.",
+                listing.size(), VanillaBats.biomeCount(level.registryAccess()), listing.isEmpty() ? "" : " " + listing.subList(0, Math.min(5, listing.size())),
+                VanillaBats.LOOKED, VanillaBats.KEPT_OUT, VanillaBats.STOPPED, VanillaBats.CLEARED));
         int ways = 0, none = 0, unplanned = 0, out = 0;
         for (Entity e : level.getAllEntities()) {
             if (!(e instanceof BatColony b) || !b.isAlive()) continue;

@@ -1099,7 +1099,7 @@ public final class CaveParticles {
     }
 
     /**
-     * 0.30.6: a spore drifting down from under a jellyfish cap (block.JellyfishCapBlock), the {@link Spore}'s mote a
+     * 0.31.0: a spore drifting down from under a jellyfish cap (block.JellyfishCapBlock), the {@link Spore}'s mote a
      * little larger: it sinks slowly, swaying from side to side as a seed does, fades in and out, and is gone two or
      * three blocks under the cap, so the strands' curtain glitters without a snow of motes. Always full bright.
      */

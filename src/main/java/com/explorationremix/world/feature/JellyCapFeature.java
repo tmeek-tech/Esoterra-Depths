@@ -25,7 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The Ivory Root Cavern's jellyfish caps (0.30.6; Taran, 2026-12-01: "Can you make the glowing jellyfish caps?", from
+ * The Ivory Root Cavern's jellyfish caps (0.31.0; Taran, 2026-12-01: "Can you make the glowing jellyfish caps?", from
  * Taran's picture of the halls): wide ivory caps, domed on top and glowing white-gold underneath, with long glowing
  * strands hanging from them, on the halls' walls and on stems over their ledges (Taran's card: "Walls, and on stems on
  * ledges"). A cap is shaped by {@link JellyCap} (3 to 7 across, its dome in half blocks) and built of {@code

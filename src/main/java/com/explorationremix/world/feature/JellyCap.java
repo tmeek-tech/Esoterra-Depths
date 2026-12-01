@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The shape of a jellyfish cap (0.30.6, {@link JellyCapFeature}): which columns it covers, how thick each is in half
+ * The shape of a jellyfish cap (0.31.0, {@link JellyCapFeature}): which columns it covers, how thick each is in half
  * blocks, and how long its strands hang. Pure, so the tests can check it.
  *
  * <p>A cap {@code width} blocks across (3 to 7, Taran's card: "Mixed, 3 to 7 across") covers a round disc of columns:

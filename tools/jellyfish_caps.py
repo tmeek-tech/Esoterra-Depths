@@ -1,4 +1,4 @@
-"""The Ivory Root Cavern's jellyfish caps (0.30.6; Taran, 2026-12-01: "Can you make the glowing jellyfish caps?", idea 1
+"""The Ivory Root Cavern's jellyfish caps (0.31.0; Taran, 2026-12-01: "Can you make the glowing jellyfish caps?", idea 1
 of the cavern's looks, from Taran's picture of the halls): wide ivory caps on the walls and on stems over the ledges,
 domed on top, glowing white-gold underneath, with long glowing strands (fine threads with droplets of light, the
 block jellyfish_strands) hanging from them.

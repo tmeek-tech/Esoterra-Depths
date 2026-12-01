@@ -96,7 +96,7 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<FluidFallFeature.Config>> FLUID_FALL = FEATURES.register("fluid_fall", () -> new FluidFallFeature(FluidFallFeature.Config.CODEC));
     public static final RegistryObject<Feature<DaylightShaftFeature.Config>> DAYLIGHT_SHAFT = FEATURES.register("daylight_shaft", () -> new DaylightShaftFeature(DaylightShaftFeature.Config.CODEC));
     public static final RegistryObject<Feature<CeilingRootsFeature.Config>> CEILING_ROOTS = FEATURES.register("ceiling_roots", () -> new CeilingRootsFeature(CeilingRootsFeature.Config.CODEC));
-    // 0.30.6: the Ivory Root Cavern's jellyfish caps, on its walls and on stems over its ledges (Taran, 2026-12-01). The
+    // 0.31.0: the Ivory Root Cavern's jellyfish caps, on its walls and on stems over its ledges (Taran, 2026-12-01). The
     // stemmed ones replace its giant lantern fungi, and giant_fungus, which nothing else placed, left with them.
     public static final RegistryObject<Feature<JellyCapFeature.Config>> JELLY_CAP = FEATURES.register("jelly_cap", () -> new JellyCapFeature(JellyCapFeature.Config.CODEC));
     // (0.28.8: broken_machine, the Rust Springs' rusted machines, and mushroom_shelf, the Ember Gardens' brown mushroom
