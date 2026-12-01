@@ -302,8 +302,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     passage, never back past the lizard), with a rush of wings heard 40 blocks off; there it circles a few seconds and
     hangs up again from another ceiling, and once the Mossback has gone it flies home the way it came. A player only
     startles a colony up close (4 blocks, 2 sneaking, 6 sprinting), so a colony bursting off the rock further from you
-    than that means something else is coming. Hanging, a colony chitters softly when you stand within 12 blocks, a bat
-    now and then stretches a wing or loops out under the roost and back, and a swing at one bursts it apart at once.
+    than that means something else is coming. Hanging, a colony gives a quiet squeak or two now and then when you stand
+    within 12 blocks, vanilla's own bat sound (0.30.5; its thin chitter before sounded like birds), a bat now and then
+    stretches a wing or loops out under the roost and back, and a swing at one bursts it apart at once.
     In caves made before 0.25.3 colonies come now and then while you explore, always out of sight.
     Nights out (0.25.7): a colony whose roost lies within 64 blocks of cave from a way out to the sky lets go at dusk,
     one bat after another, and pours along that way as a long ribbon, out of the cave's mouth and up across the evening
@@ -323,11 +324,14 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   above it, so no clouds (a shader pack's included) show past the edge of the drawn world in the deep caves.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
-  underground). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin draft. The Deep Gardens are
-  hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a low, steady rumble of the
-  deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` in `explorationremix-client.toml`
-  says where the crickets sing. 0.28.1 took out three: the single crickets that sang from the rock near you (they read
-  as birds), the live vents' hiss up close, and the frozen caves' ice ticks heard everywhere in them.
+  underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
+  and starting again once you have passed. The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
+  draft. The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
+  low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
+  `nearCrickets` in `explorationremix-client.toml` say where the crickets sing. 0.28.1 took out the live vents' hiss up
+  close and the frozen caves' ice ticks heard everywhere in them. It took out the near crickets too, taken for the bird
+  chirps; those were the bat roosts' chitter, so since 0.30.5 a hanging colony squeaks now and then as vanilla bats do
+  instead and the near crickets sing again.
 * **Lake ice** (0.28.1): over any frozen lake, river or sea, in the cold caves or under the sky, the ice talks. Standing
   on it, or up to three blocks over it, you hear it crack now and then a few blocks off, twice as often while you walk
   or run on it, and under you, deeper, when you drop onto it; every minute or so it sings somewhere far out across the

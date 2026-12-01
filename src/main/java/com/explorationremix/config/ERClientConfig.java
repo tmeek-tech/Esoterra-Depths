@@ -30,6 +30,8 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.EnumValue<TremorEffects> tremorEffects;
     /** Where the Upper Caves' crickets sing (client.UpperCaveSounds, 0.20.9; key {@code cricketCaves} since 0.21.1). */
     public final ForgeConfigSpec.EnumValue<Crickets> crickets;
+    /** A cricket near the player (two in a big cave) sings now and then and goes quiet as they come close (0.20.9). */
+    public final ForgeConfigSpec.BooleanValue nearCrickets;
     /** Vanilla hostiles' bodies posed for their wind-ups, blows, flinches, reels and walks (client.foes, 0.23.8). */
     public final ForgeConfigSpec.BooleanValue foePoses;
 
@@ -70,8 +72,10 @@ public final class ERClientConfig {
                 "first deep layer, the pack's own lush, dripstone and plain caves too, once you are well underground; or nowhere.",
                 "Never in the frozen caves.")
                 .defineEnum("cricketCaves", Crickets.MOD_CAVES_ONLY);
-        // 0.20.9 to 0.28.0 had "nearCrickets" too: single crickets singing from the rock near you, gone in 0.28.1 (they read
-        // as birds); Forge drops the key from older files as one it no longer knows
+        // 0.28.1 to 0.30.4 left this key out: the near crickets were taken for the bird noises Taran asked to be rid of,
+        // which were the bat roosts' chitter. An older file keeps its value; one written then takes the default again
+        nearCrickets = b.comment("Let a cricket (two in a big cave) sing now and then from the rock near you while the chorus plays.",
+                "Each goes quiet when you come within a few blocks and sings again once you have passed.").define("nearCrickets", true);
         b.pop();
         b.push("lavaCycle");
         screenShake = b.comment("Shake the view in the Basalt Galleries while the lava is about to rise and rising, in quakes and tremors, and",
