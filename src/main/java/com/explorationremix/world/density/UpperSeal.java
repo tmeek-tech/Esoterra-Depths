@@ -13,8 +13,9 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * pack's density through {@code max}, before {@link UpperCarve}'s {@code min} opens the chamber itself again. Not
  * interpolated: it is exact per block, and {@code max} only asks it where the pack's density is below 1. Where the Upper
  * Caves grow from noise, the noise shapes' roots, icicles and stalactites ({@link UpperShapes#seals}), so the pack's
- * caves never cut them loose, and the rim of their still water ({@link UpperShapes#rim}), so no pool, stream or lake
- * drains into a cave beside or below it.
+ * caves never cut them loose, the rim of their still water ({@link UpperShapes#rim}), so no pool, stream or lake
+ * drains into a cave beside or below it, and the rock round a sinkhole's shaft and lake ({@link UpperShapes#pitSeal}),
+ * so the pack's caves never cross a pit (0.31.3).
  */
 public final class UpperSeal implements DensityFunction {
     public static final UpperSeal INSTANCE = new UpperSeal();
@@ -31,7 +32,7 @@ public final class UpperSeal implements DensityFunction {
         UpperShapes s = DeepWorld.shapes();
         if (s == null) return NONE;
         int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
-        return s.seals(x, y, z) || s.rim(x, y, z) ? 1.0 : NONE;
+        return s.seals(x, y, z) || s.rim(x, y, z) || s.pitSeal(x, y, z) ? 1.0 : NONE;
     }
 
     @Override

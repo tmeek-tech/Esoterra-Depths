@@ -404,10 +404,22 @@ public final class UpperShapes {
         boolean hPoolDone, hPool;
 
         // ---- sinkholes
-        boolean sOn;
+        /** The pit may be open in the column; a pit is near enough that other caves keep off it (and its pit). */
+        boolean sOn, sNear;
+        Pit pit;
+        /** How far in the column lies (1 at the pit's centre, 0 at the undercut's back), and the undercut's height. */
         double sScore, sThick;
+        /**
+         * How far the column lies from its pit's centre, the pit's wall there at the rim and at depth, the undercut, and
+         * the farthest out the wall at depth stands at its angle (its flutes at their deepest), which other caves keep from.
+         */
+        double sRho, sRtop, sRdeep, sUnder, sRfar;
+        /** The column's angle round its pit's centre (from +x toward +z). */
+        double sAng;
+        /** Over how many blocks the warrens' two sheets join where the top one dips toward a pit (0 elsewhere). */
+        double sJoin;
         int sLake;
-        /** The pit's middle: the peak of the pit field's slow part, on the 4-block lattice (its lake and spring). */
+        /** The pit's peak: the peak of the pit field's slow part, on the 4-block lattice (its lake, traits and spring). */
         int sCx, sCz;
         boolean sSpringDone;
         int sSpringY;
@@ -482,6 +494,7 @@ public final class UpperShapes {
         c.rPoolDone = false;
         c.stalBottom = Double.NaN;
         c.miteTop = NO_Y;
+        pitNear(c);
         warrenColumn(c);
         c.rStep = 3 * K2 * rC.noise2(x / 30.0, z / 30.0);
         c.rWeb = rifts && riftColumn(c);
@@ -632,6 +645,21 @@ public final class UpperShapes {
         k = k > 0.40 ? smooth((k - 0.40) / 0.45) * (1 - m) : 0;
         c.link = k;
         c.wYc[0] += k * (c.wYc[1] - c.wYc[0]);
+        // near a sinkhole (0.31.3) the top sheet's tunnels dip to the undercut at its foot over PIT_DIP blocks, and the
+        // lower sheet's lie level with it, so they open into the undercut there rather than run blind into the rock that
+        // other caves keep from its shaft
+        c.sJoin = 0;
+        if (c.sNear) {
+            double edge = c.sRfar + c.sUnder + PIT_ROUGH + PIT_KEEP;
+            for (int i = 0; i < 2; i++) {
+                double t = i == 0 ? smooth((edge + PIT_DIP - c.sRho) / PIT_DIP) : smooth((edge + 8 - c.sRho) / 8);
+                double to = c.sLake + 1 + 0.6 * c.wHh[i];
+                if (t > 0 && (i == 1 || to < c.wYc[i])) c.wYc[i] += t * (to - c.wYc[i]);
+            }
+            // where the top sheet comes down onto the lower one, the two join smoothly (see raw): over all the way down,
+            // fading out past it
+            c.sJoin = SHEET_JOIN * smooth((edge + PIT_DIP + 8 - c.sRho) / 8);
+        }
         // where the cap is lifted the tunnel opens as a sunken way: wider, and tall enough that its roof meets the lifted
         // cap a few blocks over the ground (the pack's real ground sits a block or two over the estimate here), so the
         // opening is wide at the real ground, the floor about 5 blocks under it and the sides overhanging a little
@@ -1544,6 +1572,8 @@ public final class UpperShapes {
             if (K2 * poolN.noise2(c.x / 9.0, c.z / 9.0) < 0.30) continue;
             int fl = floorLevel(c, i);
             if (fl > c.gF - 6) continue;
+            // none where a sinkhole's keep may close the floor over it (0.31.3)
+            if (c.sNear && pitKeep(c, fl) < PIT_KEEP + PIT_SOFT) continue;
             int x = c.x, z = c.z;
             boolean ok = true;
             for (int k = 0; k < 4 && ok; k++) {
@@ -2204,53 +2234,417 @@ public final class UpperShapes {
 
     // ------------------------------------------------------------------------------------------------ sinkholes
 
-    private boolean sinkColumn(Col c) {
-        if (!(c.plains || c.desert) || c.wet) return false;
-        double x = c.x, z = c.z;
+    /*
+     * The sinkholes (0.31.3; Taran, 1 Dec: "Fix caves overlapping with sinkholes", "Fix floating stone over sinkholes").
+     * They sit where the pit field peaks, as before (its slow part's peaks on a 4-block lattice), but the field no longer
+     * draws their outline block by block, which opened a pit as two or three lobes that merged further down and left big
+     * masses of rock hanging over its middle. The patch of field over T_DEEP round a peak gives its pit a place, size and
+     * lean instead (an ellipse of the same area, centre and spread), and the pit's own traits lump and flute it, overhang
+     * its rim and undercut its foot, so pits still differ (Taran's no cookie-cutter rule) but each opens as one mouth
+     * round its centre. Other caves keep PIT_KEEP blocks of rock from its shaft and its lake (the pack's caves are sealed
+     * off there, the canyons too); the top sheet's tunnels that head for a pit dip down and open into the undercut at its
+     * foot instead, where the lower sheet's tunnels meet it too.
+     */
+
+    /** The pit field's levels: a pit's patch is where it stands over T_DEEP; where it stands over T_TOP too, the rim is wide. */
+    static final double T_DEEP = 0.50, T_TOP = 0.62;
+    /**
+     * A pit's size at depth (the radius of a circle of the same area), at least and at most, how long it may be against
+     * its width, and its narrowest half-width (so no pit pinches shut across).
+     */
+    static final double PIT_R_MIN = 3.5, PIT_R_MAX = 15, PIT_LONG = 2.2, PIT_HALF_MIN = 3;
+    /** How far round its centre a pit is always open, from its lake to the sky, whatever its shelves and roughness do. */
+    static final double PIT_CORE = 1.2;
+    /**
+     * The rock other caves keep from a pit's shaft (over its undercut) and from its lake (0.31.3), and over how many blocks
+     * their ends round off where they close.
+     */
+    public static final double PIT_KEEP = 4;
+    static final double PIT_SOFT = 3;
+    /** The pack's caves keep this far from them (sealed in rock, {@code UpperSeal}): thicker than a {@link #SEAM}, so none falls away. */
+    static final double PIT_PACK_KEEP = SEAM + 1;
+    /** How far a pit's wall wanders in and out with the 3D noise, in blocks. */
+    static final double PIT_ROUGH = 1.3;
+    /** Over how many blocks before a pit's keep the top sheet's tunnels dip to its undercut. */
+    static final double PIT_DIP = 22;
+    /** The dry shore the lake leaves at the back of the undercut, in blocks. */
+    static final double PIT_SHORE = 1.5;
+    /** Over how many blocks another shape's open space and the undercut join where they meet. */
+    static final double PIT_JOIN = 2;
+    /** Over how many blocks the warrens' two sheets join where the top one has come down onto the lower one near a pit. */
+    static final double SHEET_JOIN = 4;
+    /** Angles round a pit's outline in its tables. */
+    private static final int PIT_ANGLES = 64;
+    /** The farthest a column may lie from a pit's peak and still be in its reach (the centre's drift and the dip included). */
+    private static final int PIT_NEAR = 100;
+    /** The pit field's peaks are looked for in squares this many blocks across (8 lattice steps). */
+    private static final int PIT_REGION = 32;
+
+    /** One sinkhole (see the notes above): made from its peak, the same on every thread, never changed after. */
+    static final class Pit {
+        static final Pit NONE = new Pit();
+        /** The peak of the pit field (its lake and traits are drawn from it) and the lake's surface. */
+        final int mx, mz, lake;
+        /** The centre of its outline. */
+        final double cx, cz;
+        /** Its outline at depth by angle (from +x toward +z), and how far the rim overhangs it there. */
+        final float[] deep, bell;
+        /** How far the undercut at its foot runs in under the walls; how deep the flutes down its walls are; its mean radius at depth. */
+        final double under, flute, mean;
+        /** The farthest out its open space reaches; columns within {@code open} may hold it, within {@code reach} feel it. */
+        final double outer, open, reach;
+        /** A desert's hollow (from the ground over its centre): no spring pours into it. */
+        final boolean desert;
+
+        private Pit() {
+            mx = mz = lake = 0;
+            cx = cz = under = flute = mean = outer = open = reach = 0;
+            deep = bell = new float[0];
+            desert = false;
+        }
+
+        Pit(int mx, int mz, int lake, double cx, double cz, float[] deep, float[] bell, double under, double flute, boolean desert) {
+            this.mx = mx;
+            this.mz = mz;
+            this.lake = lake;
+            this.cx = cx;
+            this.cz = cz;
+            this.deep = deep;
+            this.bell = bell;
+            this.under = under;
+            this.flute = flute;
+            this.desert = desert;
+            double far = 0, sum = 0;
+            for (float r : deep) {
+                far = Math.max(far, r);
+                sum += r;
+            }
+            mean = deep.length == 0 ? 0 : sum / deep.length;
+            outer = far + flute + under + PIT_ROUGH;
+            open = outer + 1;
+            reach = outer + PIT_KEEP + PIT_SOFT + PIT_DIP;
+        }
+
+        double deepAt(double a) { return table(deep, a); }
+
+        double bellAt(double a) { return table(bell, a); }
+
+        private static double table(float[] t, double a) {
+            double u = a / (2 * Math.PI) * PIT_ANGLES;
+            u -= Math.floor(u / PIT_ANGLES) * PIT_ANGLES;
+            int i = Math.min((int) u, PIT_ANGLES - 1), j = i + 1 == PIT_ANGLES ? 0 : i + 1;
+            return t[i] + (u - i) * (t[j] - t[i]);
+        }
+    }
+
+    /** Per thread: the pit field's peaks in each square ({@link #PIT_REGION}), direct-mapped by square. */
+    private static final int REGION_SLOTS = 512;
+    private final ThreadLocal<long[]> regionKeys = ThreadLocal.withInitial(() -> {
+        long[] a = new long[REGION_SLOTS];
+        java.util.Arrays.fill(a, Long.MIN_VALUE);
+        return a;
+    });
+    private final ThreadLocal<long[][]> regionPeaks = ThreadLocal.withInitial(() -> new long[REGION_SLOTS][]);
+    /**
+     * Per thread: the pits made so far by peak ({@link Pit#NONE} where a peak makes none), the most recently used kept;
+     * the pits each peak would make on its own (before a bigger pit beside it gives way to none), the same.
+     */
+    private final ThreadLocal<java.util.LinkedHashMap<Long, Pit>> pitMap = ThreadLocal.withInitial(() -> new java.util.LinkedHashMap<>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Long, Pit> e) { return size() > 2048; }
+    });
+    private final ThreadLocal<java.util.LinkedHashMap<Long, Pit>> candidateMap = ThreadLocal.withInitial(() -> new java.util.LinkedHashMap<>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Long, Pit> e) { return size() > 4096; }
+    });
+    /** The farthest a pit's centre lies from its peak (its patch is looked for out to there), and its open space reaches past its centre at most. */
+    private static final int PIT_DRIFT = 36, PIT_OUTER_MAX = 36;
+    /** Per thread: the pits whose reach may take in a column of each 4x4 cell, direct-mapped by cell. */
+    private static final int CELL_SLOTS = 1024;
+    private static final Pit[] NO_PITS = new Pit[0];
+    private final ThreadLocal<long[]> cellKeys = ThreadLocal.withInitial(() -> {
+        long[] a = new long[CELL_SLOTS];
+        java.util.Arrays.fill(a, Long.MIN_VALUE);
+        return a;
+    });
+    private final ThreadLocal<Pit[][]> cellPits = ThreadLocal.withInitial(() -> new Pit[CELL_SLOTS][]);
+
+    /** The peaks of the pit field's slow part in a square, as lattice steps {i, j} packed i high; each lies in one square. */
+    private long[] regionPeaks(int rx, int rz) {
+        long key = ((long) rx << 32) ^ (rz & 0xffffffffL);
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 55);
+        long[] keys = regionKeys.get();
+        long[][] vals = regionPeaks.get();
+        if (keys[slot] == key) return vals[slot];
+        int n = PIT_REGION / 4, w = n + 2, i0 = rx * n, j0 = rz * n;
+        double[] v = new double[w * w];
+        for (int a = 0; a < w; a++) for (int b = 0; b < w; b++) v[a * w + b] = sA.noise2((i0 + a - 1) * 4 / PIT_SCALE, (j0 + b - 1) * 4 / PIT_SCALE);
+        long[] out = new long[4];
+        int cnt = 0;
+        for (int a = 1; a <= n; a++) {
+            for (int b = 1; b <= n; b++) {
+                double here = v[a * w + b];
+                // the field's slow part has to reach T_DEEP less the most its fast part adds
+                if (K2 * here < T_DEEP - 0.18 * K2) continue;
+                boolean peak = true;
+                for (int da = -1; da <= 1 && peak; da++)
+                    for (int db = -1; db <= 1; db++)
+                        if ((da != 0 || db != 0) && v[(a + da) * w + b + db] > here) {
+                            peak = false;
+                            break;
+                        }
+                if (!peak) continue;
+                if (cnt == out.length) out = java.util.Arrays.copyOf(out, 2 * cnt);
+                out[cnt++] = ((long) (i0 + a - 1) << 32) | ((j0 + b - 1) & 0xffffffffL);
+            }
+        }
+        long[] res = java.util.Arrays.copyOf(out, cnt);
+        keys[slot] = key;
+        vals[slot] = res;
+        return res;
+    }
+
+    /**
+     * The pit of a peak (lattice steps packed as in {@link #regionPeaks}), or null where it makes none: the pit it would
+     * make on its own, unless a pit another peak would make comes within {@link #PIT_KEEP} twice over of it and goes
+     * first (the bigger, or for two the same size the one whose peak lies further toward -x, then -z). Two peaks on one
+     * patch of the field would otherwise make the same pit twice, and two pits side by side would open into each other.
+     */
+    private Pit pit(long peak) {
+        java.util.LinkedHashMap<Long, Pit> m = pitMap.get();
+        Pit p = m.get(peak);
+        if (p == null) {
+            p = candidate(peak);
+            if (p != null && outdone(p)) p = null;
+            m.put(peak, p == null ? Pit.NONE : p);
+        }
+        return p == Pit.NONE ? null : p;
+    }
+
+    /** The pit a peak would make on its own (see {@link #makePit}), or null. */
+    private Pit candidate(long peak) {
+        java.util.LinkedHashMap<Long, Pit> m = candidateMap.get();
+        Pit p = m.get(peak);
+        if (p == null) {
+            p = makePit((int) (peak >> 32), (int) peak);
+            if (p == null) p = Pit.NONE;
+            m.put(peak, p);
+        }
+        return p == Pit.NONE ? null : p;
+    }
+
+    /** True where another peak's pit (on its own) comes too near a pit and goes first (see {@link #pit}). */
+    private boolean outdone(Pit p) {
+        int r = (int) Math.ceil(p.outer + 2 * PIT_KEEP + PIT_OUTER_MAX + PIT_DRIFT);
+        int x0 = (int) Math.floor(p.cx), z0 = (int) Math.floor(p.cz);
+        for (int rx = Math.floorDiv(x0 - r, PIT_REGION); rx <= Math.floorDiv(x0 + r, PIT_REGION); rx++)
+            for (int rz = Math.floorDiv(z0 - r, PIT_REGION); rz <= Math.floorDiv(z0 + r, PIT_REGION); rz++)
+                for (long pk : regionPeaks(rx, rz)) {
+                    int pi = (int) (pk >> 32), pj = (int) pk;
+                    if (pi * 4 == p.mx && pj * 4 == p.mz) continue;
+                    if (Math.abs(pi * 4 - p.cx) > r || Math.abs(pj * 4 - p.cz) > r) continue;
+                    Pit q = candidate(pk);
+                    if (q == null || Math.hypot(q.cx - p.cx, q.cz - p.cz) >= p.outer + q.outer + 2 * PIT_KEEP) continue;
+                    if (q.mean > p.mean || q.mean == p.mean && (q.mx < p.mx || q.mx == p.mx && q.mz < p.mz)) return true;
+                }
+        return false;
+    }
+
+    /** The pits whose reach may take in a column of the 4x4 cell (qx, qz). */
+    private Pit[] pitsNearCell(int qx, int qz) {
+        long key = ((long) qx << 32) ^ (qz & 0xffffffffL);
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 54);
+        long[] keys = cellKeys.get();
+        Pit[][] vals = cellPits.get();
+        if (keys[slot] == key) return vals[slot];
+        double x = qx * 4 + 2, z = qz * 4 + 2;
+        Pit[] found = NO_PITS;
+        int r0x = Math.floorDiv(qx * 4 - PIT_NEAR, PIT_REGION), r1x = Math.floorDiv(qx * 4 + 3 + PIT_NEAR, PIT_REGION);
+        int r0z = Math.floorDiv(qz * 4 - PIT_NEAR, PIT_REGION), r1z = Math.floorDiv(qz * 4 + 3 + PIT_NEAR, PIT_REGION);
+        for (int rx = r0x; rx <= r1x; rx++) {
+            for (int rz = r0z; rz <= r1z; rz++) {
+                for (long pk : regionPeaks(rx, rz)) {
+                    int pi = (int) (pk >> 32), pj = (int) pk;
+                    if (Math.abs(pi * 4 - x) > PIT_NEAR + 2 || Math.abs(pj * 4 - z) > PIT_NEAR + 2) continue;
+                    Pit p = pit(pk);
+                    if (p == null) continue;
+                    double dx = x - p.cx, dz = z - p.cz, r = p.reach + 3;
+                    if (dx * dx + dz * dz > r * r) continue;
+                    found = java.util.Arrays.copyOf(found, found.length + 1);
+                    found[found.length - 1] = p;
+                }
+            }
+        }
+        keys[slot] = key;
+        vals[slot] = found;
+        return found;
+    }
+
+    /**
+     * The pit field at a column, as the pits were drawn from it before 0.31.3 (its slow and fast parts, less where the
+     * lower sheet's tunnels lie far or the ground round is not dry plains or desert); -1 off dry plains, deserts and
+     * badlands.
+     */
+    private double pitScore(int x, int z) {
+        Overhead.Surface s = overhead.at(x, z);
+        if (s.wet() || s.y() < overhead.seaLevel() + 2) return -1;
+        Overhead.Cover cv = s.cover();
+        if (cv != Overhead.Cover.PLAINS && cv != Overhead.Cover.DESERT && cv != Overhead.Cover.BADLANDS) return -1;
         double pk = K2 * (sA.noise2(x / PIT_SCALE, z / PIT_SCALE) + 0.18 * sB.noise2(x / 14.0, z / 14.0));
-        if (pk < 0.3) return false;
-        double gate = gate(c.x, c.z, GATE_PIT);
-        if (gate <= 0) return false;
-        // pits sit beside a tunnel of the lower sheet, which their chamber opens onto
-        double score = pk - 0.30 * smooth((c.wLine[1] - 6) / 16.0) - 0.6 * (1 - gate);
-        if (score < 0.24) return false;
-        long peak = pitPeak(c.x, c.z);
-        int lake = lakeLevel(peak);
-        if (lake == NO_Y || lake > c.gF - 14) return false;
-        c.sScore = score;
-        c.sLake = lake;
-        c.sCx = (int) (peak >> 32) * 4;
-        c.sCz = (int) peak * 4;
-        c.sThick = 5 + 2.5 * K2 * sB.noise2(x / 30.0, z / 30.0);
-        c.lo = Math.min(c.lo, lake - 2);
+        // the rest only takes away
+        if (pk <= T_DEEP) return pk;
+        return pk - 0.30 * smooth((lineDist(1, x, z) - 6) / 16.0) - 0.6 * (1 - gate(x, z, GATE_PIT));
+    }
+
+    /** How far across a spot lies from sheet i's tunnel lines, as {@link #sheet} works it out for a column. */
+    private double lineDist(int i, double x, double z) {
+        double[] g = grads.get();
+        Perlin D = wD[i];
+        double wx = 8 * K2 * D.noise2(x / 45.0, z / 45.0, g);
+        double wxx = 8 * K2 * g[0] / 45.0, wxz = 8 * K2 * g[1] / 45.0;
+        double wz = 8 * K2 * D.noise2(x / 45.0 + 30, z / 45.0 + 30, g);
+        double wzx = 8 * K2 * g[0] / 45.0, wzz = 8 * K2 * g[1] / 45.0;
+        double f1 = wB[i].noise2((x + wx) / 70.0 + 3, (z + wz) / 70.0 + 3, g);
+        double g1x = (g[0] * (1 + wxx) + g[1] * wzx) / 70.0, g1z = (g[0] * wxz + g[1] * (1 + wzz)) / 70.0;
+        double l1 = Math.abs(f1) / Math.max(Math.hypot(g1x, g1z), 0.53 / 70.0);
+        double f2 = wC[i].noise2((x - wz) / 85.0 + 9, (z + wx) / 85.0 + 9, g);
+        double g2x = (g[0] * (1 - wzx) + g[1] * wxx) / 85.0, g2z = (-g[0] * wzz + g[1] * (1 + wxz)) / 85.0;
+        double l2 = Math.abs(f2) / Math.max(Math.hypot(g2x, g2z), 0.53 / 85.0);
+        return Math.min(l1, l2);
+    }
+
+    /** A pit trait (see {@link #TRAIT_SHELVES}) of the pit with peak (mx, mz). */
+    private double trait(int mx, int mz, int trait) { return Hashing.unit(Hashing.mix(seed ^ 0x51D7EA17L, mx, mz, trait)); }
+
+    /** Makes the pit of the pit field's peak at lattice steps (pi, pj), or null where none opens (see the notes above). */
+    private Pit makePit(int pi, int pj) {
+        int mx = pi * 4, mz = pj * 4;
+        int lake = lakeLevel(((long) pi << 32) | (pj & 0xffffffffL));
+        if (lake == NO_Y) return null;
+        // the field round the peak, every other block out to 36
+        final int st = 2, h = 18, n = 2 * h + 1;
+        double[] s = new double[n * n];
+        for (int a = 0; a < n; a++)
+            for (int b = 0; b < n; b++) {
+                int da = a - h, db = b - h;
+                s[a * n + b] = da * da + db * db > h * h ? -1 : pitScore(mx + da * st, mz + db * st);
+            }
+        // the patch over T_DEEP round the peak, grown from its best spot within 6 blocks of it
+        int start = h * n + h;
+        for (int a = h - 3; a <= h + 3; a++) for (int b = h - 3; b <= h + 3; b++) if (s[a * n + b] > s[start]) start = a * n + b;
+        if (s[start] <= T_DEEP) return null;
+        boolean[] in = new boolean[n * n];
+        int[] q = new int[n * n];
+        int qh = 0, qt = 0, top = 0;
+        double sx = 0, sz = 0, sxx = 0, szz = 0, sxz = 0;
+        in[start] = true;
+        q[qt++] = start;
+        while (qh < qt) {
+            int v = q[qh++], a = v / n, b = v % n;
+            double px = mx + (a - h) * st + 0.5, pz = mz + (b - h) * st + 0.5;
+            sx += px;
+            sz += pz;
+            sxx += px * px;
+            szz += pz * pz;
+            sxz += px * pz;
+            if (s[v] > T_TOP) top++;
+            if (a > 0 && !in[v - n] && s[v - n] > T_DEEP) { in[v - n] = true; q[qt++] = v - n; }
+            if (a < n - 1 && !in[v + n] && s[v + n] > T_DEEP) { in[v + n] = true; q[qt++] = v + n; }
+            if (b > 0 && !in[v - 1] && s[v - 1] > T_DEEP) { in[v - 1] = true; q[qt++] = v - 1; }
+            if (b < n - 1 && !in[v + 1] && s[v + 1] > T_DEEP) { in[v + 1] = true; q[qt++] = v + 1; }
+        }
+        double area = qt * st * st, req = Math.sqrt(area / Math.PI);
+        if (req < PIT_R_MIN) return null;
+        double cx = sx / qt, cz = sz / qt;
+        // the ground over its centre keeps the lake well under it
+        if (lake > fineGround((int) Math.floor(cx), (int) Math.floor(cz)) - 14) return null;
+        // its lean and length from the patch's spread (along each axis of a filled ellipse it is a quarter of the
+        // half-axis squared), its size from the patch's area
+        double vxx = sxx / qt - cx * cx, vzz = szz / qt - cz * cz, vxz = sxz / qt - cx * cz;
+        double tr = vxx + vzz, disc = Math.sqrt(Math.max(0, tr * tr / 4 - (vxx * vzz - vxz * vxz)));
+        double l1 = tr / 2 + disc, l2 = Math.max(1e-6, tr / 2 - disc);
+        double lean = 0.5 * Math.atan2(2 * vxz, vxx - vzz);
+        double size = Math.min(req, PIT_R_MAX);
+        double ratio = Math.min(Math.min(PIT_LONG, Math.sqrt(l1 / l2)), Math.max(1, size * size / (PIT_HALF_MIN * PIT_HALF_MIN)));
+        double ra = size * Math.sqrt(ratio), rb = size / Math.sqrt(ratio);
+        // its own lumps (3 to 5 round), how far its rim overhangs (more where the field's patch stood over T_TOP only in
+        // its middle), how deep its undercut and flutes run
+        double[] amp = new double[3], ph = new double[3];
+        for (int k = 0; k < 3; k++) {
+            amp[k] = 0.07 * trait(mx, mz, TRAIT_LUMPS + k);
+            ph[k] = 2 * Math.PI * trait(mx, mz, TRAIT_LUMPS + 3 + k);
+        }
+        double field = Math.max(0, req - Math.sqrt(top * st * st / Math.PI));
+        double overhang = clamp(0.45 * field + 3.2 * trait(mx, mz, TRAIT_BELL) - 0.4, 0.5, 4.5);
+        double side = 2 * Math.PI * trait(mx, mz, TRAIT_LUMPS + 6);
+        float[] deep = new float[PIT_ANGLES], bell = new float[PIT_ANGLES];
+        for (int i = 0; i < PIT_ANGLES; i++) {
+            double a = 2 * Math.PI * i / PIT_ANGLES, u = a - lean;
+            double ca = rb * Math.cos(u), sa = ra * Math.sin(u);
+            double r = ra * rb / Math.sqrt(ca * ca + sa * sa);
+            for (int k = 0; k < 3; k++) r *= 1 + amp[k] * Math.cos((k + 3) * a + ph[k]);
+            deep[i] = (float) r;
+            // the mouth keeps 2.5 blocks of radius at least
+            bell[i] = (float) clamp(overhang * (0.7 + 0.3 * Math.cos(2 * a + side)), 0, Math.max(0, r - 2.5));
+        }
+        double under = 1.2 + 4.8 * trait(mx, mz, TRAIT_UNDER), flute = 0.2 + 0.9 * trait(mx, mz, TRAIT_FLUTE);
+        Overhead.Cover cv = overhead.at((int) Math.floor(cx), (int) Math.floor(cz)).cover();
+        return new Pit(mx, mz, lake, cx, cz, deep, bell, under, flute, cv == Overhead.Cover.DESERT || cv == Overhead.Cover.BADLANDS);
+    }
+
+    /**
+     * Finds the pit whose reach takes a column in (where two do, the one whose open space it lies nearer) and works out the column's
+     * part of it: how far it lies from the pit's centre, the pit's wall there at the rim and at depth (its flutes
+     * included), the undercut, the lake. Before the warrens, whose top sheet dips toward a pit.
+     */
+    private void pitNear(Col c) {
+        c.sNear = false;
+        c.pit = null;
+        if (!sinkholes) return;
+        Pit best = null;
+        double bq = Double.MAX_VALUE;
+        for (Pit p : pitsNearCell(c.x >> 2, c.z >> 2)) {
+            double dx = c.x + 0.5 - p.cx, dz = c.z + 0.5 - p.cz, rho = Math.sqrt(dx * dx + dz * dz);
+            if (rho >= p.reach) continue;
+            // the nearest by how far out past its own open space at the column's angle
+            double qn = rho - (p.deepAt(Math.atan2(dz, dx)) + p.flute + p.under);
+            if (qn < bq) {
+                bq = qn;
+                best = p;
+            }
+        }
+        if (best == null) return;
+        Pit p = best;
+        c.pit = p;
+        c.sNear = true;
+        double dx = c.x + 0.5 - p.cx, dz = c.z + 0.5 - p.cz, a = Math.atan2(dz, dx);
+        c.sRho = Math.hypot(dx, dz);
+        c.sAng = a;
+        // the flutes run straight out from the centre (by angle, about one each 6.5 blocks round the wall), so each height
+        // of the shaft opens as one piece round the centre
+        double f = p.mean / 6.5;
+        c.sRdeep = p.deepAt(a) + p.flute * K2 * sB.noise2(f * Math.cos(a) + 31, f * Math.sin(a) - 17);
+        c.sRtop = c.sRdeep - p.bellAt(a);
+        c.sRfar = p.deepAt(a) + p.flute;
+        c.sUnder = p.under;
+        c.sLake = p.lake;
+        c.sCx = p.mx;
+        c.sCz = p.mz;
+        c.sThick = Math.max(2.5, 5 + 2.5 * K2 * sB.noise2(c.x / 30.0, c.z / 30.0));
+        c.sScore = clamp(1 - c.sRho / Math.max(1, c.sRdeep + c.sUnder), 0, 1);
+    }
+
+    /** Whether a column near a pit may hold its open space: dry plains or desert within its reach. */
+    private boolean sinkColumn(Col c) {
+        if (!c.sNear || c.wet || !(c.plains || c.desert) || c.sRho > c.pit.open) return false;
+        c.lo = Math.min(c.lo, c.sLake - 2);
         c.hi = Math.max(c.hi, c.gF + 3);
         return true;
     }
 
     /**
-     * The middle of the pit a column belongs to: the peak of the pit field's slow part, found by climbing it on a
-     * 4-block lattice from the column, as {i, j} cells (i in the high half).
-     */
-    private long pitPeak(int x, int z) {
-        int i = Math.floorDiv(x, 4), j = Math.floorDiv(z, 4);
-        double best = sA.noise2(i * 4 / PIT_SCALE, j * 4 / PIT_SCALE);
-        for (int step = 0; step < 48; step++) {
-            int bi = i, bj = j;
-            for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
-                if (di == 0 && dj == 0) continue;
-                double v = sA.noise2((i + di) * 4 / PIT_SCALE, (j + dj) * 4 / PIT_SCALE);
-                if (v > best) { best = v; bi = i + di; bj = j + dj; }
-            }
-            if (bi == i && bj == j) break;
-            i = bi;
-            j = bj;
-        }
-        return ((long) i << 32) | (j & 0xffffffffL);
-    }
-
-    /**
-     * The surface of a sinkhole's lake: one level for the whole pit, from its middle ({@link #pitPeak}): a block under
-     * the lower sheet's floor there.
+     * The surface of a sinkhole's lake: one level for the whole pit, from its peak: a block under the lower sheet's floor
+     * there.
      */
     private int lakeLevel(long peak) {
         int cx = (int) (peak >> 32) * 4, cz = (int) peak * 4;
@@ -2265,16 +2659,16 @@ public final class UpperShapes {
 
     /** How far apart the shelves up a sinkhole's shaft lie, in blocks (0.18.6). */
     static final int LEDGE_STEP = 6;
-    /** How far a shelf juts out at its top, in the pit field's units: about two blocks on a pit of middling size. */
-    static final double LEDGE_OUT = 0.035;
+    /** How far a shelf juts out at its top, in blocks. */
+    static final double LEDGE_OUT = 2.2;
 
     /**
-     * Shelves up a sinkhole's shaft (0.18.6), as how much more of the pit field a block needs to lie open: every
-     * {@link #LEDGE_STEP} blocks from a little over the chamber's roof to under the soil, flat on top and tapering under
+     * Shelves up a sinkhole's shaft (0.18.6), as how far in from the wall a block may lie and still be rock: every
+     * {@link #LEDGE_STEP} blocks from a little over the undercut's roof to under the soil, flat on top and tapering under
      * over three blocks (a corbel, whose underside the grass and roots hang from), in patches round the wall where a
      * field is high, so they come and go round the pit rather than ringing it. Plants grow on their tops.
      */
-    private double ledge(Col c, int x, double yy, int z) {
+    private double shelf(Col c, double yy, double wall) {
         double base = c.sLake + 1 + c.sThick + 5;
         if (yy < base - 3 || yy > c.gF - 7) return 0;
         double amount = clamp((pitTrait(c, TRAIT_SHELVES) - 0.3) / 0.4, 0, 1);
@@ -2282,34 +2676,42 @@ public final class UpperShapes {
         int k = (int) Math.ceil((yy - base) / LEDGE_STEP);
         double d = base + k * LEDGE_STEP - yy;
         if (d >= 3) return 0;
-        double patch = smooth((K2 * sB.noise2(x / 9.0 + 17 * k, z / 9.0 - 11 * k) + 0.15) / 0.5);
-        return LEDGE_OUT * amount * (1 - d / 3) * patch;
+        // the patches by angle round the centre (about 9 blocks of wall each), so a shelf never stands off its wall
+        double f = c.pit.mean / 9.0;
+        double patch = smooth((K2 * sB.noise2(f * Math.cos(c.sAng) + 17 * k, f * Math.sin(c.sAng) - 11 * k) + 0.15) / 0.5);
+        // and never more than the shaft can spare
+        return Math.min(LEDGE_OUT * amount * (1 - d / 3) * patch, Math.max(0, wall - 3.5));
     }
 
     /**
      * What sets one sinkhole apart from the next (0.18.6, Taran: a feature in every pit would make them cookie-cutter):
-     * each trait is a number from 0 to 1 drawn for the whole pit from its middle. {@link #TRAIT_SHELVES}: none in about
+     * each trait is a number from 0 to 1 drawn for the whole pit from its peak. {@link #TRAIT_SHELVES}: none in about
      * three pits in ten, few to many in the rest; {@link #TRAIT_FALL}: a spring in about one pit in six (the trait in
-     * {@link #FALL_SHARE} of them, about half of which have a wall that can take one);
+     * {@link #FALL_SHARE} of them, nearly all of which have a wall that can take one since 0.31.3, when about half did);
      * {@link #TRAIT_SLOPE}: a slope of fallen rock into the lake in a little under half (its side from
      * {@link #TRAIT_SLOPE_SIDE}); {@link #TRAIT_IVY}: walls hung thick with ivy in about half; {@link #TRAIT_RIM}: how
-     * thickly grass and roots hang over the rim (the features read these two).
+     * thickly grass and roots hang over the rim (the features read these two). Since 0.31.3 its shape too:
+     * {@link #TRAIT_BELL} how far its rim overhangs the shaft (with the field), {@link #TRAIT_UNDER} how far the undercut
+     * at its foot runs in, {@link #TRAIT_FLUTE} how deep the flutes down its walls are, and from {@link #TRAIT_LUMPS} on
+     * the lumps of its outline.
      */
-    public static final int TRAIT_SHELVES = 0, TRAIT_FALL = 1, TRAIT_SLOPE = 2, TRAIT_SLOPE_SIDE = 3, TRAIT_IVY = 4, TRAIT_RIM = 5;
-    /** The share of pits that look for a spring ({@link #TRAIT_FALL} at most this); about half find a wall for one. */
-    public static final double FALL_SHARE = 0.3;
+    public static final int TRAIT_SHELVES = 0, TRAIT_FALL = 1, TRAIT_SLOPE = 2, TRAIT_SLOPE_SIDE = 3, TRAIT_IVY = 4, TRAIT_RIM = 5,
+            TRAIT_BELL = 6, TRAIT_UNDER = 7, TRAIT_FLUTE = 8, TRAIT_LUMPS = 9;
+    /**
+     * The share of pits that look for a spring ({@link #TRAIT_FALL} at most this); nearly all find a wall for one (0.31.3:
+     * from 0.3, when the pits' broken walls let about half do).
+     */
+    public static final double FALL_SHARE = 0.18;
 
-    private double pitTrait(Col c, int trait) {
-        return Hashing.unit(Hashing.mix(seed ^ 0x51D7EA17L, c.sCx, c.sCz, trait));
-    }
+    private double pitTrait(Col c, int trait) { return trait(c.sCx, c.sCz, trait); }
 
     /**
      * The ground over a green sinkhole at a column (0.18.6), for the dressing of its rim: a plains pit not snowed in, not
-     * a desert's hollow. {@link Integer#MIN_VALUE} elsewhere; a look at the pit field first, so most columns cost two
-     * noise samples and no column of their own.
+     * a desert's hollow. {@link Integer#MIN_VALUE} elsewhere; a look at the pits near first, so most columns cost no
+     * column of their own.
      */
     public int sinkholeRim(int x, int z) {
-        if (!sinkholes || K2 * (sA.noise2(x / PIT_SCALE, z / PIT_SCALE) + 0.18 * sB.noise2(x / 14.0, z / 14.0)) < 0.3) return Integer.MIN_VALUE;
+        if (!sinkholes || pitsNearCell(x >> 2, z >> 2).length == 0) return Integer.MIN_VALUE;
         Col c = column(x, z);
         return c.sOn && !c.desert && !c.cold ? (int) Math.floor(c.gF) : Integer.MIN_VALUE;
     }
@@ -2323,10 +2725,50 @@ public final class UpperShapes {
         return c.forest && warrens && (c.wOn[0] || c.wOn[1] || c.bulb[0] != null || c.bulb[1] != null) ? (int) Math.floor(c.gF) : Integer.MIN_VALUE;
     }
 
-    /** True where a sinkhole's pit itself (not its chamber) is open at a block (0.18.6). */
+    /** True where a sinkhole's pit itself (not its undercut) is open at a block (0.18.6). */
     public boolean pitOpen(int x, int y, int z) {
         Col c = column(x, z);
         return c.sOn && inPit(c, x, y, z);
+    }
+
+    /**
+     * For the dev scans: the sinkhole a column belongs to, as {its peak's x, z, its lake, the ground over the column, how
+     * far in the column lies x 1000 (1000 at the centre, 0 at the undercut's back), 1 for a desert's hollow}, or null
+     * where none is.
+     */
+    public int[] pitAt(int x, int z) {
+        if (!sinkholes) return null;
+        Col c = column(x, z);
+        return c.sOn ? new int[]{c.sCx, c.sCz, c.sLake, (int) Math.floor(c.gF), (int) Math.round(1000 * c.sScore), c.desert ? 1 : 0} : null;
+    }
+
+    /** For the dev scans: true where the sinkhole's own open space (its pit or the undercut at its foot) lies at a block. */
+    public boolean sinkOpen(int x, int y, int z) {
+        Col c = column(x, z);
+        return c.sOn && y >= c.lo && y <= c.hi && sinkDist(c, x, y, z) < 0;
+    }
+
+    /**
+     * For the dev scans and tests: the sinkholes whose centres lie within {@code radius} of (x0, z0), nearest first, each as
+     * {its peak's x, z, its lake, its centre's x, z, its radius at depth (the mean round it) x 10, its undercut x 10,
+     * 1 for a desert's hollow, how far its rim overhangs (the mean round it) x 10, its flutes' depth x 10}.
+     */
+    public java.util.List<int[]> pitsNear(int x0, int z0, int radius) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        if (!sinkholes) return out;
+        int r = radius + PIT_NEAR;
+        for (int rx = Math.floorDiv(x0 - r, PIT_REGION); rx <= Math.floorDiv(x0 + r, PIT_REGION); rx++)
+            for (int rz = Math.floorDiv(z0 - r, PIT_REGION); rz <= Math.floorDiv(z0 + r, PIT_REGION); rz++)
+                for (long pk : regionPeaks(rx, rz)) {
+                    Pit p = pit(pk);
+                    if (p == null || Math.hypot(p.cx - x0, p.cz - z0) > radius) continue;
+                    double bell = 0;
+                    for (float b : p.bell) bell += b;
+                    out.add(new int[]{p.mx, p.mz, p.lake, (int) Math.floor(p.cx), (int) Math.floor(p.cz), (int) Math.round(10 * p.mean),
+                            (int) Math.round(10 * p.under), p.desert ? 1 : 0, (int) Math.round(10 * bell / p.bell.length), (int) Math.round(10 * p.flute)});
+                }
+        out.sort(java.util.Comparator.comparingDouble(p -> Math.hypot(p[3] - x0, p[4] - z0)));
+        return out;
     }
 
     /** A trait of the sinkhole at a column (see {@link #TRAIT_SHELVES}), or -1 where no pit is. */
@@ -2338,14 +2780,14 @@ public final class UpperShapes {
     /**
      * How far a pit's floor rises at a column over its lake's bed (0.18.6): in a pit with a bank
      * ({@link #TRAIT_SLOPE}), a fan of fallen rock leaning on one side of the shaft, rising from the middle of the lake to
-     * a few blocks over its shore at the wall, lumpy, and keeping three blocks of headroom under the chamber's roof (so
+     * a few blocks over its shore at the wall, lumpy, and keeping three blocks of headroom under the undercut's roof (so
      * it never shuts the way from the pit to the tunnels). Never below the bed, which would open rock under the lake.
      */
     private double pitRise(Col c, int x, int z) {
         if (pitTrait(c, TRAIT_SLOPE) > 0.45) return 0;
         double a = 2 * Math.PI * pitTrait(c, TRAIT_SLOPE_SIDE);
         double ux = Math.cos(a), uz = Math.sin(a);
-        double dx = x + 0.5 - c.sCx, dz = z + 0.5 - c.sCz;
+        double dx = x + 0.5 - c.pit.cx, dz = z + 0.5 - c.pit.cz;
         double along = dx * ux + dz * uz, across = Math.abs(-dx * uz + dz * ux);
         double f = clamp((along + 2) / 15.0, 0, 1), g = clamp(1 - across / 11.0, 0, 1);
         if (f <= 0 || g <= 0) return 0;
@@ -2356,31 +2798,165 @@ public final class UpperShapes {
         return clamp(rise, 0, top);
     }
 
-    /** Signed distance to the pit and the chamber at its foot (negative inside). */
+    /**
+     * How far out from its pit's centre the shaft's wall stands at a height of a column, before its roughness and shelves:
+     * from the rim's mouth, a block or two under the ground, out to the shaft's width at depth over the next dozen blocks
+     * (quickly at first, so the rim overhangs like a lip).
+     */
+    private double wallRadius(Col c, double yy) {
+        double u = clamp((c.gF - yy - 3) / 12.0, 0, 1);
+        return c.sRtop + (c.sRdeep - c.sRtop) * (1 - (1 - u) * (1 - u));
+    }
+
+    /** How far the pit's wall wanders in and out at a block (the 3D noise), the same for the shaft and the undercut. */
+    private double pitRough(int x, int y, int z) { return PIT_ROUGH * K3 * sA.noise3(x / 9.0, y / 9.0, z / 9.0); }
+
+    /**
+     * Signed distance across to the shaft's wall at a block (negative inside), its roughness and shelves in and its core
+     * open. Over its bell, from 4 blocks under the ground, the wall stands straight up (its roughness taken at that
+     * height), so the ground's top blocks at the rim never hang over a block the pit opens under them; and the tip of a
+     * shelf that no rock holds to the wall opens ({@link #shelfHeld}), so none floats in the shaft.
+     */
+    private double pitWallDist(Col c, int x, int y, int z) {
+        double yy = y + 0.5;
+        double wall = wallRadius(c, yy), rough = pitRough(x, Math.min(y, (int) Math.floor(c.gF) - 4), z);
+        double bare = Math.max(wall + rough, PIT_CORE);
+        double shelf = shelf(c, yy, wall);
+        if (shelf <= 0) return c.sRho - bare;
+        double d = c.sRho - Math.max(wall + rough - shelf, PIT_CORE);
+        // a block of shelf: held where the blocks between it and the bare wall are rock too
+        if (d >= 0 && c.sRho < bare && !shelfHeld(c, x, y, z)) return -0.05;
+        return d;
+    }
+
+    /**
+     * True where a block of a shelf (rock only for its shelf) holds to the wall: each block from it toward the wall,
+     * along the axis it lies furthest out on (which those blocks lie furthest out on too, so every block of a shelf asks
+     * the same of the blocks behind it), is rock up to one the bare wall makes rock.
+     */
+    private boolean shelfHeld(Col c, int x, int y, int z) {
+        double dx = x + 0.5 - c.pit.cx, dz = z + 0.5 - c.pit.cz;
+        int ex = 0, ez = 0;
+        if (Math.abs(dx) >= Math.abs(dz)) ex = dx >= 0 ? 1 : -1;
+        else ez = dz >= 0 ? 1 : -1;
+        double yy = y + 0.5;
+        for (int k = 1; k <= 6; k++) {
+            int nx = x + k * ex, nz = z + k * ez;
+            Col n = column(nx, nz);
+            // out of this pit's reach: rock
+            if (!n.sOn || n.sCx != c.sCx || n.sCz != c.sCz) return true;
+            double wall = wallRadius(n, yy), rough = pitRough(nx, Math.min(y, (int) Math.floor(n.gF) - 4), nz);
+            if (n.sRho >= Math.max(wall + rough, PIT_CORE)) return true;
+            if (n.sRho < Math.max(wall + rough - shelf(n, yy, wall), PIT_CORE)) return false;
+        }
+        return false;
+    }
+
+    /** The undercut's roof at a block: some blocks over the lake, lumpy, and kept 6 blocks under the ground. */
+    private double underTop(Col c, int x, int y, int z) {
+        return Math.min(c.sLake + 1 + c.sThick + 0.8 * K3 * roughN.noise3(x / 8.0 + 20, y / 6.0, z / 8.0 + 20), c.gF - 6);
+    }
+
+    /** How far out the undercut's back wall stands at a block (its roughness included): it runs in further here and less there. */
+    private double underRadius(Col c, int x, int y, int z, double rough) {
+        return c.sRdeep + c.sUnder * (0.55 + 0.45 * K3 * sB.noise3(x / 25.0 + 5, y / 15.0, z / 25.0 + 5)) + rough;
+    }
+
+    /** Signed distance to the pit and the undercut at its foot (negative inside), roughly in blocks. */
     private double sinkDist(Col c, int x, int y, int z) {
         double yy = y + 0.5;
-        int lake = c.sLake;
         // the lake's bed, or the fallen rock over it
-        double bed = lake - 1.5 + pitRise(c, x, z);
+        double bed = c.sLake - 1.5 + pitRise(c, x, z);
         if (yy < bed) return bed + 0.5 - yy;
-        double depth = c.gF - yy;
-        double under = clamp((depth - 3) / 12.0, 0, 1);
-        double thresh = 0.62 - 0.12 * under - 0.04 * K3 * sA.noise3(x / 9.0, y / 9.0, z / 9.0) + ledge(c, x, yy, z);
-        double pit = Math.max((thresh - c.sScore) / 0.05, Math.max(bed + 0.5 - yy, yy - (c.gF + 3)));
-        double near = c.sScore + 0.25 * K3 * sB.noise3(x / 25.0 + 5, y / 15.0, z / 25.0 + 5);
-        double top = lake + 1 + c.sThick + 0.8 * K3 * roughN.noise3(x / 8.0 + 20, y / 6.0, z / 8.0 + 20);
-        double cave = Math.max((0.30 - near) / 0.05, Math.max(Math.max(lake + 1, bed + 0.5) - yy, yy - top));
+        // the lake's two levels: one footprint for both (0.31.3), so no rock of the wall or the undercut's floor juts out
+        // over its lower level
+        if (y <= c.sLake) return Math.max(lakeFoot(c, x, z, bed), bed + 0.5 - yy);
+        return overLake(c, x, y, z, bed);
+    }
+
+    /** {@link #sinkDist} over the lake: the shaft up through the ground, and the undercut round its foot. */
+    private double overLake(Col c, int x, int y, int z, double bed) {
+        double yy = y + 0.5;
+        double pit = Math.max(pitWallDist(c, x, y, z), Math.max(bed + 0.5 - yy, yy - (c.gF + 3)));
+        double floor = Math.max(c.sLake + 1, bed + 0.5);
+        if (yy < floor - 3 || yy > c.sLake + c.sThick + 6) return pit;
+        // the undercut: its roof comes down toward its back
+        double rough = pitRough(x, y, z);
+        double top = underTop(c, x, y, z), back = clamp((c.sRho - c.sRdeep) / Math.max(1.5, c.sUnder), 0, 1);
+        double cave = Math.max(c.sRho - underRadius(c, x, y, z, rough), Math.max(floor - yy, yy - (top - 2 * back)));
         return Math.min(pit, cave);
     }
 
-    /** The pit itself (not its chamber), open from the lake's bed (or the fallen rock over it) up through the ground. */
+    /**
+     * How far a column lies out of its pit's lake, negative in it: within {@link #lakeRadius} and with the shaft or the
+     * undercut open over it (so no rock lies on the water; where the undercut's roof comes down onto the lake, the lake
+     * stops short of it).
+     */
+    private double lakeFoot(Col c, int x, int z, double bed) {
+        double d = c.sRho - lakeRadius(c, x, z);
+        if (d < 0 && overLake(c, x, c.sLake + 1, z, bed) >= 0) d = 0.5;
+        return d;
+    }
+
+    /** The pit itself (not its undercut), open from the lake's bed (or the fallen rock over it) up through the ground. */
     private boolean inPit(Col c, int x, int y, int z) {
         double yy = y + 0.5;
         if (yy < c.sLake - 1.5 + pitRise(c, x, z)) return false;
-        double depth = c.gF - yy;
-        double under = clamp((depth - 3) / 12.0, 0, 1);
-        double thresh = 0.62 - 0.12 * under - 0.04 * K3 * sA.noise3(x / 9.0, y / 9.0, z / 9.0) + ledge(c, x, yy, z);
-        return c.sScore > thresh;
+        return pitWallDist(c, x, y, z) < 0;
+    }
+
+    /**
+     * How far a column's part of its lake reaches from the pit's centre: the shaft's foot, or the undercut less a dry
+     * shore at its back, whichever runs further; the same at both of the lake's levels, so neither overhangs the other.
+     */
+    private double lakeRadius(Col c, int x, int z) {
+        int y = c.sLake;
+        double rough = pitRough(x, y, z);
+        return Math.max(Math.max(wallRadius(c, y + 0.5) + rough, PIT_CORE), underRadius(c, x, y + 1, z, rough) - PIT_SHORE);
+    }
+
+    /**
+     * How far a height of a column lies from what of its pit other caves keep off (0.31.3), negative inside, roughly in
+     * blocks: the shaft over the undercut, up to the ground, and the lake with the rock under it, both counted across
+     * from the wall's outmost reach (its roughness at its most). Into the undercut's band it grows 3 a block down from
+     * the shaft and 4 a block up from the lake, so a tunnel that meets the undercut is rounded off at the band's edges,
+     * not cut flat; inside the band other caves may open into the undercut. {@link #SOLID} where no pit is near.
+     */
+    private double pitKeep(Col c, int y) {
+        if (!c.sNear) return SOLID;
+        double yy = y + 0.5;
+        if (yy > c.gF + 1) return SOLID;
+        double lake = c.sLake, band = lake + 1 + c.sThick - 0.5;
+        double shaft = Math.max(c.sRho - (c.sRfar + PIT_ROUGH), 3 * (band - yy));
+        double pool = Math.max(c.sRho - (c.sRfar + Math.max(0, c.sUnder - PIT_SHORE) + PIT_ROUGH),
+                Math.max(4 * (yy - (lake + 0.5)), lake - 2 - SEAM - yy));
+        return Math.min(shaft, pool);
+    }
+
+    /** A shape's distance {@code d} kept off a pit near its column (see {@link #pitKeep}), blended over {@link #PIT_SOFT}. */
+    private double pitKeepOff(Col c, int y, double d) {
+        double k = pitKeep(c, y);
+        return k >= PIT_KEEP + PIT_SOFT ? d : smax(d, PIT_KEEP - k, PIT_SOFT);
+    }
+
+    /**
+     * Where the pack's caves may not open round a sinkhole (0.31.3): within {@link #PIT_PACK_KEEP} of what other caves
+     * keep off ({@link #pitKeep}), 4 blocks or more under the lowest ground near (the open air over the ground is never
+     * filled), and not in or round Tectonic's rivers, which keep their own way. {@code UpperSeal} turns it to rock.
+     */
+    public boolean pitSeal(int x, int y, int z) {
+        Col c = column(x, z);
+        return c.sNear && pitSealAt(c, y);
+    }
+
+    private boolean pitSealAt(Col c, int y) {
+        return y <= c.low - 4 && pitKeep(c, y) < PIT_PACK_KEEP && !(keepRivers && riverDist(c, y) < RIVER_KEEP + RIVER_SOFT);
+    }
+
+    /** True where no carver may cut round a sinkhole: within {@link #PIT_PACK_KEEP} of what other caves keep off. */
+    public boolean pitKept(int x, int y, int z) {
+        Col c = column(x, z);
+        return c.sNear && pitKeep(c, y) < PIT_PACK_KEEP;
     }
 
     /** The springs found so far, per thread, by pit: a direct-mapped cache of pits' keys and their springs {x, y, z}. */
@@ -2425,27 +3001,31 @@ public final class UpperShapes {
      * Reads the columns on its own copies, never the cache (they lie far apart, and would push out the asker's).
      */
     int[] findSpring(int cx, int cz) {
-        Col m = scratch(cx, cz);
+        Pit p = scratch(cx, cz).pit;
+        if (p == null || p.mx != cx || p.mz != cz) return null;
+        // read at the pit's centre (0.31.3: the outline's centre may lie a few blocks off its peak)
+        Col m = scratch((int) Math.floor(p.cx), (int) Math.floor(p.cz));
         // nothing pours into a desert's hollow (Taran, 18 Nov: no sandfalls, no springs; its pool lies hidden)
-        if (!m.sOn || m.desert || pitTrait(m, TRAIT_FALL) > FALL_SHARE) return null;
+        if (!m.sOn || m.sCx != cx || m.sCz != cz || p.desert || pitTrait(m, TRAIT_FALL) > FALL_SHARE) return null;
         long h = Hashing.mix(seed ^ 0x5B1C5EL, cx, cz, 3);
         double lo = m.sLake + 1 + m.sThick + 4, hi = m.gF - 9;
         if (hi - lo < 3) return null;
         for (int t = 0; t < 6; t++) {
             int ys = (int) Math.floor(lo + Hashing.unit(Hashing.mix(h, 1, t, 0)) * (hi - lo));
             double a = 2 * Math.PI * (Hashing.unit(Hashing.mix(h, 2, 0, 0)) + t / 3.0 + (t >= 3 ? 1 / 6.0 : 0));
-            int[] s = springAlong(cx, cz, ys, Math.cos(a), Math.sin(a));
+            int[] s = springAlong(p, ys, Math.cos(a), Math.sin(a));
             if (s != null) return s;
         }
         return null;
     }
 
-    /** The first block of the pit's wall out from (cx, cz) along (ux, uz) at height ys, if a spring may open there. */
-    private int[] springAlong(int cx, int cz, int ys, double ux, double uz) {
+    /** The first block of the pit's wall out from its centre along (ux, uz) at height ys, if a spring may open there. */
+    private int[] springAlong(Pit p, int ys, double ux, double uz) {
+        int cx = p.mx, cz = p.mz;
         boolean open = false;
         int px = Integer.MIN_VALUE, pz = 0;
         for (double r = 0; r < 64; r += 0.5) {
-            int x = (int) Math.floor(cx + 0.5 + r * ux), z = (int) Math.floor(cz + 0.5 + r * uz);
+            int x = (int) Math.floor(p.cx + r * ux), z = (int) Math.floor(p.cz + r * uz);
             if (x == px && z == pz) continue;
             px = x;
             pz = z;
@@ -2536,7 +3116,15 @@ public final class UpperShapes {
         for (int i = 0; i < 2; i++) {
             if (!c.wOn[i] && c.bulb[i] == null) continue;
             double w = vaultDist(c, i, x, y, z);
-            if (w < d) { d = w; owner = WARRENS; }
+            // near a pit, where the top sheet dips onto the lower one, the two join smoothly, so no lone block is left
+            // between them (0.31.3)
+            if (i == 1 && c.sJoin > 0 && Math.abs(w - d) < c.sJoin) {
+                d = smin(d, w, c.sJoin);
+                owner = WARRENS;
+            } else if (w < d) {
+                d = w;
+                owner = WARRENS;
+            }
         }
         if (c.rOn) {
             double r = riftDist(c, x, y, z);
@@ -2547,9 +3135,14 @@ public final class UpperShapes {
             double h = hallDist(c, x, y, z);
             if (h < d) { d = h; owner = HALLS; }
         }
+        // a sinkhole stands alone (0.31.3): the other shapes keep PIT_KEEP blocks of rock from its shaft and its lake
+        if (c.sNear && d < PIT_KEEP + PIT_SOFT + 8) d = pitKeepOff(c, y, d);
         if (sink && c.sOn) {
             double s = sinkDist(c, x, y, z);
-            if (s < d) { d = s; owner = SINKHOLES; }
+            // where another shape meets the undercut, the two join smoothly, so no lone block is left between them
+            double m = Math.abs(d - s) < PIT_JOIN ? smin(d, s, PIT_JOIN) : Math.min(d, s);
+            if (s < d) owner = SINKHOLES;
+            d = m;
             if (d > -0.5 && y == sinkSpring(c)) { d = -0.5; owner = SINKHOLES; }
         }
         // Tectonic's rivers: every shape closes RIVER_KEEP short of a river's open space
@@ -2611,6 +3204,9 @@ public final class UpperShapes {
     private boolean wetKeep(Col c, int y) { return y <= rivers.waterTop() && riverDist(c, y) < RIVER_KEEP; }
 
     /** The larger of a and b, rounded where they come within k of each other (a polynomial smooth maximum). */
+    /** A smooth minimum of two distances, blended over {@code k} (the opposite of {@link #smax}). */
+    static double smin(double a, double b, double k) { return -smax(-a, -b, k); }
+
     static double smax(double a, double b, double k) {
         double h = Math.max(k - Math.abs(a - b), 0) / k;
         return Math.max(a, b) + h * h * k * 0.25;
@@ -2681,10 +3277,19 @@ public final class UpperShapes {
         if (c.hOn && hallPool(c)) addWater(c, c.hFloor - 1);
         if (riftPool(c)) addWater(c, c.rFloor - 1);
         if (c.sOn) {
-            for (int y = c.sLake - 1; y <= c.sLake; y++)
-                if (lakeBlock(c, c.x, y, c.z, c.sLake) && holds(c.x, y, c.z, c.sLake) && packHolds(c.x, y, c.z)) addWater(c, y);
+            // the lake: its upper level where it holds, its lower one where it holds and the upper one is water too, so
+            // the rock a level that cannot hold fills in with never sits on water (0.31.3: a strip of rock and moss lay
+            // across a lake where its upper level met the pack's cave)
+            int lake = c.sLake;
+            boolean top = lakeBlock(c, c.x, lake, c.z, lake) && holds(c.x, lake, c.z, lake) && packHolds(c.x, lake, c.z) && riverLets(c, lake);
+            if (top && lakeBlock(c, c.x, lake - 1, c.z, lake) && holds(c.x, lake - 1, c.z, lake) && packHolds(c.x, lake - 1, c.z)
+                    && riverLets(c, lake - 1)) addWater(c, lake - 1);
+            if (top) addWater(c, lake);
         }
     }
+
+    /** True where a river is far enough that still water may stand at a height of a column (see {@link #addWater}). */
+    private boolean riverLets(Col c, int y) { return riverDist(c, y) >= RIVER_DRY && riverDist(c, y + 1) >= RIVER_DRY; }
 
     private void addWater(Col c, int y) {
         for (int i = 0; i < c.waterN; i++) if (c.waterY[i] == y) return;
@@ -2700,9 +3305,12 @@ public final class UpperShapes {
         return false;
     }
 
-    /** A block of the sinkhole lake at height {@code lake}: inside a pit of that lake, at the lake's level or one under. */
+    /**
+     * A block of the sinkhole lake at height {@code lake}: in a pit of that lake, at the lake's level or one under, where
+     * the pit is open (one footprint for both levels, see {@link #sinkDist}).
+     */
     private boolean lakeBlock(Col c, int x, int y, int z, int lake) {
-        return c.sOn && c.sLake == lake && y >= lake - 1 && y <= lake && inPit(c, x, y, z);
+        return c.sOn && c.sLake == lake && y >= lake - 1 && y <= lake && sinkDist(c, x, y, z) < 0;
     }
 
     /**
@@ -2855,7 +3463,7 @@ public final class UpperShapes {
         if (y < c.lo || y > c.hi) return -1;
         if (water(c, y)) return WATER;
         boolean dry = riverDist(c, y) < RIVER_DRY;
-        if (!dry && c.rOn && y == spring(c)) return SPRING;
+        if (!dry && c.rOn && y == spring(c) && !(c.sNear && pitKeepOff(c, y, -0.5) >= 0)) return SPRING;
         if (!dry && c.sOn && y == sinkSpring(c)) return SPRING;
         return carve(c, x, y, z) < 0 ? AIR : -1;
     }
@@ -2869,7 +3477,7 @@ public final class UpperShapes {
         if (y < c.lo || y > c.hi) return -1;
         if (water(c, y)) return WATER;
         boolean dry = riverDist(c, y) < RIVER_DRY;
-        if (!dry && c.rOn && y == spring(c)) return SPRING;
+        if (!dry && c.rOn && y == spring(c) && !(c.sNear && pitKeepOff(c, y, -0.5) >= 0)) return SPRING;
         if (!dry && c.sOn && y == sinkSpring(c)) return SPRING;
         return carve0(c, x, y, z) < 0 ? AIR : -1;
     }
@@ -2966,6 +3574,8 @@ public final class UpperShapes {
         if (carve0At(c, y) < 0) return OURS;
         if (y < packFloor) return ROCK;
         if (formation(c.x, y, c.z) != 0 || rim(c.x, y, c.z)) return STOP;
+        // round a sinkhole the pack's caves are sealed (0.31.3), so its rock is rock the merge may not open
+        if (c.sNear && pitSealAt(c, y)) return STOP;
         // under a river's water line the river and the rock round it stay as they are (RIVER_KEEP); over it the river's air
         // is the pack's cave like any other, so a thin floor or roof between it and a shape falls away
         boolean wet = keepRivers && wetKeep(c, y);
@@ -3013,7 +3623,7 @@ public final class UpperShapes {
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 Col n = column(x + dx, z + dz);
-                for (int y = Math.max(wy - SEAM - 1, packFloor); y <= wy; y++) if (packAt(n, y) < 0) return false;
+                for (int y = Math.max(wy - SEAM - 1, packFloor); y <= wy; y++) if (packAt(n, y) < 0 && !(n.sNear && pitSealAt(n, y))) return false;
             }
         }
         return true;
@@ -3031,7 +3641,7 @@ public final class UpperShapes {
             for (int j = 0; j < SEAM + 2; j++) {
                 int y = from + dir * j;
                 if (y < packFloor || y > ground - 2) continue;
-                if (pack.density(nx, y, nz) < 0) return false;
+                if (pack.density(nx, y, nz) < 0 && !pitSeal(nx, y, nz)) return false;
             }
         }
         return true;
@@ -3173,7 +3783,7 @@ public final class UpperShapes {
             lo = Math.min(lo, c.wYc[i] - 0.6 * c.wHh[i] - 1);
             hi = Math.max(hi, c.wYc[i] + c.wHh[i] + 1);
         }
-        if (c.sOn && c.sScore > 0.3) {
+        if (c.sOn && c.sRho < c.sRdeep + c.sUnder + 1) {
             lo = Math.min(lo, c.sLake - 1);
             hi = Math.max(hi, c.gF);
             open = true;
@@ -3208,9 +3818,12 @@ public final class UpperShapes {
     public int kindAt(int x, int y, int z) {
         Col c = column(x, z);
         if (y < c.lo || y > c.hi) return -1;
-        for (int i = 0; i < 2; i++) if (vaultOpen(c, i, x, y, z)) return WARRENS;
-        if (c.rOn && riftDist(c, x, y, z) < 0) return RIFTS;
-        if (c.hOn && hallDist(c, x, y, z) < 0) return HALLS;
+        // what a sinkhole near keeps the others off (0.31.3)
+        boolean kept = c.sNear && pitKeep(c, y) < PIT_KEEP + PIT_SOFT;
+        for (int i = 0; i < 2; i++)
+            if ((c.wOn[i] || c.bulb[i] != null) && (kept ? pitKeepOff(c, y, vaultDist(c, i, x, y, z)) : vaultDist(c, i, x, y, z)) < 0) return WARRENS;
+        if (c.rOn && (kept ? pitKeepOff(c, y, riftDist(c, x, y, z)) : riftDist(c, x, y, z)) < 0) return RIFTS;
+        if (c.hOn && (kept ? pitKeepOff(c, y, hallDist(c, x, y, z)) : hallDist(c, x, y, z)) < 0) return HALLS;
         if (c.sOn && sinkDist(c, x, y, z) < 0) return SINKHOLES;
         return -1;
     }
@@ -3252,7 +3865,7 @@ public final class UpperShapes {
                     Col n = column(x + dx, z + dz);
                     for (int h = Math.max(y - SEAM - 1, packFloor); h <= y && pw == null; h++) {
                         double v = packAt(n, h);
-                        if (v < 0) pw = String.format(java.util.Locale.ROOT, "pack open at %d %d %d (%.3f)", x + dx, h, z + dz, v);
+                        if (v < 0 && !(n.sNear && pitSealAt(n, h))) pw = String.format(java.util.Locale.ROOT, "pack open at %d %d %d (%.3f)", x + dx, h, z + dz, v);
                     }
                 }
                 b.append("; ").append(pw == null ? "pack rock all round" : pw);
@@ -3303,11 +3916,15 @@ public final class UpperShapes {
         if (c.dOn) b.append(String.format(java.util.Locale.ROOT, "; den link floor %d top %.1f line %.1f scale %.2f", c.dFloor, c.dTop, c.dLine, c.dScale));
         if (c.hOn) b.append(String.format(java.util.Locale.ROOT, "; hall floor %d ceiling %.1f", c.hFloor, c.hCeil));
         if (c.sOn) {
-            b.append(String.format(java.util.Locale.ROOT, "; sinkhole lake %d score %.2f middle %d %d shelves %.2f fall %.2f slope %.2f ivy %.2f",
-                    c.sLake, c.sScore, c.sCx, c.sCz, pitTrait(c, TRAIT_SHELVES), pitTrait(c, TRAIT_FALL), pitTrait(c, TRAIT_SLOPE),
-                    pitTrait(c, TRAIT_IVY)));
+            b.append(String.format(java.util.Locale.ROOT,
+                    "; sinkhole lake %d peak %d %d centre %.1f %.1f, %.1f out (wall %.1f at the rim, %.1f at depth, undercut %.1f) shelves %.2f fall %.2f slope %.2f ivy %.2f",
+                    c.sLake, c.sCx, c.sCz, c.pit.cx, c.pit.cz, c.sRho, c.sRtop, c.sRdeep, c.sUnder, pitTrait(c, TRAIT_SHELVES),
+                    pitTrait(c, TRAIT_FALL), pitTrait(c, TRAIT_SLOPE), pitTrait(c, TRAIT_IVY)));
             int sp = sinkSpring(c);
             if (sp != NO_Y) b.append("; its spring at y ").append(sp);
+        } else if (c.sNear) {
+            b.append(String.format(java.util.Locale.ROOT, "; near the sinkhole of peak %d %d (centre %.1f %.1f, %.1f out, its wall %.1f)", c.sCx, c.sCz,
+                    c.pit.cx, c.pit.cz, c.sRho, c.sRfar));
         }
         if (c.strandK > 0) b.append(String.format(java.util.Locale.ROOT, "; root strands %.2f", c.strandK));
         pillarsReady(c);
@@ -3386,7 +4003,7 @@ public final class UpperShapes {
             case "sinkholes", "hollows", "falls", "slopes", "shelves" -> true;
             default -> false;
         };
-        if (pit && K2 * (sA.noise2(x / PIT_SCALE, z / PIT_SCALE) + 0.18 * sB.noise2(x / 14.0, z / 14.0)) < 0.3) return null;
+        if (pit && pitsNearCell(x >> 2, z >> 2).length == 0) return null;
         Col c = column(x, z);
         int lo, hi, want;
         switch (kind) {
@@ -3427,7 +4044,7 @@ public final class UpperShapes {
                 want = HALLS;
             }
             case "sinkholes", "hollows", "falls", "slopes", "shelves" -> {
-                if (!c.sOn || c.sScore < 0.55) return null;
+                if (!c.sOn || c.sRho > 0.5 * c.sRtop) return null;
                 if ((kind.equals("sinkholes") || kind.equals("hollows")) && kind.equals("hollows") != c.desert) return null;
                 // pits with a waterfall, a slope of fallen rock, or many shelves (0.18.6), of either kind
                 if (kind.equals("falls") && (pitTrait(c, TRAIT_FALL) > FALL_SHARE || sinkSpring(c) == NO_Y)
