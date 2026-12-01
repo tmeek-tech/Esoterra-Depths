@@ -126,6 +126,7 @@ public final class RemixCommands {
                 .then(PlantCensus.command())
                 .then(SeamScan.command())
                 .then(RiverScan.command())
+                .then(SeaScan.command())
                 .then(LavaCommands.command())
                 .then(com.explorationremix.world.quake.Quakes.command())
                 .then(com.explorationremix.world.eruption.Eruptions.command())

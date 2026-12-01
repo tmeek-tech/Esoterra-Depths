@@ -33,7 +33,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue upperRegions;
     /** The Upper Caves grown from noise (0.13): the switch for all of it, one per shape, and vanilla's worm tunnels. */
     public final ForgeConfigSpec.BooleanValue upperNoise, upperWarrens, upperRifts, upperHalls, upperSinkholes, upperWormTunnels, upperHostRock, upperDenRifts,
-            upperMerge, upperKeepOffRivers;
+            upperMerge, upperKeepOffRivers, upperKeepOffSeas;
     public final LayerConfig[] layers = new LayerConfig[4];
     // The Basalt Galleries' lava cycle (world.lava.LavaFlood), read while the server runs.
     public final ForgeConfigSpec.BooleanValue lavaCycleEnabled;
@@ -180,6 +180,10 @@ public final class ERConfig {
                         "into the river's air. No pool, root, stalactite or biome of the shapes reaches into a river (the plant caves still",
                         "grow in them). Off: the shapes run through the rivers, as before 0.30.3. No effect without Tectonic.")
                 .define("keepOffRivers", true);
+        upperKeepOffSeas = b.comment("Keep the root warrens (the Root Vaults' tunnels) off the sea: over the last 70 or so blocks before an ocean or a",
+                        "beach they thin out, bending round and coming back (none nearer than about 20), so none runs under the sea floor",
+                        "(where they had no Root Vaults and stood empty) and none ends blind. Off: they run on under the sea, bare, as before.")
+                .define("keepOffSeas", true);
         upperHostRock = b.comment("Carve the caves near the surface into the ground's own rock: soil 5 to 8 blocks deep (rooted dirt at its base under",
                         "trees) and, in the stone above the deepslate, big blobs of limestone, veridium in the tropics, sandstone under deserts,",
                         "terracotta under badlands, or the stone the pack (WWOO) gives the biome over them. Also works with noiseShapes off.")
