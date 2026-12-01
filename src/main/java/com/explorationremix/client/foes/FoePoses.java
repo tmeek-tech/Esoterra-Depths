@@ -66,6 +66,12 @@ public final class FoePoses {
     /** The hips lead a move by this much (ticks), the limbs by this: their springs lag about a tick behind. */
     static final float CORE_LEAD = 1.6F, LIMB_LEAD = 0.9F;
 
+    /**
+     * How far a wind-up goes toward its full cocked pose (Taran's card, 2026-12-01: "a little smaller"): three quarters
+     * of the way, the blow still landing in full. The tell keeps its sound and glint.
+     */
+    static final float WINDUP = 0.75F;
+
     private static boolean on() {
         try {
             return ERClientConfig.INSTANCE.foePoses.get();
@@ -76,20 +82,23 @@ public final class FoePoses {
 
     // ------------------------------------------------------------------------------------------------ what it is doing
 
-    /** Where a mob is in its move: how far into the cocked pose, the blow's, and the spent one after a miss. */
+    /**
+     * Where a mob is in its move: how far into its wind-up ({@code wound}) and so into the cocked pose (that times the
+     * wind-up's size), the blow's, and the spent one after a miss.
+     */
     static final class Beat {
         FoeMove move = FoeMove.NONE;
         FoeMove.Phase phase = FoeMove.Phase.IDLE;
-        float cock, hit, spent, el, t;
+        float wound, cock, hit, spent, el, t;
 
         void clear() {
             move = FoeMove.NONE;
             phase = FoeMove.Phase.IDLE;
-            cock = hit = spent = el = t = 0.0F;
+            wound = cock = hit = spent = el = t = 0.0F;
         }
 
-        /** How busy the body is with a move (walks and sways give way to it). */
-        float busy() { return Math.max(cock, Math.max(hit, spent)); }
+        /** How busy the body is with a move (walks and sways give way to it, all of the way however small the wind-up). */
+        float busy() { return Math.max(wound, Math.max(hit, spent)); }
     }
 
     /** What a mob's body is doing this frame, read from the game (or made up, in the tests). */
@@ -117,6 +126,8 @@ public final class FoePoses {
         float hipPx = 12.0F, legPx = 12.0F, footPx = 2.0F, px = 1.0F / 16.0F;
         /** A number of its own (its entity id), for small differences between mobs. */
         int id;
+        /** How far its wind-ups go toward their full cocked pose ({@link #WINDUP}; 1 in the tests' pictures of 0.29.3). */
+        float windup = WINDUP;
     }
 
     private static FoeMotion motion(LivingEntity e) {
@@ -256,15 +267,15 @@ public final class FoePoses {
         switch (d.phase) {
             case WINDUP -> {
                 // held a moment at its end if the blow is late in coming, then let go
-                b.cock = over <= 0.0F ? ease(p) : over < 6.0F ? 1.0F : Math.max(0.0F, 1.0F - (over - 6.0F) / 4.0F);
+                b.wound = over <= 0.0F ? ease(p) : over < 6.0F ? 1.0F : Math.max(0.0F, 1.0F - (over - 6.0F) / 4.0F);
             }
             case STRIKE -> {
-                b.cock = 1.0F;
+                b.wound = 1.0F;
                 // a leap's legs reach out as it leaves the ground, however long it is told to fly
                 b.hit = leap ? snap(el / 5.0F) : over <= 0.0F ? snap(p) : 1.0F;
                 if (over > 10.0F) {
                     float f = Math.max(0.0F, 1.0F - (over - 10.0F) / 5.0F);
-                    b.cock *= f;
+                    b.wound *= f;
                     b.hit *= f;
                 }
             }
@@ -277,6 +288,7 @@ public final class FoePoses {
             }
             default -> {}
         }
+        b.cock = b.wound * d.windup;
         return b;
     }
 
@@ -506,7 +518,8 @@ public final class FoePoses {
                 c.roll += Mth.sin(ph * 2.0F) * 1.2F * gait(d) * free;
             }
             case CREEPER -> {
-                float s = ease(d.swell);
+                // its swell is its wind-up: the crouch and the shudder as small as the others'
+                float s = ease(d.swell) * d.windup;
                 // hunched over and shuddering as it swells
                 c.lean += 6.0F * s + Mth.sin(d.now * 7.3F) * 1.1F * s * s;
                 c.roll += Mth.sin(d.now * 9.1F) * 1.6F * s * s;
@@ -1260,7 +1273,7 @@ public final class FoePoses {
         r.put(LEG0 + 2, rh);
         r.put(LEG0 + 3, lh);
         r.begin();
-        float s = ease(d.swell);
+        float s = ease(d.swell) * d.windup;
         if (s > 0.0F) {
             r.toward(LEG0, X, s, -CREEPER_SPLAY);
             r.toward(LEG0 + 1, X, s, -CREEPER_SPLAY);

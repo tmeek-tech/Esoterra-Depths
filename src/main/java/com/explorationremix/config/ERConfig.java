@@ -65,7 +65,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue foesEnabled, foesStrikeTogether, foesGlint;
     public final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> foesKinds;
     public final ForgeConfigSpec.DoubleValue foesDamage, foesHealth, foesWindup;
-    public final ForgeConfigSpec.IntValue foesStrikers;
+    public final ForgeConfigSpec.IntValue foesStrikers, foesArchers;
     public final ForgeConfigSpec.BooleanValue recoveryEnabled, recoveryReplacesFoodHealing, recoveryOnlyBlows;
     public final ForgeConfigSpec.DoubleValue recoveryDelay, recoveryHearts, recoveryFoodCost;
     public final ForgeConfigSpec.IntValue recoveryMinFood;
@@ -311,7 +311,7 @@ public final class ERConfig {
                 .defineInRange("changesPerTick", 2048, 16, 100_000);
         b.pop();
 
-        b.comment("Vanilla's hostile mobs in groups of their own kind, each kind in its own home: zombies and skeletons together in woods and",
+        b.comment("Vanilla's hostile mobs in groups of their own kind, each kind in its own home: zombie groups and skeleton groups in woods and",
                 "savannas, spider packs and witch covens in dark oak forests, creepers and slimes in the green Upper Caves (lush caves, Rootvaults,",
                 "Silver Fern Rifts, the Frost Fern Grotto), husks in deserts, strays on snowy land, drowned in rivers and the sea; nowhere else",
                 "but a lone enderman now and then. Spawners, structures' own spawns (witch huts, monuments, outposts), patrols, phantoms, the",
@@ -347,6 +347,8 @@ public final class ERConfig {
         foesStrikers = b.comment("Most mobs winding up blows at one player at a time; the rest circle and wait their turn (0: no limit, all",
                 "rush in).").defineInRange("strikers", com.explorationremix.combat.foes.FoeRules.STRIKERS, 0, 16);
         foesStrikeTogether = b.comment("Mobs that reach a player at once wind up together instead of taking turns.").define("strikeTogether", false);
+        foesArchers = b.comment("Most skeletons and strays shooting at one player at a time; the rest keep their distance and wait their turn,",
+                "first come first (0: no limit, each shoots at will).").defineInRange("archers", com.explorationremix.combat.foes.FoeRules.ARCHERS, 0, 16);
         b.pop();
 
         b.comment("Players' health comes back after a while unhurt (0.23.8), so it takes a run of blows to kill. Read while the server runs.")

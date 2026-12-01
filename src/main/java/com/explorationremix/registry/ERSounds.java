@@ -53,7 +53,7 @@ public final class ERSounds {
     // The Upper Caves: crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves, a stereo bed and a
     // cricket (two in a big cave) singing now and then on the rock near the player, which goes quiet as they come close
     // (out from 0.28.1 to 0.30.4, taken for the bird noises); the mod's upper caves' water drips (their biomes'
-    // additions), which were those bird noises before 0.31.2, a ringing tone, and are splashes since.
+    // additions), which were those bird noises before 0.31.2, a ringing tone, and are a soft plop since 0.31.9.
     public static final RegistryObject<SoundEvent> UPPER_CRICKETS = register("ambient.upper.crickets");
     public static final RegistryObject<SoundEvent> UPPER_CRICKET = register("ambient.upper.cricket");
     public static final RegistryObject<SoundEvent> UPPER_ADDITIONS = register("ambient.upper.additions");
@@ -120,6 +120,8 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> RUNES_READY = register("runes.ready");
     // 0.22.7: a sword's heavy jump attack coming down, and a sword's guard (combat.guard): raised, a blow taken on it, a parry
     public static final RegistryObject<SoundEvent> SWING_SMASH = register("swing.smash");
+    // 2026-12-01: an axe's jump attack, a two-handed slam into the ground (combat.swing.AxeSlam)
+    public static final RegistryObject<SoundEvent> SWING_SLAM = register("swing.slam");
     public static final RegistryObject<SoundEvent> GUARD_RAISE = register("guard.raise");
     public static final RegistryObject<SoundEvent> GUARD_BLOCK = register("guard.block");
     public static final RegistryObject<SoundEvent> GUARD_PARRY = register("guard.parry");

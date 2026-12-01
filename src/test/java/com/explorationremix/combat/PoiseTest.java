@@ -83,4 +83,17 @@ class PoiseTest {
         float zombie = Poise.max(20);
         assertEquals(1, hitsToBreak(zombie, Poise.melee(6 * Poise.jumpDamage(1.25), Poise.Weapon.SWORD, 1.0F, false, 0.0F) * Poise.JUMP_POISE));
     }
+
+    /**
+     * Taran 2026-12-01: an axe's slam lands twice an axe's hit on the creature in front (an iron axe's 9 makes 18 off a
+     * hop), up to double that from about 8 blocks, as a sword's jump attack grows; a sword's is as it was.
+     */
+    @Test
+    void anAxesSlamLandsTwiceItsHitAndGrowsWithTheDrop() {
+        assertEquals(18.0F, 9.0F * Poise.jumpDamage(1.25, true), 1.0E-4);
+        assertEquals(36.0F, 9.0F * Poise.jumpDamage(8.0, true), 1.0E-4);
+        for (double d : new double[]{0.0, 1.25, 4.0, 8.0, 20.0}) assertEquals(Poise.jumpDamage(d), Poise.jumpDamage(d, false), 1.0E-6);
+        assertEquals(0.0F, Poise.plungeShare(1.25), 1.0E-6);
+        assertEquals(1.0F, Poise.plungeShare(12.0), 1.0E-6);
+    }
 }

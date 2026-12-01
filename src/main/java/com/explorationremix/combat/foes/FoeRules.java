@@ -18,6 +18,11 @@ public final class FoeRules {
     public static final double HEALTH = 1.25;
     /** Mobs that may wind up a blow at one quarry at a time (the card's recommended answer: the rest circle and wait their turn). */
     public static final int STRIKERS = 2;
+    /**
+     * Archers that may shoot at one quarry at a time (Taran's card of 1 Dec 2026, its recommended answer while it is
+     * open: "two at a time, taking turns"); each holds its turn from its draw until it may draw again.
+     */
+    public static final int ARCHERS = 2;
 
     // ------------------------------------------------------------------------------------------------ melee moves
 
