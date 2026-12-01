@@ -37,20 +37,20 @@
   "ambient.upper.additions": {
     "sounds": [
       {
-        "name": "explorationremix:ambient/drip1",
-        "volume": 0.5
+        "name": "explorationremix:ambient/drip_splash1",
+        "volume": 0.65
       },
       {
-        "name": "explorationremix:ambient/drip2",
-        "volume": 0.5
+        "name": "explorationremix:ambient/drip_splash2",
+        "volume": 0.65
       },
       {
-        "name": "explorationremix:ambient/drip3",
-        "volume": 0.5
+        "name": "explorationremix:ambient/drip_splash3",
+        "volume": 0.65
       },
       {
-        "name": "explorationremix:ambient/drip4",
-        "volume": 0.5
+        "name": "explorationremix:ambient/drip_splash4",
+        "volume": 0.65
       }
     ],
     "subtitle": "subtitles.explorationremix.ambient.upper.additions"
@@ -150,23 +150,23 @@
   "ambient.blue.additions": {
     "sounds": [
       {
-        "name": "explorationremix:ambient/echo_drip1",
-        "volume": 0.45,
+        "name": "explorationremix:ambient/echo_splash1",
+        "volume": 0.8,
         "pitch": 0.7
       },
       {
-        "name": "explorationremix:ambient/echo_drip2",
-        "volume": 0.45,
+        "name": "explorationremix:ambient/echo_splash2",
+        "volume": 0.8,
         "pitch": 0.7
       },
       {
-        "name": "explorationremix:ambient/echo_drip3",
-        "volume": 0.45,
+        "name": "explorationremix:ambient/echo_splash3",
+        "volume": 0.8,
         "pitch": 0.7
       },
       {
-        "name": "explorationremix:ambient/echo_drip4",
-        "volume": 0.45,
+        "name": "explorationremix:ambient/echo_splash4",
+        "volume": 0.8,
         "pitch": 0.7
       }
     ],
