@@ -8,27 +8,36 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Checks of the Upper Caves keeping off Tectonic's underground rivers ({@link RiverField}, {@link UpperShapes#RIVER_KEEP},
- * 0.30.3) in the made-up world of {@link EntrancesTest} with the caves of {@link UpperMergeTest}, cut through by tall
- * river tunnels every 96 blocks whose term is blended between the corners of noise cells and added to the terrain as
- * Tectonic's is:
+ * Checks of the Upper Caves against Tectonic's underground rivers ({@link RiverField}, {@link UpperShapes#RIVER_KEEP},
+ * 0.30.3: sealed off from a river's water, open into its air over the water line) in the made-up world of
+ * {@link EntrancesTest} with the caves of {@link UpperMergeTest}, cut through by tall river tunnels every 96 blocks whose
+ * term is blended between the corners of noise cells and added to the terrain as Tectonic's is, flooded to the sea's
+ * level ({@link #SEA}):
  * <ul>
  *     <li>the river field's distances are the exact Euclidean ones up to {@link RiverField#REACH};</li>
- *     <li>the rivers stay the pack's: no block of a river's open space is a shape's, nor sealed or filled by one, and no
- *     shape's open space comes within {@link UpperShapes#RIVER_KEEP} of it (run on through, the shapes cross them);</li>
+ *     <li>under the water line the rivers stay the pack's: no block of a river is a shape's there, and no shape's open
+ *     space, nor rock fallen away by one, comes within {@link UpperShapes#RIVER_KEEP} of a river; over it the shapes open
+ *     into the river's air (run on through, they cross the rivers on both sides of the water line);</li>
+ *     <li>no block of a river is sealed or filled by a shape, and no thin rock is left between a shape and the river's air
+ *     over the water line, one over the other;</li>
  *     <li>no still water, spring, formation or biome of the shapes' near a river, and still water still sits in rock;</li>
  *     <li>away from the rivers the shapes are as they were.</li>
  * </ul>
  */
 class RiverKeepTest {
     private static final long[] SEEDS = {8675309L, 12345L};
-    private static final int PACK_FLOOR = -64, R = 128;
+    private static final int PACK_FLOOR = -64, R = 128, SEAM = UpperShapes.SEAM;
+    /** The made-up world's sea level: the rivers' water fills them up to one under it. */
+    static final int SEA = 63, WATER_TOP = SEA - 1;
     private static final EntrancesTest.World WORLD = new EntrancesTest.World();
 
-    /** The made-up rivers' term before blending: tall tunnels winding along x every 96 blocks in z, -1 at their middle. */
+    /**
+     * The made-up rivers' term before blending: tall tunnels winding along x every 96 blocks in z, -1 at their middle, about
+     * 26 blocks tall round the sea's level (as Tectonic's are), so their lower half is water and their upper half air.
+     */
     static double riverRaw(int x, int y, int z) {
         double zc = Math.round((z - 40) / 96.0) * 96.0 + 40 + 9 * Math.sin(x / 41.0);
-        double yc = 58 + 4 * Math.sin(x / 67.0 + z / 300.0);
+        double yc = 61 + 3 * Math.sin(x / 67.0 + z / 300.0);
         double t = Math.hypot(z - zc, (y - yc) / 2.0) - 6.5;
         return Math.max(-1, Math.min(0.2, t / 8.0));
     }
@@ -54,7 +63,7 @@ class RiverKeepTest {
         return Math.min(0.45, UpperMergeTest.pack(x, y, z)) + Math.min(0.0002, river(x, y, z));
     }
 
-    private static RiverField field() { return new RiverField(RiverKeepTest::river, RiverKeepTest::pack); }
+    private static RiverField field() { return new RiverField(RiverKeepTest::river, RiverKeepTest::pack, SEA); }
 
     private static UpperShapes shapes(long seed, RiverField f, boolean keep) {
         return new UpperShapes(seed, PACK_FLOOR, WORLD, null, RiverKeepTest::pack, f, keep, true, true, true, true, false);
@@ -112,17 +121,19 @@ class RiverKeepTest {
     }
 
     /**
-     * Over 256 x 256 columns: the rivers stay whole and the pack's. No shape is open in a river or within
-     * {@link UpperShapes#RIVER_KEEP} of one, no river block is sealed by ours, filled or given a fluid of ours; no still
-     * water, spring or formation of ours within {@link UpperShapes#RIVER_DRY}, and no biome of the shapes within
-     * {@link UpperShapes#RIVER_BIOME}. Run on through, the same shapes are open in the rivers.
+     * Over 256 x 256 columns: under the water line the rivers stay whole and the pack's. No shape is open in a river there
+     * or within {@link UpperShapes#RIVER_KEEP} of one, and no rock falls away there; over the water line the shapes open
+     * into the rivers' air. No river block is sealed by ours or filled, or given a fluid of ours under the water line; no
+     * still water, spring or formation of ours within {@link UpperShapes#RIVER_DRY}, and no biome of the shapes within
+     * {@link UpperShapes#RIVER_BIOME}. Run on through, the same shapes are open in the rivers on both sides of the line.
      */
     @Test
-    void shapesKeepOffTheRivers() {
+    void sealedUnderTheWaterOpenOverIt() {
         for (long seed : SEEDS) {
             RiverField f = field();
+            assertEquals(WATER_TOP, f.waterTop());
             UpperShapes s = shapes(seed, f, true);
-            int crossing = 0, riverBlocks = 0, near = 0, taken = 0, wet = 0, formed = 0, biomes = 0;
+            int crossUnder = 0, crossOver = 0, riverBlocks = 0, ways = 0, taken = 0, near = 0, fallen = 0, wet = 0, formed = 0, biomes = 0;
             String first = null;
             for (int x = -R; x < R; x++) for (int z = -R; z < R; z++) {
                 UpperShapes.Col c = s.column(x, z);
@@ -130,18 +141,27 @@ class RiverKeepTest {
                 for (int y = Math.max(RiverField.Y_MIN, (int) c.lo - 6); y <= Math.min(RiverField.Y_MAX, (int) Math.ceil(c.hi) + 6); y++) {
                     double r = f.dist(x, y, z);
                     if (r >= RiverField.FAR) continue;
+                    boolean under = y <= WATER_TOP, ours = s.openKind(x, y, z) >= 0;
                     String bad = null;
                     if (r == 0) {
                         riverBlocks++;
-                        if (s.openUnkept(x, y, z)) crossing++;
-                        if (s.formation(x, y, z) != 0 || s.rim(x, y, z) || s.fluid(x, y, z) != -1 || !open(s, x, y, z)) {
+                        if (s.openUnkept(x, y, z)) {
+                            if (under) crossUnder++;
+                            else crossOver++;
+                        }
+                        if (!under && ours) ways++;
+                        if (s.formation(x, y, z) != 0 || s.rim(x, y, z) || !open(s, x, y, z) || under && s.fluid(x, y, z) != -1) {
                             taken++;
                             bad = "river block taken";
                         }
                     }
-                    if (s.openKind(x, y, z) >= 0 && r < UpperShapes.RIVER_KEEP) {
+                    if (under && ours && r < UpperShapes.RIVER_KEEP) {
                         near++;
-                        bad = "ours " + r + " from the river";
+                        bad = "ours " + r + " from the river under the water line";
+                    }
+                    if (under && !ours && r > 0 && r < UpperShapes.RIVER_KEEP && s.carve(x, y, z) < 0) {
+                        fallen++;
+                        bad = "rock fallen away " + r + " from the river under the water line";
                     }
                     int fl = s.fluid(x, y, z);
                     if ((fl == UpperShapes.WATER || fl == UpperShapes.SPRING) && r < UpperShapes.RIVER_DRY) {
@@ -159,10 +179,62 @@ class RiverKeepTest {
                     if (bad != null && first == null) first = bad + " at " + x + " " + y + " " + z;
                 }
             }
-            System.out.printf("seed %d: %d river blocks near the shapes, %d of them in a shape run on through; kept off: %d taken, %d of ours within %.0f, %d wet, %d formations, %d biomes (first: %s)%n",
-                    seed, riverBlocks, crossing, taken, near, UpperShapes.RIVER_KEEP, wet, formed, biomes, first);
-            assertTrue(crossing > 500, "the made-up rivers hardly cross the shapes: nothing to test");
-            assertEquals(0, taken + near + wet + formed + biomes, "first " + first);
+            System.out.printf("seed %d: %d river blocks near the shapes; run on through, a shape is open in %d under the water line and %d over it; "
+                            + "now %d over it are ours (ways in); %d taken, %d of ours within %.0f under the water line, %d fallen away there, %d wet, %d formations, %d biomes (first: %s)%n",
+                    seed, riverBlocks, crossUnder, crossOver, ways, taken, near, UpperShapes.RIVER_KEEP, fallen, wet, formed, biomes, first);
+            assertTrue(crossUnder > 200 && crossOver > 100, "the made-up rivers hardly cross the shapes on one side of the water line: nothing to test");
+            assertTrue(ways > crossOver / 3, "the shapes hardly open into the rivers over the water line");
+            assertEquals(0, taken + near + fallen + wet + formed + biomes, "first " + first);
+        }
+    }
+
+    /**
+     * Over 256 x 256 columns, over the water line: every run of rock, straight up and down, with a shape's own open space
+     * at one end and a river's air at the other is more than {@link UpperShapes#SEAM} thick (the thin ones fall away, as
+     * they do by the pack's other caves), so no shape keeps a crust of floor over a river's drop.
+     */
+    @Test
+    void noThinRockOverTheRiversAir() {
+        for (long seed : SEEDS) {
+            RiverField f = field();
+            UpperShapes s = shapes(seed, f, true);
+            int thin = 0, runs = 0;
+            String first = null;
+            for (int x = -R; x < R; x++) for (int z = -R; z < R; z++) {
+                UpperShapes.Col c = s.column(x, z);
+                if (c.lo > c.hi) continue;
+                int lo = Math.max(SEA, (int) c.lo - 6), hi = Math.min(RiverField.Y_MAX, (int) Math.ceil(c.hi) + 6);
+                // 1 ours, 2 the river's air (not ours, and not within 6 of the ground, where the merge leaves the rock),
+                // 0 anything else open; the rock between as the world has it
+                int prev = -1;
+                boolean inRock = false;
+                int rockFrom = 0;
+                for (int y = lo; y <= hi; y++) {
+                    boolean o = open(s, x, y, z);
+                    if (!o) {
+                        if (!inRock) {
+                            inRock = true;
+                            rockFrom = y;
+                        }
+                        continue;
+                    }
+                    int end = s.openKind(x, y, z) >= 0 ? 1 : f.dist(x, y, z) == 0 && y <= c.low - 6 ? 2 : 0;
+                    if (inRock && prev > 0 && end > 0 && prev != end) {
+                        runs++;
+                        int len = y - rockFrom;
+                        if (len <= SEAM) {
+                            thin++;
+                            if (first == null) first = len + " thick at " + x + " " + rockFrom + " " + z;
+                        }
+                    }
+                    inRock = false;
+                    prev = end;
+                }
+            }
+            System.out.printf("seed %d: %d runs of rock between ours and a river's air over the water line, %d of them %d or less thick (first: %s)%n",
+                    seed, runs, thin, SEAM, first);
+            assertTrue(runs > 0, "no shape lies over or under a river's air: nothing to test");
+            assertEquals(0, thin, "first " + first);
         }
     }
 

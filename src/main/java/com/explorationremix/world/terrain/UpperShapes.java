@@ -41,10 +41,13 @@ package com.explorationremix.world.terrain;
  * ({@link #packHolds}), and the roots, icicles, stalactites and stalagmites only where they keep thick rock over (or
  * under) them ({@link #anchored}), so nothing is left on a crust over the pack's caves.
  *
- * <p>Tectonic's underground rivers ({@link RiverField}) stay whole: every shape closes {@link #RIVER_KEEP} blocks short of a
- * river's open space, its end rounded off, so a wall of rock stands between the two, and no pool, spring, root or
- * stalactite of ours, nor any biome of ours, reaches into the river (Taran, 2026-12-01: "fix this mod's caves
- * overlapping with Tectonic's river caves"). See {@link #keepOffRivers}.
+ * <p>Tectonic's underground rivers ({@link RiverField}) keep their water whole: under a river's water line every shape
+ * closes {@link #RIVER_KEEP} blocks short of the river, its end rounded off, so no tube of air runs through the water and
+ * none of it turns to stone; over the water line the shapes open into the river's air, so they give ways into it, and
+ * the thin rock between a shape and the river's air falls away as it does by the pack's other caves. No pool, spring,
+ * root or stalactite of ours, nor any biome of the shapes, reaches into a river (Taran, 2026-12-01: "fix this mod's
+ * caves overlapping with Tectonic's river caves", and on the card "Open into it above the water"). See
+ * {@link #keepOffRivers}.
  *
  * <p>All of it is a pure function of the seed, the surface ({@link Overhead}) and the pack's density: safe on any
  * thread, the same on every call. Everything a column needs that does not depend on y is computed once per column and
@@ -118,9 +121,10 @@ public final class UpperShapes {
     /** What a block is to the merge: rock to both, open in a shape, open in the pack's caves, or what stops a seam. */
     private static final int ROCK = 0, OURS = 1, PACK_OPEN = 2, STOP = 3;
     /**
-     * The rock every shape leaves between itself and Tectonic's rivers ({@link RiverField}): its open space closes this
-     * many blocks short of a river's, so the river keeps its tunnel, its water, its pillars and its lanterns, and the rock
-     * between is thicker than a {@link #SEAM}, so it never falls away.
+     * Under a river's water line ({@link RiverField#waterTop}), the rock every shape leaves between itself and Tectonic's
+     * rivers ({@link RiverField}): its open space closes this many blocks short of a river's, so the river keeps its water
+     * and its pillars, and the rock between is thicker than a {@link #SEAM}, so it never falls away. Over the water line
+     * the shapes may open into the river's air.
      */
     public static final double RIVER_KEEP = 4;
     /** How far round a shape's end where it closes short of a river is rounded off (a dome, not a cut). */
@@ -2586,24 +2590,31 @@ public final class UpperShapes {
     }
 
     /**
-     * The shapes' distance {@code d} at a height of a column, closed {@link #RIVER_KEEP} short of a river: the larger of
-     * it and the river's keep (positive within RIVER_KEEP of the river's open space), blended over {@link #RIVER_SOFT}
-     * where the two meet, so a tunnel that runs at a river ends in a round dome and a hall in a smooth wall.
+     * The shapes' distance {@code d} at a height of a column, closed {@link #RIVER_KEEP} short of a river under its water
+     * line: the larger of it and the river's keep, blended over {@link #RIVER_SOFT} where the two meet, so a tunnel that
+     * runs at a river under the water line ends in a round dome and a hall in a smooth wall. The keep is the lesser of
+     * {@code RIVER_KEEP - r} (positive within RIVER_KEEP of the river's open space) and the height under the water line
+     * (half a block over the water's top block): over the water line it never closes a shape, which opens there into the
+     * river's air, and it goes from one to the other one block at a time, so the noise cells' blend between their
+     * corners (UpperFine) still finds the closed rock under the water line block by block.
      */
     private double keepOff(Col c, int y, double d) {
         double r = riverDist(c, y);
         if (r >= RIVER_KEEP + RIVER_SOFT) return d;
-        return smax(d, RIVER_KEEP - r, RIVER_SOFT);
+        return smax(d, Math.min(RIVER_KEEP - r, rivers.waterTop() + 0.5 - y), RIVER_SOFT);
     }
+
+    /**
+     * True under a river's water line within {@link #RIVER_KEEP} of it (the river's water itself included): rock the merge
+     * never opens, and a river the shapes never merge into, so the water stays put.
+     */
+    private boolean wetKeep(Col c, int y) { return y <= rivers.waterTop() && riverDist(c, y) < RIVER_KEEP; }
 
     /** The larger of a and b, rounded where they come within k of each other (a polynomial smooth maximum). */
     static double smax(double a, double b, double k) {
         double h = Math.max(k - Math.abs(a - b), 0) / k;
         return Math.max(a, b) + h * h * k * 0.25;
     }
-
-    /** True in a river's open space (its tunnel, its water, and the pack's caves that open into it). */
-    private boolean inRiver(Col c, int y) { return riverDist(c, y) == 0; }
 
     /**
      * For the dev scans: true where a shape would be open at a block if it ran on through the rivers (its open space before
@@ -2955,9 +2966,11 @@ public final class UpperShapes {
         if (carve0At(c, y) < 0) return OURS;
         if (y < packFloor) return ROCK;
         if (formation(c.x, y, c.z) != 0 || rim(c.x, y, c.z)) return STOP;
-        if (packAt(c, y) >= 0) return ROCK;
-        // a river's open space is never merged into (the shapes keep off it, RIVER_KEEP)
-        return y <= c.low - 6 && !inRiver(c, y) ? PACK_OPEN : STOP;
+        // under a river's water line the river and the rock round it stay as they are (RIVER_KEEP); over it the river's air
+        // is the pack's cave like any other, so a thin floor or roof between it and a shape falls away
+        boolean wet = keepRivers && wetKeep(c, y);
+        if (packAt(c, y) >= 0) return wet ? STOP : ROCK;
+        return y <= c.low - 6 && !wet ? PACK_OPEN : STOP;
     }
 
     /**

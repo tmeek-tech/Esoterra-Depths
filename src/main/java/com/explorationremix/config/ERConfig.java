@@ -175,10 +175,10 @@ public final class ERConfig {
                         "the two open into one cave, and pools, roots and stalactites stay only where the pack's caves leave the rock round",
                         "them whole. Off: the two stay a plain overlay, as before 0.18.5 (thin floors, pools on one-block crusts).")
                 .define("mergeWithPackCaves", true);
-        upperKeepOffRivers = b.comment("Keep the shapes off Tectonic's underground rivers: each closes a few blocks short of a river, so the river keeps its",
-                        "tunnel, water, pillars and lanterns whole, and no pool, root, stalactite or biome of the shapes reaches into it, nor a",
-                        "tunnel that joins a dead end (the plant caves still grow in rivers). Off: the shapes run through the rivers, as before",
-                        "0.30.3. No effect without Tectonic.")
+        upperKeepOffRivers = b.comment("Keep the shapes off the water of Tectonic's underground rivers: under a river's water line each closes a few blocks",
+                        "short of it, so no dry tube runs through the water and none of it turns to stone; over the water line the shapes open",
+                        "into the river's air. No pool, root, stalactite or biome of the shapes reaches into a river (the plant caves still",
+                        "grow in them). Off: the shapes run through the rivers, as before 0.30.3. No effect without Tectonic.")
                 .define("keepOffRivers", true);
         upperHostRock = b.comment("Carve the caves near the surface into the ground's own rock: soil 5 to 8 blocks deep (rooted dirt at its base under",
                         "trees) and, in the stone above the deepslate, big blobs of limestone, veridium in the tropics, sandstone under deserts,",

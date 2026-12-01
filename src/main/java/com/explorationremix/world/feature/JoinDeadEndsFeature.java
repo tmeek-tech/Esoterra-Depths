@@ -5,7 +5,6 @@ import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.terrain.DeadEnds;
 import com.explorationremix.world.terrain.Shape;
-import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,9 +38,7 @@ import java.util.List;
  * of 3 to 4 blocks across through rock (never through water or beside it, never within 5 blocks of the ground, never
  * through anything but natural rock and soil), trying the next best tunnel when one is turned down. A neighbouring
  * chunk may be decorated already: what stood on or hung from the rock a tunnel cuts there (moss carpets, vines, lichen,
- * dripstone, rails) goes with it. Tectonic's underground rivers are no cave to join, and no tunnel comes within
- * {@link UpperShapes#RIVER_KEEP} of one: the Upper Caves keep a wall of rock between themselves and a river (0.30.3).
- * Off with the world option {@code joinDeadEnds}.
+ * dripstone, rails) goes with it. Off with the world option {@code joinDeadEnds}.
  */
 public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration> {
     private static final TagKey<Block> CAVE_ROCK = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "cave_rock"));
@@ -102,9 +99,8 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
 
     /**
      * The grid over a chunk and the eight round it, from {@code yMin} up to the highest ground: rock, air, water (any
-     * fluid, and the open space of Tectonic's rivers and the cells beside it, which no tunnel joins) or outside (open
-     * within 4 blocks of the ground, or over it). The ground is the heightmap's, under any tree on it (see
-     * {@link #ground}). Null if a chunk of the nine is missing.
+     * fluid) or outside (open within 4 blocks of the ground, or over it). The ground is the heightmap's, under any tree on
+     * it (see {@link #ground}). Null if a chunk of the nine is missing.
      */
     public static DeadEnds.Grid read(LevelAccessor level, ChunkPos cp, int yMin, Heightmap.Types ground) {
         return read(level, cp, yMin, ground, false);
@@ -153,7 +149,6 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
                 }
             }
         }
-        UpperShapes shapes = DeepWorld.shapes();
         for (int j = 0; j < ny; j++) for (int k = 0; k < 24; k++) for (int i = 0; i < 24; i++) {
             int n = g.index(i, j, k);
             if (open[n] < 4) continue;
@@ -161,8 +156,7 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
             for (int dx = 0; dx < 2; dx++) for (int dz = 0; dz < 2; dz++) low = Math.min(low, heights[(i * 2 + dx) * 48 + k * 2 + dz]);
             int cellTop = y0 + j * DeadEnds.CELL + 1;
             if (cellTop >= low - 4) g.set(i, j, k, DeadEnds.OUTSIDE);
-            else if (wet[n] * 2 > open[n] || inRiver(shapes, g.blockX(i), g.blockY(j), g.blockZ(k), 2)) g.set(i, j, k, DeadEnds.WATER);
-            else g.set(i, j, k, DeadEnds.AIR);
+            else g.set(i, j, k, wet[n] * 2 > open[n] ? DeadEnds.WATER : DeadEnds.AIR);
         }
         return g;
     }
@@ -181,7 +175,6 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
         double px = -(bz - az) / len, pz = (bx - ax) / len, bend = (random.nextDouble() * 2 - 1) * 2;
         double mx = (ax + bx) / 2 + px * bend, my = (ay + by) / 2, mz = (az + bz) / 2 + pz * bend;
         double r = 1.5 + random.nextDouble() * 0.5;
-        UpperShapes shapes = DeepWorld.shapes();
         List<BlockPos> cut = new ArrayList<>();
         java.util.Set<Long> seen = new java.util.HashSet<>();
         int blocked = 0, total = 0;
@@ -199,7 +192,6 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
                     if (!seen.add(at.set(x, y, z).asLong())) continue;
                     BlockState st = level.getBlockState(at);
                     if (!st.getFluidState().isEmpty()) return WET; // never through water
-                    if (inRiver(shapes, x, y, z, UpperShapes.RIVER_KEEP)) return WET; // nor near a river of Tectonic's
                     final int gx = x, gz = z;
                     int ground = grounds.computeIfAbsent(((long) x << 32) ^ (z & 0xffffffffL), k ->
                             ground(level.getChunk(gx >> 4, gz >> 4), level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, gx, gz) - 1, gx, gz));
@@ -223,11 +215,6 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
         for (BlockPos p : cut)
             for (Direction dir : Direction.values()) dropUnsupported(level, cp, at.setWithOffset(p, dir), dir);
         return CARVED;
-    }
-
-    /** True within {@code reach} of the open space of Tectonic's rivers, where the Upper Caves keep off them. */
-    private static boolean inRiver(UpperShapes shapes, int x, int y, int z, double reach) {
-        return shapes != null && shapes.riverDist(x, y, z) < reach;
     }
 
     /**

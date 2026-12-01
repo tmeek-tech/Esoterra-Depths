@@ -4,13 +4,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Tectonic's underground rivers (the pack's tall flooded tunnels at sea level under its river lines, with their pillars,
- * glow lichen and lanterns): how far a block lies from their open space, so the Upper Caves keep a wall of rock between
- * themselves and a river instead of running through it (Taran, 2026-12-01: "fix this mod's caves overlapping with
- * Tectonic's river caves"; see {@link UpperShapes#RIVER_KEEP}).
+ * glow lichen and lanterns): how far a block lies from their open space, so the Upper Caves stay sealed off from a
+ * river's water and open into it only over its water line (Taran, 2026-12-01: "fix this mod's caves overlapping with
+ * Tectonic's river caves", then "Open into it above the water"; see {@link UpperShapes#RIVER_KEEP}).
  *
  * <p>A river's open space is every block the pack leaves open ({@link UpperShapes.Pack}) where Tectonic's river term
  * ({@link Source#river}) is under {@link #OPEN}: its tunnel, the tunnel's water, and the pack's own caves where they run
- * into it (the river floods those too). The distance is Euclidean between block centres, exact up to {@link #REACH}
+ * into it (the river floods those too). Tectonic's aquifer floods a river to the sea's level, so its water is all of it
+ * up to {@link #waterTop}. The distance is Euclidean between block centres, exact up to {@link #REACH}
  * (anything further reads {@link #FAR}). It is worked out a chunk (16 x 16 columns) at a time from the blocks within
  * REACH round the chunk, and kept, so a chunk's columns ask the pack once between them.
  *
@@ -54,15 +55,21 @@ public final class RiverField {
 
     private final Source source;
     private final UpperShapes.Pack pack;
+    private final int waterTop;
     private final ConcurrentHashMap<Long, Tile> tiles = new ConcurrentHashMap<>();
 
-    public RiverField(Source source, UpperShapes.Pack pack) {
+    /** @param seaLevel the pack's sea level, to which Tectonic's aquifer floods the rivers (63) */
+    public RiverField(Source source, UpperShapes.Pack pack, int seaLevel) {
         this.source = source;
         this.pack = pack;
+        this.waterTop = seaLevel - 1;
     }
 
     /** The rivers' term, for the dev commands. */
     public Source source() { return source; }
+
+    /** The highest height a river's water fills (one under the sea's level): over it a river's open space is air. */
+    public int waterTop() { return waterTop; }
 
     /** Distance in blocks from a block to the nearest block of a river's open space: 0 in it, {@link #FAR} with none within {@link #REACH}. */
     public double dist(int x, int y, int z) { return tile(x >> 4, z >> 4).dist(x, y, z); }

@@ -147,10 +147,11 @@ public final class DeepWorldInstaller {
             // (the rifts lie as deep as the den gates' works and keep clear of them, but for each den's link to the nearest)
             // where they meet the pack's own caves through thin rock, the two merge into one cave (asks the pack's density)
             PackProbe probe = cfg.upperMerge.get() ? new PackProbe(packState, noise.getCellWidth(), noise.getCellHeight()) : null;
-            // Tectonic's underground rivers: the shapes close a few blocks short of them, so a river keeps its tunnel whole
+            // Tectonic's underground rivers: the shapes stay sealed off from their water and open into them only over it
             RiverField rivers = null;
             TectonicRivers tr = TectonicRivers.find(access, settings, seed);
-            if (tr != null && tr.on()) rivers = new RiverField(tr, probe != null ? probe : new PackProbe(packState, noise.getCellWidth(), noise.getCellHeight()));
+            if (tr != null && tr.on())
+                rivers = new RiverField(tr, probe != null ? probe : new PackProbe(packState, noise.getCellWidth(), noise.getCellHeight()), settings.seaLevel());
             else ExplorationRemix.LOGGER.info("No underground rivers from Tectonic in this world{}", tr == null ? "" : " (switched off in its config)");
             UpperShapes shapes = new UpperShapes(seed, currentMin, oracle, terrain.upperDens(), probe, rivers, cfg.upperKeepOffRivers.get(),
                     cfg.upperWarrens.get(), cfg.upperRifts.get(), cfg.upperHalls.get(), cfg.upperSinkholes.get(), cfg.upperWormTunnels.get());

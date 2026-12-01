@@ -30,14 +30,15 @@ import java.util.TreeMap;
 
 /**
  * {@code /remix rivers}: Tectonic's underground rivers against the Upper Caves' noise shapes ({@link RiverField},
- * {@link UpperShapes#RIVER_KEEP}).
+ * {@link UpperShapes#RIVER_KEEP}): sealed off from a river's water, open into its air over the water line.
  * <ul>
  *     <li>{@code find [radius]} (default 600): where the shapes would run through a river, without making any chunk:
  *     columns on a 4-block grid where the river is surely open and a shape would be open as well if it ran on through
  *     it, grouped into places 40 or more blocks apart, nearest first;</li>
- *     <li>{@code scan [radius]} (chunks, default 6): in the loaded chunks, the river's open space and what is in it (rock,
- *     our air, water, our biomes, plant caves), our open space by its distance from the river, and Tectonic's river
- *     lanterns in our caves;</li>
+ *     <li>{@code scan [radius]} (chunks, default 6): in the loaded chunks, the river's open space and what is in it under
+ *     its water line (water, dry air, rock) and over it, our open space in it on each side of the water line and the
+ *     places where it opens into a river over it (ways in), our open space under the water line by its distance from the
+ *     river, the biomes in the river (our shapes', lush caves), and Tectonic's river lanterns in our caves;</li>
  *     <li>{@code at <x> <y> <z>}: one column from 8 over y to 8 under it, as the world has it and as the shapes and the
  *     river field read it.</li>
  * </ul>
@@ -122,7 +123,10 @@ public final class RiverScan {
         return s.blocksMotion() && !s.is(BlockTags.LEAVES) && s.getFluidState().isEmpty();
     }
 
-    /** The river's open space and what is in it, and our open space by its distance from the river (see the class notes). */
+    /**
+     * The river's open space and what is in it, under its water line and over it; our open space in it and, under the
+     * water line, by its distance from it; and where our caves open into it (see the class notes).
+     */
     private static int scan(CommandContext<CommandSourceStack> c, int radius) {
         UpperShapes shapes = DeepWorld.shapes();
         RiverField f = field(c, shapes);
@@ -130,11 +134,12 @@ public final class RiverScan {
         ServerLevel level = c.getSource().getLevel();
         Vec3 at = c.getSource().getPosition();
         int px = (int) Math.floor(at.x), pz = (int) Math.floor(at.z);
-        long river = 0, rStone = 0, rOurs = 0, rDryUnderSea = 0, rWater = 0, rAir = 0, rOurBiome = 0, rPlantBiome = 0, rOther = 0;
+        int top0 = f.waterTop();
+        long river = 0, rUnkept = 0, wWater = 0, wAir = 0, wStone = 0, wOther = 0, aAir = 0, aStone = 0, aOther = 0;
+        long oursUnder = 0, oursOver = 0, seamsUnder = 0, rOurBiome = 0, rPlantBiome = 0;
         long[] oursAt = new long[RiverField.REACH + 2];
         long lanternsOurs = 0, lanternsRiver = 0, chunks = 0;
-        List<int[]> stoneSpots = new ArrayList<>(), crossSpots = new ArrayList<>(), nearSpots = new ArrayList<>();
-        int sea = level.getSeaLevel();
+        List<int[]> drySpots = new ArrayList<>(), stoneSpots = new ArrayList<>(), nearSpots = new ArrayList<>(), waySpots = new ArrayList<>();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int cx = (px >> 4) - radius; cx <= (px >> 4) + radius; cx++) {
             for (int cz = (pz >> 4) - radius; cz <= (pz >> 4) + radius; cz++) {
@@ -148,51 +153,80 @@ public final class RiverScan {
                         double d = f.dist(x, y, z);
                         if (d > RiverField.REACH) continue;
                         BlockState s = ch.getBlockState(m.set(x, y, z));
+                        boolean under = y <= top0, ours = shapes.openKind(x, y, z) >= 0 && !solid(s);
                         if (d == 0) {
                             river++;
-                            boolean ours = shapes.openUnkept(x, y, z);
-                            if (ours) {
-                                rOurs++;
-                                if (crossSpots.size() < 400) crossSpots.add(new int[]{x, y, z});
+                            if (shapes.openUnkept(x, y, z)) rUnkept++;
+                            if (under) {
+                                if (solid(s)) {
+                                    wStone++;
+                                    if (stoneSpots.size() < 400) stoneSpots.add(new int[]{x, y, z});
+                                } else if (s.getFluidState().is(FluidTags.WATER)) wWater++;
+                                else if (s.isAir()) {
+                                    wAir++;
+                                    if (drySpots.size() < 400) drySpots.add(new int[]{x, y, z});
+                                } else wOther++;
+                                if (ours) oursUnder++;
+                            } else {
+                                if (solid(s)) aStone++;
+                                else if (s.isAir()) aAir++;
+                                else aOther++;
+                                if (ours) {
+                                    oursOver++;
+                                    if (waySpots.size() < 20000) waySpots.add(new int[]{x, y, z});
+                                }
                             }
-                            if (solid(s)) {
-                                rStone++;
-                                if (stoneSpots.size() < 400) stoneSpots.add(new int[]{x, y, z});
-                            } else if (s.getFluidState().is(FluidTags.WATER)) rWater++;
-                            else if (s.isAir()) {
-                                rAir++;
-                                if (y < sea) rDryUnderSea++;
-                            } else rOther++;
                             if (s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) lanternsRiver++;
                             Holder<Biome> bm = level.getBiome(m);
                             if (bm.unwrapKey().map(k -> k.location().getNamespace().equals("explorationremix")).orElse(false)) rOurBiome++;
                             else if (bm.is(Biomes.LUSH_CAVES)) rPlantBiome++;
                             continue;
                         }
-                        if (shapes.openKind(x, y, z) >= 0 && !solid(s)) {
+                        if (ours) {
+                            if (s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) lanternsOurs++;
+                            if (!under) continue;
                             int k = (int) Math.ceil(d);
                             oursAt[Math.min(k, oursAt.length - 1)]++;
                             if (k <= UpperShapes.RIVER_KEEP && nearSpots.size() < 400) nearSpots.add(new int[]{x, y, z, k});
-                            if (s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) lanternsOurs++;
-                        }
+                        } else if (under && d < UpperShapes.RIVER_KEEP && !solid(s) && shapes.carve(x, y, z) < 0) seamsUnder++;
                     }
                 }
             }
         }
-        StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "%d loaded chunks within %d of %d %d (shapes %s the rivers).", chunks, radius, px, pz,
-                shapes.keepOffRivers() ? "kept off" : "run through"));
-        b.append(String.format(Locale.ROOT, "\nThe rivers' open space: %d blocks: water %d, air %d (%d of it under the sea's level), rock %d, other %d; a shape "
-                + "would be open in %d of them; our biomes in %d, lush caves in %d; Tectonic's chains and lanterns in it %d", river, rWater, rAir, rDryUnderSea,
-                rStone, rOther, rOurs, rOurBiome, rPlantBiome, lanternsRiver));
-        b.append("\nOur open space by its distance from the river (blocks):");
+        int ways = places(waySpots, 16);
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "%d loaded chunks within %d of %d %d (shapes %s the rivers; their water up to y %d).",
+                chunks, radius, px, pz, shapes.keepOffRivers() ? "kept off" : "run through", top0));
+        b.append(String.format(Locale.ROOT, "\nThe rivers' open space: %d blocks. Under the water line: water %d, dry air %d, rock %d, other %d. Over it: air %d, "
+                + "rock %d, other %d. A shape run on through would be open in %d of them.", river, wWater, wAir, wStone, wOther, aAir, aStone, aOther, rUnkept));
+        b.append(String.format(Locale.ROOT, "\nOur open space in the rivers: %d under the water line, %d over it, in %d places 16 or more blocks apart (ways in); "
+                + "rock fallen away beside them under the water line %d", oursUnder, oursOver, ways, seamsUnder));
+        b.append("\nOur open space under the water line by its distance from a river (blocks):");
         for (int k = 1; k < oursAt.length; k++) b.append(String.format(Locale.ROOT, " %d:%d", k, oursAt[k]));
-        b.append(String.format(Locale.ROOT, "\nTectonic's chains and lanterns in our open space near the river: %d", lanternsOurs));
-        nearest(b, "rock in the river", stoneSpots, px, pz);
-        nearest(b, "a shape in the river", crossSpots, px, pz);
-        nearest(b, "our open space within " + (int) UpperShapes.RIVER_KEEP, nearSpots, px, pz);
+        b.append(String.format(Locale.ROOT, "\nIn the rivers: our shapes' biomes %d, lush caves %d; Tectonic's chains and lanterns %d in the rivers, %d in our open space near them",
+                rOurBiome, rPlantBiome, lanternsRiver, lanternsOurs));
+        nearest(b, "dry under the water line", drySpots, px, pz);
+        nearest(b, "rock under the water line", stoneSpots, px, pz);
+        nearest(b, "ours within " + (int) UpperShapes.RIVER_KEEP + " under the water line", nearSpots, px, pz);
+        nearest(b, "ways in", waySpots, px, pz);
         String msg = b.toString();
         say(c, msg);
-        return (int) Math.min(Integer.MAX_VALUE, rOurs);
+        return (int) Math.min(Integer.MAX_VALUE, oursUnder);
+    }
+
+    /** How many places some spots make, each spot within {@code apart} blocks of a place's first spot joining it. */
+    private static int places(List<int[]> spots, int apart) {
+        List<int[]> firsts = new ArrayList<>();
+        for (int[] s : spots) {
+            boolean near = false;
+            for (int[] p : firsts) {
+                if (Math.abs(p[0] - s[0]) < apart && Math.abs(p[1] - s[1]) < apart && Math.abs(p[2] - s[2]) < apart) {
+                    near = true;
+                    break;
+                }
+            }
+            if (!near) firsts.add(s);
+        }
+        return firsts.size();
     }
 
     /** The nearest few of some spots, 12 or more blocks apart. */
