@@ -22,12 +22,14 @@ import java.util.stream.IntStream;
 
 /**
  * {@code /remix seas}: the Root Vaults' tunnels (the warrens) against the sea ({@link UpperShapes#SEA_FAR}): they thin
- * out toward every ocean and beach, bending round short of it and coming back. Both read the shapes' own functions, without making any chunk.
+ * out toward every ocean and beach, bending round short of it and coming back. Both read the shapes' own functions,
+ * without making any chunk, but the ground they ask about is worked out from the pack's noise, slowly where nothing was
+ * asked before, and the server stands still while they run (in the pack, fresh ground: 8 minutes for {@code find 600}).
  * <ul>
- *     <li>{@code find [radius]} (default 800): on a 4-block grid, the sea's columns, the land's near it and the land's
+ *     <li>{@code find [radius]} (default 200, at most 1000): on a 4-block grid, the sea's columns, the land's near it and the land's
  *     further off, and how many of each the warrens open under now and would with the sea not kept off; the nearest
  *     shores where they ran on under the sea;</li>
- *     <li>{@code map <x> <z> [radius]} (default 320): the ground round (x, z) from above, a pixel a block (the sea blue,
+ *     <li>{@code map <x> <z> [radius]} (default 200, at most 512): the ground round (x, z) from above, a pixel a block (the sea blue,
  *     rivers paler, the land grey by height), with the warrens' tunnels over it: white where they run now and ran before,
  *     violet where they ran before and no longer do, green where they run now and did not (their bends). Written under
  *     the server's folder, in remix_seas/.</li>
@@ -38,12 +40,12 @@ public final class SeaScan {
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("seas")
-                .then(Commands.literal("find").executes(c -> find(c, 800))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(16, 4000))
+                .then(Commands.literal("find").executes(c -> find(c, 200))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(16, 1000))
                                 .executes(c -> find(c, IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("map").then(Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
-                        .executes(c -> map(c, IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "z"), 320))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(32, 1024))
+                        .executes(c -> map(c, IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "z"), 200))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(32, 512))
                                 .executes(c -> map(c, IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "z"),
                                         IntegerArgumentType.getInteger(c, "radius")))))));
     }
