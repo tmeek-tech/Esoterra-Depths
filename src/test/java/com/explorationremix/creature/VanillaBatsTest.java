@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * No vanilla bats anywhere ({@link VanillaBats}; 0.30.7, Taran, 2026-12-01: "Remove vanilla bats everywhere."): none of
  * the mod's biomes lists them, the biome modifier takes them out of every other biome, and the data generator writes
- * both. (Since 0.31.9 no spawn egg or command makes one either: that is the game's events, checked on the test rig.)
+ * both. (Since 0.32.0 no spawn egg or command makes one either: that is the game's events, checked on the test rig.)
  */
 class VanillaBatsTest {
     private static final Path DATA = Path.of("src/main/resources/data/explorationremix");

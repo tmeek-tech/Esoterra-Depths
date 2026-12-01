@@ -295,7 +295,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     down, from high ceilings all through the Upper Caves, over at least five blocks of open air, never near a Mossback
     den, one or two to a big cave. They are the only bats in the world: since 0.30.7 vanilla's lone bats come out
     nowhere, in no layer or dimension (the Upper Caves lost them in 0.25.6, the deep layers kept them until then),
-    nothing makes one (no structure, spawner or event, and since 0.31.9 no spawn egg or command either: `/summon
+    nothing makes one (no structure, spawner or event, and since 0.32.0 no spawn egg or command either: `/summon
     minecraft:bat` says so, and the bat spawn egg is gone from the creative menu), and every one from before, named or
     not, is gone as its part of the world loads. A Mossback on the move startles a colony from 16
     blocks off across the floor, however high the roost (20 while it runs; one lying still goes unseen; 12 and 16
@@ -328,8 +328,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
-  and starting again once you have passed; now and then water drips somewhere in the cave, a soft splash (0.31.2: until
-  then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
+  and starting again once you have passed; now and then water drips somewhere in the cave, a soft plop (0.31.9; a splash in
+  0.31.2, and until then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
   draft. The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
   low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
   `nearCrickets` in `explorationremix-client.toml` say where the crickets sing. 0.28.1 took out the live vents' hiss up
@@ -544,7 +544,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 ```
 ./gradlew build                 # jar in build/libs, runs the terrain tests
 python3 tools/gen_data.py       # regenerates every datapack JSON, model, texture and lang file from tools/*.py
-python3 tools/synth_sounds.py   # regenerates the drips (splashes), the Deep Blue Rift's roar and the rolls of distant rumbling
+python3 tools/synth_sounds.py   # regenerates the drips (plops and splashes), the Deep Blue Rift's roar and the rolls of distant rumbling
 python3 tools/synth_layer_sounds.py  # regenerates each layer's own ambience (crickets, cold draft, vents, the Galleries' rumble) and the lake ice
 python3 tools/synth_lava_sounds.py  # regenerates the lava cycle's rumbles and surge
 python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' wind-up sounds
