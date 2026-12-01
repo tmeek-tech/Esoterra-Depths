@@ -126,11 +126,14 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
                     bone = null;
                 }
                 if (rim == 0 && bed < 0 && bone == null) continue;
-                int y = landing(level, lair, x, z, pos, q);
+                int y = bone != null ? boneLanding(level, lair, x, z, pos, q) : landing(level, lair, x, z, pos, q);
                 if (y == Integer.MIN_VALUE || lair.mouth(x, y, z)) continue;
                 BlockState put;
                 if (bone != null) {
                     put = Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, AXES[bone.axis()]);
+                    // in place of a slab laid at the foot of a step: the small plant that stood on the slab goes with it
+                    if (FluidFallFeature.laidBottom(level.getBlockState(pos.set(x, y, z))) && !level.getBlockState(q.set(x, y + 1, z)).isAir())
+                        level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
                     // set into the floor, its top level with it: only into plain rock or the bands' stone, never an ore,
                     // taking with it any small plant that stood on that floor
                     if (bone.sunk() && sinkable(level.getBlockState(q.set(x, y - 1, z)))) {
@@ -182,6 +185,24 @@ public final class DenLairFeature extends Feature<NoneFeatureConfiguration> {
             BlockState below = level.getBlockState(q);
             if (!below.isFaceSturdy(level, q, Direction.UP) || !below.getFluidState().isEmpty()) continue;
             if (clearable(level, pos.set(x, y, z))) return y;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * A bone's landing in column (x, z): as {@link #landing}, but a dry bottom slab that a slab mod's pass laid in the
+     * open block at the foot of a step of the floor ({@link FluidFallFeature#laidBottom}, Terrain Slabs in Taran's pack)
+     * counts as open, so the bone lies on the floor in the slab's place rather than missing the many small steps of a
+     * landing's floor (one of a test den's five bones was lost to one). Whatever stands on that slab must be a small
+     * plant the bone clears.
+     */
+    private static int boneLanding(WorldGenLevel level, DenLair lair, int x, int z, BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos q) {
+        for (int y = lair.floorY - DenLair.DEN_DOWN; y <= lair.floorY + DenLair.DEN_UP; y++) {
+            q.set(x, y - 1, z);
+            BlockState below = level.getBlockState(q);
+            if (!below.isFaceSturdy(level, q, Direction.UP) || !below.getFluidState().isEmpty()) continue;
+            if (clearable(level, pos.set(x, y, z))) return y;
+            if (FluidFallFeature.laidBottom(level.getBlockState(pos)) && clearable(level, q.set(x, y + 1, z))) return y;
         }
         return Integer.MIN_VALUE;
     }
