@@ -350,7 +350,8 @@ Vanilla's hostile mobs come out in groups of their own kind, each kind in its ow
 spawns in the overworld:
 
 * **Woods and savannas** (forests, taigas, jungles, swamps, savannas, cherry groves, wooded badlands; under trees, not
-  in their open patches): zombies and skeletons together, a skeleton leading.
+  in their open patches): zombie groups and skeleton groups, about half each, never the two together. Each zombie
+  and each skeleton wears one of four looks of its own (see below).
 * **Dark oak forests:** spider packs (a few cave spiders among them where the biome has them) and witch covens of two.
 * **The green Upper Caves** (lush caves, Rootvaults and frozen Rootvaults, Silver Fern Rifts, the Frost Fern Grotto):
   creepers and slimes, in groups of their own kind.
@@ -369,6 +370,16 @@ pillager outposts), patrols, phantoms, village sieges, the Nether and the End ar
 enderman's chance and how wooded the woods must be are in `explorationremix-world.toml` (`[mobGroups]`, read while the
 server runs; `enabled = false` brings vanilla's own spawning back).
 
+**Their looks.** Every zombie and every skeleton wears one of four looks of its own, picked by the mob (the same each
+time you meet it), so a group is a mix of them; vanilla's are retired. The zombies are people the woods took, in faded,
+torn clothes: a woodcutter in a checked flannel shirt and a knitted cap, sleeves rolled, one torn off over a bite; a
+miner in a dented steel helmet with a dead lamp and a long sooty coat; a hunter in a dusk-blue hood and cloak, a quiver
+on the back and cloth wound round the forearms and shins; a farmer in denim overalls and a flat cap, one boot lost. The
+skeletons are weathered by the woods: sun-bleached chalk-white; grey-green, moss over the crown and the shoulders and
+creeping up from the feet, a sprig in one eye; old and cracked, a hole knocked in the skull, teeth and a rib gone, rags
+knotted round the hips; and charred dark by a fire, ash on the crown and the shoulders. Hoods, coats, moss and rags stand
+a little off the body, as a player's outer skin layer does. Husks, strays, drowned and wither skeletons keep vanilla's.
+
 ## How hostile mobs fight
 
 Vanilla's hostile mobs of the overworld (zombies, husks, zombie villagers and drowned; skeletons and strays; spiders and
@@ -386,7 +397,8 @@ Each kind has a move of its own:
   drives their fists into the ground.
 * **Skeletons** aim where a running player will be, creak and glint on the last of every draw (time to raise a guard and
   turn the arrow back), back off from a player who comes near and kick away one who reaches them. Without a bow they
-  swipe.
+  swipe. They shoot by turns: two at a time draw on one player (strays too), each keeping its turn until it could draw
+  again, while the rest keep their distance and wait in the order they came.
 * **Spiders** crouch with their front legs up and pounce from 2.4 to 5 blocks away, and let go onto a player below a
   ledge or a wall they cling to; cave spiders do it quicker.
 * **Creepers** crouch and shudder as they swell, and once lit run down the last blocks, so backing off at a walk no
@@ -406,7 +418,7 @@ its sound, its glint and the blow itself are unchanged. Each zombie shambles its
 limp on one leg, a lurch bent over its feet, a foot that drags or a steady walk, with its head tilted and its arms held
 unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own creatures are untouched. The kinds, the damage and health, the wind-ups' length, the glint and how many
 strike at once are in `explorationremix-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
-vanilla's fights back), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
+vanilla's fights back; `archers` sets how many shoot at once, 0 for all at will), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
 
 ## Health coming back
 
@@ -510,7 +522,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
 | `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
 | `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
-| `/remix groups spawn <kind>` | a group of `undead`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
+| `/remix groups spawn <kind>` | a group of `zombies`, `skeletons`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
 | `/remix groups stats` | what the group spawner has done since the server started |
 | `/remix foes` | the reworked hostile mobs within 24 blocks of you: what each is doing, its health and what it is after; how many hold a turn at you and how many wait; how long since you were last hurt, and whether your health is coming back |
 | `/remix foes hold <targets> <move> <phase> <ticks> <at>` | holds mobs still `at` ticks into a phase of a move `ticks` long (`slam windup 10 5`), drawn so on every game that sees them, for pictures; give them `NoAI` first, or their own fight poses them otherwise |

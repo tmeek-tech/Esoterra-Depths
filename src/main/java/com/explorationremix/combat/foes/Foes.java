@@ -101,6 +101,8 @@ public final class Foes {
         return (int) read(() -> (double) ERConfig.INSTANCE.foesStrikers.get(), FoeRules.STRIKERS);
     }
 
+    static int archers() { return (int) read(() -> (double) ERConfig.INSTANCE.foesArchers.get(), FoeRules.ARCHERS); }
+
     private static double read(Supplier<Double> s, double fallback) {
         try {
             return s.get();
