@@ -348,6 +348,8 @@ public final class DevShots {
      * hitboxes on|off" (the boxes swings land on),
      * "! view first|third|front" (the camera),
      * "! swing light|strong combo tau" (the player's own timed swing held still tau ticks in; "! swing off" lets go),
+     * "! heave radius strength [tau]" (the ground heaving before the player as an axe's slam heaves it, held still tau
+     * ticks in; "! heave off" lets go),
      * "! aura clock t" (the rune looks on weapons and armor held still at tick t of their clock; "! aura clock off" lets
      * go), "! aura sweep age" (every weapon's ready sweep held that many ticks in; "! aura sweep off" lets go; "flare"
      * is its old name), "! aura force
@@ -428,6 +430,28 @@ public final class DevShots {
                                 : arg.equals("jump") ? com.explorationremix.combat.swing.SwingKind.JUMP
                                 : com.explorationremix.combat.swing.SwingKind.LIGHT, Integer.parseInt(s[3]), Float.parseFloat(s[4]),
                                 s.length > 5 && s[5].equals("chain"));
+                    } catch (NumberFormatException ex) {
+                        return false;
+                    }
+                }
+            }
+            case "heave" -> {
+                // "! heave radius strength [tau]": the ground heaves round the spot a block before the player as an axe's
+                // slam heaves it (a shockwave that wide, that hard), every heave held still tau ticks in if given; "! heave
+                // off" lets them go
+                if (arg.equals("off")) {
+                    com.explorationremix.entity.GroundHeave.devHold(-1.0F);
+                } else {
+                    if (s.length < 4 || mc.player == null || mc.level == null) return false;
+                    try {
+                        double radius = Double.parseDouble(arg);
+                        float strength = Float.parseFloat(s[3]);
+                        com.explorationremix.entity.GroundHeave.devHold(s.length > 4 ? Float.parseFloat(s[4]) : -1.0F);
+                        net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
+                        net.minecraft.world.phys.Vec3 flat = new net.minecraft.world.phys.Vec3(look.x, 0.0, look.z);
+                        net.minecraft.world.phys.Vec3 at = mc.player.position().add(0.0, 0.05, 0.0)
+                                .add(flat.lengthSqr() < 1.0E-4 ? net.minecraft.world.phys.Vec3.ZERO : flat.normalize());
+                        com.explorationremix.client.rune.fx.RuneFxClient.startHeave(mc.level, at, radius, strength);
                     } catch (NumberFormatException ex) {
                         return false;
                     }
