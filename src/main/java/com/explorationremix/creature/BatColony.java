@@ -81,7 +81,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>It is no mob: it has no health, never blocks anyone, is not pushed, sets off nothing, and an arrow flies through
  * it; a hit or a blast only bursts it off its roost. Its type is MISC, as a firefly swarm's is: it counts against no mob
- * cap (an ambient one would crowd vanilla's lone bats out, which Taran's card leaves be) and wants no attributes.
+ * cap and wants no attributes. Since 0.30.7 the colonies are the only bats in the world ({@link VanillaBats}).
  *
  * <p>The colonies set down with the world ({@link BatHomes}, world.feature.CaveBatsFeature) and those the spawner brings
  * out in caves made before 0.25.3 ({@link BatSpawner}) are {@link #kept()}: they stay for good. With no player within
@@ -175,9 +175,9 @@ public class BatColony extends Entity {
      * {@link #SQUEAK_MIN} to {@link #SQUEAK_MAX} ticks, and one time in {@link #SECOND_ONE_IN} another bat squeaks
      * {@link #SECOND_MIN} to {@link #SECOND_MAX} ticks after it: vanilla's own bat squeak at a vanilla bat's volume and
      * pitch, so it reads as bats (0.30.5, Taran's card "Soft vanilla bat squeaks"). From 0.25.3 (card "Soft
-     * chittering") to 0.30.4 it chittered instead, every 6 to 20 seconds, and that thin chitter was the bird chirps Taran
-     * still heard in the Upper Caves after 0.28.1 ("It wasn't the cricket noises. The upper caves still have bird
-     * chirps.").
+     * chittering") to 0.30.4 it chittered instead, every 6 to 20 seconds; that thin chitter was taken for the bird
+     * chirps Taran still heard in the Upper Caves after 0.28.1 ("It wasn't the cricket noises. The upper caves still
+     * have bird chirps."), which turned out to be the caves' water drips (splashes since 0.31.2).
      */
     static final double SQUEAK_NEAR = 12.0;
     static final int SQUEAK_MIN = 160, SQUEAK_MAX = 480, SECOND_ONE_IN = 3, SECOND_MIN = 4, SECOND_MAX = 9;

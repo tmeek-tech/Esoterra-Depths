@@ -93,6 +93,8 @@ public final class ClientSetup {
         event.registerSpriteSet(ERParticles.RUBBLE.get(), CaveParticles.Rubble.Provider::new);
         // 0.20.2: the spores off the Deep Gardens' grass and small mushrooms
         event.registerSpriteSet(ERParticles.SPORE.get(), CaveParticles.Spore.Provider::new);
+        // 0.31.0: the spores drifting down from under the jellyfish caps
+        event.registerSpriteSet(ERParticles.CAP_SPORE.get(), CaveParticles.CapSpore.Provider::new);
     }
 
     @SubscribeEvent

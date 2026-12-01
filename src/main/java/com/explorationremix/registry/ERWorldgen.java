@@ -17,11 +17,11 @@ import com.explorationremix.world.feature.GalleriesNoGoldFeature;
 import com.explorationremix.world.feature.GalleriesRuinsFeature;
 import com.explorationremix.world.feature.FluidFallFeature;
 import com.explorationremix.world.feature.FrozenWaterFeature;
-import com.explorationremix.world.feature.GiantFungusFeature;
 import com.explorationremix.world.feature.GiantSpikeFeature;
 import com.explorationremix.world.feature.GrottoIceFilter;
 import com.explorationremix.world.feature.IceColumnsFeature;
 import com.explorationremix.world.feature.IceCrustFeature;
+import com.explorationremix.world.feature.JellyCapFeature;
 import com.explorationremix.world.feature.JoinDeadEndsFeature;
 import com.explorationremix.world.feature.JunctionsPlacement;
 import com.explorationremix.world.feature.LavaPocketsFeature;
@@ -96,7 +96,9 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<FluidFallFeature.Config>> FLUID_FALL = FEATURES.register("fluid_fall", () -> new FluidFallFeature(FluidFallFeature.Config.CODEC));
     public static final RegistryObject<Feature<DaylightShaftFeature.Config>> DAYLIGHT_SHAFT = FEATURES.register("daylight_shaft", () -> new DaylightShaftFeature(DaylightShaftFeature.Config.CODEC));
     public static final RegistryObject<Feature<CeilingRootsFeature.Config>> CEILING_ROOTS = FEATURES.register("ceiling_roots", () -> new CeilingRootsFeature(CeilingRootsFeature.Config.CODEC));
-    public static final RegistryObject<Feature<GiantFungusFeature.Config>> GIANT_FUNGUS = FEATURES.register("giant_fungus", () -> new GiantFungusFeature(GiantFungusFeature.Config.CODEC));
+    // 0.31.0: the Ivory Root Cavern's jellyfish caps, on its walls and on stems over its ledges (Taran, 2026-12-01). The
+    // stemmed ones replace its giant lantern fungi, and giant_fungus, which nothing else placed, left with them.
+    public static final RegistryObject<Feature<JellyCapFeature.Config>> JELLY_CAP = FEATURES.register("jelly_cap", () -> new JellyCapFeature(JellyCapFeature.Config.CODEC));
     // (0.28.8: broken_machine, the Rust Springs' rusted machines, and mushroom_shelf, the Ember Gardens' brown mushroom
     // shelves, left the game: since the vent field (0.18.10) no world has those biomes, so nothing placed them.)
     // Upper Caves rework: the Root Vaults' veridium into the lush caves their descents open into, and the pack's blind
