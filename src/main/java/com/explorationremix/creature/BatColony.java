@@ -175,9 +175,9 @@ public class BatColony extends Entity {
      * {@link #SQUEAK_MIN} to {@link #SQUEAK_MAX} ticks, and one time in {@link #SECOND_ONE_IN} another bat squeaks
      * {@link #SECOND_MIN} to {@link #SECOND_MAX} ticks after it: vanilla's own bat squeak at a vanilla bat's volume and
      * pitch, so it reads as bats (0.30.5, Taran's card "Soft vanilla bat squeaks"). From 0.25.3 (card "Soft
-     * chittering") to 0.30.4 it chittered instead, every 6 to 20 seconds, and that thin chitter was the bird chirps Taran
-     * still heard in the Upper Caves after 0.28.1 ("It wasn't the cricket noises. The upper caves still have bird
-     * chirps.").
+     * chittering") to 0.30.4 it chittered instead, every 6 to 20 seconds; that thin chitter was taken for the bird
+     * chirps Taran still heard in the Upper Caves after 0.28.1 ("It wasn't the cricket noises. The upper caves still
+     * have bird chirps."), which turned out to be the caves' water drips (splashes since 0.31.2).
      */
     static final double SQUEAK_NEAR = 12.0;
     static final int SQUEAK_MIN = 160, SQUEAK_MAX = 480, SECOND_ONE_IN = 3, SECOND_MIN = 4, SECOND_MAX = 9;

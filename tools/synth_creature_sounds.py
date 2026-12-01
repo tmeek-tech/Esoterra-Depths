@@ -683,9 +683,10 @@ EMBER_MAKERS = {"crackle": ember_crackle, "tap": ember_tap, "hiss": ember_hiss, 
 # off the roost they go in a wave (most let go in the first half second), so the rush swells fast and then thins out as
 # the colony streams away, with a few thin startled squeaks over it (some 28 dB under the rush, heard as part of it);
 # the stream going by swells and fades as it passes. Nothing throaty and no deep thump: it should read as many small
-# things, not one big one. Hanging, a colony squeaks now and then with vanilla's own bat sound since 0.30.5: its chitter
-# made here before (0.25.3 to 0.30.4, quick thin chirps falling in pitch) was the bird chirps Taran still heard in the
-# Upper Caves. It was the last of the colony's sounds, so leaving it out changes none of the others' seeds.
+# things, not one big one. Hanging, a colony squeaks now and then with vanilla's own bat sound since 0.30.5 (Taran's
+# pick): its chitter made here before (0.25.3 to 0.30.4, quick thin chirps falling in pitch) was taken for the bird
+# chirps Taran still heard in the Upper Caves, which were the drips (0.31.2). It was the last of the colony's sounds, so
+# leaving it out changes none of the others' seeds.
 
 BAT_COUNTS = {"burst": 3, "flight": 3}
 
