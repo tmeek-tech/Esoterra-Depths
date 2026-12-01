@@ -33,11 +33,11 @@ def _tall(rows, palette):
 # ------------------------------------------------------------------------------------------------ Sinkholes
 # Trailing grass: grass hanging over the rim of a daylit sinkhole. Long ribbon blades that twist as they hang (a lit
 # face, lit on its left, turns through a one-pixel edge to its darker back and round again, a pixel further over), with
-# thin dark threads of grass behind them; the tips end at ragged heights in pale points. Its greens are the plains'
-# grass (vanilla's grass tinted for the plains runs #3D5025 to #688740), a shade or two lighter where the blades catch
-# the daylight, so a curtain reads as the turf above spilling over the edge.
-TRAIL = {"a": "#2B3F1F", "b": "#3A5227",                                     # threads behind: deep, dark
-         "c": "#4A6630", "d": "#5B7C39", "e": "#6E9243", "f": "#84A850"}     # blades: shade, edge, face, lit
+# thin dark threads of grass behind them; the tips end at ragged heights in pale points. Its greens start from the
+# plains' grass (vanilla's grass tinted for the plains runs #3D5025 to #688740) and sit a step lighter and fresher, as
+# Taran picked on 1 Dec 2026 ("A lighter, fresher green"), so a curtain reads as young turf spilling over the edge.
+TRAIL = {"a": "#3A5427", "b": "#4C6C31",                                     # threads behind: deep, dark
+         "c": "#5E833A", "d": "#729C45", "e": "#89B352", "f": "#A3C863"}     # blades: shade, edge, face, lit
 TRAIL_BODY_1 = [
     "a.ec..ec..a.ec..",
     "b.fc..ec..b.ec..",

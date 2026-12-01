@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * Since 0.28.6 the den has a look of its own round it (Taran: "Can you improve the look of Mossback dens?", the card
  * picks in {@link DenLair}): the nest of moss bedding with a scoop for each lizard and its rim of heaped moss, and the
  * den's moss over the rock round it, floors, walls and ceilings. A frost family's den (the ground above it cold, {@link
- * MossbackDen#coldAbove}) is all of frost moss, its glow light blue. Since 0.31.4 a few vanilla bone blocks lie on the
+ * MossbackDen#coldAbove}) is all of frost moss, its glow light blue. Since 0.32.3 a few vanilla bone blocks lie on the
  * landing floor round the nest, each its own way, where the bone heap, the bone scraps, the shed skins, the spore stalks
  * and the claw marks were (Taran: "Scatter a few bone blocks instead.").
  * <p>

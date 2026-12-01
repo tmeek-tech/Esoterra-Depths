@@ -1,6 +1,6 @@
 """The Mossback dens' own blocks (Taran, 2026-11-30: "Can you improve the look of Mossback dens?"): the nest's
 bedding, and the den block in a frost family's frost moss. (The glowing spore stalks, the claw marks, the shed skins and
-the bone heap painted here left the game in 0.31.4, Taran: "In Mossback dens can you remove the bone piles, the bone
+the bone heap painted here left the game in 0.32.3, Taran: "In Mossback dens can you remove the bone piles, the bone
 scraps, the shed skin, the spore stalks, and the claw marks? Scatter a few bone blocks instead.")
 
 Painted like the mod's other 16 x 16 textures (plants.py's helpers): short ramps of shades, hard pixels, each texture a

@@ -1332,7 +1332,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     }
 
     /**
-     * The catch it brought home is eaten, leaving nothing (since 0.31.4, Taran's card pick: its bones once went among
+     * The catch it brought home is eaten, leaving nothing (since 0.32.3, Taran's card pick: its bones once went among
      * the den's scraps), and a roamer rests before going out again.
      */
     private void finishMeal() {

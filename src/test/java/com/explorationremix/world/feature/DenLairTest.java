@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The den gates' lairs ({@link DenLair}): where the den may go on the landing ring, the den's look since 0.28.6 (the
- * nest, its rim and scoops, and the moss) and since 0.31.4 the few bone blocks round it, all from the plan alone, and
+ * nest, its rim and scoops, and the moss) and since 0.32.3 the few bone blocks round it, all from the plan alone, and
  * the den's floor search against a made-up floor. Only the helper: DenLairFeature itself is a Feature, which needs the
  * game's registries.
  */

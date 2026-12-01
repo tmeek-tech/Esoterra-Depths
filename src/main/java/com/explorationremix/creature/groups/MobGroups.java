@@ -16,6 +16,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -33,13 +34,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -126,15 +127,18 @@ public final class MobGroups {
         if (!data.contains(TAG, Tag.TAG_COMPOUND)) return null;
         CompoundTag t = data.getCompound(TAG);
         if (!t.hasUUID("id")) return null;
-        Kind kind;
-        try {
-            kind = Kind.valueOf(t.getString("kind").toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        String saved = t.getString("kind");
+        Kind kind = Kind.saved(saved, mob instanceof AbstractSkeleton);
+        if (kind == null) return null;
         UUID id = t.getUUID("id");
+        int rank = t.getInt("rank");
+        if (MobGroupRules.LEGACY_UNDEAD.equals(saved)) {
+            // an old mixed group parts: its zombies and its skeletons each go on as a group of their own
+            id = UUID.nameUUIDFromBytes((id + "/" + kind.id()).getBytes(StandardCharsets.UTF_8));
+            tag(mob, id, kind, rank);
+        }
         Group g = GROUPS.computeIfAbsent(id, k -> new Group(k, kind));
-        return new Member(g, t.getInt("rank"));
+        return new Member(g, rank);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

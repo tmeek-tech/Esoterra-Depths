@@ -1027,7 +1027,7 @@ if __name__ == "__main__":
 
 # =============================================================================================== block and item textures
 # The den and the creatures' drops, painted like the mod's other 16 x 16 textures (tools/plants.py's helpers): short
-# ramps of shades, hard pixels. textures.py merges this table. (The bone scraps round a den left in 0.31.4.)
+# ramps of shades, hard pixels. textures.py merges this table. (The bone scraps round a den left in 0.32.3.)
 from plants import blank, put  # noqa: E402
 
 DEN_MOSS = ["#2F3E1E", "#3B4D24", "#4A5E2B", "#586E33", "#667D3B"]

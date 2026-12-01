@@ -369,7 +369,7 @@ public final class ERBlocks {
     // ---------------------------------------------------------------------------------- a den's look (0.28.6)
     // Taran: "Can you improve the look of Mossback dens?" Both laid by DenLairFeature round each den (world.feature.DenLair
     // plans where): the nest of bedding with a scoop for each lizard and its rim of heaped moss. The den's own litter drops
-    // nothing. (0.31.4 took out the bone scraps, the bone heap, the spore stalks, the claw marks and the shed skins for a
+    // nothing. (0.32.3 took out the bone scraps, the bone heap, the spore stalks, the claw marks and the shed skins for a
     // few vanilla bone blocks, Taran: "Scatter a few bone blocks instead."; old worlds' go quietly, ERRemaps.)
     /** The nest's bedding: four looks of moss and the same four of frost moss, thin litter with faint glowing specks. */
     public static final RegistryObject<Block> MOSSBACK_NEST = block("mossback_nest", () -> new DenLitterBlock.Nest(

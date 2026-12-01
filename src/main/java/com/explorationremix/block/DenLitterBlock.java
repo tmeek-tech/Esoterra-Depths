@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * bedding ({@link Nest}). It is thin litter and nothing else: no collision (the lizards' paths and everything else walk
  * through it), a one-pixel outline to aim at, and it lies only on a sturdy floor, like a carpet. {@link #FACING} turns
  * it and each kind's own look property picks its picture, so a nest never repeats one tile. (The skins the lizards shed
- * were a kind of it until 0.31.4, Taran: "In Mossback dens can you remove ... the shed skin".)
+ * were a kind of it until 0.32.3, Taran: "In Mossback dens can you remove ... the shed skin".)
  */
 public abstract class DenLitterBlock extends HorizontalDirectionalBlock {
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);

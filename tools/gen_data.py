@@ -22,6 +22,7 @@ import runes
 import rune_table_art
 import swings
 import amethyst_looks
+import undead_looks
 import check_data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -240,7 +241,7 @@ BLOCKS = {
     # (trampled, fronds dragged in, a lizard's scoop, gnawed bone) and the same four in frost moss, with faint glowing
     # specks (under the shader only the specks glow, shader_glow False); and the rim of heaped moss round it, piled in
     # layers like snow (kind layers). The bedding drops nothing, as the den doesn't, so nobody carries a den off.
-    # (0.31.4 took out the bone scraps, the bone heap, the spore stalks, the claw marks and the shed skins: a den has a
+    # (0.32.3 took out the bone scraps, the bone heap, the spore stalks, the claw marks and the shed skins: a den has a
     # few vanilla bone blocks instead. Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed
     # skin, the spore stalks, and the claw marks? Scatter a few bone blocks instead.")
     "mossback_nest": ("Mossback Nest", "litter", {"variants": 8, "shader_glow": False}),
@@ -1389,7 +1390,7 @@ def creature_data():
 
 
 # Entities that are not creatures (creatures.py names those): 0.5.1's lava bomb, thrown by the Caldera's eruptions.
-ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune"}
+ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune", "ground_heave": "Heaving Ground"}
 
 
 def lang(extra):
@@ -1506,6 +1507,8 @@ def main():
     names.update(runes.write_all(RES, write, tag))
     # 0.20.5: the rune table's pixel art (textures/gui)
     rune_table_art.write_all(ASSETS)
+    # the zombies' and skeletons' looks, four each (textures/entity/undead, undead_looks.py)
+    undead_looks.write_all(ASSETS)
     names.update({f"entity.{MOD}.{e}": n for e, n in ENTITY_NAMES.items()})
     creature_data()
     ruin_loot()

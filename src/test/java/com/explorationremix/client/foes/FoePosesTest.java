@@ -22,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The vanilla foes' natural motion (0.29.3): its springs and its bend maths, and its poses on vanilla's own models (see
  * {@link FoeStage}): feet that stay on the ground as a body bends and walks, no jumps when a move is broken off, a
- * picture that holds still, a blow that rocks it away from where it came from, nothing that ever runs off to NaN.
+ * picture that holds still, a blow that rocks it away from where it came from, nothing that ever runs off to NaN; and
+ * (0.31.8) wind-ups a little smaller than their full pose, with the blows unchanged.
  */
 class FoePosesTest {
     /** Frames a second the tests are drawn at (a tick is 50 ms). */
@@ -218,6 +219,40 @@ class FoePosesTest {
         assertEquals(a.motion.lean.x, b.motion.lean.x, 1.0E-4F);
         float[] pa = arms(a), pb = arms(b);
         for (int i = 0; i < pa.length; i++) assertEquals(pb[i], pa[i], 1.0E-4F, "arm channel " + i);
+    }
+
+    @Test
+    void aWindUpGoesThreeQuartersOfTheWayAndTheBlowLandsInFull() {
+        // the same zombie three times, held at the end of its slam's wind-up: its full cocked pose (as 0.29.3 drew it),
+        // as now, and with no wind-up at all (the base the cocked pose is drawn from)
+        FoeStage.Mob full = zombie(15L, false), now = zombie(15L, false), none = zombie(15L, false);
+        full.d.windup = 1.0F;
+        none.d.windup = 0.0F;
+        FoeStage.Mob[] all = {full, now, none};
+        for (FoeStage.Mob x : all) {
+            x.d.held = true;
+            FoeStage.move(x.d, 10.0F, 0.0F, FoeMove.SLAM, 10, 4, 10);
+            at(x, 10.0F);
+        }
+        float k = FoePoses.WINDUP;
+        assertTrue(k > 0.6F && k < 0.9F, "a little smaller, not much: " + k);
+        float leanFull = full.motion.lean.x - none.motion.lean.x, leanNow = now.motion.lean.x - none.motion.lean.x;
+        assertTrue(leanFull < -8.0F, "the full wind-up arches it back: " + leanFull);
+        assertEquals(k * leanFull, leanNow, 0.05F, "its arch back");
+        float[] af = arms(full), an = arms(now), a0 = arms(none);
+        for (int i : new int[]{0, 3}) {
+            assertTrue(af[i] - a0[i] < -0.5F, "the full wind-up raises its arms: channel " + i);
+            assertEquals(k * (af[i] - a0[i]), an[i] - a0[i], 0.02F, "its arms raised, channel " + i);
+        }
+        // and the blow is the same blow, landing where it always did
+        for (FoeStage.Mob x : all) {
+            FoeStage.move(x.d, 14.0F, 0.0F, FoeMove.SLAM, 10, 4, 10);
+            at(x, 14.0F);
+        }
+        assertEquals(full.motion.lean.x, now.motion.lean.x, 1.0E-3F, "its lean in the blow");
+        af = arms(full);
+        an = arms(now);
+        for (int i = 0; i < af.length; i++) assertEquals(af[i], an[i], 1.0E-3F, "its arms in the blow, channel " + i);
     }
 
     @Test

@@ -45,8 +45,8 @@ import java.util.UUID;
 /**
  * Brings vanilla's hostile mobs out in groups, each kind in its home, by the rules of {@link MobGroupRules}, in place of
  * vanilla's scattered spawns (which {@link VanillaMonsterFilter} takes off). Its own spawner run from the server tick,
- * like the Blue Reaches' one, so a group comes out whole, mixed where it is meant to be (zombies with skeletons) and only
- * where its kind lives.
+ * like the Blue Reaches' one, so a group comes out whole, of one kind (zombies, or skeletons, never the two together)
+ * and only where its kind lives.
  *
  * <p>Once a second it looks round each player (staggered) at three kinds of place: the ground on a ring
  * {@link MobGroupRules#NEAR} to {@link MobGroupRules#SURFACE_FAR} blocks round the player, a cave floor round it, and the
@@ -347,21 +347,12 @@ public final class MobGroupSpawner {
         MobHomes.Weights w = MobHomes.weights(level.getBiome(at).value());
         List<EntityType<? extends Mob>> out = new ArrayList<>(size);
         switch (kind) {
-            case UNDEAD -> {
-                // a skeleton leads: it keeps out of the sun, and the zombies keep with it
-                int skeletons = MobGroupRules.skeletons(size, r.nextDouble());
-                List<EntityType<? extends Mob>> rest = new ArrayList<>(size);
-                for (int i = 1; i < skeletons; i++) rest.add(EntityType.SKELETON);
-                for (int i = skeletons; i < size; i++) rest.add(zombie(w, r));
-                for (int i = rest.size() - 1; i > 0; i--) {
-                    int j = r.nextInt(i + 1);
-                    EntityType<? extends Mob> t = rest.get(i);
-                    rest.set(i, rest.get(j));
-                    rest.set(j, t);
-                }
-                out.add(EntityType.SKELETON);
-                out.addAll(rest);
+            case ZOMBIES -> {
+                // a zombie leads; a zombie villager may walk among the rest
+                out.add(EntityType.ZOMBIE);
+                for (int i = 1; i < size; i++) out.add(zombie(w, r));
             }
+            case SKELETONS -> fill(out, EntityType.SKELETON, size);
             case SPIDERS -> {
                 out.add(EntityType.SPIDER);
                 for (int i = 1; i < size; i++) out.add(spider(w, r));

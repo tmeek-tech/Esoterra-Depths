@@ -45,7 +45,7 @@ class ERRemapsTest {
 
     @Test
     void theDensLitterAndMarksGoQuietly() {
-        // 0.31.4 (Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed skin, the spore stalks,
+        // 0.32.3 (Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed skin, the spore stalks,
         // and the claw marks? Scatter a few bone blocks instead.")
         for (String b : new String[]{"bone_scraps", "bone_pile", "shed_skin", "spore_stalks", "frost_spore_stalks", "claw_marks"}) {
             assertEquals("", ERRemaps.blockTo(b), b);
