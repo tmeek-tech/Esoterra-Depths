@@ -52,9 +52,12 @@ class SwingRulesTest {
     }
 
     @Test
-    void onlySwordsMakeJumpAttacksAndTheyComeOutOfTheChainsCooldownToo() {
+    void swordsAndAxesMakeJumpAttacksAndTheyComeOutOfTheChainsCooldownToo() {
+        // Taran 2026-12-01: an axe's is its slam, followed by the axe's own heavy cooldown
         SwingRules.State axe = new SwingRules.State();
-        assertFalse(SwingRules.land(axe, WeaponProfile.AXE, SwingKind.JUMP, 1, 100), "an axe has no jump attack");
+        assertTrue(SwingRules.land(axe, WeaponProfile.AXE, SwingKind.JUMP, 1, 100), "an axe's slam");
+        assertFalse(SwingRules.land(axe, WeaponProfile.AXE, SwingKind.JUMP, 2, 130), "not another in its cooldown");
+        assertTrue(SwingRules.land(axe, WeaponProfile.AXE, SwingKind.LIGHT, 2, 100 + WeaponProfile.AXE.heavyCooldown() + WeaponProfile.AXE.lightWindup()));
         SwingRules.State s = new SwingRules.State();
         long t = 100;
         for (int i = 1; i <= 3; i++) {
