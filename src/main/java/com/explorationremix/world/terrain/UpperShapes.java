@@ -258,7 +258,7 @@ public final class UpperShapes {
     private final RiverField rivers;
     /** Whether the shapes keep off the rivers (the config's choice; off, they run through them as before 0.30.3). */
     private final boolean keepRivers;
-    /** Whether the warrens keep off the sea (the config's choice; off, they run on under it as before 0.31.3). */
+    /** Whether the warrens keep off the sea (the config's choice; off, they run on under it as before 0.31.8). */
     private final boolean keepSeas;
     public final boolean warrens, rifts, halls, sinkholes;
     /** Vanilla's worm tunnels (the cave carver) above the old floor: off unless asked for (the canyons stay). */

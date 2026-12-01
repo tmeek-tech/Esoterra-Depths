@@ -229,7 +229,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     mouths, ravines and skylights deep snow and drifts, ice over the water, packed ice in the walls, Immersive
     Weathering's icicles in clusters, hoarfrost in big patches and giant icicles; further in it thaws to blue frost
     moss and limestone, and only deep inside grow frosty ferns, frost asters, snowbells and frostberry vines.
-    Their tunnels keep off the sea (0.31.3): over the last 70 or so blocks before an ocean or a beach they thin out,
+    Their tunnels keep off the sea (0.31.8): over the last 70 or so blocks before an ocean or a beach they thin out,
     bending round in loops and coming back (none nearer than about 20 blocks), so none runs on bare under the sea
     floor any more and none ends blind at a coast; they still pass under rivers. `keepOffSeas` (under `upperCaves` in
     `explorationremix-world.toml`) turns it off.
