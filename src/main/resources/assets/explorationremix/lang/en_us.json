@@ -130,6 +130,7 @@
   "entity.explorationremix.firefly_swarm": "Blue Fireflies",
   "entity.explorationremix.freed_rune": "Freed Rune",
   "entity.explorationremix.giant_skein": "Giant Skein",
+  "entity.explorationremix.ground_heave": "Heaving Ground",
   "entity.explorationremix.lava_bomb": "Lava Bomb",
   "entity.explorationremix.mossback": "Mossback",
   "entity.explorationremix.rune_bolt": "Rune Bolt",
@@ -439,6 +440,7 @@
   "subtitles.explorationremix.swing.charge": "Blade gathers",
   "subtitles.explorationremix.swing.heavy": "Blade chops",
   "subtitles.explorationremix.swing.light": "Blade swishes",
+  "subtitles.explorationremix.swing.slam": "Axe slams the ground",
   "subtitles.explorationremix.swing.smash": "Blade smashes down",
   "subtitles.explorationremix.swing.thrust": "Blade thrusts"
 }

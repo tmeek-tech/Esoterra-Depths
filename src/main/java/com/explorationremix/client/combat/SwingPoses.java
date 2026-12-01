@@ -2,6 +2,7 @@ package com.explorationremix.client.combat;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.SwingAnim.Body;
+import com.explorationremix.combat.swing.SwingKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -62,6 +63,16 @@ public final class SwingPoses {
         // the other arm follows the body round
         ModelPart other = right ? m.leftArm : m.rightArm;
         other.yRot += w * by;
+        if (s.kind == SwingKind.JUMP && s.weapon.slam()) {
+            // an axe's slam: both hands on the handle, the other arm the swinging one's mirror, as far as the slam's own
+            // wind-up has risen (it began as a light swing, one-handed)
+            float tau = s.cancelAt >= 0.0F ? s.cancelAt - s.start : Math.max(0.0F, now - s.start);
+            float k = w * SwingAnim.easeOut(SwingAnim.risen(s.shape(), tau));
+            other.xRot = Mth.lerp(k, other.xRot, arm.xRot);
+            other.yRot = Mth.lerp(k, other.yRot, 2.0F * by - arm.yRot);
+            other.zRot = Mth.lerp(k, other.zRot, -arm.zRot);
+            other.z += k * b.armForward();
+        }
     }
 
     /**
@@ -140,6 +151,12 @@ public final class SwingPoses {
             w = SwingAnim.bodyWeight(s.shape(), Math.max(0.0F, now - s.start));
         }
         if (w <= 0.0F) return 0.0F;
+        if (s.kind == SwingKind.JUMP && s.weapon.slam()) {
+            // an axe's slam: raised with its head back over the shoulders, then driven down into the ground ahead
+            float tau = s.cancelAt >= 0.0F ? s.cancelAt - s.start : Math.max(0.0F, now - s.start);
+            float light = (s.lightCombo >= s.weapon.chain() - 1 ? 0.55F : 0.75F) * armX;
+            return w * SwingAnim.slamGrip(s.shape(), tau, light);
+        }
         float k = switch (s.kind) {
             case STRONG -> 1.0F;
             // the smash falls point first, as the chop does

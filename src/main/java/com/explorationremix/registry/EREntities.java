@@ -14,6 +14,7 @@ import com.explorationremix.creature.BatColony;
 import com.explorationremix.creature.MossbackEntity;
 import com.explorationremix.creature.SkeinEntity;
 import com.explorationremix.creature.StiltMantisEntity;
+import com.explorationremix.entity.GroundHeave;
 import com.explorationremix.entity.LavaBomb;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -172,6 +173,15 @@ public final class EREntities {
     public static final RegistryObject<EntityType<LavaBomb>> LAVA_BOMB = ENTITIES.register("lava_bomb", () ->
             EntityType.Builder.<LavaBomb>of(LavaBomb::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(10).updateInterval(2)
                     .fireImmune().noSave().build(ExplorationRemix.MOD_ID + ":lava_bomb"));
+
+    /**
+     * The ground heaving round an axe's slam (2026-12-01, entity.GroundHeave): made by each client that sees the slam and
+     * never anywhere else, so never saved, summoned or sent; registered on both sides all the same, as every entity type
+     * must be.
+     */
+    public static final RegistryObject<EntityType<GroundHeave>> GROUND_HEAVE = ENTITIES.register("ground_heave", () ->
+            EntityType.Builder.<GroundHeave>of(GroundHeave::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4)
+                    .fireImmune().noSave().noSummon().build(ExplorationRemix.MOD_ID + ":ground_heave"));
 
     public static void onAttributes(EntityAttributeCreationEvent e) {
         e.put(MOSSBACK.get(), MossbackEntity.attributes().build());
