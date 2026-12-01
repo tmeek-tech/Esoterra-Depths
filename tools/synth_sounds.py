@@ -2,7 +2,8 @@
 """Makes Exploration Remix's first ambient sounds from scratch: wind, birds, drips with echoes, bubbling hot springs, the
 distant roar of falling water and the basalt rumble (since 0.20.9 only the drips, the roar and the rolls of rumbling are
 still saved: see RETIRED; synth_layer_sounds.py makes each layer's own ambience; since 0.31.2 the drips are splashes,
-drip_splash and echo_splash, for the ringing drips read as birds). Every loop is built to repeat seamlessly (its noise and its
+drip_splash and echo_splash, for the ringing drips read as birds, and since 0.31.9 the upper caves' are a soft plop,
+drip_plop). Every loop is built to repeat seamlessly (its noise and its
 events wrap around the loop's end). Deterministic: the same script gives the same sounds.
 
 Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/ambient/*.ogg.
@@ -333,6 +334,13 @@ def unit(x):
     return x / (np.max(np.abs(x)) + 1e-12)
 
 
+def filt_lin(x, shape, k=4096):
+    """filt for a one-shot that starts at its first sample: padded at both ends, so the zero-phase filter's lead-in
+    before the onset falls in the front pad and is dropped, instead of wrapping round to the end. Padded at the end
+    only, as 0.31.2's cave_drip had it, that lead-in came back as a tick half a second after every upper caves splash."""
+    return filt(np.pad(x, (k, k)), shape)[k:]
+
+
 def burst(rng, seconds, tau, shape, pad=8192):
     """Noise {seconds} long dying away with time constant {tau}, through the magnitude response {shape} (padded, so the
     circular filter's ring cannot wrap round onto its start)."""
@@ -396,8 +404,8 @@ def cave_drip(rng, db=-24.0):
     early reflections off the near rock and a short tail. No big echoes: those are the Blue Reaches'."""
     body, rg = splash(rng)
     dull = lowpass(rng.uniform(5500, 7500), 1)
-    body = filt(np.pad(body, (0, 4096)), dull)
-    rg = filt(np.pad(rg, (0, 4096)), dull)
+    body = filt_lin(body, dull)
+    rg = filt_lin(rg, dull)
     n = int(1.3 * SR)
     direct, dry = np.zeros(n), np.zeros(n)
     at = int(LEAD * SR)
@@ -408,8 +416,8 @@ def cave_drip(rng, db=-24.0):
         t += rng.uniform(0.006, 0.018)
         g = 0.35 * 0.7 ** k
         ref = lowpass(4000 - 900 * k, 1)
-        add_clipped(direct, filt(np.pad(body, (0, 4096)), ref)[:len(body)] * g, at + int(t * SR))
-        add_clipped(dry, filt(np.pad(rg, (0, 4096)), ref)[:len(rg)] * g, at + int(t * SR))
+        add_clipped(direct, filt_lin(body, ref)[:len(body)] * g, at + int(t * SR))
+        add_clipped(dry, filt_lin(rg, ref)[:len(rg)] * g, at + int(t * SR))
     tail = convolve(direct, reverb_ir(1.2, rng, 0.28, lp=3200))[:n] * 0.32
     return fade_edges(level_short(direct + dry + tail, db), 0.002)
 
@@ -434,12 +442,57 @@ def echo_splash(rng, db=-21.0):
     return fade_edges(level_short(wet + dry + tail, db), 0.003)
 
 
+# Then Taran: "Can you make two more options for each of those two layers please?" Each layer got two more, previewed
+# over its own background and put on cards: for the upper caves a soft plop and a short trickle, for the Blue Reaches a
+# deep plunk in a vast hall and an echo rolling between far walls. Until Taran picks, the recommended ones are built:
+# the soft plop up top (the gentlest, least like a bird) and the Blue Reaches keep their splash. The others' makers are
+# kept with the previews (project files, drips-options/options.py) to build if picked.
+
+def plop_drop(rng):
+    """A drop into a small, deep puddle close by: a soft tup, the round knock of the water closing over it, a breath of
+    low noise under it and one or two tiny droplets. Lower and rounder than the splash, hardly any spray; the knock is
+    gone within a few cycles, so it is heard as a plop, not a note."""
+    n = int(0.3 * SR)
+    body = np.zeros(n)
+    fc = rng.uniform(900, 1400)
+    add_clipped(body, unit(burst(rng, 0.012, rng.uniform(0.0008, 0.0014),
+                                 lambda f: bandpass(fc, 0.6)(f) * lowpass(4000, 2)(f))) * 0.8, 0)
+    add_clipped(body, plop(rng.uniform(140, 210), rng.uniform(0.2, 0.35), rng.uniform(0.0045, 0.0065), seconds=0.1)
+                * rng.uniform(0.55, 0.75), int(rng.uniform(0.0015, 0.003) * SR))
+    add_clipped(body, unit(burst(rng, 0.03, rng.uniform(0.004, 0.006), lowpass(600, 2))) * rng.uniform(0.25, 0.35),
+                int(0.001 * SR))
+    t = rng.uniform(0.05, 0.08)
+    for k in range(int(rng.integers(1, 3))):
+        fd = rng.uniform(1500, 2800)
+        d = unit(burst(rng, 0.005, rng.uniform(0.0004, 0.0008), bandpass(fd, 0.7)))
+        add_clipped(body, d * rng.uniform(0.05, 0.1) * 0.7 ** k, int(t * SR))
+        t += rng.uniform(0.03, 0.07)
+    return body
+
+
+def cave_plop(rng, db=-24.0):
+    """The soft plop a few blocks off in an upper cave: dulled a little, two close reflections and a short, dark tail."""
+    body = filt_lin(plop_drop(rng), lowpass(rng.uniform(4500, 6000), 1))
+    n = int(1.0 * SR)
+    direct = np.zeros(n)
+    at = int(LEAD * SR)
+    add_clipped(direct, body, at)
+    t = 0.0
+    for k in range(2):
+        t += rng.uniform(0.004, 0.010)
+        add_clipped(direct, filt_lin(body, lowpass(3000 - 800 * k, 1))[:len(body)] * 0.3 * 0.65 ** k, at + int(t * SR))
+    tail = convolve(direct, reverb_ir(0.8, rng, 0.16, lp=2500))[:n] * 0.22
+    return fade_edges(level_short(direct + tail, db), 0.002)
+
+
 # Made but no longer saved since 0.20.9, when each layer got its own ambience (synth_layer_sounds.py): the upper caves'
 # wind and birds (now crickets), the Deep Gardens' drips and hot springs (now a hush) and the old basalt rumble (almost
-# all below 20 Hz, so never heard); and since 0.31.2 the ringing drips, the upper caves' and the Blue Reaches' echoing
-# ones (now splashes, made at the end). Still made, so the random numbers the kept sounds draw stay the same.
+# all below 20 Hz, so never heard); since 0.31.2 the ringing drips, the upper caves' and the Blue Reaches' echoing
+# ones (now splashes, made at the end); and since 0.31.9 the upper caves' splashes (now the soft plop). Still made, so
+# the random numbers the kept sounds draw stay the same.
 RETIRED = {"upper_wind", "bird1", "bird2", "bird3", "bird4", "gardens_drips", "springs_bubbling", "basalt_rumble",
-           "drip1", "drip2", "drip3", "drip4", "echo_drip1", "echo_drip2", "echo_drip3", "echo_drip4"}
+           "drip1", "drip2", "drip3", "drip4", "echo_drip1", "echo_drip2", "echo_drip3", "echo_drip4",
+           "drip_splash1", "drip_splash2", "drip_splash3", "drip_splash4"}
 
 
 def keep(name, x, quality=4):
@@ -465,9 +518,13 @@ def main():
     # 0.31.2: the drips again, as splashes, from a seed of their own
     srng = np.random.default_rng(20261201)
     for k in range(1, 5):
-        save(f"drip_splash{k}", cave_drip(srng))
+        keep(f"drip_splash{k}", cave_drip(srng))
     for k in range(1, 5):
         save(f"echo_splash{k}", echo_splash(srng))
+    # 0.31.9: the upper caves' drips as a soft plop, from a seed of its own
+    prng = np.random.default_rng(20261202)
+    for k in range(1, 5):
+        save(f"drip_plop{k}", cave_plop(prng))
 
 
 if __name__ == "__main__":

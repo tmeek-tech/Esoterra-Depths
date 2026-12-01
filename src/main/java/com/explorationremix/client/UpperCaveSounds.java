@@ -59,7 +59,7 @@ import java.util.Set;
  *     sings again once they have been 10 blocks off for three seconds; it is let go past 28 blocks or when the chorus
  *     fades. Out of sight behind rock it is softer. 0.28.1 to 0.30.4 left these out, taken for the bird noises Taran
  *     asked to be rid of; they came back in 0.30.5 (Taran: "It wasn't the cricket noises. The upper caves still have
- *     bird chirps."). The chirps were the caves' water drips, a ringing tone before 0.31.2 (splashes since).</li>
+ *     bird chirps."). The chirps were the caves' water drips, a ringing tone before 0.31.2 (a soft plop since 0.31.9).</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)

@@ -37,20 +37,20 @@
   "ambient.upper.additions": {
     "sounds": [
       {
-        "name": "explorationremix:ambient/drip_splash1",
-        "volume": 0.65
+        "name": "explorationremix:ambient/drip_plop1",
+        "volume": 0.54
       },
       {
-        "name": "explorationremix:ambient/drip_splash2",
-        "volume": 0.65
+        "name": "explorationremix:ambient/drip_plop2",
+        "volume": 0.54
       },
       {
-        "name": "explorationremix:ambient/drip_splash3",
-        "volume": 0.65
+        "name": "explorationremix:ambient/drip_plop3",
+        "volume": 0.54
       },
       {
-        "name": "explorationremix:ambient/drip_splash4",
-        "volume": 0.65
+        "name": "explorationremix:ambient/drip_plop4",
+        "volume": 0.54
       }
     ],
     "subtitle": "subtitles.explorationremix.ambient.upper.additions"
