@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes Exploration Remix's first ambient sounds from scratch: wind, birds, drips with echoes, bubbling hot springs, the
 distant roar of falling water and the basalt rumble (since 0.20.9 only the drips, the roar and the rolls of rumbling are
-still saved: see RETIRED; synth_layer_sounds.py makes each layer's own ambience; since 0.30.7 the drips are splashes,
+still saved: see RETIRED; synth_layer_sounds.py makes each layer's own ambience; since 0.30.9 the drips are splashes,
 drip_splash and echo_splash, for the ringing drips read as birds). Every loop is built to repeat seamlessly (its noise and its
 events wrap around the loop's end). Deterministic: the same script gives the same sounds.
 
@@ -298,7 +298,7 @@ def rumble(rng, seconds=4.5):
     return fade_edges(normalize_peak(x, -2.0), 0.05)
 
 
-# ----------------------------------------------------------------------------------------------- splashes (0.30.7)
+# ----------------------------------------------------------------------------------------------- splashes (0.30.9)
 # Taran (1 Dec 2026): "It's a single chirp with a randomized pitch." and "The subtitles say water drips." The drip above
 # is a pure tone rising by half again in its first hundredth of a second and ringing on for a tenth, at one of four
 # pitches picked at random, and its files were 25 dB louder than vanilla's drips: a bird's chirp. Then "Actually can you
@@ -436,7 +436,7 @@ def echo_splash(rng, db=-21.0):
 
 # Made but no longer saved since 0.20.9, when each layer got its own ambience (synth_layer_sounds.py): the upper caves'
 # wind and birds (now crickets), the Deep Gardens' drips and hot springs (now a hush) and the old basalt rumble (almost
-# all below 20 Hz, so never heard); and since 0.30.7 the ringing drips, the upper caves' and the Blue Reaches' echoing
+# all below 20 Hz, so never heard); and since 0.30.9 the ringing drips, the upper caves' and the Blue Reaches' echoing
 # ones (now splashes, made at the end). Still made, so the random numbers the kept sounds draw stay the same.
 RETIRED = {"upper_wind", "bird1", "bird2", "bird3", "bird4", "gardens_drips", "springs_bubbling", "basalt_rumble",
            "drip1", "drip2", "drip3", "drip4", "echo_drip1", "echo_drip2", "echo_drip3", "echo_drip4"}
@@ -462,7 +462,7 @@ def main():
     keep("basalt_rumble", basalt_rumble(rng), 3)
     for k in range(1, 3):
         keep(f"rumble{k}", rumble(rng))
-    # 0.30.7: the drips again, as splashes, from a seed of their own
+    # 0.30.9: the drips again, as splashes, from a seed of their own
     srng = np.random.default_rng(20261201)
     for k in range(1, 5):
         save(f"drip_splash{k}", cave_drip(srng))

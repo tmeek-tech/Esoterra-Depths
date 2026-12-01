@@ -35,9 +35,9 @@ EVENTS = {
     # cave) singing now and then from the rock near you, which goes quiet as you come close (positional, mono; card pick
     # "Yes, it goes quiet"). That cricket was out from 0.28.1 to 0.30.4, taken for the bird noises Taran asked to be rid
     # of (Taran: "It wasn't the cricket noises"). Made by synth_layer_sounds.py, like everything new in 0.20.9. The mod's
-    # own upper caves keep their water drips as additions; until 0.30.6 those were a ringing tone that rose as it went,
+    # own upper caves keep their water drips as additions; until 0.30.8 those were a ringing tone that rose as it went,
     # the bird chirps themselves (Taran: "It's a single chirp with a randomized pitch." "The subtitles say water drips."),
-    # and since 0.30.7 they are splashes (synth_sounds.py drip_splash), softer, about 11 dB under the old ones.
+    # and since 0.30.9 they are splashes (synth_sounds.py drip_splash), softer, about 11 dB under the old ones.
     "ambient.upper.crickets": [own("crickets_loop", 0.75, stream=True)],
     "ambient.upper.cricket": [own(f"cricket{i}", 0.5, attenuation_distance=24) for i in range(1, 5)],
     "ambient.upper.additions": [own(f"drip_splash{i}", 0.65) for i in range(1, 5)],
@@ -59,7 +59,7 @@ EVENTS = {
     # cave: they play on the blocks channel, where Sound Physics gives them the place's own echo.
     "lake_ice.crack": [own(f"lake_crack{i}", 0.9, attenuation_distance=20) for i in range(1, 5)],
     "lake_ice.song": [own(f"lake_song{i}", 1.0, attenuation_distance=48) for i in range(1, 4)],
-    # Blue Reaches: a distant roar of falling water, and now and then a drip echoing off far walls: since 0.30.7 a splash
+    # Blue Reaches: a distant roar of falling water, and now and then a drip echoing off far walls: since 0.30.9 a splash
     # under the old echoes (Taran: "Actually can you redo the Blue Reaches drips?"), no longer the upper caves' ringing
     # tone, lower; about 10 dB softer than before.
     "ambient.blue.loop": [own("blue_roar", 0.7, stream=True)],
@@ -241,7 +241,7 @@ CREATURE_SUBTITLES.update(FIREFLY_SUBTITLES)
 # BURST_REACH) and fading over all of it, so it carries down the tunnels ahead of the Mossback; the softer rush of the
 # stream pouring past. A colony hanging overhead squeaks now and then since 0.30.5 with vanilla's own bat sound (played
 # straight from BatColony, so nothing here; Taran's pick): its thin chitter before (0.25.3 to 0.30.4, close under it,
-# 12 blocks) was taken for the Upper Caves' bird chirps, which turned out to be the drips (0.30.7).
+# 12 blocks) was taken for the Upper Caves' bird chirps, which turned out to be the drips (0.30.9).
 BAT_EVENTS = {
     "cave_bats.burst": creature("burst", 3, 1.0, who="cave_bats"),
     "cave_bats.flight": creature("flight", 3, 1.0, who="cave_bats"),

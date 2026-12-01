@@ -53,7 +53,7 @@ public final class ERSounds {
     // The Upper Caves: crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves, a stereo bed and a
     // cricket (two in a big cave) singing now and then on the rock near the player, which goes quiet as they come close
     // (out from 0.28.1 to 0.30.4, taken for the bird noises); the mod's upper caves' water drips (their biomes'
-    // additions), which were those bird noises until 0.30.6, a ringing tone, and are splashes since 0.30.7.
+    // additions), which were those bird noises until 0.30.8, a ringing tone, and are splashes since 0.30.9.
     public static final RegistryObject<SoundEvent> UPPER_CRICKETS = register("ambient.upper.crickets");
     public static final RegistryObject<SoundEvent> UPPER_CRICKET = register("ambient.upper.cricket");
     public static final RegistryObject<SoundEvent> UPPER_ADDITIONS = register("ambient.upper.additions");
@@ -106,7 +106,7 @@ public final class ERSounds {
     // The Cave Bats (creature.BatColony, 0.25.3; tools/synth_creature_sounds.py bat makes them): the rush of a colony's
     // wings bursting off its roost, heard down the tunnels (40 blocks), and the softer rush of the stream going by. A
     // colony hanging overhead squeaks now and then with vanilla's own bat sound since 0.30.5 (Taran's pick): its thin
-    // chittering before (0.25.3 to 0.30.4) was taken for the Upper Caves' bird chirps, which were the drips (0.30.7).
+    // chittering before (0.25.3 to 0.30.4) was taken for the Upper Caves' bird chirps, which were the drips (0.30.9).
     public static final RegistryObject<SoundEvent> BAT_BURST = register("cave_bats.burst");
     public static final RegistryObject<SoundEvent> BAT_FLIGHT = register("cave_bats.flight");
 
