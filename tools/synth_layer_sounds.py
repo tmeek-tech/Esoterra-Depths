@@ -5,8 +5,10 @@ Taran (23 Nov 2026): "Change bird noises in the Upper Caves to calm, atmospheric
 should be quiet and the Basalt Galleries should have a low rumble."
 
 - Upper Caves: a soft far chorus of tree crickets echoing in a big cave (crickets_loop; Taran chose the chorus alone
-  over one with slow field crickets nearer in the loop). The single nearer crickets set on the rock round the player
-  (cricket1-4) went in 0.28.1 (Taran: "remove ... the bird noises in the upper caves").
+  over one with slow field crickets nearer in the loop), and single nearer crickets (cricket1-4, mono, so the game can
+  set them on the rock round the player, where they go quiet as you come close). They were left out from 0.28.1 to
+  0.30.4, taken for "the bird noises in the upper caves", and came back in 0.30.5 (Taran: "It wasn't the cricket
+  noises. The upper caves still have bird chirps.": those were the bat roosts' chitter, synth_creature_sounds.py).
 - Frozen caves (the Frozen Root Vaults and the Frost Fern Grottos): no crickets in the cold, a thin draft (cold_draft).
   Their ice ticks (ice_tick1-3) and far singing (ice_song1-3) went in 0.28.1 (Taran: "make the ice cracking noises only
   play when you're over a lake"): the lake ice has its own now, below.
@@ -611,10 +613,11 @@ def main():
     crng = np.random.default_rng(7)
     loop = crickets_loop(crng, "chorus")  # the page's "far chorus only" clip, Taran's pick
     save_ogg("crickets_loop", loop, 3)
-    # The sounds retired in 0.28.1 (the near crickets, the frozen caves' ice ticks and songs, the vents' simmer) are still
-    # made, though no longer saved, so that every sound after them comes out as it was heard.
+    # The near crickets, left out from 0.28.1 and saved again since 0.30.5, come out as they were.
     for k, (f0, period, chirps, syl) in enumerate(((3600, 1.1, 5, 3), (3950, 0.95, 6, 3), (3380, 1.3, 4, 4), (3750, 1.0, 5, 4)), 1):
-        near_cricket(rng, f0, period, chirps, syl)
+        save_ogg(f"cricket{k}", near_cricket(rng, f0, period, chirps, syl))
+    # The sounds retired in 0.28.1 (the frozen caves' ice ticks and songs, the vents' simmer) are still made, though no
+    # longer saved, so that every sound after them comes out as it was heard.
     save_ogg("cold_draft", cold_draft(rng), 3)
     old_ticks = [ice_tick(rng) for _ in range(3)]
     old_songs = [ice_song(rng) for _ in range(3)]

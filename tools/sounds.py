@@ -31,11 +31,13 @@ EVENTS = {
     # Upper Caves (0.20.9, Taran: "Change bird noises in the Upper Caves to calm, atmospheric cricket noises"): no biome
     # plays a loop here any more. The client's UpperCaveSounds plays the crickets in the mod's own upper caves, where
     # the birds were (card pick "Only where the birds were", 0.21.1; the client config can add the pack's own caves): a
-    # stereo bed, a soft far chorus of tree crickets (card pick "Far chorus only"). 0.28.1 (Taran: "remove ... the bird
-    # noises in the upper caves"): the single crickets that sang now and then from the rock near you, slow pure chirps
-    # that read as a bird calling, are gone. The mod's own upper caves keep their water drips as additions. Made by
-    # synth_layer_sounds.py, like everything new in 0.20.9.
+    # stereo bed, a soft far chorus of tree crickets (card pick "Far chorus only"), and a single cricket (two in a big
+    # cave) singing now and then from the rock near you, which goes quiet as you come close (positional, mono; card pick
+    # "Yes, it goes quiet"). That cricket was out from 0.28.1 to 0.30.4, taken for the bird noises Taran asked to be rid
+    # of; they were the bat roosts' chitter (Taran: "It wasn't the cricket noises"). The mod's own upper caves keep their
+    # water drips as additions. Made by synth_layer_sounds.py, like everything new in 0.20.9.
     "ambient.upper.crickets": [own("crickets_loop", 0.75, stream=True)],
+    "ambient.upper.cricket": [own(f"cricket{i}", 0.5, attenuation_distance=24) for i in range(1, 5)],
     "ambient.upper.additions": [own(f"drip{i}", 0.5) for i in range(1, 5)],
     # The frozen caves (the Frozen Root Vaults and the Frost Fern Grottos; Taran's card pick "Cold and still"): no
     # crickets in the cold, a thin draft. 0.28.1 (Taran: "make the ice cracking noises only play when you're over a
@@ -76,7 +78,7 @@ EVENTS = {
 }
 
 SUBTITLES = {
-    "ambient.upper.crickets": "Crickets chirp",
+    "ambient.upper.crickets": "Crickets chirp", "ambient.upper.cricket": "A cricket chirps",
     "ambient.upper.additions": "Water drips",
     "ambient.frozen.loop": "A cold draft blows",
     "ambient.gardens.loop": "Air stirs", "ambient.gardens.additions": "A vent sighs far off",
@@ -233,16 +235,16 @@ CREATURE_SUBTITLES.update(FIREFLY_SUBTITLES)
 # 0.25.3's Cave Bats (tools/synth_creature_sounds.py bat): the rush of a colony's wings bursting off its roost, played
 # loud enough to be sent 40 blocks (a sound's reach is sixteen blocks times the volume it is played at, BatColony
 # BURST_REACH) and fading over all of it, so it carries down the tunnels ahead of the Mossback; the softer rush of the
-# stream pouring past; and the thin chitter of a colony overhead, heard only close under it (12 blocks).
+# stream pouring past. A colony hanging overhead squeaks now and then since 0.30.5 with vanilla's own bat sound (played
+# straight from BatColony, so nothing here): its thin chitter before (0.25.3 to 0.30.4, close under it, 12 blocks) was
+# the Upper Caves' bird chirps (Taran: "The upper caves still have bird chirps").
 BAT_EVENTS = {
     "cave_bats.burst": creature("burst", 3, 1.0, who="cave_bats"),
     "cave_bats.flight": creature("flight", 3, 1.0, who="cave_bats"),
-    "cave_bats.chitter": creature("chitter", 4, 1.0, 12, who="cave_bats"),
 }
 BAT_SUBTITLES = {
     "cave_bats.burst": "Bats burst from the roost",
     "cave_bats.flight": "Bats stream past",
-    "cave_bats.chitter": "Bats chitter",
 }
 CREATURE_EVENTS.update(BAT_EVENTS)
 CREATURE_SUBTITLES.update(BAT_SUBTITLES)
