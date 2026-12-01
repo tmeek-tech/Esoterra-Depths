@@ -85,7 +85,8 @@ class DenLairTest {
     @Test
     void aFewBonesLieOnTheLandingFloorRoundTheNestApartAndOutOfTheWay() {
         int[] axes = new int[3];
-        int lairs = 0, bones = 0, fewest = Integer.MAX_VALUE, loose = 0;
+        int lairs = 0, bones = 0, fewest = Integer.MAX_VALUE, loose = 0, gaps = 0;
+        double gapSum = 0;
         for (Object[] e : gates()) {
             long seed = (Long) e[0];
             Plans.Gate g = (Plans.Gate) e[1];
@@ -118,12 +119,16 @@ class DenLairTest {
                 boolean strict = DenLair.boneMayLie(g, l.rampAngle, l.floorY, l.centreX, l.centreZ, gap, DenLair.BONES_RULE, b.x(), b.z());
                 assertTrue(strict || DenLair.boneMayLie(g, l.rampAngle, l.floorY, l.centreX, l.centreZ, gap, DenLair.BONES_CRAMPED, b.x(), b.z()));
                 if (!strict) loose++;
-                for (int j = 0; j < i; j++) {
+                double nearest = Double.MAX_VALUE;
+                for (int j = 0; j < l.bones.size(); j++) {
+                    if (j == i) continue;
                     DenLair.Bone o = l.bones.get(j);
                     double apart = Math.hypot(b.x() - o.x(), b.z() - o.z());
+                    nearest = Math.min(nearest, apart);
                     assertTrue(apart >= DenLair.BONES_CRAMPED.apart(), "scattered, not a pile");
-                    if (apart < DenLair.BONES_APART) loose++;
+                    if (j < i && apart < DenLair.BONES_APART) loose++;
                 }
+                if (nearest < Double.MAX_VALUE) { gapSum += nearest; gaps++; }
                 assertTrue(b.axis() >= 0 && b.axis() <= 2);
                 axes[b.axis()]++;
                 assertFalse(b.sunk(), "Taran's card pick: every bone lies on the floor");
@@ -142,10 +147,11 @@ class DenLairTest {
             for (int i = 0; i < l.spots.size(); i++) assertArrayEquals(l.spots.get(i), again.spots.get(i));
         }
         for (int k = 0; k < 3; k++) assertTrue(axes[k] > bones / 6, "each way of lying turns up: " + java.util.Arrays.toString(axes));
-        System.out.printf("bones: %.2f a den (fewest %d, %d lairs, %d by the looser rule), lying up/x/z %s%n", bones / (double) lairs,
-                fewest, lairs, loose, java.util.Arrays.toString(axes));
+        System.out.printf("bones: %.2f a den (fewest %d, %d lairs, %d by the looser rule), %.2f to the nearest, lying up/x/z %s%n",
+                bones / (double) lairs, fewest, lairs, loose, gapSum / gaps, java.util.Arrays.toString(axes));
         assertTrue(fewest >= DenLair.BONES_MIN, "every den gets its few bones");
-        assertTrue(bones / (double) lairs > DenLair.BONES_MIN + 0.8, "about as many as asked for: " + bones / (double) lairs);
+        assertTrue(bones / (double) lairs > DenLair.BONES_MIN + 0.6, "about as many as asked for: " + bones / (double) lairs);
+        assertTrue(gapSum / gaps > 5.3, "scattered over the floor, not bunched at its first spots: " + gapSum / gaps);
         assertTrue(loose * 30 < bones, "the looser rule only for the odd cramped landing: " + loose);
     }
 
