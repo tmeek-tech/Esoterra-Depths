@@ -20,7 +20,7 @@ import java.util.UUID;
 /**
  * Who lives in which Mossback den, for one level: each den's family (its members, their roles and where each was last
  * seen), how long the den lies empty after its family is gone, and whether the family is called home (a record saved
- * before 0.32.3 also counted the bone scraps its meals had left, which is no longer read). The den's tile ticks and
+ * before 0.32.4 also counted the bone scraps its meals had left, which is no longer read). The den's tile ticks and
  * spawns, but the record lives here, so a death or a check-in counts even while the den's chunk is unloaded: a roamer
  * often walks and dies a hundred blocks or more from home.
  */

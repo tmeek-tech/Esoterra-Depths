@@ -241,7 +241,7 @@ BLOCKS = {
     # (trampled, fronds dragged in, a lizard's scoop, gnawed bone) and the same four in frost moss, with faint glowing
     # specks (under the shader only the specks glow, shader_glow False); and the rim of heaped moss round it, piled in
     # layers like snow (kind layers). The bedding drops nothing, as the den doesn't, so nobody carries a den off.
-    # (0.32.3 took out the bone scraps, the bone heap, the spore stalks, the claw marks and the shed skins: a den has a
+    # (0.32.4 took out the bone scraps, the bone heap, the spore stalks, the claw marks and the shed skins: a den has a
     # few vanilla bone blocks instead. Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed
     # skin, the spore stalks, and the claw marks? Scatter a few bone blocks instead.")
     "mossback_nest": ("Mossback Nest", "litter", {"variants": 8, "shader_glow": False}),

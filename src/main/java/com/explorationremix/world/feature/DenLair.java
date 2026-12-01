@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * Where a den gate's lair lies ({@link DenLairFeature}): the Mossback den on the upper landing's floor ring and, since
  * 0.28.6, the den's look round it (Taran: "Can you improve the look of Mossback dens?"): the nest and the moss
- * overgrowing the rock. Since 0.32.3 a few vanilla bone blocks lie round the nest in place of the bone heap, the bone
+ * overgrowing the rock. Since 0.32.4 a few vanilla bone blocks lie round the nest in place of the bone heap, the bone
  * scraps, the shed skins, the spore stalks and the claw marks (Taran: "In Mossback dens can you remove the bone piles,
  * the bone scraps, the shed skin, the spore stalks, and the claw marks? Scatter a few bone blocks instead."). Everything
  * here is a pure function of the seed and the gate's plan, so every chunk that decorates part of a lair agrees on it;

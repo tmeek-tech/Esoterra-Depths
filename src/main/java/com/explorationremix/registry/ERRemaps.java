@@ -47,7 +47,7 @@ import java.util.Set;
  * anything else that's not used anymore?"): grotto ivy, which Immersive Weathering's ivy replaced in the caves in 0.14.0,
  * becomes that ivy on the same faces of the rock, block and item; the sage bush (gone from the halls since 0.14.0) and
  * the cinder chain (gone from the Galleries' climbs since 0.8.0) go quietly. A cinder chain hung only from the rock or
- * the chain above it, so a whole chain goes at once and nothing is left hanging. In 0.32.3 the Mossback dens lost their
+ * the chain above it, so a whole chain goes at once and nothing is left hanging. In 0.32.4 the Mossback dens lost their
  * bone heaps, bone scraps, shed skins, spore stalks and claw marks for a few vanilla bone blocks (Taran: "In Mossback dens
  * can you remove the bone piles, the bone scraps, the shed skin, the spore stalks, and the claw marks? Scatter a few
  * bone blocks instead."): in a den already made they go quietly, blocks and items, and the nest's moss stays as it
@@ -91,7 +91,7 @@ public final class ERRemaps {
     /** 0.27.5: the Hollow Choir's blocks and items, which go quietly. */
     private static final Set<String> CHOIR_BLOCKS = Set.of("reliquary", "key_socket", "choir_brazier", "choir_sprout", "choir_bell");
     private static final Set<String> CHOIR_ITEMS = Set.of("choir_key", "choir_bell", "choir_brazier", "hollow_choir_spawn_egg");
-    /** 0.32.3: the Mossback dens' litter and marks, which go quietly. */
+    /** 0.32.4: the Mossback dens' litter and marks, which go quietly. */
     private static final Set<String> DEN_LITTER = Set.of("bone_scraps", "bone_pile", "shed_skin", "spore_stalks", "frost_spore_stalks",
             "claw_marks");
     /** Creatures the mod no longer has: one saved in an old world is not loaded again. */
