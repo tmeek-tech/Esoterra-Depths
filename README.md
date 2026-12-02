@@ -281,7 +281,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     in their low parts, clear light blue under a cool grey haze; now and then a waterfall pours from a notch in the
     ceiling into a lake's deep middle. Slender stalactites taper to white points in groves, some over a stalagmite, and
     the walls are soft wavy layers of cream limestone with thin white partings and grey stone low down (the surface's
-    granite, diorite and dirt blobs stay out of them). The floors have patches of moss on them; about half of each
+    granite, diorite and dirt blobs stay out of them, and the hall's own biome runs a cell past its edge, so no wall
+    keeps the pack's lush cave rock, clay or vines). The floors have patches of moss on them; about half of each
     patch is bare Create limestone in rounded pieces a few blocks across (0.24.6), and moss carpets grow only on the
     moss.
   * Jellyfish caps (0.31.0) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks

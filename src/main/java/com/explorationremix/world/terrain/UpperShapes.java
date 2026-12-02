@@ -4136,16 +4136,33 @@ public final class UpperShapes {
 
     /**
      * The rift's or hall's biome round a block ({@link #PIECE_RIFT}, {@link #PIECE_HALL}, {@link #PIECE_COLD_HALL} under
-     * cold ground), within 6 blocks of its open space and never within 6 of the ground; or 0.
+     * cold ground), within 6 blocks of its open space and never within 6 of the ground; or 0. A hall's also reaches one
+     * biome cell to the side ({@link #HALL_BESIDE}).
      */
     public int piece(int x, int y, int z) {
         Col c = column(x, z);
-        if (y < c.lo - 6 || y > c.hi + 6 || y > c.gF - 6) return 0;
-        if (riverDist(c, y) < RIVER_BIOME) return 0;
-        if (c.rOn && riftDist(c, x, y, z) < 6) return PIECE_RIFT;
-        if (c.hOn && hallDist(c, x, y, z) < 6) return c.cold ? PIECE_COLD_HALL : PIECE_HALL;
-        return 0;
+        if (y > c.gF - 6) return 0;
+        int p = 0;
+        if (y >= c.lo - 6 && y <= c.hi + 6) {
+            if (c.rOn && riftDist(c, x, y, z) < 6) p = PIECE_RIFT;
+            else if (c.hOn && hallDist(c, x, y, z) < 6) p = c.cold ? PIECE_COLD_HALL : PIECE_HALL;
+        }
+        for (int k = 0; p == 0 && k < HALL_BESIDE.length; k += 2) {
+            Col n = column(x + HALL_BESIDE[k], z + HALL_BESIDE[k + 1]);
+            if (n.hOn && y <= n.gF - 6 && hallDist(n, n.x, y, n.z) < 6) p = n.cold ? PIECE_COLD_HALL : PIECE_HALL;
+        }
+        return p != 0 && riverDist(c, y) >= RIVER_BIOME ? p : 0;
     }
+
+    /**
+     * The columns one biome cell round a block (x, z pairs: the four sides, then the corners) where a hall also gives it
+     * the hall's biome (0.33.6). A biome cell takes its biome at its middle, so until then about half the cells along a
+     * hall's edge, whose middle lay in the rock, held a piece of the hall's floor and wall in the pack's own cave biome
+     * (mostly lush caves): about a sixth of the rock seen from a hall, plain stone, the surface's granite and the lush
+     * caves' clay and glow berry vines in among the cream limestone. Now the hall's biome, and its rock, runs a cell past
+     * its edge, as the warrens' does ({@link #areaAt}).
+     */
+    private static final int[] HALL_BESIDE = {4, 0, -4, 0, 0, 4, 0, -4, 4, 4, 4, -4, -4, 4, -4, -4};
 
     /**
      * The biome the warrens and sinkholes give a block, by what covers the ground: the Root Vaults under forests (frozen
