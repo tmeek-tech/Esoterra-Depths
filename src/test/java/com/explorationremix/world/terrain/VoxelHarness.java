@@ -220,7 +220,9 @@ final class VoxelHarness {
      * ({@link Network#streakAt}) gets a lichen streak instead where the drop is at most {@link Network#STREAK_MAX_DROP}
      * and the rock behind it on the lip's side runs unbroken from the floor's height up to the lip's floor: climbable
      * from the floor up to the block under the lip's feet (else the vine as before, at a lip in the given biomes).
-     * Returns the number of vines and streaks. Call before {@link #connect}.
+     * Since 0.33.7 no lip stands on a bridge's rock ({@link Network#bridgeBlock}), and where a vine would hang from a
+     * bridge's rock a streak climbs the rock under the lip instead, where that rock runs unbroken from the floor's height
+     * up to the lip's floor (else nothing). Returns the number of vines and streaks. Call before {@link #connect}.
      */
     int markShelfVines(DeepBiome... biomes) {
         int vines = 0;
@@ -238,6 +240,7 @@ final class VoxelHarness {
                 for (int d = 0; d < 4; d++) {
                     int x = qx - DX[d], z = qz - DZ[d];
                     if (!in(x, y, z) || !place(x, y, z) || !solid(x, y - 1, z)) continue;
+                    if (w.bridgeBlock(x, y - 1, z)) continue;   // 0.33.7: no lip on a bridge
                     lips |= 1 << d;
                     DeepBiome b = t.biomeAt(x, y, z);
                     for (DeepBiome bb : biomes) if (b == bb) riftLips |= 1 << d;
@@ -268,6 +271,23 @@ final class VoxelHarness {
                 int hy = y + 2;
                 while (hy < y0 + ny && hy <= y + 1 + Network.SHELF_MAX_UP && mat(qx, hy, qz) == AIR) hy++;
                 if (hy >= y0 + ny || mat(qx, hy, qz) != ROCK) continue;
+                if (w.bridgeBlock(qx, hy, qz)) {
+                    // 0.33.7: no vine hangs from a bridge; a streak down the rock under the lip instead, where that rock
+                    // runs unbroken (thick lichen in the game, as in the noise rifts)
+                    boolean backed = false;
+                    for (int d = 0; d < 4 && !backed; d++) {
+                        if ((riftLips & 1 << d) == 0) continue;
+                        backed = true;
+                        for (int yy = fy; yy < y && backed; yy++) backed = solid(qx - DX[d], yy, qz - DZ[d]);
+                    }
+                    if (backed) {
+                        for (int yy = fy; yy < y; yy++) setClimb(qx, yy, qz);
+                        vines++;
+                        streaks++;
+                        last = fy;
+                    }
+                    continue;
+                }
                 for (int yy = fy; yy < hy; yy++) setClimb(qx, yy, qz);
                 vines++;
                 last = fy;

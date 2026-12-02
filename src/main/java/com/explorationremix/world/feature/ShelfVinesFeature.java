@@ -43,6 +43,14 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * noise rift's far vault get theirs too. A fringe of thin lichen beside it on the same face, now and then, so it reads
  * as lichen grown down the wall. This runs last, after the lichen, crust, crystals, sculk veins and floor plants: the
  * streak takes the place of those in its column ({@link #soft}), where the harness, which has none of them, puts one.
+ *
+ * <p>0.33.7 (Taran: "Can you make the bridges in Deep Blue Rifts look more natural and less messy?"): no lip stands on
+ * one of the Blue Reaches' bridges, and no vine hangs from one ({@link Network#bridgeBlock}). Each arch's deck was a
+ * lip along both its sides, and the arches over a lip were rock to hang from, so long vines hung past and under every
+ * arch down to the floor, often a curtain of them where a vine line ran along the deck's edge: about 180 a cell, some
+ * 27 blocks long. Where a vine hung from an arch down past a lip on a wall's ledge, a streak of thick lichen grows down
+ * the rock under the lip instead, as in the noise rifts, so the rift's floor under the crossings keeps its climbs
+ * (without them about 2% of the rift's ground in a cell of three stacked crossings was a drop with no way back up).
  */
 public final class ShelfVinesFeature extends Feature<NoneFeatureConfiguration> {
     private static final int[] DX = {1, -1, 0, 0}, DZ = {0, 0, 1, -1};
@@ -73,7 +81,7 @@ public final class ShelfVinesFeature extends Feature<NoneFeatureConfiguration> {
                 int lips = 0, riftLips = 0;
                 for (int d = 0; d < 4; d++) {
                     int x = qx - DX[d], z = qz - DZ[d];
-                    if (!stand(level, p, x, y, z)) continue;
+                    if (!stand(level, p, x, y, z) || t.network.bridgeBlock(x, y - 1, z)) continue;
                     lips |= 1 << d;
                     if (t.biomeAt(x, y, z) == DeepBiome.DEEP_BLUE_RIFT) riftLips |= 1 << d;
                 }
@@ -99,6 +107,18 @@ public final class ShelfVinesFeature extends Feature<NoneFeatureConfiguration> {
                 int hy = y + 2;
                 while (hy <= y + 1 + Network.SHELF_MAX_UP && air(level, p, qx, hy, qz)) hy++;
                 if (hy > y + 1 + Network.SHELF_MAX_UP || !level.getBlockState(p.set(qx, hy, qz)).isFaceSturdy(level, p, Direction.DOWN)) continue;
+                if (t.network.bridgeBlock(qx, hy, qz)) {
+                    // 0.33.7: no vine hangs from a bridge; a lichen streak down the rock under the lip instead, where that
+                    // rock runs unbroken
+                    int face = -1;
+                    for (int d = 0; d < 4 && face < 0; d++) if ((riftLips & 1 << d) != 0 && backed(level, p, qx, qz, d, fy, y)) face = d;
+                    if (face >= 0 && !touchesBuilt(level, p, qx, fy, y, qz)) {
+                        streak(level, p, cp, t.seed, qx, qz, face, fy, y);
+                        any = true;
+                        last = fy;
+                    }
+                    continue;
+                }
                 if (touchesBuilt(level, p, qx, fy, hy, qz)) continue;
                 any |= ClimbVinesFeature.hang(level, qx, hy - 1, fy, qz, ERBlocks.BLUE_GLOW_VINES.get(), ERBlocks.BLUE_GLOW_VINES_PLANT.get());
                 last = fy;

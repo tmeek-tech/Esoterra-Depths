@@ -14,7 +14,8 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 /**
  * Keeps a feature to the spots that hang right under one of the Blue Reaches' bridges ({@code under} true), or to the
  * spots that do not (false): the block over the spot is a bridge's rock, a natural bridge across the Deep Blue Rift, an
- * arch of its ledge path where the path crosses open air, or a tunnel's arch over a noise rift
+ * arch of its ledge path where the path crosses open air, or a tunnel's arch over a noise rift; since 0.33.7 also a
+ * block within a block and a half of it, where the interpolation left an arch's underside a block low
  * ({@link Terrain#underRiftBridge}). 0.33.5, Taran: "Can you make the bridges in Deep Blue Rifts look more natural and
  * less messy?" The rift's glow vines had hung in long curtains under every bridge; now a few short strands do (Taran's
  * card: "A few short strands"). Put it after the ceiling scan, so it judges the spot the vine hangs from. Without the
