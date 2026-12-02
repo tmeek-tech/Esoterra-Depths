@@ -16,6 +16,7 @@ import com.explorationremix.creature.climb.ClimbNodeEvaluator;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.rune.effect.RuneFx;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.terrain.Network;
 import com.explorationremix.world.terrain.Route;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
@@ -76,7 +77,9 @@ import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1072,28 +1075,81 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     }
 
     /**
-     * A way over the nearest bridge within reach to the far wall, as waypoints (onto the bridge, across it, onto the
-     * far wall at its height); false when there is none near.
+     * A way over the nearest bridge within reach to the far wall, as waypoints; false when there is none near. Since
+     * 0.33.5 a crossing of the ledge path has no plank across the rift: the way follows the path's arch from wall to
+     * wall ({@link #alongCrossing}). A natural bridge is laid straight across where the rift is narrowest, not square to
+     * it: the way runs along its line, over its arched top ({@link #acrossBridge}).
      */
     private boolean overBridge(Route r, double s0, double side) {
         Route.Bridge best = null;
         for (Route.Bridge b : r.bridges)
             if (Math.abs(b.s() - s0) < 48.0 && (best == null || Math.abs(b.s() - s0) < Math.abs(best.s() - s0))) best = b;
         if (best == null) return false;
-        double[] c = r.pointAt(best.s()), d = r.directionAt(best.s());
-        double half = r.riftHalfAt(best.s());
-        double y = best.y() + 1.0;
-        Vec3 near = wallAt(r, best.s(), side, y + 3.0);
-        Vec3 mid = new Vec3(c[0], y, c[1]);
-        Vec3 far = wallAt(r, best.s(), -side, y + 3.0);
-        if (near == null || far == null) return false;
+        List<Vec3> way = best.crossing() ? alongCrossing(r, best, side) : acrossBridge(r, best, side);
+        if (way == null) return false;
         waypoints.clear();
-        waypoints.add(near);
-        waypoints.add(new Vec3(c[0] - d[1] * side * half * 0.4, y, c[1] + d[0] * side * half * 0.4));
-        waypoints.add(mid);
-        waypoints.add(new Vec3(c[0] + d[1] * side * half * 0.4, y, c[1] - d[0] * side * half * 0.4));
-        waypoints.add(far);
+        waypoints.addAll(way);
         return true;
+    }
+
+    /** How far (blocks) along the ledge path either way from a crossing's middle the way over it starts and ends. */
+    private static final double CROSSING_REACH = 36.0;
+
+    /**
+     * The way over a crossing of the ledge path: five points on the path, {@link #CROSSING_REACH} along it either way
+     * from where it crosses the centre line, the first on this side. Null where the path is not found by it.
+     */
+    @Nullable
+    private static List<Vec3> alongCrossing(Route r, Route.Bridge b, double side) {
+        double wa = r.walkArcNear(b.x(), Route.feetAt(b.y()), b.z(), 12.0, 6.0);
+        if (Double.isNaN(wa)) return null;
+        double a0 = Math.max(0.0, wa - CROSSING_REACH), a1 = Math.min(r.walkLength, wa + CROSSING_REACH);
+        double[] start = r.pathAt(a0), at = r.locate(start[0], start[1]);
+        boolean ours = at != null && at[2] * side > 0;
+        List<Vec3> out = new ArrayList<>();
+        for (int k = 0; k <= 4; k++) {
+            double[] p = r.pathAt(a0 + (a1 - a0) * (ours ? k : 4 - k) / 4.0);
+            out.add(new Vec3(p[0], Route.feetAt(p[2]), p[1]));
+        }
+        return out;
+    }
+
+    /**
+     * The way over a natural bridge, along its line: onto it from the wall on this side, over its top (a little above
+     * it, as it arches) by its middle, onto the far wall. Null where a wall is not found.
+     */
+    @Nullable
+    private List<Vec3> acrossBridge(Route r, Route.Bridge b, double side) {
+        // its line runs across the rift from (x, z), its left (-dz, dx); which end is on this side
+        double ux = -b.dz(), uz = b.dx();
+        double[] left = r.locate(b.x() + ux * b.left() * 0.7, b.z() + uz * b.left() * 0.7);
+        double sgn = left != null && left[2] * side > 0 ? 1.0 : -1.0;
+        double nearL = sgn > 0 ? b.left() : b.right(), farL = sgn > 0 ? b.right() : b.left();
+        Vec3 near = wallAlong(b, sgn, Network.bridgeTop(b, sgn * nearL) + 3.0, nearL);
+        Vec3 far = wallAlong(b, -sgn, Network.bridgeTop(b, -sgn * farL) + 3.0, farL);
+        if (near == null || far == null) return null;
+        List<Vec3> out = new ArrayList<>();
+        out.add(near);
+        for (double f : new double[]{0.55, 0.0, -0.55}) {
+            double u = sgn * f * (f >= 0 ? nearL : farL);
+            out.add(new Vec3(b.x() + ux * u, Network.bridgeTop(b, u) + 1.0, b.z() + uz * u));
+        }
+        out.add(far);
+        return out;
+    }
+
+    /** The wall at a natural bridge's end, along its line that way (sgn) at height y: a point a little off its face. */
+    @Nullable
+    private Vec3 wallAlong(Route.Bridge b, double sgn, double y, double reachL) {
+        double ux = -b.dz() * sgn, uz = b.dx() * sgn;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (double v = 0.0; v <= reachL + 12.0; v += 0.5) {
+            p.set(Mth.floor(b.x() + ux * v), Mth.floor(y), Mth.floor(b.z() + uz * v));
+            if (!loaded(level(), p)) return null;
+            if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty())
+                return new Vec3(b.x() + ux * (v - 1.6), y, b.z() + uz * (v - 1.6));
+        }
+        return null;
     }
 
     /**

@@ -85,13 +85,19 @@ class NoiseLayersTest {
      * (which sit at cell corners) is near one. Back to the polish's pins when the Choir left the game (0.27.5, Taran,
      * 2026-11-30: "Can you remove the Hollow Chior?"): no cell plans an arena, and those four plans answer as they did
      * in 0.21.7.
+     * Pinned again for the rift's bridges (0.33.5, Taran, 2026-12-02: "Can you make the bridges in Deep Blue Rifts look
+     * more natural and less messy?"): the natural bridges are arches laid straight across the rift where it is
+     * narrowest, their spots 90 to 150 apart along it, and the plan hash holds each bridge's place, height, span and
+     * width, so eight of the twelve plans change (seed 1's cells -1,-1, -1,0 and 0,-1; seed 2's cells -1,-1 and -1,0;
+     * seed 8004's cells -1,-1, -1,0 and 0,0). Not one of the fifteen chunk hashes moves: none of the five chunks holds
+     * the ledge path (its slab is a rounded ribbon everywhere now), a bridge or a thin shelf under the rift's floor.
      */
     static final String[] BLUE = {
-            "seed 1 plans: 4f1616c455b3bddd fdc5a2a29a72e73c a50705f116826a0a 9bbfff1e07a231dc"
+            "seed 1 plans: f245a0866b262ca4 83960e7ca88ef164 e3e67ebf97a57108 9bbfff1e07a231dc"
                     + " blocks: 829ceb570d9b8bca 6c97765a11a75ff3 f01b378b509e1196 ecc4c0bb6be38d3f 4d16c27253cc356e",
-            "seed 2 plans: 2571cae239f9b0a8 b4b00fae3a3a233a 84c1880fb287446f e6abde3fd779de77"
+            "seed 2 plans: 6e74ad40d4e88231 f06d9e8f73749b9c 84c1880fb287446f e6abde3fd779de77"
                     + " blocks: 9f607868bd285a84 86c1690fea0001f1 55f8f1bba395da45 37afd4d970cda9fe 7d94cd9ce3f7dad0",
-            "seed 8004 plans: 6a411bf8beb6e601 846d5418fe02a5d9 698302474e48987d 15075467ebe1c09c"
+            "seed 8004 plans: 8801332dcec21876 fe354c6deeb5d489 698302474e48987d 3c402a23adbfcde6"
                     + " blocks: ccfcc9e7ae39fcb5 96f095f23ac431a7 c1f625eeb8829011 5af8fcf25ca80c07 8533a8c9f6e3d85b"};
     static final long[] UNCHANGED_SEEDS = {1, 2, 8004};
 

@@ -1045,10 +1045,25 @@ class NetworkTest {
             String tg = tag(seed, Terrain.BLUE, cx + i, cz + k);
             for (Chamber c : n.ch) {
                 if (!c.keep || c.kind == Kind.CANYON) continue;
-                if (v.reach(c) == null) fails.add(tg + ": " + c.kind + "#" + c.id + " at " + (int) c.x + " " + (int) c.f0 + " " + (int) c.z + " not reached");
+                if (v.reach(c) == null && !swallowedReached(w, v, c))
+                    fails.add(tg + ": " + c.kind + "#" + c.id + " at " + (int) c.x + " " + (int) c.f0 + " " + (int) c.z + " not reached");
             }
         }
         assertTrue(fails.isEmpty(), String.join("\n", fails));
+    }
+
+    /**
+     * Whether a chamber the rift swallowed is reached (0.33.5): with the rift open at its centre from over its floor to
+     * well under it, it has no floor to stand on, and the main component standing within its footprint and 24 blocks
+     * up or down of its floor (the ledge path through it) reaches it. Seed 8675309 cell 1,-3's CAVERN#77, open from
+     * y -125 to -219 at its centre, was reached only by a shelf vine hanging 14 blocks from its centre past the ledge
+     * path's edge, from rock 42 blocks over the path, until the path's arch there (0.33.5) took its edge 3 blocks
+     * further out, where that rock is a block higher than a vine reaches.
+     */
+    static boolean swallowedReached(Network w, VoxelHarness v, Chamber c) {
+        Network.LCol lc = w.layer(w.column((int) Math.floor(c.x), (int) Math.floor(c.z)), Terrain.BLUE);
+        if (lc.r == null || !lc.rOn || lc.rrF > c.f0 - 6 || lc.rrC < c.f0 + 2) return false;
+        return v.nearestPlace(c.x, c.f0 + 1, c.z, (int) Math.min(c.rx, c.rz), 24, true) != null;
     }
 
     /**
