@@ -44,6 +44,20 @@ class ERRemapsTest {
     }
 
     @Test
+    void theDensLitterAndMarksGoQuietly() {
+        // 0.32.4 (Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed skin, the spore stalks,
+        // and the claw marks? Scatter a few bone blocks instead.")
+        for (String b : new String[]{"bone_scraps", "bone_pile", "shed_skin", "spore_stalks", "frost_spore_stalks", "claw_marks"}) {
+            assertEquals("", ERRemaps.blockTo(b), b);
+            assertEquals("", ERRemaps.itemTo(b), b);
+        }
+        for (String kept : new String[]{"mossback_nest", "moss_heap", "frost_moss_heap", "mossback_den"}) {
+            assertNull(ERRemaps.blockTo(kept), "the den's " + kept + " stays");
+            assertNull(ERRemaps.itemTo(kept), "the den's " + kept + " stays");
+        }
+    }
+
+    @Test
     void theHollowChoirsBlocksItemsAndCreatureGoQuietly() {
         // 0.27.5 (Taran: "Can you remove the Hollow Chior?")
         for (String b : new String[]{"reliquary", "key_socket", "choir_brazier", "choir_sprout", "choir_bell"})

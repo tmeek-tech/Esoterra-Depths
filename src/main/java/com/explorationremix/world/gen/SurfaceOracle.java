@@ -84,7 +84,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private record Corner(long key, int ground) {}
 
     /** {@code host}: the pack's own stone under the biome (see {@link #HOSTS}), null to follow the cover; {@code noHost}: none. */
-    private record Info(RootKind kind, boolean wet, boolean noRavine, Cover cover, boolean cold, @Nullable Rock host, boolean noHost) {}
+    private record Info(RootKind kind, boolean wet, boolean sea, boolean noRavine, Cover cover, boolean cold, @Nullable Rock host, boolean noHost) {}
 
     /**
      * @param pack   built from the pack's noise settings before the deep world changed them
@@ -183,7 +183,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         // Snow lies where the biome is snowy or cold at the ground's height: groves and high taigas too, which the pack
         // (WWOO) makes a little warmer than vanilla.
         boolean cold = info.cold || b.value().coldEnoughToSnow(new BlockPos(x, y + 1, z));
-        Surface surface = new Surface(y, info.kind, info.wet, ravineOk, info.cover, cold);
+        Surface surface = new Surface(y, info.kind, info.wet, ravineOk, info.cover, cold, info.sea);
         Rock host = info.noHost || info.wet ? null : info.host != null ? info.host : Overhead.hostOf(surface);
         return new Entry(key, surface, Math.min(low, y), b, host);
     }
@@ -298,13 +298,14 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     }
 
     private static Info classify(Holder<Biome> b) {
-        boolean wet = b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN) || b.is(BiomeTags.IS_RIVER) || b.is(BiomeTags.IS_BEACH);
+        boolean sea = b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN) || b.is(BiomeTags.IS_BEACH);
+        boolean wet = sea || b.is(BiomeTags.IS_RIVER);
         RootKind kind = wet ? RootKind.NONE : kindOf(b);
         Cover cover = wet ? Cover.OTHER : kind.trees() ? Cover.FOREST : b.is(DESERT) ? Cover.DESERT : b.is(BADLANDS) ? Cover.BADLANDS
                 : b.is(PLAINS) ? Cover.PLAINS : Cover.OTHER;
         Rock host = null;
         for (int i = 0; i < HOSTS.length && host == null; i++) if (b.is(HOST_TAGS[i])) host = HOSTS[i];
-        return new Info(kind, wet, b.is(NO_RAVINES), cover, b.value().getBaseTemperature() <= SNOW_LINE || b.is(SNOWY), host, b.is(HOST_NONE));
+        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, b.value().getBaseTemperature() <= SNOW_LINE || b.is(SNOWY), host, b.is(HOST_NONE));
     }
 
     /** The kind of trees a biome grows, by the {@code explorationremix:rootvaults/<kind>} biome tags. */

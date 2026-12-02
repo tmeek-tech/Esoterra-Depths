@@ -229,6 +229,10 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     mouths, ravines and skylights deep snow and drifts, ice over the water, packed ice in the walls, Immersive
     Weathering's icicles in clusters, hoarfrost in big patches and giant icicles; further in it thaws to blue frost
     moss and limestone, and only deep inside grow frosty ferns, frost asters, snowbells and frostberry vines.
+    Their tunnels keep off the sea (0.32.3): over the last 70 or so blocks before an ocean or a beach they thin out,
+    bending round in loops and coming back (none nearer than about 20 blocks), so none runs on bare under the sea
+    floor any more and none ends blind at a coast; they still pass under rivers. `keepOffSeas` (under `upperCaves` in
+    `explorationremix-world.toml`) turns it off.
   * **Sinkholes** under plains, meadows and savannas: a pit open to the sky over a pool, undercut below its rim, with
     a talus slope down one side; grass, flowers and trailing grass in the daylight, lily pads and sugar cane by the
     pool. Under snowy plains they are snowed in.
@@ -350,7 +354,8 @@ Vanilla's hostile mobs come out in groups of their own kind, each kind in its ow
 spawns in the overworld:
 
 * **Woods and savannas** (forests, taigas, jungles, swamps, savannas, cherry groves, wooded badlands; under trees, not
-  in their open patches): zombies and skeletons together, a skeleton leading.
+  in their open patches): zombie groups and skeleton groups, about half each, never the two together. Each zombie
+  and each skeleton wears one of four looks of its own (see below).
 * **Dark oak forests:** spider packs (a few cave spiders among them where the biome has them) and witch covens of two.
 * **The green Upper Caves** (lush caves, Rootvaults and frozen Rootvaults, Silver Fern Rifts, the Frost Fern Grotto):
   creepers and slimes, in groups of their own kind.
@@ -369,6 +374,16 @@ pillager outposts), patrols, phantoms, village sieges, the Nether and the End ar
 enderman's chance and how wooded the woods must be are in `explorationremix-world.toml` (`[mobGroups]`, read while the
 server runs; `enabled = false` brings vanilla's own spawning back).
 
+**Their looks.** Every zombie and every skeleton wears one of four looks of its own, picked by the mob (the same each
+time you meet it), so a group is a mix of them; vanilla's are retired. The zombies are people the woods took, in faded,
+torn clothes: a woodcutter in a checked flannel shirt and a knitted cap, sleeves rolled, one torn off over a bite; a
+miner in a dented steel helmet with a dead lamp and a long sooty coat; a hunter in a dusk-blue hood and cloak, a quiver
+on the back and cloth wound round the forearms and shins; a farmer in denim overalls and a flat cap, one boot lost. The
+skeletons are weathered by the woods: sun-bleached chalk-white; grey-green, moss over the crown and the shoulders and
+creeping up from the feet, a sprig in one eye; old and cracked, a hole knocked in the skull, teeth and a rib gone, rags
+knotted round the hips; and charred dark by a fire, ash on the crown and the shoulders. Hoods, coats, moss and rags stand
+a little off the body, as a player's outer skin layer does. Husks, strays, drowned and wither skeletons keep vanilla's.
+
 ## How hostile mobs fight
 
 Vanilla's hostile mobs of the overworld (zombies, husks, zombie villagers and drowned; skeletons and strays; spiders and
@@ -386,7 +401,8 @@ Each kind has a move of its own:
   drives their fists into the ground.
 * **Skeletons** aim where a running player will be, creak and glint on the last of every draw (time to raise a guard and
   turn the arrow back), back off from a player who comes near and kick away one who reaches them. Without a bow they
-  swipe.
+  swipe. They shoot by turns: two at a time draw on one player (strays too), each keeping its turn until it could draw
+  again, while the rest keep their distance and wait in the order they came.
 * **Spiders** crouch with their front legs up and pounce from 2.4 to 5 blocks away, and let go onto a player below a
   ledge or a wall they cling to; cave spiders do it quicker.
 * **Creepers** crouch and shudder as they swell, and once lit run down the last blocks, so backing off at a walk no
@@ -406,7 +422,7 @@ its sound, its glint and the blow itself are unchanged. Each zombie shambles its
 limp on one leg, a lurch bent over its feet, a foot that drags or a steady walk, with its head tilted and its arms held
 unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own creatures are untouched. The kinds, the damage and health, the wind-ups' length, the glint and how many
 strike at once are in `explorationremix-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
-vanilla's fights back), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
+vanilla's fights back; `archers` sets how many shoot at once, 0 for all at will), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
 
 ## Health coming back
 
@@ -498,6 +514,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow` and `frost_fern_grotto` |
 | `/remix view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
 | `/remix entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
+| `/remix seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |
+| `/remix seas map <x> <z> [radius]` | a picture of the ground round (x, z) from above (200 blocks each way if not given, at most 512), a pixel a block, with the Root Vaults' tunnels over it: white where they run now and ran before, violet where they ran before and no longer do, green where they run only now (their bends); in `remix_seas/`. Both are slow on ground nobody has asked about yet, and the server stands still while they run (8 minutes for `find 600`) |
 | `/remix slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/remix census [radius]` | how overgrown and lit the caves around you are, per biome |
 | `/remix lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |
@@ -510,7 +528,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
 | `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
 | `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
-| `/remix groups spawn <kind>` | a group of `undead`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
+| `/remix groups spawn <kind>` | a group of `zombies`, `skeletons`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
 | `/remix groups stats` | what the group spawner has done since the server started |
 | `/remix foes` | the reworked hostile mobs within 24 blocks of you: what each is doing, its health and what it is after; how many hold a turn at you and how many wait; how long since you were last hurt, and whether your health is coming back |
 | `/remix foes hold <targets> <move> <phase> <ticks> <at>` | holds mobs still `at` ticks into a phase of a move `ticks` long (`slam windup 10 5`), drawn so on every game that sees them, for pictures; give them `NoAI` first, or their own fight poses them otherwise |

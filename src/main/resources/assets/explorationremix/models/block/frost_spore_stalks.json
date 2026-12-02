@@ -1,8 +1,0 @@
-{
-  "parent": "explorationremix:block/template/cross_glow",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "cross": "explorationremix:block/frost_spore_stalks",
-    "glow": "explorationremix:block/frost_spore_stalks_glow"
-  }
-}

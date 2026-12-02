@@ -15,7 +15,8 @@ class MobGroupRulesTest {
 
     @Test
     void eachKindLivesInItsOwnHome() {
-        assertEquals(Home.WOODS, Kind.UNDEAD.home);
+        assertEquals(Home.WOODS, Kind.ZOMBIES.home);
+        assertEquals(Home.WOODS, Kind.SKELETONS.home);
         assertEquals(Home.DARK_OAK, Kind.SPIDERS.home);
         assertEquals(Home.DARK_OAK, Kind.WITCHES.home);
         assertEquals(Home.GREEN_CAVES, Kind.CREEPERS.home);
@@ -94,8 +95,8 @@ class MobGroupRulesTest {
                 seen.add(n);
             }
         assertEquals(Set.of(3, 4, 5), seen, "every size comes up");
-        assertEquals(5, size(Kind.UNDEAD, SIZE_MIN, SIZE_MAX, 0.999999));
-        assertEquals(3, size(Kind.UNDEAD, SIZE_MIN, SIZE_MAX, 0.0));
+        assertEquals(5, size(Kind.ZOMBIES, SIZE_MIN, SIZE_MAX, 0.999999));
+        assertEquals(3, size(Kind.SKELETONS, SIZE_MIN, SIZE_MAX, 0.0));
         for (double roll = 0.0; roll < 1.0; roll += 0.1) assertEquals(COVEN, size(Kind.WITCHES, SIZE_MIN, SIZE_MAX, roll));
         // settings out of order or too small still make a group
         assertEquals(4, size(Kind.CREEPERS, 4, 4, 0.7));
@@ -107,20 +108,36 @@ class MobGroupRulesTest {
     @Test
     void aGroupComesOutWholeOrNotAtAll() {
         assertEquals(2, fewest(Kind.WITCHES, 2), "a coven is both witches");
-        assertEquals(3, fewest(Kind.UNDEAD, 5));
+        assertEquals(3, fewest(Kind.ZOMBIES, 5));
+        assertEquals(3, fewest(Kind.SKELETONS, 4));
         assertEquals(3, fewest(Kind.SPIDERS, 3));
         assertEquals(2, fewest(Kind.CREEPERS, 2), "a group of two (settings) needs both");
     }
 
     @Test
-    void mixedGroupsHaveBothZombiesAndSkeletons() {
-        for (int size = 2; size <= 8; size++)
-            for (double roll = 0.0; roll <= 1.0; roll += 0.01) {
-                int s = skeletons(size, roll);
-                assertTrue(s >= 1 && s <= size - 1, size + " at " + roll + ": " + s);
-            }
-        assertEquals(1, skeletons(5, 0.0));
-        assertEquals(4, skeletons(5, 1.0));
+    void theWoodsHaveZombieGroupsAndSkeletonGroupsAboutHalfEach() {
+        int skeletons = 0, zombies = 0;
+        for (int i = 0; i < 1000; i++) {
+            Kind k = kindFor(Home.WOODS, (i + 0.5) / 1000.0);
+            if (k == Kind.SKELETONS) skeletons++;
+            else if (k == Kind.ZOMBIES) zombies++;
+            else fail("the woods brought " + k);
+        }
+        assertEquals(500, skeletons, "Taran's card: both in all the woods, about half each");
+        assertEquals(500, zombies);
+        assertNotEquals(Kind.ZOMBIES.id(), Kind.SKELETONS.id(), "each kind is saved under its own name");
+    }
+
+    @Test
+    void anOldMixedGroupPartsByKind() {
+        assertEquals(Kind.SKELETONS, Kind.saved(LEGACY_UNDEAD, true), "a skeleton of an old mixed group goes with the skeletons");
+        assertEquals(Kind.ZOMBIES, Kind.saved(LEGACY_UNDEAD, false), "a zombie (or zombie villager) with the zombies");
+        for (Kind k : Kind.values()) {
+            assertEquals(k, Kind.saved(k.id(), false), "every kind reads back as itself");
+            assertEquals(k, Kind.saved(k.id(), true));
+        }
+        assertNull(Kind.saved("ghasts", false), "a name no kind has is no group");
+        assertNull(Kind.saved("", true));
     }
 
     @Test

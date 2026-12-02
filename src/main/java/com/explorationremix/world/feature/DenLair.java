@@ -11,50 +11,48 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Where a den gate's lair lies ({@link DenLairFeature}): the Mossback den on the upper landing's floor ring, the bones
- * and scraps strewn within {@link #REACH} blocks of it, and since 0.28.6 the den's look round it (Taran: "Can you
- * improve the look of Mossback dens?"): the nest, the bone heap, the moss overgrowing the rock, its glowing spore
- * stalks, claw marks and shed skins. Everything here is a pure function of the seed and the gate's plan, so every
- * chunk that decorates part of a lair agrees on it; the only thing left to the world is which heights hold a floor or
- * a wall, and each of those questions is asked by one chunk only.
+ * Where a den gate's lair lies ({@link DenLairFeature}): the Mossback den on the upper landing's floor ring and, since
+ * 0.28.6, the den's look round it (Taran: "Can you improve the look of Mossback dens?"): the nest and the moss
+ * overgrowing the rock. Since 0.32.4 a few vanilla bone blocks lie round the nest in place of the bone heap, the bone
+ * scraps, the shed skins, the spore stalks and the claw marks (Taran: "In Mossback dens can you remove the bone piles,
+ * the bone scraps, the shed skin, the spore stalks, and the claw marks? Scatter a few bone blocks instead."). Everything
+ * here is a pure function of the seed and the gate's plan, so every chunk that decorates part of a lair agrees on it;
+ * the only thing left to the world is which heights hold a floor or a wall, and each of those questions is asked by
+ * one chunk only.
  * <p>
  * The den: hashed spots on the ring {@link #RING_MIN} to {@link #RING_MAX} blocks from the landing centre, at least
  * {@link #RAMP_CLEAR} away from the ramp's direction and with the lizard's 2 x 2 clear of the passage's mouth. They are
  * kept to the one chunk that holds most of them, so that chunk alone tries them against the floor (a chunk sees only
- * the chunks round it, and a lair's far edge is two or three chunks off). The first spot is the lair's centre, which
- * the scatter is laid round; the others follow nearest first, so the den lands as close to that centre as the floor
- * allows.
+ * the chunks round it, and a lair's far edge is a chunk or two off). The first spot is the lair's centre, which the
+ * nest and the bones are laid round; the others follow nearest first, so the den lands as close to that centre as the
+ * floor allows.
  * <p>
  * The look (Taran's card picks, 30 Nov 2026): a nest seven or eight blocks across round that centre, of moss bedding with
  * a scoop for the lizards to sleep in (the den's own two by two and {@link #SCOOPS} more), inside a rim of heaped moss
- * with a gap towards the landing's middle, where they come and go; a heap of picked bones beside it, round the ring
- * from the ramp; the den's moss over the floors, walls and ceilings out to {@link #MOSS_R} blocks, thinning out in
- * patches, with its spore stalks glowing faint green round the nest; claw marks on the rock near it, and a few skins
- * the lizards shed. The bone blocks once set into the landing floor are gone (they read as stray blocks).
+ * with a gap towards the landing's middle, where they come and go; the den's moss over the floors, walls and ceilings
+ * out to {@link #MOSS_R} blocks, thinning out in patches. And the bones (Taran's card picks, 1 Dec 2026): {@link
+ * #BONES_MIN} to {@link #BONES_MAX} single bone blocks on the landing floor round the nest, {@link #BONES_NEAR} to
+ * {@link #BONES_FAR} blocks from its middle, each lying its own way. The nest sits on the floor's ring between the mouth
+ * and the wall, so the bones keep to that ring ({@link #BONES_RULE}): the ground on the nest's far side is the landing's
+ * rock, where a bone would find no floor. They lie at least {@link #BONES_APART} apart, so where that ring is small a den
+ * gets fewer of them rather than a little pile (0.32.6).
  */
 public final class DenLair {
     /** The den lies this far from the landing centre (blocks, to the middle of its block): on the floor ring round the mouth. */
     public static final double RING_MIN = 7, RING_MAX = 10;
     /** And at least this far round from the ramp's direction (radians), so it is not in the way up. */
     public static final double RAMP_CLEAR = Math.toRadians(60);
-    /** Bones and scraps lie within this of the lair's centre (blocks, across). */
-    public static final double REACH = 30;
-    public static final int SCRAPS_MIN = 18, SCRAPS_MAX = 26;
+    /** Everything of a lair lies within this of its centre (blocks, across): the den's moss, and its bones well inside it. */
+    public static final double REACH = DenLair.MOSS_R + 1;
     /** The den's floor is looked for this far above and below the landing's planned floor (it is noisy by about a block). */
     public static final int DEN_UP = 3, DEN_DOWN = 3;
-    /** A scrap's column is scanned from this far above the den's height down to this far below it. */
-    public static final int SCAN_ABOVE = 40, SCAN_BELOW = 4;
     private static final int DEN_TRIES = 96;
     /** Keep the den this much clear of the mouth beyond the passage's radius (its edge wanders about a block). */
     private static final double DEN_MOUTH_PAD = 2.5;
     private static final double MOUTH_PAD = 1.5;
-    /** No scrap is strewn on the nest or its rim (blocks from the lair's centre), nor on the bone heap. */
-    private static final double SCRAP_NEAR = 5.9;
-    /** How often each look turns up: ribs and vertebrae, a skull fragment, feathers and fur, shed scales and hide. */
-    private static final double[] LOOK_WEIGHTS = {0.34, 0.16, 0.25, 0.25};
-    // fresh salts (Plans uses 101-105, 777, 3001, 4101, 4177, 7101-7103, 7400, 7700, 8800, 8811, 8812, 9311; 4203 was
-    // the old bone blocks')
-    private static final long SALT_DEN = 4201, SALT_SCRAPS = 4202, SALT_LOOK = 4204, SALT_SKINS = 4205;
+    // fresh salts (Plans uses 101-105, 777, 3001, 4101, 4177, 7101-7103, 7400, 7700, 8800, 8811, 8812, 9311; 4202, 4203 and
+    // 4205 were the bone scraps', the old sunk bone blocks' and the shed skins')
+    private static final long SALT_DEN = 4201, SALT_LOOK = 4204, SALT_BONES = 4206;
 
     // ------------------------------------------------------------------------------------------------ the look
     /** The nest's bedding covers the floor within this of the lair's centre (blocks, to a block's middle). */
@@ -69,33 +67,57 @@ public final class DenLair {
      *  SCOOPS more round it, their middles about SCOOP_AWAY from the centre (on the corners of blocks). */
     public static final int SCOOPS = 3;
     static final double SCOOP_AWAY = 2.4;
-    /** The bone heap beside the nest: its middle HEAP_AWAY round the ring from the nest's (and a block further out),
-     *  HEAP_R across, HEAP_LAYERS high in the middle (a full block: a mound, not a mat). */
-    public static final double HEAP_AWAY = 6.5, HEAP_R = 2.7;
-    public static final int HEAP_LAYERS = 8;
     /** The den's moss covers the rock round it but for patches within MOSS_FULL of the centre, thinning out to none at
      *  MOSS_R; up to MOSS_ABOVE over the landing floor and MOSS_BELOW under it. */
     public static final double MOSS_FULL = 6, MOSS_R = 15;
     public static final int MOSS_ABOVE = 16, MOSS_BELOW = 3;
     /** How big the moss's patches are (blocks): the lattice of the noise that breaks it up. */
     private static final double PATCH = 3.5;
-    /** The low walls near the den are rubbed half bare by the lizards (keeping rock for their claw marks): the moss's
-     *  cover there is this much of the rest. */
-    private static final double RUBBED = 0.55;
-    /** Claw marks on the rock within MARKS_R of the centre, from just under the landing floor up MARKS_UP blocks. */
-    public static final double MARKS_R = 10;
-    public static final int MARKS_UP = 4;
-    /** Spore stalks round the nest: this likely just outside the rim, thinning out to STALKS_FAR at MOSS_R. */
-    private static final double STALKS_NEAR = 0.085, STALKS_FAR = 0.012;
-    /** Shed skins: this many, this far from the centre. */
-    public static final int SKINS_MIN = 3, SKINS_MAX = 5;
-    public static final double SKIN_NEAR = 1.5, SKIN_FAR = 8.5;
-    /** What each of the dressing's draws asks for (the last argument of its hash). */
-    private static final int DRAW_BED = 1, DRAW_TURN = 2, DRAW_RIM = 3, DRAW_HEAP = 4, DRAW_MOSS = 5, DRAW_STALK = 6, DRAW_MARK = 7,
-            DRAW_CARPET = 8;
+    /** The low walls near the den are rubbed half bare by the lizards' coming and going: within RUB_R of the centre,
+     *  from the landing floor up RUB_UP blocks, the moss's cover is RUBBED of the rest. */
+    private static final double RUBBED = 0.55, RUB_R = 10;
+    private static final int RUB_UP = 4;
+    /** The bones: this many vanilla bone blocks a den, on the landing floor from BONES_NEAR to BONES_FAR blocks from the
+     *  nest's middle (off its rim), at least BONES_APART from each other (scattered, never a pile: at 3 apart a cramped
+     *  den's five sat in a clump, two blocks of floor between them, which read as the bone pile Taran asked to take out). */
+    public static final int BONES_MIN = 3, BONES_MAX = 5;
+    public static final double BONES_NEAR = 6, BONES_FAR = 12, BONES_APART = 4;
+    /** None lies within this of the ramp's direction from the landing centre (radians), so the way up stays clear. */
+    static final double BONES_RAMP = Math.toRadians(30);
+    /** The share of them set into the floor, their tops level with it; the rest lie on it (Taran's card pick: all on it). */
+    static final double BONES_SUNK = 0;
+    /** Hashed tries for each round of the bones' places: a landing's floor is a ring round the mouth, a third or less of
+     *  the ground round the nest, so most tries miss it. */
+    private static final int BONES_TRIES = 256;
+    /** Each bone is the farthest from the others of this many spots that fit (Mitchell's best candidate), so they spread
+     *  over the floor rather than bunch at the first spots that fit. */
+    private static final int BONES_PICK = 3;
+    /** A den whose scatter falls short of its count scatters again from other spots, up to this many times, and keeps the
+     *  one with the most: over the 352 test lairs that keeps the count at 3.84 a den with the bones 4 apart, as many as
+     *  at 3 apart with one try, and the dens whose bones lie under 4 blocks from their nearest on average fell from 49 to 1. */
+    private static final int BONES_ATTEMPTS = 8;
 
-    /** A point strewn on the floor: its column, and for a scrap its look (0-3) and turn (0-3, south west north east). */
-    public record Point(int x, int z, int look, int turn) {}
+    /**
+     * Where a bone may lie: on the landing's floor within {@code floor} of its radius (the wall curves up from about 0.83
+     * of it, give or take its noise), at least {@code mouthPad} clear of the passage's mouth beyond its radius, at least
+     * {@code lane} either way off the lizards' way out through the rim's gap (radians), no more than {@code far} from the
+     * nest's middle and at least {@code apart} from the other bones.
+     */
+    record BoneRule(double floor, double mouthPad, double lane, double far, double apart) {}
+
+    /** The rule for every den's bones. */
+    static final BoneRule BONES_RULE = new BoneRule(0.78, 2.5, Math.toRadians(20), BONES_FAR, BONES_APART);
+    /** Then, only for a den still short of BONES_MIN on a cramped landing (about one in a hundred), a looser one. */
+    static final BoneRule BONES_CRAMPED = new BoneRule(0.82, 2.0, 0, BONES_FAR + 2, 3);
+    /** What each of the dressing's draws asks for (the last argument of its hash). 4, 6 and 7 were the bone heap's, the
+     *  spore stalks' and the claw marks', left unused so the moss and its carpets keep their patches. */
+    private static final int DRAW_BED = 1, DRAW_TURN = 2, DRAW_RIM = 3, DRAW_MOSS = 5, DRAW_CARPET = 8;
+
+    /**
+     * A bone block on the landing floor: its column, which way its grain runs ({@code axis}: 0 up, 1 along x, 2 along z)
+     * and whether it is set into the floor, its top level with it, rather than lying on it.
+     */
+    public record Bone(int x, int z, int axis, boolean sunk) {}
 
     /** Asks the world whether the den fits with its block at (x, y, z). */
     public interface Floor {
@@ -113,22 +135,21 @@ public final class DenLair {
     public final double centreX, centreZ;
     /** The den's planned height: its block sits on the landing floor, here or a block either way. */
     public final int floorY;
-    /** The scraps, and the shed skins (look 0-2). */
-    public final List<Point> scraps, skins;
+    /** The bone blocks round the nest. */
+    public final List<Bone> bones;
     /** The scoops beyond the den's own, each the corner its two by two lies round (x and z: blocks x - 1 and x, z - 1
-     *  and z); and the bone heap's middle. */
+     *  and z). */
     public final List<int[]> scoops;
-    public final double heapX, heapZ;
     /** The way out of the nest: the direction from its centre to the landing's middle (radians). */
     public final double gapAngle;
     /** The lair's own hash, for the dressing's draws and the moss's patches. */
     private final long hLook;
 
     private DenLair(Plans.Gate gate, double rampAngle, List<int[]> spots, int chunkX, int chunkZ, double centreX, double centreZ,
-                    int floorY, List<Point> scraps, List<Point> skins, List<int[]> scoops, double heapX, double heapZ, long hLook) {
+                    int floorY, List<Bone> bones, List<int[]> scoops, long hLook) {
         this.gate = gate; this.rampAngle = rampAngle; this.spots = spots; this.chunkX = chunkX; this.chunkZ = chunkZ;
-        this.centreX = centreX; this.centreZ = centreZ; this.floorY = floorY; this.scraps = scraps; this.skins = skins;
-        this.scoops = scoops; this.heapX = heapX; this.heapZ = heapZ; this.hLook = hLook;
+        this.centreX = centreX; this.centreZ = centreZ; this.floorY = floorY; this.bones = bones; this.scoops = scoops;
+        this.hLook = hLook;
         this.gapAngle = Math.atan2(gate.uz - centreZ, gate.ux - centreX);
     }
 
@@ -184,7 +205,7 @@ public final class DenLair {
             spots.addAll(rest);
         }
 
-        // the look's own plan: the scoops round the den's, the bone heap round the ring away from the ramp
+        // the look's own plan: the scoops round the den's
         long hl = Hashing.mix(Hashing.mix(seed, SALT_LOOK, g.cellX, g.cellZ), g.den, 0, 0);
         List<int[]> scoops = new ArrayList<>();
         int ox = (int) Math.round(cx), oz = (int) Math.round(cz);
@@ -206,39 +227,22 @@ public final class DenLair {
                 }
             if (pick != null) scoops.add(pick);
         }
-        double out = Math.atan2(cz - g.uz, cx - g.ux);                       // from the landing's middle out to the nest
-        double side = angleOff(out + 0.3, rampAngle) >= angleOff(out - 0.3, rampAngle) ? 1 : -1;   // round, away from the ramp
-        double heapX = cx + Math.cos(out + side * Math.PI / 2) * HEAP_AWAY + Math.cos(out);
-        double heapZ = cz + Math.sin(out + side * Math.PI / 2) * HEAP_AWAY + Math.sin(out);
 
-        // the scraps, thinning out from the nest's rim: the distance is even, so they are packed closest near the den
-        long hs = Hashing.mix(Hashing.mix(seed, SALT_SCRAPS, g.cellX, g.cellZ), g.den, 0, 0);
-        int n = SCRAPS_MIN + (int) (Hashing.unit(Hashing.mix(hs, 0, 0, 1)) * (SCRAPS_MAX - SCRAPS_MIN + 1));
-        List<Point> scraps = new ArrayList<>();
-        for (int i = 0; i < 3 * n && scraps.size() < n; i++) {
-            double a = Hashing.range(Hashing.mix(hs, i, 1, 0), 0, 2 * Math.PI);
-            double d = Hashing.range(Hashing.mix(hs, i, 2, 0), SCRAP_NEAR, REACH);
-            int x = (int) Math.floor(cx + Math.cos(a) * d), z = (int) Math.floor(cz + Math.sin(a) * d);
-            if (containsPoint(scraps, x, z) || Math.hypot(x + 0.5 - heapX, z + 0.5 - heapZ) <= HEAP_R + 0.5) continue;
-            scraps.add(new Point(x, z, look(Hashing.unit(Hashing.mix(hs, i, 3, 0))), (int) (Hashing.unit(Hashing.mix(hs, i, 4, 0)) * 4)));
+        // the bones: a few single bone blocks on the landing's floor round the nest (never out past the landing's wall,
+        // where most of the ground round a nest on the ring is rock), off its rim, apart from each other and out of the
+        // ramp's way, the passage's mouth and the lizards' way out. A den that can't fit its count scatters again from other
+        // spots and keeps the scatter with the most; one still short of BONES_MIN gets a second, looser round.
+        long hb = Hashing.mix(Hashing.mix(seed, SALT_BONES, g.cellX, g.cellZ), g.den, 0, 0);
+        int n = BONES_MIN + (int) (Hashing.unit(Hashing.mix(hb, 0, 0, 1)) * (BONES_MAX - BONES_MIN + 1));
+        double gap = Math.atan2(g.uz - cz, g.ux - cx);
+        List<Bone> bones = new ArrayList<>();
+        for (int k = 0; k < BONES_ATTEMPTS && bones.size() < n; k++) {
+            List<Bone> laid = new ArrayList<>();
+            scatterBones(Hashing.mix(hb, k, 0, 2), laid, n, BONES_RULE, g, rampAngle, floorY, cx, cz, gap);
+            if (laid.size() > bones.size()) bones = laid;
         }
-
-        // the shed skins, on the nest and round it (never on the heap)
-        long hk = Hashing.mix(Hashing.mix(seed, SALT_SKINS, g.cellX, g.cellZ), g.den, 0, 0);
-        int k = SKINS_MIN + (int) (Hashing.unit(Hashing.mix(hk, 0, 0, 1)) * (SKINS_MAX - SKINS_MIN + 1));
-        List<Point> skins = new ArrayList<>();
-        for (int i = 0; i < 4 * k && skins.size() < k; i++) {
-            double a = Hashing.range(Hashing.mix(hk, i, 1, 0), 0, 2 * Math.PI);
-            double d = Hashing.range(Hashing.mix(hk, i, 2, 0), SKIN_NEAR, SKIN_FAR);
-            int x = (int) Math.floor(cx + Math.cos(a) * d), z = (int) Math.floor(cz + Math.sin(a) * d);
-            if (Math.hypot(x + 0.5 - heapX, z + 0.5 - heapZ) <= HEAP_R + 0.5) continue;
-            boolean near = false;
-            for (Point p : skins) if (Math.abs(p.x() - x) < 2 && Math.abs(p.z() - z) < 2) { near = true; break; }
-            if (near) continue;
-            skins.add(new Point(x, z, (int) (Hashing.unit(Hashing.mix(hk, i, 3, 0)) * 3), (int) (Hashing.unit(Hashing.mix(hk, i, 4, 0)) * 4)));
-        }
-        return new DenLair(g, rampAngle, List.copyOf(spots), chunkX, chunkZ, cx, cz, floorY, List.copyOf(scraps), List.copyOf(skins),
-                List.copyOf(scoops), heapX, heapZ, hl);
+        if (bones.size() < BONES_MIN) scatterBones(Hashing.mix(hb, 0, 1, 2), bones, BONES_MIN, BONES_CRAMPED, g, rampAngle, floorY, cx, cz, gap);
+        return new DenLair(g, rampAngle, List.copyOf(spots), chunkX, chunkZ, cx, cz, floorY, List.copyOf(bones), List.copyOf(scoops), hl);
     }
 
     /**
@@ -311,18 +315,9 @@ public final class DenLair {
         return Math.max(0, Math.min(8, n));
     }
 
-    /** How many layers the bone heap piles on column (x, z): 0 off the heap, most in its middle. */
-    public int heap(int x, int z) {
-        double d = Math.hypot(x + 0.5 - heapX, z + 0.5 - heapZ);
-        if (d > HEAP_R) return 0;
-        double t = d / HEAP_R;
-        double h = Math.pow(1 - t * t, 0.75) * (0.85 + 0.3 * draw(x, 0, z, DRAW_HEAP));
-        return Math.max(1, Math.min(8, (int) Math.round(1 + (HEAP_LAYERS - 1) * h)));
-    }
-
-    /** Whether column (x, z) holds the planned shed skin (its look and turn), or null. */
-    public Point skin(int x, int z) {
-        for (Point p : skins) if (p.x() == x && p.z() == z) return p;
+    /** The bone block planned for column (x, z), or null. */
+    public Bone bone(int x, int z) {
+        for (Bone b : bones) if (b.x() == x && b.z() == z) return b;
         return null;
     }
 
@@ -337,7 +332,7 @@ public final class DenLair {
         double flat = Math.hypot(dx, dz), d = Math.sqrt(flat * flat + dy * dy);
         if (d >= MOSS_R || y > floorY + MOSS_ABOVE || y < floorY - MOSS_BELOW) return false;
         double cover = d <= MOSS_FULL ? 0.85 : 0.85 * (1 - (d - MOSS_FULL) / (MOSS_R - MOSS_FULL));
-        if (flat < MARKS_R && y >= floorY && y <= floorY + MARKS_UP) cover *= RUBBED;
+        if (flat < RUB_R && y >= floorY && y <= floorY + RUB_UP) cover *= RUBBED;
         return patch(x, y, z) + 0.16 * (draw(x, y, z, DRAW_MOSS) - 0.5) < cover;
     }
 
@@ -348,27 +343,6 @@ public final class DenLair {
         if (d >= MOSS_R) return false;
         double cover = d <= MOSS_FULL ? 0.88 : 0.88 * (1 - (d - MOSS_FULL) / (MOSS_R - MOSS_FULL));
         return patch(x, y - 1, z) + 0.16 * (draw(x, y, z, DRAW_CARPET) - 0.5) < cover;
-    }
-
-    /** Whether a glowing spore stalk stands on the open floor block (x, y, z): round the nest, never on it. */
-    public boolean stalk(int x, int y, int z) {
-        double d = Math.hypot(x + 0.5 - centreX, z + 0.5 - centreZ);
-        if (d <= RIM_OUT || d >= MOSS_R || Math.abs(y - floorY) > MOSS_ABOVE) return false;
-        if (Math.hypot(x + 0.5 - heapX, z + 0.5 - heapZ) <= HEAP_R + 0.5) return false;
-        double near = RIM_OUT + 3;
-        double c = d <= near ? STALKS_NEAR : STALKS_NEAR + (STALKS_FAR - STALKS_NEAR) * (d - near) / (MOSS_R - near);
-        // in clumps: where the moss's patches are thickest
-        return draw(x, y, z, DRAW_STALK) < c * (0.3 + 1.6 * (1 - patch(x + 0.5 * PATCH, y, z + 0.5 * PATCH)));
-    }
-
-    /** Whether the open block (x, y, z) holds claw marks on a wall beside it: near the den, low down. */
-    public boolean marks(int x, int y, int z) {
-        if (y < floorY - 1 || y > floorY + MARKS_UP) return false;
-        double d = Math.hypot(x + 0.5 - centreX, z + 0.5 - centreZ);
-        if (d > MARKS_R) return false;
-        double c = 0.26 * (1 - d / MARKS_R) + 0.05;
-        if (y > floorY + 2) c *= 0.6;                                      // fewer up the wall, out of a lizard's easy reach
-        return draw(x, y, z, DRAW_MARK) < c;
     }
 
     /** A fixed draw from 0 to 1 for block (x, y, z) and one of the dressing's questions. */
@@ -400,6 +374,46 @@ public final class DenLair {
         return d >= RING_MIN && d <= RING_MAX && angleOff(Math.atan2(dz, dx), rampAngle) >= RAMP_CLEAR;
     }
 
+    /** Adds bones to {@code bones} by {@code rule} until it holds {@code want} or the tries run out: each the one farthest
+     *  from those before it of the next BONES_PICK spots that fit (best candidate), so they scatter rather than bunch. */
+    private static void scatterBones(long h, List<Bone> bones, int want, BoneRule rule, Plans.Gate g, double rampAngle, int floorY,
+                                     double cx, double cz, double gap) {
+        int i = 0;
+        while (bones.size() < want && i < BONES_TRIES) {
+            int pick = -1, px = 0, pz = 0, fits = 0;
+            double widest = -1;
+            for (; i < BONES_TRIES && fits < BONES_PICK; i++) {
+                double a = Hashing.range(Hashing.mix(h, i, 1, 0), 0, 2 * Math.PI);
+                double d = Hashing.range(Hashing.mix(h, i, 2, 0), BONES_NEAR, rule.far());
+                int x = (int) Math.floor(cx + Math.cos(a) * d), z = (int) Math.floor(cz + Math.sin(a) * d);
+                if (!boneMayLie(g, rampAngle, floorY, cx, cz, gap, rule, x, z)) continue;
+                double nearest = Double.MAX_VALUE;
+                for (Bone b : bones) nearest = Math.min(nearest, Math.hypot(b.x() - x, b.z() - z));
+                if (nearest < rule.apart()) continue;
+                fits++;
+                if (nearest > widest) { widest = nearest; pick = i; px = x; pz = z; }
+            }
+            if (pick < 0) break;
+            int axis = Math.min(2, (int) (Hashing.unit(Hashing.mix(h, pick, 3, 0)) * 3));
+            bones.add(new Bone(px, pz, axis, Hashing.unit(Hashing.mix(h, pick, 4, 0)) < BONES_SUNK));
+        }
+    }
+
+    /**
+     * Whether a bone may lie in column (x, z) by {@code rule}, for a nest centred on (cx, cz) whose way out runs at
+     * {@code gap}: on the landing's floor, round the nest but off its rim, out of the ramp's way up, clear of the
+     * passage's mouth and off the lizards' way out. Its spacing from the other bones is the caller's.
+     */
+    static boolean boneMayLie(Plans.Gate g, double rampAngle, int floorY, double cx, double cz, double gap, BoneRule rule, int x, int z) {
+        double px = x + 0.5, pz = z + 0.5;
+        double fromNest = Math.hypot(px - cx, pz - cz);
+        if (fromNest <= RIM_OUT + 0.5 || fromNest > rule.far() + 1) return false;                       // never on the rim
+        if (Math.hypot(px - g.ux, pz - g.uz) > g.landR * rule.floor()) return false;                    // on the floor, not up the wall
+        if (angleOff(Math.atan2(pz - g.uz, px - g.ux), rampAngle) < BONES_RAMP) return false;           // nor the way up
+        if (rule.lane() > 0 && angleOff(Math.atan2(pz - cz, px - cx), gap) < rule.lane()) return false; // nor the way out
+        return !inMouth(g, px, pz, floorY - 1, floorY + 1, rule.mouthPad());                             // nor down the hole
+    }
+
     /** Whether the lizard's 2 x 2 with its low corner at (x, z) comes near the passage's mouth in the landing floor. */
     static boolean mouth2x2(Plans.Gate g, int x, int z, int floorY) {
         for (int dx = 0; dx < 2; dx++)
@@ -427,23 +441,10 @@ public final class DenLair {
         return Math.abs(Math.IEEEremainder(a - b, 2 * Math.PI));
     }
 
-    private static int look(double u) {
-        for (int i = 0; i < LOOK_WEIGHTS.length - 1; i++) {
-            if (u < LOOK_WEIGHTS[i]) return i;
-            u -= LOOK_WEIGHTS[i];
-        }
-        return LOOK_WEIGHTS.length - 1;
-    }
-
     private static long chunkKey(int cx, int cz) { return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL); }
 
     private static boolean contains(List<int[]> l, int x, int z) {
         for (int[] s : l) if (s[0] == x && s[1] == z) return true;
-        return false;
-    }
-
-    private static boolean containsPoint(List<Point> l, int x, int z) {
-        for (Point p : l) if (p.x() == x && p.z() == z) return true;
         return false;
     }
 }
