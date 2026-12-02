@@ -337,8 +337,8 @@ public final class Network {
     double bridgeRock(LCol lc, int x, int y, int z) {
         double d = -SOLID;
         if (lc.r != null) {
-            if (lc.wOn && lc.xW > 0.5) d = Math.max(d, walkSlab(x, y, z, lc.wD, lc.rF, lc.rSlab, lc.xW, lc.xS, lc.xL, lc.w2On && lc.rF2 < lc.rF ? lc.rF2 : -1e9));
-            if (lc.w2On && lc.xW2 > 0.5) d = Math.max(d, walkSlab(x, y, z, lc.wD2, lc.rF2, lc.rSlab2, lc.xW2, lc.xS2, lc.xL2, lc.wOn && lc.rF < lc.rF2 ? lc.rF : -1e9));
+            if (lc.wOn && lc.xW > 0.5) d = Math.max(d, walkSlab(x, y, z, lc.wD, lc.rF, lc.rSlab, lc.xW, lc.xS, lc.xL, lc.w2On && lc.rF2 < lc.rF ? lc.rF2 : -1e9, lc.xF));
+            if (lc.w2On && lc.xW2 > 0.5) d = Math.max(d, walkSlab(x, y, z, lc.wD2, lc.rF2, lc.rSlab2, lc.xW2, lc.xS2, lc.xL2, lc.wOn && lc.rF < lc.rF2 ? lc.rF : -1e9, lc.xF2));
             if (lc.bridge != null && !lc.bridge.crossing()) d = Math.max(d, naturalBridge(lc, x, y, z));
         }
         for (int k = 0; k < lc.nw; k++) if (NetRifts.crosses(lc, k)) d = Math.max(d, NetRifts.archAt(this, lc, k, x, y, z));
@@ -1039,9 +1039,9 @@ public final class Network {
          * Where the column lies by its natural bridge (0.33.5): along its line and across it from the rift's centre line
          * (positive on the left). And on each stretch of the ledge path the column sees, its free span's arch there
          * ({@link #walkArch}): how much of the arch's thinner crown the slab takes, how far its underside has curved
-         * down, and the span's half length.
+         * down, and the span's half length; and how much of a plain box the slab is there ({@link #walkFold}).
          */
-        double bA, bU, xW, xS, xL, xW2, xS2, xL2;
+        double bA, bU, xW, xS, xL, xW2, xS2, xL2, xF, xF2;
         final double[] arch = new double[3];
         int geoN;
         Route.Geode[] geo = new Route.Geode[12];
@@ -1848,7 +1848,7 @@ public final class Network {
         lc.wD = tmp[0];
         double fi = tmp[1], fi2 = 0;
         lc.w2On = false;
-        lc.xW = lc.xW2 = 0;
+        lc.xW = lc.xW2 = lc.xF = lc.xF2 = 0;
         if (lc.wOn) {
             lc.rF = r.atIndex(r.floor, fi);
             lc.rW = r.atIndex(r.half, fi);
@@ -1892,6 +1892,9 @@ public final class Network {
                 if (lc.xS2 > 0 && lc.wD2 < WALK_ARCH_REACH) { lc.fLo = Math.min(lc.fLo, lc.rF2 - lc.rSlab2 - ARCH_RISE_MAX - 3); lc.fHi = Math.max(lc.fHi, lc.rF2 + 9); }
             }
         }
+        // at the folds of the walking line the slab is the plain box it was (walkFold)
+        if (lc.wOn) lc.xF = walkFold(r, r.atIndex(r.ws, fi));
+        if (lc.w2On) lc.xF2 = walkFold(r, r.atIndex(r.ws, fi2));
         if (lc.bridge != null && !lc.bridge.crossing()) {
             Route.Bridge b = lc.bridge;
             lc.fLo = Math.min(lc.fLo, b.y() - b.crown() - BRIDGE_RISE_MAX - 3);
@@ -2224,6 +2227,42 @@ public final class Network {
         r.free0 = new double[out.size()];
         r.free1 = new double[out.size()];
         for (int i = 0; i < out.size(); i++) { r.free0[i] = out.get(i)[0]; r.free1[i] = out.get(i)[1]; }
+        // the folds: the walking line's way FOLD_ARM back and its way FOLD_ARM on more than a right angle apart
+        List<double[]> folds = new ArrayList<>();
+        for (double wa = FOLD_ARM; wa <= r.walkLength - FOLD_ARM; wa += 1) {
+            double[] a = r.pathAt(wa - FOLD_ARM), p = r.pathAt(wa), b = r.pathAt(wa + FOLD_ARM);
+            if ((p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1]) >= 0) continue;
+            if (!folds.isEmpty() && wa - FOLD_PAST <= folds.get(folds.size() - 1)[1]) folds.get(folds.size() - 1)[1] = wa + FOLD_PAST;
+            else folds.add(new double[]{wa - FOLD_PAST, wa + FOLD_PAST});
+        }
+        r.fold0 = new double[folds.size()];
+        r.fold1 = new double[folds.size()];
+        for (int i = 0; i < folds.size(); i++) { r.fold0[i] = folds.get(i)[0]; r.fold1[i] = folds.get(i)[1]; }
+    }
+
+    /**
+     * How far along the walking line either side of a point its way is measured to find a fold (it turns more than a
+     * right angle between the two), and how far either side of the turn the fold's box slab reaches. The line folds
+     * once in 80 cells of five seeds and 13 times in 100 cells of seed -8658168; in its cell 4,-4 it runs 5 blocks out
+     * over the rift and back, 7 blocks lower, its two arms over each other for 5 blocks either side of the turn.
+     */
+    static final double FOLD_ARM = 4, FOLD_PAST = 8;
+
+    /**
+     * How much of a plain box the ledge path's slab is at arc length wa along its walking line (0.33.5): 1 at its folds
+     * ({@link Route#fold0}), easing to 0 over {@link #ARCH_PAST} past them. There the line's two arms lie over each
+     * other a few blocks apart, each one's open core cutting the other's slab; the box slab, its full thickness from
+     * edge to edge as it was until then, holds the two together, where the arch's thinner, rounded one left the tip of
+     * the fold in mid-air (seed -8658168 cell 4,-4, 358 blocks).
+     */
+    static double walkFold(Route r, double wa) {
+        if (r.fold0 == null) return 0;
+        double best = 0;
+        for (int i = 0; i < r.fold0.length; i++) {
+            double d = Math.max(r.fold0[i] - wa, wa - r.fold1[i]);
+            if (d < ARCH_PAST) best = Math.max(best, d <= 0 ? 1 : Terrain.smooth(1 - d / ARCH_PAST));
+        }
+        return best;
     }
 
     /** The shortest free span of the ledge path that is an arch, and the least rock between two that keeps them two (blocks). */
@@ -2261,16 +2300,17 @@ public final class Network {
      * floor, its top's edges and its underside rounded ({@link #archSection}), its rock under the walking surface
      * weathered. Where it crosses open air ({@link #walkArch}: w, sag, the free span's half length L) it is an arch: its
      * crown thinner (at most {@link #CROSS_CROWN}), its underside curving down and its width flaring out by its
-     * landings, never within {@link #ARCH_HEADROOM} of the floor of another stretch under it ({@code below}). The block
-     * under the feet on the line itself is rock, as it always was.
+     * landings, never within {@link #ARCH_HEADROOM} of the floor of another stretch under it ({@code below}). At the
+     * walking line's folds ({@link #walkFold}: fold) it is the plain box it was. The block under the feet on the line
+     * itself is rock, as it always was.
      */
-    double walkSlab(int x, int y, int z, double pathD, double floorY, double slab, double w, double sag, double L, double below) {
+    double walkSlab(int x, int y, int z, double pathD, double floorY, double slab, double w, double sag, double L, double below, double fold) {
         double half = Terrain.CORE + 2.2;
         if (pathD >= half * (1 + ARCH_FLARE * sag) + 1 || y >= floorY || y <= floorY - slab - ARCH_RISE_MAX - 2) return -SOLID;
-        double crown = slab + (Math.min(slab, CROSS_CROWN) - slab) * w;
+        double crown = slab + (Math.min(slab, CROSS_CROWN) - slab) * w * (1 - fold);
         double bottom = Math.max(floorY - crown - archRise(ARCH_RISE, L) * sag, Math.min(floorY - crown, below + ARCH_HEADROOM));
-        double d = archSection(pathD, y, floorY, bottom, half * (1 + ARCH_FLARE * sag), 1);
-        d += ARCH_NOISE * archN.noise3(x / 9.0, y / 7.0, z / 9.0) * Terrain.smooth((floorY - 2 - y) / 2);
+        double d = archSection(pathD, y, floorY, bottom, half * (1 + ARCH_FLARE * sag), 1 - fold);
+        d += (1 - fold) * ARCH_NOISE * archN.noise3(x / 9.0, y / 7.0, z / 9.0) * Terrain.smooth((floorY - 2 - y) / 2);
         if (y == Math.ceil(floorY - 1e-9) - 1 && pathD < 1.5) d = Math.max(d, Math.max(0.6, Math.min(floorY - y, half - pathD)));
         return d;
     }
@@ -2305,8 +2345,8 @@ public final class Network {
             else if (lc.wd[k] <= lc.wslabHalf[k] + 1) d = Math.max(d, pathSlab(lc.wd[k], lc.wf[k], lc.wsl[k], y, lc.wslabHalf[k]));
         }
         if (lc.r != null) {
-            if (lc.wOn) d = Math.max(d, walkSlab(x, y, z, lc.wD, lc.rF, lc.rSlab, lc.xW, lc.xS, lc.xL, lc.w2On && lc.rF2 < lc.rF ? lc.rF2 : -1e9));
-            if (lc.w2On) d = Math.max(d, walkSlab(x, y, z, lc.wD2, lc.rF2, lc.rSlab2, lc.xW2, lc.xS2, lc.xL2, lc.wOn && lc.rF < lc.rF2 ? lc.rF : -1e9));
+            if (lc.wOn) d = Math.max(d, walkSlab(x, y, z, lc.wD, lc.rF, lc.rSlab, lc.xW, lc.xS, lc.xL, lc.w2On && lc.rF2 < lc.rF ? lc.rF2 : -1e9, lc.xF));
+            if (lc.w2On) d = Math.max(d, walkSlab(x, y, z, lc.wD2, lc.rF2, lc.rSlab2, lc.xW2, lc.xS2, lc.xL2, lc.wOn && lc.rF < lc.rF2 ? lc.rF : -1e9, lc.xF2));
             if (lc.bridge != null && !lc.bridge.crossing()) d = Math.max(d, naturalBridge(lc, x, y, z));
         }
         // the ponds' rims, floors and troughs
@@ -2513,6 +2553,11 @@ public final class Network {
      */
     double fine(int li, int x, int y, int z, double coarse) {
         LCol lc = layer(column(x, z), li);
+        // the shelf between the rift's floor and a deep dark tier under it keeps the density's rock (0.33.5): the
+        // interpolation alone lets the space over and under it through rock thinner than two of its 8-block steps, and
+        // broke such shelves into plates nothing held where no bridge's rock was near (seed 8004 cell 0,0, 124 blocks,
+        // once the crossing's plank had gone; seed 8675309 cell 0,-1, 346)
+        if (coarse <= 0 && riftShelf(lc, y) && layerDensity(li, x, y, z) > 0) coarse = 0.1;
         double c8 = coarse * 8.0;
         Plans.Gate en = lc.en, ex = lc.ex;
         boolean enPass = lc.enNear && y > en.y1 - 3, exPass = lc.exNear && y < ex.y0 + 3;
@@ -2543,6 +2588,22 @@ public final class Network {
         double d = Math.min(Math.max(c8, keep), open);
         d /= 8.0;
         return d < -1 ? -1 : (d > 1 ? 1 : d);
+    }
+
+    /** The thickest shelf between the rift's floor and a deep dark tier under it that keeps the density's rock (blocks). */
+    static final double RIFT_SHELF_MAX = 16;
+
+    /**
+     * True where y lies in a shelf between the rift's floor and the ceiling of a deep dark tier under it no thicker than
+     * {@link #RIFT_SHELF_MAX}, a block past either side ({@link #fine}).
+     */
+    static boolean riftShelf(LCol lc, int y) {
+        if (lc.r == null || !lc.rOn || lc.rrC <= lc.rrF || !lc.darkOn || y >= lc.rrF + 1) return false;
+        return riftShelf(lc.rrF, lc.aF, lc.aC, y) || riftShelf(lc.rrF, lc.bF, lc.bC, y);
+    }
+
+    static boolean riftShelf(double floor, double F, double C, int y) {
+        return C > F && C < floor && floor - C < RIFT_SHELF_MAX && y > C - 1;
     }
 
     // ================================================================================================ fluids and biomes

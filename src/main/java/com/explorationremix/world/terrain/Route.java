@@ -43,6 +43,12 @@ public final class Route {
      * an arch ({@link Network#walkSlab}). Sorted; null until the plan's end lays them.
      */
     double[] free0, free1;
+    /**
+     * Where the walking line turns back on itself within a few blocks (0.33.5), from and to which arc lengths: its two
+     * arms lie over each other there, and its slab stays a plain box as before ({@link Network#walkFold}). Sorted;
+     * null until the plan's end lays them.
+     */
+    double[] fold0, fold1;
     final double streamHalf;
     // spatial index of segments
     private final double gx0, gz0, bucket;
