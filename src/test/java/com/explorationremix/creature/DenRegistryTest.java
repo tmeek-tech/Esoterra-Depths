@@ -127,7 +127,6 @@ class DenRegistryTest {
         UUID g = UUID.randomUUID(), m = UUID.randomUUID();
         d.join(g, DEN, true);
         d.join(m, FAR, false).missing = 120;
-        d.scraps = 7;
         d.spawned = 2;
         d.emptyUntil = 99;
         d.refillAt = 55;
@@ -142,7 +141,6 @@ class DenRegistryTest {
         assertEquals(DenRegistry.Role.ROAMER, e.member(m).role);
         assertEquals(FAR, e.member(m).last);
         assertEquals(120, e.member(m).missing);
-        assertEquals(7, e.scraps);
         assertEquals(55, e.refillAt);
         assertEquals(2, e.spawned);
         assertEquals(99, e.emptyUntil);

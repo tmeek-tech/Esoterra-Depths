@@ -1,22 +1,17 @@
 package com.explorationremix.creature;
 
-import com.explorationremix.ExplorationRemix;
-import com.explorationremix.block.BoneScrapsBlock;
 import com.explorationremix.creature.climb.ClimbNodeEvaluator;
-import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.terrain.Plans;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -31,7 +26,6 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -44,7 +38,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -83,9 +76,6 @@ public class MossbackDen extends BaseEntityBlock {
     static final double GATE_REACH = 24.0, GATE_DEPTH = 10.0;
     /** No lizard comes out of the den with a player this near it, or one this near with a clear view of the spot. */
     static final double SPAWN_NEAR = 16.0, SPAWN_SEEN = 64.0;
-    /** The most scraps of bone a den's meals leave round it, and how far from the den they lie. */
-    public static final int MAX_SCRAPS = 24, SCRAPS_REACH = 8;
-    private static final ResourceLocation SCRAPS = new ResourceLocation(ExplorationRemix.MOD_ID, "bone_scraps");
     private static final int PASS = 40;
 
     public MossbackDen(Properties props) {
@@ -278,61 +268,6 @@ public class MossbackDen extends BaseEntityBlock {
         reg.setDirty();
     }
 
-    /**
-     * A meal at the den leaves a scrap of bone on open floor within {@link #SCRAPS_REACH} blocks of it, until there
-     * are {@link #MAX_SCRAPS}. The scraps block is looked up by its id, so the den works (without scraps) without it.
-     */
-    static boolean leaveScraps(MossbackEntity lizard) {
-        if (!(lizard.level() instanceof ServerLevel level) || lizard.den() == null) return false;
-        DenRegistry reg = DenRegistry.get(level);
-        DenRegistry.Den rec = reg.den(lizard.den());
-        if (rec == null || rec.scraps >= MAX_SCRAPS || !ForgeRegistries.BLOCKS.containsKey(SCRAPS)) return false;
-        Block block = ForgeRegistries.BLOCKS.getValue(SCRAPS);
-        if (block == null || block == Blocks.AIR) return false;
-        BlockState scraps = block.defaultBlockState();
-        BlockPos d = rec.pos;
-        RandomSource r = level.random;
-        boolean frost = frostFamily(level, d);
-        for (int i = 0; i < 32; i++) {
-            int dx = r.nextInt(2 * SCRAPS_REACH + 1) - SCRAPS_REACH, dz = r.nextInt(2 * SCRAPS_REACH + 1) - SCRAPS_REACH;
-            if (dx * dx + dz * dz > SCRAPS_REACH * SCRAPS_REACH) continue;
-            if (dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1) continue;      // the den's own two by two stays clear
-            for (int dy = 3; dy >= -3; dy--) {
-                BlockPos p = d.offset(dx, dy, dz);
-                if (!level.isLoaded(p)) break;
-                BlockState s = varied(block, scraps, r);
-                if (s.hasProperty(BoneScrapsBlock.LOOK)) s = s.setValue(BoneScrapsBlock.LOOK, BoneScrapsBlock.forFamily(s.getValue(BoneScrapsBlock.LOOK), frost));
-                if (!openFloor(level, p) || !s.canSurvive(level, p)) continue;
-                level.setBlock(p, s, Block.UPDATE_ALL);
-                rec.scraps++;
-                reg.setDirty();
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** One of the scraps' looks, turned any way (its properties found by name, so the den needs no scraps class). */
-    private static BlockState varied(Block block, BlockState s, RandomSource r) {
-        if (block.getStateDefinition().getProperty("look") instanceof net.minecraft.world.level.block.state.properties.IntegerProperty look) {
-            List<Integer> v = List.copyOf(look.getPossibleValues());
-            s = s.setValue(look, v.get(r.nextInt(v.size())));
-        }
-        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING))
-            s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.Plane.HORIZONTAL.getRandomDirection(r));
-        return s;
-    }
-
-    /** Open air on top of solid ground (never over a plant, a carpet or another scrap). */
-    private static boolean openFloor(Level level, BlockPos p) {
-        BlockState at = level.getBlockState(p);
-        // open air, or the moss carpet the den's moss laid over the floor round it (0.28.6), which the scrap takes
-        boolean open = at.isAir() || at.is(Blocks.MOSS_CARPET) || at.is(ERBlocks.FROST_MOSS_CARPET.get());
-        if (!open || !at.getFluidState().isEmpty()) return false;
-        BlockPos below = p.below();
-        return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP);
-    }
-
     /** One line for each member: its role, and where it is or was last seen. */
     static List<String> describeMembers(ServerLevel level, DenRegistry.Den rec) {
         List<String> out = new ArrayList<>();
@@ -491,9 +426,9 @@ public class MossbackDen extends BaseEntityBlock {
             }
             int guards = 0;
             for (DenRegistry.Member m : rec.members) if (m.role == DenRegistry.Role.GUARD) guards++;
-            return String.format(Locale.ROOT, "a family of %d (%d brought out of %d): %s, %d roamer%s%s, scraps %d of %d",
+            return String.format(Locale.ROOT, "a family of %d (%d brought out of %d): %s, %d roamer%s%s",
                     rec.members.size(), rec.spawned, size, guards > 0 ? "guarded" : "no guard", rec.members.size() - guards,
-                    rec.members.size() - guards == 1 ? "" : "s", rec.comeHome ? ", called home" : "", rec.scraps, MAX_SCRAPS);
+                    rec.members.size() - guards == 1 ? "" : "s", rec.comeHome ? ", called home" : "");
         }
 
         /** One line for each member of the den's family (empty when it has none). */

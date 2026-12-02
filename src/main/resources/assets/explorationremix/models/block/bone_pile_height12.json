@@ -1,7 +1,0 @@
-{
-  "parent": "explorationremix:block/template/layers_6",
-  "textures": {
-    "top": "explorationremix:block/bone_pile_top",
-    "side": "explorationremix:block/bone_pile_side"
-  }
-}
