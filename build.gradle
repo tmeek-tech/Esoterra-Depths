@@ -142,4 +142,6 @@ test {
     ['bats.clips', 'bats.only', 'bats.fps', 'bats.texture'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the vanilla foes' motion, before and after (FoeClips, 0.29.3), on vanilla's models with the game's textures
     ['foes.clips', 'foes.only', 'foes.fps', 'foes.assets', 'foes.versus'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    // and the monsters' deaths as ragdolls (RagClips), on vanilla's models with the game's textures
+    ['rag.clips', 'rag.only', 'rag.fps', 'rag.assets', 'rag.az', 'rag.dist', 'rag.height', 'rag.follow'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }

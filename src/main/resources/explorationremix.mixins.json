@@ -74,7 +74,27 @@
     "client.ItemInHandRendererAccessor",
     "client.LevelRendererAccessor",
     "client.FoeRenderMixin",
-    "client.FoeLayerMixin"
+    "client.FoeLayerMixin",
+    "client.ragdoll.ModelPartAccessor",
+    "client.ragdoll.AgeableListModelAccessor",
+    "client.ragdoll.RagdollRenderMixin",
+    "client.ragdoll.RagdollModelMixin",
+    "client.ragdoll.RagdollEntityMixin",
+    "client.ragdoll.RagdollLivingMixin",
+    "client.ragdoll.RagdollLevelMixin",
+    "client.ragdoll.RagdollPacketMixin",
+    "client.ragdoll.RagdollShadowMixin",
+    "client.ragdoll.RagdollEntityRendererMixin",
+    "client.ragdoll.RagdollCarriedBlockMixin",
+    "client.ragdoll.RagdollCrossedArmsMixin",
+    "client.ragdoll.RagdollCreeperMixin",
+    "client.ragdoll.LlamaModelAccessor",
+    "client.ragdoll.RabbitModelAccessor",
+    "client.ragdoll.AgeableHierarchicalModelAccessor",
+    "client.ragdoll.RagdollDolphinItemMixin",
+    "client.ragdoll.RagdollPandaItemMixin",
+    "client.ragdoll.RagdollFoxItemMixin",
+    "client.ragdoll.RagdollMushroomMixin"
   ],
   "injectors": {
     "defaultRequire": 1
