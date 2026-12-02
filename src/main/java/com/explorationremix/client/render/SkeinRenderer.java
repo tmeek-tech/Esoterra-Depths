@@ -4,6 +4,7 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.creature.SkeinEntity;
 import com.explorationremix.creature.SkeinSpine;
+import com.explorationremix.creature.SkeinStrike;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -34,9 +35,14 @@ import org.joml.Vector3f;
  * are the few loose parts of geometry/skein.json (tools/creatures.py): the head, three sizes of plate and the tail,
  * each plate drawn a little narrower than the one before.
  *
- * <p>All of it is procedural: the legs in a fast wave from head to tail while it runs (dead still otherwise, but for a
- * twitch running down a few now and then), the feelers twitching in small jerks, a small fast sway down the body as
- * it runs and a shudder through it when it stops dead, the front plates reared for a strike, the mandibles opening.
+ * <p>All of it is procedural: the legs stepping in a fast wave from head to tail while it runs, each foot planted on the
+ * rock while the body goes over it, then lifted and swung forward (0.34.1, Taran's card "each leg steps and grips"),
+ * spread and pressed to the rock as it clings to a wall or the ceiling, stepping too as it snaps round where it stands
+ * (dead still otherwise, but for a twitch running down a few now and then); the feelers twitching in small jerks, a
+ * small fast sway down the body as it runs and a shudder through it when it stops dead; its front off the rock along a
+ * curve ({@link SkeinStrike}, SkeinEntity.frontPose: reared into an S, struck out, its head lifted to watch), the legs
+ * there drawn in; its tail swung away and whipped back in its lash; the whole of it writhing when it is thrown back;
+ * the mandibles opening.
  * A glow texture goes over it, drawn as eyes are (so shader packs light it): its eyes, the seam down its back, the
  * glassy rims of its plates and its feeler tips, faint while it lies still and bright once it moves.
  *
@@ -55,14 +61,24 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     private static final float LEG_SHRINK = 0.3F;
     /** How far either side of a plate's place the curve is read for the way it runs (blocks; under half a plate step). */
     private static final double TANGENT = 0.1;
-    /** The leg wave: radians of the phase between one plate's legs and the next's, and how far a leg swings and lifts. */
-    private static final float WAVE_LAG = 0.65F, SWING = 0.5F, LIFT = 0.5F;
+    /** The leg wave: radians of the phase between one plate's legs and the next's. */
+    private static final float WAVE_LAG = 0.65F;
+    /**
+     * Each leg's step (0.34.1): planted for this share of it, sweeping back from this far forward of its rest to as far
+     * behind (radians, a front leg's: a smaller one sweeps further, so its foot keeps pace with the rock) as the body goes
+     * over it at the pace its phase runs at (SkeinEntity.STRIDE_RATE), so it never slides; then lifted this much and
+     * swung forward.
+     */
+    private static final float DUTY = 0.62F, SWEEP = 0.36F, STEP_LIFT = 0.6F;
+    /** Clinging to a wall or the ceiling: its legs spread this much further (radians) and press this much to the rock. */
+    private static final float GRIP_SPREAD = 0.16F, GRIP_PRESS = 0.22F;
+    /** Its tail's lash: the body bends from this far back along it (blocks), its tip this far aside at the swing's height. */
+    private static final double LASH_FROM = 2.6;
+    private static final float LASH_SWING = 1.5F;
     /** The legs' rest angle forward (front plates) to back (tail), radians. */
     private static final float REST_FRONT = 0.55F, REST_BACK = -0.6F;
     /** The sway: how far a piece moves sideways (blocks) and turns (radians), and its lag from one piece to the next. */
     private static final float SWAY_SIDE = 0.035F, SWAY_TURN = 0.12F, SWAY_LAG = 0.55F;
-    /** Rearing: the lift (blocks) and pitch (degrees) of the head and the first four plates. */
-    private static final float[] REAR_LIFT = {0.4F, 0.28F, 0.18F, 0.09F, 0.03F}, REAR_PITCH = {40, 35, 25, 12, 4};
 
     private final ModelPart head, mandibleLeft, mandibleRight, feelerLeft, feelerRight, feelerTipLeft, feelerTipRight;
     private final Plate[] kinds;
@@ -76,6 +92,9 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     private final int[] lights = new int[PIECES];
     private final PoseStack local = new PoseStack();
     private final Matrix3f turnOf = new Matrix3f();
+    /** Its front this frame (SkeinEntity.frontPose), and how far each piece is lifted off the rock with it (0 to 1). */
+    private final double[] front = new double[14];
+    private final float[] lifted = new float[PIECES];
     /** Its pieces as a limp body, and each piece's frame this frame (see {@link #place}). */
     private final SkeinChain chain;
 
@@ -162,7 +181,6 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     private void place(SkeinEntity e, float pt, PoseStack pose) {
         SkeinSpine spine = e.spine();
         Quaternionf headTurn = new Quaternionf(e.headOrientO).slerp(e.headOrient, pt);
-        Vector3f headUp = headTurn.transform(new Vector3f(0, 1, 0));
         arcs[0] = 0.0;
         for (int k = 0; k < PLATES; k++) {
             double s = SkeinEntity.plateAt(k);
@@ -171,6 +189,15 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
             arcs[3 + 3 * k] = s + TANGENT;
         }
         spine.sampleAll(arcs, pt, at);
+        // its front off the rock (0.34.1): its head lifted to watch, reared into its S, struck out; its head turned with it
+        e.frontPose(pt, arcs, at, front, true);
+        if (front[12] > 0.0) headTurn.slerp(turn(front, 0), (float) front[12]);
+        if (front[13] > 0.0) headTurn.slerp(turn(front, 6), (float) front[13]);
+        for (int i = 0; i < PIECES; i++) {
+            double s = i == 0 ? 0.0 : SkeinEntity.plateAt(i - 1);
+            lifted[i] = (float) Math.min(1.0, 0.4 * front[12] * off(s, SkeinStrike.WATCH_NECK) + front[13] * off(s, SkeinStrike.NECK));
+        }
+        Vector3f headUp = headTurn.transform(new Vector3f(0, 1, 0));
         double ox = Mth.lerp(pt, e.xOld, e.getX()), oy = Mth.lerp(pt, e.yOld, e.getY()), oz = Mth.lerp(pt, e.zOld, e.getZ());
         for (int i = 0; i < PIECES; i++) {
             int m = i == 0 ? 0 : 6 * (2 + 3 * (i - 1));               // the piece's own sample (the middle of its three)
@@ -224,6 +251,16 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
         pose.popPose();
     }
 
+    /** The turn of a head pointing along f[o..o+2], its back along f[o+3..o+5]. */
+    private static Quaternionf turn(double[] f, int o) {
+        return SkeinEntity.basis(new Vec3(f[o], f[o + 1], f[o + 2]), new Vec3(f[o + 3], f[o + 4], f[o + 5]));
+    }
+
+    /** How far off the rock a piece {@code s} back along a front {@code neck} long comes (0 to 1, its head the most). */
+    private static double off(double s, double neck) {
+        return s >= neck ? 0.0 : Math.sqrt(1.0 - s / neck);
+    }
+
     /** The k-th plate's turn: its back to the rock's normal there, its front along the way the trail runs to the head. */
     private Quaternionf turnAt(int k, Vec3 up, Quaternionf fallback) {
         int a = 6 * (1 + 3 * k), b = 6 * (3 + 3 * k);
@@ -239,15 +276,29 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     }
 
     /**
-     * The piece's own motion on its place (in its frame: x to its right, y up from the rock, z back): reared, swaying,
-     * shuddering, and rolled onto its back as it dies.
+     * The piece's own motion on its place (in its frame: x to its right, y up from the rock, z back): its tail's lash,
+     * writhing, swaying, shuddering, and rolled onto its back as it dies.
      */
     private static void move(SkeinEntity e, float pt, PoseStack pose, int i) {
         float age = e.tickCount + pt;
-        float rear = e.rear(pt);
-        if (i < REAR_LIFT.length && rear > 0.001F) {
-            pose.translate(0.0F, REAR_LIFT[i] * rear, 0.0F);
-            pose.mulPose(Axis.XP.rotationDegrees(REAR_PITCH[i] * rear));
+        float lash = e.lash(pt);
+        if (lash > 0.0F && i > 0) {
+            double s = SkeinEntity.plateAt(i - 1);
+            if (s > LASH_FROM) {
+                // its back end bent aside, the more the further back, each plate turned along the bend
+                double reach = SkeinEntity.BODY_LENGTH - LASH_FROM, u = (s - LASH_FROM) / reach;
+                float swing = lashSwing(lash) * e.lashSide * LASH_SWING;
+                pose.translate(swing * u * u, 0.0, 0.0);
+                pose.mulPose(Axis.YP.rotation((float) Math.atan(swing * 2.0 * u / reach)));
+            }
+        }
+        float writhe = e.writhe(pt);
+        if (writhe > 0.01F) {
+            // thrown back: a fast wave runs down its length, twisting it
+            float ph = age * 1.15F - i * 0.5F;
+            pose.translate(Mth.sin(ph) * 0.13F * writhe, Math.abs(Mth.cos(ph * 0.8F)) * 0.05F * writhe, 0.0F);
+            pose.mulPose(Axis.YP.rotation(Mth.cos(ph) * 0.3F * writhe));
+            pose.mulPose(Axis.ZP.rotation(Mth.sin(ph * 1.3F + 0.7F) * 0.28F * writhe));
         }
         float run = e.run(pt);
         if (run > 0.001F) {
@@ -269,6 +320,21 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
             pose.mulPose(Axis.ZP.rotationDegrees(dead * 180.0F * (i % 2 == 0 ? 1.0F : 0.96F)));
             pose.translate(0.0F, -0.25F, 0.0F);
         }
+    }
+
+    /**
+     * How far aside its tail is {@code u} through its lash (1 at the swing's height, to the side it lashes at): swung a
+     * little away, whipped across (at its height as the blow lands, SkeinEntity.LASH_WHIP), eased back straight.
+     */
+    private static float lashSwing(float u) {
+        if (u < 0.3F) return -0.5F * smooth(u / 0.3F);
+        if (u < 0.48F) return -0.5F + 1.5F * smooth((u - 0.3F) / 0.18F);
+        return 1.0F - smooth((u - 0.48F) / 0.52F);
+    }
+
+    private static float smooth(float t) {
+        t = Mth.clamp(t, 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
     }
 
     /** 0 alive, rising to 1 as it rolls over dead (its legs curling in, its feelers drooping). */
@@ -320,28 +386,53 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
         tip.xRot += pitch * 0.5F + dead * 0.5F;
     }
 
-    /** The k-th plate: tapered to its width, its legs in their place in the wave. */
+    /**
+     * The k-th plate: tapered to its width, its legs in their place in the wave: each planted on the rock and sweeping
+     * back as the body goes over it, then lifted and swung forward (see {@link #DUTY}); spread and pressed to the rock as
+     * it clings; drawn in, lifted off the rock with its front; kicking as it writhes.
+     */
     private void posePlate(SkeinEntity e, float pt, Plate p, int k) {
         p.root().getAllParts().forEach(ModelPart::resetPose);
         float w = width(k), legScale = 1.0F - LEG_SHRINK * k / (PLATES - 1);
         p.shell().xScale = w / p.width();
         p.shell().yScale = 0.75F + 0.25F * w / WIDE;
         float age = e.tickCount + pt, run = e.run(pt), shudder = e.shudder(pt), dead = death(e, pt);
+        float writhe = e.writhe(pt), grip = e.grip(pt), up = lifted[k + 1];
         float rest = REST_FRONT + (REST_BACK - REST_FRONT) * k / (PLATES - 1);
         float ripple = e.ripple(pt);
         float twitch = ripple < 0 ? 0.0F : Math.max(0.0F, 1.0F - Math.abs(k - ripple) / 1.5F);
+        // how much it steps: not with this plate lifted off the rock (its legs drawn in then)
+        float g = run * (1.0F - up);
+        float sweep = SWEEP / legScale;
         for (int side = 0; side < 2; side++) {
             float sgn = side == 0 ? 1.0F : -1.0F;
             ModelPart leg = side == 0 ? p.legLeft() : p.legRight(), shin = side == 0 ? p.shinLeft() : p.shinRight();
             float ph = e.legPhase(pt) - k * WAVE_LAG + (side == 0 ? 0.0F : Mth.PI);
-            float lift = Math.max(0.0F, Mth.cos(ph)) * LIFT * run + 0.45F * twitch + 0.15F * shudder * Mth.sin(age * 13.0F + k * 2.0F + side)
-                    + 0.6F * dead;
+            float u = ph / Mth.TWO_PI;
+            u -= Mth.floor(u);
+            float swing, step;
+            if (u < DUTY) {
+                // planted: sweeping back at the pace the body goes over it
+                swing = sweep * (1.0F - 2.0F * u / DUTY);
+                step = 0.0F;
+            } else {
+                // lifted and swung forward to its next hold
+                float v = (u - DUTY) / (1.0F - DUTY);
+                swing = -sweep + 2.0F * sweep * smooth(v);
+                step = Mth.sin(v * Mth.PI);
+            }
+            float kick = writhe * Mth.sin(age * 2.3F + k * 1.7F + side * 2.1F);
+            float lift = step * STEP_LIFT * g + 0.45F * twitch + 0.15F * shudder * Mth.sin(age * 13.0F + k * 2.0F + side)
+                    + 0.6F * dead + 0.9F * up + 0.35F * Math.abs(kick);
             leg.x = sgn * (w / 2.0F - 2.0F);
             leg.y *= legScale;
             leg.xScale = leg.yScale = leg.zScale = legScale;
-            leg.yRot = sgn * (rest + Mth.sin(ph) * SWING * run + 0.25F * twitch * Mth.sin(age * 2.0F));
+            leg.yRot = sgn * (rest + swing * g + 0.25F * twitch * Mth.sin(age * 2.0F) + 0.4F * kick
+                    + GRIP_SPREAD * grip * (k < PLATES / 2 ? 1.0F : -1.0F));
             leg.zRot -= sgn * lift;
-            shin.zRot += sgn * 1.3F * dead;
+            // clinging, its planted feet pressed to the rock
+            leg.zRot += sgn * GRIP_PRESS * grip * (1.0F - step * g) * (1.0F - up);
+            shin.zRot += sgn * (1.3F * dead + 0.7F * up);
         }
         if (p == kinds[3]) {
             float sway = Mth.sin(e.sway(pt) - PLATES * SWAY_LAG) * 0.2F * run;

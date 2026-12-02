@@ -20,6 +20,10 @@ import org.joml.Vector3d;
  * and slows to turn hard, so the way its head lays down (and its long body follows) is one smooth curve. It cannot
  * fall: only let go ({@link #fall}), or lose the rock when the rock itself goes (dug away under it).
  *
+ * <p>Since 0.34.1 the normal Skein crawls the same way, on its own sizes and paces ({@link Spec}): a thin ride, tight
+ * fillets, quick snaps round where it stands, fast starts and skidding stops, and a fast pace taken in short steps so
+ * it hugs every edge it pours over. The constants below are the giant's ({@link #GIANT}).
+ *
  * <p>Plain numbers and JOML, no game classes: the entity drives it with the level's rock, the tests with a world of
  * their own.
  */
@@ -70,6 +74,62 @@ public final class GiantCrawl {
      */
     public static final double SQUEEZE = 0.9;
 
+    /**
+     * A crawler's sizes and paces (0.34.1): the giant's ({@link #GIANT}, the constants above) or the Skein's
+     * (SkeinEntity.CRAWL). {@code ride}: how far out from the rock the middle of its head rides; {@code soft}: the skin's
+     * fillets; {@code lost}: further than this past its ride, it has lost its hold; {@code turnRadius}, {@code minTurn}:
+     * the widest circle it turns in as it goes and the least it turns a tick; {@code pivotTurn}: the most it turns a tick
+     * standing still, falling off to that by {@code pivotPace} (blocks a tick); {@code accel}, {@code brake}: how much its
+     * pace rises and falls a tick at most; {@code ease}, {@code glide}: how it settles back onto its ride where the rock
+     * falls away; {@code footSlack}; {@code upFollow}, {@code upMost}: how fast its way out follows the rock's;
+     * {@code squeeze}: the nearest it comes to rock on any side; {@code substep}: the longest step it takes at once
+     * (blocks: a faster pace is taken in several, each back onto its ride, so a small crawler rounds a sharp edge without
+     * leaving it); {@code slowTurn}: the share of its pace it keeps turning square to its way (more of it the gentler the
+     * turn); {@code arrive}: it slows over this last stretch to its goal (blocks).
+     */
+    public record Spec(double ride, double soft, double lost, double turnRadius, double minTurn, double pivotTurn, double pivotPace,
+                       double accel, double brake, double ease, double glide, double footSlack, double upFollow, double upMost,
+                       double squeeze, double substep, double slowTurn, double arrive) {
+        /** Rock further than this is not felt (far enough that a surface coming into reach changes the skin by a hair). */
+        public double reach() { return ride + 4.5 * soft; }
+        /** How far round it the patch reads (blocks). */
+        int around() { return (int) Math.ceil(reach()) + 2; }
+    }
+
+    /** The giant's crawl, as built in 0.21.5. */
+    public static final Spec GIANT = new Spec(RIDE, SOFT, LOST, TURN_RADIUS, MIN_TURN, 0.0, 1.0, ACCEL, ACCEL * 1.5, EASE, GLIDE,
+            FOOT_SLACK, UP_FOLLOW, UP_MOST, SQUEEZE, Double.MAX_VALUE, 0.35, 2.5);
+
+    /**
+     * The small Skein's crawl (0.34.1, SkeinEntity.CRAWL; kept here so the tests can read it, that class cannot load
+     * outside the game): its head {@code SkeinEntity.RIDE} out from the rock over a skin with tight fillets; at a run it
+     * curves no tighter than 1.4 blocks round (tighter as it slows to turn), standing it snaps round 43 degrees a tick;
+     * off at a run in three ticks, skidding to a stop in four or five; a run taken in steps of a sixth of a block, so it
+     * hugs every edge it pours over.
+     */
+    public static final Spec SKEIN = new Spec(com.explorationremix.creature.SkeinEntity.RIDE, 0.22, 0.8, 1.4, 0.12, 0.75, 0.15,
+            0.12, 0.08, 0.45, 0.35, 0.2, 0.6, 0.7, 0.28, 0.16, 0.5, 0.6);
+
+    private final Spec spec;
+    private final double reach, duck;
+    private final int around;
+
+    /** The giant's crawl. */
+    public GiantCrawl() {
+        this(GIANT);
+    }
+
+    /** A crawl of {@code spec}'s sizes and paces. */
+    public GiantCrawl(Spec spec) {
+        this.spec = spec;
+        this.reach = spec.reach();
+        this.around = spec.around();
+        // how far it ducks towards its rock a try, going in under a lip (0.1 for the giant)
+        this.duck = 0.1 * spec.ride() / RIDE;
+    }
+
+    public Spec spec() { return spec; }
+
     /** The middle of its head, held {@link #RIDE} out from the rock. */
     public final Vector3d pos = new Vector3d();
     /** The rock's way out under it, and the way it heads (along the rock, square to {@link #up}). */
@@ -111,7 +171,7 @@ public final class GiantCrawl {
         int x = (int) Math.floor(pos.x), y = (int) Math.floor(pos.y), z = (int) Math.floor(pos.z);
         if (force || readX == Integer.MIN_VALUE || Math.abs(x - readX) > REREAD || Math.abs(y - readY) > REREAD
                 || Math.abs(z - readZ) > REREAD || ++readAge > 40) {
-            rock.build(t, x - AROUND, y - AROUND, z - AROUND, x + AROUND, y + AROUND, z + AROUND);
+            rock.build(t, x - around, y - around, z - around, x + around, y + around, z + around);
             readX = x; readY = y; readZ = z; readAge = 0;
         }
         return field(pos.x, pos.y, pos.z);
@@ -119,12 +179,12 @@ public final class GiantCrawl {
 
     /** The field on its own side at (x, y, z) into f (see TerrainPatch#field). */
     private boolean field(double x, double y, double z) {
-        return rock.field(x, y, z, REACH, SOFT, f, up.x, up.y, up.z, HOLD, true);
+        return rock.field(x, y, z, reach, spec.soft(), f, up.x, up.y, up.z, HOLD, true);
     }
 
     /** The field at (x, y, z) from all the rock round it, whichever side. */
     private boolean fieldAny(double x, double y, double z) {
-        return rock.field(x, y, z, REACH, SOFT, f, 0, 0, 0, -2.0, true);
+        return rock.field(x, y, z, reach, spec.soft(), f, 0, 0, 0, -2.0, true);
     }
 
     /**
@@ -138,7 +198,7 @@ public final class GiantCrawl {
         up.set(f[5], f[6], f[7]);
         for (int it = 0; it < 6; it++) {
             if (!field(pos.x, pos.y, pos.z)) break;
-            double m = RIDE - f[0];
+            double m = spec.ride() - f[0];
             pos.add(f[1] * m, f[2] * m, f[3] * m);
             if (Math.abs(m) < 1.0E-3) break;
             read(t, false);
@@ -159,7 +219,7 @@ public final class GiantCrawl {
         if (!read(t, false)) {
             if (!read(t, true)) { moved = 0.0; upTurned = 0.0; return false; }
         }
-        if (f[0] > RIDE + LOST) { moved = 0.0; upTurned = 0.0; return false; }
+        if (f[0] > spec.ride() + spec.lost()) { moved = 0.0; upTurned = 0.0; return false; }
         // towards the goal along the rock: turned no faster than its circle lets it at its pace
         double wx = tx - pos.x, wy = ty - pos.y, wz = tz - pos.z;
         double along = wx * up.x + wy * up.y + wz * up.z;
@@ -172,7 +232,9 @@ public final class GiantCrawl {
             double cos = heading.x * wx + heading.y * wy + heading.z * wz;
             double sin = (heading.y * wz - heading.z * wy) * up.x + (heading.z * wx - heading.x * wz) * up.y + (heading.x * wy - heading.y * wx) * up.z;
             bend = Math.atan2(sin, cos);
-            double most = Math.max(MIN_TURN, speed / TURN_RADIUS);
+            double most = Math.max(spec.minTurn(), speed / spec.turnRadius());
+            // (nearly) standing still, a quick crawler snaps round where it is (0.34.1, the Skein; none for the giant)
+            if (spec.pivotTurn() > most) most = Math.max(most, spec.pivotTurn() * Math.max(0.0, 1.0 - speed / spec.pivotPace()));
             // a goal lying mostly straight out from the rock (across a gap) gives a way along the rock that swings round
             // with every tilt of the rock under it: it turns towards that only as far as the goal lies along the rock
             double off = Math.abs(along);
@@ -183,28 +245,63 @@ public final class GiantCrawl {
         }
         // slower to turn hard (a long body swings wide otherwise), and as it comes to its goal
         double goal = Math.sqrt(Math.pow(tx - pos.x, 2) + Math.pow(ty - pos.y, 2) + Math.pow(tz - pos.z, 2));
-        double pace = want * (0.35 + 0.65 * Math.max(0.0, Math.cos(Math.min(Math.abs(bend), Math.PI / 2))));
-        if (goal < 2.5) pace *= Math.max(0.25, goal / 2.5);
-        speed += Math.max(-ACCEL * 1.5, Math.min(ACCEL, pace - speed));
+        double keep = spec.slowTurn();
+        double pace = want * (keep + (1.0 - keep) * Math.max(0.0, Math.cos(Math.min(Math.abs(bend), Math.PI / 2))));
+        if (goal < spec.arrive()) pace *= Math.max(0.25, goal / spec.arrive());
+        speed += Math.max(-spec.brake(), Math.min(spec.accel(), pace - speed));
         speed = Math.max(0.0, speed);
         // on along its heading, no further into a squeeze than it is: where the way on is too low for its ride, it
-        // ducks down towards the rock it holds (no nearer than its squeeze) and goes in under
-        double room = room(pos.x, pos.y, pos.z);
-        boolean went = false;
-        for (int k = 0; k < 3 && !went; k++) {
-            double s = speed / (1 << k);
-            for (int duck = 0; duck <= 3 && !went; duck++) {
-                tmp2.set(pos).fma(s, heading).fma(-0.1 * duck, up);
-                if (room(tmp2.x, tmp2.y, tmp2.z) >= Math.min(SQUEEZE, room - 1.0E-3)) { pos.set(tmp2); went = true; }
+        // ducks down towards the rock it holds (no nearer than its squeeze) and goes in under. A fast pace goes in
+        // several short steps (the Skein's), each settled back onto its ride, its way out following the rock's
+        int steps = speed <= spec.substep() ? 1 : (int) Math.ceil(speed / spec.substep());
+        double each = speed / steps;
+        for (int i = 0; i < steps; i++) {
+            double room = room(pos.x, pos.y, pos.z);
+            boolean went = false;
+            for (int k = 0; k < 3 && !went; k++) {
+                double s = each / (1 << k);
+                for (int d = 0; d <= 3 && !went; d++) {
+                    tmp2.set(pos).fma(s, heading).fma(-duck * d, up);
+                    if (room(tmp2.x, tmp2.y, tmp2.z) >= Math.min(spec.squeeze(), room - 1.0E-3)) { pos.set(tmp2); went = true; }
+                }
             }
+            if (!went) speed *= 0.5;
+            ride(t);
+            // its own way out eases round to the rock's where it is now (its heading carried round with it)
+            if (read(t, false) && field(pos.x, pos.y, pos.z)) turnUp();
+            if (!went) break;
         }
-        if (!went) speed *= 0.5;
-        ride(t);
-        // its own way out eases round to the rock's where it is now (its heading carried round with it)
-        if (read(t, false) && field(pos.x, pos.y, pos.z)) turnUp();
         moved = was.distance(pos);
         upTurned = angle(wasUp, up);
         stalled = want > 0.02 && moved < 0.3 * Math.max(0.02, speed) ? stalled + 1 : 0;
+        return true;
+    }
+
+    /**
+     * Shoved {@code (dx, dy, dz)} along the rock, its heading kept (0.34.1: the Skein thrown back when its strike is
+     * parried): only the part along the rock under it counts, taken in short steps no nearer rock than its squeeze, each
+     * back onto its ride with its way out following the rock's, so a shove over an edge carries it round the edge, never
+     * off it. False (and it stays put) when it holds no rock.
+     */
+    public boolean slide(Terrain t, double dx, double dy, double dz) {
+        was.set(pos);
+        wasUp.set(up);
+        if (!read(t, false) && !read(t, true)) { moved = 0.0; upTurned = 0.0; return false; }
+        double total = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        int steps = Math.max(1, (int) Math.ceil(total / Math.min(0.2, spec.substep())));
+        for (int i = 0; i < steps; i++) {
+            double ox = dx / steps, oy = dy / steps, oz = dz / steps;
+            double along = ox * up.x + oy * up.y + oz * up.z;
+            ox -= up.x * along; oy -= up.y * along; oz -= up.z * along;
+            double room = room(pos.x, pos.y, pos.z);
+            tmp2.set(pos.x + ox, pos.y + oy, pos.z + oz);
+            if (room(tmp2.x, tmp2.y, tmp2.z) < Math.min(spec.squeeze(), room - 1.0E-3)) break;
+            pos.set(tmp2);
+            ride(t);
+            if (read(t, false) && field(pos.x, pos.y, pos.z)) turnUp();
+        }
+        moved = was.distance(pos);
+        upTurned = angle(wasUp, up);
         return true;
     }
 
@@ -215,11 +312,11 @@ public final class GiantCrawl {
     private void ride(Terrain t) {
         for (int it = 0; it < 4; it++) {
             if (!read(t, false) || !field(pos.x, pos.y, pos.z)) return;
-            double m = RIDE - f[0];
+            double m = spec.ride() - f[0];
             if (m < 0.0) {
-                // too far out: once a tick, part of the way in (and never left more than GLIDE out)
+                // too far out: once a step, part of the way in (and never left more than its glide out)
                 if (it > 0) return;
-                m = Math.min(m * EASE, m + GLIDE);
+                m = Math.min(m * spec.ease(), m + spec.glide());
             }
             if (Math.abs(m) < 2.0E-3) return;
             // never into a squeeze: where its ride would take it nearer rock (on any side) than it may go, it goes
@@ -229,7 +326,7 @@ public final class GiantCrawl {
             for (int k = 0; k < 4 && !went; k++) {
                 double mk = m / (1 << k);
                 tmp2.set(pos.x + fx * mk, pos.y + fy * mk, pos.z + fz * mk);
-                if (room(tmp2.x, tmp2.y, tmp2.z) >= Math.min(SQUEEZE, room - 1.0E-3)) { pos.set(tmp2); went = true; }
+                if (room(tmp2.x, tmp2.y, tmp2.z) >= Math.min(spec.squeeze(), room - 1.0E-3)) { pos.set(tmp2); went = true; }
             }
             if (!went) return;
         }
@@ -237,7 +334,7 @@ public final class GiantCrawl {
 
     /** The plain distance from (x, y, z) to the nearest rock on any side (out to its reach; less than 0 inside rock). */
     private double room(double x, double y, double z) {
-        return rock.field(x, y, z, REACH, SOFT, g, 0, 0, 0, -2.0, true) ? g[4] : REACH;
+        return rock.field(x, y, z, reach, spec.soft(), g, 0, 0, 0, -2.0, true) ? g[4] : reach;
     }
 
     /** Its own way out turned part of the way towards the rock's (in f), its heading carried round with it. */
@@ -245,7 +342,7 @@ public final class GiantCrawl {
         tmp.set(f[1], f[2], f[3]);
         double a = angle(up, tmp);
         if (a < 1.0E-6) return;
-        double turn = a < 0.02 ? a : Math.min(UP_MOST, a * UP_FOLLOW);
+        double turn = a < 0.02 ? a : Math.min(spec.upMost(), a * spec.upFollow());
         // about the axis square to both (or, turned right round, its heading's)
         double kx = up.y * tmp.z - up.z * tmp.y, ky = up.z * tmp.x - up.x * tmp.z, kz = up.x * tmp.y - up.y * tmp.x;
         double kl = Math.sqrt(kx * kx + ky * ky + kz * kz);
@@ -279,7 +376,7 @@ public final class GiantCrawl {
      * further than its ride and {@link #FOOT_SLACK} (where it glides over a dip, its head glides with it).
      */
     private double footDepth() {
-        return Math.max(0.0, Math.min(f[4], RIDE + FOOT_SLACK));
+        return Math.max(0.0, Math.min(f[4], spec.ride() + spec.footSlack()));
     }
 
     /**
@@ -326,10 +423,10 @@ public final class GiantCrawl {
             tmp2.set(pos).fma(1.0 / n, fallVelocity);
             pos.set(tmp2);
             read(t, false);
-            if (fieldAny(pos.x, pos.y, pos.z) && f[0] <= RIDE) {
+            if (fieldAny(pos.x, pos.y, pos.z) && f[0] <= spec.ride()) {
                 // within its ride of rock: back out along the rock's way out, onto its ride, and it has landed
                 up.set(f[1], f[2], f[3]);
-                double m = RIDE - f[0];
+                double m = spec.ride() - f[0];
                 pos.add(f[1] * m, f[2] * m, f[3] * m);
                 if (up.y > 0.5) {
                     fallVelocity.set(0, 0, 0);
