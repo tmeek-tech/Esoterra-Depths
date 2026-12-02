@@ -346,16 +346,14 @@ class UpperShapesTest {
         int allSprings = 0;
         for (long seed : SEEDS) {
             UpperShapes s = new UpperShapes(seed, PACK_FLOOR, WORLD);
-            java.util.Map<Long, int[]> pits = new java.util.LinkedHashMap<>();
-            for (int x = -1536; x < 1536; x += 6) for (int z = -1536; z < 1536; z += 6) {
-                UpperShapes.Col c = s.column(x, z);
-                if (!c.sOn || c.sScore < 0.55) continue;
-                pits.putIfAbsent(((long) c.sCx << 32) ^ (c.sCz & 0xffffffffL), new int[]{c.sCx, c.sCz, x, z, c.sLake});
-            }
+            // each pit as {its peak's x, z, its centre's x, z, its lake, 1 for a desert's hollow}
+            List<int[]> pits = new ArrayList<>();
+            for (int[] p : s.pitsNear(0, 0, 2173))
+                if (Math.abs(p[3]) < 1536 && Math.abs(p[4]) < 1536) pits.add(new int[]{p[0], p[1], p[3], p[4], p[2], p[7]});
             int shelves = 0, banks = 0, falls = 0, springs = 0, leaks = 0, hollows = 0;
             java.util.Set<String> looks = new java.util.HashSet<>();
             String firstLeak = null;
-            for (int[] p : pits.values()) {
+            for (int[] p : pits) {
                 boolean sh = s.pitTrait(p[2], p[3], UpperShapes.TRAIT_SHELVES) >= 0.3;
                 boolean bank = s.pitTrait(p[2], p[3], UpperShapes.TRAIT_SLOPE) <= 0.45;
                 boolean fall = s.pitTrait(p[2], p[3], UpperShapes.TRAIT_FALL) <= UpperShapes.FALL_SHARE;
@@ -366,7 +364,7 @@ class UpperShapesTest {
                 int[] sp = s.findSpring(p[0], p[1]);
                 looks.add(sh + " " + bank + " " + (sp != null) + " " + ivy);
                 // nothing pours into a desert's hollow (Taran, 18 Nov)
-                if (s.column(p[0], p[1]).desert) {
+                if (p[5] == 1) {
                     assertNull(sp, "a spring in the hollow at " + p[0] + " " + p[1]);
                     hollows++;
                 }
@@ -384,8 +382,8 @@ class UpperShapesTest {
                     }
                     assertTrue(intoPit > 0, "spring at " + x + " " + y + " " + z + " opens onto nothing");
                 }
-                // the lake round the middle keeps its water, banks and all
-                for (int x = p[0] - 28; x <= p[0] + 28; x++) for (int z = p[1] - 28; z <= p[1] + 28; z++)
+                // the lake keeps its water, banks and all
+                for (int x = p[2] - 40; x <= p[2] + 40; x++) for (int z = p[3] - 40; z <= p[3] + 40; z++)
                     for (int y = p[4] - 2; y <= p[4]; y++) {
                         if (s.fluid(x, y, z) != UpperShapes.WATER) continue;
                         for (int[] d : around) {

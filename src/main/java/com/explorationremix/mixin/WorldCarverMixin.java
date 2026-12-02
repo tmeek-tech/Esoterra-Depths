@@ -25,7 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * gate. The carvers also leave the rock that holds an entrance's water (see {@link Entrances#seals}), so no tunnel
  * hangs a pool over its air. Where the Upper Caves grow from noise ({@link UpperShapes}), the cave carver's worm tunnels
  * stay out of them above the old floor (unless the config keeps them). Where the shapes merge with the pack's caves the
- * canyons also keep two blocks of rock round the shapes' pools and streams ({@link UpperShapes#nearWater}).
+ * canyons also keep two blocks of rock round the shapes' pools and streams ({@link UpperShapes#nearWater}), and no carver
+ * cuts across a sinkhole's shaft or lake ({@link UpperShapes#pitKept}, 0.31.3).
  */
 @Mixin(WorldCarver.class)
 public abstract class WorldCarverMixin {
@@ -40,7 +41,7 @@ public abstract class WorldCarverMixin {
             // (the canyons stay), and no carver cuts a root, icicle or stalactite loose or opens the rock round a pool.
             if (!s.wormTunnels && (Object) this instanceof CaveWorldCarver) cir.setReturnValue(null);
             else if (s.formation(pos.getX(), pos.getY(), pos.getZ()) != 0 || s.rim(pos.getX(), pos.getY(), pos.getZ())
-                    || s.nearWater(pos.getX(), pos.getY(), pos.getZ())) cir.setReturnValue(null);
+                    || s.nearWater(pos.getX(), pos.getY(), pos.getZ()) || s.pitKept(pos.getX(), pos.getY(), pos.getZ())) cir.setReturnValue(null);
         }
     }
 

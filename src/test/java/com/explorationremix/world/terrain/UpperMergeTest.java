@@ -44,7 +44,8 @@ class UpperMergeTest {
 
     private static UpperShapes merged(long seed) { return new UpperShapes(seed, PACK_FLOOR, WORLD, null, UpperMergeTest::pack); }
 
-    private static boolean sealed(UpperShapes s, int x, int y, int z) { return s.formation(x, y, z) != 0 || s.rim(x, y, z); }
+    /** Rock the pack's caves may not open ({@code UpperSeal}): formations, the rim of still water, round a sinkhole's shaft and lake. */
+    private static boolean sealed(UpperShapes s, int x, int y, int z) { return s.formation(x, y, z) != 0 || s.rim(x, y, z) || s.pitSeal(x, y, z); }
 
     /** Open in the world as the deep world builds it. */
     private static boolean open(UpperShapes s, int x, int y, int z) {
@@ -140,7 +141,8 @@ class UpperMergeTest {
                     }
                     search:
                     for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int k = 0; k <= SEAM + 1; k++) {
-                        if (pack(x + dx, y - k, z + dz) < 0) {
+                        // (round a sinkhole the pack's caves are sealed in rock, so its lake may come nearer them)
+                        if (pack(x + dx, y - k, z + dz) < 0 && !s.pitSeal(x + dx, y - k, z + dz)) {
                             near++;
                             if (first == null) first = "the pack's cave at " + (x + dx) + " " + (y - k) + " " + (z + dz) + " near water at " + x + " " + y + " " + z;
                             break search;
