@@ -201,6 +201,30 @@ public final class SwingAnim {
         return from.lerp(h, smooth(Mth.clamp(up, 0.0F, 1.0F)));
     }
 
+    /**
+     * A guard a Mossback's jaws won't let up (2026-12-02): the sword starts up towards the guard, trembling, and is
+     * wrenched back down past rest before it settles. The rise, the wrench and the settle (ticks), and how far up it gets
+     * (of the way to the guard) and how far under rest the wrench throws it (blocks).
+     */
+    static final float STRAIN_UP = 1.5F, STRAIN_WRENCH = 1.5F, STRAIN_SETTLE = 2.5F;
+    static final float STRAIN_REACH = 0.35F, STRAIN_DIP = 0.09F;
+
+    /** From a straining guard's start to the hand back at rest (ticks). */
+    static float strainLength() { return STRAIN_UP + STRAIN_WRENCH + STRAIN_SETTLE; }
+
+    /** The hand {@code t} ticks into a guard the jaws won't let up: rest again from {@link #strainLength()} on. */
+    static Hand strain(float t) {
+        if (t <= 0.0F || t >= strainLength()) return Hand.REST;
+        Hand up = Hand.REST.lerp(GUARD, STRAIN_REACH), low = Hand.REST.dropped(STRAIN_DIP);
+        Hand h;
+        if (t < STRAIN_UP) h = Hand.REST.lerp(up, easeOut(t / STRAIN_UP));
+        else if (t < STRAIN_UP + STRAIN_WRENCH) h = up.lerp(low, easeOut((t - STRAIN_UP) / STRAIN_WRENCH));
+        else h = low.lerp(Hand.REST, smooth((t - STRAIN_UP - STRAIN_WRENCH) / STRAIN_SETTLE));
+        // a tremble against the hold, dying away as it settles
+        float k = 1.0F - smooth(Mth.clamp(t / strainLength(), 0.0F, 1.0F));
+        return h.shaken(0.006F * k * Mth.sin(t * 7.3F), 0.004F * k * Mth.sin(t * 9.1F + 1.0F), 0.0F, 2.5F * k * Mth.sin(t * 6.1F));
+    }
+
     // ------------------------------------------------------------------------------------------------ timing
 
     /** The cut starts this long before the swing lands, and ends this long after (ticks): it crosses the middle as it lands. */

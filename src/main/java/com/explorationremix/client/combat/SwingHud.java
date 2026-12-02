@@ -15,7 +15,9 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
  * chain, lit as each lands; then the cooldown's bar draining away. After the chain's last light swing the bar is pale
  * blue with a bright point at its left end (a strong attack can still be made: hold the button); after a heavy attack
  * (a strong one or a jump attack: two seconds) it is grey (nothing can start until it runs out), and a press in it makes
- * it blink. Shown only while a chain or a cooldown is under way, in first person.
+ * it blink. Shown only while a chain or a cooldown is under way, in first person. In a Mossback's jaws (2026-12-02) the
+ * chain's cooldown is grey too (no strong attack can be made there), and whatever the jaws hold back (a held press kept
+ * light, a guard or a shield that won't come up) blinks a grey bar, the cooldown's own if one is under way.
  */
 final class SwingHud {
     private static final int PIP = 3, PIP_GAP = 2, BAR_W = 16, BAR_H = 2;
@@ -36,17 +38,18 @@ final class SwingHud {
         if (w == null) return;
         SwingMachine m = SwingClient.machine();
         float now = SwingClient.now(partialTick);
-        float sinceRefused = now - SwingClient.refusedAt;
+        float sinceRefused = now - SwingClient.refusedAt, sinceLocked = now - SwingClient.lockedAt;
         boolean chainOn = m.chain() > 0 || (m.busy() && m.kind() == SwingKind.LIGHT && m.phase() != SwingMachine.Phase.IDLE && m.combo() > 0);
-        if (m.cooldown() <= 0 && !chainOn && sinceRefused > BLINK) return;
+        if (m.cooldown() <= 0 && !chainOn && sinceRefused > BLINK && sinceLocked > BLINK) return;
 
         int cx = width / 2, y = height / 2 - 7 + 16;
         if (m.cooldown() > 0) {
             float left = Mth.clamp((m.cooldown() - partialTick) / Math.max(1.0F, m.cooldownTotal()), 0.0F, 1.0F);
-            boolean open = !m.cooldownFromStrong();
+            boolean open = !m.cooldownFromStrong() && !m.inJaws();
             int x0 = cx - BAR_W / 2;
             int len = Math.round(BAR_W * left);
-            boolean blink = sinceRefused <= BLINK && ((int) (sinceRefused / 2.0F)) % 2 == 0;
+            float since = Math.min(sinceRefused, sinceLocked);
+            boolean blink = since <= BLINK && ((int) (since / 2.0F)) % 2 == 0;
             g.fill(x0 - 1, y - 1, x0 + BAR_W + 1, y + BAR_H + 1, SHADOW);
             g.fill(x0, y, x0 + BAR_W, y + BAR_H, open ? OPEN_BACK : SHUT_BACK);
             g.fill(x0, y, x0 + len, y + BAR_H, blink ? 0xFFFFFFFF : open ? OPEN_BAR : SHUT_BAR);
@@ -54,6 +57,14 @@ final class SwingHud {
                 // the point: a strong attack is still to be had
                 g.fill(x0 - 3, y - 1, x0 - 1, y + BAR_H + 1, OPEN_POINT);
             }
+            return;
+        }
+        if (sinceLocked <= BLINK) {
+            // the jaws held something back: the grey bar of a heavy attack's cooldown, whole, blinks in the pips' place
+            int x0 = cx - BAR_W / 2;
+            boolean blink = ((int) (sinceLocked / 2.0F)) % 2 == 0;
+            g.fill(x0 - 1, y - 1, x0 + BAR_W + 1, y + BAR_H + 1, SHADOW);
+            g.fill(x0, y, x0 + BAR_W, y + BAR_H, blink ? 0xFFFFFFFF : SHUT_BAR);
             return;
         }
         // the chain's pips: one per light swing, lit as each lands

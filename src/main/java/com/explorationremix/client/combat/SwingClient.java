@@ -66,6 +66,8 @@ public final class SwingClient {
     private static final Set<Integer> lungeStruck = new HashSet<>();
     /** When a press could start nothing (for the HUD's flicker). */
     static int refusedAt = -100;
+    /** When a Mossback's jaws last held back a heavy attack, a guard or a shield (2026-12-02; the HUD's grey blink). */
+    static int lockedAt = -100;
     /** The swings' clock held still at this (dev pictures), or below 0: running. */
     private static float heldAt = -1.0F;
 
@@ -168,6 +170,8 @@ public final class SwingClient {
         }
         mining = false;
         follow(p, w);
+        // a press on the tick the jaws close already knows (the player's tick tells the machine again)
+        MACHINE.inJaws(JawsClient.held(), OUT);
         MACHINE.press(OUT);
         return true;
     }
@@ -230,6 +234,8 @@ public final class SwingClient {
             MACHINE.reset();
             return;
         }
+        // held in a Mossback's jaws (2026-12-02): nothing turns heavy, and a heavy attack winding up is knocked loose
+        MACHINE.inJaws(JawsClient.held(), OUT);
         if (MACHINE.busy()) {
             boolean other = w == null || p.getInventory().selected != swingingSlot || !ItemStack.isSameItem(p.getMainHandItem(), swinging);
             if (other || p.isUsingItem() || mc.screen != null || p.isSpectator()) MACHINE.cancel(OUT);
@@ -281,6 +287,7 @@ public final class SwingClient {
         SWINGS.clear();
         mining = false;
         GuardClient.reset();
+        JawsClient.reset();
     }
 
     // ------------------------------------------------------------------------------------------------ the machine's news
@@ -391,7 +398,18 @@ public final class SwingClient {
             LocalPlayer p = Minecraft.getInstance().player;
             if (p != null) play(p, SoundEvents.UI_BUTTON_CLICK.get(), 0.08F, 1.8F);
         }
+
+        @Override
+        public void locked() {
+            // held in a Mossback's jaws, a held press stays light (Taran's card pick): the refused click, and the grey blink
+            markLocked();
+            LocalPlayer p = Minecraft.getInstance().player;
+            if (p != null) play(p, SoundEvents.UI_BUTTON_CLICK.get(), 0.08F, 1.8F);
+        }
     };
+
+    /** A Mossback's jaws held back a heavy attack, a guard or a shield just now: the HUD's grey bar blinks. */
+    static void markLocked() { lockedAt = clock; }
 
     /**
      * The lunge's push along its way, at {@code speed} blocks a tick. It stops short of a drop: never off a ledge more

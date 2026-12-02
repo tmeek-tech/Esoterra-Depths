@@ -4,7 +4,8 @@
 strong, the quiet shimmer and note of a rune sword's ready light (0.12.2: subtler than 0.12.0's chime, which 0.12.1
 dropped), and the hunters' wind-ups: half a second that swells into the strike (the Mossback's throaty intake and
 growl, the Skein's clicks running faster and faster), so the strike can be timed by ear. 2026-12-01: an axe's two-handed
-slam into the ground (a deeper boom, then the ground's rumble and stones settling). Built from tones and filtered
+slam into the ground (a deeper boom, then the ground's rumble and stones settling). 2026-12-02: a guard the Mossback's
+jaws won't let up (a muffled knock and a rasp, no ring). Built from tones and filtered
 noise with the helpers in synth_sounds.py. Deterministic.
 
 Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/swing/*.ogg,
@@ -255,6 +256,30 @@ def guard_parry(rng):
     return S.normalize_peak(S.fade_edges(x, 0.003), -1.5)
 
 
+def guard_pinned(rng):
+    """A guard the jaws won't let up (0.32.9, held in a Mossback's jaws): the sword knocks dully against hide and scale and
+    is wrenched back down. A muffled low knock and a short dry rasp after it, damped at once: no clank and no ring, so it
+    is never taken for a block."""
+    dur = 0.34
+    n = secs(dur)
+    t = np.arange(n) / SR
+    at = 0.004
+    tt = np.maximum(0, t - at)
+    on = t >= at
+    knock = S.filt(rng.standard_normal(n), S.lowpass(700, 2)) * np.exp(-tt / 0.016) * on
+    thump = np.sin(2 * np.pi * rng.uniform(78, 92) * tt) * np.exp(-tt / 0.05) * on
+    # the wrench: a short rasp of steel dragged over scale, a moment after the knock, swelling and gone
+    r_at = at + rng.uniform(0.04, 0.055)
+    rt = np.maximum(0, t - r_at)
+    swell = np.minimum(1, rt / 0.02) * np.exp(-rt / 0.05) * (t >= r_at)
+    grain = 1.0 + 0.6 * np.sin(2 * np.pi * rng.uniform(55, 70) * rt)
+    rasp = S.filt(rng.standard_normal(n), S.bandpass(rng.uniform(1500, 1900), 1.4)) * swell * grain
+    x = knock / (np.std(knock[on]) + 1e-9) * 0.45 + thump * 0.7 + rasp / (np.std(rasp[t >= r_at]) + 1e-9) * 0.12
+    wet = S.convolve(x, S.reverb_ir(0.3, rng, 0.07, lp=1800))[:n]
+    x = S.filt(x + 0.15 * wet, S.lowpass(3500, 2))
+    return S.normalize_peak(S.fade_edges(x, 0.003), -3.0)
+
+
 def mossback_windup(rng):
     """Half a second: a throaty intake rising into a growl that swells to the snap (the bite follows it)."""
     dur = 0.5
@@ -347,6 +372,7 @@ SETS = [
     ("guard", "raise", guard_raise, 2, 4900),
     ("guard", "block", guard_block, 3, 5000),
     ("guard", "parry", guard_parry, 2, 5100),
+    ("guard", "pinned", guard_pinned, 2, 5500),
     ("creature/mossback", "windup", mossback_windup, 2, 4600),
     ("creature/skein", "windup", skein_windup, 2, 4700),
     ("foe", "windup", foe_windup, 2, 5200),

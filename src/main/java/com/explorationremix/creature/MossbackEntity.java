@@ -3,6 +3,7 @@ package com.explorationremix.creature;
 import com.explorationremix.plating.Grudge;
 import com.explorationremix.plating.Plating;
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.combat.Jaws;
 import com.explorationremix.combat.WindUp;
 import com.explorationremix.combat.swing.Swordplay;
 import com.explorationremix.rune.effect.RuneFx;
@@ -80,8 +81,9 @@ import java.util.UUID;
  * does far more, and spoils the lunge unless it was a light sword swing; a strong attack stops it whichever way it
  * comes. Then it lunges, or drops from its wall or ceiling, and clamps on to shake its catch,
  * hurting it every second until the catch hits it hard enough or it lets go. A raised shield turns the lunge aside
- * but is knocked out of use for a while. It also hunts cave animals when hungry, and fights other Mossbacks that cross
- * its patch.
+ * but is knocked out of use for a while. In its jaws a player can't block or make a heavy attack until it lets go
+ * (2026-12-02, {@link Jaws}): only light swings, and they still loosen its grip. It also hunts cave animals when
+ * hungry, and fights other Mossbacks that cross its patch.
  *
  * <p>Mossbacks live in families at the dens on the den gates' landings ({@link MossbackDen}). The guard never goes
  * far from its den: it roams and lies in wait round it and chases no further than a short leash. The roamers go out
@@ -331,6 +333,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         return id < 0 ? null : level().getEntity(id);
     }
     public int heldId() { return entityData.get(DATA_HELD); }
+    /** Whether it holds {@code e} in its jaws now (both sides: its state and its catch are synched). */
+    public boolean holds(Entity e) { return state() == GRAB && heldId() == e.getId(); }
     /** The entity type id of what it carries home in its jaws, or "" when it carries nothing. */
     public String carried() { return entityData.get(DATA_CARRY); }
     public boolean carrying() { return !carried().isEmpty(); }
@@ -1189,6 +1193,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (speed != null && speed.getModifier(HELD_SLOW) == null)
             speed.addTransientModifier(new AttributeModifier(HELD_SLOW, "Held by a Mossback", -0.7, AttributeModifier.Operation.MULTIPLY_TOTAL));
         toState(GRAB, MAX_HOLD);
+        // a guard that only blocked the bite (a parry would have stopped it) comes down in its jaws
+        if (t instanceof Player p) Jaws.lower(p);
         playSound(ERSounds.MOSSBACK_SHAKE.get(), 1.3F, 0.9F + random.nextFloat() * 0.2F);
     }
 
@@ -1210,6 +1216,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             release(true);
             return;
         }
+        // nothing blocks in its jaws: a guard or a shield the player gets up anyway comes straight down
+        if (t instanceof Player p) Jaws.lower(p);
         // shake: it jerks its catch from side to side and holds it at its jaws
         Vec3 side = lookDir().cross(up());
         if (side.lengthSqr() < 1.0E-4) side = new Vec3(1, 0, 0);
@@ -1228,7 +1236,6 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             if (t instanceof Mob mob) mob.getNavigation().stop();
         }
         if (stateTicks % 20 == 0) {
-            if (t instanceof Player p && p.isBlocking()) p.disableShield(true);     // no shielding from inside its jaws
             t.hurt(damageSources().mobAttack(this), t instanceof Player ? SHAKE_PLAYER : SHAKE_PREY);
             playSound(ERSounds.MOSSBACK_SHAKE.get(), 1.0F, 0.85F + random.nextFloat() * 0.3F);
         }

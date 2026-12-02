@@ -3,6 +3,7 @@ package com.explorationremix.client.combat;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.SwingAnim.Hand;
 import com.explorationremix.client.rune.fx.GlowRender;
+import com.explorationremix.combat.swing.Weapons;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -28,8 +29,9 @@ import org.joml.Vector4f;
 /**
  * The player's own swings in first person: while one is under way the main hand's item is drawn here, in the swing's
  * pose ({@link SwingAnim}) instead of vanilla's, and through the cut a pale sweep trails the blade through the air. A
- * sword held up in guard is drawn here too ({@link GuardClient}). Vanilla draws the hand whenever neither is under way
- * (it rests where vanilla rests it).
+ * sword held up in guard is drawn here too ({@link GuardClient}), and one a Mossback's jaws won't let up, starting up
+ * and wrenched back down ({@link JawsClient}). Vanilla draws the hand whenever none is under way (it rests where vanilla
+ * rests it).
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class SwingRender {
@@ -68,8 +70,15 @@ public final class SwingRender {
         } else {
             if (p.isUsingItem()) return;
             s = SwingClient.swing(p.getId());
-            if (s == null || s.over(now)) return;
-            h = handAt(s, now);
+            if (s != null && !s.over(now)) {
+                h = handAt(s, now);
+            } else if (JawsClient.straining(now) && Weapons.guards(stack)) {
+                // a guard the jaws won't let up (2026-12-02)
+                s = null;
+                h = SwingAnim.strain(now - JawsClient.strainAt);
+            } else {
+                return;
+            }
         }
         e.setCanceled(true);
 

@@ -125,6 +125,8 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> GUARD_RAISE = register("guard.raise");
     public static final RegistryObject<SoundEvent> GUARD_BLOCK = register("guard.block");
     public static final RegistryObject<SoundEvent> GUARD_PARRY = register("guard.parry");
+    // 2026-12-02: a guard or a shield a Mossback's jaws won't let up, or knock down as they close (client.combat.JawsClient)
+    public static final RegistryObject<SoundEvent> GUARD_PINNED = register("guard.pinned");
     // The hunters' wind-ups (0.12.0): half a second that swells into the strike, so the ear can time it
     public static final RegistryObject<SoundEvent> MOSSBACK_WINDUP = register("mossback.windup");
     public static final RegistryObject<SoundEvent> SKEIN_WINDUP = register("skein.windup");

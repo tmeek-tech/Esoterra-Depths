@@ -1,6 +1,7 @@
 package com.explorationremix.combat.swing;
 
 import com.explorationremix.combat.Fighters;
+import com.explorationremix.combat.Jaws;
 import com.explorationremix.combat.guard.Guard;
 import com.explorationremix.mixin.accessor.LivingEntityAccessor;
 import com.explorationremix.registry.ERSounds;
@@ -93,6 +94,9 @@ public final class Swordplay {
         if (!p.isAlive() || p.isSpectator() || !(p.level() instanceof ServerLevel level)) return;
         // nothing swings out of a raised guard (the client never sends it; a late or doctored message is dropped)
         if (Guard.guarding(p)) return;
+        // no heavy attack in a Mossback's jaws (2026-12-02): one that lands there was knocked loose by the bite (the
+        // player's game drops it as soon as it hears of the hold), and a strong attack's thrust stops in them
+        if ((lunge || kind.heavy()) && Jaws.held(p)) return;
         WeaponProfile w = Weapons.profile(p.getMainHandItem());
         if (w == null) return;
         P s = MAP.computeIfAbsent(p.getUUID(), u -> new P());

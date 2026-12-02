@@ -810,6 +810,21 @@
     ],
     "subtitle": "subtitles.explorationremix.guard.parry"
   },
+  "guard.pinned": {
+    "sounds": [
+      {
+        "name": "explorationremix:guard/pinned1",
+        "volume": 0.7,
+        "attenuation_distance": 10
+      },
+      {
+        "name": "explorationremix:guard/pinned2",
+        "volume": 0.7,
+        "attenuation_distance": 10
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.guard.pinned"
+  },
   "mossback.windup": {
     "sounds": [
       {

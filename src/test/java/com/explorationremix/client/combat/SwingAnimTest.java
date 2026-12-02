@@ -112,6 +112,27 @@ class SwingAnimTest {
         }
     }
 
+    /**
+     * A guard a Mossback's jaws won't let up (2026-12-02): the sword starts up towards the guard, is wrenched down under
+     * rest and settles back, with no frame where it jumps.
+     */
+    @Test
+    void aGuardTheJawsWontLetUpStartsUpAndIsWrenchedDown() {
+        assertTrue(dist(SwingAnim.strain(0.0F), Hand.REST) < 1.0E-5F);
+        assertTrue(dist(SwingAnim.strain(SwingAnim.strainLength()), Hand.REST) < 1.0E-5F);
+        Hand top = SwingAnim.strain(SwingAnim.STRAIN_UP);
+        assertTrue(top.y() > 0.05F, "it starts up: " + top.y());
+        assertTrue(dist(top, SwingAnim.GUARD) < dist(Hand.REST, SwingAnim.GUARD), "towards the guard");
+        Hand low = SwingAnim.strain(SwingAnim.STRAIN_UP + SwingAnim.STRAIN_WRENCH);
+        assertTrue(low.y() < -0.05F, "wrenched down under rest: " + low.y());
+        Hand last = Hand.REST;
+        for (float t = 0.0F; t <= SwingAnim.strainLength() + 0.5F; t += 0.02F) {
+            Hand h = SwingAnim.strain(t);
+            assertTrue(dist(last, h) < 6.0F * 0.02F, "the blade jumps " + dist(last, h) + " at " + t);
+            last = h;
+        }
+    }
+
     /** One swing's shape: {@code kind} (a light one until {@code upgradeAt}, if heavy), landing at {@code land}. */
     private static SwingAnim.Shape shape(WeaponProfile w, SwingKind kind, int combo, float upgradeAt, float land) {
         SwingAnim.Keys light = SwingAnim.keys(SwingKind.LIGHT, combo, w);
