@@ -439,10 +439,20 @@ public final class UpperShapes {
         boolean hOn;
         int hFloor;
         double hCeil, hH;
+        /** Whether the cone over this column has a stalagmite under it (see {@link #cone}). */
+        boolean coneMite;
+        /** The nearest long cone (see {@link #cone}): its distance, length and stalagmite; and where its air stays near. */
+        double coneNear, coneNearLen;
+        boolean coneNearMite;
+        /** The heights between which the hall's air keeps near the rock round a long cone (NaN for none; see {@link #CONE_NEAR}). */
+        double fineLo, fineHi;
         /** Stalactite: lowest block centre it reaches (NaN for none), its tip block. Stalagmite: its top block. */
         double stalBottom;
         int stalTip, miteTop;
         boolean hPoolDone, hPool;
+        /** The height of the hall's waterfall's spring in the column, NO_Y for none (see {@link #hallFall}). */
+        boolean hFallDone;
+        int hFallY;
 
         // ---- sinkholes
         /** The pit may be open in the column; a pit is near enough that other caves keep off it (and its pit). */
@@ -530,11 +540,14 @@ public final class UpperShapes {
         c.springDone = false;
         c.sSpringDone = false;
         c.hPoolDone = false;
+        c.hFallDone = false;
         c.waterDone = false;
         c.rimDone = false;
         c.rPoolDone = false;
         c.stalBottom = Double.NaN;
         c.miteTop = NO_Y;
+        c.coneMite = false;
+        c.fineLo = Double.NaN;
         seaColumn(c);
         pitNear(c);
         warrenColumn(c);
@@ -2135,6 +2148,7 @@ public final class UpperShapes {
         c.x = x;
         c.z = z;
         c.valid = true;
+        c.fineLo = Double.NaN;
         c.gC = coarseGround(x, z);
         c.low = lowGround(x, z);
         c.wet = sea(x, z);
@@ -2339,12 +2353,19 @@ public final class UpperShapes {
 
     // ------------------------------------------------------------------------------------------------ halls
 
+    /**
+     * How much taller the halls stand than they did until 0.33.6 (about 10 to 25 blocks then, 13 to 32 now; Taran,
+     * 2026-12-02: "make them look pretty"), for longer, grander views and room for the stalactites. The Frost Fern
+     * Grotto's halls share the shape and grow with them.
+     */
+    static final double HALL_TALL = 1.3;
+
     private boolean hallColumn(Col c) {
         double x = c.x, z = c.z;
         // more halls where the region leans to them
         double m = K2 * (hA.noise2(x / 110.0, z / 110.0) + 0.25 * hB.noise2(x / 30.0, z / 30.0)) - 0.30 + 0.15 * c.lean;
         if (m <= 0) return false;
-        double H = (16 + 8 * K2 * hC.noise2(x / 60.0, z / 60.0)) * smooth(m / 0.10);
+        double H = HALL_TALL * (16 + 8 * K2 * hC.noise2(x / 60.0, z / 60.0)) * smooth(m / 0.10);
         double cy = c.gC - 72 + 12 * K2 * hC.noise2(x / 150.0 + 40, z / 150.0 + 40);
         cy = Math.min(cy, c.gC - 30 - 0.55 * H);
         if (cy < minFloor + 3 + 0.45 * H) return false;
@@ -2358,15 +2379,31 @@ public final class UpperShapes {
         c.hFloor = hf;
         c.hCeil = ceil;
         c.hH = H;
-        // stalactites (icicles under cold ground) where a fine field peaks, leaving headroom; stalagmites under some
-        double pk = K2 * (hS.noise2(x / 5.0 + 40, z / 5.0 + 40) + 0.4 * hS.noise2(x / 2.3, z / 2.3));
-        double len = Math.min(clamp((pk - 0.55) * 22, 0, 8), ceil - hf - 5);
-        if (len > 0.5) {
-            c.stalBottom = ceil - 1.5 - len;
-            c.stalTip = (int) Math.ceil(c.stalBottom - 0.5);
-            if (!c.cold && K2 * hS.noise2(x / 13.0 + 9, z / 13.0 + 9) > 0.1) {
-                double mite = Math.min(0.45 * len, c.stalBottom - hf - 3.5);
-                if (mite >= 1) c.miteTop = hf + (int) Math.floor(mite) - 1;
+        if (c.cold) {
+            // icicles under cold ground where a fine field peaks, leaving headroom
+            double pk = K2 * (hS.noise2(x / 5.0 + 40, z / 5.0 + 40) + 0.4 * hS.noise2(x / 2.3, z / 2.3));
+            double len = Math.min(clamp((pk - 0.55) * 22, 0, 8), ceil - hf - 5);
+            if (len > 0.5) {
+                c.stalBottom = ceil - 1.5 - len;
+                c.stalTip = (int) Math.ceil(c.stalBottom - 0.5);
+            }
+        } else {
+            // the Ivory Root Cavern's stalactites: slender cones in groves (see cone), leaving headroom; a stalagmite
+            // under some
+            double len = Math.min(cone(c), ceil - hf - 5);
+            if (len > 0.5) {
+                c.stalBottom = ceil - 1.5 - len;
+                c.stalTip = (int) Math.ceil(c.stalBottom - 0.5);
+                if (c.coneMite) {
+                    double mite = Math.min(CONE_MITE * len, c.stalBottom - hf - 3.5);
+                    if (mite >= 1) c.miteTop = hf + (int) Math.floor(mite) - 1;
+                }
+            }
+            // round a long cone the air stays near the rock, so the built world keeps all of it (CONE_NEAR)
+            double near = Math.min(c.coneNearLen, ceil - hf - 5);
+            if (near > CONE_FINE) {
+                c.fineLo = c.coneNearMite && CONE_MITE * near > CONE_FINE ? hf - 1 : ceil - 1.5 - near - 8;
+                c.fineHi = ceil + 1;
             }
         }
         // chimneys: here and there under a tunnel of the lower warren sheet the ceiling rises in a shaft to the tunnel's
@@ -2396,6 +2433,78 @@ public final class UpperShapes {
         return true;
     }
 
+    /*
+     * The Ivory Root Cavern's stalactites (0.33.6; Taran, 2026-12-02: "Can you touch up the Ivory Root Caverns generation
+     * to make them look pretty?"). Until then a column hung a stalactite wherever a fine field peaked, so they came as
+     * lumps a few blocks across with flat bottoms. Now each is a slender cone: a block jittered in each cell of a
+     * CONE_CELL grid may hang one from its middle, a slow field gathering them into groves with bare ceiling between (as
+     * in the cavern's picture); each is CONE_MIN to CONE_MAX long, its base about a fifth of its length plus one across,
+     * tapering to a one-block point. Under about one in three a stalagmite rises to under half its length. Their lower
+     * part is white calcite, the rest cream limestone ({@link #formationOf}). The hall's air round a long one stays near
+     * the rock (CONE_NEAR), or the blend between the noise cells' corners (UpperFine) cut it off about five blocks under
+     * the ceiling.
+     */
+    /** The cones' grid, in blocks, and their shortest and longest lengths. */
+    static final int CONE_CELL = 4;
+    static final double CONE_MIN = 4, CONE_MAX = 14;
+    /** How a cone narrows to its point (1 a straight cone, more a slenderer one), and its base's radius per block of length. */
+    static final double CONE_TAPER = 1.6, CONE_BASE = 0.17;
+    /** The share of cones with a stalagmite under them, and how tall it stands against the cone over it. */
+    static final double CONE_MITE_SHARE = 0.35, CONE_MITE = 0.45;
+    /** The share of a stalactite (or stalagmite) at its point that is white. */
+    static final double CONE_WHITE = 0.35;
+    /**
+     * A cone or stalagmite longer than CONE_FINE keeps the hall's air within CONE_REACH of its middle, from 8 under its
+     * point up to the ceiling (or the whole height, with a stalagmite), no further from the rock than CONE_NEAR: on the
+     * density scale (8 blocks a unit) inside the band UpperFine works out block by block, at every corner of every noise
+     * cell its blocks lie in (a block within 1.5 of the middle has its cell's corners within 7.2).
+     */
+    static final double CONE_FINE = 4, CONE_REACH = 7.5, CONE_NEAR = 4;
+
+    /**
+     * How long the cone over a column hangs there (0 for none): the longest of the cones whose base takes the column in,
+     * at its distance from that cone's middle. Sets {@code c.coneMite} from that cone, and {@code c.coneNear},
+     * {@code c.coneNearLen} and {@code c.coneNearMite} from the nearest cone longer than {@link #CONE_FINE} within
+     * {@link #CONE_REACH} of the column (or {@code coneNear} infinite).
+     */
+    private double cone(Col c) {
+        double px = c.x + 0.5, pz = c.z + 0.5;
+        int gx = Math.floorDiv(c.x, CONE_CELL), gz = Math.floorDiv(c.z, CONE_CELL);
+        double best = 0;
+        boolean mite = false;
+        c.coneNear = Double.POSITIVE_INFINITY;
+        c.coneNearLen = 0;
+        c.coneNearMite = false;
+        for (int i = gx - 2; i <= gx + 2; i++) for (int j = gz - 2; j <= gz + 2; j++) {
+            long h = Hashing.mix(seed ^ 0x53544C4143L, i, j, 0);
+            // the middle of a block, so the column under it hangs the whole length to a one-block point
+            double cx = Math.floor((i + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h, 1, 0, 0))) * CONE_CELL) + 0.5;
+            double cz = Math.floor((j + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h, 2, 0, 0))) * CONE_CELL) + 0.5;
+            double d = Math.hypot(px - cx, pz - cz);
+            if (d >= CONE_REACH && d >= 1 + CONE_BASE * CONE_MAX) continue;
+            // the groves: a slow field over the cones' middles, so a cone is all there or not at all
+            double grove = K2 * hS.noise2(cx / 36.0 + 70, cz / 36.0 + 70);
+            if (Hashing.unit(h) >= clamp(0.30 + 0.6 * grove, 0.05, 0.9)) continue;
+            double u = Hashing.unit(Hashing.mix(h, 3, 0, 0));
+            double len = CONE_MIN + (CONE_MAX - CONE_MIN) * Math.pow(u, 1.3) * (0.7 + 0.3 * clamp(grove + 0.5, 0, 1));
+            boolean m = Hashing.unit(Hashing.mix(h, 4, 0, 0)) < CONE_MITE_SHARE;
+            if (len > CONE_FINE && d < CONE_REACH && d < c.coneNear) {
+                c.coneNear = d;
+                c.coneNearLen = len;
+                c.coneNearMite = m;
+            }
+            double rad = 1 + CONE_BASE * len;
+            if (d >= rad) continue;
+            double l = len * Math.pow(1 - d / rad, CONE_TAPER);
+            if (l > best) {
+                best = l;
+                mite = m;
+            }
+        }
+        c.coneMite = mite;
+        return best;
+    }
+
     /** Signed distance to the hall's open space (negative inside), without its pools and formations. */
     private double hallDist(Col c, int x, int y, int z) {
         double yy = y + 0.5;
@@ -2405,21 +2514,187 @@ public final class UpperShapes {
         return Math.max(dF, dC);
     }
 
-    /** A pool sunk one block into a terrace, where a fine field is high and no neighbour's floor lies lower. */
+    /**
+     * A pool sunk into a terrace, where a fine field is high, and since 0.33.6 wherever the floor dips (the slow field that
+     * sets the terraces is low, {@link #HALL_LAKE}), so the low parts of a hall hold a lake that its terraces step down
+     * into (not under cold ground, whose floor lies smooth); never where a neighbour's floor lies lower, which leaves each
+     * pool a lip of rock at the terrace's edge. One block deep at its edge, deeper inside ({@link #hallPoolDepth}).
+     */
     private boolean hallPool(Col c) {
         if (c.hPoolDone) return c.hPool;
         c.hPoolDone = true;
         c.hPool = false;
-        if (!c.hOn || c.hCeil - c.hFloor < 5 || c.miteTop != NO_Y) return false;
-        double pf = K2 * (hE.noise2(c.x / 9.0, c.z / 9.0) + 0.5 * hD.noise2(c.x / 4.0 + 5, c.z / 4.0 + 5)) + 0.1 * c.lean;
-        if (pf < 0.25) return false;
+        if (!poolHere(c)) return false;
         for (int k = 0; k < 4; k++) {
             Col n = column(c.x + (k == 0 ? 1 : k == 1 ? -1 : 0), c.z + (k == 2 ? 1 : k == 3 ? -1 : 0));
-            if (!n.hOn || n.hFloor < c.hFloor || n.hCeil - n.hFloor < 3) return false;
-            if (n.rOn && riftDist(n, n.x, c.hFloor - 1, n.z) < 0.5) return false;
+            if (!poolBeside(c, n)) return false;
         }
         c.hPool = holds(c.x, c.hFloor - 1, c.z, NO_Y) && packHolds(c.x, c.hFloor - 1, c.z);
         return c.hPool;
+    }
+
+    /** A hall pool's own test at a column: room over the floor, no stalagmite, and the pool field high or the floor low. */
+    private boolean poolHere(Col c) {
+        if (!c.hOn || c.hCeil - c.hFloor < 5 || c.miteTop != NO_Y) return false;
+        double pf = K2 * (hE.noise2(c.x / 9.0, c.z / 9.0) + 0.5 * hD.noise2(c.x / 4.0 + 5, c.z / 4.0 + 5)) + 0.1 * c.lean;
+        return !(pf < 0.25 && (c.cold || -K2 * hD.noise2(c.x / 26.0, c.z / 26.0) < HALL_LAKE));
+    }
+
+    /** True where a column {@code n} beside a hall pool's lets it stand: hall, its floor no lower, no rift under it. */
+    private boolean poolBeside(Col c, Col n) {
+        return n.hOn && n.hFloor >= c.hFloor && n.hCeil - n.hFloor >= 3 && !(n.rOn && riftDist(n, n.x, c.hFloor - 1, n.z) < 0.5);
+    }
+
+    /** Where the terraces' slow field lies under minus this, a hall's floor holds a lake (0.33.6, {@link #hallPool}). */
+    static final double HALL_LAKE = 0.3;
+    /** The deepest a hall's pool gets, in blocks (0.33.6; one block until then). */
+    static final int HALL_POOL_DEEP = 3;
+
+    /**
+     * How deep a hall's pool is at a column (0.33.6): one block where any column round it is not pool on its terrace, two
+     * where every one is, and so on out to {@link #HALL_POOL_DEEP}, so a pool deepens from its rim to its middle. One
+     * block under cold ground.
+     */
+    private int hallPoolDepth(Col c) {
+        if (c.cold) return 1;
+        int x = c.x, z = c.z, f = c.hFloor;
+        for (int ring = 1; ring < HALL_POOL_DEEP; ring++) {
+            for (int dx = -ring; dx <= ring; dx++) for (int dz = -ring; dz <= ring; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                Col n = column(x + dx, z + dz);
+                if (!n.hOn || n.hFloor != f || !hallPool(n)) return ring;
+            }
+        }
+        return HALL_POOL_DEEP;
+    }
+
+    /*
+     * The Ivory Root Cavern's waterfalls (0.33.6; Taran, 2026-12-02: "make them look pretty", after the cavern's picture
+     * with its fall into the lake). Water pours from a notch in the ceiling straight down into the deep middle of a lake,
+     * so it lands in still water and never runs over the floor: in each FALL_CELL square, if the square keeps one (a share
+     * FALL_SITE_SHARE of them), points are tried in turn and the first over a lake HALL_POOL_DEEP blocks deep with the
+     * ceiling FALL_DROP or more over it keeps the fall, one to three blocks wide. The spring is the first block of rock over
+     * the hall in each of its columns (a SPRING, the only water of the halls that flows). Not under cold ground.
+     */
+    /** The falls' squares, the share of them that keep one, the points tried in each, the least drop to the lake. */
+    static final int FALL_CELL = 40, FALL_TRIES = 32, FALL_DROP = 10;
+    static final double FALL_SITE_SHARE = 0.75;
+
+    /** The falls found so far, per thread, by square: a direct-mapped cache of squares' keys and their falls {x, z, way, width}. */
+    private final ThreadLocal<long[]> fallKeys = ThreadLocal.withInitial(() -> {
+        long[] a = new long[SPRING_SLOTS];
+        java.util.Arrays.fill(a, Long.MIN_VALUE);
+        return a;
+    });
+    private final ThreadLocal<int[]> fallAt = ThreadLocal.withInitial(() -> new int[4 * SPRING_SLOTS]);
+    /** Per thread, a cache of its own for the falls' search, so working columns out there never pushes out an asker's. */
+    private final ThreadLocal<Col[]> fallCols = ThreadLocal.withInitial(() -> {
+        Col[] a = new Col[1024];
+        for (int i = 0; i < a.length; i++) a[i] = new Col();
+        return a;
+    });
+
+    /**
+     * {@link #hallFall} where a fall's spring could be at this height (FALL_DROP or more over the floor), else NO_Y. The
+     * shapes ask this way: the rock checks round a pool ask about the blocks beside and under its water, so they never
+     * ask a fall's while its own pool is being worked out (which would read that pool as none).
+     */
+    private int fallAt(Col c, int y) { return y >= c.hFloor + FALL_DROP ? hallFall(c) : NO_Y; }
+
+    /** The height of the spring of a hall's waterfall at a column, or NO_Y where none is. */
+    int hallFall(Col c) {
+        if (c.hFallDone) return c.hFallY;
+        c.hFallDone = true;
+        c.hFallY = NO_Y;
+        if (!c.hOn || c.cold || !Double.isNaN(c.stalBottom)) return NO_Y;
+        int[] f = fallOf(Math.floorDiv(c.x, FALL_CELL), Math.floorDiv(c.z, FALL_CELL));
+        if (f == null) return NO_Y;
+        boolean alongX = f[2] == 0;
+        int along = alongX ? c.x - f[0] : c.z - f[1], across = alongX ? c.z - f[1] : c.x - f[0];
+        if (across != 0 || along < 0 || along >= f[3]) return NO_Y;
+        // over the lake's deep water (two blocks or more), as the rock round it truly holds it
+        if (!hallPool(c) || hallPoolDepth(c) < 2) return NO_Y;
+        int y = fallSpring(c);
+        if (y == NO_Y || !anchored(c.x, c.z, y + 1, 1, c.gF)) return NO_Y;
+        c.hFallY = y;
+        return y;
+    }
+
+    /** The fall the square (sx, sz) keeps, {x, z, way (0 along x, 1 along z), width}, or null (cached per thread). */
+    private int[] fallOf(int sx, int sz) {
+        long key = ((long) sx << 32) ^ (sz & 0xffffffffL);
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 58);
+        long[] keys = fallKeys.get();
+        int[] at = fallAt.get();
+        if (keys[slot] != key) {
+            int[] f = findFall(sx, sz);
+            keys[slot] = key;
+            at[4 * slot + 3] = 0;
+            if (f != null) System.arraycopy(f, 0, at, 4 * slot, 4);
+        }
+        return at[4 * slot + 3] == 0 ? null : new int[]{at[4 * slot], at[4 * slot + 1], at[4 * slot + 2], at[4 * slot + 3]};
+    }
+
+    /**
+     * The first block of rock over a hall column's open space, where a fall's spring would open, if the drop from it to
+     * the floor is FALL_DROP or more and no other shape is open there; else NO_Y. Reads the column alone.
+     */
+    private int fallSpring(Col c) {
+        int y = c.hFloor + 1;
+        while (y < c.hCeil + 4 && hallDist(c, c.x, y, c.z) < 0) y++;
+        if (hallDist(c, c.x, y, c.z) < 0 || y - c.hFloor < FALL_DROP) return NO_Y;
+        // a warren's chimney or a rift open over it would leave the water hanging in their air
+        for (int i = 0; i < 2; i++) if (c.wOn[i] && vaultDist(c, i, c.x, y, c.z) < 1) return NO_Y;
+        if (c.rOn && riftDist(c, c.x, y, c.z) < 1) return NO_Y;
+        return y;
+    }
+
+    /**
+     * Where the square (sx, sz) keeps its fall, {x, z, way (0 along x, 1 along z), width}, or null. Works its columns out
+     * in a cache of its own ({@link #fallCols}), so the asker's columns stay put; the pools there are the shapes' alone
+     * (the rock round them is checked at the fall's own columns, {@link #hallFall}).
+     */
+    private int[] findFall(int sx, int sz) {
+        long h = Hashing.mix(seed ^ 0x46414C4CL, sx, sz, 5);
+        if (Hashing.unit(h) >= FALL_SITE_SHARE) return null;
+        Col[] saved = cols.get();
+        cols.set(fallCols.get());
+        try {
+            for (int t = 0; t < FALL_TRIES; t++) {
+                int x = sx * FALL_CELL + 3 + (int) (Hashing.unit(Hashing.mix(h, 1, t, 0)) * (FALL_CELL - 6));
+                int z = sz * FALL_CELL + 3 + (int) (Hashing.unit(Hashing.mix(h, 2, t, 0)) * (FALL_CELL - 6));
+                if (!fallSite(x, z, HALL_POOL_DEEP)) continue;
+                boolean alongX = Hashing.unit(Hashing.mix(h, 3, t, 0)) < 0.5;
+                int want = 1 + (int) (Hashing.unit(Hashing.mix(h, 4, t, 0)) * 3), w = 1;
+                while (w < want && fallSite(alongX ? x + w : x, alongX ? z : z + w, 2)) w++;
+                return new int[]{x, z, alongX ? 0 : 1, w};
+            }
+            return null;
+        } finally {
+            cols.set(saved);
+        }
+    }
+
+    /** True where a fall could pour at a column (in the search's cache): over a pool this deep, the ceiling high over it. */
+    private boolean fallSite(int x, int z, int depth) {
+        Col c = column(x, z);
+        if (!c.hOn || c.cold || !Double.isNaN(c.stalBottom) || c.hCeil - c.hFloor < FALL_DROP + 1) return false;
+        if (!poolShape(c) || fallSpring(c) == NO_Y) return false;
+        for (int ring = 1; ring < depth; ring++)
+            for (int dx = -ring; dx <= ring; dx++) for (int dz = -ring; dz <= ring; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                Col n = column(x + dx, z + dz);
+                if (!n.hOn || n.hFloor != c.hFloor || !poolShape(n)) return false;
+            }
+        return true;
+    }
+
+    /** {@link #hallPool} in the shapes alone, without asking whether the rock round holds the water. */
+    private boolean poolShape(Col c) {
+        if (!poolHere(c)) return false;
+        for (int k = 0; k < 4; k++)
+            if (!poolBeside(c, column(c.x + (k == 0 ? 1 : k == 1 ? -1 : 0), c.z + (k == 2 ? 1 : k == 3 ? -1 : 0)))) return false;
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------------ sinkholes
@@ -3335,6 +3610,7 @@ public final class UpperShapes {
         if (c.hOn) {
             double h = hallDist(c, x, y, z);
             if (h < d) { d = h; owner = HALLS; }
+            if (d > -0.5 && y == fallAt(c, y)) { d = -0.5; owner = HALLS; }
         }
         // a sinkhole stands alone (0.31.3): the other shapes keep PIT_KEEP blocks of rock from its shaft and its lake
         if (c.sNear && d < PIT_KEEP + PIT_SOFT + 8) d = pitKeepOff(c, y, d);
@@ -3361,6 +3637,9 @@ public final class UpperShapes {
                     if (p < 4) d = Math.max(d, -p);
                 }
             }
+        // round a long stalactite or stalagmite the hall's air stays near the rock (CONE_NEAR), so the interpolation
+        // between noise cells works it out block by block down to its point (0.33.6)
+        if (d < 0 && owner == HALLS && y >= c.fineLo && y <= c.fineHi) d = Math.max(d, -CONE_NEAR);
         if (d < 0 && formationOf(c, owner, x, y, z) != 0) return 0.5;
         return d;
     }
@@ -3498,7 +3777,13 @@ public final class UpperShapes {
             if (depth == 0 || !bulbPoolHolds(b)) continue;
             for (int k = 1; k <= depth; k++) if (bulbRootDist(b, c.x, b.fl - k, c.z) >= 0) addWater(c, b.fl - k);
         }
-        if (c.hOn && hallPool(c)) addWater(c, c.hFloor - 1);
+        if (c.hOn && hallPool(c)) {
+            addWater(c, c.hFloor - 1);
+            // deeper inside (0.33.6), as far down as the rock round it holds
+            int depth = hallPoolDepth(c);
+            for (int k = 2; k <= depth && holds(c.x, c.hFloor - k, c.z, NO_Y) && packHolds(c.x, c.hFloor - k, c.z); k++)
+                addWater(c, c.hFloor - k);
+        }
         if (riftPool(c)) addWater(c, c.rFloor - 1);
         if (c.sOn) {
             // the lake: its upper level where it holds, its lower one where it holds and the upper one is water too, so
@@ -3628,11 +3913,14 @@ public final class UpperShapes {
         if (owner == HALLS) {
             if (!Double.isNaN(c.stalBottom) && yy >= c.stalBottom && yy <= c.hCeil + 2.5) {
                 if (c.rOn && riftDist(c, x, y, z) < 0) return 0;
-                return c.cold ? ICICLE : y == c.stalTip ? DRIP : STALACTITE;
+                if (c.cold) return ICICLE;
+                // white at the point (0.33.6: its lower part), cream above
+                double white = Math.max(1, CONE_WHITE * (c.hCeil - 1.5 - c.stalBottom));
+                return y == c.stalTip || yy < c.stalBottom + white ? DRIP : STALACTITE;
             }
             if (c.miteTop != NO_Y && y >= c.hFloor && y <= c.miteTop) {
                 if (c.rOn && riftDist(c, x, y, z) < 0) return 0;
-                return y == c.miteTop ? DRIP : STALAGMITE;
+                return y == c.miteTop || c.miteTop + 1 - y <= CONE_WHITE * (c.miteTop + 1 - c.hFloor) ? DRIP : STALAGMITE;
             }
         }
         return 0;
@@ -3689,6 +3977,7 @@ public final class UpperShapes {
         boolean dry = riverDist(c, y) < RIVER_DRY;
         if (!dry && c.rOn && y == spring(c) && !(c.sNear && pitKeepOff(c, y, -0.5) >= 0)) return SPRING;
         if (!dry && c.sOn && y == sinkSpring(c)) return SPRING;
+        if (!dry && c.hOn && y == fallAt(c, y)) return SPRING;
         return carve(c, x, y, z) < 0 ? AIR : -1;
     }
 
@@ -3703,6 +3992,7 @@ public final class UpperShapes {
         boolean dry = riverDist(c, y) < RIVER_DRY;
         if (!dry && c.rOn && y == spring(c) && !(c.sNear && pitKeepOff(c, y, -0.5) >= 0)) return SPRING;
         if (!dry && c.sOn && y == sinkSpring(c)) return SPRING;
+        if (!dry && c.hOn && y == fallAt(c, y)) return SPRING;
         return carve0(c, x, y, z) < 0 ? AIR : -1;
     }
 
@@ -3884,16 +4174,33 @@ public final class UpperShapes {
 
     /**
      * The rift's or hall's biome round a block ({@link #PIECE_RIFT}, {@link #PIECE_HALL}, {@link #PIECE_COLD_HALL} under
-     * cold ground), within 6 blocks of its open space and never within 6 of the ground; or 0.
+     * cold ground), within 6 blocks of its open space and never within 6 of the ground; or 0. A hall's also reaches one
+     * biome cell to the side ({@link #HALL_BESIDE}).
      */
     public int piece(int x, int y, int z) {
         Col c = column(x, z);
-        if (y < c.lo - 6 || y > c.hi + 6 || y > c.gF - 6) return 0;
-        if (riverDist(c, y) < RIVER_BIOME) return 0;
-        if (c.rOn && riftDist(c, x, y, z) < 6) return PIECE_RIFT;
-        if (c.hOn && hallDist(c, x, y, z) < 6) return c.cold ? PIECE_COLD_HALL : PIECE_HALL;
-        return 0;
+        if (y > c.gF - 6) return 0;
+        int p = 0;
+        if (y >= c.lo - 6 && y <= c.hi + 6) {
+            if (c.rOn && riftDist(c, x, y, z) < 6) p = PIECE_RIFT;
+            else if (c.hOn && hallDist(c, x, y, z) < 6) p = c.cold ? PIECE_COLD_HALL : PIECE_HALL;
+        }
+        for (int k = 0; p == 0 && k < HALL_BESIDE.length; k += 2) {
+            Col n = column(x + HALL_BESIDE[k], z + HALL_BESIDE[k + 1]);
+            if (n.hOn && y <= n.gF - 6 && hallDist(n, n.x, y, n.z) < 6) p = n.cold ? PIECE_COLD_HALL : PIECE_HALL;
+        }
+        return p != 0 && riverDist(c, y) >= RIVER_BIOME ? p : 0;
     }
+
+    /**
+     * The columns one biome cell round a block (x, z pairs: the four sides, then the corners) where a hall also gives it
+     * the hall's biome (0.33.6). A biome cell takes its biome at its middle, so until then about half the cells along a
+     * hall's edge, whose middle lay in the rock, held a piece of the hall's floor and wall in the pack's own cave biome
+     * (mostly lush caves): about a sixth of the rock seen from a hall, plain stone, the surface's granite and the lush
+     * caves' clay and glow berry vines in among the cream limestone. Now the hall's biome, and its rock, runs a cell past
+     * its edge, as the warrens' does ({@link #areaAt}).
+     */
+    private static final int[] HALL_BESIDE = {4, 0, -4, 0, 0, 4, 0, -4, 4, 4, 4, -4, -4, 4, -4, -4};
 
     /**
      * The biome the warrens and sinkholes give a block, by what covers the ground: the Root Vaults under forests (frozen
@@ -3976,6 +4283,22 @@ public final class UpperShapes {
     public double hallLake(int x, int z) {
         Col c = column(x, z);
         return c.hOn ? c.hFloor : packFloor + 14;
+    }
+
+    /**
+     * Whether a hall's floor at a column is a lip (0.33.6), white in the Ivory Root Cavern: a dry terrace's edge over a
+     * lower terrace beside it, or the rim of a pool beside it.
+     */
+    public boolean hallLip(int x, int z) {
+        Col c = column(x, z);
+        if (!c.hOn || c.cold) return false;
+        int f = c.hFloor;
+        if (water(c, f - 1)) return false;
+        for (int k = 0; k < 4; k++) {
+            Col n = column(x + (k == 0 ? 1 : k == 1 ? -1 : 0), z + (k == 2 ? 1 : k == 3 ? -1 : 0));
+            if (n.hOn && (n.hFloor < f || n.hFloor == f && water(n, f - 1))) return true;
+        }
+        return false;
     }
 
     /** True where a warren tunnel lies right under the ground of a forest column, so the trees' roots reach it. */
@@ -4139,7 +4462,16 @@ public final class UpperShapes {
         if (c.link > 0) b.append(String.format(java.util.Locale.ROOT, "; link %.2f", c.link));
         if (c.rWeb) b.append(String.format(java.util.Locale.ROOT, "; rift floor %d top %.1f line %.1f scale %.2f", c.rFloor, c.rTop, c.rLine, c.rScale));
         if (c.dOn) b.append(String.format(java.util.Locale.ROOT, "; den link floor %d top %.1f line %.1f scale %.2f", c.dFloor, c.dTop, c.dLine, c.dScale));
-        if (c.hOn) b.append(String.format(java.util.Locale.ROOT, "; hall floor %d ceiling %.1f", c.hFloor, c.hCeil));
+        if (c.hOn) {
+            b.append(String.format(java.util.Locale.ROOT, "; hall floor %d ceiling %.1f", c.hFloor, c.hCeil));
+            // its stalactite (0.33.6): the cone's length here, where it ends, and whether thick rock holds it
+            if (!c.cold) {
+                double cone = cone(c);
+                b.append(String.format(java.util.Locale.ROOT, ", cone %.1f%s%s", cone,
+                        Double.isNaN(c.stalBottom) ? " (none)" : String.format(java.util.Locale.ROOT, " to y %.1f", c.stalBottom),
+                        anchored(c.x, c.z, (int) Math.floor(c.hCeil) + 1, 1, c.gF) ? "" : " (thin rock over it)"));
+            }
+        }
         if (c.sOn) {
             b.append(String.format(java.util.Locale.ROOT,
                     "; sinkhole lake %d peak %d %d centre %.1f %.1f, %.1f out (wall %.1f at the rim, %.1f at depth, undercut %.1f) shelves %.2f fall %.2f slope %.2f ivy %.2f",
@@ -4187,6 +4519,26 @@ public final class UpperShapes {
                         boolean far = true;
                         for (int[] o : out) far &= Math.hypot(o[0] - at[0], o[2] - at[2]) >= apart;
                         if (far) out.add(at);
+                    }
+                }
+            return out;
+        }
+        if (kind.equals("hallfalls")) {
+            // the halls' waterfalls (0.33.6) by their squares: each one's spring, at its first column that pours
+            int c0 = Math.floorDiv(x0, FALL_CELL), d0 = Math.floorDiv(z0, FALL_CELL);
+            for (int ring = 0; ring * FALL_CELL <= radius && out.size() < max; ring++)
+                for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != ring || out.size() >= max) continue;
+                    int[] f = fallOf(c0 + i, d0 + j);
+                    if (f == null) continue;
+                    for (int w = 0; w < f[3]; w++) {
+                        int x = f[2] == 0 ? f[0] + w : f[0], z = f[2] == 0 ? f[1] : f[1] + w;
+                        int y = hallFall(column(x, z));
+                        if (y == NO_Y) continue;
+                        boolean far = true;
+                        for (int[] o : out) far &= Math.hypot(o[0] - x, o[2] - z) >= apart;
+                        if (far) out.add(new int[]{x, y, z});
+                        break;
                     }
                 }
             return out;

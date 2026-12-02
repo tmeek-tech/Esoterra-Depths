@@ -729,6 +729,44 @@ class UpperShapesTest {
         }
     }
 
+    /**
+     * The Ivory Root Cavern's waterfalls (0.33.6) pour from the ceiling through open air into a lake two blocks deep or
+     * more, past no stalactite, and the same ones turn up whichever order the columns are asked in.
+     */
+    @Test
+    void hallFallsPourIntoTheirLakes() {
+        int r = 384;
+        UpperShapes s = new UpperShapes(8675309L, PACK_FLOOR, WORLD);
+        java.util.TreeSet<String> falls = new java.util.TreeSet<>();
+        for (int x = -r; x < r; x++) for (int z = -r; z < r; z++) {
+            UpperShapes.Col c = s.column(x, z);
+            if (!c.hOn) continue;
+            int y = s.hallFall(c);
+            if (y == Integer.MIN_VALUE) continue;
+            falls.add(x + " " + y + " " + z);
+            assertFalse(c.cold, "a fall under cold ground at " + x + " " + z);
+            assertEquals(UpperShapes.SPRING, s.fluid(x, y, z), "no spring at " + x + " " + y + " " + z);
+            assertTrue(y - c.hFloor >= UpperShapes.FALL_DROP, "a short fall at " + x + " " + z);
+            for (int k = y - 1; k >= c.hFloor; k--) {
+                assertEquals(UpperShapes.AIR, s.fluid(x, k, z), "the fall at " + x + " " + y + " " + z + " meets " + s.fluid(x, k, z) + " at " + k);
+                assertEquals(0, s.formation(x, k, z), "a formation in the fall at " + x + " " + k + " " + z);
+            }
+            assertEquals(UpperShapes.WATER, s.fluid(x, c.hFloor - 1, z), "the fall at " + x + " " + z + " lands on " + s.fluid(x, c.hFloor - 1, z));
+            assertEquals(UpperShapes.WATER, s.fluid(x, c.hFloor - 2, z), "the fall at " + x + " " + z + " lands in shallow water");
+        }
+        System.out.printf("%d fall columns over %d x %d blocks%n", falls.size(), 2 * r, 2 * r);
+        assertTrue(falls.size() >= 5, "only " + falls.size() + " fall columns");
+        UpperShapes back = new UpperShapes(8675309L, PACK_FLOOR, WORLD);
+        java.util.TreeSet<String> again = new java.util.TreeSet<>();
+        for (int x = r - 1; x >= -r; x--) for (int z = r - 1; z >= -r; z--) {
+            UpperShapes.Col c = back.column(x, z);
+            if (!c.hOn) continue;
+            int y = back.hallFall(c);
+            if (y != Integer.MIN_VALUE) again.add(x + " " + y + " " + z);
+        }
+        assertEquals(falls, again, "falls differ with the order the columns are asked in");
+    }
+
     /** Every shape turns up over each kind of ground it belongs to, about as often as planned (printed for tuning). */
     @Test
     void census() {
