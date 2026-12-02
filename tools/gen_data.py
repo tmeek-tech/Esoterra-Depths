@@ -236,27 +236,19 @@ BLOCKS = {
     # nothing, so nobody can carry one off to farm lizards.
     # 0.28.6: and in a frost family's frost moss (option frost: MossbackDen.FROST), so a frost den's middle matches its nest
     "mossback_den": ("Mossback Den", "moss_carpet", {"texture": "mossback_den", "frost": "mossback_den_frost"}),
-    # The bones and scraps round a den (DenLairFeature): ribs and vertebrae, a skull fragment, feathers and fur, and the
-    # lizards' own shed scales and hide. A bone now and then.
-    "bone_scraps": ("Bone Scraps", "litter", {"variants": 4, "drop": "minecraft:bone", "chance": 0.4}),
     # 0.28.6, the dens' look (Taran, 2026-11-30: "Can you improve the look of Mossback dens?"; textures in
     # tools/den_looks.py, laid out by world.feature.DenLair): the nest's bedding round the den, four looks of moss
     # (trampled, fronds dragged in, a lizard's scoop, gnawed bone) and the same four in frost moss, with faint glowing
-    # specks (under the shader only the specks glow, shader_glow False); the rim of heaped moss round it and the bone
-    # heap beside it, piled in layers like snow (kind layers); the moss's glowing spore stalks round the nest (the
-    # shader lights them as it does the other glowing plants); claw marks on the rock and the skins the lizards shed.
-    # The litter and the marks drop nothing, as the den doesn't, so nobody carries a den off.
+    # specks (under the shader only the specks glow, shader_glow False); and the rim of heaped moss round it, piled in
+    # layers like snow (kind layers). The bedding drops nothing, as the den doesn't, so nobody carries a den off.
+    # (0.32.4 took out the bone scraps, the bone heap, the spore stalks, the claw marks and the shed skins: a den has a
+    # few vanilla bone blocks instead. Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed
+    # skin, the spore stalks, and the claw marks? Scatter a few bone blocks instead.")
     "mossback_nest": ("Mossback Nest", "litter", {"variants": 8, "shader_glow": False}),
     "moss_heap": ("Heaped Moss", "layers", {"top": "minecraft:block/moss_block", "side": "minecraft:block/moss_block",
                                             "drop": "minecraft:moss_carpet"}),
     "frost_moss_heap": ("Heaped Frost Moss", "layers", {"top": f"{MOD}:block/frost_moss", "side": f"{MOD}:block/frost_moss",
                                                         "drop": "frost_moss_carpet"}),
-    "bone_pile": ("Bone Pile", "layers", {"top": f"{MOD}:block/bone_pile_top", "tops": 3, "side": f"{MOD}:block/bone_pile_side",
-                                          "drop": "minecraft:bone", "chance": 0.5}),
-    "spore_stalks": ("Spore Stalks", "cross", {"variants": 3}),
-    "frost_spore_stalks": ("Frost Spore Stalks", "cross", {"variants": 3}),
-    "claw_marks": ("Claw Marks", "lichen", {"variants": 4}),
-    "shed_skin": ("Shed Skin", "litter", {"variants": 3}),
     # Deep Gardens, the vent field (textures.py's vent field section has Taran's look rules): black dripstone and the
     # giant mushrooms' pale stem; then the glowing blocks, each in the four neon colours (block.Neon), and the seeps'
     # dim light blue crust. Round 3: the vents and spires are vanilla blackstone (vent rock and live vent rock left the
@@ -302,8 +294,8 @@ BLOCKS = {
     "neon_mushrooms": ("Neon Mushrooms", "mushrooms", {"neon": True}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
-           # 0.28.6: a den's litter and marks, as the den itself
-           "mossback_nest", "claw_marks", "shed_skin",
+           # 0.28.6: a den's bedding, as the den itself
+           "mossback_nest",
            # 0.27.2: like budding amethyst, budding sapphire drops nothing, even to Silk Touch
            "budding_sapphire"}
 # The vent field's blocks: rock, never growth to /remix census (the whole blocks count as floor and ceiling).
@@ -311,7 +303,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "bone_scraps", "bone_pile", "sapphire_block", "rift_trophy",
+NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
                         "waterfall_ice"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
@@ -339,8 +331,6 @@ BLOCK_TAGS = {
                                         *rune_stones.BLOCK_IDS,
                                         # 0.27.7: the frozen falls' ice, as vanilla's ice
                                         "waterfall_ice",
-                                        # 0.28.6: a den's bone heap, as vanilla's bone block
-                                        "bone_pile",
                                         # 0.30.0: the stone chest, as the deepslate it is carved from
                                         "stone_chest"],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
