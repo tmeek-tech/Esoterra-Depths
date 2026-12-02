@@ -141,10 +141,10 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     static final int LUNGE_DRIVE = 4, BACK_TICKS = 6;
     /**
      * After a strike at a player (Taran's card "circles and strikes again two or three times, then leaves"): it
-     * skitters round them about this far off, its goal this far round ahead of it, at this pace, for this long, then
-     * rears again; after its last strike it bolts, and strikes at nobody for this long.
+     * skitters round them this far off, its goal this far round ahead of it, at this pace, for this long, then rears
+     * again; after its last strike it bolts, and strikes at nobody for this long.
      */
-    static final double CIRCLE_RADIUS = 3.4, CIRCLE_AHEAD = Math.toRadians(55), CIRCLE_PACE = 0.34;
+    static final double CIRCLE_RADIUS = 3.4, CIRCLE_AHEAD = Math.toRadians(35), CIRCLE_PACE = 0.34;
     static final int CIRCLE_MIN = 14, CIRCLE_MAX = 28, AGAIN_MIN = 2, AGAIN_MAX = 3, LEAVE_COOLDOWN = 240;
     /**
      * Its tail's lash (Taran's card): at a player by its tail, not its head. Its tail swings away, then whips back
@@ -1599,9 +1599,11 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     }
 
     /**
-     * Circling: it runs at a point {@link #CIRCLE_RADIUS} off them and {@link #CIRCLE_AHEAD} on round them from where
-     * it is, so its head curves round them; where that way is shut (rock it cannot get past, water, a place it keeps
-     * out of) it turns and goes round the other way, and after a few turns it strikes from where it is.
+     * Circling: it runs at a point {@link #CIRCLE_AHEAD} on round them from where it is, so its head curves round them
+     * {@link #CIRCLE_RADIUS} off (running at a point an angle a on round a ring of radius r settles on the ring of radius
+     * r cos a, so the point lies on one of radius CIRCLE_RADIUS / cos a; from nearer in or further out it spirals onto
+     * its ring). Where that way is shut (rock it cannot get past, water, a place it keeps out of) it turns and goes
+     * round the other way, and after a few turns it strikes from where it is.
      */
     private void circle() {
         LivingEntity t = getTarget();
@@ -1615,7 +1617,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         Vec3 rel = at.subtract(c);
         rel = rel.subtract(up.scale(rel.dot(up)));
         if (rel.lengthSqr() < 1.0E-4) rel = forward.scale(-1.0);
-        Vec3 goal = c.add(rotate(rel.normalize(), up, circleSide * CIRCLE_AHEAD).scale(CIRCLE_RADIUS));
+        Vec3 goal = c.add(rotate(rel.normalize(), up, circleSide * CIRCLE_AHEAD).scale(CIRCLE_RADIUS / Math.cos(CIRCLE_AHEAD)));
         goal = goal.add(up.scale(at.subtract(goal).dot(up)));
         BlockPos gp = BlockPos.containing(goal);
         boolean shut = !level().isLoaded(gp) || keepsOut(gp) || !level().getFluidState(gp).isEmpty();
