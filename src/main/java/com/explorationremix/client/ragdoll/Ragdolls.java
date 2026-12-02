@@ -3,6 +3,7 @@ package com.explorationremix.client.ragdoll;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.combat.swing.SlamRules;
 import com.explorationremix.config.ERClientConfig;
+import com.explorationremix.creature.body.Limp;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -155,13 +156,15 @@ public final class Ragdolls {
     }
 
     /**
-     * Whether this mob falls as a ragdoll: every mob (monsters, animals, villagers, golems, fish), but for the ones with
-     * deaths of their own and this mod's own creatures (a later build gives them theirs).
+     * Whether this mob falls as a ragdoll: every mob (monsters, animals, villagers, golems, fish) but for the ones with
+     * deaths of their own, and this mod's own creatures that its pose can take apart (0.32.8: the Mossback, both Skeins,
+     * the Stilt Mantis, the Chimney Spider and the Heliozoa).
      */
     static boolean kind(LivingEntity e) {
         boolean k = KINDS.computeIfAbsent(e.getType(), t -> {
             ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(t);
-            if (id == null || id.getNamespace().equals(ExplorationRemix.MOD_ID)) return false;
+            if (id == null) return false;
+            if (id.getNamespace().equals(ExplorationRemix.MOD_ID)) return RagSpec.limp(id.getPath()) != null;
             // the dragon and the wither die their own ways; a shulker is a box on a wall
             if (t == EntityType.ENDER_DRAGON || t == EntityType.WITHER || t == EntityType.SHULKER) return false;
             return e instanceof Mob;
@@ -463,6 +466,46 @@ public final class Ragdolls {
         ps.translate(-rest.x / 16.0F, -rest.y / 16.0F, -rest.z / 16.0F);
     }
 
+    // ------------------------------------------------------------------------------------------------ our own creatures
+
+    /**
+     * One of this mod's creatures is about to work out its pose for this frame (drawn from {@code ox oy oz}, the
+     * world's light from {@code light}): if it has fallen as a body, its pose is put together where the body lies
+     * instead (true: draw it as it is; the caller works nothing out).
+     */
+    public static boolean limp(LivingEntity e, Limp limp, float pt, double ox, double oy, double oz, Limp.Light light) {
+        Corpse k = corpse(e);
+        if (k == null || k.rig == null || k.rig.limp == null || k.failed || k.gone) return false;
+        try {
+            k.rig.limp.place(limp, k.rig, pt, k.ox - ox, k.oy - oy, k.oz - oz, k.ox, k.oy, k.oz, light, k.age + pt);
+            return true;
+        } catch (RuntimeException ex) {
+            fail(k, ex);
+            return false;
+        }
+    }
+
+    /**
+     * One of this mod's creatures has worked out its pose for this frame (from {@code ox oy oz}): one that has just
+     * died falls as a body made from it.
+     */
+    public static void posed(LivingEntity e, Limp limp, double ox, double oy, double oz) {
+        Corpse k = corpse(e);
+        if (k == null || k.rig != null || k.failed || k.gone) return;
+        try {
+            ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(e.getType());
+            RagSpec spec = id == null ? null : RagSpec.limp(id.getPath());
+            RagRig rig = spec == null ? null : LimpRig.build(spec, limp);
+            if (rig == null) {
+                k.failed = true;
+                return;
+            }
+            start(k, rig, ox, oy, oz);
+        } catch (RuntimeException ex) {
+            fail(k, ex);
+        }
+    }
+
     private static Xform frameOf(Ctx c, PoseStack ps) {
         Matrix4d m = new Matrix4d(c.headInv).mul(new Matrix4d().set(ps.last().pose()));
         return new Xform().from(m);
@@ -495,9 +538,15 @@ public final class Ragdolls {
             k.failed = true;
             return;
         }
-        k.ox = s.x;
-        k.oy = s.y;
-        k.oz = s.z;
+        start(k, rig, s.x, s.y, s.z);
+    }
+
+    /** A body made: set down in the world it fell in, moving as the mob was, thrown by the blow if it has come. */
+    private static void start(Corpse k, RagRig rig, double ox, double oy, double oz) {
+        RagSpec spec = rig.spec;
+        k.ox = ox;
+        k.oy = oy;
+        k.oz = oz;
         k.world = new RagWorld(k.entity.level(), k.ox, k.oy, k.oz);
         if (!rig.place(k.world)) {
             k.failed = true;
@@ -515,6 +564,7 @@ public final class Ragdolls {
         for (RagSim.Body b : rig.bodies) b.v.set(vx, vy, vz);
         if (spec.loose) rig.burst(RND);
         if (spec.curl || spec.bellyUp) rig.rollOver(RND.nextBoolean());
+        if (spec.pieceRoll > 0.0) rig.sim.pieceRollSign = RND.nextBoolean() ? 1.0 : -1.0;
         k.rig = rig;
         if (k.knockSeen) knock(k);
         if (k.toss > 0.0 && k.tossIn == 0) toss(k);
@@ -757,6 +807,10 @@ public final class Ragdolls {
         Vector3d at = sim.impactAt;
         double wx = at.x + k.ox, wy = at.y + k.oy, wz = at.z + k.oz;
         float vol = (float) (0.22 + 0.2 * Math.min(1.0, sim.impact / 10.0));
+        if (k.rig.spec.heavy) {
+            heavyThud(k, level, wx, wy, wz);
+            return;
+        }
         if (k.rig.spec.bones) {
             level.playLocalSound(wx, wy, wz, SoundEvents.BONE_BLOCK_FALL, SoundSource.HOSTILE, vol + 0.1F, 1.25F + RND.nextFloat() * 0.15F, false);
             return;
@@ -766,6 +820,30 @@ public final class Ragdolls {
         if (st.isAir()) return;
         SoundType s = st.getSoundType(level, pos, k.entity);
         level.playLocalSound(wx, wy, wz, s.getFallSound(), SoundSource.HOSTILE, vol * s.getVolume(), s.getPitch() * (0.72F + RND.nextFloat() * 0.1F), false);
+    }
+
+    /** How near a giant's fall shakes the view (blocks), and how hard at its nearest (degrees). */
+    static final double SHAKE_REACH = 24.0;
+    static final float SHAKE_MOST = 1.6F;
+
+    /**
+     * A giant lands (Taran's card: a deep thud and a short shake near it): the block's own fall sound pitched far down
+     * and loud, under a heavy thump, and the view of anyone near shaken a moment, more the nearer.
+     */
+    private static void heavyThud(Corpse k, ClientLevel level, double wx, double wy, double wz) {
+        RagSim sim = k.rig.sim;
+        Vector3d at = sim.impactAt;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockState st = k.world.under(at.x, at.y, at.z, pos);
+        if (!st.isAir()) {
+            SoundType s = st.getSoundType(level, pos, k.entity);
+            level.playLocalSound(wx, wy, wz, s.getFallSound(), SoundSource.HOSTILE, 1.4F * s.getVolume(), 0.45F + RND.nextFloat() * 0.05F, false);
+        }
+        level.playLocalSound(wx, wy, wz, SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.3F, 0.5F + RND.nextFloat() * 0.06F, false);
+        Player p = Minecraft.getInstance().player;
+        if (p == null) return;
+        double d = p.position().distanceTo(new Vec3(wx, wy, wz));
+        if (d < SHAKE_REACH) com.explorationremix.client.rune.fx.RuneCamera.shake((float) (SHAKE_MOST * (1.0 - d / SHAKE_REACH)));
     }
 
     /** A burning body smoulders a moment; a blaze's rods smoke as their fire goes out. */
@@ -836,7 +914,9 @@ public final class Ragdolls {
         if (k.gone) return;
         if (puff && level != null && k.rig != null) {
             RagRig r = k.rig;
-            for (int i = 0; i < 20; i++) {
+            // one of our own long ones puffs all along its length
+            int n = r.spec.limp ? Math.max(20, r.bodies.size() * (r.spec.heavy ? 6 : 3)) : 20;
+            for (int i = 0; i < n; i++) {
                 RagSim.Body b = r.bodies.get(RND.nextInt(r.bodies.size()));
                 double s = Math.max(0.15, b.radius * 0.7);
                 level.addParticle(ParticleTypes.POOF, b.x.x + k.ox + (RND.nextDouble() * 2 - 1) * s, b.x.y + k.oy + RND.nextDouble() * s,

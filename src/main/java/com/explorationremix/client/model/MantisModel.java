@@ -1,6 +1,8 @@
 package com.explorationremix.client.model;
 
+import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.creature.StiltMantisEntity;
+import com.explorationremix.creature.body.Limp;
 import com.explorationremix.creature.body.MantisBody;
 import com.explorationremix.creature.body.MantisPose;
 import com.explorationremix.creature.body.MantisRig;
@@ -37,6 +39,7 @@ public class MantisModel extends EntityModel<StiltMantisEntity> {
     @Nullable private Level level;
     private final BlockPos.MutableBlockPos lightPos = new BlockPos.MutableBlockPos();
     private final MantisPose.Light light = this::lightAt;
+    private final Limp.Light limpLight = this::lightAt;
     // drawing
     private final Matrix4f matrix = new Matrix4f();
     private final Matrix3f normals = new Matrix3f();
@@ -61,16 +64,27 @@ public class MantisModel extends EntityModel<StiltMantisEntity> {
     @Override
     public void setupAnim(StiltMantisEntity e, float limbSwing, float amount, float age, float netHeadYaw, float headPitch) {
         float pt = partialTick;
-        MantisBody body = e.drawnBody();
-        if (body == null) return;
-        in.age = age;
-        // dying, it sinks on its folding legs and rolls onto its side
-        in.dying = e.deathTime > 0 ? Math.sqrt(Math.min(1.0, (e.deathTime + pt - 1.0) / 20.0 * 1.4)) : 0.0;
         level = e.level();
         burning = e.isOnFire();
         double ox = Mth.lerp(pt, e.xOld, e.getX()), oy = Mth.lerp(pt, e.yOld, e.getY()), oz = Mth.lerp(pt, e.zOld, e.getZ());
+        // killed, it falls limp (client.ragdoll): put together where its body lies
+        if (Ragdolls.limp(e, pose, pt, ox, oy, oz, limpLight)) {
+            level = null;
+            return;
+        }
+        MantisBody body = e.drawnBody();
+        if (body == null) {
+            level = null;
+            return;
+        }
+        in.age = age;
+        // dying, it sinks on its folding legs and rolls onto its side (when it does not fall limp)
+        int dead = Ragdolls.deathTime(e);
+        in.dying = dead > 0 ? Math.sqrt(Math.min(1.0, (dead + pt - 1.0) / 20.0 * 1.4)) : 0.0;
         int fallback = LevelRenderer.getLightColor(level, e.blockPosition());
         pose.compute(body, pt, in, ox, oy, oz, light, fallback);
+        // just killed: its body is made from this pose
+        Ragdolls.posed(e, pose, ox, oy, oz);
         level = null;
     }
 

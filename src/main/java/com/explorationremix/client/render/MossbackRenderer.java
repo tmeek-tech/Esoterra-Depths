@@ -2,6 +2,7 @@ package com.explorationremix.client.render;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.model.MossbackModel;
+import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.creature.MossbackEntity;
 import com.explorationremix.creature.bat.BatShape;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -148,7 +149,8 @@ public class MossbackRenderer extends MobRenderer<MossbackEntity, MossbackModel>
         public void render(PoseStack pose, MultiBufferSource buffers, int light, MossbackEntity e, float limbSwing, float amount,
                            float partialTick, float age, float headYaw, float headPitch) {
             String id = e.carried();
-            if (id.isEmpty() || e.isInvisible()) return;
+            // fallen limp, its jaws have let go (the game empties them as it dies, a moment later)
+            if (id.isEmpty() || e.isInvisible() || Ragdolls.isCorpse(e)) return;
             if (id.equals(MossbackEntity.BAT)) { bat(pose, buffers, light, limbSwing, amount); return; }
             Entity d = dummy(id, e.level());
             if (d == null) return;

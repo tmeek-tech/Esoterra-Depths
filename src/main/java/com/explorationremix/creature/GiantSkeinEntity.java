@@ -65,7 +65,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.entity.PartEntity;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.network.NetworkHooks;
 import org.joml.Quaternionf;
@@ -1886,17 +1888,37 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     protected void tickDeath() {
         ++deathTime;
         if (deathTime >= 50 && !level().isClientSide() && !isRemoved()) {
-            if (level() instanceof ServerLevel l) {
-                double[] at = new double[6 * SECTION_ENDS.length];
-                if (body.laid()) {
-                    bodyAt(SECTION_ENDS, 1.0F, at);
-                    for (int i = 0; i < SECTION_ENDS.length; i++)
-                        l.sendParticles(ParticleTypes.POOF, at[6 * i] + at[6 * i + 3] * 0.6, at[6 * i + 1] + at[6 * i + 4] * 0.6,
-                                at[6 * i + 2] + at[6 * i + 5] * 0.6, 8, 0.6, 0.4, 0.6, 0.02);
-                }
-            }
+            // each game draws its crumbling where its body lies there ({@link #handleEntityEvent})
+            level().broadcastEntityEvent(this, CRUMBLE);
             GiantSkeins.killed(this);
             remove(RemovalReason.KILLED);
+        }
+    }
+
+    /** Entity event: dead, it crumbles along all its length (sent as the game takes it away). */
+    static final byte CRUMBLE = 96;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == CRUMBLE) {
+            // one that has fallen limp crumbles where its body lies, once it has lain there a while (client.ragdoll, 0.32.8)
+            Boolean held = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> () -> com.explorationremix.client.ragdoll.Ragdolls.holdsPuff(this));
+            if (held == null || !held) crumble();
+            return;
+        }
+        super.handleEntityEvent(id);
+    }
+
+    /** Puffs of dust along all its length, where it lies. */
+    private void crumble() {
+        if (!body.laid()) return;
+        double[] at = new double[6 * SECTION_ENDS.length];
+        bodyAt(SECTION_ENDS, 1.0F, at);
+        for (int i = 0; i < SECTION_ENDS.length; i++) {
+            double x = at[6 * i] + at[6 * i + 3] * 0.6, y = at[6 * i + 1] + at[6 * i + 4] * 0.6, z = at[6 * i + 2] + at[6 * i + 5] * 0.6;
+            for (int n = 0; n < 8; n++)
+                level().addParticle(ParticleTypes.POOF, x + random.nextGaussian() * 0.6, y + random.nextGaussian() * 0.4, z + random.nextGaussian() * 0.6,
+                        random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
         }
     }
 

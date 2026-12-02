@@ -1,6 +1,8 @@
 package com.explorationremix.client.model;
 
+import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.creature.ChimneyLurkerEntity;
+import com.explorationremix.creature.body.Limp;
 import com.explorationremix.creature.body.LurkerBody;
 import com.explorationremix.creature.body.LurkerPose;
 import com.explorationremix.creature.body.LurkerRig;
@@ -38,6 +40,7 @@ public class LurkerModel extends EntityModel<ChimneyLurkerEntity> {
     @Nullable private Level level;
     private final BlockPos.MutableBlockPos lightPos = new BlockPos.MutableBlockPos();
     private final LurkerPose.Light light = this::lightAt;
+    private final Limp.Light limpLight = this::lightAt;
     // drawing
     private final Matrix4f matrix = new Matrix4f();
     private final Matrix3f normals = new Matrix3f();
@@ -64,16 +67,27 @@ public class LurkerModel extends EntityModel<ChimneyLurkerEntity> {
     @Override
     public void setupAnim(ChimneyLurkerEntity e, float limbSwing, float amount, float age, float netHeadYaw, float headPitch) {
         float pt = partialTick;
-        LurkerBody body = e.drawnBody();
-        if (body == null) return;
-        in.age = age;
-        // dying, it settles onto the rock and its spines splay out flat round it
-        in.dying = e.deathTime > 0 ? Math.min(1.0, (e.deathTime + pt - 1.0) / 16.0) : 0.0;
         level = e.level();
         burning = e.isOnFire();
         double ox = Mth.lerp(pt, e.xOld, e.getX()), oy = Mth.lerp(pt, e.yOld, e.getY()), oz = Mth.lerp(pt, e.zOld, e.getZ());
+        // killed, it falls limp (client.ragdoll): put together where its body lies, its spines splaying flat round it
+        if (Ragdolls.limp(e, pose, pt, ox, oy, oz, limpLight)) {
+            level = null;
+            return;
+        }
+        LurkerBody body = e.drawnBody();
+        if (body == null) {
+            level = null;
+            return;
+        }
+        in.age = age;
+        // dying, it settles onto the rock and its spines splay out flat round it (when it does not fall limp)
+        int dead = Ragdolls.deathTime(e);
+        in.dying = dead > 0 ? Math.min(1.0, (dead + pt - 1.0) / 16.0) : 0.0;
         int fallback = LevelRenderer.getLightColor(level, e.blockPosition());
         pose.compute(body, pt, in, ox, oy, oz, light, fallback);
+        // just killed: its body is made from this pose
+        Ragdolls.posed(e, pose, ox, oy, oz);
         level = null;
     }
 

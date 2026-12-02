@@ -14,7 +14,7 @@ import org.joml.Vector3d;
  *
  * <p>Plain numbers and JOML: the game hands it light and takes its quads (see LurkerModel).
  */
-public final class LurkerPose {
+public final class LurkerPose implements Limp {
     /** What the moment adds to the body. */
     public static final class Inputs {
         /** Ticks it has lived. */
@@ -62,6 +62,10 @@ public final class LurkerPose {
     private final int[] partLight;
     private final float[] x, y, z, qx, qy, qz;
     private boolean ready;
+    /** The origin this frame was worked out from. */
+    private double ox, oy, oz;
+    /** The walking spines' parts (their base and needle): placed by the pose itself once it has fallen. */
+    private final boolean[] spinePart;
 
     /** This frame, for checks: each walking spine's socket, its knee, where its point is drawn, and how far short of its foot it fell. */
     final Vector3d[] socketAt = vectors(LurkerSpec.LEGS), kneeAt = vectors(LurkerSpec.LEGS), pointAt = vectors(LurkerSpec.LEGS);
@@ -89,6 +93,8 @@ public final class LurkerPose {
         x = new float[rig.vertexCount]; y = new float[rig.vertexCount]; z = new float[rig.vertexCount];
         int nq = rig.quadCount();
         qx = new float[nq]; qy = new float[nq]; qz = new float[nq];
+        spinePart = new boolean[np];
+        for (int i = 0; i < LurkerSpec.LEGS; i++) { spinePart[rig.base[i]] = true; spinePart[rig.spine[i]] = true; }
     }
 
     private static Vector3d[] vectors(int n) {
@@ -107,6 +113,9 @@ public final class LurkerPose {
      */
     public void compute(LurkerBody body, double pt, Inputs in, double ox, double oy, double oz, Light light, int fallback) {
         ready = true;
+        this.ox = ox;
+        this.oy = oy;
+        this.oz = oz;
         double dying = Math.max(0.0, Math.min(1.0, in.dying));
         double settle = smooth(dying), splay = smooth(Math.min(1.0, dying * 1.5));
         body.frame(pt, p, f, u);
@@ -146,6 +155,11 @@ public final class LurkerPose {
             y[i] = (float) (o.y + m.m01 * lx + m.m11 * ly + m.m21 * lz - oy);
             z[i] = (float) (o.z + m.m02 * lx + m.m12 * ly + m.m22 * lz - oz);
         }
+        facings();
+    }
+
+    /** Each quad's facing, from its corners as posed. */
+    private void facings() {
         for (int q = 0, i = 0; q < qx.length; q++, i += 4) {
             double a0 = x[i + 2] - x[i], a1 = y[i + 2] - y[i], a2 = z[i + 2] - z[i];
             double b0 = x[i + 3] - x[i + 1], b1 = y[i + 3] - y[i + 1], b2 = z[i + 3] - z[i + 1];
@@ -154,6 +168,118 @@ public final class LurkerPose {
             if (ln < 1.0E-12) { qx[q] = 0; qy[q] = 1; qz[q] = 0; }
             else { qx[q] = (float) (c0 / ln); qy[q] = (float) (c1 / ln); qz[q] = (float) (c2 / ln); }
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------ fallen (Limp)
+
+    @Override public int corners() { return rig.vertexCount; }
+    @Override public float[] xs() { return x; }
+    @Override public float[] ys() { return y; }
+    @Override public float[] zs() { return z; }
+    @Override public int[] groupOf() { return rig.vPart; }
+    @Override public int groups() { return rig.partCount; }
+
+    /** What a fallen one keeps of the moment it died: its test's frame, and where each walking spine's point stood. */
+    private static final class Kept {
+        final Vector3d p = new Vector3d(), f = new Vector3d(), u = new Vector3d();
+        final Vector3d[] tip = vectors(LurkerSpec.LEGS);
+    }
+
+    /**
+     * Its body as it falls limp (Taran's card: flat, its spines splayed): its test is the one piece, the knobs, the
+     * coat's spines and the teeth riding on it; its walking spines it lays down itself as it always did, their hold
+     * gone, flat round the test wherever the test comes to rest ({@link #placed}).
+     */
+    @Override
+    public Object plan(Plan plan) {
+        int test = plan.piece(1.0, l, u);
+        plan.box(test, 0.02, rig.test);
+        for (int i = 0; i < LurkerSpec.LEGS; i++) {
+            plan.ride(test, rig.knob[i]);
+            plan.own(rig.base[i], rig.spine[i]);
+        }
+        for (int t = 0; t < LurkerSpec.TEETH; t++) plan.ride(test, rig.tooth[t]);
+        for (int j = 0; j < spec.coat; j++) plan.ride(test, rig.coat[j]);
+        plan.root(test, f, u);
+        Kept k = new Kept();
+        k.p.set(p).sub(ox, oy, oz);
+        k.f.set(f);
+        k.u.set(u);
+        for (int i = 0; i < LurkerSpec.LEGS; i++) k.tip[i].set(pointAt[i]).sub(ox, oy, oz);
+        return k;
+    }
+
+    /** Ticks a fallen one's spines take to lie down flat round it, from its second tick dead. */
+    static final double SPLAY_TICKS = 14.0;
+
+    /**
+     * Its body has put the test where it lies: its walking spines are laid down from there, from where their points
+     * stood as it died (carried with the test) to flat round it, each lit as the test is.
+     */
+    @Override
+    public void placed(int[] light, Object kept, Moved[] pieces, Rock rock, double age) {
+        System.arraycopy(light, 0, partLight, 0, partLight.length);
+        if (kept instanceof Kept k && pieces.length > 0) {
+            Moved m = pieces[0];
+            m.place(k.p, p);
+            m.way(k.f, f).normalize();
+            m.way(k.u, u).normalize();
+            l.set(u).cross(f).normalize();
+            double splay = smooth(Math.max(0.0, Math.min(1.0, (age - 2.0) / SPLAY_TICKS)));
+            int lt = partLight[rig.test];
+            for (int i = 0; i < LurkerSpec.LEGS; i++) {
+                double[] s = spec.socket[i];
+                double up = spec.upper[i], len = spec.length[i];
+                hip.set(p).fma(s[0], f).fma(s[1], u).fma(s[2], l);
+                m.place(k.tip[i], tip);
+                // its knee bent up and out as it was (as spines() bends it), then down flat round the test
+                t0.set(tip).sub(hip);
+                t0.fma(-t0.dot(u), u);
+                if (t0.lengthSquared() < 1.0E-8) radial(spec.restAngle[i], t0);
+                t0.normalize();
+                pole.set(u).fma(0.35, t0);
+                if (splay > 0) {
+                    radial(spec.restAngle[i], t1);
+                    double r = 0.95 * spec.reach(i);
+                    t2.set(hip).fma(r * Math.cos(DEATH_SPLAY), t1).fma(-r * Math.sin(DEATH_SPLAY), u);
+                    tip.lerp(t2, splay);
+                    pole.lerp(t1.fma(0.25, u), splay);
+                }
+                // its point on the rock, not in it (lying low, a spine laid down reaches below where it lies)
+                rock.out(tip);
+                TwoBoneIk.solve(hip, tip, pole, up, len, knee, end);
+                dir.set(knee).sub(hip);
+                if (dir.lengthSquared() < 1.0E-12) dir.set(u);
+                dir.normalize();
+                rod(rig.base[i], hip, dir, t0, 1.0);
+                dir.set(tip).sub(knee);
+                double d = dir.length();
+                if (d < 1.0E-6) dir.set(end).sub(knee);
+                dir.normalize();
+                double stretch = Math.max(1.0, Math.min(1.15, d / len));
+                rod(rig.spine[i], knee, dir, t0, stretch);
+                partLight[rig.base[i]] = lt;
+                partLight[rig.spine[i]] = lt;
+            }
+            for (int i = 0, vc = rig.vertexCount; i < vc; i++) {
+                int part = rig.vPart[i];
+                if (!spinePart[part]) continue;
+                Matrix3d mm = lin[part];
+                Vector3d o = org[part];
+                double lx = rig.vx[i], ly = rig.vy[i], lz = rig.vz[i];
+                x[i] = (float) (o.x + mm.m00 * lx + mm.m10 * ly + mm.m20 * lz);
+                y[i] = (float) (o.y + mm.m01 * lx + mm.m11 * ly + mm.m21 * lz);
+                z[i] = (float) (o.z + mm.m02 * lx + mm.m12 * ly + mm.m22 * lz);
+                // and each spine's whole thickness lying on the rock
+                if (rock.out(t0.set(x[i], y[i], z[i]))) {
+                    x[i] = (float) t0.x;
+                    y[i] = (float) t0.y;
+                    z[i] = (float) t0.z;
+                }
+            }
+        }
+        facings();
+        ready = true;
     }
 
     /** Hands every quad's corners to {@code sink}; with {@code bright} they all take {@code fullBright}. */

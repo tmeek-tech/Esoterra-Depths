@@ -37,7 +37,7 @@ import java.util.zip.ZipFile;
  */
 @Tag("slow")
 class RagClips {
-    private static final int W = 640, H = 400, SS = 2;
+    static final int W = 640, H = 400, SS = 2;
     private static final int SKY = 0x1d2128;
 
     /** One monster in a scene: where it starts, how it walks, when and how it is struck down. */
@@ -272,9 +272,9 @@ class RagClips {
         }
     }
 
-    private static final Map<String, SoftRaster.Tex> TEX = new HashMap<>(), HURT = new HashMap<>();
+    static final Map<String, SoftRaster.Tex> TEX = new HashMap<>(), HURT = new HashMap<>();
 
-    private static void textures() throws IOException {
+    static void textures() throws IOException {
         String jar = System.getProperty("rag.assets", "/root/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar");
         try (ZipFile z = new ZipFile(jar)) {
             for (Kind k : Kind.values()) {
@@ -401,7 +401,7 @@ class RagClips {
 
     // ------------------------------------------------------------------------------------------------ drawing
 
-    private static void drawBlocks(SoftRaster r, Blocks w, Vector3d near) {
+    static void drawBlocks(SoftRaster r, Blocks w, Vector3d near) {
         double[] uv0 = new double[2], uv1 = new double[2], uv2 = new double[2], uv3 = new double[2];
         for (Map.Entry<Long, double[][]> e : w.solid.entrySet()) {
             long k = e.getKey();
@@ -463,7 +463,7 @@ class RagClips {
         };
     }
 
-    private static void draw(SoftRaster r, Mesh mesh, SoftRaster.Tex tex) {
+    static void draw(SoftRaster r, Mesh mesh, SoftRaster.Tex tex) {
         for (float[] q : mesh.quads) {
             double[][] p = new double[4][], uv = new double[4][];
             for (int i = 0; i < 4; i++) {
@@ -475,7 +475,7 @@ class RagClips {
         }
     }
 
-    private static BufferedImage compose(BufferedImage view, String caption, float t) {
+    static BufferedImage compose(BufferedImage view, String caption, float t) {
         int top = 30;
         BufferedImage img = new BufferedImage(W, H + top, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
@@ -493,7 +493,7 @@ class RagClips {
         return img;
     }
 
-    private static void sheet(List<BufferedImage> frames, File f) throws IOException {
+    static void sheet(List<BufferedImage> frames, File f) throws IOException {
         if (frames.isEmpty()) return;
         int cols = 3, tw = frames.get(0).getWidth() / 2, th = frames.get(0).getHeight() / 2, rows = (frames.size() + cols - 1) / cols;
         BufferedImage img = new BufferedImage(cols * tw, rows * th, BufferedImage.TYPE_INT_RGB);
