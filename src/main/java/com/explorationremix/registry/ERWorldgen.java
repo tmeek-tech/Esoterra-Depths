@@ -143,8 +143,7 @@ public final class ERWorldgen {
     // overworld chunk), and Native Gold, vanilla's gold ore, now and then in the badlands' stone
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> UPPER_NO_GOLD_QUARTZ = FEATURES.register("upper_no_gold_quartz", () -> new com.explorationremix.world.feature.UpperNoGoldQuartzFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> NATIVE_GOLD = FEATURES.register("native_gold", () -> new com.explorationremix.world.feature.NativeGoldFeature(NoneFeatureConfiguration.CODEC));
-    // 0.33.3: the Nether's stone bands (Create's, scaled up) and its quartz veins in crimsite, once per Nether chunk.
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> NETHER_BANDS = FEATURES.register("nether_bands", () -> new com.explorationremix.world.nether.NetherBandsFeature(NoneFeatureConfiguration.CODEC));
+    // 0.33.3: the Nether's quartz veins in crimsite, once per Nether chunk (its stone bands of 0.33.3 taken out in 0.33.9).
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> NETHER_QUARTZ_VEINS = FEATURES.register("nether_quartz_veins", () -> new com.explorationremix.world.nether.NetherQuartzVeinsFeature(NoneFeatureConfiguration.CODEC));
 
     public static final RegistryObject<BlockStateProviderType<FallbackStateProvider>> FALLBACK_PROVIDER = STATE_PROVIDERS.register("fallback", () -> new BlockStateProviderType<>(FallbackStateProvider.CODEC));

@@ -1280,15 +1280,12 @@ UPPER_MODIFIER_FEATURES = [
     ("upper/native_gold", {"type": f"{MOD}:native_gold", "config": {}}, [], "#minecraft:is_badlands", "top_layer_modification"),
 ]
 
-# 0.33.3 (Taran, 2026-12-02: "Can you have nether quartz generate in veins in the nether with crimsite? Also scale up and
-# tweak Create's banded veins to make them look good.", then "I meant Create's layered stone bands in the nether."):
-# Create's layered stone bands in the Nether, scaled up into big folded lenses (NetherBandsFeature; Create's own small
-# balls go, NetherVeinsModifier in gen_data.py), then nether quartz in long veins of crimsite as vanilla's copper veins
-# run in granite (NetherQuartzVeinsFeature), which cut through the bands. Each runs once per Nether chunk with no
-# placement and sets only that chunk, at underground_ores as Create's bands did, before vanilla's Nether ores. One
-# modifier adds both, so every Nether biome holds them in this order.
+# 0.33.3 (Taran, 2026-12-02: "Can you have nether quartz generate in veins in the nether with crimsite?"): nether quartz
+# in long veins of crimsite, as vanilla's copper veins run in granite (NetherQuartzVeinsFeature), once per Nether chunk
+# with no placement, setting only that chunk, at underground_ores before vanilla's Nether ores. Its modifier adds it to
+# every Nether biome. 0.33.9 (Taran: "Can you actually just remove the layered stone bands?"): the big stone bands laid
+# beside it in 0.33.3 are gone, and Create's own stay out (NetherVeinsModifier in gen_data.py).
 NETHER_FEATURES = [
-    ("nether/stone_bands", {"type": f"{MOD}:nether_bands", "config": {}}),
     ("nether/quartz_veins", {"type": f"{MOD}:nether_quartz_veins", "config": {}}),
 ]
 
@@ -1363,9 +1360,9 @@ BLOCK_TAGS = {
                  # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
                  + [f"#{MOD}:sapphire_lining"],
     "asurine_lining": ["minecraft:deepslate_tiles"] + optional(["create:asurine"]),
-    # 0.33.3: the rock the Nether's quartz veins cut through (NetherQuartzVeinsFeature): the Nether's base stone and the
-    # stones of its bands, never their soul soil, soul sand or magma.
-    "nether_vein_host": ["#minecraft:base_stone_nether", "minecraft:smooth_basalt"] + optional(["create:scoria", "create:scorchia"]),
+    # 0.33.3: the rock the Nether's quartz veins cut through (NetherQuartzVeinsFeature): netherrack alone since 0.33.9
+    # (Taran: "can you have them only replace netherrack?"), so the basalt deltas' basalt and blackstone stay whole.
+    "nether_vein_host": ["minecraft:netherrack"],
     # 0.27.2: the Sapphire Geodes' lining (Palette), which their crystals grow on
     "sapphire_lining": [f"{MOD}:sapphire_block", f"{MOD}:budding_sapphire"],
     # 0.27.4: what the Fern Rift's blue lichen grows on: its asurine, and band 1's band stone where a den's rift cuts
@@ -1523,7 +1520,7 @@ def write_all(data_dir, res_dir, write):
     for name, cf in NETHER_FEATURES:
         write(os.path.join(wg, "configured_feature", name + ".json"), cf)
         write(os.path.join(wg, "placed_feature", name + ".json"), {"feature": f"{MOD}:{name}", "placement": []})
-    write(os.path.join(data_dir, "forge", "biome_modifier", "nether_rock.json"), {
+    write(os.path.join(data_dir, "forge", "biome_modifier", "nether_quartz_veins.json"), {
         "type": "forge:add_features", "biomes": "#minecraft:is_nether",
         "features": [f"{MOD}:{n}" for n, _ in NETHER_FEATURES], "step": "underground_ores"})
     for b in OURS:
