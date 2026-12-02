@@ -196,7 +196,8 @@ public final class DeepSurfaceRules {
                         else r = t.palette.rootvaults(look < 0 ? Entrances.HALL : look, sh.tropical(x, z), x, y, z, above, below, wet, shell);
                         return DeepMaterials.state(r);
                     }
-                    if (b == rootCavern) return DeepMaterials.state(t.palette.ivory(x, y, z, above, below, wet, sh.hallLake(x, z)));
+                    if (b == rootCavern) return DeepMaterials.state(t.palette.ivory(x, y, z, above, below, wet, sh.hallLake(x, z),
+                            above <= 2 && !wet && sh.hallLip(x, z)));
                 }
                 // The grotto's rock only under a roof: never on the top three blocks of a column (its open ground), should
                 // a grotto cell reach it next to a shaft of our own. Icier the deeper under the ground it lies (0.20.1).
@@ -219,7 +220,7 @@ public final class DeepSurfaceRules {
 
         /**
          * A block of one of the noise shapes' formations: a root of the trees overhead in their own wood (mangrove roots
-         * under mangroves), packed ice with specks of blue ice, or limestone and calcite with calcite at the tip.
+         * under mangroves), packed ice with specks of blue ice, or limestone with calcite at the point.
          */
         private static BlockState formation(UpperShapes sh, int f, long seed, int x, int y, int z) {
             long h = Hashing.mix(seed ^ 0x6F726D61L, x, y, z);
@@ -227,7 +228,8 @@ public final class DeepSurfaceRules {
                 case UpperShapes.ROOT -> rootLog(sh.trees(x, z));
                 case UpperShapes.ICICLE -> (h & 15) < 2 ? Blocks.BLUE_ICE.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState();
                 case UpperShapes.DRIP -> DeepMaterials.state(Rock.CALCITE);
-                default -> DeepMaterials.state((h & 7) < 3 ? Rock.CALCITE : Rock.LIMESTONE);
+                // (0.33.2: cream limestone; the point is white, DRIP. Until then a speckle of both.)
+                default -> DeepMaterials.state(Rock.LIMESTONE);
             };
         }
 
