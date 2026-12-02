@@ -57,7 +57,19 @@ final class FoeStage {
 
         ModelPart root() { return model instanceof HierarchicalModel<?> h ? h.root() : null; }
 
-        ModelPart part(String name) { return root().getChild(name); }
+        ModelPart part(String name) {
+            if (model instanceof HumanoidModel<?> h) {
+                return switch (name) {
+                    case "right_arm" -> h.rightArm;
+                    case "left_arm" -> h.leftArm;
+                    case "right_leg" -> h.rightLeg;
+                    case "left_leg" -> h.leftLeg;
+                    case "head" -> h.head;
+                    default -> h.body;
+                };
+            }
+            return root().getChild(name);
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -416,6 +428,8 @@ final class FoeStage {
         to.footPx = from.footPx;
         to.px = from.px;
         to.id = from.id;
+        to.armed = from.armed;
+        to.guardFlick = from.guardFlick;
     }
 
     // ------------------------------------------------------------------------------------------------ drawing
@@ -481,13 +495,17 @@ final class FoeStage {
      * (item/handheld: turned 0, -90 and 55 degrees, 4 px out of the fist, at 0.85): its sprite a pixel deep, each pixel
      * a box of its own colour, in the hand of {@code arm} as last posed.
      */
-    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out) {
+    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out) { held(mob, arm, left, sprite, out, 0.0F); }
+
+    /** The same, the item turned {@code turn} in the fist as ItemInHandLayerMixin turns a swinging blade (radians). */
+    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out, float turn) {
         PoseStack ps = mob.ps;
         ps.pushPose();
         arm.translateAndRotate(ps);
         ps.mulPose(Axis.XP.rotationDegrees(-90.0F));
         ps.mulPose(Axis.YP.rotationDegrees(180.0F));
         ps.translate((left ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
+        if (turn != 0.0F) ps.mulPose(Axis.XP.rotation(turn));
         float s = left ? -1.0F : 1.0F;
         ps.translate(0.0F, 4.0F / 16.0F, 0.5F / 16.0F);
         ps.mulPose(new Quaternionf().rotationXYZ(0.0F, s * -90.0F * Mth.DEG_TO_RAD, s * 55.0F * Mth.DEG_TO_RAD));
