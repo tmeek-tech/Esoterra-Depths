@@ -231,13 +231,13 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     /** How far out from the rock the middle of its head rides (blocks): about half its height. */
     public static final double RIDE = 0.35;
     /**
-     * How it crawls (Taran's card "curved darts, quick stops"): over the rock as the giant does, on its own sizes: its
-     * head {@link #RIDE} out from the rock over a skin with tight fillets; at a run it curves no tighter than 1.4 blocks
-     * round (tighter as it slows to turn), standing it snaps round 43 degrees a tick; off at a run in three ticks, skidding
-     * to a stop in four or five; a run taken in steps of a sixth of a block, so it hugs every edge it pours over.
+     * How it crawls (Taran's card "curved darts, quick stops"): over the rock as the giant does, on its own sizes
+     * (GiantCrawl#SKEIN): its head {@link #RIDE} out from the rock over a skin with tight fillets; at a run it curves no
+     * tighter than 1.4 blocks round (tighter as it slows to turn), standing it snaps round 43 degrees a tick; off at a run
+     * in three ticks, skidding to a stop in four or five; a run taken in steps of a sixth of a block, so it hugs every
+     * edge it pours over.
      */
-    public static final GiantCrawl.Spec CRAWL = new GiantCrawl.Spec(RIDE, 0.22, 0.8, 1.4, 0.12, 0.75, 0.15,
-            0.12, 0.08, 0.45, 0.35, 0.2, 0.6, 0.7, 0.28, 0.16, 0.5, 0.6);
+    public static final GiantCrawl.Spec CRAWL = GiantCrawl.SKEIN;
     /**
      * Its way (as the pathfinder finds it, over the climbing nodes): its head heads for one node after another, on to
      * the next once within {@link #WAY_NEAR} of one (the last: {@link #WAY_END}), or within {@link #WAY_PASSED} and
@@ -387,6 +387,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private long journeyFrom;                // JOURNEY: when it set out
     private long nextJourney;                // the game time before which it sets out on no journey
     private boolean atSwarm;                 // REAR and LUNGE: the strike is at the swarm, not a player
+    @Nullable private Vec3 strikeAt;         // LUNGE: where its head snaps out to (its aim as the strike began)
     @Nullable private Vec3 anchor;           // where it first struck in this encounter
     private long lastStrike = -ENCOUNTER_TICKS;
     private int strikeCooldown;
@@ -699,6 +700,12 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      * and its box goes where its head is. With the rock under it gone it falls, until it lands.
      */
     private void moveHead() {
+        if (isPassenger()) {
+            // carried off (a boat, a cart): it rides where it is put, and feels for rock again once let off
+            crawlSet = false;
+            falling = false;
+            return;
+        }
         if (!crawlSet) {
             setCrawl();
             if (falling) return;
@@ -884,6 +891,12 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
+    }
+
+    /** It crawls the floor of a flooded cave as it does a dry one (on its rock, never swimming), and never drowns there. */
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------------ the mind
@@ -1469,7 +1482,10 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             entityData.set(DATA_AIM, new Vector3f((float) a.x, (float) a.y, (float) a.z));
     }
 
-    /** Rearing: it turns to what it strikes at where it stands, coiled; then its head snaps out and its body lunges. */
+    /**
+     * Rearing: it turns to what it strikes at where it stands, coiled; then its head snaps out and its body lunges, at
+     * where its aim is as it lets go (it strikes where you stood: one who steps aside as it rears is missed).
+     */
     private void rear() {
         stopDead();
         Vec3 aim = strikeAim();
@@ -1479,6 +1495,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         if (stateTicks >= stateLength) {
             if (dropOn && !atSwarm) { startDrop(aim); return; }
             // off at once, at the lunge's pace: its body comes on after its head
+            strikeAt = aim;
             runTo = aim;
             pace = LUNGE_PACE;
             faceTo = null;
@@ -1493,9 +1510,8 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      */
     private void lunge() {
         Vec3 aim = strikeAim();
-        if (aim == null) { afterStrike(null); return; }
-        setAim(aim);
-        runTo = aim;
+        if (aim == null || strikeAt == null) { afterStrike(null); return; }
+        runTo = strikeAt;
         pace = stateTicks <= LUNGE_DRIVE ? LUNGE_PACE : 0.0;
         // never past its leash from where it struck at a player (a swarm it strikes at wherever it is)
         if (!atSwarm && anchor != null && position().distanceTo(anchor) > STRIKE_LEASH) { afterStrike(aim); return; }
@@ -1698,11 +1714,17 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return best;
     }
 
-    /** It lets go over {@code aim}: it falls on them jaws first, pushed across so that it lands on them. */
+    /**
+     * It lets go over {@code aim} (their middle, as it lets go): it falls on them jaws first, pushed across so that it
+     * lands where they stood.
+     */
     private void startDrop(Vec3 aim) {
         Vec3 head = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z), up = up();
-        double fall = Math.max(1.0, head.y - aim.y), ticks = Math.sqrt(2.0 * fall / GiantCrawl.GRAVITY);
-        Vec3 across = new Vec3(aim.x - head.x, 0.0, aim.z - head.z).scale(1.0 / Math.max(3.0, ticks));
+        strikeAt = aim;
+        // the ticks its fall takes, near enough, and the push across that carries it there against the air's drag
+        double fall = Math.max(1.0, head.y - aim.y + 0.9), ticks = Math.max(3.0, Math.sqrt(2.0 * fall / GiantCrawl.GRAVITY));
+        double share = (1.0 - AIR_DRAG) / (1.0 - Math.pow(AIR_DRAG, ticks));
+        Vec3 across = new Vec3(aim.x - head.x, 0.0, aim.z - head.z).scale(share);
         // off a wall: out from it first
         Vec3 v = across.add(up.x * 0.12, 0.0, up.z * 0.12);
         startFall(v);
@@ -1711,6 +1733,9 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         toState(DROP, 0);
         playSound(ERSounds.SKEIN_RATTLE.get(), 1.2F, 1.3F + random.nextFloat() * 0.1F);
     }
+
+    /** How much of its pace across it keeps a tick as it falls (GiantCrawl#fall). */
+    static final double AIR_DRAG = 0.91;
 
     /** Dropping: it bites what it falls onto; landed, it is dazed a moment, then goes on as after any strike. */
     private void drop() {
@@ -1874,17 +1899,38 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         if (ww > 0.0) {
             layFront(pt, SkeinStrike.WATCH_NECK, h, ww, arcs, at);
             frontCurve.sampleBack(0.0, c, 0);
-            System.arraycopy(c, 3, head, 0, 6);
+            pointHead(h, c, head, 0);
             head[12] = ww;
         }
         double ws = frontHead(pt, h);
         if (ws > 0.0) {
             layFront(pt, SkeinStrike.NECK, h, ws, arcs, at);
             frontCurve.sampleBack(0.0, c, 0);
-            System.arraycopy(c, 3, head, 6, 6);
+            pointHead(h, c, head, 6);
             head[13] = ws;
         }
         return Math.max(ww, ws);
+    }
+
+    /**
+     * Into head[o..o+5]: its head pointing the way {@code h} (3..5) has it (at what it strikes at or watches, tilting
+     * on from where its neck comes into it), its back as the curve's there ({@code c}, 6..8) turned square to that.
+     */
+    private static void pointHead(double[] h, double[] c, double[] head, int o) {
+        double fx = h[3], fy = h[4], fz = h[5], fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
+        double bx = c[6], by = c[7], bz = c[8];
+        if (fl > 1.0E-6) {
+            fx /= fl; fy /= fl; fz /= fl;
+            double d = bx * fx + by * fy + bz * fz;
+            bx -= fx * d; by -= fy * d; bz -= fz * d;
+            double bl = Math.sqrt(bx * bx + by * by + bz * bz);
+            if (bl > 1.0E-3) {
+                head[o] = fx; head[o + 1] = fy; head[o + 2] = fz;
+                head[o + 3] = bx / bl; head[o + 4] = by / bl; head[o + 5] = bz / bl;
+                return;
+            }
+        }
+        System.arraycopy(c, 3, head, o, 6);
     }
 
     /**

@@ -4,17 +4,19 @@ package com.explorationremix.creature;
  * The Skein's front off its rock (0.33.8, Taran's cards: "rear into an S, jaws wide, half a second", "the head snaps out
  * of the S, the body lunges after", "lifts its head within about ten blocks and watches you"). Its front, from its head
  * back {@link #NECK} blocks along its body (the anchor), comes up off the rock and lies along a smooth curve to its
- * head: coiled into an S over its body, the head drawn up and back and its jaws on what it strikes at; snapped out at
- * that (the body lunging on after it, the anchor going along with the body); drawn back down onto the rock. Watching,
- * only its first {@link #WATCH_NECK} blocks lift, a little, its head turned to what it watches.
+ * head: rearing, its head comes up first and then back, its neck drawn into an S over its body, its jaws on what it
+ * strikes at; snapped out at that (the body lunging on after it, the anchor going along with the body); drawn on out
+ * and back down onto the rock. Watching, only its first {@link #WATCH_NECK} blocks lift, a little, its head turned to
+ * what it watches.
  *
  * <p>The strike goes where its aim was as its head snapped out, not where its prey went after: a player who steps
  * aside as it rears is missed.
  *
- * <p>The curve is a cubic leaving the anchor the way the body runs and coming into the head the way the head points,
- * and the plates and the hit boxes along the front lie along it evenly by length, each turned with the curve
- * ({@link Curve}). Positions are in blocks and vectors three doubles. Plain numbers, so that the server (for the bite
- * and the hit boxes) and the client (for the drawing) work it out alike, and the tests on their own.
+ * <p>The curve ({@link Curve}) leaves the anchor the way the body runs and comes into the head; with more neck than
+ * the way from the anchor to its head takes, the slack goes into an S (round bends, never a kink), as far as the height
+ * its head is at lets an S stand. The plates and the hit boxes along the front lie along it evenly by length, each
+ * turned with the curve. Positions are in blocks and vectors three doubles. Plain numbers, so that the server (for the
+ * bite and the hit boxes) and the client (for the drawing) work it out alike, and the tests on their own.
  */
 public final class SkeinStrike {
     private SkeinStrike() {}
@@ -32,6 +34,8 @@ public final class SkeinStrike {
     public static final double COIL_RISE = 1.0, COIL_OUT = 0.3;
     /** The least it coils (under a low roof), and the room it leaves over its head. */
     public static final double COIL_LOW = 0.3, HEAD_ROOM = 0.45;
+    /** Under the lowest roof its head stays this share of its neck out from the anchor (too low for an S to take the slack). */
+    public static final double COIL_FAR = 0.8;
     /** The furthest its head goes from the anchor (blocks): its neck stretched to about one and a quarter times its length. */
     public static final double REACH = 3.0;
     /** Its mandibles' tips are this far ahead of its head's place (blocks). */
@@ -40,10 +44,20 @@ public final class SkeinStrike {
     public static final double SNAP = 0.4;
     /** Watching: its head lifted this far, and turned no further than this from the way its body runs (radians) nor up or down. */
     public static final double WATCH_RISE = 0.3, WATCH_TURN = Math.toRadians(75), WATCH_TILT = Math.toRadians(50);
-    /** How many pieces the curve is measured in. */
-    static final int PIECES = 20;
-    /** The curve's arms are at least this share of its front's length (see {@link Curve#set}). */
-    static final double ARMS = 1.1;
+    /** How many pieces the curve is measured in (even: half along each of its two bends). */
+    static final int PIECES = 32;
+    /** Slack, the curve is drawn out to at least this share of its front's length (the plates a little closer than lying). */
+    static final double TAKE_UP = 0.88;
+    /** An S stands from its head this high off its rock (blocks), all of one from this high. */
+    static final double S_LOW = 0.35, S_FULL = 0.75;
+    /** The S's middle: this share of the way out to its head (and no less than the least, blocks). */
+    static final double MIDDLE = 0.55, MIDDLE_LEAST = 0.15;
+    /** How deep the S's bends swing past their ends, against a round bend's (1); and the longest arm, against its chord. */
+    static final double BEND = 1.15, ARM_MOST = 1.5;
+    /** In an S, the curve comes into its head no steeper up nor down than these (radians); the head tilts on from there. */
+    static final double ENTER_UP = 0.2, ENTER_DOWN = 0.45;
+    /** With its head off to one side, the S stands turned this far back towards the way its body runs (0 none, 1 half way). */
+    static final double S_TURN = 0.5;
 
     /** How far back along its body its front leaves the rock in {@code phase}. */
     public static double neck(int phase) {
@@ -90,16 +104,17 @@ public final class SkeinStrike {
         double[] c = coil(a, n, d, t, rise);
         double[] toT = GiantStrike.unit(GiantStrike.sub(t, c), d);
         switch (phase) {
-            case COIL -> lay(h0, d, c, toT, coiled(k, from), out);
-            case UNCOIL -> lay(h0, d, c, toT, from * (1.0 - GiantStrike.ease(k)), out);
+            case COIL -> lay(h0, n, d, c, toT, coiled(k, from), out);
+            case UNCOIL -> lay(h0, n, d, c, toT, from * (1.0 - GiantStrike.ease(k)), out);
             case OUT -> {
                 set(out, 0, GiantStrike.lerp(c, struck(a, c, t), snapped(k)));
                 set(out, 3, toT);
             }
             case BACK -> {
+                // on out first, then down: its neck never left bunched low
                 double e = GiantStrike.ease(k);
                 double[] at = GiantStrike.lerp(c, struck(a, c, t), from);
-                set(out, 0, GiantStrike.lerp(at, h0, e));
+                move(at, h0, n, e * (2.0 - e), e * e, out);
                 set(out, 3, GiantStrike.unit(GiantStrike.lerp(toT, d, e), d));
             }
             default -> {
@@ -109,13 +124,26 @@ public final class SkeinStrike {
         }
     }
 
-    /** Its head {@code q} of the way from lying at {@code h0} (along {@code d}) to coiled at {@code c} (along {@code toT}). */
-    private static void lay(double[] h0, double[] d, double[] c, double[] toT, double q, double[] out) {
-        set(out, 0, GiantStrike.lerp(h0, c, q));
+    /**
+     * Its head {@code q} of the way from lying at {@code h0} (along {@code d}) to coiled at {@code c} (along
+     * {@code toT}): up first, then back, so that there is height for its S by the time its neck is drawn back into one.
+     */
+    private static void lay(double[] h0, double[] n, double[] d, double[] c, double[] toT, double q, double[] out) {
+        move(h0, c, n, q * q, q * (2.0 - q), out);
         set(out, 3, GiantStrike.unit(GiantStrike.lerp(d, toT, q), d));
     }
 
-    /** Coiled: {@code rise} off its rock over the anchor, a little way out from it towards the aim along the rock. */
+    /** From {@code p} towards {@code q}: {@code along} of the way along the rock (facing {@code n}) and {@code up} of the way off it. */
+    private static void move(double[] p, double[] q, double[] n, double along, double up, double[] out) {
+        double[] dl = GiantStrike.sub(q, p);
+        double h = GiantStrike.dot(dl, n);
+        for (int i = 0; i < 3; i++) out[i] = p[i] + (dl[i] - n[i] * h) * along + n[i] * h * up;
+    }
+
+    /**
+     * Coiled: {@code rise} off its rock over the anchor, a little way out from it towards the aim along the rock (further
+     * out under a low roof, where its neck can't stand in an S).
+     */
     static double[] coil(double[] a, double[] n, double[] d, double[] t, double rise) {
         double[] to = GiantStrike.sub(t, a);
         double along = GiantStrike.dot(to, n);
@@ -126,7 +154,8 @@ public final class SkeinStrike {
             double[] side = GiantStrike.unit(new double[]{flat[0] - d[0] * fd, flat[1] - d[1] * fd, flat[2] - d[2] * fd}, d);
             flat = GiantStrike.unit(new double[]{side[0] + d[0] * 0.15, side[1] + d[1] * 0.15, side[2] + d[2] * 0.15}, d);
         }
-        double out = NECK * COIL_OUT;
+        double low = 1.0 - GiantStrike.clamp01((rise - COIL_LOW) / (COIL_RISE - COIL_LOW));
+        double out = NECK * (COIL_OUT + (COIL_FAR - COIL_OUT) * low);
         return new double[]{a[0] + n[0] * rise + flat[0] * out, a[1] + n[1] * rise + flat[1] * out, a[2] + n[2] * rise + flat[2] * out};
     }
 
@@ -190,14 +219,25 @@ public final class SkeinStrike {
      * The curve its front lies along, from the anchor to its head, measured once and read at any share of the way
      * along it: the point, the way it runs, and the way its back faces there (carried along from the rock's at the
      * anchor, turning only as the curve turns, so the plates of an S face back and up the way a rearing snake's do).
+     *
+     * <p>Two cubics joined at its middle. Taut, they are one bow (out of the anchor along the body, into the head the way
+     * it points). With slack, the middle swings round to face back over its body and each half bends right round it: an
+     * S, its bends kept round (each cubic's arms set as for a round bend, as deep as the bend swings past its ends), only
+     * as far round as takes up the slack ({@link #TAKE_UP}) and its head's height lets an S stand.
      * Not for more than one thread.
      */
     public static final class Curve {
-        private final double[] p0 = new double[3], p1 = new double[3], p2 = new double[3], p3 = new double[3];
+        /** Control points, xyz: the anchor to the middle (0..3), the middle to the head (4..7). */
+        private final double[] cp = new double[24];
         private final double[] acc = new double[PIECES + 1];
         /** The way its back faces at each piece's end, from the head (0) to the anchor (PIECES). */
         private final double[] backs = new double[3 * (PIECES + 1)];
         private final double[] u = new double[3], v = new double[3], tw = new double[3], tw2 = new double[3];
+        // set's working values: the anchor, the rock's way out, the body's way, the head and its way; the S's ways
+        private final double[] an = new double[3], nn = new double[3], dd = new double[3], hh = new double[3], hd = new double[3];
+        private final double[] fw = new double[3], fs = new double[3], mid0 = new double[3], m0 = new double[3], side0 = new double[3];
+        private final double[] mid = new double[3], mw = new double[3], into = new double[3], arms = new double[2];
+        private double hy, hz, th0, plane, floor, bowEnd, bowMid, bend;
         private double length;
 
         /**
@@ -205,21 +245,150 @@ public final class SkeinStrike {
          * towards the head) to the head (from {@link #head}'s out), for a front {@code neck} blocks long.
          */
         public Curve set(double[] a, double[] n, double[] d, double[] head, double neck) {
-            double hx = head[0], hy = head[1], hz = head[2];
-            double span = Math.sqrt((hx - a[0]) * (hx - a[0]) + (hy - a[1]) * (hy - a[1]) + (hz - a[2]) * (hz - a[2]));
-            // out of the anchor along the body, bowed up off the rock; into the head the way it points. Coiled, its
-            // head drawn back near the anchor, the arms stay long: the curve swings forward, up and back into the head
-            // (an S near as long as its front), never a short hook with the plates bunched on it
-            double out = Math.max(span, neck * ARMS);
-            p0[0] = a[0]; p0[1] = a[1]; p0[2] = a[2];
-            p1[0] = a[0] + d[0] * out * 0.55 + n[0] * out * 0.2;
-            p1[1] = a[1] + d[1] * out * 0.55 + n[1] * out * 0.2;
-            p1[2] = a[2] + d[2] * out * 0.55 + n[2] * out * 0.2;
-            p2[0] = hx - head[3] * out * 0.6;
-            p2[1] = hy - head[4] * out * 0.6;
-            p2[2] = hz - head[5] * out * 0.6;
-            p3[0] = hx; p3[1] = hy; p3[2] = hz;
-            // its length along PIECES chords, from the head back
+            set3(an, a);
+            set3(nn, n);
+            unitInto(dd, d[0], d[1], d[2], 0.0, 0.0, 1.0);
+            hh[0] = head[0]; hh[1] = head[1]; hh[2] = head[2];
+            unitInto(hd, head[3], head[4], head[5], dd[0], dd[1], dd[2]);
+            double cx = hh[0] - an[0], cy = hh[1] - an[1], cz = hh[2] - an[2];
+            double span = Math.sqrt(cx * cx + cy * cy + cz * cz);
+            hy = cx * nn[0] + cy * nn[1] + cz * nn[2];
+            unitInto(fw, cx - nn[0] * hy, cy - nn[1] * hy, cz - nn[2] * hy, dd[0], dd[1], dd[2]);
+            hz = cx * fw[0] + cy * fw[1] + cz * fw[2];
+            // never below its rock, unless reaching down for what is below it
+            floor = Math.min(0.0, hy);
+            // the bow: a cubic with arms a third of the way along, split at its middle
+            double al = span / 3.0;
+            double b1x = an[0] + dd[0] * al, b1y = an[1] + dd[1] * al, b1z = an[2] + dd[2] * al;
+            double b2x = hh[0] - hd[0] * al, b2y = hh[1] - hd[1] * al, b2z = hh[2] - hd[2] * al;
+            double lift = floor - ((b2x - an[0]) * nn[0] + (b2y - an[1]) * nn[1] + (b2z - an[2]) * nn[2]);
+            if (lift > 0.0) { b2x += nn[0] * lift; b2y += nn[1] * lift; b2z += nn[2] * lift; }
+            mid0[0] = (an[0] + 3 * b1x + 3 * b2x + hh[0]) / 8;
+            mid0[1] = (an[1] + 3 * b1y + 3 * b2y + hh[1]) / 8;
+            mid0[2] = (an[2] + 3 * b1z + 3 * b2z + hh[2]) / 8;
+            double qx = (hh[0] + b2x - b1x - an[0]) / 8, qy = (hh[1] + b2y - b1y - an[1]) / 8, qz = (hh[2] + b2z - b1z - an[2]) / 8;
+            bowMid = Math.sqrt(qx * qx + qy * qy + qz * qz);
+            bowEnd = al / 2.0;
+            unitInto(m0, qx, qy, qz, dd[0], dd[1], dd[2]);
+            double mf = dot3(m0, fw), mn = dot3(m0, nn);
+            th0 = Math.atan2(mn, mf);
+            plane = Math.sqrt(mf * mf + mn * mn);
+            for (int i = 0; i < 3; i++) side0[i] = m0[i] - fw[i] * mf - nn[i] * mn;
+            // the plane the S stands in: towards its head, turned back towards its body's way when its head is well aside
+            double turn = Math.max(0.0, S_TURN - dot3(fw, dd));
+            unitInto(fs, fw[0] + dd[0] * turn, fw[1] + dd[1] * turn, fw[2] + dd[2] * turn, fw[0], fw[1], fw[2]);
+            // slack: into an S, as far round as takes it up and as its head stands high enough for
+            double most = GiantStrike.clamp01((hy - S_LOW) / (S_FULL - S_LOW));
+            double want = TAKE_UP * neck;
+            bend = 0.0;
+            shape();
+            if (most > 0.0 && measure() < want) {
+                bend = most;
+                shape();
+                if (measure() >= want) {
+                    double lo = 0.0, hi = most;
+                    for (int i = 0; i < 12; i++) {
+                        bend = (lo + hi) * 0.5;
+                        shape();
+                        if (measure() < want) lo = bend;
+                        else hi = bend;
+                    }
+                    bend = hi;
+                    shape();
+                }
+            }
+            length = measure();
+            carry(nn);
+            return this;
+        }
+
+        /** Its length (blocks). */
+        public double length() {
+            return length;
+        }
+
+        /** How far round into an S it is (0 a bow, 1 all the way). */
+        public double bend() {
+            return bend;
+        }
+
+        /** The two cubics for the S {@link #bend} of the way round from the bow. */
+        private void shape() {
+            double b = bend;
+            // the middle: from the bow's, up to half its head's height and a little way out, facing back over its body
+            double zm = Math.max(MIDDLE_LEAST, MIDDLE * hz), hm = hy * 0.5;
+            for (int i = 0; i < 3; i++) mid[i] = mid0[i] + (an[i] + fs[i] * zm + nn[i] * hm - mid0[i]) * b;
+            double th = th0 + (Math.PI - th0) * b, ct = Math.cos(th) * plane, st = Math.sin(th) * plane, keep = 1.0 - b;
+            unitInto(mw, fw[0] * ct + nn[0] * st + side0[0] * keep, fw[1] * ct + nn[1] * st + side0[1] * keep,
+                    fw[2] * ct + nn[2] * st + side0[2] * keep, dd[0], dd[1], dd[2]);
+            if (b > 0.0) {
+                // the S stands in its own plane
+                double f = dot3(mw, fw);
+                unitInto(mw, mw[0] + (fs[0] - fw[0]) * f, mw[1] + (fs[1] - fw[1]) * f, mw[2] + (fs[2] - fw[2]) * f, dd[0], dd[1], dd[2]);
+            }
+            // into its head: no steeper than ENTER_UP / ENTER_DOWN in an S, its head tilting on from there
+            double hu = dot3(hd, nn);
+            double fx = hd[0] - nn[0] * hu, fy = hd[1] - nn[1] * hu, fz = hd[2] - nn[2] * hu;
+            double fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
+            if (fl > 1.0E-6) { fx /= fl; fy /= fl; fz /= fl; } else { fx = fw[0]; fy = fw[1]; fz = fw[2]; }
+            fx += fw[0] * b; fy += fw[1] * b; fz += fw[2] * b;
+            double gl = Math.sqrt(fx * fx + fy * fy + fz * fz);
+            if (gl > 1.0E-6) { fx /= gl; fy /= gl; fz /= gl; } else { fx = fw[0]; fy = fw[1]; fz = fw[2]; }
+            double el = Math.atan2(hu, fl), lim = el + (Math.max(-ENTER_DOWN, Math.min(ENTER_UP, el)) - el) * b;
+            double ce = Math.cos(lim), se = Math.sin(lim);
+            unitInto(into, fx * ce + nn[0] * se, fy * ce + nn[1] * se, fz * ce + nn[2] * se, hd[0], hd[1], hd[2]);
+            // arms: the bow's, turned towards round bends' as it bends
+            bendArms(an, dd, mid, mw);
+            double a1 = bowEnd + (arms[0] - bowEnd) * b, a2 = bowMid + (arms[1] - bowMid) * b;
+            bendArms(mid, mw, hh, into);
+            double b1 = bowMid + (arms[0] - bowMid) * b, b2 = bowEnd + (arms[1] - bowEnd) * b;
+            for (int i = 0; i < 3; i++) {
+                cp[i] = an[i];
+                cp[3 + i] = an[i] + dd[i] * a1;
+                cp[6 + i] = mid[i] - mw[i] * a2;
+                cp[9 + i] = mid[i];
+                cp[12 + i] = mid[i];
+                cp[15 + i] = mid[i] + mw[i] * b1;
+                cp[18 + i] = hh[i] - into[i] * b2;
+                cp[21 + i] = hh[i];
+            }
+            // its control points never under the floor, so neither is the curve
+            for (int o : new int[]{3, 6, 15, 18}) {
+                double h = (cp[o] - an[0]) * nn[0] + (cp[o + 1] - an[1]) * nn[1] + (cp[o + 2] - an[2]) * nn[2];
+                if (h < floor) for (int i = 0; i < 3; i++) cp[o + i] += nn[i] * (floor - h);
+            }
+        }
+
+        /**
+         * The arms (into {@link #arms}) for a cubic from {@code p} leaving along {@code t0} to {@code q} arriving along
+         * {@code t1}, as for a round bend: both inner control points as deep past the deeper end as a circle through
+         * the turn swings ({@link #BEND} of it), so a U-turn is a U and never a hook; a third of the chord for a turn
+         * of nothing, turning smoothly from that over the first sixty degrees.
+         */
+        private void bendArms(double[] p, double[] t0, double[] q, double[] t1) {
+            double cx = q[0] - p[0], cy = q[1] - p[1], cz = q[2] - p[2];
+            double c = Math.sqrt(cx * cx + cy * cy + cz * cz), third = c / 3.0;
+            double cs = Math.max(-1.0, Math.min(1.0, dot3(t0, t1))), phi = Math.acos(cs);
+            arms[0] = third;
+            arms[1] = third;
+            if (c < 1.0E-9 || phi < 1.0E-3) return;
+            double ex = t0[0] - t1[0], ey = t0[1] - t1[1], ez = t0[2] - t1[2], el = Math.sqrt(ex * ex + ey * ey + ez * ez);
+            ex /= el; ey /= el; ez /= el;
+            double s0 = Math.max(0.2, t0[0] * ex + t0[1] * ey + t0[2] * ez), s1 = Math.max(0.2, -(t1[0] * ex + t1[1] * ey + t1[2] * ez));
+            double deep = cx * ex + cy * ey + cz * ez;
+            double wx = cx - ex * deep, wy = cy - ey * deep, wz = cz - ez * deep, w = Math.sqrt(wx * wx + wy * wy + wz * wz);
+            double k = BEND * (2.0 / 3.0) * Math.tan(phi / 4.0) * w;
+            double r0 = deep >= 0.0 ? (deep + k) / s0 : k / s0, r1 = deep >= 0.0 ? k / s1 : (k - deep) / s1;
+            r0 = Math.min(r0, ARM_MOST * c);
+            r1 = Math.min(r1, ARM_MOST * c);
+            double g = Math.min(1.0, phi / (Math.PI / 3.0));
+            g = g * g * (3.0 - 2.0 * g);
+            arms[0] = third + (r0 - third) * g;
+            arms[1] = third + (r1 - third) * g;
+        }
+
+        /** Its length along PIECES chords, from the head back, into {@link #acc}. */
+        private double measure() {
             acc[0] = 0.0;
             at(1.0, u);
             for (int i = 1; i <= PIECES; i++) {
@@ -227,14 +396,7 @@ public final class SkeinStrike {
                 acc[i] = acc[i - 1] + Math.sqrt((v[0] - u[0]) * (v[0] - u[0]) + (v[1] - u[1]) * (v[1] - u[1]) + (v[2] - u[2]) * (v[2] - u[2]));
                 u[0] = v[0]; u[1] = v[1]; u[2] = v[2];
             }
-            length = acc[PIECES];
-            carry(n);
-            return this;
-        }
-
-        /** Its length (blocks). */
-        public double length() {
-            return length;
+            return acc[PIECES];
         }
 
         /**
@@ -308,7 +470,7 @@ public final class SkeinStrike {
             o[off + 6] = x / l; o[off + 7] = y / l; o[off + 8] = z / l;
         }
 
-        /** The cubic's parameter (0 at the anchor, 1 at the head) {@code fraction} of its length back from the head. */
+        /** The curve's parameter (0 at the anchor, 1 at the head) {@code fraction} of its length back from the head. */
         private double param(double fraction) {
             double want = GiantStrike.clamp01(fraction) * length;
             int i = 1;
@@ -319,20 +481,40 @@ public final class SkeinStrike {
 
         /** The way the curve runs at parameter {@code w}, towards the head (unit), into {@code out}. */
         private void tangent(double w, double[] out) {
-            double m = 1 - w;
-            double tx = 3 * m * m * (p1[0] - p0[0]) + 6 * m * w * (p2[0] - p1[0]) + 3 * w * w * (p3[0] - p2[0]);
-            double ty = 3 * m * m * (p1[1] - p0[1]) + 6 * m * w * (p2[1] - p1[1]) + 3 * w * w * (p3[1] - p2[1]);
-            double tz = 3 * m * m * (p1[2] - p0[2]) + 6 * m * w * (p2[2] - p1[2]) + 3 * w * w * (p3[2] - p2[2]);
+            int o = w <= 0.5 ? 0 : 12;
+            double t = w <= 0.5 ? w * 2.0 : w * 2.0 - 1.0, m = 1 - t;
+            double tx = 3 * m * m * (cp[o + 3] - cp[o]) + 6 * m * t * (cp[o + 6] - cp[o + 3]) + 3 * t * t * (cp[o + 9] - cp[o + 6]);
+            double ty = 3 * m * m * (cp[o + 4] - cp[o + 1]) + 6 * m * t * (cp[o + 7] - cp[o + 4]) + 3 * t * t * (cp[o + 10] - cp[o + 7]);
+            double tz = 3 * m * m * (cp[o + 5] - cp[o + 2]) + 6 * m * t * (cp[o + 8] - cp[o + 5]) + 3 * t * t * (cp[o + 11] - cp[o + 8]);
             double tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
-            if (tl < 1.0E-9) { tx = p3[0] - p0[0]; ty = p3[1] - p0[1]; tz = p3[2] - p0[2]; tl = Math.max(1.0E-9, Math.sqrt(tx * tx + ty * ty + tz * tz)); }
+            if (tl < 1.0E-9) {
+                tx = cp[o + 9] - cp[o]; ty = cp[o + 10] - cp[o + 1]; tz = cp[o + 11] - cp[o + 2];
+                tl = Math.max(1.0E-9, Math.sqrt(tx * tx + ty * ty + tz * tz));
+            }
             out[0] = tx / tl; out[1] = ty / tl; out[2] = tz / tl;
         }
 
         private void at(double w, double[] out) {
-            double m = 1 - w, b0 = m * m * m, b1 = 3 * m * m * w, b2 = 3 * m * w * w, b3 = w * w * w;
-            out[0] = b0 * p0[0] + b1 * p1[0] + b2 * p2[0] + b3 * p3[0];
-            out[1] = b0 * p0[1] + b1 * p1[1] + b2 * p2[1] + b3 * p3[1];
-            out[2] = b0 * p0[2] + b1 * p1[2] + b2 * p2[2] + b3 * p3[2];
+            int o = w <= 0.5 ? 0 : 12;
+            double t = w <= 0.5 ? w * 2.0 : w * 2.0 - 1.0, m = 1 - t;
+            double b0 = m * m * m, b1 = 3 * m * m * t, b2 = 3 * m * t * t, b3 = t * t * t;
+            out[0] = b0 * cp[o] + b1 * cp[o + 3] + b2 * cp[o + 6] + b3 * cp[o + 9];
+            out[1] = b0 * cp[o + 1] + b1 * cp[o + 4] + b2 * cp[o + 7] + b3 * cp[o + 10];
+            out[2] = b0 * cp[o + 2] + b1 * cp[o + 5] + b2 * cp[o + 8] + b3 * cp[o + 11];
+        }
+
+        private static void set3(double[] out, double[] v) {
+            out[0] = v[0]; out[1] = v[1]; out[2] = v[2];
+        }
+
+        private static double dot3(double[] a, double[] b) {
+            return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        }
+
+        private static void unitInto(double[] out, double x, double y, double z, double fx, double fy, double fz) {
+            double l = Math.sqrt(x * x + y * y + z * z);
+            if (l < 1.0E-9) { x = fx; y = fy; z = fz; l = Math.max(1.0E-9, Math.sqrt(x * x + y * y + z * z)); }
+            out[0] = x / l; out[1] = y / l; out[2] = z / l;
         }
     }
 

@@ -100,6 +100,16 @@ public final class GiantCrawl {
     public static final Spec GIANT = new Spec(RIDE, SOFT, LOST, TURN_RADIUS, MIN_TURN, 0.0, 1.0, ACCEL, ACCEL * 1.5, EASE, GLIDE,
             FOOT_SLACK, UP_FOLLOW, UP_MOST, SQUEEZE, Double.MAX_VALUE, 0.35, 2.5);
 
+    /**
+     * The small Skein's crawl (0.33.8, SkeinEntity.CRAWL; kept here so the tests can read it, that class cannot load
+     * outside the game): its head {@code SkeinEntity.RIDE} out from the rock over a skin with tight fillets; at a run it
+     * curves no tighter than 1.4 blocks round (tighter as it slows to turn), standing it snaps round 43 degrees a tick;
+     * off at a run in three ticks, skidding to a stop in four or five; a run taken in steps of a sixth of a block, so it
+     * hugs every edge it pours over.
+     */
+    public static final Spec SKEIN = new Spec(com.explorationremix.creature.SkeinEntity.RIDE, 0.22, 0.8, 1.4, 0.12, 0.75, 0.15,
+            0.12, 0.08, 0.45, 0.35, 0.2, 0.6, 0.7, 0.28, 0.16, 0.5, 0.6);
+
     private final Spec spec;
     private final double reach, duck;
     private final int around;
