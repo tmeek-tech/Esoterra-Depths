@@ -882,7 +882,7 @@ public final class Palette {
     }
 
     /**
-     * The Ivory Root Cavern's rock round a lake (or a hall's lowest terrace) at {@code lake}. Since 0.33.2 (Taran,
+     * The Ivory Root Cavern's rock round a lake (or a hall's lowest terrace) at {@code lake}. Since 0.33.6 (Taran,
      * 2026-12-02: "Can you touch up the Ivory Root Caverns generation to make them look pretty?"): cream limestone treads
      * with white calcite only along their lips ({@code lip}: a terrace's edge over a lower one, or a pool's rim; the white
      * runs a block down the step under it in places), as rimstone lies round the pools of a limestone cave; pale pool
@@ -906,7 +906,7 @@ public final class Palette {
     static final double IVORY_LAYER = 5;
 
     /**
-     * The Ivory Root Cavern's walls, ceilings and steps (0.33.2): soft layers of cream limestone about
+     * The Ivory Root Cavern's walls, ceilings and steps (0.33.6): soft layers of cream limestone about
      * {@value #IVORY_LAYER} blocks thick, wavering a few blocks over a hundred and dipping gently over a few hundred, so
      * none lies level; some with a thin white parting of calcite on top, some with a grey foot of stone, more of them low
      * on the walls, near the floor and the water. Partings thicken and thin along their length and pinch out. Hematite

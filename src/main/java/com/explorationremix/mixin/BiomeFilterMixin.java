@@ -30,7 +30,7 @@ import java.util.List;
  * ore step) and only in the deepened overworld: the surface's plants and trees stay out of the caves.
  *
  * <p>Not the surface's blobs of plain rock and soil (granite, diorite, andesite, tuff, dirt, gravel) in or within a
- * blob's reach of the Ivory Root Caverns (0.33.2): their walls are layered limestone and calcite, and a blob of granite
+ * blob's reach of the Ivory Root Caverns (0.33.6): their walls are layered limestone and calcite, and a blob of granite
  * cut across the layers as a red patch.
  */
 @Mixin(BiomeFilter.class)

@@ -196,7 +196,7 @@ public final class DeepSurfaceRules {
                         else r = t.palette.rootvaults(look < 0 ? Entrances.HALL : look, sh.tropical(x, z), x, y, z, above, below, wet, shell);
                         return DeepMaterials.state(r);
                     }
-                    // the Ivory Root Cavern's own cells keep its rock to their edge (0.33.2): read off the edge, the
+                    // the Ivory Root Cavern's own cells keep its rock to their edge (0.33.6): read off the edge, the
                     // ground's granite blobs under a birch forest showed in its walls as red patches
                     if (b == rootCavern || chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)) == rootCavern)
                         return DeepMaterials.state(t.palette.ivory(x, y, z, above, below, wet, sh.hallLake(x, z),
@@ -231,7 +231,7 @@ public final class DeepSurfaceRules {
                 case UpperShapes.ROOT -> rootLog(sh.trees(x, z));
                 case UpperShapes.ICICLE -> (h & 15) < 2 ? Blocks.BLUE_ICE.defaultBlockState() : Blocks.PACKED_ICE.defaultBlockState();
                 case UpperShapes.DRIP -> DeepMaterials.state(Rock.CALCITE);
-                // (0.33.2: cream limestone; the point is white, DRIP. Until then a speckle of both.)
+                // (0.33.6: cream limestone; the point is white, DRIP. Until then a speckle of both.)
                 default -> DeepMaterials.state(Rock.LIMESTONE);
             };
         }

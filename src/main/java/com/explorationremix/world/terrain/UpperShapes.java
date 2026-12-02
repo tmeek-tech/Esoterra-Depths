@@ -2347,7 +2347,7 @@ public final class UpperShapes {
     // ------------------------------------------------------------------------------------------------ halls
 
     /**
-     * How much taller the halls stand than they did until 0.33.2 (about 10 to 25 blocks then, 13 to 32 now; Taran,
+     * How much taller the halls stand than they did until 0.33.6 (about 10 to 25 blocks then, 13 to 32 now; Taran,
      * 2026-12-02: "make them look pretty"), for longer, grander views and room for the stalactites. The Frost Fern
      * Grotto's halls share the shape and grow with them.
      */
@@ -2421,7 +2421,7 @@ public final class UpperShapes {
     }
 
     /*
-     * The Ivory Root Cavern's stalactites (0.33.2; Taran, 2026-12-02: "Can you touch up the Ivory Root Caverns generation
+     * The Ivory Root Cavern's stalactites (0.33.6; Taran, 2026-12-02: "Can you touch up the Ivory Root Caverns generation
      * to make them look pretty?"). Until then a column hung a stalactite wherever a fine field peaked, so they came as
      * lumps a few blocks across with flat bottoms. Now each is a slender cone: a point jittered in each cell of a
      * CONE_CELL grid may hang one, a slow field gathering them into groves with bare ceiling between (as in the cavern's
@@ -2480,7 +2480,7 @@ public final class UpperShapes {
     }
 
     /**
-     * A pool sunk into a terrace, where a fine field is high, and since 0.33.2 wherever the floor dips (the slow field that
+     * A pool sunk into a terrace, where a fine field is high, and since 0.33.6 wherever the floor dips (the slow field that
      * sets the terraces is low, {@link #HALL_LAKE}), so the low parts of a hall hold a lake that its terraces step down
      * into (not under cold ground, whose floor lies smooth); never where a neighbour's floor lies lower, which leaves each
      * pool a lip of rock at the terrace's edge. One block deep at its edge, deeper inside ({@link #hallPoolDepth}).
@@ -2510,13 +2510,13 @@ public final class UpperShapes {
         return n.hOn && n.hFloor >= c.hFloor && n.hCeil - n.hFloor >= 3 && !(n.rOn && riftDist(n, n.x, c.hFloor - 1, n.z) < 0.5);
     }
 
-    /** Where the terraces' slow field lies under minus this, a hall's floor holds a lake (0.33.2, {@link #hallPool}). */
+    /** Where the terraces' slow field lies under minus this, a hall's floor holds a lake (0.33.6, {@link #hallPool}). */
     static final double HALL_LAKE = 0.3;
-    /** The deepest a hall's pool gets, in blocks (0.33.2; one block until then). */
+    /** The deepest a hall's pool gets, in blocks (0.33.6; one block until then). */
     static final int HALL_POOL_DEEP = 3;
 
     /**
-     * How deep a hall's pool is at a column (0.33.2): one block where any column round it is not pool on its terrace, two
+     * How deep a hall's pool is at a column (0.33.6): one block where any column round it is not pool on its terrace, two
      * where every one is, and so on out to {@link #HALL_POOL_DEEP}, so a pool deepens from its rim to its middle. One
      * block under cold ground.
      */
@@ -2534,7 +2534,7 @@ public final class UpperShapes {
     }
 
     /*
-     * The Ivory Root Cavern's waterfalls (0.33.2; Taran, 2026-12-02: "make them look pretty", after the cavern's picture
+     * The Ivory Root Cavern's waterfalls (0.33.6; Taran, 2026-12-02: "make them look pretty", after the cavern's picture
      * with its fall into the lake). Water pours from a notch in the ceiling straight down into the deep middle of a lake,
      * so it lands in still water and never runs over the floor: in each FALL_CELL square, if the square keeps one (a share
      * FALL_SITE_SHARE of them), points are tried in turn and the first over a lake HALL_POOL_DEEP blocks deep with the
@@ -3741,7 +3741,7 @@ public final class UpperShapes {
         }
         if (c.hOn && hallPool(c)) {
             addWater(c, c.hFloor - 1);
-            // deeper inside (0.33.2), as far down as the rock round it holds
+            // deeper inside (0.33.6), as far down as the rock round it holds
             int depth = hallPoolDepth(c);
             for (int k = 2; k <= depth && holds(c.x, c.hFloor - k, c.z, NO_Y) && packHolds(c.x, c.hFloor - k, c.z); k++)
                 addWater(c, c.hFloor - k);
@@ -3876,7 +3876,7 @@ public final class UpperShapes {
             if (!Double.isNaN(c.stalBottom) && yy >= c.stalBottom && yy <= c.hCeil + 2.5) {
                 if (c.rOn && riftDist(c, x, y, z) < 0) return 0;
                 if (c.cold) return ICICLE;
-                // white at the point (0.33.2: its lower part), cream above
+                // white at the point (0.33.6: its lower part), cream above
                 double white = Math.max(1, CONE_WHITE * (c.hCeil - 1.5 - c.stalBottom));
                 return y == c.stalTip || yy < c.stalBottom + white ? DRIP : STALACTITE;
             }
@@ -4231,7 +4231,7 @@ public final class UpperShapes {
     }
 
     /**
-     * Whether a hall's floor at a column is a lip (0.33.2), white in the Ivory Root Cavern: a dry terrace's edge over a
+     * Whether a hall's floor at a column is a lip (0.33.6), white in the Ivory Root Cavern: a dry terrace's edge over a
      * lower terrace beside it, or the rim of a pool beside it.
      */
     public boolean hallLip(int x, int z) {
@@ -4460,7 +4460,7 @@ public final class UpperShapes {
             return out;
         }
         if (kind.equals("hallfalls")) {
-            // the halls' waterfalls (0.33.2) by their squares: each one's spring, at its first column that pours
+            // the halls' waterfalls (0.33.6) by their squares: each one's spring, at its first column that pours
             int c0 = Math.floorDiv(x0, FALL_CELL), d0 = Math.floorDiv(z0, FALL_CELL);
             for (int ring = 0; ring * FALL_CELL <= radius && out.size() < max; ring++)
                 for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {

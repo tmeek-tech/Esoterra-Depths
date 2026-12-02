@@ -730,7 +730,7 @@ class UpperShapesTest {
     }
 
     /**
-     * The Ivory Root Cavern's waterfalls (0.33.2) pour from the ceiling through open air into a lake two blocks deep or
+     * The Ivory Root Cavern's waterfalls (0.33.6) pour from the ceiling through open air into a lake two blocks deep or
      * more, past no stalactite, and the same ones turn up whichever order the columns are asked in.
      */
     @Test

@@ -55,7 +55,7 @@ LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern"
 LOOKS = {
     "rootvaults":        ("#b4c27c", "#3cc4b4", "#0f5a55", "#6fae58", "#5d9c48"),
     "silver_fern_rift":  ("#93ab98", "#3aa9c2", "#0f4a5a", "#7fa86a", "#6f985a"),
-    # 0.33.2 (Taran: "make them look pretty"; light blue, never cyan or warm): clear light blue pools over the white
+    # 0.33.6 (Taran: "make them look pretty"; light blue, never cyan or warm): clear light blue pools over the white
     # beds, a deep blue under water, and a cool pale grey haze in place of the old khaki.
     "ivory_root_cavern": ("#bcc5cc", "#6aaee8", "#1a4f80", "#8fae5a", "#7d9e4a"),
     # The entrances open to the sky in places: their fog is near the sky's. The cold ones' grass colour is a frosted

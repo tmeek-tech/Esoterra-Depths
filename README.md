@@ -276,7 +276,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Silver Fern Rift and the Ivory Root Cavern are set pieces 40 to 60 blocks across, carved into the pack's caves
     between y -64 and about y 0, never under an ocean or river. Strongholds and mineshafts stay above y -56 so the End
     stays reachable.
-  * The Ivory Root Cavern's halls (0.33.2) stand 13 to 32 blocks high. Their terraces are cream limestone with white
+  * The Ivory Root Cavern's halls (0.33.6) stand 13 to 32 blocks high. Their terraces are cream limestone with white
     calcite along their edges and round the pools, as rimstone lies, and step down into lakes up to three blocks deep
     in their low parts, clear light blue under a cool grey haze; now and then a waterfall pours from a notch in the
     ceiling into a lake's deep middle. Slender stalactites taper to white points in groves, some over a stalagmite, and
