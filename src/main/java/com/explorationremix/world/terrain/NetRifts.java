@@ -62,7 +62,11 @@ final class NetRifts {
         if (lc.r != null) {
             if (lc.wOn) k *= ease(lc.wD, WALK_SHUT, WALK_OPEN);
             if (lc.w2On) k *= ease(lc.wD2, WALK_SHUT, WALK_OPEN);
-            if (lc.bridge != null && lc.rOn) k *= ease(Math.abs(lc.rS - lc.bridge.s()) - lc.bridge.halfAlong(), 0, 6);
+            if (lc.bridge != null) {
+                // along the bridge from its line: a crossing's at its arc length, a natural bridge's square to it
+                double along = lc.bridge.crossing() ? Math.abs(lc.rS - lc.bridge.s()) : Math.abs(lc.bA);
+                k *= ease(along - lc.bridge.halfAlong(), 0, 6);
+            }
         }
         return k;
     }
@@ -123,12 +127,10 @@ final class NetRifts {
         lc.nF = fl;
         lc.nC = ce;
         lc.nTop = top;
-        // a tunnel that crosses keeps its slab as a bridge, with an arch under it (mustStay): the per-block pass must reach it
+        // a tunnel that crosses keeps its slab as a bridge, an arch (mustStay, archAt): the per-block pass must reach it
         for (int k = 0; k < lc.nw; k++) {
-            if (lc.w[k].inner || lc.wd[k] > lc.wslabHalf[k] + ARCH_WIDEN + 2) continue;
-            double deck = lc.wf[k] - lc.wsl[k];
-            if (lc.wf[k] < fl + 1 || deck > top) continue;
-            lc.fLo = Math.min(lc.fLo, deck - ARCH_DEEP - 3);
+            if (!crosses(lc, k) || lc.wd[k] > lc.wslabHalf[k] * (1 + Network.ARCH_FLARE) + 2) continue;
+            lc.fLo = Math.min(lc.fLo, lc.wf[k] - lc.wsl[k] - Network.ARCH_RISE_MAX - 3);
             lc.fHi = Math.max(lc.fHi, lc.wf[k] + 1);
         }
     }
@@ -161,29 +163,47 @@ final class NetRifts {
         return true;
     }
 
-    /** How much wider than its slab (blocks) a bridge's arch grows towards the rift's walls, and how deep it reaches under its deck. */
-    static final double ARCH_WIDEN = 2, ARCH_DEEP = 10;
+    /**
+     * Whether way k crosses the noise rift at the column (after {@link #noiseCol}): a tunnel's, its floor over the rift's
+     * floor and its slab's underside under the rift's top, so its slab spans the rift's open space as a bridge.
+     */
+    static boolean crosses(Network.LCol lc, int k) {
+        return lc.nOn && !lc.w[k].inner && lc.wf[k] >= lc.nF + 1 && lc.wf[k] - lc.wsl[k] <= lc.nTop;
+    }
 
     /**
-     * The arch under a tunnel's slab where it crosses a noise rift (positive inside): the slab's own thickness at the
-     * rift's middle, thickening to {@link #ARCH_DEEP} more and {@link #ARCH_WIDEN} wider towards its walls, so a
-     * crossing reads as a natural bridge.
+     * A tunnel's slab where it crosses a noise rift (positive inside; {@link #crosses}): since 0.33.5 a natural arch, as
+     * the Deep Blue Rift's crossings are (Network#walkSlab; Taran's card: "Arches like the big rift's"). Its top is the
+     * way's floor; its crown the slab's thickness, at most {@link Network#CROSS_CROWN}; its underside curves down to
+     * the rift's walls where they meet the crown's underside ({@link #openHalf}) and eases back up into the slab past
+     * them; it is wider at the walls, its edges rounded and its rock under the walking surface weathered. The block
+     * under the feet on the way's line is rock, as on the slab ({@link Network#pathSlab}). (Until 0.33.5 the slab, its
+     * sides straight, stood on an arch growing 10 blocks deeper and 2 wider to the walls as the cube of the way across.)
      */
-    static double arch(Network.LCol lc, int y) {
-        double d = -Network.SOLID;
-        double q = Math.min(1, lc.nV / Math.max(1, lc.nSh[HALF]));
-        double q3 = q * q * q;
-        for (int k = 0; k < lc.nw; k++) {
-            if (lc.w[k].inner) continue;
-            double half = lc.wslabHalf[k] + ARCH_WIDEN * q;
-            if (lc.wd[k] > half + 1) continue;
-            double deck = lc.wf[k] - lc.wsl[k];
-            if (lc.wf[k] < lc.nF + 1 || deck > lc.nTop) continue;
-            double under = deck - 1 - ARCH_DEEP * q3 - 0.6 * (lc.wd[k] / Math.max(1, half)) * (lc.wd[k] / Math.max(1, half));
-            if (y >= deck || y < under - 1) continue;
-            d = Math.max(d, Math.min(Math.min(deck - y, y - under), half - lc.wd[k]));
-        }
+    static double archAt(Network w, Network.LCol lc, int k, int x, int y, int z) {
+        double floorY = lc.wf[k], half = lc.wslabHalf[k], pathD = lc.wd[k];
+        if (pathD >= half * (1 + Network.ARCH_FLARE) + 1 || y >= floorY || y <= floorY - lc.wsl[k] - Network.ARCH_RISE_MAX - 2) return -Network.SOLID;
+        double crown = Math.min(lc.wsl[k], Network.CROSS_CROWN);
+        double L = Math.max(3, openHalf(floorY - crown, w.rifts.W, lc.nSh)), v = lc.nV;
+        double past = v > L ? Terrain.smooth(1 - (v - L) / Network.ARCH_PAST) : 1;
+        double sag = past * Network.archCurve(v / L);
+        double bottom = floorY - crown - Network.archRise(Network.ARCH_RISE, L) * sag;
+        double d = Network.archSection(pathD, y, floorY, bottom, half * (1 + Network.ARCH_FLARE * sag), 1);
+        d += Network.ARCH_NOISE * w.archN.noise3(x / 9.0, y / 7.0, z / 9.0) * Terrain.smooth((floorY - 2 - y) / 2);
+        if (y == Math.ceil(floorY - 1e-9) - 1 && pathD < 1.5) d = Math.max(d, Math.max(0.6, Math.min(floorY - y, half - pathD)));
         return d;
+    }
+
+    /** How far from its centre line a noise rift of cross-section sh is open at height y (0 to its half width). */
+    static double openHalf(double y, double W, double[] sh) {
+        double lo = 0, hi = sh[HALF];
+        if (BlueRifts.floor(lo, W, sh) >= y) return 0;
+        if (BlueRifts.floor(hi, W, sh) < y) return hi;
+        for (int i = 0; i < 14; i++) {
+            double m = 0.5 * (lo + hi);
+            if (BlueRifts.floor(m, W, sh) < y) lo = m; else hi = m;
+        }
+        return 0.5 * (lo + hi);
     }
 
     // ================================================================================================ the Deep Blue Rift's shelves

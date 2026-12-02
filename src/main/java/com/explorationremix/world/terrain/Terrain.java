@@ -927,6 +927,15 @@ public final class Terrain {
     /** How far past the chasm's floor and ceiling over a column a block still counts as in it ({@link #inRiftChasm}). */
     public static final double CHASM_MARGIN = 2.0;
 
+    /**
+     * Whether (x, y, z) hangs right under one of the Blue Reaches' bridges, its block over it the bridge's rock
+     * (0.33.5, {@link Network#underBridge}): a natural bridge across the Deep Blue Rift, the arch of a crossing of its
+     * ledge path, or a tunnel's arch over a noise rift.
+     */
+    public boolean underRiftBridge(int x, int y, int z) {
+        return shape.layerAt(y) == BLUE && network.underBridge(x, y, z);
+    }
+
     /** The Deep Gardens' biome for a band of the vent field: 0 Vent Domes (bottom), 1 Chimney Halls, 2 Seep Beds (top). */
     public static DeepBiome gardensBiome(int band) {
         return band == 0 ? DeepBiome.VENT_DOMES : (band == 1 ? DeepBiome.CHIMNEY_HALLS : DeepBiome.SEEP_BEDS);

@@ -31,6 +31,7 @@ import com.explorationremix.world.feature.MixStateProvider;
 import com.explorationremix.world.feature.OpenSpanPlacement;
 import com.explorationremix.world.feature.OpenWayFeature;
 import com.explorationremix.world.feature.PitTraitFilter;
+import com.explorationremix.world.feature.RiftBridgeFilter;
 import com.explorationremix.world.feature.PlannedUpperFilter;
 import com.explorationremix.world.feature.PointedPatchFeature;
 import com.explorationremix.world.feature.RiftBandPlacement;
@@ -163,5 +164,7 @@ public final class ERWorldgen {
     // 0.20.1: the Frost Fern Grotto's features by how icy it is where they grow (icier deeper)
     public static final RegistryObject<PlacementModifierType<GrottoIceFilter>> GROTTO_ICE = PLACEMENT_TYPES.register("grotto_ice", () -> () -> GrottoIceFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<OutOfSightFilter>> OUT_OF_SIGHT = PLACEMENT_TYPES.register("out_of_sight", () -> () -> OutOfSightFilter.CODEC);
+    // 0.33.5: the Deep Blue Rift's glow vines kept from under its bridges, and a few short strands under them
+    public static final RegistryObject<PlacementModifierType<RiftBridgeFilter>> RIFT_BRIDGE = PLACEMENT_TYPES.register("rift_bridge", () -> () -> RiftBridgeFilter.CODEC);
     public static final RegistryObject<HeightProviderType<LayerHeight>> LAYER_HEIGHT = HEIGHT_PROVIDERS.register("layer_height", () -> () -> LayerHeight.CODEC);
 }
