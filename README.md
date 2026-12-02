@@ -276,9 +276,14 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * The Silver Fern Rift and the Ivory Root Cavern are set pieces 40 to 60 blocks across, carved into the pack's caves
     between y -64 and about y 0, never under an ocean or river. Strongholds and mineshafts stay above y -56 so the End
     stays reachable.
-  * The Ivory Root Cavern's floors, and the floors of the halls that take its look, are pale calcite terraces with
-    patches of moss on them; about half of each patch is bare Create limestone in rounded pieces a few blocks across
-    (0.24.6), and moss carpets grow only on the moss.
+  * The Ivory Root Cavern's halls (0.33.2) stand 13 to 32 blocks high. Their terraces are cream limestone with white
+    calcite along their edges and round the pools, as rimstone lies, and step down into lakes up to three blocks deep
+    in their low parts, clear light blue under a cool grey haze; now and then a waterfall pours from a notch in the
+    ceiling into a lake's deep middle. Slender stalactites taper to white points in groves, some over a stalagmite, and
+    the walls are soft wavy layers of cream limestone with thin white partings and grey stone low down (the surface's
+    granite, diorite and dirt blobs stay out of them). The floors have patches of moss on them; about half of each
+    patch is bare Create limestone in rounded pieces a few blocks across (0.24.6), and moss carpets grow only on the
+    moss.
   * Jellyfish caps (0.31.0) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
     across, domed on top and thin at the rim, glowing white-gold underneath, with fine glowing strands (Jellyfish
     Strands: threads with droplets of light) 2 to 8 blocks long hanging from them, longest in the middle, never down to

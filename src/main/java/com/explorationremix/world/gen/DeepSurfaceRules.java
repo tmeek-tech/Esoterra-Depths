@@ -196,8 +196,11 @@ public final class DeepSurfaceRules {
                         else r = t.palette.rootvaults(look < 0 ? Entrances.HALL : look, sh.tropical(x, z), x, y, z, above, below, wet, shell);
                         return DeepMaterials.state(r);
                     }
-                    if (b == rootCavern) return DeepMaterials.state(t.palette.ivory(x, y, z, above, below, wet, sh.hallLake(x, z),
-                            above <= 2 && !wet && sh.hallLip(x, z)));
+                    // the Ivory Root Cavern's own cells keep its rock to their edge (0.33.2): read off the edge, the
+                    // ground's granite blobs under a birch forest showed in its walls as red patches
+                    if (b == rootCavern || chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)) == rootCavern)
+                        return DeepMaterials.state(t.palette.ivory(x, y, z, above, below, wet, sh.hallLake(x, z),
+                                above <= 2 && !wet && sh.hallLip(x, z)));
                 }
                 // The grotto's rock only under a roof: never on the top three blocks of a column (its open ground), should
                 // a grotto cell reach it next to a shaft of our own. Icier the deeper under the ground it lies (0.20.1).
