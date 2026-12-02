@@ -34,6 +34,10 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue nearCrickets;
     /** Vanilla hostiles' bodies posed for their wind-ups, blows, flinches, reels and walks (client.foes, 0.23.8). */
     public final ForgeConfigSpec.BooleanValue foePoses;
+    /** A vanilla mob killed (a monster, an animal, a villager, a golem, a fish) falls as a ragdoll, limp at its joints, and lies a while before its puff (client.ragdoll, 0.32.x). */
+    public final ForgeConfigSpec.BooleanValue ragdolls;
+    /** How long a fallen body lies still before vanilla's puff takes it, in seconds. */
+    public final ForgeConfigSpec.DoubleValue ragdollSeconds;
 
     /** Which light tremors and climb answers a player feels ({@code tremorEffects}). */
     public enum TremorEffects {
@@ -92,6 +96,12 @@ public final class ERClientConfig {
         foePoses = b.comment("Pose vanilla's hostile mobs for their moves: the wind-up before each blow, the blow, the stumble after a miss,",
                 "a flinch when hit, a sway while reeling, their breath standing, and each zombie's own shamble and a skeleton's stalk. Turn it off if another mod",
                 "animates them (the wind-ups still have their sound and glint).").define("foePoses", true);
+        ragdolls = b.comment("A mob you kill falls as a ragdoll (vanilla's monsters, animals, villagers, golems and fish, and other mods' mobs",
+                "drawn on vanilla's models): limp at its joints, thrown by the blow, tumbling down slopes and steps, and lying a few",
+                "seconds before vanilla's puff takes it. Skeletons fall apart into bones, spiders curl up on their backs and dead fish",
+                "float belly up. Only this game sees it (walking into a body, swinging at it, an arrow or a blast moves it).").define("ragdolls", true);
+        ragdollSeconds = b.comment("How long a fallen body lies still before it puffs away, in seconds.")
+                .defineInRange("ragdollSeconds", 2.5, 0.5, 60.0);
         b.pop();
     }
 }

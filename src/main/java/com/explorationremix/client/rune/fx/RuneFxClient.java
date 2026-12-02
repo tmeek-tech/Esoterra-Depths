@@ -1,6 +1,7 @@
 package com.explorationremix.client.rune.fx;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.client.rune.stone.RuneStoneClient;
 import com.explorationremix.client.rune.stone.RuneStoneFx;
 import com.explorationremix.combat.swing.SlamRules;
@@ -821,6 +822,8 @@ public final class RuneFxClient implements RuneFx.ClientSide {
         }
         // the player's own came with its jolt the moment it landed on their game
         if (!own && dist < 8.0) RuneCamera.shake((0.35F + 0.55F * k) * (float) (1.0 - dist / 8.0));
+        // fallen monsters beside it hop
+        Ragdolls.heave(at, 1.6, 0.55F * k);
     }
 
     /**
@@ -853,6 +856,7 @@ public final class RuneFxClient implements RuneFx.ClientSide {
             vanilla(l, ParticleTypes.POOF, at.add(o.scale(0.5)).add(0, 0.1, 0), o.scale(0.1 + 0.06 * r.nextDouble()));
         }
         startHeave(l, at, radius, strength);
+        Ragdolls.heave(at, radius, strength);
         if (!own && dist < radius + 7.0) RuneCamera.shake((0.45F + 0.6F * k) * (float) (1.0 - dist / (radius + 7.0)));
     }
 
