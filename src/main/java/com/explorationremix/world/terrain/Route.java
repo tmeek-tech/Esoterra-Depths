@@ -37,6 +37,18 @@ public final class Route {
     double[] sideAt;
     /** Arc lengths along the centre line where the ledge path crosses the rift. */
     final List<Double> crossings = new ArrayList<>();
+    /**
+     * The ledge path's free spans (0.33.5): from and to which arc lengths along the walking line ({@link #ws}) its line
+     * leaves the rock and lands on it again, the rift open under its slab between ({@link Network#freeSpans}); each is
+     * an arch ({@link Network#walkSlab}). Sorted; null until the plan's end lays them.
+     */
+    double[] free0, free1;
+    /**
+     * Where the walking line turns back on itself within a few blocks (0.33.5), from and to which arc lengths: its two
+     * arms lie over each other there, and its slab stays a plain box as before ({@link Network#walkFold}). Sorted;
+     * null until the plan's end lays them.
+     */
+    double[] fold0, fold1;
     final double streamHalf;
     // spatial index of segments
     private final double gx0, gz0, bucket;
@@ -44,8 +56,23 @@ public final class Route {
     private final int[][] buckets, walkBuckets;
     final double reach;
 
-    /** A natural stone bridge across the rift at arc length {@code s}, deck top at {@code y}. */
-    public record Bridge(double s, double y, double halfAlong, double span) {}
+    /**
+     * A stone bridge across the rift at arc length {@code s}, the top of its deck at {@code y}, {@code halfAlong} wide
+     * either side of its line in the middle and reaching {@code span} across from the centre line. Since 0.33.5 (Taran:
+     * "Can you make the bridges in Deep Blue Rifts look more natural and less messy?") each is a natural arch
+     * ({@link Network#archSection}). A {@code crossing} is the ledge path's own slab where the path changes sides,
+     * arched where it spans the rift ({@link Network#walkSlab}). A natural bridge is laid straight across the rift
+     * ({@link Network#dropLooseBridges}): from (x, z), square to (dx, dz), reaching {@code left} (on the positive side,
+     * {@link #locate}'s) and {@code right} to the walls at its crown's underside; {@code crown} thick in the middle, its
+     * underside curving down to the walls by {@code rise} of the reach on that side ({@link Network#naturalBridge}).
+     */
+    public record Bridge(double s, double y, double halfAlong, double span, boolean crossing, double x, double z,
+                         double dx, double dz, double left, double right, double crown, double rise) {
+        /** This natural bridge laid across the rift from (x, z), square to (dx, dz), to walls left and right of it. */
+        Bridge laid(double x, double z, double dx, double dz, double left, double right) {
+            return new Bridge(s, y, halfAlong, Math.max(left, right) + Network.BRIDGE_PAST, false, x, z, dx, dz, left, right, crown, rise);
+        }
+    }
 
     /** A refuge geode: a hollow sphere with a flattened floor. */
     public record Geode(double x, double y, double z, double r) {}
@@ -527,26 +554,59 @@ public final class Route {
 
     // ------------------------------------------------------------------------------------------------ Blue Reaches
 
+    /** How far either way (blocks along the centre line) a natural bridge may move to the rift's straightest stretch. */
+    static final double BRIDGE_SHIFT = 24;
+    /** The sharpest turn (radians, over {@link #TURN_SPAN} either side) a natural bridge may stand on. */
+    static final double BRIDGE_TURN_MAX = 0.6;
+    /** How far either way (blocks along the centre line) the turn at a spot is measured over. */
+    static final double TURN_SPAN = 16;
+
+    /**
+     * The arc length within {@link #BRIDGE_SHIFT} of s, and at least 40 from either end, where the centre line turns
+     * least ({@link #turnAt}); NaN where even that turns more than {@link #BRIDGE_TURN_MAX}.
+     */
+    double straightest(double s) {
+        double best = Double.NaN, bestTurn = Double.MAX_VALUE;
+        for (double t = Math.max(40, s - BRIDGE_SHIFT); t <= Math.min(length - 40, s + BRIDGE_SHIFT); t += 2) {
+            double turn = turnAt(t);
+            if (turn < bestTurn - 1e-9) { bestTurn = turn; best = t; }
+        }
+        return bestTurn <= BRIDGE_TURN_MAX ? best : Double.NaN;
+    }
+
+    /** How much the centre line turns (radians) from {@link #TURN_SPAN} before s to as far after it. */
+    double turnAt(double s) {
+        double[] a = pointAt(s - TURN_SPAN), b = pointAt(s), c = pointAt(s + TURN_SPAN);
+        double ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1];
+        return Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz));
+    }
+
     private void planRift(long h, Terrain terrain, double W) {
         // The bridges the path crosses on, where it changes sides; the path's own slab is their deck.
         for (double sc : crossings) {
             int i = indexAt(sc);
-            bridges.add(new Bridge(sc, floor[i], Hashing.range(Hashing.mix(h, 790, (int) sc, 0), 4.5, 6.5), riftHalf[i] + 4));
+            bridges.add(new Bridge(sc, floor[i], Hashing.range(Hashing.mix(h, 790, (int) sc, 0), 4.5, 6.5), riftHalf[i] + 4,
+                    true, px[i], pz[i], 0, 0, 0, 0, 0, 0));
         }
-        // More natural bridges across the rift, out of the path's way.
+        // More natural bridges across the rift, each on the straightest stretch near its spot (0.33.5: one on a tight
+        // bend reached one wall only, or none); laid across where the rift is narrowest and kept out of the ledge path's
+        // way at the plan's end (Network#dropLooseBridges). Until 0.33.5 a spot kept 45 blocks clear of the path's
+        // crossings, which left it only the bends between them.
         double s = Hashing.range(Hashing.mix(h, 800, 0, 0), 40, 70);
         int k = 0;
         while (s < length - 40) {
             long hk = Hashing.mix(h, 810 + k, 0, 0);
-            double rt = at(riftTop, s);
-            double lo = W + 18, hi = rt - 16;
-            boolean clear = true;
-            for (double sc : crossings) if (Math.abs(sc - s) < 45) clear = false;
-            if (hi > lo && clear) {
-                double y = Hashing.range(Hashing.mix(hk, 1, 0, 0), lo, hi);
-                bridges.add(new Bridge(s, y, Hashing.range(Hashing.mix(hk, 2, 0, 0), 2.5, 4.0), at(riftHalf, s) + 4));
+            double sb = straightest(s);
+            if (!Double.isNaN(sb)) {
+                double rt = at(riftTop, sb);
+                double lo = W + 18, hi = rt - 16;
+                if (hi > lo) {
+                    double y = Hashing.range(Hashing.mix(hk, 1, 0, 0), lo, hi);
+                    bridges.add(new Bridge(sb, y, Hashing.range(Hashing.mix(hk, 2, 0, 0), 2.8, 4.2), at(riftHalf, sb) + 4, false,
+                            0, 0, 0, 0, 0, 0, Hashing.range(Hashing.mix(hk, 4, 0, 0), 3.6, 5.0), Hashing.range(Hashing.mix(hk, 5, 0, 0), 0.3, 0.48)));
+                }
             }
-            s += Hashing.range(Hashing.mix(hk, 3, 0, 0), 70, 120);
+            s += Hashing.range(Hashing.mix(hk, 3, 0, 0), 90, 150);
             k++;
         }
         // Refuge geode clusters beside the path, behind the rift wall the path hugs.

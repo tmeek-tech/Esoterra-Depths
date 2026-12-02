@@ -224,6 +224,11 @@ BIOME = {"type": "minecraft:biome"}
 # (PlannedUpperFilter).
 PLANNED = {"type": f"{MOD}:planned_upper"}
 IN_WATER = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "blocks": ["minecraft:water"]}}
+def rift_bridge(under):
+    """Keeps a Blue Reaches feature to the spots right under one of its bridges, or to the spots that are not (0.33.5,
+    RiftBridgeFilter: the block over the spot is a natural bridge's rock, a ledge path's arch over open air or a
+    tunnel's arch over a noise rift). After the ceiling scan, so it judges the spot the vine hangs from."""
+    return {"type": f"{MOD}:rift_bridge", "under": under}
 def count(n): return {"type": "minecraft:count", "count": n}
 def rarity(n): return {"type": "minecraft:rarity_filter", "chance": n}
 def layer(name, inset=2, above_water=False): return {"type": f"{MOD}:layer_range", "layer": name, "inset": inset, "above_water": above_water}
@@ -314,13 +319,14 @@ def hanging_column(body, tip, lo, hi):
                    {"height": 1, "provider": tip if isinstance(tip, dict) else simple(tip)}]}}
 
 
-def hanging_patch(column, tries=8, xz=4, y=2):
+def hanging_patch(column, tries=8, xz=4, y=2, keep=None):
     """Several vines hanging close together: a patch of block columns, each started right under a solid ceiling.
     Clusters light the caves in pockets with dim gaps between them, instead of an even scatter of single vines. Each
-    try that lands in the air looks up for the ceiling over it, so the clusters form under rough ceilings too."""
+    try that lands in the air looks up for the ceiling over it, so the clusters form under rough ceilings too. keep:
+    filters each vine's spot must pass, after its ceiling scan."""
     return {"type": "minecraft:random_patch", "config": {
         "tries": tries, "xz_spread": xz, "y_spread": y,
-        "feature": {"feature": column, "placement": ceiling(steps=2 * y + 2)}}}
+        "feature": {"feature": column, "placement": ceiling(steps=2 * y + 2) + (keep or [])}}}
 
 
 def berry_vines(lo, hi, berries):
@@ -761,10 +767,18 @@ def build_features():
     # from the Skeins (CattailBedsFeature; Taran's cards: "By water in the rifts", two to three blocks tall, mixed),
     # before the floor plants take the banks; every chunk, and the feature finds the water from the plan.
     feature("deep_blue_rift/cattail_beds", "vegetal_decoration", ["deep_blue_rift"], {"type": f"{MOD}:cattail_beds", "config": {}}, [])
-    # The rift's strands hang in groups, with dark gaps between them (deep_blue_rift.jpg).
+    # The rift's strands hang in groups, with dark gaps between them (deep_blue_rift.jpg). Since 0.33.5 not under its
+    # bridges, where they had hung in long curtains under every one (Taran: "Can you make the bridges in Deep Blue Rifts
+    # look more natural and less messy?"); there a few short strands hang instead, 1 to 4 blocks (the card: "A few
+    # short strands"), about a third as many as hung there.
     feature("deep_blue_rift/glow_vines", "vegetal_decoration", ["deep_blue_rift"],
-            hanging_patch(hanging_column("explorationremix:blue_glow_vines_plant", "explorationremix:blue_glow_vines", 2, 10), tries=6, xz=3, y=2),
+            hanging_patch(hanging_column("explorationremix:blue_glow_vines_plant", "explorationremix:blue_glow_vines", 2, 10), tries=6, xz=3, y=2,
+                          keep=[rift_bridge(False)]),
             [count(32), SQUARE, layer("blue_reaches")] + ceiling() + [BIOME])
+    feature("deep_blue_rift/bridge_vines", "vegetal_decoration", ["deep_blue_rift"],
+            hanging_patch(hanging_column("explorationremix:blue_glow_vines_plant", "explorationremix:blue_glow_vines", 0, 3), tries=2, xz=2, y=1,
+                          keep=[rift_bridge(True)]),
+            [count(32), SQUARE, layer("blue_reaches")] + ceiling() + [BIOME, rift_bridge(True)])
     feature("deep_blue_rift/mushrooms", "vegetal_decoration", ["deep_blue_rift"],
             patch(simple("explorationremix:blue_glow_mushroom"), state("explorationremix:blue_glow_mushroom"), tries=10, xz=3, y=2),
             [count(40), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])

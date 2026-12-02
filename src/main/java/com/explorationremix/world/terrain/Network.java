@@ -51,6 +51,8 @@ public final class Network {
     /** The cell size (blocks), for the tests and tools outside this package. */
     public double cellSize() { return cell; }
     final Perlin warpA, warpB, floorN, ceilN, pendN, islandN, rough1, rough2, detail, ledgeN;
+    /** The weathering of the Blue Reaches' natural arches, and the wander of their lines (0.33.5). */
+    final Perlin archN;
     final NetDark dark;
     /** The Blue Reaches' noise rifts (0.21.7): their shape; the network keeps them clear of its works ({@link NetRifts}). */
     final BlueRifts rifts;
@@ -82,6 +84,7 @@ public final class Network {
         rough2 = new Perlin(Hashing.mix(s, 8, 0, 0));
         detail = new Perlin(Hashing.mix(s, 9, 0, 0));
         ledgeN = new Perlin(Hashing.mix(s, 10, 0, 0));
+        archN = new Perlin(Hashing.mix(s, 11, 0, 0));
         dark = new NetDark(seed, shape, cell);
         rifts = new BlueRifts(seed, shape);
         // the planned layers only: a column keeps nothing for the noise layers
@@ -314,6 +317,32 @@ public final class Network {
         if (Terrain.BLUE >= shape.layerCount || !hasPlan(Terrain.BLUE)) return false;
         LCol lc = layer(column(x, z), Terrain.BLUE);
         return lc.r != null && lc.rOn && lc.rrC > lc.rrF && Math.abs(lc.rV) < lc.rHalfTop + margin;
+    }
+
+    /**
+     * Whether the block at (x, y, z) hangs right under one of the Blue Reaches' bridges (0.33.5): the block over it is
+     * the rock of a natural bridge, of a crossing's arch where it spans the rift, or of a tunnel's arch over a noise
+     * rift ({@link #bridgeRock}). The glow vines hang fewer and shorter there (Taran's card: "A few short strands").
+     */
+    public boolean underBridge(int x, int y, int z) {
+        if (Terrain.BLUE >= shape.layerCount || !hasPlan(Terrain.BLUE) || shape.layerAt(y + 1) != Terrain.BLUE) return false;
+        return bridgeRock(layer(column(x, z), Terrain.BLUE), x, y + 1, z) > 0;
+    }
+
+    /**
+     * The bridges' own rock at a block (positive inside), as {@link #mustStay} lays it: the natural bridges, the ledge
+     * path's slab where it spans open air (more than half its free span's arch, {@link #walkArch}) and the tunnels'
+     * arches over the noise rifts; not the ledge path's slab on the ledges, nor the tunnels' floors elsewhere.
+     */
+    double bridgeRock(LCol lc, int x, int y, int z) {
+        double d = -SOLID;
+        if (lc.r != null) {
+            if (lc.wOn && lc.xW > 0.5) d = Math.max(d, walkSlab(x, y, z, lc.wD, lc.rF, lc.rSlab, lc.xW, lc.xS, lc.xL, lc.w2On && lc.rF2 < lc.rF ? lc.rF2 : -1e9, lc.xF));
+            if (lc.w2On && lc.xW2 > 0.5) d = Math.max(d, walkSlab(x, y, z, lc.wD2, lc.rF2, lc.rSlab2, lc.xW2, lc.xS2, lc.xL2, lc.wOn && lc.rF < lc.rF2 ? lc.rF : -1e9, lc.xF2));
+            if (lc.bridge != null && !lc.bridge.crossing()) d = Math.max(d, naturalBridge(lc, x, y, z));
+        }
+        for (int k = 0; k < lc.nw; k++) if (NetRifts.crosses(lc, k)) d = Math.max(d, NetRifts.archAt(this, lc, k, x, y, z));
+        return d;
     }
 
     /**
@@ -1006,6 +1035,14 @@ public final class Network {
         double rD, rS, rV, rTop, rHalfTop, rrF, rrC;
         double wD, rF, rW, rH, rSlab, wD2, rF2, rW2, rH2, rSlab2, cap, cap2;
         Route.Bridge bridge;
+        /**
+         * Where the column lies by its natural bridge (0.33.5): along its line and across it from the rift's centre line
+         * (positive on the left). And on each stretch of the ledge path the column sees, its free span's arch there
+         * ({@link #walkArch}): how much of the arch's thinner crown the slab takes, how far its underside has curved
+         * down, and the span's half length; and how much of a plain box the slab is there ({@link #walkFold}).
+         */
+        double bA, bU, xW, xS, xL, xW2, xS2, xL2, xF, xF2;
+        final double[] arch = new double[3];
         int geoN;
         Route.Geode[] geo = new Route.Geode[12];
         float[] geoD2 = new float[12];
@@ -1552,64 +1589,214 @@ public final class Network {
      */
     static final double BRIDGE_HOLD = 20;
 
+    /** The shortest and longest a natural bridge may span the rift from wall to wall at its crown's underside (blocks). */
+    static final double BRIDGE_SPAN_MIN = 14, BRIDGE_SPAN_MAX = 96;
+    /** How many heights a natural bridge's spot tries before it goes without one; how many directions over half a turn. */
+    static final int BRIDGE_TRIES = 3, BRIDGE_DIRS = 18;
+    /** How far apart (blocks) the heights a natural bridge's spot tries are. */
+    static final double BRIDGE_TRY_STEP = 7;
+    /** How far (blocks) over the ledge path's floor a natural bridge's rock stays, and under it past its slab and arch. */
+    static final double BRIDGE_OVER_PATH = 11, BRIDGE_UNDER_PATH = 4;
+
     /**
-     * Blue Reaches: the rift's natural bridges that nothing would hold (0.8.0). A natural bridge is drawn at a height
-     * between the water + 18 and the rift's top - 16, and its deck reaches 4 blocks past the rift's half width so that
-     * its ends sit in the walls. But where a deep dark tier opens the walls at that height, or where the bridge lies at
-     * a bend of the centre line (its deck is the columns whose nearest point on the line is the bridge's, and at a bend
-     * those can stop short of a wall), it was rock nothing held: over 100 cells nine of 105 natural bridges, each with
-     * under 3% of its deck's columns reaching rock. A natural bridge with under {@link #BRIDGE_HELD_SHARE} of its
-     * deck's columns reaching rock that neither the rift (with the caverns it opens into, {@link #PLATE}) nor a tier
-     * opens, in a run of {@link #BRIDGE_HOLD}, goes: over 95 cells 20 of 103, of which 9 had hung as 87 to 2,404 blocks
-     * and most of the rest lay in a cavern's air. It is not drawn again at another height: there it crossed what
-     * these spans leave out (a way, a room, a ledge path) and hung cut off from the end that held it (1,191 blocks). The
-     * bridges the ledge path crosses on are its slab's and stay. The rift keeps 72 blocks inside its cell, so a
-     * bridge's columns are its own cell's. Runs at the plan's end, when the rift and the regions kept are final.
+     * Blue Reaches: lays the rift's natural bridges across it, and drops those nothing would hold (0.8.0; laid since
+     * 0.33.5). Until 0.33.5 a natural bridge was drawn at its height (between the water + 18 and the rift's top - 16),
+     * its deck the columns whose nearest point on the centre line was the bridge's, reaching 4 blocks past the rift's
+     * half width at its top. But the centre line snakes in tight bends, the ledge path crossing the rift on each
+     * straight between them (Route#ledgeSides), and kept 45 blocks clear of the crossings a natural bridge stood on a
+     * bend: there those columns fanned out round it, a half bridge out of one wall or a plank reaching neither, and
+     * where the bends' upper halves open into one chasm (half way up and more) the deck was a plank 80 blocks long.
+     * <p>
+     * Now each spot lays its bridge straight across the rift where it is narrowest ({@link #layBridge}), at the first
+     * of {@link #BRIDGE_TRIES} heights (its own, then {@link #BRIDGE_TRY_STEP} higher, then as much lower) where that
+     * span is {@link #BRIDGE_SPAN_MIN} to {@link #BRIDGE_SPAN_MAX} blocks, the bridge keeps clear of the ledge path,
+     * the tunnels and the geodes ({@link #bridgeInTheWay}) and something holds it. Its own height first, so the bridges
+     * keep their spread through the rift's height (Taran's card: "Spread through the rift as now"): the ledge path
+     * passes most spots three or four times on its way down, so a bridge tried at random heights stood mostly by the
+     * water, under all of them. Over 48 cells of three seeds 36 natural bridges stood, as many as until then, from 21 to
+     * 107 blocks above the water, the short ones low down where the rift narrows to a slot, the long ones (up to 96 blocks) half
+     * way up where its bends open into one chasm. Where a deep dark tier opens the walls at that height a bridge was rock nothing held: over 100 cells nine of
+     * 105 natural bridges, each with under 3% of its deck's columns reaching rock. A natural bridge with under
+     * {@link #BRIDGE_HELD_SHARE} of its deck's columns reaching rock that neither the rift (with the caverns it opens
+     * into, {@link #PLATE}) nor a tier opens, in a run of {@link #BRIDGE_HOLD}, is not laid there (0.8.0: over 95 cells
+     * 20 of 103, of which 9 had hung as 87 to 2,404 blocks and most of the rest lay in a cavern's air). The crossings,
+     * the ledge path's slab arched, are held by the path and stay. The rift keeps 72 blocks inside its cell, so a
+     * bridge's columns are its own cell's. Runs at the plan's end, when the rift, the ways and the regions kept are final.
      */
     void dropLooseBridges(Net n) {
         if (n.canyons.isEmpty()) return;
         Route r = n.canyons.get(0);
-        NetDark.Plan p = n.dark;
-        double[] tmp = new double[6], span = new double[2], ts = new double[4], tc = new double[2];
+        freeSpans(r);
         List<Route.Bridge> stand = new ArrayList<>();
-        for (Route.Bridge b : r.bridges) {
-            if (r.crossings.contains(b.s())) { stand.add(b); continue; }
-            // the deck's columns, as canyonCol and mustStay make them: {q, rift floor, joined top, aF, aC, bF, bC}
-            double[] c = r.pointAt(b.s());
-            int reach = (int) Math.ceil(b.span() + 2 * b.halfAlong() + 2);
-            List<double[]> cols = new ArrayList<>();
-            for (int x = (int) Math.floor(c[0]) - reach; x <= (int) Math.ceil(c[0]) + reach; x++)
-                for (int z = (int) Math.floor(c[1]) - reach; z <= (int) Math.ceil(c[1]) + reach; z++) {
-                    if (!r.nearest(x, z, tmp)) continue;
-                    double s = tmp[1], v = tmp[2], along = Math.abs(s - b.s()), across = Math.abs(v);
-                    if (along >= b.halfAlong() + 6 || across >= b.span()) continue;
-                    double q = across / b.span();
-                    if (b.halfAlong() * (1 + 0.7 * q * q) - along <= 0) continue;
-                    double rf = SOLID * 9, rc = -SOLID * 9;
-                    tierSpans(p, x, z, ts, tc);
-                    if (riftCut(r, x, z, s, v, r.at(r.riftTop, s), r.at(r.riftHalf, s), span)) { rf = span[0]; rc = joinedTop(span[1], ts); }
-                    cols.add(new double[]{q, rf, rc, ts[0], ts[1], ts[2], ts[3]});
-                }
-            if (bridgeHeld(cols, b.y())) stand.add(b);
+        for (Route.Bridge b0 : r.bridges) {
+            if (b0.crossing()) { stand.add(b0); continue; }
+            double lo = r.W + 18, hi = r.at(r.riftTop, b0.s()) - 16;
+            for (int t = 0; t < BRIDGE_TRIES; t++) {
+                // its own height first, then a step higher, a step lower, two steps higher...: the bridges keep the
+                // spread of heights the spots were given (first try wins), where the rift and the path allow
+                double y = b0.y() + BRIDGE_TRY_STEP * ((t + 1) / 2) * (t % 2 == 1 ? 1 : -1);
+                if (y < lo || y > hi) continue;
+                Route.Bridge b = layBridge(r, b0, y);
+                if (b == null || bridgeInTheWay(n, r, b) || !bridgeHeld(r, n.dark, b)) continue;
+                stand.add(b);
+                break;
+            }
         }
         r.bridges.clear();
         r.bridges.addAll(stand);
     }
 
     /**
-     * Whether a bridge's deck at height y, over its columns ({@link #dropLooseBridges}), reaches rock at its held share:
-     * a block of the deck that neither the rift nor a tier opens, in a run of rock at least {@link #BRIDGE_HOLD} thick.
-     * A thinner run is a shelf between two open spans (a terrace of the rift's floor over a cavern's roof), which
-     * roughness holes as it holed the plates.
+     * A natural bridge laid straight across the rift at height y (0.33.5): of {@link #BRIDGE_DIRS} lines through the
+     * centre line's point at its arc length, the one whose span across the rift at its crown's underside is shortest
+     * ({@link #wallReach}), the bridge centred on that span; its width and crown grow with the span. Null where that
+     * span is under {@link #BRIDGE_SPAN_MIN} or over {@link #BRIDGE_SPAN_MAX} blocks.
      */
-    static boolean bridgeHeld(List<double[]> cols, double y) {
+    Route.Bridge layBridge(Route r, Route.Bridge b, double y) {
+        double[] c = r.pointAt(b.s());
+        double under = y - b.crown();
+        double best = Double.MAX_VALUE, bdx = 0, bdz = 0, bl = 0, br = 0;
+        for (int i = 0; i < BRIDGE_DIRS; i++) {
+            double th = Math.PI * i / BRIDGE_DIRS, dx = Math.sin(th), dz = -Math.cos(th);
+            double left = wallReach(r, c, dx, dz, 1, under, b.halfAlong(), Math.min(best, BRIDGE_SPAN_MAX));
+            if (Double.isNaN(left)) continue;
+            double right = wallReach(r, c, dx, dz, -1, under, b.halfAlong(), Math.min(best, BRIDGE_SPAN_MAX) - left);
+            if (Double.isNaN(right) || left + right >= best) continue;
+            best = left + right;
+            bdx = dx;
+            bdz = dz;
+            bl = left;
+            br = right;
+        }
+        if (best > BRIDGE_SPAN_MAX || best < BRIDGE_SPAN_MIN) return null;
+        double half = 0.5 * best, shift = 0.5 * (bl - br);
+        return new Route.Bridge(b.s(), y, b.halfAlong() * (1 + best / 120), half + BRIDGE_PAST, false,
+                c[0] - bdz * shift, c[1] + bdx * shift, bdx, bdz, half, half, b.crown() * (1 + best / 160), b.rise());
+    }
+
+    /**
+     * How far from (c) square to (dx, dz), on {@code side} (1 its left), the rift stays open at height y as
+     * {@link #riftCut} carves it: the farthest along the bridge's line and its two edges ({@code half} either side),
+     * at least 4; NaN where one finds no wall within {@code limit} (and {@link #BRIDGE_REACH}).
+     */
+    double wallReach(Route r, double[] c, double dx, double dz, int side, double y, double half, double limit) {
+        double nx = -dz * side, nz = dx * side;
+        double[] tmp = new double[6], span = new double[2];
+        double reach = 4, max = Math.min(limit, BRIDGE_REACH);
+        for (int e = -1; e <= 1; e++) {
+            double found = Double.NaN;
+            for (double u = 0; u <= max; u += 0.5) {
+                double x = c[0] + nx * u + dx * half * e, z = c[1] + nz * u + dz * half * e;
+                boolean open = r.nearest(x, z, tmp)
+                        && riftCut(r, x, z, tmp[1], tmp[2], r.at(r.riftTop, tmp[1]), r.at(r.riftHalf, tmp[1]), span)
+                        && span[0] < y && span[1] > y;
+                if (!open) { found = u; break; }
+            }
+            if (Double.isNaN(found)) return Double.NaN;
+            reach = Math.max(reach, found);
+        }
+        return reach;
+    }
+
+    /** A natural bridge's top where its column lies u across from its line (for the creatures that cross it). */
+    public static double bridgeTop(Route.Bridge b, double u) {
+        return bridgeSpan(b, u)[0];
+    }
+
+    /** A natural bridge's top and underside where its column lies u across from its line (no wander, no weathering). */
+    static double[] bridgeSpan(Route.Bridge b, double u) {
+        double L = u >= 0 ? b.left() : b.right(), q = Math.min(1, Math.abs(u) / L), rise = bridgeRise(b, L);
+        return new double[]{b.y() - BRIDGE_CAMBER * rise * q * q, b.y() - b.crown() - rise * archCurve(q)};
+    }
+
+    /**
+     * Whether a natural bridge would be in the way (0.33.5): within {@link #BRIDGE_OVER_PATH} over the ledge path's
+     * floor, or under it within its slab, arch and {@link #BRIDGE_UNDER_PATH}; across a tunnel's way within its height
+     * (the per-block pass keeps a tunnel open, and would cut the bridge); or into a refuge geode.
+     */
+    boolean bridgeInTheWay(Net n, Route r, Route.Bridge b) {
+        double hw = bridgeHalfMax(b), reach = Math.max(b.left(), b.right()) + BRIDGE_PAST;
+        double[] tmp = new double[6], arch = new double[3];
+        double walkHalf = Terrain.CORE + 2.2;
+        for (double u = -(b.right() + BRIDGE_PAST); u <= b.left() + BRIDGE_PAST; u += 1) {
+            double[] tb = bridgeSpan(b, u);
+            // the bridge's own width here, with its flare by the walls, its width's sway, its wander and its weathering
+            double L = u >= 0 ? b.left() : b.right();
+            double hb = b.halfAlong() * (1 + BRIDGE_WIDTH_SWAY) * (1 + ARCH_FLARE * archCurve(Math.abs(u) / L)) + BRIDGE_SWAY + 1;
+            int ne = (int) Math.ceil(hb / 1.5);
+            for (int e = -ne; e <= ne; e++) {
+                double a = hb * e / ne, x = b.x() - b.dz() * u + b.dx() * a, z = b.z() + b.dx() * u + b.dz() * a;
+                if (!r.nearestWalk(x, z, tmp)) continue;
+                for (int st = 0; st < 2; st++) {
+                    double d = st == 0 ? tmp[0] : tmp[4], fi = st == 0 ? tmp[1] : tmp[5];
+                    if (d > walkHalf * (1 + ARCH_FLARE) + 2) continue;
+                    double f = r.atIndex(r.floor, fi), sl = r.atIndex(r.slab, fi);
+                    walkArch(r, r.atIndex(r.ws, fi), f, arch);
+                    // the path's slab as walkSlab makes it here: its width flaring and its underside curving down by
+                    // its landings where it crosses open air
+                    if (d > walkHalf * (1 + ARCH_FLARE * arch[1]) + 2) continue;
+                    double under = f - sl - archRise(ARCH_RISE, arch[2]) * arch[1];
+                    if (tb[1] - 2 < f + BRIDGE_OVER_PATH && tb[0] + 2 > under - BRIDGE_UNDER_PATH) return true;
+                }
+            }
+        }
+        double yLo = b.y() - b.crown() - BRIDGE_RISE_MAX - 3, yHi = b.y() + 3;
+        for (Way wy : n.ways) {
+            if (wy.inner) continue;
+            for (int i = 0; i < wy.n; i++) {
+                double ox = wy.x[i] - b.x(), oz = wy.z[i] - b.z();
+                double a = ox * b.dx() + oz * b.dz(), u = oz * b.dx() - ox * b.dz();
+                if (Math.abs(a) > hw + wy.w[i] + 3 || Math.abs(u) > reach + wy.w[i] + 3) continue;
+                if (wy.f[i] - wy.slab[i] - 3 < yHi && wy.f[i] + wy.hgt[i] + 3 > yLo) return true;
+            }
+        }
+        for (Route.Geode g : r.geodes) {
+            double ox = g.x() - b.x(), oz = g.z() - b.z();
+            double a = ox * b.dx() + oz * b.dz(), u = oz * b.dx() - ox * b.dz();
+            if (Math.abs(a) < hw + g.r() + 3 && Math.abs(u) < reach + g.r() + 3 && g.y() - g.r() - 3 < yHi && g.y() + g.r() + 3 > yLo) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether something holds a natural bridge: of its deck's columns, as canyonCol and naturalBridge make them (no
+     * wander, no weathering), its held share reaches rock ({@link #bridgeHeld(List)}).
+     */
+    boolean bridgeHeld(Route r, NetDark.Plan p, Route.Bridge b) {
+        double[] tmp = new double[6], span = new double[2], ts = new double[4], tc = new double[2];
+        double reach = Math.max(b.left(), b.right()) + BRIDGE_PAST + bridgeHalfMax(b) + 2;
+        List<double[]> cols = new ArrayList<>();
+        for (int x = (int) Math.floor(b.x() - reach); x <= (int) Math.ceil(b.x() + reach); x++)
+            for (int z = (int) Math.floor(b.z() - reach); z <= (int) Math.ceil(b.z() + reach); z++) {
+                double ox = x - b.x(), oz = z - b.z();
+                double a = ox * b.dx() + oz * b.dz(), u = oz * b.dx() - ox * b.dz(), au = Math.abs(u);
+                double L = u >= 0 ? b.left() : b.right();
+                if (au >= L + BRIDGE_PAST || Math.abs(a) >= b.halfAlong() * (1 + ARCH_FLARE * archCurve(au / L))) continue;
+                double[] tb = bridgeSpan(b, u);
+                double rf = SOLID * 9, rc = -SOLID * 9;
+                tierSpans(p, x, z, ts, tc);
+                if (r.nearest(x, z, tmp) && riftCut(r, x, z, tmp[1], tmp[2], r.at(r.riftTop, tmp[1]), r.at(r.riftHalf, tmp[1]), span)) {
+                    rf = span[0];
+                    rc = joinedTop(span[1], ts);
+                }
+                cols.add(new double[]{tb[0], tb[1], rf, rc, ts[0], ts[1], ts[2], ts[3]});
+            }
+        return bridgeHeld(cols);
+    }
+
+    /**
+     * Whether a bridge's deck, over its columns ({@link #dropLooseBridges}: each {top, bottom, then the open spans of
+     * the rift and the two tiers}), reaches rock at its held share: a block of the deck that neither the rift nor a
+     * tier opens, in a run of rock at least {@link #BRIDGE_HOLD} thick. A thinner run is a shelf between two open spans
+     * (a terrace of the rift's floor over a cavern's roof), which roughness holes as it holed the plates.
+     */
+    static boolean bridgeHeld(List<double[]> cols) {
         int held = 0;
         for (double[] c : cols) {
-            double q = c[0], deck = y + 1.5 * q * q, thick = 3.0 + 9.0 * q * q * q;
-            for (double yy = Math.ceil(deck - thick + 1); yy <= deck - 1; yy++) {
+            for (double yy = Math.floor(c[1]) + 1; yy < c[0]; yy++) {
                 double below = -1e9, above = 1e9;
                 boolean open = false;
-                for (int k = 1; k < 7; k += 2) {
+                for (int k = 2; k < 8; k += 2) {
                     double lo = c[k], hi = c[k + 1];
                     if (hi <= lo) continue;
                     if (yy > lo && yy < hi) open = true;
@@ -1644,18 +1831,30 @@ public final class Network {
             lc.rTop = r.at(r.riftTop, lc.rS);
             lc.rHalfTop = r.at(r.riftHalf, lc.rS);
             if (riftCut(r, x, z, lc.rS, lc.rV, lc.rTop, lc.rHalfTop, tmp)) { lc.rrF = tmp[0]; lc.rrC = tmp[1]; }
-            for (Route.Bridge bb : r.bridges) if (Math.abs(lc.rS - bb.s()) < bb.halfAlong() + 6) { lc.bridge = bb; break; }
+            for (Route.Bridge bb : r.bridges) if (bb.crossing() && Math.abs(lc.rS - bb.s()) < bb.halfAlong() + 6) { lc.bridge = bb; break; }
+        }
+        // a natural bridge whose straight line holds the column, whatever the centre line's nearest point (0.33.5)
+        for (Route.Bridge bb : r.bridges) {
+            if (bb.crossing()) continue;
+            double ox = x - bb.x(), oz = z - bb.z();
+            double a = ox * bb.dx() + oz * bb.dz(), u = oz * bb.dx() - ox * bb.dz();
+            if (Math.abs(a) >= bridgeHalfMax(bb) || u >= bb.left() + BRIDGE_PAST || u <= -(bb.right() + BRIDGE_PAST)) continue;
+            lc.bridge = bb;
+            lc.bA = a;
+            lc.bU = u;
+            break;
         }
         lc.wOn = r.nearestWalk(x, z, tmp);
         lc.wD = tmp[0];
-        double fi = tmp[1];
+        double fi = tmp[1], fi2 = 0;
         lc.w2On = false;
+        lc.xW = lc.xW2 = lc.xF = lc.xF2 = 0;
         if (lc.wOn) {
             lc.rF = r.atIndex(r.floor, fi);
             lc.rW = r.atIndex(r.half, fi);
             lc.rH = r.atIndex(r.height, fi);
             lc.rSlab = r.atIndex(r.slab, fi);
-            double fi2 = tmp[5];
+            fi2 = tmp[5];
             lc.wD2 = tmp[4];
             if (lc.wD2 < 40) {
                 lc.w2On = true;
@@ -1668,12 +1867,39 @@ public final class Network {
             if (lc.w2On && lc.wD2 < Terrain.CORE + 4) { lc.fLo = Math.min(lc.fLo, lc.rF2 - lc.rSlab2 - 3); lc.fHi = Math.max(lc.fHi, lc.rF2 + 9); }
         }
         lc.cap = lc.cap2 = 1e9;
+        boolean stacked = false;
         if (lc.w2On && Math.abs(lc.rF - lc.rF2) >= 4.5 && Math.abs(lc.rF - lc.rF2) < 16) {
             double gap = Math.abs(lc.rF - lc.rF2);
+            stacked = true;
             if (lc.rF > lc.rF2) { lc.rSlab = Math.max(1.5, Math.min(lc.rSlab, gap - 3)); lc.cap2 = lc.rF - lc.rSlab; }
             else { lc.rSlab2 = Math.max(1.5, Math.min(lc.rSlab2, gap - 3)); lc.cap = lc.rF2 - lc.rSlab2; }
         }
-        if (lc.bridge != null) { lc.fLo = Math.min(lc.fLo, lc.bridge.y() - 15); lc.fHi = Math.max(lc.fHi, lc.bridge.y() + 4); }
+        // where the path leaves the rock and crosses open air its slab is an arch, deeper under it and wider by its
+        // landings (walkSlab); not where another stretch of the path passes close under or over it, whose slab is
+        // thinned to keep the way between them
+        lc.xS = lc.xS2 = 0;
+        if (lc.wOn && !stacked) {
+            walkArch(r, r.atIndex(r.ws, fi), lc.rF, lc.arch);
+            lc.xW = lc.arch[0];
+            lc.xS = lc.arch[1];
+            lc.xL = lc.arch[2];
+            if (lc.xS > 0 && lc.wD < WALK_ARCH_REACH) { lc.fLo = Math.min(lc.fLo, lc.rF - lc.rSlab - ARCH_RISE_MAX - 3); lc.fHi = Math.max(lc.fHi, lc.rF + 9); }
+            if (lc.w2On) {
+                walkArch(r, r.atIndex(r.ws, fi2), lc.rF2, lc.arch);
+                lc.xW2 = lc.arch[0];
+                lc.xS2 = lc.arch[1];
+                lc.xL2 = lc.arch[2];
+                if (lc.xS2 > 0 && lc.wD2 < WALK_ARCH_REACH) { lc.fLo = Math.min(lc.fLo, lc.rF2 - lc.rSlab2 - ARCH_RISE_MAX - 3); lc.fHi = Math.max(lc.fHi, lc.rF2 + 9); }
+            }
+        }
+        // at the folds of the walking line the slab is the plain box it was (walkFold)
+        if (lc.wOn) lc.xF = walkFold(r, r.atIndex(r.ws, fi));
+        if (lc.w2On) lc.xF2 = walkFold(r, r.atIndex(r.ws, fi2));
+        if (lc.bridge != null && !lc.bridge.crossing()) {
+            Route.Bridge b = lc.bridge;
+            lc.fLo = Math.min(lc.fLo, b.y() - b.crown() - BRIDGE_RISE_MAX - 3);
+            lc.fHi = Math.max(lc.fHi, b.y() + 3);
+        }
         for (Route.Geode g : r.geodes) {
             double d2 = (x - g.x()) * (x - g.x()) + (z - g.z()) * (z - g.z());
             if (Math.sqrt(d2) >= g.r() + 12) continue;
@@ -1899,31 +2125,231 @@ public final class Network {
         return Math.max(Math.sqrt(pathD * pathD + dy * dy) - core, floor - y);
     }
 
+    // ------------------------------------------------------------------------------------------------ natural arches
+    // 0.33.5, Taran: "Can you make the bridges in Deep Blue Rifts look more natural and less messy?" The rift's bridges
+    // had been flat slabs with straight sides: a crossing was the ledge path's slab with a plank across the rift under
+    // it, an X of walkway and plank; a natural bridge a plank three blocks thick, only thickening right at the walls; a
+    // tunnel over a noise rift a walkway on a shallow arch. Now each is a natural arch: a crown in the middle, its
+    // underside curving down to the walls as half an ellipse does, wider at the walls than in the middle, its top's
+    // edges and its underside rounded, its rock weathered.
+
+    /** How far into the walls (blocks) a natural bridge reaches past where they meet its crown's underside. */
+    static final double BRIDGE_PAST = 5;
+    /** How far out (blocks) from a natural bridge's line its wall is sought, either way. */
+    static final double BRIDGE_REACH = 96;
+    /**
+     * How far a natural bridge's top falls by the walls, as a share of its underside's rise: over the whole span, as a
+     * parabola does, so it arches as a whole (its underside's curve, half an ellipse, is steep only by the walls).
+     */
+    static final double BRIDGE_CAMBER = 0.35;
+    /** The most a natural bridge's underside rises from the walls to its crown (blocks): more than a path's arch. */
+    static final double BRIDGE_RISE_MAX = 18;
+    /** How far a natural bridge's line wanders either way along the rift as it crosses (blocks), and its width (share). */
+    static final double BRIDGE_SWAY = 1.3, BRIDGE_WIDTH_SWAY = 0.15;
+    /** An arch's underside: its rise as a share of its reach to the wall (a crossing's, a tunnel's), and its least and most. */
+    static final double ARCH_RISE = 0.4, ARCH_RISE_MIN = 2.5, ARCH_RISE_MAX = 11;
+    /** How much wider an arch grows at the walls than in the middle (share of its half width). */
+    static final double ARCH_FLARE = 0.8;
+    /** The rounding of an arch's top edges (blocks), and of its underside (share of its half width). */
+    static final double ARCH_EDGE = 2.0, ARCH_BELLY = 0.85;
+    /** How deep (blocks) the weathering of an arch's rock reaches either way. */
+    static final double ARCH_NOISE = 0.7;
+    /** How far past the wall (blocks) the arch under a walkway or a tunnel's slab eases back up into the slab. */
+    static final double ARCH_PAST = 6;
+    /** How thick (blocks) at most the ledge path's slab is where it spans open air: its arch's crown. */
+    static final double CROSS_CROWN = 4.5;
+    /** How far from the walking line (blocks) a crossing's arch can reach, its flare and weathering in. */
+    static final double WALK_ARCH_REACH = (Terrain.CORE + 2.2) * (1 + ARCH_FLARE) + 2;
+    /** How high (blocks) over the floor of another stretch of the path under it an arch's underside stays. */
+    static final double ARCH_HEADROOM = 12;
+
+    /**
+     * A natural arch's section at a point of its span (positive inside): rock from {@code bottom} up to {@code top} (y
+     * strictly between, as {@link #pathSlab}'s), {@code half} either side of its line; its top's edges rounded by
+     * {@link #ARCH_EDGE} and its underside by most of its half width ({@link #ARCH_BELLY}), so it has no straight
+     * sides. {@code w} (0 to 1) morphs it from a plain box (0, as pathSlab's) to the arch (1).
+     */
+    static double archSection(double a, int y, double top, double bottom, double half, double w) {
+        double cy = 0.5 * (top + bottom), hy = 0.5 * (top - bottom);
+        if (hy <= 0 || half <= 0) return -SOLID;
+        double py = y - cy;
+        double r = Math.min(w * (py > 0 ? ARCH_EDGE : ARCH_BELLY * half), Math.min(hy, half));
+        double qx = Math.abs(a) - (half - r), qy = Math.abs(py) - (hy - r);
+        return r - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
+    }
+
+    /** How far an arch's underside has curved down at q across its span (0 in the middle, 1 at the wall): half an ellipse's. */
+    static double archCurve(double q) {
+        double qc = Math.min(1, q);
+        return 1 - Math.sqrt(1 - qc * qc);
+    }
+
+    /** An arch's rise at a reach of L blocks to its wall, for {@code share} of it. */
+    static double archRise(double share, double L) {
+        return Math.max(ARCH_RISE_MIN, Math.min(ARCH_RISE_MAX, share * L));
+    }
+
+    /** A natural bridge's rise at a reach of L blocks to its wall ({@link #BRIDGE_RISE_MAX} at most). */
+    static double bridgeRise(Route.Bridge b, double L) {
+        return Math.max(ARCH_RISE_MIN, Math.min(BRIDGE_RISE_MAX, b.rise() * L));
+    }
+
+    /** The widest a natural bridge reaches either side of its line (blocks), its flare, wander and weathering in. */
+    static double bridgeHalfMax(Route.Bridge b) {
+        return b.halfAlong() * (1 + BRIDGE_WIDTH_SWAY) * (1 + ARCH_FLARE) + BRIDGE_SWAY + 2;
+    }
+
+    /**
+     * The ledge path's free spans (0.33.5): where its walking line leaves the rock and crosses open air, the rift open
+     * under its slab (its crown's underside, a block under that, as {@link #riftCut} carves it, and the rift open over
+     * its floor), from and to which arc lengths along the walking line; the crossings, and where the walls of two
+     * stretches of the rift's bends opened into one chasm round a ledge. Spans under {@link #FREE_MIN} go, and two
+     * with under {@link #FREE_GAP} of rock between are one. Laid at the plan's end, sampled every block.
+     */
+    void freeSpans(Route r) {
+        double[] tmp = new double[6], span = new double[2];
+        List<double[]> out = new ArrayList<>();
+        double start = Double.NaN;
+        for (double wa = 0; ; wa = Math.min(r.walkLength, wa + 1)) {
+            double[] p = r.pathAt(wa);
+            boolean free = r.nearest(p[0], p[1], tmp)
+                    && riftCut(r, p[0], p[1], tmp[1], tmp[2], r.at(r.riftTop, tmp[1]), r.at(r.riftHalf, tmp[1]), span)
+                    && span[0] < p[2] - CROSS_CROWN - 1 && span[1] > p[2] + 2;
+            if (free && Double.isNaN(start)) start = wa;
+            if ((!free || wa >= r.walkLength) && !Double.isNaN(start)) {
+                if (!out.isEmpty() && start - out.get(out.size() - 1)[1] < FREE_GAP) out.get(out.size() - 1)[1] = wa;
+                else out.add(new double[]{start, wa});
+                start = Double.NaN;
+            }
+            if (wa >= r.walkLength) break;
+        }
+        out.removeIf(f -> f[1] - f[0] < FREE_MIN);
+        r.free0 = new double[out.size()];
+        r.free1 = new double[out.size()];
+        for (int i = 0; i < out.size(); i++) { r.free0[i] = out.get(i)[0]; r.free1[i] = out.get(i)[1]; }
+        // the folds: the walking line's way FOLD_ARM back and its way FOLD_ARM on more than a right angle apart
+        List<double[]> folds = new ArrayList<>();
+        for (double wa = FOLD_ARM; wa <= r.walkLength - FOLD_ARM; wa += 1) {
+            double[] a = r.pathAt(wa - FOLD_ARM), p = r.pathAt(wa), b = r.pathAt(wa + FOLD_ARM);
+            if ((p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1]) >= 0) continue;
+            if (!folds.isEmpty() && wa - FOLD_PAST <= folds.get(folds.size() - 1)[1]) folds.get(folds.size() - 1)[1] = wa + FOLD_PAST;
+            else folds.add(new double[]{wa - FOLD_PAST, wa + FOLD_PAST});
+        }
+        r.fold0 = new double[folds.size()];
+        r.fold1 = new double[folds.size()];
+        for (int i = 0; i < folds.size(); i++) { r.fold0[i] = folds.get(i)[0]; r.fold1[i] = folds.get(i)[1]; }
+    }
+
+    /**
+     * How far along the walking line either side of a point its way is measured to find a fold (it turns more than a
+     * right angle between the two), and how far either side of the turn the fold's box slab reaches. The line folds
+     * once in 80 cells of five seeds and 13 times in 100 cells of seed -8658168; in its cell 4,-4 it runs 5 blocks out
+     * over the rift and back, 7 blocks lower, its two arms over each other for 5 blocks either side of the turn.
+     */
+    static final double FOLD_ARM = 4, FOLD_PAST = 8;
+
+    /**
+     * How much of a plain box the ledge path's slab is at arc length wa along its walking line (0.33.5): 1 at its folds
+     * ({@link Route#fold0}), easing to 0 over {@link #ARCH_PAST} past them. There the line's two arms lie over each
+     * other a few blocks apart, each one's open core cutting the other's slab; the box slab, its full thickness from
+     * edge to edge as it was until then, holds the two together, where the arch's thinner, rounded one left the tip of
+     * the fold in mid-air (seed -8658168 cell 4,-4, 358 blocks).
+     */
+    static double walkFold(Route r, double wa) {
+        if (r.fold0 == null) return 0;
+        double best = 0;
+        for (int i = 0; i < r.fold0.length; i++) {
+            double d = Math.max(r.fold0[i] - wa, wa - r.fold1[i]);
+            if (d < ARCH_PAST) best = Math.max(best, d <= 0 ? 1 : Terrain.smooth(1 - d / ARCH_PAST));
+        }
+        return best;
+    }
+
+    /** The shortest free span of the ledge path that is an arch, and the least rock between two that keeps them two (blocks). */
+    static final double FREE_MIN = 3, FREE_GAP = 6;
+
+    /**
+     * The arch of the ledge path's free span ({@link #freeSpans}) at arc length wa along its walking line, its floor at
+     * floorY: out = {how much of the arch's thinner crown the slab takes (1 over the span, easing to 0 over
+     * {@link #ARCH_PAST} on the rock past its ends), how far its underside has curved down (0 in the middle to 1 at its
+     * landings, half an ellipse's curve), the span's half length}; zeros where none, and none where the floor lies near
+     * the water (there the slab is a causeway down to the bed).
+     */
+    static void walkArch(Route r, double wa, double floorY, double[] out) {
+        out[0] = out[1] = out[2] = 0;
+        if (r.free0 == null || r.free0.length == 0) return;
+        double low = Terrain.smooth((floorY - (r.W + 8)) / 4);
+        if (low <= 0) return;
+        // the first span whose end (and easing) reaches wa
+        int lo = 0, hi = r.free1.length - 1;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (r.free1[mid] + ARCH_PAST < wa) lo = mid + 1; else hi = mid;
+        }
+        if (r.free1[lo] + ARCH_PAST < wa || r.free0[lo] - ARCH_PAST > wa) return;
+        double half = 0.5 * (r.free1[lo] - r.free0[lo]), d = Math.abs(wa - 0.5 * (r.free0[lo] + r.free1[lo]));
+        double past = d > half ? Terrain.smooth(1 - (d - half) / ARCH_PAST) : 1;
+        out[0] = low * past;
+        out[1] = low * past * archCurve(d / half);
+        out[2] = half;
+    }
+
+    /**
+     * The ledge path's slab at a column (positive inside), pathD from its walking line, its floor line at floorY, slab
+     * thick: since 0.33.5 a natural stone ribbon rather than a box ({@link #pathSlab}'s until then), its top the path's
+     * floor, its top's edges and its underside rounded ({@link #archSection}), its rock under the walking surface
+     * weathered. Where it crosses open air ({@link #walkArch}: w, sag, the free span's half length L) it is an arch: its
+     * crown thinner (at most {@link #CROSS_CROWN}), its underside curving down and its width flaring out by its
+     * landings, never within {@link #ARCH_HEADROOM} of the floor of another stretch under it ({@code below}). At the
+     * walking line's folds ({@link #walkFold}: fold) it is the plain box it was. The block under the feet on the line
+     * itself is rock, as it always was.
+     */
+    double walkSlab(int x, int y, int z, double pathD, double floorY, double slab, double w, double sag, double L, double below, double fold) {
+        double half = Terrain.CORE + 2.2;
+        if (pathD >= half * (1 + ARCH_FLARE * sag) + 1 || y >= floorY || y <= floorY - slab - ARCH_RISE_MAX - 2) return -SOLID;
+        double crown = slab + (Math.min(slab, CROSS_CROWN) - slab) * w * (1 - fold);
+        double bottom = Math.max(floorY - crown - archRise(ARCH_RISE, L) * sag, Math.min(floorY - crown, below + ARCH_HEADROOM));
+        double d = archSection(pathD, y, floorY, bottom, half * (1 + ARCH_FLARE * sag), 1 - fold);
+        d += (1 - fold) * ARCH_NOISE * archN.noise3(x / 9.0, y / 7.0, z / 9.0) * Terrain.smooth((floorY - 2 - y) / 2);
+        if (y == Math.ceil(floorY - 1e-9) - 1 && pathD < 1.5) d = Math.max(d, Math.max(0.6, Math.min(floorY - y, half - pathD)));
+        return d;
+    }
+
+    /**
+     * A natural bridge's rock at a block of its column (positive inside), laid as {@link Route.Bridge} says: an arch
+     * along its straight line, the line wandering a little along the rift as it crosses ({@link #BRIDGE_SWAY}) and its
+     * width too, its underside curving down into the walls by its rise and its top by a share of that
+     * ({@link #BRIDGE_CAMBER}), so it arches as a whole; its abutments reach {@link #BRIDGE_PAST} into the walls; it
+     * is weathered all over.
+     */
+    double naturalBridge(LCol lc, int x, int y, int z) {
+        Route.Bridge b = lc.bridge;
+        double u = lc.bU, au = Math.abs(u), L = u >= 0 ? b.left() : b.right();
+        if (au >= L + BRIDGE_PAST || y > b.y() + 2) return -SOLID;
+        double q = Math.min(1, au / L), sag = archCurve(q), rise = bridgeRise(b, L);
+        double bottom = b.y() - b.crown() - rise * sag;
+        if (y < bottom - 2) return -SOLID;
+        double top = b.y() - BRIDGE_CAMBER * rise * q * q;
+        double sway = BRIDGE_SWAY * archN.noise2(u / 23.0, b.s() * 0.173 + 3.1);
+        double half = b.halfAlong() * (1 + BRIDGE_WIDTH_SWAY * archN.noise2(u / 14.0, b.s() * 0.173 - 7.7)) * (1 + ARCH_FLARE * sag);
+        double d = Math.min(archSection(lc.bA - sway, y, top, bottom, half, 1), L + BRIDGE_PAST - au);
+        return d + ARCH_NOISE * archN.noise3(x / 9.0, y / 7.0, z / 9.0);
+    }
+
     /** Rock that must stay, as a signed distance (positive inside): walking floors, bridges, landing plates, lake rims. */
     double mustStay(LCol lc, int x, int y, int z) {
         double d = -SOLID;
+        // the ways' floors; where a tunnel crosses a noise rift its slab is an arch (NetRifts.archAt)
         for (int k = 0; k < lc.nw; k++) {
-            if (lc.wd[k] > lc.wslabHalf[k] + 1) continue;
-            d = Math.max(d, pathSlab(lc.wd[k], lc.wf[k], lc.wsl[k], y, lc.wslabHalf[k]));
+            if (NetRifts.crosses(lc, k)) d = Math.max(d, NetRifts.archAt(this, lc, k, x, y, z));
+            else if (lc.wd[k] <= lc.wslabHalf[k] + 1) d = Math.max(d, pathSlab(lc.wd[k], lc.wf[k], lc.wsl[k], y, lc.wslabHalf[k]));
         }
         if (lc.r != null) {
-            if (lc.wOn) d = Math.max(d, pathSlab(lc.wD, lc.rF, lc.rSlab, y, Terrain.CORE + 2.2));
-            if (lc.w2On) d = Math.max(d, pathSlab(lc.wD2, lc.rF2, lc.rSlab2, y, Terrain.CORE + 2.2));
-            if (lc.bridge != null) {
-                Route.Bridge b = lc.bridge;
-                double across = Math.abs(lc.rV), along = Math.abs(lc.rS - b.s());
-                if (across < b.span() && y <= b.y() + 3 && y >= b.y() - 14) {
-                    double q = across / b.span();
-                    double thick = 3.0 + 9.0 * q * q * q;
-                    double deck = b.y() + 1.5 * q * q;
-                    double vert = Math.min(deck - y, y - (deck - thick));
-                    double side = b.halfAlong() * (1 + 0.7 * q * q) - along;
-                    d = Math.max(d, Math.min(vert, side) + 0.8 * detail.noise3(x / 5.0, y / 5.0, z / 5.0));
-                }
-            }
+            if (lc.wOn) d = Math.max(d, walkSlab(x, y, z, lc.wD, lc.rF, lc.rSlab, lc.xW, lc.xS, lc.xL, lc.w2On && lc.rF2 < lc.rF ? lc.rF2 : -1e9, lc.xF));
+            if (lc.w2On) d = Math.max(d, walkSlab(x, y, z, lc.wD2, lc.rF2, lc.rSlab2, lc.xW2, lc.xS2, lc.xL2, lc.wOn && lc.rF < lc.rF2 ? lc.rF : -1e9, lc.xF2));
+            if (lc.bridge != null && !lc.bridge.crossing()) d = Math.max(d, naturalBridge(lc, x, y, z));
         }
-        // a tunnel crossing a noise rift: its slab on an arch; the ponds' rims, floors and troughs
-        if (lc.nOn && lc.nw > 0) d = Math.max(d, NetRifts.arch(lc, y));
+        // the ponds' rims, floors and troughs
         if (lc.np > 0) d = Math.max(d, NetRifts.pondStay(lc, y));
         Plans.Gate en = lc.en, ex = lc.ex;
         if (lc.entryD < en.landR) d = Math.max(d, Math.min(Math.min(en.lFloor - y, y - (en.lFloor - 7)), en.landR - lc.entryD));
@@ -2127,6 +2553,11 @@ public final class Network {
      */
     double fine(int li, int x, int y, int z, double coarse) {
         LCol lc = layer(column(x, z), li);
+        // the shelf between the rift's floor and a deep dark tier under it keeps the density's rock (0.33.5): the
+        // interpolation alone lets the space over and under it through rock thinner than two of its 8-block steps, and
+        // broke such shelves into plates nothing held where no bridge's rock was near (seed 8004 cell 0,0, 124 blocks,
+        // once the crossing's plank had gone; seed 8675309 cell 0,-1, 346)
+        if (coarse <= 0 && riftShelf(lc, y) && layerDensity(li, x, y, z) > 0) coarse = 0.1;
         double c8 = coarse * 8.0;
         Plans.Gate en = lc.en, ex = lc.ex;
         boolean enPass = lc.enNear && y > en.y1 - 3, exPass = lc.exNear && y < ex.y0 + 3;
@@ -2157,6 +2588,22 @@ public final class Network {
         double d = Math.min(Math.max(c8, keep), open);
         d /= 8.0;
         return d < -1 ? -1 : (d > 1 ? 1 : d);
+    }
+
+    /** The thickest shelf between the rift's floor and a deep dark tier under it that keeps the density's rock (blocks). */
+    static final double RIFT_SHELF_MAX = 16;
+
+    /**
+     * True where y lies in a shelf between the rift's floor and the ceiling of a deep dark tier under it no thicker than
+     * {@link #RIFT_SHELF_MAX}, a block past either side ({@link #fine}).
+     */
+    static boolean riftShelf(LCol lc, int y) {
+        if (lc.r == null || !lc.rOn || lc.rrC <= lc.rrF || !lc.darkOn || y >= lc.rrF + 1) return false;
+        return riftShelf(lc.rrF, lc.aF, lc.aC, y) || riftShelf(lc.rrF, lc.bF, lc.bC, y);
+    }
+
+    static boolean riftShelf(double floor, double F, double C, int y) {
+        return C > F && C < floor && floor - C < RIFT_SHELF_MAX && y > C - 1;
     }
 
     // ================================================================================================ fluids and biomes
