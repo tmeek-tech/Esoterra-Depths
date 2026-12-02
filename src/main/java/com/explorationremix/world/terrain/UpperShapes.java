@@ -2572,7 +2572,21 @@ public final class UpperShapes {
         c.hFallDone = true;
         c.hFallY = NO_Y;
         if (!c.hOn || c.cold || !Double.isNaN(c.stalBottom)) return NO_Y;
-        int sx = Math.floorDiv(c.x, FALL_CELL), sz = Math.floorDiv(c.z, FALL_CELL);
+        int[] f = fallOf(Math.floorDiv(c.x, FALL_CELL), Math.floorDiv(c.z, FALL_CELL));
+        if (f == null) return NO_Y;
+        boolean alongX = f[2] == 0;
+        int along = alongX ? c.x - f[0] : c.z - f[1], across = alongX ? c.z - f[1] : c.x - f[0];
+        if (across != 0 || along < 0 || along >= f[3]) return NO_Y;
+        // over the lake's deep water (two blocks or more), as the rock round it truly holds it
+        if (!hallPool(c) || hallPoolDepth(c) < 2) return NO_Y;
+        int y = fallSpring(c);
+        if (y == NO_Y || !anchored(c.x, c.z, y + 1, 1, c.gF)) return NO_Y;
+        c.hFallY = y;
+        return y;
+    }
+
+    /** The fall the square (sx, sz) keeps, {x, z, way (0 along x, 1 along z), width}, or null (cached per thread). */
+    private int[] fallOf(int sx, int sz) {
         long key = ((long) sx << 32) ^ (sz & 0xffffffffL);
         int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 58);
         long[] keys = fallKeys.get();
@@ -2583,18 +2597,7 @@ public final class UpperShapes {
             at[4 * slot + 3] = 0;
             if (f != null) System.arraycopy(f, 0, at, 4 * slot, 4);
         }
-        int w = at[4 * slot + 3];
-        if (w == 0) return NO_Y;
-        int fx = at[4 * slot], fz = at[4 * slot + 1];
-        boolean alongX = at[4 * slot + 2] == 0;
-        int along = alongX ? c.x - fx : c.z - fz, across = alongX ? c.z - fz : c.x - fx;
-        if (across != 0 || along < 0 || along >= w) return NO_Y;
-        // over the lake's deep water (two blocks or more), as the rock round it truly holds it
-        if (!hallPool(c) || hallPoolDepth(c) < 2) return NO_Y;
-        int y = fallSpring(c);
-        if (y == NO_Y || !anchored(c.x, c.z, y + 1, 1, c.gF)) return NO_Y;
-        c.hFallY = y;
-        return y;
+        return at[4 * slot + 3] == 0 ? null : new int[]{at[4 * slot], at[4 * slot + 1], at[4 * slot + 2], at[4 * slot + 3]};
     }
 
     /**
@@ -4452,6 +4455,26 @@ public final class UpperShapes {
                         boolean far = true;
                         for (int[] o : out) far &= Math.hypot(o[0] - at[0], o[2] - at[2]) >= apart;
                         if (far) out.add(at);
+                    }
+                }
+            return out;
+        }
+        if (kind.equals("hallfalls")) {
+            // the halls' waterfalls (0.33.2) by their squares: each one's spring, at its first column that pours
+            int c0 = Math.floorDiv(x0, FALL_CELL), d0 = Math.floorDiv(z0, FALL_CELL);
+            for (int ring = 0; ring * FALL_CELL <= radius && out.size() < max; ring++)
+                for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != ring || out.size() >= max) continue;
+                    int[] f = fallOf(c0 + i, d0 + j);
+                    if (f == null) continue;
+                    for (int w = 0; w < f[3]; w++) {
+                        int x = f[2] == 0 ? f[0] + w : f[0], z = f[2] == 0 ? f[1] : f[1] + w;
+                        int y = hallFall(column(x, z));
+                        if (y == NO_Y) continue;
+                        boolean far = true;
+                        for (int[] o : out) far &= Math.hypot(o[0] - x, o[2] - z) >= apart;
+                        if (far) out.add(new int[]{x, y, z});
+                        break;
                     }
                 }
             return out;
