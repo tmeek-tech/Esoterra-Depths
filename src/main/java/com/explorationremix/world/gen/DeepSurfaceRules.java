@@ -49,8 +49,8 @@ public final class DeepSurfaceRules {
      *     down to the ceiling of a cave lying up to four blocks under it, so the Root Vaults just under the soil have
      *     roots for a roof; a cave cut into the soil has rooted dirt over it too.</li>
      *     <li>Below the soil and above the deepslate, the host rock's blobs ({@link HostRock}): limestone, veridium in the
-     *     tropics, or the stone the pack gives the biome over them. None in the Frost Fern Grotto, which keeps the
-     *     pack's rock.</li>
+     *     tropics, ochrum under deserts, or the stone the pack gives the biome over them. None in the Frost Fern Grotto,
+     *     which keeps the pack's rock.</li>
      * </ul>
      */
     public enum HostRule implements SurfaceRules.RuleSource {

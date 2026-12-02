@@ -3,9 +3,9 @@ package com.explorationremix.world.terrain;
 /**
  * The rock the caves near the surface are carved into (Taran, 2026-11-12): big blobs in the pack's stone, the way tuff
  * lies in deepslate but wider, of the rock the ground over each blob suggests ({@link Overhead#host}). That is limestone
- * under most land, veridium under the tropics, sandstone under deserts and terracotta under badlands; where the pack
- * (WWOO) turns its stone into another near the ground, that stone instead (granite under birch forests, diorite under
- * flower forests, and so on). No blobs under oceans, rivers and beaches.
+ * under most land, veridium under the tropics, ochrum under deserts (since 0.33.1; sandstone before) and terracotta
+ * under badlands; where the pack (WWOO) turns its stone into another near the ground, that stone instead (granite under
+ * birch forests, diorite under flower forests, and so on). No blobs under oceans, rivers and beaches.
  *
  * <p>Blobs sit in the cells of a 3D grid, {@link #CELL_XZ} wide and {@link #CELL_Y} tall, at most one to a cell and
  * small enough that a block need only ask its own cell and the neighbours on its near sides. Nine in ten cells hold one:
