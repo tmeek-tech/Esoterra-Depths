@@ -110,7 +110,7 @@ import java.util.Locale;
  *     places that hide them and standing by one (RuneStoneCommands)</li>
  *     <li>{@code /remix shapes}: what the Upper Caves' noise shapes hold over your column and whether you stand in one</li>
  *     <li>{@code /remix shapes <kind> [n] [view]}: the n-th nearest place of a noise shape (warrens, chambers, mouth, frozen, rifts,
- *     halls, sinkholes, hollows; see UpperShapes.find) round the command's position, with a wide view into it when
+ *     halls, the halls' waterfalls hallfalls, sinkholes, hollows; see UpperShapes.find) round the command's position, with a wide view into it when
  *     there is one ("view" from the console: report that camera without moving anyone)</li>
  * </ul>
  */
@@ -154,7 +154,7 @@ public final class RemixCommands {
                 .then(com.explorationremix.plating.PlatingCommands.command())          // plated armor (0.29.0)
                 // 0.28.7: Native Gold and the gold quartz above the first band (GoldCommands)
                 .then(com.explorationremix.world.feature.GoldCommands.command())
-                // 0.33.3: the Nether's stone bands and quartz veins (NetherCommands)
+                // 0.33.3: the Nether's quartz veins (NetherCommands)
                 .then(com.explorationremix.world.nether.NetherCommands.command())
                 .then(Commands.literal("entrances").executes(c -> entrances(c, 8))
                         .then(Commands.argument("cells", IntegerArgumentType.integer(1, 24)).executes(c -> entrances(c, IntegerArgumentType.getInteger(c, "cells")))))
@@ -1331,8 +1331,8 @@ public final class RemixCommands {
     // ============================================================================================== noise shapes
 
     /** The kinds of place {@code /remix shapes} finds (UpperShapes.find). */
-    private static final String[] SHAPE_KINDS = {"warrens", "chambers", "mouth", "frozen", "rifts", "halls", "sinkholes", "hollows", "falls",
-            "slopes", "shelves", "roots", "pillars", "bulbs"};
+    private static final String[] SHAPE_KINDS = {"warrens", "chambers", "mouth", "frozen", "rifts", "halls", "hallfalls", "sinkholes", "hollows",
+            "falls", "slopes", "shelves", "roots", "pillars", "bulbs"};
     /** How far round the command's position {@code /remix shapes} looks, and how far apart the places it counts lie. */
     private static final int SHAPE_RADIUS = 640, SHAPE_APART = 96;
 
@@ -1384,7 +1384,7 @@ public final class RemixCommands {
         ServerLevel level = pl != null ? (ServerLevel) pl.level() : c.getSource().getLevel();
         final int want = switch (k) {
             case "rifts" -> UpperShapes.RIFTS;
-            case "halls" -> UpperShapes.HALLS;
+            case "halls", "hallfalls" -> UpperShapes.HALLS;
             case "sinkholes", "hollows", "falls", "slopes", "shelves" -> UpperShapes.SINKHOLES;
             default -> UpperShapes.WARRENS;
         };

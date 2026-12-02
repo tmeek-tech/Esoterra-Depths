@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -24,22 +25,19 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Random;
 
 /**
- * /remix nether: the Nether's stone bands and quartz veins (0.33.3; operators only). Reads loaded chunks only, so it
- * never makes a chunk.
+ * /remix nether: the Nether's quartz veins (0.33.3; operators only). Reads loaded chunks only, so it never makes a
+ * chunk.
  * <ul>
- *     <li>{@code /remix nether [radius]}: the band rock and vein blocks in the loaded Nether chunks within that many chunks
- *     (6 if not given), the nearest lenses (worked out, loaded or not), and what the two passes laid since the game
- *     started</li>
- *     <li>{@code /remix nether tp bands [n]}: takes you to a spot in the open looking at the n-th nearest lens of bands
- *     that shows in a wall of the loaded ground (1 if not given), seeing as much of it as a spot in reach does</li>
- *     <li>{@code /remix nether tp veins [n]}: the same for the stretch of quartz vein within 8 chunks that shows the n-th most</li>
+ *     <li>{@code /remix nether [radius]}: the vein blocks in the loaded Nether chunks within that many chunks (6 if not
+ *     given), any of Create's band stones there (none in chunks made since 0.33.9 took the bands out), and what the vein
+ *     pass laid since the game started</li>
+ *     <li>{@code /remix nether tp veins [n]}: takes you to a spot in the open looking at the stretch of quartz vein
+ *     within 8 chunks that shows the n-th most (1 if not given)</li>
  * </ul>
  */
 public final class NetherCommands {
@@ -49,8 +47,6 @@ public final class NetherCommands {
         return Commands.literal("nether").executes(c -> report(c, 6))
                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 32)).executes(c -> report(c, IntegerArgumentType.getInteger(c, "radius"))))
                 .then(Commands.literal("tp")
-                        .then(Commands.literal("bands").executes(c -> tpBands(c, 1))
-                                .then(Commands.argument("n", IntegerArgumentType.integer(1, 64)).executes(c -> tpBands(c, IntegerArgumentType.getInteger(c, "n")))))
                         .then(Commands.literal("veins").executes(c -> tpVeins(c, 1))
                                 .then(Commands.argument("n", IntegerArgumentType.integer(1, 64)).executes(c -> tpVeins(c, IntegerArgumentType.getInteger(c, "n"))))));
     }
@@ -64,18 +60,18 @@ public final class NetherCommands {
         return level;
     }
 
-    private static NetherBands bands(ServerLevel level) {
-        return NetherBands.of(level.getSeed(), level.getChunkSource().getGenerator().getMinY(), level.getChunkSource().getGenerator().getGenDepth());
+    private static BlockState crimsite() {
+        Block b = NetherQuartzVeinsFeature.create("crimsite");
+        return b == null ? null : b.defaultBlockState();
     }
 
     private static int report(CommandContext<CommandSourceStack> c, int radius) {
         ServerLevel level = nether(c);
         if (level == null) return 0;
         BlockPos at = BlockPos.containing(c.getSource().getPosition());
-        BlockState[] rocks = NetherBandsFeature.states();
-        Map<NetherBands.Rock, Integer> counts = new EnumMap<>(NetherBands.Rock.class);
-        int chunks = 0, crimsite = 0, quartz = 0;
-        BlockState crim = NetherBandsFeature.create("crimsite") == null ? null : NetherBandsFeature.create("crimsite").defaultBlockState();
+        BlockState crim = crimsite();
+        Block scoria = NetherQuartzVeinsFeature.create("scoria"), scorchia = NetherQuartzVeinsFeature.create("scorchia");
+        int chunks = 0, crimsite = 0, quartz = 0, bandStone = 0;
         for (int cx = (at.getX() >> 4) - radius; cx <= (at.getX() >> 4) + radius; cx++)
             for (int cz = (at.getZ() >> 4) - radius; cz <= (at.getZ() >> 4) + radius; cz++) {
                 LevelChunk ch = level.getChunkSource().getChunkNow(cx, cz);
@@ -89,73 +85,15 @@ public final class NetherCommands {
                                 BlockState s = sec.getBlockState(x, y, z);
                                 if (s.is(Blocks.NETHER_QUARTZ_ORE)) quartz++;
                                 else if (crim != null && s == crim) crimsite++;
-                                else if (rocks != null && (s == rocks[NetherBands.Rock.SCORIA.ordinal()] || s == rocks[NetherBands.Rock.SCORCHIA.ordinal()]))
-                                    counts.merge(s == rocks[NetherBands.Rock.SCORIA.ordinal()] ? NetherBands.Rock.SCORIA : NetherBands.Rock.SCORCHIA, 1, Integer::sum);
+                                else if ((scoria != null && s.is(scoria)) || (scorchia != null && s.is(scorchia))) bandStone++;
                             }
                 }
             }
-        say(c, String.format(Locale.ROOT, "Nether rock in %d loaded chunks within %d of %s: scoria %d, scorchia %d (the bands' own stones); "
-                        + "crimsite %d, nether quartz ore %d", chunks, radius, at.toShortString(), counts.getOrDefault(NetherBands.Rock.SCORIA, 0),
-                counts.getOrDefault(NetherBands.Rock.SCORCHIA, 0), crimsite, quartz));
-        List<NetherBands.Formation> near = nearest(bands(level), at, 4);
-        for (NetherBands.Formation f : near)
-            say(c, String.format(Locale.ROOT, "  lens of %s bands at %.0f %.0f %.0f: %.0f by %.0f across, %.0f thick, %d bands (%.0f blocks off)",
-                    f.kind.name().toLowerCase(Locale.ROOT), f.x, f.y, f.z, 2 * f.ru, 2 * f.rv, 2 * f.half, f.bands(),
-                    Math.sqrt(at.distToCenterSqr(f.x, f.y, f.z))));
-        say(c, String.format(Locale.ROOT, "Since the game started: %d chunks took %d band blocks; %d chunks took %d vein rock and %d quartz",
-                NetherBandsFeature.CHUNKS.get(), NetherBandsFeature.BLOCKS.get(), NetherQuartzVeinsFeature.CHUNKS.get(),
-                NetherQuartzVeinsFeature.FILLER.get(), NetherQuartzVeinsFeature.ORE.get()));
+        say(c, String.format(Locale.ROOT, "Nether rock in %d loaded chunks within %d of %s: crimsite %d, nether quartz ore %d; "
+                + "Create's band stones (scoria, scorchia) %d", chunks, radius, at.toShortString(), crimsite, quartz, bandStone));
+        say(c, String.format(Locale.ROOT, "Since the game started: %d chunks took %d vein rock and %d quartz",
+                NetherQuartzVeinsFeature.CHUNKS.get(), NetherQuartzVeinsFeature.FILLER.get(), NetherQuartzVeinsFeature.ORE.get()));
         return chunks;
-    }
-
-    /** The lenses nearest a spot, worked out from the seed (cells within two of its own). */
-    private static List<NetherBands.Formation> nearest(NetherBands b, BlockPos at, int n) {
-        List<NetherBands.Formation> all = new ArrayList<>();
-        int cx = Math.floorDiv(at.getX(), NetherBands.CELL), cz = Math.floorDiv(at.getZ(), NetherBands.CELL);
-        for (int i = cx - 2; i <= cx + 2; i++)
-            for (int k = cz - 2; k <= cz + 2; k++) all.addAll(b.cell(i, k));
-        all.sort(Comparator.comparingDouble(f -> at.distToCenterSqr(f.x, f.y, f.z)));
-        return all.subList(0, Math.min(n, all.size()));
-    }
-
-    private static int tpBands(CommandContext<CommandSourceStack> c, int n) {
-        ServerLevel level = nether(c);
-        if (level == null || !(c.getSource().getEntity() instanceof ServerPlayer pl)) {
-            if (level != null) c.getSource().sendFailure(Component.literal("Only a player can be taken to look at it."));
-            return 0;
-        }
-        NetherBands b = bands(level);
-        BlockState[] rocks = NetherBandsFeature.states();
-        if (rocks == null) {
-            c.getSource().sendFailure(Component.literal("No bands without Create."));
-            return 0;
-        }
-        int seen = 0;
-        for (NetherBands.Formation f : nearest(b, pl.blockPosition(), 24)) {
-            List<BlockPos> faces = new ArrayList<>();
-            List<NetherBands.Formation> one = List.of(f);
-            for (int x = f.minX; x <= f.maxX; x++)
-                for (int z = f.minZ; z <= f.maxZ; z++) {
-                    LevelChunk ch = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
-                    if (ch == null) continue;
-                    for (int y = Math.max(f.minY, level.getMinBuildHeight()); y <= Math.min(f.maxY, level.getMaxBuildHeight() - 1); y++) {
-                        BlockState s = ch.getBlockState(new BlockPos(x, y, z));
-                        if (!isRock(s, rocks)) continue;
-                        BlockPos p = new BlockPos(x, y, z);
-                        if (open(level, p) && b.at(one, x, y, z) != null) faces.add(p);
-                    }
-                }
-            if (faces.size() < 40) continue;
-            if (++seen < n) continue;
-            View v = view(level, pl, faces, new int[]{16, 24, 32, 44}, true);
-            if (v == null) continue;
-            teleport(level, pl, v.eye, v.look);
-            say(c, String.format(Locale.ROOT, "Lens of %s bands at %.0f %.0f %.0f (%d faces showing in loaded ground), seen from %.1f %.1f %.1f: %d of %d sampled faces in sight",
-                    f.kind.name().toLowerCase(Locale.ROOT), f.x, f.y, f.z, faces.size(), v.eye.x, v.eye.y, v.eye.z, v.score, v.sampled));
-            return 1;
-        }
-        c.getSource().sendFailure(Component.literal("Only " + seen + " lenses show in the loaded ground near you."));
-        return 0;
     }
 
     private static int tpVeins(CommandContext<CommandSourceStack> c, int n) {
@@ -164,7 +102,7 @@ public final class NetherCommands {
             if (level != null) c.getSource().sendFailure(Component.literal("Only a player can be taken to look at it."));
             return 0;
         }
-        BlockState crim = NetherBandsFeature.create("crimsite") == null ? null : NetherBandsFeature.create("crimsite").defaultBlockState();
+        BlockState crim = crimsite();
         BlockPos at = pl.blockPosition();
         List<BlockPos> faces = new ArrayList<>();
         int r = 8;
@@ -206,7 +144,7 @@ public final class NetherCommands {
         // the n-th, or the next after it that a spot in the open sees
         for (int i = n - 1; i < stretches.size(); i++) {
             List<BlockPos> s = stretches.get(i);
-            View v = view(level, pl, s, new int[]{7, 10, 14, 18}, false);
+            View v = view(level, pl, s, new int[]{7, 10, 14, 18});
             if (v == null) continue;
             teleport(level, pl, v.eye, v.look);
             int ore = (int) s.stream().filter(p -> level.getBlockState(p).is(Blocks.NETHER_QUARTZ_ORE)).count();
@@ -218,11 +156,6 @@ public final class NetherCommands {
         return 0;
     }
 
-    private static boolean isRock(BlockState s, BlockState[] rocks) {
-        for (BlockState r : rocks) if (r != null && s.getBlock() == r.getBlock()) return true;
-        return false;
-    }
-
     /** A block with open air (not lava) on one of its faces. */
     private static boolean open(ServerLevel level, BlockPos p) {
         for (Direction d : Direction.values()) if (level.getBlockState(p.relative(d)).isAir()) return true;
@@ -232,23 +165,22 @@ public final class NetherCommands {
     private record View(Vec3 eye, Vec3 look, int score, int sampled) {}
 
     /**
-     * The spot in open air that sees most of the faces: tried out level with each sampled face (for bands, of a wall:
-     * rock three blocks tall with air before it), off its open side at the given distances and a few blocks up, scored by how many
-     * sampled faces a straight look reaches inside the picture's frame (lava and rock block a look) and, for bands, by
-     * how many rows they span (each band a row or more), looking at the middle of those it sees, never steeper than 35
-     * degrees up or down.
+     * The spot in open air that sees most of the faces: tried out level with each sampled face, off its open side at the
+     * given distances and a few blocks up, scored by how many sampled faces a straight look reaches inside the picture's
+     * frame (lava and rock block a look), looking at the middle of those it sees, never steeper than 35 degrees up or
+     * down.
      */
-    private static View view(ServerLevel level, ServerPlayer pl, List<BlockPos> faces, int[] distances, boolean rows) {
+    private static View view(ServerLevel level, ServerPlayer pl, List<BlockPos> faces, int[] distances) {
         List<BlockPos> sample = new ArrayList<>(faces);
         Collections.shuffle(sample, new Random(faces.size()));
         sample = sample.subList(0, Math.min(160, sample.size()));
         double inFrameCos = Math.cos(Math.toRadians(38)), steepSin = Math.sin(Math.toRadians(35));
         View best = null;
-        int bestScore = -1, tried = 0;
+        int tried = 0;
         for (BlockPos f : sample) {
             if (tried >= 50) break;
             for (Direction d : Direction.Plane.HORIZONTAL) {
-                if (rows ? !wall(level, f, d) : !level.getBlockState(f.relative(d)).isAir()) continue;
+                if (!level.getBlockState(f.relative(d)).isAir()) continue;
                 tried++;
                 for (int dist : distances)
                     for (int up = 0; up <= 6; up += 3) {
@@ -266,31 +198,14 @@ public final class NetherCommands {
                         Vec3 ahead = look.subtract(eye).normalize();
                         if (Math.abs(ahead.y) > steepSin) continue;
                         int inFrame = 0;
-                        java.util.BitSet ys = new java.util.BitSet();
-                        for (Vec3 p : seenAt)
-                            if (p.subtract(eye).normalize().dot(ahead) > inFrameCos) {
-                                inFrame++;
-                                ys.set(Math.floorMod((int) Math.floor(p.y), 4096));
-                            }
-                        int score = rows ? inFrame + 3 * ys.cardinality() : inFrame;
-                        // the best score wins; of two alike, the farther spot shows more round it
-                        if (score > bestScore || (score == bestScore && eye.distanceTo(look) > best.eye.distanceTo(best.look))) {
+                        for (Vec3 p : seenAt) if (p.subtract(eye).normalize().dot(ahead) > inFrameCos) inFrame++;
+                        // most in frame wins; of two alike, the farther spot shows more round it
+                        if (best == null || inFrame > best.score || (inFrame == best.score && eye.distanceTo(look) > best.eye.distanceTo(best.look)))
                             best = new View(eye, look, inFrame, sample.size());
-                            bestScore = score;
-                        }
                     }
             }
         }
         return best;
-    }
-
-    /** Rock three blocks tall (the block, the one above and the one below) with air before it on that side. */
-    private static boolean wall(ServerLevel level, BlockPos f, Direction d) {
-        for (int dy = -1; dy <= 1; dy++) {
-            BlockPos p = f.above(dy);
-            if (level.getBlockState(p).isAir() || !level.getBlockState(p.relative(d)).isAir()) return false;
-        }
-        return true;
     }
 
     /** Puts the player's eyes at {@code eye}, looking at {@code at}. */
