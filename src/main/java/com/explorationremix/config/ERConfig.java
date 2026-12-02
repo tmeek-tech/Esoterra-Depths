@@ -187,7 +187,7 @@ public final class ERConfig {
                         "(where they had no Root Vaults and stood empty) and none ends blind. Off: they run on under the sea, bare, as before.")
                 .define("keepOffSeas", true);
         upperHostRock = b.comment("Carve the caves near the surface into the ground's own rock: soil 5 to 8 blocks deep (rooted dirt at its base under",
-                        "trees) and, in the stone above the deepslate, big blobs of limestone, veridium in the tropics, sandstone under deserts,",
+                        "trees) and, in the stone above the deepslate, big blobs of limestone, veridium in the tropics, ochrum under deserts,",
                         "terracotta under badlands, or the stone the pack (WWOO) gives the biome over them. Also works with noiseShapes off.")
                 .define("hostRock", true);
         upperDenRifts = b.comment("Each Mossback den gate is a deep rift: a ferny crack from the den's ledge on the old floor down into the Blue",
