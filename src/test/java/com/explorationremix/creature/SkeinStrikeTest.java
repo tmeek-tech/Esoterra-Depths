@@ -51,6 +51,19 @@ class SkeinStrikeTest {
         assertTrue(back, "an S: its curve runs back on itself up off the rock");
         System.out.printf(Locale.ROOT, "[skein strike] its S's tightest bend %.2f blocks round%n", 1.0 / sharpest);
         assertTrue(1.0 / sharpest > 0.12, "its S's bends round, never a kink: " + 1.0 / sharpest);
+        // leaning aside at its middle (seen from in front, its neck bows out to one side): still round, still over the rock
+        c.set(A, N, D, h, SkeinStrike.NECK, SkeinStrike.LEAN);
+        double most = 0.0;
+        sharpest = 0.0;
+        for (int i = 0; i <= 60; i++) {
+            c.sampleBack(i / 60.0, o, 0);
+            assertTrue(o[1] > -1.0E-6, "never into the rock under it: " + o[1]);
+            most = Math.max(most, o[0]);
+            if (i > 0) sharpest = Math.max(sharpest, Math.acos(Math.min(1.0, o[3] * p[3] + o[4] * p[4] + o[5] * p[5])) / (c.length() / 60.0));
+            System.arraycopy(o, 0, p, 0, 9);
+        }
+        assertTrue(most > 0.2, "its middle out to one side: " + most);
+        assertTrue(1.0 / sharpest > 0.12, "and its bends round: " + 1.0 / sharpest);
         // its head points at the aim
         double[] to = {t[0] - h[0], t[1] - h[1], t[2] - h[2]};
         double l = Math.sqrt(to[0] * to[0] + to[1] * to[1] + to[2] * to[2]);

@@ -62,7 +62,7 @@ public final class SkeinCommands {
                         .then(Commands.argument("radius", IntegerArgumentType.integer(4, 256)).executes(c -> list(c, IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("state").then(Commands.argument("name", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(STATES, b))
-                        .executes(c -> state(c, StringArgumentType.getString(c, "name"), 400))
+                        .executes(c -> state(c, StringArgumentType.getString(c, "name"), -1))
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 12000))
                                 .executes(c -> state(c, StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "ticks"))))))
                 .then(Commands.literal("homes").executes(SkeinCommands::homes))

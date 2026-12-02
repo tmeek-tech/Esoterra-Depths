@@ -1943,7 +1943,8 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         spine.sample(neck - 0.2, pt, s, 6);
         double[] a = {s[0], s[1], s[2]}, n = {s[3], s[4], s[5]};
         double[] d = GiantStrike.unit(new double[]{s[6] - s[0], s[7] - s[1], s[8] - s[2]}, new double[]{head[3], head[4], head[5]});
-        frontCurve.set(a, n, d, head, neck);
+        // its S leans aside at its middle, each Skein its own way
+        frontCurve.set(a, n, d, head, neck, neck == SkeinStrike.NECK ? ((getId() & 1) == 0 ? SkeinStrike.LEAN : -SkeinStrike.LEAN) : 0.0);
         double[] c = new double[9];
         for (int i = 0; i < arcs.length; i++) {
             if (arcs[i] >= neck) continue;
@@ -2462,9 +2463,13 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     /**
      * For /remix skein state: puts it in state {@code s} for about {@code ticks} (STILL, SKITTER, BOLT and JOURNEY go
-     * by the gait); a strike or a bolt is at or from {@code who}. Returns false when that state cannot be started now.
+     * by the gait; -1 for as long as usual); a strike or a bolt is at or from {@code who}, a rear (or a drop's) held
+     * coiled for {@code ticks} when given, so that a picture can be taken of it. Returns false when that state cannot
+     * be started now.
      */
     public boolean forceState(byte s, int ticks, @Nullable LivingEntity who) {
+        int rear = ticks > 0 ? Math.max(REAR_TICKS, ticks) : REAR_TICKS;
+        if (ticks < 0) ticks = 400;
         switch (s) {
             case STILL -> { gait.rest(ticks); settle(); }
             case SKITTER -> startOuting(SKITTER, SkeinGait.Mood.ROAM, SkeinGait.OUTING_MAX);
@@ -2477,7 +2482,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             }
             case REAR, LUNGE -> {
                 if (who == null || !huntable(who)) return false;
-                startStrike(who, REAR_TICKS, false);
+                startStrike(who, s == REAR ? rear : REAR_TICKS, false);
             }
             case CIRCLE -> {
                 if (who == null || !huntable(who)) return false;
@@ -2492,7 +2497,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             case DROP -> {
                 // only clinging to a ceiling or high on a wall
                 if (who == null || !huntable(who) || falling || up().y > 0.35) return false;
-                startStrike(who, REAR_TICKS, true);
+                startStrike(who, rear, true);
             }
             case EAT -> toState(EAT, Math.max(1, ticks));
             case JOURNEY -> { if (!startJourney()) return false; }

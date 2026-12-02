@@ -58,6 +58,11 @@ public final class SkeinStrike {
     static final double ENTER_UP = 0.2, ENTER_DOWN = 0.45;
     /** With its head off to one side, the S stands turned this far back towards the way its body runs (0 none, 1 half way). */
     static final double S_TURN = 0.5;
+    /**
+     * How far aside a Skein's S leans at its middle, as a share of its head's height: seen from in front (where what it
+     * strikes at is) its neck bows out to one side, a coiled spring, rather than standing as a post.
+     */
+    public static final double LEAN = 0.4;
 
     /** How far back along its body its front leaves the rock in {@code phase}. */
     public static double neck(int phase) {
@@ -223,8 +228,8 @@ public final class SkeinStrike {
      * <p>Two cubics joined at its middle. Taut, they are one bow (out of the anchor along the body, into the head the way
      * it points). With slack, the middle swings round to face back over its body and each half bends right round it: an
      * S, its bends kept round (each cubic's arms set as for a round bend, as deep as the bend swings past its ends), only
-     * as far round as takes up the slack ({@link #TAKE_UP}) and its head's height lets an S stand.
-     * Not for more than one thread.
+     * as far round as takes up the slack ({@link #TAKE_UP}) and its head's height lets an S stand, its middle leaning
+     * aside if asked ({@link #LEAN}). Not for more than one thread.
      */
     public static final class Curve {
         /** Control points, xyz: the anchor to the middle (0..3), the middle to the head (4..7). */
@@ -236,8 +241,8 @@ public final class SkeinStrike {
         // set's working values: the anchor, the rock's way out, the body's way, the head and its way; the S's ways
         private final double[] an = new double[3], nn = new double[3], dd = new double[3], hh = new double[3], hd = new double[3];
         private final double[] fw = new double[3], fs = new double[3], mid0 = new double[3], m0 = new double[3], side0 = new double[3];
-        private final double[] mid = new double[3], mw = new double[3], into = new double[3], arms = new double[2];
-        private double hy, hz, th0, plane, floor, bowEnd, bowMid, bend;
+        private final double[] mid = new double[3], mw = new double[3], into = new double[3], arms = new double[2], aside = new double[3];
+        private double hy, hz, th0, plane, floor, bowEnd, bowMid, bend, lean;
         private double length;
 
         /**
@@ -245,6 +250,15 @@ public final class SkeinStrike {
          * towards the head) to the head (from {@link #head}'s out), for a front {@code neck} blocks long.
          */
         public Curve set(double[] a, double[] n, double[] d, double[] head, double neck) {
+            return set(a, n, d, head, neck, 0.0);
+        }
+
+        /**
+         * As {@link #set(double[], double[], double[], double[], double)}, an S's middle leaning {@code lean} of its
+         * head's height aside (to its left looking along the S for more than 0, its right for less).
+         */
+        public Curve set(double[] a, double[] n, double[] d, double[] head, double neck, double lean) {
+            this.lean = lean;
             set3(an, a);
             set3(nn, n);
             unitInto(dd, d[0], d[1], d[2], 0.0, 0.0, 1.0);
@@ -277,6 +291,7 @@ public final class SkeinStrike {
             // the plane the S stands in: towards its head, turned back towards its body's way when its head is well aside
             double turn = Math.max(0.0, S_TURN - dot3(fw, dd));
             unitInto(fs, fw[0] + dd[0] * turn, fw[1] + dd[1] * turn, fw[2] + dd[2] * turn, fw[0], fw[1], fw[2]);
+            unitInto(aside, nn[1] * fs[2] - nn[2] * fs[1], nn[2] * fs[0] - nn[0] * fs[2], nn[0] * fs[1] - nn[1] * fs[0], 1.0, 0.0, 0.0);
             // slack: into an S, as far round as takes it up and as its head stands high enough for
             double most = GiantStrike.clamp01((hy - S_LOW) / (S_FULL - S_LOW));
             double want = TAKE_UP * neck;
@@ -316,8 +331,8 @@ public final class SkeinStrike {
         private void shape() {
             double b = bend;
             // the middle: from the bow's, up to half its head's height and a little way out, facing back over its body
-            double zm = Math.max(MIDDLE_LEAST, MIDDLE * hz), hm = hy * 0.5;
-            for (int i = 0; i < 3; i++) mid[i] = mid0[i] + (an[i] + fs[i] * zm + nn[i] * hm - mid0[i]) * b;
+            double zm = Math.max(MIDDLE_LEAST, MIDDLE * hz), hm = hy * 0.5, sm = hy * lean;
+            for (int i = 0; i < 3; i++) mid[i] = mid0[i] + (an[i] + fs[i] * zm + nn[i] * hm + aside[i] * sm - mid0[i]) * b;
             double th = th0 + (Math.PI - th0) * b, ct = Math.cos(th) * plane, st = Math.sin(th) * plane, keep = 1.0 - b;
             unitInto(mw, fw[0] * ct + nn[0] * st + side0[0] * keep, fw[1] * ct + nn[1] * st + side0[1] * keep,
                     fw[2] * ct + nn[2] * st + side0[2] * keep, dd[0], dd[1], dd[2]);
