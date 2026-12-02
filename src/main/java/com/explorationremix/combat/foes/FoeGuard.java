@@ -150,6 +150,7 @@ public final class FoeGuard {
             return;
         }
         ArmedRules.Answer a = ArmedRules.answer(mob.getRandom().nextDouble(), ArmedRules.guardScale(mob.level().getDifficulty()), s.lastParried);
+        if (FoeArms.TRACE) FoeArms.trace(mob, "reads a light swing: %s", a);
         if (a == ArmedRules.Answer.NONE) return;
         s.upAt = now + ArmedRules.REACT;
         s.until = s.upAt + ArmedRules.GUARD_HOLD;
@@ -209,13 +210,16 @@ public final class FoeGuard {
         Swordplay.Landing swing = Swordplay.landing(p);
         if ((swing != null && swing.heavy()) || AxeSlam.hitting(p, mob)) {
             broken(mob, s, p, now);
+            if (FoeArms.TRACE) FoeArms.trace(mob, "guard broken by %s", swing != null && swing.heavy() ? swing.kind() : "a slam");
             return;
         }
         if (now <= s.parryUntil) {
             e.setCanceled(true);
             parried(mob, s, p, now);
+            if (FoeArms.TRACE) FoeArms.trace(mob, "parried %.2f", e.getAmount());
             return;
         }
+        if (FoeArms.TRACE) FoeArms.trace(mob, "blocked %.2f", e.getAmount());
         blocking = mob;
         blockingSource = src;
         blockingTick = now;

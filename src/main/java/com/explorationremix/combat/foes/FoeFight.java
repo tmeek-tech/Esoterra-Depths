@@ -166,6 +166,7 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         phase = p;
         left = ticks;
         Foes.phase(mob, m, p, ticks);
+        if (FoeArms.TRACE && ArmedRules.armed(m)) FoeArms.trace(mob, "%s %s %d ticks%s", m, p, ticks, p == FoeMove.Phase.RECOVER ? (landed ? ", landed" : ", missed") : "");
     }
 
     /** Back out of its move (called once it has recovered, or the move was dropped). */

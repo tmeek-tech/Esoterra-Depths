@@ -265,6 +265,7 @@ public final class Guard {
         p.stopUsingItem();
         GuardRules.lock(state(p), now, ArmedRules.GUARD_LOCK);
         FoeNet.lock(p, 0, ArmedRules.GUARD_LOCK);
+        if (FoeArms.TRACE) ExplorationRemix.LOGGER.info("[armed] t{} {}'s guard broken by {}", now, p.getName().getString(), attacker.getId());
     }
 
     /** An arrow glances off the blade (it falls away, as off a shield); a third of it still gets through. */

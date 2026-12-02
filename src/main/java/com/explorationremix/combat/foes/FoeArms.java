@@ -45,7 +45,15 @@ public final class FoeArms {
     private static double blowShare = 1.0;
     private static boolean blowStrong;
 
+    /** Each armed move, blow and guard written to the log as it happens ({@code ER_FOES_TRACE} set: the test rig's fights). */
+    public static final boolean TRACE = System.getenv("ER_FOES_TRACE") != null;
+
     private FoeArms() {}
+
+    static void trace(LivingEntity who, String what, Object... args) {
+        ExplorationRemix.LOGGER.info("[armed] t{} {} {}: {}", who.level().getGameTime(), who.getType().getDescriptionId().replace("entity.minecraft.", ""),
+                who.getId(), String.format(java.util.Locale.ROOT, what, args));
+    }
 
     static boolean on() { return read(true, () -> ERConfig.INSTANCE.foesArmed.get()); }
 
@@ -100,6 +108,7 @@ public final class FoeArms {
             blowStrong = strong;
         }
         if (hit && ArmedRules.strong(move) && t.isAlive()) shove(mob, t);
+        if (TRACE) trace(mob, "%s blow on %s: %s, health now %.2f", move, t.getName().getString(), hit ? "hit" : "no hit", t.getHealth());
         return hit;
     }
 
@@ -110,7 +119,16 @@ public final class FoeArms {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hurt(LivingHurtEvent e) {
         if (blowing == null || e.getSource().getEntity() != blowing || e.getSource().getDirectEntity() != blowing) return;
+        if (TRACE) trace(blowing, "blow of %.2f, %.0f%% of it", e.getAmount(), blowShare * 100.0);
         e.setAmount((float) (e.getAmount() * blowShare));
+    }
+
+    /** What a blow from or on an armed mob came to in the end (before armour), for the trace. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void hurtTrace(LivingHurtEvent e) {
+        if (!TRACE) return;
+        if (e.getSource().getEntity() instanceof Mob m && style(m) != null) trace(m, "dealt %.2f to %s", e.getAmount(), e.getEntity().getName().getString());
+        else if (e.getEntity() instanceof Mob m && style(m) != null) trace(m, "took %.2f", e.getAmount());
     }
 
     /** A strong attack's shove, on top of the blow's own knockback. */
