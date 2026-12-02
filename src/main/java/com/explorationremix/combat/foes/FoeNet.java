@@ -15,11 +15,12 @@ import java.util.function.Supplier;
 
 /**
  * The fights' channel (0.23.8), {@code explorationremix:foes}, server to client only: a vanilla mob starting a phase of
- * one of its moves (so each game round it poses the mob's body for it, see client.foes), and whether a player's health
- * is coming back (so their hearts ripple, see combat.recovery).
+ * one of its moves (so each game round it poses the mob's body for it, see client.foes), whether a player's health is
+ * coming back (so their hearts ripple, see combat.recovery), and (0.33.0) a player's swings or guard held back for a
+ * moment by an armed mob (a parry, a guard broken: {@link FoeGuard}, combat.guard).
  */
 public final class FoeNet {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(ExplorationRemix.MOD_ID, "foes"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -28,6 +29,9 @@ public final class FoeNet {
         void move(Move m);
 
         void healing(boolean on);
+
+        /** The player's own swings, or their guard, are held back a moment. */
+        default void lock(Lock m) {}
 
         ClientSide NONE = new ClientSide() {
             @Override public void move(Move m) {}
@@ -45,6 +49,8 @@ public final class FoeNet {
                 .encoder(Move::write).decoder(Move::read).consumerMainThread(Move::handle).add();
         CHANNEL.messageBuilder(Healing.class, 1, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(Healing::write).decoder(Healing::read).consumerMainThread(Healing::handle).add();
+        CHANNEL.messageBuilder(Lock.class, 2, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(Lock::write).decoder(Lock::read).consumerMainThread(Lock::handle).add();
     }
 
     /** To everyone who sees {@code e}: it is in {@code phase} of {@code move} for {@code ticks} from now. */
@@ -71,6 +77,15 @@ public final class FoeNet {
     }
 
     /**
+     * To {@code p} alone: they can't swing for {@code swing} ticks (an armed mob parried them: what they had under way is
+     * dropped), and their guard can't go up for {@code guard} ticks (a strong blow broke it).
+     */
+    public static void lock(ServerPlayer p, int swing, int guard) {
+        if (p.connection == null) return;
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Lock((byte) Math.max(0, Math.min(100, swing)), (byte) Math.max(0, Math.min(100, guard))));
+    }
+
+    /**
      * Mob {@code entity} is in {@code phase} of {@code move} for {@code ticks} from now; or, with {@code held} 0 or more,
      * held still that many tenths of a tick into it (for pictures).
      */
@@ -90,6 +105,18 @@ public final class FoeNet {
         public FoeMove foeMove() { return FoeMove.of(move); }
 
         public FoeMove.Phase foePhase() { return FoeMove.Phase.of(phase); }
+    }
+
+    /** The player's swings are held back {@code swing} ticks, their guard {@code guard} ticks. */
+    public record Lock(byte swing, byte guard) {
+        void write(FriendlyByteBuf b) {
+            b.writeByte(swing);
+            b.writeByte(guard);
+        }
+
+        static Lock read(FriendlyByteBuf b) { return new Lock(b.readByte(), b.readByte()); }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) { client.lock(this); }
     }
 
     /** The player's health is coming back now ({@code on}), or not. */

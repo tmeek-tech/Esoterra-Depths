@@ -1,6 +1,8 @@
 package com.explorationremix.client.foes;
 
 import com.explorationremix.client.rune.fx.RuneFxClient;
+import com.explorationremix.combat.foes.ArmedRules;
+import com.explorationremix.combat.foes.FoeArms;
 import com.explorationremix.combat.foes.FoeKind;
 import com.explorationremix.combat.foes.FoeMove;
 import com.explorationremix.combat.foes.FoeRules;
@@ -128,7 +130,13 @@ public final class FoePoses {
         int id;
         /** How far its wind-ups go toward their full cocked pose ({@link #WINDUP}; 1 in the tests' pictures of 0.29.3). */
         float windup = WINDUP;
+        /** The blade in its hand (0.33.0): none, a sword or an axe; and its guard just struck (up to 1 flicked out by a parry, below 0 a block). */
+        int armed;
+        float guardFlick;
     }
+
+    /** A blade in a mob's hand, as {@link Drive#armed} says it. */
+    static final int SWORD = 1, AXE = 2;
 
     private static FoeMotion motion(LivingEntity e) {
         FoeMotion m = MOTIONS.get(e);
@@ -169,6 +177,9 @@ public final class FoePoses {
         d.bow = e.isHolding(is -> is.getItem() instanceof BowItem);
         d.using = e.isUsingItem();
         d.leftHanded = e.getMainArm() == HumanoidArm.LEFT;
+        ArmedRules.Style style = armedKind(k) ? FoeArms.style(e.getMainHandItem()) : null;
+        d.armed = style == ArmedRules.Style.SWORD ? SWORD : style == ArmedRules.Style.AXE ? AXE : 0;
+        d.guardFlick = d.armed == SWORD ? com.explorationremix.client.combat.GuardClient.flickOf(e.getId()) : 0.0F;
         d.hurtTime = e.hurtTime;
         d.hurt = e.hurtTime > 0 && e.hurtDuration > 0 ? Mth.clamp((e.hurtTime - pt) / e.hurtDuration, 0.0F, 1.0F) : 0.0F;
         d.hitKnown = false;
@@ -250,6 +261,7 @@ public final class FoePoses {
             case KICK -> (FoeRules.KICK.recover() + FoeRules.KICK.whiff()) / 2;
             case BITE -> (FoeRules.BITE.recover() + FoeRules.BITE.whiff()) / 2;
             case POUNCE, DROP -> 16;
+            case SLASH, BACKHAND, THRUST, HACK, HEAVE -> ArmedRules.whiffAbove(m);
             default -> Integer.MAX_VALUE;
         };
     }
@@ -264,6 +276,14 @@ public final class FoePoses {
         b.phase = d.phase;
         b.el = el;
         b.t = Mth.clamp(p, 0.0F, 1.0F);
+        if (d.move == FoeMove.GUARD) {
+            // a sword's guard: up over its first three ticks, held, let down over four once its time is up; a pose of its
+            // own, not a wind-up's, so held in full
+            float up = ease(el / 3.0F), down = over <= 0.0F ? 1.0F : 1.0F - ease(over / 4.0F);
+            b.wound = up * down;
+            b.cock = b.wound;
+            return b;
+        }
         switch (d.phase) {
             case WINDUP -> {
                 // held a moment at its end if the blow is late in coming, then let go
@@ -432,6 +452,7 @@ public final class FoePoses {
         FoeMotion.Traits tr = m.traits;
         float free = 1.0F - b.busy();
         float ph = d.pos * 0.6662F, sin = Mth.sin(ph), cos = Mth.cos(ph);
+        if (d.armed != 0 && armedKind(d.kind)) armedCore(d, b, c);
         switch (d.kind) {
             case ZOMBIE -> {
                 if (b.move == FoeMove.SLAM) {
@@ -612,10 +633,20 @@ public final class FoePoses {
                 m.tall.kick(-0.08F);
                 m.wide.kick(0.06F);
             }
-            case SLAM, CLAW, CHOP -> {
+            case SLAM, CLAW, CHOP, HEAVE -> {
                 // the blow meets something (a body, or the ground after a miss): a jolt back up through it
                 m.lean.kick(whiff ? -12.0F : -6.0F);
                 m.armKick.kick(whiff ? 0.25F : 0.12F);
+            }
+            case SLASH, BACKHAND, HACK -> {
+                // a cut meets its quarry (or nothing, and carries on round)
+                m.lean.kick(whiff ? 3.0F : -3.0F);
+                m.armKick.kick(whiff ? 0.0F : 0.08F);
+            }
+            case THRUST -> {
+                // the point driven home jars it back; a miss carries it on a little further
+                m.lean.kick(whiff ? 4.0F : -7.0F);
+                m.armKick.kick(whiff ? 0.0F : 0.14F);
             }
             default -> {}
         }
@@ -819,6 +850,7 @@ public final class FoePoses {
             case ENDERMAN -> enderman(r, d, b);
             default -> {}
         }
+        armed(r, m, d, b);
         upright(r, m, d, b, d.kind == FoeKind.ZOMBIE ? 0.85F : 1.0F);
         Springs sp = SPRINGS;
         boolean leftLead = m.traits.leftLead;
@@ -1037,6 +1069,226 @@ public final class FoePoses {
         r.add(HEAD, X, 0.3F * sp);
     }
 
+    // ------------------------------------------------------------------------------------------------ armed (0.33.0)
+
+    /** The kinds that fight with a blade in hand (combat.foes.FoeArms). */
+    static boolean armedKind(FoeKind k) { return k == FoeKind.ZOMBIE || k == FoeKind.SKELETON || k == FoeKind.VINDICATOR; }
+
+    /** Whether it holds its blade out to fight: armed, angry and alive. */
+    private static boolean ready(Drive d) { return d.armed != 0 && d.aggressive && !d.dead && !d.riding; }
+
+    /**
+     * An armed mob's body (Taran 2026-12-02; its blade side mirrored for a left-handed one): squared up behind its blade
+     * while it fights; wound round to its blade side for a cut and uncoiled through it (back the other way for the next);
+     * for a thrust, its blade side drawn back and its weight on its back foot, trembling, then thrown forward into the
+     * lunge; for a heave, leaning back under the axe, trembling, then bent over into the blow; braced behind its guard,
+     * rocked back by a blow on it.
+     */
+    private static void armedCore(Drive d, Beat b, Core c) {
+        float s = d.leftHanded ? -1.0F : 1.0F;
+        float rl = ready(d) ? 1.0F : 0.0F, rt = -6.0F * rl, rlean = 3.0F * rl;
+        switch (b.move) {
+            case SLASH -> {
+                c.lean = steps(b, rlean, -5.0F, 9.0F, 15.0F);
+                c.twist = s * steps(b, rt, 22.0F, -20.0F, -26.0F);
+                c.roll = s * steps(b, 0.0F, -3.0F, 2.0F, 3.0F);
+            }
+            case BACKHAND -> {
+                c.lean = steps(b, rlean, -3.0F, 8.0F, 14.0F);
+                c.twist = s * steps(b, rt, -24.0F, 18.0F, 24.0F);
+                c.roll = s * steps(b, 0.0F, 2.0F, -2.0F, -3.0F);
+            }
+            case THRUST -> {
+                c.lean = steps(b, rlean, -5.0F, 16.0F, 23.0F);
+                c.twist = s * steps(b, rt, 26.0F, -18.0F, -20.0F);
+                c.lift = steps(b, 0.0F, -0.035F, -0.02F, -0.03F);
+            }
+            case HACK -> {
+                c.lean = steps(b, rlean, -6.0F, 15.0F, 22.0F);
+                c.twist = s * steps(b, rt, 12.0F, -10.0F, -12.0F);
+            }
+            case HEAVE -> {
+                c.lean = steps(b, rlean, -14.0F, 26.0F, 33.0F);
+                c.twist = s * steps(b, rt, 4.0F, -4.0F, -4.0F);
+                c.lift = steps(b, 0.0F, -0.02F, -0.05F, -0.07F);
+            }
+            case GUARD -> {
+                float g = b.cock, f = d.guardFlick;
+                c.lean = Mth.lerp(g, rlean, -3.0F) - 7.0F * Math.abs(f) * g;
+                c.twist = s * (Mth.lerp(g, rt, 12.0F) + 8.0F * Math.max(0.0F, f) * g);
+            }
+            default -> {
+                c.lean = rlean * (1.0F - b.busy());
+                c.twist = s * rt * (1.0F - b.busy());
+            }
+        }
+        if (b.phase == FoeMove.Phase.WINDUP && ArmedRules.strong(b.move) && b.t > 0.35F) {
+            // the strong attack's draw trembles, more as it comes
+            float k = b.cock * ease((b.t - 0.35F) / 0.4F);
+            c.roll += Mth.sin(d.now * 2.9F) * 1.4F * k;
+            c.lean += Mth.sin(d.now * 2.3F + 1.0F) * 0.8F * k;
+        }
+    }
+
+    /**
+     * An armed mob's arms and legs: its blade held out before it, point up at its quarry, while it fights (a zombie's
+     * other arm still reaching for it); a cut flicked back over its blade shoulder and swept across, the next back the
+     * other way; a thrust drawn back low at its hip with its other hand out before it, trembling, then driven straight
+     * out as it lunges off its back foot; an axe's chop from beside its head, short; its heave up over its head in both
+     * hands, trembling, then down in front, bent over it after a miss; its guard across its body, the blade rising past
+     * its other shoulder, knocked back by a blow on it or flicked out by a parry. Its blade's turn in its fist goes with
+     * each ({@link #gripTurn}).
+     */
+    private static void armed(Rig r, FoeMotion m, Drive d, Beat b) {
+        m.gripK = 0.0F;
+        m.gripAdd = 0.0F;
+        if (d.armed == 0 || !armedKind(d.kind)) return;
+        float s = d.leftHanded ? -1.0F : 1.0F;
+        int main = d.leftHanded ? L_ARM : R_ARM, off = d.leftHanded ? R_ARM : L_ARM;
+        int mainLeg = d.leftHanded ? L_LEG : R_LEG, offLeg = d.leftHanded ? R_LEG : L_LEG;
+        boolean axe = d.armed == AXE, zombie = d.kind == FoeKind.ZOMBIE;
+        // a strong attack's draw is its tell, so it goes all the way where other wind-ups stop short (WINDUP)
+        float c = ArmedRules.strong(b.move) ? b.wound : b.cock, hi = b.hit, sp = b.spent, busy = b.busy(), free = 1.0F - busy;
+        float rd = ready(d) ? 1.0F : 0.0F;
+        if (rd > 0.0F) {
+            limb(r, main, rd, s, axe ? -1.05F : -0.9F, axe ? 0.05F : -0.12F, 0.0F);
+            if (zombie) limb(r, off, rd, s, -1.15F, 0.0F, -0.05F);
+            else limb(r, off, rd, s, -0.42F, 0.1F, -0.12F);
+            // its blade side's foot a little forward, standing; its arms swing a little as it walks
+            float stand = rd * (1.0F - gait(d)) * free;
+            r.toward(mainLeg, X, stand, -0.14F);
+            r.toward(offLeg, X, stand, 0.12F);
+            float ph = d.pos * 0.6662F, walk = gait(d) * free * rd;
+            r.add(off, X, Mth.cos(ph) * 0.3F * walk * (d.leftHanded ? -1.0F : 1.0F));
+            r.add(main, X, -Mth.cos(ph) * 0.1F * walk * (d.leftHanded ? -1.0F : 1.0F));
+        }
+        float k = 0.4F * rd;
+        switch (b.move) {
+            case SLASH -> {
+                limb(r, main, c, s, -2.35F, 0.75F, 0.1F);
+                limb(r, off, c, s, -0.6F, 0.2F, -0.25F);
+                legs(r, mainLeg, offLeg, c, s, 0.18F, -0.2F, 0.0F);
+                r.add(HEAD, X, -0.05F * c);
+                limb(r, main, hi, s, -1.3F, -0.95F, 0.0F);
+                limb(r, off, hi, s, -0.25F, -0.2F, -0.35F);
+                legs(r, mainLeg, offLeg, hi, s, -0.3F, 0.28F, 0.0F);
+                limb(r, main, sp, s, -0.85F, -1.15F, 0.0F);
+                limb(r, off, sp, s, -0.15F, -0.2F, -0.4F);
+                legs(r, mainLeg, offLeg, sp, s, -0.32F, 0.3F, 0.0F);
+                r.add(HEAD, X, 0.15F * sp);
+                k = Mth.lerp(busy, k, 0.75F);
+            }
+            case BACKHAND -> {
+                limb(r, main, c, s, -2.0F, -1.05F, -0.15F);
+                limb(r, off, c, s, -0.4F, -0.1F, -0.3F);
+                legs(r, mainLeg, offLeg, c, s, -0.25F, 0.2F, 0.0F);
+                limb(r, main, hi, s, -1.35F, 0.85F, 0.05F);
+                limb(r, off, hi, s, -0.5F, 0.25F, -0.15F);
+                legs(r, mainLeg, offLeg, hi, s, 0.2F, -0.25F, 0.0F);
+                limb(r, main, sp, s, -0.9F, 1.1F, 0.1F);
+                legs(r, mainLeg, offLeg, sp, s, 0.25F, -0.3F, 0.0F);
+                r.add(HEAD, X, 0.12F * sp);
+                k = Mth.lerp(busy, k, 0.75F);
+            }
+            case THRUST -> {
+                limb(r, main, c, s, 0.45F, 0.05F, 0.12F);
+                limb(r, off, c, s, -1.05F, 0.15F, -0.05F);
+                legs(r, mainLeg, offLeg, c, s, 0.38F, -0.35F, 0.0F);
+                r.add(HEAD, X, 0.08F * c);
+                tremble(r, d, b, main, 0.05F);
+                limb(r, main, hi, s, -1.55F, -0.08F, 0.0F);
+                limb(r, off, hi, s, 0.35F, 0.0F, -0.2F);
+                legs(r, mainLeg, offLeg, hi, s, 0.5F, -0.62F, 0.0F);
+                limb(r, main, sp, s, -1.25F, 0.0F, 0.0F);
+                legs(r, mainLeg, offLeg, sp, s, 0.55F, -0.7F, 0.0F);
+                r.add(HEAD, X, 0.1F * sp);
+                k = Mth.lerp(busy, k, 1.0F);
+                // drawn back, its point raised at its quarry; level as it drives it out
+                m.gripAdd = c * Mth.lerp(hi, 0.5F, 0.3F);
+            }
+            case HACK -> {
+                limb(r, main, c, s, -2.75F, 0.3F, -0.1F);
+                limb(r, off, c, s, -0.5F, 0.0F, -0.2F);
+                legs(r, mainLeg, offLeg, c, s, 0.15F, -0.18F, 0.0F);
+                limb(r, main, hi, s, -1.0F, -0.15F, 0.0F);
+                limb(r, off, hi, s, -0.2F, 0.0F, -0.2F);
+                legs(r, mainLeg, offLeg, hi, s, -0.32F, 0.28F, 0.0F);
+                limb(r, main, sp, s, -0.65F, -0.2F, 0.0F);
+                r.add(HEAD, X, 0.15F * sp);
+                k = Mth.lerp(busy, k, 0.5F);
+            }
+            case HEAVE -> {
+                // both hands on the haft: the arms up over its head, leaning in to meet
+                limb(r, main, c, s, -3.0F, 0.0F, 0.36F);
+                limb(r, off, c, s, -3.0F, 0.0F, -0.36F);
+                legs(r, mainLeg, offLeg, c, s, 0.25F, -0.3F, 0.08F);
+                r.add(HEAD, X, -0.1F * c);
+                tremble(r, d, b, main, 0.04F);
+                tremble(r, d, b, off, -0.04F);
+                limb(r, main, hi, s, -0.95F, -0.25F, 0.0F);
+                limb(r, off, hi, s, -0.95F, 0.25F, 0.0F);
+                legs(r, mainLeg, offLeg, hi, s, 0.42F, -0.5F, 0.08F);
+                limb(r, main, sp, s, -0.6F, -0.3F, 0.0F);
+                limb(r, off, sp, s, -0.6F, 0.3F, 0.0F);
+                legs(r, mainLeg, offLeg, sp, s, 0.5F, -0.5F, 0.1F);
+                r.add(HEAD, X, 0.3F * sp);
+                // held up, its head tipped back behind it; brought down head first
+                k = Mth.lerp(busy, k, Mth.lerp(hi, 0.15F, 0.5F));
+            }
+            case GUARD -> {
+                // as a player's guard sits: the arm up and in across the body, the fist rolled so the blade leans past
+                // the other shoulder
+                float g = c, f = d.guardFlick;
+                limb(r, main, g, s, -1.3F, -0.7F, 0.6F);
+                limb(r, off, g, s, -0.45F, 0.2F, -0.15F);
+                legs(r, mainLeg, offLeg, g, s, -0.2F, 0.2F, 0.0F);
+                // a blow on it knocks the blade down and in; a parry flicks it up and out (as a player's)
+                r.add(main, X, -0.55F * f * g);
+                r.add(main, Y, 0.45F * f * g * s);
+                k = Mth.lerp(g, k, 0.0F);
+            }
+            default -> {}
+        }
+        m.gripK = k;
+    }
+
+    /** Slot {@code s} (a right-handed mob's arm; mirrored for a left-handed one by {@code side}) {@code w} of the way to a pose. */
+    private static void limb(Rig r, int slot, float w, float side, float x, float y, float z) {
+        if (w <= 0.0F) return;
+        r.rot(slot, w, x, y * side, z * side);
+    }
+
+    /** Both legs {@code w} of the way to a stride: the blade side's turned {@code main}, the other's {@code other}, both spread {@code out}. */
+    private static void legs(Rig r, int mainLeg, int offLeg, float w, float side, float main, float other, float out) {
+        if (w <= 0.0F) return;
+        r.toward(mainLeg, X, w, main);
+        r.toward(offLeg, X, w, other);
+        if (out != 0.0F) {
+            r.toward(mainLeg, Z, w, out * side);
+            r.toward(offLeg, Z, w, -out * side);
+        }
+    }
+
+    /** A strong attack's draw trembles, more as it comes. */
+    private static void tremble(Rig r, Drive d, Beat b, int slot, float amount) {
+        if (b.phase != FoeMove.Phase.WINDUP || b.t <= 0.35F) return;
+        float k = b.cock * ease((b.t - 0.35F) / 0.4F);
+        r.add(slot, X, Mth.sin(d.now * 2.7F) * amount * k);
+        r.add(slot, Z, Mth.sin(d.now * 3.4F + 0.7F) * amount * 0.6F * k);
+    }
+
+    /**
+     * How far (radians, about the arm's own side axis, as a player's swing turns theirs) {@code e}'s blade turns in the
+     * fist of {@code arm}, raised {@code armX}: as its stance and its move last set it. Zero for anything but an armed
+     * mob's blade hand.
+     */
+    public static float gripTurn(LivingEntity e, HumanoidArm arm, float armX) {
+        if (!on() || arm != e.getMainArm()) return 0.0F;
+        FoeMotion m = MOTIONS.get(e);
+        if (m == null || m.d.armed == 0) return 0.0F;
+        return m.gripK * armX + m.gripAdd;
+    }
+
     // ------------------------------------------------------------------------------------------------ illagers and witches
 
     /**
@@ -1078,6 +1330,7 @@ public final class FoePoses {
         } else if (b.move == FoeMove.BOLT) {
             r.add(HEAD, X, 0.06F * c);
         }
+        armed(r, m, d, b);
         upright(r, m, d, b, 1.0F);
         Springs sp2 = SPRINGS;
         float reel = d.reel;

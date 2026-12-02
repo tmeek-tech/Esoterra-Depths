@@ -408,6 +408,17 @@ public final class SwingClient {
         }
     };
 
+    /**
+     * A mob parried the player's blow (0.33.0): what was under way is dropped and nothing swings for {@code ticks} (the
+     * HUD shows it as a heavy attack's cooldown), the view jarred back. Their guard can go up at once.
+     */
+    public static void knocked(int ticks) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null) return;
+        MACHINE.knock(ticks, OUT);
+        com.explorationremix.client.rune.fx.RuneCamera.kick(-0.9F, (p.getRandom().nextFloat() - 0.5F) * 0.5F);
+    }
+
     /** A Mossback's jaws held back a heavy attack, a guard or a shield just now: the HUD's grey bar blinks. */
     static void markLocked() { lockedAt = clock; }
 

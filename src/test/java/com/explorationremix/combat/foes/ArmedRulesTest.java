@@ -1,0 +1,134 @@
+package com.explorationremix.combat.foes;
+
+import net.minecraft.world.Difficulty;
+import org.junit.jupiter.api.Test;
+
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** How a mob fights with a blade in hand (0.33.0, Taran 2026-12-02), as the cards' recommended answers have it. */
+class ArmedRulesTest {
+    /** A turn's opening, played out as the fight does: a strong attack about one turn in three, never two running. */
+    @Test
+    void aboutOneTurnInThreeIsAStrongAttack() {
+        Random r = new Random(7L);
+        int turns = 200_000, strong = 0, lightTurns = 1, longestLights = 0, run = 0;
+        boolean last = false;
+        for (int i = 0; i < turns; i++) {
+            boolean s = ArmedRules.strongTurn(lightTurns, r.nextDouble());
+            assertFalse(s && last, "two strong attacks running");
+            if (s) {
+                strong++;
+                lightTurns = 0;
+                run = 0;
+            } else {
+                lightTurns++;
+                longestLights = Math.max(longestLights, ++run);
+            }
+            last = s;
+        }
+        assertEquals(1.0 / 3.0, strong / (double) turns, 0.02);
+        assertTrue(longestLights <= ArmedRules.STRONG_AFTER, "a strong attack always comes after " + ArmedRules.STRONG_AFTER + " turns of cuts");
+    }
+
+    @Test
+    void chainsAreTwoOrThreeCutsOrOneOrTwoChopsAndOneMoreOnHard() {
+        for (double roll : new double[]{0.0, 0.49, 0.5, 0.99}) {
+            int sword = ArmedRules.chain(ArmedRules.Style.SWORD, Difficulty.NORMAL, roll), axe = ArmedRules.chain(ArmedRules.Style.AXE, Difficulty.NORMAL, roll);
+            assertTrue(sword >= 2 && sword <= 3, "sword " + sword);
+            assertTrue(axe >= 1 && axe <= 2, "axe " + axe);
+            assertEquals(sword + 1, ArmedRules.chain(ArmedRules.Style.SWORD, Difficulty.HARD, roll));
+            assertEquals(axe + 1, ArmedRules.chain(ArmedRules.Style.AXE, Difficulty.HARD, roll));
+            assertEquals(sword, ArmedRules.chain(ArmedRules.Style.SWORD, Difficulty.EASY, roll));
+        }
+    }
+
+    /** Of a player's light swings it blocks about one in four and parries about one in six; never two parries running. */
+    @Test
+    void itBlocksOneInFourAndParriesOneInSix() {
+        Random r = new Random(11L);
+        int n = 300_000, blocks = 0, parries = 0;
+        for (int i = 0; i < n; i++) {
+            switch (ArmedRules.answer(r.nextDouble(), 1.0, false)) {
+                case BLOCK -> blocks++;
+                case PARRY -> parries++;
+                default -> {}
+            }
+        }
+        assertEquals(0.25, blocks / (double) n, 0.01);
+        assertEquals(1.0 / 6.0, parries / (double) n, 0.01);
+        // just after a parry, what would have been one only blocks
+        for (double roll = 0.0; roll < 1.0; roll += 0.01) assertTrue(ArmedRules.answer(roll, 1.0, true) != ArmedRules.Answer.PARRY);
+        // half as often on Easy, a third more on Hard
+        assertEquals(0.5, ArmedRules.guardScale(Difficulty.EASY));
+        assertEquals(4.0 / 3.0, ArmedRules.guardScale(Difficulty.HARD), 1.0E-9);
+        assertEquals(1.0, ArmedRules.guardScale(Difficulty.NORMAL));
+        double hard = (ArmedRules.BLOCK_CHANCE + ArmedRules.PARRY_CHANCE) * ArmedRules.guardScale(Difficulty.HARD);
+        assertTrue(hard < 0.6, "on Hard most swings still get through");
+    }
+
+    /**
+     * Each game round poses a miss's stumble from how long the recovery lasts it is told: the longest after a blow that
+     * lands (a chain's last cut) must stay under the threshold, and a miss over it.
+     */
+    @Test
+    void aMissesRecoveryIsToldApartFromAHits() {
+        for (FoeMove m : new FoeMove[]{FoeMove.SLASH, FoeMove.BACKHAND, FoeMove.THRUST, FoeMove.HACK, FoeMove.HEAVE}) {
+            FoeRules.Melee spec = ArmedRules.spec(m);
+            assertNotNull(spec);
+            int above = ArmedRules.whiffAbove(m);
+            assertTrue(ArmedRules.recover(spec, true, true) <= above, m + " hit, end of chain");
+            assertTrue(ArmedRules.recover(spec, true, false) <= above, m + " hit, mid chain");
+            assertTrue(ArmedRules.recover(spec, false, true) > above, m + " miss");
+            assertTrue(ArmedRules.recover(spec, false, false) > above, m + " miss mid chain");
+        }
+    }
+
+    /** A cut is quick and a strong attack slow to come (the tell tells them apart); a cut can reach a quarry it starts at. */
+    @Test
+    void cutsAreQuickAndStrongAttacksSlow() {
+        assertTrue(ArmedRules.SLASH.windup() <= 8, "a cut's flick is about a third of a second");
+        assertTrue(ArmedRules.THRUST.windup() >= 2 * ArmedRules.SLASH.windup());
+        assertTrue(ArmedRules.HEAVE.windup() >= 2 * ArmedRules.HACK.windup());
+        assertTrue(Math.round(ArmedRules.SLASH.windup() * ArmedRules.FOLLOW) < ArmedRules.SLASH.windup(), "a chain's next cut comes quicker");
+        assertEquals(1.25, ArmedRules.strongWindup(Difficulty.EASY));
+        assertEquals(1.0, ArmedRules.strongWindup(Difficulty.HARD));
+        // a zombie's reach (its width 0.6, a player's 0.6): from where a cut starts, its lunge carries it within reach
+        double reach = Math.sqrt(1.2 * 1.2 + 0.6);
+        for (FoeRules.Melee m : new FoeRules.Melee[]{ArmedRules.SLASH, ArmedRules.BACKHAND, ArmedRules.HACK, ArmedRules.THRUST, ArmedRules.HEAVE}) {
+            double gap = m.start() - reach;
+            double carried = FoeRules.lungeSpeed(gap, m.lunge(), m.strike()) * m.strike();
+            assertTrue(carried + 0.25 >= gap, m.move() + " falls short from its start");
+        }
+        // a riposte comes at once: quicker than any cut
+        assertTrue(ArmedRules.RIPOSTE_WINDUP < Math.round(ArmedRules.SLASH.windup() * ArmedRules.FOLLOW));
+    }
+
+    @Test
+    void cutsDoPartOfTheBlowAndStrongAttacksAllOfIt() {
+        assertEquals(0.6, ArmedRules.damage(FoeMove.SLASH));
+        assertEquals(0.6, ArmedRules.damage(FoeMove.HACK));
+        assertEquals(1.0, ArmedRules.damage(FoeMove.THRUST));
+        assertEquals(1.0, ArmedRules.damage(FoeMove.HEAVE));
+        // an iron-sword zombie on Normal (3 and the sword's 5, half again): about 7 a cut, 12 a thrust
+        double blow = (3.0 + 5.0) * FoeRules.DAMAGE;
+        assertEquals(7.2, blow * ArmedRules.damage(FoeMove.SLASH), 1.0E-9);
+        assertEquals(12.0, blow * ArmedRules.damage(FoeMove.THRUST), 1.0E-9);
+        assertTrue(ArmedRules.BROKEN_KEEPS > 0.5F && ArmedRules.BROKEN_KEEPS < 1.0F);
+    }
+
+    @Test
+    void onlyWhatIsInFrontMeetsItsGuard() {
+        // facing +z
+        assertTrue(ArmedRules.inFront(0.0, 1.0, 0.0, 1.0));
+        assertTrue(ArmedRules.inFront(0.0, 1.0, 0.5, 1.0));
+        assertFalse(ArmedRules.inFront(0.0, 1.0, 1.0, 0.0));
+        assertFalse(ArmedRules.inFront(0.0, 1.0, 0.0, -1.0));
+        assertTrue(ArmedRules.light(FoeMove.SLASH) && ArmedRules.light(FoeMove.HACK) && !ArmedRules.light(FoeMove.THRUST));
+        assertTrue(ArmedRules.strong(FoeMove.HEAVE) && !ArmedRules.armed(FoeMove.GUARD) && !ArmedRules.armed(FoeMove.SLAM));
+    }
+}

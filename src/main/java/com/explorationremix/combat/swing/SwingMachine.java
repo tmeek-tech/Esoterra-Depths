@@ -141,6 +141,24 @@ public final class SwingMachine {
         inJaws = now;
     }
 
+    /**
+     * The player's blow was parried (0.33.0, by a mob with a sword): what was under way is dropped (a wind-up as a cancel),
+     * the chain starts again, and nothing can start for {@code ticks}, as in a heavy attack's cooldown (a press in its
+     * last few ticks waits for it). The guard is free at once.
+     */
+    public void knock(int ticks, Out out) {
+        if (phase == Phase.WINDUP) out.cancel(seq);
+        phase = Phase.IDLE;
+        buffered = false;
+        idle = 0;
+        chain = 0;
+        // (a heavy attack's cooldown longer than that is kept; the chain's own is over, the chain being over)
+        if (!cooldownFromStrong || ticks > cooldown) {
+            cooldown = cooldownTotal = ticks;
+            cooldownFromStrong = true;
+        }
+    }
+
     /** Nothing but a light swing can start now: a heavy attack's cooldown, or held in a Mossback's jaws. */
     private boolean shut() { return cooldownFromStrong || inJaws; }
 

@@ -1,5 +1,6 @@
 package com.explorationremix.combat.foes;
 
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +16,10 @@ import java.util.EnumSet;
  * ({@link FoeTurns}) while others strike, holding their ground between blows, and the melee move itself: the wind-up
  * (told to every game, which poses the mob for it), the strike with its lunge, the blow once within reach, and the
  * recovery, longer after a miss. A mob that reels (its mind stops, see Stagger) loses the move it was making.
+ * <p>
+ * A mob with a sword or an axe in its hand (0.33.0, {@link ArmedRules}) fights with it instead of its kind's own move:
+ * each turn a chain of quick cuts (an axe's chops), or now and then one strong attack; with a sword, its guard
+ * ({@link FoeGuard}) may come up to a swing at it, and after a parry it cuts back at once.
  */
 abstract class FoeFight extends Goal implements Foes.FoeGoal {
     protected final PathfinderMob mob;
@@ -40,6 +45,13 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
     private int repath, sideTicks;
     private float side = 1.0F;
     private double slotX = Double.NaN, slotZ = Double.NaN;
+
+    /** An armed mob's turn: light blows left in its chain, its turns of them since its last strong attack, its next cut back the other way. */
+    private int chainLeft, lightTurns = 1;
+    private boolean backCut;
+    /** The move its next turn opens with (chosen ahead, so it knows how near to come), and whether its next tell is a chain's own. */
+    @Nullable private FoeRules.Melee planned;
+    private boolean chained;
 
     FoeFight(PathfinderMob mob, double speed) {
         this.mob = mob;
@@ -96,6 +108,8 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         phase = FoeMove.Phase.IDLE;
         move = FoeMove.NONE;
         melee = null;
+        chainLeft = 0;
+        FoeGuard.drop(mob);
         mob.setAggressive(false);
         mob.getNavigation().stop();
     }
@@ -141,6 +155,7 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         left = 0;
         melee = null;
         move = FoeMove.NONE;
+        chainLeft = 0;
         cool = Math.max(cool, 10);
         idle();
     }
@@ -245,6 +260,12 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
      */
     protected void meleeFight(LivingEntity t, FoeRules.Melee spec, double quick) {
         if (moving(t)) return;
+        ArmedRules.Style style = FoeArms.style(mob);
+        if (style != null) {
+            armedFight(t, style);
+            return;
+        }
+        planned = null;
         double d = Math.sqrt(mob.distanceToSqr(t));
         boolean sees = mob.getSensing().hasLineOfSight(t);
         int most = Foes.strikers();
@@ -286,8 +307,10 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
                     blow(t, spec);
                 }
                 if (left <= 0) {
-                    to(spec.move(), FoeMove.Phase.RECOVER, landed ? spec.recover() : spec.whiff());
+                    to(spec.move(), FoeMove.Phase.RECOVER, ArmedRules.armed(spec.move())
+                            ? ArmedRules.recover(spec, landed, chainLeft <= 0) : landed ? spec.recover() : spec.whiff());
                     recovering(t, spec, landed);
+                    if (!landed && spec.move() == FoeMove.HEAVE) FoeArms.bite(mob);
                     return true;
                 }
                 left--;
@@ -300,6 +323,9 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
                 // it doesn't turn while it comes back from its blow: the opening
                 mob.getNavigation().stop();
                 if (--left <= 0) {
+                    // a chain of cuts goes on into its next, its turn held
+                    if (chainLeft > 0 && followUp(t)) return true;
+                    chainLeft = 0;
                     FoeTurns.give(mob, t);
                     cool = spec.cooldown(mob.getRandom().nextDouble());
                     to(spec.move(), FoeMove.Phase.IDLE, 0);
@@ -321,7 +347,9 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         mob.getNavigation().stop();
         face(t);
         to(spec.move(), FoeMove.Phase.WINDUP, ticks);
-        Foes.tell(mob, spec.move(), ticks);
+        if (ArmedRules.armed(spec.move())) FoeArms.tell(mob, spec.move(), ticks, !chained);
+        else Foes.tell(mob, spec.move(), ticks);
+        chained = false;
         windingUp(t, spec);
     }
 
@@ -334,11 +362,76 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         lungeV = FoeRules.lungeSpeed(gap, spec.lunge(), spec.strike());
         to(spec.move(), FoeMove.Phase.STRIKE, spec.strike());
         mob.swing(InteractionHand.MAIN_HAND);
+        if (ArmedRules.armed(spec.move())) FoeArms.whoosh(mob, spec.move());
         striking(t, spec);
     }
 
-    /** The blow lands on {@code t}: vanilla's (a raised sword or shield parries or blocks it there). */
-    protected void blow(LivingEntity t, FoeRules.Melee spec) { mob.doHurtTarget(t); }
+    /** The blow lands on {@code t}: vanilla's (a raised sword or shield parries or blocks it there); an armed one's as its move sets it. */
+    protected void blow(LivingEntity t, FoeRules.Melee spec) {
+        if (ArmedRules.armed(spec.move())) FoeArms.blow(mob, t, spec.move());
+        else mob.doHurtTarget(t);
+    }
+
+    // ------------------------------------------------------------------------------------------------ armed (0.33.0)
+
+    /**
+     * A fight with a blade: behind its guard while that is up (its move is the guard's), its cut back after a parry at
+     * once, a turn when one is free and its quarry near enough for the move it means to open with (a chain of cuts, or a
+     * strong attack about one turn in three), and between turns as any melee fight.
+     */
+    private void armedFight(LivingEntity t, ArmedRules.Style style) {
+        // its blade out while it fights (a zombie's arms are its stance's)
+        if (!mob.isAggressive()) mob.setAggressive(true);
+        if (FoeGuard.holding(mob)) {
+            mob.getNavigation().stop();
+            face(t);
+            return;
+        }
+        Difficulty diff = mob.level().getDifficulty();
+        if (FoeGuard.takeRiposte(mob)) {
+            FoeRules.Melee cut = ArmedRules.light(style, false);
+            chainLeft = 0;
+            backCut = true;
+            FoeTurns.take(mob, t, Foes.strikers());
+            windUp(t, cut, (double) ArmedRules.RIPOSTE_WINDUP / cut.windup(), 0);
+            return;
+        }
+        if (FoeGuard.takeCounter(mob)) cool = Math.min(cool, ArmedRules.COUNTER);
+        if (planned == null || (style == ArmedRules.Style.AXE) != (planned.move() == FoeMove.HACK || planned.move() == FoeMove.HEAVE)) {
+            planned = ArmedRules.strongTurn(lightTurns, mob.getRandom().nextDouble()) ? ArmedRules.strong(style) : ArmedRules.light(style, false);
+        }
+        FoeRules.Melee open = planned;
+        double d = Math.sqrt(mob.distanceToSqr(t));
+        boolean sees = mob.getSensing().hasLineOfSight(t);
+        int most = Foes.strikers();
+        if (cool <= 0 && sees && d <= open.start() && level(t) && FoeTurns.take(mob, t, most)) {
+            planned = null;
+            boolean strong = ArmedRules.strong(open.move());
+            chainLeft = strong ? 0 : ArmedRules.chain(style, diff, mob.getRandom().nextDouble()) - 1;
+            lightTurns = strong ? 0 : lightTurns + 1;
+            backCut = true;
+            windUp(t, open, strong ? ArmedRules.strongWindup(diff) : 1.0, 0);
+            return;
+        }
+        approach(t, d, sees, open.start(), open.ring(), most);
+    }
+
+    /**
+     * A cut has come back: the chain's next (back the other way, quicker, its turn held) if the last one landed and its
+     * quarry is still near enough; a miss ends it, its recovery the opening.
+     */
+    private boolean followUp(LivingEntity t) {
+        ArmedRules.Style style = FoeArms.style(mob);
+        if (style == null || !landed || !valid(t)) return false;
+        FoeRules.Melee next = ArmedRules.light(style, backCut);
+        double d = Math.sqrt(mob.distanceToSqr(t));
+        if (d > next.start() + ArmedRules.CHAIN_REACH || !level(t) || !mob.getSensing().hasLineOfSight(t)) return false;
+        chainLeft--;
+        backCut = !backCut;
+        chained = true;
+        windUp(t, next, ArmedRules.FOLLOW, 0);
+        return true;
+    }
 
     /** Hooks for each kind: the wind-up has begun, the strike, the recovery. */
     protected void windingUp(LivingEntity t, FoeRules.Melee spec) {}

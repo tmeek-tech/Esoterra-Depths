@@ -32,6 +32,8 @@ public final class GuardRules {
     public static final class State {
         long raisedAt = Long.MIN_VALUE / 4;
         long parryUntil = Long.MIN_VALUE / 4;
+        /** A strong blow broke the guard (an armed mob's, 0.33.0): it can't go up again until then. */
+        long lockedUntil = Long.MIN_VALUE / 4;
 
         public long raisedAt() { return raisedAt; }
     }
@@ -43,6 +45,12 @@ public final class GuardRules {
         s.parryUntil = now - s.raisedAt >= REARM_TICKS ? now + PARRY_TICKS - 1 : Long.MIN_VALUE / 4;
         s.raisedAt = now;
     }
+
+    /** The guard was broken at {@code now}: it can't go up again for {@code ticks}. */
+    public static void lock(State s, long now, int ticks) { s.lockedUntil = Math.max(s.lockedUntil, now + ticks); }
+
+    /** Whether the guard can't go up at {@code now} (broken a moment ago). */
+    public static boolean locked(State s, long now) { return now < s.lockedUntil; }
 
     /** Whether a blow landing at {@code now} on the raised guard is parried. */
     public static boolean parries(State s, long now) { return now >= s.raisedAt && now <= s.parryUntil; }

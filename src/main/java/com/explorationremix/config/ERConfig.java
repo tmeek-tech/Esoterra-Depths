@@ -62,7 +62,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.DoubleValue mobEndermanChance, mobWoodsCanopy;
     // 0.23.8: vanilla's hostile mobs fight the new way (combat.foes), and players heal after a while unhurt
     // (combat.recovery), read while the server runs.
-    public final ForgeConfigSpec.BooleanValue foesEnabled, foesStrikeTogether, foesGlint;
+    public final ForgeConfigSpec.BooleanValue foesEnabled, foesStrikeTogether, foesGlint, foesArmed, foesArmedGuard;
     public final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> foesKinds;
     public final ForgeConfigSpec.DoubleValue foesDamage, foesHealth, foesWindup;
     public final ForgeConfigSpec.IntValue foesStrikers, foesArchers;
@@ -349,6 +349,12 @@ public final class ERConfig {
         foesStrikeTogether = b.comment("Mobs that reach a player at once wind up together instead of taking turns.").define("strikeTogether", false);
         foesArchers = b.comment("Most skeletons and strays shooting at one player at a time; the rest keep their distance and wait their turn,",
                 "first come first (0: no limit, each shoots at will).").defineInRange("archers", com.explorationremix.combat.foes.FoeRules.ARCHERS, 0, 16);
+        foesArmed = b.comment("Zombies, skeletons and vindicators with a sword or an axe in hand fight with it: chains of quick cuts and, about",
+                "one turn in three, a strong attack that breaks a guard it isn't parried by (0.33.0). Off: they fight as they",
+                "do bare-handed, the blade's damage still theirs.").define("armed", true);
+        foesArmedGuard = b.comment("And with a sword they put up a guard to some of your light swings: they block about one in four (a third",
+                "lands) and parry about one in six (it stops your blow, throws you back a step, and they cut back at once). A strong",
+                "attack, a jump attack or an axe's slam breaks their guard.").define("armedGuard", true);
         b.pop();
 
         b.comment("Players' health comes back after a while unhurt (0.23.8), so it takes a run of blows to kill. Read while the server runs.")

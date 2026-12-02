@@ -86,6 +86,8 @@ public final class Swordplay {
         p.resetLastActionTime();
         // a swing of the sword stops a Cleave's chain (0.27.0)
         if (what == SwingNet.STARTED) com.explorationremix.rune.cast.CastService.swung(p);
+        // a mob with a sword it is aimed at may put its guard up to a light one (0.33.0)
+        if (what == SwingNet.STARTED) com.explorationremix.combat.foes.FoeGuard.swung(p, kind == SwingKind.LIGHT);
         show(p, seq, what, kind, combo);
         if (what == SwingNet.UPGRADED) sound(p, ERSounds.SWING_CHARGE.get(), 0.6F, kind == SwingKind.JUMP ? 0.8F : 1.0F);
     }
@@ -97,6 +99,8 @@ public final class Swordplay {
         // no heavy attack in a Mossback's jaws (2026-12-02): one that lands there was knocked loose by the bite (the
         // player's game drops it as soon as it hears of the hold), and a strong attack's thrust stops in them
         if ((lunge || kind.heavy()) && Jaws.held(p)) return;
+        // nor for half a second after a mob parried them (0.33.0): their game dropped what it had under way
+        if (!lunge && com.explorationremix.combat.foes.FoeGuard.swingLocked(p)) return;
         WeaponProfile w = Weapons.profile(p.getMainHandItem());
         if (w == null) return;
         P s = MAP.computeIfAbsent(p.getUUID(), u -> new P());
