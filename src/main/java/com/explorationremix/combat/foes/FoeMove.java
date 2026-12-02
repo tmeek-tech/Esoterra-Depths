@@ -31,7 +31,22 @@ public enum FoeMove {
     /** A pillager's tell before it lets its bolt go. */
     BOLT,
     /** A creeper lit: it crouches and shudders as it swells (the client reads the swell itself). */
-    SWELL;
+    SWELL,
+    /**
+     * A sword's quick cut (0.33.4, Taran 2026-12-02: armed mobs mix light and strong attacks): the blade flicked back over
+     * its sword shoulder, then swept across in front of it.
+     */
+    SLASH,
+    /** The next cut of a chain, back the other way: drawn across to its other side, then swept back. */
+    BACKHAND,
+    /** A sword's strong attack: drawn back low at its hip, trembling, then driven forward point first in a lunge. */
+    THRUST,
+    /** An axe's light chop: raised beside its head, then brought down short. */
+    HACK,
+    /** An axe's strong attack: heaved up over its head in both hands as it leans back, trembling, then brought down. */
+    HEAVE,
+    /** A sword held across its body in guard ({@code STRIKE} while it is up; a blow parried off it flicks it out). */
+    GUARD;
 
     private static final FoeMove[] ALL = values();
 

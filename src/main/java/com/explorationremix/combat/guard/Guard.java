@@ -3,6 +3,9 @@ package com.explorationremix.combat.guard;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.combat.Jaws;
 import com.explorationremix.combat.Stagger;
+import com.explorationremix.combat.foes.ArmedRules;
+import com.explorationremix.combat.foes.FoeArms;
+import com.explorationremix.combat.foes.FoeNet;
 import com.explorationremix.combat.swing.Weapons;
 import com.explorationremix.mixin.accessor.ProjectileAccessor;
 import com.explorationremix.registry.ERSounds;
@@ -11,6 +14,7 @@ import com.explorationremix.rune.effect.RuneFx;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -55,7 +59,9 @@ import java.util.UUID;
  * knocks rune energy loose as a full hit would; a parried arrow flies back at its shooter, and a parried bottle (a
  * witch's, 0.23.8) at its thrower, caught as it breaks on or beside the player. A boss's blows can't be
  * taken on a blade. Held in a Mossback's jaws, no guard goes up at all, and one already up comes down (2026-12-02,
- * {@link Jaws}). A shield in the other hand still blocks everything, the vanilla way.
+ * {@link Jaws}). An armed mob's strong attack (0.33.4, combat.foes.ArmedRules) breaks a guard that doesn't parry it: two
+ * thirds of it land, the guard is knocked down and can't go up again for half a second. A shield in the other hand
+ * still blocks everything, the vanilla way.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
 public final class Guard {
@@ -67,6 +73,8 @@ public final class Guard {
     @Nullable private static ServerPlayer blocking;
     @Nullable private static DamageSource blockingSource;
     private static long blockingTick = Long.MIN_VALUE;
+    /** The blow being taken now broke the guard (a strong one): more of it lands, and it pushes in full. */
+    private static boolean blockingBroken;
     /** A blocked arrow's third is being dealt: not taken on the blade again. */
     private static boolean dealing;
 
@@ -82,6 +90,8 @@ public final class Guard {
     /** The player's game: their sword goes up in guard (never in a Mossback's jaws: their game knows, but may not yet). */
     public static void raise(ServerPlayer p) {
         if (!p.isAlive() || p.isSpectator() || p.isUsingItem() || !Weapons.guards(p.getMainHandItem()) || Jaws.held(p)) return;
+        // knocked down by a strong blow a moment ago (their game knows, but may not yet)
+        if (GuardRules.locked(state(p), p.level().getGameTime())) return;
         p.startUsingItem(InteractionHand.MAIN_HAND);
         if (!guarding(p)) return;
         GuardRules.raise(state(p), p.level().getGameTime());
@@ -130,22 +140,25 @@ public final class Guard {
         blocking = p;
         blockingSource = src;
         blockingTick = now;
-        blockFx(p, attacker.getEyePosition(), e.getAmount());
+        // an armed mob's strong attack (0.33.4) breaks the guard that didn't parry it
+        blockingBroken = FoeArms.strongBlow(attacker);
+        if (blockingBroken) breakGuard(p, attacker, now);
+        else blockFx(p, attacker.getEyePosition(), e.getAmount());
     }
 
-    /** A blocked blow does a third of its damage, and wears the blade. */
+    /** A blocked blow does a third of its damage (two thirds through a broken guard), and wears the blade. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void hurt(LivingHurtEvent e) {
         if (blocking == null || blockingSource == null || e.getEntity() != blocking || e.getSource() != blockingSource) return;
-        e.setAmount(GuardRules.blocked(e.getAmount()));
+        e.setAmount(blockingBroken ? e.getAmount() * ArmedRules.BROKEN_KEEPS : GuardRules.blocked(e.getAmount()));
         blockingSource = null;
         wear(blocking);
     }
 
-    /** And pushes half as hard (the blow's own push, and its weapon's knockback). */
+    /** And pushes half as hard (the blow's own push, and its weapon's knockback); through a broken guard, in full. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void knockBack(LivingKnockBackEvent e) {
-        if (blocking != null && e.getEntity() == blocking && blocking.level().getGameTime() == blockingTick) {
+        if (blocking != null && !blockingBroken && e.getEntity() == blocking && blocking.level().getGameTime() == blockingTick) {
             e.setStrength(e.getStrength() * GuardRules.BLOCK_PUSH);
         }
     }
@@ -240,6 +253,21 @@ public final class Guard {
                 0.9F + p.getRandom().nextFloat() * 0.2F);
     }
 
+    /**
+     * A strong blow breaks the guard (an armed mob's, 0.33.4): the blade knocked aside with a crack, the guard down and
+     * held down a moment (the player's game is told, so it doesn't raise it again at once).
+     */
+    private static void breakGuard(ServerPlayer p, LivingEntity attacker, long now) {
+        Vec3 at = blade(p);
+        RuneFx.block(p.serverLevel(), at, attacker.getEyePosition().subtract(at), 1.0F, p.getId());
+        p.level().playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 0.9F, 0.85F + p.getRandom().nextFloat() * 0.1F);
+        p.level().playSound(null, at.x, at.y, at.z, ERSounds.GUARD_BLOCK.get(), SoundSource.PLAYERS, 1.0F, 0.75F);
+        p.stopUsingItem();
+        GuardRules.lock(state(p), now, ArmedRules.GUARD_LOCK);
+        FoeNet.lock(p, 0, ArmedRules.GUARD_LOCK);
+        if (FoeArms.TRACE) ExplorationRemix.LOGGER.info("[armed] t{} {}'s guard broken by {}", now, p.getName().getString(), attacker.getId());
+    }
+
     /** An arrow glances off the blade (it falls away, as off a shield); a third of it still gets through. */
     private static void blockArrow(ServerPlayer p, DamageSource src, float amount, AbstractArrow arrow) {
         blockFx(p, arrow.position().subtract(arrow.getDeltaMovement().scale(4.0)), amount);
@@ -247,6 +275,7 @@ public final class Guard {
         blocking = p;
         blockingSource = null;
         blockingTick = p.level().getGameTime();
+        blockingBroken = false;
         dealing = true;
         try {
             p.hurt(src, GuardRules.blocked(amount));
@@ -341,6 +370,7 @@ public final class Guard {
         if (e.phase != TickEvent.Phase.END) return;
         blocking = null;
         blockingSource = null;
+        blockingBroken = false;
     }
 
     @SubscribeEvent
