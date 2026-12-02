@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /**
- * A skeleton's (or a stray's) fight, bow or not. With a bow it keeps its quarry in sight from up to
+ * A skeleton's (or a stray's, or a wither skeleton's) fight, bow or not. With a bow it keeps its quarry in sight from up to
  * {@link FoeRules#BOW_RANGE}, stepping back from one nearer than {@link FoeRules#BACK_OFF} and to the sides as vanilla's
  * do; each draw has a tell {@link FoeRules#SHOT_TELL} ticks before the arrow goes (the string creaks, a glint at the
  * bow: time to raise a guard and turn it back), and the arrow is aimed where a moving player will be
@@ -194,7 +194,8 @@ final class FoeBowGoal extends FoeFight {
         double flat = Math.sqrt(dx * dx + dz * dz);
         // vanilla's arc and spread (less on harder difficulties)
         arrow.shoot(dx, dy + flat * 0.2, dz, (float) FoeRules.ARROW_SPEED, (float) (14 - archer.level().getDifficulty().getId() * 4));
-        if (FoeKind.SKELETON.harder) arrow.setBaseDamage(arrow.getBaseDamage() * Foes.damage());
+        FoeKind k = FoeKind.of(archer);
+        if (k != null && k.harder) arrow.setBaseDamage(arrow.getBaseDamage() * Foes.damage());
         archer.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (archer.getRandom().nextFloat() * 0.4F + 0.8F));
         archer.level().addFreshEntity(arrow);
     }

@@ -51,6 +51,8 @@
     "foes.SlimeTouchMixin",
     "foes.EnderManHoldMixin",
     "foes.CrossbowTellMixin",
+    "foes.BrainCrossbowTellMixin",
+    "foes.BrainWalkHoldMixin",
     "foes.FoodHealingMixin"
   ],
   "client": [

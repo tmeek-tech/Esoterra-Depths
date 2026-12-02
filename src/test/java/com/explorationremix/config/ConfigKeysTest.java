@@ -243,6 +243,22 @@ class ConfigKeysTest {
         assertFalse(near.test(3));
     }
 
+    /**
+     * The Nether's armed mobs (0.34.0) are turned on and off in a list of their own, so a file written before, whose
+     * "kinds" list was written out in full, has them on; each list takes only its own kinds.
+     */
+    @Test
+    void theNethersFoesHaveTheirOwnList() {
+        ForgeConfigSpec.ValueSpec kinds = spec(WORLD, "foes.kinds"), nether = spec(WORLD, "foes.netherKinds");
+        assertEquals(List.of("zombie", "skeleton", "spider", "cave_spider", "creeper", "enderman", "witch", "slime", "pillager", "vindicator"),
+                kinds.getDefault());
+        assertEquals(List.of("wither_skeleton", "zombified_piglin", "piglin", "piglin_brute"), nether.getDefault());
+        assertTrue(kinds.test(List.of("zombie", "vindicator")));
+        assertFalse(kinds.test(List.of("zombie", "piglin")), "a Nether kind in the overworld's list");
+        assertTrue(nether.test(List.of("piglin_brute")));
+        assertFalse(nether.test(List.of("piglin", "zombie")), "an overworld kind in the Nether's list");
+    }
+
     @Test
     void nothingSaysNotBuilt() {
         List<String> comments = new ArrayList<>();

@@ -30,6 +30,7 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -51,8 +52,9 @@ import java.util.function.Supplier;
 
 /**
  * Vanilla's hostile mobs fight the new way (0.23.8, Taran 2026-11-27: "make vanilla hostile mobs harder and give them
- * better animations"). As each one joins a world it gets a quarter more health and half again the blow, and its attack
- * goal is swapped for one of ours: every blow now winds up first (the mob's own voice, a rush of air, a glint at its
+ * better animations"; the Nether's wither skeletons, piglins, zombified piglins and brutes too since 0.34.0). As each one
+ * joins a world it gets a quarter more health and half again the blow, and its attack goal is swapped for one of ours
+ * (a piglin's, whose mind is a brain, gets one beside it, see {@link FoeBrainGoal}): every blow now winds up first (the mob's own voice, a rush of air, a glint at its
  * eyes, and a pose its body takes, see client.foes), so it can be parried, blocked, stepped out of, or stopped by a
  * strong attack, as the cave hunters' are; each kind has one move of its own; and a group takes turns at its quarry
  * ({@link FoeTurns}) while the rest circle it.
@@ -82,7 +84,7 @@ public final class Foes {
 
     public static boolean enabled(FoeKind k) {
         try {
-            return ERConfig.INSTANCE.foesEnabled.get() && ERConfig.INSTANCE.foesKinds.get().contains(k.key);
+            return ERConfig.INSTANCE.foesEnabled.get() && (k.nether ? ERConfig.INSTANCE.foesNetherKinds : ERConfig.INSTANCE.foesKinds).get().contains(k.key);
         } catch (IllegalStateException notLoaded) {
             return true;
         }
@@ -168,16 +170,20 @@ public final class Foes {
     }
 
     /**
-     * A pillager about to loose a bolt at its quarry ({@link FoeRules#SHOT_TELL} ticks from now, see the mixin on the
-     * crossbow goal): the tell at its crossbow, as a skeleton's shot has.
+     * A pillager, or a piglin (0.34.0), about to loose a bolt at its quarry ({@link FoeRules#SHOT_TELL} ticks from now,
+     * see the mixins on the crossbow goal and on the piglin's brain's crossbow behaviour): the tell at its crossbow, as a
+     * skeleton's shot has.
      */
     public static void boltTell(Mob m) {
-        if (m.level().isClientSide || m.getType() != EntityType.PILLAGER || !enabled(FoeKind.PILLAGER)) return;
+        if (m.level().isClientSide) return;
+        FoeKind k = FoeKind.of(m);
+        if (k != FoeKind.PILLAGER && k != FoeKind.PIGLIN || !enabled(k)) return;
         LivingEntity t = m.getTarget();
         if (t == null || !m.getSensing().hasLineOfSight(t)) return;
         Vec3 at = m.getEyePosition().add(m.getViewVector(1.0F).scale(0.8)).add(0.0, -0.3, 0.0);
         tellAt(m, at, t.getEyePosition().subtract(at), 1.2F);
         phase(m, FoeMove.BOLT, FoeMove.Phase.WINDUP, FoeRules.SHOT_TELL + 1);
+        if (FoeArms.TRACE) FoeArms.trace(m, "bolt tell at %s", t.getName().getString());
     }
 
     /** Whether {@code m}'s wind-up was interrupted since it last asked (once). */
@@ -216,6 +222,7 @@ public final class Foes {
         if (m.getType() == EntityType.CAVE_SPIDER) return 0.6F;
         if (m.getType() == EntityType.SPIDER || m.getType() == EntityType.SLIME) return 0.8F;
         if (m.getType() == EntityType.ENDERMAN) return 1.15F;
+        if (m.getType() == EntityType.WITHER_SKELETON) return 1.1F;
         return 1.0F;
     }
 
@@ -233,6 +240,10 @@ public final class Foes {
         if (t == EntityType.WITCH) return SoundEvents.WITCH_CELEBRATE;
         if (t == EntityType.VINDICATOR) return SoundEvents.VINDICATOR_AMBIENT;
         if (t == EntityType.SLIME) return SoundEvents.SLIME_SQUISH;
+        if (t == EntityType.WITHER_SKELETON) return SoundEvents.WITHER_SKELETON_AMBIENT;
+        if (t == EntityType.ZOMBIFIED_PIGLIN) return SoundEvents.ZOMBIFIED_PIGLIN_ANGRY;
+        if (t == EntityType.PIGLIN) return SoundEvents.PIGLIN_ANGRY;
+        if (t == EntityType.PIGLIN_BRUTE) return SoundEvents.PIGLIN_BRUTE_ANGRY;
         return null;
     }
 
@@ -297,11 +308,11 @@ public final class Foes {
     static void goals(Mob mob, FoeKind k) {
         if (!(mob instanceof PathfinderMob pm)) return;
         switch (k) {
-            case ZOMBIE -> {
+            case ZOMBIE, ZOMBIFIED_PIGLIN -> {
                 Predicate<LivingEntity> ok = mob instanceof Drowned d ? d::okTarget : null;
                 swap(mob, g -> g instanceof ZombieAttackGoal, 2, () -> new FoeMeleeGoal(pm, FoeRules.ZOMBIE, 1.0, ok, false));
             }
-            case SKELETON -> {
+            case SKELETON, WITHER_SKELETON -> {
                 if (mob instanceof AbstractSkeleton s) reassessed(s);
             }
             case SPIDER, CAVE_SPIDER -> swap(mob, g -> g instanceof LeapAtTargetGoal || g instanceof MeleeAttackGoal, 3,
@@ -314,6 +325,11 @@ public final class Foes {
                 if (mob instanceof Witch w) swap(mob, g -> g instanceof RangedAttackGoal, 2, () -> new FoeThrowGoal(w));
             }
             case VINDICATOR -> swap(mob, g -> g instanceof MeleeAttackGoal, 4, () -> new FoeMeleeGoal(pm, FoeRules.VINDICATOR, 1.0, null, false));
+            // their minds are brains, with no goals of their own: ours is added, and fights for the brain while it has a
+            // quarry and a blade in hand (FoeBrainGoal)
+            case PIGLIN, PIGLIN_BRUTE -> {
+                if (mob instanceof AbstractPiglin p) swap(mob, g -> false, 2, () -> new FoeBrainGoal(p));
+            }
             default -> {}
         }
     }
@@ -345,7 +361,10 @@ public final class Foes {
 
     @SubscribeEvent
     public static void livingTick(LivingEvent.LivingTickEvent e) {
-        if (e.getEntity() instanceof Slime s && !s.level().isClientSide && s.getType() == EntityType.SLIME) FoeSlimes.tick(s);
+        LivingEntity en = e.getEntity();
+        if (en.level().isClientSide) return;
+        if (en instanceof Slime s && s.getType() == EntityType.SLIME) FoeSlimes.tick(s);
+        else if (en instanceof AbstractPiglin p) FoeBrainGoal.holdSwing(p);
     }
 
     /** How much of a leap's speed along {@code e} keeps after the tick it sets off in ({@link FoeRules#firstDrag}). */
