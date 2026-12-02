@@ -12,6 +12,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** How a mob fights with a blade in hand (0.33.4, Taran 2026-12-02), as the cards' recommended answers have it. */
 class ArmedRulesTest {
+    /**
+     * The Nether's (0.34.0, the card "Nether toughness": as the overworld's): wither skeletons, zombified piglins and
+     * piglins hit half as hard again, brutes keep their blows as vindicators do; all four fight with the blade in hand.
+     */
+    @Test
+    void theNethersArmedMobsAreAsTheOverworlds() {
+        for (FoeKind k : new FoeKind[]{FoeKind.WITHER_SKELETON, FoeKind.ZOMBIFIED_PIGLIN, FoeKind.PIGLIN, FoeKind.PIGLIN_BRUTE}) {
+            assertTrue(k.nether && k.armed, k + "");
+        }
+        assertTrue(FoeKind.WITHER_SKELETON.harder && FoeKind.ZOMBIFIED_PIGLIN.harder && FoeKind.PIGLIN.harder);
+        assertFalse(FoeKind.PIGLIN_BRUTE.harder);
+        assertEquals(FoeKind.VINDICATOR.harder, FoeKind.PIGLIN_BRUTE.harder);
+        for (FoeKind k : FoeKind.values()) {
+            if (!k.nether) assertEquals(k == FoeKind.ZOMBIE || k == FoeKind.SKELETON || k == FoeKind.VINDICATOR, k.armed, k + "");
+            assertEquals(k, FoeKind.byKey(k.key));
+        }
+        // a wither skeleton's or a piglin's stone or golden sword: vanilla's 8 on Normal, half again, a cut 60% of it
+        double blow = 8.0 * FoeRules.DAMAGE;
+        assertEquals(12.0, blow * ArmedRules.damage(FoeMove.THRUST), 1.0E-9);
+        assertEquals(7.2, blow * ArmedRules.damage(FoeMove.SLASH), 1.0E-9);
+        // a brute's golden axe: vanilla's 13, as it was
+        assertEquals(13.0, 13.0 * ArmedRules.damage(FoeMove.HEAVE), 1.0E-9);
+    }
+
     /** A turn's opening, played out as the fight does: a strong attack about one turn in three, never two running. */
     @Test
     void aboutOneTurnInThreeIsAStrongAttack() {

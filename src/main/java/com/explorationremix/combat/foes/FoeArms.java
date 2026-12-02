@@ -36,7 +36,9 @@ import javax.annotation.Nullable;
  * <p>
  * Zombies (husks, zombie villagers and drowned too), skeletons and strays, and vindicators fight this way with whatever
  * sword or axe is in their main hand (another mod's too, and one they picked up); with anything else, or nothing, they
- * fight as before. Mobs get their blades as vanilla gives them (the card's recommended answer).
+ * fight as before. Mobs get their blades as vanilla gives them (the card's recommended answer). Since 0.34.0 the Nether's
+ * too: wither skeletons with their stone swords, zombified piglins and piglins with golden ones, brutes with golden axes,
+ * whoever they fight (each other and hoglins too, the card's answer).
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
 public final class FoeArms {
@@ -72,8 +74,7 @@ public final class FoeArms {
     @Nullable
     public static ArmedRules.Style style(Mob mob) {
         FoeKind k = FoeKind.of(mob);
-        if (k != FoeKind.ZOMBIE && k != FoeKind.SKELETON && k != FoeKind.VINDICATOR) return null;
-        if (!on() || !Foes.enabled(k)) return null;
+        if (k == null || !k.armed || !on() || !Foes.enabled(k)) return null;
         return style(mob.getMainHandItem());
     }
 

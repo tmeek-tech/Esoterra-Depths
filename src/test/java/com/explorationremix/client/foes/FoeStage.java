@@ -1,5 +1,7 @@
 package com.explorationremix.client.foes;
 
+import com.explorationremix.client.combat.BladeGrip;
+
 import com.explorationremix.combat.foes.FoeKind;
 import com.explorationremix.combat.foes.FoeMove;
 import com.explorationremix.creature.body.SoftRaster;
@@ -12,6 +14,8 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.IllagerModel;
+import net.minecraft.client.model.PiglinModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.SkeletonModel;
 import net.minecraft.client.model.SpiderModel;
 import net.minecraft.client.model.WitchModel;
@@ -49,7 +53,7 @@ final class FoeStage {
         Body(FoeKind kind, EntityModel<?> model, ModelPart[] drawn, String texture, float scale) {
             this.kind = kind;
             this.model = model;
-            this.drawn = drawn;
+            this.drawn = drawn != null ? drawn : parts((HumanoidModel<?>) model);
             this.texture = texture;
             this.scale = scale;
             model.young = false;
@@ -77,6 +81,9 @@ final class FoeStage {
         return switch (k) {
             case ZOMBIE -> humanoid(k, new ZombieModel(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 64).bakeRoot()), "zombie/zombie");
             case SKELETON -> humanoid(k, new SkeletonModel(SkeletonModel.createBodyLayer().bakeRoot()), "skeleton/skeleton");
+            case WITHER_SKELETON -> new Body(k, new SkeletonModel(SkeletonModel.createBodyLayer().bakeRoot()), null, "skeleton/wither_skeleton", 1.2F);
+            case PIGLIN, PIGLIN_BRUTE, ZOMBIFIED_PIGLIN -> humanoid(k, new PiglinModel(LayerDefinition.create(PiglinModel.createMesh(CubeDeformation.NONE), 64, 64).bakeRoot()),
+                    k == FoeKind.PIGLIN ? "piglin/piglin" : k == FoeKind.PIGLIN_BRUTE ? "piglin/piglin_brute" : "piglin/zombified_piglin");
             case ENDERMAN -> humanoid(k, new EndermanModel(EndermanModel.createBodyLayer().bakeRoot()), "enderman/enderman");
             case VINDICATOR, PILLAGER -> {
                 IllagerModel m = new IllagerModel(IllagerModel.createBodyLayer().bakeRoot());
@@ -99,7 +106,16 @@ final class FoeStage {
     }
 
     private static Body humanoid(FoeKind k, HumanoidModel<?> h, String texture) {
-        return new Body(k, h, new ModelPart[]{h.head, h.hat, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg}, texture, 1.0F);
+        return new Body(k, h, parts(h), texture, 1.0F);
+    }
+
+    /** A humanoid's parts that are drawn: a piglin's outer layer (sleeves, trousers, jerkin) too. */
+    private static ModelPart[] parts(HumanoidModel<?> h) {
+        if (h instanceof PlayerModel<?> p) {
+            return new ModelPart[]{h.head, h.hat, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg, p.jacket, p.rightSleeve, p.leftSleeve,
+                    p.rightPants, p.leftPants};
+        }
+        return new ModelPart[]{h.head, h.hat, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg};
     }
 
     // ------------------------------------------------------------------------------------------------ vanilla's own animation
@@ -109,14 +125,32 @@ final class FoeStage {
         Body b = m.body;
         FoePoses.Drive d = m.d;
         float pos = d.pos, walk = d.walk, age = m.age, yaw = m.headYaw * Mth.DEG_TO_RAD, pitch = m.headPitch * Mth.DEG_TO_RAD;
-        switch (b.kind) {
-            case ZOMBIE, SKELETON, ENDERMAN -> {
+        FoeKind body = FoePoses.bodyOf(b.kind);
+        switch (body) {
+            case ZOMBIE, SKELETON, ENDERMAN, PIGLIN -> {
                 HumanoidModel<?> h = (HumanoidModel<?>) b.model;
-                boolean bow = b.kind == FoeKind.SKELETON && d.aggressive && d.bow;
+                boolean bow = body == FoeKind.SKELETON && d.aggressive && d.bow;
                 humanoid(h, pos, walk, age, yaw, pitch, bow);
-                if (b.kind == FoeKind.ZOMBIE) raisedArms(h.rightArm, h.leftArm, -Mth.PI / (d.aggressive ? 1.5F : 2.25F), age);
-                if (b.kind == FoeKind.SKELETON && d.aggressive && !d.bow) raisedArms(h.rightArm, h.leftArm, -Mth.HALF_PI, age);
-                if (b.kind == FoeKind.ENDERMAN) enderman(h);
+                if (body == FoeKind.ZOMBIE) raisedArms(h.rightArm, h.leftArm, -Mth.PI / (d.aggressive ? 1.5F : 2.25F), age);
+                if (body == FoeKind.SKELETON && d.aggressive && !d.bow) raisedArms(h.rightArm, h.leftArm, -Mth.HALF_PI, age);
+                if (body == FoeKind.ENDERMAN) enderman(h);
+                if (body == FoeKind.PIGLIN && d.aggressive && d.armed != 0) {
+                    // its blade up (vanilla's swingWeaponDown, between blows)
+                    h.rightArm.zRot = 0.0F;
+                    h.leftArm.zRot = 0.0F;
+                    h.rightArm.yRot = 0.15707964F;
+                    h.leftArm.yRot = -0.15707964F;
+                    h.rightArm.xRot = -1.8849558F + Mth.cos(age * 0.09F) * 0.15F;
+                    h.leftArm.xRot = Mth.cos(age * 0.19F) * 0.5F;
+                    bobArms(h.rightArm, h.leftArm, age);
+                }
+                if (h instanceof PlayerModel<?> p) {
+                    p.leftSleeve.copyFrom(h.leftArm);
+                    p.rightSleeve.copyFrom(h.rightArm);
+                    p.leftPants.copyFrom(h.leftLeg);
+                    p.rightPants.copyFrom(h.rightLeg);
+                    p.jacket.copyFrom(h.body);
+                }
             }
             case VINDICATOR, PILLAGER -> {
                 ModelPart root = b.root(), head = root.getChild("head");
@@ -338,10 +372,10 @@ final class FoeStage {
             this.old = old;
             this.motion = new FoeMotion(new FoeMotion.Traits(FoeMotion.Traits.mix(seed)));
             this.d = old ? new FoePoses.Drive() : motion.d;
-            d.kind = k;
-            d.hipPx = FoePoses.hipPx(k);
-            d.legPx = FoePoses.legPx(k);
-            d.footPx = FoePoses.footPx(k);
+            d.kind = FoePoses.bodyOf(k);
+            d.hipPx = FoePoses.hipPx(d.kind);
+            d.legPx = FoePoses.legPx(d.kind);
+            d.footPx = FoePoses.footPx(d.kind);
             d.px = body.scale / 16.0F;
         }
 
@@ -495,20 +529,23 @@ final class FoeStage {
      * (item/handheld: turned 0, -90 and 55 degrees, 4 px out of the fist, at 0.85): its sprite a pixel deep, each pixel
      * a box of its own colour, in the hand of {@code arm} as last posed.
      */
-    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out) { held(mob, arm, left, sprite, out, 0.0F); }
+    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out) { held(mob, arm, left, sprite, out, new float[3]); }
 
-    /** The same, the item turned {@code turn} in the fist as ItemInHandLayerMixin turns a swinging blade (radians). */
-    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out, float turn) {
+    /**
+     * The same, the item turned in the fist as ItemInHandLayerMixin turns a swinging blade ({@code grip}: wrist, turn and
+     * roll, radians; BladeGrip). Either hand's item is placed alike: vanilla mirrors the left hand's transform
+     * (item/handheld's thirdperson_lefthand, 0, 90, -55) back to the right's as it applies it.
+     */
+    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out, float[] grip) {
         PoseStack ps = mob.ps;
         ps.pushPose();
         arm.translateAndRotate(ps);
         ps.mulPose(Axis.XP.rotationDegrees(-90.0F));
         ps.mulPose(Axis.YP.rotationDegrees(180.0F));
         ps.translate((left ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
-        if (turn != 0.0F) ps.mulPose(Axis.XP.rotation(turn));
-        float s = left ? -1.0F : 1.0F;
+        BladeGrip.apply(ps, grip[0], grip[1], grip[2]);
         ps.translate(0.0F, 4.0F / 16.0F, 0.5F / 16.0F);
-        ps.mulPose(new Quaternionf().rotationXYZ(0.0F, s * -90.0F * Mth.DEG_TO_RAD, s * 55.0F * Mth.DEG_TO_RAD));
+        ps.mulPose(new Quaternionf().rotationXYZ(0.0F, -90.0F * Mth.DEG_TO_RAD, 55.0F * Mth.DEG_TO_RAD));
         ps.scale(0.85F, 0.85F, 0.85F);
         ps.translate(-0.5F, -0.5F, -0.5F);
         Matrix4f m = ps.last().pose();

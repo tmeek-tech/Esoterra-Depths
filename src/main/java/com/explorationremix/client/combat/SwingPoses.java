@@ -63,8 +63,8 @@ public final class SwingPoses {
         // the other arm follows the body round
         ModelPart other = right ? m.leftArm : m.rightArm;
         other.yRot += w * by;
-        if (s.kind == SwingKind.JUMP && s.weapon.slam()) {
-            // an axe's slam: both hands on the handle, the other arm the swinging one's mirror, as far as the slam's own
+        if (twoHanded(s)) {
+            // an axe's slam or heave: both hands on the handle, the other arm the swinging one's mirror, as far as its own
             // wind-up has risen (it began as a light swing, one-handed)
             float tau = s.cancelAt >= 0.0F ? s.cancelAt - s.start : Math.max(0.0F, now - s.start);
             float k = w * SwingAnim.easeOut(SwingAnim.risen(s.shape(), tau));
@@ -87,17 +87,25 @@ public final class SwingPoses {
         }
     }
 
+    /**
+     * Whether swing {@code s} is held in both hands from its rise: an axe's slam, and its strong attack, the heave
+     * (Taran 2026-12-02, the card "player axe strong").
+     */
+    static boolean twoHanded(SwingClient.Swing s) {
+        return s.weapon.slam() && (s.kind == SwingKind.JUMP || s.kind == SwingKind.STRONG);
+    }
+
     /** An axe's slam bends the body as a crouch does (model units): the body and shoulders drop, the head more, the hips go back. */
     static final float BEND_BODY = 3.2F, BEND_HEAD = 4.2F, BEND_HIPS = 3.9F;
 
     /**
-     * Whether player {@code p} holds their axe in both hands now (its slam raised, or coming down), so that whatever
-     * they hold in the other hand is put away for a moment (as it dips out of view in first person).
+     * Whether player {@code p} holds their axe in both hands now (its slam or its heave raised, or coming down), so that
+     * whatever they hold in the other hand is put away for a moment (as it dips out of view in first person).
      */
     public static boolean bothHands(Player p) {
         if (p.isPassenger() || p.isFallFlying() || p.isSwimming() || GuardClient.guarding(p)) return false;
         SwingClient.Swing s = SwingClient.swing(p.getId());
-        if (s == null || s.kind != SwingKind.JUMP || !s.weapon.slam() || s.cancelAt >= 0.0F) return false;
+        if (s == null || !twoHanded(s) || s.cancelAt >= 0.0F) return false;
         float now = SwingClient.now(Minecraft.getInstance().getFrameTime());
         if (s.over(now)) return false;
         float tau = Math.max(0.0F, now - s.start);
@@ -157,34 +165,42 @@ public final class SwingPoses {
     }
 
     /**
-     * How far (radians, about the arm's own side axis) the held blade turns in the fist of {@code e}'s {@code arm}, its
-     * arm raised {@code armX} (the model's turn): during a timed swing the blade comes round towards the line of the
-     * arm (all the way for a thrust, so the point drives forward; most of the way for a cut, which then reaches out
-     * along its sweep; less for the chop, which falls point first), easing back as the swing returns to rest. Zero
-     * for anything else.
+     * How the held blade is turned in the fist of {@code e}'s {@code arm}, its arm raised {@code armX} (the model's turn),
+     * into {@code out} (radians, as BladeGrip turns it: wrist, turn, roll). Its turn about the arm's own side axis: during
+     * a timed swing the blade comes round towards the line of the arm (all the way for a thrust, so the point drives
+     * forward; most of the way for a cut, which then reaches out along its sweep; less for the chop, which falls point
+     * first). Its roll about its own length: its edge leads the cut (2026-12-02). Both ease back as the swing returns to
+     * rest; nothing for anything else.
      */
-    public static float gripTurn(LivingEntity e, HumanoidArm arm, float armX) {
-        if (!(e instanceof Player p) || arm != p.getMainArm() || e.isPassenger() || e.isFallFlying() || e.isSwimming()) return 0.0F;
+    public static void grip(LivingEntity e, HumanoidArm arm, float armX, float[] out) {
+        out[0] = out[1] = out[2] = 0.0F;
+        if (!(e instanceof Player p) || arm != p.getMainArm() || e.isPassenger() || e.isFallFlying() || e.isSwimming()) return;
         float now = SwingClient.now(Minecraft.getInstance().getFrameTime());
         if (GuardClient.guarding(p)) {
             // in guard the blade rises from the fist past the other shoulder, as it sits in the hand
-            return GuardClient.raised(p, now) * (devGuard != null ? devGuard[3] : GUARD_GRIP);
+            out[1] = GuardClient.raised(p, now) * (devGuard != null ? devGuard[3] : GUARD_GRIP);
+            return;
         }
         SwingClient.Swing s = SwingClient.swing(p.getId());
-        if (s == null) return 0.0F;
-        if (s.over(now)) return 0.0F;
+        if (s == null) return;
+        if (s.over(now)) return;
         float w;
+        float tau = s.cancelAt >= 0.0F ? s.cancelAt - s.start : Math.max(0.0F, now - s.start);
         if (s.cancelAt >= 0.0F) {
             w = 1.0F - SwingAnim.smooth(Mth.clamp((now - s.cancelAt) / SwingClient.CANCEL_EASE, 0.0F, 1.0F));
         } else {
-            w = SwingAnim.bodyWeight(s.shape(), Math.max(0.0F, now - s.start));
+            w = SwingAnim.bodyWeight(s.shape(), tau);
         }
-        if (w <= 0.0F) return 0.0F;
-        if (s.kind == SwingKind.JUMP && s.weapon.slam()) {
-            // an axe's slam: raised with its head back over the shoulders, then driven down into the ground ahead
-            float tau = s.cancelAt >= 0.0F ? s.cancelAt - s.start : Math.max(0.0F, now - s.start);
+        if (w <= 0.0F) return;
+        Body b = bodyAt(s, tau);
+        float side = p.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+        out[0] = w * side * b.wrist();
+        out[2] = w * side * b.roll();
+        if (twoHanded(s)) {
+            // an axe's slam or heave: raised with its head back over the shoulders, then driven down into the ground ahead
             float light = (s.lightCombo >= s.weapon.chain() - 1 ? 0.55F : 0.75F) * armX;
-            return w * SwingAnim.slamGrip(s.shape(), tau, light);
+            out[1] = w * SwingAnim.slamGrip(s.shape(), tau, light);
+            return;
         }
         float k = switch (s.kind) {
             case STRONG -> 1.0F;
@@ -192,7 +208,7 @@ public final class SwingPoses {
             case JUMP -> 0.6F;
             default -> s.combo >= s.weapon.chain() - 1 ? 0.55F : 0.75F;
         };
-        return w * k * armX;
+        out[1] = w * k * armX;
     }
 
     /** How far the blade turns in the fist in guard (radians, the same way as a swing's turn): held as it sits. */

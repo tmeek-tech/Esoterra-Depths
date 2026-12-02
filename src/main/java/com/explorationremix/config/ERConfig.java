@@ -65,7 +65,7 @@ public final class ERConfig {
     // 0.23.8: vanilla's hostile mobs fight the new way (combat.foes), and players heal after a while unhurt
     // (combat.recovery), read while the server runs.
     public final ForgeConfigSpec.BooleanValue foesEnabled, foesStrikeTogether, foesGlint, foesArmed, foesArmedGuard;
-    public final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> foesKinds;
+    public final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> foesKinds, foesNetherKinds;
     public final ForgeConfigSpec.DoubleValue foesDamage, foesHealth, foesWindup;
     public final ForgeConfigSpec.IntValue foesStrikers, foesArchers;
     public final ForgeConfigSpec.BooleanValue recoveryEnabled, recoveryReplacesFoodHealing, recoveryOnlyBlows;
@@ -334,15 +334,22 @@ public final class ERConfig {
                 "and a sound, so it can be parried or stepped out of; each kind has a move of its own (zombies lunge into a slam, skeletons",
                 "aim ahead, back off and kick, spiders crouch and pounce and drop from above, creepers rush once lit, endermen blink behind",
                 "you, witches' bottles can be parried back, big slimes hurt only where they slam down); a group circles you and takes turns.",
-                "The Nether's and the End's mobs are untouched. Read while the server runs; stats change as mobs load.").push("foes");
+                "Of the Nether's, wither skeletons, piglins, zombified piglins and piglin brutes do too (0.34.0); its others and the End's",
+                "are untouched. Read while the server runs; stats change as mobs load.").push("foes");
         foesEnabled = b.comment("Have vanilla's hostile mobs fight the new way. Off: as vanilla made them (mobs already loaded keep their new",
                 "fight until they unload).").define("enabled", true);
         foesKinds = b.comment("The kinds that do: zombie (husks, zombie villagers, drowned too), skeleton (strays too), spider, cave_spider,",
                 "creeper, enderman, witch, slime, pillager, vindicator.").defineList("kinds",
-                java.util.Arrays.stream(com.explorationremix.combat.foes.FoeKind.values()).map(k -> k.key).toList(),
-                o -> o instanceof String str && com.explorationremix.combat.foes.FoeKind.byKey(str) != null);
-        foesDamage = b.comment("Their blows (and skeletons' arrows) are this much harder; vindicators, pillagers, witches and creepers stay as",
-                "they were.").defineInRange("damage", com.explorationremix.combat.foes.FoeRules.DAMAGE, 0.25, 4.0);
+                java.util.Arrays.stream(com.explorationremix.combat.foes.FoeKind.values()).filter(k -> !k.nether).map(k -> k.key).toList(),
+                o -> o instanceof String str && com.explorationremix.combat.foes.FoeKind.byKey(str) != null
+                        && !com.explorationremix.combat.foes.FoeKind.byKey(str).nether);
+        foesNetherKinds = b.comment("And of the Nether's (0.34.0): wither_skeleton, zombified_piglin, piglin (a crossbow's bolt gets a tell too),",
+                "piglin_brute.").defineList("netherKinds",
+                java.util.Arrays.stream(com.explorationremix.combat.foes.FoeKind.values()).filter(k -> k.nether).map(k -> k.key).toList(),
+                o -> o instanceof String str && com.explorationremix.combat.foes.FoeKind.byKey(str) != null
+                        && com.explorationremix.combat.foes.FoeKind.byKey(str).nether);
+        foesDamage = b.comment("Their blows (and skeletons' arrows) are this much harder; vindicators, piglin brutes, pillagers, witches and",
+                "creepers stay as they were.").defineInRange("damage", com.explorationremix.combat.foes.FoeRules.DAMAGE, 0.25, 4.0);
         foesHealth = b.comment("They have this much more health.").defineInRange("health", com.explorationremix.combat.foes.FoeRules.HEALTH, 0.25, 4.0);
         foesWindup = b.comment("How long their wind-ups are (1: about half a second for a zombie's slam).").defineInRange("windup", 1.0, 0.3, 3.0);
         foesGlint = b.comment("A glint at a mob's eyes as it winds up (the sound and the pose come either way).").define("glint", true);
@@ -351,9 +358,9 @@ public final class ERConfig {
         foesStrikeTogether = b.comment("Mobs that reach a player at once wind up together instead of taking turns.").define("strikeTogether", false);
         foesArchers = b.comment("Most skeletons and strays shooting at one player at a time; the rest keep their distance and wait their turn,",
                 "first come first (0: no limit, each shoots at will).").defineInRange("archers", com.explorationremix.combat.foes.FoeRules.ARCHERS, 0, 16);
-        foesArmed = b.comment("Zombies, skeletons and vindicators with a sword or an axe in hand fight with it: chains of quick cuts and, about",
-                "one turn in three, a strong attack that breaks a guard it isn't parried by (0.33.4). Off: they fight as they",
-                "do bare-handed, the blade's damage still theirs.").define("armed", true);
+        foesArmed = b.comment("Zombies, skeletons, vindicators and the Nether's (wither skeletons, piglins, zombified piglins and brutes) with a",
+                "sword or an axe in hand fight with it: chains of quick cuts and, about one turn in three, a strong attack that breaks",
+                "a guard it isn't parried by (0.33.4). Off: they fight as they do bare-handed, the blade's damage still theirs.").define("armed", true);
         foesArmedGuard = b.comment("And with a sword they put up a guard to some of your light swings: they block about one in four (a third",
                 "lands) and parry about one in six (it stops your blow, throws you back a step, and they cut back at once). A strong",
                 "attack, a jump attack or an axe's slam breaks their guard.").define("armedGuard", true);
