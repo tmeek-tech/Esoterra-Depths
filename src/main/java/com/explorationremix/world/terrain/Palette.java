@@ -1011,7 +1011,8 @@ public final class Palette {
     /**
      * An oasis hollow's floors: sand (bare rock wherever open space lies right under a floor, so no sand hangs over air),
      * clay and sand round the spring; red sand in the badlands. Its walls and ceilings are the ground it is carved into
-     * ({@code HostRule}): sandstone in big blobs under deserts, terracotta under badlands.
+     * ({@code HostRule}): the desert's sandstone near the top, then ochrum in big blobs (sandstone before 0.33.1),
+     * terracotta under badlands.
      */
     public Rock oasis(int x, int y, int z, int above, int below, boolean wet, double shell, boolean red) {
         if (above > 1 || below <= 1) return null;

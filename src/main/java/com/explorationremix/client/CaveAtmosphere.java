@@ -58,6 +58,8 @@ public final class CaveAtmosphere {
             WASTELAND = key("wasteland"), ASH_HOLLOWS = key("ash_hollows"),
             CALDERA = key("caldera"), CAUSEWAY = key("causeway"), SCORIA_CANYONS = key("scoria_canyons"),
             SEEP_BEDS = key("seep_beds"), CHIMNEY_HALLS = key("chimney_halls"), VENT_DOMES = key("vent_domes");
+    /** Create's ochrum, the desert caves' blobs (0.33.1): it trickles dust in the oasis hollows as their sandstone does. */
+    private static final ResourceLocation OCHRUM = new ResourceLocation("create", "ochrum");
 
     /** The colour light from glowing blocks takes in a biome, and how strongly: {r, g, b, strength}. */
     private static final Map<ResourceKey<Biome>, float[]> LIGHT_TINT = new HashMap<>();
@@ -314,12 +316,13 @@ public final class CaveAtmosphere {
                 continue;
             }
             // Under a ceiling: water drips in the Deep Gardens and the upper caves; sand trickles from the oasis hollows'
-            // sandstone.
+            // sandstone, and ochre dust from their ochrum blobs (0.33.1), which took the deeper sandstone's place.
             if (random.nextFloat() < 0.02F && up.isFaceSturdy(level, above, net.minecraft.core.Direction.DOWN)) {
                 Holder<Biome> h = level.getBiome(p);
                 if (h.is(OASIS_HOLLOW)) {
                     if (up.is(net.minecraft.tags.BlockTags.SAND) || up.is(net.minecraft.world.level.block.Blocks.SANDSTONE)
-                            || up.is(net.minecraft.world.level.block.Blocks.RED_SANDSTONE) || up.is(net.minecraft.world.level.block.Blocks.SMOOTH_SANDSTONE))
+                            || up.is(net.minecraft.world.level.block.Blocks.RED_SANDSTONE) || up.is(net.minecraft.world.level.block.Blocks.SMOOTH_SANDSTONE)
+                            || OCHRUM.equals(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(up.getBlock())))
                         level.addParticle(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, up),
                                 p.getX() + 0.2 + random.nextDouble() * 0.6, p.getY() + 0.95, p.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
                 } else if (h.is(LANTERN_LAKE) || h.is(EMBER_GARDENS) || h.is(RUST_SPRINGS) || h.is(IVORY_ROOT_CAVERN) || h.is(SILVER_FERN_RIFT)
