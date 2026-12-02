@@ -874,25 +874,57 @@ public final class Palette {
     }
 
     /**
-     * The Ivory Root Cavern's rock round a lake (or a hall's lowest terrace) at {@code lake}: pale limestone and calcite,
-     * plain stone low on the walls.
+     * The Ivory Root Cavern's rock round a lake (or a hall's lowest terrace) at {@code lake}, with no lip under it (see
+     * {@link #ivory(int, int, int, int, int, boolean, double, boolean)}).
      */
     public Rock ivory(int x, int y, int z, int above, int below, boolean wet, double lake) {
+        return ivory(x, y, z, above, below, wet, lake, false);
+    }
+
+    /**
+     * The Ivory Root Cavern's rock round a lake (or a hall's lowest terrace) at {@code lake}. Since 0.33.6 (Taran,
+     * 2026-12-02: "Can you touch up the Ivory Root Caverns generation to make them look pretty?"): cream limestone treads
+     * with white calcite only along their lips ({@code lip}: a terrace's edge over a lower one, or a pool's rim; the white
+     * runs a block down the step under it in places), as rimstone lies round the pools of a limestone cave; pale pool
+     * beds; and walls of soft layers ({@link #ivoryLayer}). Until then every tread was white calcite and the walls cream
+     * and white in blotches, with plain stone low down.
+     */
+    public Rock ivory(int x, int y, int z, int above, int below, boolean wet, double lake, boolean lip) {
         double n = patch(x, y, z);
         boolean top = above <= 1;
         boolean floor = above <= 3;
-        boolean ceil = !floor && below <= 2;
-        // Pale limestone and calcite over deepslate, a pale shore around the turquoise lake.
         if (floor) {
-            if (wet) return n > 0.18 ? Rock.STONE : (n < -0.22 ? Rock.LIMESTONE : Rock.CALCITE);
-            if (top && y <= lake + 1) return Rock.CALCITE;
-            return n > 0.26 ? Rock.CALCITE : Rock.LIMESTONE;
+            // pale beds under the pools, so their water shows light
+            if (wet) return n > 0.3 ? Rock.LIMESTONE : Rock.CALCITE;
+            if (top) return lip || n > 0.36 ? Rock.CALCITE : Rock.LIMESTONE;
+            if (lip && above == 2 && n > -0.15) return Rock.CALCITE;
         }
-        double line = lake + 6 + 6 * wobN.noise2(x * 0.021, z * 0.021);
-        if (y < line) return vein(x, y, z, 0.024) ? Rock.HEMATITE : Rock.STONE;
-        boolean calcite = seam(x, y, z) || n > 0.24;
-        if (vein(x, y, z, 0.02)) return calcite ? Rock.CALCITE_HEMATITE : Rock.LIMESTONE_HEMATITE;
-        return calcite ? Rock.CALCITE : Rock.LIMESTONE;
+        return ivoryLayer(x, y, z, lake);
+    }
+
+    /** How thick the Ivory Root Cavern's layers are, in blocks, on average. */
+    static final double IVORY_LAYER = 5;
+
+    /**
+     * The Ivory Root Cavern's walls, ceilings and steps (0.33.6): soft layers of cream limestone about
+     * {@value #IVORY_LAYER} blocks thick, wavering a few blocks over a hundred and dipping gently over a few hundred, so
+     * none lies level; some with a thin white parting of calcite on top, some with a grey foot of stone, more of them low
+     * on the walls, near the floor and the water. Partings thicken and thin along their length and pinch out. Hematite
+     * veins through all of it, as before.
+     */
+    private Rock ivoryLayer(int x, int y, int z, double lake) {
+        int yn = ny(y);
+        double v = (yn + 3.0 * bandN.noise3(x * 0.011 + 21.7, yn * 0.02, z * 0.011 + 21.7)
+                + 7.0 * tiltN.noise2(x * 0.005 + 31.1, z * 0.005 + 31.1)) / IVORY_LAYER;
+        double k = Math.floor(v), f = v - k;
+        long h = Hashing.mix(seed ^ 0x49564F5259L, (int) k, 0, 0);
+        double w = 0.14 * bandN.noise3(x * 0.04 + 7.5, yn * 0.05, z * 0.04 + 7.5);
+        // grey feet: about one layer in four high up, most of them by the floor
+        double low = Math.max(0, Math.min(1, (lake + 9 - y) / 9.0));
+        boolean grey = Hashing.unit(Hashing.mix(h, 2, 0, 0)) < 0.25 + 0.5 * low && f < 0.3 + w;
+        boolean white = !grey && Hashing.unit(Hashing.mix(h, 1, 0, 0)) < 0.55 && f > 0.8 - w;
+        if (vein(x, y, z, 0.02)) return grey ? Rock.HEMATITE : white ? Rock.CALCITE_HEMATITE : Rock.LIMESTONE_HEMATITE;
+        return grey ? Rock.STONE : white ? Rock.CALCITE : Rock.LIMESTONE;
     }
 
     // ============================================================================================== entrances
