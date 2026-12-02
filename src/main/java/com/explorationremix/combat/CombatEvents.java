@@ -98,8 +98,9 @@ public final class CombatEvents {
             Swordplay.Landing swing = Swordplay.landing(p);
             boolean strong = swing != null && swing.strong(), finisher = swing != null && swing.finisher();
             boolean jump = swing != null && swing.jump();
-            // a heavy attack's own move (the thrust's lunge, the jump's fall) is not momentum: each has its own push
-            float momentum = strength >= 0.9F && !strong && !jump ? Poise.momentum(Fighters.closing(p, t)) : 0.0F;
+            // a heavy attack's own move (the thrust's lunge, the jump's fall) is not momentum: each has its own push; nor
+            // is a Mossback's yank of the player it holds in its jaws (2026-12-02)
+            float momentum = strength >= 0.9F && !strong && !jump && !Jaws.held(p) ? Poise.momentum(Fighters.closing(p, t)) : 0.0F;
             // a jump attack: a sword's, or an axe's slam (2026-12-01), harder from higher
             if (jump) amount *= Poise.jumpDamage(swing.drop(), swing.weapon().slam());
             else if (swing != null) amount *= Poise.swingDamage(strong, finisher);

@@ -1,9 +1,9 @@
 package com.explorationremix.combat.guard;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.combat.Jaws;
 import com.explorationremix.combat.Stagger;
 import com.explorationremix.combat.swing.Weapons;
-import com.explorationremix.creature.MossbackEntity;
 import com.explorationremix.mixin.accessor.ProjectileAccessor;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.rune.cast.CastService;
@@ -54,8 +54,8 @@ import java.util.UUID;
  * parried one (just after the guard went up) does nothing, throws the creature back a step and leaves it reeling, and
  * knocks rune energy loose as a full hit would; a parried arrow flies back at its shooter, and a parried bottle (a
  * witch's, 0.23.8) at its thrower, caught as it breaks on or beside the player. A boss's blows can't be
- * taken on a blade, nor a Mossback's shaking while it holds you.
- * A shield in the other hand still blocks everything, the vanilla way.
+ * taken on a blade. Held in a Mossback's jaws, no guard goes up at all, and one already up comes down (2026-12-02,
+ * {@link Jaws}). A shield in the other hand still blocks everything, the vanilla way.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
 public final class Guard {
@@ -79,9 +79,9 @@ public final class Guard {
 
     private static GuardRules.State state(ServerPlayer p) { return MAP.computeIfAbsent(p.getUUID(), u -> new GuardRules.State()); }
 
-    /** The player's game: their sword goes up in guard. */
+    /** The player's game: their sword goes up in guard (never in a Mossback's jaws: their game knows, but may not yet). */
     public static void raise(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator() || p.isUsingItem() || !Weapons.guards(p.getMainHandItem())) return;
+        if (!p.isAlive() || p.isSpectator() || p.isUsingItem() || !Weapons.guards(p.getMainHandItem()) || Jaws.held(p)) return;
         p.startUsingItem(InteractionHand.MAIN_HAND);
         if (!guarding(p)) return;
         GuardRules.raise(state(p), p.level().getGameTime());
@@ -105,6 +105,8 @@ public final class Guard {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void attacked(LivingAttackEvent e) {
         if (dealing || !(e.getEntity() instanceof ServerPlayer p) || e.getAmount() <= 0.0F || !guarding(p)) return;
+        // in a Mossback's jaws nothing is taken on the blade (the guard is on its way down: Jaws)
+        if (Jaws.held(p)) return;
         DamageSource src = e.getSource();
         if (src.is(DamageTypeTags.BYPASSES_SHIELD) || src.is(DamageTypeTags.IS_EXPLOSION) || src.is(DamageTypes.THORNS)
                 || src.is(DamageTypes.SONIC_BOOM)) return;
@@ -117,7 +119,7 @@ public final class Guard {
             return;
         }
         if (!(direct instanceof LivingEntity attacker) || src.getEntity() != attacker || src.is(DamageTypeTags.IS_PROJECTILE)) return;
-        if (attacker.getType().is(Tags.EntityTypes.BOSSES) || (attacker instanceof MossbackEntity m && m.held() == p)) return;
+        if (attacker.getType().is(Tags.EntityTypes.BOSSES)) return;
         if (!near(p, attacker) || !inFront(p, attacker)) return;
         long now = p.level().getGameTime();
         if (GuardRules.parries(state(p), now)) {
@@ -160,7 +162,7 @@ public final class Guard {
         }
         if (!(e.getProjectile() instanceof AbstractArrow arrow) || arrow.level().isClientSide()) return;
         if (!(e.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof ServerPlayer p) || !guarding(p)) return;
-        if (arrow.getPierceLevel() > 0 || !arrowInFront(p, arrow) || !GuardRules.parries(state(p), p.level().getGameTime())) return;
+        if (arrow.getPierceLevel() > 0 || !arrowInFront(p, arrow) || !GuardRules.parries(state(p), p.level().getGameTime()) || Jaws.held(p)) return;
         e.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
         turnBack(p, arrow);
     }
@@ -179,7 +181,7 @@ public final class Guard {
         ServerPlayer catcher = null;
         double best = Double.MAX_VALUE;
         for (ServerPlayer p : l.getEntitiesOfClass(ServerPlayer.class, new AABB(at, at).inflate(GuardRules.BOTTLE_CATCH + 2.0), Guard::guarding)) {
-            if (p == potion.getOwner() || !GuardRules.parries(state(p), now)) continue;
+            if (p == potion.getOwner() || !GuardRules.parries(state(p), now) || Jaws.held(p)) continue;
             Vec3 look = p.getLookAngle();
             if (!GuardRules.inFront(look.x, look.y, look.z, -v.x, -v.y, -v.z)) continue;
             boolean on = hit instanceof EntityHitResult eh && eh.getEntity() == p;

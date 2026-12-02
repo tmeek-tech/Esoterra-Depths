@@ -26,7 +26,7 @@ import java.util.Map;
  * shield up: the attack button does nothing meanwhile and the player walks slowly. What it turns is the server's to
  * judge ({@code combat.guard.Guard}). Here: the hand's pose in first person (raised, knocked back by a blow, flicked out
  * by a parry, let down), the guards of the players in sight, for their pose seen from outside, and those players'
- * bodies squaring up to where they look.
+ * bodies squaring up to where they look. In a Mossback's jaws it never goes up (2026-12-02, JawsClient).
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class GuardClient {
@@ -59,6 +59,11 @@ public final class GuardClient {
         if (!Weapons.guards(p.getMainHandItem())) return;
         // never mid-swing: the swing finishes first (its cooldown is no matter)
         if (SwingClient.machine().busy()) return;
+        // never in a Mossback's jaws (2026-12-02): the sword starts up and is wrenched back down
+        if (JawsClient.held()) {
+            JawsClient.refusedGuard(p);
+            return;
+        }
         p.startUsingItem(InteractionHand.MAIN_HAND);
         if (!guarding(p)) return;
         if (mc.getConnection() != null) SwingNet.CHANNEL.sendToServer(new SwingNet.Guard());

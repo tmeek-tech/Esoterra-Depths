@@ -213,6 +213,8 @@ SWING_EVENTS = {
     "guard.raise": files("guard", "raise", 2, 0.6, 10),
     "guard.block": files("guard", "block", 3),
     "guard.parry": files("guard", "parry", 2, 1.0, 32),
+    # 2026-12-02: a guard (or a shield) the Mossback's jaws won't let up: a muffled knock, heard close by only
+    "guard.pinned": files("guard", "pinned", 2, 0.7, 10),
     "mossback.windup": creature("windup", 2, 1.0, 24),
     "skein.windup": creature("windup", 2, 1.0, 20, who="skein"),
     # 0.23.8: vanilla hostiles' wind-ups (pitched to each one's length) and the creak before a skeleton's or pillager's shot
@@ -224,7 +226,7 @@ SWING_SUBTITLES = {
     "swing.charge": "Blade gathers", "runes.ready": "Runes ready", "mossback.windup": "Mossback winds up",
     "skein.windup": "Skein winds up", "swing.smash": "Blade smashes down", "swing.slam": "Axe slams the ground",
     "guard.raise": "Blade raised",
-    "guard.block": "Blade blocks", "guard.parry": "Blade parries", "foe.windup": "Mob winds up",
+    "guard.block": "Blade blocks", "guard.parry": "Blade parries", "guard.pinned": "Guard pinned", "foe.windup": "Mob winds up",
     "foe.draw": "Bowstring creaks",
 }
 CREATURE_EVENTS.update(SWING_EVENTS)

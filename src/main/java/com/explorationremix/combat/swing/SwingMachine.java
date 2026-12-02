@@ -11,6 +11,10 @@ package com.explorationremix.combat.swing;
  * the cooldown, in which a press can only start a strong (or jump) attack (held, or it is let go), and a heavy attack
  * starts the heavy cooldown, in which nothing can start (a press is refused, unless it comes in the cooldown's last few
  * ticks: then it waits). Idle for a moment, the chain starts again from its first swing.
+ *
+ * <p>Held in a Mossback's jaws ({@link #inJaws(boolean, Out)}, 2026-12-02), nothing turns heavy: a held press goes on as the
+ * light swing it is, the chain's cooldown is shut as a heavy attack's is (its strong attack can't be made), and as the
+ * jaws close a heavy attack still winding up is knocked loose (dropped, no cooldown) and a strong attack's lunge ends.
  */
 public final class SwingMachine {
     /** What the machine tells the game. */
@@ -27,8 +31,11 @@ public final class SwingMachine {
 
         void cancel(int seq);
 
-        /** A press that could start nothing (the cooldown after a heavy attack). */
+        /** A press that could start nothing (the cooldown after a heavy attack, or the chain's in a Mossback's jaws). */
         void refused();
+
+        /** A held press would have turned heavy now, but stays light: the player is in a Mossback's jaws. */
+        default void locked() {}
     }
 
     public enum Phase { IDLE, WINDUP, LUNGE, RECOVER }
@@ -48,6 +55,8 @@ public final class SwingMachine {
     private boolean buffered, fromCooldown, cooldownFromStrong;
     /** The button was let go since the press of the wind-up under way. */
     private boolean let;
+    /** A Mossback holds the player in its jaws. */
+    private boolean inJaws;
 
     public SwingMachine(WeaponProfile w) { this.w = w; }
 
@@ -60,12 +69,13 @@ public final class SwingMachine {
 
     /** The attack button was pressed this tick. */
     public void press(Out out) {
-        if (cooldownFromStrong && cooldown > BUFFER_END) {
-            // nothing can start in a heavy attack's cooldown, even once its lunge is over
+        if (shut() && cooldown > BUFFER_END) {
+            // nothing can start in a heavy attack's cooldown, even once its lunge is over; nor in the chain's while held
+            // in a Mossback's jaws (only a strong attack could start there)
             out.refused();
             return;
         }
-        if (phase != Phase.IDLE || (cooldown > 0 && cooldownFromStrong)) {
+        if (phase != Phase.IDLE || (cooldown > 0 && shut())) {
             buffered = true;
             return;
         }
@@ -74,7 +84,7 @@ public final class SwingMachine {
 
     private void begin(Out out, boolean fromBuffer) {
         if (cooldown > 0) {
-            if (cooldownFromStrong) {
+            if (shut()) {
                 if (!fromBuffer) out.refused();
                 return;
             }
@@ -109,7 +119,30 @@ public final class SwingMachine {
         buffered = false;
         chain = idle = cooldown = cooldownTotal = 0;
         cooldownFromStrong = false;
+        inJaws = false;
     }
+
+    /**
+     * Whether a Mossback holds the player in its jaws now (2026-12-02: no blocking or strong attacks there), told each
+     * tick before {@link #tick}. As its jaws close, a heavy attack still winding up is knocked loose (dropped, with no
+     * cooldown after it, and a press waiting for it with it) and a strong attack's lunge ends; while they hold, nothing
+     * turns heavy. Everything comes back as it lets go.
+     */
+    public void inJaws(boolean now, Out out) {
+        if (now && !inJaws) {
+            if (phase == Phase.WINDUP && kind.heavy()) {
+                drop(out);
+                buffered = false;
+            } else if (phase == Phase.LUNGE) {
+                phase = Phase.RECOVER;
+                t = 0;
+            }
+        }
+        inJaws = now;
+    }
+
+    /** Nothing but a light swing can start now: a heavy attack's cooldown, or held in a Mossback's jaws. */
+    private boolean shut() { return cooldownFromStrong || inJaws; }
 
     // ------------------------------------------------------------------------------------------------ time
 
@@ -125,7 +158,7 @@ public final class SwingMachine {
         switch (phase) {
             case IDLE -> {
                 if (++idle > w.chainGap()) chain = 0;
-                if (buffered && (cooldown == 0 || !cooldownFromStrong)) {
+                if (buffered && (cooldown == 0 || !shut())) {
                     buffered = false;
                     begin(out, true);
                 }
@@ -179,14 +212,16 @@ public final class SwingMachine {
             }
         }
         if (!let && t == w.holdAt()) {
-            if (footing == Footing.AIR && w.jumps()) {
+            if (inJaws) {
+                // in a Mossback's jaws nothing turns heavy, on the ground or in the air: it lands as the light swing it is
+                out.locked();
+            } else if (footing == Footing.AIR && w.jumps()) {
                 // held in mid-air: a jump attack (out of the chain's cooldown too)
                 kind = SwingKind.JUMP;
                 combo = 0;
                 out.upgrade(seq, kind);
                 return;
-            }
-            if (kind == SwingKind.LIGHT) {
+            } else if (kind == SwingKind.LIGHT) {
                 kind = SwingKind.STRONG;
                 combo = 0;
                 out.upgrade(seq, kind);
@@ -249,6 +284,9 @@ public final class SwingMachine {
 
     /** The cooldown is a heavy attack's (nothing can start in it). */
     public boolean cooldownFromStrong() { return cooldownFromStrong; }
+
+    /** A Mossback holds the player in its jaws: no strong attack can be made, out of the chain's cooldown either. */
+    public boolean inJaws() { return inJaws; }
 
     /** The wind-up under way is a strong attack made out of the cooldown (it needs the button held). */
     public boolean fromCooldown() { return fromCooldown; }
