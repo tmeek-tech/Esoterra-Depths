@@ -1,5 +1,7 @@
 package com.explorationremix.client.foes;
 
+import com.explorationremix.client.combat.BladeGrip;
+
 import com.explorationremix.combat.foes.FoeKind;
 import com.explorationremix.combat.foes.FoeMove;
 import com.explorationremix.creature.body.SoftRaster;
@@ -495,20 +497,23 @@ final class FoeStage {
      * (item/handheld: turned 0, -90 and 55 degrees, 4 px out of the fist, at 0.85): its sprite a pixel deep, each pixel
      * a box of its own colour, in the hand of {@code arm} as last posed.
      */
-    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out) { held(mob, arm, left, sprite, out, 0.0F); }
+    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out) { held(mob, arm, left, sprite, out, new float[3]); }
 
-    /** The same, the item turned {@code turn} in the fist as ItemInHandLayerMixin turns a swinging blade (radians). */
-    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out, float turn) {
+    /**
+     * The same, the item turned in the fist as ItemInHandLayerMixin turns a swinging blade ({@code grip}: wrist, turn and
+     * roll, radians; BladeGrip). Either hand's item is placed alike: vanilla mirrors the left hand's transform
+     * (item/handheld's thirdperson_lefthand, 0, 90, -55) back to the right's as it applies it.
+     */
+    static void held(Mob mob, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out, float[] grip) {
         PoseStack ps = mob.ps;
         ps.pushPose();
         arm.translateAndRotate(ps);
         ps.mulPose(Axis.XP.rotationDegrees(-90.0F));
         ps.mulPose(Axis.YP.rotationDegrees(180.0F));
         ps.translate((left ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
-        if (turn != 0.0F) ps.mulPose(Axis.XP.rotation(turn));
-        float s = left ? -1.0F : 1.0F;
+        BladeGrip.apply(ps, grip[0], grip[1], grip[2]);
         ps.translate(0.0F, 4.0F / 16.0F, 0.5F / 16.0F);
-        ps.mulPose(new Quaternionf().rotationXYZ(0.0F, s * -90.0F * Mth.DEG_TO_RAD, s * 55.0F * Mth.DEG_TO_RAD));
+        ps.mulPose(new Quaternionf().rotationXYZ(0.0F, -90.0F * Mth.DEG_TO_RAD, 55.0F * Mth.DEG_TO_RAD));
         ps.scale(0.85F, 0.85F, 0.85F);
         ps.translate(-0.5F, -0.5F, -0.5F);
         Matrix4f m = ps.last().pose();

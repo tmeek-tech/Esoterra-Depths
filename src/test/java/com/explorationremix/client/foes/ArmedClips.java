@@ -186,8 +186,9 @@ class ArmedClips {
                 boolean shown = sc.kind() != FoeKind.VINDICATOR || d.aggressive;
                 if (shown) {
                     ModelPart arm = mob.body.part(d.leftHanded ? "left_arm" : "right_arm");
-                    float turn = mob.motion.gripK * arm.xRot + mob.motion.gripAdd;
-                    FoeStage.held(mob, arm, d.leftHanded, item, mesh, turn);
+                    float[] grip = new float[3];
+                    FoePoses.grip(mob.motion, arm.xRot, grip);
+                    FoeStage.held(mob, arm, d.leftHanded, item, mesh, grip);
                 }
                 FoeClips.draw(r, mesh, tex);
                 if (v == 0 && Boolean.getBoolean("foes.debugArms")) {

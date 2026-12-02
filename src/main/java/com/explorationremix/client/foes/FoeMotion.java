@@ -47,6 +47,13 @@ final class FoeMotion {
      * a thrust drives the point forward and a cut reaches out along its sweep, and this much besides.
      */
     float gripK, gripAdd;
+    /**
+     * Its blade's wrist turn (about its arm's length: an axe heaved in both hands points down the middle) and its roll
+     * about its own length (its edge leading the move, 2026-12-02), where its move aims them (radians, mirrored for a
+     * left-handed mob), and as drawn: on springs, so a move cut short never snaps the blade round.
+     */
+    float wristAim, rollAim;
+    final FoeSpring wrist = new FoeSpring(), bladeRoll = new FoeSpring();
 
     FoeMotion(Traits traits) {
         this.traits = traits;

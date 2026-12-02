@@ -863,6 +863,8 @@ public final class FoePoses {
                 .set(R_LEG, 1.9F, 0.85F)
                 .set(L_LEG, 1.9F, 0.85F);
         smooth(r, m, sp);
+        bothHands(r, d, b);
+        stepGrip(m);
         float drop = drop(r, m, d, R_LEG, L_LEG);
         unbend(r, m, R_LEG, L_LEG);
         if (drop != 0.0F) {
@@ -1137,11 +1139,13 @@ public final class FoePoses {
      * out as it lunges off its back foot; an axe's chop from beside its head, short; its heave up over its head in both
      * hands, trembling, then down in front, bent over it after a miss; its guard across its body, the blade rising past
      * its other shoulder, knocked back by a blow on it or flicked out by a parry. Its blade's turn in its fist goes with
-     * each ({@link #gripTurn}).
+     * each ({@link #grip}).
      */
     private static void armed(Rig r, FoeMotion m, Drive d, Beat b) {
         m.gripK = 0.0F;
         m.gripAdd = 0.0F;
+        m.wristAim = 0.0F;
+        m.rollAim = 0.0F;
         if (d.armed == 0 || !armedKind(d.kind)) return;
         float s = d.leftHanded ? -1.0F : 1.0F;
         int main = d.leftHanded ? L_ARM : R_ARM, off = d.leftHanded ? R_ARM : L_ARM;
@@ -1162,7 +1166,7 @@ public final class FoePoses {
             r.add(off, X, Mth.cos(ph) * 0.3F * walk * (d.leftHanded ? -1.0F : 1.0F));
             r.add(main, X, -Mth.cos(ph) * 0.1F * walk * (d.leftHanded ? -1.0F : 1.0F));
         }
-        float k = 0.4F * rd;
+        float k = 0.4F * rd, roll = 0.0F, wrist = 0.0F;
         switch (b.move) {
             case SLASH -> {
                 limb(r, main, c, s, -2.35F, 0.75F, 0.1F);
@@ -1177,6 +1181,9 @@ public final class FoePoses {
                 legs(r, mainLeg, offLeg, sp, s, -0.32F, 0.3F, 0.0F);
                 r.add(HEAD, X, 0.15F * sp);
                 k = Mth.lerp(busy, k, 0.75F);
+                // its edge leads the sweep: the blade laid nearly flat across it, rolled part way as it is drawn back
+                // (its flat still shows from in front, the tell) and the rest of the way as it cuts
+                roll = keyed(c, hi, sp, ROLL_SLASH * DRAWN_ROLL, ROLL_SLASH, ROLL_SLASH);
             }
             case BACKHAND -> {
                 limb(r, main, c, s, -2.0F, -1.05F, -0.15F);
@@ -1189,6 +1196,7 @@ public final class FoePoses {
                 legs(r, mainLeg, offLeg, sp, s, 0.25F, -0.3F, 0.0F);
                 r.add(HEAD, X, 0.12F * sp);
                 k = Mth.lerp(busy, k, 0.75F);
+                roll = keyed(c, hi, sp, ROLL_BACKHAND * DRAWN_ROLL, ROLL_BACKHAND, ROLL_BACKHAND);
             }
             case THRUST -> {
                 limb(r, main, c, s, 0.45F, 0.05F, 0.12F);
@@ -1216,24 +1224,34 @@ public final class FoePoses {
                 limb(r, main, sp, s, -0.65F, -0.2F, 0.0F);
                 r.add(HEAD, X, 0.15F * sp);
                 k = Mth.lerp(busy, k, 0.5F);
+                // the axe's bit leads the chop down
+                roll = keyed(c, hi, sp, ROLL_HACK_DRAWN, ROLL_HACK, ROLL_HACK);
             }
             case HEAVE -> {
-                // both hands on the haft: the arms up over its head, leaning in to meet
-                limb(r, main, c, s, -3.0F, 0.0F, 0.36F);
-                limb(r, off, c, s, -3.0F, 0.0F, -0.36F);
+                // both hands on the haft (Taran 2026-12-02: the whole heave): the arms up over its head, leaning in until
+                // the fists meet; brought down in front of it still together, the arms closing in as they fall, and after
+                // a miss down low before it, bent over the axe in the ground (the other arm is drawn as this one's mirror
+                // once the springs have swung it, see bothHands)
+                limb(r, main, c, s, -3.0F, 0.0F, 0.45F);
+                limb(r, off, c, s, -3.0F, 0.0F, -0.45F);
                 legs(r, mainLeg, offLeg, c, s, 0.25F, -0.3F, 0.08F);
                 r.add(HEAD, X, -0.1F * c);
                 tremble(r, d, b, main, 0.04F);
                 tremble(r, d, b, off, -0.04F);
-                limb(r, main, hi, s, -0.95F, -0.25F, 0.0F);
-                limb(r, off, hi, s, -0.95F, 0.25F, 0.0F);
+                limb(r, main, hi, s, -0.95F, -0.554F, 0.0F);
+                limb(r, off, hi, s, -0.95F, 0.554F, 0.0F);
                 legs(r, mainLeg, offLeg, hi, s, 0.42F, -0.5F, 0.08F);
-                limb(r, main, sp, s, -0.6F, -0.3F, 0.0F);
-                limb(r, off, sp, s, -0.6F, 0.3F, 0.0F);
+                limb(r, main, sp, s, -0.6F, -0.812F, 0.0F);
+                limb(r, off, sp, s, -0.6F, 0.812F, 0.0F);
                 legs(r, mainLeg, offLeg, sp, s, 0.5F, -0.5F, 0.1F);
                 r.add(HEAD, X, 0.3F * sp);
-                // held up, its head tipped back behind it; brought down head first
-                k = Mth.lerp(busy, k, Mth.lerp(hi, 0.15F, 0.5F));
+                // held up, its head tipped back behind it; brought down head first and down the middle between the
+                // fists (the wrist turns it in from the closing arms), its bit leading
+                k = Mth.lerp(c, k, 0.09F);
+                k = Mth.lerp(hi, k, 0.715F);
+                k = Mth.lerp(sp, k, 0.94F);
+                wrist = keyed(c, hi, sp, -0.391F, -1.057F, -1.212F);
+                roll = keyed(c, hi, sp, ROLL_HEAVE_DRAWN, ROLL_HEAVE, ROLL_HEAVE_SPENT);
             }
             case GUARD -> {
                 // as a player's guard sits: the arm up and in across the body, the fist rolled so the blade leans past
@@ -1250,6 +1268,51 @@ public final class FoePoses {
             default -> {}
         }
         m.gripK = k;
+        m.wristAim = s * wrist;
+        m.rollAim = s * roll;
+    }
+
+    /**
+     * Each move's blade roll about its own length (radians, a right-handed mob's; Taran 2026-12-02, "the blade angled in
+     * the direction of the swing"): worked out in the held-item model (the rig's held_sword_pose.py, through each move's
+     * draw and blow, the springs' targets) so that the flat of the blade is square to where the blade is going and its
+     * edge leads, an axe's bit. Nearly constant through each cut; a cut's blade is rolled only {@link #DRAWN_ROLL} of the
+     * way while it is drawn back, so from in front its flat still shows, the tell, and the rest as it cuts.
+     */
+    static final float ROLL_SLASH = 72.5F * Mth.DEG_TO_RAD, ROLL_BACKHAND = -81.5F * Mth.DEG_TO_RAD, DRAWN_ROLL = 0.55F;
+    static final float ROLL_HACK_DRAWN = 19.0F * Mth.DEG_TO_RAD, ROLL_HACK = 28.0F * Mth.DEG_TO_RAD;
+    static final float ROLL_HEAVE_DRAWN = -33.0F * Mth.DEG_TO_RAD, ROLL_HEAVE = -48.0F * Mth.DEG_TO_RAD, ROLL_HEAVE_SPENT = -46.0F * Mth.DEG_TO_RAD;
+
+    /** Nothing at rest, then {@code drawn} as it is drawn, {@code hit} with the blow, {@code spent} after a miss. */
+    private static float keyed(float c, float hi, float sp, float drawn, float hit, float spent) {
+        float v = drawn * c;
+        v = Mth.lerp(hi, v, hit);
+        return Mth.lerp(sp, v, spent);
+    }
+
+    /**
+     * An axe heaved in both hands: the other arm drawn as the blade arm's mirror, once the springs have swung them, so
+     * both fists stay on the haft from the draw to the end of the heave; let go as it comes back.
+     */
+    private static void bothHands(Rig r, Drive d, Beat b) {
+        if (b.move != FoeMove.HEAVE || d.armed != AXE || !armedKind(d.kind)) return;
+        float w = b.busy();
+        int main = d.leftHanded ? L_ARM : R_ARM, off = d.leftHanded ? R_ARM : L_ARM;
+        if (w <= 0.0F || r.p[main] == null || r.p[off] == null || !r.live[main] || !r.live[off]) return;
+        r.set(off, X, Mth.lerp(w, r.get(off, X), r.get(main, X)));
+        r.set(off, Y, Mth.lerp(w, r.get(off, Y), -r.get(main, Y)));
+        r.set(off, Z, Mth.lerp(w, r.get(off, Z), -r.get(main, Z)));
+    }
+
+    /** Its blade's wrist and roll ride their springs to where its move aims them (once a frame; snapped for a picture). */
+    private static void stepGrip(FoeMotion m) {
+        if (m.partsSnap) {
+            m.wrist.snap(m.wristAim);
+            m.bladeRoll.snap(m.rollAim);
+        } else if (m.partsStep) {
+            m.wrist.step(m.wristAim, m.partsDt, 1.3F, 0.8F);
+            m.bladeRoll.step(m.rollAim, m.partsDt, 1.3F, 0.8F);
+        }
     }
 
     /** Slot {@code s} (a right-handed mob's arm; mirrored for a left-handed one by {@code side}) {@code w} of the way to a pose. */
@@ -1278,15 +1341,24 @@ public final class FoePoses {
     }
 
     /**
-     * How far (radians, about the arm's own side axis, as a player's swing turns theirs) {@code e}'s blade turns in the
-     * fist of {@code arm}, raised {@code armX}: as its stance and its move last set it. Zero for anything but an armed
-     * mob's blade hand.
+     * How {@code e}'s blade is turned in the fist of {@code arm}, raised {@code armX} (into {@code out}, radians, as
+     * BladeGrip turns it): its wrist, its turn about the arm's own side axis (as a player's swing turns theirs) and its
+     * roll about its own length, as its stance and its move last set them. Nothing for anything but an armed mob's blade
+     * hand.
      */
-    public static float gripTurn(LivingEntity e, HumanoidArm arm, float armX) {
-        if (!on() || arm != e.getMainArm()) return 0.0F;
+    public static void grip(LivingEntity e, HumanoidArm arm, float armX, float[] out) {
+        out[0] = out[1] = out[2] = 0.0F;
+        if (!on() || arm != e.getMainArm()) return;
         FoeMotion m = MOTIONS.get(e);
-        if (m == null || m.d.armed == 0) return 0.0F;
-        return m.gripK * armX + m.gripAdd;
+        if (m == null || m.d.armed == 0) return;
+        grip(m, armX, out);
+    }
+
+    /** The same from its body as last posed (the tests' pictures draw it so). */
+    static void grip(FoeMotion m, float armX, float[] out) {
+        out[0] = m.wrist.x;
+        out[1] = m.gripK * armX + m.gripAdd;
+        out[2] = m.bladeRoll.x;
     }
 
     // ------------------------------------------------------------------------------------------------ illagers and witches
@@ -1340,6 +1412,8 @@ public final class FoePoses {
                 .set(R_LEG, 1.9F, 0.85F)
                 .set(L_LEG, 1.9F, 0.85F);
         smooth(r, m, sp2);
+        bothHands(r, d, b);
+        stepGrip(m);
         float drop = drop(r, m, d, R_LEG, L_LEG);
         unbend(r, m, R_LEG, L_LEG);
         if (drop != 0.0F) for (ModelPart q : new ModelPart[]{head, body, arms, ra, la, rl, ll}) if (q != null) q.y += drop;

@@ -75,13 +75,24 @@ public final class SwingAnim {
         }
     }
 
-    /** A third-person pose: the swinging arm's turns, its pivot pushed forward or back, the body's twist and lean. */
-    public record Body(float armX, float armY, float armZ, float armForward, float twist, float lean) {
+    /**
+     * A third-person pose: the swinging arm's turns, its pivot pushed forward or back, the body's twist and lean; and the
+     * blade's roll about its own length and its wrist turn in the fist (radians, for the right hand; BladeGrip).
+     */
+    public record Body(float armX, float armY, float armZ, float armForward, float twist, float lean, float roll, float wrist) {
         public static final Body REST = new Body(0, 0, 0, 0, 0, 0);
+
+        public Body(float armX, float armY, float armZ, float armForward, float twist, float lean) {
+            this(armX, armY, armZ, armForward, twist, lean, 0.0F, 0.0F);
+        }
+
+        /** The same pose with the blade rolled {@code degrees} about its own length. */
+        Body rolled(float degrees) { return new Body(armX, armY, armZ, armForward, twist, lean, degrees * Mth.DEG_TO_RAD, wrist); }
 
         Body lerp(Body o, float k) {
             return new Body(Mth.lerp(k, armX, o.armX), Mth.lerp(k, armY, o.armY), Mth.lerp(k, armZ, o.armZ),
-                    Mth.lerp(k, armForward, o.armForward), Mth.lerp(k, twist, o.twist), Mth.lerp(k, lean, o.lean));
+                    Mth.lerp(k, armForward, o.armForward), Mth.lerp(k, twist, o.twist), Mth.lerp(k, lean, o.lean),
+                    Mth.lerp(k, roll, o.roll), Mth.lerp(k, wrist, o.wrist));
         }
     }
 
@@ -93,27 +104,31 @@ public final class SwingAnim {
 
     // The chain: a slash right to left, a rising backhand left to right, an overhead chop. Then the strong attack's
     // thrust. The hands were laid out on screen in a preview (the item's grip and tip at chosen points of the view).
+    // Third person, each cut's blade is rolled about its own length so its edge leads the sweep (Taran 2026-12-02, the
+    // card "mobs and players"): worked out in the rig's held-item model along each cut, from its drawn pose to its end
+    // (the slash and backhand laid nearly flat across their sweeps, rolled a little over half way as they are drawn back
+    // so the flat still shows then; the chops and slams nearly as they were).
     static final Keys SLASH = new Keys(
             Hand.of(-0.206F, 0.37F, 0.142F, 70.8F, 26.8F, -32.4F),
             Hand.of(-0.438F, 0.466F, 0.142F, -112.1F, -71.6F, 178.4F),
             Hand.of(-0.967F, 0.274F, 0.162F, -100.7F, -47.7F, -166.3F),
             0.55F,
-            new Body(-1.45F, 0.95F, -0.25F, 0.0F, 0.45F, 0.0F),
-            new Body(-1.35F, -1.05F, 0.2F, -1.0F, -0.4F, 0.08F));
+            new Body(-1.45F, 0.95F, -0.25F, 0.0F, 0.45F, 0.0F).rolled(53.0F),
+            new Body(-1.35F, -1.05F, 0.2F, -1.0F, -0.4F, 0.08F).rolled(79.0F));
     static final Keys BACKHAND = new Keys(
             Hand.of(-0.939F, 0.292F, 0.142F, -169.4F, -59.9F, -110.5F),
             Hand.of(-0.669F, 0.392F, 0.142F, 92.2F, 46.9F, -26.9F),
             Hand.of(-0.206F, 0.492F, 0.142F, 66.4F, 11.7F, -14.0F),
             0.55F,
-            new Body(-1.3F, -1.1F, 0.25F, 0.0F, -0.45F, 0.0F),
-            new Body(-1.7F, 0.95F, -0.2F, -0.5F, 0.4F, 0.05F));
+            new Body(-1.3F, -1.1F, 0.25F, 0.0F, -0.45F, 0.0F).rolled(42.0F),
+            new Body(-1.7F, 0.95F, -0.2F, -0.5F, 0.4F, 0.05F).rolled(93.0F));
     static final Keys CHOP = new Keys(
             Hand.of(-0.344F, 0.541F, 0.122F, 91.3F, -7.8F, -21.3F),
             Hand.of(-0.507F, 0.587F, 0.142F, 178.6F, -54.1F, -140.5F),
             Hand.of(-0.631F, 0.232F, 0.162F, -151.4F, -9.3F, 169.1F),
             0.45F,
-            new Body(-2.95F, 0.1F, 0.0F, 0.0F, 0.1F, -0.12F),
-            new Body(-0.55F, -0.15F, 0.0F, -1.5F, -0.05F, 0.28F));
+            new Body(-2.95F, 0.1F, 0.0F, 0.0F, 0.1F, -0.12F).rolled(3.0F),
+            new Body(-0.55F, -0.15F, 0.0F, -1.5F, -0.05F, 0.28F).rolled(14.0F));
     // the thrust's arm turns against the body's twist, so its point stays on the line of sight
     static final Keys THRUST = new Keys(
             Hand.of(-0.247F, 0.44F, 0.322F, 142.0F, -62.8F, -118.9F),
@@ -130,8 +145,8 @@ public final class SwingAnim {
             Hand.of(-0.511F, 0.61F, 0.162F, 132.2F, 10.7F, -45.9F),
             Hand.of(-0.475F, 0.409F, 0.282F, 118.6F, 24.4F, -81.1F),
             0.3F,
-            new Body(-2.95F, 0.15F, 0.0F, 0.0F, 0.1F, -0.15F),
-            new Body(-0.45F, -0.1F, 0.0F, -1.8F, -0.05F, 0.38F));
+            new Body(-2.95F, 0.15F, 0.0F, 0.0F, 0.1F, -0.15F).rolled(5.0F),
+            new Body(-0.45F, -0.1F, 0.0F, -1.8F, -0.05F, 0.38F).rolled(14.0F));
 
     // An axe's heavy jump attack (2026-12-01, Taran's card: both hands straight overhead, then down the middle into the
     // ground): the axe raised high overhead, its head up out of view; brought straight down through the middle of the
@@ -144,8 +159,8 @@ public final class SwingAnim {
             Hand.of(-0.584F, 0.674F, 0.142F, 108.0F, -26.6F, -27.9F),
             Hand.of(-0.407F, 0.4F, 0.162F, -137.6F, -29.4F, 175.6F),
             0.3F,
-            new Body(-2.9F, 0.0F, 0.42F, 0.0F, 0.0F, -0.12F),
-            new Body(-0.65F, -0.42F, 0.0F, -1.6F, 0.0F, 0.5F));
+            new Body(-2.9F, 0.0F, 0.42F, 0.0F, 0.0F, -0.12F).rolled(-11.0F),
+            new Body(-0.65F, -0.42F, 0.0F, -1.6F, 0.0F, 0.5F).rolled(13.0F));
 
     /**
      * Third person, the axe's turn in the fists through its slam (radians, as SwingPoses' grip turn): raised, its head
