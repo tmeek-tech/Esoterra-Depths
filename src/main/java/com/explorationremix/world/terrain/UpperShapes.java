@@ -4462,7 +4462,16 @@ public final class UpperShapes {
         if (c.link > 0) b.append(String.format(java.util.Locale.ROOT, "; link %.2f", c.link));
         if (c.rWeb) b.append(String.format(java.util.Locale.ROOT, "; rift floor %d top %.1f line %.1f scale %.2f", c.rFloor, c.rTop, c.rLine, c.rScale));
         if (c.dOn) b.append(String.format(java.util.Locale.ROOT, "; den link floor %d top %.1f line %.1f scale %.2f", c.dFloor, c.dTop, c.dLine, c.dScale));
-        if (c.hOn) b.append(String.format(java.util.Locale.ROOT, "; hall floor %d ceiling %.1f", c.hFloor, c.hCeil));
+        if (c.hOn) {
+            b.append(String.format(java.util.Locale.ROOT, "; hall floor %d ceiling %.1f", c.hFloor, c.hCeil));
+            // its stalactite (0.33.6): the cone's length here, where it ends, and whether thick rock holds it
+            if (!c.cold) {
+                double cone = cone(c);
+                b.append(String.format(java.util.Locale.ROOT, ", cone %.1f%s%s", cone,
+                        Double.isNaN(c.stalBottom) ? " (none)" : String.format(java.util.Locale.ROOT, " to y %.1f", c.stalBottom),
+                        anchored(c.x, c.z, (int) Math.floor(c.hCeil) + 1, 1, c.gF) ? "" : " (thin rock over it)"));
+            }
+        }
         if (c.sOn) {
             b.append(String.format(java.util.Locale.ROOT,
                     "; sinkhole lake %d peak %d %d centre %.1f %.1f, %.1f out (wall %.1f at the rim, %.1f at depth, undercut %.1f) shelves %.2f fall %.2f slope %.2f ivy %.2f",
