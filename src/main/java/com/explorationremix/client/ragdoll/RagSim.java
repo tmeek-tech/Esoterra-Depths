@@ -76,10 +76,25 @@ public final class RagSim {
         final Vector3d invI = new Vector3d(1, 1, 1);
         /** Reach from its centre to its farthest corner. */
         double radius;
+        /**
+         * How far from its middle anything it carries reaches (its boxes, and parts riding it that touch nothing: a
+         * Mossback's ferns, a mantis's feelers): the rock is gathered that far round it, to press those onto it.
+         */
+        double reach;
+        /** The top of the highest block gathered round it (nothing above it can lie in the rock). */
+        double nearTop = -Double.MAX_VALUE;
         /** How it slides and bounces. */
-        public double friction = 0.75, restitution = 0.08;
+        /** A piece's grip on the rock as ever. */
+        static final double FRICTION = 0.75;
+        public double friction = FRICTION, restitution = 0.08;
         /** Air drag of its own each tick, on top of the game's (1 none): a ghast's gas bag drifting down. */
         public double drag = 1.0;
+        /**
+         * How far its sample points lie apart at most, and how many cells along a side at most: coarser for the big
+         * plates of a giant Skein, thirty blocks of it, so it costs no more than a few zombies.
+         */
+        public double spacing = POINT_SPACING;
+        public int maxCells = MAX_CELLS;
 
         public final Vector3d x = new Vector3d(), v = new Vector3d(), w = new Vector3d();
         public final Quaterniond q = new Quaterniond();
@@ -133,8 +148,9 @@ public final class RagSim {
                     double cx = (c & 1) == 0 ? b[0] : b[3], cy = (c & 2) == 0 ? b[1] : b[4], cz = (c & 4) == 0 ? b[2] : b[5];
                     radius = Math.max(radius, Math.sqrt(cx * cx + cy * cy + cz * cz));
                 }
-                grid(b, pts);
+                grid(b, pts, spacing, maxCells);
             }
+            reach = radius;
             points = new double[pts.size() * 3];
             for (int i = 0; i < pts.size(); i++) {
                 double[] p = pts.get(i);
@@ -145,8 +161,8 @@ public final class RagSim {
         }
 
         /** The points of a lattice over the box that lie on its faces. */
-        private static void grid(double[] b, List<double[]> out) {
-            int nx = cells(b[3] - b[0]), ny = cells(b[4] - b[1]), nz = cells(b[5] - b[2]);
+        private static void grid(double[] b, List<double[]> out, double spacing, int most) {
+            int nx = cells(b[3] - b[0], spacing, most), ny = cells(b[4] - b[1], spacing, most), nz = cells(b[5] - b[2], spacing, most);
             for (int i = 0; i <= nx; i++)
                 for (int j = 0; j <= ny; j++)
                     for (int k = 0; k <= nz; k++) {
@@ -157,7 +173,7 @@ public final class RagSim {
         }
 
         /** Cells along a side: no wider than the spacing, but never more than a handful (a ghast's body is four blocks across). */
-        private static int cells(double len) { return Math.max(1, Math.min(MAX_CELLS, (int) Math.ceil(len / POINT_SPACING - 1.0E-6))); }
+        private static int cells(double len, double spacing, int most) { return Math.max(1, Math.min(most, (int) Math.ceil(len / spacing - 1.0E-6))); }
 
         /** Where a point of its own frame is in the world now. */
         public Vector3d toWorld(double lx, double ly, double lz, Vector3d out) {
@@ -166,9 +182,18 @@ public final class RagSim {
 
         /** Its world box (about its sphere). */
         void bounds(double[] out, double grow) {
-            double r = radius + grow;
+            double r = Math.max(radius, reach) + grow;
             out[0] = x.x - r; out[1] = x.y - r; out[2] = x.z - r;
             out[3] = x.x + r; out[4] = x.y + r; out[5] = x.z + r;
+        }
+
+        /**
+         * Its turn about any axis made no less than {@code share} of its turn about its hardest one: a long thin piece (a
+         * stilt) spins so easily about its own length that the rock's push and drag at its corners set it twitching.
+         */
+        void evenInertia(double share) {
+            double ix = 1.0 / invI.x, iy = 1.0 / invI.y, iz = 1.0 / invI.z, least = Math.max(ix, Math.max(iy, iz)) * share;
+            invI.set(1.0 / Math.max(ix, least), 1.0 / Math.max(iy, least), 1.0 / Math.max(iz, least));
         }
 
         /** Applies {@code I^-1 u} (world) into {@code out}, and hands it back. */
@@ -311,8 +336,25 @@ public final class RagSim {
     public final Vector3d rootUp = new Vector3d(0, 1, 0), rootUpWant = new Vector3d(0, -1, 0), rootRollAxis = new Vector3d(0, 0, 1);
     public double rootTurnDrive;
     public Body root;
+    /**
+     * Every piece rolled on its own about its own {@link #pieceAxis} until its {@link #pieceUp} (both its own frame)
+     * points down, {@link #pieceRoll} of the way a tick (0 none), all the same way round ({@link #pieceRollSign}): a
+     * Skein's plates turning over one by one down its length as it dies, as it did before it fell limp.
+     */
+    public final Vector3d pieceUp = new Vector3d(0, 1, 0), pieceAxis = new Vector3d(0, 0, 1);
+    public double pieceRoll, pieceRollSign = 1.0;
     /** Gravity as a share of the game's (a ghast drifts down). */
     public double gravity = 1.0;
+    /**
+     * How fast a piece lying on the rock stops turning (radians a second, each second): the rock's grip on a long thin
+     * stilt that would otherwise go on rolling about its own length like a pencil (0 none).
+     */
+    public double groundSpinStop;
+    /**
+     * How fast the swing at a joint dies away on its own, however slow (radians a second, each second): a dead creature's
+     * stiffening joints, so a leg hanging free does not sway on like a pendulum (0 none).
+     */
+    public double jointStop;
     /**
      * How a body that floats is held up in water, as a share of gravity when it is all under (0: it sinks, as most do);
      * it comes to rest as far under as that takes, a dead fish with its belly just out of the water.
@@ -335,6 +377,8 @@ public final class RagSim {
 
     // the blocks near it this tick
     private final List<double[]> world = new ArrayList<>();
+    /** A body spread wider than this (blocks) gathers the blocks piece by piece rather than in one sweep. */
+    static final double WIDE = 14.0;
     private final double[] region = new double[6], bb = new double[6];
 
     public Body body() {
@@ -473,6 +517,38 @@ public final class RagSim {
         return true;
     }
 
+    /**
+     * As {@link #lift}, but piece by piece, each by as much as it lies in the rock (no more than {@code most}): a body so
+     * long that it lay along rock that rises and falls under it (a giant Skein on a rift's terraces). Its joints pull
+     * the pieces back together.
+     */
+    public void liftEach(World w, double most) {
+        gather(w);
+        Vector3d p = new Vector3d();
+        double[] out = new double[4];
+        for (Body b : bodies) {
+            double up = 0.0;
+            for (int i = 0; i < b.points.length; i += 3) {
+                b.toWorld(b.points[i], b.points[i + 1], b.points[i + 2], p);
+                if (!exit(b, p.x, p.y, p.z, out)) continue;
+                double y = p.y;
+                for (int guard = 0; guard < 8; guard++) {
+                    boolean in = false;
+                    for (int k = 0; k < b.nearCount; k++) {
+                        double[] o = world.get(b.near[k]);
+                        if (inside(o, p.x, y, p.z, 0.0)) {
+                            y = o[4] + 1.0E-5;
+                            in = true;
+                        }
+                    }
+                    if (!in) break;
+                }
+                up = Math.max(up, y - p.y);
+            }
+            if (up > 1.0E-4 && up <= most) b.x.y += up + 1.0E-3;
+        }
+    }
+
     /** Marks where each piece is now as where it was at the end of the last tick too (nothing to draw between). */
     public void settleDrawing() {
         for (Body b : bodies) {
@@ -511,7 +587,7 @@ public final class RagSim {
         // how far any piece has got over the tick (blocks a second at its edge): a piece trembling in place has got nowhere
         double fastest = 0.0;
         for (Body b : bodies) {
-            fastest = Math.max(fastest, (b.x.distance(b.x1) + angle(b.q1, b.q) * b.radius) * 20.0);
+            fastest = Math.max(fastest, edgeMoved(b) * 20.0);
             if (b.impact > impact) {
                 impact = b.impact;
                 impactAt.set(b.impactAt);
@@ -537,6 +613,23 @@ public final class RagSim {
         }
     }
 
+    /**
+     * How far the corner of its boxes that has moved most has got since the tick began (blocks): a long thin stilt
+     * rolling a little about its own length has barely moved, for all its length.
+     */
+    private double edgeMoved(Body b) {
+        if (b.boxes.isEmpty()) return b.x.distance(b.x1) + angle(b.q1, b.q) * b.radius;
+        double most = 0.0;
+        for (double[] o : b.boxes)
+            for (int c = 0; c < 8; c++) {
+                g1.set((c & 1) == 0 ? o[0] : o[3], (c & 2) == 0 ? o[1] : o[4], (c & 4) == 0 ? o[2] : o[5]);
+                b.q.transform(g2.set(g1)).add(b.x);
+                b.q1.transform(g1).add(b.x1);
+                most = Math.max(most, g1.distanceSquared(g2));
+            }
+        return Math.sqrt(most);
+    }
+
     /** The angle between two turns (radians). */
     static double angle(Quaterniond a, Quaterniond b) {
         double d = Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w);
@@ -557,15 +650,25 @@ public final class RagSim {
             }
         }
         world.clear();
-        w.boxes(r[0], r[1], r[2], r[3], r[4], r[5], (x0, y0, z0, x1, y1, z1) -> world.add(new double[]{x0, y0, z0, x1, y1, z1}));
+        boolean wide = r[3] - r[0] > WIDE || r[4] - r[1] > WIDE || r[5] - r[2] > WIDE;
+        if (!wide)
+            w.boxes(r[0], r[1], r[2], r[3], r[4], r[5], (x0, y0, z0, x1, y1, z1) -> world.add(new double[]{x0, y0, z0, x1, y1, z1}));
         for (Body b : bodies) {
             b.bounds(bb, 0.35 + b.v.length() * 0.05);
             b.nearCount = 0;
-            for (int i = 0; i < world.size(); i++) {
+            int from = 0;
+            if (wide) {
+                // a long body (a giant Skein lies thirty blocks long): each piece gathers the blocks round it alone
+                from = world.size();
+                w.boxes(bb[0], bb[1], bb[2], bb[3], bb[4], bb[5], (x0, y0, z0, x1, y1, z1) -> world.add(new double[]{x0, y0, z0, x1, y1, z1}));
+            }
+            b.nearTop = -Double.MAX_VALUE;
+            for (int i = from; i < world.size(); i++) {
                 double[] o = world.get(i);
                 if (o[3] < bb[0] || o[0] > bb[3] || o[4] < bb[1] || o[1] > bb[4] || o[5] < bb[2] || o[2] > bb[5]) continue;
                 if (b.nearCount == b.near.length) b.near = java.util.Arrays.copyOf(b.near, b.near.length * 2);
                 b.near[b.nearCount++] = i;
+                b.nearTop = Math.max(b.nearTop, o[4]);
             }
             b.fluid = w.fluid(b.x.x, b.x.y, b.x.z);
             if (floats > 0.0) {
@@ -666,6 +769,7 @@ public final class RagSim {
             if (j.drive > 0.0) drive(j);
         }
         if (rootTurnDrive > 0.0 && root != null) turnRoot();
+        if (pieceRoll > 0.0) rollPieces();
         // pieces apart from each other, then out of the rock, so the rock has the last word
         selfContacts();
         for (Body b : bodies) worldContacts(b);
@@ -682,6 +786,14 @@ public final class RagSim {
         }
         for (int i = 0; i < used; i++) contactSpeed(contacts.get(i), h);
         for (Joint j : joints) if (!j.broken) damp(j, h);
+        if (groundSpinStop > 0.0) {
+            double cut = groundSpinStop * h;
+            for (Body b : bodies) {
+                if (!b.grounded) continue;
+                double wl = b.w.length();
+                if (wl > 1.0E-9) b.w.mul(Math.max(0.0, wl - cut) / wl);
+            }
+        }
     }
 
     private static void integrate(Quaterniond q, Vector3d w, double h) {
@@ -872,6 +984,34 @@ public final class RagSim {
         }
     }
 
+    /**
+     * Each piece rolled a little about its own long axis towards its back lying down (see {@link #pieceRoll}), about
+     * its own middle: its joints pull it back together with its neighbours, which turn alike.
+     */
+    private void rollPieces() {
+        double share = perSubstep(pieceRoll);
+        for (Body b : bodies) {
+            Vector3d axis = b.q.transform(t1.set(pieceAxis));
+            double len = axis.length();
+            if (len < 1.0E-9) continue;
+            axis.div(len);
+            Vector3d u = b.q.transform(t2.set(pieceUp));
+            // the way down, seen across the axis, and how far round the up has to go to it (the chosen way when it lies
+            // the whole way over)
+            Vector3d down = t3.set(0, -1, 0).fma(axis.y, axis);
+            if (down.lengthSquared() < 0.04) continue;
+            down.normalize();
+            u.fma(-u.dot(axis), axis);
+            if (u.lengthSquared() < 1.0E-8) continue;
+            u.normalize();
+            double angle = Math.atan2(t4.set(u).cross(down).dot(axis), u.dot(down));
+            if (Math.abs(angle) > 2.6) angle = pieceRollSign * Math.abs(angle);
+            double step = Math.max(-MAX_TURN, Math.min(MAX_TURN, angle * share));
+            if (Math.abs(step) < 1.0E-6) continue;
+            rotate(b.q, axis.x * step, axis.y * step, axis.z * step);
+        }
+    }
+
     /** Evens out the spin of two joined pieces a little: a body's own stiffness, so it does not flail. */
     private void damp(Joint j, double h) {
         Body a = j.a, b = j.b;
@@ -881,7 +1021,8 @@ public final class RagSim {
         double k = Math.min(1.0, j.damping * h);
         Vector3d n = dw.div(len);
         double wa = n.dot(a.invInertia(n, t2)), wb = n.dot(b.invInertia(n, t3));
-        double p = len * k / (wa + wb);
+        // and a little stiffness that does not fade with the swing: a limb's last slow sway dies away, not on and on
+        double p = Math.min(len, len * k + jointStop * h) / (wa + wb);
         Vector3d imp = t2.set(n).mul(p);
         a.w.add(a.invInertia(imp, t3));
         b.w.sub(b.invInertia(imp, t3));
@@ -983,6 +1124,22 @@ public final class RagSim {
             best = 0.02;
         }
         out[3] = best;
+        return true;
+    }
+
+    private final double[] rockOut = new double[4];
+
+    /**
+     * Moves a point (the body's coordinates) that has come to lie in the rock gathered round piece {@code b} out onto
+     * it, a hair clear, the shortest way that leads into no other block (as its own points are pushed out): a part
+     * riding the piece that has no say in how it lies (a fern on a Mossback's back, a mantis's feeler, a spine laid
+     * down round a Chimney Spider) pressed flat on the rock rather than drawn through it. Whether it moved.
+     */
+    boolean outOfRock(Body b, Vector3d p) {
+        if (b.nearCount == 0 || p.y >= b.nearTop) return false;
+        if (!exit(b, p.x, p.y, p.z, rockOut)) return false;
+        double d = rockOut[3] + 0.004;
+        p.add(rockOut[0] * d, rockOut[1] * d, rockOut[2] * d);
         return true;
     }
 

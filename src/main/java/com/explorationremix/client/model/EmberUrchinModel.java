@@ -1,7 +1,9 @@
 package com.explorationremix.client.model;
 
+import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.creature.EmberUrchinEntity;
 import com.explorationremix.creature.body.EmberBody;
+import com.explorationremix.creature.body.Limp;
 import com.explorationremix.creature.body.EmberPose;
 import com.explorationremix.creature.body.EmberRig;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,6 +40,7 @@ public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
     @Nullable private Level level;
     private final BlockPos.MutableBlockPos lightPos = new BlockPos.MutableBlockPos();
     private final EmberPose.Light light = this::lightAt;
+    private final Limp.Light limpLight = this::lightAt;
     // drawing
     private final Matrix4f matrix = new Matrix4f();
     private final Matrix3f normals = new Matrix3f();
@@ -63,14 +66,24 @@ public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
     @Override
     public void setupAnim(EmberUrchinEntity e, float limbSwing, float amount, float age, float netHeadYaw, float headPitch) {
         float pt = partialTick;
-        EmberBody body = e.drawnBody();
-        if (body == null) return;
-        in.age = age;
-        in.breath = e.isDeadOrDying() ? -1.0 : e.breath(pt);
         level = e.level();
         double ox = Mth.lerp(pt, e.xOld, e.getX()), oy = Mth.lerp(pt, e.yOld, e.getY()), oz = Mth.lerp(pt, e.zOld, e.getZ());
+        // killed, it falls limp (client.ragdoll): put together where its ball lies, its spines drooping round it
+        if (Ragdolls.limp(e, pose, pt, ox, oy, oz, limpLight)) {
+            level = null;
+            return;
+        }
+        EmberBody body = e.drawnBody();
+        if (body == null) {
+            level = null;
+            return;
+        }
+        in.age = age;
+        in.breath = e.isDeadOrDying() ? -1.0 : e.breath(pt);
         int fallback = LevelRenderer.getLightColor(level, e.blockPosition());
         pose.compute(body, pt, in, ox, oy, oz, light, fallback);
+        // just killed: its body is made from this pose
+        Ragdolls.posed(e, pose, ox, oy, oz);
         level = null;
     }
 

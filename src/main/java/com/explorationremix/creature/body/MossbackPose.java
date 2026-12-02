@@ -12,7 +12,7 @@ import org.joml.Vector3d;
  *
  * <p>Plain numbers and JOML: the game hands it light and takes its quads (see MossbackModel).
  */
-public final class MossbackPose {
+public final class MossbackPose implements Limp {
     /** What the moment adds to the body. */
     public static final class Inputs {
         /** 0 to 1: the jaw's gape, how far it rears, how far its frills fan, how far through its wind-up. */
@@ -69,6 +69,10 @@ public final class MossbackPose {
     private final float[] qx, qy, qz;
     private final int[] vLight;
     private boolean ready;
+    /** Each corner's group as a body takes it apart (Limp): its station along the spine, or after them its bone. */
+    private final int[] groupOf;
+    /** The origin this frame was worked out from. */
+    private double ox, oy, oz;
 
     // scratch
     private final Vector3d t0 = new Vector3d(), t1 = new Vector3d(), t2 = new Vector3d(), t3 = new Vector3d(), t4 = new Vector3d();
@@ -99,6 +103,8 @@ public final class MossbackPose {
         vLight = new int[rig.vertexCount];
         int nq = rig.quadCount();
         qx = new float[nq]; qy = new float[nq]; qz = new float[nq];
+        groupOf = new int[rig.vertexCount];
+        for (int i = 0; i < rig.vertexCount; i++) groupOf[i] = rig.vStation[i] >= 0 ? rig.vStation[i] : ns + rig.vBone[i];
     }
 
     private static Vector3d[] vectors(int k) {
@@ -117,6 +123,9 @@ public final class MossbackPose {
      */
     public void compute(MossbackBody body, double pt, Inputs in, double ox, double oy, double oz, Light light, int fallback) {
         ready = true;
+        this.ox = ox;
+        this.oy = oy;
+        this.oz = oz;
         for (int i = 0; i < n; i++) body.joint(i, pt, jp[i], ju[i]);
         jointFrames();
         sway(body, pt);
@@ -183,7 +192,11 @@ public final class MossbackPose {
         jawGap.set(0, -0.5, -7.0);
         bLin[jaw].transform(jawGap).add(bT[jaw]).sub(ox, oy, oz);
 
-        // each quad's facing, from its corners as posed
+        facings();
+    }
+
+    /** Each quad's facing, from its corners as posed. */
+    private void facings() {
         for (int q = 0, i = 0; q < qx.length; q++, i += 4) {
             double ax = x[i + 2] - x[i], ay = y[i + 2] - y[i], az = z[i + 2] - z[i];
             double bx = x[i + 3] - x[i + 1], by = y[i + 3] - y[i + 1], bz = z[i + 3] - z[i + 1];
@@ -207,6 +220,147 @@ public final class MossbackPose {
     /** The gap between its jaws, as drawn: its place (from the origin) and the jaw's turn (the model's axes in the world). */
     public Vector3d jawGap() { return jawGap; }
     public Matrix3d jawTurn() { return jawTurn; }
+
+    // ------------------------------------------------------------------------------------------------ fallen (Limp)
+
+    @Override public int corners() { return rig.vertexCount; }
+    @Override public float[] xs() { return x; }
+    @Override public float[] ys() { return y; }
+    @Override public float[] zs() { return z; }
+    @Override public int[] groupOf() { return groupOf; }
+    @Override public int groups() { return sP.length + bLin.length; }
+
+    /** The spine's pieces as it falls limp: its head (and neck), chest, hips and four of tail, by the joints they run between. */
+    static final int[] SPINE_PIECES = {MossbackSpec.HEAD, MossbackSpec.NECK, MossbackSpec.MIDDLE, MossbackSpec.TAIL_BASE,
+            MossbackSpec.TAIL_BASE + 1, MossbackSpec.TAIL_BASE + 2, MossbackSpec.TAIL_BASE + 3};
+    /** How each spine joint bends, the piece behind it against the one before (degrees): up, down, aside, twist. */
+    static final double[][] SPINE_BEND = {{40, 50, 45, 25}, {20, 25, 25, 15}, {25, 30, 40, 15}, {30, 35, 45, 15}, {30, 35, 45, 15}, {30, 35, 50, 15}};
+
+    /**
+     * Its body as it falls limp (Taran's card: limp with a touch of its own; it rolls onto its back as it always did):
+     * its spine in seven pieces (head and neck, chest, hips, four of tail), its skin bending smoothly where they meet,
+     * each leg in two (upper, and lower with its foot); its ferns and frills ride where they grow.
+     */
+    @Override
+    public Object plan(Plan p) {
+        int ns = sP.length, np = SPINE_PIECES.length;
+        double[] edge = new double[np + 1];
+        for (int k = 0; k < np; k++) edge[k] = spec.arc[SPINE_PIECES[k]];
+        edge[np] = spec.arc[n - 1];
+        edge[0] = Double.NEGATIVE_INFINITY;
+        int[] piece = new int[np];
+        Vector3d ax = new Vector3d(), ay = new Vector3d(), mid = new Vector3d();
+        for (int k = 0; k < np; k++) {
+            int a = SPINE_PIECES[k], b = k + 1 < np ? SPINE_PIECES[k + 1] : n - 1;
+            // along its stretch of spine, its back up (as at its middle station)
+            ax.set(jp[b]).sub(jp[a]);
+            if (k == 0) ax.set(jp[MossbackSpec.NECK]).sub(jp[MossbackSpec.HEAD]);
+            int st = nearestStation((spec.arc[a] + spec.arc[b]) / 2.0);
+            ay.set(sD[st]).negate();
+            piece[k] = p.piece(k == 0 ? 0.8 : k >= 3 ? 0.9 : 1.0, ax, ay);
+        }
+        // the skin: each station on the piece its stretch is in, blended across each joint between two
+        int[][] own = new int[np][];
+        int[] count = new int[np];
+        int[] home = new int[ns];
+        for (int s = 0; s < ns; s++) {
+            double arc = rig.station[s];
+            int k = 0;
+            while (k < np - 1 && arc >= edge[k + 1]) k++;
+            home[s] = k;
+            count[k]++;
+        }
+        for (int k = 0; k < np; k++) own[k] = new int[count[k]];
+        int[] fill = new int[np];
+        for (int s = 0; s < ns; s++) own[home[s]][fill[home[s]]++] = s;
+        for (int k = 0; k < np; k++) if (own[k].length > 0) p.box(piece[k], 0.03, own[k]);
+        for (int s = 0; s < ns; s++) {
+            double arc = rig.station[s];
+            for (int k = 1; k < np; k++) {
+                double e = edge[k];
+                double w = Math.min(0.18, 0.35 * Math.min(edge[k] - Math.max(spec.arc[0], edge[k - 1]), (k + 1 < np ? edge[k + 1] : edge[np]) - e));
+                if (w <= 1.0E-4 || arc < e - w || arc > e + w) continue;
+                double t = (arc - (e - w)) / (2.0 * w);
+                p.blend(s, piece[k - 1], piece[k], t * t * (3.0 - 2.0 * t));
+            }
+        }
+        // the bones that grow from the spine ride the piece where they grow; the legs are pieces of their own
+        int[] legPiece = new int[8];
+        for (int k = 0; k < 4; k++) {
+            int[] bones = rig.legBones[k];
+            // (its upper leg's thin box weighed up to about what its lower leg and broad foot weigh: a light piece
+            // between two heavier ones lets its joints be pulled apart)
+            legPiece[k * 2] = p.piece(2.5, column(bLin[bones[0]], 0, ax), column(bLin[bones[0]], 1, ay));
+            p.box(legPiece[k * 2], 0.01, ns + bones[0]);
+            legPiece[k * 2 + 1] = p.piece(0.7, column(bLin[bones[1]], 0, ax), column(bLin[bones[1]], 1, ay));
+            p.box(legPiece[k * 2 + 1], 0.01, ns + bones[1], ns + bones[2]);
+        }
+        for (int i = 0; i < rig.bones.length; i++) {
+            MossbackRig.Bone b = rig.bones[i];
+            if (b.leg >= 0) continue;
+            int r = i;
+            while (rig.bones[r].parent >= 0) r = rig.bones[r].parent;
+            int k = home[rig.bones[r].station];
+            if (b.name.equals("head") || b.name.equals("jaw") || b.name.equals("throat")) p.box(piece[k], 0.02, ns + i);
+            else p.ride(piece[k], ns + i);
+        }
+        // the spine's joints: each piece swings on the one before it
+        Vector3d along = new Vector3d(), toward = new Vector3d(), at = new Vector3d();
+        for (int k = 1; k < np; k++) {
+            int j = SPINE_PIECES[k];
+            double[] lim = SPINE_BEND[k - 1];
+            at.set(jp[j]).sub(ox, oy, oz);
+            if (k == 1) {
+                // the head hangs forward off the chest
+                along.set(jp[MossbackSpec.HEAD]).sub(jp[MossbackSpec.NECK]);
+                toward.set(ju[MossbackSpec.NECK]);
+                p.join(piece[1], piece[0], at, along, toward, rad(lim[0]), rad(lim[1]), rad(lim[2]), rad(lim[3]));
+                continue;
+            }
+            along.set(jp[Math.min(n - 1, j + 1)]).sub(jp[j]);
+            toward.set(ju[j]);
+            p.join(piece[k - 1], piece[k], at, along, toward, rad(lim[0]), rad(lim[1]), rad(lim[2]), rad(lim[3]));
+        }
+        // the legs: at the shoulder (hip) and the elbow (knee), loose, as a dead lizard's are
+        for (int k = 0; k < 4; k++) {
+            int[] bones = rig.legBones[k];
+            int s = rig.legStation[k];
+            int body = piece[home[s]];
+            Vector3d sh = bT[bones[0]], el = bT[bones[1]], an = bT[bones[2]];
+            toward.set(sB[s]).negate();
+            p.join(body, legPiece[k * 2], at.set(sh).sub(ox, oy, oz), along.set(el).sub(sh), toward, rad(70), rad(70), rad(60), rad(35));
+            p.join(legPiece[k * 2], legPiece[k * 2 + 1], at.set(el).sub(ox, oy, oz), along.set(an).sub(el), toward, rad(80), rad(80), rad(50), rad(25));
+        }
+        int m = nearestStation(spec.arc[MossbackSpec.MIDDLE]);
+        p.root(piece[1], mid.set(sB[m]).negate(), ax.set(sD[m]).negate());
+        p.head(piece[0]);
+        return null;
+    }
+
+    /** Its body has put its corners where its pieces lie: each lit as its piece is, its quads' facings worked out. */
+    @Override
+    public void placed(int[] light, Object kept, Moved[] pieces, Rock rock, double age) {
+        for (int i = 0; i < vLight.length; i++) vLight[i] = light[groupOf[i]];
+        facings();
+        ready = true;
+    }
+
+    private int nearestStation(double arc) {
+        int best = 0;
+        for (int s = 1; s < rig.station.length; s++) if (Math.abs(rig.station[s] - arc) < Math.abs(rig.station[best] - arc)) best = s;
+        return best;
+    }
+
+    /** Column {@code c} of a bone's map (its own axis {@code c} in the world). */
+    private static Vector3d column(Matrix3d m, int c, Vector3d out) {
+        return switch (c) {
+            case 0 -> out.set(m.m00, m.m01, m.m02);
+            case 1 -> out.set(m.m10, m.m11, m.m12);
+            default -> out.set(m.m20, m.m21, m.m22);
+        };
+    }
+
+    private static double rad(double deg) { return Math.toRadians(deg); }
 
     // ------------------------------------------------------------------------------------------------ the spine
 

@@ -146,4 +146,6 @@ test {
     ['foes.clips', 'foes.only', 'foes.fps', 'foes.assets', 'foes.versus'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the monsters' deaths as ragdolls (RagClips), on vanilla's models with the game's textures
     ['rag.clips', 'rag.only', 'rag.fps', 'rag.assets', 'rag.az', 'rag.dist', 'rag.height', 'rag.follow'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    // and our own creatures' (LimpClips, 0.32.8)
+    ['limp.clips', 'limp.only', 'limp.fps', 'limp.seed'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }

@@ -1,6 +1,7 @@
 package com.explorationremix.client.render;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.creature.GiantSkeinEntity;
 import com.explorationremix.creature.GiantStrike;
 import com.explorationremix.creature.SkeinEntity;
@@ -41,6 +42,9 @@ import org.joml.Vector3f;
  * opening, its feelers sweeping. The glow texture goes over it drawn as eyes are (so shader packs light it): the tips
  * of its spines and its eyes, a slow wave of light running down its length, brighter as it hunts and flaring as it
  * rears. Dying, its legs curl in and its lights go out.
+ *
+ * <p>Killed, it falls limp (client.ragdoll, 0.32.8; {@link SkeinChain}): its head and plates a chain of heavy pieces that
+ * lets go of the rock and slumps in loops as it comes down, landing with a deep thud that shakes the view of anyone near.
  */
 public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(new ResourceLocation(ExplorationRemix.MOD_ID, "giant_skein"), "main");
@@ -74,6 +78,10 @@ public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
     private final Matrix4f[] poses = new Matrix4f[PIECES];
     private final Matrix3f[] normals = new Matrix3f[PIECES];
     private final int[] lights = new int[PIECES];
+    private final PoseStack local = new PoseStack();
+    private final Matrix3f turnOf = new Matrix3f();
+    /** Its pieces as a limp body, and each piece's frame this frame (see {@link #place}). */
+    private final SkeinChain chain;
 
     /**
      * One size of plate: its root (drawn), its shell (tapered plate by plate), the roots of its two back spines (left,
@@ -114,6 +122,24 @@ public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
         this.kinds = new Plate[]{Plate.of(model, "plate_large", 40), Plate.of(model, "plate_mid", 33), Plate.of(model, "plate_small", 26),
                 Plate.of(model, "tail", 20)};
         for (int i = 0; i < PIECES; i++) { poses[i] = new Matrix4f(); normals[i] = new Matrix3f(); }
+        this.chain = chain();
+    }
+
+    /** Its pieces as a limp body (client.ragdoll): the head and each plate. */
+    static SkeinChain chain() {
+        // a joint between two plates bends a little up off the rock, more down over an edge, well to either side
+        SkeinChain c = new SkeinChain(PIECES, 20.0, 40.0, 35.0, 10.0)
+                // the head (geometry/giant_skein.json: 40 pixels across, 5 to 19 up, from 30 ahead of its place to 10 behind)
+                .box(0, 1.2, 0.32, 1.15, -1.85, 0.55, 1.0)
+                // it slumps in heavy loops as it comes down: each joint pulled round to its side, in waves down its length
+                .loops(30.0, 14.0, 0.25, 2);
+        for (int k = 0; k < PLATES; k++) {
+            // a plate: its shell 6 to 19 pixels up (lower as it narrows), as long as a plate's step along the body
+            float w = width(k), ys = 0.82F + 0.18F * w / WIDE;
+            c.box(k + 1, (w / 2.0F - 2.0F) / 16.0F, 6.0 / 16.0 * ys, 19.0 / 16.0 * ys - 0.03, -GiantSkeinEntity.PLATE_STEP / 2.0,
+                    GiantSkeinEntity.PLATE_STEP / 2.0, 1.0);
+        }
+        return c;
     }
 
     @Override
@@ -133,11 +159,12 @@ public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
     @Override
     public void render(GiantSkeinEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         if (!e.isInvisible() && e.body().laid()) {
-            place(e, pt, pose);
+            if (!fallen(e, pt, pose)) place(e, pt, pose);
             int overlay = LivingEntityRenderer.getOverlayCoords(e, 0.0F);
             float dead = death(e, pt), flare = flare(e, pt);
             draw(e, pt, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), overlay, 1.0F, false, flare, dead);
-            float g = e.glow(pt) * (1.0F - dead);
+            // its lights go out over a second as it dies
+            float g = e.glow(pt) * (e.deathTime > 0 ? Math.max(0.0F, 1.0F - (e.deathTime + pt - 1.0F) / 20.0F) : 1.0F);
             if (g > 0.02F) draw(e, pt, pose, buffers.getBuffer(RenderType.eyes(GLOW)), OverlayTexture.NO_OVERLAY, g, true, flare, dead);
             // coiled to strike, and striking: its spine tips and eyes flare, drawn again over themselves (it adds up, so
             // only a little: brighter still and its light blue would wash out to white)
@@ -154,10 +181,14 @@ public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
         return Mth.clamp((e.glow(pt) - 0.8F) / 0.2F, 0.0F, 1.0F);
     }
 
-    /** 0 alive, rising to 1 as its legs curl and its lights go out. */
+    /** 0 alive, rising to 1 as its legs curl in. */
     private static float death(GiantSkeinEntity e, float pt) {
-        if (e.deathTime <= 0) return 0.0F;
-        return Mth.sqrt(Math.min(1.0F, (e.deathTime + pt - 1.0F) / 30.0F));
+        return death(e.deathTime, pt);
+    }
+
+    private static float death(int deathTime, float pt) {
+        if (deathTime <= 0) return 0.0F;
+        return Mth.sqrt(Math.min(1.0F, (deathTime + pt - 1.0F) / 30.0F));
     }
 
     // ------------------------------------------------------------------------------------------------ placing
@@ -209,16 +240,50 @@ public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
             } else turn = turnAlong(fwd[i], ups[i], headTurn);
             Vector3f lu = turn.transform(new Vector3f(0, 1, 0));
             lights[i] = LevelRenderer.getLightColor(e.level(), BlockPos.containing(pos[i].add(lu.x * 0.4, lu.y * 0.4, lu.z * 0.4)));
-            pose.pushPose();
-            pose.translate(pos[i].x - ox, pos[i].y - oy, pos[i].z - oz);
-            pose.mulPose(turn);
-            move(e, pt, pose, i);
-            pose.scale(-1.0F, -1.0F, 1.0F);
-            pose.translate(0.0F, -1.501F, 0.0F);
-            poses[i].set(pose.last().pose());
-            normals[i].set(pose.last().normal());
-            pose.popPose();
+            // the piece's own frame, from where the giant is drawn
+            local.pushPose();
+            local.last().pose().identity();
+            local.last().normal().identity();
+            local.translate(pos[i].x - ox, pos[i].y - oy, pos[i].z - oz);
+            local.mulPose(turn);
+            move(e, pt, local, i);
+            chain.frame[i].set(local.last().pose());
+            local.popPose();
+            compose(pose, i);
         }
+        // just killed: its body is made from the pieces as they lie now
+        chain.seed(e.getId());
+        Ragdolls.posed(e, chain, ox, oy, oz);
+    }
+
+    /**
+     * Fallen limp (client.ragdoll): every piece where its body has put it, lit where it lies. False while it lives (or
+     * if it does not fall limp: it sinks onto the rock as before).
+     */
+    private boolean fallen(GiantSkeinEntity e, float pt, PoseStack pose) {
+        double ox = Mth.lerp(pt, e.xOld, e.getX()), oy = Mth.lerp(pt, e.yOld, e.getY()), oz = Mth.lerp(pt, e.zOld, e.getZ());
+        chain.level(e.level());
+        boolean limp = Ragdolls.limp(e, chain, pt, ox, oy, oz, chain.lights);
+        chain.level(null);
+        if (!limp) return false;
+        for (int i = 0; i < PIECES; i++) {
+            lights[i] = chain.light[i];
+            compose(pose, i);
+        }
+        return true;
+    }
+
+    /** Piece {@code i}'s draw frame: its frame ({@link SkeinChain#frame}) from where the game has put the giant, as a model is drawn. */
+    private void compose(PoseStack pose, int i) {
+        Matrix4f f = chain.frame[i];
+        pose.pushPose();
+        pose.last().pose().mul(f);
+        pose.last().normal().mul(f.get3x3(turnOf));
+        pose.scale(-1.0F, -1.0F, 1.0F);
+        pose.translate(0.0F, -1.501F, 0.0F);
+        poses[i].set(pose.last().pose());
+        normals[i].set(pose.last().normal());
+        pose.popPose();
     }
 
     /** A piece's turn: its back to {@code up}, its front along {@code f} (the way its body runs there, towards the head). */
@@ -258,7 +323,8 @@ public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
             pose.translate(Mth.sin(age * 7.0F + i * 1.3F) * 0.05F * k, Math.abs(Mth.sin(age * 5.0F + i)) * 0.03F * k, 0.0F);
             pose.mulPose(Axis.ZP.rotation(Mth.sin(age * 9.0F + i * 0.9F) * 0.05F * k));
         }
-        float dead = death(e, pt);
+        // sinking onto the rock (unless it falls limp: its body lays it down then)
+        float dead = death(Ragdolls.deathTime(e), pt);
         if (dead > 0.0F) {
             pose.translate(0.0F, -0.15F * dead, 0.0F);
             pose.mulPose(Axis.ZP.rotationDegrees(dead * 8.0F * (i % 2 == 0 ? 1.0F : -1.0F)));

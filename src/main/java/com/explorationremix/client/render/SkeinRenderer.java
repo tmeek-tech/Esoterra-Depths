@@ -1,6 +1,7 @@
 package com.explorationremix.client.render;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.client.ragdoll.Ragdolls;
 import com.explorationremix.creature.SkeinEntity;
 import com.explorationremix.creature.SkeinSpine;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,6 +39,9 @@ import org.joml.Vector3f;
  * it runs and a shudder through it when it stops dead, the front plates reared for a strike, the mandibles opening.
  * A glow texture goes over it, drawn as eyes are (so shader packs light it): its eyes, the seam down its back, the
  * glassy rims of its plates and its feeler tips, faint while it lies still and bright once it moves.
+ *
+ * <p>Killed, it falls limp (client.ragdoll, 0.32.8; {@link SkeinChain}): its head and plates a chain of pieces that drops
+ * and drapes over the rock, each plate turning over onto its back as it goes, its legs curling in, its glow going out.
  */
 public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(new ResourceLocation(ExplorationRemix.MOD_ID, "skein"), "main");
@@ -70,6 +74,10 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     private final Matrix4f[] poses = new Matrix4f[PIECES];
     private final Matrix3f[] normals = new Matrix3f[PIECES];
     private final int[] lights = new int[PIECES];
+    private final PoseStack local = new PoseStack();
+    private final Matrix3f turnOf = new Matrix3f();
+    /** Its pieces as a limp body, and each piece's frame this frame (see {@link #place}). */
+    private final SkeinChain chain;
 
     /** One size of plate: its root (drawn), its shell (tapered plate by plate) and its legs. */
     private record Plate(ModelPart root, ModelPart shell, ModelPart legLeft, ModelPart shinLeft, ModelPart legRight, ModelPart shinRight,
@@ -97,6 +105,21 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
         this.spurLeft = kinds[3].root().getChild("tail_spur_left");
         this.spurRight = kinds[3].root().getChild("tail_spur_right");
         for (int i = 0; i < PIECES; i++) { poses[i] = new Matrix4f(); normals[i] = new Matrix3f(); }
+        this.chain = chain();
+    }
+
+    /** Its pieces as a limp body (client.ragdoll): the head and each plate. */
+    static SkeinChain chain() {
+        // a joint between two plates bends a little up off the rock, more down over an edge, well to either side
+        SkeinChain c = new SkeinChain(PIECES, 25.0, 40.0, 35.0, 12.0);
+        // the head (geometry/skein.json: 14 pixels across, 2 to 8 up, from 11 ahead of its place to 2 behind)
+        c.box(0, 0.42, 0.12, 0.48, -0.66, 0.1, 1.0);
+        for (int k = 0; k < PLATES; k++) {
+            // a plate: its shell 2 to 8 pixels up (lower as it narrows), as long as a plate's step along the body
+            float w = width(k), ys = 0.75F + 0.25F * w / WIDE;
+            c.box(k + 1, (w / 2.0F - 1.0F) / 16.0F, 0.12, 0.5 * ys - 0.02, -SkeinEntity.PLATE_STEP / 2.0, SkeinEntity.PLATE_STEP / 2.0, 0.9);
+        }
+        return c;
     }
 
     @Override
@@ -116,7 +139,7 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     @Override
     public void render(SkeinEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         if (!e.isInvisible() && e.trail().laid()) {
-            place(e, pt, pose);
+            if (!fallen(e, pt, pose)) place(e, pt, pose);
             int overlay = LivingEntityRenderer.getOverlayCoords(e, 0.0F);
             draw(e, pt, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), overlay, 1.0F, false);
             float g = e.glow(pt);
@@ -155,16 +178,50 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
             Vec3 up = i == 0 ? new Vec3(headUp.x, headUp.y, headUp.z) : new Vec3(at[m + 3], at[m + 4], at[m + 5]);
             Quaternionf turn = i == 0 ? headTurn : turnAt(i - 1, up, headTurn);
             lights[i] = LevelRenderer.getLightColor(e.level(), BlockPos.containing(p.add(up.scale(0.3))));
-            pose.pushPose();
-            pose.translate(p.x - ox, p.y - oy, p.z - oz);
-            pose.mulPose(turn);
-            move(e, pt, pose, i);
-            pose.scale(-1.0F, -1.0F, 1.0F);
-            pose.translate(0.0F, -1.501F, 0.0F);
-            poses[i].set(pose.last().pose());
-            normals[i].set(pose.last().normal());
-            pose.popPose();
+            // the piece's own frame, from where the Skein is drawn
+            local.pushPose();
+            local.last().pose().identity();
+            local.last().normal().identity();
+            local.translate(p.x - ox, p.y - oy, p.z - oz);
+            local.mulPose(turn);
+            move(e, pt, local, i);
+            chain.frame[i].set(local.last().pose());
+            local.popPose();
+            compose(pose, i);
         }
+        // just killed: its body is made from the pieces as they lie now
+        chain.seed(e.getId());
+        Ragdolls.posed(e, chain, ox, oy, oz);
+    }
+
+    /**
+     * Fallen limp (client.ragdoll): every piece where its body has put it, lit where it lies. False while it lives (or
+     * if it does not fall limp: it rolls over as before).
+     */
+    private boolean fallen(SkeinEntity e, float pt, PoseStack pose) {
+        double ox = Mth.lerp(pt, e.xOld, e.getX()), oy = Mth.lerp(pt, e.yOld, e.getY()), oz = Mth.lerp(pt, e.zOld, e.getZ());
+        chain.level(e.level());
+        boolean limp = Ragdolls.limp(e, chain, pt, ox, oy, oz, chain.lights);
+        chain.level(null);
+        if (!limp) return false;
+        for (int i = 0; i < PIECES; i++) {
+            lights[i] = chain.light[i];
+            compose(pose, i);
+        }
+        return true;
+    }
+
+    /** Piece {@code i}'s draw frame: its frame ({@link SkeinChain#frame}) from where the game has put the Skein, as a model is drawn. */
+    private void compose(PoseStack pose, int i) {
+        Matrix4f f = chain.frame[i];
+        pose.pushPose();
+        pose.last().pose().mul(f);
+        pose.last().normal().mul(f.get3x3(turnOf));
+        pose.scale(-1.0F, -1.0F, 1.0F);
+        pose.translate(0.0F, -1.501F, 0.0F);
+        poses[i].set(pose.last().pose());
+        normals[i].set(pose.last().normal());
+        pose.popPose();
     }
 
     /** The k-th plate's turn: its back to the rock's normal there, its front along the way the trail runs to the head. */
@@ -205,7 +262,8 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
             pose.translate(Mth.sin(age * 9.0F + i * 1.3F) * 0.03F * shudder, -Math.abs(Mth.sin(age * 7.0F + i)) * 0.02F * shudder, 0.0F);
             pose.mulPose(Axis.ZP.rotation(Mth.sin(age * 11.0F + i * 0.9F) * 0.08F * shudder));
         }
-        float dead = death(e, pt);
+        // rolled over (unless it falls limp: its body turns it then)
+        float dead = death(Ragdolls.deathTime(e), pt);
         if (dead > 0.0F) {
             pose.translate(0.0F, 0.25F, 0.0F);
             pose.mulPose(Axis.ZP.rotationDegrees(dead * 180.0F * (i % 2 == 0 ? 1.0F : 0.96F)));
@@ -213,10 +271,14 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
         }
     }
 
-    /** 0 alive, rising to 1 as it rolls over dead. */
+    /** 0 alive, rising to 1 as it rolls over dead (its legs curling in, its feelers drooping). */
     private static float death(SkeinEntity e, float pt) {
-        if (e.deathTime <= 0) return 0.0F;
-        return Mth.sqrt(Math.min(1.0F, (e.deathTime + pt - 1.0F) / 20.0F * 1.6F));
+        return death(e.deathTime, pt);
+    }
+
+    private static float death(int deathTime, float pt) {
+        if (deathTime <= 0) return 0.0F;
+        return Mth.sqrt(Math.min(1.0F, (deathTime + pt - 1.0F) / 20.0F * 1.6F));
     }
 
     // ------------------------------------------------------------------------------------------------ drawing

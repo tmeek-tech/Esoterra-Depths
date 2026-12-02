@@ -137,6 +137,23 @@ final class RagSpec {
     double tone = 0.35;
     /** How far a blow tips it over backwards as a whole (an upright body: 1), and rolls it onto its side (a four-legged one). */
     double tip, roll;
+    /** One of this mod's creatures, its body made from its own pose (creature.body.Limp) rather than a model's parts. */
+    boolean limp;
+    /** A giant: it lands with a deep thud and shakes the view of anyone near it; its pieces sample the rock coarsely. */
+    boolean heavy;
+    /** Its pieces each roll onto their backs on their own (a Skein's plates), this much of the way a tick. */
+    double pieceRoll;
+    /** How fast a piece lying on the rock stops turning (radians a second, each second; 0 not at all: {@link RagSim#groundSpinStop}). */
+    double groundSpinStop;
+    /** How fast the swing at a joint dies away however slow it is (radians a second, each second: {@link RagSim#jointStop}). */
+    double jointStop;
+    /**
+     * Its grip on the rock while its pose's wants pull it round (0: as ever): a giant Skein writhing as it dies slides
+     * over the rock into its loops, then lies heavy where it slumped.
+     */
+    double writhe;
+    /** How big it is, for how hard a blow throws it (1 a zombie's size). */
+    double size = 1.0;
     /** Its head's piece (a blow there tips the body backwards). */
     final List<String> headNames = new ArrayList<>();
     /** Parts drawn on their piece that touch nothing and weigh nothing (a villager's hat brim, mostly not there at all). */
@@ -230,6 +247,55 @@ final class RagSpec {
         if (m instanceof AgeableListModel<?> || m instanceof net.minecraft.client.model.HierarchicalModel<?>
                 || m instanceof net.minecraft.client.model.ListModel<?>) return generic();
         return null;
+    }
+
+    /**
+     * One of this mod's own creatures (0.32.8): its pieces and joints come from its pose (creature.body.Limp); this is
+     * what is its own about how it dies (Taran's card: limp, each with a touch of its own). Null if it is none of them.
+     */
+    @Nullable
+    static RagSpec limp(String kind) {
+        RagSpec s = new RagSpec(kind);
+        s.limp = true;
+        // its pieces are long and thin (stilts, spines, plates): held by the rock, not rolling on about their length
+        s.groundSpinStop = 8.0;
+        switch (kind) {
+            // rolls onto its back as it did before, its legs flopping
+            case "mossback" -> {
+                s.bellyUp = true;
+                s.tone = 0.3;
+                s.size = 1.4;
+            }
+            // its stilts fold under it (the pose's wants) and it rolls onto its side; its joints stiffen as it dies, so a
+            // stilt left hanging over its body comes to hang still rather than sway on like a pendulum
+            case "stilt_mantis" -> {
+                s.roll = 1.0;
+                s.tone = 0.3;
+                s.size = 1.2;
+                s.jointStop = 6.0;
+            }
+            // the test drops on the rock; its spines are laid flat round it by its pose
+            case "chimney_lurker" -> s.tone = 0.3;
+            // the ball drops and rolls a little; its spines droop round it by its pose
+            case "ember_urchin" -> s.tone = 0.2;
+            // a limp chain of plates, each turning over onto its back, its legs curling
+            case "skein" -> {
+                s.tone = 0.3;
+                s.pieceRoll = 0.22;
+                s.size = 1.3;
+            }
+            // a limp chain thirty blocks long that slumps in heavy loops (the pose's wants), landing with a deep thud
+            case "giant_skein" -> {
+                s.tone = 0.4;
+                s.heavy = true;
+                s.size = 3.0;
+                s.writhe = 0.1;
+            }
+            default -> {
+                return null;
+            }
+        }
+        return s;
     }
 
     /** Zombies (husks, drowned, giants, zombie villagers), skeletons (strays, wither skeletons), endermen and piglins. */

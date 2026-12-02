@@ -13,7 +13,7 @@ import org.joml.Vector3d;
  *
  * <p>Plain numbers and JOML: the game hands it light and takes its quads (see EmberUrchinModel).
  */
-public final class EmberPose {
+public final class EmberPose implements Limp {
     /** What the moment adds to the body. */
     public static final class Inputs {
         /** Ticks it has lived. */
@@ -70,6 +70,10 @@ public final class EmberPose {
     /** This frame: the ball's middle, each walking spine's point as drawn. */
     public final Vector3d centre = new Vector3d();
     final Vector3d[] pointAt;
+    /** This frame: each walking spine's bow, the point it reaches for and the way it bends. */
+    private final Vector3d[] tipAt, bendAt;
+    /** The origin this frame was worked out from. */
+    private double ox, oy, oz;
 
     // scratch
     private final Matrix3d turn = new Matrix3d();
@@ -97,7 +101,9 @@ public final class EmberPose {
         zx = new double[n]; zy = new double[n]; zz = new double[n];
         rowLight = new int[n];
         pointAt = new Vector3d[spec.legs];
-        for (int i = 0; i < spec.legs; i++) pointAt[i] = new Vector3d();
+        tipAt = new Vector3d[spec.legs];
+        bendAt = new Vector3d[spec.legs];
+        for (int i = 0; i < spec.legs; i++) { pointAt[i] = new Vector3d(); tipAt[i] = new Vector3d(); bendAt[i] = new Vector3d(); }
     }
 
     public boolean ready() { return ready; }
@@ -110,6 +116,9 @@ public final class EmberPose {
      */
     public void compute(EmberBody body, double pt, Inputs in, double ox, double oy, double oz, Light lights, int fallback) {
         ready = true;
+        this.ox = ox;
+        this.oy = oy;
+        this.oz = oz;
         body.centre(pt, centre);
         body.turn(pt, turn);
         int lBody = lights == null ? fallback : lights.at(centre.x, centre.y, centre.z);
@@ -138,6 +147,8 @@ public final class EmberPose {
             body.socket(i, turn, centre, hip);
             lg.tip(pt, tip);
             lg.bend(pt, bend);
+            tipAt[i].set(tip);
+            bendAt[i].set(bend);
             double L = spec.length[i];
             bow.set(hip, tip, bend, L);
             bow.point(L, pointAt[i]);
@@ -179,8 +190,12 @@ public final class EmberPose {
                 light[v] = lBody;
             }
         }
-        // ---- the normals: the ball's round, the rest their quad's
-        float cx = (float) (centre.x - ox), cy = (float) (centre.y - oy), cz = (float) (centre.z - oz);
+        normals((float) (centre.x - ox), (float) (centre.y - oy), (float) (centre.z - oz));
+    }
+
+    /** The normals: the ball's round from its middle (cx, cy, cz from the origin), the rest their quad's. */
+    private void normals(float cx, float cy, float cz) {
+        int vc = rig.vertexCount;
         for (int q = 0, v = 0; q < vc / 4; q++, v += 4) {
             if (rig.vKind[v] == EmberRig.BALL) {
                 for (int c = 0; c < 4; c++) {
@@ -200,6 +215,141 @@ public final class EmberPose {
             else { fx = (float) (c0 / ln); fy = (float) (c1 / ln); fz = (float) (c2 / ln); }
             for (int c = 0; c < 4; c++) { nx[v + c] = fx; ny[v + c] = fy; nz[v + c] = fz; }
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------ fallen (Limp)
+
+    @Override public int corners() { return rig.vertexCount; }
+    @Override public float[] xs() { return x; }
+    @Override public float[] ys() { return y; }
+    @Override public float[] zs() { return z; }
+    @Override public int[] groupOf() { return rig.vPart; }
+    @Override public int groups() { return rig.partCount; }
+
+    /** What a fallen one keeps of the moment it died: its ball's middle and turn, and each walking spine's bow then. */
+    private static final class Kept {
+        final Vector3d centre = new Vector3d();
+        final Matrix3d turn = new Matrix3d();
+        final Vector3d[] tip, bend;
+
+        Kept(int legs) {
+            tip = new Vector3d[legs];
+            bend = new Vector3d[legs];
+            for (int i = 0; i < legs; i++) { tip[i] = new Vector3d(); bend[i] = new Vector3d(); }
+        }
+    }
+
+    /**
+     * Its body as it falls limp (Taran's card: a touch of its own; its spines droop): its ball is the one piece, the
+     * bosses and the coat's short spines riding on it; its walking spines it lets droop itself, wherever the ball comes
+     * to rest ({@link #placed}).
+     */
+    @Override
+    public Object plan(Plan plan) {
+        turn.transform(ax.set(-1, 0, 0));
+        turn.transform(ay.set(0, 1, 0));
+        int ball = plan.piece(1.0, ax, ay);
+        plan.box(ball, 0.02, rig.ball);
+        for (int i = 0; i < spec.legs; i++) {
+            plan.ride(ball, rig.boss[i]);
+            plan.own(rig.spine[i]);
+        }
+        for (int j = 0; j < spec.coat; j++) plan.ride(ball, rig.coat[j]);
+        turn.transform(az.set(0, 0, -1));
+        plan.root(ball, az, ay);
+        Kept k = new Kept(spec.legs);
+        k.centre.set(centre).sub(ox, oy, oz);
+        k.turn.set(turn);
+        for (int i = 0; i < spec.legs; i++) {
+            k.tip[i].set(tipAt[i]).sub(ox, oy, oz);
+            k.bend[i].set(bendAt[i]);
+        }
+        return k;
+    }
+
+    /** Ticks a fallen one's spines take to droop, from its second tick dead; how much of its length a drooped one reaches across. */
+    static final double DROOP_TICKS = 24.0, DROOP_REACH = 0.86;
+
+    /**
+     * Its body has put the ball where it lies: each walking spine droops from there, from its bow as it died (carried
+     * with the ball) to an arch out from its socket and down to the rock round the ball (or hanging, for one too high to
+     * reach it), lit as the ball is.
+     */
+    @Override
+    public void placed(int[] light, Object kept, Moved[] pieces, Rock rock, double age) {
+        int lBall = light[rig.ball];
+        for (int v = 0, vc = rig.vertexCount; v < vc; v++) this.light[v] = light[rig.vPart[v]];
+        if (!(kept instanceof Kept k) || pieces.length == 0) {
+            ready = true;
+            return;
+        }
+        Moved m = pieces[0];
+        m.place(k.centre, centre);
+        turn.set(m.turn).mul(k.turn);
+        double droop = Math.max(0.0, Math.min(1.0, (age - 2.0) / DROOP_TICKS));
+        droop = droop * droop * (3.0 - 2.0 * droop);
+        double ground = centre.y - spec.radius;
+        for (int i = 0; i < spec.legs; i++) {
+            double L = spec.length[i];
+            double[] so = spec.socket[i];
+            turn.transform(hip.set(so[0], so[1], so[2])).add(centre);
+            m.place(k.tip[i], tip);
+            m.way(k.bend[i], bend);
+            if (droop > 0) {
+                // out from the ball (flat), and down to the rock: an arch over its length, its middle bowed up and out
+                dir.set(hip).sub(centre);
+                dir.y = 0.0;
+                if (dir.lengthSquared() < 1.0E-6) {
+                    double a = i * 2.39996;
+                    dir.set(Math.cos(a), 0.0, Math.sin(a));
+                }
+                dir.normalize();
+                // no two alike: a little more or less, a little round
+                double jig = ((i * 7) % 5 - 2) * 0.06;
+                double c = Math.cos(jig), sn = Math.sin(jig);
+                dir.set(dir.x * c - dir.z * sn, 0.0, dir.x * sn + dir.z * c);
+                double chord = DROOP_REACH * L * (1.0 + jig * 0.5);
+                double high = Math.max(0.0, hip.y - ground - 0.03);
+                double across = high >= chord ? 0.0 : Math.sqrt(chord * chord - high * high);
+                tg.set(hip).fma(across, dir).add(0.0, -Math.min(high, chord), 0.0);
+                tip.lerp(tg, droop);
+                nm.set(0, 1, 0).fma(0.4, dir).normalize();
+                bend.lerp(nm, droop);
+            }
+            // its point on the rock, not in it (the ball lying against a wall, on a slope)
+            rock.out(tip);
+            bow.set(hip, tip, bend, L);
+            bow.point(L, pointAt[i]);
+            for (int r = 0; r < rows; r++) {
+                double s = Math.min(L, rig.rowAlong[r] * this.k);
+                bow.point(s, pt0);
+                bow.tangent(s, tg);
+                bow.normal(s, nm);
+                rd.set(nm).cross(tg);
+                int o = i * rows + r;
+                rx[o] = pt0.x; ry[o] = pt0.y; rz[o] = pt0.z;
+                xx[o] = nm.x; xy[o] = nm.y; xz[o] = nm.z;
+                zx[o] = rd.x; zy[o] = rd.y; zz[o] = rd.z;
+            }
+        }
+        for (int v = 0, vc = rig.vertexCount; v < vc; v++) {
+            int row = rig.vRow[v];
+            if (row < 0) continue;
+            int o = spineOf(rig.vPart[v]) * rows + row;
+            double cx = rig.vx[v] * this.k, cz = rig.vz[v] * this.k;
+            x[v] = (float) (rx[o] + xx[o] * cx + zx[o] * cz);
+            y[v] = (float) (ry[o] + xy[o] * cx + zy[o] * cz);
+            z[v] = (float) (rz[o] + xz[o] * cx + zz[o] * cz);
+            // and its whole thickness out of the rock (one from under the ball lies along it)
+            if (rock.out(pt0.set(x[v], y[v], z[v]))) {
+                x[v] = (float) pt0.x;
+                y[v] = (float) pt0.y;
+                z[v] = (float) pt0.z;
+            }
+            this.light[v] = lBall;
+        }
+        normals((float) centre.x, (float) centre.y, (float) centre.z);
+        ready = true;
     }
 
     /** Hands every quad's corners to {@code sink}; with {@code bright} they all take {@code fullBright}. */

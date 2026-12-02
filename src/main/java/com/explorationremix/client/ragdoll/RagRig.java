@@ -38,6 +38,50 @@ final class RagRig {
     /** A spider's legs' joints, and the turn of each when curled up. */
     final List<RagSim.Joint> legs = new ArrayList<>();
     final List<Quaterniond> curled = new ArrayList<>();
+    /** One of this mod's creatures: its pose's corners on their pieces (null for a mob drawn by a model's parts). */
+    @Nullable LimpRig limp;
+    /** Joints its pose wants pulled round as it dies (a mantis folding its stilts, a giant Skein slumping in loops). */
+    final List<Want> wants = new ArrayList<>();
+
+    /**
+     * A joint pulled towards {@code to} (b's joint frame in a's), {@code drive} of the way a tick, from {@code from} ticks
+     * dead; once its pull has had its time, it holds what it has reached (a mantis's knees stay folded) or lets go of
+     * what the rock would not let it reach (its hips, the side it lies on pressing them up).
+     */
+    static final class Want {
+        final RagSim.Joint joint;
+        final Quaterniond to;
+        final double drive;
+        final int from;
+        /** Its turn as its pull ended, held from then on (if it got near enough to hold). */
+        final Quaterniond hold = new Quaterniond();
+        boolean decided, holds;
+
+        Want(RagSim.Joint joint, Quaterniond to, double drive, int from) {
+            this.joint = joint;
+            this.to = to;
+            this.drive = drive;
+            this.from = from;
+        }
+
+        RagSim.Joint joint() { return joint; }
+
+        Quaterniond to() { return to; }
+
+        int from() { return from; }
+
+        /** How far its bone lies from the way it is pulled (radians). */
+        double miss() {
+            Quaterniond rel = joint.relative(new Quaterniond());
+            Vector3d now = rel.transform(new Vector3d(1, 0, 0)), want = to.transform(new Vector3d(1, 0, 0));
+            return now.angle(want);
+        }
+    }
+
+    /** How long a want pulls at full drive before it holds or lets go (ticks after it starts). */
+    static final int WANT_HELD = 30;
+    /** How near its pull a want must have got by then to hold what it reached (radians). */
+    static final double WANT_KEEP = Math.toRadians(25.0);
 
 
     static final class Bind {
@@ -47,7 +91,7 @@ final class RagRig {
         Bind(int body) { this.body = body; }
     }
 
-    private RagRig(RagSpec spec) {
+    RagRig(RagSpec spec) {
         this.spec = spec;
     }
 
@@ -392,7 +436,9 @@ final class RagRig {
      * below its feet). False if it is stuck deeper in the rock than that (it died in a wall: left to vanilla).
      */
     boolean place(RagSim.World w) {
-        boolean ok = sim.lift(w, 1.5);
+        boolean ok = true;
+        if (spec.heavy) sim.liftEach(w, 1.5);
+        else ok = sim.lift(w, 1.5);
         sim.settleDrawing();
         return ok;
     }
@@ -542,9 +588,25 @@ final class RagRig {
             from = Math.max(from, wetAt);
         }
         if (age < from) return;
+        if (spec.limp) {
+            // one of ours, come to lie near enough on its back, is left as it lies: driven on, its legs and tail propping
+            // it a little off square, it would be turned against them for good and never lie still (and two seconds
+            // of it is all it gets)
+            if (!over) {
+                double uy = sim.root.q.transform(new Vector3d(sim.rootUp)).y;
+                over = (uy < -0.9 && sim.root.w.lengthSquared() < 4.0) || age > from + 40;
+            }
+            if (over) {
+                sim.rootTurnDrive = 0.0;
+                return;
+            }
+        }
         sim.rootTurnDrive = 0.3 * Math.min(1.0, (age - from) / 8.0);
         if (age < from + 20) sim.wake();
     }
+
+    /** One of ours has come to lie on its back (near enough), or has been turned long enough: not turned further. */
+    private boolean over;
 
     /** A spider {@code age} ticks dead: rolling onto its back, its legs curling in (from its third tick, over eight). */
     void curl(int age) {
@@ -702,6 +764,40 @@ final class RagRig {
      */
     boolean tick(RagSim.World w, int age, net.minecraft.util.RandomSource rnd) {
         for (RagSim.Joint j : sim.joints) if (j.drive > 0.0) j.drive = j.drive < 0.01 ? 0.0 : j.drive * 0.8;
+        if (spec.writhe > 0.0 && !wants.isEmpty()) {
+            // its grip on the rock gone while it writhes into its loops, back as they let go
+            int from = Integer.MAX_VALUE;
+            for (Want x : wants) from = Math.min(from, x.from());
+            double k = Math.max(0.0, Math.min(1.0, (age - from - WANT_HELD) / 10.0));
+            double grip = spec.writhe + (RagSim.Body.FRICTION - spec.writhe) * k;
+            for (RagSim.Body b : bodies) b.friction = grip;
+        }
+        for (Want x : wants) {
+            if (age < x.from) continue;
+            RagSim.Joint j = x.joint;
+            int since = age - x.from;
+            if (since >= WANT_HELD && !x.decided) {
+                // what it has reached it keeps, as it is (no pushing on into the rock); what it has not, it lets go
+                x.decided = true;
+                x.holds = x.miss() < WANT_KEEP;
+                if (x.holds) j.relative(x.hold);
+            }
+            if (x.holds) {
+                j.driveTo.set(x.hold);
+                j.drive = x.drive;
+                continue;
+            }
+            // eased in over 8 ticks, held while it falls and lands, then let go over 10 (a fold the rock will not let it
+            // finish must not go on pushing it about for ever)
+            double k = Math.min(1.0, (since + 1) / 8.0) * Math.max(0.0, Math.min(1.0, (WANT_HELD + 10 - since) / 10.0));
+            j.driveTo.set(x.to);
+            j.drive = x.drive * k;
+            if (since < 24) sim.wake();
+        }
+        if (spec.pieceRoll > 0.0 && age >= 4) {
+            sim.pieceRoll = spec.pieceRoll * Math.min(1.0, (age - 3) / 8.0);
+            if (age < 30) sim.wake();
+        }
         if (spec.curl) curl(age);
         else if (spec.bellyUp) turnOver(age);
         else if ((spec.tip > 0.0 || spec.roll >= 0.5) && !spec.whole && !spec.loose && !broke) layDown(w, age, rnd);
