@@ -279,6 +279,13 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         approach(t, d, sees, spec.start(), spec.ring(), most);
     }
 
+    /** A fight with nothing but a blade (a piglin's, see FoeBrainGoal): the move under way, else its turn with the blade it holds. */
+    protected void bladeFight(LivingEntity t) {
+        if (moving(t)) return;
+        ArmedRules.Style style = FoeArms.style(mob);
+        if (style != null) armedFight(t, style);
+    }
+
     /** How fast it closes in (times its walk): a skeleton with no bow comes on faster, as vanilla's does. */
     protected double chaseSpeed() { return 1.0; }
 

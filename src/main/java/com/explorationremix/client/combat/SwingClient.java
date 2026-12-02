@@ -114,9 +114,12 @@ public final class SwingClient {
 
         SwingAnim.Keys keys() { return SwingAnim.keys(kind, combo, weapon); }
 
-        /** Whether both hands are on the weapon {@code now}: an axe's slam, from as it rises until it is on its way back. */
+        /**
+         * Whether both hands are on the weapon {@code now}: an axe's slam or its heave (its strong attack), from as it
+         * rises until it is on its way back.
+         */
         boolean twoHanded(float now) {
-            if (kind != SwingKind.JUMP || !weapon.slam() || cancelAt >= 0.0F || over(now)) return false;
+            if (!SwingPoses.twoHanded(this) || cancelAt >= 0.0F || over(now)) return false;
             return SwingAnim.phase(shape(), Math.max(0.0F, now - start)).back() < 0.5F;
         }
 

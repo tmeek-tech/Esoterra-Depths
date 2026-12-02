@@ -8,6 +8,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The first-person swing poses: their turns as the pose stack makes them, the cut's curve, and no jumps anywhere. */
@@ -110,6 +111,37 @@ class SwingAnimTest {
             assertTrue(b >= bent - 1.0E-6F && b - bent < 0.08F, "the bend jumps at " + t);
             bent = b;
         }
+    }
+
+    /**
+     * Taran 2026-12-02, the card "player axe strong": an axe's strong attack is a two-handed heave, the slam's poses
+     * (overhead, then down the middle), risen from the light swing it began as, coming down quicker than a thrust goes
+     * out, and back at rest; a sword's is still its thrust.
+     */
+    @Test
+    void anAxesStrongAttackIsATwoHandedHeave() {
+        WeaponProfile w = WeaponProfile.AXE;
+        assertTrue(SwingAnim.keys(SwingKind.STRONG, 0, w) == SwingAnim.AXE_HEAVE);
+        assertTrue(SwingAnim.keys(SwingKind.STRONG, 0, WeaponProfile.SWORD) == SwingAnim.THRUST);
+        SwingAnim.Keys k = SwingAnim.AXE_HEAVE, slam = SwingAnim.AXE_SLAM;
+        assertTrue(dist(k.windup(), slam.windup()) < 1.0E-6F && dist(k.follow(), slam.follow()) < 1.0E-6F);
+        assertEquals(slam.bodyWindup(), k.bodyWindup());
+        float up = w.holdAt() - 1.0F, land = w.strongWindup();
+        SwingAnim.Shape s = shape(w, SwingKind.STRONG, 0, up, land);
+        assertTrue(SwingAnim.heave(s));
+        assertFalse(SwingAnim.heave(shape(WeaponProfile.SWORD, SwingKind.STRONG, 0, up, WeaponProfile.SWORD.strongWindup())));
+        // up overhead by the time it comes down, and half way down the middle as it lands
+        Hand top = SwingAnim.hand(s, Hand.REST, land - SwingAnim.HEAVE_LEAD, 0.0F);
+        assertTrue(top.y() > 0.7F, "overhead: " + top.y());
+        Hand at = SwingAnim.hand(s, Hand.REST, land, 0.0F);
+        assertTrue(at.y() < top.y() && at.y() > k.follow().y(), "on its way down as it lands: " + at.y());
+        assertEquals(1.0F, SwingAnim.risen(s, land - SwingAnim.HEAVE_LEAD), 1.0E-5F);
+        // the body bends into it as it comes down, and the axe's turn follows the slam's
+        assertEquals(0.0F, SwingAnim.slamBend(s, land - SwingAnim.HEAVE_LEAD), 1.0E-6F);
+        assertEquals(1.0F, SwingAnim.slamBend(s, land + SwingAnim.HEAVE_TAIL), 1.0E-6F);
+        assertEquals(SwingAnim.SLAM_GRIP_DOWN, SwingAnim.slamGrip(s, land + SwingAnim.HEAVE_TAIL, -1.0F), 1.0E-5F);
+        Hand end = SwingAnim.hand(s, Hand.REST, SwingAnim.length(s), 0.0F);
+        assertTrue(dist(end, Hand.REST) < 1.0E-4F, "back at rest");
     }
 
     /**

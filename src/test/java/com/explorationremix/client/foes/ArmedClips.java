@@ -27,7 +27,8 @@ import java.util.zip.ZipFile;
 /**
  * Pictures of the armed mobs' moves (0.33.4, Taran 2026-12-02), drawn with no game running (as {@link FoeClips}): a
  * sword zombie's chain of cuts, its thrust and its guard taking a block and a parry; a vindicator's chops and its heave,
- * a hit and a miss; a sword skeleton's. Each frame from two sides: before it, a little to its blade side, and side on.
+ * a hit and a miss; a sword skeleton's; and the Nether's (0.34.0): a brute's chop and two-handed heaves, a piglin's cuts,
+ * thrust and guard, a wither skeleton's, a zombified piglin's. Each frame from two sides: before it, a little to its blade side, and side on.
  * Run with {@code ./gradlew test -PslowTests --tests '*ArmedClips' -Dfoes.clips=<dir>} (and {@code -Dfoes.only=} a scene;
  * {@code -Dfoes.window=<from>,<to>} in seconds draws only that stretch of it, every frame of it on the sheet;
  * {@code -Dfoes.debugArms=true} prints its arms' angles each frame to the test's output).
@@ -89,6 +90,51 @@ class ArmedClips {
             }
             FoeStage.idle(d);
             return 0.0F;
+        }));
+        s.add(new Scene("armed-brute", "a piglin brute's golden axe (0.34.0): a chop, a heave in both hands that lands, one that misses",
+                FoeKind.PIGLIN_BRUTE, 12L, 130, "golden_axe", (t, d) -> {
+            d.aggressive = true;
+            d.armed = FoePoses.AXE;
+            if (FoeStage.move(d, t, 10.0F, FoeMove.HACK, 9, 3, 11) && t < 33.0F) return 0.0F;
+            if (FoeStage.move(d, t, 38.0F, FoeMove.HEAVE, 18, 4, 14) && t < 74.0F) return d.phase == FoeMove.Phase.STRIKE ? 0.25F : 0.0F;
+            if (FoeStage.move(d, t, 80.0F, FoeMove.HEAVE, 18, 4, 26)) return d.phase == FoeMove.Phase.STRIKE ? 0.25F : 0.0F;
+            FoeStage.idle(d);
+            return 0.0F;
+        }));
+        s.add(new Scene("armed-piglin", "a piglin's golden sword (0.34.0): two cuts, a thrust, its guard taking a block",
+                FoeKind.PIGLIN, 14L, 120, "golden_sword", (t, d) -> {
+            d.aggressive = true;
+            d.armed = FoePoses.SWORD;
+            d.guardFlick = 0.0F;
+            if (FoeStage.move(d, t, 8.0F, FoeMove.SLASH, 7, 3, 4) && t < 22.0F) return 0.0F;
+            if (FoeStage.move(d, t, 22.0F, FoeMove.BACKHAND, 6, 3, 10) && t < 41.0F) return 0.0F;
+            if (FoeStage.move(d, t, 46.0F, FoeMove.THRUST, 16, 4, 12) && t < 78.0F) return d.phase == FoeMove.Phase.STRIKE ? 0.3F : 0.0F;
+            if (t >= 84.0F && t < 112.0F) {
+                guard(d, t - 84.0F, 24);
+                d.guardFlick = flick(t - 90.0F, false);
+                return 0.0F;
+            }
+            FoeStage.idle(d);
+            return 0.0F;
+        }));
+        s.add(new Scene("armed-wither", "a wither skeleton's stone sword (0.34.0): a thrust, two cuts",
+                FoeKind.WITHER_SKELETON, 16L, 90, "stone_sword", (t, d) -> {
+            d.aggressive = true;
+            d.armed = FoePoses.SWORD;
+            if (FoeStage.move(d, t, 8.0F, FoeMove.THRUST, 16, 4, 12) && t < 40.0F) return d.phase == FoeMove.Phase.STRIKE ? 0.3F : 0.0F;
+            if (FoeStage.move(d, t, 46.0F, FoeMove.SLASH, 7, 3, 4) && t < 60.0F) return 0.0F;
+            if (FoeStage.move(d, t, 60.0F, FoeMove.BACKHAND, 6, 3, 10) && t < 79.0F) return 0.0F;
+            FoeStage.idle(d);
+            return 0.0F;
+        }));
+        s.add(new Scene("armed-zombified", "a zombified piglin's golden sword (0.34.0): a cut, a thrust, walking in",
+                FoeKind.ZOMBIFIED_PIGLIN, 18L, 90, "golden_sword", (t, d) -> {
+            d.aggressive = true;
+            d.armed = FoePoses.SWORD;
+            if (FoeStage.move(d, t, 20.0F, FoeMove.SLASH, 7, 3, 10) && t < 40.0F) return 0.0F;
+            if (FoeStage.move(d, t, 46.0F, FoeMove.THRUST, 16, 4, 12) && t < 78.0F) return d.phase == FoeMove.Phase.STRIKE ? 0.3F : 0.0F;
+            FoeStage.idle(d);
+            return t < 20.0F ? 0.06F : 0.0F;
         }));
         return s;
     }

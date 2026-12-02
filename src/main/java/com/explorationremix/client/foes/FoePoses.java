@@ -13,6 +13,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.IllagerModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -147,9 +148,22 @@ public final class FoePoses {
         return m;
     }
 
+    /**
+     * The body a kind moves with (0.34.0): a wither skeleton's is a skeleton's (drawn a fifth bigger), a zombified piglin's
+     * a zombie's, and a brute's a piglin's; the rest their own.
+     */
+    static FoeKind bodyOf(FoeKind k) {
+        return switch (k) {
+            case WITHER_SKELETON -> FoeKind.SKELETON;
+            case ZOMBIFIED_PIGLIN -> FoeKind.ZOMBIE;
+            case PIGLIN_BRUTE -> FoeKind.PIGLIN;
+            default -> k;
+        };
+    }
+
     /** Reads what {@code e} is doing into {@code d}. */
     private static void read(LivingEntity e, FoeKind k, float pt, Drive d) {
-        d.kind = k;
+        d.kind = bodyOf(k);
         d.id = e.getId();
         d.now = FoeClient.now(pt);
         FoeClient.State s = FoeClient.state(e.getId());
@@ -177,7 +191,7 @@ public final class FoePoses {
         d.bow = e.isHolding(is -> is.getItem() instanceof BowItem);
         d.using = e.isUsingItem();
         d.leftHanded = e.getMainArm() == HumanoidArm.LEFT;
-        ArmedRules.Style style = armedKind(k) ? FoeArms.style(e.getMainHandItem()) : null;
+        ArmedRules.Style style = k.armed ? FoeArms.style(e.getMainHandItem()) : null;
         d.armed = style == ArmedRules.Style.SWORD ? SWORD : style == ArmedRules.Style.AXE ? AXE : 0;
         d.guardFlick = d.armed == SWORD ? com.explorationremix.client.combat.GuardClient.flickOf(e.getId()) : 0.0F;
         d.hurtTime = e.hurtTime;
@@ -199,12 +213,13 @@ public final class FoePoses {
         }
         d.reel = Mth.clamp(RuneFxClient.reelLeft(e.getId(), pt) / 6.0F, 0.0F, 1.0F);
         d.swell = e instanceof Creeper c ? c.getSwelling(pt) : 0.0F;
-        d.hipPx = hipPx(k);
-        d.legPx = legPx(k);
-        d.footPx = footPx(k);
+        d.hipPx = hipPx(d.kind);
+        d.legPx = legPx(d.kind);
+        d.footPx = footPx(d.kind);
         float px = 1.0F / 16.0F;
         if (e.isBaby()) px *= 0.5F;
         if (e.getType() == EntityType.HUSK) px *= 1.0625F;
+        if (k == FoeKind.WITHER_SKELETON) px *= 1.2F;
         if (k == FoeKind.CAVE_SPIDER) px *= 0.7F;
         // (illagers and witches are drawn at 15/16; a swelling creeper is stretched a little taller)
         if (k == FoeKind.VINDICATOR || k == FoeKind.PILLAGER || k == FoeKind.WITCH) px *= 0.9375F;
@@ -513,6 +528,14 @@ public final class FoePoses {
                 c.roll += sin * 1.5F * walk;
                 c.twist += -cos * 2.0F * walk;
             }
+            case PIGLIN -> {
+                // a piglin (or a brute): upright and light on its feet, its weight rocking from foot to foot as it trots;
+                // its crossbow settled on its quarry before a bolt
+                if (b.move == FoeMove.BOLT) c.lean = 3.0F * b.cock;
+                float walk = gait(d) * free;
+                c.roll += sin * 2.0F * walk;
+                c.twist += -cos * 2.0F * walk;
+            }
             case WITCH -> {
                 if (b.move == FoeMove.THROW) {
                     c.twist = steps(b, 0.0F, 22.0F, -16.0F, -16.0F);
@@ -785,7 +808,7 @@ public final class FoePoses {
         if (k == null || !on()) return;
         FoeMotion m = MOTIONS.get(e);
         // (its body is drawn first each frame, which reads what it is doing)
-        if (m == null || m.d.kind != k) return;
+        if (m == null || m.d.kind != bodyOf(k)) return;
         partsFrame(model, m);
     }
 
@@ -804,7 +827,7 @@ public final class FoePoses {
         }
         Beat b = beat(d, LIMB_LEAD, BEAT_LIMBS);
         switch (d.kind) {
-            case ZOMBIE, SKELETON, ENDERMAN -> {
+            case ZOMBIE, SKELETON, ENDERMAN, PIGLIN -> {
                 if (model instanceof HumanoidModel<?> h) humanoid(h, m, d, b);
             }
             case VINDICATOR, PILLAGER -> {
@@ -830,7 +853,10 @@ public final class FoePoses {
 
     // ------------------------------------------------------------------------------------------------ humanoids
 
-    /** Zombies, skeletons and endermen: their kind's move, then what every body does, smoothed, legs kept planted. */
+    /**
+     * Zombies, skeletons, endermen and piglins (the Nether's on the body they move with, {@link #bodyOf}): their kind's
+     * move, then what every body does, smoothed, legs kept planted.
+     */
     private static void humanoid(HumanoidModel<?> h, FoeMotion m, Drive d, Beat b) {
         Rig r = RIG;
         r.clear();
@@ -848,6 +874,10 @@ public final class FoePoses {
             case ZOMBIE -> zombie(r, m, d, b);
             case SKELETON -> skeleton(r, d, b);
             case ENDERMAN -> enderman(r, d, b);
+            case PIGLIN -> {
+                // its head steadied on its quarry along its crossbow before the bolt
+                if (b.move == FoeMove.BOLT) r.add(HEAD, X, 0.06F * b.cock);
+            }
             default -> {}
         }
         armed(r, m, d, b);
@@ -871,6 +901,14 @@ public final class FoePoses {
             for (ModelPart q : new ModelPart[]{h.head, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg}) q.y += drop;
         }
         h.hat.copyFrom(h.head);
+        if (h instanceof PlayerModel<?> pm) {
+            // a piglin's outer layer (its sleeves, trousers and jerkin) is drawn as parts of its own: posed as what it covers
+            pm.leftSleeve.copyFrom(h.leftArm);
+            pm.rightSleeve.copyFrom(h.rightArm);
+            pm.leftPants.copyFrom(h.leftLeg);
+            pm.rightPants.copyFrom(h.rightLeg);
+            pm.jacket.copyFrom(h.body);
+        }
     }
 
     /**
@@ -1073,8 +1111,8 @@ public final class FoePoses {
 
     // ------------------------------------------------------------------------------------------------ armed (0.33.4)
 
-    /** The kinds that fight with a blade in hand (combat.foes.FoeArms). */
-    static boolean armedKind(FoeKind k) { return k == FoeKind.ZOMBIE || k == FoeKind.SKELETON || k == FoeKind.VINDICATOR; }
+    /** The kinds (or the bodies) that fight with a blade in hand (combat.foes.FoeArms). */
+    static boolean armedKind(FoeKind k) { return k.armed; }
 
     /** Whether it holds its blade out to fight: armed, angry and alive. */
     private static boolean ready(Drive d) { return d.armed != 0 && d.aggressive && !d.dead && !d.riding; }
