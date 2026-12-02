@@ -7,6 +7,8 @@ import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.combat.Stagger;
 import com.explorationremix.combat.WindUp;
 import com.explorationremix.rune.effect.RuneFx;
+import com.explorationremix.creature.body.GiantCrawl;
+import com.explorationremix.creature.body.LevelTerrain;
 import com.explorationremix.creature.climb.ClimbMoveControl;
 import com.explorationremix.creature.climb.ClimbNavigation;
 import com.explorationremix.creature.climb.ClimbNodeEvaluator;
@@ -23,13 +25,16 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
@@ -61,12 +66,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.network.NetworkHooks;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -79,16 +87,22 @@ import java.util.function.DoubleSupplier;
  * about eight blocks from the wedge of its head to the spurs of its tail, a seam of cyan light down its back. Most of
  * the time it lies motionless on a floor, a wall or the ceiling, only its feelers twitching; now and then it goes out
  * round the cave in erratic bursts, a cockroach's way: a dash, a dead stop, a snap to a new heading, another dash
- * ({@link SkeinGait}). It runs up walls and across ceilings as readily as over floors (the climbing pathfinder and
- * move control the Mossback uses, in creature.climb), and its body follows its head's path ({@link SkeinTrail}),
- * pouring over edges and round corners: along a smooth curve through it ({@link SkeinSpine}), so however sharply the
- * head snaps round, the body comes after it in a curve and never folds.
+ * ({@link SkeinGait}). Since 0.33.8 it crawls as the giant does ({@link GiantCrawl}, on its own sizes: {@link #CRAWL}):
+ * the middle of its head held a set way out from the rock, over a smooth skin with no corners in it, so it runs up
+ * walls and across ceilings as readily as over floors and never slips off them; it snaps round where it stands, darts
+ * off along smooth curves (the climbing pathfinder finds its way, its head cuts the way's corners) and skids to a stop.
+ * Its body follows its head's path ({@link SkeinTrail}), pouring over edges and round corners: along a smooth curve
+ * through it ({@link SkeinSpine}), so however sharply the head snaps round, the body comes after it in a curve.
  *
- * <p>It minds a player only when they come close: within about {@link #STRIKE_RANGE} blocks, if it can see or feel
- * them, it rears its front plates for half a second (0.12.0: rattling faster and faster, trembling, eyes glinting; a
- * strong attack landing then stops the strike), lunges and bites, then skitters a few blocks off and freezes
- * again. It never chases: it strikes at nobody further than {@link #STRIKE_LEASH} from where it first struck. Hurt from
- * close by, it strikes back; from further off, it bolts. Hungry, it stalks a swarm of blue fireflies that has landed
+ * <p>It minds a player only when they come close. Within about {@link #WATCH_RANGE} blocks it lifts its head and
+ * watches them; within about {@link #STRIKE_RANGE}, if it can see or feel them, it rears its front into an S for half a
+ * second (0.12.0 and 0.33.8: jaws wide, rattling faster and faster, trembling, eyes glinting; a strong attack landing
+ * then stops the strike), its head snaps out of the S and its body lunges after ({@link SkeinStrike}), and it bites;
+ * then it skitters round them and strikes again, two or three times, and leaves. Parried, or caught rearing by a strong
+ * attack, it is thrown back along its rock, writhing. One by its tail gets the tail's lash, a light blow that throws
+ * them back; one under it while it clings to a ceiling or high on a wall, it drops onto. It never chases: it strikes at
+ * nobody further than {@link #STRIKE_LEASH} from where it first struck. Hurt from close by, it strikes back (or lashes
+ * with its tail); from further off, it bolts. Hungry, it stalks a swarm of blue fireflies that has landed
  * near it ({@link FireflySwarm}), creeping up in short bursts and long freezes, strikes into it and eats a few; then it
  * is fed for a minute or three. It never goes into the Asurine Geodes, the Blue Reaches' refuge.
  *
@@ -118,7 +132,45 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      * one standing in reach is bitten every few seconds, not worried to death in a breath.
      */
     static final int REAR_TICKS = 10, SNAP_REAR_TICKS = 10, SWARM_REAR_TICKS = 5, LUNGE_TICKS = 8, STRIKE_COOLDOWN = 80;
-    static final double LUNGE_SPEED = 0.62;
+    /**
+     * The lunge (0.33.8, Taran's card "the head snaps out of the S, the body lunges after"): its body comes on after its
+     * head at this pace (blocks a tick) for this many ticks, then skids to a stop: some four blocks in all. Its front
+     * draws back down over this many ticks once the strike is over.
+     */
+    static final double LUNGE_PACE = 0.55;
+    static final int LUNGE_DRIVE = 4, BACK_TICKS = 6;
+    /**
+     * After a strike at a player (Taran's card "circles and strikes again two or three times, then leaves"): it
+     * skitters round them about this far off, its goal this far round ahead of it, at this pace, for this long, then
+     * rears again; after its last strike it bolts, and strikes at nobody for this long.
+     */
+    static final double CIRCLE_RADIUS = 3.4, CIRCLE_AHEAD = Math.toRadians(55), CIRCLE_PACE = 0.34;
+    static final int CIRCLE_MIN = 14, CIRCLE_MAX = 28, AGAIN_MIN = 2, AGAIN_MAX = 3, LEAVE_COOLDOWN = 240;
+    /**
+     * Its tail's lash (Taran's card): at a player by its tail, not its head. Its tail swings away, then whips back
+     * through where they stand: a light blow (this much) that throws them back (this hard). It lashes at a player within
+     * this of the back half of its body, further than this from its jaws.
+     */
+    static final float LASH_HIT = 3.0F;
+    static final double LASH_PUSH = 1.1, LASH_REACH = 1.7, LASH_HEAD_CLEAR = 2.5;
+    static final int LASH_TICKS = 13, LASH_WHIP = 6, LASH_COOLDOWN = 40;
+    /**
+     * Its drop (Taran's card "drops on you from a ceiling or high wall"): clinging to a ceiling or a wall, with a player
+     * below it this far down (blocks) and no further than this out across, it rears, lets go and falls on them, jaws
+     * first; landed, it is dazed this long.
+     */
+    static final double DROP_BELOW_MIN = 2.2, DROP_BELOW_MAX = 12.0, DROP_ACROSS = 3.5;
+    static final int DROP_DAZE = 8;
+    /** A player this near that it can see it lifts its head to and watches (Taran's card), looked for this often. */
+    static final double WATCH_RANGE = 10.0;
+    static final int WATCH_LOOK = 10;
+    /**
+     * Parried, or caught rearing by a strong attack (Taran's card "thrown back, writhing"): it is thrown this far back
+     * along its rock (blocks) over this many ticks, writhing while it reels; a plain blow shoves it this much a unit of
+     * the blow's push (after its knockback resistance).
+     */
+    static final double THROWN = 1.8, SHOVED = 2.5;
+    static final int THROWN_TICKS = 6;
     /** After a strike it skitters off this far before it freezes; hurt from afar, it bolts this far. */
     static final double AFTER_STRIKE_MIN = 3.0, AFTER_STRIKE_MAX = 6.0, BOLT_MIN = 10.0, BOLT_MAX = 20.0;
     /** A landed swarm this near draws it when hungry; it strikes into the swarm from this near. */
@@ -163,9 +215,8 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      */
     public static final double WAKE_RANGE = 96.0;
     static final int WAKE_LOOK = 20;
-    /** How far and how long it may touch nothing (rounding an edge) before it falls (as the Mossback). */
+    /** Falling further than this, its body is laid afresh behind it where it lands (rather than left along its fall). */
     static final double AIR_REACH = 1.5;
-    static final int AIR_GRACE = 40;
     /** Landed: how far past its run through the air it looks back along its trail for the way its body lay; how much
      * keeping near that way counts against open rock (in half blocks of it) when it lays its body afresh. */
     static final double LANDING_LOOK_BACK = 2.0, LANDING_KEEP_WAY = 3.0;
@@ -175,18 +226,25 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     static final double PATTER_EVERY = 1.7;
     /** How much of the way to its new heading the drawn head turns each tick. */
     static final double HEAD_SNAP = 0.75;
+
+    // ------------------------------------------------------------------------------------------------ crawling (0.33.8)
+    /** How far out from the rock the middle of its head rides (blocks): about half its height. */
+    public static final double RIDE = 0.35;
     /**
-     * How far below its box it feels for the floor under its head: its box is wide, and held up by one end while its
-     * head is over the floor beyond a step down, or below a step up.
+     * How it crawls (Taran's card "curved darts, quick stops"): over the rock as the giant does, on its own sizes: its
+     * head {@link #RIDE} out from the rock over a skin with tight fillets; at a run it curves no tighter than 1.4 blocks
+     * round (tighter as it slows to turn), standing it snaps round 43 degrees a tick; off at a run in three ticks, skidding
+     * to a stop in four or five; a run taken in steps of a sixth of a block, so it hugs every edge it pours over.
      */
-    static final double FLOOR_REACH = 1.1;
+    public static final GiantCrawl.Spec CRAWL = new GiantCrawl.Spec(RIDE, 0.22, 0.8, 1.4, 0.12, 0.75, 0.15,
+            0.12, 0.08, 0.45, 0.35, 0.2, 0.6, 0.7, 0.28, 0.16, 0.5, 0.6);
     /**
-     * How much of a jump in the point under its head is made up each tick (where it goes onto a wall, say, the middle of
-     * its box's side is far from the middle of its bottom): the point comes round to its new place over a few ticks.
+     * Its way (as the pathfinder finds it, over the climbing nodes): its head heads for one node after another, on to
+     * the next once within {@link #WAY_NEAR} of one (the last: {@link #WAY_END}), or within {@link #WAY_PASSED} and
+     * behind it; with no headway for {@link #WAY_IDLE} ticks it gives the way up.
      */
-    static final double FOOT_EASE = 0.4;
-    /** A jump in it longer than this (blocks) is a teleport, not eased. */
-    static final double FOOT_JUMP = 1.6;
+    static final double WAY_NEAR = 1.1, WAY_END = 0.7, WAY_PASSED = 1.8;
+    static final int WAY_IDLE = 20;
 
     // ------------------------------------------------------------------------------------------------ the body
     /** Its plates (the last one the tail's), each this far back along its body from the point under its head. */
@@ -250,22 +308,33 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     @Nullable private static final AtomicInteger IDS = idCounter();
 
     // ------------------------------------------------------------------------------------------------ state
-    public static final byte STILL = 0, SKITTER = 1, STALK = 2, REAR = 3, LUNGE = 4, BOLT = 5, EAT = 6, JOURNEY = 7;
+    public static final byte STILL = 0, SKITTER = 1, STALK = 2, REAR = 3, LUNGE = 4, BOLT = 5, EAT = 6, JOURNEY = 7, CIRCLE = 8,
+            LASH = 9, DROP = 10;
     /** The state names, by id, for /remix skein. */
-    public static final String[] STATE_NAMES = {"still", "skitter", "stalk", "rear", "lunge", "bolt", "eat", "journey"};
+    public static final String[] STATE_NAMES = {"still", "skitter", "stalk", "rear", "lunge", "bolt", "eat", "journey", "circle",
+            "lash", "drop"};
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.BYTE);
-    /** The side its rock is on (a Direction's 3D value), or -1 while it falls or swims. */
+    /** The side its rock is on (the nearest Direction's 3D value to its way in), or -1 while it falls. */
     private static final EntityDataAccessor<Byte> DATA_SURFACE = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.BYTE);
     /** The way its head points along its rock (the server's {@code forward}). */
     private static final EntityDataAccessor<Vector3f> DATA_FORWARD = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.VECTOR3);
+    /** The way out from its rock under its head (its crawl's, 0.33.8): its box sits on the rock that way. */
+    private static final EntityDataAccessor<Vector3f> DATA_UP = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.VECTOR3);
+    /** What its strike, its lash or its drop is at (a point), for the client's drawing of its front and tail. */
+    private static final EntityDataAccessor<Vector3f> DATA_AIM = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.VECTOR3);
+    /** The player it watches (their entity id), or -1. */
+    private static final EntityDataAccessor<Integer> DATA_WATCH = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.INT);
+    /** Bit 1: it writhes (reeling); bit 2: its tail lashes to its right (else its left). */
+    private static final EntityDataAccessor<Byte> DATA_FLAGS = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.BYTE);
+    private static final byte WRITHE = 1, LASH_RIGHT = 2;
 
     private final Section[] sections;
     private final SkeinTrail trail = new SkeinTrail(TRAIL_KEEP);
     private final SkeinSpine spine = new SkeinSpine(SPINE_JOINTS);
-    private double airRun;                   // how far it has gone touching nothing (each side reckons its own)
-    // the point under its head where its trail runs, and its rock's normal there: each side its own (see foot)
+    private double airRun;                   // how far it has gone falling (each side reckons its own)
+    // the point under its head where its trail runs, and its rock's way out there: each side its own (see followHead)
     @Nullable private Vec3 foot;
-    private Vec3 footUp = new Vec3(0, 1, 0), footLag = Vec3.ZERO;
+    private Vec3 footUp = new Vec3(0, 1, 0);
     private int trace;                       // ticks left to log its body's moves (/remix skein trace)
     private int laidAt = -1;                 // for the trace: the tick its trail was last laid afresh, and the way back from its head
     private Vec3 laidBack = Vec3.ZERO;
@@ -273,9 +342,36 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private final DoubleSupplier rnd = () -> random.nextDouble();
     private int stateTicks, stateLength;
     private Vec3 forward = new Vec3(0, 0, 1);
+    // its crawl (0.33.8): on the server its head's, on the client only for the point under its head (footAt)
+    private final GiantCrawl crawl = new GiantCrawl(CRAWL);
+    private boolean crawlSet, falling;
+    @Nullable private LevelTerrain rockView;
+    private final Vector3d footV = new Vector3d(), footN = new Vector3d();
+    @Nullable private Path way;              // the way its head crawls along now, node by node (see wayGoal)
+    private int wayAt, wayIdle;
+    private double wayBest;
+    private boolean wayStuck;                // its last way was given up (no headway), not done
+    private double pace;                     // the pace it means to go its way at (blocks a tick)
+    @Nullable private Vec3 faceTo;           // with no way: a point it turns to where it stands (a snap, a rear)
+    @Nullable private Vec3 runTo;            // with no way: a point it runs straight at over the rock (a lunge, a circle)
+    private Vec3 shove = Vec3.ZERO;          // thrown back: the push left (blocks), spent over shoveTicks
+    private int shoveTicks;
+    private long thrownAt = -1;              // the game time it was last thrown back (a blow's own push after that is spent)
     @Nullable private Vec3 pivotWant;        // PIVOT: the way it snaps to
     @Nullable private Path pendingPath;      // PIVOT: the way the coming burst runs
     private double burstMoved;               // BURST: how far it has gone in this one
+    private int strikesLeft;                 // strikes left at the player in this flurry, after this one (CIRCLE between)
+    private double circleSide = 1.0;         // CIRCLE: which way round it goes (1 or -1)
+    private int lashCooldown;
+    private int circleFlips;                 // CIRCLE: how many times it has turned round the other way
+    private boolean dropOn;                  // REAR: it means to drop on them, not lunge
+    private boolean bitInDrop;               // DROP: it has bitten on the way down
+    private int landedAt = -1;               // DROP: the state tick it landed on
+    private int watched = -1;                // the player it watches (entity id), or -1
+    // its front off the rock (each side alike, see frontTick): what it is doing, how many ticks into it, how high it may coil
+    private int frontPhase = SkeinStrike.NONE, frontTicks;
+    private double frontRise = SkeinStrike.COIL_RISE, frontFrom;
+    private final SkeinStrike.Curve frontCurve = new SkeinStrike.Curve();
     @Nullable private Vec3 threat;           // BOLT: what it gets away from
     @Nullable private Vec3 dread;            // frozen at the sight of a giant Skein: where the giant is (it bolts from it)
     private int dreadTicks;
@@ -295,9 +391,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private long lastStrike = -ENCOUNTER_TICKS;
     private int strikeCooldown;
     private int hunger = 600;
-    private Vec3 lungeDir = Vec3.ZERO;
-    private int detachTicks, airTicks;
-    private double airDist, movedLast;
+    private double movedLast;
     private float stepDist;
     private boolean dormant;                 // server: lying still with no player near, its ticks skipped (WAKE_RANGE)
 
@@ -312,8 +406,16 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private final int[] feelerTimer = new int[2];
     public final Quaternionf headOrient = new Quaternionf(), headOrientO = new Quaternionf();
     private Vec3 clientForward = new Vec3(0, 0, 1), clientUp = new Vec3(0, 1, 0);
-    @Nullable private Direction clientRock = Direction.DOWN;
     private double movedO;
+    /**
+     * Client: how much it writhes (reeling), how far through its tail's lash it is (0 to 1), how much it watches, and how
+     * hard it grips (clinging to a wall or the ceiling).
+     */
+    public float writhe, writheO, lash, lashO, watch, watchO, grip, gripO;
+    private int lashTicks;
+    /** Client: where it watches (the player's eyes), and which way its tail lashes (1 its right, -1 its left). */
+    private Vec3 watchAt = Vec3.ZERO;
+    public float lashSide = 1.0F;
 
     public SkeinEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -321,9 +423,9 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         for (int i = 0; i < SECTION_AT.length; i++) sections[i] = new Section(this, i, SECTION_W[i], SECTION_H[i]);
         sections[JAWS] = new Section(this, JAWS, JAWS_W, JAWS_H);
         if (IDS != null) setId(IDS.getAndAdd(sections.length + 1) + 1);
-        this.moveControl = new ClimbMoveControl(this);
+        // its head moves itself over the rock (moveHead): nothing of the game's own movement or collision
+        this.noPhysics = true;
         this.xpReward = 25;
-        setMaxUpStep(1.0F);
         gait.rest(40 + random.nextInt(200));
     }
 
@@ -354,6 +456,10 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         entityData.define(DATA_STATE, STILL);
         entityData.define(DATA_SURFACE, (byte) Direction.DOWN.get3DDataValue());
         entityData.define(DATA_FORWARD, new Vector3f(0, 0, 1));
+        entityData.define(DATA_UP, new Vector3f(0, 1, 0));
+        entityData.define(DATA_AIM, new Vector3f(0, 0, 0));
+        entityData.define(DATA_WATCH, -1);
+        entityData.define(DATA_FLAGS, (byte) 0);
     }
 
     @Override
@@ -390,7 +496,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     @Override public boolean onFloor() { return surface() == Direction.DOWN; }
     @Override public boolean canSteer() { return state() != LUNGE; }
-    @Override public boolean airborne() { return airDist > AIR_REACH || airTicks > AIR_GRACE; }
+    @Override public boolean airborne() { return falling; }
     @Override public boolean holdStill() { return clingsOffFloor(); }
     /** It climbs on its own; vines and ladders must not lift it the way they lift a player. */
     @Override public boolean onClimbable() { return false; }
@@ -423,18 +529,28 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      * rest would go through to the rock. The jaws' part goes ahead of the head, the way the server has it heading.
      */
     private void placeSections() {
-        double[] at = new double[6 * SECTION_ENDS.length], box = new double[6];
+        double[] at = new double[6 * SECTION_ENDS.length], box = new double[6], head = new double[14];
         Vector3f sf = entityData.get(DATA_FORWARD);
         if (!spine.on(trail)) spine.lay(trail);
         spine.sampleAll(SECTION_ENDS, 1.0, at);
+        // reared or striking (0.33.8), the boxes of its front go up with it, and its jaws' with its head: what is drawn
+        // there can be hit there (its watching lifts its head too little to count)
+        frontPose(1.0F, SECTION_ENDS, at, head, false);
         for (int i = 0; i < SECTION_AT.length; i++) {
             SkeinTrail.stretchBox(at, 6 * (i + 1), 6 * (i + 2), sections[i].getBbWidth(), sections[i].getBbHeight(), box);
             fit(sections[i], box);
         }
-        // along its rock at the head, or else the way the body runs into the head
-        double nx = at[3], ny = at[4], nz = at[5], along = sf.x * nx + sf.y * ny + sf.z * nz;
-        double fx = sf.x - nx * along, fy = sf.y - ny * along, fz = sf.z - nz * along;
-        if (fx * fx + fy * fy + fz * fz < 1.0E-4) { fx = at[0] - at[6]; fy = at[1] - at[7]; fz = at[2] - at[8]; }
+        double nx = at[3], ny = at[4], nz = at[5], fx, fy, fz;
+        if (head[13] > 0.5) {
+            // the way its head points off the rock, and its back faces
+            fx = head[6]; fy = head[7]; fz = head[8];
+            nx = head[9]; ny = head[10]; nz = head[11];
+        } else {
+            // along its rock at the head, or else the way the body runs into the head
+            double along = sf.x * nx + sf.y * ny + sf.z * nz;
+            fx = sf.x - nx * along; fy = sf.y - ny * along; fz = sf.z - nz * along;
+            if (fx * fx + fy * fy + fz * fz < 1.0E-4) { fx = at[0] - at[6]; fy = at[1] - at[7]; fz = at[2] - at[8]; }
+        }
         double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fy * fy + fz * fz));
         fx /= fl; fy /= fl; fz /= fl;
         double[] jaws = {at[0] + fx * JAWS_TIP, at[1] + fy * JAWS_TIP, at[2] + fz * JAWS_TIP, nx, ny, nz,
@@ -467,124 +583,58 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     // ------------------------------------------------------------------------------------------------ geometry
 
-    /** The outward normal of the rock it clings to (up on a floor, and while it falls or swims). */
+    /** The way out from its rock under its head: its crawl's on the server, as the server sends it on the client. */
     public Vec3 up() {
-        return normal(surface());
+        if (!level().isClientSide && crawlSet) return new Vec3(crawl.up.x, crawl.up.y, crawl.up.z);
+        return syncedUp();
+    }
+
+    private Vec3 syncedUp() {
+        Vector3f u = entityData.get(DATA_UP);
+        double l = Math.sqrt(u.x * u.x + u.y * u.y + u.z * u.z);
+        return l > 0.5 ? new Vec3(u.x / l, u.y / l, u.z / l) : new Vec3(0, 1, 0);
     }
 
     private static Vec3 normal(@Nullable Direction rock) {
         return rock == null ? new Vec3(0, 1, 0) : Vec3.atLowerCornerOf(rock.getOpposite().getNormal());
     }
 
-    /** The point on its rock under the middle of its head's box (the side of its box against a wall). */
-    public Vec3 feet(Vec3 up) {
+    /** How far the middle of its box lies out from its rock along {@code up}: its box sits on the rock that way. */
+    private double boxOut(Vec3 up) {
         double w = getBbWidth() / 2.0, h = getBbHeight() / 2.0;
-        double ext = Math.abs(up.x) * w + Math.abs(up.y) * h + Math.abs(up.z) * w;
-        return position().add(0, h, 0).subtract(up.scale(ext));
+        return Math.abs(up.x) * w + Math.abs(up.y) * h + Math.abs(up.z) * w;
     }
 
-    /**
-     * Where its trail runs, under its head, on {@code rock}: on a floor, the floor under the middle of its box, which
-     * may be lower than the box (it is stepping down off an edge, its box held up by its back end) or higher (it is
-     * stepping up, the client's box still on its way); elsewhere the middle of its box's side against the rock.
-     */
-    private Vec3 footOn(@Nullable Direction rock) {
-        if (rock == Direction.DOWN) {
-            AABB b = getBoundingBox();
-            double cx = (b.minX + b.maxX) / 2.0, cz = (b.minZ + b.maxZ) / 2.0;
-            double y = floorUnder(level(), cx, b.minY + b.getYsize() / 2.0, b.minY - FLOOR_REACH, cz);
-            return new Vec3(cx, Double.isNaN(y) ? b.minY : y, cz);
-        }
-        return feet(normal(rock));
+    /** The point on its rock under the middle of its head (its box sits on the rock there: its side against a wall). */
+    public Vec3 feet(Vec3 up) {
+        return position().add(0, getBbHeight() / 2.0, 0).subtract(up.scale(boxOut(up)));
     }
 
-    /**
-     * The point under its head this tick, where its trail goes next, and (in footUp) its rock's normal there. It goes
-     * as footOn says, but where that jumps (from the bottom of its box to its side as it goes onto a wall, or up a step
-     * all at once), the jump is made up over a few ticks ({@link #FOOT_EASE}): the head and the body after it come round
-     * onto the new rock, never flick to it and back.
-     */
-    private Vec3 foot(@Nullable Direction rock) {
-        Vec3 want = footOn(rock), upT = normal(rock);
-        if (foot == null) {
-            footLag = Vec3.ZERO;
-        } else {
-            // where it would be had it gone on with its box as it was (on a floor, across it only: the height is the
-            // floor's); the rest is a jump, eased out (or a teleport, gone at once)
-            Vec3 moved = position().subtract(xo, yo, zo);
-            if (rock == Direction.DOWN) moved = new Vec3(moved.x, 0.0, moved.z);
-            footLag = foot.add(moved).subtract(want).scale(1.0 - FOOT_EASE);
-            if (footLag.lengthSqr() < 1.0E-8 || footLag.lengthSqr() > FOOT_JUMP * FOOT_JUMP) footLag = Vec3.ZERO;
-            if (footUp.dot(upT) < -0.99) footUp = footUp.add(forward.cross(footUp).scale(0.3));
-            upT = footUp.lerp(upT, FOOT_EASE);
-            if (upT.lengthSqr() < 1.0E-4) upT = normal(rock);
-        }
-        footUp = upT.normalize();
-        foot = outOfRock(want.add(footLag), footUp);
-        return foot;
-    }
-
-    /**
-     * {@code p} pushed out along {@code up} to the face of the rock it lies in, if it lies in rock: a jump eased over an
-     * outer edge (the top of a step, say) would cut through its corner, and the body after it.
-     */
-    private Vec3 outOfRock(Vec3 p, Vec3 up) {
-        for (int i = 0; i <= 20; i++) {
-            Vec3 q = p.add(up.scale(0.03 * i));
-            if (!inRock(q.add(up.scale(0.02)))) return q;
-        }
-        return p;
-    }
-
-    /** Whether {@code p} lies inside the rock of the block it is in (off the edge of what is loaded, not). */
-    private boolean inRock(Vec3 p) {
-        BlockPos at = BlockPos.containing(p);
-        if (!level().isLoaded(at)) return false;
-        VoxelShape shape = level().getBlockState(at).getCollisionShape(level(), at);
-        if (shape.isEmpty()) return false;
-        double x = p.x - at.getX(), y = p.y - at.getY(), z = p.z - at.getZ();
-        for (AABB b : shape.toAabbs()) if (b.contains(x, y, z)) return true;
-        return false;
-    }
-
-    /**
-     * The top of the rock under (x, z) highest below {@code from} (or of the rock {@code from} is in), no lower than
-     * {@code to}: NaN for none, or a chunk not loaded.
-     */
-    private static double floorUnder(Level level, double x, double from, double to, double z) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int bx = Mth.floor(x), bz = Mth.floor(z);
-        double lx = x - bx, lz = z - bz;
-        for (int by = Mth.floor(from); by >= Mth.floor(to); by--) {
-            p.set(bx, by, bz);
-            if (!level.isLoaded(p)) return Double.NaN;
-            VoxelShape shape = level.getBlockState(p).getCollisionShape(level, p);
-            if (shape.isEmpty()) continue;
-            double top = Double.NaN;
-            for (AABB b : shape.toAabbs()) {
-                if (lx < b.minX || lx > b.maxX || lz < b.minZ || lz > b.maxZ || by + b.minY > from) continue;
-                if (Double.isNaN(top) || by + b.maxY > top) top = by + b.maxY;
-            }
-            if (!Double.isNaN(top)) return top >= to ? top : Double.NaN;
-        }
-        return Double.NaN;
+    /** The middle of its head, from its box and its way out {@code up} (the box sits on the rock under it). */
+    private Vec3 headAt(Vec3 up) {
+        return position().add(0, getBbHeight() / 2.0, 0).add(up.scale(RIDE - boxOut(up)));
     }
 
     /** The way its head points along its rock. */
     public Vec3 lookDir() { return forward; }
     public Vec3 bodyCentre() { return feet(up()).add(up().scale(0.25)); }
-    public Vec3 mouth() { return feet(up()).add(forward.scale(HEAD_REACH)).add(up().scale(0.15)); }
+
+    /** Its jaws: ahead of its head on the rock, or where its front has put them, reared or striking. */
+    public Vec3 mouth() {
+        double[] h = new double[6];
+        if (frontHead(1.0F, h) > 0.0) {
+            double[] j = new double[3];
+            SkeinStrike.jaws(h, j);
+            return new Vec3(j[0], j[1], j[2]);
+        }
+        return feet(up()).add(forward.scale(HEAD_REACH)).add(up().scale(0.15));
+    }
+
     public Vec3 eyes() { return feet(up()).add(forward.scale(0.5)).add(up().scale(0.35)); }
 
     private boolean clingsOffFloor() {
         Direction d = surface();
         return d != null && d != Direction.DOWN;
-    }
-
-    // ------------------------------------------------------------------------------------------------ surface
-
-    private boolean touching(AABB box, Direction d) {
-        return rockBeside(level(), this, box, d);
     }
 
     /** Whether there is rock against side {@code d} of {@code box} (for {@code who}'s collisions; null for anyone's). */
@@ -602,92 +652,233 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return !level.noCollision(who, slab);
     }
 
-    /** Which rock it clings to: the floor when it touches one, else the wall or ceiling it was on, else any wall, else the ceiling. */
-    private void updateSurface() {
-        if (detachTicks > 0) detachTicks--;
-        AABB box = getBoundingBox();
-        Direction cur = surface();
-        Direction next;
-        if (onGround() || touching(box, Direction.DOWN)) next = Direction.DOWN;
-        else if (isInWater() || detachTicks > 0) next = null;
-        // off the edge of a step down (its wide box over the step): it drops onto the floor below, not onto the step
-        else if (cur == Direction.DOWN && floorBelow(box)) next = Direction.DOWN;
-        else if (cur != null && cur != Direction.DOWN && touching(box, cur)) next = cur;
-        else next = anyRock(box, getDeltaMovement());
-        entityData.set(DATA_SURFACE, (byte) (next == null ? -1 : next.get3DDataValue()));
-        // the distance it goes while touching nothing is added up after each move (in tick)
-        if (next == null && !isInWater()) airTicks++;
-        else {
-            airTicks = 0;
-            airDist = 0.0;
-        }
-        setNoGravity(next != null && next != Direction.DOWN);
-        if (next != null && next != Direction.DOWN) resetFallDistance();
+    // ------------------------------------------------------------------------------------------------ moving (0.33.8)
+
+    /** The rock round it as its head feels it (never loading a chunk to read it). */
+    private LevelTerrain rock() {
+        if (rockView == null) rockView = new LevelTerrain(level(), true);
+        return rockView;
     }
 
-    /** Whether there is floor under the middle of {@code box}, no further below it than {@link #FLOOR_REACH}. */
-    private boolean floorBelow(AABB box) {
-        double cx = (box.minX + box.maxX) / 2.0, cz = (box.minZ + box.maxZ) / 2.0;
-        return !Double.isNaN(floorUnder(level(), cx, box.minY + box.getYsize() / 2.0, box.minY - FLOOR_REACH, cz));
-    }
-
-    /** The wall it is heading into most (or any it touches), else the ceiling, else nothing. */
-    @Nullable
-    private Direction anyRock(AABB box, Vec3 m) {
-        Direction best = null;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            if (!touching(box, d)) continue;
-            if (best == null || m.dot(Vec3.atLowerCornerOf(d.getNormal())) > m.dot(Vec3.atLowerCornerOf(best.getNormal()))) best = d;
-        }
-        return best != null ? best : touching(box, Direction.UP) ? Direction.UP : null;
+    /** Its box where its head is: sitting on the rock under the middle of its head, its side against a wall. */
+    private void placeBox() {
+        Vector3d p = crawl.pos, u = crawl.up;
+        double out = boxOut(new Vec3(u.x, u.y, u.z)) - RIDE;
+        setPos(p.x + u.x * out, p.y + u.y * out - getBbHeight() / 2.0, p.z + u.z * out);
+        setDeltaMovement(Vec3.ZERO);
+        setOnGround(!falling && u.y > 0.7);
     }
 
     /**
-     * The way it points along its rock: the way it moved this tick; snapping to its new heading while it pivots; or
-     * turning to its quarry while it rears. Runs after travel, when this tick's motion is known.
+     * Its head's crawl set down where its box is (loaded from a save; set down by the spawner, a command or an egg), out
+     * from the rock nearest it; with no rock near, it falls.
+     */
+    private void setCrawl() {
+        Vec3 u = syncedUp();
+        Vec3 c = headAt(u);
+        crawl.place(c.x, c.y, c.z, forward.x, forward.y, forward.z);
+        crawl.up.set(u.x, u.y, u.z);
+        crawlSet = true;
+        if (crawl.settle(rock())) placeBox();
+        else startFall(Vec3.ZERO);
+    }
+
+    /** It lets go of its rock, or the rock went from under it: it falls, at {@code v} (blocks a tick) to start with. */
+    private void startFall(Vec3 v) {
+        falling = true;
+        crawl.fallVelocity.set(v.x, v.y, v.z);
+        crawl.speed = 0.0;
+        way = null;
+        runTo = null;
+        shoveTicks = 0;
+    }
+
+    /**
+     * Server, each tick after its mind: its head crawls a step along its way at its pace (or straight at a point it runs
+     * at, or turns where it stands to one it faces, or skids to a stop, or lies still), or is thrown back along its rock,
+     * and its box goes where its head is. With the rock under it gone it falls, until it lands.
+     */
+    private void moveHead() {
+        if (!crawlSet) {
+            setCrawl();
+            if (falling) return;
+        }
+        if (falling) {
+            // it turns over onto its feet as it falls
+            Vector3d u = crawl.up;
+            if (u.y < 0.999) {
+                Vec3 nu = new Vec3(u.x, u.y, u.z);
+                if (nu.y < -0.99) nu = nu.add(forward.cross(nu).scale(0.3));
+                nu = nu.lerp(new Vec3(0, 1, 0), 0.3).normalize();
+                crawl.up.set(nu.x, nu.y, nu.z);
+                Vec3 h = new Vec3(crawl.heading.x, crawl.heading.y, crawl.heading.z);
+                Vec3 f = h.subtract(nu.scale(h.dot(nu)));
+                if (f.lengthSqr() > 1.0E-6) { f = f.normalize(); crawl.heading.set(f.x, f.y, f.z); }
+            }
+            if (crawl.fall(rock())) {
+                falling = false;
+                crawl.speed = 0.0;
+            }
+            placeBox();
+            return;
+        }
+        if (shoveTicks > 0) {
+            // thrown back: the most of the push at once, the rest eased out
+            Vec3 d = shoveTicks == 1 ? shove : shove.scale(0.45);
+            shove = shove.subtract(d);
+            shoveTicks--;
+            crawl.speed = 0.0;
+            if (!crawl.slide(rock(), d.x, d.y, d.z)) { startFall(d.scale(0.5)); return; }
+            placeBox();
+            return;
+        }
+        if (Stagger.reeling(this)) { way = null; runTo = null; faceTo = null; pace = 0.0; }
+        Vec3 goal = way != null ? wayGoal() : null;
+        if (goal == null && runTo != null) goal = runTo;
+        double want = goal == null ? 0.0 : pace;
+        if (goal == null) goal = faceTo;
+        boolean held = true;
+        if (goal != null) held = crawl.step(rock(), goal.x, goal.y, goal.z, want);
+        else if (crawl.speed > 1.0E-4 || (tickCount + getId()) % 10 == 0) {
+            // skidding to a stop; or lying still it holds where it is (felt again now and then: the rock may have gone)
+            Vector3d p = crawl.pos, h = crawl.heading;
+            held = crawl.step(rock(), p.x + h.x * 4.0, p.y + h.y * 4.0, p.z + h.z * 4.0, 0.0);
+        }
+        if (!held) { startFall(Vec3.ZERO); return; }
+        placeBox();
+    }
+
+    /**
+     * The node of its way it heads for now (the middle of the node's box), moving on along the way as it comes to each
+     * (or goes past it); null when it has no way, or its way is done, or given up ({@link #WAY_IDLE}).
+     */
+    @Nullable
+    private Vec3 wayGoal() {
+        Path p = way;
+        if (p == null) return null;
+        Vec3 at = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z), h = new Vec3(crawl.heading.x, crawl.heading.y, crawl.heading.z);
+        while (wayAt < p.getNodeCount()) {
+            Node n = p.getNode(wayAt);
+            Vec3 c = new Vec3(n.x + 1.0, n.y + 0.5, n.z + 1.0);
+            double d = at.distanceTo(c);
+            boolean last = wayAt == p.getNodeCount() - 1;
+            if (d < (last ? WAY_END : WAY_NEAR) || (!last && d < WAY_PASSED && c.subtract(at).dot(h) < 0.0)) {
+                wayAt++;
+                wayBest = Double.MAX_VALUE;
+                wayIdle = 0;
+                continue;
+            }
+            if (d < wayBest - 0.03) {
+                wayBest = d;
+                wayIdle = 0;
+            } else if (++wayIdle > WAY_IDLE) {
+                wayStuck = true;
+                way = null;
+                return null;
+            }
+            return c;
+        }
+        way = null;
+        return null;
+    }
+
+    /** It sets off along {@code p} at {@code speed} (blocks a tick), its head crawling from node to node of it. */
+    private void follow(Path p, double speed) {
+        way = p;
+        wayAt = 1;
+        wayIdle = 0;
+        wayBest = Double.MAX_VALUE;
+        wayStuck = false;
+        pace = speed;
+        faceTo = null;
+        runTo = null;
+    }
+
+    /**
+     * Thrown back {@code dist} blocks, away along the rock from where the push came from ({@code (dx, dz)} the way it is
+     * pushed): straight back along its body where the push would put it into its rock (it clings to a wall the player
+     * stands before), over {@code ticks}.
+     */
+    private void throwBack(double dx, double dz, double dist, int ticks) {
+        Vec3 up = up();
+        Vec3 push = new Vec3(dx, 0.0, dz);
+        if (push.lengthSqr() < 1.0E-8) push = forward.scale(-1.0);
+        push = push.normalize();
+        Vec3 along = push.subtract(up.scale(push.dot(up)));
+        if (along.lengthSqr() < 0.25) along = forward.scale(-1.0);
+        shove = shove.add(along.normalize().scale(dist));
+        shoveTicks = Math.max(shoveTicks, ticks);
+        way = null;
+        runTo = null;
+        faceTo = null;
+        pace = 0.0;
+        crawl.speed = 0.0;
+    }
+
+    /**
+     * Its head thrown back (it went against the way it faces, which it never crawls): its body goes back with it as it
+     * lies, a little behind it (SkeinSpine settles it over a few ticks), never folded over itself along its trail.
+     */
+    private void pushBody() {
+        if (!spine.on(trail)) spine.lay(trail);
+        float[] kept = spine.write(KEPT_AT, xo, yo, zo);
+        if (kept.length > 0 && trail.read(kept, getX(), getY(), getZ())) {
+            spine.lay(trail);
+            laidAt = tickCount;
+        }
+    }
+
+    /**
+     * The way it points along its rock (its crawl's heading; falling, the way it had), and its way out and its rock's
+     * side, sent to the client.
      */
     private void updateForward() {
+        if (crawlSet && !falling) forward = new Vec3(crawl.heading.x, crawl.heading.y, crawl.heading.z);
         Vec3 up = up();
-        Vec3 mv = position().subtract(xo, yo, zo);
-        Vec3 along = mv.subtract(up.scale(mv.dot(up)));
-        Vec3 want = null;
-        double rate = 0.8;
-        byte s = state();
-        Vec3 aim = s == REAR ? strikeAim() : null;
-        if (aim != null) {
-            Vec3 to = aim.subtract(feet(up));
-            Vec3 flat = to.subtract(up.scale(to.dot(up)));
-            if (flat.lengthSqr() > 1.0E-4) { want = flat.normalize(); rate = 0.6; }
-        } else if (gait.phase() == SkeinGait.Phase.PIVOT && pivotWant != null && (s == SKITTER || s == BOLT || s == STALK || s == JOURNEY)) {
-            Vec3 flat = pivotWant.subtract(up.scale(pivotWant.dot(up)));
-            if (flat.lengthSqr() > 1.0E-4) { want = flat.normalize(); rate = 0.65; }    // a snap: done in two or three ticks
-        } else if (along.lengthSqr() > 1.0E-4) want = along.normalize();
-        if (want != null) {
-            if (forward.dot(want) < -0.99) forward = forward.add(up.cross(forward).scale(0.3));   // never lerp through zero
-            forward = forward.lerp(want, rate);
-        }
-        Vec3 f = forward.subtract(up.scale(forward.dot(up)));
-        forward = f.lengthSqr() > 1.0E-3 ? f.normalize() : Vec3.directionFromRotation(0, getYRot());
-        if (onFloor()) {
+        if (up.y > 0.7) {
             float yaw = (float) (Mth.atan2(forward.z, forward.x) * Mth.RAD_TO_DEG) - 90.0F;
             setYRot(yaw);
             yBodyRot = yaw;
             yHeadRot = yaw;
         }
-        Vector3f synced = entityData.get(DATA_FORWARD);
-        if (synced.x * forward.x + synced.y * forward.y + synced.z * forward.z < 0.998)
+        Vector3f sf = entityData.get(DATA_FORWARD);
+        if (sf.x * forward.x + sf.y * forward.y + sf.z * forward.z < 0.998)
             entityData.set(DATA_FORWARD, new Vector3f((float) forward.x, (float) forward.y, (float) forward.z));
+        Vector3f su = entityData.get(DATA_UP);
+        if (su.x * up.x + su.y * up.y + su.z * up.z < 0.9995)
+            entityData.set(DATA_UP, new Vector3f((float) up.x, (float) up.y, (float) up.z));
+        byte side = falling ? -1 : (byte) Direction.getNearest(-up.x, -up.y, -up.z).get3DDataValue();
+        if (entityData.get(DATA_SURFACE) != side) entityData.set(DATA_SURFACE, side);
+        if (side >= 0) resetFallDistance();
+        byte flags = (byte) ((entityData.get(DATA_FLAGS) & ~WRITHE) | (Stagger.reeling(this) ? WRITHE : 0));
+        if (entityData.get(DATA_FLAGS) != flags) entityData.set(DATA_FLAGS, flags);
     }
 
     @Override
     public void travel(Vec3 input) {
-        // press against the wall or ceiling so it stays in touch with it
-        Direction d = surface();
-        if (d != null && d != Direction.DOWN && !level().isClientSide && state() != LUNGE) {
-            Vec3 n = Vec3.atLowerCornerOf(d.getNormal());
-            setDeltaMovement(getDeltaMovement().add(n.scale(0.04)));
+        // its head moves itself (moveHead): nothing of the game's own movement
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (level().isClientSide || !crawlSet || falling) return;
+        // thrown back already this tick (its strike parried, or a strong blow caught it rearing): the blow's own push is spent
+        if (level().getGameTime() == thrownAt) return;
+        // Forge's knockback event first, as the game's own knockback has it (a momentum hit's extra push, say)
+        LivingKnockBackEvent ev = ForgeHooks.onLivingKnockBack(this, (float) strength, x, z);
+        if (ev.isCanceled()) return;
+        strength = ev.getStrength();
+        x = ev.getRatioX();
+        z = ev.getRatioZ();
+        byte s = state();
+        if (s == REAR || s == LUNGE || s == DROP) {
+            // a parry (its bite thrown back off the blade) or a blow that caught it striking: thrown back, writhing
+            thrownAt = level().getGameTime();
+            throwBack(-x, -z, THROWN, THROWN_TICKS);
+            return;
         }
-        super.travel(input);
+        double k = strength * (1.0 - getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        if (k > 1.0E-3) throwBack(-x, -z, k * SHOVED, 2);
     }
 
     @Override
@@ -703,6 +894,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         stateLength = length;
         if (s != REAR && s != LUNGE) atSwarm = false;
         if (s != JOURNEY) { journeyTo = null; journeyRift = null; }
+        if (s != STILL && s != EAT) watch(null);
     }
 
     /** Plated players who struck it, fought until it loses them (0.29.0, plating.Grudge). */
@@ -711,17 +903,17 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     @Override
     protected void customServerAiStep() {
         grudge.tick(this);
-        updateSurface();
-        // in water deeper than its legs it swims up and keeps its head out, as other land beasts do
-        if (isInWater() && getFluidHeight(FluidTags.WATER) > getFluidJumpThreshold()) getJumpControl().jump();
         stateTicks++;
         if (hunger > 0) hunger--;
         if (strikeCooldown > 0) strikeCooldown--;
+        if (lashCooldown > 0) lashCooldown--;
         // the encounter is over a while after its last strike, or once it has gone its own way (it never chases) beyond
         // its leash from where it struck: a player it then meets starts a new one
         byte s = state();
         if (anchor != null && (level().getGameTime() - lastStrike > ENCOUNTER_TICKS
-                || s != REAR && s != LUNGE && s != BOLT && position().distanceTo(anchor) > STRIKE_LEASH)) anchor = null;
+                || s != REAR && s != LUNGE && s != BOLT && s != CIRCLE && s != DROP && position().distanceTo(anchor) > STRIKE_LEASH)) anchor = null;
+        // falling it can do nothing (but bite, dropping on a player)
+        if (falling && s != DROP) { stopDead(); return; }
         if (fearsGiant(s)) return;
         switch (state()) {
             case STILL -> still();
@@ -731,6 +923,9 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             case REAR -> rear();
             case LUNGE -> lunge();
             case EAT -> eat();
+            case CIRCLE -> circle();
+            case LASH -> lash();
+            case DROP -> drop();
             default -> settle();
         }
     }
@@ -752,7 +947,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             }
             return true;
         }
-        if (s == REAR || s == LUNGE || s == BOLT || (tickCount + getId()) % 20 != 0) return false;
+        if (s == REAR || s == LUNGE || s == BOLT || s == LASH || s == DROP || (tickCount + getId()) % 20 != 0) return false;
         Vec3 g = giantNear();
         if (g == null) return false;
         dread = g;
@@ -790,6 +985,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private void still() {
         stopDead();
         if (tickCount % 2 == 0 && strikeAtPlayer()) return;
+        if ((tickCount + getId()) % WATCH_LOOK == 0) watch(watchable());
         if (tickCount % 20 == 0 && (lookForSwarm() || leaveKeptOut())) return;
         if (!gait.outing() && gait.tick(0.0, rnd) && gait.outing()) {
             // its rest is over: out it goes, snapping to its first heading; by the rift, now and then far along it
@@ -925,18 +1121,19 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private void stepGait() {
         boolean changed = gait.tick(movedLast, rnd);
         switch (gait.phase()) {
-            case PIVOT -> { if (changed) beginPivot(); else stopDead(); }
+            case PIVOT -> { if (changed) beginPivot(); }
             case BURST -> { if (changed) beginBurst(); else burstTick(); }
             case FREEZE, REST -> stopDead();
         }
     }
 
     /**
-     * A snap: it stops dead and picks the way of its coming burst; it turns its head that way over the pivot's ticks.
-     * Roaming where it keeps out of (the refuge, the Deep Dark), it first tries for the nearest way out. Stalking, it
-     * asks the way only once: the swarm is where every snap leads, so a second try would only search the same way
-     * again. On a journey it tries straight on along the rift's path first, then shorter, then swerving
-     * ({@link #JOURNEY_TRIES}).
+     * A snap: it stops (skidding, if it ran) and picks the way of its coming burst, and snaps its head round that way
+     * where it stands over the pivot's ticks (the crawl turns it fast while it is all but still, so a snap it has not
+     * finished, or one begun in a skid, it finishes curving off). Roaming where it keeps out of (the refuge, the Deep
+     * Dark), it first tries for the nearest way out. Stalking, it asks the way only once: the swarm is where every snap
+     * leads, so a second try would only search the same way again. On a journey it tries straight on along the rift's
+     * path first, then shorter, then swerving ({@link #JOURNEY_TRIES}).
      */
     private void beginPivot() {
         stopDead();
@@ -951,8 +1148,10 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             pendingPath = burstPath(i == 0 ? out : null, journey ? j[0] : 1.0, journey ? side * Math.toRadians(j[1]) : 0.0);
         }
         pivotWant = pendingPath != null ? firstLeg(pendingPath) : null;
+        if (pivotWant != null) faceTo = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z).add(pivotWant.scale(4.0));
     }
 
+    /** The burst: off along its way at the burst's pace, never flickering (it darts, the crawl curving it along). */
     private void beginBurst() {
         if (pendingPath == null) {
             // nowhere to go that way: it twitches where it is, and tries again after a freeze
@@ -960,34 +1159,30 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             stopDead();
             return;
         }
-        PathNavigation nav = getNavigation();
-        nav.moveTo(pendingPath, gait.speed());
+        follow(pendingPath, gait.speed() * SPEED);
         pendingPath = null;
         burstMoved = 0.0;
-        // off at once, at full speed (the navigation ran before this tick's mind; it sets the first step now)
-        nav.tick();
     }
 
     private void burstTick() {
-        PathNavigation nav = getNavigation();
         burstMoved += movedLast;
-        if (nav.isDone() || nav.isStuck()) {
-            gait.endBurst(nav.isStuck() || burstMoved < 0.5, rnd);
+        boolean stalled = crawl.stalled > STALL_TICKS;
+        if (way == null || stalled) {
+            gait.endBurst(wayStuck || stalled || burstMoved < 0.5, rnd);
             stopDead();
-            return;
         }
-        // never at an even pace: the speed flickers through the burst
-        nav.setSpeedModifier(gait.speed() * (0.8 + 0.4 * random.nextDouble()));
     }
 
-    /** Freezes dead: no path, no step this tick, no coasting. */
+    /** Ticks it may make no headway while it means to go before a burst counts as stalled. */
+    static final int STALL_TICKS = 8;
+
+    /** Stops: no way, nothing it runs at or turns to; it skids to a stop (its crawl brakes) and lies still. */
     private void stopDead() {
         getNavigation().stop();
-        getMoveControl().strafe(0.0F, 0.0F);
-        if (surface() != null && state() != LUNGE) {
-            Vec3 dm = getDeltaMovement();
-            setDeltaMovement(0.0, clingsOffFloor() ? 0.0 : Math.min(0.0, dm.y), 0.0);
-        }
+        way = null;
+        pace = 0.0;
+        faceTo = null;
+        runTo = null;
     }
 
     /**
@@ -1038,12 +1233,14 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     /** Where the path's first stretch leads from where it stands. */
     @Nullable
     private Vec3 firstLeg(Path p) {
-        for (int i = p.getNextNodeIndex(); i < p.getNodeCount(); i++) {
-            Vec3 at = p.getEntityPosAtNode(this, i);
-            Vec3 to = at.subtract(position());
-            if (to.lengthSqr() > 0.6) return to.normalize();
+        Vec3 at = crawlSet ? new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z) : position(), last = null;
+        for (int i = 1; i < p.getNodeCount(); i++) {
+            Node n = p.getNode(i);
+            Vec3 to = new Vec3(n.x + 1.0, n.y + 0.5, n.z + 1.0).subtract(at);
+            if (to.lengthSqr() > 2.25) return to.normalize();
+            if (to.lengthSqr() > 0.3) last = to.normalize();
         }
-        return null;
+        return last;
     }
 
     /**
@@ -1178,10 +1375,20 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return best;
     }
 
+    /**
+     * Strikes at a player near, if any (0.33.8): dropping onto one below it as it clings to a ceiling or high on a wall;
+     * lashing its tail at one by its tail, not its head; else rearing into an S and lunging.
+     */
     private boolean strikeAtPlayer() {
+        Player d = droppable();
+        if (d != null) {
+            startStrike(d, REAR_TICKS, true);
+            return true;
+        }
         Player p = strikable();
         if (p == null) return false;
-        startStrike(p, REAR_TICKS);
+        if (lashCooldown <= 0 && byTail(p)) startLash(p);
+        else startStrike(p, REAR_TICKS, false);
         return true;
     }
 
@@ -1213,13 +1420,23 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return !(t instanceof Player p) || (!p.isCreative() && !p.isSpectator() && !Plating.calms(p, Plating.Kind.SKEIN, grudge));
     }
 
-    /** It rears at {@code t} (its rattle), then lunges. */
-    private void startStrike(LivingEntity t, int rearTicks) {
+    /**
+     * It rears at {@code t}: its front coiled into an S, jaws wide, its rattle (half a second, then it lunges), or about
+     * to let go and drop on them ({@code drop}). A first strike starts a flurry of two or three more; one from its
+     * circling round them goes on with it.
+     */
+    private void startStrike(LivingEntity t, int rearTicks, boolean drop) {
+        boolean again = state() == CIRCLE;
         stopDead();
         setTarget(t);
         atSwarm = false;
         prey = null;
+        dropOn = drop;
         if (anchor == null) anchor = position();
+        if (!again) strikesLeft = AGAIN_MIN + random.nextInt(AGAIN_MAX - AGAIN_MIN + 1);
+        Vec3 aim = t.getBoundingBox().getCenter();
+        setAim(aim);
+        faceTo = aim;
         toState(REAR, rearTicks);
         playSound(ERSounds.SKEIN_WINDUP.get(), 1.4F, 0.95F + random.nextFloat() * 0.1F);
         if (level() instanceof ServerLevel l) RuneFx.windup(l, eyes(), forward, 0.9F);
@@ -1229,6 +1446,9 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         stopDead();
         setTarget(null);
         prey = s;
+        dropOn = false;
+        setAim(s.centre());
+        faceTo = s.centre();
         toState(REAR, SWARM_REAR_TICKS);
         atSwarm = true;
         playSound(ERSounds.SKEIN_RATTLE.get(), 0.8F, 1.15F + random.nextFloat() * 0.2F);
@@ -1242,33 +1462,50 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return t != null && huntable(t) ? t.getBoundingBox().getCenter() : null;
     }
 
+    /** What its front, its tail or its drop is at, for the client's drawing. */
+    private void setAim(Vec3 a) {
+        Vector3f v = entityData.get(DATA_AIM);
+        if (Mth.square(v.x - a.x) + Mth.square(v.y - a.y) + Mth.square(v.z - a.z) > 0.0025)
+            entityData.set(DATA_AIM, new Vector3f((float) a.x, (float) a.y, (float) a.z));
+    }
+
+    /** Rearing: it turns to what it strikes at where it stands, coiled; then its head snaps out and its body lunges. */
     private void rear() {
         stopDead();
         Vec3 aim = strikeAim();
         if (aim == null) { settle(); return; }
+        setAim(aim);
+        faceTo = aim;
         if (stateTicks >= stateLength) {
-            Vec3 to = aim.subtract(mouth());
-            lungeDir = to.lengthSqr() > 1.0E-4 ? to.normalize() : forward;
-            // off a wall or the ceiling, the lunge takes it off its rock
-            if (!onFloor()) detachTicks = 12;
+            if (dropOn && !atSwarm) { startDrop(aim); return; }
+            // off at once, at the lunge's pace: its body comes on after its head
+            runTo = aim;
+            pace = LUNGE_PACE;
+            faceTo = null;
+            crawl.speed = Math.max(crawl.speed, LUNGE_PACE);
             toState(LUNGE, LUNGE_TICKS);
         }
     }
 
+    /**
+     * The lunge: its head out of the S at what it strikes at (SkeinStrike), its body after it along the rock for
+     * {@link #LUNGE_DRIVE} ticks and then skidding to a stop; it bites what its jaws reach in the open.
+     */
     private void lunge() {
         Vec3 aim = strikeAim();
         if (aim == null) { afterStrike(null); return; }
-        double sp = stateTicks <= 3 ? LUNGE_SPEED : LUNGE_SPEED * 0.45;
-        Vec3 v = lungeDir.scale(sp);
-        setDeltaMovement(v.x, onFloor() ? Math.max(getDeltaMovement().y, v.y + 0.02) : v.y, v.z);
+        setAim(aim);
+        runTo = aim;
+        pace = stateTicks <= LUNGE_DRIVE ? LUNGE_PACE : 0.0;
         // never past its leash from where it struck at a player (a swarm it strikes at wherever it is)
         if (!atSwarm && anchor != null && position().distanceTo(anchor) > STRIKE_LEASH) { afterStrike(aim); return; }
         // it bites only what it reaches in the open: not through a door, a pane, bars or rock
+        Vec3 m = mouth();
         if (atSwarm) {
-            if (prey != null && mouth().distanceTo(prey.centre()) < SWARM_BITE && clear(eyes(), prey.centre())) { eatFrom(prey); return; }
+            if (prey != null && m.distanceTo(prey.centre()) < SWARM_BITE && clear(eyes(), prey.centre())) { eatFrom(prey); return; }
         } else {
             LivingEntity t = getTarget();
-            if (t != null && new AABB(mouth(), mouth()).inflate(0.7).intersects(t.getBoundingBox()) && clearTo(eyes(), t)) { bite(t); return; }
+            if (t != null && new AABB(m, m).inflate(0.6).intersects(t.getBoundingBox()) && clearTo(eyes(), t)) { bite(t); return; }
         }
         if (stateTicks >= stateLength) afterStrike(aim);
     }
@@ -1280,23 +1517,397 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     }
 
     /**
-     * The strike is over, bitten or missed: it skitters a few blocks off and freezes again. A swarm it struck at and
-     * missed takes off all the same; only a strike at a player keeps the encounter (and its leash) going.
+     * The strike is over, bitten or missed (or parried, or stopped by a strong blow). At a player with strikes left in
+     * the flurry, it skitters round them and strikes again (Taran's card); after its last it leaves, bolting off, and
+     * strikes at nobody for a while. A swarm it struck at and missed takes off all the same, and it skitters a few blocks
+     * off and freezes. Only a strike at a player keeps the encounter (and its leash) going.
      */
     private void afterStrike(@Nullable Vec3 from) {
-        Vec3 dm = getDeltaMovement();
-        setDeltaMovement(dm.x * 0.2, dm.y, dm.z * 0.2);
+        runTo = null;
+        pace = 0.0;
+        LivingEntity t = getTarget();
         if (!atSwarm) lastStrike = level().getGameTime();
         else if (prey != null && prey.isAlive()) prey.scatter(mouth());
-        strikeCooldown = STRIKE_COOLDOWN;
+        if (!atSwarm && t != null && strikesLeft > 0 && stillAfter(t)) {
+            strikesLeft--;
+            startCircle(t);
+            return;
+        }
+        boolean flurry = !atSwarm;
+        strikesLeft = 0;
+        strikeCooldown = flurry ? LEAVE_COOLDOWN : STRIKE_COOLDOWN;
         setTarget(null);
-        boltFrom(from != null ? from : position().add(forward), AFTER_STRIKE_MIN + random.nextDouble() * (AFTER_STRIKE_MAX - AFTER_STRIKE_MIN));
+        double far = flurry ? BOLT_MIN + random.nextDouble() * (BOLT_MAX - BOLT_MIN)
+                : AFTER_STRIKE_MIN + random.nextDouble() * (AFTER_STRIKE_MAX - AFTER_STRIKE_MIN);
+        boltFrom(from != null ? from : position().add(forward), far);
+    }
+
+    /** Whether it goes on at {@code t} after a strike: still to be hunted, near, out of the refuge, within its leash. */
+    private boolean stillAfter(LivingEntity t) {
+        return huntable(t) && !isRefuge(t.blockPosition()) && t.distanceToSqr(this) < 12.0 * 12.0
+                && (anchor == null || t.position().distanceTo(anchor) <= STRIKE_LEASH);
     }
 
     private void boltFrom(Vec3 from, double blocks) {
         threat = from;
         prey = null;
         startOuting(BOLT, SkeinGait.Mood.BOLT, blocks);
+    }
+
+    /** The flurry is over: it bolts from {@code t} and strikes at nobody for a while. */
+    private void leave(@Nullable LivingEntity t) {
+        strikesLeft = 0;
+        strikeCooldown = LEAVE_COOLDOWN;
+        setTarget(null);
+        boltFrom(t != null ? t.position() : position().add(forward), BOLT_MIN + random.nextDouble() * (BOLT_MAX - BOLT_MIN));
+    }
+
+    // --- circling between strikes (0.33.8)
+
+    /** Round {@code t} it goes, the way it faces most, for a second or so; then it rears again. */
+    private void startCircle(LivingEntity t) {
+        stopDead();
+        setTarget(t);
+        Vec3 up = up(), rel = feet(up).subtract(t.position());
+        double s = up.cross(rel).dot(forward);
+        circleSide = Math.abs(s) > 0.2 ? Math.signum(s) : (random.nextBoolean() ? 1.0 : -1.0);
+        circleFlips = 0;
+        toState(CIRCLE, CIRCLE_MIN + random.nextInt(CIRCLE_MAX - CIRCLE_MIN + 1));
+    }
+
+    /**
+     * Circling: it runs at a point {@link #CIRCLE_RADIUS} off them and {@link #CIRCLE_AHEAD} on round them from where
+     * it is, so its head curves round them; where that way is shut (rock it cannot get past, water, a place it keeps
+     * out of) it turns and goes round the other way, and after a few turns it strikes from where it is.
+     */
+    private void circle() {
+        LivingEntity t = getTarget();
+        if (t == null || !stillAfter(t)) { leave(t); return; }
+        if (stateTicks >= stateLength) {
+            if (canSee(t) || touches(t)) startStrike(t, REAR_TICKS, false);
+            else leave(t);
+            return;
+        }
+        Vec3 up = up(), at = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z), c = t.position();
+        Vec3 rel = at.subtract(c);
+        rel = rel.subtract(up.scale(rel.dot(up)));
+        if (rel.lengthSqr() < 1.0E-4) rel = forward.scale(-1.0);
+        Vec3 goal = c.add(rotate(rel.normalize(), up, circleSide * CIRCLE_AHEAD).scale(CIRCLE_RADIUS));
+        goal = goal.add(up.scale(at.subtract(goal).dot(up)));
+        BlockPos gp = BlockPos.containing(goal);
+        boolean shut = !level().isLoaded(gp) || keepsOut(gp) || !level().getFluidState(gp).isEmpty();
+        if (shut || crawl.stalled > 5) {
+            crawl.stalled = 0;
+            if (++circleFlips > 2) stateLength = stateTicks;
+            else circleSide = -circleSide;
+            return;
+        }
+        runTo = goal;
+        pace = CIRCLE_PACE;
+    }
+
+    // --- its tail's lash (0.33.8)
+
+    /** Whether {@code t} is by its tail and not its head: within {@link #LASH_REACH} of its back half, clear of its jaws. */
+    private boolean byTail(LivingEntity t) {
+        AABB b = t.getBoundingBox();
+        if (Math.sqrt(b.distanceToSqr(mouth())) < LASH_HEAD_CLEAR) return false;
+        return nearRear(b, LASH_REACH);
+    }
+
+    /** Whether box {@code b} comes within {@code r} of the back half of its body. */
+    private boolean nearRear(AABB b, double r) {
+        for (int i = LASH_SECTIONS; i < SECTION_AT.length; i++) if (gap(sections[i].getBoundingBox(), b) < r) return true;
+        return false;
+    }
+
+    /** The sections of its back half, which its lash swings. */
+    static final int LASH_SECTIONS = 3;
+
+    /** The middle of the stretch of its body its lash swings, and the way it runs there (towards its head): {x, y, z, nx, ny, nz, dx, dy, dz}. */
+    private double[] tailAt() {
+        double[] s = new double[12];
+        if (!spine.on(trail)) spine.lay(trail);
+        spine.sampleAll(new double[]{LASH_MIDDLE, LASH_MIDDLE - 0.3}, 1.0, s);
+        double dx = s[6] - s[0], dy = s[7] - s[1], dz = s[8] - s[2], l = Math.max(1.0E-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        return new double[]{s[0], s[1], s[2], s[3], s[4], s[5], dx / l, dy / l, dz / l};
+    }
+
+    /** How far back along its body the middle of its lash is (blocks). */
+    static final double LASH_MIDDLE = 5.4;
+
+    /** Its tail swings away from {@code t}, then whips back through where they stand. */
+    private void startLash(LivingEntity t) {
+        stopDead();
+        setTarget(t);
+        double[] a = tailAt();
+        Vec3 c = t.getBoundingBox().getCenter();
+        // its right, as it is drawn: the way it runs crossed with its back's way out
+        double rx = a[7] * a[5] - a[8] * a[4], ry = a[8] * a[3] - a[6] * a[5], rz = a[6] * a[4] - a[7] * a[3];
+        boolean right = (c.x - a[0]) * rx + (c.y - a[1]) * ry + (c.z - a[2]) * rz > 0.0;
+        byte f = entityData.get(DATA_FLAGS);
+        entityData.set(DATA_FLAGS, (byte) (right ? f | LASH_RIGHT : f & ~LASH_RIGHT));
+        setAim(c);
+        toState(LASH, LASH_TICKS);
+        playSound(ERSounds.SKEIN_RATTLE.get(), 1.0F, 0.75F + random.nextFloat() * 0.1F);
+    }
+
+    /** The lash: the whip lands on {@link #LASH_WHIP}, a light blow that throws them back; then it lies still again. */
+    private void lash() {
+        stopDead();
+        LivingEntity t = getTarget();
+        if (stateTicks == LASH_WHIP) {
+            playSound(ERSounds.SWING_LIGHT.get(), 1.0F, 1.35F + random.nextFloat() * 0.15F);
+            double[] a = tailAt();
+            Vec3 tail = new Vec3(a[0], a[1], a[2]).add(a[3] * 0.3, a[4] * 0.3, a[5] * 0.3);
+            if (t != null && huntable(t) && nearRear(t.getBoundingBox(), LASH_REACH + 0.3) && clearTo(tail, t)
+                    && t.hurt(damageSources().mobAttack(this), LASH_HIT)) {
+                t.knockback(LASH_PUSH, tail.x - t.getX(), tail.z - t.getZ());
+                t.hurtMarked = true;
+                // a player's game hears of a push a tick late otherwise, and with half of it gone
+                if (t instanceof ServerPlayer sp) sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
+            }
+        }
+        if (stateTicks >= stateLength) {
+            lashCooldown = LASH_COOLDOWN;
+            setTarget(null);
+            settle();
+        }
+    }
+
+    // --- its drop (0.33.8)
+
+    /**
+     * A player it can drop on now (Taran's card): it clings to a ceiling or a wall, and they stand below its head
+     * ({@link #DROP_BELOW_MIN} to {@link #DROP_BELOW_MAX} down, no further than {@link #DROP_ACROSS} out across), seen,
+     * out of water, lava and the refuge, within its leash.
+     */
+    @Nullable
+    private Player droppable() {
+        if (strikeCooldown > 0 || falling || !crawlSet || up().y > 0.35) return null;
+        Vec3 head = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z);
+        Player best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Player p : level().players()) {
+            if (!huntable(p) || isRefuge(p.blockPosition()) || p.isInWater() || p.isInLava()) continue;
+            if (anchor != null && p.position().distanceTo(anchor) > STRIKE_LEASH) continue;
+            double below = head.y - p.getY(), across = Math.sqrt(Mth.square(head.x - p.getX()) + Mth.square(head.z - p.getZ()));
+            if (below < DROP_BELOW_MIN || below > DROP_BELOW_MAX || across > DROP_ACROSS || !canSee(p)) continue;
+            if (across < bestD) { bestD = across; best = p; }
+        }
+        return best;
+    }
+
+    /** It lets go over {@code aim}: it falls on them jaws first, pushed across so that it lands on them. */
+    private void startDrop(Vec3 aim) {
+        Vec3 head = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z), up = up();
+        double fall = Math.max(1.0, head.y - aim.y), ticks = Math.sqrt(2.0 * fall / GiantCrawl.GRAVITY);
+        Vec3 across = new Vec3(aim.x - head.x, 0.0, aim.z - head.z).scale(1.0 / Math.max(3.0, ticks));
+        // off a wall: out from it first
+        Vec3 v = across.add(up.x * 0.12, 0.0, up.z * 0.12);
+        startFall(v);
+        bitInDrop = false;
+        landedAt = -1;
+        toState(DROP, 0);
+        playSound(ERSounds.SKEIN_RATTLE.get(), 1.2F, 1.3F + random.nextFloat() * 0.1F);
+    }
+
+    /** Dropping: it bites what it falls onto; landed, it is dazed a moment, then goes on as after any strike. */
+    private void drop() {
+        LivingEntity t = getTarget();
+        if (falling) {
+            if (!bitInDrop && t != null && huntable(t)) {
+                Vec3 head = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z);
+                if (new AABB(head, head).inflate(0.8).intersects(t.getBoundingBox())) {
+                    bitInDrop = true;
+                    playSound(ERSounds.SKEIN_BITE.get(), 1.4F, 0.85F + random.nextFloat() * 0.1F);
+                    t.hurt(damageSources().mobAttack(this), BITE);
+                }
+            }
+            return;
+        }
+        stopDead();
+        if (landedAt < 0) {
+            landedAt = stateTicks;
+            playSound(ERSounds.SWING_SLAM.get(), 0.5F, 1.5F + random.nextFloat() * 0.2F);
+        }
+        if (stateTicks - landedAt >= DROP_DAZE) afterStrike(t != null ? t.position() : null);
+    }
+
+    // --- watching (0.33.8)
+
+    /** The player it watches: the nearest within {@link #WATCH_RANGE} it can see that it hunts (out of the refuge), or null. */
+    @Nullable
+    private Player watchable() {
+        Player best = null;
+        double bestD = WATCH_RANGE * WATCH_RANGE;
+        Vec3 e = eyes();
+        for (Player p : level().players()) {
+            if (!huntable(p) || isRefuge(p.blockPosition())) continue;
+            double d = p.getEyePosition().distanceToSqr(e);
+            if (d < bestD && canSee(p)) { bestD = d; best = p; }
+        }
+        return best;
+    }
+
+    /** It watches {@code p} (its head lifted and turned to them), or no one. */
+    private void watch(@Nullable Player p) {
+        watched = p == null ? -1 : p.getId();
+        if (entityData.get(DATA_WATCH) != watched) entityData.set(DATA_WATCH, watched);
+    }
+
+    // --- its front off the rock (0.33.8)
+
+    /**
+     * Both sides alike, once a tick (the client from the state the server sends): what its front is doing
+     * ({@link SkeinStrike}). Coiled as it rears, snapped out as it lunges or drops; once that is over, drawn back down
+     * from wherever it had got (the strike's end, or a coil cut short). A new coil starts from where its front is.
+     */
+    private void frontTick() {
+        byte s = state();
+        boolean held = level().isClientSide ? surface() != null : !falling;
+        int want = s == REAR ? SkeinStrike.COIL : s == LUNGE || (s == DROP && !held) ? SkeinStrike.OUT : SkeinStrike.NONE;
+        int was = frontPhase;
+        if (want == SkeinStrike.COIL) {
+            if (was != SkeinStrike.COIL) {
+                frontFrom = was == SkeinStrike.NONE ? 0.0 : SkeinStrike.weight(was, frontK(1.0F), frontFrom);
+                startFront(SkeinStrike.COIL);
+                frontRise = coilRise();
+            }
+        } else if (want == SkeinStrike.OUT) {
+            if (was != SkeinStrike.OUT) startFront(SkeinStrike.OUT);
+        } else if (was == SkeinStrike.OUT) {
+            frontFrom = SkeinStrike.snapped(frontK(1.0F));
+            startFront(SkeinStrike.BACK);
+        } else if (was == SkeinStrike.COIL) {
+            frontFrom = SkeinStrike.weight(SkeinStrike.COIL, frontK(1.0F), frontFrom);
+            startFront(SkeinStrike.UNCOIL);
+        } else if ((was == SkeinStrike.BACK || was == SkeinStrike.UNCOIL) && frontTicks >= BACK_TICKS) {
+            frontPhase = SkeinStrike.NONE;
+        }
+        frontTicks++;
+    }
+
+    private void startFront(int phase) {
+        frontPhase = phase;
+        frontTicks = 0;
+    }
+
+    /** How far through what its front is doing it is ({@code pt} through the tick, 0 to 1). */
+    private double frontK(float pt) {
+        int length = switch (frontPhase) {
+            case SkeinStrike.COIL -> REAR_TICKS;
+            case SkeinStrike.OUT -> LUNGE_TICKS;
+            default -> BACK_TICKS;
+        };
+        return Mth.clamp((frontTicks - 1 + pt) / length, 0.0, 1.0);
+    }
+
+    /**
+     * How far it may coil off its rock: the open air straight out from its rock where its S rises, less room for its
+     * head (it rears no higher than a low roof lets it).
+     */
+    private double coilRise() {
+        if (!trail.laid()) return SkeinStrike.COIL_RISE;
+        if (!spine.on(trail)) spine.lay(trail);
+        double[] a = new double[6];
+        spine.sample(SkeinStrike.NECK * 0.6, 1.0, a, 0);
+        Vec3 n = new Vec3(a[3], a[4], a[5]);
+        if (n.lengthSqr() < 1.0E-6) return SkeinStrike.COIL_RISE;
+        n = n.normalize();
+        Vec3 from = new Vec3(a[0], a[1], a[2]).add(n.scale(0.15));
+        double most = SkeinStrike.COIL_RISE + SkeinStrike.HEAD_ROOM;
+        HitResult hit = level().clip(new ClipContext(from, from.add(n.scale(most)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        double room = hit.getType() == HitResult.Type.MISS ? most : hit.getLocation().distanceTo(from) + 0.15;
+        return SkeinStrike.rise(room);
+    }
+
+    /**
+     * Its head's place and the way it points as its strike has it (out[0..5], see SkeinStrike#head), {@code pt} through
+     * the tick, and how much of its front lies along the curve: 0 (out untouched) while it lies on its rock.
+     */
+    private double frontHead(float pt, double[] out) {
+        if (frontPhase == SkeinStrike.NONE || frontPhase == SkeinStrike.WATCH || !trail.laid()) return 0.0;
+        double k = frontK(pt), w = SkeinStrike.weight(frontPhase, k, frontFrom);
+        if (w <= 1.0E-4) return 0.0;
+        if (!spine.on(trail)) spine.lay(trail);
+        double[] s = new double[18];
+        spine.sample(SkeinStrike.NECK, pt, s, 0);
+        spine.sample(SkeinStrike.NECK - 0.2, pt, s, 6);
+        spine.sample(0.0, pt, s, 12);
+        double[] a = {s[0], s[1], s[2]}, n = {s[3], s[4], s[5]}, h0 = {s[12], s[13], s[14]};
+        double[] d = GiantStrike.unit(new double[]{s[6] - s[0], s[7] - s[1], s[8] - s[2]}, new double[]{forward.x, forward.y, forward.z});
+        Vector3f aim = entityData.get(DATA_AIM);
+        SkeinStrike.head(a, n, d, h0, new double[]{aim.x, aim.y, aim.z}, frontPhase, k, frontFrom, frontRise, out);
+        return w;
+    }
+
+    /** Client: its head's place and the way it points as it watches (out[0..5]), and how much it watches (0 for not). */
+    private double watchHead(float pt, double[] out) {
+        float k = Mth.lerp(pt, watchO, watch);
+        if (k <= 1.0E-3 || !level().isClientSide || !trail.laid()) return 0.0;
+        if (!spine.on(trail)) spine.lay(trail);
+        double[] s = new double[12];
+        spine.sample(0.0, pt, s, 0);
+        spine.sample(0.3, pt, s, 6);
+        double[] d = GiantStrike.unit(new double[]{s[0] - s[6], s[1] - s[7], s[2] - s[8]},
+                new double[]{clientForward.x, clientForward.y, clientForward.z});
+        SkeinStrike.watch(new double[]{s[3], s[4], s[5]}, d, new double[]{s[0], s[1], s[2]},
+                new double[]{watchAt.x, watchAt.y, watchAt.z}, k, out);
+        return SkeinStrike.weight(SkeinStrike.WATCH, k, 0.0);
+    }
+
+    /**
+     * Its front this frame ({@code pt}) laid over {@code at}, samples of its body at {@code arcs} (blocks back from its
+     * head, rising) as SkeinSpine#sampleAll gives them: each within its neck moved onto its front's curve as far as its
+     * front is off the rock, the way its back faces turned with it. Into {@code head} (14 long): the way its head points
+     * and its back faces as it watches (0..5) and as it strikes (6..11), and how much of each (12, 13). With
+     * {@code watching} (drawing it), its watching as well as its strike; else (its hit boxes) only its strike. Returns
+     * the most it moved any of it (0: none of it moved).
+     */
+    public double frontPose(float pt, double[] arcs, double[] at, double[] head, boolean watching) {
+        head[12] = 0.0;
+        head[13] = 0.0;
+        if (!trail.laid()) return 0.0;
+        double[] h = new double[6], c = new double[9];
+        double ww = watching ? watchHead(pt, h) : 0.0;
+        if (ww > 0.0) {
+            layFront(pt, SkeinStrike.WATCH_NECK, h, ww, arcs, at);
+            frontCurve.sampleBack(0.0, c, 0);
+            System.arraycopy(c, 3, head, 0, 6);
+            head[12] = ww;
+        }
+        double ws = frontHead(pt, h);
+        if (ws > 0.0) {
+            layFront(pt, SkeinStrike.NECK, h, ws, arcs, at);
+            frontCurve.sampleBack(0.0, c, 0);
+            System.arraycopy(c, 3, head, 6, 6);
+            head[13] = ws;
+        }
+        return Math.max(ww, ws);
+    }
+
+    /**
+     * The samples (in {@code at}, at {@code arcs}) within {@code neck} of its head moved {@code w} of the way onto the
+     * curve from where its front leaves the rock to {@code head} (its place and the way it points).
+     */
+    private void layFront(float pt, double neck, double[] head, double w, double[] arcs, double[] at) {
+        double[] s = new double[12];
+        spine.sample(neck, pt, s, 0);
+        spine.sample(neck - 0.2, pt, s, 6);
+        double[] a = {s[0], s[1], s[2]}, n = {s[3], s[4], s[5]};
+        double[] d = GiantStrike.unit(new double[]{s[6] - s[0], s[7] - s[1], s[8] - s[2]}, new double[]{head[3], head[4], head[5]});
+        frontCurve.set(a, n, d, head, neck);
+        double[] c = new double[9];
+        for (int i = 0; i < arcs.length; i++) {
+            if (arcs[i] >= neck) continue;
+            frontCurve.sampleBack(Math.max(0.0, arcs[i]) / neck, c, 0);
+            int o = 6 * i;
+            for (int j = 0; j < 3; j++) at[o + j] += (c[j] - at[o + j]) * w;
+            double nx = at[o + 3] + (c[6] - at[o + 3]) * w, ny = at[o + 4] + (c[7] - at[o + 4]) * w, nz = at[o + 5] + (c[8] - at[o + 5]) * w;
+            double l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (l > 1.0E-6) { at[o + 3] = nx / l; at[o + 4] = ny / l; at[o + 5] = nz / l; }
+        }
     }
 
     // --- fireflies
@@ -1379,8 +1990,6 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         prey = null;
         if (got <= 0) { afterStrike(s.centre()); return; }
         hunger = MEAL_MIN + random.nextInt(MEAL_MAX - MEAL_MIN + 1);
-        Vec3 dm = getDeltaMovement();
-        setDeltaMovement(dm.x * 0.1, dm.y, dm.z * 0.1);
         toState(EAT, EAT_TICKS);
     }
 
@@ -1414,12 +2023,14 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      */
     private void answer(LivingEntity by) {
         byte s = state();
-        // reeling (a strong attack caught its strike, or its poise broke) it can do nothing
-        if (s == REAR || s == LUNGE || Stagger.reeling(this)) return;
+        // striking already, or falling; reeling (a strong attack caught its strike, or its poise broke) it can do nothing
+        if (s == REAR || s == LUNGE || s == LASH || s == DROP || falling || Stagger.reeling(this)) return;
         double d = Math.sqrt(by.getBoundingBox().distanceToSqr(mouth()));
         if ((d < STRIKE_RANGE + 0.5 || nearBody(by.getBoundingBox(), STRIKE_RANGE)) && !isRefuge(by.blockPosition())) {
             anchor = position();
-            startStrike(by, SNAP_REAR_TICKS);
+            // struck at its tail, it lashes; else it rears and strikes
+            if (lashCooldown <= 0 && byTail(by)) startLash(by);
+            else startStrike(by, SNAP_REAR_TICKS, false);
         } else {
             boltFrom(by.position(), BOLT_MIN + random.nextDouble() * (BOLT_MAX - BOLT_MIN));
         }
@@ -1428,9 +2039,17 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     @Override
     public boolean windingUp() { return !level().isClientSide && state() == REAR && !atSwarm; }
 
-    /** A strong attack caught it rearing: no strike; once it stops reeling it skitters off and freezes, as after one. */
+    /**
+     * A strong attack caught it rearing: no strike; it is thrown back along its rock, writhing while it reels (Taran's
+     * card), and once it stops reeling it goes on as after a strike. The blow's own push after this is spent (see
+     * knockback).
+     */
     @Override
     public void interrupt(LivingEntity by) {
+        if (crawlSet && !falling) {
+            thrownAt = level().getGameTime();
+            throwBack(getX() - by.getX(), getZ() - by.getZ(), THROWN, THROWN_TICKS);
+        }
         afterStrike(by.position());
         playSound(ERSounds.SKEIN_HURT.get(), 1.4F, 1.25F);
     }
@@ -1488,7 +2107,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      */
     public void placeOn(Vec3 pos, Direction rock, Vec3 fwd) {
         aim(pos, rock, fwd);
-        layTrail(rock);
+        layTrail(null);
     }
 
     /**
@@ -1507,37 +2126,45 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         setDeltaMovement(Vec3.ZERO);
         entityData.set(DATA_SURFACE, (byte) rock.get3DDataValue());
         Vec3 up = normal(rock);
+        entityData.set(DATA_UP, new Vector3f((float) up.x, (float) up.y, (float) up.z));
         Vec3 f = fwd.subtract(up.scale(fwd.dot(up)));
         forward = f.lengthSqr() > 1.0E-4 ? f.normalize() : (Math.abs(up.y) > 0.9 ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0));
         entityData.set(DATA_FORWARD, new Vector3f((float) forward.x, (float) forward.y, (float) forward.z));
-        setNoGravity(rock != Direction.DOWN);
+        // its crawl is set down afresh where its box now is, on its next tick
+        crawlSet = false;
+        falling = false;
         if (rock == Direction.DOWN) {
             float yaw = (float) (Mth.atan2(forward.z, forward.x) * Mth.RAD_TO_DEG) - 90.0F;
             setYRot(yaw); yBodyRot = yaw; yHeadRot = yaw;
         }
     }
 
-    /** Its body laid straight behind its head along its rock. */
-    private void layTrail(@Nullable Direction rock) {
-        layTrail(rock, null);
-    }
-
-    /** Its body laid straight from its head along {@code back} on its rock (straight behind its head when null). */
-    private void layTrail(@Nullable Direction rock, @Nullable Vec3 back) {
+    /**
+     * Its body laid straight from its head along {@code back} on its rock (straight behind its head when null): set down,
+     * first seen, or landed after a fall.
+     */
+    private void layTrail(@Nullable Vec3 back) {
+        boolean client = level().isClientSide;
         foot = null;
-        Vec3 f = foot(rock), up = footUp;
+        Vec3 f = footHere(client ? surface() != null : !falling), up = footUp;
         Vec3 fwd = forward;
-        if (level().isClientSide) {
+        if (client) {
             // the way the server has it heading (the client's own easing towards it has not begun)
-            Vector3f sf = entityData.get(DATA_FORWARD);
-            fwd = new Vec3(sf.x, sf.y, sf.z);
-            if (fwd.lengthSqr() > 1.0E-4) clientForward = fwd.normalize();
+            fwd = syncedForward();
+            clientForward = fwd;
         }
         Vec3 b = back != null ? back : fwd.scale(-1.0);
         trail.lay(f.x, f.y, f.z, b.x, b.y, b.z, up.x, up.y, up.z);
         laidAt = tickCount;
         laidBack = b;
         placeSections();
+    }
+
+    /** The way the server has its head pointing (DATA_FORWARD), at unit length. */
+    private Vec3 syncedForward() {
+        Vector3f sf = entityData.get(DATA_FORWARD);
+        Vec3 f = new Vec3(sf.x, sf.y, sf.z);
+        return f.lengthSqr() > 1.0E-4 ? f.normalize() : forward;
     }
 
     /**
@@ -1681,6 +2308,11 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         tag.putFloat("ForwardX", (float) forward.x);
         tag.putFloat("ForwardY", (float) forward.y);
         tag.putFloat("ForwardZ", (float) forward.z);
+        // its rock's way out (0.33.8), so its crawl is set down again on the same side of the rock
+        Vec3 u = up();
+        tag.putFloat("UpX", (float) u.x);
+        tag.putFloat("UpY", (float) u.y);
+        tag.putFloat("UpZ", (float) u.z);
     }
 
     @Override
@@ -1697,6 +2329,14 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             forward = f.normalize();
             entityData.set(DATA_FORWARD, new Vector3f((float) forward.x, (float) forward.y, (float) forward.z));
         }
+        Vec3 u = new Vec3(tag.getFloat("UpX"), tag.getFloat("UpY"), tag.getFloat("UpZ"));
+        if (u.lengthSqr() > 0.25) {
+            u = u.normalize();
+            entityData.set(DATA_UP, new Vector3f((float) u.x, (float) u.y, (float) u.z));
+        }
+        // (older saves have none: its crawl settles out from the rock nearest it)
+        crawlSet = false;
+        falling = false;
     }
 
     /**
@@ -1766,7 +2406,10 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         level().getBiome(blockPosition()).unwrapKey().ifPresent(k -> b.append(", in ").append(k.location().getPath()));
         if (isInWater()) b.append(", in water");
         if (airborne()) b.append(", falling");
-        if (getMoveControl() instanceof ClimbMoveControl mc && mc.wedged() > 0) b.append(", wedged ").append(mc.wedged());
+        if (crawlSet && !falling) b.append(String.format(Locale.ROOT, ", pace %.2f, %.2f off its rock", crawl.speed, crawl.gap()));
+        if (crawlSet && crawl.stalled > 0) b.append(", stalled ").append(crawl.stalled);
+        if (strikesLeft > 0) b.append(", ").append(strikesLeft).append(strikesLeft == 1 ? " more strike" : " more strikes");
+        if (watched >= 0) b.append(", watching ").append(level().getEntity(watched) instanceof Player p ? p.getGameProfile().getName() : "?");
         if (dormant) b.append(", dormant (no player within ").append((int) WAKE_RANGE).append(" blocks)");
         return b.toString();
     }
@@ -1788,7 +2431,22 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             }
             case REAR, LUNGE -> {
                 if (who == null || !huntable(who)) return false;
-                startStrike(who, REAR_TICKS);
+                startStrike(who, REAR_TICKS, false);
+            }
+            case CIRCLE -> {
+                if (who == null || !huntable(who)) return false;
+                if (anchor == null) anchor = position();
+                strikesLeft = AGAIN_MAX;
+                startCircle(who);
+            }
+            case LASH -> {
+                if (who == null || !huntable(who)) return false;
+                startLash(who);
+            }
+            case DROP -> {
+                // only clinging to a ceiling or high on a wall
+                if (who == null || !huntable(who) || falling || up().y > 0.35) return false;
+                startStrike(who, REAR_TICKS, true);
             }
             case EAT -> toState(EAT, Math.max(1, ticks));
             case JOURNEY -> { if (!startJourney()) return false; }
@@ -1805,16 +2463,19 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     @Override
     public void tick() {
         if (!level().isClientSide && dormantNow()) return;
+        if (rockView != null) rockView.fresh();
         super.tick();
-        if (!level().isClientSide && isAlive()) {
+        boolean client = level().isClientSide;
+        if (!client && isAlive()) {
+            // its mind has had its say (customServerAiStep): its head crawls, and its box goes where its head is
+            moveHead();
             movedLast = Math.sqrt(Mth.square(getX() - xo) + Mth.square(getY() - yo) + Mth.square(getZ() - zo));
-            if (airTicks > 0) airDist += movedLast;
             updateForward();
             patter();
         }
-        if (level().isClientSide) updateClientRock();
+        frontTick();
         followHead();
-        if (level().isClientSide) clientTick();
+        if (client) clientTick();
         moveBody();
     }
 
@@ -1852,32 +2513,73 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     }
 
     /**
-     * The head's new place goes on the trail, and the body's sections move along it. Back on rock after it has gone
-     * further than {@link #AIR_REACH} touching nothing (it fell, or lunged off a wall or the ceiling: rounding an edge,
-     * where the body pours round after the head, takes less), its body is laid afresh behind it on that rock rather than
-     * left hanging along the way it fell; on the client once its own box, a little behind the server's, is down on it.
+     * The point under its head goes on its trail (footHere), and the body's sections move along it. Landed after a fall
+     * further than {@link #AIR_REACH} (it fell, or dropped from the ceiling), its body is laid afresh behind it on the
+     * rock it landed on rather than left hanging along the way it fell. Its head thrown back (against the way it faces,
+     * which it never crawls), its body goes back with it as it lies (pushBody), never folded back over itself. Each side
+     * does this for itself: the client from where its box is and the way out the server sends.
      */
     private void followHead() {
         boolean client = level().isClientSide;
-        Direction rock = client ? clientRock : surface();
-        Vec3 up = normal(rock);
+        boolean held = client ? surface() != null : !falling;
         if (!trail.laid()) {
-            layTrail(rock);
+            layTrail(null);
             // first seen: its head starts in the pose it lies in, not rolling into it from upright
-            if (client) poseHead(clientForward, up);
+            if (client) poseHead(clientForward, footUp);
             return;
         }
-        if (rock != null && airRun > AIR_REACH && (!client || touching(getBoundingBox(), rock))) {
-            Vec3 back = landingBack(up);
+        if (held && airRun > AIR_REACH) {
+            footHere(true);
+            Vec3 back = landingBack(footUp);
             airRun = 0.0;
-            layTrail(rock, back);
+            layTrail(back);
             return;
         }
-        Vec3 f = foot(rock);
+        Vec3 was = foot;
+        Vec3 f = footHere(held);
+        Vec3 fwd = client ? syncedForward() : forward;
+        if (held && was != null && f.subtract(was).dot(fwd) < -BACKED) pushBody();
         trail.record(f.x, f.y, f.z, footUp.x, footUp.y, footUp.z);
-        // (how far it moved, not the trail's step: that jumps from one side of its box to another as it leaves a wall)
-        if (rock == null && !isInWater()) airRun += Math.sqrt(Mth.square(getX() - xo) + Mth.square(getY() - yo) + Mth.square(getZ() - zo));
-        else if (rock == null || airRun <= AIR_REACH) airRun = 0.0;     // swimming, or round an edge onto rock
+        if (held) airRun = 0.0;
+        else airRun += Math.sqrt(Mth.square(getX() - xo) + Mth.square(getY() - yo) + Mth.square(getZ() - zo));
+    }
+
+    /** Its head gone back further than this (blocks, against the way it faces) in a tick: thrown back (see pushBody). */
+    static final double BACKED = 0.05;
+
+    /**
+     * The point under its head this tick, where its trail goes next, and (in {@link #footUp}) the rock's way out there.
+     * On the server its crawl's (GiantCrawl#foot); on the client, or before its crawl is set down, found the same way
+     * from where its box is and the way out the server sends (GiantCrawl#footAt, the client's own crawl only placed
+     * for it); falling, or with no rock in reach, the middle of its head less its ride.
+     */
+    private Vec3 footHere(boolean held) {
+        boolean client = level().isClientSide;
+        Vec3 f = null, n = null;
+        if (held) {
+            if (!client && crawlSet) {
+                if (crawl.foot(rock(), footV, footN)) {
+                    f = new Vec3(footV.x, footV.y, footV.z);
+                    n = new Vec3(footN.x, footN.y, footN.z);
+                }
+            } else {
+                Vec3 u = syncedUp(), c = headAt(u);
+                if (crawl.footAt(rock(), c.x, c.y, c.z, u.x, u.y, u.z, footV, footN)) {
+                    f = new Vec3(footV.x, footV.y, footV.z);
+                    n = new Vec3(footN.x, footN.y, footN.z);
+                }
+            }
+        }
+        if (f == null) {
+            Vec3 u = client ? syncedUp() : up();
+            Vec3 c = !client && crawlSet ? new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z) : headAt(u);
+            f = c.subtract(u.scale(RIDE));
+            n = u;
+        }
+        if (n.lengthSqr() < 1.0E-6) n = new Vec3(0, 1, 0);
+        foot = f;
+        footUp = n.normalize();
+        return f;
     }
 
     /**
@@ -1900,7 +2602,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
                     laidAt == tickCount ? String.format(Locale.ROOT, " laid back %.4f %.4f %.4f", laidBack.x, laidBack.y, laidBack.z) : ""));
         } else if (CLIENT_TRACE && level().isClientSide) {
             ExplorationRemix.LOGGER.info(String.format(Locale.ROOT, "[skein client trace] %d id %d on %s, foot %.2f %.2f %.2f, step %.3f, %s",
-                    tickCount, getId(), clientRock == null ? "nothing" : clientRock.getName(), foot == null ? 0.0 : foot.x,
+                    tickCount, getId(), surface() == null ? "nothing" : surface().getName(), foot == null ? 0.0 : foot.x,
                     foot == null ? 0.0 : foot.y, foot == null ? 0.0 : foot.z, trail.lastStep(), spine.moves()));
         }
     }
@@ -1913,42 +2615,24 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     // ------------------------------------------------------------------------------------------------ client
 
-    /**
-     * The rock it clings to as the client sees it: the synced side while its box (where the client has it) touches that
-     * rock, else the rock it was on while it still touches it, else whatever it touches. The client's box lags the
-     * server's a little, so the plain synced side would now and then put the trail a hair off the rock. With none
-     * synced (it falls or swims), the rock it was on only while its box still touches it (rounding an edge), else
-     * none, as on the server: a Skein falling off the ceiling is drawn falling, not still clinging belly up.
-     */
-    private void updateClientRock() {
-        AABB box = getBoundingBox();
-        Direction synced = surface();
-        if (synced == null) {
-            clientRock = !isInWater() && clientRock != null && touching(box, clientRock) ? clientRock : null;
-            return;
-        }
-        if (touching(box, synced)) { clientRock = synced; return; }
-        // stepping down off an edge, or up one, its box (behind the server's) not on the floor yet
-        if (synced == Direction.DOWN && floorBelow(box)) { clientRock = synced; return; }
-        if (clientRock != null && touching(box, clientRock)) return;
-        if (touching(box, Direction.DOWN)) { clientRock = Direction.DOWN; return; }
-        Direction any = anyRock(box, getDeltaMovement());
-        clientRock = any != null ? any : synced;
-    }
-
     private void clientTick() {
         runO = run; legPhaseO = legPhase; swayO = sway; shudderO = shudder; rearO = rear; jawO = jaw; glowO = glow; rippleO = ripple;
-        windupO = windup;
-        windupTicks = state() == REAR ? windupTicks + 1 : 0;
+        windupO = windup; writheO = writhe; lashO = lash; watchO = watch; gripO = grip;
+        byte s = state();
+        windupTicks = s == REAR ? windupTicks + 1 : 0;
         windup = windupTicks == 0 ? Math.max(0.0F, windup - 0.34F) : Math.min(1.0F, windupTicks / (float) REAR_TICKS);
         System.arraycopy(feelerYaw, 0, feelerYawO, 0, 2);
         System.arraycopy(feelerPitch, 0, feelerPitchO, 0, 2);
         headOrientO.set(headOrient);
+        Vec3 wasForward = clientForward;
+        orientHead();
         double moved = trail.lastStep();
-        boolean running = moved > 0.04;
+        // its legs step as it snaps round where it stands, too (its front legs swing round with its head)
+        double turned = Math.acos(Mth.clamp(wasForward.dot(clientForward), -1.0, 1.0));
+        boolean running = moved > 0.04 || turned > 0.06;
         // the legs start and stop at once
         run += ((running ? 1.0F : 0.0F) - run) * (running ? 0.7F : 0.5F);
-        legPhase += (float) (moved * 7.5);
+        legPhase += (float) ((moved + Math.min(0.35, turned * TURN_STEP)) * STRIDE_RATE);
         sway += (float) (moved * 2.6);
         // stopped dead: a shudder runs through it
         if (movedO > 0.07 && moved < 0.02) shudder = 1.0F;
@@ -1956,22 +2640,49 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         // coiled to strike: a tremble through it that grows to the strike
         if (windupTicks > 0) shudder = Math.max(shudder, 0.25F + 0.5F * windup * windup);
         movedO = moved;
-        byte s = state();
-        float rearT = s == REAR ? 1.0F : s == LUNGE ? 0.55F : 0.0F;
+        float rearT = s == REAR ? 1.0F : s == LUNGE ? 0.55F : s == DROP ? 0.8F : 0.0F;
         rear += (rearT - rear) * (rearT > rear ? 0.6F : 0.25F);
+        // thrown back, it writhes, its jaws working
+        boolean writhing = (entityData.get(DATA_FLAGS) & WRITHE) != 0;
+        writhe += ((writhing ? 1.0F : 0.0F) - writhe) * (writhing ? 0.5F : 0.12F);
         float jawT = switch (s) {
             case REAR -> 1.0F;
-            case LUNGE -> 0.8F;
+            case LUNGE, DROP -> 0.8F;
             case EAT -> 0.35F + 0.35F * Mth.sin(tickCount * 1.4F);
+            case CIRCLE -> 0.3F;
             default -> 0.05F;
         };
+        if (writhing) jawT = 0.35F + 0.3F * Mth.sin(tickCount * 1.9F);
         jaw += (jawT - jaw) * 0.5F;
-        float glowT = isDeadOrDying() ? 0.0F : running || s == REAR || s == LUNGE || s == BOLT ? 1.0F : 0.35F;
+        // its tail's lash, from the first tick of it: the side it whips to as the server sent it
+        if (s == LASH) {
+            if (lashTicks == 0) lashSide = (entityData.get(DATA_FLAGS) & LASH_RIGHT) != 0 ? 1.0F : -1.0F;
+            lashTicks++;
+            lash = Math.min(1.0F, lashTicks / (float) LASH_TICKS);
+        } else {
+            // (a lash ends with its tail straight again: none of it drawn between)
+            lashTicks = 0;
+            lash = lashO = 0.0F;
+        }
+        // watching: lying still, its head lifted and turned to the player it watches
+        Entity w = s == STILL ? level().getEntity(entityData.get(DATA_WATCH)) : null;
+        if (w != null) watchAt = w.getEyePosition();
+        watch += ((w != null ? 1.0F : 0.0F) - watch) * (w != null ? 0.18F : 0.3F);
+        if (watch < 1.0E-3) watch = 0.0F;
+        // on a wall or the ceiling it holds on harder: its legs spread and pressed to the rock
+        Vec3 u = syncedUp();
+        float gripT = surface() == null ? 0.0F : (float) Mth.clamp(1.0 - u.y, 0.0, 1.0);
+        grip += (gripT - grip) * 0.2F;
+        float glowT = isDeadOrDying() ? 0.0F : running || s == REAR || s == LUNGE || s == BOLT || s == DROP || s == LASH ? 1.0F : 0.35F;
         glow += (glowT - glow) * (glowT > glow ? 0.3F : 0.05F);
         feelers(running);
         ripples(running);
-        orientHead();
     }
+
+    /** Its legs' phase goes on this much (radians) a block it runs: each leg's foot planted while it sweeps back (see SkeinRenderer). */
+    public static final double STRIDE_RATE = 9.0;
+    /** Snapping round where it stands, its legs step as if it ran this far a radian it turns. */
+    static final double TURN_STEP = 0.8;
 
     /** The feelers twitch in small fast jerks: a new aim every few ticks, reached almost at once. */
     private void feelers(boolean running) {
@@ -1999,7 +2710,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     /** Its head's turn: belly to its rock, pointing the way the server says, easing quickly from one to the next. */
     private void orientHead() {
-        Vec3 upT = normal(clientRock);
+        Vec3 upT = syncedUp();
         if (clientUp.dot(upT) < -0.99) clientUp = clientUp.add(clientForward.cross(clientUp).scale(0.3));
         clientUp = clientUp.lerp(upT, 0.4);
         if (clientUp.lengthSqr() < 1.0E-4) clientUp = upT;
@@ -2050,6 +2761,9 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     public float rear(float pt) { return Mth.lerp(pt, rearO, rear); }
     public float jaw(float pt) { return Mth.lerp(pt, jawO, jaw); }
     public float glow(float pt) { return Mth.lerp(pt, glowO, glow); }
+    public float writhe(float pt) { return Mth.lerp(pt, writheO, writhe); }
+    public float lash(float pt) { return Mth.lerp(pt, lashO, lash); }
+    public float grip(float pt) { return Mth.lerp(pt, gripO, grip); }
     public float ripple(float pt) { return ripple < 0 ? -1 : rippleO < 0 ? ripple : Mth.lerp(pt, rippleO, ripple); }
     public float feelerYaw(int i, float pt) { return Mth.lerp(pt, feelerYawO[i], feelerYaw[i]); }
     public float feelerPitch(int i, float pt) { return Mth.lerp(pt, feelerPitchO[i], feelerPitch[i]); }
