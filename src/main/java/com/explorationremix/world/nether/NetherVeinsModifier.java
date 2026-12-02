@@ -14,11 +14,12 @@ import net.minecraftforge.common.world.ModifiableBiomeInfo;
 import java.util.Set;
 
 /**
- * Makes room for the Nether's new bands and veins (0.33.3), as the config asks when a server starts: Create's own
- * Nether bands ({@code create:striated_ores_nether}) go where {@link NetherBandsFeature} lays them, and vanilla's
- * scattered nether quartz ({@code minecraft:ore_quartz_nether}, {@code minecraft:ore_quartz_deltas}; Amplified Nether
- * doubles both) goes where the quartz comes in {@link NetherQuartzVeinsFeature}'s veins alone. Matched by id, so it
- * reads nothing when Create or a feature is missing.
+ * Takes out what the config asks when a server starts: Create's layered stone bands in the Nether
+ * ({@code create:striated_ores_nether}; 0.33.9, Taran: "Can you actually just remove the layered stone bands?") unless
+ * {@code nether.createBands} keeps them, and vanilla's scattered nether quartz ({@code minecraft:ore_quartz_nether},
+ * {@code minecraft:ore_quartz_deltas}; Amplified Nether doubles both) where the quartz comes in
+ * {@link NetherQuartzVeinsFeature}'s veins alone (0.33.3). Matched by id, so it reads nothing when Create or a feature
+ * is missing.
  */
 public record NetherVeinsModifier() implements BiomeModifier {
     public static final Codec<NetherVeinsModifier> CODEC = Codec.unit(NetherVeinsModifier::new);
@@ -29,7 +30,7 @@ public record NetherVeinsModifier() implements BiomeModifier {
     @Override
     public void modify(Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
         if (phase != Phase.REMOVE) return;
-        boolean bands = ERConfig.INSTANCE.netherBands.get();
+        boolean bands = !ERConfig.INSTANCE.netherCreateBands.get();
         boolean quartz = ERConfig.INSTANCE.netherQuartzVeins.get() && !ERConfig.INSTANCE.netherQuartzScatter.get();
         if (!bands && !quartz) return;
         for (GenerationStep.Decoration step : GenerationStep.Decoration.values())

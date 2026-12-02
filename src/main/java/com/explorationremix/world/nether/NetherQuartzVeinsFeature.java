@@ -3,6 +3,7 @@ package com.explorationremix.world.nether;
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.registry.ERTags;
 import com.mojang.serialization.Codec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -14,15 +15,16 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Sets {@link NetherQuartzVeins} into each Nether chunk: Create's crimsite for the vein's rock, vanilla's nether quartz
- * ore for its ore. Once per chunk (no placement), right after {@link NetherBandsFeature} at underground_ores, so a vein
- * cuts through the bands as a vein cuts younger through older rock (tag explorationremix:nether_vein_host: the Nether's
- * base stone and the bands' scoria, scorchia and smooth basalt; never their soul soil, soul sand or magma). Without
- * Create the vein's rock stays as it was and only its ore is set.
+ * ore for its ore, in netherrack alone (tag explorationremix:nether_vein_host; 0.33.9, Taran: "can you have them only
+ * replace netherrack?"), so a vein never cuts the basalt deltas' basalt and blackstone, nylium, soul sand or soul soil.
+ * Once per chunk (no placement), at underground_ores, before vanilla's Nether ores. Without Create the vein's rock stays
+ * as it was and only its ore is set.
  */
 public final class NetherQuartzVeinsFeature extends Feature<NoneFeatureConfiguration> {
     /** For /remix nether: chunks a vein crossed, and vein blocks set (rock, ore), since the game started. */
@@ -37,7 +39,7 @@ public final class NetherQuartzVeinsFeature extends Feature<NoneFeatureConfigura
         ChunkPos own = level instanceof WorldGenRegion r ? r.getCenter() : new ChunkPos(ctx.origin());
         NetherQuartzVeins veins = NetherQuartzVeins.of(level.getSeed(), ctx.chunkGenerator().getMinY(), ctx.chunkGenerator().getGenDepth());
         ChunkAccess ch = level.getChunk(own.x, own.z);
-        Block crimsite = NetherBandsFeature.create("crimsite");
+        Block crimsite = create("crimsite");
         BlockState filler = crimsite == null ? null : crimsite.defaultBlockState();
         BlockState ore = Blocks.NETHER_QUARTZ_ORE.defaultBlockState(), block = Blocks.QUARTZ_BLOCK.defaultBlockState();
         long[] set = new long[2];
@@ -61,5 +63,11 @@ public final class NetherQuartzVeinsFeature extends Feature<NoneFeatureConfigura
         FILLER.addAndGet(set[0]);
         ORE.addAndGet(set[1]);
         return true;
+    }
+
+    /** A block of Create's by its id, or null without Create. */
+    static Block create(String id) {
+        Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("create", id));
+        return b == null || b == Blocks.AIR ? null : b;
     }
 }
