@@ -2,7 +2,6 @@
   "type": "forge:add_features",
   "biomes": "#minecraft:is_nether",
   "features": [
-    "explorationremix:nether/stone_bands",
     "explorationremix:nether/quartz_veins"
   ],
   "step": "underground_ores"
