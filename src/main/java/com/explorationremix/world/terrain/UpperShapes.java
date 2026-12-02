@@ -441,6 +441,11 @@ public final class UpperShapes {
         double hCeil, hH;
         /** Whether the cone over this column has a stalagmite under it (see {@link #cone}). */
         boolean coneMite;
+        /** The nearest long cone (see {@link #cone}): its distance, length and stalagmite; and where its air stays near. */
+        double coneNear, coneNearLen;
+        boolean coneNearMite;
+        /** The heights between which the hall's air keeps near the rock round a long cone (NaN for none; see {@link #CONE_NEAR}). */
+        double fineLo, fineHi;
         /** Stalactite: lowest block centre it reaches (NaN for none), its tip block. Stalagmite: its top block. */
         double stalBottom;
         int stalTip, miteTop;
@@ -542,6 +547,7 @@ public final class UpperShapes {
         c.stalBottom = Double.NaN;
         c.miteTop = NO_Y;
         c.coneMite = false;
+        c.fineLo = Double.NaN;
         seaColumn(c);
         pitNear(c);
         warrenColumn(c);
@@ -2142,6 +2148,7 @@ public final class UpperShapes {
         c.x = x;
         c.z = z;
         c.valid = true;
+        c.fineLo = Double.NaN;
         c.gC = coarseGround(x, z);
         c.low = lowGround(x, z);
         c.wet = sea(x, z);
@@ -2392,6 +2399,12 @@ public final class UpperShapes {
                     if (mite >= 1) c.miteTop = hf + (int) Math.floor(mite) - 1;
                 }
             }
+            // round a long cone the air stays near the rock, so the built world keeps all of it (CONE_NEAR)
+            double near = Math.min(c.coneNearLen, ceil - hf - 5);
+            if (near > CONE_FINE) {
+                c.fineLo = c.coneNearMite && CONE_MITE * near > CONE_FINE ? hf - 1 : ceil - 1.5 - near - 8;
+                c.fineHi = ceil + 1;
+            }
         }
         // chimneys: here and there under a tunnel of the lower warren sheet the ceiling rises in a shaft to the tunnel's
         // floor, so the halls open onto the warrens (water from the tunnel's pools falls down them)
@@ -2423,47 +2436,69 @@ public final class UpperShapes {
     /*
      * The Ivory Root Cavern's stalactites (0.33.6; Taran, 2026-12-02: "Can you touch up the Ivory Root Caverns generation
      * to make them look pretty?"). Until then a column hung a stalactite wherever a fine field peaked, so they came as
-     * lumps a few blocks across with flat bottoms. Now each is a slender cone: a point jittered in each cell of a
-     * CONE_CELL grid may hang one, a slow field gathering them into groves with bare ceiling between (as in the cavern's
-     * picture); each is CONE_MIN to CONE_MAX long, most of them short, its base about a fifth of its length plus one across,
+     * lumps a few blocks across with flat bottoms. Now each is a slender cone: a block jittered in each cell of a
+     * CONE_CELL grid may hang one from its middle, a slow field gathering them into groves with bare ceiling between (as
+     * in the cavern's picture); each is CONE_MIN to CONE_MAX long, its base about a fifth of its length plus one across,
      * tapering to a one-block point. Under about one in three a stalagmite rises to under half its length. Their lower
-     * part is white calcite, the rest cream limestone ({@link #formationOf}).
+     * part is white calcite, the rest cream limestone ({@link #formationOf}). The hall's air round a long one stays near
+     * the rock (CONE_NEAR), or the blend between the noise cells' corners (UpperFine) cut it off about five blocks under
+     * the ceiling.
      */
     /** The cones' grid, in blocks, and their shortest and longest lengths. */
     static final int CONE_CELL = 4;
-    static final double CONE_MIN = 3, CONE_MAX = 11;
+    static final double CONE_MIN = 4, CONE_MAX = 14;
     /** How a cone narrows to its point (1 a straight cone, more a slenderer one), and its base's radius per block of length. */
     static final double CONE_TAPER = 1.6, CONE_BASE = 0.17;
     /** The share of cones with a stalagmite under them, and how tall it stands against the cone over it. */
     static final double CONE_MITE_SHARE = 0.35, CONE_MITE = 0.45;
     /** The share of a stalactite (or stalagmite) at its point that is white. */
     static final double CONE_WHITE = 0.35;
+    /**
+     * A cone or stalagmite longer than CONE_FINE keeps the hall's air within CONE_REACH of its middle, from 8 under its
+     * point up to the ceiling (or the whole height, with a stalagmite), no further from the rock than CONE_NEAR: on the
+     * density scale (8 blocks a unit) inside the band UpperFine works out block by block, at every corner of every noise
+     * cell its blocks lie in (a block within 1.5 of the middle has its cell's corners within 7.2).
+     */
+    static final double CONE_FINE = 4, CONE_REACH = 7.5, CONE_NEAR = 4;
 
     /**
      * How long the cone over a column hangs there (0 for none): the longest of the cones whose base takes the column in,
-     * at its distance from that cone's middle. Sets {@code c.coneMite} from that cone.
+     * at its distance from that cone's middle. Sets {@code c.coneMite} from that cone, and {@code c.coneNear},
+     * {@code c.coneNearLen} and {@code c.coneNearMite} from the nearest cone longer than {@link #CONE_FINE} within
+     * {@link #CONE_REACH} of the column (or {@code coneNear} infinite).
      */
     private double cone(Col c) {
         double px = c.x + 0.5, pz = c.z + 0.5;
         int gx = Math.floorDiv(c.x, CONE_CELL), gz = Math.floorDiv(c.z, CONE_CELL);
         double best = 0;
         boolean mite = false;
-        for (int i = gx - 1; i <= gx + 1; i++) for (int j = gz - 1; j <= gz + 1; j++) {
+        c.coneNear = Double.POSITIVE_INFINITY;
+        c.coneNearLen = 0;
+        c.coneNearMite = false;
+        for (int i = gx - 2; i <= gx + 2; i++) for (int j = gz - 2; j <= gz + 2; j++) {
             long h = Hashing.mix(seed ^ 0x53544C4143L, i, j, 0);
-            double cx = (i + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h, 1, 0, 0))) * CONE_CELL;
-            double cz = (j + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h, 2, 0, 0))) * CONE_CELL;
+            // the middle of a block, so the column under it hangs the whole length to a one-block point
+            double cx = Math.floor((i + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h, 1, 0, 0))) * CONE_CELL) + 0.5;
+            double cz = Math.floor((j + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h, 2, 0, 0))) * CONE_CELL) + 0.5;
+            double d = Math.hypot(px - cx, pz - cz);
+            if (d >= CONE_REACH && d >= 1 + CONE_BASE * CONE_MAX) continue;
             // the groves: a slow field over the cones' middles, so a cone is all there or not at all
             double grove = K2 * hS.noise2(cx / 36.0 + 70, cz / 36.0 + 70);
             if (Hashing.unit(h) >= clamp(0.30 + 0.6 * grove, 0.05, 0.9)) continue;
             double u = Hashing.unit(Hashing.mix(h, 3, 0, 0));
-            double len = CONE_MIN + (CONE_MAX - CONE_MIN) * Math.pow(u, 1.8) * (0.7 + 0.3 * clamp(grove + 0.5, 0, 1));
+            double len = CONE_MIN + (CONE_MAX - CONE_MIN) * Math.pow(u, 1.3) * (0.7 + 0.3 * clamp(grove + 0.5, 0, 1));
+            boolean m = Hashing.unit(Hashing.mix(h, 4, 0, 0)) < CONE_MITE_SHARE;
+            if (len > CONE_FINE && d < CONE_REACH && d < c.coneNear) {
+                c.coneNear = d;
+                c.coneNearLen = len;
+                c.coneNearMite = m;
+            }
             double rad = 1 + CONE_BASE * len;
-            double d = Math.hypot(px - cx, pz - cz);
             if (d >= rad) continue;
             double l = len * Math.pow(1 - d / rad, CONE_TAPER);
             if (l > best) {
                 best = l;
-                mite = Hashing.unit(Hashing.mix(h, 4, 0, 0)) < CONE_MITE_SHARE;
+                mite = m;
             }
         }
         c.coneMite = mite;
@@ -3602,6 +3637,9 @@ public final class UpperShapes {
                     if (p < 4) d = Math.max(d, -p);
                 }
             }
+        // round a long stalactite or stalagmite the hall's air stays near the rock (CONE_NEAR), so the interpolation
+        // between noise cells works it out block by block down to its point (0.33.6)
+        if (d < 0 && owner == HALLS && y >= c.fineLo && y <= c.fineHi) d = Math.max(d, -CONE_NEAR);
         if (d < 0 && formationOf(c, owner, x, y, z) != 0) return 0.5;
         return d;
     }
