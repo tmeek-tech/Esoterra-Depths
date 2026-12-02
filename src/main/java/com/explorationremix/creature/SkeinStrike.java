@@ -30,8 +30,11 @@ public final class SkeinStrike {
     public static final double NECK = 2.4;
     /** Watching, only this much of it lifts: its head and the first three plates. */
     public static final double WATCH_NECK = 1.05;
-    /** Coiled: its head this far off its rock at most, over a point this share of the neck out from the anchor towards the aim. */
-    public static final double COIL_RISE = 1.0, COIL_OUT = 0.3;
+    /**
+     * Coiled: its head this far off its rock at most (riding over the floor, about level with a player's eyes; any lower
+     * and its plates bunch up in the S's bends), over a point this share of the neck out from the anchor towards the aim.
+     */
+    public static final double COIL_RISE = 1.45, COIL_OUT = 0.3;
     /** The least it coils (under a low roof), and the room it leaves over its head. */
     public static final double COIL_LOW = 0.3, HEAD_ROOM = 0.45;
     /** Under the lowest roof its head stays this share of its neck out from the anchor (too low for an S to take the slack). */
