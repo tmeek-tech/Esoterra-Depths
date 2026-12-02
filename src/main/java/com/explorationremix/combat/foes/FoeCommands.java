@@ -80,6 +80,10 @@ public final class FoeCommands {
             int most = Foes.strikers();
             out.append("\nAt you: ").append(FoeTurns.strikers(p)).append(" with a turn (at most ")
                     .append(most <= 0 ? "any number" : String.valueOf(most)).append("), ").append(FoeTurns.waiting(p)).append(" waiting.");
+            int archers = Foes.archers();
+            int[] shots = FoeTurns.shots(p);
+            out.append("\nArchers at you: ").append(shots[0]).append(" shooting (at most ").append(archers <= 0 ? "any number" : String.valueOf(archers))
+                    .append("), ").append(shots[1]).append(" waiting their turn.");
             long since = Recovery.sinceHurt(p);
             out.append("\nRecovery: last hurt ").append(since > 1_000_000L ? "never" : String.format(Locale.ROOT, "%.1f s ago", since / 20.0))
                     .append(Recovery.healing(p) ? ", healing now." : ", not healing.");

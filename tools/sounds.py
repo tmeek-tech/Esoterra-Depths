@@ -37,10 +37,12 @@ EVENTS = {
     # of (Taran: "It wasn't the cricket noises"). Made by synth_layer_sounds.py, like everything new in 0.20.9. The mod's
     # own upper caves keep their water drips as additions; before 0.31.2 those were a ringing tone that rose as it went,
     # the bird chirps themselves (Taran: "It's a single chirp with a randomized pitch." "The subtitles say water drips."),
-    # and since 0.31.2 they are splashes (synth_sounds.py drip_splash), softer, about 11 dB under the old ones.
+    # since 0.31.2 they were splashes (synth_sounds.py drip_splash), softer, about 11 dB under the old ones, and since
+    # 0.31.9 a soft plop (drip_plop), lower and rounder, as loud as the splash: the recommended one of three options
+    # (Taran: "Can you make two more options for each of those two layers please?").
     "ambient.upper.crickets": [own("crickets_loop", 0.75, stream=True)],
     "ambient.upper.cricket": [own(f"cricket{i}", 0.5, attenuation_distance=24) for i in range(1, 5)],
-    "ambient.upper.additions": [own(f"drip_splash{i}", 0.65) for i in range(1, 5)],
+    "ambient.upper.additions": [own(f"drip_plop{i}", 0.54) for i in range(1, 5)],
     # The frozen caves (the Frozen Root Vaults and the Frost Fern Grottos; Taran's card pick "Cold and still"): no
     # crickets in the cold, a thin draft. 0.28.1 (Taran: "make the ice cracking noises only play when you're over a
     # lake"): the ice's ticks and its far singing are no longer the biomes' additions, heard all through the cold caves;
@@ -206,6 +208,8 @@ SWING_EVENTS = {
     "runes.ready": files("runes", "ready", 2, 0.8, 12),
     # 0.22.7: a sword's jump attack coming down, and its guard: raised, a blow taken on it, a parry (heard far)
     "swing.smash": files("swing", "smash", 2),
+    # 2026-12-01: an axe's jump attack, a two-handed slam into the ground
+    "swing.slam": files("swing", "slam", 2),
     "guard.raise": files("guard", "raise", 2, 0.6, 10),
     "guard.block": files("guard", "block", 3),
     "guard.parry": files("guard", "parry", 2, 1.0, 32),
@@ -218,7 +222,8 @@ SWING_EVENTS = {
 SWING_SUBTITLES = {
     "swing.light": "Blade swishes", "swing.heavy": "Blade chops", "swing.thrust": "Blade thrusts",
     "swing.charge": "Blade gathers", "runes.ready": "Runes ready", "mossback.windup": "Mossback winds up",
-    "skein.windup": "Skein winds up", "swing.smash": "Blade smashes down", "guard.raise": "Blade raised",
+    "skein.windup": "Skein winds up", "swing.smash": "Blade smashes down", "swing.slam": "Axe slams the ground",
+    "guard.raise": "Blade raised",
     "guard.block": "Blade blocks", "guard.parry": "Blade parries", "foe.windup": "Mob winds up",
     "foe.draw": "Bowstring creaks",
 }

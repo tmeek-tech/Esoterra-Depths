@@ -372,50 +372,105 @@ register(PAINTERS, "glowbell_2", lambda: _glowbell(2), glow=BELL_GLOW)
 register(PAINTERS, "glowbell_resting", lambda: _glowbell(1, True), glow=BELL_RESTING_GLOW)
 register(PAINTERS, "glowbell_2_resting", lambda: _glowbell(2, True), glow=BELL_RESTING_GLOW)
 
-PAGODA = {"top": ["#2A4A9E", "#3A62C4", "#4A7EE0"], "under": "#1A2550", "gill": "#22397A", "rim": "#6AA6F6",
-          "stem": ["#4A5F96", "#6F86C0"]}
-# Caps as (centre column, row of the underside, half width, thickness at the middle), from the top down, on a 16 by
-# 32 canvas: a puffy top cap, then caps to alternate sides, widest low down, as in the picture. The second look has
-# four caps, a wide one on top and the others alternating sides under it.
-PAGODA_CAPS = [(7.5, 8, 5.5, 4), (10.5, 13, 5.0, 3), (6.0, 19, 6.5, 4), (11.5, 24, 4.2, 3), (4.0, 27, 4.2, 3)]
-PAGODA_CAPS_2 = [(8.0, 9, 6.5, 4), (4.5, 16, 4.5, 3), (11.0, 21, 5.5, 4), (6.5, 28, 6.0, 3)]
+# Pagoda fungus: a pale stalk with puffy caps to alternate sides, widest low down. Taran on 1 Dec 2026, after a redraw
+# as pagoda roofs: "Can you make the pagoda fungus more like the original but clean up the speckles and give it good
+# shading?" So the caps keep the first painter's layout and outlines, without its random flecks: each cap is shaded as
+# a dome lit from the upper left (pale top left, deep blue low on the right), over a row of gills, and its top edge and
+# ends glow light blue. The stalk is lit on its left and darkens under each cap. Drawn whole on a 16 by 32 grid and cut
+# in two; look 1 has five caps, look 2 four.
+PAGODA = {"1": "#1E2F6E", "2": "#28409A", "3": "#3356BC", "4": "#3F6BD4",               # cap, deep to light
+          "5": "#5283E4", "6": "#6E9BEC", "7": "#8DB2F0",
+          "u": "#141C44", "g": "#24357A",                                               # gills: shade, a gill
+          "G": "#6AA6F6", "H": "#A8D0FF",                                               # glowing: edges, rim tips
+          "S": "#7A8DC4", "s": "#53679E", "k": "#38467A"}                               # stalk: lit, shade, shadow
+PAGODA_GLOW = [PAGODA["G"], PAGODA["H"]]
+PAGODA_1 = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "....GGGGGGG.....",
+    "...G7666554G....",
+    "..G666655443G...",
+    "..G554443322G...",
+    "..HgugugugugH...",
+    ".......kk.......",
+    ".......77GGGGG..",
+    "......G6665543G.",
+    ".....G554443221G",
+    ".....HuguguguguH",
+    ".......kk.......",
+    "..GGGGG65G......",
+    "GG76666554GG....",
+    "G66665554433....",
+    "G55444333221G...",
+    "HguguguguguGH...",
+    ".......kk.......",
+    ".......SsGGGGG..",
+    ".......S766554G.",
+    ".......G5443321G",
+    ".GGGGGGHuguguguH",
+    "G666544Gk.......",
+    "G544332Gs.......",
+    "HguguguHs.......",
+    ".......kk.......",
+    ".......Ss.......",
+    ".......Ss.......",
+    ".......Ss.......",
+]
+PAGODA_2 = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "....GGGGGGGG....",
+    "..GG76666554GG..",
+    "..666665554433..",
+    ".G555444333221G.",
+    ".HGguguguguguGH.",
+    ".......kk.......",
+    ".......Ss.......",
+    ".......Ss.......",
+    "..GGGGGSs.......",
+    "GG666544G.......",
+    "G5544332G.......",
+    "HgugugugH.......",
+    ".......k7GGGGG..",
+    "......G7766554GG",
+    "......666655443G",
+    ".....G554443322G",
+    ".....HGguguguguH",
+    ".......kk.......",
+    ".......Ss.......",
+    ".......Ss.......",
+    "...GGGG65G......",
+    ".GG6665554GG....",
+    "G55544433221G...",
+    "HGuguguguguGH...",
+    ".......kk.......",
+    ".......Ss.......",
+    ".......Ss.......",
+]
 
 
-def _pagoda(caps=PAGODA_CAPS):
-    """Both halves on one 16 by 32 canvas: a pale stem with puffy caps on it, their rims glowing."""
+def _pagoda(rows):
+    """Both halves on one 16 by 32 canvas."""
+    assert len(rows) == 32
     canvas = Image.new("RGBA", (16, 32), (0, 0, 0, 0))
     cpx = canvas.load()
-    rng = random.Random(9200)
-
-    def cput(x, y, c):
-        if 0 <= x < 16 and 0 <= y < 32:
-            cpx[x, y] = hexc(c)
-    for y in range(6, 32):
-        cput(7, y, PAGODA["stem"][1])
-        cput(8, y, PAGODA["stem"][0])
-    for cx, under, half, thick in caps:
-        for x in range(int(math.floor(cx - half)), int(math.ceil(cx + half))):
-            d = abs(x + 0.5 - cx) / half
-            if d > 1:
-                continue
-            t = max(1, int(round(thick * (1 - d * d) ** 0.35)))
-            for k in range(t):
-                y = under - 1 - k
-                if k == t - 1:  # the top of the cap: pale, flecked with glowing blue, its ends glowing
-                    c = PAGODA["rim"] if d > 0.8 or rng.random() < 0.35 else PAGODA["top"][2]
-                elif k == t - 2:
-                    c = PAGODA["top"][2] if rng.random() < 0.7 else PAGODA["rim"] if rng.random() < 0.4 else PAGODA["top"][1]
-                else:
-                    c = PAGODA["top"][1] if k > 0 or rng.random() < 0.5 else PAGODA["top"][0]
-                cput(x, y, c)
-            cput(x, under, PAGODA["rim"] if d > 0.8 else PAGODA["gill"] if x % 2 else PAGODA["under"])
+    for y, row in enumerate(rows):
+        assert len(row) == 16, (y, row)
+        for x, ch in enumerate(row):
+            if ch != ".":
+                cpx[x, y] = hexc(PAGODA[ch])
     return canvas
 
 
-register(PAINTERS, "pagoda_fungus_top", lambda: _pagoda().crop((0, 0, 16, 16)), glow=[PAGODA["rim"]])
-register(PAINTERS, "pagoda_fungus_bottom", lambda: _pagoda().crop((0, 16, 16, 32)), glow=[PAGODA["rim"]])
-register(PAINTERS, "pagoda_fungus_top_2", lambda: _pagoda(PAGODA_CAPS_2).crop((0, 0, 16, 16)), glow=[PAGODA["rim"]])
-register(PAINTERS, "pagoda_fungus_bottom_2", lambda: _pagoda(PAGODA_CAPS_2).crop((0, 16, 16, 32)), glow=[PAGODA["rim"]])
+register(PAINTERS, "pagoda_fungus_top", lambda: _pagoda(PAGODA_1).crop((0, 0, 16, 16)), glow=PAGODA_GLOW)
+register(PAINTERS, "pagoda_fungus_bottom", lambda: _pagoda(PAGODA_1).crop((0, 16, 16, 32)), glow=PAGODA_GLOW)
+register(PAINTERS, "pagoda_fungus_top_2", lambda: _pagoda(PAGODA_2).crop((0, 0, 16, 16)), glow=PAGODA_GLOW)
+register(PAINTERS, "pagoda_fungus_bottom_2", lambda: _pagoda(PAGODA_2).crop((0, 16, 16, 32)), glow=PAGODA_GLOW)
 
 # Blue lichen (0.22.8; Taran's pick on the look card, 25 Nov 2026: "Strands", in place of 0.21.7's rosettes): thin
 # branching threads of silver blue over the rifts' walls, two tufts to a face, each spreading from a knot and ending in

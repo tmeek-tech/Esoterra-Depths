@@ -136,10 +136,12 @@ test {
     ['mantis.clips', 'mantis.only', 'mantis.fps', 'mantis.colour', 'mantis.zoom', 'mantis.cells', 'mantis.debug'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the vent urchin's (LurkerClips and LurkerVentsTest, 0.21.0, 0.21.3)
     ['lurker.clips', 'lurker.only', 'lurker.fps', 'lurker.colour', 'lurker.zoom', 'lurker.debug', 'lurker.trace', 'lurker.az', 'lurker.could', 'lurker.x0', 'lurker.z0', 'lurker.size', 'lurker.flue', 'lurker.wide', 'lurker.narrow', 'lurker.seats'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    // the shore and the warrens bent round short of it, from above (SeaKeepTest.mapPicture, 0.32.3)
+    ['sea.map', 'sea.x0', 'sea.x1'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the ember urchin's (EmberClips' scenes and its walks through the Wasteland, 0.23.7)
     ['ember.clips', 'ember.only', 'ember.fps', 'ember.zoom', 'ember.debug', 'ember.seeds', 'ember.ticks', 'ember.x', 'ember.z', 'ember.sheet', 'ember.draw'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the Cave Bats' (BatClips, 0.25.2): a roost bursting, the stream down a hall, a bat up close
     ['bats.clips', 'bats.only', 'bats.fps', 'bats.texture'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the vanilla foes' motion, before and after (FoeClips, 0.29.3), on vanilla's models with the game's textures
-    ['foes.clips', 'foes.only', 'foes.fps', 'foes.assets'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    ['foes.clips', 'foes.only', 'foes.fps', 'foes.assets', 'foes.versus'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }

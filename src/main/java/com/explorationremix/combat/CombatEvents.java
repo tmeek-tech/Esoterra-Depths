@@ -2,6 +2,8 @@ package com.explorationremix.combat;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.combat.foes.Foes;
+import com.explorationremix.combat.swing.AxeSlam;
+import com.explorationremix.combat.swing.SlamRules;
 import com.explorationremix.combat.swing.Swordplay;
 import com.explorationremix.rune.RuneRegistry;
 import com.explorationremix.rune.effect.RuneFx;
@@ -98,7 +100,8 @@ public final class CombatEvents {
             boolean jump = swing != null && swing.jump();
             // a heavy attack's own move (the thrust's lunge, the jump's fall) is not momentum: each has its own push
             float momentum = strength >= 0.9F && !strong && !jump ? Poise.momentum(Fighters.closing(p, t)) : 0.0F;
-            if (jump) amount *= Poise.jumpDamage(swing.drop());
+            // a jump attack: a sword's, or an axe's slam (2026-12-01), harder from higher
+            if (jump) amount *= Poise.jumpDamage(swing.drop(), swing.weapon().slam());
             else if (swing != null) amount *= Poise.swingDamage(strong, finisher);
             if (momentum > 0.0F) {
                 amount *= Poise.momentumDamage(momentum);
@@ -112,15 +115,11 @@ public final class CombatEvents {
             if (jump) poise *= Poise.JUMP_POISE;
             else if (swing != null) poise *= Poise.swingPoise(strong, finisher);
             // a heavy attack stops a creature winding up a strike
-            if ((strong || jump) && t instanceof WindUp w && w.windingUp()) {
-                w.interrupt(p);
-                Stagger.interrupt(t);
-            } else if ((strong || jump) && Foes.windingUp(t)) {
-                // a vanilla hostile's wind-up (0.23.8) is stopped the same way
-                Foes.interrupt(t);
-                Stagger.interrupt(t);
-            }
+            if (strong || jump) stopStrike(p, t);
             feel(p, t, strength, crit, momentum, strong || jump, jump);
+        } else if (AxeSlam.hitting(p, t)) {
+            // an axe slam's shockwave (2026-12-01): it shakes a creature's guard as an axe's hit of that much does
+            poise = SlamRules.poise(amount);
         } else if (src.is(DamageTypes.PLAYER_ATTACK)) {
             // a sweep's edge, on the creatures beside the one swung at
             poise = amount * 0.5F;
@@ -136,6 +135,25 @@ public final class CombatEvents {
         amount *= Stagger.bonus(t);
         e.setAmount(amount);
         Stagger.wear(t, poise);
+    }
+
+    /**
+     * A heavy blow by {@code p} (a strong attack, a jump attack, an axe slam's shockwave) caught {@code t} winding up a
+     * strike: the strike is dropped and {@code t} reels (a vanilla hostile's wind-up, 0.23.8, the same way). True if it
+     * was winding up.
+     */
+    public static boolean stopStrike(ServerPlayer p, LivingEntity t) {
+        if (t instanceof WindUp w && w.windingUp()) {
+            w.interrupt(p);
+            Stagger.interrupt(t);
+            return true;
+        }
+        if (Foes.windingUp(t)) {
+            Foes.interrupt(t);
+            Stagger.interrupt(t);
+            return true;
+        }
+        return false;
     }
 
     private static Poise.Weapon weapon(Item item) {

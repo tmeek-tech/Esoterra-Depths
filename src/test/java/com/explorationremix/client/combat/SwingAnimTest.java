@@ -73,6 +73,45 @@ class SwingAnimTest {
         assertTrue(dist(a, Hand.of(-0.352F, 0.795F, 0.202F, 76.9F, -29.1F, -13.3F)) < 0.05F, "overhead");
     }
 
+    /**
+     * Taran 2026-12-01: an axe's jump attack is its two-handed slam: raised high overhead, brought down through the middle
+     * of the view into the ground ahead. A sword's is still its smash.
+     */
+    @Test
+    void anAxesJumpAttackIsItsTwoHandedSlam() {
+        assertTrue(SwingAnim.keys(SwingKind.JUMP, 0, WeaponProfile.AXE) == SwingAnim.AXE_SLAM);
+        assertTrue(SwingAnim.keys(SwingKind.JUMP, 0, WeaponProfile.SWORD) == SwingAnim.SMASH);
+        SwingAnim.Keys k = SwingAnim.AXE_SLAM;
+        // the hand comes from high overhead to low, and in towards the middle of the view (vanilla holds it on the right)
+        assertTrue(k.windup().y() > k.mid().y() && k.mid().y() > k.follow().y());
+        assertTrue(Math.abs(0.56F + k.follow().x()) < 0.2F, "ends near the middle: " + k.follow().x());
+        // third person: both arms up over the head, then down before the body as it leans in
+        assertTrue(k.bodyWindup().armX() < -2.5F && k.bodyFollow().armX() > -1.2F);
+        assertTrue(k.bodyFollow().lean() > k.bodyWindup().lean());
+        // the axe's turn in the fists: from a light swing's as it rises, to the slam's own, then down into the ground
+        WeaponProfile w = WeaponProfile.AXE;
+        float up = w.holdAt() - 1.0F, land = 14.0F;
+        SwingAnim.Shape s = shape(w, SwingKind.JUMP, 0, up, land);
+        assertEquals(-1.0F, SwingAnim.slamGrip(s, up, -1.0F), 1.0E-5F);
+        assertEquals(SwingAnim.SLAM_GRIP_UP, SwingAnim.slamGrip(s, up + SwingAnim.JUMP_RISE, -1.0F), 1.0E-5F);
+        assertEquals(SwingAnim.SLAM_GRIP_DOWN, SwingAnim.slamGrip(s, land + SwingAnim.JUMP_TAIL, -1.0F), 1.0E-5F);
+        float last = SwingAnim.slamGrip(s, up, -1.0F);
+        for (float t = up; t < land + 6.0F; t += 0.02F) {
+            float g = SwingAnim.slamGrip(s, t, -1.0F);
+            assertTrue(Math.abs(g - last) < 0.06F, "the grip jumps at " + t);
+            last = g;
+        }
+        // the body bends into the blow as it comes down, and no sooner
+        assertEquals(0.0F, SwingAnim.slamBend(s, land), 1.0E-6F);
+        assertEquals(1.0F, SwingAnim.slamBend(s, land + SwingAnim.JUMP_TAIL), 1.0E-6F);
+        float bent = 0.0F;
+        for (float t = up; t < land + 6.0F; t += 0.02F) {
+            float b = SwingAnim.slamBend(s, t);
+            assertTrue(b >= bent - 1.0E-6F && b - bent < 0.08F, "the bend jumps at " + t);
+            bent = b;
+        }
+    }
+
     /** One swing's shape: {@code kind} (a light one until {@code upgradeAt}, if heavy), landing at {@code land}. */
     private static SwingAnim.Shape shape(WeaponProfile w, SwingKind kind, int combo, float upgradeAt, float land) {
         SwingAnim.Keys light = SwingAnim.keys(SwingKind.LIGHT, combo, w);

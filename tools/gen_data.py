@@ -22,6 +22,7 @@ import runes
 import rune_table_art
 import swings
 import amethyst_looks
+import undead_looks
 import check_data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1399,7 +1400,7 @@ def creature_data():
 
 
 # Entities that are not creatures (creatures.py names those): 0.5.1's lava bomb, thrown by the Caldera's eruptions.
-ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune"}
+ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune", "ground_heave": "Heaving Ground"}
 
 
 def lang(extra):
@@ -1516,6 +1517,8 @@ def main():
     names.update(runes.write_all(RES, write, tag))
     # 0.20.5: the rune table's pixel art (textures/gui)
     rune_table_art.write_all(ASSETS)
+    # the zombies' and skeletons' looks, four each (textures/entity/undead, undead_looks.py)
+    undead_looks.write_all(ASSETS)
     names.update({f"entity.{MOD}.{e}": n for e, n in ENTITY_NAMES.items()})
     creature_data()
     ruin_loot()
