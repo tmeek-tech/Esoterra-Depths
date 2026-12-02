@@ -32,4 +32,10 @@ public final class ERTags {
      * rock. No shelf vine hangs from, beside or onto one, so the deep dark's vines keep off the cities.
      */
     public static final TagKey<Block> BUILT = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "built"));
+
+    /**
+     * 0.33.3: the rock the Nether's quartz veins cut through: the Nether's base stone, and the stones of its bands
+     * (Create's scoria and scorchia, smooth basalt), never their soul soil, soul sand or magma.
+     */
+    public static final TagKey<Block> NETHER_VEIN_HOST = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "nether_vein_host"));
 }

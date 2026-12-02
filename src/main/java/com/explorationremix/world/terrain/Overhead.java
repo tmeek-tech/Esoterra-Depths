@@ -41,13 +41,14 @@ public interface Overhead {
     default Rock host(int x, int z) { return hostOf(at(x, z)); }
 
     /**
-     * The host rock a surface suggests by its cover: none under water, sandstone under deserts, terracotta under badlands,
-     * veridium under tropical forests, limestone anywhere else.
+     * The host rock a surface suggests by its cover: none under water, ochrum under deserts (0.33.1, Taran: "put blobs of
+     * ochrum in desert rootvaults in the same way that tropical rootvaults get veridium"; sandstone before), terracotta
+     * under badlands, veridium under tropical forests, limestone anywhere else.
      */
     static Rock hostOf(Surface s) {
         if (s.wet()) return null;
         return switch (s.cover()) {
-            case DESERT -> Rock.SANDSTONE;
+            case DESERT -> Rock.OCHRUM;
             case BADLANDS -> Rock.TERRACOTTA;
             case FOREST -> s.trees().tropical() ? Rock.VERIDIUM : Rock.LIMESTONE;
             default -> Rock.LIMESTONE;

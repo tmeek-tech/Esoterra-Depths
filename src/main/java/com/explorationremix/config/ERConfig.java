@@ -55,6 +55,8 @@ public final class ERConfig {
             eruptionVentNearBias, eruptionVentBurn, eruptionEjecta, eruptionRange, eruptionHeardRange, eruptionFarRange;
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
+    // 0.33.3: the Nether's stone bands and quartz veins (nether), read when a server starts.
+    public final ForgeConfigSpec.BooleanValue netherBands, netherQuartzVeins, netherQuartzScatter;
     public final ForgeConfigSpec.IntValue resetChangesPerTick;
     // 0.18.0: vanilla's hostile mobs in groups (creature.groups), read while the server runs.
     public final ForgeConfigSpec.BooleanValue mobGroupsEnabled;
@@ -185,7 +187,7 @@ public final class ERConfig {
                         "(where they had no Root Vaults and stood empty) and none ends blind. Off: they run on under the sea, bare, as before.")
                 .define("keepOffSeas", true);
         upperHostRock = b.comment("Carve the caves near the surface into the ground's own rock: soil 5 to 8 blocks deep (rooted dirt at its base under",
-                        "trees) and, in the stone above the deepslate, big blobs of limestone, veridium in the tropics, sandstone under deserts,",
+                        "trees) and, in the stone above the deepslate, big blobs of limestone, veridium in the tropics, ochrum under deserts,",
                         "terracotta under badlands, or the stone the pack (WWOO) gives the biome over them. Also works with noiseShapes off.")
                 .define("hostRock", true);
         upperDenRifts = b.comment("Each Mossback den gate is a deep rift: a ferny crack from the den's ledge on the old floor down into the Blue",
@@ -372,6 +374,19 @@ public final class ERConfig {
                         "patches skip slabs), and lay none inside powder snow or in place of a fluid other than water (so the Deep",
                         "Gardens' oil pools stay full to the rim). Does nothing without Terrain Slabs.")
                 .define("terrainSlabs", true);
+        b.pop();
+
+        b.comment("The Nether's rock. Changes apply to newly generated chunks.").push("nether");
+        netherBands = b.comment("Create's layered stone bands in the Nether, scaled up: lenses about 70 to 125 blocks across of long, gently",
+                        "folded stripes (scoria with blackstone and basalt, or scorchia with soul soil, magma and basalt), two in every",
+                        "128 by 128 columns, at any height. Off: Create's own small balls of bands, from y 40 to 90. Needs Create.")
+                .define("bands", true);
+        netherQuartzVeins = b.comment("Nether quartz in long winding veins of Create's crimsite, as vanilla's copper veins run in granite, from the",
+                        "Nether's floor to its roof (without Create, the quartz alone).")
+                .define("quartzVeins", true);
+        netherQuartzScatter = b.comment("Keep vanilla's scattered nether quartz ore as well as the veins. Off: quartz comes in the veins alone",
+                        "(with quartzVeins off, vanilla's scattered quartz always stays).")
+                .define("quartzScatter", false);
         b.pop();
     }
 
