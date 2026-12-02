@@ -5,6 +5,7 @@ import com.explorationremix.world.biome.AddFeaturesFirstModifier;
 import com.explorationremix.world.biome.DarkSkyModifier;
 import com.explorationremix.world.biome.RemoveCreateStriationsModifier;
 import com.explorationremix.world.biome.RemoveUpperLavaModifier;
+import com.explorationremix.world.nether.NetherVeinsModifier;
 import com.mojang.serialization.Codec;
 import net.minecraftforge.common.world.BiomeModifier;
 import net.minecraftforge.registries.DeferredRegister;
@@ -26,4 +27,7 @@ public final class ERBiomeModifiers {
     /** Forge's add_features ahead of every other mod's, so the deep dark keeps its features in the deep world's order (0.28.4). */
     public static final RegistryObject<Codec<AddFeaturesFirstModifier>> ADD_FEATURES_FIRST =
             SERIALIZERS.register("add_features_first", () -> AddFeaturesFirstModifier.CODEC);
+    /** 0.33.3: Create's Nether bands and vanilla's scattered nether quartz out, where the mod's bands and veins take over. */
+    public static final RegistryObject<Codec<NetherVeinsModifier>> NETHER_VEINS =
+            SERIALIZERS.register("nether_veins", () -> NetherVeinsModifier.CODEC);
 }
