@@ -48,8 +48,26 @@ public final class FoeClient implements FoeNet.ClientSide {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         FoeMove.Phase p = m.foePhase();
-        if (p == FoeMove.Phase.IDLE || m.foeMove() == FoeMove.NONE) STATES.remove(m.entity());
-        else STATES.put(m.entity(), new State(m.foeMove(), p, mc.level.getGameTime(), Math.max(1, m.ticks()), m.held() < 0 ? -1.0F : m.held() / 10.0F));
+        if (p == FoeMove.Phase.IDLE || m.foeMove() == FoeMove.NONE) {
+            STATES.remove(m.entity());
+            return;
+        }
+        long start = mc.level.getGameTime();
+        int ticks = Math.max(1, m.ticks());
+        State old = STATES.get(m.entity());
+        if (m.foeMove() == FoeMove.GUARD && m.held() < 0 && old != null && old.move() == FoeMove.GUARD && old.phase() == p && old.held() < 0.0F) {
+            // a sword's guard held on (a blow taken on it, another swing read): it stays up, only for longer
+            ticks += (int) Math.max(0L, start - old.start());
+            start = old.start();
+        }
+        STATES.put(m.entity(), new State(m.foeMove(), p, start, ticks, m.held() < 0 ? -1.0F : m.held() / 10.0F));
+    }
+
+    /** An armed mob parried the player (their swings are held back), or broke their guard (it stays down a moment). */
+    @Override
+    public void lock(FoeNet.Lock m) {
+        if (m.swing() > 0) com.explorationremix.client.combat.SwingClient.knocked(m.swing());
+        if (m.guard() > 0) com.explorationremix.client.combat.GuardClient.lock(m.guard());
     }
 
     @Override

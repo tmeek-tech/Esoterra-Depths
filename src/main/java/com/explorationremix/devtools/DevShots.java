@@ -83,6 +83,10 @@ public final class DevShots {
     private static final List<String> log = new ArrayList<>();
     /** The slot of the open container screen whose tooltip is drawn as if hovered ("! tip slot n"), or -1. */
     private static int tipSlot = -1;
+    /** "! fog n": the terrain fog pushed out to end n blocks off ("! fog off": the game's own), or -1. */
+    private static float fogFar = -1;
+    /** "! fogcolor r g b": the fog's and the backdrop's colour (0 to 1 each; "! fogcolor off": the game's own), or null. */
+    private static float[] fogColor;
 
     private DevShots() {}
 
@@ -94,6 +98,32 @@ public final class DevShots {
         net.minecraft.world.inventory.Slot slot = scr.getMenu().getSlot(tipSlot);
         if (!slot.hasItem()) return;
         e.getGuiGraphics().renderTooltip(Minecraft.getInstance().font, slot.getItem(), scr.getGuiLeft() + slot.x + 8, scr.getGuiTop() + slot.y + 8);
+    }
+
+    /**
+     * "! fog n": the Nether's own fog closes in from a twentieth of the view distance and hides all by half of it (at most
+     * 96 blocks), so a picture of a wall 30 blocks off shows mostly fog; this pushes it out for pictures of shapes (after
+     * every other handler, the mod's cave fog too).
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void fog(net.minecraftforge.client.event.ViewportEvent.RenderFog e) {
+        if (LIST == null || fogFar <= 0 || e.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN
+                || e.getType() != net.minecraft.world.level.material.FogType.NONE) return;
+        e.setNearPlaneDistance(fogFar * 0.75F);
+        e.setFarPlaneDistance(fogFar);
+        e.setCanceled(true);
+    }
+
+    /**
+     * "! fogcolor r g b": night vision lifts the fog's colour to its brightest (the Nether's dark red turns bright red, a
+     * soul sand valley's teal turns cyan), which shows as the backdrop once "! fog" pushes the fog out; this sets it.
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void fogColour(net.minecraftforge.client.event.ViewportEvent.ComputeFogColor e) {
+        if (LIST == null || fogColor == null) return;
+        e.setRed(fogColor[0]);
+        e.setGreen(fogColor[1]);
+        e.setBlue(fogColor[2]);
     }
 
     @SubscribeEvent
@@ -344,7 +374,8 @@ public final class DevShots {
     /**
      * What the player does, for testing gear in the game: "! press use|attack|cast|inventory" (one click of that
      * key), "! hold use|attack|cast" and "! release use|attack|cast" (keep it held down until released), "! slot n" (hotbar slot
-     * 0 to 8), "! look yaw pitch", "! gui on|off" (the hotbar and HUD), "! fov n" (the field of view, 30 to 110), "!
+     * 0 to 8), "! look yaw pitch", "! gui on|off" (the hotbar and HUD), "! fov n" (the field of view, 30 to 110), "! fog n|off"
+     * (the terrain fog pushed out to n blocks, or the game's own), "! fogcolor r g b|off" (the fog's colour), "!
      * hitboxes on|off" (the boxes swings land on),
      * "! view first|third|front" (the camera),
      * "! swing light|strong combo tau" (the player's own timed swing held still tau ticks in; "! swing off" lets go),
@@ -405,6 +436,24 @@ public final class DevShots {
                 }
             }
             case "gui" -> mc.options.hideGui = !arg.equals("on");
+            case "fog" -> {
+                try {
+                    fogFar = arg.equals("off") ? -1 : Math.max(8, Float.parseFloat(arg));
+                } catch (NumberFormatException ex) {
+                    return false;
+                }
+            }
+            case "fogcolor" -> {
+                if (arg.equals("off")) fogColor = null;
+                else {
+                    if (s.length < 5) return false;
+                    try {
+                        fogColor = new float[]{Float.parseFloat(s[2]), Float.parseFloat(s[3]), Float.parseFloat(s[4])};
+                    } catch (NumberFormatException ex) {
+                        return false;
+                    }
+                }
+            }
             // "! fov n" (30 to 110): the field of view, narrowed to look closer at something small, as a held weapon seen
             // from behind in third person; the shots start at 80
             case "fov" -> {

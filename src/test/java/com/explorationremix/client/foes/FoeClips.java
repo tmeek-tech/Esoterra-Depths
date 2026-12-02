@@ -423,7 +423,7 @@ class FoeClips {
     }
 
     /** A checkered floor of whole blocks about the camera's mark. */
-    private static void ground(SoftRaster r, double cx, double cz) {
+    static void ground(SoftRaster r, double cx, double cz) {
         int x0 = (int) Math.floor(cx) - 9, z0 = (int) Math.floor(cz) - 9;
         double[] uv = {0, 0};
         for (int x = x0; x < x0 + 18; x++)
@@ -435,7 +435,7 @@ class FoeClips {
             }
     }
 
-    private static void draw(SoftRaster r, FoeStage.Mesh mesh, SoftRaster.Tex tex) {
+    static void draw(SoftRaster r, FoeStage.Mesh mesh, SoftRaster.Tex tex) {
         for (float[] q : mesh.quads) {
             double[][] p = new double[4][], uv = new double[4][];
             for (int i = 0; i < 4; i++) {
@@ -475,7 +475,7 @@ class FoeClips {
         return img;
     }
 
-    private static void sheet(List<BufferedImage> frames, File f) throws IOException {
+    static void sheet(List<BufferedImage> frames, File f) throws IOException {
         if (frames.isEmpty()) return;
         int cols = 3, tw = frames.get(0).getWidth() / 2, th = frames.get(0).getHeight() / 2, rows = (frames.size() + cols - 1) / cols;
         BufferedImage img = new BufferedImage(cols * tw, rows * th, BufferedImage.TYPE_INT_RGB);

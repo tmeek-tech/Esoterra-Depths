@@ -137,6 +137,18 @@ public final class Foes {
         return a.move.name().toLowerCase(Locale.ROOT) + " " + a.phase.name().toLowerCase(Locale.ROOT);
     }
 
+    /** Whether {@code e} is in a move of its own now (winding up, striking or coming back from it), a sword's guard aside. */
+    static boolean busy(LivingEntity e) {
+        Act a = ACTS.get(e);
+        return a != null && a.phase != FoeMove.Phase.IDLE && a.move != FoeMove.GUARD;
+    }
+
+    /** Whether every game round was last shown {@code e} in {@code move} (in any phase but idle). */
+    static boolean showing(LivingEntity e, FoeMove move) {
+        Act a = ACTS.get(e);
+        return a != null && a.move == move && a.phase != FoeMove.Phase.IDLE;
+    }
+
     /** Whether {@code e} is winding up or striking now (an enderman doesn't flit away mid blow). */
     public static boolean inMove(LivingEntity e) {
         Act a = ACTS.get(e);
@@ -208,7 +220,7 @@ public final class Foes {
     }
 
     @Nullable
-    private static SoundEvent voice(Mob m, FoeMove move) {
+    static SoundEvent voice(Mob m, FoeMove move) {
         EntityType<?> t = m.getType();
         if (t == EntityType.ZOMBIE) return SoundEvents.ZOMBIE_AMBIENT;
         if (t == EntityType.HUSK) return SoundEvents.HUSK_AMBIENT;
@@ -224,7 +236,7 @@ public final class Foes {
         return null;
     }
 
-    private static float voicePitch(Mob m, FoeMove move) {
+    static float voicePitch(Mob m, FoeMove move) {
         EntityType<?> t = m.getType();
         if (t == EntityType.CAVE_SPIDER) return 1.45F;
         if (t == EntityType.SPIDER) return 1.2F;

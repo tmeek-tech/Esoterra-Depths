@@ -55,6 +55,8 @@ public final class ERConfig {
             eruptionVentNearBias, eruptionVentBurn, eruptionEjecta, eruptionRange, eruptionHeardRange, eruptionFarRange;
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
+    // 0.33.3: the Nether's stone bands and quartz veins (nether), read when a server starts.
+    public final ForgeConfigSpec.BooleanValue netherBands, netherQuartzVeins, netherQuartzScatter;
     public final ForgeConfigSpec.IntValue resetChangesPerTick;
     // 0.18.0: vanilla's hostile mobs in groups (creature.groups), read while the server runs.
     public final ForgeConfigSpec.BooleanValue mobGroupsEnabled;
@@ -62,7 +64,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.DoubleValue mobEndermanChance, mobWoodsCanopy;
     // 0.23.8: vanilla's hostile mobs fight the new way (combat.foes), and players heal after a while unhurt
     // (combat.recovery), read while the server runs.
-    public final ForgeConfigSpec.BooleanValue foesEnabled, foesStrikeTogether, foesGlint;
+    public final ForgeConfigSpec.BooleanValue foesEnabled, foesStrikeTogether, foesGlint, foesArmed, foesArmedGuard;
     public final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> foesKinds;
     public final ForgeConfigSpec.DoubleValue foesDamage, foesHealth, foesWindup;
     public final ForgeConfigSpec.IntValue foesStrikers, foesArchers;
@@ -349,6 +351,12 @@ public final class ERConfig {
         foesStrikeTogether = b.comment("Mobs that reach a player at once wind up together instead of taking turns.").define("strikeTogether", false);
         foesArchers = b.comment("Most skeletons and strays shooting at one player at a time; the rest keep their distance and wait their turn,",
                 "first come first (0: no limit, each shoots at will).").defineInRange("archers", com.explorationremix.combat.foes.FoeRules.ARCHERS, 0, 16);
+        foesArmed = b.comment("Zombies, skeletons and vindicators with a sword or an axe in hand fight with it: chains of quick cuts and, about",
+                "one turn in three, a strong attack that breaks a guard it isn't parried by (0.33.4). Off: they fight as they",
+                "do bare-handed, the blade's damage still theirs.").define("armed", true);
+        foesArmedGuard = b.comment("And with a sword they put up a guard to some of your light swings: they block about one in four (a third",
+                "lands) and parry about one in six (it stops your blow, throws you back a step, and they cut back at once). A strong",
+                "attack, a jump attack or an axe's slam breaks their guard.").define("armedGuard", true);
         b.pop();
 
         b.comment("Players' health comes back after a while unhurt (0.23.8), so it takes a run of blows to kill. Read while the server runs.")
@@ -372,6 +380,19 @@ public final class ERConfig {
                         "patches skip slabs), and lay none inside powder snow or in place of a fluid other than water (so the Deep",
                         "Gardens' oil pools stay full to the rim). Does nothing without Terrain Slabs.")
                 .define("terrainSlabs", true);
+        b.pop();
+
+        b.comment("The Nether's rock. Changes apply to newly generated chunks.").push("nether");
+        netherBands = b.comment("Create's layered stone bands in the Nether, scaled up: lenses about 70 to 125 blocks across of long, gently",
+                        "folded stripes (scoria with blackstone and basalt, or scorchia with soul soil, magma and basalt), two in every",
+                        "128 by 128 columns, at any height. Off: Create's own small balls of bands, from y 40 to 90. Needs Create.")
+                .define("bands", true);
+        netherQuartzVeins = b.comment("Nether quartz in long winding veins of Create's crimsite, as vanilla's copper veins run in granite, from the",
+                        "Nether's floor to its roof (without Create, the quartz alone).")
+                .define("quartzVeins", true);
+        netherQuartzScatter = b.comment("Keep vanilla's scattered nether quartz ore as well as the veins. Off: quartz comes in the veins alone",
+                        "(with quartzVeins off, vanilla's scattered quartz always stays).")
+                .define("quartzScatter", false);
         b.pop();
     }
 

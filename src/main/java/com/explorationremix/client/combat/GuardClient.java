@@ -42,6 +42,8 @@ public final class GuardClient {
     private static final Map<Integer, float[]> STRUCK = new HashMap<>();
     /** How long after a blow the blade still shows it (ticks). */
     private static final float STRUCK_SHOWN = 12.0F;
+    /** A strong blow broke the guard (an armed mob's, 0.33.4): it can't go up again until then (the swings' clock). */
+    private static float lockedUntil = -100.0F;
 
     private GuardClient() {}
 
@@ -64,6 +66,8 @@ public final class GuardClient {
             JawsClient.refusedGuard(p);
             return;
         }
+        // nor for a moment after a strong blow broke it (0.33.4): the use button held down raises it again after
+        if (SwingClient.now(mc.getFrameTime()) < lockedUntil) return;
         p.startUsingItem(InteractionHand.MAIN_HAND);
         if (!guarding(p)) return;
         if (mc.getConnection() != null) SwingNet.CHANNEL.sendToServer(new SwingNet.Guard());
@@ -140,9 +144,23 @@ public final class GuardClient {
         }
     }
 
+    /**
+     * A strong blow broke the player's guard (0.33.4, an armed mob's): it is down (the server put it down; this game may
+     * not have heard yet), and can't go up for {@code ticks}; the view takes the blow.
+     */
+    public static void lock(int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null) return;
+        lockedUntil = SwingClient.now(mc.getFrameTime()) + ticks;
+        if (guarding(p)) p.stopUsingItem();
+        RuneCamera.kick(1.1F, (p.getRandom().nextFloat() - 0.5F) * 0.8F);
+    }
+
     /** Back to nothing (a new world). */
     static void reset() {
         up = false;
+        lockedUntil = -100.0F;
         upAt = downAt = struckAt = -100.0F;
         RAISED.clear();
         STRUCK.clear();
@@ -181,6 +199,25 @@ public final class GuardClient {
         return SwingAnim.smooth(Mth.clamp((now - since) / SwingAnim.GUARD_UP, 0.0F, 1.0F));
     }
 
+    /**
+     * How far a blow just taken throws the guard of {@code entity} (a mob's, 0.33.4) out now: up to 1 for a parry, and
+     * back (below 0) for a block.
+     */
+    public static float flickOf(int entity) {
+        if (STRUCK.isEmpty()) return 0.0F;
+        float[] v = STRUCK.get(entity);
+        if (v == null) return 0.0F;
+        return flick(SwingClient.now(Minecraft.getInstance().getFrameTime()) - v[0], v[1] > 0.5F);
+    }
+
+    /** How far a blow taken {@code t} ticks ago throws a guard out: up to 1 for a parry, back (below 0) for a block. */
+    private static float flick(float t, boolean parry) {
+        if (t < 0.0F || t > STRUCK_SHOWN) return 0.0F;
+        float out = parry ? SwingAnim.FLICK_OUT : 1.0F, back = parry ? SwingAnim.FLICK_BACK : SwingAnim.JOLT - 1.0F;
+        float k = t < out ? SwingAnim.easeOut(t / out) : 1.0F - SwingAnim.smooth(Mth.clamp((t - out) / back, 0.0F, 1.0F));
+        return parry ? k : -0.4F * k;
+    }
+
     /** How far a blow just taken throws {@code p}'s guard out, seen from outside: up to 1 for a parry, less for a block. */
     static float flick(Player p, float now) {
         Minecraft mc = Minecraft.getInstance();
@@ -195,10 +232,6 @@ public final class GuardClient {
             at = v[0];
             parry = v[1] > 0.5F;
         }
-        float t = now - at;
-        if (t < 0.0F || t > STRUCK_SHOWN) return 0.0F;
-        float out = parry ? SwingAnim.FLICK_OUT : 1.0F, back = parry ? SwingAnim.FLICK_BACK : SwingAnim.JOLT - 1.0F;
-        float k = t < out ? SwingAnim.easeOut(t / out) : 1.0F - SwingAnim.smooth(Mth.clamp((t - out) / back, 0.0F, 1.0F));
-        return parry ? k : -0.4F * k;
+        return flick(now - at, parry);
     }
 }
