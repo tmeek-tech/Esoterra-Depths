@@ -32,7 +32,7 @@ public final class GuardRules {
     public static final class State {
         long raisedAt = Long.MIN_VALUE / 4;
         long parryUntil = Long.MIN_VALUE / 4;
-        /** A strong blow broke the guard (an armed mob's, 0.33.0): it can't go up again until then. */
+        /** A strong blow broke the guard (an armed mob's, 0.33.4): it can't go up again until then. */
         long lockedUntil = Long.MIN_VALUE / 4;
 
         public long raisedAt() { return raisedAt; }

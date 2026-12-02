@@ -42,7 +42,7 @@ public final class GuardClient {
     private static final Map<Integer, float[]> STRUCK = new HashMap<>();
     /** How long after a blow the blade still shows it (ticks). */
     private static final float STRUCK_SHOWN = 12.0F;
-    /** A strong blow broke the guard (an armed mob's, 0.33.0): it can't go up again until then (the swings' clock). */
+    /** A strong blow broke the guard (an armed mob's, 0.33.4): it can't go up again until then (the swings' clock). */
     private static float lockedUntil = -100.0F;
 
     private GuardClient() {}
@@ -66,7 +66,7 @@ public final class GuardClient {
             JawsClient.refusedGuard(p);
             return;
         }
-        // nor for a moment after a strong blow broke it (0.33.0): the use button held down raises it again after
+        // nor for a moment after a strong blow broke it (0.33.4): the use button held down raises it again after
         if (SwingClient.now(mc.getFrameTime()) < lockedUntil) return;
         p.startUsingItem(InteractionHand.MAIN_HAND);
         if (!guarding(p)) return;
@@ -145,7 +145,7 @@ public final class GuardClient {
     }
 
     /**
-     * A strong blow broke the player's guard (0.33.0, an armed mob's): it is down (the server put it down; this game may
+     * A strong blow broke the player's guard (0.33.4, an armed mob's): it is down (the server put it down; this game may
      * not have heard yet), and can't go up for {@code ticks}; the view takes the blow.
      */
     public static void lock(int ticks) {
@@ -200,7 +200,7 @@ public final class GuardClient {
     }
 
     /**
-     * How far a blow just taken throws the guard of {@code entity} (a mob's, 0.33.0) out now: up to 1 for a parry, and
+     * How far a blow just taken throws the guard of {@code entity} (a mob's, 0.33.4) out now: up to 1 for a parry, and
      * back (below 0) for a block.
      */
     public static float flickOf(int entity) {

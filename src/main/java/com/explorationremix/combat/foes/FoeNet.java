@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 /**
  * The fights' channel (0.23.8), {@code explorationremix:foes}, server to client only: a vanilla mob starting a phase of
  * one of its moves (so each game round it poses the mob's body for it, see client.foes), whether a player's health is
- * coming back (so their hearts ripple, see combat.recovery), and (0.33.0) a player's swings or guard held back for a
+ * coming back (so their hearts ripple, see combat.recovery), and (0.33.4) a player's swings or guard held back for a
  * moment by an armed mob (a parry, a guard broken: {@link FoeGuard}, combat.guard).
  */
 public final class FoeNet {

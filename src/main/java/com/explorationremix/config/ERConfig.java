@@ -350,7 +350,7 @@ public final class ERConfig {
         foesArchers = b.comment("Most skeletons and strays shooting at one player at a time; the rest keep their distance and wait their turn,",
                 "first come first (0: no limit, each shoots at will).").defineInRange("archers", com.explorationremix.combat.foes.FoeRules.ARCHERS, 0, 16);
         foesArmed = b.comment("Zombies, skeletons and vindicators with a sword or an axe in hand fight with it: chains of quick cuts and, about",
-                "one turn in three, a strong attack that breaks a guard it isn't parried by (0.33.0). Off: they fight as they",
+                "one turn in three, a strong attack that breaks a guard it isn't parried by (0.33.4). Off: they fight as they",
                 "do bare-handed, the blade's damage still theirs.").define("armed", true);
         foesArmedGuard = b.comment("And with a sword they put up a guard to some of your light swings: they block about one in four (a third",
                 "lands) and parry about one in six (it stops your blow, throws you back a step, and they cut back at once). A strong",

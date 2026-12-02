@@ -59,7 +59,7 @@ import java.util.UUID;
  * knocks rune energy loose as a full hit would; a parried arrow flies back at its shooter, and a parried bottle (a
  * witch's, 0.23.8) at its thrower, caught as it breaks on or beside the player. A boss's blows can't be
  * taken on a blade. Held in a Mossback's jaws, no guard goes up at all, and one already up comes down (2026-12-02,
- * {@link Jaws}). An armed mob's strong attack (0.33.0, combat.foes.ArmedRules) breaks a guard that doesn't parry it: two
+ * {@link Jaws}). An armed mob's strong attack (0.33.4, combat.foes.ArmedRules) breaks a guard that doesn't parry it: two
  * thirds of it land, the guard is knocked down and can't go up again for half a second. A shield in the other hand
  * still blocks everything, the vanilla way.
  */
@@ -140,7 +140,7 @@ public final class Guard {
         blocking = p;
         blockingSource = src;
         blockingTick = now;
-        // an armed mob's strong attack (0.33.0) breaks the guard that didn't parry it
+        // an armed mob's strong attack (0.33.4) breaks the guard that didn't parry it
         blockingBroken = FoeArms.strongBlow(attacker);
         if (blockingBroken) breakGuard(p, attacker, now);
         else blockFx(p, attacker.getEyePosition(), e.getAmount());
@@ -254,7 +254,7 @@ public final class Guard {
     }
 
     /**
-     * A strong blow breaks the guard (an armed mob's, 0.33.0): the blade knocked aside with a crack, the guard down and
+     * A strong blow breaks the guard (an armed mob's, 0.33.4): the blade knocked aside with a crack, the guard down and
      * held down a moment (the player's game is told, so it doesn't raise it again at once).
      */
     private static void breakGuard(ServerPlayer p, LivingEntity attacker, long now) {

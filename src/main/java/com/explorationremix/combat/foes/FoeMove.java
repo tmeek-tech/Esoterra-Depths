@@ -33,7 +33,7 @@ public enum FoeMove {
     /** A creeper lit: it crouches and shudders as it swells (the client reads the swell itself). */
     SWELL,
     /**
-     * A sword's quick cut (0.33.0, Taran 2026-12-02: armed mobs mix light and strong attacks): the blade flicked back over
+     * A sword's quick cut (0.33.4, Taran 2026-12-02: armed mobs mix light and strong attacks): the blade flicked back over
      * its sword shoulder, then swept across in front of it.
      */
     SLASH,

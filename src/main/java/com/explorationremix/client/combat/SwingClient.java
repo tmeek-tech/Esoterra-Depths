@@ -409,7 +409,7 @@ public final class SwingClient {
     };
 
     /**
-     * A mob parried the player's blow (0.33.0): what was under way is dropped and nothing swings for {@code ticks} (the
+     * A mob parried the player's blow (0.33.4): what was under way is dropped and nothing swings for {@code ticks} (the
      * HUD shows it as a heavy attack's cooldown), the view jarred back. Their guard can go up at once.
      */
     public static void knocked(int ticks) {

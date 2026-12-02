@@ -142,7 +142,7 @@ public final class SwingMachine {
     }
 
     /**
-     * The player's blow was parried (0.33.0, by a mob with a sword): what was under way is dropped (a wind-up as a cancel),
+     * The player's blow was parried (0.33.4, by a mob with a sword): what was under way is dropped (a wind-up as a cancel),
      * the chain starts again, and nothing can start for {@code ticks}, as in a heavy attack's cooldown (a press in its
      * last few ticks waits for it). The guard is free at once.
      */

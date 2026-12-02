@@ -38,7 +38,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * A mob's sword held up in guard (0.33.0, Taran 2026-12-02; the numbers are {@link ArmedRules}'). It reads a light swing
+ * A mob's sword held up in guard (0.33.4, Taran 2026-12-02; the numbers are {@link ArmedRules}'). It reads a light swing
  * as a player starts it at it (their game tells the server, Swordplay) and now and then answers it: its guard comes up
  * before the blow lands and blocks it (a third of it lands, and it pushes half as hard), held a moment after; or, raised
  * to catch it, parries it: none of it lands, the player is thrown back a step and can't swing for half a second (their

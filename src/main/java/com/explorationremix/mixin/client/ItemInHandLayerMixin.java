@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * A held blade seen from outside, in a timed swing: turned in the fist towards the line of the arm (SwingPoses), so a
  * thrust drives the point forward and a cut reaches out along the sweep, where vanilla would hold it square to the arm.
- * A mob fighting with a blade (0.33.0) turns its own the same way through its cuts, thrusts and chops (FoePoses), a
+ * A mob fighting with a blade (0.33.4) turns its own the same way through its cuts, thrusts and chops (FoePoses), a
  * vindicator's axe too. While an axe's slam holds the axe in both hands, whatever is in the other hand is put away.
  */
 @Mixin(ItemInHandLayer.class)

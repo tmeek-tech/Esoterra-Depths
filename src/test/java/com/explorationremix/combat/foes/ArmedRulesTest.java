@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** How a mob fights with a blade in hand (0.33.0, Taran 2026-12-02), as the cards' recommended answers have it. */
+/** How a mob fights with a blade in hand (0.33.4, Taran 2026-12-02), as the cards' recommended answers have it. */
 class ArmedRulesTest {
     /** A turn's opening, played out as the fight does: a strong attack about one turn in three, never two running. */
     @Test
@@ -106,6 +106,54 @@ class ArmedRulesTest {
         }
         // a riposte comes at once: quicker than any cut
         assertTrue(ArmedRules.RIPOSTE_WINDUP < Math.round(ArmedRules.SLASH.windup() * ArmedRules.FOLLOW));
+        assertEquals(ArmedRules.RIPOSTE_WINDUP, ArmedRules.RIPOSTE.windup());
+    }
+
+    /**
+     * A parry throws the player back a step, and its cut back still reaches them (their guard can take it) from where a
+     * sword's swing at it comes; from further off it finds nothing, and isn't left open long for it. Played out with
+     * vanilla's knockback (as fast up as back, air and then ground drag) and the fight's lunge.
+     */
+    @Test
+    void itsCutBackReachesThePlayerItsParryThrewBack() {
+        double reach = Math.sqrt(1.2 * 1.2 + 0.6);
+        for (double from : new double[]{1.6, 2.0, 2.4, 2.6}) assertTrue(riposteLands(from, reach), "from " + from);
+        assertTrue(ArmedRules.recover(ArmedRules.RIPOSTE, false, true) <= ArmedRules.whiffAbove(FoeMove.SLASH), "a missed cut back is no stumble");
+        // thrown back a step or two, not across the floor
+        assertTrue(flight(ArmedRules.PARRIED_PUSH, 40) < 2.5);
+    }
+
+    /** How far a player standing still is thrown back by a knockback of {@code push} after {@code ticks}. */
+    private static double flight(double push, int ticks) {
+        double x = 0.0, vx = push, y = 0.0, vy = Math.min(0.4, push);
+        boolean ground = false;
+        for (int i = 0; i < ticks; i++) {
+            x += vx;
+            y += vy;
+            if (y <= 0.0) {
+                y = 0.0;
+                ground = true;
+            }
+            vx *= ground ? 0.546 : 0.91;
+            vy = ground ? 0.0 : (vy - 0.08) * 0.98;
+        }
+        return x;
+    }
+
+    /** Whether its cut back lands on a player parried {@code from} blocks off (middle to middle). */
+    private static boolean riposteLands(double from, double reach) {
+        FoeRules.Melee r = ArmedRules.RIPOSTE;
+        double mob = 0.0, lunge;
+        // it winds up the tick after the parry, stepping after them; then it lunges at where they are
+        for (int tick = 2; tick <= 1 + r.windup(); tick++) {
+            if (from + flight(ArmedRules.PARRIED_PUSH, tick) - mob > reach - 0.2) mob += ArmedRules.RIPOSTE_STEP;
+        }
+        lunge = FoeRules.lungeSpeed(from + flight(ArmedRules.PARRIED_PUSH, 1 + r.windup()) - mob - reach + ArmedRules.RIPOSTE_LEAD, r.lunge(), r.strike());
+        for (int tick = 2 + r.windup(); tick <= 1 + r.windup() + r.strike(); tick++) {
+            if (from + flight(ArmedRules.PARRIED_PUSH, tick) - mob <= reach + 0.25) return true;
+            mob += lunge;
+        }
+        return from + flight(ArmedRules.PARRIED_PUSH, 1 + r.windup() + r.strike()) - mob <= reach + 0.25;
     }
 
     @Test

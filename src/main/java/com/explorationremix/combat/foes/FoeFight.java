@@ -17,7 +17,7 @@ import java.util.EnumSet;
  * (told to every game, which poses the mob for it), the strike with its lunge, the blow once within reach, and the
  * recovery, longer after a miss. A mob that reels (its mind stops, see Stagger) loses the move it was making.
  * <p>
- * A mob with a sword or an axe in its hand (0.33.0, {@link ArmedRules}) fights with it instead of its kind's own move:
+ * A mob with a sword or an axe in its hand (0.33.4, {@link ArmedRules}) fights with it instead of its kind's own move:
  * each turn a chain of quick cuts (an axe's chops), or now and then one strong attack; with a sword, its guard
  * ({@link FoeGuard}) may come up to a swing at it, and after a parry it cuts back at once.
  */
@@ -52,6 +52,8 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
     /** The move its next turn opens with (chosen ahead, so it knows how near to come), and whether its next tell is a chain's own. */
     @Nullable private FoeRules.Melee planned;
     private boolean chained;
+    /** The wind-up under way is its cut back after a parry: it steps after its quarry as it draws. */
+    private boolean riposting;
 
     FoeFight(PathfinderMob mob, double speed) {
         this.mob = mob;
@@ -299,6 +301,7 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
                 FoeTurns.take(mob, t, Foes.strikers());
                 mob.getNavigation().stop();
                 face(t);
+                if (riposting) stepIn(t);
                 if (--left <= 0) strike(t, spec);
             }
             case STRIKE -> {
@@ -345,6 +348,7 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         melee = spec;
         landed = false;
         int ticks = FoeRules.scaled((int) Math.round(spec.windup() * quick), Foes.windupScale()) + extra;
+        riposting = false;
         mob.getNavigation().stop();
         face(t);
         to(spec.move(), FoeMove.Phase.WINDUP, ticks);
@@ -360,6 +364,8 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         double flat = Math.sqrt(dx * dx + dz * dz);
         lungeDir = flat < 1.0E-4 ? Vec3.directionFromRotation(0.0F, mob.getYRot()) : new Vec3(dx / flat, 0.0, dz / flat);
         double gap = Math.sqrt(mob.getPerceivedTargetDistanceSquareForMeleeAttack(t)) - Math.sqrt(reachSqr(t));
+        // a cut back after a parry leads the quarry it threw back, still flying
+        if (riposting) gap += ArmedRules.RIPOSTE_LEAD;
         lungeV = FoeRules.lungeSpeed(gap, spec.lunge(), spec.strike());
         to(spec.move(), FoeMove.Phase.STRIKE, spec.strike());
         mob.swing(InteractionHand.MAIN_HAND);
@@ -373,7 +379,7 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         else mob.doHurtTarget(t);
     }
 
-    // ------------------------------------------------------------------------------------------------ armed (0.33.0)
+    // ------------------------------------------------------------------------------------------------ armed (0.33.4)
 
     /**
      * A fight with a blade: behind its guard while that is up (its move is the guard's), its cut back after a parry at
@@ -390,11 +396,12 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
         }
         Difficulty diff = mob.level().getDifficulty();
         if (FoeGuard.takeRiposte(mob)) {
-            FoeRules.Melee cut = ArmedRules.light(style, false);
+            FoeRules.Melee cut = style == ArmedRules.Style.SWORD ? ArmedRules.RIPOSTE : ArmedRules.light(style, false);
             chainLeft = 0;
             backCut = true;
             FoeTurns.take(mob, t, Foes.strikers());
             windUp(t, cut, (double) ArmedRules.RIPOSTE_WINDUP / cut.windup(), 0);
+            riposting = true;
             return;
         }
         if (FoeGuard.takeCounter(mob)) cool = Math.min(cool, ArmedRules.COUNTER);
@@ -415,6 +422,15 @@ abstract class FoeFight extends Goal implements Foes.FoeGoal {
             return;
         }
         approach(t, d, sees, open.start(), open.ring(), most);
+    }
+
+    /** Its cut back follows the quarry its parry threw back, a step a tick while beyond its reach (its lunge does the rest). */
+    private void stepIn(LivingEntity t) {
+        if (mob.isPassenger() || reaches(t, -0.2)) return;
+        double dx = t.getX() - mob.getX(), dz = t.getZ() - mob.getZ(), flat = Math.sqrt(dx * dx + dz * dz);
+        if (flat < 1.0E-4) return;
+        Vec3 dm = mob.getDeltaMovement();
+        mob.setDeltaMovement(dx / flat * ArmedRules.RIPOSTE_STEP, dm.y, dz / flat * ArmedRules.RIPOSTE_STEP);
     }
 
     /**

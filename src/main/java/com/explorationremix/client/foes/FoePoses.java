@@ -130,7 +130,7 @@ public final class FoePoses {
         int id;
         /** How far its wind-ups go toward their full cocked pose ({@link #WINDUP}; 1 in the tests' pictures of 0.29.3). */
         float windup = WINDUP;
-        /** The blade in its hand (0.33.0): none, a sword or an axe; and its guard just struck (up to 1 flicked out by a parry, below 0 a block). */
+        /** The blade in its hand (0.33.4): none, a sword or an axe; and its guard just struck (up to 1 flicked out by a parry, below 0 a block). */
         int armed;
         float guardFlick;
     }
@@ -1069,7 +1069,7 @@ public final class FoePoses {
         r.add(HEAD, X, 0.3F * sp);
     }
 
-    // ------------------------------------------------------------------------------------------------ armed (0.33.0)
+    // ------------------------------------------------------------------------------------------------ armed (0.33.4)
 
     /** The kinds that fight with a blade in hand (combat.foes.FoeArms). */
     static boolean armedKind(FoeKind k) { return k == FoeKind.ZOMBIE || k == FoeKind.SKELETON || k == FoeKind.VINDICATOR; }

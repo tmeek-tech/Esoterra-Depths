@@ -30,7 +30,7 @@ import net.minecraftforge.fml.common.Mod;
 import javax.annotation.Nullable;
 
 /**
- * A mob with a blade in its hand (0.33.0, Taran 2026-12-02; the rules are {@link ArmedRules}): which blade it fights
+ * A mob with a blade in its hand (0.33.4, Taran 2026-12-02; the rules are {@link ArmedRules}): which blade it fights
  * with, its blows (a cut does part of its blow, a strong attack all of it and a shove, and breaks a player's guard), and
  * the tells and the whoosh of each. Its turns are {@link FoeFight}'s, its guard {@link FoeGuard}'s.
  * <p>

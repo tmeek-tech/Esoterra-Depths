@@ -43,7 +43,7 @@ final class FoeMotion {
     /** How far its body was let down to keep its feet on the ground (model pixels), as last drawn. */
     float drop;
     /**
-     * An armed mob's blade turned in its fist as last posed (0.33.0): this much of its arm's raise (radians a radian), so
+     * An armed mob's blade turned in its fist as last posed (0.33.4): this much of its arm's raise (radians a radian), so
      * a thrust drives the point forward and a cut reaches out along its sweep, and this much besides.
      */
     float gripK, gripAdd;

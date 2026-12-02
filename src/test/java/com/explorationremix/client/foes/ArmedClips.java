@@ -25,7 +25,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Pictures of the armed mobs' moves (0.33.0, Taran 2026-12-02), drawn with no game running (as {@link FoeClips}): a
+ * Pictures of the armed mobs' moves (0.33.4, Taran 2026-12-02), drawn with no game running (as {@link FoeClips}): a
  * sword zombie's chain of cuts, its thrust and its guard taking a block and a parry; a vindicator's chops and its heave,
  * a hit and a miss; a sword skeleton's. Each frame from two sides: before it, a little to its blade side, and side on.
  * Run with {@code ./gradlew test -PslowTests --tests '*ArmedClips' -Dfoes.clips=<dir>} (and {@code -Dfoes.only=} a scene;

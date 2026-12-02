@@ -3,7 +3,7 @@ package com.explorationremix.combat.foes;
 import net.minecraft.world.Difficulty;
 
 /**
- * How a mob fights with a blade in its hand (0.33.0, Taran 2026-12-02: "For the hostile mobs that spawn with a sword,
+ * How a mob fights with a blade in its hand (0.33.4, Taran 2026-12-02: "For the hostile mobs that spawn with a sword,
  * can you have them do a mix of strong attacks, weak attacks, block, and parry? Mobs with axes should do strong and weak
  * attacks."), with no game in it so it can be tested. The numbers are the cards' recommended answers, built while they
  * are open:
@@ -48,6 +48,17 @@ public final class ArmedRules {
     public static final double FOLLOW = 0.8;
     /** Its cut back after a parry comes at once: this long a wind-up (ticks). */
     public static final int RIPOSTE_WINDUP = 4;
+    /**
+     * That cut back: it steps after the player its parry threw back as it draws ({@link #RIPOSTE_STEP}) and lunges further
+     * than a cut, so it reaches them from where a sword's swing at it comes (their guard can still take it). One that
+     * finds nothing leaves it open only a little: it was a quick one, not a turn.
+     */
+    public static final FoeRules.Melee RIPOSTE = new FoeRules.Melee(FoeMove.SLASH, RIPOSTE_WINDUP, 3, 4, 8, 16, 28, 2.6, 1.6, 3.8);
+    /**
+     * While it draws its cut back it steps after its quarry this fast (blocks a tick), until within reach; and its lunge
+     * aims this far past where they are (blocks), as they are still flying back.
+     */
+    public static final double RIPOSTE_STEP = 0.3, RIPOSTE_LEAD = 0.6;
     /** The last blow of a chain leaves it open this much longer than a cut between two (ticks). A miss ends the chain. */
     public static final int CHAIN_END = 6;
     /** A chain's next cut follows a quarry that stepped back no further than this past the cut's own start (blocks). */
@@ -168,8 +179,11 @@ public final class ArmedRules {
     public static final int BROKEN_TICKS = 40;
     /** Once its guard comes down after it took blows on it, it strikes back this soon (ticks), its turn allowing. */
     public static final int COUNTER = 4;
-    /** A player whose blow it parried is thrown back a step, and can't swing for half a second (ticks). */
-    public static final double PARRIED_PUSH = 0.6;
+    /**
+     * A player whose blow it parried is thrown back a step (about two blocks with the slide; a player's own parry throws a
+     * mob further, but nothing of the player's cuts back at once), and can't swing for half a second (ticks).
+     */
+    public static final double PARRIED_PUSH = 0.3;
     public static final int SWING_LOCK = 10;
 
     /** Whether the way {@code (dx, dz)} along the floor (any length) is in front of a facing {@code (fx, fz)}. */
