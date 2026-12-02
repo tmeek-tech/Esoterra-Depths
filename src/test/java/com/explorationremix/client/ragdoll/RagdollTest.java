@@ -6,6 +6,7 @@ import com.explorationremix.client.ragdoll.RagStage.Mob;
 import net.minecraft.util.RandomSource;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -184,6 +185,53 @@ class RagdollTest {
         Vector3d up = since.transform(new Vector3d(rig.up));
         assertTrue(up.y < 0.6, k + " still stands: its up is " + up);
         assertTrue(rig.sim.asleep, k + " never came to rest");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void staysStillOnceAtRest(Kind k) {
+        // the game puffs a body away once it has lain still its few seconds: nothing may keep waking one that lies still
+        // (a spider's curled legs stick up off the floor, held there by its joints, not by a block)
+        Blocks w = Blocks.floor(12);
+        Fall f = fall(k, w, 0.5, startHeight(k), 0.5, 30.0F, 8.0, 7L);
+        RagRig rig = f.rig();
+        RandomSource rnd = RandomSource.create(3L);
+        int still = 0;
+        for (int t = f.ticks() + 1; t <= f.ticks() + 200; t++) {
+            rig.tick(w, t, rnd);
+            still = rig.sim.asleep ? still + 1 : 0;
+        }
+        assertTrue(still >= 120, k + " keeps waking: still only " + still + " ticks at the end");
+    }
+
+    @Test
+    void aBodyAtRestFallsWhenTheBlockUnderItGoes() {
+        Blocks w = Blocks.floor(12);
+        Fall f = fall(Kind.ZOMBIE, w, 0.5, 0.0, 0.5, 30.0F, 8.0, 7L);
+        RagRig rig = f.rig();
+        assertTrue(rig.sim.asleep, "never came to rest");
+        double y0 = rig.sim.root.x.y;
+        // the floor's top layer mined away from under it
+        w.clear(-12, -1, -12, 12, -1, 12);
+        RandomSource rnd = RandomSource.create(3L);
+        for (int t = f.ticks() + 1; t <= f.ticks() + 60; t++) rig.tick(w, t, rnd);
+        assertTrue(rig.sim.root.x.y < y0 - 0.7, "it hangs where its floor was: " + y0 + " to " + rig.sim.root.x.y);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Kind.class, mode = EnumSource.Mode.EXCLUDE, names = {"TURTLE", "AXOLOTL"})
+    void aStruckBodyEndsLyingDown(Kind k) {
+        Blocks w = Blocks.floor(12);
+        Fall f = fall(k, w, 0.5, startHeight(k), 0.5, 30.0F, 8.0, 7L);
+        RagRig rig = f.rig();
+        RagSpec s = rig.spec;
+        Assumptions.assumeTrue((s.tip > 0.0 || s.roll >= 0.5) && !s.whole && !s.loose && !s.breakApart && !s.curl && !s.bellyUp,
+                k + " has a death of its own");
+        RandomSource rnd = RandomSource.create(3L);
+        for (int t = f.ticks() + 1; t <= f.ticks() + 200; t++) rig.tick(w, t, rnd);
+        Quaterniond since = new Quaterniond(rig.sim.root.q).mul(new Quaterniond(f.startTurn()).conjugate());
+        Vector3d up = since.transform(new Vector3d(rig.up));
+        assertTrue(up.y < 0.75, k + " still sits or stands up: its up is " + up);
     }
 
     @ParameterizedTest

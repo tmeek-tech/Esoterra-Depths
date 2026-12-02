@@ -321,6 +321,12 @@ public final class RagSim {
 
     public boolean asleep;
     private int still;
+    /**
+     * As it fell asleep: which pieces lay on a block (the rest lay on its other pieces, or stood off the floor held by
+     * its joints: a dead spider's curled legs), and the fluid each was in. Only a change to these wakes it.
+     */
+    private boolean[] laidOn = new boolean[0];
+    private int[] laidIn = new int[0];
     /** Ticks it has been simulated. */
     public int age;
     /** The hardest landing this tick (blocks a second) and where, for a thud. */
@@ -516,9 +522,14 @@ public final class RagSim {
         if (fastest < SLEEP_SPEED && pushers.isEmpty()) {
             if (++still >= SLEEP_TICKS) {
                 asleep = true;
-                for (Body b : bodies) {
+                laidOn = new boolean[bodies.size()];
+                laidIn = new int[bodies.size()];
+                for (int i = 0; i < bodies.size(); i++) {
+                    Body b = bodies.get(i);
                     b.v.zero();
                     b.w.zero();
+                    laidOn[i] = onBlock(b);
+                    laidIn[i] = b.fluid;
                 }
             }
         } else {
@@ -578,31 +589,31 @@ public final class RagSim {
         return Math.max(0.0, Math.min(1.0, (b.surface - b.x.y) / (2.0 * b.halfY) + 0.5));
     }
 
-    /** Whether every piece still lies on something (checked now and then while it sleeps: a block may have gone). */
+    /**
+     * Whether it still lies as it fell asleep (checked now and then while it sleeps): each piece that lay on a block
+     * still does (the block may have gone) and none has had water come or go round it. A piece that lay on another
+     * piece, or stood off the floor held by its joints, is left out: it never lay on a block to lose.
+     */
     private boolean supported(World w) {
         gather(w);
-        Vector3d p = new Vector3d();
-        for (Body b : bodies) {
-            boolean held = false;
-            for (int i = 0; i < b.points.length && !held; i += 3) {
-                b.toWorld(b.points[i], b.points[i + 1], b.points[i + 2], p);
-                p.y -= 0.04;
-                for (int k = 0; k < b.nearCount && !held; k++) if (inside(world.get(b.near[k]), p.x, p.y, p.z, 0.0)) held = true;
-            }
-            if (!held) {
-                // afloat
-                if (under(b) > 0.0) continue;
-                // held up by another piece of it, perhaps (an arm on the chest): only a lone piece in the air wakes it
-                if (b.fluid != 0) return false;
-                boolean onPiece = false;
-                for (Body o : bodies) {
-                    if (o == b) continue;
-                    if (o.x.distance(b.x) < o.radius + b.radius + 0.05 && o.x.y < b.x.y) onPiece = true;
-                }
-                if (!onPiece) return false;
-            }
+        for (int i = 0; i < bodies.size(); i++) {
+            Body b = bodies.get(i);
+            if (i >= laidOn.length) return false;
+            if (b.fluid != laidIn[i]) return false;
+            if (laidOn[i] && !onBlock(b) && !(under(b) > 0.0)) return false;
         }
         return true;
+    }
+
+    /** Whether a piece lies on a block (one of its points just over a block's box), from the blocks gathered near it. */
+    private boolean onBlock(Body b) {
+        Vector3d p = new Vector3d();
+        for (int i = 0; i < b.points.length; i += 3) {
+            b.toWorld(b.points[i], b.points[i + 1], b.points[i + 2], p);
+            p.y -= 0.04;
+            for (int k = 0; k < b.nearCount; k++) if (inside(world.get(b.near[k]), p.x, p.y, p.z, 0.0)) return true;
+        }
+        return false;
     }
 
     // scratch
