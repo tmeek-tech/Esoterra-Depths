@@ -2655,8 +2655,8 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             trace--;
             // and what went into the trail and the body this tick, so that a replay of the log lays them as here
             Vec3 f = foot == null ? Vec3.ZERO : foot;
-            ExplorationRemix.LOGGER.info(String.format(Locale.ROOT, "[skein trace] %d %s on %s, foot %.2f %.2f %.2f, step %.3f, %s | rec %.4f %.4f %.4f up %.4f %.4f %.4f fwd %.4f %.4f %.4f%s",
-                    tickCount, gait.describe(), surface() == null ? "nothing" : surface().getName(), foot == null ? 0.0 : foot.x,
+            ExplorationRemix.LOGGER.info(String.format(Locale.ROOT, "[skein trace] %d %s, %s on %s, foot %.2f %.2f %.2f, step %.3f, %s | rec %.4f %.4f %.4f up %.4f %.4f %.4f fwd %.4f %.4f %.4f%s",
+                    tickCount, STATE_NAMES[state()], gait.describe(), surface() == null ? "nothing" : surface().getName(), foot == null ? 0.0 : foot.x,
                     foot == null ? 0.0 : foot.y, foot == null ? 0.0 : foot.z, trail.lastStep(), spine.moves(),
                     f.x, f.y, f.z, footUp.x, footUp.y, footUp.z, fwd.x, fwd.y, fwd.z,
                     laidAt == tickCount ? String.format(Locale.ROOT, " laid back %.4f %.4f %.4f", laidBack.x, laidBack.y, laidBack.z) : ""));
