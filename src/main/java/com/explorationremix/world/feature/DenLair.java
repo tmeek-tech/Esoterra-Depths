@@ -34,7 +34,8 @@ import java.util.Map;
  * #BONES_MIN} to {@link #BONES_MAX} single bone blocks on the landing floor round the nest, {@link #BONES_NEAR} to
  * {@link #BONES_FAR} blocks from its middle, each lying its own way. The nest sits on the floor's ring between the mouth
  * and the wall, so the bones keep to that ring ({@link #BONES_RULE}): the ground on the nest's far side is the landing's
- * rock, where a bone would find no floor.
+ * rock, where a bone would find no floor. They lie at least {@link #BONES_APART} apart, so where that ring is small a den
+ * gets fewer of them rather than a little pile (0.32.6).
  */
 public final class DenLair {
     /** The den lies this far from the landing centre (blocks, to the middle of its block): on the floor ring round the mouth. */
@@ -77,9 +78,10 @@ public final class DenLair {
     private static final double RUBBED = 0.55, RUB_R = 10;
     private static final int RUB_UP = 4;
     /** The bones: this many vanilla bone blocks a den, on the landing floor from BONES_NEAR to BONES_FAR blocks from the
-     *  nest's middle (off its rim), at least BONES_APART from each other (scattered, never a pile). */
+     *  nest's middle (off its rim), at least BONES_APART from each other (scattered, never a pile: at 3 apart a cramped
+     *  den's five sat in a clump, two blocks of floor between them, which read as the bone pile Taran asked to take out). */
     public static final int BONES_MIN = 3, BONES_MAX = 5;
-    public static final double BONES_NEAR = 6, BONES_FAR = 12, BONES_APART = 3;
+    public static final double BONES_NEAR = 6, BONES_FAR = 12, BONES_APART = 4;
     /** None lies within this of the ramp's direction from the landing centre (radians), so the way up stays clear. */
     static final double BONES_RAMP = Math.toRadians(30);
     /** The share of them set into the floor, their tops level with it; the rest lie on it (Taran's card pick: all on it). */
@@ -87,10 +89,13 @@ public final class DenLair {
     /** Hashed tries for each round of the bones' places: a landing's floor is a ring round the mouth, a third or less of
      *  the ground round the nest, so most tries miss it. */
     private static final int BONES_TRIES = 256;
-    /** Each bone is the farthest from the others of this many spots that fit (Mitchell's best candidate): over 916 test
-     *  lairs the bones' mean gap to their nearest grew from 5.0 blocks to 5.9 against taking the first that fits, for
-     *  3.86 bones a den in place of 3.94. */
+    /** Each bone is the farthest from the others of this many spots that fit (Mitchell's best candidate), so they spread
+     *  over the floor rather than bunch at the first spots that fit. */
     private static final int BONES_PICK = 3;
+    /** A den whose scatter falls short of its count scatters again from other spots, up to this many times, and keeps the
+     *  one with the most: over the 352 test lairs that keeps the count at 3.84 a den with the bones 4 apart, as many as
+     *  at 3 apart with one try, and the dens whose bones lie under 4 blocks from their nearest on average fell from 49 to 1. */
+    private static final int BONES_ATTEMPTS = 8;
 
     /**
      * Where a bone may lie: on the landing's floor within {@code floor} of its radius (the wall curves up from about 0.83
@@ -103,7 +108,7 @@ public final class DenLair {
     /** The rule for every den's bones. */
     static final BoneRule BONES_RULE = new BoneRule(0.78, 2.5, Math.toRadians(20), BONES_FAR, BONES_APART);
     /** Then, only for a den still short of BONES_MIN on a cramped landing (about one in a hundred), a looser one. */
-    static final BoneRule BONES_CRAMPED = new BoneRule(0.82, 2.0, 0, BONES_FAR + 2, 2);
+    static final BoneRule BONES_CRAMPED = new BoneRule(0.82, 2.0, 0, BONES_FAR + 2, 3);
     /** What each of the dressing's draws asks for (the last argument of its hash). 4, 6 and 7 were the bone heap's, the
      *  spore stalks' and the claw marks', left unused so the moss and its carpets keep their patches. */
     private static final int DRAW_BED = 1, DRAW_TURN = 2, DRAW_RIM = 3, DRAW_MOSS = 5, DRAW_CARPET = 8;
@@ -225,36 +230,18 @@ public final class DenLair {
 
         // the bones: a few single bone blocks on the landing's floor round the nest (never out past the landing's wall,
         // where most of the ground round a nest on the ring is rock), off its rim, apart from each other and out of the
-        // ramp's way, the passage's mouth and the lizards' way out; a cramped landing gets a second, looser round. Each is
-        // the one farthest from those before it of the next BONES_PICK spots that fit, so they scatter rather than bunch.
+        // ramp's way, the passage's mouth and the lizards' way out. A den that can't fit its count scatters again from other
+        // spots and keeps the scatter with the most; one still short of BONES_MIN gets a second, looser round.
         long hb = Hashing.mix(Hashing.mix(seed, SALT_BONES, g.cellX, g.cellZ), g.den, 0, 0);
         int n = BONES_MIN + (int) (Hashing.unit(Hashing.mix(hb, 0, 0, 1)) * (BONES_MAX - BONES_MIN + 1));
         double gap = Math.atan2(g.uz - cz, g.ux - cx);
         List<Bone> bones = new ArrayList<>();
-        BoneRule[] rounds = {BONES_RULE, BONES_CRAMPED};
-        for (int r = 0; r < rounds.length; r++) {
-            BoneRule rule = rounds[r];
-            int want = r == 0 ? n : BONES_MIN;
-            int i = 0;
-            while (bones.size() < want && i < BONES_TRIES) {
-                int pick = -1, px = 0, pz = 0, fits = 0;
-                double widest = -1;
-                for (; i < BONES_TRIES && fits < BONES_PICK; i++) {
-                    double a = Hashing.range(Hashing.mix(hb, i, 1, r), 0, 2 * Math.PI);
-                    double d = Hashing.range(Hashing.mix(hb, i, 2, r), BONES_NEAR, rule.far());
-                    int x = (int) Math.floor(cx + Math.cos(a) * d), z = (int) Math.floor(cz + Math.sin(a) * d);
-                    if (!boneMayLie(g, rampAngle, floorY, cx, cz, gap, rule, x, z)) continue;
-                    double nearest = Double.MAX_VALUE;
-                    for (Bone b : bones) nearest = Math.min(nearest, Math.hypot(b.x() - x, b.z() - z));
-                    if (nearest < rule.apart()) continue;
-                    fits++;
-                    if (nearest > widest) { widest = nearest; pick = i; px = x; pz = z; }
-                }
-                if (pick < 0) break;
-                int axis = Math.min(2, (int) (Hashing.unit(Hashing.mix(hb, pick, 3, r)) * 3));
-                bones.add(new Bone(px, pz, axis, Hashing.unit(Hashing.mix(hb, pick, 4, r)) < BONES_SUNK));
-            }
+        for (int k = 0; k < BONES_ATTEMPTS && bones.size() < n; k++) {
+            List<Bone> laid = new ArrayList<>();
+            scatterBones(Hashing.mix(hb, k, 0, 2), laid, n, BONES_RULE, g, rampAngle, floorY, cx, cz, gap);
+            if (laid.size() > bones.size()) bones = laid;
         }
+        if (bones.size() < BONES_MIN) scatterBones(Hashing.mix(hb, 0, 1, 2), bones, BONES_MIN, BONES_CRAMPED, g, rampAngle, floorY, cx, cz, gap);
         return new DenLair(g, rampAngle, List.copyOf(spots), chunkX, chunkZ, cx, cz, floorY, List.copyOf(bones), List.copyOf(scoops), hl);
     }
 
@@ -385,6 +372,31 @@ public final class DenLair {
         double dx = x + 0.5 - g.ux, dz = z + 0.5 - g.uz;
         double d = Math.hypot(dx, dz);
         return d >= RING_MIN && d <= RING_MAX && angleOff(Math.atan2(dz, dx), rampAngle) >= RAMP_CLEAR;
+    }
+
+    /** Adds bones to {@code bones} by {@code rule} until it holds {@code want} or the tries run out: each the one farthest
+     *  from those before it of the next BONES_PICK spots that fit (best candidate), so they scatter rather than bunch. */
+    private static void scatterBones(long h, List<Bone> bones, int want, BoneRule rule, Plans.Gate g, double rampAngle, int floorY,
+                                     double cx, double cz, double gap) {
+        int i = 0;
+        while (bones.size() < want && i < BONES_TRIES) {
+            int pick = -1, px = 0, pz = 0, fits = 0;
+            double widest = -1;
+            for (; i < BONES_TRIES && fits < BONES_PICK; i++) {
+                double a = Hashing.range(Hashing.mix(h, i, 1, 0), 0, 2 * Math.PI);
+                double d = Hashing.range(Hashing.mix(h, i, 2, 0), BONES_NEAR, rule.far());
+                int x = (int) Math.floor(cx + Math.cos(a) * d), z = (int) Math.floor(cz + Math.sin(a) * d);
+                if (!boneMayLie(g, rampAngle, floorY, cx, cz, gap, rule, x, z)) continue;
+                double nearest = Double.MAX_VALUE;
+                for (Bone b : bones) nearest = Math.min(nearest, Math.hypot(b.x() - x, b.z() - z));
+                if (nearest < rule.apart()) continue;
+                fits++;
+                if (nearest > widest) { widest = nearest; pick = i; px = x; pz = z; }
+            }
+            if (pick < 0) break;
+            int axis = Math.min(2, (int) (Hashing.unit(Hashing.mix(h, pick, 3, 0)) * 3));
+            bones.add(new Bone(px, pz, axis, Hashing.unit(Hashing.mix(h, pick, 4, 0)) < BONES_SUNK));
+        }
     }
 
     /**
