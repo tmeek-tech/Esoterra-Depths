@@ -91,6 +91,15 @@ class NetherRockTest {
     }
 
     @Test
+    void onByDefaultWithoutTheScatter() {
+        // the world config's nether section: bands and veins on, vanilla's scattered quartz off unless asked for
+        com.electronwill.nightconfig.core.UnmodifiableConfig spec = com.explorationremix.config.ERConfig.SPEC.getSpec();
+        assertEquals(true, ((net.minecraftforge.common.ForgeConfigSpec.ValueSpec) spec.get("nether.bands")).getDefault());
+        assertEquals(true, ((net.minecraftforge.common.ForgeConfigSpec.ValueSpec) spec.get("nether.quartzVeins")).getDefault());
+        assertEquals(false, ((net.minecraftforge.common.ForgeConfigSpec.ValueSpec) spec.get("nether.quartzScatter")).getDefault());
+    }
+
+    @Test
     void lensesAreBigAndKeepOffTheBedrock() {
         NetherBands b = new NetherBands(SEED, FLOOR, DEPTH);
         int n = 0;
@@ -208,7 +217,8 @@ class NetherRockTest {
 
     @Test
     void aVeinIsAFewBlocksInAThousandAndATenthToAThirdQuartz() {
-        // vanilla's copper and iron veins fill about half a percent of the rows they run in; quartz is a tenth of a vein
+        // vanilla's copper and iron veins fill about half a percent of the rows they run in, these half as thick again about
+        // twice that (RIBBON); quartz is a tenth of a vein
         // at a stretch's edge up to three tenths deep in it, and no quartz blocks unless a card asks for them
         NetherQuartzVeins v = new NetherQuartzVeins(SEED, FLOOR, DEPTH);
         long[] n = new long[NetherQuartzVeins.Part.values().length];
@@ -220,7 +230,7 @@ class NetherRockTest {
                 });
         long vein = n[0] + n[1] + n[2];
         double share = vein / (256.0 * 256.0 * (v.highest() - v.lowest() + 1));
-        assertTrue(share > 0.002 && share < 0.012, "vein share " + share);
+        assertTrue(share > 0.006 && share < 0.025, "vein share " + share);
         double ore = n[NetherQuartzVeins.Part.ORE.ordinal()] / (double) vein;
         assertTrue(ore > 0.08 && ore < 0.3, "quartz share " + ore);
         assertEquals(0, n[NetherQuartzVeins.Part.BLOCK.ordinal()]);

@@ -13,9 +13,9 @@ import net.minecraft.world.level.levelgen.synth.PerlinNoise;
  *
  * <p>Vanilla's veins come from three noises in the overworld's noise router (OreVeinifier): a broad one marks the
  * stretches of rock that hold veins (where it is far from zero), two finer ones cross in long winding ribbons through
- * them (where both are near zero), and in a ribbon seven blocks in ten are vein: filler mostly, ore one block in ten at
- * a stretch's edge up to three in ten deep in it, where a fourth noise leaves no gap. The Nether's noise settings turn
- * ore veins off, so this redraws them with vanilla's own noises, numbers and cell grid (4 by 8 by 4, as the Nether's
+ * them (where both are near zero; {@link #RIBBON} draws them thicker than vanilla's), and in a ribbon seven blocks in ten
+ * are vein: filler mostly, ore one block in ten at a stretch's edge up to three in ten deep in it, where a fourth
+ * noise leaves no gap. The Nether's noise settings turn ore veins off, so this redraws them with vanilla's own noises, numbers and cell grid (4 by 8 by 4, as the Nether's
  * noise cells), from the Nether's floor to its roof ({@link #MARGIN} rows off each), quartz in either sign of the
  * broad noise where vanilla splits copper from iron by its sign. The vein's rock is Create's crimsite, its ore vanilla's
  * nether quartz ore; vanilla's raw ore blocks have a stand-in here only when {@link #BLOCK_CHANCE} says so.
@@ -27,8 +27,12 @@ public final class NetherQuartzVeins {
     static final float THRESHOLD = 0.4F, MAX_ROUNDOFF = 0.2F, SOLIDNESS = 0.7F, MIN_RICH = 0.1F, MAX_RICH = 0.3F, RICH_AT = 0.6F,
             GAP_SKIP = -0.3F;
     static final int ROUNDOFF = 20;
-    /** A ribbon: both ribbon noises within this of zero. */
-    static final double RIBBON = 0.08;
+    /**
+     * A ribbon: both ribbon noises within this of zero. Vanilla's 0.08 draws veins about three blocks thick, which read
+     * as thin streaks across the Nether's caverns (Amplified Nether's run a hundred blocks and more); 0.12 draws them
+     * about half as thick again, and about twice the vein and quartz, close to the scattered quartz they stand in for.
+     */
+    static final double RIBBON = 0.12;
     /** Vanilla's raw ore block share is 0.02; quartz has no raw block, so none unless a card asks for one. */
     static final float BLOCK_CHANCE = 0.0F;
     /** The noise cells the broad and ribbon noises are drawn on and blended across, as the Nether's (4 across, 8 up). */

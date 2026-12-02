@@ -55,7 +55,7 @@ public final class ERConfig {
             eruptionVentNearBias, eruptionVentBurn, eruptionEjecta, eruptionRange, eruptionHeardRange, eruptionFarRange;
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
-    // 0.33.3: the Nether's stone bands and quartz veins (world.nether), read when a server starts.
+    // 0.33.3: the Nether's stone bands and quartz veins (nether), read when a server starts.
     public final ForgeConfigSpec.BooleanValue netherBands, netherQuartzVeins, netherQuartzScatter;
     public final ForgeConfigSpec.IntValue resetChangesPerTick;
     // 0.18.0: vanilla's hostile mobs in groups (creature.groups), read while the server runs.

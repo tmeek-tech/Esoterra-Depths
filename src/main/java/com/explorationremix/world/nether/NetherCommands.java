@@ -39,7 +39,7 @@ import java.util.Random;
  *     started</li>
  *     <li>{@code /remix nether tp bands [n]}: takes you to a spot in the open looking at the n-th nearest lens of bands
  *     that shows in a wall of the loaded ground (1 if not given), seeing as much of it as a spot in reach does</li>
- *     <li>{@code /remix nether tp veins [n]}: the same for the n-th nearest stretch of quartz vein showing in a wall</li>
+ *     <li>{@code /remix nether tp veins [n]}: the same for the stretch of quartz vein within 8 chunks that shows the n-th most</li>
  * </ul>
  */
 public final class NetherCommands {
@@ -147,7 +147,7 @@ public final class NetherCommands {
                 }
             if (faces.size() < 40) continue;
             if (++seen < n) continue;
-            View v = view(level, pl, faces, new int[]{20, 28, 36, 46});
+            View v = view(level, pl, faces, new int[]{16, 24, 32, 44}, true);
             if (v == null) continue;
             teleport(level, pl, v.eye, v.look);
             say(c, String.format(Locale.ROOT, "Lens of %s bands at %.0f %.0f %.0f (%d faces showing in loaded ground), seen from %.1f %.1f %.1f: %d of %d sampled faces in sight",
@@ -197,22 +197,25 @@ public final class NetherCommands {
             home.add(p);
         }
         stretches.removeIf(s -> s.size() < 25);
-        stretches.sort(Comparator.comparingDouble(s -> s.get(0).distSqr(at)));
+        // the stretches that show most first
+        stretches.sort(Comparator.comparingInt(s -> -s.size()));
         if (stretches.size() < n) {
             c.getSource().sendFailure(Component.literal("Only " + stretches.size() + " stretches of quartz vein show in the loaded ground within 8 chunks of you."));
             return 0;
         }
-        List<BlockPos> s = stretches.get(n - 1);
-        View v = view(level, pl, s, new int[]{8, 12, 16, 22});
-        if (v == null) {
-            c.getSource().sendFailure(Component.literal("No spot in the open sees that stretch of vein."));
-            return 0;
+        // the n-th, or the next after it that a spot in the open sees
+        for (int i = n - 1; i < stretches.size(); i++) {
+            List<BlockPos> s = stretches.get(i);
+            View v = view(level, pl, s, new int[]{7, 10, 14, 18}, false);
+            if (v == null) continue;
+            teleport(level, pl, v.eye, v.look);
+            int ore = (int) s.stream().filter(p -> level.getBlockState(p).is(Blocks.NETHER_QUARTZ_ORE)).count();
+            say(c, String.format(Locale.ROOT, "Quartz vein at %s (%d faces showing, %d of them quartz), seen from %.1f %.1f %.1f: %d of %d sampled faces in sight",
+                    s.get(0).toShortString(), s.size(), ore, v.eye.x, v.eye.y, v.eye.z, v.score, v.sampled));
+            return 1;
         }
-        teleport(level, pl, v.eye, v.look);
-        int ore = (int) s.stream().filter(p -> level.getBlockState(p).is(Blocks.NETHER_QUARTZ_ORE)).count();
-        say(c, String.format(Locale.ROOT, "Quartz vein at %s (%d faces showing, %d of them quartz), seen from %.1f %.1f %.1f: %d of %d sampled faces in sight",
-                s.get(0).toShortString(), s.size(), ore, v.eye.x, v.eye.y, v.eye.z, v.score, v.sampled));
-        return 1;
+        c.getSource().sendFailure(Component.literal("No spot in the open sees that stretch of vein, or any after it."));
+        return 0;
     }
 
     private static boolean isRock(BlockState s, BlockState[] rocks) {
@@ -229,41 +232,65 @@ public final class NetherCommands {
     private record View(Vec3 eye, Vec3 look, int score, int sampled) {}
 
     /**
-     * The spot in open air that sees most of the faces: tried out along each sampled face's open side at the given
-     * distances, scored by how many sampled faces a straight look reaches inside the picture's frame (lava and rock
-     * block a look), looking at the middle of those it sees.
+     * The spot in open air that sees most of the faces: tried out level with each sampled face (for bands, of a wall:
+     * rock three blocks tall with air before it), off its open side at the given distances and a few blocks up, scored by how many
+     * sampled faces a straight look reaches inside the picture's frame (lava and rock block a look) and, for bands, by
+     * how many rows they span (each band a row or more), looking at the middle of those it sees, never steeper than 35
+     * degrees up or down.
      */
-    private static View view(ServerLevel level, ServerPlayer pl, List<BlockPos> faces, int[] distances) {
+    private static View view(ServerLevel level, ServerPlayer pl, List<BlockPos> faces, int[] distances, boolean rows) {
         List<BlockPos> sample = new ArrayList<>(faces);
         Collections.shuffle(sample, new Random(faces.size()));
-        sample = sample.subList(0, Math.min(90, sample.size()));
+        sample = sample.subList(0, Math.min(160, sample.size()));
+        double inFrameCos = Math.cos(Math.toRadians(38)), steepSin = Math.sin(Math.toRadians(35));
         View best = null;
-        for (int i = 0; i < Math.min(30, sample.size()); i++) {
-            BlockPos f = sample.get(i);
-            for (Direction d : Direction.values()) {
-                if (!level.getBlockState(f.relative(d)).isAir()) continue;
-                for (int dist : distances) {
-                    Vec3 eye = Vec3.atCenterOf(f).add(d.getStepX() * dist, d.getStepY() * dist + 2, d.getStepZ() * dist);
-                    BlockPos eb = BlockPos.containing(eye);
-                    if (!level.isLoaded(eb) || !level.getBlockState(eb).isAir() || !level.getBlockState(eb.below()).isAir()) continue;
-                    List<Vec3> seenAt = new ArrayList<>();
-                    for (BlockPos t : sample) {
-                        Vec3 mid = Vec3.atCenterOf(t);
-                        BlockHitResult hit = level.clip(new ClipContext(eye, mid, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, pl));
-                        if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(t)) seenAt.add(mid);
+        int bestScore = -1, tried = 0;
+        for (BlockPos f : sample) {
+            if (tried >= 50) break;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (rows ? !wall(level, f, d) : !level.getBlockState(f.relative(d)).isAir()) continue;
+                tried++;
+                for (int dist : distances)
+                    for (int up = 0; up <= 6; up += 3) {
+                        Vec3 eye = Vec3.atCenterOf(f).add(d.getStepX() * dist, up + 0.1, d.getStepZ() * dist);
+                        BlockPos eb = BlockPos.containing(eye);
+                        if (!level.isLoaded(eb) || !level.getBlockState(eb).isAir() || !level.getBlockState(eb.below()).isAir()) continue;
+                        List<Vec3> seenAt = new ArrayList<>();
+                        for (BlockPos t : sample) {
+                            Vec3 mid = Vec3.atCenterOf(t);
+                            BlockHitResult hit = level.clip(new ClipContext(eye, mid, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, pl));
+                            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(t)) seenAt.add(mid);
+                        }
+                        if (seenAt.size() < 4) continue;
+                        Vec3 look = seenAt.stream().reduce(Vec3.ZERO, Vec3::add).scale(1.0 / seenAt.size());
+                        Vec3 ahead = look.subtract(eye).normalize();
+                        if (Math.abs(ahead.y) > steepSin) continue;
+                        int inFrame = 0;
+                        java.util.BitSet ys = new java.util.BitSet();
+                        for (Vec3 p : seenAt)
+                            if (p.subtract(eye).normalize().dot(ahead) > inFrameCos) {
+                                inFrame++;
+                                ys.set(Math.floorMod((int) Math.floor(p.y), 4096));
+                            }
+                        int score = rows ? inFrame + 3 * ys.cardinality() : inFrame;
+                        // the best score wins; of two alike, the farther spot shows more round it
+                        if (score > bestScore || (score == bestScore && eye.distanceTo(look) > best.eye.distanceTo(best.look))) {
+                            best = new View(eye, look, inFrame, sample.size());
+                            bestScore = score;
+                        }
                     }
-                    if (seenAt.size() < 4) continue;
-                    Vec3 look = seenAt.stream().reduce(Vec3.ZERO, Vec3::add).scale(1.0 / seenAt.size());
-                    Vec3 ahead = look.subtract(eye).normalize();
-                    int inFrame = 0;
-                    for (Vec3 p : seenAt) if (p.subtract(eye).normalize().dot(ahead) > Math.cos(Math.toRadians(40))) inFrame++;
-                    // most in frame wins; of two alike, the farther spot shows more of it
-                    if (best == null || inFrame > best.score || (inFrame == best.score && eye.distanceTo(look) > best.eye.distanceTo(best.look)))
-                        best = new View(eye, look, inFrame, sample.size());
-                }
             }
         }
         return best;
+    }
+
+    /** Rock three blocks tall (the block, the one above and the one below) with air before it on that side. */
+    private static boolean wall(ServerLevel level, BlockPos f, Direction d) {
+        for (int dy = -1; dy <= 1; dy++) {
+            BlockPos p = f.above(dy);
+            if (level.getBlockState(p).isAir() || !level.getBlockState(p.relative(d)).isAir()) return false;
+        }
+        return true;
     }
 
     /** Puts the player's eyes at {@code eye}, looking at {@code at}. */
