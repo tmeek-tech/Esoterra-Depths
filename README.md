@@ -236,9 +236,9 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   * **Sinkholes** under plains, meadows and savannas: a pit open to the sky over a pool, undercut below its rim, with
     a talus slope down one side; grass, flowers and trailing grass in the daylight, lily pads and sugar cane by the
     pool. Under snowy plains they are snowed in.
-  * **Oasis hollows** under deserts (sandstone) and badlands (red sandstone and terracotta): a domed hollow round a
-    turquoise pool under a skylight, with fan palms, oasis grass, glowing dune lilies and sand trickling from the
-    ceiling.
+  * **Oasis hollows** under deserts (sandstone near the top, then ochrum in big blobs, as the jungles' Root Vaults have
+    veridium, since 0.33.1) and badlands (red sandstone and terracotta): a domed hollow round a turquoise pool under
+    a skylight, with fan palms, oasis grass, glowing dune lilies and sand (or ochre dust) trickling from the ceiling.
   * **Gold** (0.28.7): the only gold above the first band is **Native Gold**, vanilla's gold ore under that name (the
     deepslate one is Deepslate Native Gold), in the badlands: about one badlands chunk in three holds a cluster of 3
     to 6, in the stone (or its granite, diorite and andesite) from y 32 up to the ground, always starting in a wall,
