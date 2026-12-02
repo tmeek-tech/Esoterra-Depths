@@ -9,7 +9,7 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The small Skein's head crawls as the giant's does, on its own sizes (0.33.8, GiantCrawl#SKEIN): round a room, floor,
+ * The small Skein's head crawls as the giant's does, on its own sizes (0.34.1, GiantCrawl#SKEIN): round a room, floor,
  * wall, ceiling and down again, at a creep, a dart and a lunge; over a thin shelf's edge onto its underside; into a low
  * crawlway but never a slot too low for it. It never lets go, never goes into the rock and never turns faster than it
  * may; standing, it snaps round; running, it skids to a stop; thrown back, it slides along its rock and round an edge

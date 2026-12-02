@@ -1,7 +1,7 @@
 package com.explorationremix.creature;
 
 /**
- * The Skein's front off its rock (0.33.8, Taran's cards: "rear into an S, jaws wide, half a second", "the head snaps out
+ * The Skein's front off its rock (0.34.1, Taran's cards: "rear into an S, jaws wide, half a second", "the head snaps out
  * of the S, the body lunges after", "lifts its head within about ten blocks and watches you"). Its front, from its head
  * back {@link #NECK} blocks along its body (the anchor), comes up off the rock and lies along a smooth curve to its
  * head: rearing, its head comes up first and then back, its neck drawn into an S over its body, its jaws on what it

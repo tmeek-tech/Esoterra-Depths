@@ -20,7 +20,7 @@ import org.joml.Vector3d;
  * and slows to turn hard, so the way its head lays down (and its long body follows) is one smooth curve. It cannot
  * fall: only let go ({@link #fall}), or lose the rock when the rock itself goes (dug away under it).
  *
- * <p>Since 0.33.8 the normal Skein crawls the same way, on its own sizes and paces ({@link Spec}): a thin ride, tight
+ * <p>Since 0.34.1 the normal Skein crawls the same way, on its own sizes and paces ({@link Spec}): a thin ride, tight
  * fillets, quick snaps round where it stands, fast starts and skidding stops, and a fast pace taken in short steps so
  * it hugs every edge it pours over. The constants below are the giant's ({@link #GIANT}).
  *
@@ -75,7 +75,7 @@ public final class GiantCrawl {
     public static final double SQUEEZE = 0.9;
 
     /**
-     * A crawler's sizes and paces (0.33.8): the giant's ({@link #GIANT}, the constants above) or the Skein's
+     * A crawler's sizes and paces (0.34.1): the giant's ({@link #GIANT}, the constants above) or the Skein's
      * (SkeinEntity.CRAWL). {@code ride}: how far out from the rock the middle of its head rides; {@code soft}: the skin's
      * fillets; {@code lost}: further than this past its ride, it has lost its hold; {@code turnRadius}, {@code minTurn}:
      * the widest circle it turns in as it goes and the least it turns a tick; {@code pivotTurn}: the most it turns a tick
@@ -101,7 +101,7 @@ public final class GiantCrawl {
             FOOT_SLACK, UP_FOLLOW, UP_MOST, SQUEEZE, Double.MAX_VALUE, 0.35, 2.5);
 
     /**
-     * The small Skein's crawl (0.33.8, SkeinEntity.CRAWL; kept here so the tests can read it, that class cannot load
+     * The small Skein's crawl (0.34.1, SkeinEntity.CRAWL; kept here so the tests can read it, that class cannot load
      * outside the game): its head {@code SkeinEntity.RIDE} out from the rock over a skin with tight fillets; at a run it
      * curves no tighter than 1.4 blocks round (tighter as it slows to turn), standing it snaps round 43 degrees a tick;
      * off at a run in three ticks, skidding to a stop in four or five; a run taken in steps of a sixth of a block, so it
@@ -233,7 +233,7 @@ public final class GiantCrawl {
             double sin = (heading.y * wz - heading.z * wy) * up.x + (heading.z * wx - heading.x * wz) * up.y + (heading.x * wy - heading.y * wx) * up.z;
             bend = Math.atan2(sin, cos);
             double most = Math.max(spec.minTurn(), speed / spec.turnRadius());
-            // (nearly) standing still, a quick crawler snaps round where it is (0.33.8, the Skein; none for the giant)
+            // (nearly) standing still, a quick crawler snaps round where it is (0.34.1, the Skein; none for the giant)
             if (spec.pivotTurn() > most) most = Math.max(most, spec.pivotTurn() * Math.max(0.0, 1.0 - speed / spec.pivotPace()));
             // a goal lying mostly straight out from the rock (across a gap) gives a way along the rock that swings round
             // with every tilt of the rock under it: it turns towards that only as far as the goal lies along the rock
@@ -278,7 +278,7 @@ public final class GiantCrawl {
     }
 
     /**
-     * Shoved {@code (dx, dy, dz)} along the rock, its heading kept (0.33.8: the Skein thrown back when its strike is
+     * Shoved {@code (dx, dy, dz)} along the rock, its heading kept (0.34.1: the Skein thrown back when its strike is
      * parried): only the part along the rock under it counts, taken in short steps no nearer rock than its squeeze, each
      * back onto its ride with its way out following the rock's, so a shove over an edge carries it round the edge, never
      * off it. False (and it stays put) when it holds no rock.

@@ -36,7 +36,7 @@ import org.joml.Vector3f;
  * each plate drawn a little narrower than the one before.
  *
  * <p>All of it is procedural: the legs stepping in a fast wave from head to tail while it runs, each foot planted on the
- * rock while the body goes over it, then lifted and swung forward (0.33.8, Taran's card "each leg steps and grips"),
+ * rock while the body goes over it, then lifted and swung forward (0.34.1, Taran's card "each leg steps and grips"),
  * spread and pressed to the rock as it clings to a wall or the ceiling, stepping too as it snaps round where it stands
  * (dead still otherwise, but for a twitch running down a few now and then); the feelers twitching in small jerks, a
  * small fast sway down the body as it runs and a shudder through it when it stops dead; its front off the rock along a
@@ -64,7 +64,7 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
     /** The leg wave: radians of the phase between one plate's legs and the next's. */
     private static final float WAVE_LAG = 0.65F;
     /**
-     * Each leg's step (0.33.8): planted for this share of it, sweeping back from this far forward of its rest to as far
+     * Each leg's step (0.34.1): planted for this share of it, sweeping back from this far forward of its rest to as far
      * behind (radians, a front leg's: a smaller one sweeps further, so its foot keeps pace with the rock) as the body goes
      * over it at the pace its phase runs at (SkeinEntity.STRIDE_RATE), so it never slides; then lifted this much and
      * swung forward.
@@ -189,7 +189,7 @@ public class SkeinRenderer extends EntityRenderer<SkeinEntity> {
             arcs[3 + 3 * k] = s + TANGENT;
         }
         spine.sampleAll(arcs, pt, at);
-        // its front off the rock (0.33.8): its head lifted to watch, reared into its S, struck out; its head turned with it
+        // its front off the rock (0.34.1): its head lifted to watch, reared into its S, struck out; its head turned with it
         e.frontPose(pt, arcs, at, front, true);
         if (front[12] > 0.0) headTurn.slerp(turn(front, 0), (float) front[12]);
         if (front[13] > 0.0) headTurn.slerp(turn(front, 6), (float) front[13]);

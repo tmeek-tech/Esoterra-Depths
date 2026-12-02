@@ -7,7 +7,7 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Skein's front off its rock (0.33.8, SkeinStrike): coiled into a round S over its body and up off the rock, its
+ * The Skein's front off its rock (0.34.1, SkeinStrike): coiled into a round S over its body and up off the rock, its
  * head on its aim, rearing up before it draws back; under a low roof a low coil further out, not bunched up; snapped out
  * so its jaws close on the aim when that is within reach, and only as far as its reach when not; each phase going on
  * from where the one before left its head, cut short or not; its plates along the curve each facing the way a rearing

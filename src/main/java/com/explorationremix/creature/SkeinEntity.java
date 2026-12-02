@@ -87,7 +87,7 @@ import java.util.function.DoubleSupplier;
  * about eight blocks from the wedge of its head to the spurs of its tail, a seam of cyan light down its back. Most of
  * the time it lies motionless on a floor, a wall or the ceiling, only its feelers twitching; now and then it goes out
  * round the cave in erratic bursts, a cockroach's way: a dash, a dead stop, a snap to a new heading, another dash
- * ({@link SkeinGait}). Since 0.33.8 it crawls as the giant does ({@link GiantCrawl}, on its own sizes: {@link #CRAWL}):
+ * ({@link SkeinGait}). Since 0.34.1 it crawls as the giant does ({@link GiantCrawl}, on its own sizes: {@link #CRAWL}):
  * the middle of its head held a set way out from the rock, over a smooth skin with no corners in it, so it runs up
  * walls and across ceilings as readily as over floors and never slips off them; it snaps round where it stands, darts
  * off along smooth curves (the climbing pathfinder finds its way, its head cuts the way's corners) and skids to a stop.
@@ -96,7 +96,7 @@ import java.util.function.DoubleSupplier;
  *
  * <p>It minds a player only when they come close. Within about {@link #WATCH_RANGE} blocks it lifts its head and
  * watches them; within about {@link #STRIKE_RANGE}, if it can see or feel them, it rears its front into an S for half a
- * second (0.12.0 and 0.33.8: jaws wide, rattling faster and faster, trembling, eyes glinting; a strong attack landing
+ * second (0.12.0 and 0.34.1: jaws wide, rattling faster and faster, trembling, eyes glinting; a strong attack landing
  * then stops the strike), its head snaps out of the S and its body lunges after ({@link SkeinStrike}), and it bites;
  * then it skitters round them and strikes again, two or three times, and leaves. Parried, or caught rearing by a strong
  * attack, it is thrown back along its rock, writhing. One by its tail gets the tail's lash, a light blow that throws
@@ -133,7 +133,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      */
     static final int REAR_TICKS = 10, SNAP_REAR_TICKS = 10, SWARM_REAR_TICKS = 5, LUNGE_TICKS = 8, STRIKE_COOLDOWN = 80;
     /**
-     * The lunge (0.33.8, Taran's card "the head snaps out of the S, the body lunges after"): its body comes on after its
+     * The lunge (0.34.1, Taran's card "the head snaps out of the S, the body lunges after"): its body comes on after its
      * head at this pace (blocks a tick) for this many ticks, then skids to a stop: some four blocks in all. Its front
      * draws back down over this many ticks once the strike is over.
      */
@@ -227,7 +227,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     /** How much of the way to its new heading the drawn head turns each tick. */
     static final double HEAD_SNAP = 0.75;
 
-    // ------------------------------------------------------------------------------------------------ crawling (0.33.8)
+    // ------------------------------------------------------------------------------------------------ crawling (0.34.1)
     /** How far out from the rock the middle of its head rides (blocks): about half its height. */
     public static final double RIDE = 0.35;
     /**
@@ -318,7 +318,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private static final EntityDataAccessor<Byte> DATA_SURFACE = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.BYTE);
     /** The way its head points along its rock (the server's {@code forward}). */
     private static final EntityDataAccessor<Vector3f> DATA_FORWARD = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.VECTOR3);
-    /** The way out from its rock under its head (its crawl's, 0.33.8): its box sits on the rock that way. */
+    /** The way out from its rock under its head (its crawl's, 0.34.1): its box sits on the rock that way. */
     private static final EntityDataAccessor<Vector3f> DATA_UP = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.VECTOR3);
     /** What its strike, its lash or its drop is at (a point), for the client's drawing of its front and tail. */
     private static final EntityDataAccessor<Vector3f> DATA_AIM = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.VECTOR3);
@@ -342,7 +342,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private final DoubleSupplier rnd = () -> random.nextDouble();
     private int stateTicks, stateLength;
     private Vec3 forward = new Vec3(0, 0, 1);
-    // its crawl (0.33.8): on the server its head's, on the client only for the point under its head (footAt)
+    // its crawl (0.34.1): on the server its head's, on the client only for the point under its head (footAt)
     private final GiantCrawl crawl = new GiantCrawl(CRAWL);
     private boolean crawlSet, falling;
     @Nullable private LevelTerrain rockView;
@@ -365,6 +365,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private int lashCooldown;
     private int circleFlips;                 // CIRCLE: how many times it has turned round the other way
     private boolean dropOn;                  // REAR: it means to drop on them, not lunge
+    private boolean posed;                   // REAR: held coiled at where its aim was, for a picture (/remix skein state rear <ticks>)
     private boolean bitInDrop;               // DROP: it has bitten on the way down
     private int landedAt = -1;               // DROP: the state tick it landed on
     private int watched = -1;                // the player it watches (entity id), or -1
@@ -534,7 +535,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         Vector3f sf = entityData.get(DATA_FORWARD);
         if (!spine.on(trail)) spine.lay(trail);
         spine.sampleAll(SECTION_ENDS, 1.0, at);
-        // reared or striking (0.33.8), the boxes of its front go up with it, and its jaws' with its head: what is drawn
+        // reared or striking (0.34.1), the boxes of its front go up with it, and its jaws' with its head: what is drawn
         // there can be hit there (its watching lifts its head too little to count)
         frontPose(1.0F, SECTION_ENDS, at, head, false);
         for (int i = 0; i < SECTION_AT.length; i++) {
@@ -653,7 +654,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return !level.noCollision(who, slab);
     }
 
-    // ------------------------------------------------------------------------------------------------ moving (0.33.8)
+    // ------------------------------------------------------------------------------------------------ moving (0.34.1)
 
     /** The rock round it as its head feels it (never loading a chunk to read it). */
     private LevelTerrain rock() {
@@ -906,6 +907,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         stateTicks = 0;
         stateLength = length;
         if (s != REAR && s != LUNGE) atSwarm = false;
+        if (s != REAR) posed = false;
         if (s != JOURNEY) { journeyTo = null; journeyRift = null; }
         if (s != STILL && s != EAT) watch(null);
     }
@@ -1389,7 +1391,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     }
 
     /**
-     * Strikes at a player near, if any (0.33.8): dropping onto one below it as it clings to a ceiling or high on a wall;
+     * Strikes at a player near, if any (0.34.1): dropping onto one below it as it clings to a ceiling or high on a wall;
      * lashing its tail at one by its tail, not its head; else rearing into an S and lunging.
      */
     private boolean strikeAtPlayer() {
@@ -1488,6 +1490,11 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      */
     private void rear() {
         stopDead();
+        if (posed) {
+            // held for a picture: coiled at where its aim was, however its prey moves, then let down
+            if (stateTicks >= stateLength || getTarget() == null) { posed = false; settle(); }
+            return;
+        }
         Vec3 aim = strikeAim();
         if (aim == null) { settle(); return; }
         setAim(aim);
@@ -1578,7 +1585,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         boltFrom(t != null ? t.position() : position().add(forward), BOLT_MIN + random.nextDouble() * (BOLT_MAX - BOLT_MIN));
     }
 
-    // --- circling between strikes (0.33.8)
+    // --- circling between strikes (0.34.1)
 
     /** Round {@code t} it goes, the way it faces most, for a second or so; then it rears again. */
     private void startCircle(LivingEntity t) {
@@ -1622,7 +1629,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         pace = CIRCLE_PACE;
     }
 
-    // --- its tail's lash (0.33.8)
+    // --- its tail's lash (0.34.1)
 
     /** Whether {@code t} is by its tail and not its head: within {@link #LASH_REACH} of its back half, clear of its jaws. */
     private boolean byTail(LivingEntity t) {
@@ -1691,7 +1698,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         }
     }
 
-    // --- its drop (0.33.8)
+    // --- its drop (0.34.1)
 
     /**
      * A player it can drop on now (Taran's card): it clings to a ceiling or a wall, and they stand below its head
@@ -1759,7 +1766,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         if (stateTicks - landedAt >= DROP_DAZE) afterStrike(t != null ? t.position() : null);
     }
 
-    // --- watching (0.33.8)
+    // --- watching (0.34.1)
 
     /** The player it watches: the nearest within {@link #WATCH_RANGE} it can see that it hunts (out of the refuge), or null. */
     @Nullable
@@ -1781,7 +1788,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         if (entityData.get(DATA_WATCH) != watched) entityData.set(DATA_WATCH, watched);
     }
 
-    // --- its front off the rock (0.33.8)
+    // --- its front off the rock (0.34.1)
 
     /**
      * Both sides alike, once a tick (the client from the state the server sends): what its front is doing
@@ -2355,7 +2362,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         tag.putFloat("ForwardX", (float) forward.x);
         tag.putFloat("ForwardY", (float) forward.y);
         tag.putFloat("ForwardZ", (float) forward.z);
-        // its rock's way out (0.33.8), so its crawl is set down again on the same side of the rock
+        // its rock's way out (0.34.1), so its crawl is set down again on the same side of the rock
         Vec3 u = up();
         tag.putFloat("UpX", (float) u.x);
         tag.putFloat("UpY", (float) u.y);
@@ -2483,6 +2490,8 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
             case REAR, LUNGE -> {
                 if (who == null || !huntable(who)) return false;
                 startStrike(who, s == REAR ? rear : REAR_TICKS, false);
+                // a rear for a picture: held at where they were, and let down after, no lunge
+                posed = s == REAR && ticks > 0 && rear > REAR_TICKS;
             }
             case CIRCLE -> {
                 if (who == null || !huntable(who)) return false;
