@@ -322,12 +322,27 @@ public final class Network {
     /**
      * Whether the block at (x, y, z) hangs right under one of the Blue Reaches' bridges (0.33.5): the block over it is
      * the rock of a natural bridge, of a crossing's arch where it spans the rift, or of a tunnel's arch over a noise
-     * rift ({@link #bridgeRock}). The glow vines hang fewer and shorter there (Taran's card: "A few short strands").
+     * rift ({@link #bridgeBlock}). The glow vines hang fewer and shorter there (Taran's card: "A few short strands").
      */
     public boolean underBridge(int x, int y, int z) {
-        if (Terrain.BLUE >= shape.layerCount || !hasPlan(Terrain.BLUE) || shape.layerAt(y + 1) != Terrain.BLUE) return false;
-        return bridgeRock(layer(column(x, z), Terrain.BLUE), x, y + 1, z) > 0;
+        return bridgeBlock(x, y + 1, z);
     }
+
+    /**
+     * Whether the block at (x, y, z) is one of the Blue Reaches' bridges' rock ({@link #bridgeRock}), or within
+     * {@link #BRIDGE_PAD} of it: the 8-block interpolation leaves a deck's top or an arch's underside a block off the
+     * bridge's own shape here and there. Since 0.33.7 no shelf vine stands on such a block or hangs from one (the long
+     * climbing vines that hung past every arch, from the rock over its deck down to the floor under it, were the last
+     * of the bridges' long curtains): where one hung from a bridge down past a lip, a lichen streak climbs the rock under
+     * the lip instead.
+     */
+    public boolean bridgeBlock(int x, int y, int z) {
+        if (Terrain.BLUE >= shape.layerCount || !hasPlan(Terrain.BLUE) || shape.layerAt(y) != Terrain.BLUE) return false;
+        return bridgeRock(layer(column(x, z), Terrain.BLUE), x, y, z) > -BRIDGE_PAD;
+    }
+
+    /** How near a bridge's own rock a block counts as the bridge's ({@link #bridgeBlock}), in blocks. */
+    static final double BRIDGE_PAD = 1.5;
 
     /**
      * The bridges' own rock at a block (positive inside), as {@link #mustStay} lays it: the natural bridges, the ledge
