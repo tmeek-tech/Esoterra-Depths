@@ -46,6 +46,13 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue playerMotion, climbMotion, eatMotion, airMotion, idleMotion, flinchMotion;
     public final ForgeConfigSpec.DoubleValue playerMotionScale;
     public final ForgeConfigSpec.EnumValue<Landing> landingMotion;
+    /**
+     * A sword or an axe swings through plants instead of cutting them, and only a sneaking click cuts one
+     * (client.combat.SwingClient; Taran 2026-12-03).
+     */
+    public final ForgeConfigSpec.BooleanValue swingThroughPlants;
+    /** The plants a blade passes through throw off a few bits and rustle (client.combat.PlantRustle, 0.35.8). */
+    public final ForgeConfigSpec.BooleanValue plantRustle;
 
     /** How a player lands from a drop in third person ({@code landing}). */
     public enum Landing {
@@ -124,6 +131,11 @@ public final class ERClientConfig {
                 "rest (a server with bodies turned off lets it puff away as a mob's).").define("playerRagdolls", true);
         deathView = b.comment("When you die the view pulls back from your eyes to watch your body fall, and stays on it until you respawn.")
                 .define("deathView", true);
+        swingThroughPlants = b.comment("A sword or an axe swings through grass, flowers, ferns, crops, vines, lichen and other plants instead of",
+                "cutting them, so a click at a mob behind them is always a swing. Sneak and click to cut a plant. Turned off, a click",
+                "cuts the plant under the crosshair whenever no creature is in the swing's reach, as before 0.35.8.").define("swingThroughPlants", true);
+        plantRustle = b.comment("The plants a blade passes through throw off a few bits of leaf the way it went, with a soft rustle; the plants",
+                "stay whole. Your swings, other players' and armed mobs', and the ring of an axe's slam.").define("plantRustle", true);
         b.pop();
         b.comment("How players move as seen in third person (yourself in F5, and everyone else): first person is never changed.").push("players");
         playerMotion = b.comment("Players move naturally, as the armed mobs do: their weight shifts as they walk and turn, arms swing with",

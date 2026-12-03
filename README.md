@@ -559,6 +559,14 @@ strength (vanilla's charge bar is gone for these weapons). A strong attack that 
 rears to strike stops the strike and leaves it reeling. Marks under the crosshair show the chain and the cooldown. A
 press on a block the weapon is meant for (an axe on wood, a sword on a cobweb) with nothing in reach mines it as ever.
 
+**Through plants** (0.35.8): a sword or an axe swings through grass, flowers, ferns, crops, saplings, mushrooms,
+vines, lichen, hanging roots and kelp (the caves' own plants and other mods' too) instead of cutting them, so a press
+at a mob walking up behind them is always a swing, and the blow goes on through to it. Sneak and press to cut a plant.
+Plants you can stand on or bump into (a lily pad, an azalea, the dripleaf's leaf, bamboo) stop a blade as rock does,
+and a press still clears a cobweb. The plants a blade passes through throw off a few bits of leaf the way it went, with
+a soft rustle, and stay whole: your swings, other players' and armed mobs', and an axe slam's ring. Both can be turned
+off in the client settings (`swingThroughPlants`, `plantRustle`).
+
 A sword **guards** on right click (when the other hand's own use, a shield or food, doesn't take the click): a guard
 takes two thirds off a blow from the front and halves its push, and blocks arrows from the front. Raised just before a
 blow lands, it **parries**: the attacker is thrown back a step and reels, a parried arrow flies back, and the sword
