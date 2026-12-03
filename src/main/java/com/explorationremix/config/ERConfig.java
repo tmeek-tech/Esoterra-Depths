@@ -57,6 +57,8 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     // 0.33.3: the Nether's quartz veins (nether), read when a server starts; 0.33.9: Create's layered stone bands out.
     public final ForgeConfigSpec.BooleanValue netherCreateBands, netherQuartzVeins, netherQuartzScatter;
+    // 0.34.6: nether gravel in place of the Nether's gravel (nether.gravel), read as each chunk generates
+    public final ForgeConfigSpec.BooleanValue netherGravel;
     public final ForgeConfigSpec.IntValue resetChangesPerTick;
     // 0.18.0: vanilla's hostile mobs in groups (creature.groups), read while the server runs.
     public final ForgeConfigSpec.BooleanValue mobGroupsEnabled;
@@ -401,6 +403,10 @@ public final class ERConfig {
         netherQuartzScatter = b.comment("Keep vanilla's scattered nether quartz ore as well as the veins. Off: quartz comes in the veins alone",
                         "(with quartzVeins off, vanilla's scattered quartz always stays).")
                 .define("quartzScatter", false);
+        netherGravel = b.comment("Nether gravel (gravel in netherrack's reds that falls like gravel and burns forever like netherrack) wherever",
+                        "the Nether's generation, or any mod's in it, makes gravel: the beaches by the lava sea, the patches in basalt",
+                        "deltas and soul sand valleys, and the blobs through the netherrack. Off: the Nether keeps vanilla's gravel.")
+                .define("gravel", true);
         b.pop();
     }
 
