@@ -11,7 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The Upper Caves' crickets (0.20.9): the chorus plays only well underground and is softer in a tight tunnel than in a
  * big cave; a cricket near you goes quiet the moment you come within a few blocks (Taran's card pick: "Yes, it goes
- * quiet"), stays quiet while you linger near it, and sings again once you have kept away for a few seconds.
+ * quiet"), stays quiet while you linger near it, and sings again once you have kept away for a few seconds. Leaving a
+ * cricket cave (0.37.0, Taran: "Make cricket noises quieter before they cut out completely when you leave lush caves"),
+ * the crickets fade as you walk off, over a few seconds' walk rather than two seconds at the cave's edge.
  */
 class UpperCaveSoundsTest {
     /** A player walking, in blocks a tick (4.3 blocks a second). */
@@ -117,5 +119,143 @@ class UpperCaveSoundsTest {
         assertEquals(Change.MAY_SING, h.tick(12));
         // and once it sings, coming close again quiets it again
         assertEquals(Change.FELL_QUIET, h.tick(6));
+    }
+
+    // ============================================================================================== leaving a cricket cave
+
+    /**
+     * The chorus's volume a tick at a time for a player walking {@code inside} ticks through a cricket cave up to its edge
+     * at x = 0, then along a path out of it.
+     */
+    private static float[] walk(int inside, double[] outPath) {
+        UpperCaveSounds.Trail trail = new UpperCaveSounds.Trail();
+        float level = 0;
+        float[] out = new float[outPath.length];
+        for (int t = 0; t < inside; t++) level = UpperCaveSounds.follow(level, trail.tick((t - inside) * WALK, 40, 0, 1));
+        for (int t = 0; t < outPath.length; t++) {
+            // past the cave's edge at x = 0 the crickets are nothing where the player stands alone
+            double x = outPath[t];
+            level = UpperCaveSounds.follow(level, trail.tick(x, 40, 0, x <= 0 ? 1 : 0));
+            out[t] = level;
+        }
+        return out;
+    }
+
+    private static double[] walkingOff(int ticks, double speed) {
+        double[] p = new double[ticks];
+        for (int t = 0; t < ticks; t++) p[t] = (t + 1) * speed;
+        return p;
+    }
+
+    private static int firstBelow(float[] levels, double v) {
+        for (int t = 0; t < levels.length; t++) if (levels[t] < v) return t;
+        return -1;
+    }
+
+    private static double db(double v) { return 20 * Math.log10(v); }
+
+    @Test
+    void theCricketsCarrySofterWithEveryBlock() {
+        assertEquals(1, UpperCaveSounds.carry(0), 1e-6, "full where they were heard at their loudest");
+        float last = 1;
+        for (double d = 0.5; d < UpperCaveSounds.CARRY; d += 0.5) {
+            float c = UpperCaveSounds.carry(d);
+            assertTrue(c < last && c > 0, "softer with every step: " + d);
+            last = c;
+        }
+        assertEquals(0, UpperCaveSounds.carry(UpperCaveSounds.CARRY));
+        assertEquals(0, UpperCaveSounds.carry(500));
+        assertEquals(0, UpperCaveSounds.carry(Double.NaN));
+        // about 10 dB down 10 blocks out, and gone to the ear (30 dB down) about 20 blocks out
+        assertEquals(-10.6, db(UpperCaveSounds.carry(10)), 1);
+        assertEquals(-28.6, db(UpperCaveSounds.carry(20)), 1.5);
+    }
+
+    @Test
+    void walkingOutOfACaveTheyFadeOverAFewSeconds() {
+        float[] levels = walk(200, walkingOff(400, WALK));
+        // before, the chorus was half gone a second past the edge and gone in two; the crickets close by stopped at once
+        int down10 = firstBelow(levels, 0.316), down20 = firstBelow(levels, 0.1), down30 = firstBelow(levels, 0.0316), gone = firstBelow(levels, 0.001);
+        assertTrue(down10 >= 40 && down10 <= 60, "10 dB down two or three seconds out: " + down10);
+        assertTrue(down20 >= 65 && down20 <= 85, "20 dB down after three or four: " + down20);
+        assertTrue(down30 >= 85 && down30 <= 105, "30 dB down after four or five: " + down30);
+        assertTrue(gone > down30 && gone * WALK <= UpperCaveSounds.CARRY + 1, "then gone, by the time the trail runs out: " + gone);
+        // evenly: never more than a dB and a half a tick while it can still be heard
+        for (int t = 1; t < levels.length && levels[t] > 0.0316; t++)
+            assertTrue(db(levels[t] / levels[t - 1]) > -1.5, "a drop at tick " + t + ": " + levels[t - 1] + " -> " + levels[t]);
+    }
+
+    @Test
+    void runningOutTheyStillFadeEvenly() {
+        // a sprint, then flying in creative: the chorus falls as fast as it may and no faster
+        for (double speed : new double[]{0.28, 0.55, 2.0}) {
+            float[] levels = walk(200, walkingOff(400, speed));
+            int gone = firstBelow(levels, 0.001);
+            assertTrue(gone >= 35, "not cut short at " + speed + " blocks a tick: " + gone);
+            for (int t = 1; t < levels.length && levels[t] > 0.0316; t++)
+                assertTrue(db(levels[t] / levels[t - 1]) > -1.5, "a drop at tick " + t + " at " + speed + " blocks a tick");
+        }
+    }
+
+    @Test
+    void standingJustOutsideTheyPlayOn() {
+        double[] path = new double[600];
+        for (int t = 0; t < path.length; t++) path[t] = Math.min(2, (t + 1) * WALK);
+        float[] levels = walk(200, path);
+        for (int t = 0; t < levels.length; t++)
+            assertTrue(levels[t] >= UpperCaveSounds.carry(2 + WALK) - 1e-6, "two blocks out, nearly as loud as inside: tick " + t + " " + levels[t]);
+        // and along the cave's ragged edge, in and out of it, they hardly change
+        for (int t = 0; t < path.length; t++) path[t] = (t / 7 % 2 == 0) ? 0.3 : -0.3;
+        levels = walk(200, path);
+        for (float l : levels) assertTrue(l > 0.9F, "along the edge: " + l);
+    }
+
+    @Test
+    void aStepBackInBringsThemUpAgain() {
+        // ten blocks out, then back in
+        double[] path = new double[200];
+        for (int t = 0; t < path.length; t++) path[t] = t < 47 ? (t + 1) * WALK : Math.max(-3, 10 - (t - 46) * WALK);
+        float[] levels = walk(200, path);
+        assertTrue(levels[46] < 0.35F && levels[46] > 0.25F, "about 10 dB down ten blocks out: " + levels[46]);
+        int back = -1;
+        for (int t = 47; t < path.length; t++) if (path[t] <= 0) { back = t; break; }
+        assertTrue(back > 0);
+        for (int t = 47; t < back; t++) assertTrue(levels[t] >= levels[t - 1] - 1e-6, "louder coming back: tick " + t);
+        assertEquals(1, levels[Math.min(path.length - 1, back + 20)], 1e-6, "full again within a second of stepping back in");
+    }
+
+    @Test
+    void cutShortTheyFallAwayEvenlyInAboutTwoSeconds() {
+        // a dive, a teleport: from full, nothing at once
+        float level = 1;
+        int t = 0;
+        while (level > 0 && t < 200) {
+            float next = UpperCaveSounds.follow(level, 0);
+            if (level > 0.1F) assertTrue(db(next / level) > -1.0, "even, no more than a dB a tick: " + level + " -> " + next);
+            level = next;
+            t++;
+        }
+        assertTrue(t >= 38 && t <= 50, "gone in about two seconds: " + t);
+        // and they come in over two seconds, as the biomes' loops do
+        level = 0;
+        for (t = 0; level < 1; t++) level = UpperCaveSounds.follow(level, 1);
+        assertTrue(t == 40 || t == 41, "in over two seconds: " + t);
+    }
+
+    @Test
+    void theTrailKeepsToTheLoudestSpot() {
+        UpperCaveSounds.Trail trail = new UpperCaveSounds.Trail();
+        assertEquals(0, trail.tick(0, 40, 0, 0), "nothing before a cricket cave is ever heard");
+        assertEquals(1, trail.tick(0, 40, 0, 1), 1e-6);
+        // half as loud a spot (one of the pack's caves near its mouth) a block on: what carries from the full spot wins
+        assertEquals(UpperCaveSounds.carry(1), trail.tick(1, 40, 0, 0.5F), 1e-6);
+        // a cave wherever it is loud enough becomes the spot that carries
+        assertEquals(0.5F, trail.tick(25, 40, 0, 0.5F), 1e-6);
+        assertEquals(0.5F * UpperCaveSounds.carry(5), trail.tick(30, 40, 0, 0), 1e-6);
+        // far off, nothing carries; and cleared (a new world, another dimension), nothing is left to
+        assertEquals(0, trail.tick(100, 40, 0, 0));
+        trail.tick(0, 40, 0, 1);
+        trail.clear();
+        assertEquals(0, trail.tick(1, 40, 0, 0));
     }
 }
