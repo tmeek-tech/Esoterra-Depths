@@ -25,9 +25,11 @@ public class StoneChestBlockEntity extends ChestBlockEntity {
         super(EREntities.STONE_CHEST_TILE.get(), pos, state);
     }
 
+    /** The chest's own name, by its stone ("Stone Chest", "Blackstone Chest", ...). */
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("container." + ExplorationRemix.MOD_ID + ".stone_chest");
+        return getBlockState().getBlock() instanceof StoneChestBlock b ? b.title(false)
+                : Component.translatable("container." + ExplorationRemix.MOD_ID + ".stone_chest");
     }
 
     /** The client's tick: the lid slides on toward where it should be. */

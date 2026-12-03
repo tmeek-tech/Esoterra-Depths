@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "explorationremix:stone_chest",
+    "explorationremix:blackstone_chest",
+    "explorationremix:nether_brick_chest",
+    "explorationremix:purpur_chest",
+    "explorationremix:sandstone_chest"
+  ]
+}

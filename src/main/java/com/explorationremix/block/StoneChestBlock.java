@@ -5,6 +5,7 @@ import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.CompoundContainer;
@@ -36,12 +37,30 @@ import java.util.Optional;
  * one long lid ("Yes, like wooden ones").
  *
  * <p>A vanilla chest in all else: its 27 slots and loot table, a double chest's 54, hoppers, comparators, the sneak that
- * keeps two apart. Its lid slides rather than lifting, so a block over it never keeps it shut. Drawn by
- * client.render.StoneChestRenderer; its sounds are its own (ChestSoundMixin sends vanilla's chest sounds here).
+ * keeps two apart, the piglins it angers. Its lid slides rather than lifting, so a block over it never keeps it shut.
+ * Drawn by client.render.StoneChestRenderer; its sounds are its own (ChestSoundMixin sends vanilla's chest sounds here).
+ *
+ * <p>The themed chests (2026-12-02: blackstone, nether brick, purpur and sandstone, registry.ERBlocks) are this chest in
+ * other stones: the same block with its own models and names, by its own id, and its own pitch for the lid's grind.
+ * Two chests join only when both are the same stone, as vanilla's chest never joins a trapped chest.
  */
 public class StoneChestBlock extends ChestBlock {
-    public StoneChestBlock(Properties props) {
+    /** The lid's grind's pitch, about which each play wavers: lower for the dark stones, higher for the light. */
+    private final float pitch;
+
+    public StoneChestBlock(Properties props, float pitch) {
         super(props, () -> EREntities.STONE_CHEST_TILE.get());
+        this.pitch = pitch;
+    }
+
+    /** The chest's id (stone_chest, blackstone_chest, ...), which names its models and its words. */
+    public String id() {
+        return BuiltInRegistries.BLOCK.getKey(this).getPath();
+    }
+
+    /** The chest's name on its screen, or a double chest's ("Large ..."). */
+    public Component title(boolean large) {
+        return Component.translatable("container." + ExplorationRemix.MOD_ID + "." + id() + (large ? "_double" : ""));
     }
 
     @Override
@@ -89,7 +108,8 @@ public class StoneChestBlock extends ChestBlock {
                 public Component getDisplayName() {
                     if (first.hasCustomName()) return first.getDisplayName();
                     if (second.hasCustomName()) return second.getDisplayName();
-                    return Component.translatable("container." + ExplorationRemix.MOD_ID + ".stone_chest_double");
+                    return first.getBlockState().getBlock() instanceof StoneChestBlock b ? b.title(true)
+                            : Component.translatable("container." + ExplorationRemix.MOD_ID + ".stone_chest_double");
                 }
             });
         }
@@ -107,7 +127,7 @@ public class StoneChestBlock extends ChestBlock {
 
     /**
      * The lid's grind as it slides open, or its grind and thud as it slides shut: from the middle of the chest (a double
-     * chest's, from its right half, as vanilla's), a little lower and slower in turn.
+     * chest's, from its right half, as vanilla's), a little lower and slower in turn, about the chest's own pitch.
      */
     public static void playSound(Level level, BlockPos pos, BlockState state, boolean open) {
         ChestType type = state.getValue(TYPE);
@@ -118,7 +138,8 @@ public class StoneChestBlock extends ChestBlock {
             x += d.getStepX() * 0.5;
             z += d.getStepZ() * 0.5;
         }
+        float pitch = state.getBlock() instanceof StoneChestBlock b ? b.pitch : 1.0F;
         level.playSound(null, x, y, z, open ? ERSounds.STONE_CHEST_OPEN.get() : ERSounds.STONE_CHEST_CLOSE.get(), SoundSource.BLOCKS,
-                0.7F, 0.92F + level.random.nextFloat() * 0.12F);
+                0.7F, pitch * (0.92F + level.random.nextFloat() * 0.12F));
     }
 }

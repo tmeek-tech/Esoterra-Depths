@@ -158,10 +158,12 @@ public final class DeepWorldInstaller {
                     cfg.upperWormTunnels.get());
             terrain.upperPieces = false;
             merging = shapes.merging();
-            DeepWorld.setUpper(null, shapes, new PlantCaves(seed), oracle);
-            ExplorationRemix.LOGGER.info("Upper Caves from noise: warrens {}, rifts {}, halls {}, sinkholes {}, worm tunnels {}, merged with the pack's caves {}, kept off Tectonic's rivers {}, warrens kept off the sea {}",
+            // the plant caves keep off Tectonic's rivers too, whether or not the shapes do
+            PlantCaves plants = new PlantCaves(seed, cfg.upperPlantCavesInRivers.get() ? null : rivers);
+            DeepWorld.setUpper(null, shapes, plants, oracle);
+            ExplorationRemix.LOGGER.info("Upper Caves from noise: warrens {}, rifts {}, halls {}, sinkholes {}, worm tunnels {}, merged with the pack's caves {}, kept off Tectonic's rivers {}, plant caves kept off them {}, warrens kept off the sea {}",
                     shapes.warrens, shapes.rifts, shapes.halls, shapes.sinkholes, shapes.wormTunnels, shapes.merging(), shapes.keepOffRivers(),
-                    shapes.keepOffSeas());
+                    plants.keepsOffRivers(), shapes.keepOffSeas());
         } else {
             DeepWorld.setUpper(upperOn ? new Entrances(seed, currentMin, oracle) : null, upperOn ? new PlantCaves(seed) : null, oracle);
         }
