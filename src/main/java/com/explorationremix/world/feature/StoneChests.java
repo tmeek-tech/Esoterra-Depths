@@ -40,7 +40,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * in pyramids with sandstone chests ... Also replace chests in ocean ruins with either stone or sandstone chests"):
  * a bastion's are blackstone chests, a Nether fortress's nether brick ones, an end city's (its ship's too) purpur ones,
  * a desert pyramid's sandstone ones, and an ocean ruin's the chest of the stone it is built of, sandstone in a warm
- * ruin and (0.35.4, Taran's card: "By ruin, new mossy chest in cold") mossy stone bricks in a cold one.
+ * ruin and (0.35.4, Taran's card: "By ruin, new mossy chest in cold") mossy stone bricks in a cold one. A jungle
+ * temple's are mossy stone brick chests too (0.36.3, Taran: "Can you have jungle temples and dungeons use mossy stone
+ * brick chests?"), and so are a dungeon's, which the dungeon feature itself places ({@link #dungeonChest}).
  *
  * <p>These are vanilla's structures, built from their own pieces and templates; as each chunk of one is built
  * (StructureStartMixin, round its pieces, as its rune stones are set), every wooden chest its pieces placed there
@@ -48,14 +50,16 @@ import java.util.concurrent.atomic.AtomicLong;
  * ("Each place's own loot"), or its items, and its name. A double chest's halves both turn, each in its own chunk, so
  * they stay one chest. The chests are those the structure itself placed, the chunk's wooden chests after its pieces
  * less those before them (not those inside its pieces' outlines: a desert pyramid's treasure room lies under its
- * piece's, and a dungeon's chest made before a structure may lie inside one). The Galleries' ruins place theirs as they
- * are built (GalleriesRuinsFeature).
+ * piece's, and a chest made before a structure may lie inside one). The Galleries' ruins place theirs as they are
+ * built (GalleriesRuinsFeature).
  */
 public final class StoneChests {
     private StoneChests() {}
 
     /** For the rig: the wooden chests made stone, by the chest's id. */
     private static final Map<String, AtomicLong> SWAPPED = new ConcurrentHashMap<>();
+    /** For the rig: the dungeons' chests placed as mossy stone brick chests. */
+    private static final AtomicLong DUNGEON_CHESTS = new AtomicLong();
 
     /**
      * The structure being built in a chunk on this thread: the chest its wooden chests become, and the wooden chests in
@@ -90,6 +94,17 @@ public final class StoneChests {
     }
 
     /**
+     * The chest a dungeon sets for its loot (MonsterRoomFeatureMixin): a mossy stone brick chest in place of the wooden
+     * one (0.36.3), faced as vanilla faces it, then given the dungeon's loot table and seed as the wooden one would be.
+     * The dungeon's randomness is used just as before, so the room and its loot are the same but for the chest.
+     */
+    public static BlockState dungeonChest(BlockState chest) {
+        if (!chest.is(Blocks.CHEST)) return chest;
+        DUNGEON_CHESTS.incrementAndGet();
+        return ERBlocks.MOSSY_STONE_BRICK_CHEST.get().defaultBlockState();
+    }
+
+    /**
      * The chest a structure's wooden chests become, or null where they stay wooden. The structures built by their own
      * code go by their type (a datapack's pyramid of the desert pyramid's type is a pyramid too); a jigsaw structure,
      * built from templates, goes by its name.
@@ -100,6 +115,7 @@ public final class StoneChests {
         if (type == StructureType.FORTRESS) return ERBlocks.NETHER_BRICK_CHEST.get();
         if (type == StructureType.END_CITY) return ERBlocks.PURPUR_CHEST.get();
         if (type == StructureType.DESERT_PYRAMID) return ERBlocks.SANDSTONE_CHEST.get();
+        if (type == StructureType.JUNGLE_TEMPLE) return ERBlocks.MOSSY_STONE_BRICK_CHEST.get();
         if (type == StructureType.OCEAN_RUIN && s instanceof OceanRuinStructure ruin)
             return (ruin.biomeTemp == OceanRuinStructure.Type.WARM ? ERBlocks.SANDSTONE_CHEST : ERBlocks.MOSSY_STONE_BRICK_CHEST).get();
         if (type != StructureType.JIGSAW) return null;
@@ -129,5 +145,10 @@ public final class StoneChests {
         Map<String, Long> out = new TreeMap<>();
         SWAPPED.forEach((k, v) -> out.put(k, v.get()));
         return out;
+    }
+
+    /** For the rig: how many dungeons' chests were placed as mossy stone brick chests since the server started. */
+    public static long dungeonChests() {
+        return DUNGEON_CHESTS.get();
     }
 }

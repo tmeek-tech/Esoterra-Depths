@@ -305,7 +305,8 @@ public final class ERBlocks {
                     .strength(0.8F), 1.1F));
     /**
      * Mossy stone bricks, moss grown over its lid and down its box: the cold ocean ruins' (0.35.4, Taran's ocean ruins
-     * card: "By ruin, new mossy chest in cold"; the warm ruins' are sandstone chests).
+     * card: "By ruin, new mossy chest in cold"; the warm ruins' are sandstone chests), and the jungle temples' and the
+     * dungeons' (0.36.3, Taran: "Can you have jungle temples and dungeons use mossy stone brick chests?").
      */
     public static final RegistryObject<Block> MOSSY_STONE_BRICK_CHEST = block("mossy_stone_brick_chest", () -> new StoneChestBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
