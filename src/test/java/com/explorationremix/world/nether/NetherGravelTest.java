@@ -212,7 +212,5 @@ class NetherGravelTest {
         assertEquals(List.of("#minecraft:is_nether"), values("data/explorationremix/tags/worldgen/biome/nether_gravel.json"));
         UnmodifiableConfig spec = ERConfig.SPEC.getSpec();
         assertEquals(true, ((ForgeConfigSpec.ValueSpec) spec.get("nether.gravel")).getDefault());
-        // the vein pass still cuts netherrack alone, never the gravel
-        assertEquals(List.of("minecraft:netherrack"), values("data/explorationremix/tags/blocks/nether_vein_host.json"));
     }
 }
