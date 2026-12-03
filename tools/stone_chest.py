@@ -1139,7 +1139,7 @@ THEME_LOOKS = {
         # C: weathered: plain cut sandstone, worn, cracked and chipped
         "weathered": _ss(name="weathered", box="cut", lid="cut", cracks=True),
     },
-    # the cold ocean ruins' (0.35.1): mossy stone bricks
+    # the cold ocean ruins' (0.35.4): mossy stone bricks
     "mossy_stone_brick_chest": {
         "mossy": MOSSY_STONE_BRICK,
     },

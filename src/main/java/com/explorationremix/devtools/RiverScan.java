@@ -1,6 +1,7 @@
 package com.explorationremix.devtools;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.DeepBiomes;
 import com.explorationremix.world.terrain.RiverField;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,7 +40,9 @@ import java.util.TreeMap;
  *     <li>{@code scan [radius]} (chunks, default 6): in the loaded chunks, the river's open space and what is in it under
  *     its water line (water, dry air, rock) and over it, our open space in it on each side of the water line and the
  *     places where it opens into a river over it (ways in), our open space under the water line by its distance from the
- *     river, the biomes in the river (our shapes', lush caves), and Tectonic's river lanterns in our caves;</li>
+ *     river, the biomes in the river (our shapes', the plant caves', the most common), glow lichen in it, Tectonic's river
+ *     lanterns in our caves, the plant caves' open space near the rivers by its distance from them, and the lush caves'
+ *     plants in the rivers and in their walls;</li>
  *     <li>{@code at <x> <y> <z>}: one column from 8 over y to 8 under it, as the world has it and as the shapes and the
  *     river field read it.</li>
  * </ul>
@@ -136,8 +140,9 @@ public final class RiverScan {
         int px = (int) Math.floor(at.x), pz = (int) Math.floor(at.z);
         int top0 = f.waterTop();
         long river = 0, rUnkept = 0, wWater = 0, wAir = 0, wStone = 0, wOther = 0, aAir = 0, aStone = 0, aOther = 0;
-        long oursUnder = 0, oursOver = 0, seamsUnder = 0, rOurBiome = 0, rPlantBiome = 0;
-        long[] oursAt = new long[RiverField.REACH + 2];
+        long oursUnder = 0, oursOver = 0, seamsUnder = 0, rOurBiome = 0, rPlantBiome = 0, rGlowLichen = 0, rLush = 0, wallLush = 0;
+        long[] oursAt = new long[RiverField.REACH + 2], plantsAt = new long[RiverField.REACH + 2];
+        Map<String, Long> rBiomes = new HashMap<>();
         long lanternsOurs = 0, lanternsRiver = 0, chunks = 0;
         List<int[]> drySpots = new ArrayList<>(), stoneSpots = new ArrayList<>(), nearSpots = new ArrayList<>(), waySpots = new ArrayList<>();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -154,6 +159,10 @@ public final class RiverScan {
                         if (d > RiverField.REACH) continue;
                         BlockState s = ch.getBlockState(m.set(x, y, z));
                         boolean under = y <= top0, ours = shapes.openKind(x, y, z) >= 0 && !solid(s);
+                        if (lushPlant(s)) {
+                            if (d == 0) rLush++;
+                            else if (d <= 2) wallLush++;
+                        }
                         if (d == 0) {
                             river++;
                             if (shapes.openUnkept(x, y, z)) rUnkept++;
@@ -177,11 +186,14 @@ public final class RiverScan {
                                 }
                             }
                             if (s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) lanternsRiver++;
+                            if (s.is(Blocks.GLOW_LICHEN)) rGlowLichen++;
                             Holder<Biome> bm = level.getBiome(m);
-                            if (bm.unwrapKey().map(k -> k.location().getNamespace().equals("explorationremix")).orElse(false)) rOurBiome++;
-                            else if (bm.is(Biomes.LUSH_CAVES)) rPlantBiome++;
+                            rBiomes.merge(bm.unwrapKey().map(k -> k.location().toString()).orElse("?"), 1L, Long::sum);
+                            if (plant(bm)) rPlantBiome++;
+                            else if (bm.unwrapKey().map(k -> k.location().getNamespace().equals("explorationremix")).orElse(false)) rOurBiome++;
                             continue;
                         }
+                        if (!solid(s) && plant(level.getBiome(m))) plantsAt[Math.min((int) Math.ceil(d), plantsAt.length - 1)]++;
                         if (ours) {
                             if (s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) lanternsOurs++;
                             if (!under) continue;
@@ -202,8 +214,15 @@ public final class RiverScan {
                 + "rock fallen away beside them under the water line %d", oursUnder, oursOver, ways, seamsUnder));
         b.append("\nOur open space under the water line by its distance from a river (blocks):");
         for (int k = 1; k < oursAt.length; k++) b.append(String.format(Locale.ROOT, " %d:%d", k, oursAt[k]));
-        b.append(String.format(Locale.ROOT, "\nIn the rivers: our shapes' biomes %d, lush caves %d; Tectonic's chains and lanterns %d in the rivers, %d in our open space near them",
-                rOurBiome, rPlantBiome, lanternsRiver, lanternsOurs));
+        b.append(String.format(Locale.ROOT, "\nIn the rivers: our shapes' biomes %d, plant caves (lush caves, the Frost Fern Grotto) %d; glow lichen %d; "
+                + "Tectonic's chains and lanterns %d in the rivers, %d in our open space near them", rOurBiome, rPlantBiome, rGlowLichen, lanternsRiver, lanternsOurs));
+        b.append(String.format(Locale.ROOT, "\nLush caves' plants (moss, azaleas, dripleaf, glow berries, spore blossoms): %d in the rivers, %d in their walls, "
+                + "floors and roofs (2 blocks)", rLush, wallLush));
+        b.append("\nThe rivers' biomes:");
+        rBiomes.entrySet().stream().sorted((p, q) -> Long.compare(q.getValue(), p.getValue())).limit(8)
+                .forEach(e -> b.append(String.format(Locale.ROOT, " %s %d;", e.getKey(), e.getValue())));
+        b.append("\nPlant caves' open space near the rivers by its distance from one (blocks):");
+        for (int k = 1; k < plantsAt.length; k++) b.append(String.format(Locale.ROOT, " %d:%d", k, plantsAt[k]));
         nearest(b, "dry under the water line", drySpots, px, pz);
         nearest(b, "rock under the water line", stoneSpots, px, pz);
         nearest(b, "ours within " + (int) UpperShapes.RIVER_KEEP + " under the water line", nearSpots, px, pz);
@@ -243,6 +262,21 @@ public final class RiverScan {
         }
         b.append("\n").append(what).append(":");
         for (int[] p : picked) b.append(String.format(Locale.ROOT, " %d %d %d;", p[0], p[1], p[2]));
+    }
+
+    /**
+     * A plant of the lush caves' features: moss, azaleas, dripleaf, glow berries and spore blossoms (not rooted dirt or
+     * roots, which the mod's own soil and warrens have too).
+     */
+    private static boolean lushPlant(BlockState s) {
+        return s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.MOSS_CARPET) || s.is(Blocks.CAVE_VINES) || s.is(Blocks.CAVE_VINES_PLANT)
+                || s.is(Blocks.AZALEA) || s.is(Blocks.FLOWERING_AZALEA) || s.is(Blocks.AZALEA_LEAVES) || s.is(Blocks.FLOWERING_AZALEA_LEAVES)
+                || s.is(Blocks.BIG_DRIPLEAF) || s.is(Blocks.BIG_DRIPLEAF_STEM) || s.is(Blocks.SMALL_DRIPLEAF) || s.is(Blocks.SPORE_BLOSSOM);
+    }
+
+    /** A plant cave's biome: lush caves or the Frost Fern Grotto. */
+    private static boolean plant(Holder<Biome> b) {
+        return b.is(Biomes.LUSH_CAVES) || b.unwrapKey().map(k -> k.location().equals(DeepBiomes.FROST_FERN_GROTTO)).orElse(false);
     }
 
     /** One column as the world has it and as the shapes and the river field read it. */
