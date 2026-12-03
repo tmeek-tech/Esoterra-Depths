@@ -23,7 +23,7 @@ import java.util.List;
  * <p>
  * Each time JEI starts (on joining a world, once it has the server's recipes and tags) this takes every enchanted book
  * out of its list and hides the anvil recipes with one in them, in either slot or coming out: the tool-and-book ones JEI
- * makes for each enchantment, and any another mod adds. The anvil's repairs stay. Nothing is taken from the game itself:
+ * makes for each enchantment, and any that another mod adds. The anvil's repairs stay. Nothing is taken from the game itself:
  * the creative inventory and {@code /give} still have the books.
  * <p>
  * JEI finds this class by its {@link JeiPlugin} annotation and makes it on the client alone; nothing in the mod names it,
