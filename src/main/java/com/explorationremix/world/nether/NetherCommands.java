@@ -13,6 +13,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -34,13 +36,15 @@ import java.util.Random;
 import java.util.function.Predicate;
 
 /**
- * /remix nether: the Nether's quartz veins (0.33.3) and nether gravel (0.34.6; operators only). Reads loaded chunks
- * only, so it never makes a chunk.
+ * /remix nether: the Nether's quartz veins and nether gravel (0.34.6; operators only). Reads loaded chunks only, so it
+ * never makes a chunk. The veins were the mod's from 0.33.3 to 0.36.1 (crimsite with vanilla's nether quartz ore in it)
+ * and are Progression Remix's since 0.36.2 (crimsite with its crimsite nether quartz ore, and a fringe of vanilla's quartz
+ * ore round them): this finds both, counting their quartz as quartz ore of any mod ({@code forge:ores/quartz}).
  * <ul>
  *     <li>{@code /remix nether [radius]}: the vein blocks in the loaded Nether chunks within that many chunks (6 if not
  *     given), any of Create's band stones there (none in chunks made since 0.33.9 took the bands out), the nether gravel,
- *     any gravel left there and Terrain Slabs' gravel slabs (none in new chunks), and what the vein pass laid and the
- *     gravel passes did since the game started</li>
+ *     any gravel left there and Terrain Slabs' gravel slabs (none in new chunks), and what the gravel passes did since
+ *     the game started</li>
  *     <li>{@code /remix nether tp veins [n]}: takes you to a spot in the open looking at the stretch of quartz vein
  *     within 8 chunks that shows the n-th most (1 if not given)</li>
  *     <li>{@code /remix nether tp gravel [n]}: the same for the stretches of nether gravel (a beach, a patch, a blob in a
@@ -48,6 +52,9 @@ import java.util.function.Predicate;
  * </ul>
  */
 public final class NetherCommands {
+    /** Quartz ore of any mod: vanilla's nether quartz ore and Progression Remix's crimsite nether quartz ore. */
+    private static final TagKey<Block> QUARTZ_ORES = BlockTags.create(new ResourceLocation("forge", "ores/quartz"));
+
     private NetherCommands() {}
 
     public static LiteralArgumentBuilder<CommandSourceStack> command() {
@@ -70,8 +77,14 @@ public final class NetherCommands {
     }
 
     private static BlockState crimsite() {
-        Block b = NetherQuartzVeinsFeature.create("crimsite");
+        Block b = create("crimsite");
         return b == null ? null : b.defaultBlockState();
+    }
+
+    /** A block of Create's by its id, or null without Create. */
+    private static Block create(String id) {
+        Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("create", id));
+        return b == null || b == Blocks.AIR ? null : b;
     }
 
     private static int report(CommandContext<CommandSourceStack> c, int radius) {
@@ -79,7 +92,7 @@ public final class NetherCommands {
         if (level == null) return 0;
         BlockPos at = BlockPos.containing(c.getSource().getPosition());
         BlockState crim = crimsite();
-        Block scoria = NetherQuartzVeinsFeature.create("scoria"), scorchia = NetherQuartzVeinsFeature.create("scorchia");
+        Block scoria = create("scoria"), scorchia = create("scorchia");
         BlockState red = com.explorationremix.registry.ERBlocks.NETHER_GRAVEL.get().defaultBlockState();
         // Terrain Slabs' grey gravel slab, which should lie nowhere in the Nether's biomes (air without the mod: never counted)
         Block gravelSlab = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("terrain_slabs", "gravel_slab"));
@@ -99,7 +112,7 @@ public final class NetherCommands {
                         for (int x = 0; x < 16; x++)
                             for (int z = 0; z < 16; z++) {
                                 BlockState s = sec.getBlockState(x, y, z);
-                                if (s.is(Blocks.NETHER_QUARTZ_ORE)) quartz++;
+                                if (s.is(QUARTZ_ORES)) quartz++;
                                 else if (crim != null && s == crim) crimsite++;
                                 else if (s == red) netherGravel++;
                                 else if (s.is(Blocks.GRAVEL)) gravel++;
@@ -112,22 +125,21 @@ public final class NetherCommands {
                             }
                 }
             }
-        say(c, String.format(Locale.ROOT, "Nether rock in %d loaded chunks within %d of %s: crimsite %d, nether quartz ore %d; "
+        say(c, String.format(Locale.ROOT, "Nether rock in %d loaded chunks within %d of %s: crimsite %d, quartz ore %d; "
                 + "Create's band stones (scoria, scorchia) %d", chunks, radius, at.toShortString(), crimsite, quartz, bandStone));
         say(c, String.format(Locale.ROOT, "Nether gravel %d, nether gravel slabs %d%s, gravel %d%s (%s)", netherGravel, redSlabs,
                 laid == null ? " (Terrain Slabs lays none)" : " (" + laidSlabs + " laid)", gravel,
                 gravelSlab == null ? "" : ", Terrain Slabs' gravel slabs " + gravelSlabs,
                 NetherGravel.on() ? "the gravel passes are on" : "nether.gravel is off: new ground keeps vanilla's gravel"));
-        say(c, String.format(Locale.ROOT, "Since the game started: %d chunks took %d vein rock and %d quartz; %d chunks' surfaces had %d gravel "
-                        + "swapped, %d gravel ores laid nether gravel, other features' and structures' gravel %d, Terrain Slabs' slabs set right %d",
-                NetherQuartzVeinsFeature.CHUNKS.get(), NetherQuartzVeinsFeature.FILLER.get(), NetherQuartzVeinsFeature.ORE.get(),
+        say(c, String.format(Locale.ROOT, "Since the game started: %d chunks' surfaces had %d gravel swapped, %d gravel ores laid nether gravel, "
+                        + "other features' and structures' gravel %d, Terrain Slabs' slabs set right %d",
                 NetherGravel.CHUNKS.get(), NetherGravel.SURFACE.get(), NetherGravel.ORES.get(), NetherGravel.FEATURES.get(), NetherGravel.SLABS.get()));
         return chunks;
     }
 
     private static int tpVeins(CommandContext<CommandSourceStack> c, int n) {
         BlockState crim = crimsite();
-        return tpStretch(c, n, s -> s.is(Blocks.NETHER_QUARTZ_ORE) || (crim != null && s == crim), s -> s.is(Blocks.NETHER_QUARTZ_ORE),
+        return tpStretch(c, n, s -> s.is(QUARTZ_ORES) || (crim != null && s == crim), s -> s.is(QUARTZ_ORES),
                 "quartz vein", "quartz", 25);
     }
 

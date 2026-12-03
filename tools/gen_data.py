@@ -1386,10 +1386,10 @@ def tags():
 
 def biome_modifiers():
     write(os.path.join(DATA, "forge", "biome_modifier", "remove_create_striations.json"), {"type": f"{MOD}:remove_create_striations"})
-    # 0.33.3: vanilla's scattered nether quartz out where the quartz comes in the mod's veins (nether_quartz_veins.json,
-    # from worldgen.py), and since 0.33.9 Create's layered stone bands out of the Nether (NetherVeinsModifier reads the
-    # config).
-    write(os.path.join(DATA, "forge", "biome_modifier", "nether_veins.json"), {"type": f"{MOD}:nether_veins"})
+    # 0.33.9: Create's layered stone bands out of the Nether (NetherBandsModifier reads the config). Until 0.36.2 it was
+    # nether_veins.json, which also took vanilla's scattered quartz out for the mod's quartz veins; Progression Remix
+    # draws the veins and takes it out now.
+    write(os.path.join(DATA, "forge", "biome_modifier", "nether_bands.json"), {"type": f"{MOD}:nether_bands"})
     write(os.path.join(DATA, "forge", "biome_modifier", "remove_upper_lava.json"), {"type": f"{MOD}:remove_upper_lava"})
     # Immersive Weathering's surface frost gives way to the mod's hoarfrost (worldgen.UPPER_MODIFIER_FEATURES). Forge
     # removes features after every mod has added its own, whatever the load order.

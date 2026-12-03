@@ -55,8 +55,9 @@ public final class ERConfig {
             eruptionVentNearBias, eruptionVentBurn, eruptionEjecta, eruptionRange, eruptionHeardRange, eruptionFarRange;
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
-    // 0.33.3: the Nether's quartz veins (nether), read when a server starts; 0.33.9: Create's layered stone bands out.
-    public final ForgeConfigSpec.BooleanValue netherCreateBands, netherQuartzVeins, netherQuartzScatter;
+    // 0.33.9: Create's layered stone bands out of the Nether (nether.createBands), read when a server starts. 0.36.2: the
+    // quartz veins and their keys (quartzVeins, quartzScatter) moved to Progression Remix, which draws them.
+    public final ForgeConfigSpec.BooleanValue netherCreateBands;
     // 0.34.6: nether gravel in place of the Nether's gravel (nether.gravel), read as each chunk generates
     public final ForgeConfigSpec.BooleanValue netherGravel;
     public final ForgeConfigSpec.IntValue resetChangesPerTick;
@@ -425,12 +426,6 @@ public final class ERConfig {
         netherCreateBands = b.comment("Create's own layered stone bands in the Nether (small balls of scoria and scorchia stripes from y 40 to 90).",
                         "Off: the Nether has no stone bands.")
                 .define("createBands", false);
-        netherQuartzVeins = b.comment("Nether quartz in long winding veins of Create's crimsite through the netherrack, as vanilla's copper veins run",
-                        "in granite, from the Nether's floor to its roof (without Create, the quartz alone).")
-                .define("quartzVeins", true);
-        netherQuartzScatter = b.comment("Keep vanilla's scattered nether quartz ore as well as the veins. Off: quartz comes in the veins alone",
-                        "(with quartzVeins off, vanilla's scattered quartz always stays).")
-                .define("quartzScatter", false);
         netherGravel = b.comment("Nether gravel (gravel in netherrack's reds that falls like gravel and burns forever like netherrack) wherever",
                         "the Nether's generation, or any mod's in it, makes gravel: the beaches by the lava sea, the patches in basalt",
                         "deltas and soul sand valleys, and the blobs through the netherrack. Off: the Nether keeps vanilla's gravel.")
