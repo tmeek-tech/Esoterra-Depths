@@ -176,6 +176,8 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> RUNE_STONE_BREAK = register("rune_stone.break");
     public static final RegistryObject<SoundEvent> RUNE_STONE_CATCH = register("rune_stone.catch");
     public static final RegistryObject<SoundEvent> RUNE_STONE_FLARE = register("rune_stone.flare");
+    /** 0.34.2: a creature's runes bursting out of its body as it dies (rune.loot.FreedDrops). */
+    public static final RegistryObject<SoundEvent> RUNE_RELEASE = register("rune_stone.release");
 
     // 0.23.8: vanilla's hostile mobs' tells (combat.foes): the rush of a blow drawn back, under each mob's own voice, and
     // a skeleton's bowstring creaking the last bit back before it lets go

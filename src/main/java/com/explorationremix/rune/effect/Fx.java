@@ -99,7 +99,12 @@ public record Fx(Kind kind, double x, double y, double z, float dx, float dy, fl
          * the player faced, {@code size} the shockwave's reach (blocks), {@code a} how hard the ground heaves (0 to 1),
          * {@code rgb} the ground's block (its state id); {@code entity} the player.
          */
-        HEAVE
+        HEAVE,
+        /**
+         * A creature's runes burst out of its body as it dies (0.34.2): at its middle, {@code d} towards whoever killed it,
+         * {@code size} the body's width and {@code a} its height (blocks); {@code entity} the creature.
+         */
+        BODY_BURST
     }
 
     /** For {@link Kind#CLEAVE}: what its finisher adds to {@code a}. */
