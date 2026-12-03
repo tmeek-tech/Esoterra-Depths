@@ -71,6 +71,35 @@ class MouthRouteTest {
     }
 
     @Test
+    void homeFromTheNightItStartsBackWhereTheWorldRuns() {
+        // a way of 10 points, its mouth the 5th (index 4): the colony starts back from the furthest point out across the sky
+        // up to which the world runs (past it, it would wait frozen in the sky)
+        List<Integer> way = List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+        assertEquals(9, MouthRoute.furthestRunning(way, 4, p -> true), "all of it running: from its far end");
+        assertEquals(6, MouthRoute.furthestRunning(way, 4, p -> p <= 6), "the world stops running past the 7th point");
+        assertEquals(4, MouthRoute.furthestRunning(way, 4, p -> p <= 4), "only to its mouth: from the mouth");
+        assertEquals(-1, MouthRoute.furthestRunning(way, 4, p -> p < 4), "not even its mouth: home at once");
+        assertEquals(6, MouthRoute.furthestRunning(way, 4, p -> p != 7), "a gap: never on past it, though the far end runs again");
+    }
+
+    @Test
+    void nearAMouthAFrightKeepsItInTheCave() {
+        // a colony at the roof of the hillside's tunnel, 10 blocks in from the mouth (x 21), a lizard coming along the tunnel
+        // from the west: straight away from it is out of the mouth into the open. Through the air as it was, the stream poured
+        // out and was left outside; through the cave's air alone (no open sky: 0.34.4) it keeps under the hill
+        int[] hall = {-30, 45, -8, -10, 60, 8}, tunnel = {-10, 46, -2, 26, 50, 2};
+        Air air = cave(HILL, hall, tunnel);
+        Air inside = (x, y, z) -> air.open(x, y, z) && y < HILL.top(x, z);
+        Point start = new Point(10.5, 50.5, 0.5), threat = new Point(-5.5, 46.0, 0.5);
+        List<Point> before = FleeRoute.plan(air, start, start, threat, 25.0);
+        assertTrue(before.stream().anyMatch(p -> p.y() >= HILL.top((int) Math.floor(p.x()), (int) Math.floor(p.z()))),
+                "through the air as it was, out of the mouth: " + before);
+        List<Point> now = FleeRoute.plan(inside, start, start, threat, 25.0);
+        for (Point p : now)
+            assertTrue(p.y() < HILL.top((int) Math.floor(p.x()), (int) Math.floor(p.z())), "under the hill all the way: " + p);
+    }
+
+    @Test
     void itKeepsOverTheTreesBetweenItsPointsAcrossTheSky() {
         // the hillside's tunnel again, with a wood on the land beyond the mouth: trees 19 blocks tall here and there, one
         // standing on the way out between the first two points across the sky (where a way kept only over each point's

@@ -328,6 +328,13 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
     short grows back by one a day to the size it was.
+    Never stuck outside (0.34.4): out of its cave a colony only ever flies its night out. It hangs, and makes its home,
+    only under a cave's ceiling deep in the hill (never an overhang, a tree or a roof out on the land); a fright keeps
+    it in the cave; its flight over out in the open, it flies straight home (or is out for the night at its time), and
+    lost out there it goes off across the sky and is home once nobody would see it come. Loaded in the air (the game
+    left mid-flight) it is home at once, and it never flies on into the world past every player's simulation distance,
+    where it froze in the sky with its bats milling. A colony an older build left with a home out in the open moves to
+    a cave near by while nobody is near (none within 48 blocks: it leaves).
 * **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, glowing jellyfish caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
   amber shards (vanilla's amethyst, recoloured as the game loads it),
   blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
@@ -555,7 +562,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix bats land`, `/remix bats home` | the nearest colony hangs at once from the best ceiling near it, or flies home now |
 | `/remix bats view [distance]` | into the air about 8 blocks (or the distance given) from the colony that went up last (in the last half minute) or else the nearest, a little under it, facing it |
 | `/remix bats lizard [distance] [hunt]` | a Mossback set down about 24 blocks (or the distance given) from the floor under the nearest colony, walking (or with `hunt`, running) there |
-| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, those the slow spawner brought into caves made before, and vanilla's bats: how many biomes still list them among their spawns (none, when the mod's biome modifier works) and how many were kept out or cleared |
+| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, those the slow spawner brought into caves made before, and vanilla's bats: how many biomes still list them among their spawns (none, when the mod's biome modifier works) and how many were kept out or cleared; and how many loaded colonies have a home out in the open or none, and since the start how many loaded in the air, lost their way back in from the open, moved from the open to a cave, or left with no cave near |
 | `/remix bats density [radius] [samples]` | at random spots a player could stand on in the Upper Caves round you, how many colonies are within 32 and 64 blocks and in sight |
 | `/remix bats watch [ticks]` | every colony writes what it does (startles, flights, roosts, homecomings) to the server log as `[bats]` lines for a while |
 | `/remix bats way`, `/remix bats ways [radius]` | the nearest colony's way to the sky planned again now (its points, how far through the cave, where it comes out), or every colony's within 160 blocks (or the radius given): how many have one, how long they are |
