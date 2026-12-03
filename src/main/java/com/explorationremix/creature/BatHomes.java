@@ -2,6 +2,8 @@ package com.explorationremix.creature;
 
 import com.explorationremix.world.terrain.Hashing;
 
+import java.util.function.IntBinaryOperator;
+
 /**
  * Where the Cave Bats' colonies live from the start (0.25.3): the rules of the world-gen feature that sets them down
  * as each chunk is made ({@code world.feature.CaveBatsFeature}) and of the spawner that brings a few out, slowly and out
@@ -56,5 +58,18 @@ public final class BatHomes {
     /** The chunk's own seed for its tries, from the world's seed. */
     public static long chunkSeed(long worldSeed, int chunkX, int chunkZ) {
         return Hashing.mix(worldSeed ^ 0x6A7B61C5D3E2F1A9L, chunkX, chunkZ, 0x5BA7);
+    }
+
+    /**
+     * Whether a ceiling over the open block (x, y, z) is a cave's (0.34.4, Taran: "Cave bats sometimes get stuck on the
+     * surface"): the land's top ({@code top}: a column's first open block over its highest solid one) at least
+     * {@link #COVER_ROUND} over it in its own column and {@link #ROUND} blocks off every way, as round the homes the world
+     * sets down. A ceiling under an overhang, a tree's boughs or a roof out in the open is none: the land falls away to
+     * one side of it.
+     */
+    public static boolean sheltered(IntBinaryOperator top, int x, int y, int z) {
+        int want = y + COVER_ROUND;
+        return top.applyAsInt(x, z) >= want && top.applyAsInt(x + ROUND, z) >= want && top.applyAsInt(x - ROUND, z) >= want
+                && top.applyAsInt(x, z + ROUND) >= want && top.applyAsInt(x, z - ROUND) >= want;
     }
 }
