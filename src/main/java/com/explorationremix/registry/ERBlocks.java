@@ -52,6 +52,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -275,7 +276,34 @@ public final class ERBlocks {
      */
     public static final RegistryObject<Block> STONE_CHEST = block("stone_chest", () -> new StoneChestBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
-                    .strength(3.5F, 6.0F).sound(SoundType.POLISHED_DEEPSLATE)));
+                    .strength(3.5F, 6.0F).sound(SoundType.POLISHED_DEEPSLATE), 1.0F));
+    /*
+     * 2026-12-02, the themed chests (Taran: "Replace chests in bastions with blackstone chests, chests in fortresses with
+     * nether brick chests, chests in end cities with purpur chests, and chests in pyramids with sandstone chests, all
+     * being new blocks that work like retextured stone chests. Also replace chests in ocean ruins with either stone or
+     * sandstone chests."): the stone chest in each structure's own stone, each as hard as that stone, its lid's grind a
+     * little lower in the dark stones and higher in the light ones. Every chest of those structures is one
+     * (world.feature.StoneChests); eight of the stone make one, and a pickaxe takes it back.
+     */
+    /** Polished blackstone, a piglin's snout carved on its front: the bastions'. */
+    public static final RegistryObject<Block> BLACKSTONE_CHEST = block("blackstone_chest", () -> new StoneChestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(2.0F, 6.0F), 0.95F));
+    /** Nether bricks, chiseled nether bricks' square on its front: the fortresses'. */
+    public static final RegistryObject<Block> NETHER_BRICK_CHEST = block("nether_brick_chest", () -> new StoneChestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(2.0F, 6.0F).sound(SoundType.NETHER_BRICKS), 0.93F));
+    /** Purpur blocks, a pillar's top for its lid and an end rod's tip for its pull: the end cities'. */
+    public static final RegistryObject<Block> PURPUR_CHEST = block("purpur_chest", () -> new StoneChestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F), 1.06F));
+    /** Cut sandstone, chiseled sandstone's face cut in its front: the desert pyramids' and the warm ocean ruins'. */
+    public static final RegistryObject<Block> SANDSTONE_CHEST = block("sandstone_chest", () -> new StoneChestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(0.8F), 1.1F));
+    /** Every chest of stone, the stone chest first: they share one block entity type, renderer and sounds. */
+    public static final List<RegistryObject<Block>> STONE_CHESTS = List.of(STONE_CHEST, BLACKSTONE_CHEST, NETHER_BRICK_CHEST, PURPUR_CHEST,
+            SANDSTONE_CHEST);
 
     // (0.28.8: the cinder chain, which 0.5's climbs of the Galleries and the Wasteland's refuges hung and no world has
     // made since 0.8.0, left the game with the sage bush and grotto ivy; ERRemaps lets old worlds' go quietly.)

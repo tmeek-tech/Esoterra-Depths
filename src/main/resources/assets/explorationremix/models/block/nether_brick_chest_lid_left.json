@@ -1,0 +1,100 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "front": "explorationremix:block/nether_brick_chest_front",
+    "back": "explorationremix:block/nether_brick_chest_back",
+    "side": "explorationremix:block/nether_brick_chest_side",
+    "top": "explorationremix:block/nether_brick_chest_top",
+    "bottom": "explorationremix:block/nether_brick_chest_bottom",
+    "ledge": "explorationremix:block/nether_brick_chest_ledge",
+    "rim": "explorationremix:block/nether_brick_chest_rim",
+    "inner": "explorationremix:block/nether_brick_chest_inner",
+    "floor": "explorationremix:block/nether_brick_chest_floor",
+    "pull": "explorationremix:block/nether_brick_chest_pull",
+    "front_left": "explorationremix:block/nether_brick_chest_front_left",
+    "back_left": "explorationremix:block/nether_brick_chest_back_left",
+    "top_left": "explorationremix:block/nether_brick_chest_top_left",
+    "particle": "explorationremix:block/nether_brick_chest_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10,
+        1
+      ],
+      "to": [
+        15,
+        14,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#top_left"
+        },
+        "south": {
+          "texture": "#front_left"
+        },
+        "north": {
+          "texture": "#back_left"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        11,
+        15
+      ],
+      "to": [
+        1,
+        13,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#pull",
+          "uv": [
+            8,
+            3,
+            9,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#pull",
+          "uv": [
+            8,
+            15,
+            9,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#pull",
+          "uv": [
+            8,
+            0,
+            9,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#pull",
+          "uv": [
+            0,
+            3,
+            1,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}
