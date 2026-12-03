@@ -59,6 +59,9 @@ public final class RuneClientSetup {
     public static void overlays(RegisterGuiOverlaysEvent event) {
         // drawn just after the hotbar, beside it (see RuneHud)
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "rune_energy", RuneHud::render);
+        // Skyward (0.34.8): the hold's ring round the crosshair, and the wash of light as you come up, under everything else
+        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "skyward_ring", com.explorationremix.client.rune.skyward.SkywardHud::ring);
+        event.registerBelowAll("skyward_wash", com.explorationremix.client.rune.skyward.SkywardHud::wash);
     }
 
     @SubscribeEvent

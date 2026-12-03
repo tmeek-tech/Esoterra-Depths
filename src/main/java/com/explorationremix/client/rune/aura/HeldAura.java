@@ -61,6 +61,10 @@ import java.util.WeakHashMap;
  * blade or more transparent"); it covers the weapon's sides too, its edges one texel thick, not only its front and back
  * (Taran: "The effect only covers the front and back of the sword. Can you have it cover the sides too?").
  *
+ * <p>Since 0.34.8 a tool with a tool rune, and a sword, bow or crossbow with a passive rune and no active one, shows the
+ * rest look ({@code AuraLook.rest}): a soft glow breathing slowly, always shown, tinted by an element passive as the
+ * ready looks are; a Skyward tool held up burns brighter and whiter as its hold gathers.
+ *
  * <p>The layer lies on what is actually drawn for the item: the faces of its model (or, for an item with its own
  * renderer such as Create's cardboard sword, the faces that renderer sends through ItemRenderer.renderQuadList), cut
  * into the texels they show (AuraShell), each face's layer standing a little off it, with a rim round its outline. The
@@ -90,10 +94,12 @@ public final class HeldAura {
 
     private HeldAura() {}
 
-    /** One hand holding a rune weapon: what its look is, and when it shows. */
+    /** One hand holding a rune weapon or a runed tool: what its look is, and when it shows. */
     private static final class Hand {
         final AuraReady ready = new AuraReady();
         RuneId active;
+        /** The rest look (0.34.8): a tool's tool rune, or a weapon's passive with no active rune. */
+        boolean rest;
         Element element = Element.NONE;
         boolean empowered;
     }
@@ -138,18 +144,29 @@ public final class HeldAura {
             if (p.distanceToSqr(eye) > SEEN * SEEN) continue;
             for (InteractionHand hand : InteractionHand.values()) {
                 ItemStack stack = p.getItemInHand(hand);
+                Object held = p == mc.player && hand == InteractionHand.MAIN_HAND ? new Held(stack.getItem(), p.getInventory().selected) : stack.getItem();
+                long key = key(p.getId(), hand);
+                if (RuneGear.tool(stack) != null) {
+                    // a tool with its tool rune (0.34.8): the rest look, always shown
+                    rests(key, held, Element.NONE);
+                    continue;
+                }
                 if (RuneGear.host(stack) == null || !RuneGear.hasRunes(stack)) continue;
                 HostSpec spec = RuneGear.spec(stack);
                 Reading r = RuneGear.reading(stack, p);
-                if (spec == null || r == null || r.active() == null) continue;
-                long key = key(p.getId(), hand);
+                if (spec == null || r == null) continue;
+                if (r.active() == null) {
+                    // a passive and no active rune (0.34.8): the rest look, tinted by an element passive
+                    if (r.passive() != null) rests(key, held, r.element());
+                    continue;
+                }
                 SEEN_NOW.add(key);
                 Hand h = HANDS.computeIfAbsent(key, k -> new Hand());
                 h.active = r.active();
+                h.rest = false;
                 h.element = r.element();
                 // another player's XP level is not sent to this game: only your own weapon shows its second phase
                 h.empowered = p == mc.player && r.empowered();
-                Object held = p == mc.player && hand == InteractionHand.MAIN_HAND ? new Held(stack.getItem(), p.getInventory().selected) : stack.getItem();
                 boolean sweeps = h.ready.update(held, readiness(r, spec, stack, now), clock);
                 // only your own weapons are heard (runes.ready: a quiet shimmer and a soft note)
                 if (sweeps && p == mc.player) {
@@ -159,6 +176,18 @@ public final class HeldAura {
             }
         }
         HANDS.keySet().retainAll(SEEN_NOW);
+    }
+
+    /** A hand showing the rest look this tick ({@code held}: what it holds), in light blue tinted by {@code element}. */
+    private static void rests(long key, Object held, Element element) {
+        SEEN_NOW.add(key);
+        Hand h = HANDS.computeIfAbsent(key, k -> new Hand());
+        h.active = null;
+        h.rest = true;
+        h.element = element;
+        h.empowered = false;
+        // always ready: it waits on no energy, and comes in at once with no sweep
+        h.ready.update(held, 1.0F, clock);
     }
 
     @SubscribeEvent
@@ -201,6 +230,9 @@ public final class HeldAura {
     private static final class Capture {
         final boolean firstPerson, bow;
         final RuneId active;
+        /** The rest look (0.34.8), and a Skyward hold's light gathering in it (0 to 1; its hold's ticks). */
+        boolean rest;
+        float gather, gatherAge;
         final Element element;
         /**
          * How strong its look is (with its draw and phase), how near white beyond the look's own, its clock, and how far
@@ -264,19 +296,26 @@ public final class HeldAura {
         boolean right = ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         InteractionHand hand = (right ? HumanoidArm.RIGHT : HumanoidArm.LEFT) == p.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         Hand h = HANDS.get(key(p.getId(), hand));
-        if (h == null || h.active == null || AuraDraw.Shaders.shadowPass()) return;
+        if (h == null || h.active == null && !h.rest || AuraDraw.Shaders.shadowPass()) return;
         float partial = mc.getFrameTime();
         float shown = devForce ? 1.0F : h.ready.shown(partial);
         float age = devFlare >= 0 ? devFlare : h.ready.age(clock + partial);
         // the ready sweep plays from its first moment, while the look is still coming in behind it
         if (shown <= 0.004F && !(age >= 0 && age < AuraLook.SWEEP_END)) return;
-        boolean bow = RuneGear.host(stack) != Host.SWORD;
+        Host host = RuneGear.host(stack);
+        boolean bow = host == Host.BOW || host == Host.CROSSBOW;
         float strength = AuraLook.WEAPON_GAIN * shown * (bow ? AuraLook.draw(drawn(p, hand, stack)) : 1.0F) * (h.empowered ? EMPOWERED : 1.0F);
         float white = h.empowered ? EMPOWERED_WHITE : 0.0F;
         Matrix3f back = new Matrix3f(RenderSystem.getInverseViewRotationMatrix()).transpose();
         Vector3f up = back.transform(new Vector3f(0, 1, 0));
         Capture c = new Capture(first, bow, h.active, h.element, strength, white, lookClock(partial), age, (int) key(p.getId(), hand) * 0x01000193,
                 pose.last().pose(), RenderSystem.getProjectionMatrix(), RenderSystem.getModelViewMatrix(), up);
+        if (h.rest) {
+            c.rest = true;
+            // a Skyward tool held up: its light gathering
+            c.gather = com.explorationremix.client.rune.skyward.SkywardClient.gathering(p, hand, partial);
+            c.gatherAge = c.gather > 0.0F ? com.explorationremix.client.rune.skyward.SkywardClient.age(p, partial) : 0.0F;
+        }
         BakedModel model = mc.getItemRenderer().getModel(stack, p.level(), p, p.getId() + ctx.ordinal());
         PoseStack at = new PoseStack();
         at.last().pose().set(pose.last().pose());
@@ -563,7 +602,8 @@ public final class HeldAura {
             cl.in = in[i];
             cl.key = keys[i];
             // the look (shown behind the ready sweep's band as it runs), and the sweep's own light on top
-            float look = AuraLook.weapon(c.active, cl, w, c.t, c.seed, white) * AuraLook.revealed(cl, w, c.age) * c.strength;
+            float look = (c.rest ? AuraLook.rest(cl, w, c.t, c.gather, c.gatherAge, white) : AuraLook.weapon(c.active, cl, w, c.t, c.seed, white))
+                    * AuraLook.revealed(cl, w, c.age) * c.strength;
             float sweep = AuraLook.sweep(cl, w, c.age, sweepWhite);
             float lum = (look + sweep) * AuraLook.weaponFade(cl.out, rim) * gain[i];
             if (lum < 0.004F) continue;

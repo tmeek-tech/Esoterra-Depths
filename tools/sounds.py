@@ -378,6 +378,32 @@ RUNE_STONE_SUBTITLES = {
 CREATURE_EVENTS.update(RUNE_STONE_EVENTS)
 CREATURE_SUBTITLES.update(RUNE_STONE_SUBTITLES)
 
+# Skyward (0.34.8; tools/synth_skyward_sounds.py makes the files), the tool rune whose hold lifts its holder to the
+# surface. Its hum while the light gathers is a loop each game plays for each holder it sees (SkywardHum: louder and up
+# an octave over the six seconds), heard 16 blocks off; the rise is heard where the holder stood, 32 blocks off, the
+# arrival where they come up, and a broken hold close by.
+def skyward(name, volume=1.0, attenuation=None, count=1):
+    out = []
+    for i in range(1, count + 1):
+        e = {"name": f"{MOD}:skyward/{name}" + ("" if count == 1 else f"_{i}"), "volume": volume}
+        if attenuation: e["attenuation_distance"] = attenuation
+        out.append(e)
+    return out
+
+
+SKYWARD_EVENTS = {
+    "skyward.gather": skyward("gather", 0.8, 16),
+    "skyward.rise": skyward("rise", 1.0, 32, count=2),
+    "skyward.arrive": skyward("arrive", 0.9, 24, count=2),
+    "skyward.fizzle": skyward("fizzle", 0.8, 12, count=2),
+}
+SKYWARD_SUBTITLES = {
+    "skyward.gather": "Skyward gathers light", "skyward.rise": "Someone rises skyward",
+    "skyward.arrive": "Someone comes up from below", "skyward.fizzle": "Skyward's light fades",
+}
+CREATURE_EVENTS.update(SKYWARD_EVENTS)
+CREATURE_SUBTITLES.update(SKYWARD_SUBTITLES)
+
 # The stone chest (0.30.0; tools/synth_stone_chest_sounds.py makes the files): its heavy lid grinding open, and
 # grinding shut with a thud. StoneChestBlock.playSound plays them in place of vanilla's chest sounds.
 STONE_CHEST_EVENTS = {f"block.stone_chest.{s}": [{"name": f"{MOD}:stone_chest/{s}_{i}"} for i in (1, 2)] for s in ("open", "close")}

@@ -2,6 +2,7 @@ package com.explorationremix.client.rune.skyward;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.JawsClient;
+import com.explorationremix.rune.effect.Fx;
 import com.explorationremix.rune.net.RuneNet;
 import com.explorationremix.rune.tool.Skyward;
 import net.minecraft.client.Minecraft;
@@ -56,10 +57,19 @@ public final class SkywardClient {
 
     private static final class Seen {
         final float since;
+        final InteractionHand hand;
         SkywardHum hum;
 
-        Seen(float since) { this.since = since; }
+        Seen(float since, InteractionHand hand) {
+            this.since = since;
+            this.hand = hand;
+        }
     }
+
+    /** A hold that ended, or broke: when, and in which hand its tool was (a broken one's tool sinks back down). */
+    private record Ended(float at, InteractionHand hand) {}
+
+    private static final Map<Integer, Ended> ENDED = new HashMap<>(), LOWERED = new HashMap<>();
 
     private SkywardClient() {}
 
@@ -94,6 +104,15 @@ public final class SkywardClient {
         return s == null ? 0.0F : Mth.clamp((now(partial) - s.since) / Skyward.HOLD, 0.0F, 1.0F);
     }
 
+    /**
+     * How far the light has gathered in the tool in {@code p}'s {@code hand}, 0 to 1 ({@code partial} into the tick): its
+     * hold's progress when that tool is the one held up, else 0 (HeldAura burns it brighter).
+     */
+    public static float gathering(Player p, InteractionHand hand, float partial) {
+        Seen s = HOLDS.get(p.getId());
+        return s == null || s.hand != hand ? 0.0F : progress(p, partial);
+    }
+
     /** Ticks since {@code e}'s hold began ({@code partial} of the way into the tick); -1 when it is in none. */
     public static float age(Entity e, float partial) {
         Seen s = HOLDS.get(e.getId());
@@ -115,7 +134,8 @@ public final class SkywardClient {
             boolean on = Skyward.holding(p) && p.isAlive();
             Seen s = HOLDS.get(p.getId());
             if (on && s == null) {
-                s = new Seen(ticks);
+                s = new Seen(ticks, p.getUsedItemHand());
+                LOWERED.remove(p.getId());
                 HOLDS.put(p.getId(), s);
                 s.hum = new SkywardHum(p, p == mc.player);
                 mc.getSoundManager().play(s.hum);
@@ -126,6 +146,8 @@ public final class SkywardClient {
             }
             if (on) SkywardFx.gather(mc.level, p, progress(p, 0.0F), ticks - s.since, p == mc.player && mc.options.getCameraType().isFirstPerson());
         }
+        ENDED.values().removeIf(x -> ticks - x.at() > 20.0F);
+        LOWERED.values().removeIf(x -> ticks - x.at() > 20.0F);
         for (Iterator<Map.Entry<Integer, Seen>> it = HOLDS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Seen> h = it.next();
             Entity gone = mc.level.getEntity(h.getKey());
@@ -138,6 +160,7 @@ public final class SkywardClient {
 
     private static void ended(Player p, Seen s) {
         if (s.hum != null) s.hum.end();
+        ENDED.put(p.getId(), new Ended(ticks, s.hand));
         Minecraft mc = Minecraft.getInstance();
         if (p != mc.player) return;
         endedAt = ticks;
@@ -153,29 +176,62 @@ public final class SkywardClient {
     private static void reset() {
         for (Seen s : HOLDS.values()) if (s.hum != null) s.hum.end();
         HOLDS.clear();
+        ENDED.clear();
+        LOWERED.clear();
         end = End.NONE;
         endedAt = endedAt2 = arrivedAt = leftAt = -100.0F;
     }
 
     // ------------------------------------------------------------------------------------------------ the server's word
 
-    /** A holder went up from where they stood (RuneFxClient): {@code mine} when it was you. */
-    public static void left(boolean mine) {
-        if (!mine) return;
-        leftAt = ticks;
-        end = End.ROSE;
+    /** One of Skyward's effects, as the server sends it to the players near (RuneFxClient). */
+    public static void fx(Fx fx) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        boolean mine = mc.player != null && fx.entity() == mc.player.getId();
+        boolean inView = mine && mc.options.getCameraType().isFirstPerson();
+        switch (fx.kind()) {
+            case SKYWARD_LEAVE -> {
+                SkywardFx.leave(mc.level, fx.pos(), fx.a());
+                if (mine) {
+                    leftAt = ticks;
+                    end = End.ROSE;
+                }
+            }
+            case SKYWARD_ARRIVE -> {
+                SkywardFx.arrive(mc.level, fx.pos(), fx.a() > 0.5F, inView);
+                if (mine) arrivedAt = ticks;
+            }
+            case SKYWARD_FIZZLE -> {
+                SkywardFx.fizzle(mc.level, fx.pos(), fx.size(), inView);
+                // the tool sinks back down
+                Seen s = HOLDS.get(fx.entity());
+                Ended e = ENDED.get(fx.entity());
+                InteractionHand hand = s != null ? s.hand : e != null ? e.hand() : null;
+                if (hand != null) LOWERED.put(fx.entity(), new Ended(ticks, hand));
+                if (mine) {
+                    endedAt2 = ticks;
+                    if (end != End.ROSE || ticks - leftAt > 3.0F) end = End.FIZZLE;
+                }
+            }
+            default -> {}
+        }
     }
 
-    /** A holder came up on the surface: {@code mine} when it was you (the flash and the wash). */
-    public static void arrived(boolean mine) {
-        if (mine) arrivedAt = ticks;
+    // ------------------------------------------------------------------------------------------------ for the pose
+
+    /** The hand whose tool {@code p} holds raised now, or is lowering after a broken hold (null: none). */
+    static InteractionHand raisedHand(Player p) {
+        Seen s = HOLDS.get(p.getId());
+        if (s != null) return s.hand;
+        Ended e = LOWERED.get(p.getId());
+        return e == null ? null : e.hand();
     }
 
-    /** A hold broke before it had gathered: {@code mine} when it was yours (the ring's light falls away). */
-    public static void fizzled(boolean mine) {
-        if (!mine) return;
-        endedAt2 = ticks;
-        if (end != End.ROSE || ticks - leftAt > 3.0F) end = End.FIZZLE;
+    /** Ticks since {@code p}'s broken hold began to sink back ({@code partial} into the tick); -1 when none is. */
+    static float sinceLowered(Player p, float partial) {
+        Ended e = LOWERED.get(p.getId());
+        return e == null ? -1.0F : now(partial) - e.at();
     }
 
     // ------------------------------------------------------------------------------------------------ for the ring and the wash

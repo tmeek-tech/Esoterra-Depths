@@ -309,6 +309,141 @@ class AuraTest {
         return sxx == 0 || syy == 0 ? 0 : (float) (sxy / Math.sqrt(sxx * syy));
     }
 
+    /**
+     * The rest look (0.34.8) over a sword's front shell at {@code t}, a Skyward hold {@code gather} of the way through and
+     * {@code age} ticks in (0, 0: none), as brightness per cell; how near white each into {@code whites} if given.
+     */
+    static float[] restLook(float t, float gather, float age, float[] whites) {
+        AuraShell.Layout l = front(SWORD, AuraLook.weaponRim(null));
+        AuraShell.Frame f = AuraShell.frame(middles(l, 2.5F, 13.5F), l.count, pieces(l), 1.0F / 16, new float[]{0, 0, 1});
+        AuraLook.Weapon w = new AuraLook.Weapon(f.length(), f.half(), f.grip(), false);
+        float[] out = new float[l.count];
+        AuraLook.Cell c = new AuraLook.Cell();
+        float[] white = new float[1];
+        for (int i = 0; i < l.count; i++) {
+            c.along = f.along()[i];
+            c.a = c.along * f.length();
+            c.across = f.across()[i];
+            c.side = 1;
+            c.out = l.out[i];
+            c.in = l.in[i];
+            c.key = l.texels[i];
+            out[i] = AuraLook.rest(c, w, t, gather, age, white) * AuraLook.weaponFade(c.out, AuraLook.weaponRim(null));
+            if (whites != null) whites[i] = white[0];
+        }
+        return out;
+    }
+
+    /** The mean of the cells on the sword's own texels. */
+    static float ownMean(float[] look) {
+        AuraShell.Layout l = front(SWORD, AuraLook.weaponRim(null));
+        float sum = 0;
+        for (int i = 0; i < l.inside; i++) sum += look[i];
+        return sum / l.inside;
+    }
+
+    @Test
+    void theRestLookIsASoftGlowBreathingAtAboutHalfAReadyLook() {
+        // over one whole breath: every cell of the sword's own between its low and its high, the whole shell lit, and
+        // the whole of it rising and falling
+        float lowest = Float.MAX_VALUE, highest = 0, sum = 0;
+        int n = 0;
+        AuraShell.Layout l = front(SWORD, AuraLook.weaponRim(null));
+        for (float t = 0.0F; t < AuraLook.REST_BREATH; t += 2.0F) {
+            float[] look = restLook(t, 0.0F, 0.0F, null);
+            for (int i = 0; i < l.inside; i++) {
+                assertTrue(look[i] >= AuraLook.REST_LOW - 1.0E-4F && look[i] <= AuraLook.REST_HIGH + 1.0E-4F, "within its breath: " + look[i]);
+            }
+            for (int i = l.inside; i < l.count; i++) assertTrue(look[i] > 0.0F && look[i] < 0.3F, "the rim faint but lit: " + look[i]);
+            float mean = ownMean(look);
+            lowest = Math.min(lowest, mean);
+            highest = Math.max(highest, mean);
+            sum += mean;
+            n++;
+        }
+        assertTrue(highest - lowest > 0.06F, "it breathes: " + lowest + " to " + highest);
+        float rest = sum / n;
+        // the ready looks' own average over the same while
+        float ready = 0;
+        int m = 0;
+        for (RuneId r : RuneId.ofKind(RuneKind.ACTION)) {
+            for (float t = 0.0F; t < AuraLook.REST_BREATH; t += 4.0F) {
+                ready += ownMean(swordLook(r, t, null));
+                m++;
+            }
+        }
+        ready /= m;
+        assertTrue(rest > 0.35F * ready && rest < 0.8F * ready, "about half a ready look: " + rest + " against " + ready);
+        // the breath rises from the hand to the far end: the tip's brightest moment comes after the hilt's
+        AuraShell.Frame f = AuraShell.frame(middles(l, 2.5F, 13.5F), l.count, pieces(l), 1.0F / 16, new float[]{0, 0, 1});
+        int hilt = -1, tip = -1;
+        for (int i = 0; i < l.inside; i++) {
+            if (hilt < 0 || f.along()[i] < f.along()[hilt]) hilt = i;
+            if (tip < 0 || f.along()[i] > f.along()[tip]) tip = i;
+        }
+        float hiltPeak = 0, tipPeak = 0, hiltAt = 0, tipAt = 0;
+        for (float t = 0.0F; t < AuraLook.REST_BREATH; t += 1.0F) {
+            float[] look = restLook(t, 0.0F, 0.0F, null);
+            if (look[hilt] > hiltPeak) {
+                hiltPeak = look[hilt];
+                hiltAt = t;
+            }
+            if (look[tip] > tipPeak) {
+                tipPeak = look[tip];
+                tipAt = t;
+            }
+        }
+        assertTrue(tipAt > hiltAt + 8.0F, "the tip brightest after the hilt: " + hiltAt + ", " + tipAt);
+    }
+
+    @Test
+    void aSkywardHoldBurnsTheToolBrighterAndWhiterWithLightRunningUpIt() {
+        float t = 40.0F;
+        float before = 0, beforeWhite = 0;
+        for (float k : new float[]{0.0F, 0.25F, 0.5F, 0.75F, 1.0F}) {
+            float[] whites = new float[front(SWORD, AuraLook.weaponRim(null)).count];
+            float[] look = restLook(t, k, k * 120.0F, whites);
+            float mean = ownMean(look), white = ownMean(whites);
+            if (k > 0.0F) {
+                assertTrue(mean > before + 0.05F, "brighter as it gathers: " + before + " to " + mean + " at " + k);
+                assertTrue(white > beforeWhite, "whiter as it gathers: " + beforeWhite + " to " + white + " at " + k);
+            }
+            for (float v : look) assertTrue(v >= 0.0F && v < 2.0F && !Float.isNaN(v), "in bounds: " + v);
+            before = mean;
+            beforeWhite = white;
+        }
+        // its bands run up from the hand, quicker as the hold goes on: a band's place along a 20 texel blade, a tick apart
+        float early = bandMoves(20.0F), late = bandMoves(100.0F);
+        assertTrue(early > 0.1F && early < AuraLook.BAND_GAP / 2, "a band moves up the blade a little each tick: " + early);
+        assertTrue(late > 1.5F * early, "and quicker near the end: " + early + " then " + late);
+    }
+
+    /** How far a band of a Skyward hold's light moves up a 20 texel blade in the tick after {@code age} (texels). */
+    static float bandMoves(float age) {
+        AuraLook.Weapon w = new AuraLook.Weapon(20.0F, 1.5F, 0.0F, false);
+        float[] white = new float[1];
+        float[] at = new float[2];
+        for (int k = 0; k < 2; k++) {
+            float a0 = age + k, g = a0 / 120.0F;
+            // the first band past the hand's few texels: its brightest point
+            AuraLook.Cell c = new AuraLook.Cell();
+            float best = -1, bestA = 0;
+            for (float a = 3.0F; a < 3.0F + AuraLook.BAND_GAP; a += 0.05F) {
+                c.a = a;
+                c.along = a / 20.0F;
+                float v = AuraLook.rest(c, w, 30.0F, g, a0, white);
+                if (v > best) {
+                    best = v;
+                    bestA = a;
+                }
+            }
+            at[k] = bestA;
+        }
+        float d = at[1] - at[0];
+        // a band leaving the window at its far end comes back in at its near end, a gap behind
+        return d < -AuraLook.BAND_GAP / 2 ? d + AuraLook.BAND_GAP : d;
+    }
+
     @Test
     void theRimFadesOutward() {
         float rim = 1.6F;
