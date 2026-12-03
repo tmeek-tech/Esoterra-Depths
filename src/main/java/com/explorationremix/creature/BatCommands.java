@@ -124,6 +124,8 @@ public final class BatCommands {
         }
         say(c, String.format(Locale.ROOT, "A colony of %d bats hangs at home at %s (drop %d, %d faces of ceiling round it).", b.count(),
                 anchor.toShortString(), BatColony.drop(level, anchor, 32), BatColony.ceilingPatch(level, anchor)));
+        if (BatColony.shelter(level, anchor, Heightmap.Types.WORLD_SURFACE) == BatColony.IN_THE_OPEN)
+            say(c, "That ceiling is out in the open, not deep in a cave: the colony moves to a cave near by once nobody is near.");
         return 1;
     }
 
@@ -368,6 +370,14 @@ public final class BatCommands {
         }
         say(c, String.format(Locale.ROOT, "Nights out: of those loaded, %d have a way to the sky, %d have none, %d not looked for yet; %d out now. Since the game started %d went out and %d came home where a player could see; %d bats snapped out of a stream by a Mossback lying in wait.",
                 ways, none, unplanned, out, BatColony.WENT_OUT.get(), BatColony.CAME_HOME.get(), BatColony.SNAPPED.get()));
+        int open = 0, homeless = 0;
+        for (Entity e : level.getAllEntities()) {
+            if (!(e instanceof BatColony b) || !b.isAlive()) continue;
+            if (b.home() == null) homeless++;
+            else if (BatColony.shelter(level, b.home(), Heightmap.Types.WORLD_SURFACE) == BatColony.IN_THE_OPEN) open++;
+        }
+        say(c, String.format(Locale.ROOT, "Out of the open: of those loaded, %d have a home out in the open and %d none (each moves to a cave once nobody is near). Since the game started %d loaded in the air and were home at once, %d lost their way back in from the open and went off across the sky, %d moved from the open to a cave, %d left with no cave near.",
+                open, homeless, BatColony.SETTLED_ON_LOAD.get(), BatColony.STRAYED.get(), BatColony.MOVED_HOUSE.get(), BatColony.LEFT.get()));
         return loaded;
     }
 

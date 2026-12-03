@@ -1,0 +1,79 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "front": "explorationremix:block/blackstone_chest_front",
+    "back": "explorationremix:block/blackstone_chest_back",
+    "side": "explorationremix:block/blackstone_chest_side",
+    "top": "explorationremix:block/blackstone_chest_top",
+    "bottom": "explorationremix:block/blackstone_chest_bottom",
+    "ledge": "explorationremix:block/blackstone_chest_ledge",
+    "rim": "explorationremix:block/blackstone_chest_rim",
+    "inner": "explorationremix:block/blackstone_chest_inner",
+    "floor": "explorationremix:block/blackstone_chest_floor",
+    "pull": "explorationremix:block/blackstone_chest_pull",
+    "particle": "explorationremix:block/blackstone_chest_top"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        10,
+        1
+      ],
+      "to": [
+        15,
+        14,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "south": {
+          "texture": "#front"
+        },
+        "north": {
+          "texture": "#back"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        11,
+        15
+      ],
+      "to": [
+        9,
+        13,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#pull"
+        },
+        "up": {
+          "texture": "#pull"
+        },
+        "down": {
+          "texture": "#pull"
+        },
+        "east": {
+          "texture": "#pull"
+        },
+        "west": {
+          "texture": "#pull"
+        }
+      }
+    }
+  ]
+}

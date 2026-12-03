@@ -154,6 +154,7 @@ public final class RemixCommands {
                 .then(com.explorationremix.plating.PlatingCommands.command())          // plated armor (0.29.0)
                 // 0.28.7: Native Gold and the gold quartz above the first band (GoldCommands)
                 .then(com.explorationremix.world.feature.GoldCommands.command())
+                .then(com.explorationremix.world.feature.StoneChestCommands.command())   // stone chests in structures (0.34.8)
                 // 0.33.3: the Nether's quartz veins (NetherCommands)
                 .then(com.explorationremix.world.nether.NetherCommands.command())
                 .then(Commands.literal("entrances").executes(c -> entrances(c, 8))
@@ -282,9 +283,11 @@ public final class RemixCommands {
         PlantCaves plants = DeepWorld.plants();
         if (plants != null && s != null) {
             int cy = (y & ~3) + 2, low = o.low(x, z);
+            boolean river = plants.nearRiver(x, cy, z);
             say(c, String.format(Locale.ROOT, "  plant caves here: %s (growth %.2f, %d under the ground, the cell's top %d under the lowest ground; "
-                    + "plants need growth above 0 and %d or more)", plants.grows(x, cy, z, s.y(), low) ? "yes" : "no",
-                    plants.growth(x, cy, z, s.y() - cy), s.y() - cy, low - (cy + 1), PlantCaves.MIN_DEPTH));
+                    + "plants need growth above 0 and %d or more%s)", plants.grows(x, cy, z, s.y(), low) && !river ? "yes" : "no",
+                    plants.growth(x, cy, z, s.y() - cy), s.y() - cy, low - (cy + 1), PlantCaves.MIN_DEPTH,
+                    river ? String.format(Locale.ROOT, ", and none within %.0f of Tectonic's rivers: one is near", PlantCaves.RIVER_KEEP) : ""));
         }
         UpperShapes sh = DeepWorld.shapes();
         if (sh != null) {
