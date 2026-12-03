@@ -38,6 +38,24 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue ragdolls;
     /** How long a fallen body lies still before vanilla's puff takes it, in seconds. */
     public final ForgeConfigSpec.DoubleValue ragdollSeconds;
+    /** Players die as ragdolls too (a dead player's body stays until it's looted: entity.body, client.ragdoll.PlayerBodies, 2026-12-03). */
+    public final ForgeConfigSpec.BooleanValue playerRagdolls;
+    /** When you die the view pulls back from your eyes to watch your body fall, until you respawn. */
+    public final ForgeConfigSpec.BooleanValue deathView;
+    /** Players' moves in third person (client.player.PlayerMotion, 2026-12-03) and how big they are. */
+    public final ForgeConfigSpec.BooleanValue playerMotion, climbMotion, eatMotion, airMotion, idleMotion, flinchMotion;
+    public final ForgeConfigSpec.DoubleValue playerMotionScale;
+    public final ForgeConfigSpec.EnumValue<Landing> landingMotion;
+
+    /** How a player lands from a drop in third person ({@code landing}). */
+    public enum Landing {
+        /** A crouch as deep as the drop was long, and back up (Taran's card's first choice). */
+        SCALED,
+        /** The same small dip from any drop. */
+        DIP,
+        /** None: vanilla's. */
+        NONE
+    }
 
     /** Which light tremors and climb answers a player feels ({@code tremorEffects}). */
     public enum TremorEffects {
@@ -102,6 +120,23 @@ public final class ERClientConfig {
                 "float belly up. Only this game sees it (walking into a body, swinging at it, an arrow or a blast moves it).").define("ragdolls", true);
         ragdollSeconds = b.comment("How long a fallen body lies still before it puffs away, in seconds.")
                 .defineInRange("ragdollSeconds", 2.5, 0.5, 60.0);
+        playerRagdolls = b.comment("Players fall as ragdolls when they die, as mobs do, and a body that keeps their things lies where it came to",
+                "rest (a server with bodies turned off lets it puff away as a mob's).").define("playerRagdolls", true);
+        deathView = b.comment("When you die the view pulls back from your eyes to watch your body fall, and stays on it until you respawn.")
+                .define("deathView", true);
+        b.pop();
+        b.comment("How players move as seen in third person (yourself in F5, and everyone else): first person is never changed.").push("players");
+        playerMotion = b.comment("Players move naturally, as the armed mobs do: their weight shifts as they walk and turn, arms swing with",
+                "a lag, and the moves below. Off: vanilla's poses.").define("motion", true);
+        playerMotionScale = b.comment("How big those moves are (1 natural; 1.6 bigger and more dramatic; 0.55 subtle).")
+                .defineInRange("motionScale", 1.0, 0.0, 2.0);
+        climbMotion = b.comment("Climbing a ladder or vines hand over hand, legs stepping in turn.").define("climb", true);
+        eatMotion = b.comment("Eating brings the food to the mouth in bites; drinking tips the bottle and the head back.").define("eat", true);
+        landingMotion = b.comment("Landing from a drop: SCALED (a crouch as deep as the drop was long), DIP (the same small dip from any",
+                "drop) or NONE.").defineEnum("landing", Landing.SCALED);
+        airMotion = b.comment("In the air, arms go out for balance, waving on a long fall.").define("air", true);
+        idleMotion = b.comment("Standing still, players breathe and shift their weight now and then.").define("idle", true);
+        flinchMotion = b.comment("A player who is hit jolts away from the blow.").define("flinch", true);
         b.pop();
     }
 }

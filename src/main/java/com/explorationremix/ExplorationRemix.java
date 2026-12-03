@@ -55,6 +55,7 @@ public final class ExplorationRemix {
         ERBlocks.TABS.register(modBus);
         EREntities.ENTITIES.register(modBus);
         EREntities.BLOCK_ENTITIES.register(modBus);
+        EREntities.MENUS.register(modBus);
         modBus.addListener(EREntities::onAttributes);
         ERWorldgen.FEATURES.register(modBus);
         // 0.28.7: vanilla's gold ores take this mod's name keys, Native Gold (NativeGoldFeature)
@@ -89,6 +90,9 @@ public final class ExplorationRemix {
         SwingNet.register();
         // 0.23.8: the fights' channel (vanilla hostiles' moves, posed by each game; a player's health coming back)
         FoeNet.register();
+        // 2026-12-03: a dead player's body (entity.body): made at the death, told by each game where its ragdoll came to rest
+        MinecraftForge.EVENT_BUS.register(com.explorationremix.entity.body.BodyDeaths.class);
+        com.explorationremix.entity.body.BodyNet.register();
         if (DevAutoRun.enabled()) MinecraftForge.EVENT_BUS.register(DevAutoRun.class);
     }
 }

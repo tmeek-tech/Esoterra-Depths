@@ -71,6 +71,13 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue recoveryEnabled, recoveryReplacesFoodHealing, recoveryOnlyBlows;
     public final ForgeConfigSpec.DoubleValue recoveryDelay, recoveryHearts, recoveryFoodCost;
     public final ForgeConfigSpec.IntValue recoveryMinFood;
+    /** A dead player's body (2026-12-03, entity.body.PlayerBody). */
+    public final ForgeConfigSpec.BooleanValue bodiesEnabled, bodyKeepXp, bodyEmptyStays, bodyWearsGear;
+    public final ForgeConfigSpec.DoubleValue bodyBonesMinutes;
+    public final ForgeConfigSpec.EnumValue<BodyLooters> bodyLooters;
+
+    /** Who may open a dead player's body. */
+    public enum BodyLooters { ANYONE, OWNER }
 
     public static final class LayerConfig {
         public final String id;
@@ -379,6 +386,23 @@ public final class ERConfig {
                 .define("replacesFoodHealing", true);
         recoveryOnlyBlows = b.comment("Only blows from mobs and players restart the wait; falls, fire, poison and drowning hurt but don't.")
                 .define("onlyBlows", false);
+        b.pop();
+
+        b.comment("A dead player's body (0.34.9): it falls as a ragdoll and lies where it comes to rest, holding what they dropped laid",
+                "out as their inventory was, wearing their armour and holding what was in their hands; it turns to bones after a while",
+                "(its look only: no skeleton comes) and crumbles away once it is emptied. It takes no harm and never despawns. Read",
+                "while the server runs.").push("bodies");
+        bodiesEnabled = b.comment("A player who dies leaves a body that keeps their things until it's looted. Off: their things drop on the",
+                "ground as vanilla's do (the ragdoll still falls, and goes in a puff as a mob's does).").define("enabled", true);
+        bodyBonesMinutes = b.comment("Minutes of the world's time after the death that the body turns to bones.")
+                .defineInRange("bonesMinutes", 20.0, 0.0, 100000.0);
+        bodyLooters = b.comment("Who may open a body: ANYONE, or its OWNER (and operators).").defineEnum("whoLoots", BodyLooters.ANYONE);
+        bodyKeepXp = b.comment("The dead player's experience stays in their body, for whoever opens it first. Off: it spills out as orbs, as",
+                "vanilla's does.").define("keepXp", false);
+        bodyEmptyStays = b.comment("A body with nothing in it (keepInventory on, or nothing to drop) still lies there and turns to bones; a",
+                "right click clears it. Off: it goes in a puff after a few seconds, as a mob's does.").define("emptyStays", true);
+        bodyWearsGear = b.comment("A body wears its armour and holds what was in its hands until those are taken out of it. Off: it lies",
+                "bare, everything inside.").define("wearsGear", true);
         b.pop();
 
         b.comment("Fixes where other mods meet. Changes apply to newly generated chunks.").push("compat");

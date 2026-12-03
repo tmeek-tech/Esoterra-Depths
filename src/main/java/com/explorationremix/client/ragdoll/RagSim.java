@@ -549,6 +549,27 @@ public final class RagSim {
         }
     }
 
+    /**
+     * Puts it to sleep where it lies now, as if it had come to rest there (a player's body laid as it was told it lies):
+     * still, and woken as any sleeping body is, by a block going from under it, water coming or going, or a push.
+     */
+    public void sleepNow(World w) {
+        gather(w);
+        asleep = true;
+        still = SLEEP_TICKS;
+        laidOn = new boolean[bodies.size()];
+        laidIn = new int[bodies.size()];
+        for (int i = 0; i < bodies.size(); i++) {
+            Body b = bodies.get(i);
+            b.v.zero();
+            b.w.zero();
+            b.fluid = w.fluid(b.x.x, b.x.y, b.x.z);
+            laidOn[i] = onBlock(b);
+            laidIn[i] = b.fluid;
+        }
+        settleDrawing();
+    }
+
     /** Marks where each piece is now as where it was at the end of the last tick too (nothing to draw between). */
     public void settleDrawing() {
         for (Body b : bodies) {
