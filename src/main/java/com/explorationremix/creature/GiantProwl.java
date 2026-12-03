@@ -1,15 +1,17 @@
 package com.explorationremix.creature;
 
 /**
- * The giant Skein's prowl (0.34.2, Taran's ask of 2 Dec 2026: it is never still where it cannot reach you, nor get up
+ * The giant Skein's prowl (0.34.5, Taran's ask of 2 Dec 2026: it is never still where it cannot reach you, nor get up
  * onto the roof over you), as plain numbers that the server and the client work out alike: the loop it goes slowly round
  * on the rock nearest its quarry, and how its head turns and lifts to watch them as it goes.
  *
  * <p>The loop: its near side runs across the way to its quarry, through where it came nearest them, its far side
  * {@link #DEEP} further back from them, each {@link #LONG} long. It goes round it always the same way, setting off
  * along its near side the way it was heading (no turning back where it starts), and so it paces to and fro in front of
- * them without ever coming back along its own body: round, the loop is longer than the thirty blocks of it (pacing on
- * one line would bring its head back over its own plates at every turn).
+ * them without ever coming back along its own body: round, the loop is about 52 blocks, so its thirty blocks fill only
+ * a little over half of it and its head never comes near its tail (a loop it filled would curl it up in a tight ring
+ * under them, as the first one, 14 by 6, did in the test rig; pacing on one line would bring its head back over its own
+ * plates at every turn).
  *
  * <p>Positions are in blocks; vectors are three doubles. No game classes, so it can be tested on its own.
  */
@@ -17,7 +19,7 @@ public final class GiantProwl {
     private GiantProwl() {}
 
     /** The loop's near and far sides are this long, and this far apart (blocks). */
-    public static final double LONG = 14.0, DEEP = 6.0;
+    public static final double LONG = 20.0, DEEP = 8.0;
     /**
      * Watching its quarry as it goes, its head turns to them no more than this either way from the way it crawls (Taran's
      * card: up to about 50 degrees), tilts up off its rock to them no more than this, and dips towards its rock no more

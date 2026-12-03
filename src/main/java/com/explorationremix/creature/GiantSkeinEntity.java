@@ -91,7 +91,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * GiantSkeins}), on its walls. It never leaves its rift, never goes into the Asurine Geodes, and once killed it is gone
  * for good: nothing moves in after it.
  *
- * <p>It is never still while anyone could see it (0.34.2, Taran's ask of 2 Dec 2026): with a player within {@link
+ * <p>It is never still while anyone could see it (0.34.5, Taran's ask of 2 Dec 2026): with a player within {@link
  * #WAKE_RANGE} it goes its rounds, crawling on slowly and steadily, leg after leg with no stop between them, its legs
  * rippling in waves down its length, mostly over the walls and now and then down across the ledge path or over a
  * bridge, keeping on one way along its rift for a while and turning back at its ends or now and then ({@link
@@ -153,7 +153,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
      */
     static final int REST_MIN = 600, REST_MAX = 2400, SHORT_REST = 200;
     /**
-     * Its rounds (0.34.2, Taran's ask, 2 Dec 2026: never still while it could be seen; his cards' first picks): it sets
+     * Its rounds (0.34.5, Taran's ask, 2 Dec 2026: never still while it could be seen; the cards' first picks): it sets
      * out on each leg as it comes within {@link #CHAIN} blocks of the end of the last, so it never stops between them, and
      * keeps on one way along its rift, turning back at the rift's ends or of itself one leg in four or so ({@link
      * #ROUNDS_TURN}: about sixty blocks a way). Finding no leg to crawl, it looks again after {@link #LEG_RETRY} ticks,
@@ -162,7 +162,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     static final double CHAIN = 3.0, ROUNDS_TURN = 0.25;
     static final int LEG_RETRY = 20, LEG_RETRY_MOST = 200;
     /**
-     * Its prowl (0.34.2, Taran's ask, 2 Dec 2026: never still where it cannot reach you, nor get onto the roof over you):
+     * Its prowl (0.34.5, Taran's ask, 2 Dec 2026: never still where it cannot reach you, nor get onto the roof over you):
      * hunting a quarry it can find no way to (or its every way there sticks), it goes round a loop on the rock nearest
      * them ({@link GiantProwl}) at its rounds' pace (Taran's card), watching them. It takes a way to them only if the way
      * ends {@link #PROWL_NEARER} blocks nearer them than it came, or once they have moved {@link #PROWL_MOVED} from where
@@ -2555,7 +2555,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 .append(Stagger.reeling(this) ? ", reeling" : "");
         if (s == REST) b.append(", resting ").append(Math.max(0, stateLength - stateTicks) / 20).append("s more")
                 .append(restHeld ? " (held still)" : " or until anyone comes within " + (int) WAKE_RANGE + " blocks");
-        if (s == CRAWL) b.append(", on its rounds, ").append(roundsWay >= 0 ? "on" : "back").append(" along its rift")
+        if (s == CRAWL) b.append(", on its rounds").append(rift() == null ? "" : roundsWay >= 0 ? ", on along its rift" : ", back along its rift")
                 .append(waypoints.isEmpty() ? "" : ", over a bridge")
                 .append(way == null && legFails > 0 ? String.format(Locale.ROOT, ", no leg found (%d tries)", legFails) : "");
         if (s == HUNT && prowling) b.append(String.format(Locale.ROOT, ", prowling round its quarry (no way to them nearer than %.0f blocks), %ds of %ds",
@@ -2650,7 +2650,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         final double[] q = new double[4];
         double[] arcs = new double[0], at = new double[0];
         int ticks, lineIn, lineTouch, flankIn, flips, jumps, hangs, roamTicks, huntTicks;
-        // never still while anyone is near (0.34.2): ticks it barely moved on its rounds (or resting) and the longest run
+        // never still while anyone is near (0.34.5): ticks it barely moved on its rounds (or resting) and the longest run
         // of them, and hunting (of which prowling)
         int calmTicks, calmStill, calmRun, calmRunMost, huntAll, huntStill, prowlTicks;
         double line = Double.MAX_VALUE, flank = Double.MAX_VALUE, gapLo = Double.MAX_VALUE, gapHi, crawled, most;
