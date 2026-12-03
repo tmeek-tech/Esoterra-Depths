@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /**
- * Nether gravel (0.34.3): an ore of gravel placed where gravel becomes nether gravel (every Nether biome) lays nether
+ * Nether gravel (0.34.6): an ore of gravel placed where gravel becomes nether gravel (every Nether biome) lays nether
  * gravel from the start ({@link NetherGravel#ore}), so the blobs of {@code minecraft:ore_gravel_nether} come out red in
  * the same shapes, and Terrain Slabs, which turns the slabs on and under an ore's blocks into that block's slab, leaves
  * the netherrack slabs round them as they are.

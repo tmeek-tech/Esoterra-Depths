@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 
 /**
- * 0.34.3: the Nether's gravel is nether gravel (Taran: "Replace gravel in the nether with a new nether gravel"). Whatever
+ * 0.34.6: the Nether's gravel is nether gravel (Taran: "Replace gravel in the nether with a new nether gravel"). Whatever
  * made the gravel, it is nether gravel in the biomes of {@code #explorationremix:nether_gravel} (every Nether biome), so
  * the beaches by the lava sea, the patches under basalt deltas and soul sand valleys, the blobs of
  * {@code minecraft:ore_gravel_nether} through the netherrack, and any other mod's gravel there all come out red, in the

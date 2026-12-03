@@ -102,7 +102,7 @@ for _look, _colours in PALETTES.items():
 
 def atlas(extra=()):
     """assets/minecraft/atlases/blocks.json: the game adds its sources to vanilla's blocks atlas; extra: other modules'
-    sources for the same file (0.34.3: nether_gravel.SOURCE, vanilla's gravel recoloured)."""
+    sources for the same file (0.34.6: nether_gravel.SOURCE, vanilla's gravel recoloured)."""
     sources = []
     for textures, looks, glows in LOOKS:
         perms = {}

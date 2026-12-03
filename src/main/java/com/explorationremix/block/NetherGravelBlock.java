@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 0.34.3, nether gravel (Taran: "Replace gravel in the nether with a new nether gravel. It should have a similar texture
+ * 0.34.6, nether gravel (Taran: "Replace gravel in the nether with a new nether gravel. It should have a similar texture
  * to gravel, be the same red as netherack, fall like gravel, and burn forever like netherack."): vanilla's gravel in
  * netherrack's reds. It falls as gravel falls (a {@link FallingBlock}), drops as gravel drops (flint now and then; its
  * loot table), and a fire lit on it never goes out, as on netherrack: it is in {@code minecraft:infiniburn_overworld},

@@ -62,7 +62,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *     before), so the pools stay full to the rim and no laid slab touches the oil.</li>
  * </ul>
  *
- * <p>Nether gravel (0.34.3) has no slab of its own: gravel a feature writes where it becomes nether gravel leaves the
+ * <p>Nether gravel (0.34.6) has no slab of its own: gravel a feature writes where it becomes nether gravel leaves the
  * slabs beside it as they were, and {@code NetherGravel} turns any gravel slab left on the red gravel into netherrack's.
  *
  * <p>All four hang off {@code WorldGenRegion.setBlock} ({@code WorldGenRegionMixin}), the way every feature and
@@ -154,7 +154,7 @@ public final class TerrainSlabsCompat {
     }
 
     /**
-     * Nether gravel (0.34.3), which has no slab of Terrain Slabs': a slab it laid of gravel, on or under gravel that has
+     * Nether gravel (0.34.6), which has no slab of Terrain Slabs': a slab it laid of gravel, on or under gravel that has
      * just become nether gravel, becomes the netherrack slab it lays round it (keeping its half and its water), so no grey
      * slab is left on the red gravel. Null for any other block, and without Terrain Slabs.
      */

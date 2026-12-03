@@ -1559,7 +1559,7 @@ def write_all(data_dir, res_dir, write):
     # 0.20.1: the Frost Fern Grotto, which the frozen Root Vaults' frostberries keep out of sight of (out_of_sight).
     tag(MOD, "worldgen/biome", "frost_fern_grotto", [f"{MOD}:frost_fern_grotto"])
     tag(MOD, "worldgen/biome", "is_upper", [f"{MOD}:{b}" for b in UPPER])
-    # 0.34.3: the biomes whose gravel generation makes nether gravel (world.nether.NetherGravel): every Nether biome, the
+    # 0.34.6: the biomes whose gravel generation makes nether gravel (world.nether.NetherGravel): every Nether biome, the
     # pick built for the card on where it goes (its "netherrack biomes only" would list nether_wastes, crimson_forest
     # and warped_forest here instead)
     tag(MOD, "worldgen/biome", "nether_gravel", ["#minecraft:is_nether"])

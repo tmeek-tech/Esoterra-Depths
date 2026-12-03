@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Nether gravel (0.34.3; Taran, 2026-12-02: "Replace gravel in the nether with a new nether gravel. It should have a
+ * Nether gravel (0.34.6; Taran, 2026-12-02: "Replace gravel in the nether with a new nether gravel. It should have a
  * similar texture to gravel, be the same red as netherack, fall like gravel, and burn forever like netherack."): its
  * look, drops, tags and where it goes, as tools/gen_data.py writes them.
  */

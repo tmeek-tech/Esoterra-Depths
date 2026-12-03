@@ -57,7 +57,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     // 0.33.3: the Nether's quartz veins (nether), read when a server starts; 0.33.9: Create's layered stone bands out.
     public final ForgeConfigSpec.BooleanValue netherCreateBands, netherQuartzVeins, netherQuartzScatter;
-    // 0.34.3: nether gravel in place of the Nether's gravel (nether.gravel), read as each chunk generates
+    // 0.34.6: nether gravel in place of the Nether's gravel (nether.gravel), read as each chunk generates
     public final ForgeConfigSpec.BooleanValue netherGravel;
     public final ForgeConfigSpec.IntValue resetChangesPerTick;
     // 0.18.0: vanilla's hostile mobs in groups (creature.groups), read while the server runs.

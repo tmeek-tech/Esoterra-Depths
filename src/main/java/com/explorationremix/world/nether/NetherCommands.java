@@ -33,7 +33,7 @@ import java.util.Random;
 import java.util.function.Predicate;
 
 /**
- * /remix nether: the Nether's quartz veins (0.33.3) and nether gravel (0.34.3; operators only). Reads loaded chunks
+ * /remix nether: the Nether's quartz veins (0.33.3) and nether gravel (0.34.6; operators only). Reads loaded chunks
  * only, so it never makes a chunk.
  * <ul>
  *     <li>{@code /remix nether [radius]}: the vein blocks in the loaded Nether chunks within that many chunks (6 if not
@@ -122,7 +122,7 @@ public final class NetherCommands {
                 "quartz vein", "quartz", 25);
     }
 
-    /** 0.34.3: before a stretch of nether gravel: a beach by the lava sea, a patch, or a blob showing in a wall. */
+    /** 0.34.6: before a stretch of nether gravel: a beach by the lava sea, a patch, or a blob showing in a wall. */
     private static int tpGravel(CommandContext<CommandSourceStack> c, int n) {
         BlockState red = com.explorationremix.registry.ERBlocks.NETHER_GRAVEL.get().defaultBlockState();
         return tpStretch(c, n, s -> s == red, s -> false, "nether gravel", null, 12);

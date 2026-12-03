@@ -294,7 +294,7 @@ BLOCKS = {
     "silver_cattails": ("Glow Sedge", "cattails", {"variants": 3}),
     "neon_mushrooms": ("Neon Mushrooms", "mushrooms", {"neon": True}),
     # ---- the Nether
-    # 0.34.3 (Taran, 2026-12-02: "Replace gravel in the nether with a new nether gravel. It should have a similar texture to
+    # 0.34.6 (Taran, 2026-12-02: "Replace gravel in the nether with a new nether gravel. It should have a similar texture to
     # gravel, be the same red as netherack, fall like gravel, and burn forever like netherack."): vanilla's gravel
     # recoloured to netherrack's reds as the game loads (tools/nether_gravel.py), a FallingBlock that burns forever as
     # netherrack does (tag infiniburn_overworld) and drops as gravel does (option drops "gravel": flint now and then).
@@ -348,7 +348,7 @@ BLOCK_TAGS = {
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
     ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire"],
-    # 0.34.3: nether gravel is dug as gravel is, burns forever as netherrack does (a fire on it never goes out, in every
+    # 0.34.6: nether gravel is dug as gravel is, burns forever as netherrack does (a fire on it never goes out, in every
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
     ("minecraft", "mineable/shovel"): ["nether_gravel"],
@@ -435,7 +435,7 @@ ROCKS = {"blackstone": ("minecraft:block/blackstone_top", "minecraft:block/black
          "smooth_basalt": ("minecraft:block/smooth_basalt", "minecraft:block/smooth_basalt")}
 VANILLA_TEXTURES = {t for pair in ROCKS.values() for t in pair} | {"minecraft:block/moss_block"}  # 0.28.6: the dens' heaped moss
 # Sprites the game makes from vanilla's textures as it loads (the paletted_permutations atlas source): the crystals'
-# amethyst (0.27.2) and nether gravel's gravel (0.34.3).
+# amethyst (0.27.2) and nether gravel's gravel (0.34.6).
 RECOLOURED = amethyst_looks.SPRITES | nether_gravel.SPRITES
 # An overlay's face groups, and the faces of the cube each covers.
 OVERLAY_FACES = {"top": ("up",), "side": SIDES, "bottom": ("down",)}
@@ -899,7 +899,7 @@ def cluster_loot(bid, shard):
 
 
 def gravel_loot(bid):
-    """Vanilla's gravel's drops with our block (0.34.3, nether gravel): itself to Silk Touch; otherwise flint one time in
+    """Vanilla's gravel's drops with our block (0.34.6, nether gravel): itself to Silk Touch; otherwise flint one time in
     ten (a Fortune pickaxe or shovel's bonus raises it: one in seven, one in four, always) or else itself, if it
     survives an explosion."""
     return {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:alternatives", "children": [
@@ -1240,7 +1240,7 @@ def block_assets():
             as_rock.add(bid)
         for mname, m in models.items():
             for key, tex in m["textures"].items():
-                if tex in RECOLOURED:  # 0.27.2: vanilla's amethyst (0.34.3: and gravel), recoloured by the game as it loads
+                if tex in RECOLOURED:  # 0.27.2: vanilla's amethyst (0.34.6: and gravel), recoloured by the game as it loads
                     if key.endswith("glow") and opts.get("shader_glow", True):
                         glowing.add(bid)
                     continue
@@ -1318,7 +1318,7 @@ def tags():
     for (ns, name), ids in BLOCK_TAGS.items():
         tag(ns, "blocks", name, [f"{MOD}:{b}" for b in ids])
     tag(MOD, "blocks", "plants", [f"{MOD}:{b}" for b in BLOCKS if b not in NOT_PLANTS] + VANILLA_PLANTS)
-    # 0.34.3: nether gravel is gravel to recipes that take any (forge:gravel), as its block is
+    # 0.34.6: nether gravel is gravel to recipes that take any (forge:gravel), as its block is
     tag("forge", "items", "gravel", [f"{MOD}:nether_gravel"])
 
 

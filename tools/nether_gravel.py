@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nether gravel (0.34.3): vanilla's gravel, recoloured to netherrack's reds as the game loads its textures.
+"""Nether gravel (0.34.6): vanilla's gravel, recoloured to netherrack's reds as the game loads its textures.
 
 Taran, 2026-12-02: "Replace gravel in the nether with a new nether gravel. It should have a similar texture to gravel, be
 the same red as netherack, fall like gravel, and burn forever like netherack."

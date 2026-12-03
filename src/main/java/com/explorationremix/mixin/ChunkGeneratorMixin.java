@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 0.34.3: once a chunk's features and structures are placed, the gravel they wrote in a Nether biome becomes nether
+ * 0.34.6: once a chunk's features and structures are placed, the gravel they wrote in a Nether biome becomes nether
  * gravel, in this chunk and the eight beside it that its features may write to ({@link NetherGravel}).
  */
 @Mixin(ChunkGenerator.class)

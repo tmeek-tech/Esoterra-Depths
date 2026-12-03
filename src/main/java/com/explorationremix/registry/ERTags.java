@@ -41,7 +41,7 @@ public final class ERTags {
     public static final TagKey<Block> NETHER_VEIN_HOST = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "nether_vein_host"));
 
     /**
-     * 0.34.3: the biomes whose gravel generation makes nether gravel ({@code world.nether.NetherGravel}): every Nether
+     * 0.34.6: the biomes whose gravel generation makes nether gravel ({@code world.nether.NetherGravel}): every Nether
      * biome ({@code #minecraft:is_nether}).
      */
     public static final TagKey<Biome> NETHER_GRAVEL_BIOMES = TagKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "nether_gravel"));

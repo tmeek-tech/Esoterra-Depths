@@ -363,7 +363,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 
 ## The Nether
 
-* **Nether gravel** (0.34.3): the Nether's gravel is nether gravel, vanilla's gravel in netherrack's reds. The game
+* **Nether gravel** (0.34.6): the Nether's gravel is nether gravel, vanilla's gravel in netherrack's reds. The game
   recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel, with dark gaps
   between them, and its average colour is netherrack's. It falls like gravel and sounds like gravel; a fire lit on it
   burns forever as on netherrack (in every dimension); it is dug with a shovel and drops flint one time in ten, more

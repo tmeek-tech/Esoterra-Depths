@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * No lava in the Upper Caves: a lava spring in a cave above the old floor runs with water instead. Lava springs that
- * open onto the surface, the Nether's, and water springs are untouched. 0.34.3: a spring that may sit in gravel (the
+ * open onto the surface, the Nether's, and water springs are untouched. 0.34.6: a spring that may sit in gravel (the
  * Nether's lava springs and the basalt deltas') may sit in nether gravel too, so the Nether's gravel turning red leaves
  * its springs where they were.
  */

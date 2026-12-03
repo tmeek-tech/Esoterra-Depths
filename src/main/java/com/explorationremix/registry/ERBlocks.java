@@ -280,7 +280,7 @@ public final class ERBlocks {
 
     // ------------------------------------------------------------------------------------------- the Nether
     /**
-     * 0.34.3, nether gravel (block.NetherGravelBlock): gravel in netherrack's reds that falls as gravel does and burns
+     * 0.34.6, nether gravel (block.NetherGravelBlock): gravel in netherrack's reds that falls as gravel does and burns
      * forever as netherrack does. Dug, sounded and tuned as gravel (a shovel is fastest, a snare on a note block), and
      * shown on maps in netherrack's colour. The Nether's generation makes it wherever it made gravel.
      */

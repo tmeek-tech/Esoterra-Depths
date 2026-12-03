@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Routes biome placement below the pack's floor through the deep terrain, and the Upper Caves' own biomes above it; keeps
- * whole-column scans for structure placement above the pack's floor; and (0.34.3) turns the Nether's surface gravel into
+ * whole-column scans for structure placement above the pack's floor; and (0.34.6) turns the Nether's surface gravel into
  * nether gravel as soon as a chunk's surface is built.
  */
 @Mixin(NoiseBasedChunkGenerator.class)
@@ -51,7 +51,7 @@ public abstract class NoiseBasedChunkGeneratorMixin {
      * floor is on a cell boundary), so every start that can stand stands where it did.
      */
     /**
-     * 0.34.3: the gravel the surface rules just laid in a Nether biome (the beaches by the lava sea, the patches under
+     * 0.34.6: the gravel the surface rules just laid in a Nether biome (the beaches by the lava sea, the patches under
      * basalt deltas and soul sand valleys) becomes nether gravel before anything else reads the chunk: Terrain Slabs then
      * lays no grey gravel slab on it, and Distant Horizons' far terrain shows it red ({@link NetherGravel}).
      */
