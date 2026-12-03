@@ -16,7 +16,7 @@ import net.minecraft.world.item.Items;
 import java.util.List;
 
 /**
- * JEI without enchanted books (0.36.8, Taran: "Remove enchanted books from JEI."). Runes take the place of enchanting
+ * JEI without enchanted books (0.37.2, Taran: "Remove enchanted books from JEI."). Runes take the place of enchanting
  * ({@code rune.loot.Plain}): the enchanting table sets runes, and a book the world hands out comes as a rune or a plain
  * book, so no enchanted book is ever found, bought or made. JEI would still list one for every level of every
  * enchantment (vanilla's and Create's), and its anvil would show every tool and piece of armour taking each of them.

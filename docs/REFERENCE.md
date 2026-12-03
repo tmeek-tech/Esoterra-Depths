@@ -335,7 +335,9 @@ creatures had the old mod id.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
-  and starting again once you have passed; now and then water drips somewhere in the cave, a soft plop (0.31.9; a splash in
+  and starting again once you have passed. Leaving one of those caves, the crickets fade as you walk off, about half as
+  loud ten blocks out and gone about twenty blocks out, and the crickets near you sing on behind you (0.37.0; before,
+  they stopped within two seconds of the cave's edge). Now and then water drips somewhere in the cave, a soft plop (0.31.9; a splash in
   0.31.2, and until then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
   draft. The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
   low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
@@ -508,7 +510,7 @@ comes as a plain book), and gear found or worn by mobs comes plain. Of the mod's
 Skein and the Chimney Spider drop runes; the Skein drops none (0.34.2). A rune a creature drops bursts out of its body
 as it dies, in a flash and a ring of light with a glassy chime, hangs a moment over it, then flies to whoever killed it
 and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody to fly to leaves its runes lying by it).
-With JEI installed (0.36.8), its list has no enchanted books, and its anvil hides the recipes with one in them (gear
+With JEI installed (0.37.2), its list has no enchanted books, and its anvil hides the recipes with one in them (gear
 taking a book); the anvil's repairs stay. The creative inventory and `/give` still have them. `client/jei/DepthsJeiPlugin`,
 which JEI finds by its annotation; JEI's API is compile-only, so the mod runs without it.
 

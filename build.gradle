@@ -64,7 +64,7 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    // JEI's API (the pack's JEI), compile only: client/jei/DepthsJeiPlugin takes the enchanted books out of JEI (0.36.8).
+    // JEI's API (the pack's JEI), compile only: client/jei/DepthsJeiPlugin takes the enchanted books out of JEI (0.37.2).
     // JEI finds the plugin itself when it is installed, and the mod runs without it.
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.56.0.205")
 
