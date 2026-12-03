@@ -11,9 +11,11 @@ import com.explorationremix.rune.cast.Pull;
 import com.explorationremix.rune.effect.Fx;
 import com.explorationremix.rune.effect.RuneFx;
 import com.explorationremix.rune.menu.RuneTableMenu;
+import com.explorationremix.rune.tool.Skyward;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
@@ -29,10 +31,11 @@ import java.util.function.Supplier;
  * player's own game steers it and says when it is done), effects: one small message per flash, blast or slam, which
  * each nearby client turns into its own particles, rings and shake; and since 0.22.6 what worn runes did in the
  * player's own game (a leap, a pull onto a ledge, a creature peered at), the creatures Sense feels hunting them, and a
- * rune set into a socket at the table (a menu button's one byte can't say which piece and which rune).
+ * rune set into a socket at the table (a menu button's one byte can't say which piece and which rune). Since 0.35.9 the
+ * press of use that starts a Skyward hold (the hold itself is the server's use of the tool).
  */
 public final class RuneNet {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(ExplorationRemix.MOD_ID, "runes"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -58,6 +61,23 @@ public final class RuneNet {
                 .encoder(SenseSync::write).decoder(SenseSync::read).consumerMainThread(SenseSync::handle).add();
         CHANNEL.messageBuilder(TableEdit.class, 9, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(TableEdit::write).decoder(TableEdit::read).consumerMainThread(TableEdit::handle).add();
+        CHANNEL.messageBuilder(SkywardStart.class, 10, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SkywardStart::write).decoder(SkywardStart::read).consumerMainThread(SkywardStart::handle).add();
+    }
+
+    /**
+     * Use was pressed with a Skyward tool in hand ({@code hand} 0 the main hand, 1 the other) and nothing else took the
+     * click (0.35.9): the server starts the hold if it can, as the use of the tool every game sees.
+     */
+    public record SkywardStart(int hand) {
+        void write(FriendlyByteBuf b) { b.writeByte(hand); }
+
+        static SkywardStart read(FriendlyByteBuf b) { return new SkywardStart(b.readByte()); }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) Skyward.start(p, hand == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        }
     }
 
     /**

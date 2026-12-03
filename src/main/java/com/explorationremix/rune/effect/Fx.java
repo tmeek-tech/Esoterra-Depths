@@ -104,7 +104,19 @@ public record Fx(Kind kind, double x, double y, double z, float dx, float dy, fl
          * A creature's runes burst out of its body as it dies (0.34.2): at its middle, {@code d} towards whoever killed it,
          * {@code size} the body's width and {@code a} its height (blocks); {@code entity} the creature.
          */
-        BODY_BURST
+        BODY_BURST,
+        /**
+         * A Skyward hold has gathered and its holder goes up (0.35.9): at their feet where they stood, {@code a} how far
+         * up the surface is (blocks); {@code entity} the player.
+         */
+        SKYWARD_LEAVE,
+        /** A Skyward holder comes up on the surface (0.35.9): at their feet, {@code a} 1 afloat on water; {@code entity} the player. */
+        SKYWARD_ARRIVE,
+        /**
+         * A Skyward hold breaks before it has gathered (0.35.9): at the holder's feet, {@code size} how far it had got (0 to
+         * 1); {@code entity} the player.
+         */
+        SKYWARD_FIZZLE
     }
 
     /** For {@link Kind#CLEAVE}: what its finisher adds to {@code a}. */

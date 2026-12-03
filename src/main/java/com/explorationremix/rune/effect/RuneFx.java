@@ -454,6 +454,26 @@ public final class RuneFx {
                 0.95F + l.random.nextFloat() * 0.1F);
     }
 
+    // ------------------------------------------------------------------------------------------------ Skyward (0.35.9)
+
+    /**
+     * A Skyward hold has gathered: {@code player} goes up from {@code feet}, {@code rise} blocks to the surface. Seen by
+     * those round where they stood (the holder too, for the moment before they go).
+     */
+    public static void skywardLeave(ServerLevel l, Vec3 feet, float rise, int player) {
+        send(l, Fx.Kind.SKYWARD_LEAVE, feet, new Vec3(0, 1, 0), STONE_BLUE, Element.NONE, 1.0F, Mth.clamp(rise, 0.0F, 3999.0F), player, FAR);
+    }
+
+    /** {@code player} comes up on the surface at {@code feet} ({@code afloat}: on the water, with no dry ground near). */
+    public static void skywardArrive(ServerLevel l, Vec3 feet, boolean afloat, int player) {
+        send(l, Fx.Kind.SKYWARD_ARRIVE, feet, Vec3.ZERO, STONE_BLUE, Element.NONE, 1.0F, afloat ? 1.0F : 0.0F, player, FAR);
+    }
+
+    /** {@code player}'s Skyward hold broke {@code gathered} of the way through (0 to 1): its light falls away round {@code feet}. */
+    public static void skywardFizzle(ServerLevel l, Vec3 feet, float gathered, int player) {
+        send(l, Fx.Kind.SKYWARD_FIZZLE, feet, Vec3.ZERO, STONE_BLUE, Element.NONE, Mth.clamp(gathered, 0.0F, 1.0F), 0.0F, player, NEAR);
+    }
+
     // ------------------------------------------------------------------------------------------------ sounds
 
     /** The element's own layer of a sound. */

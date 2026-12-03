@@ -523,11 +523,19 @@ and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody
   Wind, Steadfast; leggings: Stride, Climb, Swim; boots: Leap, Feather, Frost Walk) and two collect sockets. A collect
   rune (Mend, Vigor, Fleet, Thirst, Ward, Wisdom) does nothing alone: on three pieces its set wakes, on all four it is
   full, and the action bar says so.
-* **Tools** have one socket: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch).
+* **Tools** have one socket: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch), or **Skyward**
+  (0.35.9, first found in the Upper Caves): hold use with the tool for six seconds to rise up through the rock to
+  the surface straight above you (over water, the nearest dry ground within 64 blocks, else afloat on it). The tool
+  goes up to the sky as light gathers round you over a rising hum, a ring round the crosshair fills, and you come up in
+  a flash and a wash of light blue. A hit, letting go or taking another item breaks it (the light falls away). It does
+  not start under the open sky or in the Nether, and falls away at the end if there is nowhere to stand above. Use does
+  what it always did first: stripping a log, tilling, a shield or food in the other hand.
 * **Looks**: a weapon's active rune lays its own pattern of light over it, close round the blade, its sides included,
   and in light blue (an element passive tints it towards its own colour), while it has the energy to cast; when it is
-  ready again a bright band sweeps from the hand to the tip with a soft note. An armor effect rune gives its piece a look
-  of its own, and a woken collect set rises over its pieces as a band of light in the set's colour.
+  ready again a bright band sweeps from the hand to the tip with a soft note. A tool with a tool rune, and a weapon with
+  a passive rune but no active one (bows too), wear a softer glow breathing slowly, about half as bright, in light blue
+  or its element's tint (0.35.9). An armor effect rune gives its piece a look of its own, and a woken collect set rises
+  over its pieces as a band of light in the set's colour.
 
 The creative tab **Runes** holds every rune. Limits and who runes may touch (other players only with
 `runesHurtPlayers` on) are in the server config `explorationremix-runes.toml`.
