@@ -168,7 +168,7 @@ public final class RuneFxClient implements RuneFx.ClientSide {
         if (l == null) return;
         Vec3 at = fx.pos();
         double far = switch (fx.kind()) {
-            case BURST, STAGGER, BELL, STONE_FLARE -> 72.0;
+            case BURST, STAGGER, BELL, STONE_FLARE, SKYWARD_LEAVE, SKYWARD_ARRIVE -> 72.0;
             case MOTE_IN -> 16.0;
             default -> 48.0;
         };
@@ -240,6 +240,7 @@ public final class RuneFxClient implements RuneFx.ClientSide {
             case STONE_FLARE -> RuneStoneClient.answer(at, d, Math.round(fx.a()));
             case STONE_CATCH -> RuneStoneFx.caught(r, at, Math.round(s), mc.player != null && fx.entity() == mc.player.getId());
             case BODY_BURST -> RuneStoneFx.bodyBurst(r, at, d, s, fx.a());
+            case SKYWARD_LEAVE, SKYWARD_ARRIVE, SKYWARD_FIZZLE -> com.explorationremix.client.rune.skyward.SkywardClient.fx(fx);
         }
     }
 

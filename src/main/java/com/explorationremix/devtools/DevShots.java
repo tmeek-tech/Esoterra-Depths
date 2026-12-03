@@ -523,6 +523,27 @@ public final class DevShots {
             }
             // "! poselog": the next guard pose set on a player's model, and the arm as its item is drawn, to the log
             case "poselog" -> com.explorationremix.client.combat.SwingPoses.devLog();
+            case "skyward" -> {
+                // "! skyward fp x y z yaw pitch roll" (first person, raised) or "! skyward tp armX armY armZ wrist turn" (from
+                // outside) set Skyward's raised pose outright; "! skyward fp off", "! skyward tp off" (0.35.9)
+                boolean fp = arg.equals("fp");
+                if (!fp && !arg.equals("tp")) return false;
+                if (s.length > 3 && s[3].equals("off")) {
+                    if (fp) com.explorationremix.client.rune.skyward.SkywardPose.devHeld(null);
+                    else com.explorationremix.client.rune.skyward.SkywardPose.devOutside(null);
+                } else {
+                    int n = fp ? 6 : 5;
+                    if (s.length < 3 + n) return false;
+                    try {
+                        float[] v = new float[n];
+                        for (int i = 0; i < n; i++) v[i] = Float.parseFloat(s[3 + i]);
+                        if (fp) com.explorationremix.client.rune.skyward.SkywardPose.devHeld(v);
+                        else com.explorationremix.client.rune.skyward.SkywardPose.devOutside(v);
+                    } catch (NumberFormatException ex) {
+                        return false;
+                    }
+                }
+            }
             // "! bats": what this client holds of the Cave Bats colonies near, and how often they were drawn, to the log
             case "bats" -> com.explorationremix.client.render.BatColonyRenderer.devLog(mc);
             case "aura" -> {

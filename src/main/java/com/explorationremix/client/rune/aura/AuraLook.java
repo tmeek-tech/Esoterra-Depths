@@ -54,6 +54,9 @@ import java.util.List;
  *   <li>Feather: soft motes drift down round the boots.</li>
  *   <li>Frost Walk: rime creeps up from the soles, glittering.</li>
  * </ul>
+ * A tool with a tool rune, and a sword or bow with a passive rune and no active one, shows the rest look (0.35.9,
+ * {@link #rest}): a soft glow breathing slowly, about half as bright as a ready look, tinted by an element passive as
+ * the ready looks are; a Skyward tool's burns brighter and whiter as its hold gathers.
  * A full collect set (all four pieces carry it) adds a subtle light: every few seconds a faint band of its colour rises
  * over the whole suit from the soles to the crown ({@link #set}); an awake set (three pieces carry it) at half strength
  * on those three; two sets showing on a piece rise together, their colours blended into one ({@link #setsOn},
@@ -585,6 +588,46 @@ public final class AuraLook {
         float ring = tc < 10.0F ? gauss1(from - 0.8F * tc, 0.8F) * (1.0F - tc / 10.0F) : 0.0F;
         white[0] = 0.7F * g * core + 0.35F * ring;
         return 0.08F + 0.1F * tips + g * (0.35F + 0.7F * core + 0.45F * tips) + 0.6F * ring;
+    }
+
+    // ------------------------------------------------------------------------------------------------ the rest look (0.35.9)
+
+    /**
+     * The rest look (0.35.9, Taran 2026-12-03: "a default rune visual effect for tools that have tool runes equipped and
+     * swords that have a passive rune equipped without an active rune"; card answer "A soft steady glow"): the whole shell
+     * in one soft light, about half as bright as a ready look, breathing slowly (one breath in {@link #REST_BREATH} ticks),
+     * the breath rising from the hand to the far end. Shown on a tool with a tool rune, and on a sword or bow with a passive
+     * rune and no active one, always (it waits on no energy).
+     */
+    public static final float REST_BREATH = 110.0F;
+    /** Its light at the bottom and the top of a breath, and how many ticks the breath takes to rise from the hand to the far end. */
+    static final float REST_LOW = 0.07F, REST_HIGH = 0.17F, REST_RISE = 16.0F;
+    /** Bands of light running up a Skyward tool as its hold gathers: how far apart (texels), and how fast at first and at the end (texels a tick). */
+    static final float BAND_GAP = 7.0F, BAND_SLOW = 0.3F, BAND_FAST = 1.6F;
+
+    /**
+     * How bright a cell of the rest look is at tick {@code t}, before the rim's fade, and in {@code white[0]} how near white.
+     * {@code gather} (0 to 1) is a Skyward hold's light gathering in the tool, {@code gatherAge} ticks into the hold: the
+     * whole tool brighter and whiter as it goes, and bands of light running up it from the hand, quicker and quicker.
+     */
+    public static float rest(Cell c, Weapon w, float t, float gather, float gatherAge, float[] white) {
+        float halo = c.out > 0 ? HALO : 0.0F;
+        float along = Math.max(0.0F, Math.min(1.0F, c.along));
+        float b = 0.5F - 0.5F * (float) Math.cos(6.2831855F * (t - REST_RISE * along) / REST_BREATH);
+        float lum = REST_LOW + (REST_HIGH - REST_LOW) * b;
+        float wh = 0.1F * b;
+        if (gather > 0.0F) {
+            float g = Math.min(1.0F, gather);
+            // the bands' way travelled: their speed rises from slow to fast over the hold (as the square of how far it has
+            // got), added up over its ticks
+            float travelled = gatherAge * (BAND_SLOW + (BAND_FAST - BAND_SLOW) * g * g / 3.0F);
+            float d = mod(c.a - travelled, BAND_GAP);
+            float band = gauss1(Math.min(d, BAND_GAP - d), 1.1F);
+            lum += 0.3F * g + (0.1F + 0.45F * g) * g * band;
+            wh += 0.3F * g * g + 0.45F * g * band;
+        }
+        white[0] = Math.min(1.0F, wh);
+        return halo + lum;
     }
 
     // ------------------------------------------------------------------------------------------------ armor
