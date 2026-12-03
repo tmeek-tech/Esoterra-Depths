@@ -59,6 +59,8 @@ public final class ExplorationRemix {
         ERWorldgen.FEATURES.register(modBus);
         // 0.28.7: vanilla's gold ores take this mod's name keys, Native Gold (NativeGoldFeature)
         modBus.addListener(com.explorationremix.world.feature.NativeGoldFeature::rename);
+        // 0.35.5: Terrain Slabs lays the nether gravel slab on nether gravel's steps (NetherGravel)
+        modBus.addListener(com.explorationremix.world.nether.NetherGravel::setup);
         ERWorldgen.PLACEMENT_TYPES.register(modBus);
         ERWorldgen.STATE_PROVIDERS.register(modBus);
         ERWorldgen.HEIGHT_PROVIDERS.register(modBus);

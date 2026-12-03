@@ -12,6 +12,7 @@ import com.explorationremix.block.HangingVinesPlantBlock;
 import com.explorationremix.block.HeapBlock;
 import com.explorationremix.block.JellyfishCapBlock;
 import com.explorationremix.block.NetherGravelBlock;
+import com.explorationremix.block.NetherGravelSlabBlock;
 import com.explorationremix.block.Neon;
 import com.explorationremix.block.NeonBlock;
 import com.explorationremix.block.NeonMushroomsBlock;
@@ -322,6 +323,15 @@ public final class ERBlocks {
     public static final RegistryObject<Block> NETHER_GRAVEL = block("nether_gravel", () -> new NetherGravelBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.SNARE).strength(0.6F)
                     .sound(SoundType.GRAVEL)));
+    /**
+     * 0.35.5, the nether gravel slab (block.NetherGravelSlabBlock; Taran's Terrain Slabs card: "A nether gravel slab of its
+     * own"): half a block of nether gravel that falls and burns forever as the block does, dug, sounded and shown on maps
+     * as the block. With Terrain Slabs it is that mod's own falling slab, made of nether gravel, which it lays on nether
+     * gravel's steps.
+     */
+    public static final RegistryObject<Block> NETHER_GRAVEL_SLAB = block("nether_gravel_slab", () -> NetherGravelSlabBlock.create(
+            NETHER_GRAVEL, () -> BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.SNARE)
+                    .strength(0.6F).sound(SoundType.GRAVEL)));
 
     // (0.28.8: the cinder chain, which 0.5's climbs of the Galleries and the Wasteland's refuges hung and no world has
     // made since 0.8.0, left the game with the sage bush and grotto ivy; ERRemaps lets old worlds' go quietly.)

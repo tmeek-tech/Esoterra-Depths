@@ -379,17 +379,27 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 ## The Nether
 
 * **Nether gravel** (0.34.6): the Nether's gravel is nether gravel, vanilla's gravel in netherrack's reds. The game
-  recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel, with dark gaps
-  between them, and its average colour is netherrack's. It falls like gravel and sounds like gravel; a fire lit on it
-  burns forever as on netherrack (in every dimension); it is dug with a shovel and drops flint one time in ten, more
-  with Fortune, as gravel does (itself to Silk Touch); and it is in the `forge:gravel` tags, for other mods' recipes
-  that take any gravel. All the gravel the Nether makes is nether gravel instead, in the numbers and places it always
-  had: the beaches by the lava sea, the patches under basalt deltas and soul sand valleys, the blobs through the
-  netherrack (in the same shapes), Amplified Nether's and any other mod's, and the gravel round lava springs. Only new
-  ground changes: chunks made before keep their gravel, and gravel a player places stays gravel. Terrain Slabs has no
-  slab for it, so it lays none of its grey gravel slabs on the red gravel (the beaches keep their full-block steps), and
-  the netherrack slabs beside a blob stay netherrack. The biomes are the tag `explorationremix:nether_gravel` (every
-  Nether biome); `gravel` under `nether` in `explorationremix-world.toml` turns it off.
+  recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel; since 0.35.5
+  its reds are a shade lighter than netherrack's (an average of #6D2F2F to netherrack's #622626), so the beaches stand
+  out from the rock round them. It falls like gravel and sounds like gravel; a fire lit on it burns forever as on
+  netherrack (in every dimension); it is dug with a shovel and drops flint one time in ten, more with Fortune, as gravel
+  does (itself to Silk Touch); and it is in the `forge:gravel` tags, for other mods' recipes that take any gravel. All
+  the gravel the Nether makes is nether gravel instead, in the numbers and places it always had: the beaches by the
+  lava sea, the patches under basalt deltas and soul sand valleys, the blobs through the netherrack (in the same
+  shapes), Amplified Nether's and any other mod's, and the gravel round lava springs. Only new ground changes: chunks
+  made before keep their gravel, and gravel a player places stays gravel. The biomes are the tag
+  `explorationremix:nether_gravel` (every Nether biome); `gravel` under `nether` in `explorationremix-world.toml` turns
+  it off.
+* **Nether gravel slab** (0.35.5): half a block of nether gravel that falls as gravel falls (a top slab lands as a
+  bottom one) and burns forever as the block does (a fire on a double or top slab never goes out); three nether gravel
+  in a row make six. Terrain Slabs lays it on nether gravel's steps as it lays its gravel slab on gravel's: on the
+  beaches' steps, under nether gravel ceilings, and on the blobs where it turns the netherrack slabs beside an ore of
+  nether gravel, so no grey gravel slab and no netherrack slab lies on the red gravel. With Terrain Slabs installed it
+  is that mod's own falling slab made of nether gravel, so everything it does with its gravel slab it does with this
+  one: a laid slab drops as nether gravel does (flint now and then), a falling block that lands on a laid slab fills it
+  out into a block, lava flowing in washes a laid slab out. A slab a player made drops itself, two from a double slab
+  (Terrain Slabs' gravel slab drops nothing then without Silk Touch). Without Terrain Slabs it is the mod's own slab,
+  which falls, lands and drops the same way and is never laid.
 
 ## Hostile mobs in groups
 
@@ -572,7 +582,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix deadends [radius]` | the blind cave ends left above the old floor in the loaded chunks round you, what lies round them, how many generation joined and why the rest were not, any lava in the caves there, and how many of the surface biome's ore placements generation let into the plant caves' and entrances' rock |
 | `/remix gold [radius]` | the gold in the loaded chunks within that many chunks (8 if not given), and how many of them are badlands: Native Gold (how many, in how many chunks, its rows, the nearest), gold quartz above the first band (and how much under badlands) and under it, and what generation set down and took out since the server started; works from the server console with `execute positioned` |
 | `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
-| `/remix nether [radius]` | in the Nether, the loaded chunks within that many chunks (6 if not given): the quartz veins' crimsite and nether quartz ore, any of Create's band stones, the nether gravel, any gravel left and Terrain Slabs' gravel slabs (none in new chunks), and what the vein pass and the gravel passes did since the server started; works from the server console with `execute in minecraft:the_nether positioned` |
+| `/remix nether [radius]` | in the Nether, the loaded chunks within that many chunks (6 if not given): the quartz veins' crimsite and nether quartz ore, any of Create's band stones, the nether gravel, its slabs and how many of them Terrain Slabs laid, any gravel left and Terrain Slabs' gravel slabs (none in new chunks), and what the vein pass and the gravel passes did since the server started; works from the server console with `execute in minecraft:the_nether positioned` |
 | `/remix nether tp veins [n]`, `/remix nether tp gravel [n]` | to a spot in the open looking at the stretch of quartz vein, or of nether gravel (a beach, a patch, a blob in a wall), within 8 chunks that shows the n-th most (1 if not given) |
 | `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
 | `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |

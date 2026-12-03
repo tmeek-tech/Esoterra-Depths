@@ -13,13 +13,16 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,15 +41,17 @@ import java.util.function.Predicate;
  * <ul>
  *     <li>{@link #afterSurface} right after a chunk's surface is built: the surface rules' gravel (the beaches and
  *     patches, Amplified Nether's too). It is nether gravel before Terrain Slabs lays its slabs (at underground
- *     structures), so it lays none of its grey gravel slabs on a red beach (it has no slab for nether gravel, so the
- *     beaches keep their steps), and before Distant Horizons' far terrain is read.</li>
+ *     structures), so it lays its nether gravel slab on a red beach's steps (0.35.5; {@link #setup} hands it the slab),
+ *     never its grey gravel slab, and before Distant Horizons' far terrain is read.</li>
  *     <li>{@link #ore}: an ore of gravel (vanilla's blobs, or any mod's) lays nether gravel from the start, from the same
  *     random numbers, so the blobs keep their shapes. Terrain Slabs turns the slabs on and under the blocks an ore lays
- *     into that block's slab: from gravel, a netherrack step beside a blob became a grey gravel slab.</li>
+ *     into that block's slab: from gravel, a netherrack step beside a blob became a grey gravel slab; from nether gravel
+ *     it is a nether gravel slab, which {@link #afterFeatures} marks as laid (Terrain Slabs leaves the slabs it turns
+ *     unmarked, so they would drop as a player's slabs do).</li>
  *     <li>{@link #afterFeatures} right after a chunk's features and structures are placed: any other gravel they wrote,
  *     over the three by three chunks a feature may write to. A slab Terrain Slabs laid of gravel on or under it becomes
- *     its netherrack slab ({@link TerrainSlabsCompat#offGravel}), and {@link #becomes} keeps the compat from making
- *     one.</li>
+ *     a nether gravel slab ({@link TerrainSlabsCompat#offGravel}), and {@link #becomes} has the compat turn the slabs
+ *     beside such gravel into it as the gravel is written.</li>
  * </ul>
  * A pass costs next to nothing where there is no gravel: a section whose palette holds no gravel, or whose biomes hold
  * no Nether biome, is passed over without reading a block, and a world's other dimensions are passed over whole (their
@@ -58,7 +63,8 @@ public final class NetherGravel {
 
     /**
      * Since the game started: gravel swapped in surfaces and in what features and structures wrote, chunks whose surface
-     * had some, ores laid as nether gravel, and Terrain Slabs' gravel slabs set right.
+     * had some, ores laid as nether gravel, and Terrain Slabs' slabs set right (its gravel slabs on the red gravel, and
+     * the nether gravel slabs it turned beside an ore and left unmarked).
      */
     public static final AtomicLong SURFACE = new AtomicLong(), FEATURES = new AtomicLong(), CHUNKS = new AtomicLong(),
             ORES = new AtomicLong(), SLABS = new AtomicLong();
@@ -79,6 +85,16 @@ public final class NetherGravel {
         } catch (IllegalStateException notLoaded) {
             return true;
         }
+    }
+
+    /**
+     * 0.35.5: once the game has set up, hands Terrain Slabs the nether gravel slab as nether gravel's slab, to lay on its
+     * steps as it lays its gravel slab on gravel's (where the slab is its own falling slab: {@link TerrainSlabsCompat}).
+     * Whatever the configs say: without nether gravel in the Nether nothing lays it, and its nether gravel slabs are part
+     * of nether gravel, not one of the compat's fixes.
+     */
+    public static void setup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> TerrainSlabsCompat.mapSlab(ERBlocks.NETHER_GRAVEL.get(), ERBlocks.NETHER_GRAVEL_SLAB.get()));
     }
 
     private static boolean mayHave(BiomeSource source) {
@@ -124,17 +140,42 @@ public final class NetherGravel {
     public static void afterFeatures(WorldGenLevel level, ChunkAccess chunk, BiomeSource source) {
         if (!on() || !mayHave(source)) return;
         ChunkPos at = chunk.getPos();
+        BooleanProperty mark = TerrainSlabsCompat.laidMark(ERBlocks.NETHER_GRAVEL_SLAB.get());
         int n = 0;
         if (level instanceof WorldGenRegion region) {
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++) {
-                    if (dx == 0 && dz == 0) n += swap(chunk);
-                    else if (region.hasChunk(at.x + dx, at.z + dz)) n += swap(region.getChunk(at.x + dx, at.z + dz));
+                    ChunkAccess c = dx == 0 && dz == 0 ? chunk : region.hasChunk(at.x + dx, at.z + dz) ? region.getChunk(at.x + dx, at.z + dz) : null;
+                    if (c == null) continue;
+                    n += swap(c);
+                    if (mark != null) markLaid(c, mark);
                 }
         } else {
             n = swap(chunk);
+            if (mark != null) markLaid(chunk, mark);
         }
         if (n > 0) FEATURES.addAndGet(n);
+    }
+
+    /**
+     * 0.35.5: every nether gravel slab in a chunk still generating is one Terrain Slabs laid or turned (no feature or
+     * structure lays one of its own), but the slabs it turns beside an ore of nether gravel lack its "generated" mark:
+     * this marks them, so they drop and act as the slabs it lays (nether gravel and flint, not slabs).
+     */
+    private static void markLaid(ChunkAccess chunk, BooleanProperty mark) {
+        Block slab = ERBlocks.NETHER_GRAVEL_SLAB.get();
+        Predicate<BlockState> unmarked = s -> s.getBlock() == slab && !s.getValue(mark);
+        for (LevelChunkSection sec : chunk.getSections()) {
+            if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(unmarked)) continue;
+            for (int y = 0; y < 16; y++)
+                for (int z = 0; z < 16; z++)
+                    for (int x = 0; x < 16; x++) {
+                        BlockState s = sec.getBlockState(x, y, z);
+                        if (!unmarked.test(s)) continue;
+                        sec.setBlockState(x, y, z, s.setValue(mark, true));
+                        SLABS.incrementAndGet();
+                    }
+        }
     }
 
     /**
@@ -168,7 +209,10 @@ public final class NetherGravel {
         return n;
     }
 
-    /** A slab Terrain Slabs laid of gravel at this spot (one block over or under a swapped block) becomes its netherrack slab. */
+    /**
+     * A slab Terrain Slabs laid of gravel at this spot (one block over or under a swapped block) becomes the nether gravel
+     * slab (without it, its netherrack slab).
+     */
     private static void slabOff(LevelChunkSection[] sections, int i, int x, int y, int z) {
         if (y < 0) {
             i--;
