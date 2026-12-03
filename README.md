@@ -445,7 +445,10 @@ Runes replace vanilla enchanting. They are items set into sockets at an enchanti
 weapon, a piece of armor (held or worn) or a tool, and the view eases onto the table with the gear's sockets floating
 over the book. Runes come from the rune stones hidden in each layer, from the hostile creatures killed underground
 (now and then one of their layer's collect runes) and from librarians; chests hold none (an enchanted book in a chest
-comes as a plain book), and gear found or worn by mobs comes plain.
+comes as a plain book), and gear found or worn by mobs comes plain. Of the mod's own creatures the Mossback, the giant
+Skein and the Chimney Spider drop runes; the Skein drops none (0.34.2). A rune a creature drops bursts out of its body
+as it dies, in a flash and a ring of light with a glassy chime, hangs a moment over it, then flies to whoever killed it
+and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody to fly to leaves its runes lying by it).
 
 * **Weapons** (swords, bows, crossbows) have three sockets: an **active** rune (what is cast), a **modifier** (how:
   Swift, Heavy, Wide, Seek, Arc, Bounce, Pierce, Siphon, Fan) and a **passive** (an element over the whole weapon, or
