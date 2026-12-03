@@ -4,6 +4,7 @@ import com.explorationremix.ExplorationRemix;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 
 public final class ERTags {
@@ -38,4 +39,10 @@ public final class ERTags {
      * only replace netherrack?"), so the basalt deltas' basalt and blackstone, nylium, soul sand and soul soil stay whole.
      */
     public static final TagKey<Block> NETHER_VEIN_HOST = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "nether_vein_host"));
+
+    /**
+     * 0.34.3: the biomes whose gravel generation makes nether gravel ({@code world.nether.NetherGravel}): every Nether
+     * biome ({@code #minecraft:is_nether}).
+     */
+    public static final TagKey<Biome> NETHER_GRAVEL_BIOMES = TagKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "nether_gravel"));
 }

@@ -2,6 +2,7 @@ package com.explorationremix.world.compat;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
+import com.explorationremix.world.nether.NetherGravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -60,6 +61,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *     low flowing oil. Here it lays no slab in place of a fluid other than water (water makes it a waterlogged slab, as
  *     before), so the pools stay full to the rim and no laid slab touches the oil.</li>
  * </ul>
+ *
+ * <p>Nether gravel (0.34.3) has no slab of its own: gravel a feature writes where it becomes nether gravel leaves the
+ * slabs beside it as they were, and {@code NetherGravel} turns any gravel slab left on the red gravel into netherrack's.
  *
  * <p>All four hang off {@code WorldGenRegion.setBlock} ({@code WorldGenRegionMixin}), the way every feature and
  * structure writes a block. Nothing changes without Terrain Slabs, with {@code compat.terrainSlabs} off in
@@ -144,6 +148,23 @@ public final class TerrainSlabsCompat {
         return on;
     }
 
+    /** Whether Terrain Slabs is installed (and its slab map found), whatever the config says. */
+    public static boolean present() {
+        return SLAB_FOR != null;
+    }
+
+    /**
+     * Nether gravel (0.34.3), which has no slab of Terrain Slabs': a slab it laid of gravel, on or under gravel that has
+     * just become nether gravel, becomes the netherrack slab it lays round it (keeping its half and its water), so no grey
+     * slab is left on the red gravel. Null for any other block, and without Terrain Slabs.
+     */
+    @Nullable
+    public static BlockState offGravel(BlockState s) {
+        if (SLAB_FOR == null || !(s.getBlock() instanceof SlabBlock) || s.getBlock() != slabFor(Blocks.GRAVEL) || !laid(s)) return null;
+        Block rack = slabFor(Blocks.NETHERRACK);
+        return rack == null ? null : rack.withPropertiesOf(s);
+    }
+
     /**
      * Before a block is written during world generation: false refuses the write. Refused: a slab Terrain Slabs lays in
      * place of powder snow, or of a fluid other than water (the Deep Gardens' crude oil).
@@ -187,6 +208,8 @@ public final class TerrainSlabsCompat {
             return;
         }
         boolean snow = state.is(Blocks.SNOW);
+        // gravel the Nether's passes will make nether gravel, which has no slab: the slabs beside it stay as they were
+        if (block == Blocks.GRAVEL && NetherGravel.becomes(region, pos)) return;
         Block slab = slabFor(block);
         if (slab == null && !snow) return;
         busy[0] = true;
