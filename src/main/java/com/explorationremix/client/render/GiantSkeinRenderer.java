@@ -68,7 +68,7 @@ public class GiantSkeinRenderer extends EntityRenderer<GiantSkeinEntity> {
     /** Noticing you: the rise (blocks) and pitch (degrees) of its head and first four plates. */
     private static final float[] RISE = {0.55F, 0.4F, 0.26F, 0.13F, 0.05F}, RISE_PITCH = {14, 10, 6, 3, 1};
     /**
-     * Watching its quarry as it prowls (0.34.5): its head turns to them (GiantSkeinEntity#headOrient), and the first
+     * Watching its quarry as it prowls (0.35.3): its head turns to them (GiantSkeinEntity#headOrient), and the first
      * plates behind it this share of that, so its neck bends into the turn rather than kinking at the head.
      */
     private static final float[] NECK_LOOK = {0.0F, 0.35F, 0.12F};

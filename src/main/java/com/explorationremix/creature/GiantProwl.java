@@ -1,7 +1,7 @@
 package com.explorationremix.creature;
 
 /**
- * The giant Skein's prowl (0.34.5, Taran's ask of 2 Dec 2026: it is never still where it cannot reach you, nor get up
+ * The giant Skein's prowl (0.35.3, Taran's ask of 2 Dec 2026: it is never still where it cannot reach you, nor get up
  * onto the roof over you), as plain numbers that the server and the client work out alike: the loop it goes slowly round
  * on the rock nearest its quarry, and how its head turns and lifts to watch them as it goes.
  *
