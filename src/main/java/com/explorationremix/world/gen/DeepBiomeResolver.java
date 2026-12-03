@@ -25,7 +25,8 @@ import net.minecraft.world.level.biome.Climate;
  * deep dark; lush caves under cold ground become the Frost Fern Grotto; and the pack's ordinary caves (its surface
  * biome carried underground) become plant caves wherever the growth field says so ({@link PlantCaves}), lush caves or,
  * under cold ground, the Frost Fern Grotto, never within 18 blocks of the ground. The pack's other cave biomes
- * (dripstone caves) keep their places.
+ * (dripstone caves) keep their places. Tectonic's underground rivers keep the biome the pack gives them: no plant cave
+ * in or near one, and the pack's own lush caves there take the surface biome ({@link PlantCaves#nearRiver}).
  */
 public final class DeepBiomeResolver implements BiomeResolver {
     private static final TagKey<Biome> FORGE_CAVE = TagKey.create(Registries.BIOME, new ResourceLocation("forge", "is_cave"));
@@ -87,7 +88,8 @@ public final class DeepBiomeResolver implements BiomeResolver {
     /**
      * Lush caves under cold ground become the Frost Fern Grotto; ordinary caves become plant caves where they grow. Both
      * only where the cell's top lies {@link PlantCaves#MIN_DEPTH} or more under the lowest ground of its column: the
-     * pack's lush caves that come up nearer to cold ground take the surface biome, as its other caves do. The surface
+     * pack's lush caves that come up nearer to cold ground take the surface biome, as its other caves do. Neither in or
+     * near one of Tectonic's underground rivers, where the pack's lush caves take the surface biome too. The surface
      * biome's own ores still go into their rock (see {@code BiomeFilterMixin}).
      */
     private Holder<Biome> plants(Holder<Biome> b, int x, int y, int z) {
@@ -97,13 +99,20 @@ public final class DeepBiomeResolver implements BiomeResolver {
         Overhead.Surface s = overhead.at(x, z);
         int low = overhead.low(x, z);
         if (isLush) {
+            if (plants.nearRiver(x, y, z)) return surface(b, x, z);
             if (!s.cold() || frost == null) return b;
             if (low - (y + 1) >= PlantCaves.MIN_DEPTH) return frost;
-            SurfaceOracle o = DeepWorld.oracle();
-            return o != null ? o.biome(x, z) : b;
+            return surface(b, x, z);
         }
-        if (y < terrain.shape.packFloor + 10 || !plants.grows(x, y, z, s.y(), low)) return b;
+        // the river test last, as it is the dearest
+        if (y < terrain.shape.packFloor + 10 || !plants.grows(x, y, z, s.y(), low) || plants.nearRiver(x, y, z)) return b;
         if (s.cold()) return frost != null ? frost : b;
         return lush != null ? lush : b;
+    }
+
+    /** The biome of the ground over a column, as the pack's ordinary caves under it have; {@code b} without the oracle. */
+    private static Holder<Biome> surface(Holder<Biome> b, int x, int z) {
+        SurfaceOracle o = DeepWorld.oracle();
+        return o != null ? o.biome(x, z) : b;
     }
 }

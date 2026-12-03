@@ -1,5 +1,7 @@
 package com.explorationremix.world.terrain;
 
+import javax.annotation.Nullable;
+
 /**
  * Where the pack's ordinary caves in the Upper Caves grow plants: lush caves, or the Frost Fern Grotto under cold
  * ground. A growth field over the world, above zero where a cave becomes a plant cave: broad patches and smaller ones
@@ -7,19 +9,46 @@ package com.explorationremix.world.terrain;
  * nine caves in ten grow plants, so a way down from the surface crosses a plant cave almost anywhere. Over all the
  * caves from 18 to 120 blocks down, about half are plant caves. A biome cell only grows plants when its top lies 18 or
  * more blocks under the lowest ground of its column ({@link #grows}), so no plant cave reaches the open ground, even
- * on a peak whose ground the column's estimate misses.
+ * on a peak whose ground the column's estimate misses. None grows in or near Tectonic's underground rivers
+ * ({@link #nearRiver}, 0.34.6): a river keeps the biome the pack gives it, as Tectonic made it.
  */
 public final class PlantCaves {
     /** Plant caves start this far under the ground (the entrances hold the rock above). */
     public static final int MIN_DEPTH = 18;
 
-    private final Perlin broadN, patchN, bandN;
+    /**
+     * No plant cave in a biome cell whose centre lies within this of a river's open space (Taran, 3 Dec 2026: "Can you
+     * make Tectonic's rivers not lush caves?"). The game blurs the cells into each other: a block takes the biome of one
+     * of the 8 cells round it, whose centre can lie up to 4 blocks off on each axis (6.93 in all), so no block of a river
+     * is a plant cave, and the plant caves end a few blocks short of one.
+     */
+    public static final double RIVER_KEEP = 7;
 
-    public PlantCaves(long seed) {
+    private final Perlin broadN, patchN, bandN;
+    /** Tectonic's underground rivers, kept clear of plants; null to let them grow there too. */
+    @Nullable private final RiverField rivers;
+
+    public PlantCaves(long seed) { this(seed, null); }
+
+    /** @param rivers Tectonic's underground rivers, where no plant cave grows ({@link #nearRiver}); null for none */
+    public PlantCaves(long seed, @Nullable RiverField rivers) {
         long s = seed ^ 0x2545F4914F6CDD1DL;
         broadN = new Perlin(Hashing.mix(s, 1, 0, 0));
         patchN = new Perlin(Hashing.mix(s, 2, 0, 0));
         bandN = new Perlin(Hashing.mix(s, 3, 0, 0));
+        this.rivers = rivers;
+    }
+
+    /** True where the plant caves keep off Tectonic's rivers. */
+    public boolean keepsOffRivers() { return rivers != null; }
+
+    /**
+     * The biome cell centred at a block lies in or near one of Tectonic's underground rivers ({@link #RIVER_KEEP}), so it
+     * is no plant cave, and none of the pack's lush caves either.
+     */
+    public boolean nearRiver(int x, int y, int z) {
+        return rivers != null && y >= RiverField.Y_MIN - RiverField.REACH && y <= RiverField.Y_MAX + RiverField.REACH
+                && rivers.dist(x, y, z) < RIVER_KEEP;
     }
 
     /**
