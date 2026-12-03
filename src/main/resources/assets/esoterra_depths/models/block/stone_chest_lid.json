@@ -1,0 +1,79 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "front": "esoterra_depths:block/stone_chest_front",
+    "back": "esoterra_depths:block/stone_chest_back",
+    "side": "esoterra_depths:block/stone_chest_side",
+    "top": "esoterra_depths:block/stone_chest_top",
+    "bottom": "esoterra_depths:block/stone_chest_bottom",
+    "ledge": "esoterra_depths:block/stone_chest_ledge",
+    "rim": "esoterra_depths:block/stone_chest_rim",
+    "inner": "esoterra_depths:block/stone_chest_inner",
+    "floor": "esoterra_depths:block/stone_chest_floor",
+    "pull": "esoterra_depths:block/stone_chest_pull",
+    "particle": "esoterra_depths:block/stone_chest_top"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        10,
+        1
+      ],
+      "to": [
+        15,
+        14,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "south": {
+          "texture": "#front"
+        },
+        "north": {
+          "texture": "#back"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        11,
+        15
+      ],
+      "to": [
+        9,
+        13,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#pull"
+        },
+        "up": {
+          "texture": "#pull"
+        },
+        "down": {
+          "texture": "#pull"
+        },
+        "east": {
+          "texture": "#pull"
+        },
+        "west": {
+          "texture": "#pull"
+        }
+      }
+    }
+  ]
+}

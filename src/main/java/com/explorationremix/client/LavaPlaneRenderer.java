@@ -117,7 +117,7 @@ public final class LavaPlaneRenderer {
             super(name, format, mode, size, crumbling, sort, setup, clear);
         }
 
-        static final RenderType PLANE = create("explorationremix_lava_plane", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 18, false, false,
+        static final RenderType PLANE = create("esoterra_depths_lava_plane", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 18, false, false,
                 CompositeState.builder()
                         .setShaderState(RENDERTYPE_SOLID_SHADER)
                         .setLightmapState(LIGHTMAP)

@@ -143,7 +143,7 @@ class MantisClips {
         int fps = Integer.getInteger("mantis.fps", 40);
         File dir = new File(out);
         dir.mkdirs();
-        SoftRaster.Tex tex = SoftRaster.Tex.load(new File("src/main/resources/assets/explorationremix/textures/entity/stilt_mantis/stilt_mantis_"
+        SoftRaster.Tex tex = SoftRaster.Tex.load(new File("src/main/resources/assets/esoterra_depths/textures/entity/stilt_mantis/stilt_mantis_"
                 + colour + ".png"));
         MantisRig rig = MantisRig.load(MantisSpec.GAME_SCALE);
         for (Scene s : scenes()) {

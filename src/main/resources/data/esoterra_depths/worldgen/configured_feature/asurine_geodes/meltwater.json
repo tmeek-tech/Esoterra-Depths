@@ -1,0 +1,15 @@
+{
+  "type": "esoterra_depths:fluid_fall",
+  "config": {
+    "fluid": {
+      "Name": "minecraft:water",
+      "Properties": {
+        "level": "0"
+      }
+    },
+    "rock": "#esoterra_depths:cave_rock",
+    "min_drop": 0,
+    "search": 12,
+    "width": 1
+  }
+}

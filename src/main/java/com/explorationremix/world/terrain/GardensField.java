@@ -72,7 +72,7 @@ public final class GardensField {
     private final Lru<List<GardensSites.Site>> decidedTiles = new Lru<>(256);
     private final Lru<Tile> blockTiles = new Lru<>(16);
     private final Semaphore heavy = new Semaphore(2);
-    /** Counts and times (ns) of each kind of work, for /remix info and the checks. */
+    /** Counts and times (ns) of each kind of work, for /depths info and the checks. */
     final java.util.concurrent.atomic.AtomicLongArray stats = new java.util.concurrent.atomic.AtomicLongArray(16);
     static final int S_TIER0 = 0, S_EDT = 2, S_COL = 4, S_HELD = 6, S_SITES = 8, S_DECIDED = 10, S_TILE = 12, S_EDTB = 14;
     static final String[] STAT_NAMES = {"tier0", "edt", "column", "held", "sites", "doors", "tile", "edtB"};
@@ -847,7 +847,7 @@ public final class GardensField {
      */
     public int bandOf(int x, int y, int z) { return passB.col(x, z).bandAt(y); }
 
-    /** For /remix info: the band, the block's code and colour, and the standing vents near. */
+    /** For /depths info: the band, the block's code and colour, and the standing vents near. */
     public List<String> describe(int x, int y, int z) {
         List<String> out = new ArrayList<>();
         int p = packed(x, y, z);
@@ -975,7 +975,7 @@ public final class GardensField {
     }
 
     /**
-     * Places of a band near (x, z), nearest first, for /remix tp biome and /remix view: storey floors on a grid, each
+     * Places of a band near (x, z), nearest first, for /depths tp biome and /depths view: storey floors on a grid, each
      * with a spot to stand on ({@code bottom} is the layer's bottom row as a world y).
      */
     public List<Network.Place> places(int band, String what, double x, double z, int bottom, double reach, int max) {
@@ -1038,7 +1038,7 @@ public final class GardensField {
 
     /**
      * The standing deep vents whose throats wind down into the Wasteland, nearest first, of the deep sites within
-     * {@code reach} of (x, z), at most {@code max} (for /remix tp deepvent: a site whose decisions are not made yet costs
+     * {@code reach} of (x, z), at most {@code max} (for /depths tp deepvent: a site whose decisions are not made yet costs
      * seconds, so call it off the server thread).
      */
     public List<Throat> throatsNear(double x, double z, double reach, int max) {

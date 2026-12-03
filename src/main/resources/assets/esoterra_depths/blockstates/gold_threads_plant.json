@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/gold_threads_plant"
+      },
+      {
+        "model": "esoterra_depths:block/gold_threads_plant_2"
+      }
+    ]
+  }
+}

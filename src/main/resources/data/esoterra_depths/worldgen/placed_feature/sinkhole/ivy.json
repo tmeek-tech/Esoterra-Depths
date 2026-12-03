@@ -1,0 +1,34 @@
+{
+  "feature": "esoterra_depths:sinkhole/ivy",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 14
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:pit_trait",
+      "trait": "ivy",
+      "max": 0.5
+    },
+    {
+      "type": "esoterra_depths:layer_range",
+      "layer": "upper",
+      "inset": 2,
+      "above_water": false,
+      "focus": "grottos"
+    },
+    {
+      "type": "esoterra_depths:rootvaults_look",
+      "looks": [
+        3
+      ],
+      "cold": false
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

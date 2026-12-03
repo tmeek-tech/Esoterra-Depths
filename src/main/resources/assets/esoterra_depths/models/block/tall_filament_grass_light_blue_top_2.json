@@ -1,0 +1,8 @@
+{
+  "parent": "esoterra_depths:block/template/cross_glow",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cross": "esoterra_depths:block/tall_filament_grass_light_blue_top_2",
+    "glow": "esoterra_depths:block/tall_filament_grass_light_blue_top_2_glow"
+  }
+}

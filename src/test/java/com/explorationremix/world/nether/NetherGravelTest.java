@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class NetherGravelTest {
     private static final Path RES = Path.of("src/main/resources");
-    private static final String ID = "explorationremix:nether_gravel";
+    private static final String ID = "esoterra_depths:nether_gravel";
     /** Vanilla 1.20.1's gravel: its eight colours, darkest first, and how many of its 256 pixels each covers. */
     private static final int[] GRAVEL = {0x645B5B, 0x726B69, 0x817F7F, 0x89817E, 0x968E8E, 0x979797, 0xB1A2A2, 0xB0AEAE};
     private static final int[] PIXELS = {13, 49, 87, 49, 8, 42, 3, 5};
@@ -49,7 +49,7 @@ class NetherGravelTest {
     }
 
     private static int[] row(String palette) throws IOException {
-        BufferedImage img = ImageIO.read(RES.resolve("assets/explorationremix/textures/palette/" + palette + ".png").toFile());
+        BufferedImage img = ImageIO.read(RES.resolve("assets/esoterra_depths/textures/palette/" + palette + ".png").toFile());
         assertEquals(GRAVEL.length, img.getWidth());
         assertEquals(1, img.getHeight());
         int[] out = new int[img.getWidth()];
@@ -72,11 +72,11 @@ class NetherGravelTest {
         }
         assertTrue(source != null, "no atlas source recolours vanilla's gravel");
         assertEquals("paletted_permutations", source.get("type").getAsString());
-        assertEquals("explorationremix:palette/gravel", source.get("palette_key").getAsString());
-        assertEquals("explorationremix:palette/nether_gravel", source.getAsJsonObject("permutations").get("explorationremix_nether").getAsString());
-        assertEquals("minecraft:block/gravel_explorationremix_nether",
-                json("assets/explorationremix/models/block/nether_gravel.json").getAsJsonObject("textures").get("all").getAsString());
-        assertEquals("minecraft:block/cube_all", json("assets/explorationremix/models/block/nether_gravel.json").get("parent").getAsString());
+        assertEquals("esoterra_depths:palette/gravel", source.get("palette_key").getAsString());
+        assertEquals("esoterra_depths:palette/nether_gravel", source.getAsJsonObject("permutations").get("esoterra_depths_nether").getAsString());
+        assertEquals("minecraft:block/gravel_esoterra_depths_nether",
+                json("assets/esoterra_depths/models/block/nether_gravel.json").getAsJsonObject("textures").get("all").getAsString());
+        assertEquals("minecraft:block/cube_all", json("assets/esoterra_depths/models/block/nether_gravel.json").get("parent").getAsString());
         // the key is gravel's own colours, so every pixel of it is recoloured
         int[] key = row("gravel"), reds = row("nether_gravel");
         for (int i = 0; i < GRAVEL.length; i++) assertEquals(GRAVEL[i], key[i], "key colour " + i);
@@ -108,7 +108,7 @@ class NetherGravelTest {
     @Test
     void itDropsAsGravelDoes() throws IOException {
         // itself to Silk Touch; else flint one time in ten (Fortune: one in seven, one in four, always) or itself
-        JsonObject pool = json("data/explorationremix/loot_tables/blocks/nether_gravel.json").getAsJsonArray("pools").get(0).getAsJsonObject();
+        JsonObject pool = json("data/esoterra_depths/loot_tables/blocks/nether_gravel.json").getAsJsonArray("pools").get(0).getAsJsonObject();
         JsonArray children = pool.getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("children");
         JsonObject silk = children.get(0).getAsJsonObject();
         assertEquals(ID, silk.get("name").getAsString());
@@ -134,10 +134,10 @@ class NetherGravelTest {
             assertTrue(values("data/minecraft/tags/blocks/" + t + ".json").contains(ID), t);
         assertTrue(values("data/forge/tags/blocks/gravel.json").contains(ID));
         assertTrue(values("data/forge/tags/items/gravel.json").contains(ID));
-        // rock to /remix census, never growth
-        assertFalse(values("data/explorationremix/tags/blocks/plants.json").contains(ID));
+        // rock to /depths census, never growth
+        assertFalse(values("data/esoterra_depths/tags/blocks/plants.json").contains(ID));
         // it has its name
-        assertEquals("Nether Gravel", json("assets/explorationremix/lang/en_us.json").get("block.explorationremix.nether_gravel").getAsString());
+        assertEquals("Nether Gravel", json("assets/esoterra_depths/lang/en_us.json").get("block.esoterra_depths.nether_gravel").getAsString());
     }
 
     @Test
@@ -145,34 +145,34 @@ class NetherGravelTest {
         // 0.36.1 (Taran's Terrain Slabs card: "A nether gravel slab of its own"): vanilla's slab models in the same
         // recoloured gravel, the double slab drawn as the block, the item as the bottom slab
         String slab = ID + "_slab";
-        JsonObject variants = json("assets/explorationremix/blockstates/nether_gravel_slab.json").getAsJsonObject("variants");
-        assertEquals("explorationremix:block/nether_gravel_slab", variants.getAsJsonObject("type=bottom").get("model").getAsString());
-        assertEquals("explorationremix:block/nether_gravel_slab_top", variants.getAsJsonObject("type=top").get("model").getAsString());
-        assertEquals("explorationremix:block/nether_gravel", variants.getAsJsonObject("type=double").get("model").getAsString());
+        JsonObject variants = json("assets/esoterra_depths/blockstates/nether_gravel_slab.json").getAsJsonObject("variants");
+        assertEquals("esoterra_depths:block/nether_gravel_slab", variants.getAsJsonObject("type=bottom").get("model").getAsString());
+        assertEquals("esoterra_depths:block/nether_gravel_slab_top", variants.getAsJsonObject("type=top").get("model").getAsString());
+        assertEquals("esoterra_depths:block/nether_gravel", variants.getAsJsonObject("type=double").get("model").getAsString());
         for (String[] m : new String[][]{{"nether_gravel_slab", "minecraft:block/slab"}, {"nether_gravel_slab_top", "minecraft:block/slab_top"}}) {
-            JsonObject model = json("assets/explorationremix/models/block/" + m[0] + ".json");
+            JsonObject model = json("assets/esoterra_depths/models/block/" + m[0] + ".json");
             assertEquals(m[1], model.get("parent").getAsString());
             for (String face : new String[]{"bottom", "top", "side"})
-                assertEquals("minecraft:block/gravel_explorationremix_nether", model.getAsJsonObject("textures").get(face).getAsString(), m[0] + " " + face);
+                assertEquals("minecraft:block/gravel_esoterra_depths_nether", model.getAsJsonObject("textures").get(face).getAsString(), m[0] + " " + face);
         }
-        assertEquals("explorationremix:block/nether_gravel_slab", json("assets/explorationremix/models/item/nether_gravel_slab.json").get("parent").getAsString());
+        assertEquals("esoterra_depths:block/nether_gravel_slab", json("assets/esoterra_depths/models/item/nether_gravel_slab.json").get("parent").getAsString());
         // three nether gravel in a row make six, as three gravel make six of Terrain Slabs' gravel slabs; the recipe book
         // shows it once nether gravel is held
-        JsonObject recipe = json("data/explorationremix/recipes/nether_gravel_slab.json");
+        JsonObject recipe = json("data/esoterra_depths/recipes/nether_gravel_slab.json");
         assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
         assertEquals("[\"###\"]", recipe.getAsJsonArray("pattern").toString());
         assertEquals(ID, recipe.getAsJsonObject("key").getAsJsonObject("#").get("item").getAsString());
         assertEquals(slab, recipe.getAsJsonObject("result").get("item").getAsString());
         assertEquals(6, recipe.getAsJsonObject("result").get("count").getAsInt());
-        JsonObject unlock = json("data/explorationremix/advancements/recipes/building_blocks/nether_gravel_slab.json");
+        JsonObject unlock = json("data/esoterra_depths/advancements/recipes/building_blocks/nether_gravel_slab.json");
         assertEquals(slab, unlock.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
         assertTrue(unlock.toString().contains(ID + "\""), "the recipe unlocks with nether gravel in hand");
         // a slab to the game and to recipes, dug with a shovel, and a fire on its top burns forever as on the block
         for (String t : new String[]{"slabs", "mineable/shovel", "infiniburn_overworld", "sculk_replaceable"})
             assertTrue(values("data/minecraft/tags/blocks/" + t + ".json").contains(slab), t);
         assertTrue(values("data/minecraft/tags/items/slabs.json").contains(slab));
-        assertFalse(values("data/explorationremix/tags/blocks/plants.json").contains(slab));
-        assertEquals("Nether Gravel Slab", json("assets/explorationremix/lang/en_us.json").get("block.explorationremix.nether_gravel_slab").getAsString());
+        assertFalse(values("data/esoterra_depths/tags/blocks/plants.json").contains(slab));
+        assertEquals("Nether Gravel Slab", json("assets/esoterra_depths/lang/en_us.json").get("block.esoterra_depths.nether_gravel_slab").getAsString());
     }
 
     @Test
@@ -180,7 +180,7 @@ class NetherGravelTest {
         // itself to Silk Touch; one Terrain Slabs laid ("generated") drops as the block does, flint one time in ten or
         // nether gravel; any other (a player's) drops itself; two of each from a double slab, and an explosion takes most
         String slab = ID + "_slab";
-        JsonObject pool = json("data/explorationremix/loot_tables/blocks/nether_gravel_slab.json").getAsJsonArray("pools").get(0).getAsJsonObject();
+        JsonObject pool = json("data/esoterra_depths/loot_tables/blocks/nether_gravel_slab.json").getAsJsonArray("pools").get(0).getAsJsonObject();
         JsonArray children = pool.getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("children");
         assertEquals(3, children.size());
         JsonObject silk = children.get(0).getAsJsonObject();
@@ -209,7 +209,7 @@ class NetherGravelTest {
     @Test
     void itGoesWhereverTheNetherMadeGravel() throws IOException {
         // every Nether biome (the where card's recommended pick), on unless the config turns it off
-        assertEquals(List.of("#minecraft:is_nether"), values("data/explorationremix/tags/worldgen/biome/nether_gravel.json"));
+        assertEquals(List.of("#minecraft:is_nether"), values("data/esoterra_depths/tags/worldgen/biome/nether_gravel.json"));
         UnmodifiableConfig spec = ERConfig.SPEC.getSpec();
         assertEquals(true, ((ForgeConfigSpec.ValueSpec) spec.get("nether.gravel")).getDefault());
     }

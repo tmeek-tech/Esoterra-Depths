@@ -1,0 +1,17 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "esoterra_depths:ivory_bracket"
+      }
+    },
+    "faces": "walls",
+    "tries": 64,
+    "radius": 7,
+    "height": 8,
+    "on": "#esoterra_depths:cave_rock",
+    "in_water": false
+  }
+}

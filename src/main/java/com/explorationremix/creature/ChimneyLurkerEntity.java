@@ -175,10 +175,10 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
     private int progressTicks;
     @Nullable private UUID letBe;
     private int letBeTicks;
-    /** A quarry set by /remix lurker hunt (any creature, for tests), hunted as a player would be. */
+    /** A quarry set by /depths lurker hunt (any creature, for tests), hunted as a player would be. */
     @Nullable private UUID commanded;
     @Nullable private Vec3 leapFrom;
-    /** For /remix lurker: the last thing that went wrong on its vent's rock (its way lost, its hold lost), and when. */
+    /** For /depths lurker: the last thing that went wrong on its vent's rock (its way lost, its hold lost), and when. */
     @Nullable private String trouble;
     /** Sat on its seat in its vent's mouth (its box put there, the game's movement off). */
     private boolean onSeat;
@@ -805,7 +805,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
                 home.wall(), home.colour());
     }
 
-    /** Notes what went wrong on its vent's rock, for /remix lurker. */
+    /** Notes what went wrong on its vent's rock, for /depths lurker. */
     private void trouble(String what) {
         Vec3 c = centre();
         trouble = String.format(java.util.Locale.ROOT, "%s at %.1f %.1f %.1f, tick %d", what, c.x, c.y, c.z, tickCount);
@@ -1525,7 +1525,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
 
     private static Vec3 toVec(Vector3d v) { return new Vec3(v.x, v.y, v.z); }
 
-    /** For /remix lurker: its state in words. */
+    /** For /depths lurker: its state in words. */
     public String describe() {
         String s = switch (state()) {
             case WAIT -> home != null ? "sat in its vent's mouth" : "lurking";
@@ -1555,7 +1555,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
         return b.toString();
     }
 
-    /** For /remix lurker sight: how it would see {@code p} sat in its vent's mouth (from its crown, from its rim's edge). */
+    /** For /depths lurker sight: how it would see {@code p} sat in its vent's mouth (from its crown, from its rim's edge). */
     public String sightReport(Player p) {
         if (home == null) return p.getName().getString() + ": it has no vent";
         Vec3 eye = p.getEyePosition();
@@ -1582,7 +1582,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
         return "blocked at " + at.toShortString() + " by " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level().getBlockState(at).getBlock()).getPath();
     }
 
-    /** For /remix lurker hunt: it notices {@code t} now, wherever it is. */
+    /** For /depths lurker hunt: it notices {@code t} now, wherever it is. */
     public void huntNow(LivingEntity t) {
         letBe = null;
         commanded = t.getUUID();
@@ -1600,7 +1600,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
         }
     }
 
-    /** For /remix lurker strike: waiting, it strikes at a stilt mantis it sees by its vent now; false if it sees none. */
+    /** For /depths lurker strike: waiting, it strikes at a stilt mantis it sees by its vent now; false if it sees none. */
     public boolean strikeNow() {
         byte s = state();
         if ((s != WAIT && s != STIR) || home == null) return false;
@@ -1611,7 +1611,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
         return true;
     }
 
-    /** For /remix lurker home: it gives up what it is doing and goes home. */
+    /** For /depths lurker home: it gives up what it is doing and goes home. */
     public void sendHome() {
         letBe = null;
         setTarget(null);

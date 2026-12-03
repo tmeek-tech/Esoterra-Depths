@@ -27,7 +27,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * {@code /remix quake build}: a player's tower for the in-pack checks (0.9.0, spec 4.6). Every few ticks (a player's
+ * {@code /depths quake build}: a player's tower for the in-pack checks (0.9.0, spec 4.6). Every few ticks (a player's
  * towering pace by default) one cobblestone goes on the column's current top, placed by Forge's fake player with
  * {@code ItemStack.useOn} on the top face, so the placement event fires as for a player's own block (the climb answers
  * and {@code quakes.toppleAtOnce} see it); with a rider, that player is first moved up to stand a block higher and the

@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:rootvaults",
+    "esoterra_depths:silver_fern_rift",
+    "esoterra_depths:ivory_root_cavern",
+    "esoterra_depths:frozen_rootvaults",
+    "esoterra_depths:sinkhole",
+    "esoterra_depths:oasis_hollow",
+    "esoterra_depths:frost_fern_grotto"
+  ]
+}

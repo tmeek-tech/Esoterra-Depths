@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/snowbell"
+      },
+      {
+        "model": "esoterra_depths:block/snowbell_2"
+      }
+    ]
+  }
+}

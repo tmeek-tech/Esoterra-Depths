@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UpperGoldTest {
     private static final Path RES = Path.of("src/main/resources");
-    private static final Path DATA = RES.resolve("data/explorationremix");
+    private static final Path DATA = RES.resolve("data/esoterra_depths");
 
     private static JsonObject json(Path p) throws IOException {
         return JsonParser.parseString(Files.readString(p)).getAsJsonObject();
@@ -28,15 +28,15 @@ class UpperGoldTest {
 
     @Test
     void bothRunLastOncePerChunk() throws IOException {
-        // after Minecraft Remix's ore bodies (underground_ores) in the same chunk, with no placement: once per chunk
-        String[][] passes = {{"no_gold_quartz", "#minecraft:is_overworld", "explorationremix:upper_no_gold_quartz"},
-                {"native_gold", "#minecraft:is_badlands", "explorationremix:native_gold"}};
+        // after Esoterra: Core's ore bodies (underground_ores) in the same chunk, with no placement: once per chunk
+        String[][] passes = {{"no_gold_quartz", "#minecraft:is_overworld", "esoterra_depths:upper_no_gold_quartz"},
+                {"native_gold", "#minecraft:is_badlands", "esoterra_depths:native_gold"}};
         for (String[] p : passes) {
             JsonObject mod = json(DATA.resolve("forge/biome_modifier/" + p[0] + ".json"));
             assertEquals("forge:add_features", mod.get("type").getAsString(), p[0]);
             assertEquals(p[1], mod.get("biomes").getAsString(), p[0]);
             assertEquals("top_layer_modification", mod.get("step").getAsString(), p[0]);
-            assertEquals("explorationremix:upper/" + p[0], mod.get("features").getAsString(), p[0]);
+            assertEquals("esoterra_depths:upper/" + p[0], mod.get("features").getAsString(), p[0]);
             assertEquals(0, json(DATA.resolve("worldgen/placed_feature/upper/" + p[0] + ".json")).getAsJsonArray("placement").size(), p[0]);
             assertEquals(p[2], json(DATA.resolve("worldgen/configured_feature/upper/" + p[0] + ".json")).get("type").getAsString(), p[0]);
         }
@@ -57,7 +57,7 @@ class UpperGoldTest {
     void vanillaGoldOreIsNativeGold() throws IOException {
         // the gold ores take keys of the mod's own (NativeGoldFeature.rename), named in the mod's lang; a copy of vanilla's
         // keys in assets/minecraft/lang would lose to vanilla's own file, laid over the mods' resources in Forge 1.20.1
-        JsonObject lang = json(RES.resolve("assets/explorationremix/lang/en_us.json"));
+        JsonObject lang = json(RES.resolve("assets/esoterra_depths/lang/en_us.json"));
         assertEquals("Native Gold", lang.get(NativeGoldFeature.NAME_KEY).getAsString());
         assertEquals("Deepslate Native Gold", lang.get(NativeGoldFeature.DEEPSLATE_NAME_KEY).getAsString());
         assertFalse(Files.exists(RES.resolve("assets/minecraft/lang")));

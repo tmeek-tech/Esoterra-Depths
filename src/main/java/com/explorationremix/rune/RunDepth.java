@@ -15,9 +15,9 @@ import net.minecraftforge.network.PacketDistributor;
  * saved data on the server; the client is told whenever it changes.
  */
 public final class RunDepth {
-    public static final String KEY = "explorationremix:run_depth";
+    public static final String KEY = "esoterra_depths:run_depth";
     /** Set when an operator chose the depth by command: it then stays put, wherever the player goes, until unpinned. */
-    public static final String PIN = "explorationremix:run_depth_pinned";
+    public static final String PIN = "esoterra_depths:run_depth_pinned";
     public static final int MAX = 2;
     /** The local player's run depth, as the server last said. */
     private static volatile int clientDepth;
@@ -37,7 +37,7 @@ public final class RunDepth {
         sync(p);
     }
 
-    /** An operator's choice (/remix rune depth): kept wherever the player goes, until {@link #unpin} or death. */
+    /** An operator's choice (/depths rune depth): kept wherever the player goes, until {@link #unpin} or death. */
     public static void pin(ServerPlayer p, int depth) {
         p.getPersistentData().putBoolean(PIN, true);
         set(p, depth);

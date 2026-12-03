@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "neon=magenta": {
+      "model": "esoterra_depths:block/glow_cap_magenta"
+    },
+    "neon=violet": {
+      "model": "esoterra_depths:block/glow_cap_violet"
+    },
+    "neon=lime": {
+      "model": "esoterra_depths:block/glow_cap_lime"
+    },
+    "neon=light_blue": {
+      "model": "esoterra_depths:block/glow_cap_light_blue"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/lantern_fungus"
+      },
+      {
+        "model": "esoterra_depths:block/lantern_fungus_2"
+      }
+    ]
+  }
+}

@@ -36,7 +36,7 @@ public final class RuneStonePondsFeature extends Feature<NoneFeatureConfiguratio
     static final double NEAR = 3.5, SHORE = 1.5;
     private static final long SALT = RuneStoneSites.POND_SALT;
 
-    /** For /remix runestones: ponds met that hide a stone, and stones set in them. */
+    /** For /depths runestones: ponds met that hide a stone, and stones set in them. */
     public static final AtomicLong PONDS = new AtomicLong(), SET = new AtomicLong();
 
     public RuneStonePondsFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }

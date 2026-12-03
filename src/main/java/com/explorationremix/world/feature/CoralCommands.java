@@ -30,7 +30,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * /remix view dead_coral [n] and /remix view dead_coral_tunnel [n] (0.29.9, to picture {@link DeadCoralPatchFeature}'s
+ * /depths view dead_coral [n] and /depths view dead_coral_tunnel [n] (0.29.9, to picture {@link DeadCoralPatchFeature}'s
  * patches): takes you to look down at the n-th patch of dead coral (the first if not given) in an Ash Hollow near
  * where the command runs (dead_coral), or at one in the tunnels past a hollow's edge (dead_coral_tunnel), from a spot 4
  * to 10 blocks off that sees most of it. It makes and searches the land round the Ash Hollows' places nearest that spot

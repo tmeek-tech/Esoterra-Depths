@@ -165,7 +165,7 @@ public final class RuneClientEvents {
                         .withStyle(s -> s.withColor(0x8EC2FF)));
             }
         } else {
-            add.add(Component.translatable("rune.explorationremix.no_runes").withStyle(ChatFormatting.DARK_GRAY));
+            add.add(Component.translatable("rune.esoterra_depths.no_runes").withStyle(ChatFormatting.DARK_GRAY));
         }
         List<Component> tip = event.getToolTip();
         tip.addAll(Math.min(1, tip.size()), add);
@@ -201,7 +201,7 @@ public final class RuneClientEvents {
         add.add(names);
         for (RuneId r : runes) {
             String line = r.isCollect() ? Explain.collectLine(r, with.count(r))
-                    : r.title + ": " + Component.translatable("rune.explorationremix." + r.id + ".desc").getString();
+                    : r.title + ": " + Component.translatable("rune.esoterra_depths." + r.id + ".desc").getString();
             wrap(add, mc.font, line);
         }
         List<Component> tip = event.getToolTip();

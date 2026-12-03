@@ -27,24 +27,24 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix skein: looking after the Skeins while testing (operators only).
+ * /depths skein: looking after the Skeins while testing (operators only).
  * <ul>
- *     <li>{@code /remix skein spawn}: one on the rock where you look (floor, wall or ceiling), lying still, its body
+ *     <li>{@code /depths skein spawn}: one on the rock where you look (floor, wall or ceiling), lying still, its body
  *     laid out behind it the way there is most room</li>
- *     <li>{@code /remix skein list [radius]}: the Skeins round you, where each is and what it is doing</li>
- *     <li>{@code /remix skein state <name> [ticks]}: sets the nearest one's state (still, skitter, stalk, rear,
+ *     <li>{@code /depths skein list [radius]}: the Skeins round you, where each is and what it is doing</li>
+ *     <li>{@code /depths skein state <name> [ticks]}: sets the nearest one's state (still, skitter, stalk, rear,
  *     lunge, bolt, eat, journey): a strike is at you, a bolt away from you, a stalk after the nearest landed swarm, a
  *     journey 40 to 90 blocks along the Deep Blue Rift's ledge path (it must be by it)</li>
- *     <li>{@code /remix skein homes}: the Skeins set down with the world since the game started (home chunks made,
+ *     <li>{@code /depths skein homes}: the Skeins set down with the world since the game started (home chunks made,
  *     Skeins set down in them), how many are in the loaded world now, how many of those lie dormant and where they lie
  *     (by place: rift, geodes, deep dark, other), how many left the Deep Dark unseen (0.19.8), and how the slow refill
  *     has gone (looks with none near, rolls that came up, Skeins moved in)</li>
- *     <li>{@code /remix skein refill}: a Skein is due to move in for you now, as when the slow refill's roll comes up (it
+ *     <li>{@code /depths skein refill}: a Skein is due to move in for you now, as when the slow refill's roll comes up (it
  *     comes at the next look that finds a spot out of sight, while none is within 96 blocks of you and you are in the
  *     Blue Reaches in Survival or Adventure)</li>
- *     <li>{@code /remix skein hungry}: makes the nearest one hungry now, so it goes for a landed swarm near it</li>
- *     <li>{@code /remix skein trace [ticks]}: logs how the nearest one's body moves each tick, to the server log</li>
- *     <li>{@code /remix view skein [n]}: puts you a few blocks from the nearest one within 96 blocks, looking at it (for
+ *     <li>{@code /depths skein hungry}: makes the nearest one hungry now, so it goes for a landed swarm near it</li>
+ *     <li>{@code /depths skein trace [ticks]}: logs how the nearest one's body moves each tick, to the server log</li>
+ *     <li>{@code /depths view skein [n]}: puts you a few blocks from the nearest one within 96 blocks, looking at it (for
  *     the shot driver)</li>
  * </ul>
  */
@@ -173,7 +173,7 @@ public final class SkeinCommands {
     }
 
     /**
-     * For /remix view skein [n] (the shot driver): puts you a few blocks off the nearest Skein within 96 blocks, beside
+     * For /depths view skein [n] (the shot driver): puts you a few blocks off the nearest Skein within 96 blocks, beside
      * it (n odd: ahead of it, n 2 or more a little further off), a little above its back, looking at it.
      */
     public static int look(CommandContext<CommandSourceStack> c, net.minecraft.server.level.ServerPlayer pl, int n) {

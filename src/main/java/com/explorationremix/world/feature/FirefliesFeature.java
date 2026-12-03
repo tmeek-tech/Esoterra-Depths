@@ -44,14 +44,14 @@ import java.util.concurrent.atomic.AtomicLong;
  * chunk and comes into the world with it.
  */
 public final class FirefliesFeature extends Feature<NoneFeatureConfiguration> {
-    /** For /remix fireflies homes: chunks looked at since the game started, and the swarms set down in them (by water or glowbells). */
+    /** For /depths fireflies homes: chunks looked at since the game started, and the swarms set down in them (by water or glowbells). */
     public static final AtomicLong CHUNKS = new AtomicLong(), PLACED = new AtomicLong(), DRAWN = new AtomicLong();
     /**
-     * For /remix fireflies homes, how the tries went: those whose roll could make a home in their place, those of them
+     * For /depths fireflies homes, how the tries went: those whose roll could make a home in their place, those of them
      * with room for a swarm, and the homes that found no rock to rest on in reach (the try is given up).
      */
     public static final AtomicLong LOOKED = new AtomicLong(), ROOMY = new AtomicLong(), NO_PERCH = new AtomicLong();
-    /** For /remix fireflies homes: the homes in the rift's great chasm that keep no swarm (0.20.8, {@link FireflyHomes#CHASM_KEEP}). */
+    /** For /depths fireflies homes: the homes in the rift's great chasm that keep no swarm (0.20.8, {@link FireflyHomes#CHASM_KEEP}). */
     public static final AtomicLong GIVEN_UP = new AtomicLong();
 
     public FirefliesFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }

@@ -1,0 +1,23 @@
+{
+  "parent": "esoterra_depths:block/glow_mat_magenta",
+  "overrides": [
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.1667
+      },
+      "model": "esoterra_depths:block/glow_mat_violet"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.5
+      },
+      "model": "esoterra_depths:block/glow_mat_lime"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.8333
+      },
+      "model": "esoterra_depths:block/glow_mat_light_blue"
+    }
+  ]
+}

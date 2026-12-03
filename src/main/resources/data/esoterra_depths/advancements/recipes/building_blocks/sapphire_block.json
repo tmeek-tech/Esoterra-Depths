@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_sapphire_shard": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "esoterra_depths:sapphire_shard"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "esoterra_depths:sapphire_block"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_sapphire_shard",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "esoterra_depths:sapphire_block"
+    ]
+  },
+  "sends_telemetry_event": false
+}

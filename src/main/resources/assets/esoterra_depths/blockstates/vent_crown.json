@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "neon=magenta": {
+      "model": "esoterra_depths:block/vent_crown_magenta"
+    },
+    "neon=violet": {
+      "model": "esoterra_depths:block/vent_crown_violet"
+    },
+    "neon=lime": {
+      "model": "esoterra_depths:block/vent_crown_lime"
+    },
+    "neon=light_blue": {
+      "model": "esoterra_depths:block/vent_crown_light_blue"
+    }
+  }
+}

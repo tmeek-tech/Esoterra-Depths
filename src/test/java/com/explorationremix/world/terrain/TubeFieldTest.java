@@ -828,7 +828,7 @@ class TubeFieldTest {
      * density, so it is dressed, not the deep rock) and in the Obsidian Tubes (critique T3); every block the tube opens in
      * the cavern's rock (air or a pool's water) is in the Obsidian Tubes and no block of the cavern's own open space is
      * (spec-tubes 12, the biome check NetworkTest's galleriesSubBiomes made of the plan's tubes); and the tube spots
-     * (/remix tp, the shot planner) stand in a tube's air on rock. Every pool's bed and sides: poolsAreSealedAndCommon.
+     * (/depths tp, the shot planner) stand in a tube's air on rock. Every pool's bed and sides: poolsAreSealedAndCommon.
      */
     @Test
     void liningAndBiome() {

@@ -136,10 +136,10 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ROOT_HAIRS = FEATURES.register("root_hairs", () -> new RootHairsFeature(NoneFeatureConfiguration.CODEC));
     // the lava's pockets another mod's slab pass filled with water, given back in the Wasteland and the Galleries (fix round 3)
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> LAVA_POCKETS = FEATURES.register("lava_pockets", () -> new LavaPocketsFeature(NoneFeatureConfiguration.CODEC));
-    // 0.25.9: no gold in the lower Galleries, the gold ores in their rows (Minecraft Remix's deep gold quartz veins) set
+    // 0.25.9: no gold in the lower Galleries, the gold ores in their rows (Esoterra: Core's deep gold quartz veins) set
     // back to the rock they were drawn in, last of all in each chunk
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> GALLERIES_NO_GOLD = FEATURES.register("galleries_no_gold", () -> new GalleriesNoGoldFeature(NoneFeatureConfiguration.CODEC));
-    // 0.28.7: no gold quartz above the first band (Minecraft Remix's shallow veins set back to rock, last of all in each
+    // 0.28.7: no gold quartz above the first band (Esoterra: Core's shallow veins set back to rock, last of all in each
     // overworld chunk), and Native Gold, vanilla's gold ore, now and then in the badlands' stone
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> UPPER_NO_GOLD_QUARTZ = FEATURES.register("upper_no_gold_quartz", () -> new com.explorationremix.world.feature.UpperNoGoldQuartzFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> NATIVE_GOLD = FEATURES.register("native_gold", () -> new com.explorationremix.world.feature.NativeGoldFeature(NoneFeatureConfiguration.CODEC));

@@ -31,7 +31,7 @@ import java.util.Map;
  */
 public final class Plating {
     /** The armor's tag entry naming its plating ({@link Kind#id}). */
-    public static final String TAG = "explorationremix:plating";
+    public static final String TAG = "esoterra_depths:plating";
 
     private Plating() {}
 

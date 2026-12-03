@@ -296,7 +296,7 @@ public final class Palette {
                     if (n < -0.1) return Rock.ASURINE;
                     return n > 0.1 ? Rock.COBBLED_DEEPSLATE : Rock.DEEPSLATE;
                 }
-                // its diamonds: Minecraft Remix's, in a speck of the kimberlite they come up in (0.23.5)
+                // its diamonds: Esoterra: Core's, in a speck of the kimberlite they come up in (0.23.5)
                 if (speck(x, y, z) < 0.0018) return Rock.KIMBERLITE_DIAMOND;
                 if (n < -0.05) return Rock.ASURINE;
                 return n > 0.2 ? Rock.COBBLED_DEEPSLATE : Rock.DEEPSLATE;
@@ -447,7 +447,7 @@ public final class Palette {
     }
 
     /**
-     * Gold in stone {@code r}: Minecraft Remix's gold quartz ore in that stone (vanilla's gold ore without it), so a
+     * Gold in stone {@code r}: Esoterra: Core's gold quartz ore in that stone (vanilla's gold ore without it), so a
      * speck of gold is the rock round it with gold in it. Deepslate's for a stone that has none.
      */
     static Rock goldIn(Rock r) {
@@ -515,7 +515,7 @@ public final class Palette {
      * as basalt and smooth basalt with a glowing crack in them (the ember crust's section). Since 0.25.9 no gold at all
      * (Taran, 2026-11-30: "Can you get rid of gold / gold quartz generating in the lower Basalt Galleries?"): no gold
      * quartz in the halls' walls, and a block of the Galleries that takes the Wasteland's look in the join's rows has
-     * neither its gold quartz nor its gilded blackstone. (Minecraft Remix's own deep gold quartz veins reach a few rows
+     * neither its gold quartz nor its gilded blackstone. (Esoterra: Core's own deep gold quartz veins reach a few rows
      * into the layer's top; GalleriesNoGoldFeature sets them back to rock last of all.)
      */
     private Rock basaltShell(DeepBiome b, int li, int x, int y, int z, int above, int below, boolean wet) {

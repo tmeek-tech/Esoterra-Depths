@@ -70,7 +70,7 @@ class MossbackClips {
         int fps = Integer.getInteger("mossback.fps", 60);
         File dir = new File(out);
         dir.mkdirs();
-        SoftRaster.Tex tex = SoftRaster.Tex.load(new File("src/main/resources/assets/explorationremix/textures/entity/mossback/mossback.png"));
+        SoftRaster.Tex tex = SoftRaster.Tex.load(new File("src/main/resources/assets/esoterra_depths/textures/entity/mossback/mossback.png"));
         MossbackRig rig = MossbackRig.load();
         for (Scene s : scenes()) {
             if (!only.isEmpty() && !List.of(only.split(",")).contains(s.name)) continue;

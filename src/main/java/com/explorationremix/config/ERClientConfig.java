@@ -2,7 +2,7 @@ package com.explorationremix.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 
-/** Per-player settings for how the deep world looks and sounds: {@code config/explorationremix-client.toml}. */
+/** Per-player settings for how the deep world looks and sounds: {@code config/esoterra_depths-client.toml}. */
 public final class ERClientConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ERClientConfig INSTANCE;

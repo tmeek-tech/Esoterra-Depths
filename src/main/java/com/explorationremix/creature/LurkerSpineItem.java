@@ -18,15 +18,15 @@ import java.util.List;
 /**
  * A Chimney Spider Spine (the item chimney_lurker_fang). Since 0.29.1 each spine keeps its spider's colour, the neon of
  * its vent (Taran's card pick "Its spider's colour"): the string tag {@link #TAG}, a {@link Neon}'s name, which the
- * spider's loot table sets from its Colour (tools/gen_data.py). Progression Remix's Argon Tubes read the same tag: a
+ * spider's loot table sets from its Colour (tools/gen_data.py). Esoterra: Core's Argon Tubes read the same tag: a
  * spine used on a tube lights its whole line in that colour. A spine from before 0.29.1 has no colour, and looks and
  * reads as it did.
  */
 public class LurkerSpineItem extends Item {
     /** A spine's colour, a {@link Neon}'s name ("magenta", "violet", "lime", "light_blue"). */
     public static final String TAG = ExplorationRemix.MOD_ID + ":neon";
-    /** Progression Remix's mod id: with it loaded, a coloured spine says what it is for. */
-    private static final String PROGRESSION_REMIX = "mcremix";
+    /** Esoterra: Core's mod id: with it loaded, a coloured spine says what it is for. */
+    private static final String CORE = "esoterra_core";
 
     public LurkerSpineItem(Properties properties) {
         super(properties);
@@ -54,7 +54,7 @@ public class LurkerSpineItem extends Item {
         Neon n = colour(stack);
         if (n == null) return;
         tips.add(Component.translatable(getDescriptionId() + ".neon." + n.getSerializedName()).withStyle(s -> s.withColor(n.rgb)));
-        if (ModList.get().isLoaded(PROGRESSION_REMIX)) {
+        if (ModList.get().isLoaded(CORE)) {
             tips.add(Component.translatable(getDescriptionId() + ".argon").withStyle(ChatFormatting.GRAY));
         }
     }

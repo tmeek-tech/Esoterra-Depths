@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "half=lower": [
+      {
+        "model": "esoterra_depths:block/pagoda_fungus_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/pagoda_fungus_bottom_2"
+      }
+    ],
+    "half=upper": [
+      {
+        "model": "esoterra_depths:block/pagoda_fungus_top"
+      },
+      {
+        "model": "esoterra_depths:block/pagoda_fungus_top_2"
+      }
+    ]
+  }
+}

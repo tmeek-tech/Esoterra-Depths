@@ -1,0 +1,23 @@
+{
+  "parent": "esoterra_depths:block/tube_worms_magenta_dense_0",
+  "overrides": [
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.1667
+      },
+      "model": "esoterra_depths:item/tube_worms_violet"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.5
+      },
+      "model": "esoterra_depths:item/tube_worms_lime"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.8333
+      },
+      "model": "esoterra_depths:item/tube_worms_light_blue"
+    }
+  ]
+}

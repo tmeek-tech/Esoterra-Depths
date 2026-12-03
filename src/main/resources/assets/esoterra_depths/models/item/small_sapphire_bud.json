@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/small_amethyst_bud",
+  "textures": {
+    "layer0": "minecraft:block/small_amethyst_bud_esoterra_depths_sapphire"
+  }
+}

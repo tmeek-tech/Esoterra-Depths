@@ -27,7 +27,7 @@ import textures
 import gen_data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEXTURES = os.path.join(ROOT, "src/main/resources/assets/explorationremix/textures")
+TEXTURES = os.path.join(ROOT, "src/main/resources/assets/esoterra_depths/textures")
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 CLIENT_JAR = os.path.join(os.environ.get("GRADLE_USER_HOME", os.path.expanduser("~/.gradle")),
                           "caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar")

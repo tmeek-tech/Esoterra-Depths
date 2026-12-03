@@ -1,0 +1,9 @@
+{
+  "feature": "esoterra_depths:upper/veridium_spread",
+  "placement": [
+    {
+      "type": "esoterra_depths:junctions",
+      "tropical": true
+    }
+  ]
+}

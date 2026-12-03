@@ -1,12 +1,12 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:ivory_bracket",
-    "explorationremix:jellyfish_cap",
-    "explorationremix:blue_lichen",
-    "explorationremix:thick_blue_lichen",
-    "explorationremix:smoulder_lichen",
-    "explorationremix:pale_stem",
-    "explorationremix:glow_cap"
+    "esoterra_depths:ivory_bracket",
+    "esoterra_depths:jellyfish_cap",
+    "esoterra_depths:blue_lichen",
+    "esoterra_depths:thick_blue_lichen",
+    "esoterra_depths:smoulder_lichen",
+    "esoterra_depths:pale_stem",
+    "esoterra_depths:glow_cap"
   ]
 }

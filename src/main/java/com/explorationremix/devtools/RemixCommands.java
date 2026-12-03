@@ -20,6 +20,7 @@ import com.explorationremix.world.terrain.Shape;
 import com.explorationremix.world.terrain.Terrain;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -47,36 +48,36 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * /remix: commands for looking around the deep world (operators only).
+ * /depths: commands for looking around the deep world (operators only).
  * <ul>
- *     <li>{@code /remix layers}: the layer table</li>
- *     <li>{@code /remix info}: where you are; in a deep layer also what makes the caves there: in the Blue Reaches and
+ *     <li>{@code /depths layers}: the layer table</li>
+ *     <li>{@code /depths info}: where you are; in a deep layer also what makes the caves there: in the Blue Reaches and
  *     the Deep Gardens the network's node and way (the chamber you are in or the nearest, the nearest tunnel or walk, a
  *     climb, the rift's ledge path), in the Wasteland and the Galleries the noise field's values (Terrain.describe);
  *     above the old floor the ground and surface biome over you, the entrance under you, how the plant caves grow there
  *     and the nearest den gate, the way down to the Blue Reaches</li>
- *     <li>{@code /remix tp <1-3>}: the landing at the top of a layer, under its band (the Blue Reaches': the nearest
+ *     <li>{@code /depths tp <1-3>}: the landing at the top of a layer, under its band (the Blue Reaches': the nearest
  *     den gate's; the Galleries have none: the Wasteland opens into them)</li>
- *     <li>{@code /remix tp gate <1-3>}: the landing above a band, where its gate passage starts (band 1: the nearest
+ *     <li>{@code /depths tp gate <1-3>}: the landing above a band, where its gate passage starts (band 1: the nearest
  *     den gate's)</li>
- *     <li>{@code /remix tp den}: onto the floor of the nearest den gate's upper landing, about 8 blocks from its
+ *     <li>{@code /depths tp den}: onto the floor of the nearest den gate's upper landing, about 8 blocks from its
  *     middle, facing the mouth of its passage down</li>
- *     <li>{@code /remix dengates}: the den gates in the nine cells round you, nearest first: each one's index in its
+ *     <li>{@code /depths dengates}: the den gates in the nine cells round you, nearest first: each one's index in its
  *     cell, the middle of its upper landing, how far away it is, the top of its ramp up into the pack's caves, and in
  *     the Upper Caves from noise where its link to the rifts meets one (0.27.4)</li>
- *     <li>{@code /remix dengates reach}: for each of those whose landing is loaded, whether a flood through open blocks
+ *     <li>{@code /depths dengates reach}: for each of those whose landing is loaded, whether a flood through open blocks
  *     from its landing (loaded chunks only, never down its passage) gets out into the pack's caves or stays blind</li>
- *     <li>{@code /remix dengates link [along]}, {@code /remix tp denlink [along]}: the spot on the floor of the nearest
+ *     <li>{@code /depths dengates link [along]}, {@code /depths tp denlink [along]}: the spot on the floor of the nearest
  *     den's link to the rifts (0.27.4), {@code along} blocks along it from the den's middle (20 if not given; negative:
  *     that far short of where it meets the rift), facing on along it to the rift: said (from the console too), or
  *     stood on</li>
- *     <li>{@code /remix tp bedrock}: the bedrock landing of the last layer's network in this cell, when the last layer
+ *     <li>{@code /depths tp bedrock}: the bedrock landing of the last layer's network in this cell, when the last layer
  *     is planned (since 0.5.1 the Galleries are not, and have no landing on the bedrock)</li>
- *     <li>{@code /remix tp biome <name>}: a deep biome's nearest place (Terrain.places: the networks' chambers of the
+ *     <li>{@code /depths tp biome <name>}: a deep biome's nearest place (Terrain.places: the networks' chambers of the
  *     nine cells round you, set pieces first, or the noise layers' sampled floors), standing on its floor in open air;
  *     or the Silver Fern Rift, the Ivory Root Cavern, an entrance (rootvaults, tropical_rootvaults, frozen_rootvaults,
  *     sinkhole, oasis_hollow) or the Frost Fern Grotto</li>
- *     <li>{@code /remix view <name> [n]}: a spot in that biome with a wide view into it, facing the view (for
+ *     <li>{@code /depths view <name> [n]}: a spot in that biome with a wide view into it, facing the view (for
  *     screenshots); n picks the Root Vaults' look (0 root halls, 1 teal grottos, 2 ravines; rootvaults outside the
  *     tropics, tropical_rootvaults under jungles and mangrove swamps), the frozen Root Vaults' snowy zone (0) or
  *     thawed inner halls (1), an oasis' rock (0 sand,
@@ -84,32 +85,32 @@ import java.util.Locale;
  *     searched round the command's position, so {@code execute positioned} can aim the search. dead_coral and
  *     dead_coral_tunnel look down at the n-th patch of the Ash Hollows' dead coral, in a hollow or in the tunnels past
  *     its edge (CoralCommands, 0.29.9).</li>
- *     <li>{@code /remix slice [x|z] [half width]}: a picture of the blocks under you, written to remix_slices/</li>
- *     <li>{@code /remix census [radius]}: how overgrown and lit the caves around you are, per biome (PlantCensus)</li>
- *     <li>{@code /remix lava ...}: the Basalt Galleries' lava cycle: where it is, and setting, holding or lengthening it
+ *     <li>{@code /depths slice [x|z] [half width]}: a picture of the blocks under you, written to remix_slices/</li>
+ *     <li>{@code /depths census [radius]}: how overgrown and lit the caves around you are, per biome (PlantCensus)</li>
+ *     <li>{@code /depths lava ...}: the Basalt Galleries' lava cycle: where it is, and setting, holding or lengthening it
  *     (LavaCommands)</li>
- *     <li>{@code /remix fireflies ...}: spawning, listing, landing and scattering blue firefly swarms (FireflyCommands)</li>
- *     <li>{@code /remix mossback ...}: spawning, listing and steering Mossbacks, and finding their dens (MossbackCommands)</li>
- *     <li>{@code /remix skein ...}: spawning, listing and steering Skeins (SkeinCommands)</li>
- *     <li>{@code /remix giant ...}: setting down, listing and steering the giant Skeins of the Deep Blue Rifts, and
+ *     <li>{@code /depths fireflies ...}: spawning, listing, landing and scattering blue firefly swarms (FireflyCommands)</li>
+ *     <li>{@code /depths mossback ...}: spawning, listing and steering Mossbacks, and finding their dens (MossbackCommands)</li>
+ *     <li>{@code /depths skein ...}: spawning, listing and steering Skeins (SkeinCommands)</li>
+ *     <li>{@code /depths giant ...}: setting down, listing and steering the giant Skeins of the Deep Blue Rifts, and
  *     each rift's record of its giant (GiantSkeinCommands)</li>
- *     <li>{@code /remix mantis ...}: spawning, listing, finding and startling the Deep Gardens' stilt mantis herds
+ *     <li>{@code /depths mantis ...}: spawning, listing, finding and startling the Deep Gardens' stilt mantis herds
  *     (MantisCommands)</li>
- *     <li>{@code /remix lurker ...}: spawning, listing, finding and steering the Deep Gardens' chimney lurkers, and their
+ *     <li>{@code /depths lurker ...}: spawning, listing, finding and steering the Deep Gardens' chimney lurkers, and their
  *     vents: which sides of a vent will do for a lurker's spot and why ({@code sides}), and trial runs of a lurker's ways
  *     out and home over the loaded blocks ({@code trial}), and how it sees each player near ({@code sight}: from over
  *     its rim and from its rim's edge, and what blocks the view) (LurkerCommands)</li>
- *     <li>{@code /remix entrances [cells]}: the entrance sites in the cells round you, why the other cells have none, and
+ *     <li>{@code /depths entrances [cells]}: the entrance sites in the cells round you, why the other cells have none, and
  *     the nearest of each kind</li>
- *     <li>{@code /remix deadends [radius]}: the blind cave ends left above the old floor in the loaded chunks round you
+ *     <li>{@code /depths deadends [radius]}: the blind cave ends left above the old floor in the loaded chunks round you
  *     (DeadEnds), with the nearest</li>
- *     <li>{@code /remix groups list|here|spawn <kind>|stats}: vanilla's hostile mobs in groups (MobGroupCommands)</li>
- *     <li>{@code /remix foes [hold|release]}: vanilla's hostile mobs' fights round you, whose turn it is, your recovery,
+ *     <li>{@code /depths groups list|here|spawn <kind>|stats}: vanilla's hostile mobs in groups (MobGroupCommands)</li>
+ *     <li>{@code /depths foes [hold|release]}: vanilla's hostile mobs' fights round you, whose turn it is, your recovery,
  *     and mobs held still in a move for pictures (FoeCommands)</li>
- *     <li>{@code /remix runestones ...}: the rune stones set as the world was made: how many, the ones round you, the
+ *     <li>{@code /depths runestones ...}: the rune stones set as the world was made: how many, the ones round you, the
  *     places that hide them and standing by one (RuneStoneCommands)</li>
- *     <li>{@code /remix shapes}: what the Upper Caves' noise shapes hold over your column and whether you stand in one</li>
- *     <li>{@code /remix shapes <kind> [n] [view]}: the n-th nearest place of a noise shape (warrens, chambers, mouth, frozen, rifts,
+ *     <li>{@code /depths shapes}: what the Upper Caves' noise shapes hold over your column and whether you stand in one</li>
+ *     <li>{@code /depths shapes <kind> [n] [view]}: the n-th nearest place of a noise shape (warrens, chambers, mouth, frozen, rifts,
  *     halls, the halls' waterfalls hallfalls, sinkholes, hollows; see UpperShapes.find) round the command's position, with a wide view into it when
  *     there is one ("view" from the console: report that camera without moving anyone)</li>
  * </ul>
@@ -120,7 +121,7 @@ public final class RemixCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
-        d.register(Commands.literal("remix").requires(s -> s.hasPermission(2))
+        LiteralCommandNode<CommandSourceStack> root = d.register(Commands.literal("depths").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("layers").executes(RemixCommands::layers))
                 .then(Commands.literal("info").executes(RemixCommands::info))
                 .then(PlantCensus.command())
@@ -200,6 +201,8 @@ public final class RemixCommands {
                                 .executes(c -> slice(c, StringArgumentType.getString(c, "axis"), 160))
                                 .then(Commands.argument("halfWidth", IntegerArgumentType.integer(16, 1024))
                                         .executes(c -> slice(c, StringArgumentType.getString(c, "axis"), IntegerArgumentType.getInteger(c, "halfWidth")))))));
+        // /remix, their name while the mod was Exploration Remix (until 0.36.6), still works: the test rig and its notes use it
+        d.register(Commands.literal("remix").requires(s -> s.hasPermission(2)).redirect(root));
     }
 
     static String shortName(DeepBiome b) {
@@ -257,7 +260,7 @@ public final class RemixCommands {
         if (li >= 0) {
             for (String line : t.describe(x, y, z)) say(c, "  " + line);
             if (t.bandSealed(li + 2)) {
-                say(c, "  this layer's way down: the deep vents' throats, nothing else (/remix tp deepvent finds the nearest)");
+                say(c, "  this layer's way down: the deep vents' throats, nothing else (/depths tp deepvent finds the nearest)");
             } else if (li + 2 <= s.layerCount && s.bandThickness(li + 2) > 0) {
                 Plans.Gate exit = t.plans.gate(li + 2, cx, cz);
                 say(c, String.format(Locale.ROOT, "  this layer's way down: gate %d at %.0f %.0f %.0f (%.0f blocks away)",
@@ -318,7 +321,7 @@ public final class RemixCommands {
         Plans.Gate g = gateHere(t, pl, layer);
         if (g == null) {
             c.getSource().sendFailure(Component.literal("Layer " + layer + " (" + t.shape.id(layer - 1) + ") has no landing: the layer above"
-                    + " opens into it with no band between them. Try /remix tp biome."));
+                    + " opens into it with no band between them. Try /depths tp biome."));
             return 0;
         }
         teleport(pl, g.lx, g.lFloor + 1, g.lz);
@@ -336,7 +339,7 @@ public final class RemixCommands {
         ServerPlayer pl = c.getSource().getPlayerOrException();
         if (t.bandSealed(band)) {
             c.getSource().sendFailure(Component.literal("Band " + band + " has no gate: the deep vents' throats are the only way through it."
-                    + " Try /remix tp deepvent."));
+                    + " Try /depths tp deepvent."));
             return 0;
         }
         Plans.Gate g = gateHere(t, pl, band);
@@ -468,10 +471,10 @@ public final class RemixCommands {
         return 1;
     }
 
-    /** How far {@code /remix tp deepvent} looks. */
+    /** How far {@code /depths tp deepvent} looks. */
     private static final double DEEP_VENT_REACH = 1500;
 
-    /** How far from the middle of a den gate's upper landing {@code /remix tp den} stands. */
+    /** How far from the middle of a den gate's upper landing {@code /depths tp den} stands. */
     private static final double DEN_RING = 8;
 
     /**
@@ -578,12 +581,12 @@ public final class RemixCommands {
         int last = t.shape.layerCount - 1;
         if (!Terrain.planned(last)) {
             c.getSource().sendFailure(Component.literal(t.shape.id(last) + " has no bedrock landing: its caves are a noise field over the bedrock."
-                    + " Try /remix tp biome."));
+                    + " Try /depths tp biome."));
             return 0;
         }
         Net n = t.network(last, t.plans.cellOf((int) Math.floor(pl.getX())), t.plans.cellOf((int) Math.floor(pl.getZ())));
         if (n == null) {
-            c.getSource().sendFailure(Component.literal(t.shape.id(last) + " has no plan here. Try /remix tp biome."));
+            c.getSource().sendFailure(Component.literal(t.shape.id(last) + " has no plan here. Try /depths tp biome."));
             return 0;
         }
         Net.Chamber b = n.ch.get(n.exit);
@@ -1333,10 +1336,10 @@ public final class RemixCommands {
 
     // ============================================================================================== noise shapes
 
-    /** The kinds of place {@code /remix shapes} finds (UpperShapes.find). */
+    /** The kinds of place {@code /depths shapes} finds (UpperShapes.find). */
     private static final String[] SHAPE_KINDS = {"warrens", "chambers", "mouth", "frozen", "rifts", "halls", "hallfalls", "sinkholes", "hollows",
             "falls", "slopes", "shelves", "roots", "pillars", "bulbs"};
-    /** How far round the command's position {@code /remix shapes} looks, and how far apart the places it counts lie. */
+    /** How far round the command's position {@code /depths shapes} looks, and how far apart the places it counts lie. */
     private static final int SHAPE_RADIUS = 640, SHAPE_APART = 96;
 
     @javax.annotation.Nullable

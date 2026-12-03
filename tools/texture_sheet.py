@@ -127,7 +127,7 @@ def main(out_path, only=None):
             h += 30 + ((len(items) + cols - 1) // cols) * (tile + 56)
     img = Image.new("RGB", (width, h + pad), (29, 29, 33))
     d = ImageDraw.Draw(img)
-    d.text((pad, pad), "Exploration Remix: plants and crystals (16 by 16, some 16 by 32, shown 8x; glowing ones also in the dark)", font=f_layer,
+    d.text((pad, pad), "Esoterra: Depths: plants and crystals (16 by 16, some 16 by 32, shown 8x; glowing ones also in the dark)", font=f_layer,
            fill=(240, 240, 240))
     y = pad + 50
     for layer, biomes in sheet:

@@ -426,7 +426,7 @@ public final class Entrances {
     private Overhead.Surface surf(double x, double z) { return overhead.at((int) Math.floor(x), (int) Math.floor(z)); }
 
     /**
-     * Why a cell has the site it has, for /remix entrances: its centre's cover, then "wet", "mixed" (too little of the
+     * Why a cell has the site it has, for /depths entrances: its centre's cover, then "wet", "mixed" (too little of the
      * ground round it shares that cover), "chance" (the roll said no), "refused" (the planner found no room) or "built".
      */
     public String[] why(int ci, int cj) {

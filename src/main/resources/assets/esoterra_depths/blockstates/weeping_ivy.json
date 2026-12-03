@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/weeping_ivy"
+      },
+      {
+        "model": "esoterra_depths:block/weeping_ivy_2"
+      }
+    ]
+  }
+}

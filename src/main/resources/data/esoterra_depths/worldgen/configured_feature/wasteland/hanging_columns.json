@@ -1,0 +1,42 @@
+{
+  "type": "esoterra_depths:column_cluster",
+  "config": {
+    "block": {
+      "type": "esoterra_depths:mix",
+      "entries": [
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:basalt",
+              "Properties": {
+                "axis": "y"
+              }
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:smooth_basalt"
+            }
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "radius": 4,
+    "count": 20,
+    "height": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 3,
+        "max_inclusive": 10
+      }
+    },
+    "hang_chance": 1.0,
+    "clearance": 3
+  }
+}

@@ -1,18 +1,18 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:blue_glow_vines",
-    "explorationremix:blue_glow_vines_plant",
-    "explorationremix:weeping_ivy",
-    "explorationremix:weeping_ivy_plant",
-    "explorationremix:silver_frond",
-    "explorationremix:silver_frond_plant",
-    "explorationremix:gold_threads",
-    "explorationremix:gold_threads_plant",
-    "explorationremix:frostberry_vine",
-    "explorationremix:frostberry_vine_plant",
-    "explorationremix:trailing_grass",
-    "explorationremix:trailing_grass_plant",
-    "explorationremix:thick_blue_lichen"
+    "esoterra_depths:blue_glow_vines",
+    "esoterra_depths:blue_glow_vines_plant",
+    "esoterra_depths:weeping_ivy",
+    "esoterra_depths:weeping_ivy_plant",
+    "esoterra_depths:silver_frond",
+    "esoterra_depths:silver_frond_plant",
+    "esoterra_depths:gold_threads",
+    "esoterra_depths:gold_threads_plant",
+    "esoterra_depths:frostberry_vine",
+    "esoterra_depths:frostberry_vine_plant",
+    "esoterra_depths:trailing_grass",
+    "esoterra_depths:trailing_grass_plant",
+    "esoterra_depths:thick_blue_lichen"
   ]
 }

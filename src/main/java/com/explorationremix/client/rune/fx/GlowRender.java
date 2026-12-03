@@ -29,7 +29,7 @@ public final class GlowRender extends RenderType {
         super(name, format, mode, size, crumbling, sort, setup, clear);
     }
 
-    private static final Function<ResourceLocation, RenderType> GLOW = Util.memoize(tex -> create("explorationremix_rune_glow",
+    private static final Function<ResourceLocation, RenderType> GLOW = Util.memoize(tex -> create("esoterra_depths_rune_glow",
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
                     .setTextureState(new TextureStateShard(tex, false, false))
@@ -47,7 +47,7 @@ public final class GlowRender extends RenderType {
      * their alpha, nudged towards the eye so they win against the piece they lie over, and drawn after the held items and
      * the armor (it is one of the buffers the game draws last, see RenderBuffersMixin).
      */
-    public static final RenderType BLADE = create("explorationremix_blade_light", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192,
+    public static final RenderType BLADE = create("esoterra_depths_blade_light", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192,
             false, false, CompositeState.builder()
                     .setShaderState(POSITION_COLOR_SHADER)
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
@@ -57,10 +57,10 @@ public final class GlowRender extends RenderType {
                     .createCompositeState(false));
 
     /** A swing's sweep through the air: additive, soft, seen from both sides, drawn last as {@link #BLADE} is. */
-    public static final RenderType SWEEP = create("explorationremix_swing_sweep", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096,
+    public static final RenderType SWEEP = create("esoterra_depths_swing_sweep", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096,
             false, true, CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
-                    .setTextureState(new TextureStateShard(new ResourceLocation("explorationremix", "textures/misc/swing_sweep.png"), true, false))
+                    .setTextureState(new TextureStateShard(new ResourceLocation("esoterra_depths", "textures/misc/swing_sweep.png"), true, false))
                     .setTransparencyState(ADDITIVE_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
@@ -75,7 +75,7 @@ public final class GlowRender extends RenderType {
      * <p>By its alpha, not as it is: Embeddium (and Sodium) fill the colour of an atlas texture's clear texels with the
      * texture's average, so light added as it is would wash the whole face, not only round the carving.
      */
-    public static final RenderType STONE = create("explorationremix_rune_stone_light", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096,
+    public static final RenderType STONE = create("esoterra_depths_rune_stone_light", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 4096,
             false, false, CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
                     .setTextureState(new TextureStateShard(TextureAtlas.LOCATION_BLOCKS, false, true))
@@ -84,7 +84,7 @@ public final class GlowRender extends RenderType {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false));
 
-    private static final Function<ResourceLocation, RenderType> THROUGH = Util.memoize(tex -> create("explorationremix_rune_glow_through",
+    private static final Function<ResourceLocation, RenderType> THROUGH = Util.memoize(tex -> create("esoterra_depths_rune_glow_through",
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1024, false, false, CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
                     .setTextureState(new TextureStateShard(tex, false, false))

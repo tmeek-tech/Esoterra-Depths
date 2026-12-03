@@ -1,0 +1,17 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "esoterra_depths:blue_lichen"
+      }
+    },
+    "faces": "walls_ceiling",
+    "tries": 48,
+    "radius": 6,
+    "height": 6,
+    "on": "#esoterra_depths:asurine_lining",
+    "in_water": false
+  }
+}

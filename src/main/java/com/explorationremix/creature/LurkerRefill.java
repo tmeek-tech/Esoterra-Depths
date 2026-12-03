@@ -70,7 +70,7 @@ public final class LurkerRefill {
     static final double REACH = 40.0;
     /** The vents are worked out in cells this many blocks across (the vent field's own site tiles). */
     static final int CELL = 128;
-    /** For /remix lurker vents: looks at empty vents, lurkers moved in. */
+    /** For /depths lurker vents: looks at empty vents, lurkers moved in. */
     public static long LOOKS, MOVED_IN;
     /**
      * Vents whose mouths had no side that would do when last looked at (by key: when, game time), not looked at again
@@ -263,7 +263,7 @@ public final class LurkerRefill {
     // ------------------------------------------------------------------------------------------------ the deaths
 
     private static Deaths deaths(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(Deaths::load, Deaths::new, "explorationremix_chimney_lurkers");
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(Deaths::load, Deaths::new, "esoterra_depths_chimney_lurkers");
     }
 
     /** When each vent's lurker was killed (game time), kept with the world until a new one moves in. */

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A creature's shape as tools/creatures.py writes it (assets/explorationremix/geometry/<name>.json): a tree of named
+ * A creature's shape as tools/creatures.py writes it (assets/esoterra_depths/geometry/<name>.json): a tree of named
  * parts, each a pivot, a rest rotation and boxes with their place on the texture. Read with plain JSON, no game
  * classes, so a body can measure itself from it on either side, and tests can read it from the source tree.
  *
@@ -80,7 +80,7 @@ public final class CreatureShape {
 
     /** The shape packed in the mod's jar (or on the test class path). */
     public static CreatureShape load(String name) {
-        String path = "/assets/explorationremix/geometry/" + name + ".json";
+        String path = "/assets/esoterra_depths/geometry/" + name + ".json";
         try (InputStream in = CreatureShape.class.getResourceAsStream(path)) {
             if (in == null) throw new IllegalStateException("missing " + path);
             return parse(new InputStreamReader(in, StandardCharsets.UTF_8));

@@ -36,7 +36,7 @@ public class ClimbMoveControl extends MoveControl {
     /** Ticks in a row it has barely moved while sent somewhere (for the dev listing). */
     public int wedged() { return wedged; }
 
-    // counted for /remix mossback watch: ticks it climbed straight up because the way across was blocked, and the
+    // counted for /depths mossback watch: ticks it climbed straight up because the way across was blocked, and the
     // times it was wedged and stepped out, or found no way out
     private int climbs, waysOut, noWayOut;
     public int climbs() { return climbs; }

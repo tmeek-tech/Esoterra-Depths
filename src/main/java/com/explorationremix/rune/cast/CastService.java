@@ -143,7 +143,7 @@ public final class CastService {
     }
 
     /** On an arrow a runed weapon loosed (never on a copy Fan made): the weapon's id, which its hit fills. */
-    public static final String GEAR_TAG = "explorationremix_gear";
+    public static final String GEAR_TAG = "esoterra_depths_gear";
 
     /**
      * An arrow came into the world: if a player's runed bow loosed it fully drawn, or their runed crossbow fired it,
@@ -190,21 +190,21 @@ public final class CastService {
         if (spec == null || r == null) return Result.NONE;
         Limits lim = RuneConfig.limits();
         if (r.casts().isEmpty()) {
-            if (arrow == null) tell(p, c, now, Component.translatable("message.explorationremix.runes.nothing", spec.host().word));
+            if (arrow == null) tell(p, c, now, Component.translatable("message.esoterra_depths.runes.nothing", spec.host().word));
             return Result.NONE;
         }
         CastState s = RuneGear.state(gear, spec, now);
         if (now < s.readyAt) return Result.WAIT;
         int next = CastMachine.next(s, r, now, lim);
         if (next < 0) {
-            tell(p, c, now, Component.translatable("message.explorationremix.runes.red", spec.host().word));
+            tell(p, c, now, Component.translatable("message.esoterra_depths.runes.red", spec.host().word));
             return Result.NONE;
         }
         CastReading cast = r.casts().get(next);
         Plan plan = Plan.expand(cast, lim);
         Result fits = fits(p, c, plan);
         if (fits != Result.CAST) {
-            if (fits == Result.WAIT && busy(p, c, plan)) tell(p, c, now, Component.translatable("message.explorationremix.runes.busy"));
+            if (fits == Result.WAIT && busy(p, c, plan)) tell(p, c, now, Component.translatable("message.esoterra_depths.runes.busy"));
             return fits;
         }
         CastMachine.Outcome o = CastMachine.attempt(s, r, now, false, lim);
@@ -287,7 +287,7 @@ public final class CastService {
     private static void sputter(ServerPlayer p, Caster c, long now, CastMachine.Outcome o) {
         if (now - c.toldAt < 10) return;
         c.toldAt = now;
-        p.displayClientMessage(Component.translatable("message.explorationremix.runes.sputter", o.cost(), Mth.floor(o.have())), true);
+        p.displayClientMessage(Component.translatable("message.esoterra_depths.runes.sputter", o.cost(), Mth.floor(o.have())), true);
         p.playNotifySound(SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.5F, 1.7F);
         Vec3 at = p.getEyePosition().add(p.getLookAngle().scale(0.7)).add(0, -0.3, 0);
         p.serverLevel().sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 3, 0.05, 0.05, 0.05, 0.01);
@@ -497,7 +497,7 @@ public final class CastService {
         c.phaseAwake = awake;
         int rgb = RuneFx.colour(a, r.element());
         RuneFx.phase(p.serverLevel(), p.position(), rgb, awake, p.getId());
-        p.displayClientMessage(Component.translatable(awake ? "message.explorationremix.runes.phase_wakes" : "message.explorationremix.runes.phase_sleeps",
+        p.displayClientMessage(Component.translatable(awake ? "message.esoterra_depths.runes.phase_wakes" : "message.esoterra_depths.runes.phase_sleeps",
                 a.title, a.phaseLevel).withStyle(st -> st.withColor(awake ? 0xBFD9FF : 0x8C9BB3)), true);
     }
 
@@ -523,12 +523,12 @@ public final class CastService {
         }
         if (any && !c.toldConverted) {
             c.toldConverted = true;
-            p.sendSystemMessage(Component.translatable("message.explorationremix.runes.converted").withStyle(st -> st.withColor(0xBFD9FF)));
+            p.sendSystemMessage(Component.translatable("message.esoterra_depths.runes.converted").withStyle(st -> st.withColor(0xBFD9FF)));
         }
         if (!back.isEmpty()) {
             List<String> names = new ArrayList<>();
             for (RuneId r : back) names.add(r.title);
-            p.sendSystemMessage(Component.translatable("message.explorationremix.runes.handed_back", String.join(", ", names))
+            p.sendSystemMessage(Component.translatable("message.esoterra_depths.runes.handed_back", String.join(", ", names))
                     .withStyle(st -> st.withColor(0xBFD9FF)));
         }
     }

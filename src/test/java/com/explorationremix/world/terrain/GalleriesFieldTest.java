@@ -1342,7 +1342,7 @@ class GalleriesFieldTest {
 
     /** A biome's data file as the game loads it (from the classpath, or the source tree). */
     static String biomeJson(String id) throws IOException {
-        String path = "data/explorationremix/worldgen/biome/" + id + ".json";
+        String path = "data/esoterra_depths/worldgen/biome/" + id + ".json";
         try (InputStream in = GalleriesFieldTest.class.getClassLoader().getResourceAsStream(path)) {
             if (in != null) return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }

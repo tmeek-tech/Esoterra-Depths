@@ -1,16 +1,16 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:band_stone",
-    "explorationremix:upper_caves_rune_stone",
-    "explorationremix:blue_reaches_rune_stone",
-    "explorationremix:deep_gardens_rune_stone",
-    "explorationremix:galleries_rune_stone",
-    "explorationremix:stone_chest",
-    "explorationremix:blackstone_chest",
-    "explorationremix:nether_brick_chest",
-    "explorationremix:purpur_chest",
-    "explorationremix:sandstone_chest",
-    "explorationremix:mossy_stone_brick_chest"
+    "esoterra_depths:band_stone",
+    "esoterra_depths:upper_caves_rune_stone",
+    "esoterra_depths:blue_reaches_rune_stone",
+    "esoterra_depths:deep_gardens_rune_stone",
+    "esoterra_depths:galleries_rune_stone",
+    "esoterra_depths:stone_chest",
+    "esoterra_depths:blackstone_chest",
+    "esoterra_depths:nether_brick_chest",
+    "esoterra_depths:purpur_chest",
+    "esoterra_depths:sandstone_chest",
+    "esoterra_depths:mossy_stone_brick_chest"
   ]
 }

@@ -53,18 +53,18 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /**
- * /remix runestones (0.23.1): the rune stones, for trying them out (operators only, under /remix).
+ * /depths runestones (0.23.1): the rune stones, for trying them out (operators only, under /depths).
  * <ul>
- *     <li>{@code /remix runestones}: how many were set as the world was made since the game started, by kind and place
+ *     <li>{@code /depths runestones}: how many were set as the world was made since the game started, by kind and place
  *     (and how many of the ponds and vents met hide one), and how many were broken and runes freed</li>
- *     <li>{@code /remix runestones near [radius]}: the stones in the loaded chunks round you, nearest first</li>
- *     <li>{@code /remix runestones tp [n]}: in front of the n-th nearest stone in the loaded chunks (96 blocks round),
+ *     <li>{@code /depths runestones near [radius]}: the stones in the loaded chunks round you, nearest first</li>
+ *     <li>{@code /depths runestones tp [n]}: in front of the n-th nearest stone in the loaded chunks (96 blocks round),
  *     within reach of it and facing it</li>
- *     <li>{@code /remix runestones find <place> [n]}: the places of a kind that hide stones round the command's position
+ *     <li>{@code /depths runestones find <place> [n]}: the places of a kind that hide stones round the command's position
  *     (ruins, vents, ponds: nearest first, from n on; city, stronghold: the nearest one's stones), each stone where it is
  *     known (the ruins' are planned; the others' are read from the blocks once their chunk is made) or the chunk that
  *     will set it</li>
- *     <li>{@code /remix runestones goto <place> [n]}: in front of the n-th of those stones (nearest place first),
+ *     <li>{@code /depths runestones goto <place> [n]}: in front of the n-th of those stones (nearest place first),
  *     making its chunks if they are not yet (a fresh vent field tile can hold the server a minute: forceload it first)</li>
  * </ul>
  */

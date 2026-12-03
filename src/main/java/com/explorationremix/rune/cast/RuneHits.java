@@ -181,7 +181,7 @@ public final class RuneHits {
         if (damage <= 0.0F && push > 0.0F) push(t, dir, push);
         if (hurt) ctx.confirmHit(r != Reactions.Reaction.NONE);
         if (r != Reactions.Reaction.NONE) ctx.owner.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                "rune.explorationremix.reaction." + r.name().toLowerCase(java.util.Locale.ROOT)).withStyle(s -> s.withColor(a.element.colour)), true);
+                "rune.esoterra_depths.reaction." + r.name().toLowerCase(java.util.Locale.ROOT)).withStyle(s -> s.withColor(a.element.colour)), true);
         boolean weak = hurt && t instanceof MossbackEntity m && m.lastHitWasThroat();
         element(ctx, a, t, r, damage);
         // a rune that hurt a creature fighting you knocks a little of its cost loose; with Siphon, much more

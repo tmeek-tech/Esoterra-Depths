@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/silver_frond"
+      },
+      {
+        "model": "esoterra_depths:block/silver_frond_2"
+      }
+    ]
+  }
+}

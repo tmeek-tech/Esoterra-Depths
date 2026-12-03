@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
  *     <li>The column must be open (air or the glow) for {@link #CLEAR} rows from the start row: otherwise it is a wall.</li>
  *     <li>Up through open cells to the first one that is not open, C. A column still open at the layer's top row is a
  *     hole into the layer over it: no debris there.</li>
- *     <li>C must be natural (the change log holds nothing there), in {@code #explorationremix:quake_debris}, with no
+ *     <li>C must be natural (the change log holds nothing there), in {@code #esoterra_depths:quake_debris}, with no
  *     waterlogged property and no fluid, with no fluid in any of its six neighbours, and in the layer.</li>
  *     <li>Rock over C: the {@link #SOLID_OVER} rows over it are not open (whatever layer they are in), and no row up to
  *     {@link #NO_OPEN_OVER} over it, or to the layer's top, is open. Thin ceilings, rock bands and their decks, bridges,
@@ -43,7 +43,7 @@ final class DebrisSearch {
     static final int LIQUID = 1 << 6;
     /** The change log holds the position: someone or something changed it, so it is not natural rock. */
     static final int HELD = 1 << 7;
-    /** In {@code #explorationremix:quake_debris}. */
+    /** In {@code #esoterra_depths:quake_debris}. */
     static final int DEBRIS = 1 << 8;
     /** The block has a waterlogged property. */
     static final int WATERLOGGABLE = 1 << 9;

@@ -6,7 +6,7 @@ death. The blue fireflies (0.16.0): the soft flutter of a landed swarm startled 
 noise with the helpers in synth_sounds.py, with a short cave echo.
 Deterministic: the same script gives the same sounds.
 
-Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/creature/<name>/*.ogg
+Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/esoterra_depths/sounds/creature/<name>/*.ogg
 (tools/sounds.py lists them in sounds.json). Run from anywhere: python3 tools/synth_creature_sounds.py [mossback]
 [skein] [firefly] [stilt_mantis] [chimney_lurker] [ember_urchin] [cave_bats] (all when none is named).
 """
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synth_sounds as S
 from synth_sounds import SR
 
-CREATURE_DIR = os.path.join(S.ROOT, "src/main/resources/assets/explorationremix/sounds/creature")
+CREATURE_DIR = os.path.join(S.ROOT, "src/main/resources/assets/esoterra_depths/sounds/creature")
 S.OUT = os.path.join(CREATURE_DIR, "mossback")
 
 COUNTS = {"call": 3, "step": 4, "hiss": 2, "bite": 2, "shake": 3, "hurt": 3, "death": 1}

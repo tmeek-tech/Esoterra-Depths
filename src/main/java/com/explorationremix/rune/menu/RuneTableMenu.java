@@ -71,7 +71,7 @@ public class RuneTableMenu extends AbstractContainerMenu {
         if (!p.isAlive() || p.isSpectator() || p.isSleeping()) return;
         BlockPos at = pos.immutable();
         NetworkHooks.openScreen(p, new SimpleMenuProvider((id, inv, pl) -> new RuneTableMenu(id, inv, at),
-                Component.translatable("container.explorationremix.rune_table")), buf -> buf.writeBlockPos(at));
+                Component.translatable("container.esoterra_depths.rune_table")), buf -> buf.writeBlockPos(at));
         p.level().playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.6F, 1.3F);
     }
 

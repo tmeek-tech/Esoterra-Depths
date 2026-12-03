@@ -52,7 +52,7 @@ public final class Falling {
     /** What a tracked block is. */
     public static final int DEBRIS = 0, EJECTA = 1;
     /** The tag every tracked block carries, saved with it. */
-    public static final String TAG = "explorationremix:debris";
+    public static final String TAG = "esoterra_depths:debris";
     /** Speed a falling block loses to gravity at the start of its next tick (FallingBlockEntity.tick), in blocks a tick. */
     public static final double GRAVITY = 0.04;
 

@@ -202,7 +202,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
         ItemStack gear = menu.gear(f);
         Piece piece = RuneTableMenu.piece(f);
         Component name = !gear.isEmpty() ? gear.getHoverName()
-                : piece != null ? Component.literal(piece.title) : Component.translatable("screen.explorationremix.rune_table.hand");
+                : piece != null ? Component.literal(piece.title) : Component.translatable("screen.esoterra_depths.rune_table.hand");
         int cx = width / 2, nw = font.width(name);
         int left = cx - nw / 2 - 6 - FLOURISH_W, right = cx + (nw + 1) / 2 + 6;
         // the flourishes only where they fit, clear of the column and the tally
@@ -214,17 +214,17 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
         }
         g.drawCenteredString(font, name, cx, 8, a(TEXT));
         Component how;
-        if (menu.locked()) how = Component.translatable("screen.explorationremix.rune_table.locked", (menu.lockTicks() + 19) / 20);
+        if (menu.locked()) how = Component.translatable("screen.esoterra_depths.rune_table.locked", (menu.lockTicks() + 19) / 20);
         else if (gear.isEmpty()) how = nothingThere(f);
-        else how = Component.translatable(RuneTableView.chosen != null ? "screen.explorationremix.rune_table.how_chosen" : "screen.explorationremix.rune_table.how");
+        else how = Component.translatable(RuneTableView.chosen != null ? "screen.esoterra_depths.rune_table.how_chosen" : "screen.esoterra_depths.rune_table.how");
         g.drawCenteredString(font, how, cx, 19, a(menu.locked() ? 0xFFB7C8F0 : DIM));
     }
 
     /** What to do when gear {@code f} is not there: hold a weapon or tool, or wear the piece. */
     private static Component nothingThere(int f) {
         Piece piece = RuneTableMenu.piece(f);
-        return piece == null ? Component.translatable("screen.explorationremix.rune_table.nothing_held")
-                : Component.translatable("screen.explorationremix.rune_table.nothing_worn", piece.withArticle());
+        return piece == null ? Component.translatable("screen.esoterra_depths.rune_table.nothing_held")
+                : Component.translatable("screen.esoterra_depths.rune_table.nothing_worn", piece.withArticle());
     }
 
     /** Where box {@code g} of the column sits (its top). */
@@ -313,14 +313,14 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
     private void socketLabel(GuiGraphics g, RuneTableView.Target t, @Nullable Reading now, ArmorSet set) {
         if (!t.onScreen) return;
         int x = Math.round(t.sx), y = Math.round(t.sy + t.sr + 3);
-        Component kind = Component.translatable("rune.explorationremix.kind." + t.socket.kind.word);
+        Component kind = Component.translatable("rune.esoterra_depths.kind." + t.socket.kind.word);
         int kx = x - (ICON + 2 + font.width(kind)) / 2;
         icon(g, RuneTableView.iconIndex(t.socket), kx, y - 1, 1.0F);
         g.drawString(font, kind, kx + ICON + 2, y, a(0xFF000000 | RuneTableView.colour(t.socket)), true);
         Component name;
         int colour;
         if (t.rune == null) {
-            name = Component.translatable("screen.explorationremix.rune_table.empty");
+            name = Component.translatable("screen.esoterra_depths.rune_table.empty");
             colour = FAINT;
         } else if (t.socket == Socket.ACTIVE && now != null && now.empowered()) {
             name = Component.literal(t.rune.title + " II");
@@ -342,7 +342,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
         for (RuneTableView.Target t : RuneTableView.targets) if (t.kind != RuneTableView.Target.Kind.SOCKET) return;
         float[] p = RuneTableView.hintAt();
         if (p == null) return;
-        g.drawCenteredString(font, Component.translatable("screen.explorationremix.rune_table.none_carried", s.kind.word), Math.round(p[0]), Math.round(p[1]), a(DIM));
+        g.drawCenteredString(font, Component.translatable("screen.esoterra_depths.rune_table.none_carried", s.kind.word), Math.round(p[0]), Math.round(p[1]), a(DIM));
     }
 
     /**
@@ -479,7 +479,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
                 out.add(new Line(words("back_to_you"), DIM, NO_ICON));
                 Reading without = Reader.read(menu.loadout().with(t.socket, null), spec, level, RuneConfig.limits());
                 differences(out, now, without, words("without_it"));
-                yield new Say(Component.translatable("screen.explorationremix.rune_table.take_out", t.rune.title).getString(), kind, icon, out);
+                yield new Say(Component.translatable("screen.esoterra_depths.rune_table.take_out", t.rune.title).getString(), kind, icon, out);
             }
         };
     }
@@ -537,7 +537,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
                     ArmorSet without = set.with(piece, a.with(t.socket, null));
                     out.add(new Line(Explain.collectLine(t.rune, without.count(t.rune)), DIM, collect, words(held ? "if_worn_without_it" : "without_it")));
                 }
-                yield new Say(Component.translatable("screen.explorationremix.rune_table.take_out", t.rune.title).getString(), kind, icon, out);
+                yield new Say(Component.translatable("screen.esoterra_depths.rune_table.take_out", t.rune.title).getString(), kind, icon, out);
             }
         };
     }
@@ -546,7 +546,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
     private Line heldLine(Piece piece) {
         ItemStack worn = menu.armor(piece);
         String says = worn.isEmpty() ? words("held")
-                : Component.translatable("screen.explorationremix.rune_table.held_swap", worn.getHoverName()).getString();
+                : Component.translatable("screen.esoterra_depths.rune_table.held_swap", worn.getHoverName()).getString();
         return new Line(says, FAINT, NO_ICON);
     }
 
@@ -576,7 +576,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
             }
             case TAKE_OUT -> {
                 out.add(new Line(words("back_to_you"), DIM, NO_ICON));
-                yield new Say(Component.translatable("screen.explorationremix.rune_table.take_out", t.rune.title).getString(), kind, icon, out);
+                yield new Say(Component.translatable("screen.esoterra_depths.rune_table.take_out", t.rune.title).getString(), kind, icon, out);
             }
         };
     }
@@ -586,10 +586,10 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
         List<Line> out = new ArrayList<>();
         out.add(new Line(words("about." + t.socket.kind.word), TEXT, NO_ICON));
         boolean carries = !menu.carried(RuneTableView.picked, t.socket).isEmpty();
-        out.add(new Line(Component.translatable(carries ? "screen.explorationremix.rune_table.click_choose"
-                : "screen.explorationremix.rune_table.none_carried", t.socket.kind.word).getString(), DIM, NO_ICON));
-        return new Say(Component.translatable("screen.explorationremix.rune_table.socket_empty",
-                Component.translatable("rune.explorationremix.kind." + t.socket.kind.word)).getString(), kind, icon, out);
+        out.add(new Line(Component.translatable(carries ? "screen.esoterra_depths.rune_table.click_choose"
+                : "screen.esoterra_depths.rune_table.none_carried", t.socket.kind.word).getString(), DIM, NO_ICON));
+        return new Say(Component.translatable("screen.esoterra_depths.rune_table.socket_empty",
+                Component.translatable("rune.esoterra_depths.kind." + t.socket.kind.word)).getString(), kind, icon, out);
     }
 
     /** Of a box in the column: what that gear's runes are (a piece in hand, that it isn't worn), and the click that shows them. */
@@ -622,7 +622,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
         int collect = RuneTableView.iconIndex(Socket.COLLECT_1);
         out.add(new Line(Explain.collectLine(c, set.count(c)), set.awake(c) ? TEXT : DIM, NO_ICON));
         if (counted.count(c) != set.count(c)) {
-            String lead = Component.translatable("screen.explorationremix.rune_table.set_if_worn", menu.hand().getHoverName()).getString();
+            String lead = Component.translatable("screen.esoterra_depths.rune_table.set_if_worn", menu.hand().getHoverName()).getString();
             out.add(new Line(Explain.collectLine(c, counted.count(c)), DIM, NO_ICON, lead));
         }
         List<String> on = new ArrayList<>();
@@ -630,7 +630,7 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
             ArmorRunes a = set.piece(p);
             if (a != null && a.collects(c)) on.add(p.word);
         }
-        if (!on.isEmpty()) out.add(new Line(Component.translatable("screen.explorationremix.rune_table.set_on", String.join(", ", on)).getString(), FAINT, NO_ICON));
+        if (!on.isEmpty()) out.add(new Line(Component.translatable("screen.esoterra_depths.rune_table.set_on", String.join(", ", on)).getString(), FAINT, NO_ICON));
         return new Say(Explain.tally(c, set.count(c)), set.awake(c) ? SET_AWAKE : DIM, collect, out);
     }
 
@@ -658,9 +658,9 @@ public class RuneTableScreen extends AbstractContainerScreen<RuneTableMenu> {
     /** A line as drawn, once wrapped. */
     private record Row(FormattedCharSequence text, int colour, int icon, int indent) {}
 
-    private static String words(String key) { return Component.translatable("screen.explorationremix.rune_table." + key).getString(); }
+    private static String words(String key) { return Component.translatable("screen.esoterra_depths.rune_table." + key).getString(); }
 
-    private static String desc(RuneId r) { return Component.translatable("rune.explorationremix." + r.id + ".desc").getString(); }
+    private static String desc(RuneId r) { return Component.translatable("rune.esoterra_depths." + r.id + ".desc").getString(); }
 
     // ------------------------------------------------------------------------------------------------ the mouse
 

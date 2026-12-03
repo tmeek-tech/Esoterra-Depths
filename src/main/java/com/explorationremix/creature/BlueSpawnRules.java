@@ -28,7 +28,7 @@ public final class BlueSpawnRules {
     /** The Blue Reaches' biomes, and everywhere else. */
     public enum Place { RIFT, GEODES, DEEP_DARK, OTHER }
 
-    public static final String RIFT_ID = "explorationremix:deep_blue_rift", GEODES_ID = "explorationremix:asurine_geodes",
+    public static final String RIFT_ID = "esoterra_depths:deep_blue_rift", GEODES_ID = "esoterra_depths:asurine_geodes",
             DEEP_DARK_ID = "minecraft:deep_dark";
     /** The Blue Reaches' heights when the deep world cannot say (its first layer, between the first two bands). */
     public static final int TOP = -81, BOTTOM = -272;

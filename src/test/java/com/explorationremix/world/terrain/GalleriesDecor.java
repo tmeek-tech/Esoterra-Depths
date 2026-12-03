@@ -166,13 +166,13 @@ final class GalleriesDecor {
                     a.offLo = u[0];
                     a.offHi = u[1];
                 }
-                case "explorationremix:open_span" -> {
+                case "esoterra_depths:open_span" -> {
                     a.anchor = o.has("anchor") ? o.get("anchor").getAsString() : "any";
                     a.minSpan = o.has("min_span") ? o.get("min_span").getAsInt() : 16;
                     a.inset = o.has("inset") ? o.get("inset").getAsInt() : 2;
                     a.aboveWater = o.has("above_water") && o.get("above_water").getAsBoolean();
                 }
-                case "explorationremix:fall_sites" -> {
+                case "esoterra_depths:fall_sites" -> {
                     a.sites = sites(o.getAsJsonObject("sites"));
                     a.shareMin = o.has("share_min") ? o.get("share_min").getAsDouble() : 0;
                     a.shareMax = o.has("share_max") ? o.get("share_max").getAsDouble() : 1;
@@ -210,7 +210,7 @@ final class GalleriesDecor {
         }
         for (int b = 0; b < BIOMES.length; b++)
             for (JsonElement step : json(worldgen, "biome/" + BIOMES[b]).getAsJsonArray("features"))
-                for (JsonElement id : step.getAsJsonArray()) if (id.getAsString().equals("explorationremix:" + IDS[f])) a.biomes.add(DEEP[b]);
+                for (JsonElement id : step.getAsJsonArray()) if (id.getAsString().equals("esoterra_depths:" + IDS[f])) a.biomes.add(DEEP[b]);
         return a;
     }
 

@@ -1,0 +1,8 @@
+{
+  "type": "esoterra_depths:ice_crust",
+  "config": {
+    "radius": 6,
+    "height": 5,
+    "on": "#esoterra_depths:ice_crust_rock"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "feature": "esoterra_depths:basalt_galleries/vault_falls",
+  "placement": [
+    {
+      "type": "esoterra_depths:fall_sites",
+      "sites": {
+        "salt": 1,
+        "grid": 8,
+        "spacing": 44,
+        "keep": 24,
+        "ring_min": 0.42,
+        "ring_max": 0.62,
+        "anchor": 8,
+        "aim": 24
+      }
+    },
+    {
+      "type": "esoterra_depths:open_span",
+      "layer": "basalt_galleries",
+      "anchor": "ceiling",
+      "min_span": 24
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

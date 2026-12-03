@@ -180,7 +180,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     // ------------------------------------------------------------------------------------------------ state
     public static final byte ROAM = 0, WAIT = 1, ALERT = 2, CHASE = 3, REAR = 4, LUNGE = 5, GRAB = 6, RECOIL = 7, SEARCH = 8,
             EAT = 9, DROP = 10, CARRY = 11, HOME = 12, SNAP = 13;
-    /** The state names, by id, for /remix mossback (MossbackCommands keeps its list in step with this one). */
+    /** The state names, by id, for /depths mossback (MossbackCommands keeps its list in step with this one). */
     public static final String[] STATE_NAMES = {"roam", "wait", "alert", "chase", "rear", "lunge", "grab", "recoil", "search", "eat",
             "drop", "carry", "home", "snap"};
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(MossbackEntity.class, EntityDataSerializers.BYTE);
@@ -223,9 +223,9 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private boolean throatHit;
     /** The rear under way ends in a drop from its wall or ceiling, not a lunge. */
     private boolean rearToDrop;
-    private boolean frozen;                  // /remix mossback freeze: holds still where it is, in the state it is in
-    private long traceUntil;                 // /remix mossback trace: logs what it does every few ticks until then
-    @Nullable private MossbackWatch watch;   // /remix mossback watch: how it gets on, logged
+    private boolean frozen;                  // /depths mossback freeze: holds still where it is, in the state it is in
+    private long traceUntil;                 // /depths mossback trace: logs what it does every few ticks until then
+    @Nullable private MossbackWatch watch;   // /depths mossback watch: how it gets on, logged
     private int snapTriedOn = -1;            // the colony it last had a try at as it flew past, and when
     private long snapTriedAt = Long.MIN_VALUE / 2;
 
@@ -551,7 +551,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
 
     @Override
     protected void customServerAiStep() {
-        if (frozen) {                                   // held in place for a picture (/remix mossback freeze)
+        if (frozen) {                                   // held in place for a picture (/depths mossback freeze)
             getNavigation().stop();
             setDeltaMovement(Vec3.ZERO);
             return;
@@ -862,7 +862,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
 
     /**
      * The snap: its jaws shut on the bat, it shakes it and holds it up a moment, and then home with it (a roamer) or eats
-     * it here. (Given its catch already, by /remix mossback hold, it keeps that one.)
+     * it here. (Given its catch already, by /depths mossback hold, it keeps that one.)
      */
     private void snap() {
         getNavigation().stop();
@@ -882,7 +882,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         }
     }
 
-    /** For /remix bats ambush: it settles still in the plants where it is, to wait this long. */
+    /** For /depths bats ambush: it settles still in the plants where it is, to wait this long. */
     public void lieInWait(int ticks) {
         release(false);
         setTarget(null);
@@ -1649,7 +1649,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         crumbs.fromArray(tag.getIntArray("Crumbs"));
     }
 
-    /** For /remix mossback: what it is doing. */
+    /** For /depths mossback: what it is doing. */
     public String describe() {
         byte s = state();
         Direction d = surface();
@@ -1698,7 +1698,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         toState(s, length);
     }
 
-    /** For /remix mossback catch: a roamer is given a catch (as if it had just killed one) and heads home with it. */
+    /** For /depths mossback catch: a roamer is given a catch (as if it had just killed one) and heads home with it. */
     public boolean giveCatch(EntityType<?> type) {
         if (!isRoamer()) return false;
         release(false);
@@ -1710,7 +1710,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     }
 
     /**
-     * For /remix mossback hold: it holds a catch of kind {@code id} up in its jaws, still, for {@code ticks}, as after a
+     * For /depths mossback hold: it holds a catch of kind {@code id} up in its jaws, still, for {@code ticks}, as after a
      * snap (and then goes on as after one).
      */
     public void holdCatch(String id, int ticks) {
@@ -1721,7 +1721,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         toState(SNAP, ticks);
     }
 
-    /** For /remix mossback foray: a roamer sets out on a foray now, whatever it was doing. */
+    /** For /depths mossback foray: a roamer sets out on a foray now, whatever it was doing. */
     public boolean sendOut() {
         if (!isRoamer()) return false;
         release(false);
@@ -1733,7 +1733,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         return true;
     }
 
-    /** For /remix mossback freeze: holds it still where it is, gravity off, in the state it is in (for pictures). */
+    /** For /depths mossback freeze: holds it still where it is, gravity off, in the state it is in (for pictures). */
     public void setFrozen(boolean f) {
         frozen = f;
         if (f) setNoGravity(true);
@@ -1741,7 +1741,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     }
     public boolean frozen() { return frozen; }
 
-    /** For /remix mossback put: sets it on a rock face, heading along {@code fwd}, and freezes it there (for pictures). */
+    /** For /depths mossback put: sets it on a rock face, heading along {@code fwd}, and freezes it there (for pictures). */
     public void pose(Vec3 pos, Direction rock, Vec3 fwd) {
         moveTo(pos.x, pos.y, pos.z, getYRot(), 0.0F);
         setDeltaMovement(Vec3.ZERO);
@@ -1766,7 +1766,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         }
     }
 
-    /** For /remix mossback trace: logs what it does every 4 ticks for {@code ticks} (0 stops). */
+    /** For /depths mossback trace: logs what it does every 4 ticks for {@code ticks} (0 stops). */
     public void trace(int ticks) {
         traceUntil = ticks <= 0 ? 0 : level().getGameTime() + ticks;
     }
@@ -1785,7 +1785,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     }
 
     /**
-     * For /remix mossback sight: what it makes of {@code t}, in words: how far its eyes are from t's, how many degrees
+     * For /depths mossback sight: what it makes of {@code t}, in words: how far its eyes are from t's, how many degrees
      * round from the way it looks, sneaking or not, rock between or not, and whether it sees it (as it keeps track of
      * what it hunts) and would notice it (a first sight).
      */
@@ -1799,14 +1799,14 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
                 open ? "nothing between" : "rock between", canSee(t) ? "sees" : "does not see", notices(t) ? "would notice you" : "would not notice you");
     }
 
-    /** For /remix mossback watch: logs how it gets on for {@code ticks} (0 stops); with {@code roam} it keeps on the move. */
+    /** For /depths mossback watch: logs how it gets on for {@code ticks} (0 stops); with {@code roam} it keeps on the move. */
     public void watch(int ticks, boolean roam, boolean hunt) {
         if (watch != null) watch.drop(this);
         watch = ticks > 0 ? new MossbackWatch(this, ticks, roam, hunt) : null;
         if (watch == null && state() == CHASE && getTarget() == null) toState(ROAM, 0);
     }
 
-    /** For /remix mossback replay: walks to {@code goal} (hunting it, or roaming there) for at most {@code ticks}, watched. */
+    /** For /depths mossback replay: walks to {@code goal} (hunting it, or roaming there) for at most {@code ticks}, watched. */
     public void replay(Vec3 goal, boolean chase, int ticks) {
         watch(ticks, true, true);
         watch.goal = goal;
@@ -1814,7 +1814,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     }
 
     /**
-     * Watched hunting (/remix mossback watch ... hunt): it chases a spot as it would its quarry, a fresh path every half
+     * Watched hunting (/depths mossback watch ... hunt): it chases a spot as it would its quarry, a fresh path every half
      * second at its hunting pace; once there (or after half a minute), the spot moves on 10 to 24 blocks.
      */
     private void watchHunt(MossbackWatch w) {

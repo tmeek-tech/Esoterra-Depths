@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code /remix seams [radius]}: where the Upper Caves' noise shapes meet the pack's own caves, in the loaded chunks
+ * {@code /depths seams [radius]}: where the Upper Caves' noise shapes meet the pack's own caves, in the loaded chunks
  * within radius chunks (4 if not given), from the old floor up to 4 blocks under the ground. It counts
  * <ul>
  *     <li>thin crusts: runs of 1 to 4 solid blocks, one over the other, with open space (air, water or a plant) over and
@@ -53,7 +53,7 @@ public final class SeamScan {
     }
 
     /**
-     * {@code /remix seams at <x> <y> <z>}: the column at x z from 8 blocks over y to 8 under it, as the world has it and as
+     * {@code /depths seams at <x> <y> <z>}: the column at x z from 8 blocks over y to 8 under it, as the world has it and as
      * the merge reads it ({@link UpperShapes#seamDebug}), with the shapes' summary of the column.
      */
     private static int at(CommandContext<CommandSourceStack> c, int x, int y, int z) {
@@ -77,7 +77,7 @@ public final class SeamScan {
         return 1;
     }
 
-    /** {@code /remix seams count <radius>}: how many chunks within radius chunks are loaded, for timing world generation. */
+    /** {@code /depths seams count <radius>}: how many chunks within radius chunks are loaded, for timing world generation. */
     private static int count(CommandContext<CommandSourceStack> c, int radius) {
         ServerLevel level = c.getSource().getLevel();
         Vec3 at = c.getSource().getPosition();

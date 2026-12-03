@@ -1,0 +1,43 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "esoterra_depths:mix",
+      "entries": [
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "esoterra_depths:sapphire_cluster"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "esoterra_depths:large_sapphire_bud"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "esoterra_depths:medium_sapphire_bud"
+            }
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "faces": "walls_ceiling",
+    "tries": 64,
+    "radius": 3,
+    "height": 3,
+    "on": "#esoterra_depths:sapphire_lining",
+    "in_water": false
+  }
+}

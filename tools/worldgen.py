@@ -1,4 +1,4 @@
-"""Exploration Remix's biomes and their features, as datapack JSON. Called by gen_data.py.
+"""Esoterra: Depths' biomes and their features, as datapack JSON. Called by gen_data.py.
 
 Every biome's look is set here: fog, water and grass colours, ambient particles and sounds, and the features that
 dress its caves. Features are listed once, in one master order (FEATURES), and each biome takes the ones it names in
@@ -10,7 +10,7 @@ biomes; rock and lava light them.
 """
 import json, os
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 
 # ----------------------------------------------------------------------------------------------- biome list
 UPPER = ["rootvaults", "silver_fern_rift", "ivory_root_cavern",
@@ -692,7 +692,7 @@ def build_features():
     # over the chunk's own columns from the ground down, so the sunken ways' tops in the surface's biome get them too.
     feature("rootvaults/root_hairs", "vegetal_decoration", rv + ["frozen_rootvaults"], {"type": f"{MOD}:root_hairs", "config": {}}, [])
     feature("rootvaults/lantern_roots", "vegetal_decoration", rv,
-            hanging_column("explorationremix:lantern_roots_plant", "explorationremix:lantern_roots", 0, 4),
+            hanging_column("esoterra_depths:lantern_roots_plant", "esoterra_depths:lantern_roots", 0, 4),
             [count(20), SQUARE, layer(up)] + ceiling() + [looks(0), BIOME])
     feature("rootvaults/cave_vines", "vegetal_decoration", rv, berry_vines(1, 7, 0.25),
             [count(40), SQUARE, layer(up)] + ceiling() + [BIOME])
@@ -705,10 +705,10 @@ def build_features():
                 state("minecraft:fern"), tries=32, on=PLANT_FLOORS),
             [count(40), SQUARE, layer(up)] + floor() + [BIOME])
     feature("rootvaults/white_glow_flowers", "vegetal_decoration", rv,
-            patch(simple("explorationremix:white_glow_flower"), state("explorationremix:white_glow_flower"), tries=20, xz=5, on=PLANT_FLOORS),
+            patch(simple("esoterra_depths:white_glow_flower"), state("esoterra_depths:white_glow_flower"), tries=20, xz=5, on=PLANT_FLOORS),
             [count(10), SQUARE, layer(up)] + floor() + [looks(1), BIOME])
     feature("rootvaults/white_glow_flowers_sparse", "vegetal_decoration", rv,
-            patch(simple("explorationremix:white_glow_flower"), state("explorationremix:white_glow_flower"), tries=12, xz=4, on=PLANT_FLOORS),
+            patch(simple("esoterra_depths:white_glow_flower"), state("esoterra_depths:white_glow_flower"), tries=12, xz=4, on=PLANT_FLOORS),
             [count(10), SQUARE, layer(up)] + floor() + [looks(0, 2), BIOME])
     # The bands' floors: vanilla's ferns and grass on the moss up top, the silver ferns through the middle, and by the
     # floor a few small groups of the Blue Reaches' glowbells and mushrooms foreshadowing them (0.14.6, Taran: "more
@@ -730,11 +730,11 @@ def build_features():
             [count(3), SQUARE, layer(up)] + floor() + [band("blue"), BIOME])
     # (0.31.0: never on a jellyfish cap's top, where a try's scan for the floor may stop)
     feature("ivory_root_cavern/lantern_fungi", "vegetal_decoration", ["ivory_root_cavern"],
-            patch(simple("explorationremix:lantern_fungus"), state("explorationremix:lantern_fungus"), tries=12, xz=5, y=3,
+            patch(simple("esoterra_depths:lantern_fungus"), state("esoterra_depths:lantern_fungus"), tries=12, xz=5, y=3,
                   not_on=[f"{MOD}:jellyfish_cap"]),
             [count(5), SQUARE, layer(up)] + floor() + [BIOME])
     feature("ivory_root_cavern/lantern_roots", "vegetal_decoration", ["ivory_root_cavern"],
-            attach(simple("explorationremix:lantern_roots"), "ceiling", 32, f"#{MOD}:cave_rock", radius=6, height=3),
+            attach(simple("esoterra_depths:lantern_roots"), "ceiling", 32, f"#{MOD}:cave_rock", radius=6, height=3),
             [count(3), SQUARE, layer(up)] + ceiling() + [BIOME])
     # Glow lichen on the lake bed lights the Ivory Root Cavern's lake from below, as in its picture; with a shader the
     # water's surface otherwise mirrors the dark cave.
@@ -772,15 +772,15 @@ def build_features():
     # look more natural and less messy?"); there a few short strands hang instead, 1 to 4 blocks (the card: "A few
     # short strands"), about a third as many as hung there.
     feature("deep_blue_rift/glow_vines", "vegetal_decoration", ["deep_blue_rift"],
-            hanging_patch(hanging_column("explorationremix:blue_glow_vines_plant", "explorationremix:blue_glow_vines", 2, 10), tries=6, xz=3, y=2,
+            hanging_patch(hanging_column("esoterra_depths:blue_glow_vines_plant", "esoterra_depths:blue_glow_vines", 2, 10), tries=6, xz=3, y=2,
                           keep=[rift_bridge(False)]),
             [count(32), SQUARE, layer("blue_reaches")] + ceiling() + [BIOME])
     feature("deep_blue_rift/bridge_vines", "vegetal_decoration", ["deep_blue_rift"],
-            hanging_patch(hanging_column("explorationremix:blue_glow_vines_plant", "explorationremix:blue_glow_vines", 0, 3), tries=2, xz=2, y=1,
+            hanging_patch(hanging_column("esoterra_depths:blue_glow_vines_plant", "esoterra_depths:blue_glow_vines", 0, 3), tries=2, xz=2, y=1,
                           keep=[rift_bridge(True)]),
             [count(32), SQUARE, layer("blue_reaches")] + ceiling() + [BIOME, rift_bridge(True)])
     feature("deep_blue_rift/mushrooms", "vegetal_decoration", ["deep_blue_rift"],
-            patch(simple("explorationremix:blue_glow_mushroom"), state("explorationremix:blue_glow_mushroom"), tries=10, xz=3, y=2),
+            patch(simple("esoterra_depths:blue_glow_mushroom"), state("esoterra_depths:blue_glow_mushroom"), tries=10, xz=3, y=2),
             [count(40), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
 
     # ---- vegetation rework, part A: vines in clusters, floor plants. The new vines hang in patches (hanging_patch), so
@@ -886,7 +886,7 @@ def build_features():
         (simple(f"{IW}:frosty_fern"), 5), (simple(f"{IW}:frosty_grass"), 2), (simple(f"{MOD}:frost_aster"), 3), (simple(f"{MOD}:snowbell"), 3))}}
     def frost_moss_patch(surface, vegetation, chance, xz):
         """A patch of frost moss over the floor (or ceiling) round a spot, over rock, soil, snow and packed ice alike
-        (explorationremix:frost_moss_ground), with plants on this share of it."""
+        (esoterra_depths:frost_moss_ground), with plants on this share of it."""
         return {"type": "minecraft:vegetation_patch", "config": {
             "replaceable": f"#{MOD}:frost_moss_ground", "ground_state": simple(FROST_MOSS),
             "vegetation_feature": {"feature": vegetation, "placement": []},
@@ -1234,7 +1234,7 @@ def build_features():
     # over a biome's edge stays whole.
     feature("basalt_galleries/ruins", "top_layer_modification", GALLERIES, {"type": f"{MOD}:galleries_ruins", "config": {"stone": "deepslate"}}, [])
     # No gold in the lower Galleries (GalleriesNoGoldFeature, 0.25.9; Taran: "Can you get rid of gold / gold quartz
-    # generating in the lower Basalt Galleries?"). The palette lays none there, but Minecraft Remix's ore bodies draw by
+    # generating in the lower Basalt Galleries?"). The palette lays none there, but Esoterra: Core's ore bodies draw by
     # height alone in every chunk, and its deep gold quartz veins reach past the Wasteland's floor into the Galleries'
     # top rows. Once per chunk, after everything else, every gold ore and gilded blackstone in the Galleries' rows goes
     # back to the rock it was drawn in. A rule of the layer, not of a biome: no biome filter, all its biomes carry it.
@@ -1258,7 +1258,7 @@ DEEP_DARK_FEATURES = [
 # Taran's ask for 0.4.1: Immersive Weathering's frost on the surface of the snowy biomes (#immersive_weathering:icy) is
 # swapped for the mod's hoarfrost in bigger patches: a biome modifier (gen_data.py) takes its frost_patch away, and these
 # patches go on the cliffs, banks and overhangs round the surface instead (walls and ceilings only, as its frost did),
-# on #explorationremix:surface_frost_rock (below).
+# on #esoterra_depths:surface_frost_rock (below).
 UPPER_MODIFIER_FEATURES = [
     ("upper/veridium_spread", {"type": f"{MOD}:veridium_spread", "config": {}}, [{"type": f"{MOD}:junctions", "tropical": True}],
      ["minecraft:lush_caves"], "top_layer_modification"),
@@ -1272,7 +1272,7 @@ UPPER_MODIFIER_FEATURES = [
     # (CaveBatsFeature, BatHomes): in every overworld chunk, once a chunk's caves and plants are in.
     ("upper/cave_bats", {"type": f"{MOD}:cave_bats", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
     # 0.28.7 (Taran: "Can you keep gold quartz from generating in the upper caves? Have vanilla gold ore generate rarely
-    # in badlands biomes and name it native gold."): Minecraft Remix's ore bodies (every overworld chunk, at
+    # in badlands biomes and name it native gold."): Esoterra: Core's ore bodies (every overworld chunk, at
     # underground_ores) draw gold quartz veins by height alone; last of all in every overworld chunk, the gold quartz from
     # the first band's bottom up goes back to its rock (UpperNoGoldQuartzFeature). Then Native Gold, vanilla's gold ore,
     # in about one badlands chunk in three, as a small cluster in a wall of the stone from y 32 up (NativeGoldFeature).
@@ -1283,7 +1283,7 @@ UPPER_MODIFIER_FEATURES = [
 ]
 
 # The Nether: no features of the mod's own. Its quartz veins in crimsite (0.33.3, Taran: "Can you have nether quartz
-# generate in veins in the nether with crimsite?") moved to Progression Remix in 0.36.2 (Taran: "Can you move the nether
+# generate in veins in the nether with crimsite?") moved to Esoterra: Core in 0.36.2 (Taran: "Can you move the nether
 # quartz veins to the Progression Remix mod and add crimsite nether quartz?"), which draws them in the same places and
 # takes vanilla's scattered quartz out. Create's layered stone bands stay out of the Nether (NetherBandsModifier in
 # gen_data.py), and nether gravel is made in code (world.nether.NetherGravel).
@@ -1354,7 +1354,7 @@ BLOCK_TAGS = {
                   "#minecraft:copper_ores", "#minecraft:gold_ores", "#minecraft:redstone_ores", "#minecraft:lapis_ores", "#minecraft:diamond_ores",
                   "#minecraft:emerald_ores"]
                  + STAND_INS + optional(CREATE_STONES)
-                 # 0.23.3: Minecraft Remix's real ores in the veins still count as the rock round them
+                 # 0.23.3: Esoterra: Core's real ores in the veins still count as the rock round them
                  + [{"id": "#forge:ores", "required": False}]
                  # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
                  + [f"#{MOD}:sapphire_lining"],
@@ -1484,7 +1484,7 @@ def effects(name):
 
 
 def write_all(data_dir, res_dir, write):
-    """data_dir: data/explorationremix; res_dir: src/main/resources; write(path, obj) writes JSON."""
+    """data_dir: data/esoterra_depths; res_dir: src/main/resources; write(path, obj) writes JSON."""
     build_features()
     wg = os.path.join(data_dir, "worldgen")
     per_biome = {b: [[] for _ in STEPS] for b in OURS}

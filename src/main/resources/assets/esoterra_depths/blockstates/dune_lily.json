@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/dune_lily"
+      },
+      {
+        "model": "esoterra_depths:block/dune_lily_2"
+      }
+    ]
+  }
+}

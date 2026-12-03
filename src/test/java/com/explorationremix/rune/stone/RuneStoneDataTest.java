@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class RuneStoneDataTest {
     static final Path RES = Path.of("src/main/resources");
-    static final Path ASSETS = RES.resolve("assets/explorationremix"), DATA = RES.resolve("data/explorationremix");
+    static final Path ASSETS = RES.resolve("assets/esoterra_depths"), DATA = RES.resolve("data/esoterra_depths");
 
     static JsonObject json(Path p) throws IOException {
         try (Reader r = Files.newBufferedReader(p)) {
@@ -69,7 +69,7 @@ class RuneStoneDataTest {
                     JsonObject mj = json(mp);
                     if (mj.has("parent")) {
                         String parent = mj.get("parent").getAsString();
-                        if (parent.startsWith("explorationremix:") && !Files.exists(ASSETS.resolve("models/" + parent.substring(parent.indexOf(':') + 1) + ".json")))
+                        if (parent.startsWith("esoterra_depths:") && !Files.exists(ASSETS.resolve("models/" + parent.substring(parent.indexOf(':') + 1) + ".json")))
                             fails.add(model + ": no parent " + parent);
                     }
                     JsonObject tex = mj.getAsJsonObject("textures");
@@ -82,7 +82,7 @@ class RuneStoneDataTest {
                         String t = e.getValue().getAsString();
                         if (t.startsWith("#")) continue;
                         // the host's own faces are the game's (minecraft:block/...); the carving and its light are the mod's
-                        if (t.startsWith("explorationremix:") && !Files.exists(texture(t))) fails.add(model + ": no texture " + t);
+                        if (t.startsWith("esoterra_depths:") && !Files.exists(texture(t))) fails.add(model + ": no texture " + t);
                         if (t.endsWith("_glow")) {
                             glows++;
                             String lit = t.substring(0, t.length() - "_glow".length()) + "_lit";
@@ -94,8 +94,8 @@ class RuneStoneDataTest {
             }
             Path loot = DATA.resolve("loot_tables/blocks/" + k.id + ".json");
             if (!Files.exists(loot)) fails.add(k.id + ": no loot table");
-            if (!lang.has("block.explorationremix." + k.id)) fails.add(k.id + ": no name");
-            if (!pickaxe.contains("explorationremix:" + k.id)) fails.add(k.id + ": not mined with a pickaxe");
+            if (!lang.has("block.esoterra_depths." + k.id)) fails.add(k.id + ": no name");
+            if (!pickaxe.contains("esoterra_depths:" + k.id)) fails.add(k.id + ": not mined with a pickaxe");
         }
         assertTrue(fails.isEmpty(), fails.size() + " failures:\n" + String.join("\n", fails));
     }

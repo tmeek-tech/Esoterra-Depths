@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * both. (Since 0.32.0 no spawn egg or command makes one either: that is the game's events, checked on the test rig.)
  */
 class VanillaBatsTest {
-    private static final Path DATA = Path.of("src/main/resources/data/explorationremix");
+    private static final Path DATA = Path.of("src/main/resources/data/esoterra_depths");
 
     @Test
     void noBiomeOfTheModListsThem() throws IOException {

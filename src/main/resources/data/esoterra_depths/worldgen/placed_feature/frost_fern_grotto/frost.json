@@ -1,0 +1,27 @@
+{
+  "feature": "esoterra_depths:frost_fern_grotto/frost",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 6
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:layer_range",
+      "layer": "upper",
+      "inset": 2,
+      "above_water": false,
+      "focus": "caves"
+    },
+    {
+      "type": "esoterra_depths:grotto_ice",
+      "top": 1.0,
+      "deep": 0.3
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

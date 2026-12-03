@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class MobRuneDropsDataTest {
     static final Path RES = Path.of("src/main/resources");
-    static final Path ASSETS = RES.resolve("assets/explorationremix"), DATA = RES.resolve("data/explorationremix");
+    static final Path ASSETS = RES.resolve("assets/esoterra_depths"), DATA = RES.resolve("data/esoterra_depths");
 
     static JsonObject json(Path p) throws IOException {
         try (Reader r = Files.newBufferedReader(p)) {
@@ -32,14 +32,14 @@ class MobRuneDropsDataTest {
         }
     }
 
-    /** The rune tags a creature's loot table draws from (explorationremix:runes/...), in pool order. */
+    /** The rune tags a creature's loot table draws from (esoterra_depths:runes/...), in pool order. */
     static List<String> runeTags(String creature) throws IOException {
         List<String> out = new ArrayList<>();
         JsonArray pools = json(DATA.resolve("loot_tables/entities/" + creature + ".json")).getAsJsonArray("pools");
         for (JsonElement pool : pools) {
             for (JsonElement entry : pool.getAsJsonObject().getAsJsonArray("entries")) {
                 String name = entry.getAsJsonObject().has("name") ? entry.getAsJsonObject().get("name").getAsString() : "";
-                if (name.startsWith("explorationremix:runes/")) out.add(name);
+                if (name.startsWith("esoterra_depths:runes/")) out.add(name);
             }
         }
         return out;
@@ -49,12 +49,12 @@ class MobRuneDropsDataTest {
     void theSkeinDropsNoRunesAndTheOtherHuntersStillDo() throws IOException {
         assertEquals(List.of(), runeTags("skein"), "a Skein drops no rune");
         String skein = Files.readString(DATA.resolve("loot_tables/entities/skein.json"));
-        assertTrue(skein.contains("explorationremix:skein_plate"), "its plates still");
+        assertTrue(skein.contains("esoterra_depths:skein_plate"), "its plates still");
         assertFalse(skein.contains("rune"), "nothing of runes in it");
-        assertEquals(List.of("explorationremix:runes/blue_reaches", "explorationremix:runes/deep_gardens", "explorationremix:runes/collect/blue_reaches"),
+        assertEquals(List.of("esoterra_depths:runes/blue_reaches", "esoterra_depths:runes/deep_gardens", "esoterra_depths:runes/collect/blue_reaches"),
                 runeTags("giant_skein"));
-        assertEquals(List.of("explorationremix:runes/upper_caves", "explorationremix:runes/collect/upper_caves"), runeTags("mossback"));
-        assertEquals(List.of("explorationremix:runes/deep_gardens", "explorationremix:runes/collect/deep_gardens"), runeTags("chimney_lurker"));
+        assertEquals(List.of("esoterra_depths:runes/upper_caves", "esoterra_depths:runes/collect/upper_caves"), runeTags("mossback"));
+        assertEquals(List.of("esoterra_depths:runes/deep_gardens", "esoterra_depths:runes/collect/deep_gardens"), runeTags("chimney_lurker"));
     }
 
     @Test
@@ -68,7 +68,7 @@ class MobRuneDropsDataTest {
             assertTrue(Files.size(ogg) > 4000, ogg + " is there");
         }
         String subtitle = event.get("subtitle").getAsString();
-        assertEquals("subtitles.explorationremix.rune_stone.release", subtitle);
+        assertEquals("subtitles.esoterra_depths.rune_stone.release", subtitle);
         assertTrue(json(ASSETS.resolve("lang/en_us.json")).has(subtitle), "its subtitle has words");
     }
 }

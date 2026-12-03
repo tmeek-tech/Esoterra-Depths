@@ -104,7 +104,7 @@ public final class MobGroups {
     @Nullable private static Mob despawning;
     private static boolean alerting;
 
-    // what became of members since the server started, for /remix groups stats
+    // what became of members since the server started, for /depths groups stats
     static final long[] LEFT = new long[Entity.RemovalReason.values().length];
     static long despawnedTogether, discardedWith, spared;
     static final Map<String, Integer> DEATHS = new java.util.TreeMap<>();

@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
  * A smithing table plates a piece of armor (0.29.0, Taran's card pick "Smithing table"): the template slot left empty,
  * any piece of armor and one Mossback Hide or Skein Plate. The piece comes out as it went in (strength, enchantments,
  * runes, damage) with the plating on its tag ({@link Plating#plated}); a piece already plated takes the other
- * creature's over it, not the same again. One recipe, data/explorationremix/recipes/plating.json, written by
+ * creature's over it, not the same again. One recipe, data/esoterra_depths/recipes/plating.json, written by
  * tools/plating.py.
  */
 public class PlatingRecipe implements SmithingRecipe {

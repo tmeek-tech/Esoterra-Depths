@@ -118,7 +118,7 @@ class PaletteLooksTest {
         // geodes (96,341 cobbled deepslate now plain deepslate, the rest the floors' patchwork gone and the bands moved
         // a block by the wobble), and through the public path at 53 of layer 0's 60,000 (43 in the geodes, 10 where the
         // geodes' edge or a noise rift's own biome moved the biome); the interior, layer 1, the bands and the upper caves
-        // answer as before. Pinned again for 0.23.3 (Minecraft Remix's real ores): the Lantern Lake's and the Ember
+        // answer as before. Pinned again for 0.23.3 (Esoterra: Core's real ores): the Lantern Lake's and the Ember
         // Gardens' gold is gold quartz in the rock round it, the Silver Fern Rift's copper chalcopyrite and the Ivory Root
         // Cavern's iron hematite (in its stone, limestone or calcite), so the by-biome and upper caves answers move.
         // Hashed with every gold, copper and iron ore, vanilla's or the new, as one token for each metal, both answer the
@@ -640,13 +640,13 @@ class PaletteLooksTest {
             found.addAll(ids);
         }
         // 2. the bottom biomes' features: every block id their JSON names, block tags expanded, and their code's blocks
-        Path data = Path.of("src/main/resources/data/explorationremix");
+        Path data = Path.of("src/main/resources/data/esoterra_depths");
         Map<String, String> featureClasses = featureClasses();
         for (String biome : new String[]{"wasteland", "ash_hollows", "basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"}) {
             JsonObject bj = json(data.resolve("worldgen/biome/" + biome + ".json"));
             for (JsonElement step : bj.getAsJsonArray("features")) for (JsonElement f : step.getAsJsonArray()) {
                 String id = f.getAsString();
-                assertTrue(id.startsWith("explorationremix:"), biome + " places a feature that is not the mod's: " + id);
+                assertTrue(id.startsWith("esoterra_depths:"), biome + " places a feature that is not the mod's: " + id);
                 JsonObject placed = json(data.resolve("worldgen/placed_feature/" + id.substring(17) + ".json"));
                 List<JsonElement> parts = new ArrayList<>(List.of(placed));
                 JsonElement feature = placed.get("feature");
@@ -655,15 +655,15 @@ class PaletteLooksTest {
                     Set<String> named = new TreeSet<>();
                     names(part, named);
                     for (String n : named) {
-                        if (n.startsWith("#explorationremix:")) found.addAll(tag(data, n.substring(18)));
+                        if (n.startsWith("#esoterra_depths:")) found.addAll(tag(data, n.substring(18)));
                         else if (!n.startsWith("#")) found.add(n);
                     }
                     Set<String> types = new TreeSet<>();
                     types(part, types);
                     for (String type : types) {
-                        if (!type.startsWith("explorationremix:")) continue;
+                        if (!type.startsWith("esoterra_depths:")) continue;
                         String cls = featureClasses.get(type.substring(17));
-                        if (cls != null) (type.equals("explorationremix:galleries_ruins") ? ruins : found).addAll(codeBlocks(cls));
+                        if (cls != null) (type.equals("esoterra_depths:galleries_ruins") ? ruins : found).addAll(codeBlocks(cls));
                     }
                 }
             }
@@ -712,7 +712,7 @@ class PaletteLooksTest {
         Set<String> out = new TreeSet<>();
         for (JsonElement v : json(data.resolve("tags/blocks/" + name + ".json")).getAsJsonArray("values")) {
             String id = v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString();
-            if (id.startsWith("#explorationremix:")) out.addAll(tag(data, id.substring(18)));
+            if (id.startsWith("#esoterra_depths:")) out.addAll(tag(data, id.substring(18)));
             else if (!id.startsWith("#")) out.add(id);
         }
         return out;
@@ -731,7 +731,7 @@ class PaletteLooksTest {
     private static List<String> codeIds(String code) {
         List<String> ids = new ArrayList<>();
         Matcher b = Pattern.compile("\\b(ER)?Blocks\\.([A-Z_]+)").matcher(code);
-        while (b.find()) ids.add((b.group(1) != null ? "explorationremix:" : "minecraft:") + b.group(2).toLowerCase());
+        while (b.find()) ids.add((b.group(1) != null ? "esoterra_depths:" : "minecraft:") + b.group(2).toLowerCase());
         Matcher c = Pattern.compile("create\\(\"([a-z_]+)\"").matcher(code);
         while (c.find()) ids.add("create:" + c.group(1));
         Matcher q = Pattern.compile("\"([a-z0-9_]+:[a-z0-9_]+)\"").matcher(code);
@@ -787,7 +787,7 @@ class PaletteLooksTest {
 
     @Test
     void veinsAreRealOresInTheRockRoundThem() {
-        // 0.23.3: gold, copper and iron are Minecraft Remix's real ores, each in the rock round it (vanilla's ores when it
+        // 0.23.3: gold, copper and iron are Esoterra: Core's real ores, each in the rock round it (vanilla's ores when it
         // is not installed), and no vanilla gold, copper or iron ore is chosen anywhere any more; 0.23.5: diamonds too
         assertEquals(Rock.LIMESTONE_GOLD_QUARTZ, Palette.goldIn(Rock.LIMESTONE));
         assertEquals(Rock.BLACKSTONE_GOLD_QUARTZ, Palette.goldIn(Rock.BLACKSTONE));
@@ -816,7 +816,7 @@ class PaletteLooksTest {
             y = -64 + r.nextInt(120);
             seen.add(p.upperShell(DeepBiome.SILVER_FERN_RIFT, x, y, z, above, below, wet));
             seen.add(p.upperShell(DeepBiome.IVORY_ROOT_CAVERN, x, y, z, above, below, wet));
-            // 0.23.5: the Deep Blue Rift's diamonds are Minecraft Remix's, in kimberlite
+            // 0.23.5: the Deep Blue Rift's diamonds are Esoterra: Core's, in kimberlite
             y = s.bottom(Terrain.BLUE) + r.nextInt(s.height(Terrain.BLUE));
             seen.add(p.shell(DeepBiome.DEEP_BLUE_RIFT, Terrain.BLUE, x, y, z, above, below, false));
         }

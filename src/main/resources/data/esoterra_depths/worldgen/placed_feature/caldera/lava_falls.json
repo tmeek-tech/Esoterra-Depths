@@ -1,0 +1,26 @@
+{
+  "feature": "esoterra_depths:caldera/lava_falls",
+  "placement": [
+    {
+      "type": "esoterra_depths:fall_sites",
+      "sites": {
+        "salt": 1,
+        "grid": 8,
+        "spacing": 72,
+        "keep": 24,
+        "ring_min": 0.42,
+        "ring_max": 0.62,
+        "rim_only": true
+      }
+    },
+    {
+      "type": "esoterra_depths:open_span",
+      "layer": "basalt_galleries",
+      "anchor": "ceiling",
+      "min_span": 24
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

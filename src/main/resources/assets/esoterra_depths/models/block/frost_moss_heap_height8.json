@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/layers_4",
+  "textures": {
+    "top": "esoterra_depths:block/frost_moss",
+    "side": "esoterra_depths:block/frost_moss"
+  }
+}

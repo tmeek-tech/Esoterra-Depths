@@ -123,7 +123,7 @@ public final class PlatingLook {
             super(name, format, mode, size, crumbling, sort, setup, clear);
         }
 
-        static final Function<ResourceLocation, RenderType> TYPE = Util.memoize(tex -> create("explorationremix_plating_light",
+        static final Function<ResourceLocation, RenderType> TYPE = Util.memoize(tex -> create("esoterra_depths_plating_light",
                 DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
                         .setShaderState(RENDERTYPE_EYES_SHADER)
                         .setTextureState(new TextureStateShard(tex, false, false))

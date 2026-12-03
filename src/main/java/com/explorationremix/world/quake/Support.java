@@ -183,7 +183,7 @@ public final class Support {
 
     /**
      * True when a block taken out drops its item (and a falling one its item if it cannot land: its {@code dropItem}): not
-     * for one of the Galleries' natural stone kinds ({@code #explorationremix:galleries_rock}) while the reset is on,
+     * for one of the Galleries' natural stone kinds ({@code #esoterra_depths:galleries_rock}) while the reset is on,
      * which regrows it at its source (no farm, and landed ceiling debris never becomes an item); everything as vanilla
      * otherwise.
      */

@@ -1,0 +1,17 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "esoterra_depths:pool_pearls"
+      }
+    },
+    "faces": "floor",
+    "tries": 24,
+    "radius": 5,
+    "height": 2,
+    "on": "#esoterra_depths:grotto_bed",
+    "in_water": true
+  }
+}

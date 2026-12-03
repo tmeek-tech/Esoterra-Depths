@@ -11,12 +11,12 @@ import net.minecraftforge.client.settings.KeyConflictContext;
  * enchanting table now (0.20.3), so the rune screen's key (K) is gone.
  */
 public final class RuneKeys {
-    public static final String CATEGORY = "key.categories.explorationremix";
+    public static final String CATEGORY = "key.categories.esoterra_depths";
 
-    public static final KeyMapping CAST = new KeyMapping("key.explorationremix.cast_runes", KeyConflictContext.IN_GAME,
+    public static final KeyMapping CAST = new KeyMapping("key.esoterra_depths.cast_runes", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, InputConstants.KEY_R, CATEGORY);
 
-    public static final KeyMapping PEER = new KeyMapping("key.explorationremix.peer", KeyConflictContext.IN_GAME,
+    public static final KeyMapping PEER = new KeyMapping("key.esoterra_depths.peer", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, InputConstants.KEY_Z, CATEGORY);
 
     private RuneKeys() {}

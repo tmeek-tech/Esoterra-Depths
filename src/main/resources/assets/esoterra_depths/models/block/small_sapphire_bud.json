@@ -1,0 +1,8 @@
+{
+  "parent": "esoterra_depths:block/template/cross_glow",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cross": "minecraft:block/small_amethyst_bud_esoterra_depths_sapphire",
+    "glow": "minecraft:block/small_amethyst_bud_esoterra_depths_sapphire_glow"
+  }
+}

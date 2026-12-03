@@ -290,7 +290,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     // ------------------------------------------------------------------------------------------------ state
     public static final byte REST = 0, CRAWL = 1, ALERT = 2, HUNT = 3, REAR = 4, LUNGE = 5, RECOVER = 6, SEARCH = 7, RETREAT = 8,
             HANG = 9, DROP = 10, FALL = 11;
-    /** The state names, by id, for /remix giant. */
+    /** The state names, by id, for /depths giant. */
     public static final String[] STATE_NAMES = {"rest", "crawl", "alert", "hunt", "rear", "lunge", "recover", "search", "retreat",
             "hang", "drop", "fall"};
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.BYTE);
@@ -300,7 +300,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private static final EntityDataAccessor<Vector3f> DATA_FORWARD = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.VECTOR3);
     /** What its strike is at (where it means its jaws to close). */
     private static final EntityDataAccessor<Vector3f> DATA_AIM = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.VECTOR3);
-    /** For /remix giant hold (pictures of its strike): how far through its phase the strike is held, or -1. */
+    /** For /depths giant hold (pictures of its strike): how far through its phase the strike is held, or -1. */
     private static final EntityDataAccessor<Float> DATA_HELD = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.FLOAT);
     /** The way out from the rock under its head (its crawl's: the client finds the point under its head from it). */
     private static final EntityDataAccessor<Vector3f> DATA_UP = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.VECTOR3);
@@ -345,7 +345,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private boolean roundsKeep;              // its next leg keeps that way (it has just turned away from a quarry)
     private long legRetry;                   // CRAWL (and drawing off): when it looks for a leg again, having found none
     private int legFails;                    // legs looked for in a row and none found
-    private boolean restHeld;                // REST: held still by /remix giant state rest (no one coming near wakes it)
+    private boolean restHeld;                // REST: held still by /depths giant state rest (no one coming near wakes it)
     private long awakeLooked = Long.MIN_VALUE;
     private boolean awakeWas;                // whether a player was within WAKE_RANGE when last looked for
     // HUNT: its prowl round a quarry it cannot reach (GiantProwl): the loop's corners, the next of them, where its
@@ -363,12 +363,12 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private boolean bit;                     // LUNGE: it has bitten in this strike
     @Nullable private double[] jawsWere;     // LUNGE: its jaws a tick ago (a fast strike is checked along its sweep)
     private long retreatUntil;
-    private int bites;                       // for /remix giant: how many times it has bitten since it was loaded
+    private int bites;                       // for /depths giant: how many times it has bitten since it was loaded
     private float stepDist;
     private boolean dormant;
     private int trace;
-    private int slips, waysGivenUp;          // for /remix giant: lets go of its rock (and falls), ways it gave up
-    @Nullable private Watch watching;         // /remix giant watch
+    private int slips, waysGivenUp;          // for /depths giant: lets go of its rock (and falls), ways it gave up
+    @Nullable private Watch watching;         // /depths giant watch
     // the rift it lives in (its cell in the Blue Reaches' plan), and that rift once looked up
     private boolean hasRift;
     private int riftX, riftZ;
@@ -976,7 +976,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     @Override
     protected void customServerAiStep() {
-        // held for a picture of its strike (/remix giant hold): it does nothing else
+        // held for a picture of its strike (/depths giant hold): it does nothing else
         if (entityData.get(DATA_HELD) >= 0.0F) { stopDead(); return; }
         grudge.tick(this);
         stateTicks++;
@@ -2096,7 +2096,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         return !t.isInvisible() && !SilverCattailsBlock.hides(t, mouth(), FOUND_IN_REEDS) && clearTo(eyes(), t);
     }
 
-    /** Whether it sees the point {@code p} from its eyes (for /remix giant path). */
+    /** Whether it sees the point {@code p} from its eyes (for /depths giant path). */
     public boolean sees(Vec3 p) { return clear(eyes(), p); }
 
     private boolean clearTo(Vec3 from, Entity t) {
@@ -2313,7 +2313,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     /**
      * Sets it down at {@code spot}, its head pointing along {@code fwd}, its body draped back over the rock along
-     * {@code back} ({@link #drape}): as GiantSkeins sets it down in its rift and /remix giant spawn does.
+     * {@code back} ({@link #drape}): as GiantSkeins sets it down in its rift and /depths giant spawn does.
      */
     public void placeOn(LevelReader level, Placement spot, Vec3 fwd, Vec3 back) {
         aim(spot.pos(), spot.rock(), fwd);
@@ -2544,7 +2544,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     // ------------------------------------------------------------------------------------------------ dev commands
 
-    /** For /remix giant: what it is doing. */
+    /** For /depths giant: what it is doing. */
     public String describe() {
         byte s = state();
         Direction d = surface();
@@ -2593,7 +2593,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         return b.toString();
     }
 
-    /** For /remix giant state: puts it in state {@code s}; a hunt or strike is at {@code who}. False when it cannot. */
+    /** For /depths giant state: puts it in state {@code s}; a hunt or strike is at {@code who}. False when it cannot. */
     public boolean forceState(byte s, int ticks, @Nullable LivingEntity who) {
         switch (s) {
             case REST -> {
@@ -2635,7 +2635,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     public void trace(int ticks) { trace = Math.max(0, ticks); }
 
     /**
-     * For /remix giant watch: over the next {@code ticks}, how its body as drawn lies against the rock (its line and its
+     * For /depths giant watch: over the next {@code ticks}, how its body as drawn lies against the rock (its line and its
      * flanks, every 0.6 blocks along it), how its head rides, how far it goes and how often it turns to another face,
      * lets go or gives up a way, and its pace roaming and hunting, logged every minute and at the end. With
      * {@code roam}, it never rests (it crawls on to its next leg instead), for the most ground covered.
@@ -2644,7 +2644,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         watching = ticks > 0 ? new Watch(ticks, roam, slips, waysGivenUp, drops, landings) : null;
     }
 
-    /** What /remix giant watch has seen so far. */
+    /** What /depths giant watch has seen so far. */
     private static final class Watch {
         final int length, slips0, given0, drops0, landings0;
         final boolean roam;
@@ -2671,7 +2671,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         }
     }
 
-    /** Server, after its body has moved: one tick of /remix giant watch. */
+    /** Server, after its body has moved: one tick of /depths giant watch. */
     private void watchTick() {
         Watch w = watching;
         if (w == null || level().isClientSide || !body.laid()) return;
@@ -2772,7 +2772,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     }
 
     /**
-     * For /remix giant hold (pictures of its strike): holds it {@code k} (0 to 1) through the strike's phase {@code s}
+     * For /depths giant hold (pictures of its strike): holds it {@code k} (0 to 1) through the strike's phase {@code s}
      * (REAR, LUNGE or RECOVER), striking at {@code aim}, until let go ({@link #letGo}). False for another state.
      */
     public boolean hold(byte s, float k, Vec3 aim) {
@@ -2792,7 +2792,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         toState(RECOVER, RECOVER_TICKS);
     }
 
-    /** For /remix giant strike: it rears and strikes at {@code t} now, whatever it was doing. */
+    /** For /depths giant strike: it rears and strikes at {@code t} now, whatever it was doing. */
     public void strikeAt(LivingEntity t) {
         if (dropping()) return;
         entityData.set(DATA_HELD, -1.0F);

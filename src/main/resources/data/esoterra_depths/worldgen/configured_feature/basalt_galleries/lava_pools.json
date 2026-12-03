@@ -1,0 +1,43 @@
+{
+  "type": "esoterra_depths:terrace_pools",
+  "config": {
+    "rim": {
+      "type": "esoterra_depths:mix",
+      "entries": [
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:smooth_basalt"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:basalt",
+              "Properties": {
+                "axis": "y"
+              }
+            }
+          },
+          "weight": 2
+        }
+      ]
+    },
+    "bed": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:magma_block"
+      }
+    },
+    "radius": 9,
+    "edge_chance": 0.3,
+    "overflow_chance": 0.0,
+    "lava": true,
+    "outline": "organic",
+    "least_radius": 2
+  }
+}

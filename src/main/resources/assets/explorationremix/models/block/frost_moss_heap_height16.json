@@ -1,7 +1,0 @@
-{
-  "parent": "explorationremix:block/template/layers_8",
-  "textures": {
-    "top": "explorationremix:block/frost_moss",
-    "side": "explorationremix:block/frost_moss"
-  }
-}

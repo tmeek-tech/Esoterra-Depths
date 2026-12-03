@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "neon=magenta": [
+      {
+        "model": "esoterra_depths:block/filament_grass_magenta"
+      },
+      {
+        "model": "esoterra_depths:block/filament_grass_magenta_2"
+      }
+    ],
+    "neon=violet": [
+      {
+        "model": "esoterra_depths:block/filament_grass_violet"
+      },
+      {
+        "model": "esoterra_depths:block/filament_grass_violet_2"
+      }
+    ],
+    "neon=lime": [
+      {
+        "model": "esoterra_depths:block/filament_grass_lime"
+      },
+      {
+        "model": "esoterra_depths:block/filament_grass_lime_2"
+      }
+    ],
+    "neon=light_blue": [
+      {
+        "model": "esoterra_depths:block/filament_grass_light_blue"
+      },
+      {
+        "model": "esoterra_depths:block/filament_grass_light_blue_2"
+      }
+    ]
+  }
+}

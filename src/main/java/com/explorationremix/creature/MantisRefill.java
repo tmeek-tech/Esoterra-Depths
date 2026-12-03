@@ -43,7 +43,7 @@ public final class MantisRefill {
     static final int ROLL = 120;
     /** Mantises this near its home count as the herd's (blocks). */
     static final double HERD_REACH = 40.0;
-    /** For /remix mantis homes: looks at short herds, rolls come up, mantises moved in. */
+    /** For /depths mantis homes: looks at short herds, rolls come up, mantises moved in. */
     public static long LOOKS, ROLLS, MOVED_IN;
 
     @SubscribeEvent

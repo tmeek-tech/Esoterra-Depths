@@ -1,0 +1,12 @@
+{
+  "parent": "esoterra_depths:block/template/rock_top_side_glow_mirrored",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "rock_end": "minecraft:block/deepslate_top",
+    "rock_side": "minecraft:block/deepslate",
+    "top": "esoterra_depths:block/thin_glow_mat_magenta_top",
+    "top_glow": "esoterra_depths:block/thin_glow_mat_magenta_top_glow",
+    "side": "esoterra_depths:block/thin_glow_mat_magenta_side",
+    "side_glow": "esoterra_depths:block/thin_glow_mat_magenta_side_glow"
+  }
+}

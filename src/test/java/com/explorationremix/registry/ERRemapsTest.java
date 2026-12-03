@@ -12,7 +12,7 @@ class ERRemapsTest {
     @Test
     void aBarrierRuneBecomesACleaveRuneAndItsGlassGoesQuietly() {
         // 0.27.0 (Taran: "get rid of the barrier rune")
-        assertEquals("explorationremix:rune_cleave", ERRemaps.itemTo("rune_barrier"));
+        assertEquals("esoterra_depths:rune_cleave", ERRemaps.itemTo("rune_barrier"));
         assertEquals("", ERRemaps.blockTo("rune_barrier"));
         assertNull(ERRemaps.itemTo("rune_cleave"), "a rune the mod still has is no old one");
         assertNull(ERRemaps.blockTo("rune_ice"));
@@ -25,8 +25,8 @@ class ERRemapsTest {
             assertEquals("", ERRemaps.blockTo(c), c);
             assertEquals("", ERRemaps.itemTo(c), c);
         }
-        assertEquals("explorationremix:sapphire_cluster", ERRemaps.blockTo("asurine_crystal"));
-        assertEquals("explorationremix:small_sapphire_bud", ERRemaps.itemTo("asurine_bud"));
+        assertEquals("esoterra_depths:sapphire_cluster", ERRemaps.blockTo("asurine_crystal"));
+        assertEquals("esoterra_depths:small_sapphire_bud", ERRemaps.itemTo("asurine_bud"));
         assertNull(ERRemaps.blockTo("blue_lichen"), "the rift's lichen stays");
     }
 

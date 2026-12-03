@@ -39,25 +39,25 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * /remix lurker: looking after the Deep Gardens' chimney spiders (the vent urchins of 0.21.3 to 0.23.3; the chimney lurkers' id kept) while testing (operators only).
+ * /depths lurker: looking after the Deep Gardens' chimney spiders (the vent urchins of 0.21.3 to 0.23.3; the chimney lurkers' id kept) while testing (operators only).
  * <ul>
- *     <li>{@code /remix lurker spawn [colour]}: one where you look; it takes the nearest live vent with no lurker of its
+ *     <li>{@code /depths lurker spawn [colour]}: one where you look; it takes the nearest live vent with no lurker of its
  *     own and goes home to it (or, with none near, lurks where it stands)</li>
- *     <li>{@code /remix lurker list [radius]}: the lurkers round you, nearest first: where, colour, what each is doing,
+ *     <li>{@code /depths lurker list [radius]}: the lurkers round you, nearest first: where, colour, what each is doing,
  *     its vent</li>
- *     <li>{@code /remix lurker vents [radius]}: the live vents round you, nearest first: which hold a lurker, whether it
+ *     <li>{@code /depths lurker vents [radius]}: the live vents round you, nearest first: which hold a lurker, whether it
  *     is there now, a death on record; and the counts of those set down with the world and moved in since</li>
- *     <li>{@code /remix lurker tp [n] [distance]}: to the nth nearest vent that holds a lurker (from 1), standing that
+ *     <li>{@code /depths lurker tp [n] [distance]}: to the nth nearest vent that holds a lurker (from 1), standing that
  *     far off its axis (12 blocks, or the distance given) on its floor, facing its rim</li>
- *     <li>{@code /remix lurker inside}: down inside the nearest spider's vent, on its chamber's floor a little off its
+ *     <li>{@code /depths lurker inside}: down inside the nearest spider's vent, on its chamber's floor a little off its
  *     flue's foot, looking up its flue at it (as someone come in through a crack)</li>
- *     <li>{@code /remix lurker place}: a lurker into the nearest vent that holds one and has none now (as the refill
+ *     <li>{@code /depths lurker place}: a lurker into the nearest vent that holds one and has none now (as the refill
  *     would, seen or not)</li>
- *     <li>{@code /remix lurker hunt [target]}: the nearest lurker notices you (or the target: any creature, for tests
+ *     <li>{@code /depths lurker hunt [target]}: the nearest lurker notices you (or the target: any creature, for tests
  *     with no player in reach) and comes for it now</li>
- *     <li>{@code /remix lurker home}: the lurkers within 48 blocks give up and go home</li>
- *     <li>{@code /remix lurker strike}: the nearest waiting lurker strikes at a stilt mantis it can see by its vent</li>
- *     <li>{@code /remix lurker refill}: every empty vent round you that holds a lurker gets one now (out of sight only)</li>
+ *     <li>{@code /depths lurker home}: the lurkers within 48 blocks give up and go home</li>
+ *     <li>{@code /depths lurker strike}: the nearest waiting lurker strikes at a stilt mantis it can see by its vent</li>
+ *     <li>{@code /depths lurker refill}: every empty vent round you that holds a lurker gets one now (out of sight only)</li>
  * </ul>
  */
 public final class LurkerCommands {

@@ -1,0 +1,29 @@
+{
+  "type": "esoterra_depths:jelly_cap",
+  "config": {
+    "mode": "wall",
+    "cap": {
+      "Name": "esoterra_depths:jellyfish_cap"
+    },
+    "strand": {
+      "Name": "esoterra_depths:jellyfish_strands_plant"
+    },
+    "strand_tip": {
+      "Name": "esoterra_depths:jellyfish_strands"
+    },
+    "width": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 3,
+        "max_inclusive": 7
+      }
+    },
+    "on": "#esoterra_depths:cave_rock",
+    "spacing": 12,
+    "tries": 24,
+    "min_drop": 5,
+    "replaceable": [
+      "esoterra_depths:ivory_bracket"
+    ]
+  }
+}

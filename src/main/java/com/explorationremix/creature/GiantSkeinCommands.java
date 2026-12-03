@@ -32,36 +32,36 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix giant: looking after the giant Skeins while testing (operators only).
+ * /depths giant: looking after the giant Skeins while testing (operators only).
  * <ul>
- *     <li>{@code /remix giant spawn}: one on the rock where you look (a wall if there is one near), lying still, its
+ *     <li>{@code /depths giant spawn}: one on the rock where you look (a wall if there is one near), lying still, its
  *     body laid along the rock the way there is most room (in a rift it lives in that rift)</li>
- *     <li>{@code /remix giant place}: sets down the nearest rift's own giant now, at the first of its home spots that
+ *     <li>{@code /depths giant place}: sets down the nearest rift's own giant now, at the first of its home spots that
  *     will do, near you or not (as if a player had come by with none near); not for a rift that has had one</li>
- *     <li>{@code /remix giant homes}: the rifts that have had their giant (and which were killed), and the nearest
+ *     <li>{@code /depths giant homes}: the rifts that have had their giant (and which were killed), and the nearest
  *     rift's record</li>
- *     <li>{@code /remix giant forget}: forgets that the nearest rift has had its giant, so it gets one again</li>
- *     <li>{@code /remix giant list [radius]}: the giants round you, where each is and what it is doing</li>
- *     <li>{@code /remix giant state <name> [ticks]}: sets the nearest one's state (rest, crawl, alert, hunt, rear,
+ *     <li>{@code /depths giant forget}: forgets that the nearest rift has had its giant, so it gets one again</li>
+ *     <li>{@code /depths giant list [radius]}: the giants round you, where each is and what it is doing</li>
+ *     <li>{@code /depths giant state <name> [ticks]}: sets the nearest one's state (rest, crawl, alert, hunt, rear,
  *     retreat, hang, drop, fall): a hunt, strike, hang or drop is at you; fall lets go of its rock</li>
- *     <li>{@code /remix giant trace [ticks]}: logs how the nearest one's body moves each tick, to the server log</li>
- *     <li>{@code /remix giant watch [ticks] [roam]}: watches the nearest one for that long (6000 ticks by default) and
+ *     <li>{@code /depths giant trace [ticks]}: logs how the nearest one's body moves each tick, to the server log</li>
+ *     <li>{@code /depths giant watch [ticks] [roam]}: watches the nearest one for that long (6000 ticks by default) and
  *     logs how its body as drawn lies against the rock (its worst, and the ticks it touched or went into rock), how its
  *     head rides, how far it went, its turns to another face, its slips and its paces, every minute and at the end;
  *     with roam it never rests; 0 stops</li>
- *     <li>{@code /remix giant path}: puts you on its rift's ledge path where the nearest giant sees you, about 16
+ *     <li>{@code /depths giant path}: puts you on its rift's ledge path where the nearest giant sees you, about 16
  *     blocks off (else where the path passes nearest it), facing it (for testing its hunt)</li>
- *     <li>{@code /remix giant stand [blocks]}: puts you on a glass block in the air out from the nearest giant's head,
+ *     <li>{@code /depths giant stand [blocks]}: puts you on a glass block in the air out from the nearest giant's head,
  *     that many blocks off its rock (6 by default, in reach of its strike), facing it (for testing its notice and
  *     strike at a player)</li>
- *     <li>{@code /remix giant under}: puts you on a floor near the nearest giant, in its sight, under a roof 12 to 22
- *     blocks up that it can drop from (for testing its drop); {@code /remix giant bait}: a villager held still there
+ *     <li>{@code /depths giant under}: puts you on a floor near the nearest giant, in its sight, under a roof 12 to 22
+ *     blocks up that it can drop from (for testing its drop); {@code /depths giant bait}: a villager held still there
  *     instead, which it hunts (from the console)</li>
- *     <li>{@code /remix giant strike}: it rears and strikes at a chicken hung in the air out from its head (it bites
- *     it if its strike lands there; /remix giant list counts its bites)</li>
- *     <li>{@code /remix giant hold <rear|lunge|recover> <0-1>}: holds the nearest one that far through that phase of a
- *     strike out from its head, for pictures; {@code /remix giant hold off} lets it go</li>
- *     <li>{@code /remix view giant [n]}: puts you off the nearest one within 128 blocks, looking at it (n 0: its whole
+ *     <li>{@code /depths giant strike}: it rears and strikes at a chicken hung in the air out from its head (it bites
+ *     it if its strike lands there; /depths giant list counts its bites)</li>
+ *     <li>{@code /depths giant hold <rear|lunge|recover> <0-1>}: holds the nearest one that far through that phase of a
+ *     strike out from its head, for pictures; {@code /depths giant hold off} lets it go</li>
+ *     <li>{@code /depths view giant [n]}: puts you off the nearest one within 128 blocks, looking at it (n 0: its whole
  *     length from out in the rift; 1: its head; 2: its whole length from further off; 3: its tail; for the shot
  *     driver)</li>
  * </ul>
@@ -215,7 +215,7 @@ public final class GiantSkeinCommands {
         ServerLevel level = c.getSource().getLevel();
         GiantSkeins.Home h = GiantSkeins.get(level).home(r);
         if (h != null) {
-            c.getSource().sendFailure(Component.literal(String.format(Locale.ROOT, "The rift of cell %d %d has had its giant (%s at %s); /remix giant forget first.",
+            c.getSource().sendFailure(Component.literal(String.format(Locale.ROOT, "The rift of cell %d %d has had its giant (%s at %s); /depths giant forget first.",
                     r.cellX, r.cellZ, h.killed() ? "killed" : "set down", h.at.toShortString())));
             return 0;
         }
@@ -366,7 +366,7 @@ public final class GiantSkeinCommands {
     }
 
     /**
-     * {@code /remix giant under}: puts you on a floor near the nearest giant, in its rift and its sight, under a roof it
+     * {@code /depths giant under}: puts you on a floor near the nearest giant, in its rift and its sight, under a roof it
      * can drop from (12 to 22 blocks over you, out of reach of its strike from up there), facing it; {@code bait}: a
      * villager held still there instead (200 health), which it hunts (from the console, for testing its drop).
      */
@@ -506,7 +506,7 @@ public final class GiantSkeinCommands {
     // ------------------------------------------------------------------------------------------------ the shot driver
 
     /**
-     * For /remix view giant [n] (the shot driver): puts you off the nearest giant within 128 blocks, looking at it: n 0
+     * For /depths view giant [n] (the shot driver): puts you off the nearest giant within 128 blocks, looking at it: n 0
      * at its whole length from out over the rift, a little above; 1 at its head, close; 2 at its whole length from
      * further off; 3 at its tail end.
      */

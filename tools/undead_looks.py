@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 W = H = 64
 
 

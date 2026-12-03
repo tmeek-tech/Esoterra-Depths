@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "frost=false": {
+      "model": "esoterra_depths:block/mossback_den"
+    },
+    "frost=true": {
+      "model": "esoterra_depths:block/mossback_den_frost"
+    }
+  }
+}

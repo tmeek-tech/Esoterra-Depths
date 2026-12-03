@@ -85,7 +85,7 @@ class EmberClips {
         int fps = Integer.getInteger("ember.fps", 20);
         File dir = new File(out);
         dir.mkdirs();
-        String base = "src/main/resources/assets/explorationremix/textures/entity/ember_urchin/ember_urchin";
+        String base = "src/main/resources/assets/esoterra_depths/textures/entity/ember_urchin/ember_urchin";
         SoftRaster.Tex tex = SoftRaster.Tex.load(new File(base + ".png"));
         SoftRaster.Tex glow = SoftRaster.Tex.load(new File(base + "_glow.png"));
         EmberRig rig = EmberRig.load(EmberSpec.GAME_SCALE);

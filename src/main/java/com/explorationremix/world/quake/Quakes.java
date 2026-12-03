@@ -69,7 +69,7 @@ import java.util.function.IntConsumer;
  *     lava's warning and rise, and tremors ran silent in them). Commands still start quakes.</li>
  *     <li>The players in or near the Galleries ({@link NearChunks#players}) are the <b>watchers</b>, who are told of
  *     every quake; those of them not in spectator mode are the <b>actors</b>, who drive whatever changes the world. A
- *     quake due with no actor is skipped. {@code /remix quake spectators act} (not saved) makes spectators actors too,
+ *     quake due with no actor is skipped. {@code /depths quake spectators act} (not saved) makes spectators actors too,
  *     for the picture rig's camera, which is one; the eruptions read the same switch.</li>
  * </ol>
  *
@@ -98,7 +98,7 @@ public final class Quakes {
 
     /** How far from the block placed a climb answer is told and felt, in blocks. */
     static final int CLIMB_RANGE = 48;
-    /** How long {@code /remix quake now rise} shakes when it gives no seconds, in ticks. */
+    /** How long {@code /depths quake now rise} shakes when it gives no seconds, in ticks. */
     static final int RISE_COMMAND = 600;
 
     // ------------------------------------------------------------------------------------------- state of this server
@@ -106,7 +106,7 @@ public final class Quakes {
     /** The quakes under way: at most one big quake or tremor, and the climb answers. */
     private static final List<Event> RUNNING = new ArrayList<>();
     private static int nextId = 1;
-    /** Whether spectators are actors ({@code /remix quake spectators}); not saved. */
+    /** Whether spectators are actors ({@code /depths quake spectators}); not saved. */
     private static boolean spectatorsAct;
     /** The last quake that ended, for the status. */
     @Nullable private static Event last;
@@ -471,7 +471,7 @@ public final class Quakes {
 
     /**
      * The actors among the watchers (gate 3): those not in spectator mode, or every one of them with
-     * {@code /remix quake spectators act}. They drive what changes the world: topples, climb answers, ceiling debris,
+     * {@code /depths quake spectators act}. They drive what changes the world: topples, climb answers, ceiling debris,
      * and for the eruptions the Calderas' clocks and the bombs' aims. Always a list of its own, never the one given.
      */
     public static List<ServerPlayer> actors(List<ServerPlayer> watchers) {
@@ -481,7 +481,7 @@ public final class Quakes {
         return out;
     }
 
-    /** Whether spectators are actors ({@code /remix quake spectators act}); for quakes and eruptions both. */
+    /** Whether spectators are actors ({@code /depths quake spectators act}); for quakes and eruptions both. */
     public static boolean spectatorsAct() { return spectatorsAct; }
 
     private static boolean anyHeld() {
@@ -638,7 +638,7 @@ public final class Quakes {
     // ================================================================================================ the command
 
     /**
-     * {@code /remix quake}: when the next tremor and big quake come and what the last one did; {@code now [tremor|big|
+     * {@code /depths quake}: when the next tremor and big quake come and what the last one did; {@code now [tremor|big|
      * climb|rise] [seconds] [strength]} starts one at once (a climb answer at the source's block; {@code rise} the nonstop
      * quake of the lava's rise, 30 seconds unless told), even while the lava warns or its clock is held; {@code hold [ticks]} holds the newest running quake that many ticks in (now if left out), for
      * pictures, and {@code release} lets it go on (and lets go of the staged drops); {@code drop [<pos>] [above
@@ -700,7 +700,7 @@ public final class Quakes {
             return null;
         }
         if (!ERConfig.INSTANCE.quakesEnabled.get()) {
-            c.getSource().sendFailure(Component.literal("No quakes: they are turned off in explorationremix-world.toml (quakes.enabled)."));
+            c.getSource().sendFailure(Component.literal("No quakes: they are turned off in esoterra_depths-world.toml (quakes.enabled)."));
             return null;
         }
         return level;
@@ -828,7 +828,7 @@ public final class Quakes {
     }
 
     /**
-     * {@code /remix quake drop [<pos>] [above <blocks>]}: a ceiling block near the position (the source's by default)
+     * {@code /depths quake drop [<pos>] [above <blocks>]}: a ceiling block near the position (the source's by default)
      * comes loose as in a big quake, warned of and dropped a second later, with no quake running; with {@code above}
      * it hangs that many blocks over its landing row until {@code release}.
      */
@@ -846,7 +846,7 @@ public final class Quakes {
         Debris.Piece pc = Debris.stage(level, from, above, watchers, level.getGameTime());
         if (pc == null) {
             c.getSource().sendFailure(Component.literal("No ceiling block within 8 blocks over here can fall (natural rock in "
-                    + "#explorationremix:quake_debris with open space under it, solid rock over it and somewhere to land)."));
+                    + "#esoterra_depths:quake_debris with open space under it, solid rock over it and somewhere to land)."));
             return 0;
         }
         say(c, String.format(Locale.ROOT, "A ceiling block at %d %d %d falls %d blocks%s.", pc.pos.getX(), pc.pos.getY(), pc.pos.getZ(),

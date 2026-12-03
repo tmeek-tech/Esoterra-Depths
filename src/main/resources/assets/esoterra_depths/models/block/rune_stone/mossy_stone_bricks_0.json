@@ -1,0 +1,12 @@
+{
+  "parent": "esoterra_depths:block/template/rune_stone",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "rock_end": "minecraft:block/mossy_stone_bricks",
+    "rock_side": "minecraft:block/mossy_stone_bricks",
+    "end": "esoterra_depths:block/rune_stone/mossy_stone_bricks_0_end",
+    "side": "esoterra_depths:block/rune_stone/mossy_stone_bricks_0_side",
+    "end_glow": "esoterra_depths:block/rune_stone/mossy_stone_bricks_0_end_glow",
+    "side_glow": "esoterra_depths:block/rune_stone/mossy_stone_bricks_0_side_glow"
+  }
+}

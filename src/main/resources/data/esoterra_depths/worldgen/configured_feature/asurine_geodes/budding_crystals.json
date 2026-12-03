@@ -1,0 +1,47 @@
+{
+  "type": "esoterra_depths:budding_crystals",
+  "config": {
+    "state": {
+      "type": "esoterra_depths:mix",
+      "entries": [
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "esoterra_depths:sapphire_cluster"
+            }
+          },
+          "weight": 6
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "esoterra_depths:large_sapphire_bud"
+            }
+          },
+          "weight": 4
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "esoterra_depths:medium_sapphire_bud"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "esoterra_depths:small_sapphire_bud"
+            }
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "on": "esoterra_depths:budding_sapphire"
+  }
+}

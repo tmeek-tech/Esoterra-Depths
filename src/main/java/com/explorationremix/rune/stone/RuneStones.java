@@ -39,9 +39,9 @@ public final class RuneStones {
     /** The pace the answering spark travels at, blocks a tick. */
     static final double ECHO_PACE = 1.4;
 
-    /** For /remix runestones: stones broken and runes they gave since the game started. */
+    /** For /depths runestones: stones broken and runes they gave since the game started. */
     public static final AtomicLong BROKEN = new AtomicLong(), FREED = new AtomicLong();
-    /** For /remix runestones: stones set as the world was made since the game started, by kind. */
+    /** For /depths runestones: stones set as the world was made since the game started, by kind. */
     private static final AtomicLongArray PLACED = new AtomicLongArray(RuneStoneKind.values().length);
 
     /** A stone of kind k was set as the world was made. */

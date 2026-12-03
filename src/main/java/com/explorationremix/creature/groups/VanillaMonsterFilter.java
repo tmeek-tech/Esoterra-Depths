@@ -44,7 +44,7 @@ public final class VanillaMonsterFilter {
 
     /**
      * Monsters that still came out in the overworld by a natural spawn other than the groups' own since the server
-     * started, by kind and biome, for {@code /remix groups stats}: a structure's own (a witch hut's witches) and other
+     * started, by kind and biome, for {@code /depths groups stats}: a structure's own (a witch hut's witches) and other
      * mods' are expected, any of vanilla's own scattered ones would be a gap in the filter.
      */
     static final Map<String, Integer> OTHERS = new TreeMap<>();

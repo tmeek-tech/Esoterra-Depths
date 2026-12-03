@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "neon=magenta": [
+      {
+        "model": "esoterra_depths:block/filament_tuft_magenta"
+      },
+      {
+        "model": "esoterra_depths:block/filament_tuft_magenta_2"
+      }
+    ],
+    "neon=violet": [
+      {
+        "model": "esoterra_depths:block/filament_tuft_violet"
+      },
+      {
+        "model": "esoterra_depths:block/filament_tuft_violet_2"
+      }
+    ],
+    "neon=lime": [
+      {
+        "model": "esoterra_depths:block/filament_tuft_lime"
+      },
+      {
+        "model": "esoterra_depths:block/filament_tuft_lime_2"
+      }
+    ],
+    "neon=light_blue": [
+      {
+        "model": "esoterra_depths:block/filament_tuft_light_blue"
+      },
+      {
+        "model": "esoterra_depths:block/filament_tuft_light_blue_2"
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@ hum of the lava's own tremor over the quakes (lava_tremor, a seamless loop, draw
 files stay byte for byte as they were). Kept apart from the biomes' ambient sounds so either set can be remade alone;
 deterministic, with its own random seeds.
 
-Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/ambient/lava_*.ogg.
+Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/esoterra_depths/sounds/ambient/lava_*.ogg.
 Run from anywhere: python3 tools/synth_lava_sounds.py
 """
 import numpy as np

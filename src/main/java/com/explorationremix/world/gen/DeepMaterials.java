@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * Turns the terrain's {@link Rock} choices into block states. Create's stones are looked up by id when the server
- * starts, with a vanilla stand-in (and a log line) when Create is missing, and so are Minecraft Remix's ores, with
+ * starts, with a vanilla stand-in (and a log line) when Create is missing, and so are Esoterra: Core's ores, with
  * vanilla's in their place when it is missing.
  */
 public final class DeepMaterials {
@@ -128,12 +128,12 @@ public final class DeepMaterials {
     }
 
     /**
-     * Minecraft Remix's real ore by id (Taran's other mod: its ores replace vanilla's iron, copper, gold and diamonds, one
+     * Esoterra: Core's real ore by id (Taran's other mod: its ores replace vanilla's iron, copper, gold and diamonds, one
      * block for each rock an ore is found in), or the vanilla ore it replaces when that mod is not installed. Its basalt
      * ores stand upright, as the deep layers' basalt does.
      */
     private static BlockState remix(String id, Block fallback) {
-        Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("mcremix", id));
+        Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("esoterra_core", id));
         if (b == null || b == Blocks.AIR) return fallback.defaultBlockState();
         BlockState s = b.defaultBlockState();
         return s.hasProperty(RotatedPillarBlock.AXIS) ? s.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y) : s;

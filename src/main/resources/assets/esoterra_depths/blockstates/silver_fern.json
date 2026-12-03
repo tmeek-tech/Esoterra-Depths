@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/silver_fern"
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_2"
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_3"
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/silver_fern_3",
+        "y": 270
+      }
+    ]
+  }
+}

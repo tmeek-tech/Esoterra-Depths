@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/jellyfish_strands_plant"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_strands_plant_2"
+      }
+    ]
+  }
+}

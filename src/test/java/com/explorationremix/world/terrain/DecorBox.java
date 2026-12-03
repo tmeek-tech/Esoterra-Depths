@@ -55,23 +55,23 @@ final class DecorBox {
     /** The window round a placement: R columns each way, RY rows each way. */
     static final int R = 12, RY = 22;
     /** The features this emulates, and the others the two biomes place (none sets a block in a player's way). */
-    static final Set<String> EMULATED = Set.of("explorationremix:wasteland/lava_pools", "explorationremix:wasteland/hanging_columns",
-            "explorationremix:wasteland/great_hanging_columns", "explorationremix:wasteland/lava_falls", "explorationremix:ash_hollows/lava_pool");
-    static final Set<String> HARMLESS = Set.of("explorationremix:wasteland/smoulder_lichen", "explorationremix:wasteland/amber_shards",
-            "explorationremix:wasteland/cinder_blooms", "explorationremix:wasteland/ash_ferns", "explorationremix:ash_hollows/amber_shards",
-            "explorationremix:climb_vines", "explorationremix:open_way",
+    static final Set<String> EMULATED = Set.of("esoterra_depths:wasteland/lava_pools", "esoterra_depths:wasteland/hanging_columns",
+            "esoterra_depths:wasteland/great_hanging_columns", "esoterra_depths:wasteland/lava_falls", "esoterra_depths:ash_hollows/lava_pool");
+    static final Set<String> HARMLESS = Set.of("esoterra_depths:wasteland/smoulder_lichen", "esoterra_depths:wasteland/amber_shards",
+            "esoterra_depths:wasteland/cinder_blooms", "esoterra_depths:wasteland/ash_ferns", "esoterra_depths:ash_hollows/amber_shards",
+            "esoterra_depths:climb_vines", "esoterra_depths:open_way",
             // gives back the lava of the pockets another mod's slab pass filled with water (none in these blocks)
-            "explorationremix:lava_pockets",
+            "esoterra_depths:lava_pockets",
             // 0.29.9: dead coral patches (DeadCoralPatchFeature), in the Ash Hollows and thinning out past them into the
             // Wasteland's tunnels, turn rock to coral and put sprigs and fans, which nobody bumps into, in open blocks; their
             // only solid blocks in the way, the lumps a block high, keep off the walking channels and stand only where the
             // walks round them stay as they were (WalkWindow, CoralPatchTest)
-            "explorationremix:ash_hollows/dead_coral", "explorationremix:wasteland/dead_coral",
+            "esoterra_depths:ash_hollows/dead_coral", "esoterra_depths:wasteland/dead_coral",
             // 0.23.7: sets down Heliozoa (EmberUrchinsFeature), creatures only, no block
-            "explorationremix:ember_urchins");
+            "esoterra_depths:ember_urchins");
     static final int[] HX = {0, 1, 0, -1}, HZ = {-1, 0, 1, 0};   // north, east, south, west (Direction.Plane.HORIZONTAL)
     private static final int NONE = Integer.MIN_VALUE;
-    private static final Path DATA = Path.of("src/main/resources/data/explorationremix/worldgen");
+    private static final Path DATA = Path.of("src/main/resources/data/esoterra_depths/worldgen");
 
     /** The features' numbers, as the data gives them. */
     static final class Config {

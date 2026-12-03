@@ -4890,7 +4890,7 @@ public final class GalleriesField {
     static final double PLACE_SPACING = 64;
 
     /**
-     * Places showing a Galleries biome round (x, z), nearest first, for /remix tp biome, /remix view and the shot planner:
+     * Places showing a Galleries biome round (x, z), nearest first, for /depths tp biome, /depths view and the shot planner:
      * sampled from the field itself, nothing planned. Every stand is checked block by block (two open rows over rock, no
      * fluid). The Obsidian Tubes: a spot in each standing tube country of the 5 x 5 tube cells round (x, z). Caldera,
      * Causeway and Scoria Canyons: the climate patches of that kind within PLACE_PATCHES lattice cells, up to 4 stands on
@@ -4992,7 +4992,7 @@ public final class GalleriesField {
         return y;
     }
 
-    /** What the field says about block (x, y, z), for /remix info: the column cell, its rows, the tube country and the join. */
+    /** What the field says about block (x, y, z), for /depths info: the column cell, its rows, the tube country and the join. */
     public List<String> describe(int x, int y, int z) {
         Cell c = column(x, z);
         String[] kinds = {"galleries", "caldera", "causeway", "scoria canyons"};
@@ -5058,7 +5058,7 @@ public final class GalleriesField {
         return tubes != null && tubesAt(x + 0.5, z + 0.5) ? tubes.floorCell(x, z) : 0;
     }
 
-    /** A standing spot in the tubes of tube cell (ci, cj) for /remix tp and the shot planner, or null (no standing country). */
+    /** A standing spot in the tubes of tube cell (ci, cj) for /depths tp and the shot planner, or null (no standing country). */
     public int[] tubeSpot(int ci, int cj) {
         if (tubes == null || !tubesAt((ci + 0.5) * TubeField.CELL, (cj + 0.5) * TubeField.CELL)) return null;
         return tubes.spotIn(ci, cj);

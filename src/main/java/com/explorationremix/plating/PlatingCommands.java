@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix plating (0.29.0): {@code test} runs a smithing table and a grindstone through plating and taking it off, and
+ * /depths plating (0.29.0): {@code test} runs a smithing table and a grindstone through plating and taking it off, and
  * checks a full set (the player's armor is put back after); {@code near} lists the Mossbacks and Skeins about and
  * whom they are after.
  */

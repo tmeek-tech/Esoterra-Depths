@@ -308,7 +308,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, b.value().getBaseTemperature() <= SNOW_LINE || b.is(SNOWY), host, b.is(HOST_NONE));
     }
 
-    /** The kind of trees a biome grows, by the {@code explorationremix:rootvaults/<kind>} biome tags. */
+    /** The kind of trees a biome grows, by the {@code esoterra_depths:rootvaults/<kind>} biome tags. */
     public static RootKind kindOf(Holder<Biome> b) {
         for (RootKind k : RootKind.TAGGED) if (b.is(KIND_TAGS.get(k))) return k;
         return RootKind.NONE;

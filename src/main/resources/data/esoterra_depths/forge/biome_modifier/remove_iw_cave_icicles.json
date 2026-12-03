@@ -1,0 +1,9 @@
+{
+  "type": "forge:remove_features",
+  "biomes": [
+    "esoterra_depths:frozen_rootvaults",
+    "esoterra_depths:frost_fern_grotto"
+  ],
+  "features": "immersive_weathering:icicles",
+  "steps": "top_layer_modification"
+}

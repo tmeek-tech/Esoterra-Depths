@@ -100,7 +100,7 @@ final class NetPlanner {
         if (!FAULTS.add(w.seed + "/" + n.li + "/" + n.cx + "/" + n.cz)) return;
         java.io.StringWriter s = new java.io.StringWriter();
         java.io.PrintWriter out = new java.io.PrintWriter(s);
-        out.printf(java.util.Locale.ROOT, "[Exploration Remix] The cave plan of layer %d (%s) in cell %d,%d of seed %d threw; %s%n", n.li,
+        out.printf(java.util.Locale.ROOT, "[Esoterra: Depths] The cave plan of layer %d (%s) in cell %d,%d of seed %d threw; %s%n", n.li,
                 w.shape.id(n.li), n.cx, n.cz, w.seed, n.failed ? "every one of its " + ATTEMPTS + " attempts threw, so the cell is left as solid rock round its landings."
                         : "it was planned again with its layout salted (attempt " + n.attempts + "); its portals' places, their stubs and its landings are where they were, though a vestibule inside the cell may differ.");
         fault.printStackTrace(out);

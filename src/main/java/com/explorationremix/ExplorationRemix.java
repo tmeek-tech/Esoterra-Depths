@@ -33,19 +33,26 @@ import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /**
- * Exploration Remix, milestone 1: the overworld's underground extended down through four deep cave layers, each
+ * Esoterra: Depths (Exploration Remix until 0.36.6; the Java package keeps that name), milestone 1: the overworld's underground extended down through four deep cave layers, each
  * sealed off by an unbreakable band with natural gate passages through it.
  */
 @Mod(ExplorationRemix.MOD_ID)
 public final class ExplorationRemix {
-    public static final String MOD_ID = "explorationremix";
+    public static final String MOD_ID = "esoterra_depths";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public ExplorationRemix() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        carryOldSettings();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ERConfig.SPEC, MOD_ID + "-world.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ERClientConfig.SPEC, MOD_ID + "-client.toml");
         ERBlocks.BLOCKS.register(modBus);
@@ -96,5 +103,32 @@ public final class ExplorationRemix {
         MinecraftForge.EVENT_BUS.register(com.explorationremix.entity.body.BodyDeaths.class);
         com.explorationremix.entity.body.BodyNet.register();
         if (DevAutoRun.enabled()) MinecraftForge.EVENT_BUS.register(DevAutoRun.class);
+    }
+
+    /** The mod's id until 0.36.6, when Exploration Remix became Esoterra: Depths. */
+    static final String OLD_ID = "explorationremix";
+
+    /**
+     * Carries the settings files Exploration Remix left in the config folder over to this mod's names (0.36.6), once:
+     * {@code explorationremix-world.toml} and {@code explorationremix-client.toml} are moved to
+     * {@code esoterra_depths-world.toml} and {@code esoterra_depths-client.toml}, any old ids in them renamed too, so a
+     * pack keeps its settings. Nothing happens where the new file is there already. (The rune settings live in each
+     * world's own serverconfig folder and start over in a new world.)
+     */
+    static void carryOldSettings() {
+        Path dir = FMLPaths.CONFIGDIR.get();
+        for (String kind : new String[]{"world", "client"}) {
+            Path old = dir.resolve(OLD_ID + "-" + kind + ".toml"), now = dir.resolve(MOD_ID + "-" + kind + ".toml");
+            if (!Files.isRegularFile(old) || Files.exists(now)) continue;
+            try {
+                String text = Files.readString(old, StandardCharsets.UTF_8).replace(OLD_ID + ":", MOD_ID + ":");
+                Files.writeString(now, text, StandardCharsets.UTF_8);
+                Files.delete(old);
+                LOGGER.info("Carried the settings in {} over to {} (Exploration Remix is now Esoterra: Depths)",
+                        old.getFileName(), now.getFileName());
+            } catch (IOException e) {
+                LOGGER.warn("Could not carry the settings in {} over to {}: {}", old, now, e.toString());
+            }
+        }
     }
 }

@@ -29,7 +29,7 @@ public final class ERBiomeModifiers {
             SERIALIZERS.register("add_features_first", () -> AddFeaturesFirstModifier.CODEC);
     /**
      * 0.33.9: Create's layered stone bands out of the Nether. 0.36.2: under a new name, as the quartz veins it once also
-     * made room for (taking vanilla's scattered quartz out) moved to Progression Remix.
+     * made room for (taking vanilla's scattered quartz out) moved to Esoterra: Core.
      */
     public static final RegistryObject<Codec<NetherBandsModifier>> NETHER_BANDS =
             SERIALIZERS.register("nether_bands", () -> NetherBandsModifier.CODEC);

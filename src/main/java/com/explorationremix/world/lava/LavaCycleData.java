@@ -7,17 +7,17 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * The lava cycle's clock ({@link LavaClock}) in the overworld's saved data,
- * {@code data/explorationremix_lava_cycle.dat}: when the current cycle began, its phase lengths, whether the clock is
+ * {@code data/esoterra_depths_lava_cycle.dat}: when the current cycle began, its phase lengths, whether the clock is
  * held and where, how many cycles have ended, and a cycle length set by command. Marked dirty when it is created and
  * when one of those changes (a new cycle or a command), never every tick: the phase follows from the game time, saved
  * with the level.
  *
  * <p>Also the terrain reset's generation (0.5.1): {@link #resetGen} goes up by one each time the Galleries' terrain is
- * to be put back (once a cycle as the lava stands full, and on {@code /remix reset now}), and {@link #resetCycle} is the
+ * to be put back (once a cycle as the lava stands full, and on {@code /depths reset now}), and {@link #resetCycle} is the
  * cycle count it last went up in for a full lava, so a restart inside that cycle does not add another.
  */
 public final class LavaCycleData extends SavedData {
-    private static final String NAME = "explorationremix_lava_cycle";
+    private static final String NAME = "esoterra_depths_lava_cycle";
     private static final int VERSION = 1;
 
     final LavaClock clock;

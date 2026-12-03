@@ -28,14 +28,14 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * /remix chests: the chests round you, wooden and stone (0.34.8; operators only). Reads loaded chunks only, so it never
+ * /depths chests: the chests round you, wooden and stone (0.34.8; operators only). Reads loaded chunks only, so it never
  * makes a chunk.
  * <ul>
- *     <li>{@code /remix chests [radius]}: the chests in the loaded chunks within that many chunks (8 if not given), by
+ *     <li>{@code /depths chests [radius]}: the chests in the loaded chunks within that many chunks (8 if not given), by
  *     kind (vanilla's chest, trapped chest, and each stone chest), the nearest of each with the loot it has yet to roll;
  *     how many wooden chests became each stone chest since the server started, and how many dungeons placed a mossy
  *     stone brick chest ({@link StoneChests})</li>
- *     <li>{@code /remix chests tp <kind> [n]}: stands you in front of the n-th nearest chest of that kind (its id, as
+ *     <li>{@code /depths chests tp <kind> [n]}: stands you in front of the n-th nearest chest of that kind (its id, as
  *     {@code blackstone_chest} or {@code chest}; 1 if not given), facing it, for a picture</li>
  * </ul>
  */

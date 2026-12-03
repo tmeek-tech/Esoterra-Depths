@@ -1,4 +1,4 @@
-"""Exploration Remix block textures: 16 by 16, vanilla style (a short ramp of shades, hard pixels, no blur).
+"""Esoterra: Depths block textures: 16 by 16, vanilla style (a short ramp of shades, hard pixels, no blur).
 
 Each painter is deterministic, so the textures only change when this file does.
 """

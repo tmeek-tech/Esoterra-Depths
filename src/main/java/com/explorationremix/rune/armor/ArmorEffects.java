@@ -122,7 +122,7 @@ public final class ArmorEffects {
     private static final UUID FLEET_ID = UUID.fromString("9d4eaf70-5b6c-40cd-be84-e5f60718293a");
 
     /** Kept on the player through a save, so health over the usual twenty comes back with them: Vigor's hearts. */
-    private static final String HEALTH_TAG = "explorationremix_armor_health";
+    private static final String HEALTH_TAG = "esoterra_depths_armor_health";
 
     // ------------------------------------------------------------------------------------------------ each player's state
 
@@ -195,7 +195,7 @@ public final class ArmorEffects {
         if (!w.windTold && now >= w.windBack) {
             w.windTold = true;
             if (set.has(RuneId.SECOND_WIND)) {
-                p.displayClientMessage(Component.translatable("message.explorationremix.armor.wind_back").withStyle(s -> s.withColor(WIND_BLUE)), true);
+                p.displayClientMessage(Component.translatable("message.esoterra_depths.armor.wind_back").withStyle(s -> s.withColor(WIND_BLUE)), true);
                 p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 1.5F);
             }
         }
@@ -212,10 +212,10 @@ public final class ArmorEffects {
         for (RuneId c : RuneId.ofKind(RuneKind.COLLECT)) {
             int before = was.tier(c), after = set.tier(c);
             if (after == before) continue;
-            Component msg = after == 2 ? Component.translatable("message.explorationremix.armor.full", c.title, c.full)
-                    : after == 1 && before == 0 ? Component.translatable("message.explorationremix.armor.wakes", c.title, c.three)
-                    : after == 1 ? Component.translatable("message.explorationremix.armor.not_full", c.title, c.three)
-                    : Component.translatable("message.explorationremix.armor.sleeps", c.title, set.count(c));
+            Component msg = after == 2 ? Component.translatable("message.esoterra_depths.armor.full", c.title, c.full)
+                    : after == 1 && before == 0 ? Component.translatable("message.esoterra_depths.armor.wakes", c.title, c.three)
+                    : after == 1 ? Component.translatable("message.esoterra_depths.armor.not_full", c.title, c.three)
+                    : Component.translatable("message.esoterra_depths.armor.sleeps", c.title, set.count(c));
             boolean up = after > before;
             p.displayClientMessage(msg.copy().withStyle(s -> s.withColor(up ? 0xBFD9FF : 0x8C9BB3)), true);
             p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, up ? 0.9F : 0.5F, up ? 1.2F + 0.25F * after : 0.6F);
@@ -395,7 +395,7 @@ public final class ArmorEffects {
         RuneFx.armor(p.serverLevel(), p.position(), WIND_BLUE, RuneFx.ARMOR_WIND, p.getId());
         RuneFx.play(p.serverLevel(), p.position().add(0, 1, 0), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.5F);
         RuneFx.play(p.serverLevel(), p.position().add(0, 1, 0), SoundEvents.BEACON_POWER_SELECT, 0.5F, 1.9F);
-        p.displayClientMessage(Component.translatable("message.explorationremix.armor.wind").withStyle(s -> s.withColor(WIND_BLUE)), true);
+        p.displayClientMessage(Component.translatable("message.esoterra_depths.armor.wind").withStyle(s -> s.withColor(WIND_BLUE)), true);
     }
 
     /** Ward: creatures' hits (not players') land lighter on a player whose armor carries it on three pieces or more. */

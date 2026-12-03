@@ -86,7 +86,7 @@ public final class ArrowRides {
      * The mark on an arrow the runes shaped: how to put it back as it left the bow, and whether Fan made it. It goes
      * once the arrow is plain again, so an arrow is never put back twice.
      */
-    private static final String MARK = "explorationremix_rune_arrow";
+    private static final String MARK = "esoterra_depths_rune_arrow";
     /** How long a ride is kept once its runes are spent, while its arrow may still fly into someone (a minute). */
     private static final int KEEP_TICKS = 1200;
 

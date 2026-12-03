@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class FreedDrops {
     private FreedDrops() {}
 
-    /** Runes sent out of bodies, and runes from bodies caught, since the game started (for /remix runestones). */
+    /** Runes sent out of bodies, and runes from bodies caught, since the game started (for /depths runestones). */
     public static final AtomicLong FREED = new AtomicLong(), CAUGHT = new AtomicLong();
 
     /** Last, after every other handler has added its drops (the layer's collect rune among them). */

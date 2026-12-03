@@ -18,7 +18,7 @@ would be made deep here, never pitched down in sounds.json (the game clamps pitc
 own random seed.
 
 Needs numpy and ffmpeg with libvorbis (and ffprobe for the check). Writes
-src/main/resources/assets/explorationremix/sounds/ambient/{quake_*,eruption_*,bomb_*}.ogg, then checks them.
+src/main/resources/assets/esoterra_depths/sounds/ambient/{quake_*,eruption_*,bomb_*}.ogg, then checks them.
 Run from anywhere: python3 tools/synth_quake_sounds.py          (make and check)
                    python3 tools/synth_quake_sounds.py --check  (check the files as they are)
 """

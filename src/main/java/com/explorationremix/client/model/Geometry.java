@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * A creature's shape from assets/explorationremix/geometry/<name>.json, written by tools/creatures.py: a tree of named
+ * A creature's shape from assets/esoterra_depths/geometry/<name>.json, written by tools/creatures.py: a tree of named
  * parts, each a pivot, a rest rotation (degrees) and boxes with their place on the texture. The same file tells the
  * texture painter which pixel lands on which face, so shape and texture cannot drift apart. It is read from the mod's
  * own jar (not a resource pack), so it is there when layer definitions are registered.

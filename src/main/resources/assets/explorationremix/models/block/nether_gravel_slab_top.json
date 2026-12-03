@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab_top",
-  "textures": {
-    "bottom": "minecraft:block/gravel_explorationremix_nether",
-    "top": "minecraft:block/gravel_explorationremix_nether",
-    "side": "minecraft:block/gravel_explorationremix_nether"
-  }
-}

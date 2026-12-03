@@ -155,7 +155,7 @@ public final class FireflyDraw {
             super(name, format, mode, size, crumbling, sort, setup, clear);
         }
 
-        static final RenderType TYPE = create("explorationremix_fireflies_layered", DefaultVertexFormat.NEW_ENTITY,
+        static final RenderType TYPE = create("esoterra_depths_fireflies_layered", DefaultVertexFormat.NEW_ENTITY,
                 VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
                         .setShaderState(RENDERTYPE_EYES_SHADER)
                         .setTextureState(new TextureStateShard(FireflySwarmRenderer.TEXTURE, false, false))

@@ -44,13 +44,13 @@ class VolcanicSmokeTest {
         String air = Files.readString(Path.of("src/main/java/com/explorationremix/client/CaveAtmosphere.java"));
         assertTrue(air.contains("ERParticles.VOLCANIC_SMOKE.get()"), "CaveAtmosphere spawns the smoke");
 
-        Path assets = Path.of("src/main/resources/assets/explorationremix");
+        Path assets = Path.of("src/main/resources/assets/esoterra_depths");
         JsonElement json = JsonParser.parseString(Files.readString(assets.resolve("particles/volcanic_smoke.json")));
         List<String> sprites = new ArrayList<>();
         json.getAsJsonObject().getAsJsonArray("textures").forEach(e -> sprites.add(e.getAsString()));
         assertFalse(sprites.isEmpty(), "volcanic_smoke.json lists its sprites");
         for (String sprite : sprites) {
-            assertTrue(sprite.startsWith("explorationremix:"), sprite + ": the smoke's own sprite");
+            assertTrue(sprite.startsWith("esoterra_depths:"), sprite + ": the smoke's own sprite");
             Path png = assets.resolve("textures/particle/" + sprite.substring(sprite.indexOf(':') + 1) + ".png");
             assertTrue(Files.exists(png), png + " is missing");
             BufferedImage img = ImageIO.read(png.toFile());

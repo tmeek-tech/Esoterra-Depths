@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>Runs last in the vent field's chunks (top layer), once the chunk's blocks are all in.
  */
 public final class StiltMantisesFeature extends Feature<NoneFeatureConfiguration> {
-    /** For /remix mantis homes: herd homes met since the game started, and the mantises set down at them. */
+    /** For /depths mantis homes: herd homes met since the game started, and the mantises set down at them. */
     public static final AtomicLong HERDS = new AtomicLong(), PLACED = new AtomicLong();
     /** A herd stands this far round its home at the most (blocks), and its members this far apart at the least. */
     static final int SPREAD = 6;

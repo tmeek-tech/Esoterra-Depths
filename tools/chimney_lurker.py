@@ -396,7 +396,7 @@ def write(assets, write_json):
         cv.glow.save(os.path.join(tex_dir, f"{NAME}_{neon}_glow.png"))
     write_json(os.path.join(assets, "models", "item", NAME + "_spawn_egg.json"), {"parent": "minecraft:item/template_spawn_egg"})
     # shown as the Chimney Spider since 0.23.4 (its ids stay chimney_lurker)
-    # 0.29.1: a spine's colour, its spider's (creature.LurkerSpineItem), and with Progression Remix what it is for
+    # 0.29.1: a spine's colour, its spider's (creature.LurkerSpineItem), and with Esoterra: Core what it is for
     colours = {"magenta": "Magenta", "violet": "Violet", "lime": "Lime", "light_blue": "Light blue"}
     return {f"entity.{MOD}.{NAME}": "Chimney Spider", f"item.{MOD}.{NAME}_spawn_egg": "Chimney Spider Spawn Egg",
             f"item.{MOD}.{NAME}_fang": "Chimney Spider Spine",

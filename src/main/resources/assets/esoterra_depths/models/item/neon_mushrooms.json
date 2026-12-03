@@ -1,0 +1,23 @@
+{
+  "parent": "esoterra_depths:block/neon_mushrooms_magenta_2",
+  "overrides": [
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.1667
+      },
+      "model": "esoterra_depths:item/neon_mushrooms_violet"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.5
+      },
+      "model": "esoterra_depths:item/neon_mushrooms_lime"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.8333
+      },
+      "model": "esoterra_depths:item/neon_mushrooms_light_blue"
+    }
+  ]
+}

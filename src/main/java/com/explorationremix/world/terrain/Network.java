@@ -113,11 +113,11 @@ public final class Network {
 
     /**
      * Whether a question about a layer that is not {@link Terrain#planned} throws (true under the tests, which set the
-     * system property {@code explorationremix.strictPlans}) or gets an empty answer (false, the game). The Wasteland and
+     * system property {@code esoterra_depths.strictPlans}) or gets an empty answer (false, the game). The Wasteland and
      * the Basalt Galleries are noise fields with no plan, so nothing here answers for them: a caller that still asks is a
      * mistake, which the tests catch at once and world generation survives.
      */
-    static volatile boolean strict = Boolean.getBoolean("explorationremix.strictPlans");
+    static volatile boolean strict = Boolean.getBoolean("esoterra_depths.strictPlans");
 
     /**
      * True for a planned layer. For another it throws when {@link #strict}, and is false otherwise: the query answers
@@ -416,7 +416,7 @@ public final class Network {
 
     /**
      * The places of a deep biome in the plans of the 3 x 3 cells round (x, z), set pieces first, then nearest first
-     * (/remix tp biome, /remix view): every kept chamber of the biome (spots at its centre and part way out to its
+     * (/depths tp biome, /depths view): every kept chamber of the biome (spots at its centre and part way out to its
      * walls, on its walking floor), and in the Blue Reaches the rift (spots along its ledge path) and the refuge geodes
      * (their floors).
      */
@@ -479,7 +479,7 @@ public final class Network {
         return out;
     }
 
-    /** For /remix info: the plan's node, way, climb and rift at a block of layer li, in words. */
+    /** For /depths info: the plan's node, way, climb and rift at a block of layer li, in words. */
     public List<String> describe(int li, int x, int y, int z) {
         List<String> out = new ArrayList<>();
         if (!hasPlan(li)) return out;

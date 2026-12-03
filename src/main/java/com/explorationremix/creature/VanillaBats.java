@@ -56,14 +56,14 @@ public final class VanillaBats {
     private VanillaBats() {}
 
     /**
-     * For {@code /remix bats homes}, since the game started: places looked at for a vanilla bat to come out by itself,
+     * For {@code /depths bats homes}, since the game started: places looked at for a vanilla bat to come out by itself,
      * those of them vanilla's own rule (dark, under the sea's level) would have let one come out at, bats stopped as
      * something made them, and bats from before gone as they loaded.
      */
     public static long LOOKED, KEPT_OUT, STOPPED, CLEARED;
 
     /** What /summon minecraft:bat answers. */
-    static final String NO_SUMMON = "No vanilla bats in this world: the Cave Bats' colonies are its only bats (/remix bats spawn sets one down).";
+    static final String NO_SUMMON = "No vanilla bats in this world: the Cave Bats' colonies are its only bats (/depths bats spawn sets one down).";
 
     @SubscribeEvent
     public static void onSpawnCheck(MobSpawnEvent.SpawnPlacementCheck e) {

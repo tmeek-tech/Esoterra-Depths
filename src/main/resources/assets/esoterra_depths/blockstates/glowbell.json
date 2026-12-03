@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "resting=false": [
+      {
+        "model": "esoterra_depths:block/glowbell"
+      },
+      {
+        "model": "esoterra_depths:block/glowbell_2"
+      }
+    ],
+    "resting=true": [
+      {
+        "model": "esoterra_depths:block/glowbell_resting"
+      },
+      {
+        "model": "esoterra_depths:block/glowbell_2_resting"
+      }
+    ]
+  }
+}

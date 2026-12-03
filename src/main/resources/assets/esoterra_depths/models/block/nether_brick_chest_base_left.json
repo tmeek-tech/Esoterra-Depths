@@ -1,0 +1,142 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "front": "esoterra_depths:block/nether_brick_chest_front",
+    "back": "esoterra_depths:block/nether_brick_chest_back",
+    "side": "esoterra_depths:block/nether_brick_chest_side",
+    "top": "esoterra_depths:block/nether_brick_chest_top",
+    "bottom": "esoterra_depths:block/nether_brick_chest_bottom",
+    "ledge": "esoterra_depths:block/nether_brick_chest_ledge",
+    "rim": "esoterra_depths:block/nether_brick_chest_rim",
+    "inner": "esoterra_depths:block/nether_brick_chest_inner",
+    "floor": "esoterra_depths:block/nether_brick_chest_floor",
+    "pull": "esoterra_depths:block/nether_brick_chest_pull",
+    "front_left": "esoterra_depths:block/nether_brick_chest_front_left",
+    "back_left": "esoterra_depths:block/nether_brick_chest_back_left",
+    "top_left": "esoterra_depths:block/nether_brick_chest_top_left",
+    "particle": "esoterra_depths:block/nether_brick_chest_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#ledge"
+        },
+        "south": {
+          "texture": "#front_left"
+        },
+        "north": {
+          "texture": "#back_left"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        13
+      ],
+      "to": [
+        14,
+        10,
+        14
+      ],
+      "faces": {
+        "south": {
+          "texture": "#front_left"
+        },
+        "north": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        10,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#back_left"
+        },
+        "south": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        2,
+        3
+      ],
+      "to": [
+        14,
+        10,
+        13
+      ],
+      "faces": {
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        3
+      ],
+      "to": [
+        13,
+        3,
+        13
+      ],
+      "faces": {
+        "up": {
+          "texture": "#floor"
+        }
+      }
+    }
+  ]
+}

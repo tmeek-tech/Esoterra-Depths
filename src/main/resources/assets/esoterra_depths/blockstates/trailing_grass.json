@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/trailing_grass"
+      },
+      {
+        "model": "esoterra_depths:block/trailing_grass_2"
+      }
+    ]
+  }
+}

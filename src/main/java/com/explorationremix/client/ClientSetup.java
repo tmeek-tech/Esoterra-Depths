@@ -46,7 +46,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         // A neon block's item shows the colour it places (NeonBlock.neon: its BlockStateTag's) through its model's
-        // overrides on explorationremix:neon (tools/gen_data.py): 0 magenta, 1/3 violet, 2/3 lime, 1 light blue.
+        // overrides on esoterra_depths:neon (tools/gen_data.py): 0 magenta, 1/3 violet, 2/3 lime, 1 light blue.
         // 2026-12-03: a dead player's body is drawn by its ragdoll in this game (client.ragdoll.PlayerBodies)
         com.explorationremix.entity.body.PlayerBody.client = com.explorationremix.client.ragdoll.PlayerBodies.HOOKS;
         event.enqueueWork(() -> {

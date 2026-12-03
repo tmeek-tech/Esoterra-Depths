@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
- * {@code /remix seas}: the Root Vaults' tunnels (the warrens) against the sea ({@link UpperShapes#SEA_FAR}): they thin
+ * {@code /depths seas}: the Root Vaults' tunnels (the warrens) against the sea ({@link UpperShapes#SEA_FAR}): they thin
  * out toward every ocean and beach, bending round short of it and coming back. Both read the shapes' own functions,
  * without making any chunk, but the ground they ask about is worked out from the pack's noise, slowly where nothing was
  * asked before, and the server stands still while they run (in the pack, fresh ground: 8 minutes for {@code find 600}).

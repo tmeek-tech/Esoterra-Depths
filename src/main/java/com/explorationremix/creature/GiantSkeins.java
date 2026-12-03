@@ -46,7 +46,7 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
 public final class GiantSkeins extends SavedData {
-    private static final String NAME = "explorationremix_giant_skeins";
+    private static final String NAME = "esoterra_depths_giant_skeins";
 
     /** How often each player is looked round (ticks). */
     static final int EVERY = 100;
@@ -100,7 +100,7 @@ public final class GiantSkeins extends SavedData {
         return new ArrayList<>(homes.values());
     }
 
-    /** For /remix giant forget: the rift has had no giant (it gets one again); false when it had none. */
+    /** For /depths giant forget: the rift has had no giant (it gets one again); false when it had none. */
     public boolean forget(Route r) {
         if (homes.remove(key(r.cellX, r.cellZ)) == null) return false;
         setDirty();
@@ -192,7 +192,7 @@ public final class GiantSkeins extends SavedData {
 
     /**
      * Sets down rift {@code r}'s giant at the first of its home spots that will do now (with {@code anyway}, whether or
-     * not a player is near or sees it: /remix giant place), and marks the rift as having had it. Null when none will.
+     * not a player is near or sees it: /depths giant place), and marks the rift as having had it. Null when none will.
      */
     @Nullable
     public static GiantSkeinEntity setDown(ServerLevel level, Route r, boolean anyway) {

@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "half=lower,neon=magenta": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_magenta_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_magenta_bottom_2"
+      }
+    ],
+    "half=upper,neon=magenta": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_magenta_top"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_magenta_top_2"
+      }
+    ],
+    "half=lower,neon=violet": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_violet_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_violet_bottom_2"
+      }
+    ],
+    "half=upper,neon=violet": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_violet_top"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_violet_top_2"
+      }
+    ],
+    "half=lower,neon=lime": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_lime_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_lime_bottom_2"
+      }
+    ],
+    "half=upper,neon=lime": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_lime_top"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_lime_top_2"
+      }
+    ],
+    "half=lower,neon=light_blue": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_light_blue_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_light_blue_bottom_2"
+      }
+    ],
+    "half=upper,neon=light_blue": [
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_light_blue_top"
+      },
+      {
+        "model": "esoterra_depths:block/tall_filament_grass_light_blue_top_2"
+      }
+    ]
+  }
+}

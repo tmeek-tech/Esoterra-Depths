@@ -1,0 +1,14 @@
+{
+  "parent": "esoterra_depths:block/template/rock_top_side_bottom_glow_mirrored",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "rock_end": "minecraft:block/smooth_basalt",
+    "rock_side": "minecraft:block/smooth_basalt",
+    "top": "esoterra_depths:block/ember_crust_2_top",
+    "top_glow": "esoterra_depths:block/ember_crust_2_top_glow",
+    "side": "esoterra_depths:block/ember_crust_2_side",
+    "side_glow": "esoterra_depths:block/ember_crust_2_side_glow",
+    "bottom": "esoterra_depths:block/ember_crust_2_top",
+    "bottom_glow": "esoterra_depths:block/ember_crust_2_top_glow"
+  }
+}

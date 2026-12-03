@@ -1,0 +1,21 @@
+{
+  "feature": "esoterra_depths:ash_hollows/dead_coral",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 2
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:layer_range",
+      "layer": "wasteland",
+      "inset": 2,
+      "above_water": true
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

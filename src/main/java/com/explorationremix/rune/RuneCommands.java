@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code /remix rune ...} (operators): trying runes out without finding them.
+ * {@code /depths rune ...} (operators): trying runes out without finding them.
  * <ul>
  *   <li>{@code give <rune|all> [count]}: rune items;</li>
  *   <li>{@code set <runes>}: sets the sockets of the weapon in hand, e.g. {@code set spark wide overflow} (runes by id,

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Where the rune stones go (0.23.1) on the test seed's plan: about one vent in eight with a way into its chamber hides
  * one (card "One in eight"), about one pond in three (card "One in three"), and a structure piece's stone is set by
  * the one chunk holding most of it, so the chunks of a piece never set two. (Whether each place's blocks give its
- * stone a spot is read from the made world by /remix runestones; the Galleries' ruins are GalleriesRuinsTest's.)
+ * stone a spot is read from the made world by /depths runestones; the Galleries' ruins are GalleriesRuinsTest's.)
  */
 class RuneStonePlacesTest {
     static final long SEED = 8675309L;

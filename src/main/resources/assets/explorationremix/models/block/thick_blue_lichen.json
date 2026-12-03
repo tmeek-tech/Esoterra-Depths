@@ -1,8 +1,0 @@
-{
-  "parent": "explorationremix:block/template/lichen_glow",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "texture": "explorationremix:block/thick_blue_lichen",
-    "glow": "explorationremix:block/thick_blue_lichen_glow"
-  }
-}

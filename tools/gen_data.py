@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates Exploration Remix's datapack JSON, blockstates, models, lang and textures.
+"""Generates Esoterra: Depths' datapack JSON, blockstates, models, lang and textures.
 
 Run from anywhere: python3 tools/gen_data.py
 Everything this script writes lives in folders it owns, which it clears first, so delete a block or biome here and
@@ -28,7 +28,7 @@ import check_data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src/main/resources")
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 DATA = os.path.join(RES, "data", MOD)
 ASSETS = os.path.join(RES, "assets", MOD)
 
@@ -101,7 +101,7 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #   glow_cube   a full block drawn twice, its texture and over it the texture's glow overlay at full block light (the
 #               texture needs an entry in textures.GLOW). Option neon: the block has the property neon (block.Neon),
 #               a model per colour with textures <id>_<colour>; its item shows the colour in its BlockStateTag (the
-#               item property explorationremix:neon picks the model) and it drops itself in its colour. Option faces
+#               item property esoterra_depths:neon picks the model) and it drops itself in its colour. Option faces
 #               "top_side_bottom": textures <id>_<colour>_top, _side and _bottom, each with its glow. Option rock (a
 #               name in ROCKS): the block is that vanilla rock, drawn as vanilla draws it, with our texture over it as
 #               a cutout overlay (clear where the rock shows) and the overlay's glow over that; the texture
@@ -312,10 +312,10 @@ NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            "mossback_nest",
            # 0.27.2: like budding amethyst, budding sapphire drops nothing, even to Silk Touch
            "budding_sapphire"}
-# The vent field's blocks: rock, never growth to /remix census (the whole blocks count as floor and ceiling).
+# The vent field's blocks: rock, never growth to /depths census (the whole blocks count as floor and ceiling).
 VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", "glow_mat", "thin_glow_mat", "glow_cap", "vent_crown",
                      "vent_beads", "seep_crust"}
-# Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
+# Blocks left out of esoterra_depths:plants: rock-like ground, which /depths census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
 NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
                         "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS
@@ -370,8 +370,8 @@ BLOCK_TAGS = {
     # one does already, as it is a chest), the bastions' blackstone chests above all
     ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
 }
-# Vanilla growth that /remix census counts as plants, with every block above but those in NOT_PLANTS (tag
-# explorationremix:plants).
+# Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
+# esoterra_depths:plants).
 VANILLA_PLANTS = ["minecraft:cave_vines", "minecraft:cave_vines_plant", "minecraft:glow_lichen", "minecraft:moss_carpet", "minecraft:fern",
                   "minecraft:grass", "minecraft:large_fern", "minecraft:hanging_roots", "minecraft:azalea", "minecraft:flowering_azalea",
                   "minecraft:brown_mushroom", "minecraft:sea_pickle", "minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:spore_blossom",
@@ -835,7 +835,7 @@ def plane_model(tex, plain_parent, template, key):
 
 def neon_items(bid, colours, model_of):
     """A neon plant's items (0.20.2): an item model per colour (item/<id>_<colour>, from model_of), and the item's own
-    model, the first colour's with overrides on explorationremix:neon picking the others (as kind glow_cube's do)."""
+    model, the first colour's with overrides on esoterra_depths:neon picking the others (as kind glow_cube's do)."""
     extra = {f"{bid}_{c}": model_of(c) for c in colours}
     last = len(colours) - 1
     item = dict(model_of(colours[0]), overrides=[{"predicate": {f"{MOD}:neon": round((k - 0.5) / last, 4)}, "model": f"{MOD}:item/{bid}_{c}"}
@@ -1206,7 +1206,7 @@ def block_assets():
                                            for c in colours}}
                 else:
                     states = {"variants": {f"neon={c}": {"model": ref(f"{bid}_{c}")} for c in colours}}
-                # The item property explorationremix:neon (client.ClientSetup) is the colour's place in block.Neon over
+                # The item property esoterra_depths:neon (client.ClientSetup) is the colour's place in block.Neon over
                 # the last place, 0 to 1; a colour's model takes over from halfway below its value. The game uses the
                 # last override that matches, so they go in order.
                 last = len(colours) - 1
@@ -1321,7 +1321,7 @@ def block_assets():
     unused = set(textures.GLOW) - used_glow
     assert not unused, f"glow overlays no model draws: {sorted(unused)}"
     write(os.path.join(ASSETS, "glowing_blocks.json"), {"blocks": sorted(glowing), "as_rock": sorted(as_rock)})
-    lang[f"itemGroup.{MOD}"] = "Exploration Remix"
+    lang[f"itemGroup.{MOD}"] = "Esoterra: Depths"
     return lang
 
 
@@ -1387,7 +1387,7 @@ def tags():
 def biome_modifiers():
     write(os.path.join(DATA, "forge", "biome_modifier", "remove_create_striations.json"), {"type": f"{MOD}:remove_create_striations"})
     # 0.33.9: Create's layered stone bands out of the Nether (NetherBandsModifier reads the config). Until 0.36.2 it was
-    # nether_veins.json, which also took vanilla's scattered quartz out for the mod's quartz veins; Progression Remix
+    # nether_veins.json, which also took vanilla's scattered quartz out for the mod's quartz veins; Esoterra: Core
     # draws the veins and takes it out now.
     write(os.path.join(DATA, "forge", "biome_modifier", "nether_bands.json"), {"type": f"{MOD}:nether_bands"})
     write(os.path.join(DATA, "forge", "biome_modifier", "remove_upper_lava.json"), {"type": f"{MOD}:remove_upper_lava"})
@@ -1452,8 +1452,8 @@ def creature_data():
           {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/giant_skein_spine"}})
     # 0.21.0: the chimney lurker of the Deep Gardens' vents: a fang or two, and when a player kills it, a rune of the Deep
     # Gardens a little more often than a Skein gives one (it is the layer's hunter, and a hard fight). 0.29.1: each spine
-    # keeps its spider's colour (Taran's card pick "Its spider's colour", for Progression Remix's argon tubes), the tag
-    # explorationremix:neon (creature.LurkerSpineItem) set from the spider's Colour (block.Neon's order); one with none
+    # keeps its spider's colour (Taran's card pick "Its spider's colour", for Esoterra: Core's argon tubes), the tag
+    # esoterra_depths:neon (creature.LurkerSpineItem) set from the spider's Colour (block.Neon's order); one with none
     # yet (a spider killed before its first tick) drops plain spines, as all did before
     spine = f"{MOD}:chimney_lurker_fang"
     coloured = [{"type": "minecraft:item", "name": spine,
@@ -1470,7 +1470,7 @@ def creature_data():
                        {"function": "minecraft:looting_enchant", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]},
                   runes.drop_pool(0.4, 0.05, [("deep_gardens", None)]),
                   runes.drop_pool(0.5, 0.1, [("collect/deep_gardens", None)])]})
-    # its model picks a coloured spine's by explorationremix:neon (client.ClientSetup): 0 plain, then a quarter a colour
+    # its model picks a coloured spine's by esoterra_depths:neon (client.ClientSetup): 0 plain, then a quarter a colour
     write(os.path.join(ASSETS, "models", "item", "chimney_lurker_fang.json"),
           {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/chimney_lurker_fang"},
            "overrides": [{"predicate": {f"{MOD}:neon": (k + 1) / 4}, "model": f"{MOD}:item/chimney_lurker_fang_{c}"}

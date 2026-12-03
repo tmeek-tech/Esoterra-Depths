@@ -1,8 +1,0 @@
-{
-  "type": "forge:add_features",
-  "biomes": [
-    "minecraft:lush_caves"
-  ],
-  "features": "explorationremix:upper/veridium_spread",
-  "step": "top_layer_modification"
-}

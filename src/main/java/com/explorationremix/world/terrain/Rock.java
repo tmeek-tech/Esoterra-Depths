@@ -2,7 +2,7 @@ package com.explorationremix.world.terrain;
 
 /**
  * The blocks the deep world is built from, before they become block states. Every one is vanilla or Create (with a
- * vanilla stand-in when Create is missing), except band stone and the ores, which are Minecraft Remix's (vanilla's when
+ * vanilla stand-in when Create is missing), except band stone and the ores, which are Esoterra: Core's (vanilla's when
  * it is missing). The colour is only for the offline preview.
  */
 public enum Rock {
@@ -70,7 +70,7 @@ public enum Rock {
     DIORITE(0xbcbcbc),
     // ---- 0.22.9: the ember crust's cracks in smooth basalt (last, so the others keep their ordinals)
     SMOOTH_EMBER_CRUST(0x4c3e42),
-    // ---- 0.23.3: the veins are Minecraft Remix's real ores, each in the rock round it, when that mod is installed
+    // ---- 0.23.3: the veins are Esoterra: Core's real ores, each in the rock round it, when that mod is installed
     // (vanilla's ores when it is not): gold in quartz, copper as chalcopyrite, iron as hematite. Vanilla's gold, copper
     // and iron ores above are no longer placed and stay for their ordinals.
     LIMESTONE_GOLD_QUARTZ(0xc9b98a),
@@ -84,7 +84,7 @@ public enum Rock {
     HEMATITE(0x86625a),
     LIMESTONE_HEMATITE(0xa88f7c),
     CALCITE_HEMATITE(0xc9a89a),
-    /** Minecraft Remix's diamonds in kimberlite (since 0.23.5), vanilla's deepslate diamond ore when it is missing. */
+    /** Esoterra: Core's diamonds in kimberlite (since 0.23.5), vanilla's deepslate diamond ore when it is missing. */
     KIMBERLITE_DIAMOND(0x51625f),
     // ---- 0.27.2: the Sapphire Geodes' lining, the mod's sapphire blocks, budding in patches
     SAPPHIRE(0x2440a0),

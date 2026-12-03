@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/lichen",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "texture": "esoterra_depths:block/hoarfrost"
+  }
+}

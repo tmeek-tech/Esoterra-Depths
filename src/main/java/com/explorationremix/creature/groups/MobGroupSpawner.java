@@ -67,7 +67,7 @@ public final class MobGroupSpawner {
     static final int MEMBER_TRIES = 8;
     /** Surface water is looked into this deep at most. */
     static final int WATER_SCAN = 24;
-    /** Places tried by {@code /remix groups spawn}. */
+    /** Places tried by {@code /depths groups spawn}. */
     static final int COMMAND_TRIES = 300;
 
     /** The kinds of place looked at each time. */
@@ -94,7 +94,7 @@ public final class MobGroupSpawner {
         Miss(String says) { this.says = says; }
     }
 
-    // what it has done since the server started, for /remix groups stats
+    // what it has done since the server started, for /depths groups stats
     static long looks, anchors, wanted, spawned, failed, failedLeader, endermen;
     static final long[] ANCHORS_BY_HOME = new long[Home.values().length];
     static final long[] SPAWNED_BY_KIND = new long[Kind.values().length];

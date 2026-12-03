@@ -38,7 +38,7 @@ class GardensFieldTest {
      */
     static final int AX = -487, AZ = -355, AS = 200;
     static final double VX = -387.0, VZ = -254.8;
-    /** The seed's first way down from the origin ({@code throatsNear(0, 0, 1500, 1)}, as /remix tp deepvent finds it). */
+    /** The seed's first way down from the origin ({@code throatsNear(0, 0, 1500, 1)}, as /depths tp deepvent finds it). */
     static final double DX = -247.7, DZ = 61.4;
     private static Terrain shared;
 

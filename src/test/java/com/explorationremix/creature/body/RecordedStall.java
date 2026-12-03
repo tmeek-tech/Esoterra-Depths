@@ -9,7 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A Mossback stall as /remix mossback watch logged it in a test world ("[mossback stall] ..."): where its box was, the
+ * A Mossback stall as /depths mossback watch logged it in a test world ("[mossback stall] ..."): where its box was, the
  * path it was on, and every block round it with its collision boxes. Replayed in a {@link BlockWorld} of those blocks
  * (water left out: a BlockWorld has none), from where it was to the node after its next one; {@code
  * climb/stalls.txt} holds those ClimbAiTest replays.

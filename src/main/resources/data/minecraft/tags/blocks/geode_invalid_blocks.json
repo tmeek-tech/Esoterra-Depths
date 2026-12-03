@@ -1,10 +1,10 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:band_stone",
-    "explorationremix:upper_caves_rune_stone",
-    "explorationremix:blue_reaches_rune_stone",
-    "explorationremix:deep_gardens_rune_stone",
-    "explorationremix:galleries_rune_stone"
+    "esoterra_depths:band_stone",
+    "esoterra_depths:upper_caves_rune_stone",
+    "esoterra_depths:blue_reaches_rune_stone",
+    "esoterra_depths:deep_gardens_rune_stone",
+    "esoterra_depths:galleries_rune_stone"
   ]
 }

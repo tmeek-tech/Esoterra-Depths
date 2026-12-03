@@ -134,7 +134,7 @@ public final class LurkerVents {
         return find((x, y, z) -> solid(level, p.set(x, y, z)), (x, y, z, sink) -> { if (readable.at(x, z)) lt.boxes(x, y, z, sink); }, v, bottom, readable, null);
     }
 
-    /** For /remix lurker sides: its seat at vent {@code v} and each side of the mouth, and why each will or will not do for its way down. */
+    /** For /depths lurker sides: its seat at vent {@code v} and each side of the mouth, and why each will or will not do for its way down. */
     public static String sides(LevelReader level, GardensField.LiveVent v, int bottom, Readable readable) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         LevelTerrain lt = new LevelTerrain(level);
@@ -145,7 +145,7 @@ public final class LurkerVents {
         return b.toString();
     }
 
-    /** For /remix lurker trial: its way down and back from its home's side, run as trials over the level's loaded rock, and how they went. */
+    /** For /depths lurker trial: its way down and back from its home's side, run as trials over the level's loaded rock, and how they went. */
     public static String trial(LevelReader level, Home h) {
         Terrain rock = loaded(level);
         Readable readable = (x, z) -> level.hasChunk(x >> 4, z >> 4);
@@ -591,7 +591,7 @@ public final class LurkerVents {
         /** Whether it has been over its rim and is on its way down outside. */
         public boolean down() { return crested; }
 
-        /** Why it lost its way (for tests and /remix lurker). */
+        /** Why it lost its way (for tests and /depths lurker). */
         public String why() { return why; }
 
         public Verdict judge(LurkerCrawl c) {
@@ -637,7 +637,7 @@ public final class LurkerVents {
             this.ride = LurkerRig.shared().spec.ride;
         }
 
-        /** Why it lost its way (for tests and /remix lurker). */
+        /** Why it lost its way (for tests and /depths lurker). */
         public String why() { return why; }
 
         public Verdict judge(LurkerCrawl c) {

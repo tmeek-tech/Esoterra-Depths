@@ -36,23 +36,23 @@ import java.util.Random;
 import java.util.function.Predicate;
 
 /**
- * /remix nether: the Nether's quartz veins and nether gravel (0.34.6; operators only). Reads loaded chunks only, so it
+ * /depths nether: the Nether's quartz veins and nether gravel (0.34.6; operators only). Reads loaded chunks only, so it
  * never makes a chunk. The veins were the mod's from 0.33.3 to 0.36.1 (crimsite with vanilla's nether quartz ore in it)
- * and are Progression Remix's since 0.36.2 (crimsite with its crimsite nether quartz ore, and a fringe of vanilla's quartz
+ * and are Esoterra: Core's since 0.36.2 (crimsite with its crimsite nether quartz ore, and a fringe of vanilla's quartz
  * ore round them): this finds both, counting their quartz as quartz ore of any mod ({@code forge:ores/quartz}).
  * <ul>
- *     <li>{@code /remix nether [radius]}: the vein blocks in the loaded Nether chunks within that many chunks (6 if not
+ *     <li>{@code /depths nether [radius]}: the vein blocks in the loaded Nether chunks within that many chunks (6 if not
  *     given), any of Create's band stones there (none in chunks made since 0.33.9 took the bands out), the nether gravel,
  *     any gravel left there and Terrain Slabs' gravel slabs (none in new chunks), and what the gravel passes did since
  *     the game started</li>
- *     <li>{@code /remix nether tp veins [n]}: takes you to a spot in the open looking at the stretch of quartz vein
+ *     <li>{@code /depths nether tp veins [n]}: takes you to a spot in the open looking at the stretch of quartz vein
  *     within 8 chunks that shows the n-th most (1 if not given)</li>
- *     <li>{@code /remix nether tp gravel [n]}: the same for the stretches of nether gravel (a beach, a patch, a blob in a
+ *     <li>{@code /depths nether tp gravel [n]}: the same for the stretches of nether gravel (a beach, a patch, a blob in a
  *     wall)</li>
  * </ul>
  */
 public final class NetherCommands {
-    /** Quartz ore of any mod: vanilla's nether quartz ore and Progression Remix's crimsite nether quartz ore. */
+    /** Quartz ore of any mod: vanilla's nether quartz ore and Esoterra: Core's crimsite nether quartz ore. */
     private static final TagKey<Block> QUARTZ_ORES = BlockTags.create(new ResourceLocation("forge", "ores/quartz"));
 
     private NetherCommands() {}

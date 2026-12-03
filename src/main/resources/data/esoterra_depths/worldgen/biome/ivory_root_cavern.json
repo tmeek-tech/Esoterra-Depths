@@ -1,0 +1,120 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.8,
+  "downfall": 0.5,
+  "effects": {
+    "fog_color": 12371404,
+    "sky_color": 12371404,
+    "water_color": 6991592,
+    "water_fog_color": 1724288,
+    "grass_color": 9416282,
+    "foliage_color": 8232522,
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": "esoterra_depths:ambient.upper.additions",
+      "tick_chance": 0.0027
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:spider",
+        "weight": 100,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:zombie",
+        "weight": 95,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:zombie_villager",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 100,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:creeper",
+        "weight": 100,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:slime",
+        "weight": 100,
+        "minCount": 4,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:enderman",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 4
+      },
+      {
+        "type": "minecraft:witch",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "creature": [],
+    "ambient": [],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "weight": 10,
+        "minCount": 4,
+        "maxCount": 6
+      }
+    ],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": [],
+    "axolotls": []
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [
+      "esoterra_depths:ivory_root_cavern/lake_bed",
+      "esoterra_depths:ivory_root_cavern/stalactites"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      "esoterra_depths:ivory_root_cavern/brackets",
+      "esoterra_depths:ivory_root_cavern/stemmed_jellyfish_caps",
+      "esoterra_depths:ivory_root_cavern/jellyfish_caps"
+    ],
+    [
+      "esoterra_depths:ivory_root_cavern/waterfalls"
+    ],
+    [
+      "esoterra_depths:ivory_root_cavern/lantern_fungi",
+      "esoterra_depths:ivory_root_cavern/lantern_roots",
+      "esoterra_depths:ivory_root_cavern/lake_lichen",
+      "esoterra_depths:ivory_root_cavern/pool_pearls",
+      "esoterra_depths:ivory_root_cavern/moss",
+      "esoterra_depths:ivory_root_cavern/gold_threads"
+    ],
+    []
+  ]
+}

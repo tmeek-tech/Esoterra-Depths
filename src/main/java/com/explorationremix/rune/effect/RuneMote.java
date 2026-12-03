@@ -212,7 +212,7 @@ public class RuneMote extends Entity {
             if (brims) s.brim = true;
             RuneGear.setState(stack, s);
             if (brims) {
-                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.explorationremix.runes.overflow",
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.esoterra_depths.runes.overflow",
                         spec.host().word).withStyle(st -> st.withColor(0xBFD9FF)), true);
                 level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 1.5F);
                 RuneFx.overflow((ServerLevel) level(), p);

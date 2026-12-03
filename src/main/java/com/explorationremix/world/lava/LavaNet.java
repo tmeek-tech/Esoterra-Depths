@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 /**
- * The mod's network channel, {@code explorationremix:lava}: the server tells each client where the lava cycle is, so
+ * The mod's network channel, {@code esoterra_depths:lava}: the server tells each client where the lava cycle is, so
  * the client can play the warning signs without asking again every tick (the deep world's terrain exists only on the
  * server, so the heights come along too), and when a quake or an eruption starts, holds and ends and when ceiling rock
  * is about to fall, so the client plays it out (0.9.0). Every message goes to the client only, is handled on its main

@@ -4,7 +4,7 @@ import com.explorationremix.rune.engine.Limits;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
- * The rune settings: {@code serverconfig/explorationremix-runes.toml} in each world, sent to every client that joins
+ * The rune settings: {@code serverconfig/esoterra_depths-runes.toml} in each world, sent to every client that joins
  * (so the rune screen reads rows with the server's limits). Every limit fails in a way the player can see.
  */
 public final class RuneConfig {

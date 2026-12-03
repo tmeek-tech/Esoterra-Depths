@@ -20,12 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * No layered stone bands in the Nether (0.33.9; Taran, 2026-12-02: "Can you actually just remove the layered stone
- * bands?"), and no quartz veins of the mod's own: they moved to Progression Remix in 0.36.2 (Taran, 2026-12-03: "Can you
+ * bands?"), and no quartz veins of the mod's own: they moved to Esoterra: Core in 0.36.2 (Taran, 2026-12-03: "Can you
  * move the nether quartz veins to the Progression Remix mod and add crimsite nether quartz?"), which draws them and takes
  * vanilla's scattered quartz out, so this mod leaves the scattered quartz alone.
  */
 class NetherBandsTest {
-    private static final Path DATA = Path.of("src/main/resources/data/explorationremix");
+    private static final Path DATA = Path.of("src/main/resources/data/esoterra_depths");
 
     private static JsonObject json(Path p) throws IOException {
         return JsonParser.parseString(Files.readString(p)).getAsJsonObject();
@@ -34,9 +34,9 @@ class NetherBandsTest {
     @Test
     void createsBandsOutOfTheNether() throws IOException {
         // the modifier, under its own name since 0.36.2, takes Create's Nether bands out
-        assertEquals("explorationremix:nether_bands", json(DATA.resolve("forge/biome_modifier/nether_bands.json")).get("type").getAsString());
+        assertEquals("esoterra_depths:nether_bands", json(DATA.resolve("forge/biome_modifier/nether_bands.json")).get("type").getAsString());
         assertTrue(NetherBandsModifier.removed(new ResourceLocation("create", "striated_ores_nether")));
-        // and nothing else: vanilla's scattered quartz is Progression Remix's to take out, the rest of the Nether's ores
+        // and nothing else: vanilla's scattered quartz is Esoterra: Core's to take out, the rest of the Nether's ores
         // and Create's overworld bands stay
         for (String[] keep : new String[][]{{"minecraft", "ore_quartz_nether"}, {"minecraft", "ore_quartz_deltas"},
                 {"minecraft", "ore_gold_nether"}, {"minecraft", "ore_debris_small"}, {"create", "striated_ores_overworld"}})
@@ -65,7 +65,7 @@ class NetherBandsTest {
         try (Stream<Path> modifiers = Files.list(DATA.resolve("forge/biome_modifier"))) {
             for (Path m : (Iterable<Path>) modifiers::iterator) {
                 String text = Files.readString(m);
-                assertFalse(text.contains("ore_quartz") || text.contains("nether_quartz"), m + " should leave the Nether's quartz to Progression Remix");
+                assertFalse(text.contains("ore_quartz") || text.contains("nether_quartz"), m + " should leave the Nether's quartz to Esoterra: Core");
             }
         }
     }
@@ -78,7 +78,7 @@ class NetherBandsTest {
     void noBandsByDefaultAndNoQuartzKeys() {
         // Create's bands stay out unless asked for, under a key of their own: 0.33.3's "bands" (the mod's lenses, on by
         // default) is gone, so Forge drops it from a player's file and an old "bands = true" brings nothing back; the
-        // veins' keys went with them to Progression Remix, which has none
+        // veins' keys went with them to Esoterra: Core, which has none
         UnmodifiableConfig spec = ERConfig.SPEC.getSpec();
         assertEquals(false, defaultOf(spec, "nether.createBands"));
         assertNull(spec.get("nether.bands"));

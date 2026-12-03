@@ -1,0 +1,12 @@
+{
+  "feature": "esoterra_depths:rootvaults/tree_roots",
+  "placement": [
+    {
+      "type": "esoterra_depths:under_trees",
+      "chance": 0.7
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

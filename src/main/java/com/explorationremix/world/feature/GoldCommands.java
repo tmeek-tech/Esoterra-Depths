@@ -30,14 +30,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix gold: where gold lies above the first band (0.28.7; operators only). Reads loaded chunks only, so it never
+ * /depths gold: where gold lies above the first band (0.28.7; operators only). Reads loaded chunks only, so it never
  * makes a chunk.
  * <ul>
- *     <li>{@code /remix gold [radius]}: the gold in the loaded chunks within that many chunks (8 if not given), and how
+ *     <li>{@code /depths gold [radius]}: the gold in the loaded chunks within that many chunks (8 if not given), and how
  *     many of them are badlands: Native Gold (vanilla's gold ores; how many, in how many chunks, its rows, the nearest),
- *     Minecraft Remix's gold quartz above the first band (none in ground made since 0.28.7; how much of it under
+ *     Esoterra: Core's gold quartz above the first band (none in ground made since 0.28.7; how much of it under
  *     badlands) and under it; and what the two passes did since the game started</li>
- *     <li>{@code /remix gold tp [n]}: takes you to look at the n-th nearest cluster of Native Gold showing in a wall
+ *     <li>{@code /depths gold tp [n]}: takes you to look at the n-th nearest cluster of Native Gold showing in a wall
  *     (1 if not given), within reach, so the block under the cross is one of its ores</li>
  * </ul>
  */

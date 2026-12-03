@@ -1,0 +1,29 @@
+{
+  "feature": "esoterra_depths:rootvaults/ivy",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 24
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:layer_range",
+      "layer": "upper",
+      "inset": 2,
+      "above_water": false,
+      "focus": "grottos"
+    },
+    {
+      "type": "esoterra_depths:rootvaults_look",
+      "looks": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -26,15 +26,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix groups: looking at vanilla's hostile mobs in groups while testing (operators only).
+ * /depths groups: looking at vanilla's hostile mobs in groups while testing (operators only).
  * <ul>
- *     <li>{@code /remix groups list [radius]}: the groups with a member within radius (96) of you, each with its leader
+ *     <li>{@code /depths groups list [radius]}: the groups with a member within radius (96) of you, each with its leader
  *     and how far each member is from it</li>
- *     <li>{@code /remix groups here}: the home of the ground under you, of the cave you stand in and of the water you
+ *     <li>{@code /depths groups here}: the home of the ground under you, of the cave you stand in and of the water you
  *     are in, the groups of each home round you, the endermen round you, and whether monsters may come out</li>
- *     <li>{@code /remix groups spawn <kind>}: a group of that kind near you, at the first place of its home that takes
+ *     <li>{@code /depths groups spawn <kind>}: a group of that kind near you, at the first place of its home that takes
  *     it (dark enough, room, at least 24 blocks off), whatever the counts</li>
- *     <li>{@code /remix groups stats}: what the spawner has done since the server started</li>
+ *     <li>{@code /depths groups stats}: what the spawner has done since the server started</li>
  * </ul>
  */
 public final class MobGroupCommands {

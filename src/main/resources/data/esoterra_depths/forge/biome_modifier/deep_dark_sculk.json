@@ -1,0 +1,9 @@
+{
+  "type": "forge:add_features",
+  "biomes": "minecraft:deep_dark",
+  "features": [
+    "esoterra_depths:deep_dark/sculk_vein",
+    "esoterra_depths:deep_dark/sculk_patch"
+  ],
+  "step": "underground_decoration"
+}

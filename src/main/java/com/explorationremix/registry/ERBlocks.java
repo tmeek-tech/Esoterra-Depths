@@ -246,7 +246,7 @@ public final class ERBlocks {
 
     // =========================================================================================== 0.5: the lifeless Galleries
     // Nothing grows in the Basalt Galleries (since 0.5 the bottom layer, under the Wasteland): their light and their climbs
-    // come from rock. Neither block is a plant (gen_data.NOT_PLANTS), so /remix census counts neither as growth.
+    // come from rock. Neither block is a plant (gen_data.NOT_PLANTS), so /depths census counts neither as growth.
     /**
      * Basalt with a crack in it that still glows from the heat under it: the light of the lower Galleries' halls, high
      * ground, Caldera, Causeway and Basalt Rifts where no lava reaches (Palette, 0.22.9). Since 0.22.9 it is basalt up
@@ -336,7 +336,7 @@ public final class ERBlocks {
 
     // (0.28.8: the cinder chain, which 0.5's climbs of the Galleries and the Wasteland's refuges hung and no world has
     // made since 0.8.0, left the game with the sage bush and grotto ivy; ERRemaps lets old worlds' go quietly.)
-    // (The Galleries' invisible lava glow, explorationremix:glow, left the game in 0.22.4, Taran: "remove the invisible
+    // (The Galleries' invisible lava glow, esoterra_depths:glow, left the game in 0.22.4, Taran: "remove the invisible
     // light sources"; ERRemaps turns old worlds' into air.)
 
     // =========================================================================================== Upper Caves rework
