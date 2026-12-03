@@ -469,7 +469,7 @@ vanilla's fights back; `archers` sets how many shoot at once, 0 for all at will)
 
 ## Players
 
-**Their bodies** (0.35.6). A player who dies falls as a ragdoll, as the monsters do, and lies where they come to rest
+**Their bodies** (0.35.9). A player who dies falls as a ragdoll, as the monsters do, and lies where they come to rest
 as a body that keeps everything they dropped: laid out as their inventory was (armour along the top row, the hotbar on
 the fifth), wearing their armour, holding what was in their hands, with the arrows still in it. It stays until it is
 looted, takes no harm and never despawns; twenty minutes of the world's time after the death it is bones (its look
@@ -479,7 +479,7 @@ view pulls back from your eyes to watch your body fall and stays on it, turning 
 may loot a body, when it turns to bones, the experience and an empty body are in `explorationremix-world.toml`
 (`[bodies]`); the ragdoll and the death view in `explorationremix-client.toml` (`playerRagdolls`, `deathView`).
 
-**Their moves in third person** (0.35.6: yourself in F5 and everyone else, never your own first-person view). Players
+**Their moves in third person** (0.35.9: yourself in F5 and everyone else, never your own first-person view). Players
 move as the monsters' bodies do: they lean into their walk (more at a sprint) and into their turns, their weight rolls
 onto the leg they stand on and their arms swing a beat behind their steps. They climb ladders and vines hand over hand,
 legs stepping in turn, hands holding still when they stop; food goes to the mouth in bites and a drink is tipped back

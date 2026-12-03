@@ -555,7 +555,7 @@ public final class DevShots {
                 if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.player.closeContainer();
                 else if (mc.screen != null) mc.setScreen(null);
             }
-            // "! respawn" (0.35.6): a dead tester presses the death screen's Respawn (the server's answer closes the screen)
+            // "! respawn" (0.35.9): a dead tester presses the death screen's Respawn (the server's answer closes the screen)
             case "respawn" -> {
                 if (mc.player != null && mc.player.isDeadOrDying()) mc.player.respawn();
             }
