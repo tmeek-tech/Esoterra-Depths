@@ -179,6 +179,17 @@ public final class ERSounds {
     /** 0.34.2: a creature's runes bursting out of its body as it dies (rune.loot.FreedDrops). */
     public static final RegistryObject<SoundEvent> RUNE_RELEASE = register("rune_stone.release");
 
+    /**
+     * Skyward, the tool rune that lifts its holder to the surface (0.35.9, rune.tool.Skyward; tools/synth_skyward_sounds.py
+     * makes them): the hum of the light gathering while use is held (looped, rising with the hold, played by each game for
+     * the holders it sees), the rush up through the rock where they stood, their arrival on the surface, and the light
+     * falling away when the hold breaks.
+     */
+    public static final RegistryObject<SoundEvent> SKYWARD_GATHER = register("skyward.gather");
+    public static final RegistryObject<SoundEvent> SKYWARD_RISE = register("skyward.rise");
+    public static final RegistryObject<SoundEvent> SKYWARD_ARRIVE = register("skyward.arrive");
+    public static final RegistryObject<SoundEvent> SKYWARD_FIZZLE = register("skyward.fizzle");
+
     // 0.23.8: vanilla's hostile mobs' tells (combat.foes): the rush of a blow drawn back, under each mob's own voice, and
     // a skeleton's bowstring creaking the last bit back before it lets go
     public static final RegistryObject<SoundEvent> FOE_WINDUP = register("foe.windup");

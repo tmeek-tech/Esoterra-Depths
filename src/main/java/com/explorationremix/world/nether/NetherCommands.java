@@ -84,7 +84,7 @@ public final class NetherCommands {
         // Terrain Slabs' grey gravel slab, which should lie nowhere in the Nether's biomes (air without the mod: never counted)
         Block gravelSlab = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("terrain_slabs", "gravel_slab"));
         if (gravelSlab == Blocks.AIR) gravelSlab = null;
-        // 0.35.5: the nether gravel slab, and how many of those bear Terrain Slabs' mark of a slab its generation laid
+        // 0.36.1: the nether gravel slab, and how many of those bear Terrain Slabs' mark of a slab its generation laid
         Block redSlab = com.explorationremix.registry.ERBlocks.NETHER_GRAVEL_SLAB.get();
         net.minecraft.world.level.block.state.properties.BooleanProperty laid = TerrainSlabsCompat.laidMark(redSlab);
         int chunks = 0, crimsite = 0, quartz = 0, bandStone = 0, netherGravel = 0, gravel = 0, gravelSlabs = 0, redSlabs = 0, laidSlabs = 0;

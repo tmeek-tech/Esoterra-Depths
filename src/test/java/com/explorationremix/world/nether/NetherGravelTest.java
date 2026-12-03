@@ -85,7 +85,7 @@ class NetherGravelTest {
             assertTrue(channel(reds[i], 16) > 1.5 * channel(reds[i], 8) && channel(reds[i], 16) > 1.5 * channel(reds[i], 0), "not red: " + Integer.toHexString(reds[i]));
             if (i > 0) assertTrue(channel(reds[i], 16) >= channel(reds[i - 1], 16), "lighter gravel drawn darker at " + i);
         }
-        // its average over the block (gravel's pixels) is netherrack's red a shade lighter (0.35.5, Taran's look card: "C A
+        // its average over the block (gravel's pixels) is netherrack's red a shade lighter (0.36.1, Taran's look card: "C A
         // shade lighter"): each channel up from netherrack's by a step, none by more than a shade, the red most; and its
         // falling dust is that average
         int avg = 0;
@@ -142,7 +142,7 @@ class NetherGravelTest {
 
     @Test
     void itsSlabIsHalfOfItAndMadeOfThree() throws IOException {
-        // 0.35.5 (Taran's Terrain Slabs card: "A nether gravel slab of its own"): vanilla's slab models in the same
+        // 0.36.1 (Taran's Terrain Slabs card: "A nether gravel slab of its own"): vanilla's slab models in the same
         // recoloured gravel, the double slab drawn as the block, the item as the bottom slab
         String slab = ID + "_slab";
         JsonObject variants = json("assets/explorationremix/blockstates/nether_gravel_slab.json").getAsJsonObject("variants");

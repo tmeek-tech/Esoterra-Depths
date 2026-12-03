@@ -98,7 +98,9 @@
     "client.ragdoll.RagdollDolphinItemMixin",
     "client.ragdoll.RagdollPandaItemMixin",
     "client.ragdoll.RagdollFoxItemMixin",
-    "client.ragdoll.RagdollMushroomMixin"
+    "client.ragdoll.RagdollMushroomMixin",
+    "client.ragdoll.RagdollElytraMixin",
+    "client.ragdoll.RagdollCapeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

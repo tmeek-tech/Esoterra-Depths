@@ -21,11 +21,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * The enchanting table's rune view takes the camera (RuneTableView): once the game has set it up for the frame, the
  * view eases it to above the table. Seen from its own eyes, so the player's body is never drawn in the way.
  *
+ * <p>2026-12-03: as its player dies the death view (DeathView) eases it out to watch their body, drawn from outside.
+ *
  * <p>0.21.6: a camera under the surface of the Basalt Galleries' lava plane ({@link LavaPlane}, no blocks under it) is
  * in lava, with the game's lava fog, the way the game asks of lava blocks: any of the near plane's points under it.
  */
 @Mixin(Camera.class)
-public abstract class CameraMixin implements RuneTableView.Placeable {
+public abstract class CameraMixin implements RuneTableView.Placeable, com.explorationremix.client.ragdoll.DeathView.Placeable {
     @Shadow
     private boolean detached;
 
@@ -42,9 +44,18 @@ public abstract class CameraMixin implements RuneTableView.Placeable {
         detached = false;
     }
 
+    @Override
+    public void explorationremix$placeOutside(Vec3 at, float yaw, float pitch, boolean drawn) {
+        setRotation(yaw, pitch);
+        setPosition(at);
+        detached = drawn;
+    }
+
     @Inject(method = "setup", at = @At("TAIL"))
     private void explorationremix$tableView(BlockGetter level, Entity entity, boolean thirdPerson, boolean mirrored, float partialTick, CallbackInfo ci) {
         RuneTableView.camera((Camera) (Object) this, partialTick);
+        // 2026-12-03: a dead player's view on their body (client.ragdoll.DeathView)
+        com.explorationremix.client.ragdoll.DeathView.camera((Camera) (Object) this, partialTick);
     }
 
     @Inject(method = "getFluidInCamera", at = @At("HEAD"), cancellable = true)

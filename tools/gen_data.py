@@ -300,7 +300,7 @@ BLOCKS = {
     # netherrack does (tag infiniburn_overworld) and drops as gravel does (option drops "gravel": flint now and then).
     # The Nether's world generation makes it wherever it made gravel (world.nether.NetherGravel).
     "nether_gravel": ("Nether Gravel", "cube", {"texture": nether_gravel.SPRITE, "drops": "gravel"}),
-    # 0.35.5 (Taran's Terrain Slabs card: "A nether gravel slab of its own"): half a block of it that falls as gravel
+    # 0.36.1 (Taran's Terrain Slabs card: "A nether gravel slab of its own"): half a block of it that falls as gravel
     # falls and burns forever as the block does, six from three blocks in a row as Terrain Slabs' gravel slab is made;
     # the pack's Terrain Slabs lays it on nether gravel's steps as it lays its gravel slab on gravel's
     # (block.NetherGravelSlabBlock). Laid, it drops as Terrain Slabs' gravel slab does (option drops "gravel_slab").
@@ -358,7 +358,7 @@ BLOCK_TAGS = {
     # 0.34.6: nether gravel is dug as gravel is, burns forever as netherrack does (a fire on it never goes out, in every
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
-    # (0.35.5: its slab too, which is a slab to the game as Terrain Slabs' gravel slab is)
+    # (0.36.1: its slab too, which is a slab to the game as Terrain Slabs' gravel slab is)
     ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab"],
     ("minecraft", "infiniburn_overworld"): ["nether_gravel", "nether_gravel_slab"],
     ("minecraft", "enderman_holdable"): ["nether_gravel"],
@@ -924,7 +924,7 @@ def gravel_loot(bid):
 
 
 def gravel_slab_loot(bid, full):
-    """A falling slab's drops (0.35.5, the nether gravel slab), as Terrain Slabs' gravel slab drops, two for a double
+    """A falling slab's drops (0.36.1, the nether gravel slab), as Terrain Slabs' gravel slab drops, two for a double
     slab: itself to Silk Touch; a slab Terrain Slabs laid (its "generated" mark) drops as the full block does, flint one
     time in ten (Fortune: one in seven, one in four, always) or else the block; any other, one a player made, drops
     itself, as vanilla's slabs do (Terrain Slabs' own drops nothing there without Silk Touch). An explosion takes most."""
@@ -1253,7 +1253,7 @@ def block_assets():
                                    for f, turn in FACE4.items() for h in ("lower", "upper")}}
             drop = opts["drop"]
         elif kind == "slab":
-            # 0.35.5: vanilla's slab models drawn with one texture all round (option texture), the double slab drawn as
+            # 0.36.1: vanilla's slab models drawn with one texture all round (option texture), the double slab drawn as
             # the full block (option full), as vanilla's slabs are
             tex = opts["texture"]
             faces = {"bottom": tex, "top": tex, "side": tex}
@@ -1348,7 +1348,7 @@ def sapphire_items():
 
 
 # =============================================================================================== nether gravel slab
-# 0.35.5: three nether gravel in a row make six slabs, as three gravel make six of Terrain Slabs' gravel slabs (the
+# 0.36.1: three nether gravel in a row make six slabs, as three gravel make six of Terrain Slabs' gravel slabs (the
 # advancement puts the recipe in the recipe book once nether gravel is held, as vanilla's do for its slabs).
 def nether_gravel_items():
     full, slab = f"{MOD}:nether_gravel", f"{MOD}:nether_gravel_slab"
@@ -1380,7 +1380,7 @@ def tags():
     tag(MOD, "blocks", "plants", [f"{MOD}:{b}" for b in BLOCKS if b not in NOT_PLANTS] + VANILLA_PLANTS)
     # 0.34.6: nether gravel is gravel to recipes that take any (forge:gravel), as its block is
     tag("forge", "items", "gravel", [f"{MOD}:nether_gravel"])
-    # 0.35.5: its slab is a slab to recipes and other mods, as its block is
+    # 0.36.1: its slab is a slab to recipes and other mods, as its block is
     tag("minecraft", "items", "slabs", [f"{MOD}:nether_gravel_slab"])
 
 
@@ -1491,7 +1491,14 @@ def creature_data():
 
 
 # Entities that are not creatures (creatures.py names those): 0.5.1's lava bomb, thrown by the Caldera's eruptions.
-ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune", "ground_heave": "Heaving Ground"}
+ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune", "ground_heave": "Heaving Ground", "player_body": "Body"}
+
+# 2026-12-03: a dead player's body (entity.body.PlayerBody): its name as a chest's title, and the word a looter gets
+# when only its owner may open it (bodies.whoLoots OWNER)
+BODY_NAMES = {
+    f"entity.{MOD}.player_body.named": "%s's Body",
+    f"{MOD}.body.not_yours": "Only %s can open this body",
+}
 
 
 def lang(extra):
@@ -1594,7 +1601,7 @@ def main():
     # 0.27.2: the crystals recoloured from vanilla's amethyst, and the sapphire shard
     amethyst_looks.write_all(RES, write, extra=[nether_gravel.SOURCE])
     names.update(sapphire_items())
-    # 0.35.5: the nether gravel slab's recipe
+    # 0.36.1: the nether gravel slab's recipe
     nether_gravel_items()
     # 0.23.1: the rune stones, a hidden block in each layer that frees runes when broken (rune_stones.py)
     names.update(rune_stones.write_all(RES, write))
@@ -1614,6 +1621,7 @@ def main():
     # the zombies' and skeletons' looks, four each (textures/entity/undead, undead_looks.py)
     undead_looks.write_all(ASSETS)
     names.update({f"entity.{MOD}.{e}": n for e, n in ENTITY_NAMES.items()})
+    names.update(BODY_NAMES)
     creature_data()
     ruin_loot()
     particles()

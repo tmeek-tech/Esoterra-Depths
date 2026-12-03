@@ -33,8 +33,9 @@ public abstract class RagdollEntityRendererMixin<T extends Entity> {
 
     @Inject(method = "getPackedLightCoords", at = @At("HEAD"), cancellable = true)
     private void er$ragdollLight(T entity, float partialTicks, CallbackInfoReturnable<Integer> cir) {
-        if (!(entity instanceof LivingEntity le)) return;
-        List<BlockPos> probes = Ragdolls.lightProbes(le, partialTicks);
+        // a mob's body, or a dead player's (lit by where its pieces lie, not where its box is)
+        List<BlockPos> probes = entity instanceof LivingEntity le ? Ragdolls.lightProbes(le, partialTicks)
+                : com.explorationremix.client.ragdoll.PlayerBodies.lightProbes(entity, partialTicks);
         if (probes == null || probes.isEmpty()) return;
         int block = 0, sky = 0;
         for (BlockPos p : probes) {

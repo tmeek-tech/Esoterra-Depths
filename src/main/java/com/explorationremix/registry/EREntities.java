@@ -16,13 +16,17 @@ import com.explorationremix.creature.SkeinEntity;
 import com.explorationremix.creature.StiltMantisEntity;
 import com.explorationremix.entity.GroundHeave;
 import com.explorationremix.entity.LavaBomb;
+import com.explorationremix.entity.body.BodyMenu;
+import com.explorationremix.entity.body.PlayerBody;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -37,6 +41,7 @@ import net.minecraftforge.registries.RegistryObject;
 public final class EREntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ExplorationRemix.MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ExplorationRemix.MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, ExplorationRemix.MOD_ID);
 
     private EREntities() {}
 
@@ -187,6 +192,19 @@ public final class EREntities {
     public static final RegistryObject<EntityType<GroundHeave>> GROUND_HEAVE = ENTITIES.register("ground_heave", () ->
             EntityType.Builder.<GroundHeave>of(GroundHeave::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(4)
                     .fireImmune().noSave().noSummon().build(ExplorationRemix.MOD_ID + ":ground_heave"));
+
+    /**
+     * A dead player's body (2026-12-03, entity.body.PlayerBody): it holds what they dropped until it's looted and turns
+     * to bones after 20 minutes. No mob (MISC: no cap, no attributes, it never despawns); its box is where its ragdoll
+     * lies on each game (what a right click finds). Clients track it from eight chunks off; it moves only when a game
+     * tells where its ragdoll came to rest, so its place is sent no more than four times a second.
+     */
+    public static final RegistryObject<EntityType<PlayerBody>> PLAYER_BODY = ENTITIES.register("player_body", () ->
+            EntityType.Builder.<PlayerBody>of(PlayerBody::new, MobCategory.MISC).sized(1.0F, 0.5F).clientTrackingRange(8).updateInterval(5)
+                    .fireImmune().noSummon().build(ExplorationRemix.MOD_ID + ":player_body"));
+
+    /** Its six rows of nine, laid out as the inventory was (entity.body.BodyLayout): things can be taken out, never put in. */
+    public static final RegistryObject<MenuType<BodyMenu>> BODY_MENU = MENUS.register("player_body", () -> IForgeMenuType.create((id, inv, buf) -> BodyMenu.client(id, inv)));
 
     public static void onAttributes(EntityAttributeCreationEvent e) {
         e.put(MOSSBACK.get(), MossbackEntity.attributes().build());

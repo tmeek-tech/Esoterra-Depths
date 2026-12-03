@@ -1,6 +1,7 @@
 package com.explorationremix.mixin.client;
 
 import com.explorationremix.client.foes.FoePoses;
+import com.explorationremix.client.player.PlayerMotion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -13,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Vanilla's hostile mobs posed for their moves (0.23.8, client.foes): their parts once vanilla has set them up for the
- * draw (the layers that copy them, armour and held items, follow), and their whole body once it has been turned to
- * face its way.
+ * Vanilla's hostile mobs posed for their moves (0.23.8, client.foes), and players for theirs (2026-12-03,
+ * client.player.PlayerMotion): their parts once vanilla has set them up for the draw (the layers that copy them, armour
+ * and held items, follow), and their whole body once it has been turned to face its way.
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class FoeRenderMixin {
@@ -27,10 +28,12 @@ public abstract class FoeRenderMixin {
     private void er$foeParts(LivingEntity entity, float yaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int light,
                              CallbackInfo ci) {
         FoePoses.parts(entity, model, partialTicks);
+        PlayerMotion.parts(entity, model, partialTicks);
     }
 
     @Inject(method = "setupRotations", at = @At("TAIL"))
     private void er$foeBody(LivingEntity entity, PoseStack poseStack, float bob, float bodyYaw, float partialTicks, CallbackInfo ci) {
         FoePoses.body(entity, poseStack, partialTicks);
+        PlayerMotion.body(entity, poseStack, partialTicks);
     }
 }

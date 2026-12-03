@@ -71,7 +71,7 @@ LOOKS = {
     # B (recommended, built in 0.34.6): the same reds with dark gaps between the pebbles, as gravel reads, the tops a
     # little brighter
     "dark_gaps": reds(31, 88, gaps=("#2C0D0E", "#45161A")),
-    # C (Taran's pick, 3 Dec 2026, built in 0.35.5): a step lighter than netherrack, so beaches stand out from the rock
+    # C (Taran's pick, 3 Dec 2026, built in 0.36.1): a step lighter than netherrack, so beaches stand out from the rock
     # round them; its average is #6D2F2F (netherrack's #622626), the falling dust's colour (block.NetherGravelBlock)
     "lighter": reds(36, 92),
 }

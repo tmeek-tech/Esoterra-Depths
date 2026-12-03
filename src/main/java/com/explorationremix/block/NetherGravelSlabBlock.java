@@ -27,7 +27,7 @@ import net.minecraft.world.level.material.Fluids;
 import java.util.function.Supplier;
 
 /**
- * 0.35.5, the nether gravel slab (Taran's Terrain Slabs card: "A nether gravel slab of its own"): half a block of nether
+ * 0.36.1, the nether gravel slab (Taran's Terrain Slabs card: "A nether gravel slab of its own"): half a block of nether
  * gravel that falls as gravel falls and burns forever as the block does (it is in {@code minecraft:infiniburn_overworld}
  * too). Three nether gravel in a row make six, as three gravel make six of Terrain Slabs' gravel slabs, and the pack's
  * Terrain Slabs lays it on nether gravel's steps as it lays its gravel slab on gravel's.

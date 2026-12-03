@@ -5,14 +5,14 @@ package com.explorationremix.client.foes;
  * damped less than fully, so a body part that is flung somewhere carries on past it and settles back, as flesh does.
  * Stepped in short steps, so a long frame never throws it off.
  */
-final class FoeSpring {
-    float x, v;
+public final class FoeSpring {
+    public float x, v;
     private boolean set;
 
-    boolean set() { return set; }
+    public boolean set() { return set; }
 
     /** Puts it at {@code at}, still. */
-    void snap(float at) {
+    public void snap(float at) {
         x = at;
         v = 0.0F;
         set = true;
@@ -23,7 +23,7 @@ final class FoeSpring {
      * damped by {@code z} (1: it just doesn't overshoot; under 1 it swings past and back). Unset, it starts at the
      * target.
      */
-    float step(float target, float dt, float w, float z) {
+    public float step(float target, float dt, float w, float z) {
         if (!set) {
             snap(target);
             return x;
@@ -40,7 +40,7 @@ final class FoeSpring {
     }
 
     /** A shove: its speed changes by {@code dv} a tick at once (a blow landing). */
-    void kick(float dv) {
+    public void kick(float dv) {
         if (set) v += dv;
     }
 }

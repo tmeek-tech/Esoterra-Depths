@@ -379,7 +379,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 ## The Nether
 
 * **Nether gravel** (0.34.6): the Nether's gravel is nether gravel, vanilla's gravel in netherrack's reds. The game
-  recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel; since 0.35.5
+  recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel; since 0.36.1
   its reds are a shade lighter than netherrack's (an average of #6D2F2F to netherrack's #622626), so the beaches stand
   out from the rock round them. It falls like gravel and sounds like gravel; a fire lit on it burns forever as on
   netherrack (in every dimension); it is dug with a shovel and drops flint one time in ten, more with Fortune, as gravel
@@ -390,7 +390,7 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   made before keep their gravel, and gravel a player places stays gravel. The biomes are the tag
   `explorationremix:nether_gravel` (every Nether biome); `gravel` under `nether` in `explorationremix-world.toml` turns
   it off.
-* **Nether gravel slab** (0.35.5): half a block of nether gravel that falls as gravel falls (a top slab lands as a
+* **Nether gravel slab** (0.36.1): half a block of nether gravel that falls as gravel falls (a top slab lands as a
   bottom one) and burns forever as the block does (a fire on a double or top slab never goes out); three nether gravel
   in a row make six. Terrain Slabs lays it on nether gravel's steps as it lays its gravel slab on gravel's: on the
   beaches' steps, under nether gravel ceilings, and on the blobs where it turns the netherrack slabs beside an ore of
@@ -477,6 +477,27 @@ unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own cr
 strike at once are in `explorationremix-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
 vanilla's fights back; `archers` sets how many shoot at once, 0 for all at will), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
 
+## Players
+
+**Their bodies** (0.36.0). A player who dies falls as a ragdoll, as the monsters do, and lies where they come to rest
+as a body that keeps everything they dropped: laid out as their inventory was (armour along the top row, the hotbar on
+the fifth), wearing their armour, holding what was in their hands, with the arrows still in it. It stays until it is
+looted, takes no harm and never despawns; twenty minutes of the world's time after the death it is bones (its look
+only: no skeleton comes), and once emptied it crumbles away. A right click opens it like a big chest (things can only be
+taken out); a sneak right click takes everything at once, each thing back into the slot it came from. As you die the
+view pulls back from your eyes to watch your body fall and stays on it, turning slowly round it, until you respawn. Who
+may loot a body, when it turns to bones, the experience and an empty body are in `explorationremix-world.toml`
+(`[bodies]`); the ragdoll and the death view in `explorationremix-client.toml` (`playerRagdolls`, `deathView`).
+
+**Their moves in third person** (0.36.0: yourself in F5 and everyone else, never your own first-person view). Players
+move as the monsters' bodies do: they lean into their walk (more at a sprint) and into their turns, their weight rolls
+onto the leg they stand on and their arms swing a beat behind their steps. They climb ladders and vines hand over hand,
+legs stepping in turn, hands holding still when they stop; food goes to the mouth in bites and a drink is tipped back
+with the head; a drop of more than a block and a quarter lands in a crouch as deep as the drop was long; in a fall the
+arms go out for balance and wave on a long one; standing still they breathe and shift their weight from foot to foot;
+a blow jolts them away from where it came from. Each move can be turned off, and all of them made bigger or subtler, in
+`explorationremix-client.toml` (`[players]`).
+
 ## Health coming back
 
 A player's health comes back once they have gone 5 seconds unhurt, two hearts a second, so it takes a run of blows close
@@ -512,11 +533,19 @@ and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody
   Wind, Steadfast; leggings: Stride, Climb, Swim; boots: Leap, Feather, Frost Walk) and two collect sockets. A collect
   rune (Mend, Vigor, Fleet, Thirst, Ward, Wisdom) does nothing alone: on three pieces its set wakes, on all four it is
   full, and the action bar says so.
-* **Tools** have one socket: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch).
+* **Tools** have one socket: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch), or **Skyward**
+  (0.35.9, first found in the Upper Caves): hold use with the tool for six seconds to rise up through the rock to
+  the surface straight above you (over water, the nearest dry ground within 64 blocks, else afloat on it). The tool
+  goes up to the sky as light gathers round you over a rising hum, a ring round the crosshair fills, and you come up in
+  a flash and a wash of light blue. A hit, letting go or taking another item breaks it (the light falls away). It does
+  not start under the open sky or in the Nether, and falls away at the end if there is nowhere to stand above. Use does
+  what it always did first: stripping a log, tilling, a shield or food in the other hand.
 * **Looks**: a weapon's active rune lays its own pattern of light over it, close round the blade, its sides included,
   and in light blue (an element passive tints it towards its own colour), while it has the energy to cast; when it is
-  ready again a bright band sweeps from the hand to the tip with a soft note. An armor effect rune gives its piece a look
-  of its own, and a woken collect set rises over its pieces as a band of light in the set's colour.
+  ready again a bright band sweeps from the hand to the tip with a soft note. A tool with a tool rune, and a weapon with
+  a passive rune but no active one (bows too), wear a softer glow breathing slowly, about half as bright, in light blue
+  or its element's tint (0.35.9). An armor effect rune gives its piece a look of its own, and a woken collect set rises
+  over its pieces as a band of light in the set's colour.
 
 The creative tab **Runes** holds every rune. Limits and who runes may touch (other players only with
 `runesHurtPlayers` on) are in the server config `explorationremix-runes.toml`.
@@ -547,6 +576,14 @@ as hard again after a fall of about eight blocks, with the same 2-second cooldow
 strength (vanilla's charge bar is gone for these weapons). A strong attack that lands while a Mossback or a Skein
 rears to strike stops the strike and leaves it reeling. Marks under the crosshair show the chain and the cooldown. A
 press on a block the weapon is meant for (an axe on wood, a sword on a cobweb) with nothing in reach mines it as ever.
+
+**Through plants** (0.35.8): a sword or an axe swings through grass, flowers, ferns, crops, saplings, mushrooms,
+vines, lichen, hanging roots and kelp (the caves' own plants and other mods' too) instead of cutting them, so a press
+at a mob walking up behind them is always a swing, and the blow goes on through to it. Sneak and press to cut a plant.
+Plants you can stand on or bump into (a lily pad, an azalea, the dripleaf's leaf, bamboo) stop a blade as rock does,
+and a press still clears a cobweb. The plants a blade passes through throw off a few bits of leaf the way it went, with
+a soft rustle, and stay whole: your swings, other players' and armed mobs', and an axe slam's ring. Both can be turned
+off in the client settings (`swingThroughPlants`, `plantRustle`).
 
 A sword **guards** on right click (when the other hand's own use, a shield or food, doesn't take the click): a guard
 takes two thirds off a blow from the front and halves its push, and blocks arrows from the front. Raised just before a

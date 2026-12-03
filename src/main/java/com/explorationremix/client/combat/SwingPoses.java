@@ -22,9 +22,20 @@ import javax.annotation.Nullable;
 public final class SwingPoses {
     private SwingPoses() {}
 
+    /** Whether player {@code p}'s arms are posed by a timed swing, a guard or a raised Skyward tool now (their other moves leave the arms be). */
+    public static boolean busy(Player p) {
+        if (GuardClient.guarding(p)) return true;
+        // a Skyward tool raised to the sky poses the arm and is held still (0.35.9)
+        if (com.explorationremix.client.rune.skyward.SkywardPose.raising(p)) return true;
+        SwingClient.Swing s = SwingClient.swing(p.getId());
+        return s != null && !s.over(SwingClient.now(Minecraft.getInstance().getFrameTime()));
+    }
+
     /** After vanilla's own setupAnim on {@code m} for {@code e}. */
     public static void apply(HumanoidModel<?> m, LivingEntity e) {
         if (!(e instanceof Player p) || e.isPassenger() || e.isFallFlying() || e.isSwimming()) return;
+        // a Skyward tool raised to the sky (0.35.9)
+        if (com.explorationremix.client.rune.skyward.SkywardPose.pose(m, p)) return;
         float now = SwingClient.now(Minecraft.getInstance().getFrameTime());
         if (GuardClient.guarding(p)) {
             guard(m, p, now);
@@ -174,6 +185,8 @@ public final class SwingPoses {
      */
     public static void grip(LivingEntity e, HumanoidArm arm, float armX, float[] out) {
         out[0] = out[1] = out[2] = 0.0F;
+        if (e instanceof Player sky && !e.isPassenger() && !e.isFallFlying() && !e.isSwimming()
+                && com.explorationremix.client.rune.skyward.SkywardPose.grip(sky, arm, out)) return;
         if (!(e instanceof Player p) || arm != p.getMainArm() || e.isPassenger() || e.isFallFlying() || e.isSwimming()) return;
         float now = SwingClient.now(Minecraft.getInstance().getFrameTime());
         if (GuardClient.guarding(p)) {

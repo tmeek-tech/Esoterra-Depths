@@ -64,7 +64,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *     before), so the pools stay full to the rim and no laid slab touches the oil.</li>
  * </ul>
  *
- * <p>Nether gravel (0.34.6) has a slab of its own since 0.35.5, Terrain Slabs' own falling slab made of it
+ * <p>Nether gravel (0.34.6) has a slab of its own since 0.36.1, Terrain Slabs' own falling slab made of it
  * ({@link #fallingSlab}), which {@link #mapSlab} hands Terrain Slabs as the slab of nether gravel: it lays it on nether
  * gravel's steps and turns the slabs beside an ore of it into it, as it does for gravel. Gravel a feature writes where it
  * becomes nether gravel turns the slabs beside it into that slab, and {@code NetherGravel} turns any gravel slab left on
@@ -190,7 +190,7 @@ public final class TerrainSlabsCompat {
     }
 
     /**
-     * 0.35.5: Terrain Slabs' falling slab made of the given block, with the given properties (the nether gravel slab, as
+     * 0.36.1: Terrain Slabs' falling slab made of the given block, with the given properties (the nether gravel slab, as
      * its gravel slab is made of gravel); null without Terrain Slabs or where its falling slab is not found. Called as the
      * blocks are registered. Once made it is kept, whatever it turns out to be: it hands itself to Terrain Slabs' slab map
      * as it is made, so the block must be the one registered.
@@ -212,7 +212,7 @@ public final class TerrainSlabsCompat {
     }
 
     /**
-     * 0.35.5: gives Terrain Slabs the slab to lay on a block's steps (and to turn the slabs beside an ore of it into), if
+     * 0.36.1: gives Terrain Slabs the slab to lay on a block's steps (and to turn the slabs beside an ore of it into), if
      * the slab is one of its own kind ({@link #fallingSlab}) and the block has none yet. Called once the game has set up.
      */
     public static void mapSlab(Block block, Block slab) {
@@ -230,7 +230,7 @@ public final class TerrainSlabsCompat {
 
     /**
      * Nether gravel (0.34.6): a slab Terrain Slabs laid of gravel, on or under gravel that has just become nether gravel,
-     * becomes the nether gravel slab (0.35.5; without it, the netherrack slab it lays round it), keeping its half, its
+     * becomes the nether gravel slab (0.36.1; without it, the netherrack slab it lays round it), keeping its half, its
      * water and its mark, so no grey slab is left on the red gravel. Null for any other block, and without Terrain Slabs.
      */
     @Nullable
@@ -295,7 +295,7 @@ public final class TerrainSlabsCompat {
         }
         boolean snow = state.is(Blocks.SNOW);
         // gravel the Nether's passes will make nether gravel: the slabs beside it follow nether gravel, which has a slab
-        // of its own since 0.35.5 (without it, slabFor is null and they stay as they were)
+        // of its own since 0.36.1 (without it, slabFor is null and they stay as they were)
         if (block == Blocks.GRAVEL && NetherGravel.becomes(region, pos)) block = ERBlocks.NETHER_GRAVEL.get();
         Block slab = slabFor(block);
         if (slab == null && !snow) return;

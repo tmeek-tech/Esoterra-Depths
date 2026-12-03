@@ -324,7 +324,7 @@ public final class ERBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.SNARE).strength(0.6F)
                     .sound(SoundType.GRAVEL)));
     /**
-     * 0.35.5, the nether gravel slab (block.NetherGravelSlabBlock; Taran's Terrain Slabs card: "A nether gravel slab of its
+     * 0.36.1, the nether gravel slab (block.NetherGravelSlabBlock; Taran's Terrain Slabs card: "A nether gravel slab of its
      * own"): half a block of nether gravel that falls and burns forever as the block does, dug, sounded and shown on maps
      * as the block. With Terrain Slabs it is that mod's own falling slab, made of nether gravel, which it lays on nether
      * gravel's steps.

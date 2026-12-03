@@ -90,9 +90,13 @@ public final class Ragdolls {
     static final double FAR = 64.0;
 
     static final class Corpse {
-        final LivingEntity entity;
-        final int id;
+        /** The mob it is (a player's body lies as a puppet of them once they are gone: {@link PlayerBodies}). */
+        LivingEntity entity;
+        /** What it is kept by: its mob's id, or its player's body's. */
+        int id;
         final long born;
+        /** A player's body ({@link PlayerBodies}): it lies as long as its body does, never puffed away with time or distance. */
+        boolean kept;
         @Nullable RagRig rig;
         RagWorld world;
         boolean failed;
@@ -119,8 +123,12 @@ public final class Ragdolls {
         final IntSet struckBy = new IntOpenHashSet();
 
         Corpse(LivingEntity e, long born) {
+            this(e, e.getId(), born);
+        }
+
+        Corpse(LivingEntity e, int id, long born) {
             this.entity = e;
-            this.id = e.getId();
+            this.id = id;
             this.born = born;
         }
     }
@@ -161,6 +169,8 @@ public final class Ragdolls {
      * the Stilt Mantis, the Chimney Spider and the Heliozoa).
      */
     static boolean kind(LivingEntity e) {
+        // 2026-12-03: players too (their bodies stay: PlayerBodies)
+        if (e instanceof Player) return PlayerBodies.ragdolls();
         boolean k = KINDS.computeIfAbsent(e.getType(), t -> {
             ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(t);
             if (id == null) return false;
@@ -194,7 +204,14 @@ public final class Ragdolls {
 
     /** A mob has died in this game (its death event): a monster starts to fall. */
     public static void onDeath(LivingEntity e) {
-        if (!e.level().isClientSide || !enabled() || !kind(e) || CORPSES.containsKey(e.getId())) return;
+        if (!e.level().isClientSide || !enabled() || !kind(e)) return;
+        Corpse was = CORPSES.get(e.getId());
+        if (was != null) {
+            // a player back under the id their last body had (they respawn with their id): that one is let go
+            if (was.entity == e || !(e instanceof Player) || was.kept) return;
+            end(was, Minecraft.getInstance().level, false);
+            CORPSES.remove(was.id);
+        }
         Corpse k = new Corpse(e, ticks);
         k.onFire = e.isOnFire();
         Minecraft mc = Minecraft.getInstance();
@@ -231,7 +248,8 @@ public final class Ragdolls {
         CORPSES.put(e.getId(), k);
         if (CORPSES.size() > MAX_BODIES) {
             Corpse oldest = null;
-            for (Corpse c : CORPSES.values()) if (c != k && !c.gone && (oldest == null || c.born < oldest.born)) oldest = c;
+            // a player's body is never one of them: it lies as long as its body does
+            for (Corpse c : CORPSES.values()) if (c != k && !c.gone && !c.kept && (oldest == null || c.born < oldest.born)) oldest = c;
             if (oldest != null) {
                 end(oldest, mc.level, true);
                 if (oldest.serverGone && mc.level != null) drop(oldest, mc.level);
@@ -242,7 +260,7 @@ public final class Ragdolls {
     /** Vanilla's puff for a mob the game has removed: held back while this keeps its body (it gets its own later). */
     public static boolean holdsPuff(LivingEntity e) {
         Corpse k = corpse(e);
-        return k != null && !k.failed;
+        return (k != null && !k.failed) || PlayerBodies.hides(e);
     }
 
     /** The death tilt vanilla draws (this keeps the body as it fell instead). */
@@ -255,13 +273,68 @@ public final class Ragdolls {
         if (releasing || CORPSES.isEmpty()) return false;
         Corpse k = CORPSES.get(id);
         if (k == null) return false;
+        // a player's body goes when its body entity goes (PlayerBodies)
+        if (k.kept) return false;
         if (k.gone || k.failed) {
             CORPSES.remove(id);
+            return false;
+        }
+        if (k.entity instanceof Player) {
+            // a player comes back under the same id when they respawn, so theirs is never kept under it: it is handed
+            // to their body (or lies a while as a mob's would, if they left none)
+            PlayerBodies.leaving(k);
+            if (CORPSES.get(id) == k) CORPSES.remove(id);
             return false;
         }
         k.serverGone = true;
         return true;
     }
+
+    // ------------------------------------------------------------------------------------------------ players' bodies
+
+    /** The body kept as {@code id} (a mob's, or a player's body's), or null. */
+    @Nullable
+    static Corpse kept(int id) {
+        return CORPSES.get(id);
+    }
+
+    /** A player's body that is falling or lying now (not yet handed to their body), the newest first; or null. */
+    @Nullable
+    static Corpse playerCorpse(java.util.UUID player) {
+        Corpse best = null;
+        for (Corpse k : CORPSES.values())
+            if (!k.kept && k.entity instanceof Player p && p.getUUID().equals(player) && (best == null || k.born > best.born)) best = k;
+        return best;
+    }
+
+    /** {@code k} is kept from now on as {@code puppet}, under {@code id}: a player's body, lying as long as its body does. */
+    static void keep(Corpse k, LivingEntity puppet, int id) {
+        if (CORPSES.get(k.id) == k) CORPSES.remove(k.id);
+        Corpse other = CORPSES.get(id);
+        if (other != null && other != k) end(other, Minecraft.getInstance().level, false);
+        k.entity = puppet;
+        k.id = id;
+        k.kept = true;
+        k.serverGone = false;
+        CORPSES.put(id, k);
+    }
+
+    /** A new body kept as {@code puppet} under {@code id}, taken apart the first time it is drawn. */
+    static Corpse keepNew(LivingEntity puppet, int id) {
+        Corpse k = new Corpse(puppet, id, ticks);
+        keep(k, puppet, id);
+        return k;
+    }
+
+    /** A kept body is let go: puffed away where it lies ({@code puff}) or just gone. */
+    static void letGo(Corpse k, boolean puff) {
+        end(k, Minecraft.getInstance().level, puff);
+        if (CORPSES.get(k.id) == k) CORPSES.remove(k.id);
+    }
+
+    static long ticks() { return ticks; }
+
+    static RandomSource random() { return RND; }
 
     /** The game tells a mob how it moves: for a body, the knockback of the blow that killed it. */
     public static void motion(Entity e, double x, double y, double z) {
@@ -439,6 +512,7 @@ public final class Ragdolls {
                 if (m != c.main) return;
                 build(k, c, poseStack);
                 if (k.rig == null) return;
+                if (k.kept) PlayerBodies.built(k);
             }
             ModelTree t = ModelTree.of(m);
             if (t == null) return;
@@ -596,6 +670,8 @@ public final class Ragdolls {
 
     /** Whether to draw a mob (a body's own box), or -1 to leave it to the game. */
     public static int cull(LivingEntity e, Frustum frustum) {
+        // a dying player whose fall lies as their body now: their body draws it
+        if (PlayerBodies.hides(e)) return 0;
         Corpse k = corpse(e);
         if (k == null) return -1;
         if (k.gone) return 0;
@@ -619,6 +695,11 @@ public final class Ragdolls {
     public static List<BlockPos> lightProbes(LivingEntity e, float pt) {
         Corpse k = corpse(e);
         if (k == null || k.rig == null) return null;
+        return probes(k, pt);
+    }
+
+    /** A body's pieces' middles (the blocks they are in), to look its light up at. */
+    static List<BlockPos> probes(Corpse k, float pt) {
         List<BlockPos> l = new ArrayList<>(k.rig.bodies.size());
         Vector3d p = new Vector3d();
         for (int b = 0; b < k.rig.bodies.size(); b++) {
@@ -668,7 +749,9 @@ public final class Ragdolls {
         Vec3 eye = p.getEyePosition(1.0F), look = p.getViewVector(1.0F);
         double reach = 3.0;
         HitResult hr = mc.hitResult;
-        if (hr != null && hr.getType() != HitResult.Type.MISS) reach = Math.min(reach, eye.distanceTo(hr.getLocation()));
+        // a player's body under the crosshair is found by its box, which reaches round its pieces: the pieces are struck
+        boolean body = hr instanceof EntityHitResult eh && eh.getEntity() instanceof com.explorationremix.entity.body.PlayerBody;
+        if (hr != null && hr.getType() != HitResult.Type.MISS && !body) reach = Math.min(reach, eye.distanceTo(hr.getLocation()));
         Hit best = null;
         for (Corpse k : CORPSES.values()) {
             if (k.rig == null || k.gone) continue;
@@ -761,7 +844,13 @@ public final class Ragdolls {
         List<Corpse> done = new ArrayList<>();
         for (Corpse k : CORPSES.values()) {
             k.age++;
-            if (k.entity.level() != level || (k.entity.isRemoved() && !k.serverGone)) {
+            if (k.kept) {
+                // a player's body: PlayerBodies keeps it as long as its body lies, and builds it again if it is lost
+                if (k.gone || k.failed || k.rig == null) continue;
+                RagSim sim = k.rig.sim;
+                // far off it is left lying as it is
+                if (cam.distanceToSqr(k.ox + sim.root.x.x, k.oy + sim.root.x.y, k.oz + sim.root.x.z) > FAR * FAR) continue;
+            } else if (k.entity.level() != level || (k.entity.isRemoved() && !k.serverGone)) {
                 done.add(k);
                 continue;
             }
@@ -776,7 +865,7 @@ public final class Ragdolls {
             }
             RagRig r = k.rig;
             RagSim sim = r.sim;
-            if (cam.distanceToSqr(k.ox + sim.root.x.x, k.oy + sim.root.x.y, k.oz + sim.root.x.z) > FAR * FAR) {
+            if (!k.kept && cam.distanceToSqr(k.ox + sim.root.x.x, k.oy + sim.root.x.y, k.oz + sim.root.x.z) > FAR * FAR) {
                 end(k, level, false);
                 if (k.serverGone) done.add(k);
                 continue;
@@ -792,6 +881,11 @@ public final class Ragdolls {
             particles(k, level);
             k.still = sim.asleep ? k.still + 1 : 0;
             boolean fallen = sim.root.x.y + k.oy < level.getMinBuildHeight() - 32;
+            if (k.kept) {
+                // fallen out of the world: PlayerBodies lays it again as its body lies
+                if (fallen) end(k, level, false);
+                continue;
+            }
             if (fallen || (k.still >= lie && k.age >= MIN_TICKS) || k.age >= MAX_TICKS + lie) {
                 end(k, level, !fallen);
                 if (k.serverGone) done.add(k);

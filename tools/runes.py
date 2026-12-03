@@ -99,6 +99,8 @@ RUNES = {
     "haste": ("Haste", "tool", 0),
     "bounty": ("Bounty", "tool", 1),
     "gentle": ("Gentle", "tool", 2),
+    # 0.35.9: hold use for six seconds to rise to the surface (Taran, 3 Dec 2026; card answer: first found in the Upper Caves)
+    "skyward": ("Skyward", "tool", 0),
 }
 LAYERS = ["upper_caves", "blue_reaches", "deep_gardens"]
 
@@ -157,6 +159,7 @@ DESC = {
     "haste": "Digs faster, as Efficiency III.",
     "bounty": "More from ores, as Fortune II.",
     "gentle": "Picks blocks up whole, as Silk Touch.",
+    "skyward": "Hold use for six seconds to rise up through the rock to the surface above.",
 }
 
 # The blocks runes make for a while (RuneRegistry: TempBlock). They have no items and drop nothing. rune_frond is a
@@ -224,7 +227,7 @@ LANG = {
     # 0.22.6: armor and tools at the table, and the column of gear down its left
     f"screen.{MOD}.rune_table.about.effect": "What this piece does for you. Each piece has effect runes of its own.",
     f"screen.{MOD}.rune_table.about.collect": "Wakes when three worn pieces carry the same kind; all four make a full set.",
-    f"screen.{MOD}.rune_table.about.tool": "A tool holds one rune: Haste digs faster, Bounty finds more ore, Gentle picks blocks up whole.",
+    f"screen.{MOD}.rune_table.about.tool": "A tool holds one rune: Haste digs faster, Bounty finds more ore, Gentle picks blocks up whole, Skyward lifts you to the surface.",
     f"screen.{MOD}.rune_table.armor_three": "A piece of armor holds three runes: one effect and two collect.",
     f"screen.{MOD}.rune_table.none_set_armor": "No runes set in this piece yet.",
     f"screen.{MOD}.rune_table.none_set_tool": "No rune set in this tool yet.",
@@ -247,6 +250,11 @@ LANG = {
     f"message.{MOD}.runes.red": "This cast costs more than this %s holds",
     f"message.{MOD}.runes.nothing": "Nothing on this %s casts: set an active rune at an enchanting table",
     f"message.{MOD}.runes.busy": "Too many runes in flight",
+    # Skyward (0.35.9, rune.tool.Skyward): why a hold did not start, or broke, or could not lift you (the action bar)
+    f"message.{MOD}.skyward.no_sky": "Skyward: there is no sky here to rise to",
+    f"message.{MOD}.skyward.surface": "Skyward: you are under the open sky already",
+    f"message.{MOD}.skyward.hit": "Skyward: the light scatters as you are hit",
+    f"message.{MOD}.skyward.no_ground": "Skyward: there is nowhere to stand above you",
     f"message.{MOD}.runes.phase_wakes": "%s: phase two wakes (level %s)",
     f"message.{MOD}.runes.phase_sleeps": "%s: phase two sleeps until level %s",
     f"message.{MOD}.runes.overflow": "Overflow: this %s's next cast is a third stronger",
@@ -1046,6 +1054,19 @@ GLYPHS = {
         ".##.##.##.",
         "...####...",
         "..........",
+    ],
+    # an arrow of light rising out of the rock, rays round it (0.35.9)
+    "skyward": [
+        "....**....",
+        "...****...",
+        "..##**##..",
+        ".#..**..#.",
+        "....**....",
+        "+...**...+",
+        ".+..**..+.",
+        "....**....",
+        "##########",
+        "#.#.##.#.#",
     ],
 }
 

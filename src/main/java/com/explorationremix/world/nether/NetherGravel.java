@@ -41,7 +41,7 @@ import java.util.function.Predicate;
  * <ul>
  *     <li>{@link #afterSurface} right after a chunk's surface is built: the surface rules' gravel (the beaches and
  *     patches, Amplified Nether's too). It is nether gravel before Terrain Slabs lays its slabs (at underground
- *     structures), so it lays its nether gravel slab on a red beach's steps (0.35.5; {@link #setup} hands it the slab),
+ *     structures), so it lays its nether gravel slab on a red beach's steps (0.36.1; {@link #setup} hands it the slab),
  *     never its grey gravel slab, and before Distant Horizons' far terrain is read.</li>
  *     <li>{@link #ore}: an ore of gravel (vanilla's blobs, or any mod's) lays nether gravel from the start, from the same
  *     random numbers, so the blobs keep their shapes. Terrain Slabs turns the slabs on and under the blocks an ore lays
@@ -88,7 +88,7 @@ public final class NetherGravel {
     }
 
     /**
-     * 0.35.5: once the game has set up, hands Terrain Slabs the nether gravel slab as nether gravel's slab, to lay on its
+     * 0.36.1: once the game has set up, hands Terrain Slabs the nether gravel slab as nether gravel's slab, to lay on its
      * steps as it lays its gravel slab on gravel's (where the slab is its own falling slab: {@link TerrainSlabsCompat}).
      * Whatever the configs say: without nether gravel in the Nether nothing lays it, and its nether gravel slabs are part
      * of nether gravel, not one of the compat's fixes.
@@ -158,7 +158,7 @@ public final class NetherGravel {
     }
 
     /**
-     * 0.35.5: every nether gravel slab in a chunk still generating is one Terrain Slabs laid or turned (no feature or
+     * 0.36.1: every nether gravel slab in a chunk still generating is one Terrain Slabs laid or turned (no feature or
      * structure lays one of its own), but the slabs it turns beside an ore of nether gravel lack its "generated" mark:
      * this marks them, so they drop and act as the slabs it lays (nether gravel and flint, not slabs).
      */

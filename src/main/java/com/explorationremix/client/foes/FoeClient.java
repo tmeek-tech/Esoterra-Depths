@@ -1,6 +1,7 @@
 package com.explorationremix.client.foes;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.client.combat.PlantRustle;
 import com.explorationremix.combat.foes.FoeMove;
 import com.explorationremix.combat.foes.FoeNet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -10,6 +11,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
@@ -61,6 +63,11 @@ public final class FoeClient implements FoeNet.ClientSide {
             start = old.start();
         }
         STATES.put(m.entity(), new State(m.foeMove(), p, start, ticks, m.held() < 0 ? -1.0F : m.held() / 10.0F));
+        // an armed mob's blade coming through the plants in front of it stirs them (2026-12-03), as a player's does
+        if (p == FoeMove.Phase.STRIKE && m.held() < 0 && (old == null || old.move() != m.foeMove() || old.phase() != p)
+                && mc.level.getEntity(m.entity()) instanceof LivingEntity mob) {
+            PlantRustle.foe(mob, m.foeMove());
+        }
     }
 
     /** An armed mob parried the player (their swings are held back), or broke their guard (it stays down a moment). */
