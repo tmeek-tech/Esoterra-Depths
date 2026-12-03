@@ -148,4 +148,6 @@ test {
     ['rag.clips', 'rag.only', 'rag.fps', 'rag.assets', 'rag.az', 'rag.dist', 'rag.height', 'rag.follow'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and our own creatures' (LimpClips, 0.32.8)
     ['limp.clips', 'limp.only', 'limp.fps', 'limp.seed'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    // and players' third-person moves, vanilla's and ours (PlayerClips, 2026-12-03)
+    ['players.clips', 'players.only', 'players.fps', 'players.assets'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }

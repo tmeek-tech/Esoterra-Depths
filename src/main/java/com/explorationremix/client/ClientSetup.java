@@ -47,7 +47,12 @@ public final class ClientSetup {
     public static void setup(FMLClientSetupEvent event) {
         // A neon block's item shows the colour it places (NeonBlock.neon: its BlockStateTag's) through its model's
         // overrides on explorationremix:neon (tools/gen_data.py): 0 magenta, 1/3 violet, 2/3 lime, 1 light blue.
+        // 2026-12-03: a dead player's body is drawn by its ragdoll in this game (client.ragdoll.PlayerBodies)
+        com.explorationremix.entity.body.PlayerBody.client = com.explorationremix.client.ragdoll.PlayerBodies.HOOKS;
         event.enqueueWork(() -> {
+            // its six rows of nine open as a big chest does
+            net.minecraft.client.gui.screens.MenuScreens.<net.minecraft.world.inventory.ChestMenu, net.minecraft.client.gui.screens.inventory.ContainerScreen>register(
+                    EREntities.BODY_MENU.get(), net.minecraft.client.gui.screens.inventory.ContainerScreen::new);
             // 0.20.6: the tube worms' block entities are made on this thread, and only here
             TubeWormsClient.init();
             ResourceLocation neon = new ResourceLocation(ExplorationRemix.MOD_ID, "neon");
@@ -112,6 +117,8 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EREntities.MOSSBACK.get(), MossbackRenderer::new);
+        // 2026-12-03: a dead player's body, drawn as its player (or bones) posed by its ragdoll
+        event.registerEntityRenderer(EREntities.PLAYER_BODY.get(), com.explorationremix.client.ragdoll.PlayerBodyRenderer::new);
         // the blue fireflies: points of light drawn round the swarm's centre (no model)
         event.registerEntityRenderer(EREntities.FIREFLY_SWARM.get(), FireflySwarmRenderer::new);
         // 0.25.3: the Cave Bats, each colony's bats drawn round its centre (no model: creature.bat.BatShape)

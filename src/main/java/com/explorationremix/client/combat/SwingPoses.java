@@ -22,6 +22,15 @@ import javax.annotation.Nullable;
 public final class SwingPoses {
     private SwingPoses() {}
 
+    /** Whether player {@code p}'s arms are posed by a timed swing, a guard or a raised Skyward tool now (their other moves leave the arms be). */
+    public static boolean busy(Player p) {
+        if (GuardClient.guarding(p)) return true;
+        // a Skyward tool raised to the sky poses the arm and is held still (0.35.9)
+        if (com.explorationremix.client.rune.skyward.SkywardPose.raising(p)) return true;
+        SwingClient.Swing s = SwingClient.swing(p.getId());
+        return s != null && !s.over(SwingClient.now(Minecraft.getInstance().getFrameTime()));
+    }
+
     /** After vanilla's own setupAnim on {@code m} for {@code e}. */
     public static void apply(HumanoidModel<?> m, LivingEntity e) {
         if (!(e instanceof Player p) || e.isPassenger() || e.isFallFlying() || e.isSwimming()) return;

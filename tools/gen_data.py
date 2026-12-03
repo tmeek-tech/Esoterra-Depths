@@ -1433,7 +1433,14 @@ def creature_data():
 
 
 # Entities that are not creatures (creatures.py names those): 0.5.1's lava bomb, thrown by the Caldera's eruptions.
-ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune", "ground_heave": "Heaving Ground"}
+ENTITY_NAMES = {"lava_bomb": "Lava Bomb", "freed_rune": "Freed Rune", "ground_heave": "Heaving Ground", "player_body": "Body"}
+
+# 2026-12-03: a dead player's body (entity.body.PlayerBody): its name as a chest's title, and the word a looter gets
+# when only its owner may open it (bodies.whoLoots OWNER)
+BODY_NAMES = {
+    f"entity.{MOD}.player_body.named": "%s's Body",
+    f"{MOD}.body.not_yours": "Only %s can open this body",
+}
 
 
 def lang(extra):
@@ -1554,6 +1561,7 @@ def main():
     # the zombies' and skeletons' looks, four each (textures/entity/undead, undead_looks.py)
     undead_looks.write_all(ASSETS)
     names.update({f"entity.{MOD}.{e}": n for e, n in ENTITY_NAMES.items()})
+    names.update(BODY_NAMES)
     creature_data()
     ruin_loot()
     particles()
