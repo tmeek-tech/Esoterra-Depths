@@ -3,6 +3,7 @@ package com.explorationremix.rune.stone;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.rune.RuneRegistry;
 import com.explorationremix.rune.effect.RuneFx;
+import com.explorationremix.rune.loot.FreedDrops;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -40,6 +41,11 @@ import java.util.UUID;
  * streaks to them, through anything in the way, and goes into their pack, with a clear note and the rune's name over the
  * hotbar. A second rune comes out beside the first and flies a beat later, a note higher.
  *
+ * <p>Since 0.34.2 a rune a creature drops as it dies comes the same way (Taran: "When a mob drops a rune, have it fly
+ * out in a satisfying way like breaking a rune block."): it bursts up out of the body, a little towards whoever killed
+ * it, the runes of one body side by side, hangs, and flies to them ({@link #fromBody}, rune.loot.FreedDrops), each
+ * rune of a body a beat after the last and a note higher.
+ *
  * <p>It never loses its rune: a player gone, dead, in another world or more than {@link #REACH} blocks off, or a flight
  * that runs past {@link #LIFE} ticks, leaves it lying where it is as an item; a full pack drops what does not fit at the
  * player's feet. It is saved with its chunk, so a world closed mid-flight finds it there, and with nobody near it falls
@@ -62,6 +68,15 @@ public class FreedRune extends Entity {
     public static final double REACH = 48.0;
     /** A flight longer than this leaves it as an item. */
     public static final int LIFE = 240;
+    /** How fast it slows as it rises: its speed each tick of the rise is this much of the last. */
+    static final double RISE_DRAG = 0.84;
+    /**
+     * How far it goes as it rises for each block a tick it set off at: the rise is {@code RISE - 1} moves, each
+     * {@link #RISE_DRAG} of the last, the first already slowed once.
+     */
+    static final double RISE_REACH = RuneLaunch.reach(RISE, RISE_DRAG);
+    /** The notes its catch is played at, by its place among the runes it came out with: a root, a fourth, a fifth, an octave. */
+    static final float[] NOTES = {1.0F, 1.335F, 1.5F, 2.0F};
 
     /** Each stone's runes caught so far (by the stone's key), for the names shown over the hotbar. Server side only. */
     private static final Map<Long, Caught> CAUGHT = new HashMap<>();
@@ -70,8 +85,10 @@ public class FreedRune extends Entity {
 
     @Nullable
     private UUID owner;
-    /** The stone it came out of (its position packed), shared by the stone's runes. */
+    /** The stone it came out of (its position packed), or the body (its UUID's bits): shared by the runes that came out with it. */
     private long stone;
+    /** Out of a creature's body (0.34.2), not a stone. */
+    private boolean body;
     private int age;
 
     public FreedRune(EntityType<? extends FreedRune> type, Level level) {
@@ -119,6 +136,28 @@ public class FreedRune extends Entity {
         if (!level.addFreshEntity(r)) drop(level, at, stack);
     }
 
+    /**
+     * Frees {@code stack}, rune {@code index} of {@code of}, from the body of a creature {@code owner} has just killed
+     * (0.34.2): out of the body's middle {@code at}, up {@code rise} blocks and a little towards them, the body's runes
+     * fanned out side by side across that way; {@code body} the body's key (its UUID's bits).
+     */
+    public static void fromBody(ServerLevel level, Vec3 at, double rise, ServerPlayer owner, ItemStack stack, int index, int of, long body) {
+        FreedRune r = RuneRegistry.FREED_RUNE.get().create(level);
+        if (r == null) {
+            drop(level, at, stack);
+            return;
+        }
+        r.owner = owner.getUUID();
+        r.stone = body;
+        r.body = true;
+        r.entityData.set(DATA_ITEM, stack.copy());
+        r.entityData.set(DATA_INDEX, (byte) Math.min(index, 127));
+        r.setPos(at.x, at.y, at.z);
+        r.setDeltaMovement(RuneLaunch.fromBody(owner.getEyePosition().subtract(at), rise, index, of).scale(1.0 / RISE_REACH));
+        r.setYRot(level.random.nextFloat() * 360.0F);
+        if (!level.addFreshEntity(r)) drop(level, at, stack);
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -144,8 +183,8 @@ public class FreedRune extends Entity {
             return;
         }
         if (age < RISE) {
-            // rising out of the stone, slowing to a hang
-            v = v.scale(0.84);
+            // rising out of the stone (or the body), slowing to a hang
+            v = v.scale(RISE_DRAG);
         } else if (age < wait) {
             // hanging: a slow bob
             v = new Vec3(0, Math.sin((age - RISE) * 0.45) * 0.008, 0);
@@ -182,15 +221,15 @@ public class FreedRune extends Entity {
         p.awardStat(Stats.ITEM_PICKED_UP.get(stack.getItem()), count);
         Vec3 chest = p.position().add(0, p.getBbHeight() * 0.6, 0);
         level().playSound(null, p.getX(), p.getY(), p.getZ(), ERSounds.RUNE_STONE_CATCH.get(), SoundSource.PLAYERS, 0.7F,
-                index() == 0 ? 1.0F : 1.335F);
+                NOTES[Math.min(index(), NOTES.length - 1)]);
         RuneFx.stoneCatch((ServerLevel) level(), chest, index(), p.getId());
         say(p, stack);
-        RuneStones.FREED.incrementAndGet();
+        (body ? FreedDrops.CAUGHT : RuneStones.FREED).incrementAndGet();
         entityData.set(DATA_ITEM, ItemStack.EMPTY);
         discard();
     }
 
-    /** The runes this stone has given so far, over the hotbar: "Spark Rune" then "Spark Rune  ·  Glow Rune". */
+    /** The runes this stone (or body) has given so far, over the hotbar: "Spark Rune" then "Spark Rune  ·  Glow Rune". */
     private void say(ServerPlayer p, ItemStack stack) {
         long now = level().getGameTime();
         for (Iterator<Map.Entry<Long, Caught>> it = CAUGHT.entrySet().iterator(); it.hasNext(); ) {
@@ -235,7 +274,7 @@ public class FreedRune extends Entity {
     @Override
     public boolean isAttackable() { return false; }
 
-    /** A portal never takes it: it belongs to the world its stone stood in. */
+    /** A portal never takes it: it belongs to the world its stone stood in (or its creature died in). */
     @Override
     public boolean canChangeDimensions() { return false; }
 
@@ -245,6 +284,7 @@ public class FreedRune extends Entity {
         entityData.set(DATA_INDEX, tag.getByte("Index"));
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         stone = tag.getLong("Stone");
+        body = tag.getBoolean("Body");
         age = tag.getInt("Age");
     }
 
@@ -254,6 +294,7 @@ public class FreedRune extends Entity {
         tag.putByte("Index", (byte) index());
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putLong("Stone", stone);
+        if (body) tag.putBoolean("Body", true);
         tag.putInt("Age", age);
     }
 }
