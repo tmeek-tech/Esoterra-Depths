@@ -40,6 +40,19 @@ class BatHomesTest {
     }
 
     @Test
+    void onlyACavesCeilingIsSheltered() {
+        // a roost's open block at y 60: the land must top out at 66 or higher over it and six blocks off every way
+        assertTrue(sheltered((x, z) -> 90, 0, 60, 0), "deep in a hill");
+        assertTrue(sheltered((x, z) -> 60 + COVER_ROUND, 0, 60, 0), "just deep enough");
+        assertFalse(sheltered((x, z) -> 60 + COVER_ROUND - 1, 0, 60, 0), "a block short of it all round");
+        assertFalse(sheltered((x, z) -> x <= 3 ? 90 : 50, 0, 60, 0), "under an overhang: the land falls away east of it");
+        assertFalse(sheltered((x, z) -> z >= -3 ? 90 : 55, 0, 60, 0), "a cliff's foot to the north");
+        assertFalse(sheltered((x, z) -> x == 0 && z == 0 ? 62 : 90, 0, 60, 0), "a thin roof over it, open sky through it");
+        assertFalse(sheltered((x, z) -> Math.abs(x) <= 4 && Math.abs(z) <= 4 ? 64 : 58, 0, 60, 0), "under a house's roof out on the land");
+        assertTrue(ROUND >= 4 && COVER_ROUND >= 4, "far enough in that a roost at a cave's mouth is none");
+    }
+
+    @Test
     void homesStayInReachOfTheChunksMaking() {
         assertTrue(EDGE >= 2, "what a home reads round it (its 5 by 5 of ceiling) stays in the chunk being made");
         assertTrue(EDGE * 2 < 16);
