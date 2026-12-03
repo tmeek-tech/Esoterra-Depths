@@ -331,8 +331,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     passage, never back past the lizard), with a rush of wings heard 40 blocks off; there it circles a few seconds and
     hangs up again from another ceiling, and once the Mossback has gone it flies home the way it came. A player only
     startles a colony up close (4 blocks, 2 sneaking, 6 sprinting), so a colony bursting off the rock further from you
-    than that means something else is coming. Hanging, a colony gives a quiet squeak or two now and then when you stand
-    within 12 blocks, vanilla's own bat sound (0.30.5, in place of a thin chitter), a bat now and then stretches a wing
+    than that means something else is coming. Hanging, a colony chitters softly now and then when you are within 12
+    blocks, in spectator mode too (0.36.4; from 0.30.5 it gave vanilla's bat squeak instead), a bat now and then stretches a wing
     or loops out under the roost and back, and a swing at one bursts it apart at once.
     In caves made before 0.25.3 colonies come now and then while you explore, always out of sight.
     Nights out (0.25.7): a colony whose roost lies within 64 blocks of cave from a way out to the sky lets go at dusk,
@@ -367,8 +367,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
   `nearCrickets` in `explorationremix-client.toml` say where the crickets sing. 0.28.1 took out the live vents' hiss up
   close and the frozen caves' ice ticks heard everywhere in them. It took out the near crickets too, taken for the bird
-  chirps, and 0.30.5 the bat roosts' chitter (a hanging colony squeaks now and then as vanilla bats do instead); the
-  chirps were the drips, and the near crickets sing again. The Blue Reaches' drips echoing off far walls are splashes
+  chirps, and 0.30.5 the bat roosts' chitter (a hanging colony squeaked as vanilla bats do instead); the chirps were
+  the drips, so the near crickets sing again and the roosts chitter again (0.36.4). The Blue Reaches' drips echoing off far walls are splashes
   too since 0.31.2.
 * **Lake ice** (0.28.1): over any frozen lake, river or sea, in the cold caves or under the sky, the ice talks. Standing
   on it, or up to three blocks over it, you hear it crack now and then a few blocks off, twice as often while you walk
