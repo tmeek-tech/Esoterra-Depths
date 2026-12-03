@@ -18,8 +18,8 @@ import java.util.function.Supplier;
  * draw. A sword going up in guard is said here too (it comes down by vanilla's own letting go of an item in use).
  */
 public final class SwingNet {
-    /** 2 (0.22.7): the jump attack's kind, and the guard. */
-    private static final String VERSION = "2";
+    /** 2 (0.22.7): the jump attack's kind, and the guard; 3 (0.36.5): the blows struck with anything else. */
+    private static final String VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(ExplorationRemix.MOD_ID, "swings"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -46,10 +46,17 @@ public final class SwingNet {
                 .encoder(Show::write).decoder(Show::read).consumerMainThread(Show::handle).add();
         CHANNEL.messageBuilder(Guard.class, 3, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(Guard::write).decoder(Guard::read).consumerMainThread(Guard::handle).add();
+        CHANNEL.messageBuilder(Strike.class, 4, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(Strike::write).decoder(Strike::read).consumerMainThread(Strike::handle).add();
     }
 
-    /** What happened to a swing: it started (or changed kind), became strong, was dropped. */
-    public static final byte STARTED = 0, UPGRADED = 1, CANCELLED = 2, LANDED = 3;
+    /**
+     * What happened to a swing: it started (or changed kind), became strong, was dropped, landed; or (STRUCK) the player
+     * struck with anything else, the blow's style in the place of the kind.
+     */
+    public static final byte STARTED = 0, UPGRADED = 1, CANCELLED = 2, LANDED = 3, STRUCK = 4;
+    /** How many styles of blow there are (the client's SwingStance.Strike). */
+    public static final int STRIKE_STYLES = 4;
 
     /** The swinger's game: swing {@code seq} {@code what} (a kind and a place in the chain with STARTED). */
     public record Start(int seq, byte what, byte kind, byte combo) {
@@ -108,6 +115,21 @@ public final class SwingNet {
         void handle(Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p != null) com.explorationremix.combat.guard.Guard.raise(p);
+        }
+    }
+
+    /**
+     * The player's game: they struck at a creature or the air just now with anything but a sword or an axe (a fist, a
+     * tool, a stick), the blow's {@code style}.
+     */
+    public record Strike(byte style) {
+        void write(FriendlyByteBuf b) { b.writeByte(style); }
+
+        static Strike read(FriendlyByteBuf b) { return new Strike(b.readByte()); }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) Swordplay.struck(p, style);
         }
     }
 

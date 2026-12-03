@@ -505,6 +505,16 @@ arms go out for balance and wave on a long one; standing still they breathe and 
 a blow jolts them away from where it came from. Each move can be turned off, and all of them made bigger or subtler, in
 `explorationremix-client.toml` (`[players]`).
 
+**Their attacks** (0.36.5) move the whole body too. A sword or axe swing coils the hips and chest, rocks back onto the
+back foot and steps through, the free arm going out the other way for balance; each cut is one clean arc, edge first,
+as in first person (the slash down from over the shoulder, the rising backhand, the overhead chop), carried past the
+blow and settling, and the next swing of a chain starts from wherever the last one left the body. A sword's strong
+attack draws back at the hip and lunges, its point level at your aim; an axe's is heaved up overhead with both arms and
+comes down with both hands on the handle; a jump attack tucks the knees up in the air and lands deep. Anything else strikes its own blow at a creature or the air: a fist
+jabs with the other fist up, a pickaxe or a hoe chops, a shovel or a trident thrusts, anything else gives a short
+forehand (mining and placing keep vanilla's swing). `swings` in `[players]` turns this off (the swinging arm and chest
+alone, as before), and `motionScale` sizes it with the other moves.
+
 ## Health coming back
 
 A player's health comes back once they have gone 5 seconds unhurt, two hearts a second, so it takes a run of blows close

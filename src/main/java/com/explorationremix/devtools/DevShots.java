@@ -484,6 +484,22 @@ public final class DevShots {
                     }
                 }
             }
+            case "strike" -> {
+                // "! strike punch|chop|jab|forehand tau": the player's own blow with anything but a sword or an axe, held
+                // still that many ticks in (2026-12-03); "! strike off"
+                if (arg.equals("off")) {
+                    com.explorationremix.client.combat.SwingClient.devStrike(com.explorationremix.client.combat.SwingStance.Strike.PUNCH, -1.0F);
+                } else {
+                    if (s.length < 4) return false;
+                    try {
+                        com.explorationremix.client.combat.SwingClient.devStrike(
+                                com.explorationremix.client.combat.SwingStance.Strike.valueOf(arg.toUpperCase(java.util.Locale.ROOT)),
+                                Float.parseFloat(s[3]));
+                    } catch (IllegalArgumentException ex) {
+                        return false;
+                    }
+                }
+            }
             case "heave" -> {
                 // "! heave radius strength [tau]": the ground heaves round the spot a block before the player as an axe's
                 // slam heaves it (a shockwave that wide, that hard), every heave held still tau ticks in if given; "! heave

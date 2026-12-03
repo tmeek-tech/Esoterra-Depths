@@ -68,6 +68,8 @@ public final class Swordplay {
         int landCombo;
         double landDrop;
         final Set<Integer> hit = new HashSet<>();
+        /** When the player last struck with anything else (their game's word, for the players round to see it). */
+        long struckTick = Long.MIN_VALUE;
     }
 
     private static final Map<UUID, P> MAP = new HashMap<>();
@@ -90,6 +92,19 @@ public final class Swordplay {
         if (what == SwingNet.STARTED) com.explorationremix.combat.foes.FoeGuard.swung(p, kind == SwingKind.LIGHT);
         show(p, seq, what, kind, combo);
         if (what == SwingNet.UPGRADED) sound(p, ERSounds.SWING_CHARGE.get(), 0.6F, kind == SwingKind.JUMP ? 0.8F : 1.0F);
+    }
+
+    /**
+     * The player struck at a creature or the air with anything but a timed weapon (2026-12-03): the players round them
+     * see the blow ({@code style}, SwingStance.Strike's), not vanilla's swing of the arm. At most one each other tick.
+     */
+    static void struck(ServerPlayer p, byte style) {
+        if (!p.isAlive() || p.isSpectator() || style < 0 || style >= SwingNet.STRIKE_STYLES) return;
+        P s = MAP.computeIfAbsent(p.getUUID(), u -> new P());
+        long now = p.level().getGameTime();
+        if (now - s.struckTick < 2) return;
+        s.struckTick = now;
+        SwingNet.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> p), new SwingNet.Show(p.getId(), 0, SwingNet.STRUCK, style, (byte) 0));
     }
 
     static void landed(ServerPlayer p, int seq, SwingKind kind, int combo, boolean lunge, int[] targets) {
