@@ -26,6 +26,8 @@ public final class MossbackPose implements Limp {
         public boolean thrash, eat;
         /** 0 to 1: how far it has rolled over dying. */
         public double dying;
+        /** A number of its own (its entity id), so that each lizard's tail twitches in its own time. */
+        public int seed;
     }
 
     /** The packed light at a point of the world. */
@@ -47,6 +49,25 @@ public final class MossbackPose implements Limp {
     static final double SWIM_SWAY = 0.075, SWIM_RATE = 0.2;
     /** Feet: toes turned out (radians), front and hind; how far the toes droop mid-step. */
     static final double SPLAY_FRONT = Math.toRadians(14), SPLAY_HIND = Math.toRadians(26), TOE_DROOP = 0.45;
+    /** Breathing standing: how much the chest swells, and how fast (radians a tick). Crouched: slower and deeper. */
+    static final double BREATH = 0.022, BREATH_RATE = 0.09, BREATH_LOW = 0.035, BREATH_LOW_RATE = 0.055;
+    /**
+     * Crouched, its head is held level over the rock, its snout tipped up this much (radians) whatever the slope of its
+     * neck; its throat sac drawn in by this share; its frills folded flat against its head (each turned in this much).
+     */
+    static final double HEAD_LIFT = Math.toRadians(5), THROAT_IN = 0.25, FRILL_FOLD = Math.toRadians(10);
+    /**
+     * Crouched, its legs sprawl: elbows out and back, knees out and forward, rather than straight up. The pole each
+     * reaches round: this much up (standing, and less crouched), and this much back (elbows) or ahead (knees).
+     */
+    static final double POLE_UP = 0.9, POLE_UP_LOW = 0.45, POLE_AFT = 0.25, POLE_AFT_LOW = 0.6;
+    /**
+     * The tail tip's twitch while it lies in wait: once in each {@link #TWITCH_EVERY} ticks, at a moment of its own, a flick
+     * of {@link #TWITCH_TICKS} to one side (now and then a second straight after), this far at the tip (blocks), less up
+     * the tail, a little up off the rock too.
+     */
+    static final int TWITCH_EVERY = 100, TWITCH_TICKS = 8;
+    static final double TWITCH_SIDE = 0.16, TWITCH_LIFT = 0.05;
 
     public final MossbackRig rig;
     private final MossbackSpec spec;
@@ -59,6 +80,8 @@ public final class MossbackPose implements Limp {
     // stations this frame: point, left, down, back, and a scale across the body
     private final Vector3d[] sP, sL, sD, sB;
     private final double[] sScale;
+    /** Crouched: how tall and how wide the trunk is at each station (1 standing). */
+    private final double[] sFlat, sSpread;
     private final int[] sLight;
     // bones: a linear map from the bone's pixels to blocks, and where its pivot is
     private final Matrix3d[] bLin;
@@ -93,6 +116,8 @@ public final class MossbackPose implements Limp {
         int ns = rig.stationCount();
         sP = vectors(ns); sL = vectors(ns); sD = vectors(ns); sB = vectors(ns);
         sScale = new double[ns];
+        sFlat = new double[ns];
+        sSpread = new double[ns];
         sLight = new int[ns];
         int nb = rig.boneCount();
         bLin = new Matrix3d[nb];
@@ -127,8 +152,10 @@ public final class MossbackPose implements Limp {
         this.oy = oy;
         this.oz = oz;
         for (int i = 0; i < n; i++) body.joint(i, pt, jp[i], ju[i]);
+        low = body.low(pt);
         jointFrames();
         sway(body, pt);
+        if (low > 0) twitch(in);
         turns(in);
         double dying = Math.max(0.0, Math.min(1.0, in.dying));
         if (dying > 0) {
@@ -141,7 +168,8 @@ public final class MossbackPose implements Limp {
         curve.set(jp, ju);
         double roll = dying * Math.PI;
         double tremble = in.windup * in.windup * 0.05 * Math.sin(in.age * 4.6);
-        double breath = Math.sin(in.age * 0.09);
+        // standing it breathes lightly; crouched, slow and deep (each breath its own, blended, so no breath jumps)
+        double breath = (1.0 - low) * BREATH * Math.sin(in.age * BREATH_RATE) + low * BREATH_LOW * Math.sin(in.age * BREATH_LOW_RATE);
         for (int s = 0; s < sP.length; s++) {
             double arc = rig.station[s];
             curve.eval(arc, sP[s], sB[s], t0);
@@ -155,7 +183,11 @@ public final class MossbackPose implements Limp {
             sL[s].set(sB[s]).cross(t0);
             sD[s].set(t0).negate();
             // breathing: the chest swells a little
-            sScale[s] = 1.0 + 0.022 * breath * bump(arc, spec.arc[MossbackSpec.NECK], spec.arc[MossbackSpec.HIPS]);
+            sScale[s] = 1.0 + breath * bump(arc, spec.arc[MossbackSpec.NECK], spec.arc[MossbackSpec.HIPS]);
+            // crouched, pressed flat: lower and wider
+            double share = spec.flatShare(arc) * low;
+            sFlat[s] = MossbackSpec.flat(share);
+            sSpread[s] = MossbackSpec.spread(share);
             sLight[s] = lightAt(arc);
         }
 
@@ -165,7 +197,7 @@ public final class MossbackPose implements Limp {
             int s = rig.vStation[i];
             if (s < 0) continue;
             double k = sScale[s];
-            double a = rig.va[i] * k, b = rig.vb[i] * k, c = rig.vc[i];
+            double a = rig.va[i] * k * sSpread[s], b = rig.vb[i] * k * sFlat[s], c = rig.vc[i];
             Vector3d p = sP[s], l = sL[s], d = sD[s], bk = sB[s];
             x[i] = (float) (p.x + l.x * a + d.x * b + bk.x * c - ox);
             y[i] = (float) (p.y + l.y * a + d.y * b + bk.y * c - oy);
@@ -412,6 +444,8 @@ public final class MossbackPose implements Limp {
 
     // turns of the head, the neck and the chest this frame (radians, as the model's: yaw right and pitch down positive)
     private double headYaw, headPitch, headRoll;
+    /** How low it lies this frame (0 standing, 1 crouched in wait). */
+    private double low;
 
     /** The neck and chest turns (moving the joints), and the head's own (kept for its bone). */
     private void turns(Inputs in) {
@@ -475,23 +509,24 @@ public final class MossbackPose implements Limp {
     // ------------------------------------------------------------------------------------------------ bones
 
     private void bones(Inputs in) {
+        double headLevel = low > 0 ? low * headLevel() : 0.0;
         for (int i = 0; i < rig.bones.length; i++) {
             MossbackRig.Bone b = rig.bones[i];
             if (b.leg >= 0) continue;
             double rx = b.rx, ry = b.ry, rz = b.rz, sx = 1, sy = 1, sz = 1;
             switch (b.name) {
-                case "head" -> { rx += headPitch; ry += headYaw; rz += headRoll; }
+                case "head" -> { rx += headPitch + headLevel; ry += headYaw; rz += headRoll; }
                 case "jaw" -> rx += in.jaw * 0.85 + 0.12 * in.windup;
                 case "throat" -> {
-                    double breath = Math.sin(in.age * 0.09);
-                    sy = 1.0 + 0.06 * breath + in.frill * 0.9 + in.rear * 0.4;
+                    double breath = (1.0 - low) * Math.sin(in.age * BREATH_RATE) + low * 1.5 * Math.sin(in.age * BREATH_LOW_RATE);
+                    sy = (1.0 + 0.06 * breath + in.frill * 0.9 + in.rear * 0.4) * (1.0 - THROAT_IN * low);
                     sx = 1.0 + in.frill * 0.3;
                     sz = 1.0 + in.frill * 0.2;
                 }
                 case "frill_left", "frill_right" -> {
                     double side = b.name.endsWith("left") ? 1 : -1;
                     double tr = in.windup * in.windup * 0.12 * Math.sin(in.age * 7.0);
-                    ry += side * in.frill;
+                    ry += side * (in.frill - FRILL_FOLD * low * (1.0 - in.frill));
                     rz -= side * (in.frill * 0.25 + tr);
                 }
                 default -> {
@@ -516,12 +551,71 @@ public final class MossbackPose implements Limp {
                 anchor(b.station, m1);                            // the model at rest -> the world now, about the station
                 int s = b.station;
                 t0.set(b.pivot).sub(rig.restP[s]);
+                squash(s, t0);                                    // (crouched, on its flattened trunk)
                 m1.transform(t0);
                 bT[i].set(sP[s]).add(t0);
                 bLin[i].set(m1).mul(b.parentTurn).mul(own);
                 bLight[i] = sLight[s];
             }
         }
+    }
+
+    /**
+     * A place on the trunk given from a station's point at rest (model pixels), moved as the trunk is flattened there:
+     * across the spine by its spread, toward it top to bottom by its flattening.
+     */
+    private void squash(int s, Vector3d v) {
+        if (sFlat[s] == 1.0 && sSpread[s] == 1.0) return;
+        Vector3d l = rig.restL[s], d = rig.restD[s], b = rig.restB[s];
+        double a = v.dot(l) * sSpread[s], down = v.dot(d) * sFlat[s], back = v.dot(b);
+        v.set(l).mul(a).fma(down, d).fma(back, b);
+    }
+
+    /**
+     * How far to tip its head down (radians; up if less than 0) to hold it level over the rock with its snout a little up
+     * ({@link #HEAD_LIFT}), however its neck slopes to it: its snout's way as the spine would carry it, against the way
+     * out of the rock under its head.
+     */
+    private double headLevel() {
+        MossbackRig.Bone head = rig.bones[rig.bone("head")];
+        anchor(head.station, m1);
+        Vector3d f = m1.mul(head.parentTurn, m2).transform(t0.set(0, 0, -1));
+        double len = f.length();
+        if (len < 1.0E-9) return 0.0;
+        double rise = Math.asin(Math.max(-1.0, Math.min(1.0, f.dot(ju[MossbackSpec.HEAD]) / len)));
+        return rise - HEAD_LIFT;
+    }
+
+    /**
+     * Lying in wait, the tip of its tail twitches now and then (Taran's pick): a flick to one side and back, a little up
+     * off the rock, now and then twice. When, which way and whether twice come from its own number and the time.
+     */
+    private void twitch(Inputs in) {
+        double into = in.age % TWITCH_EVERY;
+        long cycle = (long) Math.floor(in.age / TWITCH_EVERY);
+        long h = mix(in.seed * 0x9E3779B97F4A7C15L + cycle);
+        double at = 6 + (h & 63);                       // when in the cycle it comes: 6 to 69 ticks in
+        boolean twice = ((h >>> 6) & 3) == 0;           // one time in four a second flick follows
+        double side = ((h >>> 8) & 1) == 0 ? 1.0 : -1.0;
+        double u = (into - at) / TWITCH_TICKS;
+        // quick out (a quarter of its time), slower back
+        double amount;
+        if (u >= 0 && u < 1) amount = Math.sin(Math.PI * Math.sqrt(u));
+        else if (twice && u >= 1.25 && u < 2.25) amount = 0.7 * Math.sin(Math.PI * Math.sqrt(u - 1.25));
+        else return;
+        amount *= side * low * low;
+        // the tip most, the joint before it less, and a touch at the one before that
+        for (int k = 0; k < 3; k++) {
+            int i = n - 1 - k;
+            double w = k == 0 ? 1.0 : k == 1 ? 0.4 : 0.12;
+            jp[i].fma(TWITCH_SIDE * w * amount, jl[i]).fma(TWITCH_LIFT * w * Math.abs(amount), ju[i]);
+        }
+    }
+
+    private static long mix(long z) {
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
     }
 
     /** The turn (and the shrink from pixels to blocks) from the model's frame at rest to the world's now, at a station. */
@@ -543,6 +637,7 @@ public final class MossbackPose implements Limp {
             // its shoulder rides the spine
             anchor(s, m1);
             Vector3d sh = t0.set(rig.legPivot[k]).sub(rig.restP[s]);
+            squash(s, sh);
             m1.transform(sh).add(sP[s]);
             Vector3d left = sL[s], up = t4.set(sD[s]).negate(), fwd = t3.set(sB[s]).negate();
             // its foot, and the ankle over it
@@ -558,7 +653,8 @@ public final class MossbackPose implements Limp {
                 ankle.set(ankle.x + (lx - ankle.x) * dying, ankle.y + (ly - ankle.y) * dying, ankle.z + (lz - ankle.z) * dying);
                 nrm.lerp(up, dying).normalize();
             }
-            pole.set(left).mul(leg.side).fma(0.9, up).fma(leg.front ? -0.25 : 0.25, fwd);
+            double aft = POLE_AFT + (POLE_AFT_LOW - POLE_AFT) * low;
+            pole.set(left).mul(leg.side).fma(POLE_UP + (POLE_UP_LOW - POLE_UP) * low, up).fma(leg.front ? -aft : aft, fwd);
             TwoBoneIk.solve(sh, ankle, pole, leg.upper, leg.lower, elbow, end);
             reachMiss[k] = end.distance(ankle);
 

@@ -56,6 +56,23 @@ class MossbackClips {
 
     static Seg set(Runnable r) { return (d, t) -> { r.run(); return false; }; }
 
+    /** It sinks into its crouch as MossbackEntity's client has it (a twentieth a tick), then lies there {@code hold} ticks. */
+    static Seg crouch(int hold) {
+        return (d, t) -> { d.crouch = Math.min(1.0, d.crouch + 0.05); return t < 20 + hold; };
+    }
+
+    /**
+     * Out of its crouch into its rear and back down, as a strike from ambush is drawn without its lunge: up at a third a
+     * tick, reared the half second its rear takes (eased in as the entity's client eases it), then settling again.
+     */
+    static Seg spring() {
+        return (d, t) -> {
+            d.crouch = Math.max(0.0, d.crouch - 0.34);
+            d.rear += ((t < 14 ? 1.0 : 0.0) - d.rear) * 0.3;
+            return t < 30;
+        };
+    }
+
     record Scene(String name, BlockWorld world, ClipDriver driver, List<Seg> script, Vector3d camOffset, int extraTicks, Vector3d eye) {
         Scene(String name, BlockWorld world, ClipDriver driver, List<Seg> script, Vector3d camOffset, int extraTicks) {
             this(name, world, driver, script, camOffset, extraTicks, null);
@@ -166,6 +183,40 @@ class MossbackClips {
             GameDriver d = new GameDriver(w, 0.3, 0, -2.5, 0, 1, GameDriver.CHASE).pathTo(0.3, 0, 7.5);
             list.add(new Scene("over-chase", w, d, List.of(follow(40)), new Vector3d(-3.4, 1.6, 0.6), 0, new Vector3d(-5.2, 2.4, 1.4)));
         }
+        {   // it walks into the plants, crouches low to wait (Taran's ask, 0.37.4), lies there twitching its tail, and springs up to strike
+            BlockWorld w = new BlockWorld().fill(-10, -1, -10, 10, -1, 10);
+            ClipDriver d = new ClipDriver(w, -1.0, 0, -4, 0, 1);
+            list.add(new Scene("crouch", w, d, List.of(walk(3.0, 0.1), idle(12), crouch(150), spring(), walk(1.5, 0.1), idle(20)),
+                    new Vector3d(-2.6, 1.0, 2.6), 0));
+        }
+        {   // the same from its side
+            BlockWorld w = new BlockWorld().fill(-10, -1, -10, 10, -1, 10);
+            ClipDriver d = new ClipDriver(w, -1.0, 0, -4, 0, 1);
+            list.add(new Scene("crouch-side", w, d, List.of(walk(3.0, 0.1), idle(12), crouch(150), spring(), walk(1.5, 0.1), idle(20)),
+                    new Vector3d(3.6, 0.55, 0.2), 0));
+        }
+        {   // up a wall, crouched flat against it to wait, then on up
+            BlockWorld w = new BlockWorld().fill(-8, -1, -6, 10, -1, 6).fill(4, 0, -6, 10, 4, 6);
+            ClipDriver d = new ClipDriver(w, -2, 0, 0, 1, 0);
+            list.add(new Scene("crouch-wall", w, d, List.of(
+                    (dd, t) -> { dd.move(0.1); return dd.c.x + ClipDriver.HW < 4.0 - 1.0E-6; },
+                    set(() -> { d.c.x = 4.0 - ClipDriver.HW; d.up.set(-1, 0, 0); d.heading.set(0, 1, 0); }),
+                    (dd, t) -> { dd.move(0.085); return dd.c.y - ClipDriver.HH < 1.6; },
+                    idle(10), crouch(100), (dd, t) -> { dd.crouch = Math.max(0.0, dd.crouch - 0.1); return t < 12; },
+                    (dd, t) -> { dd.move(0.085); return dd.c.y - ClipDriver.HH < 2.6; }, idle(20)),
+                    new Vector3d(-2.4, 0.6, -2.6), 0, new Vector3d(-0.4, 3.2, -4.4)));
+        }
+        {   // up a wall onto a ceiling, crouched flat against it to wait
+            BlockWorld w = new BlockWorld().fill(-8, -1, -6, 8, -1, 6).fill(4, 0, -6, 8, 3, 6).fill(-8, 3, -6, 8, 3, 6);
+            ClipDriver d = new ClipDriver(w, -2, 0, 0, 1, 0);
+            list.add(new Scene("crouch-ceiling", w, d, List.of(
+                    (dd, t) -> { dd.move(0.1); return dd.c.x + ClipDriver.HW < 4.0 - 1.0E-6; },
+                    set(() -> { d.c.x = 4.0 - ClipDriver.HW; d.up.set(-1, 0, 0); d.heading.set(0, 1, 0); }),
+                    (dd, t) -> { dd.move(0.085); return dd.c.y + ClipDriver.HH < 3.0 - 1.0E-6; },
+                    set(() -> { d.c.y = 3.0 - ClipDriver.HH; d.up.set(0, -1, 0); d.heading.set(-1, 0, 0); }),
+                    walk(2.0, 0.085), idle(10), crouch(100), (dd, t) -> { dd.crouch = Math.max(0.0, dd.crouch - 0.1); return t < 12; },
+                    walk(1.0, 0.085), idle(20)), new Vector3d(-0.6, -0.4, -5.2), 0, new Vector3d(-0.5, 1.0, -4.5)));
+        }
         {   // along a cliff edge, the left feet reaching down its face
             BlockWorld w = new BlockWorld().fill(-8, -1, -8, 0, -1, 14).fill(-8, -4, -8, 0, -2, 14).fill(1, -5, -8, 8, -5, 14);
             ClipDriver d = new ClipDriver(w, 0.15, 0, -4, 0, 1);
@@ -240,7 +291,9 @@ class MossbackClips {
             for (int k = 0; k < per; k++) {
                 double pt = (double) k / per;
                 in.age = ticks + pt;
+                in.seed = 7;
                 in.frill = s.driver.hurry ? 1.0 : 0.0;
+                in.rear = s.driver.rear;
                 pose.compute(body, pt, in, 0, 0, 0, null, 0xF000F0);
                 for (double m : pose.reachMiss) { worstMiss = Math.max(worstMiss, m); if (m > 0.02) missFrames++; missSum += m; }
                 Vector3d mid = new Vector3d();

@@ -283,7 +283,11 @@ creatures had the old mod id.
   * **Mossbacks** (0.6; faster and sharper-eyed since 0.26.8): big mossy lizards about three blocks long, too wide
     for a one-block crack, that walk the floors, walls and ceilings of the green caves and live in families at the den
     gates down to the Blue Reaches. A roaming one walks about 2.6 blocks a second and now and then settles still and dim
-    among the plants to wait. It sees 24 blocks ahead and to its sides (it is blind only behind it) and notices you
+    among the plants to wait, crouched low (0.37.4): over about a second it sinks until its belly rests on the rock, its
+    back a little over half as high as it stands, its trunk pressed flat and wide, its legs splayed with the elbows up,
+    its head held level just off the rock and its frills folded flat; its feet then shuffle out one at a time, it
+    breathes slow and deep, and every few seconds the tip of its tail twitches. It springs up out of the crouch at once
+    to hiss or strike, and gets up more slowly to move on; it crouches the same way on a wall or a ceiling. It sees 24 blocks ahead and to its sides (it is blind only behind it) and notices you
     within 6 blocks whichever way it faces, never through rock; sneaking, you are seen only 12 blocks off and can creep
     up behind it, but sneaking won't shake one already after you. Spotting you it hisses, then for three seconds rushes
     you faster than you can sprint (6.4 blocks a second) and after that runs just under a sprint (5.4), gaining at every

@@ -126,7 +126,8 @@ back as they were made, ruins rebuilt and their chests empty.
 ## Creatures
 
 - **Mossback** (Upper Caves): a big mossy lizard about three blocks long that walks the floors, walls and ceilings of
-  the green caves, and settles still and dim among the plants to wait. It sees far ahead of it and notices you close
+  the green caves, and settles still and dim among the plants to wait, crouched low to the ground with its belly on the
+  rock, springing up out of the crouch when it strikes. It sees far ahead of it and notices you close
   by whichever way it faces; sneaking, you can creep up behind it. Once it has you it rushes faster than you can sprint,
   rears before each lunge, clamps on and shakes you until you hit it hard enough. In its jaws you can't block or make
   a strong attack.

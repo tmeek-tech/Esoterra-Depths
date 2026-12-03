@@ -83,6 +83,7 @@ public class MossbackModel extends EntityModel<MossbackEntity> {
         in.frill = e.frill(pt);
         in.windup = e.windup(pt);
         in.age = age;
+        in.seed = e.getId();
         // on a floor it turns its head to what it watches; on walls and ceilings it looks ahead
         in.look = e.onFloor();
         in.lookYaw = Mth.wrapDegrees(netHeadYaw) * Mth.DEG_TO_RAD;
