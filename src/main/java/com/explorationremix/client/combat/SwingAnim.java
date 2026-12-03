@@ -17,8 +17,7 @@ import org.joml.Quaternionf;
  * <p>First person, a pose moves the hand (blocks: x right, y up, z back towards the eye) and turns it about the grip
  * (degrees, turned as the pose stack does: yaw to the left, then pitch tip up, then roll top to the left), for the right
  * hand; the left hand is its mirror. Poses blend by the shortest turn between them, and a cut passes through its middle
- * pose on a smooth curve. Third person, a pose sets the swinging arm's turns and the body's twist and lean (radians, the
- * model's own).
+ * pose on a smooth curve. Third person, the whole body swings (SwingStance, posed by SwingPoses).
  */
 public final class SwingAnim {
     private SwingAnim() {}
@@ -77,67 +76,39 @@ public final class SwingAnim {
     }
 
     /**
-     * A third-person pose: the swinging arm's turns, its pivot pushed forward or back, the body's twist and lean; and the
-     * blade's roll about its own length and its wrist turn in the fist (radians, for the right hand; BladeGrip).
+     * A third-person pose of the guard (SwingPoses): the sword arm's turns, its pivot pushed forward or back, the chest's
+     * turn and the body's lean (radians, for the right hand).
      */
-    public record Body(float armX, float armY, float armZ, float armForward, float twist, float lean, float roll, float wrist) {
-        public static final Body REST = new Body(0, 0, 0, 0, 0, 0);
-
-        public Body(float armX, float armY, float armZ, float armForward, float twist, float lean) {
-            this(armX, armY, armZ, armForward, twist, lean, 0.0F, 0.0F);
-        }
-
-        /** The same pose with the blade rolled {@code degrees} about its own length. */
-        Body rolled(float degrees) { return new Body(armX, armY, armZ, armForward, twist, lean, degrees * Mth.DEG_TO_RAD, wrist); }
-
-        Body lerp(Body o, float k) {
-            return new Body(Mth.lerp(k, armX, o.armX), Mth.lerp(k, armY, o.armY), Mth.lerp(k, armZ, o.armZ),
-                    Mth.lerp(k, armForward, o.armForward), Mth.lerp(k, twist, o.twist), Mth.lerp(k, lean, o.lean),
-                    Mth.lerp(k, roll, o.roll), Mth.lerp(k, wrist, o.wrist));
-        }
-    }
+    public record Body(float armX, float armY, float armZ, float armForward, float twist, float lean) {}
 
     /**
      * One swing's poses: drawn back, the middle of the cut (or none: straight), where the cut ends, and how far the hand
-     * dips out of view on its way back to rest; third person, drawn back and where the cut ends.
+     * dips out of view on its way back to rest. (Third person, the whole body's are SwingStance's.)
      */
-    record Keys(Hand windup, Hand mid, Hand follow, float dip, Body bodyWindup, Body bodyFollow) {}
+    record Keys(Hand windup, Hand mid, Hand follow, float dip) {}
 
     // The chain: a slash right to left, a rising backhand left to right, an overhead chop. Then the strong attack's
     // thrust. The hands were laid out on screen in a preview (the item's grip and tip at chosen points of the view).
-    // Third person, each cut's blade is rolled about its own length so its edge leads the sweep (Taran 2026-12-02, the
-    // card "mobs and players"): worked out in the rig's held-item model along each cut, from its drawn pose to its end
-    // (the slash and backhand laid nearly flat across their sweeps, rolled a little over half way as they are drawn back
-    // so the flat still shows then; the chops and slams nearly as they were).
     static final Keys SLASH = new Keys(
             Hand.of(-0.206F, 0.37F, 0.142F, 70.8F, 26.8F, -32.4F),
             Hand.of(-0.438F, 0.466F, 0.142F, -112.1F, -71.6F, 178.4F),
             Hand.of(-0.967F, 0.274F, 0.162F, -100.7F, -47.7F, -166.3F),
-            0.55F,
-            new Body(-1.45F, 0.95F, -0.25F, 0.0F, 0.45F, 0.0F).rolled(53.0F),
-            new Body(-1.35F, -1.05F, 0.2F, -1.0F, -0.4F, 0.08F).rolled(79.0F));
+            0.55F);
     static final Keys BACKHAND = new Keys(
             Hand.of(-0.939F, 0.292F, 0.142F, -169.4F, -59.9F, -110.5F),
             Hand.of(-0.669F, 0.392F, 0.142F, 92.2F, 46.9F, -26.9F),
             Hand.of(-0.206F, 0.492F, 0.142F, 66.4F, 11.7F, -14.0F),
-            0.55F,
-            new Body(-1.3F, -1.1F, 0.25F, 0.0F, -0.45F, 0.0F).rolled(42.0F),
-            new Body(-1.7F, 0.95F, -0.2F, -0.5F, 0.4F, 0.05F).rolled(93.0F));
+            0.55F);
     static final Keys CHOP = new Keys(
             Hand.of(-0.344F, 0.541F, 0.122F, 91.3F, -7.8F, -21.3F),
             Hand.of(-0.507F, 0.587F, 0.142F, 178.6F, -54.1F, -140.5F),
             Hand.of(-0.631F, 0.232F, 0.162F, -151.4F, -9.3F, 169.1F),
-            0.45F,
-            new Body(-2.95F, 0.1F, 0.0F, 0.0F, 0.1F, -0.12F).rolled(3.0F),
-            new Body(-0.55F, -0.15F, 0.0F, -1.5F, -0.05F, 0.28F).rolled(14.0F));
-    // the thrust's arm turns against the body's twist, so its point stays on the line of sight
+            0.45F);
     static final Keys THRUST = new Keys(
             Hand.of(-0.247F, 0.44F, 0.322F, 142.0F, -62.8F, -118.9F),
             null,
             Hand.of(-0.38F, 0.419F, -0.078F, 121.9F, -39.1F, -90.1F),
-            0.35F,
-            new Body(0.45F, -0.55F, 0.12F, 2.0F, 0.55F, -0.05F),
-            new Body(-1.55F, 0.35F, 0.0F, -3.0F, -0.35F, 0.16F));
+            0.35F);
 
     // A sword's heavy jump attack (0.22.7): the blade raised high over the right shoulder, point back, waiting for the
     // ground; then brought straight down through the middle, ending driven into the ground just ahead.
@@ -145,23 +116,16 @@ public final class SwingAnim {
             Hand.of(-0.352F, 0.795F, 0.202F, 76.9F, -29.1F, -13.3F),
             Hand.of(-0.511F, 0.61F, 0.162F, 132.2F, 10.7F, -45.9F),
             Hand.of(-0.475F, 0.409F, 0.282F, 118.6F, 24.4F, -81.1F),
-            0.3F,
-            new Body(-2.95F, 0.15F, 0.0F, 0.0F, 0.1F, -0.15F).rolled(5.0F),
-            new Body(-0.45F, -0.1F, 0.0F, -1.8F, -0.05F, 0.38F).rolled(14.0F));
+            0.3F);
 
     // An axe's heavy jump attack (2026-12-01, Taran's card: both hands straight overhead, then down the middle into the
     // ground): the axe raised high overhead, its head up out of view; brought straight down through the middle of the
-    // view, ending with its head driven into the ground just ahead and the handle running back to the hands. Third
-    // person, both arms go up over the head together (SwingPoses puts the other hand on the handle too), the body
-    // leaning back a little; then both come down before the body as it bends into the blow (SwingPoses bends it as a
-    // crouch does), the fists low before the knees.
+    // view, ending with its head driven into the ground just ahead and the handle running back to the hands.
     static final Keys AXE_SLAM = new Keys(
             Hand.of(-0.603F, 0.827F, 0.202F, 89.1F, -22.4F, 46.7F),
             Hand.of(-0.584F, 0.674F, 0.142F, 108.0F, -26.6F, -27.9F),
             Hand.of(-0.407F, 0.4F, 0.162F, -137.6F, -29.4F, 175.6F),
-            0.3F,
-            new Body(-2.9F, 0.0F, 0.42F, 0.0F, 0.0F, -0.12F).rolled(-11.0F),
-            new Body(-0.65F, -0.42F, 0.0F, -1.6F, 0.0F, 0.5F).rolled(13.0F));
+            0.3F);
 
     /**
      * An axe's strong attack (Taran 2026-12-02, the card "player axe strong": a two-handed heave overhead, in both views;
@@ -170,15 +134,7 @@ public final class SwingAnim {
      * began as and fills as a strong attack fills, trembling, and comes down from overhead quicker than a cut
      * ({@link #HEAVE_LEAD}, {@link #HEAVE_TAIL}). The same poses as the slam's, but its own keys, so a swing can tell.
      */
-    static final Keys AXE_HEAVE = new Keys(AXE_SLAM.windup(), AXE_SLAM.mid(), AXE_SLAM.follow(), AXE_SLAM.dip(), AXE_SLAM.bodyWindup(),
-            AXE_SLAM.bodyFollow());
-
-    /**
-     * Third person, the axe's turn in the fists through its slam (radians, as SwingPoses' grip turn): raised, its head
-     * back over the shoulders; come down, its head in the ground a block ahead, the handle slanting back up to the fists
-     * (checked in the rig's held-item model: the head ends a fifth of a block off the ground, 41 degrees off upright).
-     */
-    static final float SLAM_GRIP_UP = -0.6F, SLAM_GRIP_DOWN = -1.3F;
+    static final Keys AXE_HEAVE = new Keys(AXE_SLAM.windup(), AXE_SLAM.mid(), AXE_SLAM.follow(), AXE_SLAM.dip());
 
     static Keys keys(SwingKind kind, int combo, WeaponProfile w) {
         if (kind == SwingKind.JUMP) return w.slam() ? AXE_SLAM : SMASH;
@@ -399,22 +355,6 @@ public final class SwingAnim {
     /** When the cut begins (ticks in): the wind-up is held as it was then. */
     private static float cutStart(Shape s) { return s.land - lead(s); }
 
-    /** The same swing's third-person pose. A light wind-up that turned heavy leaves from where it had got to. */
-    static Body body(Shape s, float tau) {
-        Phase ph = phase(s, tau);
-        Body b;
-        if (s.kind.heavy() && s.upgradeAt >= 0.0F) {
-            Shape was = new Shape(s.was, s.wasKeys, s.was, s.wasKeys, s.wasLand, -1.0F, s.wasLand, 0.0F);
-            Body mid = Body.REST.lerp(s.wasKeys.bodyWindup, easeOut(phase(was, Math.min(tau, s.upgradeAt)).windup));
-            float k2 = Mth.clamp((tau - s.upgradeAt) / Math.max(0.5F, riseEnd(s) - s.upgradeAt), 0.0F, 1.0F);
-            b = mid.lerp(s.keys.bodyWindup, easeOut(k2));
-        } else {
-            b = Body.REST.lerp(s.keys.bodyWindup, easeOut(ph.windup));
-        }
-        if (ph.cut > 0.0F) b = b.lerp(s.keys.bodyFollow, easeInOut(ph.cut));
-        return b;
-    }
-
     /**
      * How far a heavy swing's own wind-up has risen {@code tau} ticks in, 0 to 1: from when it turned heavy (a jump
      * attack's in {@link #JUMP_RISE}, a strong attack's by the thrust); one that was heavy from its start, as its wind-up.
@@ -424,22 +364,6 @@ public final class SwingAnim {
         if (s.upgradeAt < 0.0F) return phase(s, tau).windup;
         return Mth.clamp((tau - s.upgradeAt) / Math.max(0.5F, riseEnd(s) - s.upgradeAt), 0.0F, 1.0F);
     }
-
-    /**
-     * Third person, the axe's turn in the fists {@code tau} ticks into its slam: from the light swing's turn
-     * ({@code lightTurn}, the slam began as one) to the slam's own as it rises, then down with the cut.
-     */
-    static float slamGrip(Shape s, float tau, float lightTurn) {
-        Phase ph = phase(s, tau);
-        float raised = Mth.lerp(easeOut(risen(s, tau)), lightTurn, SLAM_GRIP_UP);
-        return Mth.lerp(easeInOut(ph.cut), raised, SLAM_GRIP_DOWN);
-    }
-
-    /** Third person, how far the body bends into an axe's slam {@code tau} ticks in, 0 to 1: as far as its cut has come. */
-    static float slamBend(Shape s, float tau) { return easeInOut(phase(s, tau).cut); }
-
-    /** How much a third-person pose holds: all of it until the way back, then less and less. */
-    static float bodyWeight(Shape s, float tau) { return 1.0F - smooth(phase(s, tau).back); }
 
     /** Whether the blade is in its cut now (for its trail): 0 outside, up to 1 in the middle of it. */
     static float cutting(Shape s, float tau) {

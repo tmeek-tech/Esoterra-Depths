@@ -2,6 +2,7 @@ package com.explorationremix.client.player;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.SwingPoses;
+import com.explorationremix.client.combat.SwingStance;
 import com.explorationremix.client.foes.FoeBend;
 import com.explorationremix.client.foes.FoeSpring;
 import com.explorationremix.client.ragdoll.PlayerBodies;
@@ -81,6 +82,9 @@ public final class PlayerMotion {
     /** Frames drawn: a body's springs are stepped at the first draw of each (the inventory's picture of you is a second one). */
     private static int frame;
 
+    /** The frame being drawn (a count). */
+    public static int frame() { return frame; }
+
     // ------------------------------------------------------------------------------------------------ what it is doing
 
     /** What a player's body is doing this frame, read from the game (or made up, in the tests). */
@@ -103,6 +107,14 @@ public final class PlayerMotion {
         boolean useRight = true;
         /** A timed swing or a sword's guard poses its arms and body (SwingPoses). */
         boolean busy;
+        /**
+         * A swing's or a blow's pose (SwingStance's channels and how much of each group shows, SwingPoses), whether one
+         * shows and is a jump attack's, how far the other hand is on an axe's handle, and the hand it swings with (1 the
+         * right, -1 the left).
+         */
+        final float[] sw = new float[SwingStance.N], swW = new float[5];
+        boolean swing, swingJump;
+        float swBoth, side = 1.0F;
         /** How long it has stood still (ticks). */
         float still;
         /** When it last landed from a drop (ticks) and how deep that crouch goes (0 to 1 of vanilla's sneak, its size taken in). */
@@ -124,6 +136,10 @@ public final class PlayerMotion {
                 idle = new FoeSpring(), feet = new FoeSpring();
         /** A blow's jolt through its head (radians: a nod, a tilt) and its arms. */
         final FoeSpring headX = new FoeSpring(), headZ = new FoeSpring(), armKick = new FoeSpring();
+        /** A swing letting it down, its knees giving (blocks). */
+        final FoeSpring sink = new FoeSpring();
+        /** How far its body is let down onto its lowest foot as its legs step apart in a swing (model pixels, last frame's). */
+        float drop;
         /** Its arms' walk swing, a beat behind vanilla's (radians). */
         final FoeSpring armR = new FoeSpring(), armL = new FoeSpring();
         float coreAt = Float.NaN, partsAt = Float.NaN;
@@ -311,6 +327,13 @@ public final class PlayerMotion {
                 d.useRight = (p.getUsedItemHand() == InteractionHand.MAIN_HAND) == (p.getMainArm() == HumanoidArm.RIGHT);
             }
         }
+        SwingPoses.Stance st = SwingPoses.stance(p, pt);
+        d.swing = st.on;
+        d.swingJump = st.jump;
+        d.swBoth = st.both;
+        System.arraycopy(st.v, 0, d.sw, 0, SwingStance.N);
+        System.arraycopy(st.w, 0, d.swW, 0, 5);
+        d.side = p.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F;
         d.busy = SwingPoses.busy(p);
         d.still = m.stillTicks;
         d.climbOn = flag(c.climbMotion);
@@ -333,10 +356,14 @@ public final class PlayerMotion {
 
     /** Its parts, once vanilla has set them up for the draw (the layers that copy them, armour and held items, follow). */
     public static void parts(LivingEntity e, EntityModel<?> model, float pt) {
-        if (!(e instanceof Player p) || !(model instanceof HumanoidModel<?> h) || !on() || skip(p)) return;
-        Motion m = MOTIONS.get(p);
+        if (!(e instanceof Player p) || !(model instanceof HumanoidModel<?> h)) return;
         // (its body is drawn first each frame, which reads what it is doing)
-        if (m == null || m.coreFrame != frame) return;
+        Motion m = on() && !skip(p) ? MOTIONS.get(p) : null;
+        if (m == null || m.coreFrame != frame) {
+            // its moves are off, or it rides: a swing still shows, its arms and chest
+            SwingPoses.alone(p, h, pt);
+            return;
+        }
         partsFrame(h, m);
     }
 
@@ -364,16 +391,22 @@ public final class PlayerMotion {
     /** The whole body's springs stepped to now (once a frame), and the body drawn bent as they say. */
     static void bodyFrame(Motion m, PoseStack ps) {
         stepCore(m);
-        float k = m.crouch = crouch(m.d);
-        float lean = m.lean.x + LAND_LEAN * k, twist = m.twist.x, roll = m.roll.x;
-        if (k > 0.0F) ps.translate(0.0F, -LAND_SINK * k, LAND_BACK * k);
+        Drive d = m.d;
+        float k = crouch(d);
+        // a jump attack lands into a crouch of its own
+        if (d.swing && d.swingJump) k *= 1.0F - d.swW[SwingStance.G_CORE];
+        m.crouch = k;
+        float lean = m.lean.x + LAND_LEAN * k, twist = m.twist.x, roll = m.roll.x, sink = m.sink.x;
+        if (k > 0.0F || sink != 0.0F) ps.translate(0.0F, -LAND_SINK * k - sink, LAND_BACK * k);
         if (lean != 0.0F || twist != 0.0F || roll != 0.0F) {
-            // about its hips: its legs are turned back against this (partsFrame), so its feet stay where they stand
-            ps.translate(0.0F, HIP, 0.0F);
+            // about its hips (let down onto its lowest foot as a swing steps its legs apart): its legs are turned back
+            // against this (partsFrame), so its feet stay where they stand
+            float hip = HIP - m.drop / 16.0F * 0.9375F;
+            ps.translate(0.0F, hip, 0.0F);
             if (twist != 0.0F) ps.mulPose(Axis.YP.rotationDegrees(-twist));
             if (lean != 0.0F) ps.mulPose(Axis.XP.rotationDegrees(-lean));
             if (roll != 0.0F) ps.mulPose(Axis.ZP.rotationDegrees(roll));
-            ps.translate(0.0F, -HIP, 0.0F);
+            ps.translate(0.0F, -hip, 0.0F);
         }
     }
 
@@ -441,18 +474,30 @@ public final class PlayerMotion {
         lean *= s;
         twist *= s;
         roll *= s;
+        // a swing's or a blow's own bend at the hips (worked out scaled): the coil, the uncoil into the blow, the settle;
+        // the springs a little quicker under it, so the hips lead the arm
+        float sw = d.swing ? d.swW[SwingStance.G_CORE] : 0.0F, sink = 0.0F;
+        if (sw > 0.0F) {
+            lean += d.sw[SwingStance.LEAN] * sw;
+            twist += d.sw[SwingStance.TWIST] * sw * d.side;
+            roll += d.sw[SwingStance.TILT] * sw * d.side;
+            sink = d.sw[SwingStance.SINK] * sw;
+        }
         if (snap) {
             m.lean.snap(lean);
             m.twist.snap(twist);
             m.roll.snap(roll);
+            m.sink.snap(sink);
             m.headX.snap(0.0F);
             m.headZ.snap(0.0F);
             m.armKick.snap(0.0F);
             return;
         }
-        m.lean.step(lean, dt, 1.5F, 0.7F);
-        m.twist.step(twist, dt, 1.4F, 0.7F);
-        m.roll.step(roll, dt, 1.4F, 0.65F);
+        boolean quick = sw > 0.001F;
+        m.lean.step(lean, dt, quick ? 2.1F : 1.5F, quick ? 0.62F : 0.7F);
+        m.twist.step(twist, dt, quick ? 2.0F : 1.4F, quick ? 0.62F : 0.7F);
+        m.roll.step(roll, dt, quick ? 2.0F : 1.4F, quick ? 0.62F : 0.65F);
+        m.sink.step(sink, dt, 2.0F, 0.8F);
         m.headX.step(0.0F, dt, 1.1F, 0.45F);
         m.headZ.step(0.0F, dt, 1.1F, 0.45F);
         m.armKick.step(0.0F, dt, 1.0F, 0.4F);
@@ -520,6 +565,21 @@ public final class PlayerMotion {
             h.leftLeg.zRot -= 0.07F * l;
             h.leftLeg.xRot -= 0.06F * l;
         }
+        // a swing or a blow: the chest, both arms, the legs stepping (standing; walking keeps its walk, and in the air
+        // only a jump attack's legs ride), the head nodding into it, and its lowest foot kept on the ground
+        float drop = 0.0F;
+        if (d.swing) {
+            boolean standing = d.ground && !d.climb && !d.water;
+            float legs = standing ? (1.0F - gait(d)) * (d.crouch ? 0.5F : 1.0F) : d.swingJump && !d.climb && !d.water ? 1.0F : 0.0F;
+            HumanoidModel.ArmPose off = d.side > 0.0F ? h.leftArmPose : h.rightArmPose;
+            SwingPoses.pose(h, d.sw, d.swW, d.side, legs, plain(off) && !(eating && (m.lastUseRight == d.side < 0.0F)), true, d.swBoth);
+            float lift = legs * m.feet.x;
+            if (lift > 0.001F) {
+                float foot = Math.max(FoeBend.reach(h.rightLeg, 12.0F, 2.0F), FoeBend.reach(h.leftLeg, 12.0F, 2.0F));
+                drop = Mth.clamp(12.0F - foot, 0.0F, 3.0F) * lift;
+            }
+        }
+        if (step) m.drop = drop;
         // a blow's jolt through its head and arms
         float kick = m.armKick.x;
         h.head.xRot += m.headX.x;
@@ -545,6 +605,9 @@ public final class PlayerMotion {
         h.head.xRot -= 0.8F * lean;
         h.head.yRot -= 0.85F * twist;
         h.head.zRot -= 0.5F * roll;
+        if (drop != 0.0F) {
+            for (ModelPart q : new ModelPart[]{h.head, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg}) q.y += drop;
+        }
 
         h.hat.copyFrom(h.head);
         if (h instanceof PlayerModel<?> pm) {

@@ -150,4 +150,6 @@ test {
     ['limp.clips', 'limp.only', 'limp.fps', 'limp.seed'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and players' third-person moves, vanilla's and ours (PlayerClips, 2026-12-03)
     ['players.clips', 'players.only', 'players.fps', 'players.assets'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
+    // and their attacks (SwingClips, 0.36.5): where, which scenes, frames a second, how many times slower
+    ['swings.clips', 'swings.only', 'swings.fps', 'swings.slow'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }

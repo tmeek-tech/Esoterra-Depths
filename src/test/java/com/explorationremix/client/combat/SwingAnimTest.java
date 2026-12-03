@@ -86,31 +86,6 @@ class SwingAnimTest {
         // the hand comes from high overhead to low, and in towards the middle of the view (vanilla holds it on the right)
         assertTrue(k.windup().y() > k.mid().y() && k.mid().y() > k.follow().y());
         assertTrue(Math.abs(0.56F + k.follow().x()) < 0.2F, "ends near the middle: " + k.follow().x());
-        // third person: both arms up over the head, then down before the body as it leans in
-        assertTrue(k.bodyWindup().armX() < -2.5F && k.bodyFollow().armX() > -1.2F);
-        assertTrue(k.bodyFollow().lean() > k.bodyWindup().lean());
-        // the axe's turn in the fists: from a light swing's as it rises, to the slam's own, then down into the ground
-        WeaponProfile w = WeaponProfile.AXE;
-        float up = w.holdAt() - 1.0F, land = 14.0F;
-        SwingAnim.Shape s = shape(w, SwingKind.JUMP, 0, up, land);
-        assertEquals(-1.0F, SwingAnim.slamGrip(s, up, -1.0F), 1.0E-5F);
-        assertEquals(SwingAnim.SLAM_GRIP_UP, SwingAnim.slamGrip(s, up + SwingAnim.JUMP_RISE, -1.0F), 1.0E-5F);
-        assertEquals(SwingAnim.SLAM_GRIP_DOWN, SwingAnim.slamGrip(s, land + SwingAnim.JUMP_TAIL, -1.0F), 1.0E-5F);
-        float last = SwingAnim.slamGrip(s, up, -1.0F);
-        for (float t = up; t < land + 6.0F; t += 0.02F) {
-            float g = SwingAnim.slamGrip(s, t, -1.0F);
-            assertTrue(Math.abs(g - last) < 0.06F, "the grip jumps at " + t);
-            last = g;
-        }
-        // the body bends into the blow as it comes down, and no sooner
-        assertEquals(0.0F, SwingAnim.slamBend(s, land), 1.0E-6F);
-        assertEquals(1.0F, SwingAnim.slamBend(s, land + SwingAnim.JUMP_TAIL), 1.0E-6F);
-        float bent = 0.0F;
-        for (float t = up; t < land + 6.0F; t += 0.02F) {
-            float b = SwingAnim.slamBend(s, t);
-            assertTrue(b >= bent - 1.0E-6F && b - bent < 0.08F, "the bend jumps at " + t);
-            bent = b;
-        }
     }
 
     /**
@@ -125,7 +100,6 @@ class SwingAnimTest {
         assertTrue(SwingAnim.keys(SwingKind.STRONG, 0, WeaponProfile.SWORD) == SwingAnim.THRUST);
         SwingAnim.Keys k = SwingAnim.AXE_HEAVE, slam = SwingAnim.AXE_SLAM;
         assertTrue(dist(k.windup(), slam.windup()) < 1.0E-6F && dist(k.follow(), slam.follow()) < 1.0E-6F);
-        assertEquals(slam.bodyWindup(), k.bodyWindup());
         float up = w.holdAt() - 1.0F, land = w.strongWindup();
         SwingAnim.Shape s = shape(w, SwingKind.STRONG, 0, up, land);
         assertTrue(SwingAnim.heave(s));
@@ -136,10 +110,6 @@ class SwingAnimTest {
         Hand at = SwingAnim.hand(s, Hand.REST, land, 0.0F);
         assertTrue(at.y() < top.y() && at.y() > k.follow().y(), "on its way down as it lands: " + at.y());
         assertEquals(1.0F, SwingAnim.risen(s, land - SwingAnim.HEAVE_LEAD), 1.0E-5F);
-        // the body bends into it as it comes down, and the axe's turn follows the slam's
-        assertEquals(0.0F, SwingAnim.slamBend(s, land - SwingAnim.HEAVE_LEAD), 1.0E-6F);
-        assertEquals(1.0F, SwingAnim.slamBend(s, land + SwingAnim.HEAVE_TAIL), 1.0E-6F);
-        assertEquals(SwingAnim.SLAM_GRIP_DOWN, SwingAnim.slamGrip(s, land + SwingAnim.HEAVE_TAIL, -1.0F), 1.0E-5F);
         Hand end = SwingAnim.hand(s, Hand.REST, SwingAnim.length(s), 0.0F);
         assertTrue(dist(end, Hand.REST) < 1.0E-4F, "back at rest");
     }

@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.common.ToolActions;
 import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -91,6 +93,8 @@ public final class SwingClient {
         /** A jump attack: ticks in when it came down ({@link SwingAnim#NOT_YET} until it does). */
         float landAt = SwingAnim.NOT_YET;
         Hand from, cancelFrom = Hand.REST;
+        /** Where the body was as it started (seen from outside, SwingStance). */
+        SwingStance.From stanceFrom = SwingStance.From.NONE;
         int seq;
 
         Swing(int seq, SwingKind kind, int combo, WeaponProfile weapon, float start, Hand from) {
@@ -138,9 +142,33 @@ public final class SwingClient {
             if (cancelAt >= 0.0F) return now - cancelAt > CANCEL_EASE;
             // a jump attack whose landing never came (the player who made it went out of sight): let go of it in time
             if (kind == SwingKind.JUMP && landAt < 0.0F) return now - start > SwingMachine.JUMP_MAX_AIR + 40;
-            return now - start > SwingAnim.length(shape());
+            SwingAnim.Shape sh = shape();
+            return now - start > Math.max(SwingAnim.length(sh), SwingStance.length(sh));
         }
     }
+
+    /**
+     * A blow with anything but a sword or an axe, to draw (2026-12-03): vanilla's own attack, which lands as it is
+     * pressed, struck its own way seen from outside ({@link SwingStance.Strike}).
+     */
+    static final class Strike {
+        final SwingStance.Strike style;
+        /** On the swings' clock, with the frame's part tick. */
+        final float start;
+        /** Where the body was as it started. */
+        final SwingStance.From from;
+
+        Strike(SwingStance.Strike style, float start, SwingStance.From from) {
+            this.style = style;
+            this.start = start;
+            this.from = from;
+        }
+
+        boolean over(float now) { return now - start > SwingStance.length(style) || now < start - 1.0F; }
+    }
+
+    /** Everyone's blows, by player id. */
+    private static final Map<Integer, Strike> STRIKES = new HashMap<>();
 
     /** A dropped swing's hand goes back to rest in this many ticks. */
     static final float CANCEL_EASE = 4.0F;
@@ -162,6 +190,9 @@ public final class SwingClient {
 
     @Nullable
     static Swing swing(int playerId) { return SWINGS.get(playerId); }
+
+    @Nullable
+    static Strike strike(int playerId) { return STRIKES.get(playerId); }
 
     static SwingMachine machine() { return MACHINE; }
 
@@ -300,6 +331,7 @@ public final class SwingClient {
         for (Iterator<Map.Entry<Integer, Swing>> it = SWINGS.entrySet().iterator(); it.hasNext(); ) {
             if (it.next().getValue().over(now)) it.remove();
         }
+        STRIKES.values().removeIf(k -> k.over(now));
         // both hands on the axe for its slam: whatever the off hand holds dips out of view (as vanilla lowers a hand whose
         // item changes), and comes back up as the axe returns to rest
         Swing own = mc.player == null ? null : SWINGS.get(mc.player.getId());
@@ -316,6 +348,8 @@ public final class SwingClient {
     public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut e) {
         MACHINE.reset();
         SWINGS.clear();
+        STRIKES.clear();
+        SwingPoses.reset();
         mining = false;
         GuardClient.reset();
         JawsClient.reset();
@@ -506,10 +540,15 @@ public final class SwingClient {
             old.upgradeAt = -1.0F;
             return;
         }
-        // from where the hand is: the swing before still easing back, or the guard just let down
+        // from where the hand is: the swing before still easing back, or the guard just let down (and the body, seen from
+        // outside, from wherever it was: the swing or blow before, a guard on its way down)
+        SwingStance.From body = SwingPoses.from(player, now);
         Hand from = Minecraft.getInstance().player != null && player == Minecraft.getInstance().player.getId() && GuardClient.lowering(now)
                 ? GuardClient.takeHand(now) : old == null ? Hand.REST : SwingRender.handAt(old, now);
-        SWINGS.put(player, new Swing(seq, kind, combo, w, now, from));
+        Swing s = new Swing(seq, kind, combo, w, now, from);
+        s.stanceFrom = body;
+        SWINGS.put(player, s);
+        STRIKES.remove(player);
     }
 
     private static void upgraded(int player, int seq, SwingKind kind) {
@@ -542,6 +581,77 @@ public final class SwingClient {
         s.cancelAt = now;
     }
 
+    // ------------------------------------------------------------------------------------------------ blows
+
+    /** This press of the attack button may strike a blow (it is on a creature or the air, not a block to mine). */
+    private static boolean strikePress;
+
+    /** Minecraft.startAttack, first thing, when the press is vanilla's own attack: whether it is a blow (not mining). */
+    public static void pressVanilla() {
+        Minecraft mc = Minecraft.getInstance();
+        HitResult hr = mc.hitResult;
+        strikePress = hr != null && mc.player != null && mc.level != null && switch (hr.getType()) {
+            case ENTITY, MISS -> true;
+            // a press on air in the block's place swings at the air, as vanilla does
+            case BLOCK -> mc.level.getBlockState(((BlockHitResult) hr).getBlockPos()).isAir();
+        };
+    }
+
+    /**
+     * Minecraft.startAttack, as vanilla swings the arm for a press: a blow at a creature or the air struck with anything
+     * but a sword or an axe (2026-12-03) is shown its own way, here and to the players round (mining and placing keep
+     * vanilla's swing).
+     */
+    public static void struck() {
+        if (!strikePress) return;
+        strikePress = false;
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || p.isSpectator() || Weapons.profile(p.getMainHandItem()) != null) return;
+        SwingStance.Strike style = styleOf(p.getMainHandItem());
+        strikeBy(p.getId(), style);
+        send(new SwingNet.Strike((byte) style.ordinal()));
+    }
+
+    /**
+     * How a blow with {@code stack} is struck: a bare fist jabs, a pickaxe or a hoe (or an axe that isn't swung the
+     * timed way) chops, a shovel or a trident thrusts, anything else a short forehand.
+     */
+    static SwingStance.Strike styleOf(ItemStack stack) {
+        if (stack.isEmpty()) return SwingStance.Strike.PUNCH;
+        if (stack.canPerformAction(ToolActions.PICKAXE_DIG) || stack.canPerformAction(ToolActions.HOE_DIG)
+                || stack.canPerformAction(ToolActions.AXE_DIG)) return SwingStance.Strike.CHOP;
+        if (stack.canPerformAction(ToolActions.SHOVEL_DIG) || stack.getItem() instanceof TridentItem) return SwingStance.Strike.JAB;
+        return SwingStance.Strike.FOREHAND;
+    }
+
+    /** Player {@code player} strikes a blow of {@code style} now, from wherever their body was. */
+    private static void strikeBy(int player, SwingStance.Strike style) {
+        float now = clock + Minecraft.getInstance().getFrameTime();
+        Swing s = SWINGS.get(player);
+        // a timed swing under way keeps the arm; one dropped as the item changed hands gives way, from where it was
+        if (s != null && !s.over(now) && s.cancelAt < 0.0F) return;
+        SwingStance.From from = SwingPoses.from(player, now);
+        SWINGS.remove(player);
+        STRIKES.put(player, new Strike(style, now, from));
+    }
+
+    /**
+     * Dev pictures only (the shot driver's "! strike" step): the player's own blow of {@code style}, shown {@code tau}
+     * ticks in and held there, the swings' clock stopped; {@code tau} below 0 lets the clock run again and drops it.
+     */
+    public static void devStrike(SwingStance.Strike style, float tau) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null) return;
+        SWINGS.remove(p.getId());
+        if (tau < 0.0F) {
+            heldAt = -1.0F;
+            STRIKES.remove(p.getId());
+            return;
+        }
+        heldAt = clock;
+        STRIKES.put(p.getId(), new Strike(style, heldAt - tau, SwingStance.From.NONE));
+    }
+
     /**
      * Dev pictures only (the shot driver's "! swing" step): the player's own swing of {@code kind}, {@code combo} in the
      * chain, shown {@code tau} ticks in and held there, the swings' clock stopped (a strong or jump attack became one
@@ -561,16 +671,22 @@ public final class SwingClient {
         if (w == null) return;
         heldAt = clock;
         SWINGS.remove(p.getId());
+        STRIKES.remove(p.getId());
         int c = kind.heavy() ? 0 : Math.max(0, Math.min(combo, w.chain() - 1));
         Hand from = Hand.REST;
+        SwingStance.From body = SwingStance.From.NONE;
         if (chained && kind == SwingKind.LIGHT) {
             for (int i = 0; i < c; i++) {
                 SwingAnim.Keys k = SwingAnim.keys(SwingKind.LIGHT, i, w);
                 SwingAnim.Shape sh = new SwingAnim.Shape(SwingKind.LIGHT, k, SwingKind.LIGHT, k, w.lightWindup(), -1.0F, w.lightWindup(), w.lightRecover());
                 from = SwingAnim.hand(sh, from, w.lightWindup() + w.lightRecover(), 0.0F);
+                float[] v = new float[SwingStance.N], wt = new float[5];
+                SwingStance.swing(sh, w.slam(), w.chain(), i, i, body, w.lightWindup() + w.lightRecover(), SwingStance.Context.PLAIN, v, wt);
+                body = new SwingStance.From(v, wt);
             }
         }
         Swing s = new Swing(-1, SwingKind.LIGHT, c, w, heldAt - tau, from);
+        s.stanceFrom = body;
         if (kind.heavy()) {
             s.kind = kind;
             s.upgradeAt = w.holdAt() - 1.0F;
@@ -599,7 +715,10 @@ public final class SwingClient {
         if (GuardClient.guarding(p) || (p == mc.player && (MACHINE.busy() || GuardClient.lowering(now)))) return;
         Hand from = old == null || old.over(now) ? Hand.REST : SwingRender.handAt(old, now);
         WeaponProfile w = finale ? RUNE_FINALE : RUNE_SLASH;
-        SWINGS.put(player, new Swing(RUNE_SEQ, SwingKind.LIGHT, Math.max(0, slash) % 2, w, now - (w.lightWindup() - 1.4F), from));
+        SwingStance.From body = SwingPoses.from(player, now);
+        Swing s = new Swing(RUNE_SEQ, SwingKind.LIGHT, Math.max(0, slash) % 2, w, now - (w.lightWindup() - 1.4F), from);
+        s.stanceFrom = body;
+        SWINGS.put(player, s);
     }
 
     /** Another player's swing, as the server tells it. */
@@ -620,6 +739,7 @@ public final class SwingClient {
                 PlantRustle.player(other, s.swingKind(), s.combo(), w, reach(other, s.swingKind(), w));
             }
             case SwingNet.CANCELLED -> cancelled(s.player(), s.seq());
+            case SwingNet.STRUCK -> strikeBy(s.player(), SwingStance.Strike.of(s.kind()));
             default -> {}
         }
     }

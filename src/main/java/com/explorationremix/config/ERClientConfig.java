@@ -43,7 +43,7 @@ public final class ERClientConfig {
     /** When you die the view pulls back from your eyes to watch your body fall, until you respawn. */
     public final ForgeConfigSpec.BooleanValue deathView;
     /** Players' moves in third person (client.player.PlayerMotion, 2026-12-03) and how big they are. */
-    public final ForgeConfigSpec.BooleanValue playerMotion, climbMotion, eatMotion, airMotion, idleMotion, flinchMotion;
+    public final ForgeConfigSpec.BooleanValue playerMotion, climbMotion, eatMotion, airMotion, idleMotion, flinchMotion, playerSwings;
     public final ForgeConfigSpec.DoubleValue playerMotionScale;
     public final ForgeConfigSpec.EnumValue<Landing> landingMotion;
     /**
@@ -149,6 +149,9 @@ public final class ERClientConfig {
         airMotion = b.comment("In the air, arms go out for balance, waving on a long fall.").define("air", true);
         idleMotion = b.comment("Standing still, players breathe and shift their weight now and then.").define("idle", true);
         flinchMotion = b.comment("A player who is hit jolts away from the blow.").define("flinch", true);
+        playerSwings = b.comment("Attacks move the whole body: swings coil and step through with the hips, chest and free arm, carry past",
+                "and settle; a fist or a tool strikes its own blow (a jab, a pick's chop, a shovel's thrust). Off: the swinging arm",
+                "and chest alone, and vanilla's swing for anything but a sword or an axe.").define("swings", true);
         b.pop();
     }
 }

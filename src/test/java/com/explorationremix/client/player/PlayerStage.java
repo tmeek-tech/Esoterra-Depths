@@ -38,6 +38,12 @@ final class PlayerStage {
         float walk, pos;
         /** Something held in its right hand (vanilla's ITEM pose). */
         boolean holdRight;
+        /** Vanilla's swing of the arm (0 to 1 through it; 0 none). */
+        float attack;
+        /** Whether PlayerMotion moves it (a vanilla actor never). */
+        boolean motionOn = true;
+        /** Posed after vanilla's own animation and before the moves (a swing as 0.36.4 posed it), or null. */
+        java.util.function.Consumer<PlayerModel<?>> setup;
         /** Where its parts hang from, as last posed (world space). */
         PoseStack ps;
 
@@ -60,12 +66,13 @@ final class PlayerStage {
             PoseStack ps = this.ps = new PoseStack();
             ps.translate(x, y, z);
             ps.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
-            if (!vanilla) PlayerMotion.bodyFrame(motion, ps);
+            if (!vanilla && motionOn) PlayerMotion.bodyFrame(motion, ps);
             ps.scale(-1.0F, -1.0F, 1.0F);
             ps.scale(0.9375F, 0.9375F, 0.9375F);
             ps.translate(0.0F, -1.501F, 0.0F);
             vanilla(model, this, age);
-            if (!vanilla) PlayerMotion.partsFrame(model, motion);
+            if (setup != null) setup.accept(model);
+            if (!vanilla && motionOn) PlayerMotion.partsFrame(model, motion);
             if (out == null) return;
             for (ModelPart p : parts()) p.render(ps, out, 0xF000F0, 0);
         }
@@ -99,7 +106,29 @@ final class PlayerStage {
             h.rightArm.xRot = h.rightArm.xRot * 0.5F - Mth.PI / 10.0F;
             h.rightArm.yRot = 0.0F;
         }
-        h.attackTime = 0.0F;
+        h.attackTime = a.attack;
+        if (a.attack > 0.0F) {
+            // vanilla's setupAttackAnimation (a right-handed player)
+            ModelPart arm = h.rightArm;
+            float f = a.attack;
+            h.body.yRot = Mth.sin(Mth.sqrt(f) * Mth.TWO_PI) * 0.2F;
+            h.rightArm.z = Mth.sin(h.body.yRot) * 5.0F;
+            h.rightArm.x = -Mth.cos(h.body.yRot) * 5.0F;
+            h.leftArm.z = -Mth.sin(h.body.yRot) * 5.0F;
+            h.leftArm.x = Mth.cos(h.body.yRot) * 5.0F;
+            h.rightArm.yRot += h.body.yRot;
+            h.leftArm.yRot += h.body.yRot;
+            h.leftArm.xRot += h.body.yRot;
+            f = 1.0F - a.attack;
+            f *= f;
+            f *= f;
+            f = 1.0F - f;
+            float f1 = Mth.sin(f * Mth.PI);
+            float f2 = Mth.sin(a.attack * Mth.PI) * -(h.head.xRot - 0.7F) * 0.75F;
+            arm.xRot -= f1 * 1.2F + f2;
+            arm.yRot += h.body.yRot * 2.0F;
+            arm.zRot += Mth.sin(a.attack * Mth.PI) * -0.4F;
+        }
         h.crouching = false;
         h.body.xRot = 0.0F;
         h.rightLeg.z = 0.1F;
@@ -229,6 +258,59 @@ final class PlayerStage {
             }
         out.flat = 0;
         ps.popPose();
+    }
+
+    /**
+     * A handheld item (a sword, an axe, a tool, a stick) in a hand, placed as vanilla's ItemInHandLayer and item/handheld's
+     * third-person transform place it (turned 0, -90 and 55 degrees, 4 px out of the fist, at 0.85), turned in the fist
+     * as ItemInHandLayerMixin turns a swinging blade ({@code grip}: wrist, turn and roll, radians; BladeGrip): its sprite
+     * a pixel deep, each pixel a box of its own colour, in the hand of {@code arm} as last posed.
+     */
+    static void handheld(Actor a, ModelPart arm, boolean left, SoftRaster.Tex sprite, Mesh out, float[] grip) {
+        PoseStack ps = a.ps;
+        ps.pushPose();
+        handFrame(ps, arm, left, grip);
+        Matrix4f m = ps.last().pose();
+        Matrix3f nm = ps.last().normal();
+        int w = sprite.tw(), h = sprite.th();
+        for (int v = 0; v < h; v++)
+            for (int u = 0; u < w; u++) {
+                int c = sprite.argb()[v * w + u];
+                if ((c >>> 24) < 128) continue;
+                out.flat = c | 0xFF000000;
+                box(m, nm, out, u / (float) w, (h - 1 - v) / (float) h, 7.5F / 16.0F, (u + 1) / (float) w, (h - v) / (float) h, 8.5F / 16.0F);
+            }
+        out.flat = 0;
+        ps.popPose();
+    }
+
+    /** Into a handheld item's own frame (its sprite from 0 to 1 in x and y, its flat at z 0.5). */
+    private static void handFrame(PoseStack ps, ModelPart arm, boolean left, float[] grip) {
+        arm.translateAndRotate(ps);
+        ps.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        ps.mulPose(Axis.YP.rotationDegrees(180.0F));
+        ps.translate((left ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
+        com.explorationremix.client.combat.BladeGrip.apply(ps, grip[0], grip[1], grip[2]);
+        ps.translate(0.0F, 4.0F / 16.0F, 0.5F / 16.0F);
+        ps.mulPose(new org.joml.Quaternionf().rotationXYZ(0.0F, -90.0F * Mth.DEG_TO_RAD, 55.0F * Mth.DEG_TO_RAD));
+        ps.scale(0.85F, 0.85F, 0.85F);
+        ps.translate(-0.5F, -0.5F, -0.5F);
+    }
+
+    /**
+     * A handheld blade as last posed (world): the middle of its handle (the sprite's pixel 3, 11), its tip (pixel 14, 1),
+     * and the normal of its flat.
+     */
+    static Vector3f[] blade(Actor a, ModelPart arm, boolean left, float[] grip) {
+        PoseStack ps = a.ps;
+        ps.pushPose();
+        handFrame(ps, arm, left, grip);
+        Matrix4f m = ps.last().pose();
+        Vector3f handle = m.transformPosition(new Vector3f(3.5F / 16.0F, 4.5F / 16.0F, 0.5F));
+        Vector3f tip = m.transformPosition(new Vector3f(14.5F / 16.0F, 14.5F / 16.0F, 0.5F));
+        Vector3f flat = m.transformDirection(new Vector3f(0.0F, 0.0F, 1.0F)).normalize();
+        ps.popPose();
+        return new Vector3f[]{handle, tip, flat};
     }
 
     /** A box's six faces, through {@code m}. */
