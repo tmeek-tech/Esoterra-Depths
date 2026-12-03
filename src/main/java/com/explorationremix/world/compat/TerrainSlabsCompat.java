@@ -2,6 +2,7 @@ package com.explorationremix.world.compat;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
+import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.nether.NetherGravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -62,8 +64,13 @@ import java.util.concurrent.ConcurrentHashMap;
  *     before), so the pools stay full to the rim and no laid slab touches the oil.</li>
  * </ul>
  *
- * <p>Nether gravel (0.34.6) has no slab of its own: gravel a feature writes where it becomes nether gravel leaves the
- * slabs beside it as they were, and {@code NetherGravel} turns any gravel slab left on the red gravel into netherrack's.
+ * <p>Nether gravel (0.34.6) has a slab of its own since 0.36.1, Terrain Slabs' own falling slab made of it
+ * ({@link #fallingSlab}), which {@link #mapSlab} hands Terrain Slabs as the slab of nether gravel: it lays it on nether
+ * gravel's steps and turns the slabs beside an ore of it into it, as it does for gravel. Gravel a feature writes where it
+ * becomes nether gravel turns the slabs beside it into that slab, and {@code NetherGravel} turns any gravel slab left on
+ * the red gravel into it too ({@link #offGravel}). Without that slab (a Terrain Slabs whose falling slab this cannot
+ * find) all stays as 0.34.6 had it: the slabs beside such gravel stay as they were, and a gravel slab left on it becomes
+ * netherrack's.
  *
  * <p>All four hang off {@code WorldGenRegion.setBlock} ({@code WorldGenRegionMixin}), the way every feature and
  * structure writes a block. Nothing changes without Terrain Slabs, with {@code compat.terrainSlabs} off in
@@ -87,10 +94,22 @@ public final class TerrainSlabsCompat {
     /** Whether it lowers a block onto the slab under it as the block is written, {@code IOffsetState.canGenerateOntop}. */
     @Nullable
     private static final MethodHandle CAN_ONTOP;
+    /**
+     * Its falling slab (its gravel and sand slabs), {@code new GravityAffectedSlab(Block origin, Properties)} typed
+     * {@code (Block, Properties) -> Block}; null without the mod or if not found.
+     */
+    @Nullable
+    private static final MethodHandle FALLING_SLAB;
+    /** {@code ModSlabsMap.addMapping(Block, SlabBlock)}: gives a block a slab to lay, unless it has one. */
+    @Nullable
+    private static final MethodHandle ADD_MAPPING;
+    /** Its slabs' interface, {@code ISlabCopy}: every slab it lays is one. */
+    @Nullable
+    private static final Class<?> SLAB_COPY;
 
     static {
-        MethodHandle slabFor = null, duelBlock = null, duelCopy = null, copyBlock = null, canOntop = null;
-        Class<?> duel = null;
+        MethodHandle slabFor = null, duelBlock = null, duelCopy = null, copyBlock = null, canOntop = null, fallingSlab = null, addMapping = null;
+        Class<?> duel = null, slabCopy = null;
         if (LoadingModList.get() != null && LoadingModList.get().getModFileById("terrain_slabs") != null) {
             ClassLoader cl = TerrainSlabsCompat.class.getClassLoader();
             MethodHandles.Lookup lookup = MethodHandles.publicLookup();
@@ -119,7 +138,24 @@ public final class TerrainSlabsCompat {
             } catch (ReflectiveOperationException | LinkageError e) {
                 ExplorationRemix.LOGGER.warn("Terrain Slabs is installed but its offset check was not found (a newer version?); snow beside its slabs stays off them", e);
             }
+            try {
+                Class<?> map = Class.forName("net.countered.terrainslabs.block.ModSlabsMap", false, cl);
+                Class<?> falling = Class.forName("net.countered.terrainslabs.block.customslabs.specialslabs.GravityAffectedSlab", false, cl);
+                Class<?> copy = Class.forName("net.countered.terrainslabs.block.interfaces.ISlabCopy", false, cl);
+                if (!SlabBlock.class.isAssignableFrom(falling) || !copy.isAssignableFrom(falling)) throw new ClassCastException(falling + " is not a slab of its own");
+                addMapping = lookup.findStatic(map, "addMapping", MethodType.methodType(boolean.class, Block.class, SlabBlock.class));
+                fallingSlab = lookup.findConstructor(falling, MethodType.methodType(void.class, Block.class, BlockBehaviour.Properties.class))
+                        .asType(MethodType.methodType(Block.class, Block.class, BlockBehaviour.Properties.class));
+                slabCopy = copy;
+            } catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
+                ExplorationRemix.LOGGER.warn("Terrain Slabs is installed but its falling slab was not found (a newer version?); it lays no nether gravel slabs", e);
+                fallingSlab = addMapping = null;
+                slabCopy = null;
+            }
         }
+        FALLING_SLAB = fallingSlab;
+        ADD_MAPPING = addMapping;
+        SLAB_COPY = slabCopy;
         SLAB_FOR = slabFor;
         DUEL = duel;
         DUEL_BLOCK = duelBlock;
@@ -154,15 +190,65 @@ public final class TerrainSlabsCompat {
     }
 
     /**
-     * Nether gravel (0.34.6), which has no slab of Terrain Slabs': a slab it laid of gravel, on or under gravel that has
-     * just become nether gravel, becomes the netherrack slab it lays round it (keeping its half and its water), so no grey
-     * slab is left on the red gravel. Null for any other block, and without Terrain Slabs.
+     * 0.36.1: Terrain Slabs' falling slab made of the given block, with the given properties (the nether gravel slab, as
+     * its gravel slab is made of gravel); null without Terrain Slabs or where its falling slab is not found. Called as the
+     * blocks are registered. Once made it is kept, whatever it turns out to be: it hands itself to Terrain Slabs' slab map
+     * as it is made, so the block must be the one registered.
+     */
+    @Nullable
+    public static Block fallingSlab(Block origin, BlockBehaviour.Properties properties) {
+        if (FALLING_SLAB == null) return null;
+        Block slab;
+        try {
+            slab = (Block) FALLING_SLAB.invokeExact(origin, properties);
+        } catch (Throwable t) {
+            ExplorationRemix.LOGGER.warn("Terrain Slabs' falling slab could not be made (a newer version?); the nether gravel slab is the mod's own", t);
+            return null;
+        }
+        if (generatedProperty(slab) == NONE) {
+            ExplorationRemix.LOGGER.warn("Terrain Slabs' falling slab has no generated mark (a newer version?): laid nether gravel slabs drop as slabs");
+        }
+        return slab;
+    }
+
+    /**
+     * 0.36.1: gives Terrain Slabs the slab to lay on a block's steps (and to turn the slabs beside an ore of it into), if
+     * the slab is one of its own kind ({@link #fallingSlab}) and the block has none yet. Called once the game has set up.
+     */
+    public static void mapSlab(Block block, Block slab) {
+        if (ADD_MAPPING == null || SLAB_COPY == null || !SLAB_COPY.isInstance(slab)) return;
+        try {
+            // (its falling slab hands itself to the map as it is made, so the slab is there already)
+            boolean added = (boolean) ADD_MAPPING.invokeExact(block, (SlabBlock) slab);
+            Block mapped = slabFor(block);
+            if (added || mapped == slab) ExplorationRemix.LOGGER.info("Terrain Slabs lays {} on {}'s steps", slab, block);
+            else ExplorationRemix.LOGGER.warn("Terrain Slabs already lays another slab on {}'s steps: {}", block, mapped);
+        } catch (Throwable t) {
+            ExplorationRemix.LOGGER.warn("Terrain Slabs' slab map refused {} (a newer version?)", slab, t);
+        }
+    }
+
+    /**
+     * Nether gravel (0.34.6): a slab Terrain Slabs laid of gravel, on or under gravel that has just become nether gravel,
+     * becomes the nether gravel slab (0.36.1; without it, the netherrack slab it lays round it), keeping its half, its
+     * water and its mark, so no grey slab is left on the red gravel. Null for any other block, and without Terrain Slabs.
      */
     @Nullable
     public static BlockState offGravel(BlockState s) {
         if (SLAB_FOR == null || !(s.getBlock() instanceof SlabBlock) || s.getBlock() != slabFor(Blocks.GRAVEL) || !laid(s)) return null;
-        Block rack = slabFor(Blocks.NETHERRACK);
-        return rack == null ? null : rack.withPropertiesOf(s);
+        Block to = slabFor(ERBlocks.NETHER_GRAVEL.get());
+        if (to == null) to = slabFor(Blocks.NETHERRACK);
+        return to == null ? null : to.withPropertiesOf(s);
+    }
+
+    /**
+     * The "generated" mark Terrain Slabs puts on the slabs it lays, if this block is a slab it lays (its slab of some
+     * block); null for any other block, and without Terrain Slabs.
+     */
+    @Nullable
+    public static BooleanProperty laidMark(Block slab) {
+        Object p = GENERATED.computeIfAbsent(slab, TerrainSlabsCompat::generatedProperty);
+        return p == NONE || SLAB_COPY == null || !SLAB_COPY.isInstance(slab) ? null : (BooleanProperty) p;
     }
 
     /**
@@ -208,8 +294,9 @@ public final class TerrainSlabsCompat {
             return;
         }
         boolean snow = state.is(Blocks.SNOW);
-        // gravel the Nether's passes will make nether gravel, which has no slab: the slabs beside it stay as they were
-        if (block == Blocks.GRAVEL && NetherGravel.becomes(region, pos)) return;
+        // gravel the Nether's passes will make nether gravel: the slabs beside it follow nether gravel, which has a slab
+        // of its own since 0.36.1 (without it, slabFor is null and they stay as they were)
+        if (block == Blocks.GRAVEL && NetherGravel.becomes(region, pos)) block = ERBlocks.NETHER_GRAVEL.get();
         Block slab = slabFor(block);
         if (slab == null && !snow) return;
         busy[0] = true;

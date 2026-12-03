@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "explorationremix:block/nether_gravel_slab"
+    },
+    "type=top": {
+      "model": "explorationremix:block/nether_gravel_slab_top"
+    },
+    "type=double": {
+      "model": "explorationremix:block/nether_gravel"
+    }
+  }
+}

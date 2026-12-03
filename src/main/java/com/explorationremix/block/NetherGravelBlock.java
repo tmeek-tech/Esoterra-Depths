@@ -16,9 +16,11 @@ import net.minecraft.world.level.block.state.BlockState;
 public class NetherGravelBlock extends FallingBlock {
     /**
      * The falling dust under a block of it that hangs over air: its texture's average colour, as vanilla's gravel's
-     * dust is its own (tools/nether_gravel.py's built look, dark_gaps, averages #63292A).
+     * dust is its own (tools/nether_gravel.py's built look averages #6D2F2F: since 0.36.1 the "lighter" look, Taran's
+     * pick, a shade lighter than netherrack's #622626 so the beaches stand out from the rock; 0.34.6's dark_gaps
+     * averaged #63292A).
      */
-    public static final int DUST = 0xFF63292A;
+    public static final int DUST = 0xFF6D2F2F;
 
     public NetherGravelBlock(Properties properties) {
         super(properties);

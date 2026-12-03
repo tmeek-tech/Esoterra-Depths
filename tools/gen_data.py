@@ -300,6 +300,12 @@ BLOCKS = {
     # netherrack does (tag infiniburn_overworld) and drops as gravel does (option drops "gravel": flint now and then).
     # The Nether's world generation makes it wherever it made gravel (world.nether.NetherGravel).
     "nether_gravel": ("Nether Gravel", "cube", {"texture": nether_gravel.SPRITE, "drops": "gravel"}),
+    # 0.36.1 (Taran's Terrain Slabs card: "A nether gravel slab of its own"): half a block of it that falls as gravel
+    # falls and burns forever as the block does, six from three blocks in a row as Terrain Slabs' gravel slab is made;
+    # the pack's Terrain Slabs lays it on nether gravel's steps as it lays its gravel slab on gravel's
+    # (block.NetherGravelSlabBlock). Laid, it drops as Terrain Slabs' gravel slab does (option drops "gravel_slab").
+    "nether_gravel_slab": ("Nether Gravel Slab", "slab", {"texture": nether_gravel.SPRITE, "full": "nether_gravel",
+                                                          "drops": "gravel_slab"}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -312,7 +318,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
 NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
-                        "waterfall_ice", "nether_gravel"} | VENT_FIELD_BLOCKS
+                        "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
@@ -352,12 +358,14 @@ BLOCK_TAGS = {
     # 0.34.6: nether gravel is dug as gravel is, burns forever as netherrack does (a fire on it never goes out, in every
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
-    ("minecraft", "mineable/shovel"): ["nether_gravel"],
-    ("minecraft", "infiniburn_overworld"): ["nether_gravel"],
+    # (0.36.1: its slab too, which is a slab to the game as Terrain Slabs' gravel slab is)
+    ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab"],
+    ("minecraft", "infiniburn_overworld"): ["nether_gravel", "nether_gravel_slab"],
     ("minecraft", "enderman_holdable"): ["nether_gravel"],
     ("minecraft", "bamboo_plantable_on"): ["nether_gravel"],
-    ("minecraft", "sculk_replaceable"): ["nether_gravel"],
+    ("minecraft", "sculk_replaceable"): ["nether_gravel", "nether_gravel_slab"],
     ("forge", "gravel"): ["nether_gravel"],
+    ("minecraft", "slabs"): ["nether_gravel_slab"],
     # 0.34.8: piglins guard every stone chest as they guard vanilla's chests (breaking one near them angers them; opening
     # one does already, as it is a chest), the bastions' blackstone chests above all
     ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
@@ -915,6 +923,26 @@ def gravel_loot(bid):
         "random_sequence": f"{MOD}:blocks/{bid}"}
 
 
+def gravel_slab_loot(bid, full):
+    """A falling slab's drops (0.36.1, the nether gravel slab), as Terrain Slabs' gravel slab drops, two for a double
+    slab: itself to Silk Touch; a slab Terrain Slabs laid (its "generated" mark) drops as the full block does, flint one
+    time in ten (Fortune: one in seven, one in four, always) or else the block; any other, one a player made, drops
+    itself, as vanilla's slabs do (Terrain Slabs' own drops nothing there without Silk Touch). An explosion takes most."""
+    def state(**props):
+        return {"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": props}
+    two = {"function": "minecraft:set_count", "count": 2, "add": False, "conditions": [state(type="double")]}
+    decay = {"function": "minecraft:explosion_decay"}
+    return {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:alternatives", "children": [
+        {"type": "minecraft:item", "name": f"{MOD}:{bid}", "conditions": [SILK_TOUCH], "functions": [two, decay]},
+        {"type": "minecraft:alternatives", "conditions": [state(generated="true")], "children": [
+            {"type": "minecraft:item", "name": "minecraft:flint", "conditions": [
+                {"condition": "minecraft:table_bonus", "enchantment": "minecraft:fortune", "chances": [0.1, 0.14285715, 0.25, 1.0]}],
+             "functions": [two, decay]},
+            {"type": "minecraft:item", "name": f"{MOD}:{full}", "functions": [two, decay]}]},
+        {"type": "minecraft:item", "name": f"{MOD}:{bid}", "functions": [two, decay]}]}]}],
+        "random_sequence": f"{MOD}:blocks/{bid}"}
+
+
 def block_assets():
     lang = {}
     used_glow = set()
@@ -1224,6 +1252,16 @@ def block_assets():
             states = {"variants": {f"facing={f},half={h}": dict({"model": ref(bid)}, **turn) if h == "lower" else {"model": ref(bid + "_top")}
                                    for f, turn in FACE4.items() for h in ("lower", "upper")}}
             drop = opts["drop"]
+        elif kind == "slab":
+            # 0.36.1: vanilla's slab models drawn with one texture all round (option texture), the double slab drawn as
+            # the full block (option full), as vanilla's slabs are
+            tex = opts["texture"]
+            faces = {"bottom": tex, "top": tex, "side": tex}
+            models[bid] = {"parent": "minecraft:block/slab", "textures": dict(faces)}
+            models[bid + "_top"] = {"parent": "minecraft:block/slab_top", "textures": dict(faces)}
+            states = {"variants": {"type=bottom": {"model": ref(bid)}, "type=top": {"model": ref(bid + "_top")},
+                                   "type=double": {"model": ref(opts["full"])}}}
+            item = {"parent": ref(bid)}
         elif kind == "pointed":
             # vanilla's states and models (block/pointed_dripstone, two crossed planes), with our textures
             variants = {}
@@ -1274,6 +1312,8 @@ def block_assets():
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), cluster_loot(bid, SHARD))
         elif opts.get("drops") == "gravel":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_loot(bid))
+        elif opts.get("drops") == "gravel_slab":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_slab_loot(bid, opts["full"]))
         else:
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"),
                   loot(bid, drop, kind, opts.get("chance"), opts.get("neon", False), opts.get("shears", False),
@@ -1307,6 +1347,22 @@ def sapphire_items():
     return {f"item.{MOD}.sapphire_shard": "Sapphire Shard"}
 
 
+# =============================================================================================== nether gravel slab
+# 0.36.1: three nether gravel in a row make six slabs, as three gravel make six of Terrain Slabs' gravel slabs (the
+# advancement puts the recipe in the recipe book once nether gravel is held, as vanilla's do for its slabs).
+def nether_gravel_items():
+    full, slab = f"{MOD}:nether_gravel", f"{MOD}:nether_gravel_slab"
+    write(os.path.join(DATA, "recipes", "nether_gravel_slab.json"),
+          {"type": "minecraft:crafting_shaped", "category": "building", "key": {"#": {"item": full}}, "pattern": ["###"],
+           "result": {"item": slab, "count": 6}, "show_notification": True})
+    write(os.path.join(DATA, "advancements", "recipes", "building_blocks", "nether_gravel_slab.json"),
+          {"parent": "minecraft:recipes/root",
+           "criteria": {"has_nether_gravel": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": [full]}]}},
+                        "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": slab}}},
+           "requirements": [["has_nether_gravel", "has_the_recipe"]], "rewards": {"recipes": [slab]},
+           "sends_telemetry_event": False})
+
+
 # =============================================================================================== biomes
 # The biomes, their features and the block tags they use live in worldgen.py.
 
@@ -1324,6 +1380,8 @@ def tags():
     tag(MOD, "blocks", "plants", [f"{MOD}:{b}" for b in BLOCKS if b not in NOT_PLANTS] + VANILLA_PLANTS)
     # 0.34.6: nether gravel is gravel to recipes that take any (forge:gravel), as its block is
     tag("forge", "items", "gravel", [f"{MOD}:nether_gravel"])
+    # 0.36.1: its slab is a slab to recipes and other mods, as its block is
+    tag("minecraft", "items", "slabs", [f"{MOD}:nether_gravel_slab"])
 
 
 def biome_modifiers():
@@ -1543,6 +1601,8 @@ def main():
     # 0.27.2: the crystals recoloured from vanilla's amethyst, and the sapphire shard
     amethyst_looks.write_all(RES, write, extra=[nether_gravel.SOURCE])
     names.update(sapphire_items())
+    # 0.36.1: the nether gravel slab's recipe
+    nether_gravel_items()
     # 0.23.1: the rune stones, a hidden block in each layer that frees runes when broken (rune_stones.py)
     names.update(rune_stones.write_all(RES, write))
     # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py); 0.34.8: the blackstone,

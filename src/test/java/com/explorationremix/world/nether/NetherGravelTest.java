@@ -85,15 +85,23 @@ class NetherGravelTest {
             assertTrue(channel(reds[i], 16) > 1.5 * channel(reds[i], 8) && channel(reds[i], 16) > 1.5 * channel(reds[i], 0), "not red: " + Integer.toHexString(reds[i]));
             if (i > 0) assertTrue(channel(reds[i], 16) >= channel(reds[i - 1], 16), "lighter gravel drawn darker at " + i);
         }
-        // its average over the block (gravel's pixels) is netherrack's red, within a few steps, and its falling dust is it
+        // its average over the block (gravel's pixels) is netherrack's red a shade lighter (0.36.1, Taran's look card: "C A
+        // shade lighter"): each channel up from netherrack's by a step, none by more than a shade, the red most; and its
+        // falling dust is that average
         int avg = 0;
+        int[] up = new int[3];
+        int k = 0;
         for (int shift : new int[]{16, 8, 0}) {
             double sum = 0;
             for (int i = 0; i < reds.length; i++) sum += channel(reds[i], shift) * PIXELS[i];
             int c = (int) Math.round(sum / 256.0);
-            assertTrue(Math.abs(c - channel(NETHERRACK, shift)) <= 6, "average channel " + shift + ": " + c);
+            up[k] = c - channel(NETHERRACK, shift);
+            assertTrue(up[k] >= 3 && up[k] <= 16, "average channel " + shift + ": " + c + " is not a shade over netherrack's");
             avg |= c << shift;
+            k++;
         }
+        assertTrue(up[0] >= up[1] && up[0] >= up[2], "the red should lighten most");
+        assertTrue(channel(avg, 16) > 2 * channel(avg, 8), "the average is not red: " + Integer.toHexString(avg));
         assertEquals(avg, NetherGravelBlock.DUST & 0xFFFFFF, "dust " + Integer.toHexString(NetherGravelBlock.DUST) + " is not the texture's average");
     }
 
@@ -130,6 +138,72 @@ class NetherGravelTest {
         assertFalse(values("data/explorationremix/tags/blocks/plants.json").contains(ID));
         // it has its name
         assertEquals("Nether Gravel", json("assets/explorationremix/lang/en_us.json").get("block.explorationremix.nether_gravel").getAsString());
+    }
+
+    @Test
+    void itsSlabIsHalfOfItAndMadeOfThree() throws IOException {
+        // 0.36.1 (Taran's Terrain Slabs card: "A nether gravel slab of its own"): vanilla's slab models in the same
+        // recoloured gravel, the double slab drawn as the block, the item as the bottom slab
+        String slab = ID + "_slab";
+        JsonObject variants = json("assets/explorationremix/blockstates/nether_gravel_slab.json").getAsJsonObject("variants");
+        assertEquals("explorationremix:block/nether_gravel_slab", variants.getAsJsonObject("type=bottom").get("model").getAsString());
+        assertEquals("explorationremix:block/nether_gravel_slab_top", variants.getAsJsonObject("type=top").get("model").getAsString());
+        assertEquals("explorationremix:block/nether_gravel", variants.getAsJsonObject("type=double").get("model").getAsString());
+        for (String[] m : new String[][]{{"nether_gravel_slab", "minecraft:block/slab"}, {"nether_gravel_slab_top", "minecraft:block/slab_top"}}) {
+            JsonObject model = json("assets/explorationremix/models/block/" + m[0] + ".json");
+            assertEquals(m[1], model.get("parent").getAsString());
+            for (String face : new String[]{"bottom", "top", "side"})
+                assertEquals("minecraft:block/gravel_explorationremix_nether", model.getAsJsonObject("textures").get(face).getAsString(), m[0] + " " + face);
+        }
+        assertEquals("explorationremix:block/nether_gravel_slab", json("assets/explorationremix/models/item/nether_gravel_slab.json").get("parent").getAsString());
+        // three nether gravel in a row make six, as three gravel make six of Terrain Slabs' gravel slabs; the recipe book
+        // shows it once nether gravel is held
+        JsonObject recipe = json("data/explorationremix/recipes/nether_gravel_slab.json");
+        assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+        assertEquals("[\"###\"]", recipe.getAsJsonArray("pattern").toString());
+        assertEquals(ID, recipe.getAsJsonObject("key").getAsJsonObject("#").get("item").getAsString());
+        assertEquals(slab, recipe.getAsJsonObject("result").get("item").getAsString());
+        assertEquals(6, recipe.getAsJsonObject("result").get("count").getAsInt());
+        JsonObject unlock = json("data/explorationremix/advancements/recipes/building_blocks/nether_gravel_slab.json");
+        assertEquals(slab, unlock.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
+        assertTrue(unlock.toString().contains(ID + "\""), "the recipe unlocks with nether gravel in hand");
+        // a slab to the game and to recipes, dug with a shovel, and a fire on its top burns forever as on the block
+        for (String t : new String[]{"slabs", "mineable/shovel", "infiniburn_overworld", "sculk_replaceable"})
+            assertTrue(values("data/minecraft/tags/blocks/" + t + ".json").contains(slab), t);
+        assertTrue(values("data/minecraft/tags/items/slabs.json").contains(slab));
+        assertFalse(values("data/explorationremix/tags/blocks/plants.json").contains(slab));
+        assertEquals("Nether Gravel Slab", json("assets/explorationremix/lang/en_us.json").get("block.explorationremix.nether_gravel_slab").getAsString());
+    }
+
+    @Test
+    void itsSlabDropsAsTerrainSlabsGravelSlab() throws IOException {
+        // itself to Silk Touch; one Terrain Slabs laid ("generated") drops as the block does, flint one time in ten or
+        // nether gravel; any other (a player's) drops itself; two of each from a double slab, and an explosion takes most
+        String slab = ID + "_slab";
+        JsonObject pool = json("data/explorationremix/loot_tables/blocks/nether_gravel_slab.json").getAsJsonArray("pools").get(0).getAsJsonObject();
+        JsonArray children = pool.getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("children");
+        assertEquals(3, children.size());
+        JsonObject silk = children.get(0).getAsJsonObject();
+        assertEquals(slab, silk.get("name").getAsString());
+        assertTrue(silk.toString().contains("minecraft:silk_touch"));
+        JsonObject laid = children.get(1).getAsJsonObject();
+        JsonObject mark = laid.getAsJsonArray("conditions").get(0).getAsJsonObject();
+        assertEquals("minecraft:block_state_property", mark.get("condition").getAsString());
+        assertEquals(slab, mark.get("block").getAsString());
+        assertEquals("true", mark.getAsJsonObject("properties").get("generated").getAsString());
+        JsonArray asBlock = laid.getAsJsonArray("children");
+        assertEquals("minecraft:flint", asBlock.get(0).getAsJsonObject().get("name").getAsString());
+        JsonObject bonus = asBlock.get(0).getAsJsonObject().getAsJsonArray("conditions").get(0).getAsJsonObject();
+        assertEquals("minecraft:table_bonus", bonus.get("condition").getAsString());
+        assertEquals(0.1, bonus.getAsJsonArray("chances").get(0).getAsDouble(), 1e-9);
+        assertEquals(ID, asBlock.get(1).getAsJsonObject().get("name").getAsString());
+        assertEquals(slab, children.get(2).getAsJsonObject().get("name").getAsString());
+        assertFalse(children.get(2).getAsJsonObject().has("conditions"), "a player's slab always drops itself");
+        for (JsonObject item : new JsonObject[]{silk, asBlock.get(0).getAsJsonObject(), asBlock.get(1).getAsJsonObject(), children.get(2).getAsJsonObject()}) {
+            String fns = item.getAsJsonArray("functions").toString();
+            assertTrue(fns.contains("\"count\":2") && fns.contains("\"type\":\"double\""), "two from a double slab: " + item);
+            assertTrue(fns.contains("minecraft:explosion_decay"), "an explosion takes most: " + item);
+        }
     }
 
     @Test

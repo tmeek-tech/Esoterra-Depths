@@ -1,5 +1,6 @@
 package com.explorationremix.world.nether;
 
+import com.explorationremix.world.compat.TerrainSlabsCompat;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -83,7 +84,10 @@ public final class NetherCommands {
         // Terrain Slabs' grey gravel slab, which should lie nowhere in the Nether's biomes (air without the mod: never counted)
         Block gravelSlab = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("terrain_slabs", "gravel_slab"));
         if (gravelSlab == Blocks.AIR) gravelSlab = null;
-        int chunks = 0, crimsite = 0, quartz = 0, bandStone = 0, netherGravel = 0, gravel = 0, gravelSlabs = 0;
+        // 0.36.1: the nether gravel slab, and how many of those bear Terrain Slabs' mark of a slab its generation laid
+        Block redSlab = com.explorationremix.registry.ERBlocks.NETHER_GRAVEL_SLAB.get();
+        net.minecraft.world.level.block.state.properties.BooleanProperty laid = TerrainSlabsCompat.laidMark(redSlab);
+        int chunks = 0, crimsite = 0, quartz = 0, bandStone = 0, netherGravel = 0, gravel = 0, gravelSlabs = 0, redSlabs = 0, laidSlabs = 0;
         for (int cx = (at.getX() >> 4) - radius; cx <= (at.getX() >> 4) + radius; cx++)
             for (int cz = (at.getZ() >> 4) - radius; cz <= (at.getZ() >> 4) + radius; cz++) {
                 LevelChunk ch = level.getChunkSource().getChunkNow(cx, cz);
@@ -100,17 +104,22 @@ public final class NetherCommands {
                                 else if (s == red) netherGravel++;
                                 else if (s.is(Blocks.GRAVEL)) gravel++;
                                 else if (gravelSlab != null && s.is(gravelSlab)) gravelSlabs++;
+                                else if (s.is(redSlab)) {
+                                    redSlabs++;
+                                    if (laid != null && s.getValue(laid)) laidSlabs++;
+                                }
                                 else if ((scoria != null && s.is(scoria)) || (scorchia != null && s.is(scorchia))) bandStone++;
                             }
                 }
             }
         say(c, String.format(Locale.ROOT, "Nether rock in %d loaded chunks within %d of %s: crimsite %d, nether quartz ore %d; "
                 + "Create's band stones (scoria, scorchia) %d", chunks, radius, at.toShortString(), crimsite, quartz, bandStone));
-        say(c, String.format(Locale.ROOT, "Nether gravel %d, gravel %d%s (%s)", netherGravel, gravel,
+        say(c, String.format(Locale.ROOT, "Nether gravel %d, nether gravel slabs %d%s, gravel %d%s (%s)", netherGravel, redSlabs,
+                laid == null ? " (Terrain Slabs lays none)" : " (" + laidSlabs + " laid)", gravel,
                 gravelSlab == null ? "" : ", Terrain Slabs' gravel slabs " + gravelSlabs,
                 NetherGravel.on() ? "the gravel passes are on" : "nether.gravel is off: new ground keeps vanilla's gravel"));
         say(c, String.format(Locale.ROOT, "Since the game started: %d chunks took %d vein rock and %d quartz; %d chunks' surfaces had %d gravel "
-                        + "swapped, %d gravel ores laid nether gravel, other features' and structures' gravel %d, Terrain Slabs' gravel slabs set right %d",
+                        + "swapped, %d gravel ores laid nether gravel, other features' and structures' gravel %d, Terrain Slabs' slabs set right %d",
                 NetherQuartzVeinsFeature.CHUNKS.get(), NetherQuartzVeinsFeature.FILLER.get(), NetherQuartzVeinsFeature.ORE.get(),
                 NetherGravel.CHUNKS.get(), NetherGravel.SURFACE.get(), NetherGravel.ORES.get(), NetherGravel.FEATURES.get(), NetherGravel.SLABS.get()));
         return chunks;
