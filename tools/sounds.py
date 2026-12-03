@@ -246,16 +246,19 @@ CREATURE_SUBTITLES.update(FIREFLY_SUBTITLES)
 # 0.25.3's Cave Bats (tools/synth_creature_sounds.py bat): the rush of a colony's wings bursting off its roost, played
 # loud enough to be sent 40 blocks (a sound's reach is sixteen blocks times the volume it is played at, BatColony
 # BURST_REACH) and fading over all of it, so it carries down the tunnels ahead of the Mossback; the softer rush of the
-# stream pouring past. A colony hanging overhead squeaks now and then since 0.30.5 with vanilla's own bat sound (played
-# straight from BatColony, so nothing here; Taran's pick): its thin chitter before (0.25.3 to 0.30.4, close under it,
-# 12 blocks) was taken for the Upper Caves' bird chirps, which turned out to be the drips (0.31.2).
+# stream pouring past; and the thin chitter of a colony overhead, heard only close under it (12 blocks). From 0.30.5 to
+# 0.36.3 the colony squeaked with vanilla's own bat sound instead: the chitter had been taken for the Upper Caves' bird
+# chirps, which turned out to be the drips (0.31.2). Back in 0.36.4 (Taran: "Can you bring the cave bat chittering back
+# please?").
 BAT_EVENTS = {
     "cave_bats.burst": creature("burst", 3, 1.0, who="cave_bats"),
     "cave_bats.flight": creature("flight", 3, 1.0, who="cave_bats"),
+    "cave_bats.chitter": creature("chitter", 4, 1.0, 12, who="cave_bats"),
 }
 BAT_SUBTITLES = {
     "cave_bats.burst": "Bats burst from the roost",
     "cave_bats.flight": "Bats stream past",
+    "cave_bats.chitter": "Bats chitter",
 }
 CREATURE_EVENTS.update(BAT_EVENTS)
 CREATURE_SUBTITLES.update(BAT_SUBTITLES)

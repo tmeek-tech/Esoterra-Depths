@@ -939,6 +939,31 @@
     ],
     "subtitle": "subtitles.explorationremix.cave_bats.flight"
   },
+  "cave_bats.chitter": {
+    "sounds": [
+      {
+        "name": "explorationremix:creature/cave_bats/chitter1",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/chitter2",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/chitter3",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "explorationremix:creature/cave_bats/chitter4",
+        "volume": 1.0,
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.cave_bats.chitter"
+  },
   "giant_skein.step": {
     "sounds": [
       {
