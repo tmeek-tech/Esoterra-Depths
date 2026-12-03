@@ -33,7 +33,8 @@ import java.util.TreeMap;
  * <ul>
  *     <li>{@code /remix chests [radius]}: the chests in the loaded chunks within that many chunks (8 if not given), by
  *     kind (vanilla's chest, trapped chest, and each stone chest), the nearest of each with the loot it has yet to roll;
- *     and how many wooden chests became each stone chest since the server started ({@link StoneChests})</li>
+ *     how many wooden chests became each stone chest since the server started, and how many dungeons placed a mossy
+ *     stone brick chest ({@link StoneChests})</li>
  *     <li>{@code /remix chests tp <kind> [n]}: stands you in front of the n-th nearest chest of that kind (its id, as
  *     {@code blackstone_chest} or {@code chest}; 1 if not given), facing it, for a picture</li>
  * </ul>
@@ -82,6 +83,7 @@ public final class StoneChestCommands {
         });
         Map<String, Long> swapped = StoneChests.swapped();
         say(c, "  wooden chests made stone since the server started: " + (swapped.isEmpty() ? "none" : swapped));
+        say(c, "  dungeons' chests placed as mossy stone brick chests since the server started: " + StoneChests.dungeonChests());
         return found.values().stream().mapToInt(List::size).sum();
     }
 

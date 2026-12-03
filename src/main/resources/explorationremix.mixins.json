@@ -25,6 +25,7 @@
     "SpringFeatureMixin",
     "OreFeatureMixin",
     "LakeFeatureMixin",
+    "MonsterRoomFeatureMixin",
     "WorldCarverMixin",
     "RuinedPortalPieceMixin",
     "BiomeFilterMixin",
