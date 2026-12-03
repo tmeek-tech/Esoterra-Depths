@@ -49,15 +49,22 @@ import java.util.Set;
  *     {@code cricketCaves = EVERY_UPPER_CAVE} also in
  *     the pack's caves above the first band once the player is well underground (no sky light at the eyes, the surface 6
  *     to 14 blocks or more above them). Never in the cold (crickets fall silent there: the frozen caves have their own
- *     draft and ice), in the deep dark, under water or below the first band. It fades in and out over two seconds, as the
- *     biomes' loops do, and is softer in tight tunnels than in big caves: one ray a tick round the player measures how
- *     open the cave is.</li>
+ *     draft and ice), in the deep dark, under water or below the first band. It fades in over two seconds as the player
+ *     steps into a cricket cave, as the biomes' loops do, and is softer in tight tunnels than in big caves: one ray a tick
+ *     round the player measures how open the cave is.</li>
+ *     <li><b>Leaving</b> (0.37.0, Taran: "Make cricket noises quieter before they cut out completely when you leave lush
+ *     caves"): before, the chorus stopped over two seconds at the cave's edge and the crickets close by within a fifth
+ *     of a second. Now the crickets carry from where the player last heard them at their loudest ({@link Trail}),
+ *     softer with every block walked away ({@link #carry}): about 10 dB down 10 blocks out, gone about 20 blocks out,
+ *     so they fade over a few seconds' walk, and a step back in brings them up again. Under water, on dying or in another
+ *     dimension they still go at once, though evenly to the ear ({@link #follow}).</li>
  *     <li><b>Crickets close by</b> ({@code ambient.upper.cricket}, mono, so the game places it): while the chorus plays,
- *     a single cricket (two in a big cave) sings from a spot on the rock 7 to 20 blocks off that the player can see, a
- *     short bout of slow chirps, a long rest, another bout, so it stays an accent on the chorus Taran chose for being
- *     soft. Each goes quiet when the player comes within 6.5 blocks, as crickets do, and
- *     sings again once they have been 10 blocks off for three seconds; it is let go past 28 blocks or when the chorus
- *     fades. Out of sight behind rock it is softer. 0.28.1 to 0.30.4 left these out, taken for the bird noises Taran
+ *     a single cricket (two in a big cave) sings from a spot on the rock of the cricket cave 7 to 20 blocks off that the
+ *     player can see, a short bout of slow chirps, a long rest, another bout, so it stays an accent on the chorus Taran
+ *     chose for being soft. Each goes quiet when the player comes within 6.5 blocks, as crickets do, and
+ *     sings again once they have been 10 blocks off for three seconds. It sings on from its spot after the player leaves
+ *     the cave, softer as they walk off, and is let go past 28 blocks or once the chorus has faded. Out of sight behind
+ *     rock it is softer. 0.28.1 to 0.30.4 left these out, taken for the bird noises Taran
  *     asked to be rid of; they came back in 0.30.5 (Taran: "It wasn't the cricket noises. The upper caves still have
  *     bird chirps."). The chirps were the caves' water drips, a ringing tone before 0.31.2 (a soft plop since 0.31.9).</li>
  * </ul>
@@ -68,8 +75,16 @@ public final class UpperCaveSounds {
 
     /** The mod's own upper caves where crickets sing, by their ids: all but the frozen ones. */
     private static final Set<String> WARM = Set.of("rootvaults", "silver_fern_rift", "ivory_root_cavern", "sinkhole", "oasis_hollow");
-    /** The chorus's fade, a share of full volume per tick: two seconds end to end, like the biomes' loops. */
-    private static final float FADE = 1 / 40F;
+    /** The chorus's fade in, a share of full volume per tick: two seconds end to end, like the biomes' loops. */
+    static final float FADE_IN = 1 / 40F;
+    /**
+     * The fastest the chorus fades out, the share of its volume left after a tick, and a last little step off each tick
+     * so it ends: about 15 dB a second, even to the ear, so cut short (a dive, a teleport) it is gone in about two
+     * seconds without the drop at the end of a straight fade.
+     */
+    static final float FALL = 0.917F, FALL_STEP = 0.002F;
+    /** How far the crickets carry from where the player last heard them at their loudest, in blocks: none from here on. */
+    static final double CARRY = 30;
     /** How far a ray looks for rock, in blocks. */
     private static final double REACH = 24;
     private static final double HUSH = 6.5, SING_AGAIN = 10, LET_GO = 28, NEAREST = 7, FARTHEST = 20;
@@ -85,13 +100,25 @@ public final class UpperCaveSounds {
     private static int nextSearch = 40;
     /** Ticks until the chorus may be started again, should the sound engine have dropped it. */
     private static int retry;
+    /** Where the crickets were last at their loudest, in this level (a new level starts it again). */
+    private static final Trail TRAIL = new Trail();
+    @Nullable private static ClientLevel trailLevel;
+    /** The crickets close by: their volume, 0 to 1, fading out with the chorus when it is cut. */
+    private static float voices;
 
     @SubscribeEvent
     public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         // leaving the world stops every sound
+        reset();
+    }
+
+    private static void reset() {
         chorus = null;
         level = 0;
+        voices = 0;
         SINGERS.clear();
+        TRAIL.clear();
+        trailLevel = null;
     }
 
     @SubscribeEvent
@@ -101,19 +128,27 @@ public final class UpperCaveSounds {
         ClientLevel world = mc.level;
         LocalPlayer player = mc.player;
         if (world == null || player == null) {
-            chorus = null;
-            level = 0;
-            SINGERS.clear();
+            reset();
             return;
         }
         if (mc.isPaused()) return;
+        if (world != trailLevel) {
+            // another dimension, or a world joined: nothing carries over from the last
+            TRAIL.clear();
+            trailLevel = world;
+        }
         RandomSource random = world.random;
         Vec3 eye = player.getEyePosition();
+        ERClientConfig.Crickets mode = ERClientConfig.INSTANCE.crickets.get();
         // with the ambient or master volume at nothing, play nothing at all: the sound engine drops a sound playing at
         // no volume but keeps ticking it, so starting new ones would only pile them up
         boolean audible = mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0 && mc.options.getSoundSourceVolume(SoundSource.AMBIENT) > 0;
-        float target = audible ? target(world, player, eye) : 0;
-        level = audible ? level + Mth.clamp(target - level, -FADE, FADE) : 0;
+        // how loud the crickets are where the player stands, and what carries to them from where they were loudest
+        float here = here(world, mode, player.position(), BlockPos.containing(eye));
+        float carried = TRAIL.tick(eye.x, eye.y, eye.z, here);
+        boolean silenced = !audible || silenced(player, mode);
+        float target = silenced ? 0 : carried;
+        level = audible ? follow(level, target) : 0;
         if (target > 0 || level > 0) measureOpenness(world, player, eye, random);
         SoundManager sounds = mc.getSoundManager();
         if (retry > 0) retry--;
@@ -131,23 +166,83 @@ public final class UpperCaveSounds {
             chorus.end();
             chorus = null;
         }
-        singers(world, player, eye, random, sounds);
+        singers(world, player, eye, random, sounds, mode, silenced, here >= 0.5F);
     }
 
-    /** How loud the chorus should be where the player stands, 0 to 1. */
-    private static float target(ClientLevel world, LocalPlayer player, Vec3 eye) {
-        ERClientConfig.Crickets mode = ERClientConfig.INSTANCE.crickets.get();
-        if (mode == ERClientConfig.Crickets.OFF || world.dimension() != Level.OVERWORLD || !player.isAlive()) return 0;
-        if (player.isEyeInFluid(FluidTags.WATER) || player.isEyeInFluid(FluidTags.LAVA)) return 0;
-        BlockPos at = BlockPos.containing(eye);
+    /**
+     * How loud the crickets are at a spot, 0 to 1, from where it is alone: full in a cricket cave, nothing outside one.
+     * The biome is looked up at {@code biomeAt} (the player's feet), as the game's own ambient sounds find it, so the
+     * chorus and the biomes' loops cross at the same place; the light and the ground overhead at {@code at}.
+     */
+    private static float here(ClientLevel world, ERClientConfig.Crickets mode, Vec3 biomeAt, BlockPos at) {
+        if (mode == ERClientConfig.Crickets.OFF || world.dimension() != Level.OVERWORLD) return 0;
         if (at.getY() < DeepWorld.packFloor()) return 0;
-        // the biome as the game's own ambient sounds find it, so the chorus and the biomes' loops cross at the same place
-        Holder<Biome> biome = world.getBiomeManager().getNoiseBiomeAtPosition(player.getX(), player.getY(), player.getZ());
+        Holder<Biome> biome = world.getBiomeManager().getNoiseBiomeAtPosition(biomeAt.x, biomeAt.y, biomeAt.z);
         ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
         if (key != null && key.location().getNamespace().equals(ExplorationRemix.MOD_ID)) return WARM.contains(key.location().getPath()) ? 1 : 0;
         if (mode != ERClientConfig.Crickets.EVERY_UPPER_CAVE) return 0;
         if (biome.is(Biomes.DEEP_DARK) || !biome.value().warmEnoughToRain(at)) return 0;
         return underground(world.getBrightness(LightLayer.SKY, at), world.getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - at.getY());
+    }
+
+    /** Whether the crickets go quiet wherever the player is: switched off, the player dead, or their head under water. */
+    private static boolean silenced(LocalPlayer player, ERClientConfig.Crickets mode) {
+        return mode == ERClientConfig.Crickets.OFF || !player.isAlive()
+                || player.isEyeInFluid(FluidTags.WATER) || player.isEyeInFluid(FluidTags.LAVA);
+    }
+
+    /**
+     * How much of the crickets' volume carries {@code d} blocks from where the player last heard them at their loudest:
+     * all of it there, then softer with every block, more steeply the farther off (about 5 dB down 5 blocks out, 11 at 10,
+     * 18 at 15, 29 at 20), and none from {@link #CARRY} on. Walking out of a cave that is a fade over four or five seconds.
+     */
+    static float carry(double d) {
+        if (!(d < CARRY)) return 0;
+        float x = (float) Math.max(0, 1 - d / CARRY);
+        return x * x * x;
+    }
+
+    /**
+     * The chorus's volume a tick on, from {@code level} toward {@code target}: up by {@link #FADE_IN} a tick at most,
+     * down by {@link #FALL} at most. A player walking out of a cave lowers the target more slowly than that, so the
+     * chorus keeps to it; a dive or a teleport cuts it, and the chorus falls away evenly over about two seconds.
+     */
+    static float follow(float level, float target) {
+        if (target >= level) return Math.min(target, level + FADE_IN);
+        return Math.max(target, level * FALL - FALL_STEP);
+    }
+
+    /**
+     * Where the crickets were last at their loudest round the player, and how loud they were there: from that spot they
+     * carry ({@link #carry}), so a player leaving a cricket cave hears them fade as they walk off rather than stop at its
+     * edge, and a step back in brings them up again. Wherever they are as loud as what carries there, or louder, the
+     * spot moves to the player, so inside a cave it keeps up with them.
+     */
+    static final class Trail {
+        private boolean set;
+        private double x, y, z;
+        private float loudest;
+
+        /** How loud the crickets are at the player's spot, 0 to 1, given how loud they are there alone ({@code here}). */
+        float tick(double px, double py, double pz, float here) {
+            float carried = 0;
+            if (set) {
+                double dx = px - x, dy = py - y, dz = pz - z;
+                carried = loudest * carry(Math.sqrt(dx * dx + dy * dy + dz * dz));
+            }
+            if (here > 0 && here >= carried) {
+                set = true;
+                x = px;
+                y = py;
+                z = pz;
+                loudest = here;
+                return here;
+            }
+            if (carried <= 0) set = false;
+            return carried;
+        }
+
+        void clear() { set = false; }
     }
 
     /**
@@ -175,19 +270,27 @@ public final class UpperCaveSounds {
 
     // ================================================================================================ crickets close by
 
-    private static void singers(ClientLevel world, LocalPlayer player, Vec3 eye, RandomSource random, SoundManager sounds) {
-        boolean wanted = level >= 0.5F && ERClientConfig.INSTANCE.nearCrickets.get();
+    /**
+     * The crickets close by. They sing on while the chorus plays at all, after the player has left their cave too, each
+     * from its spot on the rock, so the game makes it softer as the player walks off; they fade out with the chorus when
+     * it is cut (under water, on dying) and once it has faded away. New ones are found only in a cricket cave
+     * ({@code inCave}) once its chorus is up.
+     */
+    private static void singers(ClientLevel world, LocalPlayer player, Vec3 eye, RandomSource random, SoundManager sounds,
+                                ERClientConfig.Crickets mode, boolean silenced, boolean inCave) {
+        boolean sing = !silenced && level > 0.001F && ERClientConfig.INSTANCE.nearCrickets.get();
+        voices = Mth.clamp(voices + (sing ? FADE_IN : -2 * FADE_IN), 0, 1);
         for (int i = SINGERS.size() - 1; i >= 0; i--) {
             Singer s = SINGERS.get(i);
             double d = s.pos.distanceTo(eye);
-            if (!wanted || d > LET_GO) {
+            if (voices <= 0 || d > LET_GO) {
                 s.quiet();
                 SINGERS.remove(i);
                 continue;
             }
-            s.tick(world, player, eye, d, random, sounds);
+            s.tick(world, player, eye, d, random, sounds, sing);
         }
-        if (!wanted) {
+        if (!sing || !inCave || level < 0.5F) {
             nextSearch = 40;
             return;
         }
@@ -197,7 +300,7 @@ public final class UpperCaveSounds {
         if (SINGERS.size() < most && --nextSearch <= 0) {
             nextSearch = 20 + random.nextInt(40);
             for (int k = 0; k < 3; k++) {
-                Vec3 spot = findSpot(world, player, eye, random);
+                Vec3 spot = findSpot(world, player, eye, random, mode);
                 if (spot != null) {
                     SINGERS.add(new Singer(spot, 0.92F + 0.16F * random.nextFloat(), 20 + random.nextInt(80)));
                     break;
@@ -208,11 +311,12 @@ public final class UpperCaveSounds {
 
     /**
      * A spot on the rock in sight of the player for a cricket: where a random ray first meets a block 7 to 20 blocks off,
-     * just off its face, in dry air, in the dark (not at a cave's mouth), and not by another cricket. Null if this ray
-     * found none.
+     * just off its face, in dry air, in the dark (not at a cave's mouth), in the cricket cave (not the tunnel past its
+     * edge, where it would sing on behind a player leaving by it), and not by another cricket. Null if this ray found
+     * none.
      */
     @Nullable
-    private static Vec3 findSpot(ClientLevel world, LocalPlayer player, Vec3 eye, RandomSource random) {
+    private static Vec3 findSpot(ClientLevel world, LocalPlayer player, Vec3 eye, RandomSource random, ERClientConfig.Crickets mode) {
         Vec3 dir = randomDirection(random);
         BlockHitResult hit = world.clip(new ClipContext(eye, eye.add(dir.scale(FARTHEST)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
         if (hit.getType() != HitResult.Type.BLOCK) return null;
@@ -222,6 +326,7 @@ public final class UpperCaveSounds {
         if (!world.getFluidState(hit.getBlockPos()).isEmpty() || !world.getFluidState(air).isEmpty()) return null;
         if (world.getBrightness(LightLayer.SKY, air) > 4) return null;
         Vec3 spot = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.3));
+        if (here(world, mode, spot, air) < 0.5F) return null;
         for (Singer s : SINGERS) if (s.pos.distanceToSqr(spot) < 36) return null;
         return spot;
     }
@@ -284,7 +389,8 @@ public final class UpperCaveSounds {
             this.rest = rest;
         }
 
-        void tick(ClientLevel world, LocalPlayer player, Vec3 eye, double d, RandomSource random, SoundManager sounds) {
+        /** A tick of this cricket; it starts a new bout only while {@code mayStart}. */
+        void tick(ClientLevel world, LocalPlayer player, Vec3 eye, double d, RandomSource random, SoundManager sounds, boolean mayStart) {
             switch (hush.tick(d)) {
                 case FELL_QUIET -> quiet();
                 // a moment's wait before it starts again, as if it were making sure
@@ -308,7 +414,7 @@ public final class UpperCaveSounds {
                     int n = Math.max(1, SINGERS.size());
                     rest = (80 + random.nextInt(240)) * n + BOUT * (n - 1);
                 }
-            } else if (!hush.quiet() && --rest <= 0) {
+            } else if (mayStart && !hush.quiet() && --rest <= 0) {
                 voice = new Voice(pos, pitch, muffle);
                 sounds.play(voice);
             }
@@ -357,7 +463,7 @@ public final class UpperCaveSounds {
             this.pitch = pitch;
             this.muffle = muffle;
             gain = muffle;
-            volume = gain;
+            volume = gain * voices;
             looping = false;
             delay = 0;
             relative = false;
@@ -378,7 +484,9 @@ public final class UpperCaveSounds {
             } else {
                 gain += Mth.clamp(muffle - gain, -0.08F, 0.08F);
             }
-            volume = gain * Math.min(1, level);
+            // not the chorus's volume, which falls as the player walks off: the game already makes a cricket on the
+            // rock softer with distance
+            volume = gain * voices;
         }
 
         @Override

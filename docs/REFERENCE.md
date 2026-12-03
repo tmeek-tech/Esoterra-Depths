@@ -335,7 +335,9 @@ creatures had the old mod id.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
-  and starting again once you have passed; now and then water drips somewhere in the cave, a soft plop (0.31.9; a splash in
+  and starting again once you have passed. Leaving one of those caves, the crickets fade as you walk off, about half as
+  loud ten blocks out and gone about twenty blocks out, and the crickets near you sing on behind you (0.37.0; before,
+  they stopped within two seconds of the cave's edge). Now and then water drips somewhere in the cave, a soft plop (0.31.9; a splash in
   0.31.2, and until then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
   draft. The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
   low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
