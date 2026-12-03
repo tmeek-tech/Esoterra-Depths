@@ -114,6 +114,8 @@ public enum RuneId {
     HASTE("haste", "Haste", TOOL, 0, 0, 0, 0, Fits.TOOL),
     BOUNTY("bounty", "Bounty", TOOL, 0, 0, 0, 1, Fits.TOOL),
     GENTLE("gentle", "Gentle", TOOL, 0, 0, 0, 2, Fits.TOOL),
+    // 0.34.8: hold use with the tool for 6 seconds to rise to the surface above (rune.tool.Skyward)
+    SKYWARD("skyward", "Skyward", TOOL, 0, 0, 0, 0, Fits.TOOL),
     // ---- not a rune: a bow's own arrow
     ARROW("arrow", "Arrow", ACTION, 0, 0, 0, -1, Fits.BOW, Shape.BOLT, true, 0.0F, 0, "");
 
