@@ -2560,6 +2560,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 .append(way == null && legFails > 0 ? String.format(Locale.ROOT, ", no leg found (%d tries)", legFails) : "");
         if (s == HUNT && prowling) b.append(String.format(Locale.ROOT, ", prowling round its quarry (no way to them nearer than %.0f blocks), %ds of %ds",
                 prowlNearest, noWay / 20, PROWL_TICKS / 20));
+        if (look > 0.05F) b.append(String.format(Locale.ROOT, ", its head turned %.0f degrees %s and lifted %.0f to watch them",
+                Math.toDegrees(Math.abs(lookYaw)), lookYaw >= 0.0F ? "right" : "left", Math.toDegrees(lookTilt)));
         if (way != null) b.append(String.format(Locale.ROOT, ", node %d of %d of its way", wayAt, way.getNodeCount()))
                 .append(perching && perchAt != null ? String.format(Locale.ROOT, ", climbing over its quarry (to %.0f %.0f %.0f)", perchAt.x, perchAt.y, perchAt.z) : "");
         else if (perching) b.append(", over its quarry, waiting its chance to drop");
