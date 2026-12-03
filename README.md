@@ -462,6 +462,27 @@ unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own cr
 strike at once are in `explorationremix-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
 vanilla's fights back; `archers` sets how many shoot at once, 0 for all at will), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
 
+## Players
+
+**Their bodies** (0.35.1). A player who dies falls as a ragdoll, as the monsters do, and lies where they come to rest
+as a body that keeps everything they dropped: laid out as their inventory was (armour along the top row, the hotbar on
+the fifth), wearing their armour, holding what was in their hands, with the arrows still in it. It stays until it is
+looted, takes no harm and never despawns; twenty minutes of the world's time after the death it is bones (its look
+only: no skeleton comes), and once emptied it crumbles away. A right click opens it like a big chest (things can only be
+taken out); a sneak right click takes everything at once, each thing back into the slot it came from. As you die the
+view pulls back from your eyes to watch your body fall and stays on it, turning slowly round it, until you respawn. Who
+may loot a body, when it turns to bones, the experience and an empty body are in `explorationremix-world.toml`
+(`[bodies]`); the ragdoll and the death view in `explorationremix-client.toml` (`playerRagdolls`, `deathView`).
+
+**Their moves in third person** (0.35.1: yourself in F5 and everyone else, never your own first-person view). Players
+move as the monsters' bodies do: they lean into their walk (more at a sprint) and into their turns, their weight rolls
+onto the leg they stand on and their arms swing a beat behind their steps. They climb ladders and vines hand over hand,
+legs stepping in turn, hands holding still when they stop; food goes to the mouth in bites and a drink is tipped back
+with the head; a drop of more than a block and a quarter lands in a crouch as deep as the drop was long; in a fall the
+arms go out for balance and wave on a long one; standing still they breathe and shift their weight from foot to foot;
+a blow jolts them away from where it came from. Each move can be turned off, and all of them made bigger or subtler, in
+`explorationremix-client.toml` (`[players]`).
+
 ## Health coming back
 
 A player's health comes back once they have gone 5 seconds unhurt, two hearts a second, so it takes a run of blows close
