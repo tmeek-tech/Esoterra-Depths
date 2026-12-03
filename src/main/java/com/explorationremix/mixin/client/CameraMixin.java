@@ -45,10 +45,10 @@ public abstract class CameraMixin implements RuneTableView.Placeable, com.explor
     }
 
     @Override
-    public void explorationremix$placeOutside(Vec3 at, float yaw, float pitch) {
+    public void explorationremix$placeOutside(Vec3 at, float yaw, float pitch, boolean drawn) {
         setRotation(yaw, pitch);
         setPosition(at);
-        detached = true;
+        detached = drawn;
     }
 
     @Inject(method = "setup", at = @At("TAIL"))

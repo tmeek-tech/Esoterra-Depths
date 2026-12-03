@@ -52,6 +52,38 @@ class BodyPoseTest {
     }
 
     @Test
+    void aGamesReportIsTakenFromJustUnderItsMiddlePieceAndAFarOneIsNot() {
+        // the pieces as a game reports them, in the world: a body come to rest two blocks east of where it died
+        double[][] off = {{0, 0.15, 0}, {0.55, 0.15, 0}, {0.1, 0.12, 0.35}, {0.1, 0.12, -0.35}, {-0.6, 0.12, 0.12}, {-0.6, 0.12, -0.12}};
+        double[] at = new double[BodyPose.PIECES.length * 3];
+        float[] q = new float[BodyPose.PIECES.length * 4];
+        for (int i = 0; i < off.length; i++) {
+            at[i * 3] = 102.0 + off[i][0];
+            at[i * 3 + 1] = 64.0 + off[i][1];
+            at[i * 3 + 2] = -30.0 + off[i][2];
+            q[i * 4 + 3] = 1.0F;
+        }
+        BodyPose p = BodyPose.rested(at, q, 100.0, 64.0, -30.0);
+        assertNotNull(p);
+        double[] to = BodyPose.restsAt(at);
+        assertEquals(102.0, to[0], 1.0E-9);
+        assertEquals(64.15 - BodyPose.UNDER, to[1], 1.0E-9);
+        assertEquals(-30.0, to[2], 1.0E-9);
+        // its middle piece lies just over its new place, the head beside it
+        assertEquals(0.0, p.x(0), 1.0E-6);
+        assertEquals(BodyPose.UNDER, p.y(0), 1.0E-6);
+        assertEquals(0.55, p.x(1), 1.0E-6);
+        // too far aside, or up from where it died: not believed; down a long drop it is
+        assertNull(BodyPose.rested(at, q, 80.0, 64.0, -30.0));
+        assertNull(BodyPose.rested(at, q, 102.0, 58.0, -30.0));
+        assertNotNull(BodyPose.rested(at, q, 102.0, 120.0, -30.0));
+        double[] nan = at.clone();
+        nan[4] = Double.NaN;
+        assertNull(BodyPose.rested(nan, q, 100.0, 64.0, -30.0));
+        assertNull(BodyPose.rested(new double[3], q, 100.0, 64.0, -30.0));
+    }
+
+    @Test
     void itIsKeptInItsTagAndMovedWithItsPlace() {
         BodyPose p = BodyPose.checked(lying());
         assertNotNull(p);

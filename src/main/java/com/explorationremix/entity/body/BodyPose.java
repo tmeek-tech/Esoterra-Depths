@@ -65,6 +65,38 @@ public final class BodyPose {
         return new BodyPose(c);
     }
 
+    /** How far below its middle piece a body's own place is kept (blocks): its middle, lying, is that far off the floor. */
+    public static final double UNDER = 0.25;
+
+    /**
+     * A game's report of how a body came to rest, as a pose measured from where the body now goes ({@link #restsAt}):
+     * {@code at}, the six pieces' places in the world (x y z each), and {@code q}, their turns (x y z w each). Null if it
+     * can't be how a body lies ({@link #checked}), or lies too far from the body's place {@code x y z}: more than ten
+     * blocks aside, four up, or ninety-six down (killed in the air over a drop).
+     */
+    @Nullable
+    public static BodyPose rested(double[] at, float[] q, double x, double y, double z) {
+        if (at == null || q == null || at.length != PIECES.length * 3 || q.length != PIECES.length * 4) return null;
+        for (double d : at) if (!Double.isFinite(d)) return null;
+        double dx = at[0] - x, dy = at[1] - y, dz = at[2] - z;
+        if (dx * dx + dz * dz > 10.0 * 10.0 || dy > 4.0 || dy < -96.0) return null;
+        double[] to = restsAt(at);
+        float[] v = new float[PIECES.length * PER];
+        for (int i = 0; i < PIECES.length; i++) {
+            int o = i * PER;
+            v[o] = (float) (at[i * 3] - to[0]);
+            v[o + 1] = (float) (at[i * 3 + 1] - to[1]);
+            v[o + 2] = (float) (at[i * 3 + 2] - to[2]);
+            for (int k = 0; k < 4; k++) v[o + 3 + k] = q[i * 4 + k];
+        }
+        return checked(v);
+    }
+
+    /** Where a body goes when a game reports it came to rest with its pieces at {@code at}: just under its middle piece. */
+    public static double[] restsAt(double[] at) {
+        return new double[]{at[0], at[1] - UNDER, at[2]};
+    }
+
     /** The same pose seen from a place {@code dx dy dz} from this one's (each piece that much nearer). */
     public BodyPose moved(double dx, double dy, double dz) {
         float[] c = v.clone();

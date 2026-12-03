@@ -144,6 +144,14 @@ public final class PlayerBodies {
     private static final Map<UUID, Skin> SKINS = new HashMap<>();
     /** Bodies made in this game: ids far below any the server gives (and below the heaving ground's). */
     private static int orphanIds = -1_400_000_000;
+    /**
+     * Bodies this game keeps although the server let them go while this player was dead (see {@link #keepWhileDead}),
+     * and the ticks this player has lived again since.
+     */
+    private static final List<PlayerBody> KEPT = new ArrayList<>();
+    private static int aliveAgain;
+    /** Ticks a respawned player's server has to send a kept body again before this game lets the kept one go. */
+    static final int SENT_AGAIN = 60;
 
     /** What PlayerBody calls on in this game. */
     public static final PlayerBody.ClientSide HOOKS = new PlayerBody.ClientSide() {
@@ -193,6 +201,43 @@ public final class PlayerBodies {
     /** Whether {@code e} is a body's stand-in (drawn only as the body; never moved as a living player is). */
     public static boolean isPuppet(Entity e) {
         return e instanceof BodyPuppet;
+    }
+
+    /**
+     * Whether body {@code id} stays in this game although the server lets it go now. A second after a player dies the
+     * server stops showing them anything (vanilla takes the dead player out of the world, and every entity round them
+     * out of their game with it), but the death view is on their body: so while this player is dead the bodies stay as
+     * they lie. Once they live again, whatever the server doesn't send them again goes ({@link #SENT_AGAIN}).
+     */
+    public static boolean keepWhileDead(int id) {
+        if (VIEWS.isEmpty()) return false;
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (me == null || me.isAlive()) return false;
+        View v = VIEWS.get(id);
+        if (v == null || v.orphan || v.body.isRemoved()) return false;
+        if (!KEPT.contains(v.body)) KEPT.add(v.body);
+        aliveAgain = 0;
+        return true;
+    }
+
+    /** Lets go of the kept bodies the server hasn't sent again since this player came back to life. */
+    private static void keptTick(Minecraft mc, ClientLevel level) {
+        if (KEPT.isEmpty()) return;
+        LocalPlayer me = mc.player;
+        if (me == null) {
+            KEPT.clear();
+            return;
+        }
+        if (!me.isAlive()) {
+            aliveAgain = 0;
+            return;
+        }
+        if (++aliveAgain < SENT_AGAIN) return;
+        List<PlayerBody> stale = new ArrayList<>(KEPT);
+        KEPT.clear();
+        // one sent again is a new entity under the same id (the kept one went when it came)
+        for (PlayerBody b : stale)
+            if (!b.isRemoved() && b.level() == level && level.getEntity(b.getId()) == b) level.removeEntity(b.getId(), Entity.RemovalReason.DISCARDED);
     }
 
     /** Whether a dying player is no longer drawn: their fall lies as their body now. */
@@ -284,6 +329,7 @@ public final class PlayerBodies {
             clear();
             return;
         }
+        keptTick(mc, level);
         if (mc.isPaused() || VIEWS.isEmpty()) return;
         List<View> gone = null, done = null;
         for (View v : VIEWS.values()) {
@@ -482,6 +528,7 @@ public final class PlayerBodies {
     private static void clear() {
         VIEWS.clear();
         HANDED.clear();
+        KEPT.clear();
     }
 
     /** A stand-in is never named over the body (it would hang where the player stood). */
@@ -495,8 +542,11 @@ public final class PlayerBodies {
 
     /** Draws a body ({@code ps} at its place), through its stand-in posed by its ragdoll. */
     static void draw(PlayerBody b, float pt, PoseStack ps, MultiBufferSource buffers, int light, EntityRenderDispatcher d, SkeletonRenderer boneRenderer) {
-        ClientLevel level = Minecraft.getInstance().level;
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
         if (level == null) return;
+        // the first moments of the death view, the camera still at their eyes: not their own body in their face
+        if (DeathView.near() && mc.player != null && mc.player.getUUID().equals(b.owner())) return;
         View v = view(b);
         puppets(v, level);
         LivingEntity who = v.drawn();

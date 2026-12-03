@@ -104,8 +104,8 @@ public class PlayerBody extends Entity {
     private int xp;
     /** Players looking into it now. */
     private int viewers;
-    /** The world's time a pose was last taken from a game (so one game can't flood it). */
-    private long poseAt = Long.MIN_VALUE;
+    /** The world's time a pose was last taken from a game (so one game can't flood it), or -1 before the first. */
+    private long poseAt = -1L;
     /** In a game: the box round where its ragdoll lies (what the crosshair finds), or null for its own. */
     @Nullable public AABB clientBox;
 
@@ -265,33 +265,20 @@ public class PlayerBody extends Entity {
      * (not finite, pieces strewn apart, far from where it was) is not believed.
      */
     void rest(double[] at, float[] q) {
-        if (isRemoved() || at.length != BodyPose.PIECES.length * 3 || q.length != BodyPose.PIECES.length * 4) return;
+        if (isRemoved()) return;
         long now = level().getGameTime();
-        if (now - poseAt < 10) return;
-        for (double d : at) if (!Double.isFinite(d)) return;
-        double tx = at[0], ty = at[1], tz = at[2];
-        double dx = tx - getX(), dy = ty - getY(), dz = tz - getZ();
-        // a little aside, or down a long fall (killed mid-air over a drop)
-        if (dx * dx + dz * dz > 10.0 * 10.0 || dy > 4.0 || dy < -96.0) return;
-        if (!level().hasChunkAt(BlockPos.containing(tx, ty, tz))) return;
-        double nx = tx, ny = ty - 0.25, nz = tz;
-        float[] v = new float[BodyPose.PIECES.length * BodyPose.PER];
-        for (int i = 0; i < BodyPose.PIECES.length; i++) {
-            int o = i * BodyPose.PER;
-            v[o] = (float) (at[i * 3] - nx);
-            v[o + 1] = (float) (at[i * 3 + 1] - ny);
-            v[o + 2] = (float) (at[i * 3 + 2] - nz);
-            for (int k = 0; k < 4; k++) v[o + 3 + k] = q[i * 4 + k];
-        }
-        BodyPose pose = BodyPose.checked(v);
+        if (poseAt >= 0L && now - poseAt < 10) return;
+        BodyPose pose = BodyPose.rested(at, q, getX(), getY(), getZ());
         if (pose == null) return;
+        double[] to = BodyPose.restsAt(at);
+        if (!level().hasChunkAt(BlockPos.containing(to[0], to[1], to[2]))) return;
         poseAt = now;
-        setPos(nx, ny, nz);
+        setPos(to[0], to[1], to[2]);
         CompoundTag t = pose.save();
         // where the pose is measured from, kept with it: a game may hear of the pose before it hears of the move
-        t.putDouble("x", nx);
-        t.putDouble("y", ny);
-        t.putDouble("z", nz);
+        t.putDouble("x", to[0]);
+        t.putDouble("y", to[1]);
+        t.putDouble("z", to[2]);
         entityData.set(POSE, t);
     }
 

@@ -32,9 +32,9 @@ import javax.annotation.Nullable;
 public final class DeathView {
     private DeathView() {}
 
-    /** Implemented by the camera (mixin.client.CameraMixin): at {@code at}, looking {@code yaw pitch}, the player's body drawn. */
+    /** Implemented by the camera (mixin.client.CameraMixin): at {@code at}, looking {@code yaw pitch}, the player's body drawn or not. */
     public interface Placeable {
-        void explorationremix$placeOutside(Vec3 at, float yaw, float pitch);
+        void explorationremix$placeOutside(Vec3 at, float yaw, float pitch, boolean drawn);
     }
 
     /** How far behind the body the view settles (blocks), how high over it, and how far down it looks then. */
@@ -43,6 +43,13 @@ public final class DeathView {
     static final float EASE = 28.0F;
     /** How fast it turns round the body once it is out (degrees a tick: a full turn in about three minutes). */
     static final float TURN = 0.1F;
+    /** How far from where the eyes were the view must be before this player's own body is drawn (blocks): nearer, it fills the view. */
+    static final double CLEAR = 1.2;
+    /**
+     * How far over the body the view looks once out (degrees): the body lies in the lower part of the screen, under the
+     * death screen's buttons rather than behind them (at the usual field of view, about three quarters of the way down).
+     */
+    static final float FRAME = 17.0F;
 
     /** Ticks since this player died, or -1 while they live. */
     private static int dead = -1;
@@ -51,6 +58,8 @@ public final class DeathView {
     /** Where the view looks (the body's middle), followed smoothly. */
     @Nullable private static Vec3 aim;
     private static long lastFrame;
+    /** The view is still within {@link #CLEAR} of where the eyes were. */
+    private static boolean near;
 
     static boolean on() {
         try {
@@ -65,6 +74,11 @@ public final class DeathView {
         return dead >= 0;
     }
 
+    /** Whether the view has only just left this player's eyes: their own body isn't drawn yet (it would fill the view). */
+    public static boolean near() {
+        return dead >= 0 && near;
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
@@ -73,6 +87,7 @@ public final class DeathView {
         if (p == null || mc.level == null || p.isAlive() || !on() || p.isSpectator()) {
             dead = -1;
             aim = null;
+            near = false;
             return;
         }
         if (mc.isPaused()) return;
@@ -102,7 +117,8 @@ public final class DeathView {
         if (aim == null) aim = body;
         else aim = aim.lerp(body, 1.0 - Math.exp(-dt * 7.0));
         float t = Math.min(1.0F, (dead + pt) / EASE);
-        double s = t * t * (3.0 - 2.0 * t);
+        // out of the eyes at once, slowing as it comes to its place (eased in, it lingered in the falling head)
+        double s = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
         // from behind where the player faced, turning slowly round once out
         float turn = yaw0 + Math.max(0.0F, dead + pt - EASE) * TURN;
         double yr = Math.toRadians(turn);
@@ -112,16 +128,17 @@ public final class DeathView {
         double reach = clear(level, aim, out, len, p);
         Vec3 want = aim.add(out.scale(reach));
         Vec3 at = eye.lerp(want, s);
+        near = at.distanceToSqr(eye) < CLEAR * CLEAR;
         Vec3 look = aim.subtract(at);
         float lookYaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
-        float lookPitch = (float) -Math.toDegrees(Math.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)));
+        float lookPitch = (float) -Math.toDegrees(Math.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z))) - FRAME;
         if (look.lengthSqr() < 1.0E-4) {
             lookYaw = yaw0;
             lookPitch = pitch0;
         }
         float yaw = yaw0 + Mth.wrapDegrees(lookYaw - yaw0) * (float) s;
         float pitch = Mth.lerp((float) s, pitch0, lookPitch);
-        place.explorationremix$placeOutside(at, yaw, pitch);
+        place.explorationremix$placeOutside(at, yaw, pitch, !near);
     }
 
     /** How far the view can be from {@code from} along {@code dir} (up to {@code most}) before the rock: as vanilla's own. */
