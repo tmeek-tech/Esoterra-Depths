@@ -91,9 +91,14 @@ import java.util.concurrent.atomic.AtomicInteger;
  * GiantSkeins}), on its walls. It never leaves its rift, never goes into the Asurine Geodes, and once killed it is gone
  * for good: nothing moves in after it.
  *
- * <p>Most of the time it lies still along a wall, its feelers moving, a slow ripple now and then down its legs; then it
- * crawls a little way, slowly and steadily, its legs rippling in waves down its length, mostly over the walls and now
- * and then down across the ledge path or over a bridge ({@link #roamGoal}). It hunts players in its rift: one it can
+ * <p>It is never still while anyone could see it (0.34.2, Taran's ask of 2 Dec 2026): with a player within {@link
+ * #WAKE_RANGE} it goes its rounds, crawling on slowly and steadily, leg after leg with no stop between them, its legs
+ * rippling in waves down its length, mostly over the walls and now and then down across the ledge path or over a
+ * bridge, keeping on one way along its rift for a while and turning back at its ends or now and then ({@link
+ * #roamGoal}). It lies still along a wall only with no one near (dormant then), its feelers moving, a slow ripple now
+ * and then down its legs. Where it cannot reach a quarry (not to them, nor up onto the roof over them), it prowls round
+ * a loop on the rock nearest them, slowly, its head turned and lifted to watch them, coming for them the moment a way
+ * opens, and after half a minute gives them up and crawls off on its rounds ({@link GiantProwl}). It hunts players in its rift: one it can
  * see within {@link #SIGHT} blocks it turns to, then comes after as fast as a sprinting player while it sees them
  * (0.21.5, Taran's ask: it speeds up when it sees you), and from about {@link #STRIKE_REACH} blocks it rears its front up off the
  * rock with a deep rattle, coils, and strikes ({@link GiantStrike}); a strong attack landing in the rear spoils the
@@ -142,8 +147,30 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
      */
     static final double FOUND_IN_REEDS = 3.0;
     static final int HIDDEN_LOSE_TICKS = 30;
-    /** It rests this long between crawls (ticks), and goes this far in a crawl's leg, one to three legs a crawl. */
+    /**
+     * With no player near it rests this long (ticks), dormant (anyone coming within {@link #WAKE_RANGE} sets it off on
+     * its rounds at once); set down afresh, or let go by a command, a short rest.
+     */
     static final int REST_MIN = 600, REST_MAX = 2400, SHORT_REST = 200;
+    /**
+     * Its rounds (0.34.2, Taran's ask, 2 Dec 2026: never still while it could be seen; his cards' first picks): it sets
+     * out on each leg as it comes within {@link #CHAIN} blocks of the end of the last, so it never stops between them, and
+     * keeps on one way along its rift, turning back at the rift's ends or of itself one leg in four or so ({@link
+     * #ROUNDS_TURN}: about sixty blocks a way). Finding no leg to crawl, it looks again after {@link #LEG_RETRY} ticks,
+     * twice as long each time it finds none (to {@link #LEG_RETRY_MOST}), coasting to a stop meanwhile.
+     */
+    static final double CHAIN = 3.0, ROUNDS_TURN = 0.25;
+    static final int LEG_RETRY = 20, LEG_RETRY_MOST = 200;
+    /**
+     * Its prowl (0.34.2, Taran's ask, 2 Dec 2026: never still where it cannot reach you, nor get onto the roof over you):
+     * hunting a quarry it can find no way to (or its every way there sticks), it goes round a loop on the rock nearest
+     * them ({@link GiantProwl}) at its rounds' pace (Taran's card), watching them. It takes a way to them only if the way
+     * ends {@link #PROWL_NEARER} blocks nearer them than it came, or once they have moved {@link #PROWL_MOVED} from where
+     * they were when it began; after {@link #PROWL_TICKS} (Taran's card: about half a minute) it gives them up and goes
+     * back to its rounds, away from them.
+     */
+    static final double PROWL_PACE = ROAM_PACE, PROWL_NEARER = 2.0, PROWL_MOVED = 3.0;
+    static final int PROWL_TICKS = 600;
     /**
      * Hunting with no way to its quarry this long (they are where it cannot go, or every way there leaves its rift), it
      * gives them up, and pays them no heed for {@link #GIVE_UP_TICKS} (it goes its own way, not stare at them forever).
@@ -281,6 +308,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private static final EntityDataAccessor<Float> DATA_RISE = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.FLOAT);
     /** Where the rope of its last drop or fall started (see {@link #ropeTag}): each client drops the same rope. */
     private static final EntityDataAccessor<CompoundTag> DATA_ROPE = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The quarry it watches as it prowls (their entity id), or -1. */
+    private static final EntityDataAccessor<Integer> DATA_WATCH = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.INT);
 
     private final Section[] sections;
     private final GiantBody body = new GiantBody(SCALE, TRAIL_KEEP, SkeinEntity.SPINE_JOINTS);
@@ -293,6 +322,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     // the way it is crawling (path nodes it heads for in turn), its pace, and what it turns to while it lies still
     @Nullable private Path way;
     private int wayAt, wayIdle;
+    private long wayStarted;                 // when it set out on its way
     private double wayBest, pace;
     private boolean wayStuck;
     private long wayRetry;
@@ -311,7 +341,21 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private double movedLast;
     private Vec3 forward = new Vec3(0, 0, 1);
     private int stateTicks, stateLength;
-    private int legsLeft;                    // CRAWL: legs left in this crawl
+    private int roundsWay;                   // the way along its rift its rounds take it (1 or -1; 0 not yet chosen)
+    private boolean roundsKeep;              // its next leg keeps that way (it has just turned away from a quarry)
+    private long legRetry;                   // CRAWL (and drawing off): when it looks for a leg again, having found none
+    private int legFails;                    // legs looked for in a row and none found
+    private boolean restHeld;                // REST: held still by /remix giant state rest (no one coming near wakes it)
+    private long awakeLooked = Long.MIN_VALUE;
+    private boolean awakeWas;                // whether a player was within WAKE_RANGE when last looked for
+    // HUNT: its prowl round a quarry it cannot reach (GiantProwl): the loop's corners, the next of them, where its
+    // quarry was as it began and how near it had come, ticks prowling with no leg to go, ways to them that stuck
+    private boolean prowling;
+    private final double[] prowlLoop = new double[12];
+    private int prowlNext, prowlStill, huntStuck;
+    @Nullable private Vec3 prowlFrom;
+    private double prowlNearest;
+    @Nullable private Vec3 perchFailed;      // HUNT: where its quarry stood when it last waited over them in vain
     private final Deque<Vec3> waypoints = new ArrayDeque<>();   // CRAWL: the rest of a way over a bridge
     @Nullable private Vec3 lastSeenAt;       // HUNT and SEARCH: where its quarry was last seen
     private long lastSeen;
@@ -334,6 +378,9 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     // client-side animation state (see GiantSkeinRenderer)
     public float run, runO, legPhase, legPhaseO, glow, glowO, lift, liftO, jaw, jawO, shudder, shudderO;
     public float ripple = -1, rippleO = -1;
+    // its head turned (to its right) and lifted (up off its rock) to the quarry it watches as it prowls, radians, and how
+    // much it watches (0 to 1): on both sides (the client draws its head so, the server puts its jaws' box there)
+    public float look, lookO, lookYaw, lookYawO, lookTilt, lookTiltO;
     public final float[] feelerYaw = new float[2], feelerYawO = new float[2], feelerPitch = new float[2], feelerPitchO = new float[2];
     private final float[] feelerYawT = new float[2], feelerPitchT = new float[2];
     private final int[] feelerTimer = new int[2];
@@ -387,6 +434,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         entityData.define(DATA_UP, new Vector3f(0, 1, 0));
         entityData.define(DATA_RISE, (float) GiantStrike.COIL_RISE);
         entityData.define(DATA_ROPE, new CompoundTag());
+        entityData.define(DATA_WATCH, -1);
     }
 
     @Override
@@ -480,6 +528,12 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             if (fx * fx + fy * fy + fz * fz < 1.0E-4) { fx = at[0] - at[6]; fy = at[1] - at[7]; fz = at[2] - at[8]; }
             double fl = Math.max(1.0E-6, Math.sqrt(fx * fx + fy * fy + fz * fz));
             fx /= fl; fy /= fl; fz /= fl;
+            if (look > 1.0E-3) {
+                // its head turned to the quarry it watches: its jaws with it
+                double[] g = new double[3];
+                GiantProwl.turned(new double[]{fx, fy, fz}, new double[]{nx, ny, nz}, lookYaw, lookTilt, g);
+                fx = g[0]; fy = g[1]; fz = g[2];
+            }
             jaws = new double[]{at[0] + fx * JAWS_TIP, at[1] + fy * JAWS_TIP, at[2] + fz * JAWS_TIP, nx, ny, nz,
                     at[0] + fx * JAWS_BACK, at[1] + fy * JAWS_BACK, at[2] + fz * JAWS_BACK, nx, ny, nz};
         }
@@ -904,7 +958,13 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     private void toState(byte s, int length) {
         // each hunt starts with its patience whole: a quarry it lost in the reeds and sees again is hunted afresh
-        if (s == HUNT && state() != HUNT) noWay = 0;
+        if (s == HUNT && state() != HUNT) {
+            noWay = 0;
+            huntStuck = 0;
+            perchFailed = null;
+        }
+        if (s != HUNT) endProwl();
+        if (s != REST) restHeld = false;
         entityData.set(DATA_STATE, s);
         stateTicks = 0;
         stateLength = length;
@@ -937,7 +997,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             case SEARCH -> search();
             case RETREAT -> retreat();
             case HANG -> hang();
-            default -> settle(SHORT_REST);
+            default -> carryOn();
         }
     }
 
@@ -952,39 +1012,118 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         return REST_MIN + random.nextInt(REST_MAX - REST_MIN + 1);
     }
 
-    // --- resting, and crawling about its rift
+    /**
+     * Back to its own way, whatever it was about: its rounds while anyone is near (it is never still then: Taran's ask,
+     * 2 Dec 2026), else lying still. It goes on from the pace it had, slowing or speeding to its rounds' as it goes.
+     */
+    private void carryOn() {
+        setTarget(null);
+        dropWay();
+        if (awake()) startRounds();
+        else settle(restLength());
+    }
+
+    /**
+     * Whether a player is within {@link #WAKE_RANGE} of it (looked for once a second): it is on its rounds then, never
+     * still, and lies still (dormant) only with no one that near.
+     */
+    private boolean awake() {
+        long now = level().getGameTime();
+        if (now < awakeLooked || now >= awakeLooked + WAKE_LOOK) {
+            awakeLooked = now;
+            awakeWas = false;
+            for (Player p : level().players()) {
+                if (p.distanceToSqr(this) < WAKE_RANGE * WAKE_RANGE) {
+                    awakeWas = true;
+                    break;
+                }
+            }
+        }
+        return awakeWas;
+    }
+
+    // --- resting, and its rounds about its rift
 
     private void rest() {
         stopDead();
         if (tickCount % 10 == 0 && notice()) return;
-        if (stateTicks >= stateLength) {
-            legsLeft = 1 + random.nextInt(3);
-            toState(CRAWL, 0);
-            nextLeg();
-        }
+        // it lies still only with no one near: once anyone comes near (or its rest is up) it is off on its rounds,
+        // unless a command holds it still for a picture
+        if (stateTicks >= stateLength || (!restHeld && (tickCount + getId()) % WAKE_LOOK == 0 && awake())) startRounds();
     }
 
+    /** Off on its rounds: leg after leg along its rift, never stopping between them while anyone is near. */
+    private void startRounds() {
+        restHeld = false;
+        toState(CRAWL, 0);
+        legFails = 0;
+        legRetry = 0;
+        if (!nextLeg()) noLeg();
+    }
+
+    /**
+     * Its rounds: on along its way, and as it comes near the way's end, on into its next leg without a stop. With no one
+     * near to see it, it finishes the leg it is on, then lies still (dormant).
+     */
     private void crawl() {
         if (tickCount % 10 == 0 && notice()) return;
-        if (way == null || stateTicks > 900) {
-            if (!nextLeg()) settle(restLength());
-            return;
+        if (way == null || stateTicks > 900 || legEnding()) {
+            if (!awake()) {
+                if (way == null || stateTicks > 900) { settle(restLength()); return; }
+            } else if (level().getGameTime() >= legRetry) {
+                if (nextLeg()) legFails = 0;
+                else noLeg();
+            }
         }
         steps();
     }
 
-    /** The next leg of a crawl (the next waypoint of a way over a bridge first); false when the crawl is over. */
+    /** It found no leg to crawl: it looks again in a while (twice as long each time), coasting to a stop meanwhile. */
+    private void noLeg() {
+        legFails = Math.min(legFails + 1, 8);
+        legRetry = level().getGameTime() + Math.min(LEG_RETRY_MOST, (long) LEG_RETRY << (legFails - 1));
+    }
+
+    /**
+     * Whether it is near the end of its way (within {@link #CHAIN} blocks of its last node): it sets out on its next leg
+     * now, so it runs on into it with no stop. True with no way.
+     */
+    private boolean legEnding() {
+        Path p = way;
+        if (p == null) return true;
+        Node end = p.getEndNode();
+        // (a way just set out on is never at its end: no new way every tick where the next leg is short)
+        if (end == null || wayAt < p.getNodeCount() - 4 || level().getGameTime() - wayStarted < 10) return false;
+        return Mth.square(end.x + 1.5 - crawl.pos.x) + Mth.square(end.y + 1.0 - crawl.pos.y) + Mth.square(end.z + 1.5 - crawl.pos.z) < CHAIN * CHAIN;
+    }
+
+    /** No way, nothing it heads for or turns to: but its pace is kept (it coasts on to a stop, or into its next way). */
+    private void dropWay() {
+        getNavigation().stop();
+        way = null;
+        faceTo = null;
+        perching = false;
+        perchAt = null;
+    }
+
+    /**
+     * The next leg of its rounds (the next waypoint of a way over a bridge first), on the way along its rift its rounds
+     * go, turning back now and then ({@link #ROUNDS_TURN}), or at once where that way has no leg to give. False (its way
+     * as it was) when there is none to be found. Set out on without a stop: the leg before runs on into it.
+     */
     private boolean nextLeg() {
-        stopDead();
-        stateTicks = 0;
         while (!waypoints.isEmpty()) {
             Vec3 w = waypoints.poll();
-            if (goTo(w, 4, ROAM_PACE)) return true;
+            if (goTo(w, 4, ROAM_PACE)) { stateTicks = 0; return true; }
         }
-        if (legsLeft-- <= 0) return false;
+        if (roundsWay == 0) roundsWay = random.nextBoolean() ? 1 : -1;
+        else if (!roundsKeep && random.nextDouble() < ROUNDS_TURN) roundsWay = -roundsWay;
+        roundsKeep = false;
         for (int i = 0; i < 6; i++) {
+            // none of its legs that way to be had: back the other way
+            if (i == 3) roundsWay = -roundsWay;
             Vec3 g = roamGoal();
-            if (g != null && goTo(g, 3, ROAM_PACE)) return true;
+            if (g != null && goTo(g, 3, ROAM_PACE)) { stateTicks = 0; return true; }
         }
         // where its rift's own legs all fail (near the rift's ends its wall turns away from the rift's line, and no wall
         // is found where a leg would go): a short way over the rock round it, mostly towards the rift's middle, so it
@@ -1000,7 +1139,10 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         }
         for (int i = 0; i < 4; i++) {
             Vec3 heading = SkeinEntity.rotate(toward, u, (random.nextDouble() - 0.5) * Math.PI * (i < 2 ? 0.8 : 2.0));
-            if (goTo(bodyCentre().add(heading.scale(NEAR_MIN + random.nextDouble() * (NEAR_MAX - NEAR_MIN))), 3, ROAM_PACE)) return true;
+            if (goTo(bodyCentre().add(heading.scale(NEAR_MIN + random.nextDouble() * (NEAR_MAX - NEAR_MIN))), 3, ROAM_PACE)) {
+                stateTicks = 0;
+                return true;
+            }
         }
         return false;
     }
@@ -1016,6 +1158,14 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     /** As {@link #goTo(Vec3, int, double)}, only for a way that ends within {@code within} blocks of the node there. */
     private boolean goTo(Vec3 p, int r, double speed, double within) {
+        return goTo(p, r, speed, within, null, Double.MAX_VALUE);
+    }
+
+    /**
+     * As {@link #goTo(Vec3, int, double, double)}, and (with {@code quarry}) only for a way that ends within {@code nearer}
+     * blocks of them: prowling round a quarry it cannot reach, it takes only a way that gets it nearer them than it came.
+     */
+    private boolean goTo(Vec3 p, int r, double speed, double within, @Nullable Vec3 quarry, double nearer) {
         BlockPos n = nodeNear(p, r);
         if (n == null) { wayWhy = "no rock to stand on there"; return false; }
         Path path = getNavigation().createPath(n.offset(1, 0, 1), 0);
@@ -1030,8 +1180,14 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             wayWhy = "it ends short";
             return false;
         }
+        if (quarry != null && Mth.square(end.x + 1.5 - quarry.x) + Mth.square(end.y + 1.0 - quarry.y) + Mth.square(end.z + 1.5 - quarry.z)
+                > (nearer <= 0.0 ? 0.0 : nearer * nearer)) {
+            wayWhy = "it ends no nearer them";
+            return false;
+        }
         wayWhy = null;
         way = path;
+        wayStarted = level().getGameTime();
         wayAt = 1;
         wayIdle = 0;
         wayBest = Double.MAX_VALUE;
@@ -1052,13 +1208,22 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         Route r = rift();
         double[] loc = r == null ? null : r.locate(getX(), getZ());
         if (r == null || loc == null) {
-            Vec3 heading = SkeinEntity.rotate(forward, up(), (random.nextDouble() - 0.5) * Math.PI * 1.4);
+            // out of any rift: mostly on the way it heads, now and then back the way it came
+            double back = random.nextDouble() < ROUNDS_TURN ? Math.PI : 0.0;
+            Vec3 heading = SkeinEntity.rotate(forward, up(), back + (random.nextDouble() - 0.5) * Math.PI * 0.7);
             return bodyCentre().add(heading.scale(LEG_MIN + random.nextDouble() * (LEG_MAX - LEG_MIN)));
         }
         double s0 = loc[1], side = loc[2] >= 0 ? 1.0 : -1.0;
         if (random.nextDouble() < CROSS_RIFT && overBridge(r, s0, side)) return waypoints.poll();
         double len = LEG_MIN + random.nextDouble() * (LEG_MAX - LEG_MIN);
-        double s1 = Mth.clamp(s0 + (random.nextBoolean() ? len : -len), 24.0, r.length - 24.0);
+        if (roundsWay == 0) roundsWay = random.nextBoolean() ? 1 : -1;
+        double s1 = s0 + roundsWay * len;
+        if (s1 < 24.0 || s1 > r.length - 24.0) {
+            // come to its rift's end, its rounds turn back
+            roundsWay = -roundsWay;
+            s1 = s0 + roundsWay * len;
+        }
+        s1 = Mth.clamp(s1, 24.0, r.length - 24.0);
         double bed = r.W, top = r.riftTopAt(s1), depth = top - bed;
         double y = getY() + (random.nextDouble() - 0.5) * 12.0;
         double pathY = Route.feetAt(r.floorAt(s1));
@@ -1083,7 +1248,9 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private boolean overBridge(Route r, double s0, double side) {
         Route.Bridge best = null;
         for (Route.Bridge b : r.bridges)
-            if (Math.abs(b.s() - s0) < 48.0 && (best == null || Math.abs(b.s() - s0) < Math.abs(best.s() - s0))) best = b;
+            // on its rounds, a bridge ahead of it (or by it), not one back the way it came
+            if (Math.abs(b.s() - s0) < 48.0 && (b.s() - s0) * roundsWay > -8.0
+                    && (best == null || Math.abs(b.s() - s0) < Math.abs(best.s() - s0))) best = b;
         if (best == null) return false;
         List<Vec3> way = best.crossing() ? alongCrossing(r, best, side) : acrossBridge(r, best, side);
         if (way == null) return false;
@@ -1217,7 +1384,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private void alert() {
         stopDead();
         LivingEntity t = getTarget();
-        if (!hunting(t)) { settle(SHORT_REST); return; }
+        if (!hunting(t)) { carryOn(); return; }
         faceTo = t.getEyePosition();
         if (canSee(t)) { lastSeen = level().getGameTime(); lastSeenAt = t.position(); }
         if (stateTicks >= stateLength) toState(HUNT, 0);
@@ -1245,47 +1412,143 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         // on its way up over them it keeps to the climb, striking only if they come right up to its jaws
         if (tickCount % 2 == 0 && (!perching || inReach(t, CLOSE_STRIKE)) && canStrike(t)) { startStrike(t); return; }
         if (tickCount % 2 == 1 && sees && canDrop(t)) { startHang(t); return; }
+        // a way to them that sticks (no headway) twice over counts as none: it prowls rather than try it again and again
+        if (wayStuck) {
+            if (!prowling) huntStuck++;
+            wayStuck = false;
+        }
+        // prowling round them, and they have moved off from where they were: it looks for a way to them afresh
+        if (prowling && prowlFrom != null && t.position().distanceToSqr(prowlFrom) > PROWL_MOVED * PROWL_MOVED) {
+            endProwl();
+            huntStuck = 0;
+        }
         if (stateTicks % REPATH == 1 || (way == null && now >= wayRetry)) {
             Vec3 goal = sees || lastSeenAt == null ? t.position() : lastSeenAt;
-            Vec3 perch = sees && dropCooldown == 0 ? perchOver(t) : null;
+            // (not up to a roof it waited on in vain while they stay about where they were)
+            boolean perchOk = sees && dropCooldown == 0 && (perchFailed == null || t.position().distanceToSqr(perchFailed) > PROWL_MOVED * PROWL_MOVED);
+            Vec3 perch = perchOk ? perchOver(t) : null;
             if (perch != null && perch.distanceToSqr(crawl.pos.x, crawl.pos.y, crawl.pos.z) < PERCHED * PERCHED) {
                 // over them already: it waits a moment for its chance to drop, then gives the roof up a while
+                endProwl();
                 way = null;
                 perching = true;
                 wayRetry = now + REPATH;
                 if ((perchWait += REPATH) > PERCH_WAIT) {
                     perchWait = 0;
                     perching = false;
+                    perchFailed = t.position();
                     dropCooldown = Math.max(dropCooldown, PERCH_WAIT * 3);
                 }
             } else {
                 perchWait = 0;
-                // only a way that gets all the way up there (not one that ends short of it, by them on the floor)
-                perching = perch != null && goTo(perch, 2, HUNT_PACE, PERCH_REACHED);
-                perchAt = perching ? perch : null;
-                if (!perching && !goTo(goal, 4, HUNT_PACE) && !goTo(position().add(goal.subtract(position()).scale(0.5)), 4, HUNT_PACE))
-                    wayRetry = now + REPATH;
+                // prowling, it takes only a way that gets it nearer them than it had come (or up over them to drop)
+                Vec3 q = prowling ? t.position() : null;
+                double nearer = prowlNearest - PROWL_NEARER;
+                boolean found = false;
+                if (huntStuck < 2) {
+                    // only a way that gets all the way up there (not one that ends short of it, by them on the floor)
+                    perching = perch != null && goTo(perch, 2, HUNT_PACE, PERCH_REACHED);
+                    perchAt = perching ? perch : null;
+                    found = perching || goTo(goal, 4, HUNT_PACE, Double.MAX_VALUE, q, nearer)
+                            || !prowling && goTo(position().add(goal.subtract(position()).scale(0.5)), 4, HUNT_PACE);
+                }
+                if (found) endProwl();
+                // in reach and in sight of them, it waits, turned to them, for its strike to be ready again
+                else if (strikable(t)) wayRetry = now + REPATH;
+                // no way to them, nor onto the roof over them: it prowls round them (Taran's ask, 2 Dec 2026)
+                else if (!prowling) startProwl(t);
+                else if (way == null && !prowlLeg()) wayRetry = now + REPATH;
             }
-        }
-        // no way to them for long (not in reach of its jaws, where it needs none): it gives them up a while
-        noWay = way == null && !perching && t.getBoundingBox().distanceToSqr(mouth()) > Mth.square(STRIKE_REACH + 2.0) ? noWay + 1 : 0;
-        if (noWay > NO_WAY_TICKS) {
+        } else if (prowling && now >= wayRetry && legEnding() && !prowlLeg()) wayRetry = now + REPATH;
+        // no way to them for long: it gives them up a while. Prowling round them, after about half a minute of it (Taran's
+        // card); with no way at all, not even to prowl, sooner (it goes its own way, not stare at them forever)
+        if (prowling) {
+            noWay++;
+            prowlStill = way == null ? prowlStill + 1 : 0;
+        } else noWay = way == null && !perching && t.getBoundingBox().distanceToSqr(mouth()) > Mth.square(STRIKE_REACH + 2.0) ? noWay + 1 : 0;
+        if (noWay > (prowling ? PROWL_TICKS : NO_WAY_TICKS) || prowlStill > NO_WAY_TICKS) {
             givenUp = t.getUUID();
             givenUpUntil = now + GIVE_UP_TICKS;
             noWay = 0;
-            setTarget(null);
+            // it crawls off on its rounds away from them
+            roundsAwayFrom(t.position());
             lostQuarry();
             return;
         }
-        // it speeds up while it sees its quarry, slowing to a search's pace when it has lost sight of them
-        pace = sees ? HUNT_PACE : SEARCH_PACE;
+        // it speeds up while it sees its quarry, slowing to a search's pace when it has lost sight of them; prowling round
+        // them, slowly (Taran's card: its rounds' pace), its head turned to them
+        pace = prowling ? PROWL_PACE : sees ? HUNT_PACE : SEARCH_PACE;
         if (way == null && !perching) faceTo = t.getEyePosition();
+        watch(prowling && sees ? t : null);
         steps();
     }
 
-    /** It has lost its quarry (gone out of its rift, into the refuge, dead, or far off): a short rest, then its own way. */
+    /**
+     * It can find no way to its quarry, nor up onto the roof over them (Taran's ask, 2 Dec 2026: it is never still then):
+     * it prowls round a loop on the rock in front of them, from where it is ({@link GiantProwl#loop}), slowly, watching
+     * them, ready to come the moment a way opens.
+     */
+    private void startProwl(LivingEntity t) {
+        prowling = true;
+        prowlFrom = t.position();
+        prowlNearest = Math.sqrt(t.position().distanceToSqr(crawl.pos.x, crawl.pos.y, crawl.pos.z));
+        prowlStill = 0;
+        prowlNext = 0;
+        Vec3 c = bodyCentre(), u = up(), q = t.position();
+        boolean loop = GiantProwl.loop(new double[]{c.x, c.y, c.z}, new double[]{u.x, u.y, u.z}, new double[]{q.x, q.y, q.z},
+                new double[]{forward.x, forward.y, forward.z}, prowlLoop);
+        if (!loop) {
+            // (it heads straight out from its rock: a loop along any way across it)
+            Vec3 a = Math.abs(u.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
+            GiantProwl.loop(new double[]{c.x, c.y, c.z}, new double[]{u.x, u.y, u.z}, new double[]{q.x, q.y, q.z},
+                    new double[]{a.x, a.y, a.z}, prowlLoop);
+        }
+        if (!prowlLeg()) dropWay();
+    }
+
+    /**
+     * The next leg of its prowl: to the next corner of its loop it can find a way to (set out on as it comes near the
+     * last, so it never stops at one). False (its way as it was) when it can reach none of them.
+     */
+    private boolean prowlLeg() {
+        for (int i = 0; i < 4; i++) {
+            int k = (prowlNext + i) % 4;
+            Vec3 p = new Vec3(prowlLoop[3 * k], prowlLoop[3 * k + 1], prowlLoop[3 * k + 2]);
+            if (goTo(p, 3, PROWL_PACE)) {
+                prowlNext = (k + 1) % 4;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** It prowls no longer (and watches no one). */
+    private void endProwl() {
+        prowling = false;
+        prowlFrom = null;
+        prowlStill = 0;
+        watch(null);
+    }
+
+    /** It watches {@code t} as it prowls (its head turned and lifted to them, GiantProwl#look), or no one. */
+    private void watch(@Nullable LivingEntity t) {
+        int id = t == null ? -1 : t.getId();
+        if (entityData.get(DATA_WATCH) != id) entityData.set(DATA_WATCH, id);
+    }
+
+    /** Its rounds go on away from {@code p} along its rift (giving a quarry up, or drawing off from what hurt it). */
+    private void roundsAwayFrom(@Nullable Vec3 p) {
+        Route r = rift();
+        if (p == null || r == null) return;
+        double[] a = r.locate(getX(), getZ()), b = r.locate(p.x, p.z);
+        if (a == null || b == null || Math.abs(a[1] - b[1]) < 1.0) return;
+        roundsWay = a[1] > b[1] ? 1 : -1;
+        roundsKeep = true;
+    }
+
+    /** It has lost its quarry (gone out of its rift, into the refuge, dead, or far off, or given up): its own way again. */
     private void lostQuarry() {
-        settle(SHORT_REST + random.nextInt(SHORT_REST));
+        carryOn();
     }
 
     private void startSearch() {
@@ -1308,7 +1571,12 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     /** Whether it can strike at {@code t} now: in reach of its jaws, with a clear line from its eyes. */
     private boolean canStrike(LivingEntity t) {
-        return strikeCooldown == 0 && inReach(t, STRIKE_REACH) && clearTo(eyes(), t) && !SilverCattailsBlock.hides(t, mouth(), FOUND_IN_REEDS)
+        return strikeCooldown == 0 && strikable(t);
+    }
+
+    /** Whether it could strike at {@code t} from where it lies, its strike ready: in reach of its jaws, in sight, room to rear. */
+    private boolean strikable(LivingEntity t) {
+        return inReach(t, STRIKE_REACH) && clearTo(eyes(), t) && !SilverCattailsBlock.hides(t, mouth(), FOUND_IN_REEDS)
                 && inRift(t.position()) && roomToStrike(t);
     }
 
@@ -1466,6 +1734,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private void startRetreat(@Nullable Entity from) {
         setTarget(null);
         toState(RETREAT, RETREAT_TICKS);
+        // its legs after this one go on away from what hurt it
+        if (from != null) roundsAwayFrom(from.position());
         Vec3 away = from == null ? forward : position().subtract(from.position());
         Vec3 flat = away.subtract(up().scale(away.dot(up())));
         Vec3 dir = flat.lengthSqr() > 1.0E-4 ? flat.normalize() : forward;
@@ -1483,16 +1753,14 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 return;
             }
         }
-        if (stateTicks >= stateLength) { settle(restLength()); return; }
-        if (way == null) {
-            stopDead();
-            if (stateTicks % 40 == 0) {
-                Vec3 g = roamGoal();
-                if (g != null) goTo(g, 3, RETREAT_PACE);
-            }
-            return;
+        if (stateTicks >= stateLength) { carryOn(); return; }
+        // on from leg to leg as it draws off, never stopping between them (coasting on while it looks for its next)
+        long now = level().getGameTime();
+        if ((way == null || legEnding()) && now >= legRetry) {
+            Vec3 g = roamGoal();
+            if (g == null || !goTo(g, 3, RETREAT_PACE)) legRetry = now + 10;
         }
-        steps();
+        if (way != null) steps();
     }
 
     @Override
@@ -1786,7 +2054,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 || fellFrom == REAR || fellFrom == LUNGE || fellFrom == RECOVER;
         if (level().getGameTime() < retreatUntil) toState(RETREAT, RETREAT_TICKS);
         else if (hunted && hunting(t)) toState(HUNT, 0);
-        else settle(SHORT_REST);
+        else carryOn();
     }
 
     /**
@@ -1912,7 +2180,9 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return state() == REST ? ERSounds.GIANT_SKEIN_CHITTER.get() : null;
+        // (its rounds as well as at rest: it is mostly on its rounds while anyone is near enough to hear it)
+        byte s = state();
+        return s == REST || s == CRAWL ? ERSounds.GIANT_SKEIN_CHITTER.get() : null;
     }
 
     @Override public int getAmbientSoundInterval() { return 400; }
@@ -2281,8 +2551,13 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 .append(" on ").append(d == null ? "nothing" : d == Direction.DOWN ? "floor" : d == Direction.UP ? "ceiling" : "wall " + d.getName())
                 .append(String.format(Locale.ROOT, ", health %.0f/%.0f", getHealth(), getMaxHealth()))
                 .append(Stagger.reeling(this) ? ", reeling" : "");
-        if (s == REST) b.append(", resting ").append(Math.max(0, stateLength - stateTicks) / 20).append("s more");
-        if (s == CRAWL) b.append(", ").append(legsLeft + 1).append(" legs to go").append(waypoints.isEmpty() ? "" : ", over a bridge");
+        if (s == REST) b.append(", resting ").append(Math.max(0, stateLength - stateTicks) / 20).append("s more")
+                .append(restHeld ? " (held still)" : " or until anyone comes within " + (int) WAKE_RANGE + " blocks");
+        if (s == CRAWL) b.append(", on its rounds, ").append(roundsWay >= 0 ? "on" : "back").append(" along its rift")
+                .append(waypoints.isEmpty() ? "" : ", over a bridge")
+                .append(way == null && legFails > 0 ? String.format(Locale.ROOT, ", no leg found (%d tries)", legFails) : "");
+        if (s == HUNT && prowling) b.append(String.format(Locale.ROOT, ", prowling round its quarry (no way to them nearer than %.0f blocks), %ds of %ds",
+                prowlNearest, noWay / 20, PROWL_TICKS / 20));
         if (way != null) b.append(String.format(Locale.ROOT, ", node %d of %d of its way", wayAt, way.getNodeCount()))
                 .append(perching && perchAt != null ? String.format(Locale.ROOT, ", climbing over its quarry (to %.0f %.0f %.0f)", perchAt.x, perchAt.y, perchAt.z) : "");
         else if (perching) b.append(", over its quarry, waiting its chance to drop");
@@ -2317,11 +2592,14 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     /** For /remix giant state: puts it in state {@code s}; a hunt or strike is at {@code who}. False when it cannot. */
     public boolean forceState(byte s, int ticks, @Nullable LivingEntity who) {
         switch (s) {
-            case REST -> settle(Math.max(1, ticks));
+            case REST -> {
+                // held still that long, whoever comes near (for pictures)
+                settle(Math.max(1, ticks));
+                restHeld = true;
+            }
             case CRAWL -> {
-                legsLeft = 2;
-                toState(CRAWL, 0);
-                if (!nextLeg()) { settle(SHORT_REST); return false; }
+                startRounds();
+                if (way == null) { settle(SHORT_REST); return false; }
             }
             case ALERT, HUNT -> {
                 if (who == null || !huntable(who)) return false;
@@ -2370,6 +2648,9 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         final double[] q = new double[4];
         double[] arcs = new double[0], at = new double[0];
         int ticks, lineIn, lineTouch, flankIn, flips, jumps, hangs, roamTicks, huntTicks;
+        // never still while anyone is near (0.34.2): ticks it barely moved on its rounds (or resting) and the longest run
+        // of them, and hunting (of which prowling)
+        int calmTicks, calmStill, calmRun, calmRunMost, huntAll, huntStill, prowlTicks;
         double line = Double.MAX_VALUE, flank = Double.MAX_VALUE, gapLo = Double.MAX_VALUE, gapHi, crawled, most;
         double roamPace, huntPace, huntTop;
         @Nullable Direction side;
@@ -2454,18 +2735,34 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 w.roamPace += crawl.speed;
             }
         }
+        boolean calm = s == REST || s == CRAWL || s == SEARCH || s == RETREAT;
+        if (calm || (s == HUNT && onRock)) {
+            boolean still = !onRock || crawl.speed < 0.01;
+            if (calm) {
+                w.calmTicks++;
+                if (still) {
+                    w.calmStill++;
+                    w.calmRunMost = Math.max(w.calmRunMost, ++w.calmRun);
+                } else w.calmRun = 0;
+            } else {
+                w.huntAll++;
+                if (still) w.huntStill++;
+                if (prowling) w.prowlTicks++;
+            }
+        }
         boolean done = w.ticks >= w.length;
         if (done || w.ticks % 1200 == 0) {
             ExplorationRemix.LOGGER.info(String.format(Locale.ROOT,
                     "[giant watch] %s %d ticks%s: body line worst %.2f of %.2f (touching rock %d ticks, in it %d), flanks worst %.2f (in rock %d ticks), "
                             + "head ride %.2f to %.2f, crawled %.1f blocks (most %.2f a tick, %d jumps over a block), %d turns to another face, "
                             + "%d slips off its rock, %d ways given up, roam pace %.3f (%d ticks), hunt pace %.3f (top %.3f, %d ticks), "
-                            + "%d hangs, %d drops, %d landed on; now %s",
+                            + "%d hangs, %d drops, %d landed on; still on its rounds %d of %d ticks (longest %d), still hunting %d of %d "
+                            + "ticks (prowling %d); now %s",
                     done ? "done" : "so far", w.ticks, w.roam ? " (roaming)" : "", w.line, BODY_LIFT, w.lineTouch, w.lineIn,
                     w.flank, w.flankIn, w.gapLo == Double.MAX_VALUE ? 0.0 : w.gapLo, w.gapHi, w.crawled, w.most, w.jumps, w.flips,
                     slips - w.slips0, waysGivenUp - w.given0, w.roamTicks == 0 ? 0.0 : w.roamPace / w.roamTicks, w.roamTicks,
                     w.huntTicks == 0 ? 0.0 : w.huntPace / w.huntTicks, w.huntTop, w.huntTicks, w.hangs, drops - w.drops0,
-                    landings - w.landings0, describe()));
+                    landings - w.landings0, w.calmStill, w.calmTicks, w.calmRunMost, w.huntStill, w.huntAll, w.prowlTicks, describe()));
         }
         if (done) watching = null;
     }
@@ -2516,8 +2813,38 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         GiantRope r = rope;
         if (client && r != null && dropping() && !r.restful(ropeDaze)) r.tick(rock());
         followHead();
+        lookTick();
         if (client) clientTick();
         moveBody();
+    }
+
+    /**
+     * Both sides, once a tick: its head turned and lifted to the quarry it watches as it prowls ({@link GiantProwl#look},
+     * eased there and back), or turned back to the way it goes. The client draws its head so; the server puts the box of
+     * its jaws there.
+     */
+    private void lookTick() {
+        lookO = look;
+        lookYawO = lookYaw;
+        lookTiltO = lookTilt;
+        int id = entityData.get(DATA_WATCH);
+        Entity w = id >= 0 && state() == HUNT && !dropping() ? level().getEntity(id) : null;
+        Vec3 foot = footPoint;
+        double yawT = 0.0, tiltT = 0.0;
+        if (w != null && foot != null) {
+            boolean client = level().isClientSide;
+            Vec3 f = client ? clientForward : forward, u = client ? clientUp : up();
+            Vec3 d = w.getEyePosition().subtract(foot.add(u.scale(GiantCrawl.RIDE)));
+            double[] a = new double[2];
+            GiantProwl.look(new double[]{f.x, f.y, f.z}, new double[]{u.x, u.y, u.z}, new double[]{d.x, d.y, d.z}, lookYaw, a);
+            yawT = a[0];
+            tiltT = a[1];
+        }
+        float k = w != null ? 0.1F : 0.15F;
+        look += ((w != null ? 1.0F : 0.0F) - look) * k;
+        lookYaw += (float) (yawT - lookYaw) * k;
+        lookTilt += (float) (tiltT - lookTilt) * k;
+        if (w == null && look < 1.0E-3) look = lookYaw = lookTilt = 0.0F;
     }
 
     /** Server: whether it lies dormant this tick: resting on its rock, its body laid, unhurt, with no player near. */
@@ -2612,7 +2939,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         run += ((moving ? 1.0F : 0.0F) - run) * 0.2F;
         // the legs' wave keeps pace with the ground it covers (each foot set down where it is carried back from)
         legPhase += (float) (falling ? 0.5 : moved * 2.1);
-        float liftT = s == ALERT ? 1.0F : s == HUNT ? 0.35F : 0.0F;
+        // (a little more as it prowls, its head lifted to watch you)
+        float liftT = s == ALERT ? 1.0F : s == HUNT ? 0.35F + 0.25F * look : 0.0F;
         lift += (liftT - lift) * 0.12F;
         float jawT = switch (s) {
             case REAR, HANG -> 0.6F + 0.4F * (float) strikeProgress(0.0F);
@@ -2696,6 +3024,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         if (f.lengthSqr() < 1.0E-4) f = Math.abs(clientUp.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1);
         clientForward = f.normalize();
         headOrient.set(SkeinEntity.basis(clientForward, clientUp));
+        // turned and lifted to the quarry it watches as it prowls (its right is the model's +x, its back +y)
+        if (lookYaw != 0.0F || lookTilt != 0.0F) headOrient.rotateY(-lookYaw).rotateX(lookTilt);
         if (tickCount < 2) headOrientO.set(headOrient);
     }
 
@@ -2713,6 +3043,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     public float legPhase(float pt) { return Mth.lerp(pt, legPhaseO, legPhase); }
     public float glow(float pt) { return Mth.lerp(pt, glowO, glow); }
     public float lift(float pt) { return Mth.lerp(pt, liftO, lift); }
+    /** How far its head is turned to its right to watch its quarry as it prowls (radians), {@code pt} of a tick on. */
+    public float lookYaw(float pt) { return Mth.lerp(pt, lookYawO, lookYaw); }
     public float jaw(float pt) { return Mth.lerp(pt, jawO, jaw); }
     public float shudder(float pt) { return Mth.lerp(pt, shudderO, shudder); }
     public float ripple(float pt) { return ripple < 0 ? -1 : rippleO < 0 ? ripple : Mth.lerp(pt, rippleO, ripple); }
