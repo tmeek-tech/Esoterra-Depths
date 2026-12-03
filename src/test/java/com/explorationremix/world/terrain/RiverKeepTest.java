@@ -21,7 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *     <li>no block of a river is sealed or filled by a shape, and no thin rock is left between a shape and the river's air
  *     over the water line, one over the other;</li>
  *     <li>no still water, spring, formation or biome of the shapes' near a river, and still water still sits in rock;</li>
- *     <li>away from the rivers the shapes are as they were.</li>
+ *     <li>away from the rivers the shapes are as they were;</li>
+ *     <li>no block of a river can be a plant cave (0.34.9, {@link PlantCaves#RIVER_KEEP}), whichever of the biome cells
+ *     round it the game's blur gives it, while away from the rivers the plant caves grow as before.</li>
  * </ul>
  */
 class RiverKeepTest {
@@ -298,5 +300,43 @@ class RiverKeepTest {
             assertTrue(throughInRiver > 0, "run on through, the shapes never reach a river: nothing to compare");
             assertEquals(0, differ, "first " + first);
         }
+    }
+
+    /**
+     * The plant caves keep out of the rivers (0.34.9): every block of the made-up rivers takes its biome from one of the 8
+     * biome cells round it (the game's blur between cells, centres 4 blocks apart, the block's own cell among them), and
+     * the plant caves see a river near every one of them, so none is a plant cave. Cells whose centre lies
+     * {@link PlantCaves#RIVER_KEEP} or more off a river, and every cell with no rivers given, are as they were.
+     */
+    @Test
+    void plantCavesStayOutOfTheRivers() {
+        RiverField f = field();
+        PlantCaves kept = new PlantCaves(SEEDS[0], f), free = new PlantCaves(SEEDS[0]);
+        int riverBlocks = 0, cellsChecked = 0, far = 0, nearCells = 0;
+        String first = null;
+        for (int x = -R; x < R; x++) for (int z = -R; z < R; z++) for (int y = 20; y <= 110; y++) {
+            if (f.dist(x, y, z) > 0) continue;
+            riverBlocks++;
+            int qx = (x - 2) >> 2, qy = (y - 2) >> 2, qz = (z - 2) >> 2;
+            for (int i = 0; i < 8; i++) {
+                int cx = ((qx + (i & 1)) << 2) + 2, cy = ((qy + ((i >> 1) & 1)) << 2) + 2, cz = ((qz + ((i >> 2) & 1)) << 2) + 2;
+                cellsChecked++;
+                if (!kept.nearRiver(cx, cy, cz) && first == null) first = x + " " + y + " " + z + " takes the cell at " + cx + " " + cy + " " + cz;
+            }
+        }
+        // every cell centre over the area: near a river by the field's distance, and never with no rivers given
+        for (int cx = -R + 2; cx < R; cx += 4) for (int cz = -R + 2; cz < R; cz += 4) for (int cy = 2; cy <= 130; cy += 4) {
+            boolean near = f.dist(cx, cy, cz) < PlantCaves.RIVER_KEEP;
+            assertEquals(near, kept.nearRiver(cx, cy, cz), "cell at " + cx + " " + cy + " " + cz);
+            assertFalse(free.nearRiver(cx, cy, cz));
+            if (near) nearCells++;
+            else far++;
+        }
+        System.out.printf("%d river blocks, %d biome cells they can take checked, first a plant cave could reach: %s; %d cells near a river, %d away%n",
+                riverBlocks, cellsChecked, first, nearCells, far);
+        assertTrue(riverBlocks > 10000, "the made-up rivers miss the area: " + riverBlocks);
+        assertNull(first);
+        assertTrue(far > nearCells, "the plant caves keep off too much: " + nearCells + " cells near a river, " + far + " away");
+        assertTrue(kept.keepsOffRivers() && !free.keepsOffRivers());
     }
 }

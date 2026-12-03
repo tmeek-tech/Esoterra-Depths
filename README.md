@@ -256,7 +256,8 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     Minecraft Remix, its gold quartz veins are taken out from the first band's bottom up to the sky, the badlands'
     mesas too, so gold quartz is an ore of the deep layers. Ground made before 0.28.7 keeps the gold it had.
   * **Plant caves** are much more common: about half of the pack's ordinary caves grow plants, and nine in ten of
-    those 25 to 65 blocks under the ground, so a way down crosses one almost anywhere. Under cold ground they are the
+    those 25 to 65 blocks under the ground, so a way down crosses one almost anywhere, but none grows in Tectonic's
+    underground rivers (0.34.9). Under cold ground they are the
     **Frost Fern Grotto**: blue frost moss, Immersive Weathering's frosty ferns, snowbells and frostberry vines, its
     frost over the rock and its icy caves' icicle clusters on the ceilings, with rime glowing on the walls.
   * On the snowy surface Immersive Weathering's frost gives way to the mod's hoarfrost, in bigger patches on cliffs,
@@ -275,9 +276,11 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     Root Vaults, sinkholes, rifts and halls grown from noise) end about 4 blocks short of it, so no dry tube runs
     through the water and none of it turns to stone; over the water line they open into the river's air, so a tunnel
     can come out onto a river at the water's edge or high in its wall, and a thin floor over a river falls away into
-    it. No pool, spring, root, icicle or biome of the mod's caves reaches into a river; the plant caves still grow in
-    them, and a tunnel joining a dead end can come out onto a river over its water. `keepOffRivers` (under
-    `upperCaves` in `explorationremix-world.toml`) turns it off.
+    it. No pool, spring, root, icicle or biome of the mod's caves reaches into a river, and a tunnel joining a dead
+    end can come out onto a river over its water. `keepOffRivers` (under `upperCaves` in `explorationremix-world.toml`)
+    turns it off. Since 0.34.9 the rivers are no plant caves either: a river and a few blocks round it keep the biome
+    of the ground over them, as Tectonic made them, and the pack's own lush caves there take it too
+    (`plantCavesInRivers`, under `upperCaves`, lets the plant caves grow in them again, as from 0.30.3 to 0.34.8).
   * **No lava** above the old floor: lava springs, lava lakes and Tectonic's lava tunnels hold water instead.
   * **Mossback dens** lie on the old floor at y -64, each with a ramp up into the pack's caves and a ferny rift down
     through band 1 into the Blue Reaches. From behind each den a crack of the Silver Fern Rift's kind runs on to the

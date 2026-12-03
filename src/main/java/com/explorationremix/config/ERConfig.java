@@ -33,7 +33,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue upperRegions;
     /** The Upper Caves grown from noise (0.13): the switch for all of it, one per shape, and vanilla's worm tunnels. */
     public final ForgeConfigSpec.BooleanValue upperNoise, upperWarrens, upperRifts, upperHalls, upperSinkholes, upperWormTunnels, upperHostRock, upperDenRifts,
-            upperMerge, upperKeepOffRivers, upperKeepOffSeas;
+            upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas;
     public final LayerConfig[] layers = new LayerConfig[4];
     // The Basalt Galleries' lava cycle (world.lava.LavaFlood), read while the server runs.
     public final ForgeConfigSpec.BooleanValue lavaCycleEnabled;
@@ -188,9 +188,13 @@ public final class ERConfig {
                 .define("mergeWithPackCaves", true);
         upperKeepOffRivers = b.comment("Keep the shapes off the water of Tectonic's underground rivers: under a river's water line each closes a few blocks",
                         "short of it, so no dry tube runs through the water and none of it turns to stone; over the water line the shapes open",
-                        "into the river's air. No pool, root, stalactite or biome of the shapes reaches into a river (the plant caves still",
-                        "grow in them). Off: the shapes run through the rivers, as before 0.30.3. No effect without Tectonic.")
+                        "into the river's air. No pool, root, stalactite or biome of the shapes reaches into a river. Off: the shapes run",
+                        "through the rivers, as before 0.30.3. No effect without Tectonic.")
                 .define("keepOffRivers", true);
+        upperPlantCavesInRivers = b.comment("Let the plant caves (lush caves, the Frost Fern Grotto under cold ground) grow in Tectonic's underground rivers,",
+                        "as from 0.30.3 to 0.34.8. Off: a river and a few blocks round it keep the biome over them, as Tectonic made them, and",
+                        "the pack's own lush caves there take it too. No effect without Tectonic or with noiseShapes off.")
+                .define("plantCavesInRivers", false);
         upperKeepOffSeas = b.comment("Keep the root warrens (the Root Vaults' tunnels) off the sea: over the last 70 or so blocks before an ocean or a",
                         "beach they thin out, bending round and coming back (none nearer than about 20), so none runs under the sea floor",
                         "(where they had no Root Vaults and stood empty) and none ends blind. Off: they run on under the sea, bare, as before.")
