@@ -302,9 +302,16 @@ public final class ERBlocks {
     public static final RegistryObject<Block> SANDSTONE_CHEST = block("sandstone_chest", () -> new StoneChestBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
                     .strength(0.8F), 1.1F));
+    /**
+     * Mossy stone bricks, moss grown over its lid and down its box: the cold ocean ruins' (0.35.1, Taran's ocean ruins
+     * card: "By ruin, new mossy chest in cold"; the warm ruins' are sandstone chests).
+     */
+    public static final RegistryObject<Block> MOSSY_STONE_BRICK_CHEST = block("mossy_stone_brick_chest", () -> new StoneChestBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F), 1.02F));
     /** Every chest of stone, the stone chest first: they share one block entity type, renderer and sounds. */
     public static final List<RegistryObject<Block>> STONE_CHESTS = List.of(STONE_CHEST, BLACKSTONE_CHEST, NETHER_BRICK_CHEST, PURPUR_CHEST,
-            SANDSTONE_CHEST);
+            SANDSTONE_CHEST, MOSSY_STONE_BRICK_CHEST);
 
     // ------------------------------------------------------------------------------------------- the Nether
     /**
