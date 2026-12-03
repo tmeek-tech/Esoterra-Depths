@@ -14,6 +14,11 @@ effects that make them satisfying to break."
   flare    a stone answering a broken one, from where it lies in the rock: the glass chime again, softer, lower, muffled
            by the rock round it and ringing on in it. The client shifts each answer a few semitones apart, so several
            answering make a chord.
+  release  a creature's runes bursting out of its body as it dies (0.34.2, rune.loot.FreedDrops): the stone's burst
+           without the stone. A quick breath drawn in (55 ms, so the burst still lands with the killing blow), a soft
+           low push of air as the light breaks out, then the glass
+           chime a little higher than a stone's (an E or a G, so the catch's C after it resolves it) with light falling
+           through it and a few glints over it. No crack, no grit, no knock.
 
 The project's rules for its sounds hold: mono, 44.1 kHz, Vorbis q4, and nothing carrying weight below 40 Hz (each file
 is high-passed and checked by synth_kit.py). Deterministic, with its own seed.
@@ -21,6 +26,7 @@ is high-passed and checked by synth_kit.py). Deterministic, with its own seed.
 Needs numpy and ffmpeg with libvorbis (ffprobe for the check). Writes
 src/main/resources/assets/explorationremix/sounds/rune_stone/*.ogg, then checks them.
 Run from anywhere: python3 tools/synth_rune_stone_sounds.py            (make them, then check them)
+                   python3 tools/synth_rune_stone_sounds.py --only release   (make only these, then check them all)
                    python3 tools/synth_rune_stone_sounds.py --check    (check the files as they are)
                    python3 tools/synth_rune_stone_sounds.py --previews DIR
 """
@@ -38,7 +44,7 @@ OUT = os.path.join(S.ROOT, "src/main/resources/assets/explorationremix/sounds/ru
 SEED = 23100
 HUM_SECONDS = 2.0
 # every file: how many of it (one keeps the bare name, several are name_1, name_2, ...) and how long it should be
-FILES = {"hum": (1, HUM_SECONDS), "break": (2, 1.5), "catch": (2, 1.0), "flare": (3, 1.8)}
+FILES = {"hum": (1, HUM_SECONDS), "break": (2, 1.5), "catch": (2, 1.0), "flare": (3, 1.8), "release": (2, 1.6)}
 # A glass bell's partials (ratio to its first, strength, seconds it rings): bright and cold, far from a harmonic series.
 GLASS = ((1.00, 1.00, 0.95), (2.32, 0.55, 0.62), (4.25, 0.34, 0.40), (6.63, 0.20, 0.26), (9.38, 0.11, 0.17), (12.6, 0.06, 0.11))
 # A celesta's: nearly harmonic and soft, a struck bar in a wooden box.
@@ -131,7 +137,37 @@ def flare(rng, variant):
     return S.normalize_peak(K.fade(K.hp(out, 60.0, 6), 0.004, 0.25), -3.0)
 
 
-MAKERS = {"hum": lambda rng, v: hum(rng), "break": break_, "catch": catch, "flare": flare}
+def release(rng, variant):
+    """A creature's runes bursting out of it: a breath drawn in, a soft push of air, the glass chime and falling light."""
+    n = secs(1.6)
+    out = np.zeros(n)
+    # the breath drawn in: air through a band that climbs, swelling to the moment the light breaks out
+    m = secs(0.06)
+    x = rng.standard_normal(m)
+    y = K.moving_band(x, np.geomspace(1200.0, 4200.0, m), q=1.8) * np.linspace(0.0, 1.0, m) ** 2.0
+    S.add_clipped(out, y / (np.max(np.abs(y)) + 1e-12) * 0.28, 0)
+    hit = 0.055
+    # the light breaking out: a soft, low push of air, no knock
+    m = secs(0.24)
+    puff = S.tone(np.linspace(170.0, 95.0, m), S.env_ad(m, 0.006, 0.07), ((1, 1.0), (2, 0.2)))
+    S.add_clipped(out, puff * 0.3, secs(hit))
+    m = secs(0.18)
+    air = S.filt(rng.standard_normal(m), S.bandpass(700.0, 1.2)) * S.env_ad(m, 0.004, 0.06)
+    S.add_clipped(out, air / (np.max(np.abs(air)) + 1e-12) * 0.18, secs(hit))
+    # the glass chime, ringing out, and the light falling through it
+    f0 = (659.3, 784.0)[variant % 2]
+    out += bell_at(rng, n, f0, GLASS, hit + 0.004, 0.6, ring=1.1)
+    out += shimmer(rng, n, hit + 0.015, 0.85, 7200.0, 1700.0, 0.17)
+    # glints over it, a few tiny bells high up as the shards fly
+    for at, f in ((0.03, 4300.0), (0.07 + 0.015 * variant, 5200.0), (0.12, 6100.0), (0.2, 4800.0)):
+        S.add_clipped(out, bell_at(rng, secs(0.25), f, ((1.0, 1.0, 0.05), (2.7, 0.3, 0.03)), 0.0, 0.06 + 0.02 * rng.random()), secs(hit + at))
+    out = K.echo(out, rng, n, decay=0.4, wet=0.24, lp=5200)
+    # both as loud as each other to the ear (by their mean, not their peaks), the peaks kept under -1.5 dB
+    out = S.normalize_rms(K.fade(K.hp(out, 60.0, 6), 0.004, 0.15), -18.5)
+    return out * min(1.0, 10 ** (-1.5 / 20) / (np.max(np.abs(out)) + 1e-12))
+
+
+MAKERS = {"hum": lambda rng, v: hum(rng), "break": break_, "catch": catch, "flare": flare, "release": release}
 
 
 def names():
@@ -156,20 +192,22 @@ def check():
     return problems
 
 
-def main():
+def main(only=None):
+    """Makes every file (or only those of the sounds named in {only}), each from its own seed."""
     S.OUT = OUT
     for k, (sound, name, i, _) in enumerate(names()):
-        S.save(name, MAKERS[sound](np.random.default_rng(SEED + 31 * k + i), i - 1))
+        if only is None or sound in only:
+            S.save(name, MAKERS[sound](np.random.default_rng(SEED + 31 * k + i), i - 1))
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     if "--check" not in args:
-        main()
+        main(args[args.index("--only") + 1].split(",") if "--only" in args else None)
     problems = check()
     if "--previews" in args:
         K.OUT = OUT
-        K.previews(args[args.index("--previews") + 1], ("hum", "break_1", "catch_1", "flare_1"))
+        K.previews(args[args.index("--previews") + 1], ("hum", "break_1", "catch_1", "flare_1", "release_1"))
     for p in problems:
         print("PROBLEM:", p)
     sys.exit(1 if problems else 0)

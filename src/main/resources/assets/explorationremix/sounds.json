@@ -1413,6 +1413,21 @@
     ],
     "subtitle": "subtitles.explorationremix.rune_stone.flare"
   },
+  "rune_stone.release": {
+    "sounds": [
+      {
+        "name": "explorationremix:rune_stone/release_1",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "explorationremix:rune_stone/release_2",
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ],
+    "subtitle": "subtitles.explorationremix.rune_stone.release"
+  },
   "block.stone_chest.open": {
     "sounds": [
       {

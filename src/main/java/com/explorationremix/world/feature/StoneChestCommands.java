@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * /remix chests: the chests round you, wooden and stone (0.34.5; operators only). Reads loaded chunks only, so it never
+ * /remix chests: the chests round you, wooden and stone (0.34.7; operators only). Reads loaded chunks only, so it never
  * makes a chunk.
  * <ul>
  *     <li>{@code /remix chests [radius]}: the chests in the loaded chunks within that many chunks (8 if not given), by

@@ -11,6 +11,7 @@ import com.explorationremix.block.HangingVinesBlock;
 import com.explorationremix.block.HangingVinesPlantBlock;
 import com.explorationremix.block.HeapBlock;
 import com.explorationremix.block.JellyfishCapBlock;
+import com.explorationremix.block.NetherGravelBlock;
 import com.explorationremix.block.Neon;
 import com.explorationremix.block.NeonBlock;
 import com.explorationremix.block.NeonMushroomsBlock;
@@ -304,6 +305,16 @@ public final class ERBlocks {
     /** Every chest of stone, the stone chest first: they share one block entity type, renderer and sounds. */
     public static final List<RegistryObject<Block>> STONE_CHESTS = List.of(STONE_CHEST, BLACKSTONE_CHEST, NETHER_BRICK_CHEST, PURPUR_CHEST,
             SANDSTONE_CHEST);
+
+    // ------------------------------------------------------------------------------------------- the Nether
+    /**
+     * 0.34.6, nether gravel (block.NetherGravelBlock): gravel in netherrack's reds that falls as gravel does and burns
+     * forever as netherrack does. Dug, sounded and tuned as gravel (a shovel is fastest, a snare on a note block), and
+     * shown on maps in netherrack's colour. The Nether's generation makes it wherever it made gravel.
+     */
+    public static final RegistryObject<Block> NETHER_GRAVEL = block("nether_gravel", () -> new NetherGravelBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.SNARE).strength(0.6F)
+                    .sound(SoundType.GRAVEL)));
 
     // (0.28.8: the cinder chain, which 0.5's climbs of the Galleries and the Wasteland's refuges hung and no world has
     // made since 0.8.0, left the game with the sage bush and grotto ivy; ERRemaps lets old worlds' go quietly.)

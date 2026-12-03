@@ -239,6 +239,7 @@ public final class RuneFxClient implements RuneFx.ClientSide {
             case STONE_BURST -> RuneStoneFx.burst(l, r, at, d, fx.rgb(), dist);
             case STONE_FLARE -> RuneStoneClient.answer(at, d, Math.round(fx.a()));
             case STONE_CATCH -> RuneStoneFx.caught(r, at, Math.round(s), mc.player != null && fx.entity() == mc.player.getId());
+            case BODY_BURST -> RuneStoneFx.bodyBurst(r, at, d, s, fx.a());
         }
     }
 

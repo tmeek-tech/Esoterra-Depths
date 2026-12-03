@@ -1193,7 +1193,7 @@ def _write_chest(res, write, bid, tex, stone, name):
 
 def write_all(res, write):
     """Writes every chest's textures, models, blockstate, item, loot table, recipe and its recipe book advancement under
-    res (src/main/resources): the stone chest (0.30.0) and the themed chests (0.34.5); returns their English names."""
+    res (src/main/resources): the stone chest (0.30.0) and the themed chests (0.34.7); returns their English names."""
     names = _write_chest(res, write, BID, textures(LOOKS[LOOK], BID), "minecraft:polished_deepslate", "Stone Chest")
     for bid, look in THEME_LOOK.items():
         names.update(_write_chest(res, write, bid, theme_textures(THEME_LOOKS[bid][look], bid), THEME_STONE[bid], THEME_NAMES[bid]))

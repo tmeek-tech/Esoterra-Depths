@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.function.Predicate;
 
 /**
  * A colony's way out to the evening sky (0.25.7, Taran's card: "roosts near a mouth stream out into the evening sky and
@@ -69,6 +70,19 @@ public final class MouthRoute {
     }
 
     private record Node(int x, int y, int z, @Nullable Node parent, double flown, double order) {}
+
+    /**
+     * Where a colony home from the night starts back along its way {@code points} (its mouth at {@code mouth}): the
+     * furthest point out from the mouth across the sky up to which every point {@code runs} (the world is running there:
+     * past every player's simulation distance a colony put there would wait frozen in the sky, its bats milling, 0.34.4);
+     * -1 when not even its mouth does.
+     */
+    public static <T> int furthestRunning(List<T> points, int mouth, Predicate<T> runs) {
+        if (mouth < 0 || mouth >= points.size() || !runs.test(points.get(mouth))) return -1;
+        int k = mouth;
+        while (k + 1 < points.size() && runs.test(points.get(k + 1))) k++;
+        return k;
+    }
 
     /** The way from {@code roost} out to the sky, or null when no mouth is within {@link #REACH} of it through the cave. */
     @Nullable
