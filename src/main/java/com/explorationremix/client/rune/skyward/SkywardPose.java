@@ -66,6 +66,11 @@ public final class SkywardPose {
         return 1.0F - smooth(since / DOWN);
     }
 
+    /** Whether {@code p} holds a Skyward tool raised (or coming down) now: their arm is this pose's, not the players' moves' (0.36.0). */
+    public static boolean raising(Player p) {
+        return hand(p) != null && raised(p, Minecraft.getInstance().getFrameTime()) > 0.0F;
+    }
+
     /** The hand whose tool is raised (null: none). */
     @Nullable
     static InteractionHand hand(Player p) { return SkywardClient.raisedHand(p); }
