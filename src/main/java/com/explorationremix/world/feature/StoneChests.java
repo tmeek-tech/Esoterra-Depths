@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * in pyramids with sandstone chests ... Also replace chests in ocean ruins with either stone or sandstone chests"):
  * a bastion's are blackstone chests, a Nether fortress's nether brick ones, an end city's (its ship's too) purpur ones,
  * a desert pyramid's sandstone ones, and an ocean ruin's the chest of the stone it is built of, sandstone in a warm
- * ruin and stone in a cold one.
+ * ruin and (0.35.4, Taran's card: "By ruin, new mossy chest in cold") mossy stone bricks in a cold one.
  *
  * <p>These are vanilla's structures, built from their own pieces and templates; as each chunk of one is built
  * (StructureStartMixin, round its pieces, as its rune stones are set), every wooden chest its pieces placed there
@@ -101,7 +101,7 @@ public final class StoneChests {
         if (type == StructureType.END_CITY) return ERBlocks.PURPUR_CHEST.get();
         if (type == StructureType.DESERT_PYRAMID) return ERBlocks.SANDSTONE_CHEST.get();
         if (type == StructureType.OCEAN_RUIN && s instanceof OceanRuinStructure ruin)
-            return (ruin.biomeTemp == OceanRuinStructure.Type.WARM ? ERBlocks.SANDSTONE_CHEST : ERBlocks.STONE_CHEST).get();
+            return (ruin.biomeTemp == OceanRuinStructure.Type.WARM ? ERBlocks.SANDSTONE_CHEST : ERBlocks.MOSSY_STONE_BRICK_CHEST).get();
         if (type != StructureType.JIGSAW) return null;
         Optional<ResourceKey<Structure>> key = access.registryOrThrow(Registries.STRUCTURE).getResourceKey(s);
         if (key.isEmpty()) return null;
