@@ -185,7 +185,7 @@ public final class ERConfig {
                         "through the rivers, as before 0.30.3. No effect without Tectonic.")
                 .define("keepOffRivers", true);
         upperPlantCavesInRivers = b.comment("Let the plant caves (lush caves, the Frost Fern Grotto under cold ground) grow in Tectonic's underground rivers,",
-                        "as from 0.30.3 to 0.34.6. Off: a river and a few blocks round it keep the biome over them, as Tectonic made them, and",
+                        "as from 0.30.3 to 0.34.8. Off: a river and a few blocks round it keep the biome over them, as Tectonic made them, and",
                         "the pack's own lush caves there take it too. No effect without Tectonic or with noiseShapes off.")
                 .define("plantCavesInRivers", false);
         upperKeepOffSeas = b.comment("Keep the root warrens (the Root Vaults' tunnels) off the sea: over the last 70 or so blocks before an ocean or a",

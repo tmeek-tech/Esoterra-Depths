@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *     over the water line, one over the other;</li>
  *     <li>no still water, spring, formation or biome of the shapes' near a river, and still water still sits in rock;</li>
  *     <li>away from the rivers the shapes are as they were;</li>
- *     <li>no block of a river can be a plant cave (0.34.7, {@link PlantCaves#RIVER_KEEP}), whichever of the biome cells
+ *     <li>no block of a river can be a plant cave (0.34.9, {@link PlantCaves#RIVER_KEEP}), whichever of the biome cells
  *     round it the game's blur gives it, while away from the rivers the plant caves grow as before.</li>
  * </ul>
  */
@@ -303,7 +303,7 @@ class RiverKeepTest {
     }
 
     /**
-     * The plant caves keep out of the rivers (0.34.7): every block of the made-up rivers takes its biome from one of the 8
+     * The plant caves keep out of the rivers (0.34.9): every block of the made-up rivers takes its biome from one of the 8
      * biome cells round it (the game's blur between cells, centres 4 blocks apart, the block's own cell among them), and
      * the plant caves see a river near every one of them, so none is a plant cave. Cells whose centre lies
      * {@link PlantCaves#RIVER_KEEP} or more off a river, and every cell with no rivers given, are as they were.

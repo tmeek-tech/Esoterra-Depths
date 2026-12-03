@@ -19,15 +19,19 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoubleBlockCombiner;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.registries.RegistryObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The stone chest (0.30.0), drawn from two block models each (tools/stone_chest.py): its box, and its lid, which slides
@@ -37,6 +41,8 @@ import java.util.List;
  * sliding together (vanilla's combined openness), lit alike.
  *
  * <p>Drawn on the block atlas as an entity is drawn, as vanilla draws its chests, so breaking it shows the cracks on it.
+ * Every chest of stone (2026-12-02: the blackstone, nether brick, purpur and sandstone chests too) is drawn here, each
+ * from its own models, named by its id.
  */
 public final class StoneChestRenderer implements BlockEntityRenderer<StoneChestBlockEntity> {
     /** How far back the lid slides, open (pixels). */
@@ -44,21 +50,26 @@ public final class StoneChestRenderer implements BlockEntityRenderer<StoneChestB
     /** The waver in its pace: how much (of its speed), and how many times over the slide. */
     static final float JUDDER = 0.4F, GRINDS = 3.0F;
 
-    /** The models, by chest type (single, left, right): the boxes, then the lids. */
-    private static final ResourceLocation[] BOX = models("base"), LID = models("lid");
+    /** Each chest's models, by its id: by chest type (single, left, right), the boxes, then the lids. */
+    private static final Map<String, ResourceLocation[][]> MODELS = new ConcurrentHashMap<>();
 
     public StoneChestRenderer(BlockEntityRendererProvider.Context ctx) {}
 
-    private static ResourceLocation[] models(String part) {
-        String base = "block/stone_chest_" + part;
+    private static ResourceLocation[][] models(String id) {
+        return MODELS.computeIfAbsent(id, k -> new ResourceLocation[][]{models(k, "base"), models(k, "lid")});
+    }
+
+    private static ResourceLocation[] models(String id, String part) {
+        String base = "block/" + id + "_" + part;
         return new ResourceLocation[]{new ResourceLocation(ExplorationRemix.MOD_ID, base),
                 new ResourceLocation(ExplorationRemix.MOD_ID, base + "_left"), new ResourceLocation(ExplorationRemix.MOD_ID, base + "_right")};
     }
 
     /** Every model the renderer draws, for the model bakery to bake though no blockstate names them (client.ClientSetup). */
     public static List<ResourceLocation> extraModels() {
-        List<ResourceLocation> out = new ArrayList<>(List.of(BOX));
-        out.addAll(List.of(LID));
+        List<ResourceLocation> out = new ArrayList<>();
+        for (RegistryObject<Block> chest : ERBlocks.STONE_CHESTS)
+            for (ResourceLocation[] part : models(chest.getId().getPath())) out.addAll(List.of(part));
         return out;
     }
 
@@ -72,8 +83,10 @@ public final class StoneChestRenderer implements BlockEntityRenderer<StoneChestB
     @Override
     public void render(StoneChestBlockEntity chest, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = chest.getLevel();
-        BlockState state = level != null ? chest.getBlockState()
-                : ERBlocks.STONE_CHEST.get().defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH);
+        BlockState state = chest.getBlockState();
+        // drawn with no world (as an item would be): its own chest, or the stone chest, facing out
+        if (level == null)
+            state = (state.getBlock() instanceof StoneChestBlock ? state : ERBlocks.STONE_CHEST.get().defaultBlockState()).setValue(ChestBlock.FACING, Direction.SOUTH);
         if (!(state.getBlock() instanceof StoneChestBlock block)) return;
         ChestType type = state.getValue(ChestBlock.TYPE);
         float open = 0.0F;
@@ -87,13 +100,14 @@ public final class StoneChestRenderer implements BlockEntityRenderer<StoneChestB
         ModelBlockRenderer draw = mc.getBlockRenderer().getModelRenderer();
         VertexConsumer out = buffers.getBuffer(Sheets.solidBlockSheet());
         int k = type.ordinal();
+        ResourceLocation[][] parts = models(block.id());
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(ChestBlock.FACING).toYRot()));
         pose.translate(-0.5F, -0.5F, -0.5F);
-        draw.renderModel(pose.last(), out, state, models.getModel(BOX[k]), 1.0F, 1.0F, 1.0F, light, overlay, ModelData.EMPTY, null);
+        draw.renderModel(pose.last(), out, state, models.getModel(parts[0][k]), 1.0F, 1.0F, 1.0F, light, overlay, ModelData.EMPTY, null);
         pose.translate(0.0F, 0.0F, -slide(open) / 16.0F);
-        draw.renderModel(pose.last(), out, state, models.getModel(LID[k]), 1.0F, 1.0F, 1.0F, light, overlay, ModelData.EMPTY, null);
+        draw.renderModel(pose.last(), out, state, models.getModel(parts[1][k]), 1.0F, 1.0F, 1.0F, light, overlay, ModelData.EMPTY, null);
         pose.popPose();
     }
 }

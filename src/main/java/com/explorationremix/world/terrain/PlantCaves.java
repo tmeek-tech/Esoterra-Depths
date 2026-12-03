@@ -10,7 +10,7 @@ import javax.annotation.Nullable;
  * caves from 18 to 120 blocks down, about half are plant caves. A biome cell only grows plants when its top lies 18 or
  * more blocks under the lowest ground of its column ({@link #grows}), so no plant cave reaches the open ground, even
  * on a peak whose ground the column's estimate misses. None grows in or near Tectonic's underground rivers
- * ({@link #nearRiver}, 0.34.7): a river keeps the biome the pack gives it, as Tectonic made it.
+ * ({@link #nearRiver}, 0.34.9): a river keeps the biome the pack gives it, as Tectonic made it.
  */
 public final class PlantCaves {
     /** Plant caves start this far under the ground (the entrances hold the rock above). */

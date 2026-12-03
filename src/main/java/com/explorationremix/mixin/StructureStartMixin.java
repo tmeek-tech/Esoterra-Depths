@@ -17,10 +17,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Once a structure's pieces are built in a chunk, a stronghold's or an ancient city's rune stones go into that chunk's
  * share of its walls (0.23.1, {@link RuneStoneStructures}), and an ancient city's chests there become stone chests
- * (0.30.0, {@link StoneChests}).
+ * (0.30.0, {@link StoneChests}), as do a bastion's, a fortress's, an end city's, a desert pyramid's and an ocean ruin's,
+ * each of its own stone (0.34.8).
  */
 @Mixin(StructureStart.class)
 public abstract class StructureStartMixin {
+    /** The chests in the chunk before the structure's pieces are built there, which stay as they are (StoneChests). */
+    @Inject(method = "placeInChunk", at = @At("HEAD"))
+    private void er$chestsBefore(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box,
+                                 ChunkPos chunkPos, CallbackInfo ci) {
+        StoneChests.building((StructureStart) (Object) this, level, box, chunkPos);
+    }
+
     @Inject(method = "placeInChunk", at = @At("TAIL"))
     private void er$runeStones(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box,
                                ChunkPos chunkPos, CallbackInfo ci) {
