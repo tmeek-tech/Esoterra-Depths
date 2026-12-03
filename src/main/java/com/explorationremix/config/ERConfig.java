@@ -394,7 +394,7 @@ public final class ERConfig {
                 .define("onlyBlows", false);
         b.pop();
 
-        b.comment("A dead player's body (0.35.1): it falls as a ragdoll and lies where it comes to rest, holding what they dropped laid",
+        b.comment("A dead player's body (0.35.6): it falls as a ragdoll and lies where it comes to rest, holding what they dropped laid",
                 "out as their inventory was, wearing their armour and holding what was in their hands; it turns to bones after a while",
                 "(its look only: no skeleton comes) and crumbles away once it is emptied. It takes no harm and never despawns. Read",
                 "while the server runs.").push("bodies");

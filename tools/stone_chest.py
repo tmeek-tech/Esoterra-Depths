@@ -1096,7 +1096,8 @@ def _ss(**kw):
     return Theme(kw.pop("name"), SANDSTONE, "#9A814C", "#F2F0D6", **kw)
 
 
-# A stone brick chest, mossy (the ocean ruins card's other option for the cold ruins; not a block unless picked)
+# A stone brick chest, mossy: the cold ocean ruins' (Taran's ocean ruins card, 3 Dec 2026: "By ruin, new mossy chest in
+# cold"), stone bricks round a polished lid, moss grown over the lid and down the box as on the ruins' own bricks
 MOSSY_STONE_BRICK = Theme("mossy", STONE_BRICK, "#363536", "#B2AFB2", box="bricks", lid="polished", brick=(6, 4),
                           moss=3)
 
@@ -1138,6 +1139,10 @@ THEME_LOOKS = {
         # C: weathered: plain cut sandstone, worn, cracked and chipped
         "weathered": _ss(name="weathered", box="cut", lid="cut", cracks=True),
     },
+    # the cold ocean ruins' (0.35.4): mossy stone bricks
+    "mossy_stone_brick_chest": {
+        "mossy": MOSSY_STONE_BRICK,
+    },
 }
 
 
@@ -1148,11 +1153,13 @@ BID = "stone_chest"
 
 # The look each themed chest is built in (Taran's cards, 3 Dec 2026: the first of each in THEME_LOOKS, built while
 # they wait), and the stone eight of which make one, as eight polished deepslate make the stone chest
-THEME_LOOK = {"blackstone_chest": "snout", "nether_brick_chest": "chiseled", "purpur_chest": "blocks", "sandstone_chest": "glyph"}
+THEME_LOOK = {"blackstone_chest": "snout", "nether_brick_chest": "chiseled", "purpur_chest": "blocks", "sandstone_chest": "glyph",
+              "mossy_stone_brick_chest": "mossy"}
 THEME_STONE = {"blackstone_chest": "minecraft:polished_blackstone", "nether_brick_chest": "minecraft:nether_bricks",
-               "purpur_chest": "minecraft:purpur_block", "sandstone_chest": "minecraft:cut_sandstone"}
+               "purpur_chest": "minecraft:purpur_block", "sandstone_chest": "minecraft:cut_sandstone",
+               "mossy_stone_brick_chest": "minecraft:mossy_stone_bricks"}
 THEME_NAMES = {"blackstone_chest": "Blackstone Chest", "nether_brick_chest": "Nether Brick Chest", "purpur_chest": "Purpur Chest",
-               "sandstone_chest": "Sandstone Chest"}
+               "sandstone_chest": "Sandstone Chest", "mossy_stone_brick_chest": "Mossy Stone Brick Chest"}
 # every chest, the stone chest first
 CHESTS = [BID] + list(THEME_LOOK)
 
