@@ -192,12 +192,16 @@ public class GroundHeave extends Entity {
         }
     }
 
+    /** Rig runs only ({@code ER_RUSTLE_TRACE} in the game's environment): each plant the ring shakes, logged. */
+    private static final boolean RING_TRACE = System.getenv("ER_RUSTLE_TRACE") != null;
+
     /** The plant at {@code at} on block {@code b}, if one stands there that a blade would pass: bits of it thrown up and out. */
     private static void shake(Level level, Lift b, BlockPos at, double near, RandomSource r) {
         BlockState plant = level.getBlockState(at);
         if (!BladePlants.passes(plant, level, at) || !ERClientConfig.INSTANCE.plantRustle.get()) return;
         BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, plant).setPos(at);
         int n = 1 + r.nextInt(2) + (r.nextFloat() < near ? 1 : 0);
+        if (RING_TRACE) com.explorationremix.ExplorationRemix.LOGGER.info("[rustle] ring shakes {} at {}: {} bit(s)", plant.getBlock(), at.toShortString(), n);
         for (int i = 0; i < n; i++) {
             level.addParticle(bits, at.getX() + 0.2 + r.nextDouble() * 0.6, at.getY() + 0.1 + r.nextDouble() * 0.5, at.getZ() + 0.2 + r.nextDouble() * 0.6,
                     b.outX() * 0.8, 1.4, b.outZ() * 0.8);

@@ -1,5 +1,6 @@
 package com.explorationremix.client.combat;
 
+import com.explorationremix.ExplorationRemix;
 import com.explorationremix.combat.foes.FoeMove;
 import com.explorationremix.combat.swing.BladePath;
 import com.explorationremix.combat.swing.BladePlants;
@@ -51,6 +52,9 @@ public final class PlantRustle {
     /** A cut farther than this from the camera stirs nothing anyone would see (blocks; as vanilla culls particles). */
     static final double SEEN = 32.0;
 
+    /** Rig runs only ({@code ER_RUSTLE_TRACE} in the game's environment): each cut's plants, and each press on a plant, logged. */
+    static final boolean TRACE = System.getenv("ER_RUSTLE_TRACE") != null;
+
     /** A plant the blade crossed: where, what, the point it went in, and which way the blade was going. */
     record Crossing(BlockPos pos, BlockState state, Vec3 at, Vec3 way) {}
 
@@ -98,6 +102,11 @@ public final class PlantRustle {
         Map<BlockPos, Crossing> crossed = new LinkedHashMap<>();
         for (int i = 0; i < dirs.length && crossed.size() < MOST_PLANTS; i++) {
             trace(level, eye.add(dirs[i].scale(FROM)), eye.add(dirs[i].scale(reach)), BladePath.going(cut, dirs, i), crossed);
+        }
+        if (TRACE) {
+            ExplorationRemix.LOGGER.info("[rustle] {} cut {} cone {} reach {}: {} plant(s) {}", String.format("%.1f %.1f %.1f", eye.x, eye.y, eye.z), cut,
+                    Math.round(cone), String.format("%.2f", reach), crossed.size(),
+                    crossed.values().stream().map(c -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(c.state().getBlock()) + "@" + c.pos().toShortString()).toList());
         }
         if (crossed.isEmpty()) return;
         RandomSource r = level.random;

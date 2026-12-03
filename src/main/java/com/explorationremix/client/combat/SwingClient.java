@@ -176,8 +176,10 @@ public final class SwingClient {
         if (w == null) return false;
         if (mines(mc, p, w)) {
             mining = true;
+            if (PlantRustle.TRACE) trace(mc, p, "mines");
             return false;
         }
+        if (PlantRustle.TRACE) trace(mc, p, "swings");
         mining = false;
         follow(p, w);
         // a press on the tick the jaws close already knows (the player's tick tells the machine again)
@@ -216,6 +218,14 @@ public final class SwingClient {
             meant = stack.getDestroySpeed(st) > 1.0F || (p.isCreative() && !(stack.getItem() instanceof SwordItem));
         }
         return meant && SwingAim.best(p, reach(p, SwingKind.LIGHT, w), w.lightCone()) == null;
+    }
+
+    /** Rig runs only: what a press was on, and whether it mined it or swung. */
+    private static void trace(Minecraft mc, LocalPlayer p, String what) {
+        String on = mc.hitResult instanceof BlockHitResult bhr && mc.hitResult.getType() == HitResult.Type.BLOCK
+                ? net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(p.level().getBlockState(bhr.getBlockPos()).getBlock()) + "@"
+                + bhr.getBlockPos().toShortString() : String.valueOf(mc.hitResult == null ? null : mc.hitResult.getType());
+        ExplorationRemix.LOGGER.info("[rustle] press on {} (sneaking {}): {}", on, p.isShiftKeyDown(), what);
     }
 
     static double reach(Player p, SwingKind kind, WeaponProfile w) {
