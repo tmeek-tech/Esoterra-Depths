@@ -22,6 +22,7 @@ import runes
 import rune_table_art
 import swings
 import amethyst_looks
+import nether_gravel
 import undead_looks
 import check_data
 
@@ -292,6 +293,13 @@ BLOCKS = {
     # drawn as glow sedge since 0.22.8 (Taran's later pick: "Glow Sedge"); the id stays, so worlds keep their reeds
     "silver_cattails": ("Glow Sedge", "cattails", {"variants": 3}),
     "neon_mushrooms": ("Neon Mushrooms", "mushrooms", {"neon": True}),
+    # ---- the Nether
+    # 0.34.6 (Taran, 2026-12-02: "Replace gravel in the nether with a new nether gravel. It should have a similar texture to
+    # gravel, be the same red as netherack, fall like gravel, and burn forever like netherack."): vanilla's gravel
+    # recoloured to netherrack's reds as the game loads (tools/nether_gravel.py), a FallingBlock that burns forever as
+    # netherrack does (tag infiniburn_overworld) and drops as gravel does (option drops "gravel": flint now and then).
+    # The Nether's world generation makes it wherever it made gravel (world.nether.NetherGravel).
+    "nether_gravel": ("Nether Gravel", "cube", {"texture": nether_gravel.SPRITE, "drops": "gravel"}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -304,7 +312,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
 # Blocks left out of explorationremix:plants: rock-like ground, which /remix census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
 NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
-                        "waterfall_ice"} | VENT_FIELD_BLOCKS
+                        "waterfall_ice", "nether_gravel"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
@@ -331,8 +339,9 @@ BLOCK_TAGS = {
                                         *rune_stones.BLOCK_IDS,
                                         # 0.27.7: the frozen falls' ice, as vanilla's ice
                                         "waterfall_ice",
-                                        # 0.30.0: the stone chest, as the deepslate it is carved from
-                                        "stone_chest"],
+                                        # 0.30.0: the stone chest, as the deepslate it is carved from; 0.34.8: the
+                                        # blackstone, nether brick, purpur and sandstone chests, as their stones
+                                        *stone_chest.CHESTS],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
@@ -340,6 +349,18 @@ BLOCK_TAGS = {
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
     ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire"],
+    # 0.34.6: nether gravel is dug as gravel is, burns forever as netherrack does (a fire on it never goes out, in every
+    # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
+    # (endermen carry it, bamboo grows on it, sculk spreads over it)
+    ("minecraft", "mineable/shovel"): ["nether_gravel"],
+    ("minecraft", "infiniburn_overworld"): ["nether_gravel"],
+    ("minecraft", "enderman_holdable"): ["nether_gravel"],
+    ("minecraft", "bamboo_plantable_on"): ["nether_gravel"],
+    ("minecraft", "sculk_replaceable"): ["nether_gravel"],
+    ("forge", "gravel"): ["nether_gravel"],
+    # 0.34.8: piglins guard every stone chest as they guard vanilla's chests (breaking one near them angers them; opening
+    # one does already, as it is a chest), the bastions' blackstone chests above all
+    ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
 }
 # Vanilla growth that /remix census counts as plants, with every block above but those in NOT_PLANTS (tag
 # explorationremix:plants).
@@ -417,6 +438,9 @@ ROCKS = {"blackstone": ("minecraft:block/blackstone_top", "minecraft:block/black
          "basalt": ("minecraft:block/basalt_top", "minecraft:block/basalt_side"),
          "smooth_basalt": ("minecraft:block/smooth_basalt", "minecraft:block/smooth_basalt")}
 VANILLA_TEXTURES = {t for pair in ROCKS.values() for t in pair} | {"minecraft:block/moss_block"}  # 0.28.6: the dens' heaped moss
+# Sprites the game makes from vanilla's textures as it loads (the paletted_permutations atlas source): the crystals'
+# amethyst (0.27.2) and nether gravel's gravel (0.34.6).
+RECOLOURED = amethyst_looks.SPRITES | nether_gravel.SPRITES
 # An overlay's face groups, and the faces of the cube each covers.
 OVERLAY_FACES = {"top": ("up",), "side": SIDES, "bottom": ("down",)}
 
@@ -878,6 +902,19 @@ def cluster_loot(bid, shard):
          "functions": [{"function": "minecraft:set_count", "count": 2, "add": False}, {"function": "minecraft:explosion_decay"}]}]}]}]}
 
 
+def gravel_loot(bid):
+    """Vanilla's gravel's drops with our block (0.34.6, nether gravel): itself to Silk Touch; otherwise flint one time in
+    ten (a Fortune pickaxe or shovel's bonus raises it: one in seven, one in four, always) or else itself, if it
+    survives an explosion."""
+    return {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:alternatives", "children": [
+        {"type": "minecraft:item", "name": f"{MOD}:{bid}", "conditions": [SILK_TOUCH]},
+        {"type": "minecraft:alternatives", "conditions": [{"condition": "minecraft:survives_explosion"}], "children": [
+            {"type": "minecraft:item", "name": "minecraft:flint", "conditions": [
+                {"condition": "minecraft:table_bonus", "enchantment": "minecraft:fortune", "chances": [0.1, 0.14285715, 0.25, 1.0]}]},
+            {"type": "minecraft:item", "name": f"{MOD}:{bid}"}]}]}]}],
+        "random_sequence": f"{MOD}:blocks/{bid}"}
+
+
 def block_assets():
     lang = {}
     used_glow = set()
@@ -1207,7 +1244,7 @@ def block_assets():
             as_rock.add(bid)
         for mname, m in models.items():
             for key, tex in m["textures"].items():
-                if tex in amethyst_looks.SPRITES:  # 0.27.2: vanilla's amethyst, recoloured by the game as it loads
+                if tex in RECOLOURED:  # 0.27.2: vanilla's amethyst (0.34.6: and gravel), recoloured by the game as it loads
                     if key.endswith("glow") and opts.get("shader_glow", True):
                         glowing.add(bid)
                     continue
@@ -1229,12 +1266,14 @@ def block_assets():
         if item is not None:
             for name_, m_ in dict(extra_items, **{bid: item}).items():
                 for tex in m_.get("textures", {}).values():  # an item's sprite needs a painter too (or the atlas source)
-                    assert tex in amethyst_looks.SPRITES or tex.split(":", 1)[1] in textures.PAINTERS, f"{bid}: no painter for its item's {tex}"
+                    assert tex in RECOLOURED or tex.split(":", 1)[1] in textures.PAINTERS, f"{bid}: no painter for its item's {tex}"
                 write(os.path.join(ASSETS, "models", "item", name_ + ".json"), m_)
         if bid in NO_DROP:
             pass
         elif opts.get("drops") == "cluster":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), cluster_loot(bid, SHARD))
+        elif opts.get("drops") == "gravel":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_loot(bid))
         else:
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"),
                   loot(bid, drop, kind, opts.get("chance"), opts.get("neon", False), opts.get("shears", False),
@@ -1276,13 +1315,15 @@ def tags():
     # Band stone: nothing breaks it, moves it or grows through it.
     # 0.23.1: and no feature carves or grows through a rune stone either, nor does a geode swallow one
     stones = [f"{MOD}:{b}" for b in rune_stones.BLOCK_IDS]
-    # 0.30.0: and no feature overwrites a stone chest, as none overwrites vanilla's chests
-    kept = {"features_cannot_replace": stones + [f"{MOD}:{stone_chest.BID}"], "geode_invalid_blocks": stones}
+    # 0.30.0: and no feature overwrites a stone chest, as none overwrites vanilla's chests (0.34.8: any of them)
+    kept = {"features_cannot_replace": stones + [f"{MOD}:{b}" for b in stone_chest.CHESTS], "geode_invalid_blocks": stones}
     for t in ("dragon_immune", "wither_immune", "features_cannot_replace", "geode_invalid_blocks"):
         tag("minecraft", "blocks", t, [f"{MOD}:band_stone"] + kept.get(t, []))
     for (ns, name), ids in BLOCK_TAGS.items():
         tag(ns, "blocks", name, [f"{MOD}:{b}" for b in ids])
     tag(MOD, "blocks", "plants", [f"{MOD}:{b}" for b in BLOCKS if b not in NOT_PLANTS] + VANILLA_PLANTS)
+    # 0.34.6: nether gravel is gravel to recipes that take any (forge:gravel), as its block is
+    tag("forge", "items", "gravel", [f"{MOD}:nether_gravel"])
 
 
 def biome_modifiers():
@@ -1327,16 +1368,14 @@ def creature_data():
                                                "minecraft:goat", "minecraft:sheep", "minecraft:pig", "minecraft:silverfish"])
     write(os.path.join(ASSETS, "models", "item", "mossback_hide.json"),
           {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/mossback_hide"}})
-    # the Skein: a plate or two of its shell, kept for crafting later
+    # the Skein: a plate or two of its shell, and no rune (0.34.2, Taran: "Have the normal Skein not drop runes."; it
+    # gave one of the Blue Reaches' or Deep Gardens' runes 35% and Fleet or Thirst 45%). The Blue Reaches' runes come
+    # from the giant Skein, its rune stones and, Fleet and Thirst, any other hostile killed there (rune.loot.LayerDrops).
     write(os.path.join(DATA, "loot_tables", "entities", "skein.json"), {
         "type": "minecraft:entity",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:skein_plate", "functions": [
             {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}},
-            {"function": "minecraft:looting_enchant", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]},
-                  # a rune a little more often than a Mossback: four times in five one of the Blue Reaches', else one of
-                  # the Deep Gardens' (each item in a tag takes its entry's weight: 7 x 20 against 5 x 7)
-                  runes.drop_pool(0.35, 0.05, [("blue_reaches", 20), ("deep_gardens", 7)]),
-                  runes.drop_pool(0.45, 0.1, [("collect/blue_reaches", None)])]})
+            {"function": "minecraft:looting_enchant", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]}]}]})
     write(os.path.join(ASSETS, "models", "item", "skein_plate.json"),
           {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/skein_plate"}})
     # 0.18.8: the giant Skein of the Deep Blue Rift, one to a rift and gone for good once killed, so it pays well: its
@@ -1502,11 +1541,12 @@ def main():
     # 0.29.0: the Mossback Hide and Skein Plate plating's looks on armor, its smithing recipe and its words (plating.py)
     names.update(plating.write_all(ASSETS, DATA, write))
     # 0.27.2: the crystals recoloured from vanilla's amethyst, and the sapphire shard
-    amethyst_looks.write_all(RES, write)
+    amethyst_looks.write_all(RES, write, extra=[nether_gravel.SOURCE])
     names.update(sapphire_items())
     # 0.23.1: the rune stones, a hidden block in each layer that frees runes when broken (rune_stones.py)
     names.update(rune_stones.write_all(RES, write))
-    # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py)
+    # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py); 0.34.8: the blackstone,
+    # nether brick, purpur and sandstone chests of the bastions, fortresses, end cities, desert pyramids and warm ruins
     names.update(stone_chest.write_all(RES, write))
     # 0.12.0: the timed swords' blade light and swing sweep (textures/misc)
     swings.write_all(ASSETS)

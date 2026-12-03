@@ -9,6 +9,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,16 +30,20 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Predicate;
 
 /**
- * /remix nether: the Nether's quartz veins (0.33.3; operators only). Reads loaded chunks only, so it never makes a
- * chunk.
+ * /remix nether: the Nether's quartz veins (0.33.3) and nether gravel (0.34.6; operators only). Reads loaded chunks
+ * only, so it never makes a chunk.
  * <ul>
  *     <li>{@code /remix nether [radius]}: the vein blocks in the loaded Nether chunks within that many chunks (6 if not
- *     given), any of Create's band stones there (none in chunks made since 0.33.9 took the bands out), and what the vein
- *     pass laid since the game started</li>
+ *     given), any of Create's band stones there (none in chunks made since 0.33.9 took the bands out), the nether gravel,
+ *     any gravel left there and Terrain Slabs' gravel slabs (none in new chunks), and what the vein pass laid and the
+ *     gravel passes did since the game started</li>
  *     <li>{@code /remix nether tp veins [n]}: takes you to a spot in the open looking at the stretch of quartz vein
  *     within 8 chunks that shows the n-th most (1 if not given)</li>
+ *     <li>{@code /remix nether tp gravel [n]}: the same for the stretches of nether gravel (a beach, a patch, a blob in a
+ *     wall)</li>
  * </ul>
  */
 public final class NetherCommands {
@@ -48,7 +54,9 @@ public final class NetherCommands {
                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 32)).executes(c -> report(c, IntegerArgumentType.getInteger(c, "radius"))))
                 .then(Commands.literal("tp")
                         .then(Commands.literal("veins").executes(c -> tpVeins(c, 1))
-                                .then(Commands.argument("n", IntegerArgumentType.integer(1, 64)).executes(c -> tpVeins(c, IntegerArgumentType.getInteger(c, "n"))))));
+                                .then(Commands.argument("n", IntegerArgumentType.integer(1, 64)).executes(c -> tpVeins(c, IntegerArgumentType.getInteger(c, "n")))))
+                        .then(Commands.literal("gravel").executes(c -> tpGravel(c, 1))
+                                .then(Commands.argument("n", IntegerArgumentType.integer(1, 64)).executes(c -> tpGravel(c, IntegerArgumentType.getInteger(c, "n"))))));
     }
 
     private static ServerLevel nether(CommandContext<CommandSourceStack> c) {
@@ -71,7 +79,11 @@ public final class NetherCommands {
         BlockPos at = BlockPos.containing(c.getSource().getPosition());
         BlockState crim = crimsite();
         Block scoria = NetherQuartzVeinsFeature.create("scoria"), scorchia = NetherQuartzVeinsFeature.create("scorchia");
-        int chunks = 0, crimsite = 0, quartz = 0, bandStone = 0;
+        BlockState red = com.explorationremix.registry.ERBlocks.NETHER_GRAVEL.get().defaultBlockState();
+        // Terrain Slabs' grey gravel slab, which should lie nowhere in the Nether's biomes (air without the mod: never counted)
+        Block gravelSlab = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("terrain_slabs", "gravel_slab"));
+        if (gravelSlab == Blocks.AIR) gravelSlab = null;
+        int chunks = 0, crimsite = 0, quartz = 0, bandStone = 0, netherGravel = 0, gravel = 0, gravelSlabs = 0;
         for (int cx = (at.getX() >> 4) - radius; cx <= (at.getX() >> 4) + radius; cx++)
             for (int cz = (at.getZ() >> 4) - radius; cz <= (at.getZ() >> 4) + radius; cz++) {
                 LevelChunk ch = level.getChunkSource().getChunkNow(cx, cz);
@@ -85,24 +97,48 @@ public final class NetherCommands {
                                 BlockState s = sec.getBlockState(x, y, z);
                                 if (s.is(Blocks.NETHER_QUARTZ_ORE)) quartz++;
                                 else if (crim != null && s == crim) crimsite++;
+                                else if (s == red) netherGravel++;
+                                else if (s.is(Blocks.GRAVEL)) gravel++;
+                                else if (gravelSlab != null && s.is(gravelSlab)) gravelSlabs++;
                                 else if ((scoria != null && s.is(scoria)) || (scorchia != null && s.is(scorchia))) bandStone++;
                             }
                 }
             }
         say(c, String.format(Locale.ROOT, "Nether rock in %d loaded chunks within %d of %s: crimsite %d, nether quartz ore %d; "
                 + "Create's band stones (scoria, scorchia) %d", chunks, radius, at.toShortString(), crimsite, quartz, bandStone));
-        say(c, String.format(Locale.ROOT, "Since the game started: %d chunks took %d vein rock and %d quartz",
-                NetherQuartzVeinsFeature.CHUNKS.get(), NetherQuartzVeinsFeature.FILLER.get(), NetherQuartzVeinsFeature.ORE.get()));
+        say(c, String.format(Locale.ROOT, "Nether gravel %d, gravel %d%s (%s)", netherGravel, gravel,
+                gravelSlab == null ? "" : ", Terrain Slabs' gravel slabs " + gravelSlabs,
+                NetherGravel.on() ? "the gravel passes are on" : "nether.gravel is off: new ground keeps vanilla's gravel"));
+        say(c, String.format(Locale.ROOT, "Since the game started: %d chunks took %d vein rock and %d quartz; %d chunks' surfaces had %d gravel "
+                        + "swapped, %d gravel ores laid nether gravel, other features' and structures' gravel %d, Terrain Slabs' gravel slabs set right %d",
+                NetherQuartzVeinsFeature.CHUNKS.get(), NetherQuartzVeinsFeature.FILLER.get(), NetherQuartzVeinsFeature.ORE.get(),
+                NetherGravel.CHUNKS.get(), NetherGravel.SURFACE.get(), NetherGravel.ORES.get(), NetherGravel.FEATURES.get(), NetherGravel.SLABS.get()));
         return chunks;
     }
 
     private static int tpVeins(CommandContext<CommandSourceStack> c, int n) {
+        BlockState crim = crimsite();
+        return tpStretch(c, n, s -> s.is(Blocks.NETHER_QUARTZ_ORE) || (crim != null && s == crim), s -> s.is(Blocks.NETHER_QUARTZ_ORE),
+                "quartz vein", "quartz", 25);
+    }
+
+    /** 0.34.6: before a stretch of nether gravel: a beach by the lava sea, a patch, or a blob showing in a wall. */
+    private static int tpGravel(CommandContext<CommandSourceStack> c, int n) {
+        BlockState red = com.explorationremix.registry.ERBlocks.NETHER_GRAVEL.get().defaultBlockState();
+        return tpStretch(c, n, s -> s == red, s -> false, "nether gravel", null, 12);
+    }
+
+    /**
+     * Takes the player to a spot in the open looking at the n-th stretch (by faces showing) of blocks matching
+     * {@code of} within 8 chunks; {@code counted}, if named, is the part of them the reply counts.
+     */
+    private static int tpStretch(CommandContext<CommandSourceStack> c, int n, Predicate<BlockState> of, Predicate<BlockState> counted,
+                                 String what, String countedName, int fewest) {
         ServerLevel level = nether(c);
         if (level == null || !(c.getSource().getEntity() instanceof ServerPlayer pl)) {
             if (level != null) c.getSource().sendFailure(Component.literal("Only a player can be taken to look at it."));
             return 0;
         }
-        BlockState crim = crimsite();
         BlockPos at = pl.blockPosition();
         List<BlockPos> faces = new ArrayList<>();
         int r = 8;
@@ -119,7 +155,7 @@ public final class NetherCommands {
                         for (int x = 0; x < 16; x++)
                             for (int z = 0; z < 16; z++) {
                                 BlockState s = sec.getBlockState(x, y, z);
-                                if (!(s.is(Blocks.NETHER_QUARTZ_ORE) || (crim != null && s == crim))) continue;
+                                if (!of.test(s)) continue;
                                 BlockPos p = new BlockPos((cx << 4) + x, y0 + y, (cz << 4) + z);
                                 if (open(level, p)) faces.add(p);
                             }
@@ -134,11 +170,11 @@ public final class NetherCommands {
             if (home == null) stretches.add(home = new ArrayList<>());
             home.add(p);
         }
-        stretches.removeIf(s -> s.size() < 25);
+        stretches.removeIf(s -> s.size() < fewest);
         // the stretches that show most first
         stretches.sort(Comparator.comparingInt(s -> -s.size()));
         if (stretches.size() < n) {
-            c.getSource().sendFailure(Component.literal("Only " + stretches.size() + " stretches of quartz vein show in the loaded ground within 8 chunks of you."));
+            c.getSource().sendFailure(Component.literal("Only " + stretches.size() + " stretches of " + what + " show in the loaded ground within 8 chunks of you."));
             return 0;
         }
         // the n-th, or the next after it that a spot in the open sees
@@ -147,12 +183,13 @@ public final class NetherCommands {
             View v = view(level, pl, s, new int[]{7, 10, 14, 18});
             if (v == null) continue;
             teleport(level, pl, v.eye, v.look);
-            int ore = (int) s.stream().filter(p -> level.getBlockState(p).is(Blocks.NETHER_QUARTZ_ORE)).count();
-            say(c, String.format(Locale.ROOT, "Quartz vein at %s (%d faces showing, %d of them quartz), seen from %.1f %.1f %.1f: %d of %d sampled faces in sight",
-                    s.get(0).toShortString(), s.size(), ore, v.eye.x, v.eye.y, v.eye.z, v.score, v.sampled));
+            int part = (int) s.stream().filter(p -> counted.test(level.getBlockState(p))).count();
+            say(c, String.format(Locale.ROOT, "%s at %s (%d faces showing%s), seen from %.1f %.1f %.1f: %d of %d sampled faces in sight",
+                    what.substring(0, 1).toUpperCase(Locale.ROOT) + what.substring(1), s.get(0).toShortString(), s.size(),
+                    countedName == null ? "" : ", " + part + " of them " + countedName, v.eye.x, v.eye.y, v.eye.z, v.score, v.sampled));
             return 1;
         }
-        c.getSource().sendFailure(Component.literal("No spot in the open sees that stretch of vein, or any after it."));
+        c.getSource().sendFailure(Component.literal("No spot in the open sees that stretch of " + what + ", or any after it."));
         return 0;
     }
 

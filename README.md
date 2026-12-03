@@ -186,6 +186,16 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   never keeps it shut. Eight polished deepslate round a hollow make one and a pickaxe takes it back; two side by side
   join into a large stone chest with one long lid, as wooden ones do. Hoppers, comparators and the sneak that keeps
   two apart work as on a wooden chest.
+  Other structures' chests are stone chests of their own stone (0.34.8): a bastion's are blackstone chests (polished
+  blackstone bricks, a piglin's snout carved proud on the front), a Nether fortress's nether brick chests (chiseled
+  nether bricks' square sunk in the front), an end city's purpur chests, its ship's too (purpur blocks, a pillar's top
+  for a lid and an end rod's tip for its pull), a desert pyramid's sandstone chests (cut sandstone with chiseled
+  sandstone's face), and an ocean ruin's the chest of its stone: sandstone in a warm ruin, stone in a cold one. Each
+  works as the stone chest does, its grind a little lower in the dark stones and higher in the light, and is as hard as
+  its stone; eight polished blackstone, nether bricks, purpur blocks or cut sandstone round a hollow make one. Piglins
+  guard every stone chest as they guard wooden ones. Only the chests a structure itself places turn: a dungeon's or a
+  ruined portal's chest beside one stays wooden. `/remix chests` lists the chests round you and `/remix chests tp
+  <kind>` stands you before one.
 * Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
   lakes perched above it. The server log lists every layer's rows and table when it starts.
 * **The Basalt Galleries' lava cycle:** every 20 minutes the lava floods the whole lower Galleries and falls again,
@@ -328,6 +338,13 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
     its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
     short grows back by one a day to the size it was.
+    Never stuck outside (0.34.4): out of its cave a colony only ever flies its night out. It hangs, and makes its home,
+    only under a cave's ceiling deep in the hill (never an overhang, a tree or a roof out on the land); a fright keeps
+    it in the cave; its flight over out in the open, it flies straight home (or is out for the night at its time), and
+    lost out there it goes off across the sky and is home once nobody would see it come. Loaded in the air (the game
+    left mid-flight) it is home at once, and it never flies on into the world past every player's simulation distance,
+    where it froze in the sky with its bats milling. A colony an older build left with a home out in the open moves to
+    a cave near by while nobody is near (none within 48 blocks: it leaves).
 * **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, glowing jellyfish caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
   amber shards (vanilla's amethyst, recoloured as the game loads it),
   blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
@@ -353,6 +370,21 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   lake, a long falling whistle and its echoes off the far shores. A frozen puddle stays still: it takes ten blocks of ice
   over water round you to make a lake. The sounds are dry and play on the blocks channel, set just over the ice, so
   Sound Physics gives a cave lake its echo and leaves one under the sky open.
+
+## The Nether
+
+* **Nether gravel** (0.34.6): the Nether's gravel is nether gravel, vanilla's gravel in netherrack's reds. The game
+  recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel, with dark gaps
+  between them, and its average colour is netherrack's. It falls like gravel and sounds like gravel; a fire lit on it
+  burns forever as on netherrack (in every dimension); it is dug with a shovel and drops flint one time in ten, more
+  with Fortune, as gravel does (itself to Silk Touch); and it is in the `forge:gravel` tags, for other mods' recipes
+  that take any gravel. All the gravel the Nether makes is nether gravel instead, in the numbers and places it always
+  had: the beaches by the lava sea, the patches under basalt deltas and soul sand valleys, the blobs through the
+  netherrack (in the same shapes), Amplified Nether's and any other mod's, and the gravel round lava springs. Only new
+  ground changes: chunks made before keep their gravel, and gravel a player places stays gravel. Terrain Slabs has no
+  slab for it, so it lays none of its grey gravel slabs on the red gravel (the beaches keep their full-block steps), and
+  the netherrack slabs beside a blob stay netherrack. The biomes are the tag `explorationremix:nether_gravel` (every
+  Nether biome); `gravel` under `nether` in `explorationremix-world.toml` turns it off.
 
 ## Hostile mobs in groups
 
@@ -445,7 +477,10 @@ Runes replace vanilla enchanting. They are items set into sockets at an enchanti
 weapon, a piece of armor (held or worn) or a tool, and the view eases onto the table with the gear's sockets floating
 over the book. Runes come from the rune stones hidden in each layer, from the hostile creatures killed underground
 (now and then one of their layer's collect runes) and from librarians; chests hold none (an enchanted book in a chest
-comes as a plain book), and gear found or worn by mobs comes plain.
+comes as a plain book), and gear found or worn by mobs comes plain. Of the mod's own creatures the Mossback, the giant
+Skein and the Chimney Spider drop runes; the Skein drops none (0.34.2). A rune a creature drops bursts out of its body
+as it dies, in a flash and a ring of light with a glassy chime, hangs a moment over it, then flies to whoever killed it
+and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody to fly to leaves its runes lying by it).
 
 * **Weapons** (swords, bows, crossbows) have three sockets: an **active** rune (what is cast), a **modifier** (how:
   Swift, Heavy, Wide, Seek, Arc, Bounce, Pierce, Siphon, Fan) and a **passive** (an element over the whole weapon, or
@@ -532,6 +567,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix deadends [radius]` | the blind cave ends left above the old floor in the loaded chunks round you, what lies round them, how many generation joined and why the rest were not, any lava in the caves there, and how many of the surface biome's ore placements generation let into the plant caves' and entrances' rock |
 | `/remix gold [radius]` | the gold in the loaded chunks within that many chunks (8 if not given), and how many of them are badlands: Native Gold (how many, in how many chunks, its rows, the nearest), gold quartz above the first band (and how much under badlands) and under it, and what generation set down and took out since the server started; works from the server console with `execute positioned` |
 | `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
+| `/remix nether [radius]` | in the Nether, the loaded chunks within that many chunks (6 if not given): the quartz veins' crimsite and nether quartz ore, any of Create's band stones, the nether gravel, any gravel left and Terrain Slabs' gravel slabs (none in new chunks), and what the vein pass and the gravel passes did since the server started; works from the server console with `execute in minecraft:the_nether positioned` |
+| `/remix nether tp veins [n]`, `/remix nether tp gravel [n]` | to a spot in the open looking at the stretch of quartz vein, or of nether gravel (a beach, a patch, a blob in a wall), within 8 chunks that shows the n-th most (1 if not given) |
 | `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
 | `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
 | `/remix groups spawn <kind>` | a group of `zombies`, `skeletons`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
@@ -552,7 +589,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix bats land`, `/remix bats home` | the nearest colony hangs at once from the best ceiling near it, or flies home now |
 | `/remix bats view [distance]` | into the air about 8 blocks (or the distance given) from the colony that went up last (in the last half minute) or else the nearest, a little under it, facing it |
 | `/remix bats lizard [distance] [hunt]` | a Mossback set down about 24 blocks (or the distance given) from the floor under the nearest colony, walking (or with `hunt`, running) there |
-| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, those the slow spawner brought into caves made before, and vanilla's bats: how many biomes still list them among their spawns (none, when the mod's biome modifier works) and how many were kept out or cleared |
+| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, those the slow spawner brought into caves made before, and vanilla's bats: how many biomes still list them among their spawns (none, when the mod's biome modifier works) and how many were kept out or cleared; and how many loaded colonies have a home out in the open or none, and since the start how many loaded in the air, lost their way back in from the open, moved from the open to a cave, or left with no cave near |
 | `/remix bats density [radius] [samples]` | at random spots a player could stand on in the Upper Caves round you, how many colonies are within 32 and 64 blocks and in sight |
 | `/remix bats watch [ticks]` | every colony writes what it does (startles, flights, roosts, homecomings) to the server log as `[bats]` lines for a while |
 | `/remix bats way`, `/remix bats ways [radius]` | the nearest colony's way to the sky planned again now (its points, how far through the cave, where it comes out), or every colony's within 160 blocks (or the radius given): how many have one, how long they are |

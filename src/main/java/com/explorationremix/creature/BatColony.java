@@ -7,6 +7,9 @@ import com.explorationremix.creature.bat.MouthRoute;
 import com.explorationremix.creature.bat.Roosts;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERSounds;
+import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.feature.CaveBatsFeature;
+import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -49,6 +52,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.IntBinaryOperator;
 
 /**
  * Cave Bats (0.25.3): one entity is a whole colony of them, 20 to 40 ({@link BatRules#colonySize}), hanging packed
@@ -88,6 +92,17 @@ import java.util.concurrent.atomic.AtomicLong;
  * {@link #REST_RANGE} a kept colony rests on its roost, its ticks skipped; one away from home when the last player goes
  * is back on its home roost when the next one comes. Any other colony (one a command made without {@code kept}) goes
  * away as ambient mobs do once no player has been near it a while.
+ *
+ * <p>Never stuck outside (0.34.4, Taran: "Cave bats sometimes get stuck on the surface"). Out of its cave it only ever
+ * flies its night out: a fright never sends it out of a mouth ({@link #FLEE_OUTSIDE}); it hangs, and makes its home,
+ * only from a cave's ceiling, deep in the hill ({@link BatHomes#sheltered}); its flight over out in the open, it flies
+ * straight home (or is out for the night, at its time), and should it lose its way back in it goes off across the sky
+ * and is home unseen ({@link #strayed}). It never flies on into the world past every player's simulation distance
+ * (there it would wait frozen in the sky, its bats milling): its way out ends there, home from the night it starts
+ * back where the world runs, and should the world stop running round it out in the open (the players going off), it is
+ * out or home at once ({@link #offTheEdge}). Saved in the air (the game left mid-flight), it is home when it loads.
+ * One whose home an older build let it take out in the open (under an overhang or a roof) moves to a cave near by when
+ * nobody is near ({@link #moveHouse}).
  */
 public class BatColony extends Entity {
     // ------------------------------------------------------------------------------------------------ tuning
@@ -217,6 +232,31 @@ public class BatColony extends Entity {
     public static long sureSnapsUntil = Long.MIN_VALUE;
     /** The game time a way to the sky was last planned: one colony plans its way in a tick, at most. */
     private static long lastWayPlan = Long.MIN_VALUE;
+    /**
+     * Whether a fright may send its stream out of the cave's mouth into the open (0.34.4: no, Taran's card "they stay in
+     * the cave"; the way out of a fright keeps under the land, unless it was out in the open already).
+     */
+    static final boolean FLEE_OUTSIDE = false;
+    /**
+     * A colony whose home is out in the open, or that has none, looks for a home in a cave (by the world's own rules,
+     * {@link CaveBatsFeature#site}) this far round it, at least this far from any other colony: this many columns a look,
+     * and this many looks before it leaves for good (Taran's card: "move to a cave near by, unseen").
+     */
+    static final double HOUSE_REACH = 48.0, HOUSE_APART = 24.0;
+    static final int HOUSE_TRIES = 16, HOUSE_LOOKS = 10;
+    /**
+     * Gone off across the sky having lost its way back in, it comes home once no player is within this of home, nor has
+     * home in clear sight (a player at a base up on the land over its cave does not keep it out for good).
+     */
+    static final double STRAY_UNSEEN = 24.0;
+    /** What {@link #shelter} finds over a roost: a cave's ceiling, one out in the open, or not known yet (some of the land round it is not loaded). */
+    static final int SHELTERED = 1, IN_THE_OPEN = 0, UNKNOWN = -1;
+    /**
+     * For /remix bats homes, since the game started: colonies that loaded in the air and were home at once, went off
+     * across the sky having lost their way back in, moved from a home in the open to a cave, and left with no cave near.
+     */
+    public static final AtomicLong SETTLED_ON_LOAD = new AtomicLong(), STRAYED = new AtomicLong(), MOVED_HOUSE = new AtomicLong(),
+            LEFT = new AtomicLong();
 
     // ------------------------------------------------------------------------------------------------ synced
     private static final EntityDataAccessor<Boolean> DATA_LANDED = SynchedEntityData.defineId(BatColony.class, EntityDataSerializers.BOOLEAN);
@@ -288,6 +328,12 @@ public class BatColony extends Entity {
     // the size it grows back to, a bat a day, and the day it last grew
     private int full = BatRules.MIN;
     private long grownDay = Long.MIN_VALUE;
+    /** Loaded in the air (saved mid-flight): home at its first tick, as nobody saw the rest of its flight. */
+    private boolean settleOnLoad;
+    /** Out across the sky having lost its way back in from the open: home once nobody near home, or in sight of it, sees it come. */
+    private boolean strayed;
+    /** Looks for a cave home that found none (see {@link #moveHouse}). */
+    private int houseLooks;
 
     // ------------------------------------------------------------------------------------------------ client
     @Nullable private BatFlock flock;
@@ -565,18 +611,36 @@ public class BatColony extends Entity {
     public void tick() {
         if (!level().isClientSide && unmet && giveWay()) return;
         if (!level().isClientSide) {
+            if (settleOnLoad) {
+                settleOnLoad = false;
+                settleAfterLoad();
+                if (isRemoved()) return;
+            }
             if ((tickCount + getId()) % NIGHT_LOOK == 0) nightLook();
-            if (out()) return;                     // out for the night: nothing to do here till morning
+            if (out() || isRemoved()) return;      // out for the night: nothing to do here till morning
         }
-        if (!level().isClientSide && (restingNow() || out())) return;    // (out: sent out unseen just now)
+        if (!level().isClientSide && (restingNow() || out() || isRemoved())) return;    // (out: sent out unseen just now)
         super.tick();
         if (level().isClientSide) {
             clientTick();
             return;
         }
-        if (home == null && landed()) home = anchor();
+        // hanging with no home: where it hangs is home, if that is a cave's ceiling (else it moves to one, unseen)
+        if (home == null && landed() && shelter(level(), anchor(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES) == SHELTERED) home = anchor();
         if (landed()) roostTick();
         else flyTick();
+    }
+
+    /**
+     * Its first tick after loading in the air (saved mid-flight: the game was left, or its chunk let go, as it flew; what
+     * it was about in the air is not kept, and found again it would look for a ceiling out in the sky). Nobody saw the
+     * rest of its flight, so it is home now, hanging; with its home's ceiling gone, at a cave ceiling near by.
+     */
+    private void settleAfterLoad() {
+        if (landed() || out()) return;
+        note("loaded in the air: home unseen");
+        SETTLED_ON_LOAD.incrementAndGet();
+        goHomeUnseen();
     }
 
     /**
@@ -591,9 +655,10 @@ public class BatColony extends Entity {
             if (alone && trip != STAY) {
                 // on its way out or home with nobody near it: on while a player may see the rest of its way, or there now
                 if (!seenOnItsWay()) tripUnseen();
-            } else if (alone && !atHome()) goHomeUnseen();
+            } else if (alone && !homeIsCave()) moveHouse();    // its home is out in the open (or it has none): to a cave
+            else if (alone && !atHome()) goHomeUnseen();
         }
-        return resting = alone && landed();
+        return resting = alone && landed() && !isRemoved();
     }
 
     /** On its way out for the night or home from it, with nobody near any of its way: out now, or home and hanging. */
@@ -676,6 +741,14 @@ public class BatColony extends Entity {
             return;
         }
         if (landed()) return;
+        if (home != null && !level().isLoaded(home) && inTheOpen(centre())) {
+            // far out over the land with its home not loaded (loaded in the air out there): out of sight now, and home
+            // once the world runs there and nobody is near it
+            note("out in the open, its home not loaded: out of sight till it can be home unseen");
+            outNow();
+            strayed = true;
+            return;
+        }
         // home is gone: the nearest ceiling it can find is home now
         BlockPos p = findRoost(centre(), ROOST_REACH + 4, false);
         if (p == null) return;
@@ -718,10 +791,13 @@ public class BatColony extends Entity {
             if (awayTicks >= HOME_AFTER && (tickCount + getId()) % HOME_LOOK == 0) {
                 if (homeSafe()) startHome();
                 else if (++homeFails > HOME_TRIES) {
-                    // home stays unsafe: here is home now
-                    home = anchor();
-                    path.clear();
-                    awayTicks = 0;
+                    // home stays unsafe: here is home now, if here is a cave's ceiling (never one out in the open)
+                    homeFails = 0;
+                    if (shelter(level(), anchor(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES) == SHELTERED) {
+                        home = anchor();
+                        path.clear();
+                        awayTicks = 0;
+                    }
                 }
             }
         }
@@ -796,6 +872,8 @@ public class BatColony extends Entity {
      */
     private void nightLook() {
         grow();
+        // out with no cave to come home to (its home out in the open, or none): it settles in a cave near by, unseen
+        if (out() && !homeIsCave()) { moveHouse(); return; }
         if (home == null) return;
         boolean night = BatRules.nightOut(level().getDayTime(), seed());
         if (out()) {
@@ -893,6 +971,12 @@ public class BatColony extends Entity {
         return false;
     }
 
+    /** A player near its home ({@link #STRAY_UNSEEN}), or with its home in clear sight. */
+    private boolean homeWatched() {
+        Vec3 h = roostPoint(home);
+        return playerNear(h, STRAY_UNSEEN) || (level() instanceof ServerLevel l && level().isLoaded(home) && BatSpawner.seenByAnyone(l, h));
+    }
+
     /** Out for the night: off along its way where a player may see it go (or always, {@code seen}), else out at once. */
     private void goOut(boolean seen) {
         if (seen || seenOnItsWay()) leaveForTheNight();
@@ -904,6 +988,13 @@ public class BatColony extends Entity {
      * {@code seen}), else home at once.
      */
     private void comeHome(boolean seen) {
+        if (strayed && !seen) {
+            // off across the sky having lost its way back in: home once nobody near home, nor in sight of it, sees it come
+            if (home != null && homeWatched()) return;
+            note("strayed out of the open: home now, unseen");
+            homeNow();
+            return;
+        }
         boolean soon = BatRules.since(level().getDayTime(), BatRules.backAt(seed())) < BatRules.SEEN_WINDOW;
         if ((seen || (soon && seenOnItsWay())) && home != null && hasWay(seen)) homeFromTheNight();
         else homeNow();
@@ -939,13 +1030,25 @@ public class BatColony extends Entity {
         setFlight(BatFlock.MILL);
     }
 
-    /** Back from the far end of its way across the sky (its bats gathering in), along it into the cave, and in to hang at home. */
+    /**
+     * Back from the far end of its way across the sky (its bats gathering in), along it into the cave, and in to hang at
+     * home. It starts back from the furthest of its way the world still runs round (past every player's simulation
+     * distance it would wait there frozen, its bats milling in the sky); where not even its mouth does, it is home now.
+     */
     private void homeFromTheNight() {
-        Vec3 start = way.get(way.size() - 1);
-        note(String.format(Locale.ROOT, "home from the night along its way, from %.1f %.1f %.1f", start.x, start.y, start.z));
+        int k = MouthRoute.furthestRunning(way, Math.min(wayMouth, way.size() - 1), this::runsRound);
+        if (k < 0) {
+            note("home from the night: the world does not run round its way's mouth, so home now");
+            homeNow();
+            return;
+        }
+        Vec3 start = way.get(k);
+        note(String.format(Locale.ROOT, "home from the night along its way, from %.1f %.1f %.1f (%d of its %d points across the sky)", start.x, start.y, start.z,
+                k - Math.min(wayMouth, way.size() - 1), way.size() - 1 - Math.min(wayMouth, way.size() - 1)));
         CAME_HOME.incrementAndGet();
         wentUp = level().getGameTime();
         clearFlight();
+        strayed = false;
         entityData.set(DATA_OUT, false);
         entityData.set(DATA_LANDED, false);
         setCentre(start);
@@ -953,7 +1056,7 @@ public class BatColony extends Entity {
         trip = RETURNING;
         tripTicks = 0;
         blocked = 0;
-        for (int i = way.size() - 2; i >= 0; i--) tripRoute.add(way.get(i));
+        for (int i = k - 1; i >= 0; i--) tripRoute.add(way.get(i));
         // its way home should a fright turn it off it: home, then out along its way
         path.clear();
         path.add(roostPoint(home));
@@ -968,6 +1071,7 @@ public class BatColony extends Entity {
     private void homeNow() {
         note("home from the night");
         clearFlight();
+        strayed = false;
         entityData.set(DATA_OUT, false);
         if (home != null && level().isLoaded(home) && ceiling(level(), home)) {
             hangAt(home);
@@ -1149,6 +1253,11 @@ public class BatColony extends Entity {
         flightTicks++;
         if (retarget > 0) retarget--;
         Vec3 c = centre();
+        // out in the open with the world about to stop running round it: never left frozen there, milling in the sky
+        if (inTheOpen(c) && !runsRound(c)) {
+            offTheEdge();
+            return;
+        }
         // a Mossback on the move close by turns it away again
         if (tickCount % 4 == 0) {
             LivingEntity h = hunterNear(c, FLY_SHY);
@@ -1199,9 +1308,27 @@ public class BatColony extends Entity {
             if (millAt != null && target == null) speed = Math.min(speed, d * 0.05);
             if (d > 1.0E-4) want = to.scale(Math.min(speed, d) / d);
         }
-        drift = trip != STAY && tripExact ? want : drift.add(want.subtract(drift).scale(STEER));
+        // in the cave, on its way out or in and flying home alike, it flies its points exactly: a centre swinging wide
+        // at a bend, or diving in at the mouth, runs into the rock (and flying home, gave up at a mouth it bounced off)
+        boolean exact = (trip != STAY && tripExact) || (homing && underCover(c));
+        drift = exact ? want : drift.add(want.subtract(drift).scale(STEER));
         Vec3 next = c.add(drift);
         BlockPos here = BlockPos.containing(c);
+        if (!runs(BlockPos.containing(next)) || (trip == LEAVING && !tripExact && !runsRound(next))) {
+            // the world past here is not running (past every player's simulation distance): flown on into it, it would
+            // wait there frozen, its bats milling in the sky. On its way out, out over the land, it is out for the night
+            // here; else it turns back as from rock
+            if (trip == LEAVING) {
+                note("its way out runs on past where the world runs: out for the night here");
+                outNow();
+                return;
+            }
+            drift = drift.scale(-0.3);
+            if (startledFrom != null || trip != STAY) blocked++;
+            target = null;
+            retarget = 0;
+            return;
+        }
         if (open(level(), here) && !open(level(), BlockPos.containing(next))) {
             // rock ahead: back off, and a new way at once
             drift = drift.scale(-0.3);
@@ -1255,9 +1382,12 @@ public class BatColony extends Entity {
         if (startledFrom == null) return;
         Vec3 from = fledFrom != null ? fledFrom : c;
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        // in the cave it keeps to the cave: under the land, never out of its mouth into the open (FLEE_OUTSIDE); and it
+        // keeps to where the world runs
+        boolean inside = !FLEE_OUTSIDE && !inTheOpen(c);
         FleeRoute.Air air = (x, y, z) -> {
             q.set(x, y, z);
-            return level().isLoaded(q) && open(level(), q);
+            return level().isLoaded(q) && open(level(), q) && runs(q) && !(inside && openSky(x, y, z));
         };
         for (FleeRoute.Point p : FleeRoute.plan(air, point(c), point(from), point(startledFrom), goal)) route.add(new Vec3(p.x(), p.y(), p.z()));
         if (route.isEmpty()) note("no way out through the cave: it flies off hop by hop");
@@ -1327,6 +1457,7 @@ public class BatColony extends Entity {
         Vec3 from = fledFrom != null ? fledFrom : c;
         double now = flatDistance(c, threat), out = c.distanceTo(from);
         double sink = open(level(), BlockPos.containing(c).above()) ? 0.0 : 1.0;
+        boolean inside = !FLEE_OUTSIDE && !inTheOpen(c);
         Vec3 best = null;
         double bestScore = 0.5;
         for (int i = 0; i < 2 * FLEE_TRIES; i++) {
@@ -1339,7 +1470,7 @@ public class BatColony extends Entity {
             double score = gain + FROM_WEIGHT * (t.distanceTo(from) - out);
             if (score <= bestScore) continue;
             BlockPos tp = BlockPos.containing(t);
-            if (!level().isLoaded(tp) || !roomy(level(), tp) || !clear(c, t)) continue;
+            if (!level().isLoaded(tp) || !runs(tp) || !roomy(level(), tp) || (inside && inTheOpen(t)) || !clear(c, t)) continue;
             best = t;
             bestScore = score;
         }
@@ -1356,21 +1487,27 @@ public class BatColony extends Entity {
         return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
     }
 
-    /** A hop of a few blocks anywhere in clear sight (moving on from where there is nowhere to hang). */
+    /** A hop of a few blocks anywhere in clear sight in its cave (moving on from where there is nowhere to hang). */
     @Nullable
     private Vec3 wanderHop(Vec3 c) {
+        boolean inside = !inTheOpen(c);
         for (int i = 0; i < FLEE_TRIES; i++) {
             Vec3 dir = new Vec3(random.nextGaussian(), random.nextGaussian() * 0.35, random.nextGaussian());
             if (dir.lengthSqr() < 1.0E-6) continue;
             Vec3 t = c.add(dir.normalize().scale(HOP_MIN + random.nextDouble() * (HOP_MAX - HOP_MIN)));
             BlockPos tp = BlockPos.containing(t);
-            if (level().isLoaded(tp) && roomy(level(), tp) && clear(c, t) && hunterNear(t, BatRules.HUNTER) == null) return t;
+            if (level().isLoaded(tp) && runs(tp) && roomy(level(), tp) && !(inside && inTheOpen(t)) && clear(c, t)
+                    && hunterNear(t, BatRules.HUNTER) == null) return t;
         }
         return null;
     }
 
-    /** Looks for a ceiling to hang from near it; flies in to it when one is found, moves on a little when none is. */
+    /**
+     * Looks for a ceiling to hang from near it; flies in to it when one is found, moves on a little when none is. Out in
+     * the open no ceiling is for it ({@link #outside}).
+     */
     private void planRoost(Vec3 c) {
+        if (inTheOpen(c)) { outside(); return; }
         BlockPos p = findRoost(c, ROOST_REACH, true);
         if (p != null) note("flying in to hang at " + p.toShortString() + " (" + drop(level(), p, BatHomes.DROP_LOOK) + " blocks of air under it)");
         else note("no ceiling to hang from in reach (" + (roostFails + 1) + " looks)");
@@ -1395,6 +1532,60 @@ public class BatColony extends Entity {
         }
     }
 
+    /**
+     * Its flight over out in the open (a fright on its way out at dusk or in at dawn, its way in shut, or loaded there):
+     * no ceiling out here is for it, and it never wanders the sky looking. At its time out at night it is out for the
+     * night (its bats spread across the sky; home by morning); by day it flies straight home along its path (its way to
+     * the sky, where its path is gone), in through the mouth. With no home in a cave it goes off across the sky, and
+     * settles in a cave near by unseen ({@link #moveHouse}).
+     */
+    private void outside() {
+        if (!homeIsCave()) {
+            note("out in the open with no home in a cave: off across the sky, to settle in a cave near by");
+            outNow();
+            return;
+        }
+        if (BatRules.nightOut(level().getDayTime(), seed())) {
+            note("out in the open at its time out: out for the night");
+            outNow();
+            return;
+        }
+        if (path.size() < 2 && hasWay(true)) {
+            // its path from home is gone: home along its way to the sky, which comes in through the mouth
+            path.clear();
+            path.add(roostPoint(home));
+            for (Vec3 p : way) { if (path.size() >= PATH_MAX) break; path.add(p); }
+        }
+        note("out in the open by day: straight home");
+        startHome();
+    }
+
+    /**
+     * Out in the open with the world about to stop running round it (every player going off past their simulation
+     * distance): left to freeze there, its bats would mill on in the sky to anyone still in sight of it. On its way out
+     * it is out for the night now; else it is home now, hanging (or, its home not loaded, off across the sky till it can
+     * be home unseen).
+     */
+    private void offTheEdge() {
+        if (trip == LEAVING) {
+            note("out in the open where the world stops running: out for the night here");
+            outNow();
+            return;
+        }
+        if (home != null && level().isLoaded(home) && ceiling(level(), home)) {
+            note("out in the open where the world stops running: home now");
+            clearFlight();
+            strayed = false;
+            hangAt(home);
+            path.clear();
+            awayTicks = 0;
+            return;
+        }
+        note("out in the open where the world stops running, its home not loaded: off across the sky till it can be home unseen");
+        outNow();
+        strayed = true;
+    }
+
     private void land() {
         BlockPos p = landPos;
         abandonLanding();
@@ -1417,8 +1608,17 @@ public class BatColony extends Entity {
 
     /** Flying home: along its path back, the furthest point of it in clear sight first, and in to hang at home. */
     private void homingTick(Vec3 c) {
-        if (++homingTicks > HOMING_MAX || home == null) {
-            // it cannot find its way: wherever it hangs next is home
+        if (++homingTicks > HOMING_MAX && home != null && inTheOpen(c)) {
+            // it cannot find its way back in from out in the open: it never stays out there, nor takes a home there, but
+            // goes off across the sky and is home once nobody is near home to see it come
+            note("cannot find its way back in from the open: off across the sky, home unseen");
+            STRAYED.incrementAndGet();
+            outNow();
+            strayed = true;
+            return;
+        }
+        if (homingTicks > HOMING_MAX || home == null) {
+            // it cannot find its way: wherever it hangs next is home (a cave's ceiling: never one out in the open)
             note("lost its way home: wherever it hangs next is home");
             homing = false;
             home = null;
@@ -1473,6 +1673,7 @@ public class BatColony extends Entity {
     @Nullable
     private Vec3 homewardHop(Vec3 c, Vec3 home) {
         double now = c.distanceToSqr(home);
+        boolean inside = !inTheOpen(c);
         Vec3 best = null;
         double bestD = now;
         for (int i = 0; i < FLEE_TRIES; i++) {
@@ -1482,7 +1683,7 @@ public class BatColony extends Entity {
             double d = t.distanceToSqr(home);
             if (d >= bestD) continue;
             BlockPos tp = BlockPos.containing(t);
-            if (!level().isLoaded(tp) || !roomy(level(), tp) || !clear(c, t)) continue;
+            if (!level().isLoaded(tp) || !runs(tp) || !roomy(level(), tp) || (inside && inTheOpen(t)) || !clear(c, t)) continue;
             best = t;
             bestD = d;
         }
@@ -1621,8 +1822,9 @@ public class BatColony extends Entity {
     /**
      * A ceiling to hang from within {@code reach} of {@code c}: of {@link #ROOST_TRIES} columns, the open block under
      * the first rock above each, with at least {@link #ROOST_DROP} blocks of open air under it and
-     * {@link #ROOST_PATCH} faces of ceiling round it (a ceiling, not a crack), in clear sight; with {@code shy}, none
-     * where a player would startle it at once or near a Mossback. The roomiest, nearest one, or null.
+     * {@link #ROOST_PATCH} faces of ceiling round it (a ceiling, not a crack), a cave's ({@link #shelter}: since 0.34.4,
+     * never one out in the open), in clear sight; with {@code shy}, none where a player would startle it at once or near
+     * a Mossback. The roomiest, nearest one, or null.
      */
     @Nullable
     private BlockPos findRoost(Vec3 c, int reach, boolean shy) {
@@ -1647,6 +1849,8 @@ public class BatColony extends Entity {
             if (drop < ROOST_DROP) continue;
             int patch = ceilingPatch(level, p);
             if (patch < ROOST_PATCH) continue;
+            // a cave's ceiling, deep in the hill: never one under an overhang, a tree or a roof out in the open
+            if (shelter(level, p, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES) != SHELTERED) continue;
             Vec3 rp = roostPoint(p);
             if (shy) {
                 Player pl = level.getNearestPlayer(rp.x, rp.y, rp.z, keepOff + 2.0, EntitySelector.NO_SPECTATORS);
@@ -1674,6 +1878,118 @@ public class BatColony extends Entity {
         awayTicks = 0;
         if (makeHome || home == null) { home = p.immutable(); path.clear(); }
         return true;
+    }
+
+    // ------------------------------------------------------------------------------------------------ in a cave, not out in the open
+
+    /**
+     * Whether the ceiling over {@code anchor} is a cave's ({@link BatHomes#sheltered}): the land's top ({@code type}'s
+     * height, a column's first open block over its highest block of that kind) far enough over it in its own column and
+     * all round. {@link #UNKNOWN} while any of the land it reads is not loaded.
+     */
+    static int shelter(Level level, BlockPos anchor, Heightmap.Types type) {
+        int x = anchor.getX(), z = anchor.getZ(), r = BatHomes.ROUND;
+        if (!level.hasChunkAt(x, z) || !level.hasChunkAt(x + r, z) || !level.hasChunkAt(x - r, z) || !level.hasChunkAt(x, z + r)
+                || !level.hasChunkAt(x, z - r)) return UNKNOWN;
+        return BatHomes.sheltered((hx, hz) -> level.getHeight(type, hx, hz), x, anchor.getY(), z) ? SHELTERED : IN_THE_OPEN;
+    }
+
+    /**
+     * Whether it has a home in a cave to go to: one, and not out in the open as the world's own homes are judged (the
+     * land's top with its trees: the homes the world set down all pass). False for a home an older build let it take
+     * under an overhang or a roof, or one whose cave was dug open; true while what it reads round it is not loaded.
+     */
+    private boolean homeIsCave() {
+        return home != null && shelter(level(), home, Heightmap.Types.WORLD_SURFACE) != IN_THE_OPEN;
+    }
+
+    /** Out in the open: nothing of the land (leaves aside) over {@code p}. False where its column is not loaded. */
+    private boolean inTheOpen(Vec3 p) {
+        int x = Mth.floor(p.x), z = Mth.floor(p.z);
+        return level().hasChunkAt(x, z) && p.y >= level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    }
+
+    /** The block (x, y, z), in a loaded chunk, has nothing of the land (leaves aside) over it: open sky. */
+    private boolean openSky(int x, int y, int z) {
+        return y >= level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    }
+
+    /**
+     * Whether the world runs at {@code p}: its chunk ticks entities (inside some player's simulation distance, or kept
+     * loaded). A colony flown on past that waits frozen where it is (its bats milling in the sky, to anyone who sees it),
+     * so it never goes there.
+     */
+    private boolean runs(BlockPos p) {
+        return !(level() instanceof ServerLevel l) || l.isPositionEntityTicking(p);
+    }
+
+    /** Whether the world runs at {@code p} and a chunk all round it: a player stepping a little further off does not leave it frozen. */
+    private boolean runsRound(Vec3 p) {
+        BlockPos b = BlockPos.containing(p);
+        return runs(b) && runs(b.offset(16, 0, 0)) && runs(b.offset(-16, 0, 0)) && runs(b.offset(0, 0, 16)) && runs(b.offset(0, 0, -16));
+    }
+
+    /**
+     * It has no home in a cave (one an older build let it take out in the open, under an overhang or a roof; the rock
+     * over it dug away; or none at all), and nobody is near or its bats are out of sight: it moves to a cave near by
+     * (Taran's card: "move to a cave near by, unseen"), at a home found by the world's own rules
+     * ({@link CaveBatsFeature#site}) within {@link #HOUSE_REACH}, out of every player's sight and {@link #HOUSE_APART} from
+     * any other colony, and hangs there. After {@link #HOUSE_LOOKS} looks that find none, it has left for good.
+     */
+    private void moveHouse() {
+        BlockPos p = findCaveHome(home != null ? roostPoint(home) : centre());
+        // lost in its cave with no home: a cave's ceiling near where it is does as well
+        if (p == null && !out() && !inTheOpen(centre())) p = findRoost(centre(), ROOST_REACH + 4, false);
+        if (p == null) {
+            if (++houseLooks < HOUSE_LOOKS) return;
+            note("no cave near to make its home in: it has left for good");
+            LEFT.incrementAndGet();
+            discard();
+            return;
+        }
+        note("moves house to a cave at " + p.toShortString() + (home == null ? " (it had no home)" : " (its home at " + home.toShortString() + " was out in the open)"));
+        MOVED_HOUSE.incrementAndGet();
+        houseLooks = 0;
+        clearFlight();
+        strayed = false;
+        entityData.set(DATA_OUT, false);
+        hangAt(p);
+        home = p.immutable();
+        path.clear();
+        awayTicks = 0;
+        homeFails = 0;
+        fledFrom = null;
+        wayFor = null;                             // its way to the sky is looked for again, from its new home
+        way.clear();
+        wayNone = false;
+    }
+
+    /**
+     * A home in a cave round {@code around}, by the rules the world's own homes keep ({@link CaveBatsFeature#site}: a
+     * high ceiling over a drop, deep under the land, away from a Mossback den), in loaded chunks, out of every player's
+     * sight and apart from other colonies. Null when the columns tried have none.
+     */
+    @Nullable
+    private BlockPos findCaveHome(Vec3 around) {
+        if (!(level() instanceof ServerLevel level)) return null;
+        Terrain t = DeepWorld.terrain();
+        IntBinaryOperator surface = (x, z) -> level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        int floor = (t != null ? t.shape.packFloor : level.getMinBuildHeight()) + BatHomes.FLOOR_CLEAR;
+        for (int i = 0; i < HOUSE_TRIES; i++) {
+            double a = random.nextDouble() * Math.PI * 2.0, r = 4.0 + random.nextDouble() * (HOUSE_REACH - 4.0);
+            int x = Mth.floor(around.x + Math.cos(a) * r), z = Mth.floor(around.z + Math.sin(a) * r);
+            // all the rock it reads round the column loaded (reading past it would make the chunks there)
+            if (!level.hasChunksAt(x - 8, z - 8, x + 8, z + 8)) continue;
+            int top = Math.min(surface.applyAsInt(x, z) - BatHomes.COVER, Mth.floor(around.y) + 24);
+            int bottom = Math.max(floor, Mth.floor(around.y) - 96);
+            CaveBatsFeature.Site s = CaveBatsFeature.site(level, x, z, top, bottom, surface);
+            if (s == null || (t != null && CaveBatsFeature.nearDen(t, s.anchor()))) continue;
+            Vec3 c = roostPoint(s.anchor());
+            if (!level.getEntitiesOfClass(BatColony.class, new AABB(c, c).inflate(HOUSE_APART), e -> e != this && e.isAlive()).isEmpty()) continue;
+            if (BatSpawner.seenByAnyone(level, c)) continue;
+            return s.anchor();
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------------------------------------ blocks
@@ -1790,6 +2106,8 @@ public class BatColony extends Entity {
         wayMouth = Mth.clamp(tag.getInt("WayMouth"), 0, Math.max(0, way.size() - 1));
         wayCave = tag.getDouble("WayCave");
         if (wayFor != null && !wayNone && way.isEmpty()) wayFor = null;      // a way that did not come back: planned again
+        // saved in the air: what it was about there is not kept, so it is home at its first tick (settleAfterLoad)
+        settleOnLoad = !landed() && !out();
     }
 
     /** For /remix bats watch: until this game time every colony writes what it does to the server log. */
@@ -1845,7 +2163,10 @@ public class BatColony extends Entity {
                 BatRules.leaveAt(seed()), BatRules.backAt(seed())));
         if (kept) b.append(resting ? ", kept, resting (no player within " + (int) REST_RANGE + ")" : ", kept");
         if (unmet) b.append(", no player met yet");
-        if (home != null) b.append(", home ").append(home.toShortString());
+        if (strayed) b.append(", strayed out of the open (home once nobody near home, or in sight of it, would see it come)");
+        if (!landed() && !out() && inTheOpen(centre())) b.append(", out in the open");
+        if (home != null) b.append(", home ").append(home.toShortString()).append(homeIsCave() ? "" : " (out in the open: it moves to a cave once nobody is near)");
+        else b.append(", no home (it settles in a cave once nobody is near)");
         return b.toString();
     }
 

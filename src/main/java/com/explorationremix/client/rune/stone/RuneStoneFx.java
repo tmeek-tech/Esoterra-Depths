@@ -28,7 +28,8 @@ import static com.explorationremix.client.rune.stone.RuneStoneClient.WHITE;
  * What a rune stone throws off, on each client (0.23.1), all in the carving's light blue: the light leaking out of its
  * strokes while it is dug ({@link #leak}); its burst as it breaks ({@link #burst}); the trail of a freed rune rising out
  * of the hole, hanging and flying to its player ({@link #freedTick}) and its catch ({@link #caught}); and the flare of a
- * stone answering a broken one ({@link #flare}).
+ * stone answering a broken one ({@link #flare}). Since 0.34.2 a creature's runes burst out of its body the same way as
+ * it dies ({@link #bodyBurst}), and fly to its killer as freed runes.
  */
 public final class RuneStoneFx {
     private RuneStoneFx() {}
@@ -145,6 +146,46 @@ public final class RuneStoneFx {
             }
         }
         if (dist < 7.0) RuneCamera.shake(0.55F * (float) (1.0 - dist / 7.0));
+    }
+
+    // ------------------------------------------------------------------------------------------------ out of a body (0.34.2)
+
+    /**
+     * A creature's runes burst out of its body as it dies (0.34.2), at its middle {@code c}, {@code toward} whoever
+     * killed it, the body {@code width} by {@code height} blocks: a stone's burst without the stone, as big as the body.
+     * A white flash cooling to light blue and a softer light left a moment, a bright ring and a wide faint one spreading
+     * round the body as its killer sees it (standing just in front of it, as a stone's lie on its face: one through its
+     * middle would be half hidden in it), shards of light flung out, most towards the killer and up, glints hanging in
+     * the air, and light seeping up out of the whole body after it. No chips, and no jolt: it comes in the middle of
+     * fights.
+     */
+    public static void bodyBurst(RandomSource r, Vec3 c, Vec3 toward, float width, float height) {
+        float k = Mth.clamp((width + height) / 2.4F, 0.6F, 1.8F);
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 flat = new Vec3(toward.x, 0, toward.z);
+        Vec3 face = flat.lengthSqr() > 1.0E-4 ? flat.normalize() : toward.lengthSqr() > 1.0E-6 ? toward.normalize() : up;
+        Vec3 fling = face.add(0, 0.6, 0).normalize();
+        GlowParticle.flash(c).colour(WHITE).fadeTo(0xBFD9FF).size(0.5F * k, 1.7F * k).alpha(0.85F).life(5).spawn();
+        GlowParticle.flash(c).colour(MAIN).fadeTo(DIM).size(0.6F * k, 1.1F * k).alpha(0.45F).life(13).ease(1.5F).spawn();
+        Vec3 front = c.add(face.scale(width * 0.5 + 0.05));
+        GlowParticle.ring(front, face).colour(MAIN).fadeTo(DIM).size(0.3F * k, 2.3F * k).alpha(0.85F).life(10).spawn();
+        GlowParticle.ring(front.add(face.scale(0.04)), face).colour(MAIN).fadeTo(DIM).size(0.6F * k, 3.0F * k).alpha(0.32F).life(14).spawn();
+        for (int i = 0; i < count(24 * k); i++) {
+            Vec3 way = r.nextFloat() < 0.35F ? sphere(r) : cone(r, fling, 70);
+            Vec3 v = way.scale((0.22 + r.nextDouble() * 0.38) * Math.sqrt(k)).add(0, 0.04, 0);
+            GlowParticle.streak(c.add(way.scale(0.3 * k))).vel(v).colour(mix(MAIN, WHITE, 0.3F + 0.6F * r.nextFloat())).fadeTo(DIM)
+                    .size(0.05F + 0.03F * r.nextFloat(), 0.015F).life(9 + r.nextInt(8)).gravity(0.5F).drag(0.88F).physics().hot().spawn();
+        }
+        for (int i = 0; i < count(10 * k); i++) {
+            Vec3 p = c.add(sphere(r).scale((0.4 + 0.6 * r.nextDouble()) * k));
+            GlowParticle.dot(p).vel(sphere(r).scale(0.02).add(0, 0.012, 0)).colour(WHITE).fadeTo(MAIN).size(0.09F + 0.05F * r.nextFloat(), 0.0F)
+                    .life(16 + r.nextInt(18)).drag(0.9F).star().spawn();
+        }
+        for (int i = 0; i < count(14 * k); i++) {
+            Vec3 p = c.add((r.nextDouble() - 0.5) * width, (r.nextDouble() - 0.5) * height, (r.nextDouble() - 0.5) * width);
+            GlowParticle.dot(p).vel(new Vec3((r.nextDouble() - 0.5) * 0.01, 0.015 + r.nextDouble() * 0.03, (r.nextDouble() - 0.5) * 0.01))
+                    .colour(mix(MAIN, WHITE, 0.4F * r.nextFloat())).fadeTo(DIM).size(0.045F, 0.0F).life(28 + r.nextInt(24)).drag(0.97F).spawn();
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ its runes

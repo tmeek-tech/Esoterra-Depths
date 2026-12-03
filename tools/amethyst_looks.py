@@ -100,8 +100,9 @@ for _look, _colours in PALETTES.items():
     PAINTERS[f"palette/{_look}_glow"] = (lambda c=_colours: palette(c, glow=True))
 
 
-def atlas():
-    """assets/minecraft/atlases/blocks.json: the game adds its sources to vanilla's blocks atlas."""
+def atlas(extra=()):
+    """assets/minecraft/atlases/blocks.json: the game adds its sources to vanilla's blocks atlas; extra: other modules'
+    sources for the same file (0.34.6: nether_gravel.SOURCE, vanilla's gravel recoloured)."""
     sources = []
     for textures, looks, glows in LOOKS:
         perms = {}
@@ -111,11 +112,11 @@ def atlas():
                 perms[permutation(look, True)] = f"{MOD}:palette/{look}_glow"
         sources.append({"type": "paletted_permutations", "textures": [f"minecraft:{t}" for t in textures],
                         "palette_key": f"{MOD}:palette/amethyst", "permutations": perms})
-    return {"sources": sources}
+    return {"sources": sources + list(extra)}
 
 
-def write_all(res, write):
-    write(os.path.join(res, "assets", "minecraft", "atlases", "blocks.json"), atlas())
+def write_all(res, write, extra=()):
+    write(os.path.join(res, "assets", "minecraft", "atlases", "blocks.json"), atlas(extra))
 
 
 # ------------------------------------------------------------------------------------------------ review sheet

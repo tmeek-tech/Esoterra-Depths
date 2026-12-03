@@ -23,6 +23,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.common.extensions.IForgeMenuType;
@@ -149,10 +150,14 @@ public final class EREntities {
     public static final RegistryObject<BlockEntityType<TubeWormsBlockEntity>> TUBE_WORMS_TILE = BLOCK_ENTITIES.register("tube_worms",
             () -> BlockEntityType.Builder.of(TubeWormsBlockEntity::new, ERBlocks.TUBE_WORMS.get(), ERBlocks.WALL_TUBE_WORMS.get()).build(null));
 
-    /** 0.30.0: the stone chest's contents and lid (block.StoneChestBlockEntity). */
+    /**
+     * 0.30.0: the stone chest's contents and lid (block.StoneChestBlockEntity); since 2026-12-02 every chest of stone's
+     * (the blackstone, nether brick, purpur and sandstone chests too, ERBlocks.STONE_CHESTS).
+     */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<StoneChestBlockEntity>> STONE_CHEST_TILE = BLOCK_ENTITIES.register("stone_chest",
-            () -> BlockEntityType.Builder.of(StoneChestBlockEntity::new, ERBlocks.STONE_CHEST.get()).build(null));
+            () -> BlockEntityType.Builder.of(StoneChestBlockEntity::new,
+                    ERBlocks.STONE_CHESTS.stream().map(RegistryObject::get).toArray(Block[]::new)).build(null));
 
     // ---- the blue fireflies (creature.FireflySwarm): one entity is a whole swarm, and no mob, so MISC (not AMBIENT,
     // and never a monster): it counts against no mob cap, so it takes no place from the bats of its own caves, and

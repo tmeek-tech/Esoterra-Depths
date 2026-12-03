@@ -99,7 +99,7 @@ public final class BatSpawner {
     }
 
     /** Whether any player near enough has a clear line from the eyes to {@code at}. */
-    private static boolean seenByAnyone(ServerLevel level, Vec3 at) {
+    static boolean seenByAnyone(ServerLevel level, Vec3 at) {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || p.position().distanceToSqr(at) > SIGHT * SIGHT) continue;
             HitResult hit = level.clip(new ClipContext(p.getEyePosition(), at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));

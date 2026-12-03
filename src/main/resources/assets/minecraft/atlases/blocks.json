@@ -36,6 +36,16 @@
       "permutations": {
         "explorationremix_sapphire": "explorationremix:palette/sapphire"
       }
+    },
+    {
+      "type": "paletted_permutations",
+      "textures": [
+        "minecraft:block/gravel"
+      ],
+      "palette_key": "explorationremix:palette/gravel",
+      "permutations": {
+        "explorationremix_nether": "explorationremix:palette/nether_gravel"
+      }
     }
   ]
 }
