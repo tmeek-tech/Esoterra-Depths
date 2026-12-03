@@ -508,6 +508,9 @@ comes as a plain book), and gear found or worn by mobs comes plain. Of the mod's
 Skein and the Chimney Spider drop runes; the Skein drops none (0.34.2). A rune a creature drops bursts out of its body
 as it dies, in a flash and a ring of light with a glassy chime, hangs a moment over it, then flies to whoever killed it
 and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody to fly to leaves its runes lying by it).
+With JEI installed (0.36.8), its list has no enchanted books, and its anvil hides the recipes with one in them (gear
+taking a book); the anvil's repairs stay. The creative inventory and `/give` still have them. `client/jei/DepthsJeiPlugin`,
+which JEI finds by its annotation; JEI's API is compile-only, so the mod runs without it.
 
 * **Weapons** (swords, bows, crossbows) have three sockets: an **active** rune (what is cast), a **modifier** (how:
   Swift, Heavy, Wide, Seek, Arc, Bounce, Pierce, Siphon, Fan) and a **passive** (an element over the whole weapon, or
