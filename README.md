@@ -190,9 +190,11 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
   blackstone bricks, a piglin's snout carved proud on the front), a Nether fortress's nether brick chests (chiseled
   nether bricks' square sunk in the front), an end city's purpur chests, its ship's too (purpur blocks, a pillar's top
   for a lid and an end rod's tip for its pull), a desert pyramid's sandstone chests (cut sandstone with chiseled
-  sandstone's face), and an ocean ruin's the chest of its stone: sandstone in a warm ruin, stone in a cold one. Each
+  sandstone's face), and an ocean ruin's the chest of its stone: sandstone in a warm ruin, and in a cold one a mossy
+  stone brick chest, moss grown over its lid and down its box (0.35.4). Each
   works as the stone chest does, its grind a little lower in the dark stones and higher in the light, and is as hard as
-  its stone; eight polished blackstone, nether bricks, purpur blocks or cut sandstone round a hollow make one. Piglins
+  its stone; eight polished blackstone, nether bricks, purpur blocks, cut sandstone or mossy stone bricks round a
+  hollow make one. Piglins
   guard every stone chest as they guard wooden ones. Only the chests a structure itself places turn: a dungeon's or a
   ruined portal's chest beside one stays wooden. `/remix chests` lists the chests round you and `/remix chests tp
   <kind>` stands you before one.
