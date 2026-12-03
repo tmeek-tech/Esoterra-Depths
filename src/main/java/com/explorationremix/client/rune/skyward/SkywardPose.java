@@ -27,7 +27,7 @@ import org.joml.Vector4f;
 import javax.annotation.Nullable;
 
 /**
- * The Skyward tool raised to the sky while its hold gathers (0.34.8; Taran's card answer for the pose: "Raised to the
+ * The Skyward tool raised to the sky while its hold gathers (0.35.9; Taran's card answer for the pose: "Raised to the
  * sky"): it comes up over a few ticks, held aloft, trembling more as the light gathers, and sinks back if the hold breaks.
  * In first person the tool rises into the top of the view, its head to the sky; seen from outside the arm goes straight
  * up with the tool upright above the fist (SwingPoses and BladeGrip carry it out).

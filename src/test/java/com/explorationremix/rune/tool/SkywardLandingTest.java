@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Where Skyward sets its holder down (0.34.8; Taran's card answer: "Straight above you"): the top of their own column when
+ * Where Skyward sets its holder down (0.35.9; Taran's card answer: "Straight above you"): the top of their own column when
  * it is ground to stand on; else the nearest dry ground round it within reach, by straight distance; else afloat on the
  * water over them; else nowhere.
  */

@@ -454,7 +454,7 @@ public final class RuneFx {
                 0.95F + l.random.nextFloat() * 0.1F);
     }
 
-    // ------------------------------------------------------------------------------------------------ Skyward (0.34.8)
+    // ------------------------------------------------------------------------------------------------ Skyward (0.35.9)
 
     /**
      * A Skyward hold has gathered: {@code player} goes up from {@code feet}, {@code rise} blocks to the surface. Seen by

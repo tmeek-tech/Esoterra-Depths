@@ -99,7 +99,7 @@ RUNES = {
     "haste": ("Haste", "tool", 0),
     "bounty": ("Bounty", "tool", 1),
     "gentle": ("Gentle", "tool", 2),
-    # 0.34.8: hold use for six seconds to rise to the surface (Taran, 3 Dec 2026; card answer: first found in the Upper Caves)
+    # 0.35.9: hold use for six seconds to rise to the surface (Taran, 3 Dec 2026; card answer: first found in the Upper Caves)
     "skyward": ("Skyward", "tool", 0),
 }
 LAYERS = ["upper_caves", "blue_reaches", "deep_gardens"]
@@ -250,7 +250,7 @@ LANG = {
     f"message.{MOD}.runes.red": "This cast costs more than this %s holds",
     f"message.{MOD}.runes.nothing": "Nothing on this %s casts: set an active rune at an enchanting table",
     f"message.{MOD}.runes.busy": "Too many runes in flight",
-    # Skyward (0.34.8, rune.tool.Skyward): why a hold did not start, or broke, or could not lift you (the action bar)
+    # Skyward (0.35.9, rune.tool.Skyward): why a hold did not start, or broke, or could not lift you (the action bar)
     f"message.{MOD}.skyward.no_sky": "Skyward: there is no sky here to rise to",
     f"message.{MOD}.skyward.surface": "Skyward: you are under the open sky already",
     f"message.{MOD}.skyward.hit": "Skyward: the light scatters as you are hit",
@@ -1055,7 +1055,7 @@ GLYPHS = {
         "...####...",
         "..........",
     ],
-    # an arrow of light rising out of the rock, rays round it (0.34.8)
+    # an arrow of light rising out of the rock, rays round it (0.35.9)
     "skyward": [
         "....**....",
         "...****...",

@@ -525,7 +525,7 @@ public final class DevShots {
             case "poselog" -> com.explorationremix.client.combat.SwingPoses.devLog();
             case "skyward" -> {
                 // "! skyward fp x y z yaw pitch roll" (first person, raised) or "! skyward tp armX armY armZ wrist turn" (from
-                // outside) set Skyward's raised pose outright; "! skyward fp off", "! skyward tp off" (0.34.8)
+                // outside) set Skyward's raised pose outright; "! skyward fp off", "! skyward tp off" (0.35.9)
                 boolean fp = arg.equals("fp");
                 if (!fp && !arg.equals("tp")) return false;
                 if (s.length > 3 && s[3].equals("off")) {

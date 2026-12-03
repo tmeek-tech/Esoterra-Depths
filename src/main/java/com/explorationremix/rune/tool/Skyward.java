@@ -43,7 +43,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Skyward, a tool rune (0.34.8, Taran 2026-12-03: "Can you add a tool rune that casts a spell that brings you to the
+ * Skyward, a tool rune (0.35.9, Taran 2026-12-03: "Can you add a tool rune that casts a spell that brings you to the
  * surface after holding right click for 6 seconds?"). Use held with a Skyward tool in hand gathers light for
  * {@link #HOLD} ticks, then lifts its holder up through the rock to the surface straight above ({@link SkywardLanding}).
  * It costs nothing (Taran's card answer: "Nothing beyond the hold"): it takes the tool's one socket, so that tool gives up
@@ -214,7 +214,8 @@ public final class Skyward {
         }
         Vec3 from = p.position();
         p.stopUsingItem();
-        // where they were: the light goes up through the rock (the riser hears their own rise as it goes, not here)
+        // where they were: the light goes up through the rock. The riser's own rise and arrival are heard on their game
+        // (SkywardClient), in their head: these two are for the others
         RuneFx.skywardLeave(l, from, (float) (to.y() - from.y), p.getId());
         l.playSound(p, from.x, from.y + 1.0, from.z, ERSounds.SKYWARD_RISE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         p.teleportTo(l, to.x(), to.y(), to.z(), p.getYRot(), p.getXRot());

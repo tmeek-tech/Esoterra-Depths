@@ -25,7 +25,7 @@ public final class SwingPoses {
     /** After vanilla's own setupAnim on {@code m} for {@code e}. */
     public static void apply(HumanoidModel<?> m, LivingEntity e) {
         if (!(e instanceof Player p) || e.isPassenger() || e.isFallFlying() || e.isSwimming()) return;
-        // a Skyward tool raised to the sky (0.34.8)
+        // a Skyward tool raised to the sky (0.35.9)
         if (com.explorationremix.client.rune.skyward.SkywardPose.pose(m, p)) return;
         float now = SwingClient.now(Minecraft.getInstance().getFrameTime());
         if (GuardClient.guarding(p)) {

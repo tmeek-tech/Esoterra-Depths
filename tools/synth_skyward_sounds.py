@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes Skyward's sounds from scratch (0.34.8, no recordings). Taran, 2026-12-03: "Can you add a tool rune that casts a
+"""Makes Skyward's sounds from scratch (0.35.9, no recordings). Taran, 2026-12-03: "Can you add a tool rune that casts a
 spell that brings you to the surface after holding right click for 6 seconds?" Card answer for its look and sound:
 "Rising light": motes rise faster over a rising hum, then a flash, a wash of light blue, and the motes settle.
 

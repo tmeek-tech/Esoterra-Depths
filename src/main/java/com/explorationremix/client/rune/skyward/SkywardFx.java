@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Skyward's light (0.34.8; Taran's card answer for its look: "Rising light"), all in the rune stones' light blue:
+ * Skyward's light (0.35.9; Taran's card answer for its look: "Rising light"), all in the rune stones' light blue:
  * <ul>
  *   <li>while a hold gathers, motes rise round the holder from the ground at their feet, faster and more of them as it
  *   goes on, a ring of light breathing on the ground under them, and toward the end a thin column rising over them
@@ -71,15 +71,18 @@ final class SkywardFx {
         Vec3 feet = p.position();
         double reach = p.getBbWidth() * 0.5 + 0.35;
         int n = count(r, 0.5F + 3.2F * k * k + 1.2F * k);
+        // your own, in first person: a little further out and smaller, so none passes the eye as a blur
+        double near = mine ? 0.3 : 0.0;
+        float small = mine ? 0.6F : 1.0F;
         for (int i = 0; i < n; i++) {
             double a = r.nextDouble() * Math.PI * 2;
-            double out = reach + r.nextDouble() * (0.45 + 0.35 * (1.0F - k));
+            double out = reach + near + r.nextDouble() * (0.45 + 0.35 * (1.0F - k));
             Vec3 at = round(feet, a, out, 0.05 + r.nextDouble() * (mine ? 0.4 : 0.9));
             // rising, drawn in a little toward the body as they climb
             double rise = 0.035 + 0.13 * k * k + 0.03 * r.nextDouble();
             Vec3 v = new Vec3(-Math.cos(a) * 0.006, rise, -Math.sin(a) * 0.006);
             int c = mix(MAIN, WHITE, 0.15F + 0.6F * k * r.nextFloat());
-            float size = 0.035F + 0.03F * r.nextFloat() + 0.02F * k;
+            float size = (0.035F + 0.03F * r.nextFloat() + 0.02F * k) * small;
             if (r.nextFloat() < 0.25F + 0.4F * k) {
                 GlowParticle.streak(at).vel(v).colour(c).fadeTo(DIM).size(size, size * 0.3F).life(18 + r.nextInt(14)).drag(0.99F).spawn();
             } else {
@@ -107,8 +110,8 @@ final class SkywardFx {
             int m = count(r, 0.6F + 1.6F * c);
             for (int i = 0; i < m; i++) {
                 double a = r.nextDouble() * Math.PI * 2;
-                Vec3 at = round(feet, a, reach + 0.3 + r.nextDouble() * 0.5, p.getEyeHeight() - 0.6 + r.nextDouble() * 0.4);
-                GlowParticle.streak(at).vel(new Vec3(0, 0.18 + 0.2 * c, 0)).colour(mix(CORE, WHITE, c)).fadeTo(MAIN).size(0.04F, 0.015F)
+                Vec3 at = round(feet, a, reach + 0.6 + r.nextDouble() * 0.6, p.getEyeHeight() - 0.6 + r.nextDouble() * 0.4);
+                GlowParticle.streak(at).vel(new Vec3(0, 0.18 + 0.2 * c, 0)).colour(mix(CORE, WHITE, c)).fadeTo(MAIN).size(0.028F, 0.01F)
                         .life(10 + r.nextInt(6)).drag(1.0F).spawn();
             }
         }
@@ -169,17 +172,17 @@ final class SkywardFx {
         // the last of the rush, up past them
         for (int i = 0; i < count(r, mine ? 10 : 22); i++) {
             double a = r.nextDouble() * Math.PI * 2;
-            Vec3 at = round(feet, a, mine ? 0.8 + r.nextDouble() * 0.6 : r.nextDouble() * 0.6, r.nextDouble() * 1.4);
+            Vec3 at = round(feet, a, mine ? 1.1 + r.nextDouble() * 0.6 : r.nextDouble() * 0.6, r.nextDouble() * 1.4);
             GlowParticle.streak(at).vel(new Vec3(0, 0.45 + r.nextDouble() * 0.5, 0)).colour(mix(CORE, WHITE, r.nextFloat())).fadeTo(MAIN)
-                    .size(0.06F, 0.02F).life(6 + r.nextInt(6)).drag(0.92F).spawn();
+                    .size(mine ? 0.04F : 0.06F, mine ? 0.014F : 0.02F).life(6 + r.nextInt(6)).drag(0.92F).spawn();
         }
         // motes settling round them out of the air, slowly, drifting in and down
         for (int i = 0; i < count(r, 30); i++) {
             double a = r.nextDouble() * Math.PI * 2;
-            double out = (mine ? 0.9 : 0.4) + r.nextDouble() * 1.6;
+            double out = (mine ? 1.2 : 0.4) + r.nextDouble() * 1.6;
             Vec3 at = round(feet, a, out, 0.8 + r.nextDouble() * 2.6);
             Vec3 v = new Vec3(-Math.cos(a) * 0.004, -0.01 - r.nextDouble() * 0.015, -Math.sin(a) * 0.004);
-            GlowParticle.dot(at).vel(v).colour(mix(MAIN, WHITE, 0.2F + 0.5F * r.nextFloat())).fadeTo(DIM).size(0.05F + 0.03F * r.nextFloat(), 0.0F)
+            GlowParticle.dot(at).vel(v).colour(mix(MAIN, WHITE, 0.2F + 0.5F * r.nextFloat())).fadeTo(DIM).size((0.05F + 0.03F * r.nextFloat()) * (mine ? 0.7F : 1.0F), 0.0F)
                     .life(40 + r.nextInt(30)).drag(0.985F).star().spawn();
         }
     }
@@ -193,9 +196,9 @@ final class SkywardFx {
         float k = Mth.clamp(gathered, 0.0F, 1.0F);
         for (int i = 0; i < count(r, 4 + 26 * k); i++) {
             double a = r.nextDouble() * Math.PI * 2;
-            Vec3 at = round(feet, a, (mine ? 0.75 : 0.35) + r.nextDouble() * 0.5, 0.3 + r.nextDouble() * (mine ? 1.0 : 1.7));
+            Vec3 at = round(feet, a, (mine ? 1.05 : 0.35) + r.nextDouble() * 0.5, 0.3 + r.nextDouble() * (mine ? 1.0 : 1.7));
             Vec3 v = new Vec3(Math.cos(a) * 0.02 * r.nextDouble(), 0.01 + 0.03 * r.nextDouble(), Math.sin(a) * 0.02 * r.nextDouble());
-            GlowParticle.dot(at).vel(v).colour(mix(MAIN, WHITE, 0.3F * k)).fadeTo(0x2A4566).size(0.04F + 0.02F * r.nextFloat(), 0.0F)
+            GlowParticle.dot(at).vel(v).colour(mix(MAIN, WHITE, 0.3F * k)).fadeTo(0x2A4566).size((0.04F + 0.02F * r.nextFloat()) * (mine ? 0.65F : 1.0F), 0.0F)
                     .life(16 + r.nextInt(14)).gravity(0.35F).drag(0.94F).spawn();
         }
         if (k > 0.3F) {

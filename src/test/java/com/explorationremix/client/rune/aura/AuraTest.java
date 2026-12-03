@@ -310,7 +310,7 @@ class AuraTest {
     }
 
     /**
-     * The rest look (0.34.8) over a sword's front shell at {@code t}, a Skyward hold {@code gather} of the way through and
+     * The rest look (0.35.9) over a sword's front shell at {@code t}, a Skyward hold {@code gather} of the way through and
      * {@code age} ticks in (0, 0: none), as brightness per cell; how near white each into {@code whites} if given.
      */
     static float[] restLook(float t, float gather, float age, float[] whites) {

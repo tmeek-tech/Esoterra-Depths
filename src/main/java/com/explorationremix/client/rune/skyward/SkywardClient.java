@@ -2,11 +2,16 @@ package com.explorationremix.client.rune.skyward;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.JawsClient;
+import com.explorationremix.registry.ERSounds;
 import com.explorationremix.rune.effect.Fx;
 import com.explorationremix.rune.net.RuneNet;
 import com.explorationremix.rune.tool.Skyward;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -22,7 +27,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Skyward on each game (0.34.8): the press of use that asks the server for a hold, and how every hold in sight looks and
+ * Skyward on each game (0.35.9): the press of use that asks the server for a hold, and how every hold in sight looks and
  * sounds while it gathers. The hold itself is the server's use of the tool ({@link Skyward}), which every game sees as
  * the holder using it; this game keeps its own clock of each one from the moment it sees it begin, so the light, the hum
  * and the ring round the crosshair rise over the same six seconds the server counts.
@@ -34,7 +39,8 @@ import java.util.Map;
  *   ({@link SkywardFx#gather}), the hum rising with them ({@link SkywardHum}), the tool raised to the sky
  *   ({@link SkywardPose}) and its look burning brighter (HeldAura).</li>
  *   <li>Your own: the ring round the crosshair filling ({@link SkywardHud}), and when you come up, a flash and a wash of
- *   light blue over the view as it clears.</li>
+ *   light blue over the view as it clears, with the rush of your rise and then the arrival's chord in your head (the
+ *   server plays those where you went from and where you came up, for the others).</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -51,6 +57,8 @@ public final class SkywardClient {
     private static End end = End.NONE;
     /** When you last came up on the surface (for the flash and the wash), and when you last went up. */
     private static float arrivedAt = -100.0F, leftAt = -100.0F;
+    /** How long after your rise begins its arrival chord sounds for you: as the rush reaches its top (ticks). */
+    private static final int ARRIVE_CHORD = 16;
 
     /** How your last hold ended, as the ring shows it: unknown yet, broken (its light falls away), or risen. */
     enum End { NONE, FIZZLE, ROSE }
@@ -196,11 +204,15 @@ public final class SkywardClient {
                 if (mine) {
                     leftAt = ticks;
                     end = End.ROSE;
+                    mc.getSoundManager().play(own(ERSounds.SKYWARD_RISE.get()));
                 }
             }
             case SKYWARD_ARRIVE -> {
                 SkywardFx.arrive(mc.level, fx.pos(), fx.a() > 0.5F, inView);
-                if (mine) arrivedAt = ticks;
+                if (mine) {
+                    arrivedAt = ticks;
+                    mc.getSoundManager().playDelayed(own(ERSounds.SKYWARD_ARRIVE.get()), ARRIVE_CHORD);
+                }
             }
             case SKYWARD_FIZZLE -> {
                 SkywardFx.fizzle(mc.level, fx.pos(), fx.size(), inView);
@@ -216,6 +228,12 @@ public final class SkywardClient {
             }
             default -> {}
         }
+    }
+
+    /** One of your own Skyward sounds, heard in your head rather than from a place (as your hum is). */
+    private static SoundInstance own(SoundEvent sound) {
+        return new SimpleSoundInstance(sound.getLocation(), SoundSource.PLAYERS, 1.0F, 1.0F, SoundInstance.createUnseededRandom(), false, 0,
+                SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true);
     }
 
     // ------------------------------------------------------------------------------------------------ for the pose

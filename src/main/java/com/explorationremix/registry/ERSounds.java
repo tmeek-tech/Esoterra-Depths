@@ -180,7 +180,7 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> RUNE_RELEASE = register("rune_stone.release");
 
     /**
-     * Skyward, the tool rune that lifts its holder to the surface (0.34.8, rune.tool.Skyward; tools/synth_skyward_sounds.py
+     * Skyward, the tool rune that lifts its holder to the surface (0.35.9, rune.tool.Skyward; tools/synth_skyward_sounds.py
      * makes them): the hum of the light gathering while use is held (looped, rising with the hold, played by each game for
      * the holders it sees), the rush up through the rock where they stood, their arrival on the surface, and the light
      * falling away when the hold breaks.

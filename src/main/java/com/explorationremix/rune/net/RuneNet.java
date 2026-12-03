@@ -31,7 +31,7 @@ import java.util.function.Supplier;
  * player's own game steers it and says when it is done), effects: one small message per flash, blast or slam, which
  * each nearby client turns into its own particles, rings and shake; and since 0.22.6 what worn runes did in the
  * player's own game (a leap, a pull onto a ledge, a creature peered at), the creatures Sense feels hunting them, and a
- * rune set into a socket at the table (a menu button's one byte can't say which piece and which rune). Since 0.34.8 the
+ * rune set into a socket at the table (a menu button's one byte can't say which piece and which rune). Since 0.35.9 the
  * press of use that starts a Skyward hold (the hold itself is the server's use of the tool).
  */
 public final class RuneNet {
@@ -67,7 +67,7 @@ public final class RuneNet {
 
     /**
      * Use was pressed with a Skyward tool in hand ({@code hand} 0 the main hand, 1 the other) and nothing else took the
-     * click (0.34.8): the server starts the hold if it can, as the use of the tool every game sees.
+     * click (0.35.9): the server starts the hold if it can, as the use of the tool every game sees.
      */
     public record SkywardStart(int hand) {
         void write(FriendlyByteBuf b) { b.writeByte(hand); }

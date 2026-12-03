@@ -15,7 +15,7 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import org.joml.Matrix4f;
 
 /**
- * Skyward on your screen (0.34.8; Taran's card answer for how the hold reads: "A ring round the crosshair"): while the hold
+ * Skyward on your screen (0.35.9; Taran's card answer for how the hold reads: "A ring round the crosshair"): while the hold
  * gathers, a thin ring round the crosshair fills clockwise from the top, a bright point at its head, pulsing faster in
  * its last two seconds. When the hold lifts you, the ring flares and spreads out as it goes; when it breaks, its light
  * dims and falls away. As you come up on the surface, a flash and then a wash of light blue over the whole view, clearing

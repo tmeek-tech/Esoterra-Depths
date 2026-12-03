@@ -61,7 +61,7 @@ import java.util.WeakHashMap;
  * blade or more transparent"); it covers the weapon's sides too, its edges one texel thick, not only its front and back
  * (Taran: "The effect only covers the front and back of the sword. Can you have it cover the sides too?").
  *
- * <p>Since 0.34.8 a tool with a tool rune, and a sword, bow or crossbow with a passive rune and no active one, shows the
+ * <p>Since 0.35.9 a tool with a tool rune, and a sword, bow or crossbow with a passive rune and no active one, shows the
  * rest look ({@code AuraLook.rest}): a soft glow breathing slowly, always shown, tinted by an element passive as the
  * ready looks are; a Skyward tool held up burns brighter and whiter as its hold gathers.
  *
@@ -98,7 +98,7 @@ public final class HeldAura {
     private static final class Hand {
         final AuraReady ready = new AuraReady();
         RuneId active;
-        /** The rest look (0.34.8): a tool's tool rune, or a weapon's passive with no active rune. */
+        /** The rest look (0.35.9): a tool's tool rune, or a weapon's passive with no active rune. */
         boolean rest;
         Element element = Element.NONE;
         boolean empowered;
@@ -147,7 +147,7 @@ public final class HeldAura {
                 Object held = p == mc.player && hand == InteractionHand.MAIN_HAND ? new Held(stack.getItem(), p.getInventory().selected) : stack.getItem();
                 long key = key(p.getId(), hand);
                 if (RuneGear.tool(stack) != null) {
-                    // a tool with its tool rune (0.34.8): the rest look, always shown
+                    // a tool with its tool rune (0.35.9): the rest look, always shown
                     rests(key, held, Element.NONE);
                     continue;
                 }
@@ -156,7 +156,7 @@ public final class HeldAura {
                 Reading r = RuneGear.reading(stack, p);
                 if (spec == null || r == null) continue;
                 if (r.active() == null) {
-                    // a passive and no active rune (0.34.8): the rest look, tinted by an element passive
+                    // a passive and no active rune (0.35.9): the rest look, tinted by an element passive
                     if (r.passive() != null) rests(key, held, r.element());
                     continue;
                 }
@@ -230,7 +230,7 @@ public final class HeldAura {
     private static final class Capture {
         final boolean firstPerson, bow;
         final RuneId active;
-        /** The rest look (0.34.8), and a Skyward hold's light gathering in it (0 to 1; its hold's ticks). */
+        /** The rest look (0.35.9), and a Skyward hold's light gathering in it (0 to 1; its hold's ticks). */
         boolean rest;
         float gather, gatherAge;
         final Element element;

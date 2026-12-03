@@ -378,7 +378,7 @@ RUNE_STONE_SUBTITLES = {
 CREATURE_EVENTS.update(RUNE_STONE_EVENTS)
 CREATURE_SUBTITLES.update(RUNE_STONE_SUBTITLES)
 
-# Skyward (0.34.8; tools/synth_skyward_sounds.py makes the files), the tool rune whose hold lifts its holder to the
+# Skyward (0.35.9; tools/synth_skyward_sounds.py makes the files), the tool rune whose hold lifts its holder to the
 # surface. Its hum while the light gathers is a loop each game plays for each holder it sees (SkywardHum: louder and up
 # an octave over the six seconds), heard 16 blocks off; the rise is heard where the holder stood, 32 blocks off, the
 # arrival where they come up, and a broken hold close by.

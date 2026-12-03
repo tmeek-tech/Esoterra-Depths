@@ -54,7 +54,7 @@ import java.util.List;
  *   <li>Feather: soft motes drift down round the boots.</li>
  *   <li>Frost Walk: rime creeps up from the soles, glittering.</li>
  * </ul>
- * A tool with a tool rune, and a sword or bow with a passive rune and no active one, shows the rest look (0.34.8,
+ * A tool with a tool rune, and a sword or bow with a passive rune and no active one, shows the rest look (0.35.9,
  * {@link #rest}): a soft glow breathing slowly, about half as bright as a ready look, tinted by an element passive as
  * the ready looks are; a Skyward tool's burns brighter and whiter as its hold gathers.
  * A full collect set (all four pieces carry it) adds a subtle light: every few seconds a faint band of its colour rises
@@ -590,10 +590,10 @@ public final class AuraLook {
         return 0.08F + 0.1F * tips + g * (0.35F + 0.7F * core + 0.45F * tips) + 0.6F * ring;
     }
 
-    // ------------------------------------------------------------------------------------------------ the rest look (0.34.8)
+    // ------------------------------------------------------------------------------------------------ the rest look (0.35.9)
 
     /**
-     * The rest look (0.34.8, Taran 2026-12-03: "a default rune visual effect for tools that have tool runes equipped and
+     * The rest look (0.35.9, Taran 2026-12-03: "a default rune visual effect for tools that have tool runes equipped and
      * swords that have a passive rune equipped without an active rune"; card answer "A soft steady glow"): the whole shell
      * in one soft light, about half as bright as a ready look, breathing slowly (one breath in {@link #REST_BREATH} ticks),
      * the breath rising from the hand to the far end. Shown on a tool with a tool rune, and on a sword or bow with a passive

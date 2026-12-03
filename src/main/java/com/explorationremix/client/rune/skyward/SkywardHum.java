@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * The hum of a Skyward hold gathering (0.34.8), on each game for each holder it sees: a soft loop that swells and rises
+ * The hum of a Skyward hold gathering (0.35.9), on each game for each holder it sees: a soft loop that swells and rises
  * an octave over the six seconds, following its holder about; when the hold ends it dies away in a few ticks (the rise
  * or the light falling away has its own sound). Your own is heard in your head, not from your feet.
  */
