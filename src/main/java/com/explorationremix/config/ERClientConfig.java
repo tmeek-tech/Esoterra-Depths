@@ -43,7 +43,7 @@ public final class ERClientConfig {
      * (client.combat.SwingClient; Taran 2026-12-03).
      */
     public final ForgeConfigSpec.BooleanValue swingThroughPlants;
-    /** The plants a blade passes through throw off a few bits and rustle (client.combat.PlantRustle, 0.35.4). */
+    /** The plants a blade passes through throw off a few bits and rustle (client.combat.PlantRustle, 0.35.8). */
     public final ForgeConfigSpec.BooleanValue plantRustle;
 
     /** Which light tremors and climb answers a player feels ({@code tremorEffects}). */
@@ -111,7 +111,7 @@ public final class ERClientConfig {
                 .defineInRange("ragdollSeconds", 2.5, 0.5, 60.0);
         swingThroughPlants = b.comment("A sword or an axe swings through grass, flowers, ferns, crops, vines, lichen and other plants instead of",
                 "cutting them, so a click at a mob behind them is always a swing. Sneak and click to cut a plant. Turned off, a click",
-                "cuts the plant under the crosshair whenever no creature is in the swing's reach, as before 0.35.4.").define("swingThroughPlants", true);
+                "cuts the plant under the crosshair whenever no creature is in the swing's reach, as before 0.35.8.").define("swingThroughPlants", true);
         plantRustle = b.comment("The plants a blade passes through throw off a few bits of leaf the way it went, with a soft rustle; the plants",
                 "stay whole. Your swings, other players' and armed mobs', and the ring of an axe's slam.").define("plantRustle", true);
         b.pop();
