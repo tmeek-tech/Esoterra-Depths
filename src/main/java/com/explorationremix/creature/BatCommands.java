@@ -30,42 +30,42 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix bats: looking after the Cave Bats while testing (operators only).
+ * /depths bats: looking after the Cave Bats while testing (operators only).
  * <ul>
- *     <li>{@code /remix bats spawn [count]}: a colony (kept for good) hanging at home from the ceiling over where you
+ *     <li>{@code /depths bats spawn [count]}: a colony (kept for good) hanging at home from the ceiling over where you
  *     look (count 1 to 64; without one, 20 to 40 as the world's are)</li>
- *     <li>{@code /remix bats list [radius]}: the colonies round you, nearest first, and what each is doing</li>
- *     <li>{@code /remix bats startle}: the nearest colony is startled by you, as if you had walked up under it</li>
- *     <li>{@code /remix bats scatter}: the nearest colony bursts away from you, as if struck</li>
- *     <li>{@code /remix bats land}: the nearest colony hangs at once from the best ceiling within a few blocks</li>
- *     <li>{@code /remix bats home}: the nearest colony away from home flies home now, whatever is near its home</li>
- *     <li>{@code /remix bats homes}: the colonies set down with the world since the game started (and how many gave way
+ *     <li>{@code /depths bats list [radius]}: the colonies round you, nearest first, and what each is doing</li>
+ *     <li>{@code /depths bats startle}: the nearest colony is startled by you, as if you had walked up under it</li>
+ *     <li>{@code /depths bats scatter}: the nearest colony bursts away from you, as if struck</li>
+ *     <li>{@code /depths bats land}: the nearest colony hangs at once from the best ceiling within a few blocks</li>
+ *     <li>{@code /depths bats home}: the nearest colony away from home flies home now, whatever is near its home</li>
+ *     <li>{@code /depths bats homes}: the colonies set down with the world since the game started (and how many gave way
  *     to a colony near them), those loaded now, the spawner's in caves made before, and vanilla's bats, kept out of
  *     everywhere ({@link VanillaBats}): the biomes still listing them (none, when the biome modifier works) and those
  *     turned away</li>
- *     <li>{@code /remix bats view [distance]}: takes you into the air about that far from the colony that went up last
+ *     <li>{@code /depths bats view [distance]}: takes you into the air about that far from the colony that went up last
  *     (in the last half minute) or else the nearest (8 if not given), a little under it with a clear view of it, facing
  *     it</li>
- *     <li>{@code /remix bats lizard [distance] [hunt]}: sets a Mossback down on open floor about that far from the
+ *     <li>{@code /depths bats lizard [distance] [hunt]}: sets a Mossback down on open floor about that far from the
  *     floor under the nearest colony (24 if not given; in its sight where there is such floor) and has it walk there,
  *     roaming (or hunting: running), to see the colony go up at it</li>
- *     <li>{@code /remix bats watch [ticks]}: every colony writes what it does to the server log ([bats] lines) for a
+ *     <li>{@code /depths bats watch [ticks]}: every colony writes what it does to the server log ([bats] lines) for a
  *     while (0 stops it)</li>
- *     <li>{@code /remix bats density [radius] [samples]}: how many colonies a player would have round them: at random
+ *     <li>{@code /depths bats density [radius] [samples]}: how many colonies a player would have round them: at random
  *     spots a player could stand on in the Upper Caves round you (in loaded chunks), the colonies within 32 and 64
  *     blocks of each and those in sight</li>
- *     <li>{@code /remix bats way}: the nearest colony's way to the sky from home, planned again now (its points, how far
+ *     <li>{@code /depths bats way}: the nearest colony's way to the sky from home, planned again now (its points, how far
  *     through the cave, where it comes out)</li>
- *     <li>{@code /remix bats ways [radius]}: every colony within the radius (160 if not given) plans its way to the sky
+ *     <li>{@code /depths bats ways [radius]}: every colony within the radius (160 if not given) plans its way to the sky
  *     now: how many have one, how long they are, and the nearest few that do</li>
- *     <li>{@code /remix bats dusk}: the nearest colony with a way to the sky goes out for the night now, along it (back
+ *     <li>{@code /depths bats dusk}: the nearest colony with a way to the sky goes out for the night now, along it (back
  *     home first if it is not)</li>
- *     <li>{@code /remix bats dawn}: the nearest colony out for the night comes home now, along its way</li>
- *     <li>{@code /remix bats ambush}: a Mossback set down lying still where the way to the sky of the nearest colony
+ *     <li>{@code /depths bats dawn}: the nearest colony out for the night comes home now, along its way</li>
+ *     <li>{@code /depths bats ambush}: a Mossback set down lying still where the way to the sky of the nearest colony
  *     whose way passes low over a dry floor in its cave does (its jaws in reach of it), and for two minutes every
  *     Mossback in wait by a stream snaps a bat out of it; a player is taken to watch its jaws. Then send the colony out
  *     ({@code dusk}, or the time) to see it</li>
- *     <li>{@code /remix bats mouth [distance]}: takes you to watch the mouth of the nearest colony's way to the sky from
+ *     <li>{@code /depths bats mouth [distance]}: takes you to watch the mouth of the nearest colony's way to the sky from
  *     outside, about that far (10 if not given) off the way its bats come out and a little over it</li>
  * </ul>
  */
@@ -215,7 +215,7 @@ public final class BatCommands {
         return 1;
     }
 
-    /** /remix bats view follows a colony that went up within this many ticks. */
+    /** /depths bats view follows a colony that went up within this many ticks. */
     private static final long FOLLOW = 600L;
 
     /**

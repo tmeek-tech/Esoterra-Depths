@@ -1,0 +1,8 @@
+{
+  "parent": "esoterra_depths:block/template/carpet_glow",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "texture": "esoterra_depths:block/mossback_nest_2",
+    "glow": "esoterra_depths:block/mossback_nest_2_glow"
+  }
+}

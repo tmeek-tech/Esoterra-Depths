@@ -10,7 +10,8 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = mod_id
+    // The jar is esoterra-depths-<Minecraft version>-<mod version>.jar, as its CurseForge and Modrinth pages are named.
+    archivesName = "esoterra-depths-${minecraft_version}"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -129,7 +130,7 @@ test {
     }
     maxHeapSize = '2g'
     // A question to the cave plans about a noise layer (no plan) throws under the tests; the game gets an empty answer.
-    systemProperty 'explorationremix.strictPlans', 'true'
+    systemProperty 'esoterra_depths.strictPlans', 'true'
     // the Mossback's motion clips (MossbackClips, a slow test): where to write them, which ones, how many frames a second
     ['mossback.clips', 'mossback.only', 'mossback.fps', 'mossback.trace'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
     // and the stilt mantis's (MantisClips, 0.20.0), in one of its four colours

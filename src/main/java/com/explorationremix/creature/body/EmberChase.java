@@ -97,7 +97,7 @@ public final class EmberChase {
         return false;
     }
 
-    /** For /remix ember: what it is doing, in words. */
+    /** For /depths ember: what it is doing, in words. */
     public String describe() {
         return switch (phase) {
             case NONE -> rest > 0 ? "gave up (" + gaveUp + ")" : "";

@@ -17,7 +17,7 @@ The project's rules for its sounds hold: mono, 44.1 kHz, Vorbis q4, and nothing 
 is high-passed and checked by synth_kit.py). Deterministic, with its own seed.
 
 Needs numpy and ffmpeg with libvorbis (ffprobe for the check). Writes
-src/main/resources/assets/explorationremix/sounds/stone_chest/*.ogg, then checks them.
+src/main/resources/assets/esoterra_depths/sounds/stone_chest/*.ogg, then checks them.
 Run from anywhere: python3 tools/synth_stone_chest_sounds.py            (make them, then check them)
                    python3 tools/synth_stone_chest_sounds.py --check    (check the files as they are)
                    python3 tools/synth_stone_chest_sounds.py --previews DIR
@@ -32,7 +32,7 @@ import synth_sounds as S
 import synth_kit as K
 from synth_sounds import SR
 
-OUT = os.path.join(S.ROOT, "src/main/resources/assets/explorationremix/sounds/stone_chest")
+OUT = os.path.join(S.ROOT, "src/main/resources/assets/esoterra_depths/sounds/stone_chest")
 SEED = 29700
 OPEN_S, CLOSE_S = 16 / 20, 14 / 20      # the lid's slide, as StoneChestBlockEntity's ticks
 JUDDER, GRINDS = 0.4, 3.0               # its waver, as StoneChestRenderer's

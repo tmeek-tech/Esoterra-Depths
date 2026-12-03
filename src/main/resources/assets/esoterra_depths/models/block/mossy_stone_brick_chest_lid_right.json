@@ -1,0 +1,100 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "front": "esoterra_depths:block/mossy_stone_brick_chest_front",
+    "back": "esoterra_depths:block/mossy_stone_brick_chest_back",
+    "side": "esoterra_depths:block/mossy_stone_brick_chest_side",
+    "top": "esoterra_depths:block/mossy_stone_brick_chest_top",
+    "bottom": "esoterra_depths:block/mossy_stone_brick_chest_bottom",
+    "ledge": "esoterra_depths:block/mossy_stone_brick_chest_ledge",
+    "rim": "esoterra_depths:block/mossy_stone_brick_chest_rim",
+    "inner": "esoterra_depths:block/mossy_stone_brick_chest_inner",
+    "floor": "esoterra_depths:block/mossy_stone_brick_chest_floor",
+    "pull": "esoterra_depths:block/mossy_stone_brick_chest_pull",
+    "front_right": "esoterra_depths:block/mossy_stone_brick_chest_front_right",
+    "back_right": "esoterra_depths:block/mossy_stone_brick_chest_back_right",
+    "top_right": "esoterra_depths:block/mossy_stone_brick_chest_top_right",
+    "particle": "esoterra_depths:block/mossy_stone_brick_chest_top"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        10,
+        1
+      ],
+      "to": [
+        16,
+        14,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#top_right"
+        },
+        "south": {
+          "texture": "#front_right"
+        },
+        "north": {
+          "texture": "#back_right"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        15,
+        11,
+        15
+      ],
+      "to": [
+        16,
+        13,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#pull",
+          "uv": [
+            7,
+            3,
+            8,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#pull",
+          "uv": [
+            7,
+            15,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#pull",
+          "uv": [
+            7,
+            0,
+            8,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#pull",
+          "uv": [
+            15,
+            3,
+            16,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}

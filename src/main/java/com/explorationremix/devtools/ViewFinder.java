@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 import java.util.function.Predicate;
 
 /**
- * Finds a spot to stand with a wide view into a biome, for screenshots (/remix view): it tries standing places around
+ * Finds a spot to stand with a wide view into a biome, for screenshots (/depths view): it tries standing places around
  * a point and casts rays across a field of view in sixteen directions and three pitches, scoring each view by how far
  * it reaches, how much of it stays in the biome, and how well lit the rock it ends on is. Views with rock close in
  * front of the camera anywhere across the frame, or with most of the frame in the dark, score lower.

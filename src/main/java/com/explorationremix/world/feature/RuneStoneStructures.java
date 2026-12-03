@@ -46,7 +46,7 @@ public final class RuneStoneStructures {
     private static final long SALT = 0x53545231L;
     private static final int[][] NB4 = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
-    /** For /remix runestones: stones set in strongholds and in cities. */
+    /** For /depths runestones: stones set in strongholds and in cities. */
     public static final AtomicLong STRONGHOLDS = new AtomicLong(), CITIES = new AtomicLong();
 
     /** The game's structures that hide stones: about how many each holds (one fewer to one more, by the start), of what kind. */

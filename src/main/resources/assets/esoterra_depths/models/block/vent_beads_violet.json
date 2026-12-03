@@ -1,0 +1,14 @@
+{
+  "parent": "esoterra_depths:block/template/rock_top_side_bottom_glow",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "rock_end": "minecraft:block/blackstone_top",
+    "rock_side": "minecraft:block/blackstone",
+    "top": "esoterra_depths:block/vent_beads_violet",
+    "top_glow": "esoterra_depths:block/vent_beads_violet_glow",
+    "side": "esoterra_depths:block/vent_beads_violet",
+    "side_glow": "esoterra_depths:block/vent_beads_violet_glow",
+    "bottom": "esoterra_depths:block/vent_beads_violet",
+    "bottom_glow": "esoterra_depths:block/vent_beads_violet_glow"
+  }
+}

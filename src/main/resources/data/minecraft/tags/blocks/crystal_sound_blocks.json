@@ -1,7 +1,7 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:sapphire_block",
-    "explorationremix:budding_sapphire"
+    "esoterra_depths:sapphire_block",
+    "esoterra_depths:budding_sapphire"
   ]
 }

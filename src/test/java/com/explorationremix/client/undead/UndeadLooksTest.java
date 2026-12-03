@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * textures were painted for (tools/undead_looks.py's boxes and {@link UndeadModels}' agree).
  */
 class UndeadLooksTest {
-    private static final Path TEXTURES = Path.of("src/main/resources/assets/explorationremix/textures/entity/undead");
+    private static final Path TEXTURES = Path.of("src/main/resources/assets/esoterra_depths/textures/entity/undead");
     private static final String[] PARTS = {"head", "hat", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
     private static final Map<String, String> OUTER = Map.of("body", "jacket", "right_arm", "right_sleeve", "left_arm", "left_sleeve",
             "right_leg", "right_pants", "left_leg", "left_pants");

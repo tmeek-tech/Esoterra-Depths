@@ -59,7 +59,7 @@ class LimpClips {
         };
         double yaw = 30.0;
         Limp pose = chain ? SkeinChains.lying(giant, 0.5, 0.0, 0.5, yaw, giant ? 3.0 : 12.0, 0.0) : LimpPoses.pose(kind, 0.5, 0.5, yaw, 20, 25);
-        SoftRaster.Tex tex = chain ? SoftRaster.Tex.load(new File("src/main/resources/assets/explorationremix/textures/entity/" + SkeinChains.texture(giant))) : null;
+        SoftRaster.Tex tex = chain ? SoftRaster.Tex.load(new File("src/main/resources/assets/esoterra_depths/textures/entity/" + SkeinChains.texture(giant))) : null;
         Blocks world = Blocks.floor(giant ? 40 : 12);
         // a sword's blow from the camera's side, with the knockback each shrugs off as it does in the game
         double knock = switch (name) {

@@ -52,7 +52,7 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
     /** Why a tunnel was not carved (see {@link #carve}). */
     private static final int CARVED = 0, WET = 1, GROUND = 2, BLOCKED = 3, EDGE = 4;
     /**
-     * Since the server started, for /remix deadends: chunks looked at, blind ends found in them, tunnels carved,
+     * Since the server started, for /depths deadends: chunks looked at, blind ends found in them, tunnels carved,
      * blind ends with no cave in reach, tunnels turned down for water, the ground, other blocks or the chunks' edge,
      * and the time spent (nanoseconds).
      */

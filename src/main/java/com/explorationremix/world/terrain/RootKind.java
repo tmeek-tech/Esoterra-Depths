@@ -14,7 +14,7 @@ public enum RootKind {
     MANGROVE("mangrove"),
     CHERRY("cherry");
 
-    /** The name of its biome tag, {@code explorationremix:rootvaults/<id>}, and of the kind in feature configs. */
+    /** The name of its biome tag, {@code esoterra_depths:rootvaults/<id>}, and of the kind in feature configs. */
     public final String id;
 
     RootKind(String id) { this.id = id; }

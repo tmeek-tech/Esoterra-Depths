@@ -97,7 +97,7 @@ import java.util.Map;
  * In Peaceful it stays, never chases, and only shoves.
  */
 public class EmberUrchinEntity extends Monster {
-    /** Its spines' prick (data/explorationremix/damage_type/ember_urchin.json: scaled by difficulty, none in Peaceful). */
+    /** Its spines' prick (data/esoterra_depths/damage_type/ember_urchin.json: scaled by difficulty, none in Peaceful). */
     public static final ResourceKey<DamageType> PRICK_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(ExplorationRemix.MOD_ID, "ember_urchin"));
 
     /** The player its spines turn to (-1 none). */
@@ -148,7 +148,7 @@ public class EmberUrchinEntity extends Monster {
     private final EmberChase chase = new EmberChase();
     private final Vector3d chaseAt = new Vector3d();
     private int hissedAt = -1000;
-    /** How far it moves a tick, over the last second or so (for /remix ember list). */
+    /** How far it moves a tick, over the last second or so (for /depths ember list). */
     private double pace;
     /** When each thing it pricked was pricked (by entity id: tick). */
     private final Map<Integer, Integer> pricked = new HashMap<>();
@@ -165,7 +165,7 @@ public class EmberUrchinEntity extends Monster {
     /** A light left where it was when its chunk was put away (from its save): taken up as it next ticks. */
     @Nullable private BlockPos strayLight;
     private boolean strayCave;
-    /** For /remix ember: things pricked, blows pricked back. */
+    /** For /depths ember: things pricked, blows pricked back. */
     public int pricks, pricksBack;
 
     // ------------------------------------------------------------------------------------------------ client
@@ -659,7 +659,7 @@ public class EmberUrchinEntity extends Monster {
 
     // ------------------------------------------------------------------------------------------------ for commands
 
-    /** For /remix ember: what it is doing, in words. */
+    /** For /depths ember: what it is doing, in words. */
     public String describe() {
         String spines = hold != null && hold.laid() ? hold.plantedCount() + " of " + hold.legs.length + " spines braced" : "spines not worked out (no one near)";
         String light = lightPos != null ? String.format(Locale.ROOT, "light %d at %d %d %d", lightLevel, lightPos.getX(), lightPos.getY(), lightPos.getZ())
@@ -672,10 +672,10 @@ public class EmberUrchinEntity extends Monster {
                 getHealth(), getMaxHealth(), pricks, pricksBack);
     }
 
-    /** For /remix ember flare: flares as if hurt, for {@code ticks}. */
+    /** For /depths ember flare: flares as if hurt, for {@code ticks}. */
     public void flareFor(int ticks) { hurtFlare = Math.max(hurtFlare, ticks); }
 
-    /** For /remix ember chase: it comes for {@code p} as if they hurt it (false if it may not chase them). */
+    /** For /depths ember chase: it comes for {@code p} as if they hurt it (false if it may not chase them). */
     public boolean chaseFor(Player p) {
         if (!chaseable(p)) return false;
         setAfter(p);

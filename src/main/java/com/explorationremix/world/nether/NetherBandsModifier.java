@@ -17,7 +17,7 @@ import net.minecraftforge.common.world.ModifiableBiomeInfo;
  * Matched by id, so it does nothing without Create.
  *
  * <p>Until 0.36.2 this modifier also took out vanilla's scattered nether quartz where the mod's quartz veins stood in
- * for it. The veins moved to Progression Remix that day (Taran: "Can you move the nether quartz veins to the Progression
+ * for it. The veins moved to Esoterra: Core that day (Taran: "Can you move the nether quartz veins to the Progression
  * Remix mod and add crimsite nether quartz?"), which now draws them and takes the scattered quartz out itself.
  */
 public record NetherBandsModifier() implements BiomeModifier {

@@ -1,0 +1,17 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "esoterra_depths:amber_shard"
+      }
+    },
+    "faces": "any",
+    "tries": 8,
+    "radius": 5,
+    "height": 4,
+    "on": "#esoterra_depths:cave_rock",
+    "in_water": false
+  }
+}

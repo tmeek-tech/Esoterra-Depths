@@ -1,0 +1,23 @@
+{
+  "parent": "esoterra_depths:block/vent_crown_magenta",
+  "overrides": [
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.1667
+      },
+      "model": "esoterra_depths:block/vent_crown_violet"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.5
+      },
+      "model": "esoterra_depths:block/vent_crown_lime"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.8333
+      },
+      "model": "esoterra_depths:block/vent_crown_light_blue"
+    }
+  ]
+}

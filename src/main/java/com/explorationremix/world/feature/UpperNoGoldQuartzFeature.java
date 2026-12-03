@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * No gold quartz above the first band (0.28.7; Taran, 2026-11-30: "Can you keep gold quartz from generating in the upper
- * caves?"). The mod lays no gold up there itself; all of it is Minecraft Remix's. That mod's {@code mcremix:ore_bodies}
+ * caves?"). The mod lays no gold up there itself; all of it is Esoterra: Core's. That mod's {@code esoterra_core:ore_bodies}
  * goes into every overworld biome at underground_ores, with no placement, so it runs in every chunk, and draws its
  * formations by height alone: GOLD_VEINS, sheets of gold quartz specks centred from y -56 to 32 (seven cells in ten
  * under badlands, mountains and hills, three in ten anywhere else), and GOLD_VEINS_HIGH, from y 32 to 100 under the
@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>Vanilla's gold ores are not gold quartz: Native Gold ({@link NativeGoldFeature}) stays.
  */
 public final class UpperNoGoldQuartzFeature extends Feature<NoneFeatureConfiguration> {
-    /** For /remix gold: chunks passed over, and gold quartz ores set back to rock since the game started. */
+    /** For /depths gold: chunks passed over, and gold quartz ores set back to rock since the game started. */
     public static final AtomicLong CHUNKS = new AtomicLong(), CLEARED = new AtomicLong();
 
     public UpperNoGoldQuartzFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }
@@ -72,7 +72,7 @@ public final class UpperNoGoldQuartzFeature extends Feature<NoneFeatureConfigura
     /** The lowest row the pass clears: the first band's bottom, just over the Blue Reaches (y -80). */
     static int lowest(Terrain t) { return t.shape.top(Terrain.BLUE) + 1; }
 
-    /** A gold ore of any mod ({@code #forge:ores/gold}: Minecraft Remix's gold quartz in each of its rocks) but vanilla's. */
+    /** A gold ore of any mod ({@code #forge:ores/gold}: Esoterra: Core's gold quartz in each of its rocks) but vanilla's. */
     static boolean goldQuartz(BlockState s) {
         return s.is(Tags.Blocks.ORES_GOLD) && !NativeGoldFeature.nativeGold(s);
     }

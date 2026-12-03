@@ -1,10 +1,10 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:rune_ice",
-    "explorationremix:rune_light",
-    "explorationremix:rune_frond",
-    "explorationremix:rune_lantern",
-    "explorationremix:rune_rope"
+    "esoterra_depths:rune_ice",
+    "esoterra_depths:rune_light",
+    "esoterra_depths:rune_frond",
+    "esoterra_depths:rune_lantern",
+    "esoterra_depths:rune_rope"
   ]
 }

@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * {@code /remix rivers}: Tectonic's underground rivers against the Upper Caves' noise shapes ({@link RiverField},
+ * {@code /depths rivers}: Tectonic's underground rivers against the Upper Caves' noise shapes ({@link RiverField},
  * {@link UpperShapes#RIVER_KEEP}): sealed off from a river's water, open into its air over the water line.
  * <ul>
  *     <li>{@code find [radius]} (default 600): where the shapes would run through a river, without making any chunk:
@@ -190,7 +190,7 @@ public final class RiverScan {
                             Holder<Biome> bm = level.getBiome(m);
                             rBiomes.merge(bm.unwrapKey().map(k -> k.location().toString()).orElse("?"), 1L, Long::sum);
                             if (plant(bm)) rPlantBiome++;
-                            else if (bm.unwrapKey().map(k -> k.location().getNamespace().equals("explorationremix")).orElse(false)) rOurBiome++;
+                            else if (bm.unwrapKey().map(k -> k.location().getNamespace().equals("esoterra_depths")).orElse(false)) rOurBiome++;
                             continue;
                         }
                         if (!solid(s) && plant(level.getBiome(m))) plantsAt[Math.min((int) Math.ceil(d), plantsAt.length - 1)]++;

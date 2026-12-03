@@ -5,7 +5,7 @@ Taran, 2026-12-02: "Replace gravel in the nether with a new nether gravel. It sh
 the same red as netherack, fall like gravel, and burn forever like netherack."
 
 The game draws it as amethyst_looks.py draws the sapphire: vanilla's paletted_permutations atlas source (written into
-assets/minecraft/atlases/blocks.json with the amethyst's) makes the sprite minecraft:block/gravel_explorationremix_nether
+assets/minecraft/atlases/blocks.json with the amethyst's) makes the sprite minecraft:block/gravel_esoterra_depths_nether
 from vanilla's gravel texture, every pixel of the key's colour k in the palette's colour k. The key is gravel's eight
 colours, darkest first; the palette maps them onto netherrack's reds by brightness, so the block keeps gravel's pebbles
 pixel for pixel and its average colour is netherrack's. The jar holds only the two rows of colours (textures/palette),
@@ -21,7 +21,7 @@ import zipfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 
 # Vanilla 1.20.1's gravel: its eight colours, darkest first (the two darkest are the gaps between its pebbles).
 KEY = ("#645B5B", "#726B69", "#817F7F", "#89817E", "#968E8E", "#979797", "#B1A2A2", "#B0AEAE")

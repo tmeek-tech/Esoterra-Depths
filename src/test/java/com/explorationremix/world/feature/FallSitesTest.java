@@ -38,7 +38,7 @@ class FallSitesTest {
     static FallSites.Spec shipped() { return shipped("basalt_galleries/vault_falls"); }
 
     static FallSites.Spec shipped(String feature) {
-        try (Reader r = Files.newBufferedReader(Path.of("src/main/resources/data/explorationremix/worldgen/configured_feature/" + feature + ".json"))) {
+        try (Reader r = Files.newBufferedReader(Path.of("src/main/resources/data/esoterra_depths/worldgen/configured_feature/" + feature + ".json"))) {
             JsonElement sites = JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("config").get("sites");
             return FallSites.Spec.CODEC.parse(JsonOps.INSTANCE, sites).result().orElseThrow();
         } catch (IOException e) {

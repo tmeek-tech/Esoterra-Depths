@@ -42,7 +42,7 @@ public final class EmberUrchinsFeature extends Feature<NoneFeatureConfiguration>
      * EmberWastelandTest: near a floor it is set down on, about half of the floors pass its spot tests).
      */
     public static final double KEPT = 0.5;
-    /** For /remix ember counts: floors looked at since the game started, and the urchins set down on them. */
+    /** For /depths ember counts: floors looked at since the game started, and the urchins set down on them. */
     public static final AtomicLong FLOORS = new AtomicLong(), PLACED = new AtomicLong();
 
     public EmberUrchinsFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }

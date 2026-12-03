@@ -1,0 +1,9 @@
+{
+  "parent": "esoterra_depths:block/template/hanging_fern_large",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "hang": "esoterra_depths:block/silver_wall_fern_large_2",
+    "front": "esoterra_depths:block/silver_wall_fern_large_front_2",
+    "side": "esoterra_depths:block/silver_wall_fern_large_side_2"
+  }
+}

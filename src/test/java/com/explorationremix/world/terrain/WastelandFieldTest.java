@@ -1062,10 +1062,10 @@ class WastelandFieldTest {
         DecorBox.Config c = DecorBox.Config.read();
         assertEquals(java.util.Set.of(), DecorBox.unknownFeatures(c), "features the emulation does not know");
         assertTrue(c.clearance[DecorBox.HANGING] >= 3 && c.clearance[DecorBox.GREAT] >= 3, "hanging columns without clearance");
-        java.nio.file.Path data = java.nio.file.Path.of("src/main/resources/data/explorationremix/worldgen");
+        java.nio.file.Path data = java.nio.file.Path.of("src/main/resources/data/esoterra_depths/worldgen");
         assertFalse(java.nio.file.Files.exists(data.resolve("configured_feature/wasteland/columns.json")), "the standing columns are back");
         assertFalse(java.nio.file.Files.exists(data.resolve("placed_feature/wasteland/columns.json")), "the standing columns are back");
-        assertFalse(c.biomeFeatures.contains("explorationremix:wasteland/columns"), "the Wasteland places standing columns");
+        assertFalse(c.biomeFeatures.contains("esoterra_depths:wasteland/columns"), "the Wasteland places standing columns");
     }
 
     // ================================================================================================ the field itself

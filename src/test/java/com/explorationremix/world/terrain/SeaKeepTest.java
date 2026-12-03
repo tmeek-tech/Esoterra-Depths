@@ -212,7 +212,7 @@ class SeaKeepTest {
 
     /**
      * With {@code -Dsea.map=<file.png>}: the made-up world's shore from above, a pixel a block, the warrens' tunnels over
-     * it as {@code /remix seas map} draws them (white now and before, violet only before, green only now), for seed
+     * it as {@code /depths seas map} draws them (white now and before, violet only before, green only now), for seed
      * 8675309 between x {@code -Dsea.x0} and {@code -Dsea.x1} (default -1000 and 1000).
      */
     @Test

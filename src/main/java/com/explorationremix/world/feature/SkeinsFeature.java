@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * comes into the world with it; its body is laid on its first tick.
  */
 public final class SkeinsFeature extends Feature<NoneFeatureConfiguration> {
-    /** For /remix skein homes: home chunks made since the game started, and the Skeins set down in them. */
+    /** For /depths skein homes: home chunks made since the game started, and the Skeins set down in them. */
     public static final AtomicLong HOMES = new AtomicLong(), PLACED = new AtomicLong();
 
     public SkeinsFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }

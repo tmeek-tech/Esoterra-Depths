@@ -119,7 +119,7 @@ public enum RuneId {
     // ---- not a rune: a bow's own arrow
     ARROW("arrow", "Arrow", ACTION, 0, 0, 0, -1, Fits.BOW, Shape.BOLT, true, 0.0F, 0, "");
 
-    /** Path of the id ({@code explorationremix:rune_<id>} for the item). */
+    /** Path of the id ({@code esoterra_depths:rune_<id>} for the item). */
     public final String id;
     public final String title;
     public final RuneKind kind;

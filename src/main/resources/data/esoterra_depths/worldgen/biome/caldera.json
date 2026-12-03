@@ -1,0 +1,67 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.2,
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 9061936,
+    "sky_color": 9061936,
+    "water_color": 4219002,
+    "water_fog_color": 1713712,
+    "grass_color": 9075290,
+    "foliage_color": 8022602,
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:white_ash"
+      },
+      "probability": 0.03
+    },
+    "ambient_sound": "esoterra_depths:ambient.basalt.loop",
+    "additions_sound": {
+      "sound": "esoterra_depths:ambient.basalt.additions",
+      "tick_chance": 0.0072
+    }
+  },
+  "spawners": {
+    "monster": [],
+    "creature": [],
+    "ambient": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": [],
+    "axolotls": []
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [
+      "esoterra_depths:basalt_galleries/lava_pools",
+      "esoterra_depths:basalt_galleries/hanging_columns"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "esoterra_depths:caldera/lava_falls"
+    ],
+    [],
+    [
+      "esoterra_depths:climb_vines",
+      "esoterra_depths:open_way",
+      "esoterra_depths:lava_pockets",
+      "esoterra_depths:basalt_galleries/floor_lava",
+      "esoterra_depths:basalt_galleries/ruins",
+      "esoterra_depths:basalt_galleries/no_gold"
+    ]
+  ]
+}

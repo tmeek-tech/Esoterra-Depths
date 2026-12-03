@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "esoterra_depths:block/rift_trophy"
+    },
+    "facing=north,half=upper": {
+      "model": "esoterra_depths:block/rift_trophy_top"
+    },
+    "facing=east,half=lower": {
+      "model": "esoterra_depths:block/rift_trophy",
+      "y": 90
+    },
+    "facing=east,half=upper": {
+      "model": "esoterra_depths:block/rift_trophy_top"
+    },
+    "facing=south,half=lower": {
+      "model": "esoterra_depths:block/rift_trophy",
+      "y": 180
+    },
+    "facing=south,half=upper": {
+      "model": "esoterra_depths:block/rift_trophy_top"
+    },
+    "facing=west,half=lower": {
+      "model": "esoterra_depths:block/rift_trophy",
+      "y": 270
+    },
+    "facing=west,half=upper": {
+      "model": "esoterra_depths:block/rift_trophy_top"
+    }
+  }
+}

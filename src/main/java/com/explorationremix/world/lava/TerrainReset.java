@@ -382,8 +382,8 @@ public final class TerrainReset {
     // ================================================================================================ the command
 
     /**
-     * {@code /remix reset}: the reset's generation, when the next reset comes, and what the chunks round the players in
-     * or near the Galleries remember; {@code /remix reset now} puts everything changed so far back at once.
+     * {@code /depths reset}: the reset's generation, when the next reset comes, and what the chunks round the players in
+     * or near the Galleries remember; {@code /depths reset now} puts everything changed so far back at once.
      */
     public static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("reset").executes(TerrainReset::status)
@@ -400,8 +400,8 @@ public final class TerrainReset {
             return 0;
         }
         ERConfig cfg = ERConfig.INSTANCE;
-        String off = !cfg.resetEnabled.get() ? " (turned off in explorationremix-world.toml: terrainReset.enabled)"
-                : !cfg.lavaCycleEnabled.get() ? " (off with the lava cycle, which is turned off in explorationremix-world.toml)" : "";
+        String off = !cfg.resetEnabled.get() ? " (turned off in esoterra_depths-world.toml: terrainReset.enabled)"
+                : !cfg.lavaCycleEnabled.get() ? " (off with the lava cycle, which is turned off in esoterra_depths-world.toml)" : "";
         LavaCycle cycle = clock.cycle(b.rise());
         int t = clock.tick(level.getGameTime());
         int full = cycle.tickOf(LavaCycle.Phase.FULL, 0);
@@ -465,8 +465,8 @@ public final class TerrainReset {
         ERConfig cfg = ERConfig.INSTANCE;
         if (!cfg.resetEnabled.get() || !cfg.lavaCycleEnabled.get()) {
             c.getSource().sendFailure(Component.literal("No terrain reset: " + (!cfg.resetEnabled.get()
-                    ? "it is turned off in explorationremix-world.toml (terrainReset.enabled)."
-                    : "it runs with the lava cycle, which is turned off in explorationremix-world.toml (lavaCycle.enabled).")));
+                    ? "it is turned off in esoterra_depths-world.toml (terrainReset.enabled)."
+                    : "it runs with the lava cycle, which is turned off in esoterra_depths-world.toml (lavaCycle.enabled).")));
             return 0;
         }
         long gen = LavaFlood.resetNow(level);

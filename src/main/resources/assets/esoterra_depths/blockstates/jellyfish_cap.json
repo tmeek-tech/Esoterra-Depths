@@ -1,0 +1,132 @@
+{
+  "variants": {
+    "part=rim": [
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim_2"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_rim_2",
+        "y": 270
+      }
+    ],
+    "part=body": [
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body_2"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_body_2",
+        "y": 270
+      }
+    ],
+    "part=dome_rim": [
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim_2"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_rim_2",
+        "y": 270
+      }
+    ],
+    "part=dome": [
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_2"
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/jellyfish_cap_dome_2",
+        "y": 270
+      }
+    ]
+  }
+}

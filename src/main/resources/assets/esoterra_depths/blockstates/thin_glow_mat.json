@@ -1,0 +1,132 @@
+{
+  "variants": {
+    "neon=magenta": [
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta_mirrored"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta_mirrored",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta_mirrored",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_magenta_mirrored",
+        "y": 270
+      }
+    ],
+    "neon=violet": [
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet_mirrored"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet_mirrored",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet_mirrored",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_violet_mirrored",
+        "y": 270
+      }
+    ],
+    "neon=lime": [
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime_mirrored"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime_mirrored",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime_mirrored",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_lime_mirrored",
+        "y": 270
+      }
+    ],
+    "neon=light_blue": [
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue_mirrored"
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue_mirrored",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue_mirrored",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/thin_glow_mat_light_blue_mirrored",
+        "y": 270
+      }
+    ]
+  }
+}

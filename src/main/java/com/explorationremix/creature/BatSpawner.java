@@ -48,7 +48,7 @@ public final class BatSpawner {
     /** Players further than this from a spot are not asked whether they see it. */
     static final double SIGHT = 64.0;
 
-    /** For /remix bats homes, since the game started: looks round a player with no colony near, rolls that came up, colonies brought out. */
+    /** For /depths bats homes, since the game started: looks round a player with no colony near, rolls that came up, colonies brought out. */
     public static long LOOKS, ROLLS, IN;
 
     @SubscribeEvent

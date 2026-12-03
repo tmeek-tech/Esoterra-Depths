@@ -628,7 +628,7 @@ public final class LavaFlood {
     public static Band band() { return band; }
 
     /**
-     * True while the lava clock is held ({@code /remix lava freeze} or {@code level}, which DevShots' setup sends): no
+     * True while the lava clock is held ({@code /depths lava freeze} or {@code level}, which DevShots' setup sends): no
      * quake or eruption starts on its own then (0.9.0).
      */
     public static boolean held() { return data != null && data.clock.frozen(); }
@@ -691,7 +691,7 @@ public final class LavaFlood {
     /** The cycle count the reset's generation last went up in for a full lava, or -1 (for the reset's status). */
     static long resetCycle() { return data == null ? -1 : data.resetCycle; }
 
-    /** {@code /remix reset now}: the reset's generation goes up, so everything changed so far is put back now. */
+    /** {@code /depths reset now}: the reset's generation goes up, so everything changed so far is put back now. */
     static long resetNow(ServerLevel level) {
         if (!setUp) setUp(level);
         if (data == null) return -1;

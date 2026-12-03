@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "esoterra_depths:nether_gravel"
+    }
+  },
+  "pattern": [
+    "###"
+  ],
+  "result": {
+    "item": "esoterra_depths:nether_gravel_slab",
+    "count": 6
+  },
+  "show_notification": true
+}

@@ -1,0 +1,26 @@
+{
+  "type": "esoterra_depths:dead_coral_patch",
+  "config": {
+    "radius": 4.5,
+    "kinds": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 2,
+        "max_inclusive": 3
+      }
+    },
+    "lumps": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 1,
+        "max_inclusive": 3
+      }
+    },
+    "sprig_chance": 0.4,
+    "fan_share": 0.45,
+    "wall_fan_chance": 0.35,
+    "creep": 3,
+    "outside": true,
+    "fade_to": -0.15
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "type": "esoterra_depths:split_patch",
+  "config": {
+    "replaceable": "#esoterra_depths:cave_rock",
+    "cover": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:moss_block"
+      }
+    },
+    "bare": {
+      "type": "esoterra_depths:fallback",
+      "blocks": [
+        "create:limestone",
+        "minecraft:calcite"
+      ]
+    },
+    "vegetation": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:moss_carpet"
+      }
+    },
+    "vegetation_chance": 0.15,
+    "radius": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 3,
+        "max_inclusive": 6
+      }
+    },
+    "vertical_range": 4,
+    "bare_share": 0.5,
+    "split_scale": 9.0
+  }
+}

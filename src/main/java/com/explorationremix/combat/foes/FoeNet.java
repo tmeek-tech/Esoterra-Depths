@@ -14,7 +14,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 /**
- * The fights' channel (0.23.8), {@code explorationremix:foes}, server to client only: a vanilla mob starting a phase of
+ * The fights' channel (0.23.8), {@code esoterra_depths:foes}, server to client only: a vanilla mob starting a phase of
  * one of its moves (so each game round it poses the mob's body for it, see client.foes), whether a player's health is
  * coming back (so their hearts ripple, see combat.recovery), and (0.33.4) a player's swings or guard held back for a
  * moment by an armed mob (a parry, a guard broken: {@link FoeGuard}, combat.guard).
@@ -57,7 +57,7 @@ public final class FoeNet {
     public static void move(Entity e, FoeMove move, FoeMove.Phase phase, int ticks) { send(e, move, phase, ticks, -1); }
 
     /**
-     * For pictures (the {@code /remix foes hold} command): every game that sees {@code e} poses it as {@code at} ticks
+     * For pictures (the {@code /depths foes hold} command): every game that sees {@code e} poses it as {@code at} ticks
      * into {@code phase} of {@code move} (of {@code ticks}), and keeps it so until told otherwise.
      */
     static void hold(Entity e, FoeMove move, FoeMove.Phase phase, int ticks, float at) {

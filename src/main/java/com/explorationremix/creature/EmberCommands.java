@@ -27,19 +27,19 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix ember: looking after the Wasteland's heliozoa (shown as the Ember Urchin from 0.23.7 to 0.25.1; the ember_urchin
+ * /depths ember: looking after the Wasteland's heliozoa (shown as the Ember Urchin from 0.23.7 to 0.25.1; the ember_urchin
  * ids and this command's name kept) while testing (operators only).
  * <ul>
- *     <li>{@code /remix ember spawn}: one where you look, stood up on its spines over the floor there</li>
- *     <li>{@code /remix ember list [radius]}: the heliozoa round you, nearest first: where, what each is doing, and how
+ *     <li>{@code /depths ember spawn}: one where you look, stood up on its spines over the floor there</li>
+ *     <li>{@code /depths ember list [radius]}: the heliozoa round you, nearest first: where, what each is doing, and how
  *     fast it goes (blocks a second, over the last second or so)</li>
- *     <li>{@code /remix ember tp [n] [distance]}: to the nth nearest heliozoa (from 1), standing that far off it (8
+ *     <li>{@code /depths ember tp [n] [distance]}: to the nth nearest heliozoa (from 1), standing that far off it (8
  *     blocks, or the distance given) on the floor of its tunnel ahead of it, facing it</li>
- *     <li>{@code /remix ember flare}: the nearest flares (as if hurt) for ten seconds</li>
- *     <li>{@code /remix ember chase}: the nearest (within 32) comes for you, as if you hurt it (0.24.3); its chase
+ *     <li>{@code /depths ember flare}: the nearest flares (as if hurt) for ten seconds</li>
+ *     <li>{@code /depths ember chase}: the nearest (within 32) comes for you, as if you hurt it (0.24.3); its chase
  *     shows in {@code list}</li>
- *     <li>{@code /remix ember refill}: one set down out of sight round you now, as the top-up would, whatever the count</li>
- *     <li>{@code /remix ember counts}: floors looked at and heliozoa set down with the world since the game started, and
+ *     <li>{@code /depths ember refill}: one set down out of sight round you now, as the top-up would, whatever the count</li>
+ *     <li>{@code /depths ember counts}: floors looked at and heliozoa set down with the world since the game started, and
  *     by the top-up</li>
  * </ul>
  */

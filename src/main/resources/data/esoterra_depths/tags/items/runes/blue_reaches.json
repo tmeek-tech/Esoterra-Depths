@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:rune_field",
+    "esoterra_depths:rune_reel",
+    "esoterra_depths:rune_snare",
+    "esoterra_depths:rune_volley",
+    "esoterra_depths:rune_seek",
+    "esoterra_depths:rune_pierce",
+    "esoterra_depths:rune_fan",
+    "esoterra_depths:rune_on_hit",
+    "esoterra_depths:rune_after",
+    "esoterra_depths:rune_quickdraw",
+    "esoterra_depths:rune_sense",
+    "esoterra_depths:rune_glide",
+    "esoterra_depths:rune_climb",
+    "esoterra_depths:rune_swim",
+    "esoterra_depths:rune_leap",
+    "esoterra_depths:rune_bounty"
+  ]
+}

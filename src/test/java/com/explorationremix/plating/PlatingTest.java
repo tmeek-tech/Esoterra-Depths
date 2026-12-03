@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * overlays on a plated piece's icon and the drops' own icons.
  */
 class PlatingTest {
-    static final Path ASSETS = Path.of("src/main/resources/assets/explorationremix");
+    static final Path ASSETS = Path.of("src/main/resources/assets/esoterra_depths");
 
     @Test
     void aGrudgeLastsWhileTheStrikerIsSeen() {
@@ -65,8 +65,8 @@ class PlatingTest {
 
     @Test
     void recipeAndWords() throws IOException {
-        try (Reader r = Files.newBufferedReader(Path.of("src/main/resources/data/explorationremix/recipes/plating.json"))) {
-            assertEquals("explorationremix:plating", JsonParser.parseReader(r).getAsJsonObject().get("type").getAsString());
+        try (Reader r = Files.newBufferedReader(Path.of("src/main/resources/data/esoterra_depths/recipes/plating.json"))) {
+            assertEquals("esoterra_depths:plating", JsonParser.parseReader(r).getAsJsonObject().get("type").getAsString());
         }
         JsonObject lang;
         try (Reader r = Files.newBufferedReader(ASSETS.resolve("lang/en_us.json"))) {
@@ -74,10 +74,10 @@ class PlatingTest {
         }
         for (Plating.Kind k : Plating.Kind.values()) {
             assertEquals(k, Plating.Kind.byId(k.id));
-            assertTrue(lang.has("plating.explorationremix." + k.id), k.id);
-            assertTrue(lang.has("plating.explorationremix." + k.id + ".set"), k.id);
+            assertTrue(lang.has("plating.esoterra_depths." + k.id), k.id);
+            assertTrue(lang.has("plating.esoterra_depths." + k.id + ".set"), k.id);
         }
-        assertTrue(lang.has("plating.explorationremix.material"));
+        assertTrue(lang.has("plating.esoterra_depths.material"));
     }
 
     @Test

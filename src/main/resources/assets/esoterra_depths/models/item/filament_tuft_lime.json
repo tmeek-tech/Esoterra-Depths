@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "esoterra_depths:block/filament_tuft_lime"
+  }
+}

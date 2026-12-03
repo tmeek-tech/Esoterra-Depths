@@ -31,9 +31,9 @@ import static com.explorationremix.world.terrain.GardensField.*;
  * <p>Taran's picks: the cave walls are plain deepslate (no tuff, 2026-11-19) with black dripstone over much of their
  * surface, the rubble cobbled deepslate; the vents and spires vanilla blackstone ("Vents should be blackstone",
  * 2026-11-19), dithered into the deepslate round each vent's foot; the neon blocks glow in the vent's colour. The seep pools
- * hold mcremix's crude oil ("mcremix has oil now. Can you use that?"), one block deep ("Knee-deep, one block": rock
+ * hold Esoterra: Core's crude oil ("mcremix has oil now. Can you use that?"), one block deep ("Knee-deep, one block": rock
  * fills each pool to a block under its surface), as still source blocks that only flow once a block beside them
- * changes; without mcremix the dips stay dry.
+ * changes; without Esoterra: Core the dips stay dry.
  *
  * <p>0.20.2's plant life (GardensDress.plants) by colour, each piece read from its own column: filament tufts or, with
  * the plant bit, the grass; tall grass's upper half over its lower; a glowworm thread's tip at the bottom of its run;
@@ -115,9 +115,9 @@ public final class GardensBlocks {
         reed = ERBlocks.SEEP_REEDS.get().defaultBlockState();
         reedLower = ERBlocks.TALL_SEEP_REEDS.get().defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER);
         reedUpper = ERBlocks.TALL_SEEP_REEDS.get().defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER);
-        Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("mcremix", "crude_oil"));
+        Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("esoterra_core", "crude_oil"));
         oil = b instanceof LiquidBlock ? b.defaultBlockState() : null;
-        if (oil == null) ExplorationRemix.LOGGER.info("mcremix's crude oil is not installed: the Deep Gardens' seep pools stay dry");
+        if (oil == null) ExplorationRemix.LOGGER.info("Esoterra: Core's crude oil is not installed: the Deep Gardens' seep pools stay dry");
     }
 
     private static void plain(int code, BlockState s) { java.util.Arrays.fill(STATES[code], s); }

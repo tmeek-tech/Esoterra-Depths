@@ -1,0 +1,18 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "esoterra_depths:hoarfrost"
+      }
+    },
+    "faces": "walls_ceiling",
+    "tries": 96,
+    "radius": 6,
+    "height": 4,
+    "on": "#esoterra_depths:frost_rock",
+    "in_water": false,
+    "patch": true
+  }
+}

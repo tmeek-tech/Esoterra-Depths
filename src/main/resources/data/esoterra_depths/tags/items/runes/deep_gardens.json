@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:rune_mine",
+    "esoterra_depths:rune_siphon",
+    "esoterra_depths:rune_ember",
+    "esoterra_depths:rune_frost",
+    "esoterra_depths:rune_storm",
+    "esoterra_depths:rune_tide",
+    "esoterra_depths:rune_second_wind",
+    "esoterra_depths:rune_frost_walk",
+    "esoterra_depths:rune_gentle"
+  ]
+}

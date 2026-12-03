@@ -712,7 +712,7 @@ public final class EmberWalk {
         return st;
     }
 
-    /** For /remix ember: what it is doing, in words. */
+    /** For /depths ember: what it is doing, in words. */
     public String describe() {
         return switch (state) {
             case WALK -> String.format(java.util.Locale.ROOT, "walking (%.1f ahead), floor %.1f under, roof %.1f over, walls %.1f and %.1f",

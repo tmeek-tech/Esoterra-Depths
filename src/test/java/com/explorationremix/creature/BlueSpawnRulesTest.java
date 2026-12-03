@@ -11,11 +11,11 @@ class BlueSpawnRulesTest {
 
     @Test
     void placesByBiome() {
-        assertEquals(Place.RIFT, place("explorationremix:deep_blue_rift"));
-        assertEquals(Place.GEODES, place("explorationremix:asurine_geodes"));
+        assertEquals(Place.RIFT, place("esoterra_depths:deep_blue_rift"));
+        assertEquals(Place.GEODES, place("esoterra_depths:asurine_geodes"));
         assertEquals(Place.DEEP_DARK, place("minecraft:deep_dark"));
         assertEquals(Place.OTHER, place("minecraft:lush_caves"));
-        assertEquals(Place.OTHER, place("explorationremix:lantern_lake"));
+        assertEquals(Place.OTHER, place("esoterra_depths:lantern_lake"));
     }
 
     @Test

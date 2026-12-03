@@ -60,8 +60,8 @@ import java.util.UUID;
  *     does its hits.</li>
  *     <li><b>Holds.</b> While its quake is held a block waits (its drop time moves on) or hangs in the air; a WARN with
  *     the blocks it has fallen goes out at the hold, and one with -1 at the release. A drop staged by
- *     {@code /remix quake drop ... above N} hangs once it is N blocks over its landing row, until
- *     {@code /remix quake release}.</li>
+ *     {@code /depths quake drop ... above N} hangs once it is N blocks over its landing row, until
+ *     {@code /depths quake release}.</li>
  * </ul>
  */
 final class Debris {
@@ -84,7 +84,7 @@ final class Debris {
     static final double OVERHEAD = 0.05;
     /** The near picks' band, in blocks from the player. */
     static final double NEAR_FROM = 1.5, NEAR_TO = 8;
-    /** How far from its position {@code /remix quake drop} looks, in blocks. */
+    /** How far from its position {@code /depths quake drop} looks, in blocks. */
     static final int COMMAND_REACH = 8;
 
     private static final Direction[] SIDES = {Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH};
@@ -407,7 +407,7 @@ final class Debris {
         for (Piece pc : PIECES) if (pc.event == e) tell(level, pc.message(LavaNet.Debris.WARN, -1));
     }
 
-    /** {@code /remix quake release}: every staged drop is let go. Returns how many there were. */
+    /** {@code /depths quake release}: every staged drop is let go. Returns how many there were. */
     static int releaseStaged(ServerLevel level) {
         int n = 0;
         for (Piece pc : PIECES) {
@@ -420,7 +420,7 @@ final class Debris {
     }
 
     /**
-     * {@code /remix quake drop}: a staged ceiling drop for pictures, searched from {@code from} (its row + 2 up) in the
+     * {@code /depths quake drop}: a staged ceiling drop for pictures, searched from {@code from} (its row + 2 up) in the
      * columns within {@link #COMMAND_REACH} blocks, nearest first; warned of and dropped as a quake's, hanging
      * {@code above} blocks over its landing row (-1: it does not hang). Returns it, or null when no column has one.
      */

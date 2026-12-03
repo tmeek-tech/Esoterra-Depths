@@ -136,7 +136,7 @@ public final class DevAutoRun {
                 BlockImages.write(along(level, g.ux, g.uz, g.lx, g.lz, 40, (int) y0, (int) y1), new File(dir, "gate_" + b + ".png"), 3);
             }
 
-            // Each layer as /remix info tells it where it is entered: at its landing (the Blue Reaches' at the den gate
+            // Each layer as /depths info tells it where it is entered: at its landing (the Blue Reaches' at the den gate
             // checked above), or for a layer the one above opens into, at the cell's middle half way up it. (0.2.0 walked
             // its route here; the route is gone, and the voxel tests walk the network instead.)
             for (int li = 0; li < s.layerCount; li++) {

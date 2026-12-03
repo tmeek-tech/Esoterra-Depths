@@ -145,7 +145,7 @@ public final class Join {
         return d >= 0 ? 0 : Math.min(1, -d / 2);
     }
 
-    /** For /remix info: the join's values at a block of its rows, in words. */
+    /** For /depths info: the join's values at a block of its rows, in words. */
     public String describe(int x, int y, int z) {
         WastelandField.Col c = upper.column(x, z);
         return String.format(java.util.Locale.ROOT, "join (rows %d..%d): beta %.2f, seal %.1f, Wasteland %.1f, Galleries %.1f, combined %.1f", lo, hi, c.beta,

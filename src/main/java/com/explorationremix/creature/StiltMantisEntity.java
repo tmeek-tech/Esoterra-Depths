@@ -658,7 +658,7 @@ public class StiltMantisEntity extends PathfinderMob {
         return s.is(ERBlocks.GLOW_MAT.get()) || s.is(ERBlocks.THIN_GLOW_MAT.get());
     }
 
-    /** For /remix mantis: its state in words. */
+    /** For /depths mantis: its state in words. */
     public String describe() {
         String s = switch (state()) {
             case GRAZE -> "grazing";

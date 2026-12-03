@@ -1,0 +1,17 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "esoterra_depths:blue_lichen"
+      }
+    },
+    "faces": "walls",
+    "tries": 40,
+    "radius": 5,
+    "height": 4,
+    "on": "#esoterra_depths:fern_rift_lichen_rock",
+    "in_water": false
+  }
+}

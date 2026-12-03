@@ -1,0 +1,9 @@
+{
+  "parent": "esoterra_depths:block/template/wall_tube_worms_dense_2_in",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "worms": "esoterra_depths:block/tube_worms_violet",
+    "plume": "esoterra_depths:block/tube_worm_plumes_violet",
+    "glow": "esoterra_depths:block/tube_worm_plumes_violet_glow"
+  }
+}

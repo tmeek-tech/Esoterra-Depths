@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/frostberry_vine_plant"
+      },
+      {
+        "model": "esoterra_depths:block/frostberry_vine_plant_2"
+      },
+      {
+        "model": "esoterra_depths:block/frostberry_vine_plant_3"
+      }
+    ]
+  }
+}

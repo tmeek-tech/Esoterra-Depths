@@ -67,7 +67,7 @@ public final class TubeField {
     static final double SOLID = 64;
 
     // ------------------------------------------------------------------------------------------- tube countries
-    /** Cell of the cellular noise that places tube countries (blocks); at most one country per cell. Public for /remix tp. */
+    /** Cell of the cellular noise that places tube countries (blocks); at most one country per cell. Public for /depths tp. */
     public static final int CELL = 640;
     /** Share of cells with a tube country. */
     static final double SITE_P = 0.8;
@@ -1657,7 +1657,7 @@ public final class TubeField {
     }
 
     /**
-     * A standing spot in a tube of cell (ci, cj) for /remix tp and the shot planner: {x, y, z} with y the first open row
+     * A standing spot in a tube of cell (ci, cj) for /depths tp and the shot planner: {x, y, z} with y the first open row
      * over the floor, on the axis of the line nearest the country's middle, well inside the massif; null when the cell
      * has no country or no line opens there.
      */

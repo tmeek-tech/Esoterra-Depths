@@ -1,0 +1,10 @@
+{
+  "type": "esoterra_depths:add_features_first",
+  "biomes": "minecraft:deep_dark",
+  "features": [
+    "esoterra_depths:climb_vines",
+    "esoterra_depths:shelf_vines",
+    "esoterra_depths:open_way"
+  ],
+  "step": "top_layer_modification"
+}

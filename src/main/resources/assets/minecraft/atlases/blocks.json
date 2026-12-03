@@ -8,10 +8,10 @@
         "minecraft:block/large_amethyst_bud",
         "minecraft:block/amethyst_cluster"
       ],
-      "palette_key": "explorationremix:palette/amethyst",
+      "palette_key": "esoterra_depths:palette/amethyst",
       "permutations": {
-        "explorationremix_sapphire": "explorationremix:palette/sapphire",
-        "explorationremix_sapphire_glow": "explorationremix:palette/sapphire_glow"
+        "esoterra_depths_sapphire": "esoterra_depths:palette/sapphire",
+        "esoterra_depths_sapphire_glow": "esoterra_depths:palette/sapphire_glow"
       }
     },
     {
@@ -19,10 +19,10 @@
       "textures": [
         "minecraft:block/large_amethyst_bud"
       ],
-      "palette_key": "explorationremix:palette/amethyst",
+      "palette_key": "esoterra_depths:palette/amethyst",
       "permutations": {
-        "explorationremix_amber": "explorationremix:palette/amber",
-        "explorationremix_amber_glow": "explorationremix:palette/amber_glow"
+        "esoterra_depths_amber": "esoterra_depths:palette/amber",
+        "esoterra_depths_amber_glow": "esoterra_depths:palette/amber_glow"
       }
     },
     {
@@ -32,9 +32,9 @@
         "minecraft:block/budding_amethyst",
         "minecraft:item/amethyst_shard"
       ],
-      "palette_key": "explorationremix:palette/amethyst",
+      "palette_key": "esoterra_depths:palette/amethyst",
       "permutations": {
-        "explorationremix_sapphire": "explorationremix:palette/sapphire"
+        "esoterra_depths_sapphire": "esoterra_depths:palette/sapphire"
       }
     },
     {
@@ -42,9 +42,9 @@
       "textures": [
         "minecraft:block/gravel"
       ],
-      "palette_key": "explorationremix:palette/gravel",
+      "palette_key": "esoterra_depths:palette/gravel",
       "permutations": {
-        "explorationremix_nether": "explorationremix:palette/nether_gravel"
+        "esoterra_depths_nether": "esoterra_depths:palette/nether_gravel"
       }
     }
   ]

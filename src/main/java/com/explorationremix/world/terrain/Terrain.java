@@ -1027,7 +1027,7 @@ public final class Terrain {
 
     // ------------------------------------------------------------------------------- dev tools
     /**
-     * For /remix info: what makes the caves at a block of a deep layer, in words (the network's plan in the planned
+     * For /depths info: what makes the caves at a block of a deep layer, in words (the network's plan in the planned
      * layers, the noise field's values in the others). Empty outside the layers.
      */
     public java.util.List<String> describe(int x, int y, int z) {
@@ -1044,7 +1044,7 @@ public final class Terrain {
 
     /**
      * The places of a deep biome near (x, z), nearest first (set pieces first in the planned layers), with spots to
-     * stand on: for /remix tp biome and /remix view. Each layer's own: the network's chambers in the planned layers,
+     * stand on: for /depths tp biome and /depths view. Each layer's own: the network's chambers in the planned layers,
      * the noise fields' sampled spots in the Wasteland and the Galleries.
      */
     public java.util.List<Network.Place> places(DeepBiome b, double x, double z) {

@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Native Gold: vanilla's gold ore, named so in the game ({@link #rename}), now and then in the badlands' stone
  * (0.28.7; Taran, 2026-11-30: "Have vanilla gold ore generate rarely in badlands biomes and name it native gold.").
- * Above the first band it is the only gold there is: Minecraft Remix's gold quartz is taken out there
+ * Above the first band it is the only gold there is: Esoterra: Core's gold quartz is taken out there
  * ({@link UpperNoGoldQuartzFeature}), so gold quartz is a find of the deep layers.
  *
  * <p>About one badlands chunk in three ({@link #CHANCE}) holds a small cluster of {@link #SIZE_MIN} to {@link #SIZE_MAX}
@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * floor or roof, a river tunnel's bank, a canyon's side), picked at random down a column of the chunk under the
  * badlands; the rest of it grows into the rock behind. A chunk whose tries find no such wall holds none.
  *
- * <p>Minecraft Remix keeps vanilla's gold out of the overworld: it takes vanilla's gold features out of every biome,
+ * <p>Esoterra: Core keeps vanilla's gold out of the overworld: it takes vanilla's gold features out of every biome,
  * its mixins drop any vanilla ore that a feature sets through {@code OreFeature} or {@code WorldGenRegion.setBlock}, and
  * its ore bodies' pass turns every vanilla ore already in its chunk into gold quartz. So this pass runs at
  * top_layer_modification, long after that mod's pass at underground_ores in the same chunk, keeps every cluster inside
@@ -57,11 +57,11 @@ public final class NativeGoldFeature extends Feature<NoneFeatureConfiguration> {
     static final int EDGE = 2;
     private static final long SALT = 0x4E6174697665476FL;
 
-    /** For /remix gold: badlands chunks looked at, clusters set down and their ores, since the game started. */
+    /** For /depths gold: badlands chunks looked at, clusters set down and their ores, since the game started. */
     public static final AtomicLong CHUNKS = new AtomicLong(), CLUSTERS = new AtomicLong(), ORES = new AtomicLong();
 
     /** The name keys vanilla's gold ores take (this mod's lang names them Native Gold and Deepslate Native Gold). */
-    static final String NAME_KEY = "block.explorationremix.native_gold", DEEPSLATE_NAME_KEY = "block.explorationremix.deepslate_native_gold";
+    static final String NAME_KEY = "block.esoterra_depths.native_gold", DEEPSLATE_NAME_KEY = "block.esoterra_depths.deepslate_native_gold";
 
     public NativeGoldFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }
 

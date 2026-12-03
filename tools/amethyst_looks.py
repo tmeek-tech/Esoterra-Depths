@@ -16,7 +16,7 @@ A pixel whose colour is not in the key keeps its own colour, so under a resource
 colours those pixels stay the pack's.
 
 Sprites are named after vanilla's texture and the permutation, in vanilla's namespace (the source works that way):
-minecraft:block/amethyst_cluster_explorationremix_sapphire. The permutations carry the mod's id, so no other mod's
+minecraft:block/amethyst_cluster_esoterra_depths_sapphire. The permutations carry the mod's id, so no other mod's
 sprite takes the same name.
 
 python3 tools/amethyst_looks.py --sheet OUT.png CLIENT_JAR draws every look as the game will, lit and in the dark, from
@@ -29,7 +29,7 @@ import zipfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 
 # Vanilla 1.20.1's amethyst: every colour of its block, budding block, four crystal sizes and shard, darkest first.
 KEY = ("#462B7D", "#54398A", "#593A96", "#5D3A9A", "#64479E", "#6F4FAB", "#7A5BB5", "#8D6ACC", "#A678F1", "#B38EF3",

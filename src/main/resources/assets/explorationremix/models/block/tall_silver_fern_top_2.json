@@ -1,8 +1,0 @@
-{
-  "parent": "explorationremix:block/template/tall_fern_upper",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "fern": "explorationremix:block/tall_silver_fern_top_2",
-    "fan": "explorationremix:block/tall_silver_fern_fan_top_2"
-  }
-}

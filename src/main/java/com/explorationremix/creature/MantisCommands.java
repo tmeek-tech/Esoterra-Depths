@@ -32,20 +32,20 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * /remix mantis: looking after the Deep Gardens' stilt mantis herds while testing (operators only).
+ * /depths mantis: looking after the Deep Gardens' stilt mantis herds while testing (operators only).
  * <ul>
- *     <li>{@code /remix mantis spawn [colour]}: one where you look (its colour from the mats round it, or the one named:
+ *     <li>{@code /depths mantis spawn [colour]}: one where you look (its colour from the mats round it, or the one named:
  *     magenta, violet, lime or light_blue)</li>
- *     <li>{@code /remix mantis list [radius]}: the mantises round you, nearest first: where, colour, what each is doing,
+ *     <li>{@code /depths mantis list [radius]}: the mantises round you, nearest first: where, colour, what each is doing,
  *     its herd and how far from home</li>
- *     <li>{@code /remix mantis homes [radius]}: the herd homes planned round you (the vent field's plan), nearest first:
+ *     <li>{@code /depths mantis homes [radius]}: the herd homes planned round you (the vent field's plan), nearest first:
  *     where, colour, size, how many of the herd are near home now; and the herds set down with the world since the game
  *     started, and the refill's counts</li>
- *     <li>{@code /remix mantis tp [n] [distance]}: to the nth nearest herd home (from 1), standing a little way off
+ *     <li>{@code /depths mantis tp [n] [distance]}: to the nth nearest herd home (from 1), standing a little way off
  *     (14 blocks, or the distance given), facing it from a spot with a clear view where there is one</li>
- *     <li>{@code /remix mantis tpcolour <colour> [distance]}: the same, to the nearest herd of that colour</li>
- *     <li>{@code /remix mantis scare}: the mantises within 24 blocks startle from you, as if you had run at them</li>
- *     <li>{@code /remix mantis refill}: every short herd round you gets one mantis back now (unseen spots only)</li>
+ *     <li>{@code /depths mantis tpcolour <colour> [distance]}: the same, to the nearest herd of that colour</li>
+ *     <li>{@code /depths mantis scare}: the mantises within 24 blocks startle from you, as if you had run at them</li>
+ *     <li>{@code /depths mantis refill}: every short herd round you gets one mantis back now (unseen spots only)</li>
  * </ul>
  */
 public final class MantisCommands {

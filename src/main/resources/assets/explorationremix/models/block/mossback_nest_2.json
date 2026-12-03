@@ -1,8 +1,0 @@
-{
-  "parent": "explorationremix:block/template/carpet_glow",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "texture": "explorationremix:block/mossback_nest_2",
-    "glow": "explorationremix:block/mossback_nest_2_glow"
-  }
-}

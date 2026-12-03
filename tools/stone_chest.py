@@ -23,7 +23,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 
 
 def hexc(h, a=255):

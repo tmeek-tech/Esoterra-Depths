@@ -12,7 +12,7 @@ import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src/main/resources")
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 DATA = os.path.join(RES, "data", MOD)
 
 

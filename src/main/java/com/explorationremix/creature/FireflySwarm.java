@@ -512,11 +512,11 @@ public class FireflySwarm extends Entity {
         return resting = alone && landed() && count() > 0;
     }
 
-    /** For /remix fireflies homes, since the game started: swarms that left the Deep Dark unseen ({@link #restingNow}). */
+    /** For /depths fireflies homes, since the game started: swarms that left the Deep Dark unseen ({@link #restingNow}). */
     public static long LEFT_DEEP_DARK;
-    /** For /remix fireflies homes, since the game started: swarms that left the Sapphire Geodes unseen (0.27.6, {@link #restingNow}). */
+    /** For /depths fireflies homes, since the game started: swarms that left the Sapphire Geodes unseen (0.27.6, {@link #restingNow}). */
     public static long LEFT_GEODES;
-    /** For /remix fireflies homes, since the game started: swarms that left the rift's great chasm unseen ({@link #judgeChasm}). */
+    /** For /depths fireflies homes, since the game started: swarms that left the rift's great chasm unseen ({@link #judgeChasm}). */
     public static long LEFT_CHASM;
 
     /**
@@ -795,7 +795,7 @@ public class FireflySwarm extends Entity {
     }
 
     /**
-     * For /remix fireflies land: settles at once on the best patch within a few blocks (searched block by block), for
+     * For /depths fireflies land: settles at once on the best patch within a few blocks (searched block by block), for
      * the longest stay, wherever the players are. Returns false when there is no patch to land on.
      */
     public boolean landNow() {
@@ -1063,7 +1063,7 @@ public class FireflySwarm extends Entity {
         chasmChecked = tag.getBoolean("ChasmChecked");
     }
 
-    /** For /remix fireflies list: what it is doing. */
+    /** For /depths fireflies list: what it is doing. */
     public String describe() {
         StringBuilder b = new StringBuilder();
         if (landed()) {

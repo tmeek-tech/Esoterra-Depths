@@ -31,7 +31,7 @@ import java.util.function.IntBinaryOperator;
  * many), once the chunk's caves, plants and ways are in, so a ceiling it hangs a colony from is the one a player finds.
  */
 public final class CaveBatsFeature extends Feature<NoneFeatureConfiguration> {
-    /** For /remix bats homes: chunks looked at since the game started, those with a site, colonies set down, sites too near a den. */
+    /** For /depths bats homes: chunks looked at since the game started, those with a site, colonies set down, sites too near a den. */
     public static final AtomicLong CHUNKS = new AtomicLong(), SITES = new AtomicLong(), PLACED = new AtomicLong(), NEAR_DEN = new AtomicLong();
 
     public CaveBatsFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }

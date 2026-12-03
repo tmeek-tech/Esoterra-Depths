@@ -290,7 +290,7 @@ public class PlayerBody extends Entity {
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer sp) || isRemoved()) return InteractionResult.PASS;
         if (!mayLoot(sp)) {
-            sp.displayClientMessage(Component.translatable("explorationremix.body.not_yours", ownerName()), true);
+            sp.displayClientMessage(Component.translatable("esoterra_depths.body.not_yours", ownerName()), true);
             return InteractionResult.CONSUME;
         }
         giveXp(sp);
@@ -469,7 +469,7 @@ public class PlayerBody extends Entity {
     @Override
     public Component getName() {
         String n = ownerName();
-        return n.isEmpty() ? Component.translatable("entity.explorationremix.player_body") : Component.translatable("entity.explorationremix.player_body.named", n);
+        return n.isEmpty() ? Component.translatable("entity.esoterra_depths.player_body") : Component.translatable("entity.esoterra_depths.player_body.named", n);
     }
 
     @Override

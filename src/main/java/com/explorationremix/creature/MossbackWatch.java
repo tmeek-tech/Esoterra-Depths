@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * For /remix mossback watch: how a Mossback gets on as it goes about, over a number of ticks. A stall is a time it was
+ * For /depths mossback watch: how a Mossback gets on as it goes about, over a number of ticks. A stall is a time it was
  * sent somewhere (a path to walk, free to steer) and stayed within {@link #REACH} of one spot for {@link #STALL} ticks
  * or more: stuck on something. Each stall is logged as it starts, with the rock round it (every block with a collision
  * shape, and the shape when it is not a whole block) and its path, so the spot can be found and built again, and once
@@ -39,7 +39,7 @@ final class MossbackWatch {
     final boolean hunt;
     @javax.annotation.Nullable Vec3 decoy;
     int decoyTicks;
-    /** A replay (/remix mossback replay): one goal that never moves on, walked to at a roaming or a hunting pace. */
+    /** A replay (/depths mossback replay): one goal that never moves on, walked to at a roaming or a hunting pace. */
     @javax.annotation.Nullable Vec3 goal;
     boolean chase;
     int arrivedAt = -1;

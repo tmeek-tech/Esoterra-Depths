@@ -907,7 +907,7 @@ public final class WastelandField {
     public List<Network.Place> places(DeepBiome b, double x, double z) { return places(b, x, z, PLACE_REACH, PLACE_MAX); }
 
     /**
-     * Places of the Wasteland or the Ash Hollows near (x, z), nearest first, for /remix tp biome and /remix view: points
+     * Places of the Wasteland or the Ash Hollows near (x, z), nearest first, for /depths tp biome and /depths view: points
      * on the tunnels' middle lines, sampled on a grid out to {@code reach}, each with its spot to stand on (the walking
      * floor, never under the lava table or over an opening).
      */
@@ -933,7 +933,7 @@ public final class WastelandField {
         return out;
     }
 
-    /** For /remix info: the column's values and each sheet's tunnel over it, and the sheet whose vault holds the block. */
+    /** For /depths info: the column's values and each sheet's tunnel over it, and the sheet whose vault holds the block. */
     public List<String> describe(int x, int y, int z) {
         Col c = column(x, z);
         List<String> out = new ArrayList<>();

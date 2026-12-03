@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>Runs last in the vent field's chunks (top layer), once the chunk's blocks are all in.
  */
 public final class ChimneyLurkersFeature extends Feature<NoneFeatureConfiguration> {
-    /** For /remix lurker vents: held vents met since the game started, and the lurkers set down at them. */
+    /** For /depths lurker vents: held vents met since the game started, and the lurkers set down at them. */
     public static final AtomicLong VENTS = new AtomicLong(), PLACED = new AtomicLong();
 
     public ChimneyLurkersFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }

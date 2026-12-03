@@ -1,0 +1,12 @@
+{
+  "parent": "esoterra_depths:block/template/rune_stone",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "rock_end": "minecraft:block/polished_deepslate",
+    "rock_side": "minecraft:block/polished_deepslate",
+    "end": "esoterra_depths:block/rune_stone/polished_deepslate_2_end",
+    "side": "esoterra_depths:block/rune_stone/polished_deepslate_2_side",
+    "end_glow": "esoterra_depths:block/rune_stone/polished_deepslate_2_end_glow",
+    "side_glow": "esoterra_depths:block/rune_stone/polished_deepslate_2_side_glow"
+  }
+}

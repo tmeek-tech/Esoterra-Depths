@@ -139,7 +139,7 @@ public final class Skyward {
         if (!p.isAlive() || p.isSpectator() || p.isUsingItem() || !isSkyward(p.getItemInHand(hand)) || Jaws.held(p)) return;
         String why = refusal(p.serverLevel(), p);
         if (why != null) {
-            p.displayClientMessage(Component.translatable("message.explorationremix.skyward." + why), true);
+            p.displayClientMessage(Component.translatable("message.esoterra_depths.skyward." + why), true);
             return;
         }
         p.startUsingItem(hand);
@@ -194,7 +194,7 @@ public final class Skyward {
         RuneFx.skywardFizzle(l, p.position(), gathered, p.getId());
         l.playSound(null, p.getX(), p.getY() + 1.0, p.getZ(), ERSounds.SKYWARD_FIZZLE.get(), SoundSource.PLAYERS, 0.35F + 0.55F * gathered,
                 0.95F + p.getRandom().nextFloat() * 0.1F);
-        if (why != null) p.displayClientMessage(Component.translatable("message.explorationremix.skyward." + why), true);
+        if (why != null) p.displayClientMessage(Component.translatable("message.esoterra_depths.skyward." + why), true);
     }
 
     /** Hold {@code h} has gathered: up to the surface, if there is somewhere to stand there. */

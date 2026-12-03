@@ -45,7 +45,7 @@ public final class EmberRefill {
     static final int TRIES = 10, SCAN = 16;
     /** No other urchin this near a spot. */
     static final double APART = 16.0;
-    /** For /remix ember counts: looks round players, urchins set down by them. */
+    /** For /depths ember counts: looks round players, urchins set down by them. */
     public static long LOOKS, PLACED;
 
     @SubscribeEvent

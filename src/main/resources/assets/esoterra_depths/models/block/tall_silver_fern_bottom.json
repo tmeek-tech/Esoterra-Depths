@@ -1,0 +1,9 @@
+{
+  "parent": "esoterra_depths:block/template/tall_fern_lower",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "fern": "esoterra_depths:block/tall_silver_fern_bottom",
+    "fan": "esoterra_depths:block/tall_silver_fern_fan_bottom",
+    "skirt": "esoterra_depths:block/silver_fern_fan"
+  }
+}

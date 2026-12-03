@@ -144,7 +144,7 @@ public final class LimpPoses {
 
     private static SoftRaster.Tex tex(String path) {
         try {
-            return SoftRaster.Tex.load(new File("src/main/resources/assets/explorationremix/textures/entity/" + path));
+            return SoftRaster.Tex.load(new File("src/main/resources/assets/esoterra_depths/textures/entity/" + path));
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }

@@ -24,14 +24,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * No gold in the lower Basalt Galleries (0.25.9; Taran, 2026-11-30: "Can you get rid of gold / gold quartz generating in
  * the lower Basalt Galleries?"). The palette lays none there since 0.25.9 (no gold quartz in the halls' walls, and the
- * Wasteland's look in the join's rows comes without its gold), but Minecraft Remix's own ore bodies draw by height alone:
- * its {@code mcremix:ore_bodies} goes into every overworld biome at underground_ores with no biome filter, so it runs in
+ * Wasteland's look in the join's rows comes without its gold), but Esoterra: Core's own ore bodies draw by height alone:
+ * its {@code esoterra_core:ore_bodies} goes into every overworld biome at underground_ores with no biome filter, so it runs in
  * every chunk, and its deep gold quartz veins, centred as low as y -635 and up to 28 rows tall, reach past the Wasteland's
  * floor into the Galleries' top (the rig, seed 8675309, a 256 x 256 box: 0.25.7 held 3,055 gold ores down the whole layer;
  * the palette's change alone left 719, all of them one vein's foot in the top 11 rows, y -651 to -641; with this pass none,
  * and the Wasteland's rows over them kept all their gold).
  *
- * <p>Once per chunk, last of all, every gold ore ({@code #forge:ores/gold}: Minecraft Remix's gold quartz in each of its
+ * <p>Once per chunk, last of all, every gold ore ({@code #forge:ores/gold}: Esoterra: Core's gold quartz in each of its
  * rocks, vanilla's gold ores) and every gilded blackstone in the Galleries' rows of the chunk goes back to the rock it was
  * drawn in, read from its id ({@link Hosts#rock}: basalt_gold_quartz_ore was drawn in basalt), or basalt when the id names
  * no block. That mod sets each chunk's share of a body from that chunk's own pass (it clips a body to the chunk's columns),

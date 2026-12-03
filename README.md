@@ -1,685 +1,310 @@
-# Exploration Remix
+# Esoterra: Depths
 
-A Forge mod for Minecraft 1.20.1 that digs the overworld's underground much deeper: four new cave layers under
-the pack's own caves, sealed from each other by unbreakable bands with natural gates, each layer built from vanilla
-and Create stone and dressed to match a set of reference pictures. Made for a pack with Tectonic, Terrain Slabs,
-Immersive Weathering and Create (not Better Combat, which replaces the same attack as the timed swings).
+**Four new cave layers under the overworld, each a world of its own.**
 
-**Status (0.25.0):** the four deep layers with their creatures, the Basalt Galleries' lava cycle, quakes and
-eruptions, runes on weapons, armor and tools set at the enchanting table (see [Runes](#runes)), timed swings with a
-guard and parry for swords (see [Swords and axes](#swords-and-axes)), and vanilla's hostile mobs in groups that fight
-harder.
+Esoterra: Depths digs Minecraft's underground far deeper. Under the caves you know, the world goes on down to y -784
+through four new layers, each built from its own stone, lit by its own glowing plants and crystals, filled with its
+own sounds and home to its own creatures. Bands of unbreakable stone seal the layers off from each other, so every way
+down is something to find: a rift behind a lizards' den, a gate between two landing chambers, the winding throat of a
+vent, a crater over a sea of lava. Exploring is mostly calm. The danger is what lives down there, and at the very
+bottom, the lava itself.
+
+It also changes how you fight and how you grow stronger. Runes take the place of enchanting, swords and axes swing on
+timing with a guard and a parry, and the overworld's monsters come out in groups and show every blow before it lands.
+
+A Forge mod for Minecraft 1.20.1.
+
+> **Part of the Esoterra modpack.** Esoterra: Depths and **[Esoterra: Core](https://github.com/tmeek-tech/Progression-Remix)**,
+> the pack's progression mod, are the pack's own two mods, made to be played together, so install both. Depths still
+> runs on its own; [With Esoterra: Core](#with-esoterra-core) says what the two do together.
+
+## Contents
+
+- [The layers](#the-layers)
+- [Creatures](#creatures)
+- [Monsters](#monsters)
+- [Swords and axes](#swords-and-axes)
+- [Runes](#runes)
+- [Players](#players)
+- [Chests](#chests)
+- [The Nether](#the-nether)
+- [With Esoterra: Core](#with-esoterra-core)
+- [Requirements](#requirements)
+- [Installing](#installing)
+- [Settings](#settings)
+- [For operators and pack makers](#for-operators-and-pack-makers)
+
+## The layers
+
+| Layer | Depth | What it is like | What lives there |
+|---|---|---|---|
+| **Upper Caves** | down to y -64 | Your world's own caves, grown richer, with root vaults under the woods, sinkholes, desert oases, frozen grottos and two great set pieces | Mossbacks, Cave Bats |
+| **Blue Reaches** | y -81 to -272 | The Deep Blue Rift, a chasm up to 160 blocks deep, with sapphire geodes beside it and the deep dark's caverns round it | Skeins, the giant Skein, blue fireflies |
+| **Deep Gardens** | y -289 to -480 | A dry vent field lit by neon glow mats, with black dripstone halls and domes round glowing vents | Stilt Mantises, Chimney Spiders, tube worms |
+| **Wasteland** | y -497 to -640 | Tight, winding tunnels of scorched rock, made for close encounters | Heliozoa |
+| **Basalt Galleries** | y -641 to -784 | The biggest caves in the game: domed basalt halls over lava lakes, with ruins on their heights | nothing at all: the danger here is the lava |
+
+Each deep layer is one connected network of chambers and tunnels with loops and side branches, its storeys joined by
+shafts you climb in short stages, vines up one wall, so no fall is longer than fifteen blocks (in the Galleries, by
+stairs and ramps). From where you come into a layer you can always walk to its way down. Every deep layer has a
+**refuge**, calm bare rooms where nothing hunts: the Sapphire Geodes, the Chimney Halls, the Ash Hollows and the
+Obsidian Tubes.
+
+**The ways down.** The first band can only be crossed through the rifts behind the **Mossbacks' dens**, where a family
+of them lives; a crack from a Silver Fern Rift can lead you to one. The second band has one **gate** in every
+600 by 600 blocks, a twisting passage between two landing chambers. The third has none: the only ways through are the
+throats of the green deep vents, which wind down into the Wasteland's tunnels, and their mouths down there are left
+dark, so finding the way back up is part of the challenge. The Wasteland opens straight into the Galleries' vaults,
+through craters with ramps winding down to the halls' floors.
+
+### The Upper Caves
+
+Your world's own caves stay as they are (Tectonic's and Immersive Weathering's included), with much more growing in
+them and new places carved in:
+
+- **Root Vaults** under forests, jungles, taigas, swamps and cherry groves: clusters of chambers just under the ground,
+  where the trees above push their roots through the ceilings. Root halls with streams and terraced walls, teal grottos
+  round pools, and ravines open to the sky. Under jungles they are green veridium; under snowy forests they are frozen,
+  deep snow and icicles round their mouths, thawing to blue frost moss and ferns deep inside.
+- **Sinkholes** under plains, meadows and savannas: pits open to the sky over a pool, with flowers in the daylight and
+  a slope of rubble down one side.
+- **Oasis hollows** under deserts and badlands: domed hollows round a turquoise pool under a skylight, with fan palms,
+  glowing dune lilies and sand trickling from the ceiling.
+- **Plant caves**: about half of the ordinary caves grow plants, so a way down crosses one almost anywhere. Under cold
+  ground they are the **Frost Fern Grotto**, blue frost moss and frosty ferns with rime glowing on the walls.
+- **Frozen lakes and falls**: in the cold caves every pool has clear ice over it that you can walk on, and every
+  waterfall is frozen where it ran. Out on the ice, it cracks under you and sings far across the lake.
+- **The Silver Fern Rift** and **the Ivory Root Cavern**, carved into the caves near the old floor: a fern-hung rift,
+  and tall halls of cream limestone terraces stepping down into clear blue lakes, under great glowing **jellyfish
+  caps** whose strands hang in the air. Land on a cap and it bounces you.
+- **Native Gold** in the badlands, the only gold above the first band, in clusters that show in cave walls and canyon
+  sides.
+- Fewer dead ends (a short tunnel joins most blind ends to another cave), Tectonic's underground rivers kept whole, and
+  no lava above the old floor: its lakes and springs hold water instead.
+
+### The Blue Reaches
+
+The **Deep Blue Rift** splits the layer: a chasm up to 160 blocks deep with a ledge path down one side, natural stone
+arches across it, shelf ponds spilling down its walls and a stream at the bottom. Beside it lie the **Sapphire
+Geodes**, lined with sapphire that grows its clusters as amethyst does. Round it, the **deep dark** and its ancient
+cities, moved down here from above. The long views stay open: nothing stands in the rift or the caverns only to cut
+them.
+
+### The Deep Gardens
+
+A dry vent field, 192 blocks deep, in three bands: the **Seep Beds** on top, low flats with knee-deep pools stepping
+down the slopes, full of crude oil with Esoterra: Core; the **Chimney Halls**, dark and quiet under black dripstone;
+and the **Vent Domes** at the bottom, round hollow blackstone vents crowned and streaked with glowing beads. Neon
+glow mats and glow caps light the floors in magenta, violet, lime and light blue. **Tube worms** grow in clumps on
+the vents and snap back into their tubes as you come near, the flinch rippling out across the colony. About half the
+deep vents are beaded green: those are the ways down.
+
+### The Wasteland
+
+A tight network of winding tunnels, bending every dozen blocks or so, between small caves and fork rooms, a few
+galleries and a great hall, lit by lava falls and magma. There are no dead ends: every room has two ways out or more.
+Its refuge, the **Ash Hollows**, is pale, bare domed rooms of tuff and smooth basalt, their floors patched with dead
+coral like the bones of an old reef.
+
+### The Basalt Galleries
+
+The biggest caves in the game: domed halls 80 to 130 blocks across and up to 90 tall, each opening into its
+neighbours, their floors a landscape of tablelands, ledges and rock bridges high over lava lakes. Among them stand the
+**Caldera**, a crater of magma round a lava lake whose vents erupt; the **Causeway**, basalt columns over the lava with
+a path across their tops; and the **Basalt Rifts**, over a lava river. Cracks in the basalt still glow with ember
+light. About every 400 blocks a half-fallen **ruin** stands on the heights, a broken tower, a pillared hall, a stepped
+shrine or a great gate among smaller ruins, with stone chests of loot and runes hidden in its walls. Nothing lives here.
+
+**The lava cycle.** Every twenty minutes, on one clock for the whole server, the lava floods the whole layer. Quakes
+come every few minutes in the calm, and what you build stays up only where solid rock is close beneath it. Then the
+warning: big quakes coming closer and closer together for three minutes, until the ground shakes without stopping and
+the lava starts to climb. It rises 127 blocks as one smooth sheet, over the halls, the heights and the ruins, to just
+under the ramps up into the Wasteland, stands a minute under heavy smoke, and falls again. There is no timer on
+screen: read the quakes, and when they come quicker, make for a ramp. While the lava stands, the Galleries are put
+back as they were made, ruins rebuilt and their chests empty.
+
+## Creatures
+
+- **Mossback** (Upper Caves): a big mossy lizard about three blocks long that walks the floors, walls and ceilings of
+  the green caves, and settles still and dim among the plants to wait. It sees far ahead of it and notices you close
+  by whichever way it faces; sneaking, you can creep up behind it. Once it has you it rushes faster than you can sprint,
+  rears before each lunge, clamps on and shakes you until you hit it hard enough. In its jaws you can't block or make
+  a strong attack.
+- **Cave Bats** (Upper Caves): colonies of twenty to forty bats hanging packed together from high ceilings, the only
+  bats in the world. A Mossback on the move startles a colony from far off, and the bats pour away from it in a long,
+  weaving ribbon: when a colony bursts off the rock and you are not the one near it, something is coming. At dusk a
+  colony near a way out streams out across the evening sky and comes home at dawn, so a stream of bats shows you a way
+  in. A Mossback lying in wait may snap one out of the stream.
+- **Skein** (Blue Reaches): a long, many-legged crawler of cobalt shell plates. It keeps still most of the time, then
+  darts across the walls and ceilings in curving runs, and stalks the fireflies. It lifts its head and watches you as
+  you come near, rears up into an S with its jaws wide, strikes, and circles to strike again; it lashes with its tail
+  and drops on you from the ceiling.
+- **The giant Skein** (Blue Reaches): about thirty blocks long, pale ice blue and spiked all over, its spike tips
+  glowing. One lives in each Deep Blue Rift, always on the move along its walls, and hunts anyone who comes into its
+  rift. Tough, and gone for good once killed.
+- **Blue fireflies** (Blue Reaches): swarms of thirty to sixty, now and then over a hundred, that part round you like
+  water, land on the rock and pulse out of step, and lift off in a ripple when you come close.
+- **Stilt Mantis** (Deep Gardens): tall, alien grazers on long stilt legs that step on the real blocks, glowing in the
+  neon of the mats they graze. They go about in small herds, watch you warily, step away, and bolt if you run at them.
+  Harmless.
+- **Chimney Spider** (Deep Gardens): an urchin-like hunter sitting half sunk in the mouth of a live vent, black while it
+  waits. When it sees you it flashes on with a dry rattle, bands of neon down every one of its sixteen needle legs in
+  its vent's colour, rushes down, crouches and leaps. A strong swing while it crouches stops it.
+- **Heliozoa** (Wasteland): a black ball of cooled crust glowing in its cracks, held up in the middle of a tunnel on
+  thirty long springy spines braced against the walls, the floor and the roof. It creeps along, turns its spines
+  towards you as you come near, and once it sees you, chases, pricking, burning and shoving. Forty hearts behind armour
+  make it a long fight: the way past one is to slip by, go round, or run.
+
+**What they leave behind.** Mossback Hide and Skein Plate plate any piece of armour at a smithing table, drawn over the
+piece, and a full set plated from one creature makes that kind of creature leave you be. The giant Skein's spine mounts
+on a wall as a Rift Trophy, its tip glowing. Chimney Spider Spines keep their spider's colour, and Heliozoa Spines burn
+in a furnace as long as a blaze rod.
+
+## Monsters
+
+**In groups.** The overworld's monsters come out in groups of their own kind, each kind in its own home, in place of
+vanilla's scattered spawns: zombies or skeletons in the woods, spiders and witch covens in dark forests, creepers and
+slimes in the green caves, husks in the desert, strays in the snow and drowned in the water. Anywhere else, a lone
+enderman now and then. A group roams, fights and despawns together. Every zombie and skeleton wears one of four looks:
+the zombies are people the woods took (a woodcutter, a miner, a hunter, a farmer), the skeletons weathered by them.
+
+**Fights you can read.** Monsters are tougher and hit harder, and every blow winds up first, with the mob's own voice,
+a rush of air, a glint at its eyes and a pose of its body, so it can be dodged, blocked, parried or stopped with a
+strong attack. Only two wind up at you at a time; the rest circle and wait their turn. Each kind has a move of its own:
+zombies raise both arms and slam, skeletons aim where you will be and shoot by turns, spiders pounce, lit creepers run
+you down, endermen blink behind you, slimes squash before they hop. Their bodies move as bodies do, and every zombie
+shambles its own way.
+
+**Armed.** A monster holding a sword fights as a swordsman, mixing quick cuts with strong drawn blows, and blocks and
+parries yours; one with an axe chops and heaves it overhead in both hands. In the Nether, wither skeletons, piglins,
+zombified piglins and piglin brutes fight the same way.
+
+**Ragdolls.** Every mob falls as a ragdoll when it dies, thrown by the blow that killed it, and a skeleton falls apart
+into its bones.
+
+## Swords and axes
+
+Swords (other mods' too) and axes swing on timing. A tap is a light swing, and light swings in a row make a chain: a
+sword's slash, rising backhand and overhead chop. Hold the button for a strong attack: the blade draws back, then
+lunges and strikes everything in its line. Held in the air, a sword's attack becomes a jump attack that comes down
+hard, harder after a long fall, and an axe's a slam into the ground that throws back everything round you. Every swing
+that lands is at full strength.
+
+A sword **guards** on right click, taking most of a blow from the front, and raised just before a blow lands it
+**parries**: the attacker reels and an arrow flies back. Shields still block everything. Blades swing through grass,
+flowers and vines instead of cutting them, so a swing at something behind them always lands; sneak to cut a plant.
+
+## Runes
+
+Runes take the place of enchanting. They are found, not made, and set into sockets at an enchanting table, where the
+view eases onto the table and your gear floats over the book.
+
+- **Weapons** take three: an **active** rune that you cast (a bolt, a spray of needles, a heavy orb, a blast, a chain of
+  slashes, a field, a dash or a grapple), a **modifier** that shapes it (Swift, Heavy, Wide, Seek, Arc, Bounce, Pierce,
+  Siphon, Fan), and a **passive** over the whole weapon (an element, Ember, Frost, Storm or Tide, or a rhythm, On hit
+  or After a moment). A sword casts on its own key; a bow casts with a full shot, with arrows of its own that light
+  flares, hang ropes of light, snare, rain down volleys or lie as mines. Casting spends the weapon's energy, which
+  full-strength hits on creatures fighting you win back. Every active rune wakes a second, stronger phase while your
+  XP level is at or above its own.
+- **Armour**: each piece has a rune of its own kind (a helmet's Lantern, Sense or Far Sight; a chestplate's Glide,
+  Second Wind or Steadfast; leggings' Stride, Climb or Swim; boots' Leap, Feather or Frost Walk) and two sockets for
+  collect runes (Mend, Vigor, Fleet, Thirst, Ward, Wisdom), whose sets wake on three pieces and come to full on four.
+- **Tools** take one: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch), or **Skyward**: hold
+  use for six seconds and you rise up through the rock to the surface above you as light gathers round you.
+- **Where they come from**: rune stones hidden in each layer (in strongholds, in ponds and ancient cities, in the
+  vents, in the Galleries' ruins), which burst open into runes that fly to you; runes that burst from the creatures you
+  kill underground; and librarians. Chests hold none, and gear found on mobs comes plain.
+- **They light up**: a weapon's active rune lays its own pattern of light over the blade, and a ready weapon flashes
+  from hilt to tip. And runes wake some of the caves' plants: glowbells ring and show creatures through the walls,
+  silver ferns unroll into curtains you can climb, frostberry vines burst into frost.
+
+## Players
+
+**Your body.** When you die you fall as a ragdoll and lie where you come to rest, as a body that keeps everything you
+carried, laid out as your inventory was, wearing your armour. It stays until it is looted and never despawns; after a
+while it is only bones, and once emptied it crumbles away. Sneak and right click to take everything back into the slots
+it came from. As you die the view pulls back to watch your body fall.
+
+**In third person** (you in F5, and everyone else), players move as bodies do: they lean into their walk and their
+turns, climb ladders hand over hand, take bites of food, land in a crouch, wave their arms in a long fall, and swing
+with the whole body.
+
+**Health comes back** once you have gone five seconds without being hurt, quickly, paid for in food; vanilla's slow
+healing from a full food bar is gone, so nothing heals you in the middle of a fight.
+
+## Chests
+
+Every chest in an ancient city and in the Galleries' ruins is a **stone chest** of polished deepslate, whose heavy lid
+slides back with a grind of stone on stone. Other structures' chests are stone chests of their own stone: blackstone in
+bastions, nether brick in fortresses, purpur in end cities, sandstone in desert pyramids and warm ocean ruins, and
+mossy stone brick, moss grown over the lid, in cold ocean ruins, jungle temples and dungeons. Eight blocks of the stone
+round a hollow make one.
+
+## The Nether
+
+The Nether's gravel is **nether gravel**, vanilla's gravel in netherrack's reds, so the lava sea's beaches stand out red
+from the rock round them. It falls and drops flint as gravel does, and a fire lit on it burns forever. It has a slab of
+its own, which Terrain Slabs lays on its steps. Create's layered stone bands stay out of the Nether.
+
+## With Esoterra: Core
+
+The two mods are made to go together. With Esoterra: Core installed:
+
+- the deep layers hold the richest ores, each drawn in the rock round it: gold quartz through the Wasteland,
+  chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, diamonds in kimberlite in the Deep Blue
+  Rift, and Core's own great ore bodies all through the layers, with ilmenite, for titanium, only in the
+  Galleries;
+- the Seep Beds' pools fill with crude oil;
+- the Nether's quartz runs in long veins of crimsite;
+- a Chimney Spider Spine used on an Argon Tube lights its whole line in the spider's colour.
+
+Without it, vanilla's ores stand in, the Seep Beds' pools stay dry and the Nether keeps vanilla's quartz.
 
 ## Requirements
 
 | What | Version |
 |---|---|
 | Minecraft | 1.20.1 |
-| Forge | 47.4.x (built against 47.4.28) |
+| Forge | 47.4.x |
 | Java | 17 |
-| Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
-| Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
-| mcremix | optional: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
+| Immersive Weathering | 1.20.1-2.0.5 or later, **required**: the cold caves grow its frosty ferns, frost and icicles |
+| Create | 6.0 or later, optional but recommended: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla's stand in without it |
+| Esoterra: Core | optional, and made to be played with it |
 
-**New worlds only.** The overworld is extended to y -784 when a world is created (to y -832 before 0.19.6, when the
-Deep Gardens grew shorter). Existing chunks are not regenerated, so a world made with an older version keeps its old
-layout where it was explored, and one made before 0.19.6 loses its rows below y -784. One made before 0.19.7 keeps
-its old crude oil where it was explored, so pools there may not meet the new ones at the edge of explored ground. In
-one made before 0.19.9, the den fissure, vent glow and throat vein blocks (and items) turn into vent beads. Since
-0.26.2 the old Deep Gardens' plants (wisteria, lantern pods, coral, ember vines, rose tendrils and the rest of Lantern
-Lake's and the Ember Gardens', which no world has grown since the vent field) are gone from the game: in a world made
-before 0.18.10 they are gone where they grew (those that grew under water leave their water), and from inventories.
-Since 0.28.8 the sage bush, grotto ivy and cinder chain are gone too (no world has grown the first two since 0.14.0, or
-hung the chain since 0.8.0), and so are the old Deep Gardens biomes' last features, which no world has run since the
-vent field: grotto ivy turns into Immersive Weathering's ivy on the same faces, block and item, and the sage bush and
-cinder chain go, from inventories too.
-With Terrain Slabs, one made before 0.28.4 keeps the dry half slabs that mod laid round the inside of each crude oil
-pool it explored.
-
-**Quark** (and Zeta, its library) works with the mod since 0.28.4. Zeta adds a feature to every biome, and with an
-older version it went in among the deep dark's vines and kept ways, so the game stopped with "Feature order cycle
-found" as soon as a world made new ground.
-
-**The Basalt Galleries are always 144 rows** (since 0.24.2). A settings file kept from an early build may still ask
-for 256 (`height` under `[world.basalt_galleries]`): that put the Galleries 112 rows deeper, with only rock between them
-and the Wasteland, so no way led down. The file is now put back to 144 on the next start; a world made with it ends at
-y -896 instead of -784, and its Galleries only join the Wasteland in a new world.
+**Works with** Tectonic, William Wythers' Overhauled Overworld, Lithostitched, Terrain Slabs and Sound Physics
+Remastered, which gives the frozen lakes their echoes. It is tuned for vanilla lighting, with enough glowing things in
+every biome to see by, and looks its best with Complementary Reimagined on Oculus. **Not with** Better Combat: both
+replace the same attack.
 
 ## Installing
 
-1. Put `explorationremix-<version>.jar` in the `mods` folder of the client and the server.
-2. Create a new world. The server log says `Deep world installed: overworld now spans y -784 to 319`.
-3. Settings are in `config/explorationremix-world.toml` (world shape, read when a server starts) and
-   `config/explorationremix-client.toml` (fog, particles and the Upper Caves' crickets, per player).
-4. If the server log ever shows `[Exploration Remix] The cave plan of layer ... threw`, the world kept generating: that
-   cell's caves were planned again with their layout moved, or left as rock round their landings. Please report the
-   line; it names the seed and the cell.
+1. Put `esoterra-depths-1.20.1-<version>.jar` in the `mods` folder of the client and the server, with Esoterra:
+   Core beside it.
+2. Make a **new world**. The deep layers only generate in a new world, which reaches down to y -784 instead of
+   vanilla's -64.
 
-## The world below
+## Settings
 
-| Layer | Y range | Refuge | Main biome | Hunting ground |
-|---|---|---|---|---|
-| Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Silver Fern Rift, Ivory Root Cavern | | |
-| Band 1 | -65 to -80 | | | |
-| Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
-| Band 2 | -273 to -288 | | | |
-| Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds | Vent Domes |
-| Band 3 | -481 to -496 | | | |
-| Wasteland | -497 to -640 | Ash Hollows | Wasteland | the whole layer (nothing hunts yet) |
-| Basalt Galleries | -641 to -784 | Obsidian Tubes | Basalt Galleries; also the Caldera, the Causeway and the Basalt Rifts | none: nothing lives there |
+- `config/esoterra_depths-world.toml`, for the world and the server: the layers' shape, the lava cycle's timing,
+  quakes and eruptions, the monster groups and how monsters fight (each with a switch that brings vanilla's back),
+  health coming back, players' bodies, and the nether gravel.
+- `config/esoterra_depths-client.toml`, for each player: fog and particles, the screen shake, the crickets, the
+  monsters' poses, the players' moves and how big they are, ragdolls and the death view, and blades through plants.
+- `serverconfig/esoterra_depths-runes.toml`, in each world: the runes' limits, and whether runes can hurt other
+  players.
 
-* **Bands** are 16 blocks of unbreakable band stone (none lies between the Wasteland and the Basalt Galleries: the
-  Wasteland's caves open into the Galleries' ceiling). Band 1's top and bottom edges wander up to three blocks either
-  way, so it shows as a dark layer with natural edges (0.27.4; from 0.14 to 0.27.3 it was diggable rock), and the
-  Mossback dens' rifts down into the Blue Reaches are the only ways through it. Band 2 has one **gate** per 600 by 600 block cell: a twisting
-  passage between two landing chambers. Band 3 has none since 0.30.2: the green deep vents' throats are the only ways
-  through it (see the Deep Gardens below).
-* Each layer is a **cave network**, planned per cell: chambers joined by tunnels, with loops, side branches and dead
-  ends, on storeys about 46 blocks apart, carrying on into the neighbouring cells. At least two ways leave every
-  landing (most have two or three), and you can walk from a layer's entry landing to its way down (in the last
-  layer, to the bedrock landing) without climbing. Storeys are also joined by **climbs**: shafts climbed in short
-  stages, with vines up one wall, so no fall is longer than 15 blocks. **Refuges** are bare, calm rooms with no
-  plants; the **hunting ground** is the most overgrown part of a layer (nothing hunts yet); everything else is the
-  layer's main biome.
-* **Rift Trophy** (0.28.9): the giant Skein of the Deep Blue Rift (one to a rift, gone for good once killed) drops one
-  of its long spines. Used on a wall with room above, the spine mounts there as a Rift Trophy: set in a piece of the
-  giant's pale shell, it rises two blocks in a sabre's curve, its tip glowing pale blue (light 7). It falls if its wall
-  goes, and breaking either half gives the spine back.
-* **Plated armor** (0.29.0): any piece of armor, other mods' too, takes one **Mossback Hide** or one **Skein Plate** at
-  a smithing table, with no template, and keeps its strength, enchantments and runes. The plating is drawn over the
-  piece: Mossback Hide is torn, scaly hide over the back, shoulders, hood, thighs and ankles, with fern fronds on the
-  back, shoulders, crown and thighs and markings that glow green, faint while you stand still and full while you move;
-  Skein Plate is overlapping cobalt plates with light blue rims down the back, over the shoulders, the back of the head
-  and the shins. A plated piece's icon shows its plating too, drawn for each kind of piece (0.29.8: Mossback Hide as
-  mossy hide over a helmet's crown, a chestplate's shoulders, the waist and sides of leggings and the tops of boots;
-  Skein Plate as plates with light blue rims in the same places, and across the chest and the shins), and its tooltip
-  names it. With all four pieces plated from one creature, those creatures leave you be: Mossbacks (their den guards
-  let you through) for Mossback Hide; Skeins, the giant Skein too, for Skein Plate. Mixed plating calms neither. One
-  you strike fights back until it loses you: out of its sight for 10 seconds, or 48 blocks off. A grindstone takes the
-  plating off, with nothing back and the enchantments kept. The Mossback Hide and the Skein Plate themselves were
-  redrawn in 0.29.8: a whole pelt laid flat, and an oval cobalt scute with its light blue rim.
-* **Coloured spines** (0.29.1): a Chimney Spider's spines keep its colour, the neon of its vent (magenta, violet,
-  lime or light blue), in their rings and their tooltip. With Progression Remix, a spine used on an Argon Tube lights
-  its whole joined line in that colour (from Progression Remix 0.69.3). Spines from before keep their old look and
-  colour nothing.
-* **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
-  top are low flats with flat, knee-deep pools of crude oil (with mcremix) sunk into the low ground, stepping down
-  slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.4, no slab is laid in the oil,
-  so each pool stays full to its rim); the **Chimney Halls** below are
-  dark halls under black dripstone, reaching the bottom in places; the **Vent Domes** at the bottom are cave-like
-  domes round hollow blackstone vents, crowned and streaked with glowing vent beads, each vent's chamber sunk a few
-  blocks into the cave floor as a bowl with beads running down its inside walls. About a third of the rock is black
-  dripstone, with pointed black dripstone under its cones; neon glow mats, thinning out in a scattered edge, and glow
-  caps light the floors. About half the deep vents, the ones beaded with green, lead down (0.30.2): spread out, about
-  one every 380 blocks, each one's throat winds down through band 3 into one of the Wasteland's top tunnels, and where
-  its spiral meets none it runs on in a winding tunnel of its own until it does. They are the only ways down from the
-  Deep Gardens, and walkable both ways, a block's step at a time. Their mouths in the Wasteland are left dark, so
-  finding the way back up is part of the challenge. The other deep vents stand as plain live vents.
-* **Wasteland** (0.5): the old Basalt Galleries' look in a tighter network made for close encounters. Winding tunnels
-  about 5 wide and 6 to 8 tall bend every 14 blocks or so and run at most 36 blocks from door to door between caves 15
-  to 30 across, small fork rooms where three ways meet, a few short galleries and a great hall with an arch, on four
-  storeys 25 apart joined by staged climbs. There are no dead ends: every room has at least two ways out. Its refuge,
-  the **Ash Hollows**, is two pale, bare domed rooms per cell, each cut into a quiet tunnel. Their rock is tuff and smooth
-  basalt (no calcite or dripstone since 0.29.9), with patches of dead coral on the floors like the bones of an old reef:
-  beds of coral blocks four to nine across, two or three kinds in clumps, a few lumps a block high (never on a walking
-  line), coral creeping a few blocks up the walls they meet, and dead coral sprigs and fans on and around them. Past
-  each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches.
-  **Heliozoa** (0.23.7; called Ember Urchins until 0.25.2) walk its tunnels, about one to every hundred blocks of
-  them: each a black ball of cooled crust a block and a quarter across, glowing orange in its cracks, held up in the
-  middle of the tunnel on thirty long springy spines braced on the walls, the floor and the roof, so that it fills the
-  way from wall to wall. It creeps along at a quarter of a walk, a spine or two stepping at a time, crosses caves on
-  its lower spines and wades lava, and casts a dim light round it, so its black spines show against the rock from down
-  the tunnel. Its spines turn towards you and its embers flare hot as you come near; touching one pricks (about two
-  hearts on Normal, none on Peaceful), sets you burning and shoves you back, and a sword blow pricks the one who
-  struck it. Since 0.24.3 it chases: see it within sixteen blocks, or hurt it from anywhere near, and it flares with a
-  hiss and after half a second scuttles after you at a player's walk, its needles rattling, round bends and up and
-  down between storeys, pressing in to prick and shove you on whenever it catches you. Walking keeps it where it is
-  behind you; a sprint, ducking out of its sight for five seconds, or getting 32 blocks off makes it give up and creep
-  on its way again, and it will not follow you into the Ash Hollows. It never chases in Peaceful. Forty hearts behind
-  armor make it a long fight, so the way past one is to slip by, go round by another tunnel, or run. It drops a few of
-  its ember-tipped spines (Heliozoa Spines), which burn in a furnace as long as a blaze rod.
-* **Basalt Galleries** (0.5; halls since 0.20.4): the biggest caves in the game, domed halls about 80 to 130 blocks
-  across and up to about 90 tall, each its own cave behind ragged basalt walls that break here and there, and every
-  hall opens into each of its neighbours through a doorway; their floors are a landscape of ledges and low ground round
-  lava lakes. The **Caldera**, a crater of magma round a lava lake with the vents where eruptions will start, and the
-  **Causeway**, a field of basalt columns over the lava with a path across their tops, are each one greater hall; the
-  **Basalt Rifts** are rifts of basalt and smooth basalt banded with thin flows of scorchia over a lava river, with
-  natural bridges; two **Obsidian Tubes** hubs per cell. The rock is basalt and smooth basalt, with a column of scorchia
-  now and then, and no gold (since 0.25.9: no gold quartz in the walls, no gilded blackstone where the Wasteland's look
-  reaches down into the Galleries' top rows, and a last pass in each chunk sets any gold ore in the layer's rows back to
-  the rock it was drawn in, so Minecraft Remix's deep gold quartz veins stop at the Wasteland's floor). The Wasteland
-  lets out into the halls about every 120 blocks: a crater in its lowest tunnels opens into a hall's vault, and a ramp
-  winds down from it to the hall's floor (the walls give way round the holes and the ramps, so a ramp that meets one
-  comes down through a gap in it). Walkable arches and bridges cross the halls, and flights of stairs lead from the
-  bedrock landing up to the halls and from the entry landing down to them; there are no climbs.
-  **High ground** (0.22.4): most of a hall's walkable ground lies 20 to 40 blocks over its floor, on tablelands with
-  cliff edges, ledges along the walls and rock bridges between them, so you often walk high over the lava's lakes. The
-  ramps from the Wasteland come down onto the tops; one that would end over a chasm runs on as a level bridge to solid
-  ground.
-  **Ruins** (0.22.4): about every 400 blocks a half-fallen cluster stands on the high ground (the lava's flood covers it too):
-  a broken tower, a pillared hall, a stepped shrine or a great gate in the middle, and six or seven small ruins round it
-  (wall pieces, column stubs and fallen columns, huts' footings, small arches, lava braziers, wells, stair stubs). They
-  are built of dark deepslate: bricks, tiles, polished and chiseled deepslate, basalt pillars (the `stone` of the
-  `basalt_galleries/ruins` feature can pick Create's blue asurine, calcite or stone instead). The middle and up to
-  three huts round it each hold a chest of loot (a stone chest since 0.30.0), and two or three blocks of a cluster's walls are rune stones that give
-  its runes when broken (0.23.1; until 0.24.5 the middle's chest held a rune as well). The terrain reset rebuilds a
-  broken ruin, its chests empty.
-  Nothing lives here: no plants and no mobs. Light comes from lava you can see: a few big lava falls, chains of shallow
-  lava pools winding along the halls' low floors, magma, and the lava in the ruins' channels and braziers. (Until 0.22.4
-  an unseen glow block, `explorationremix:glow`, lit the walls too; an old world's glow turns to air.)
-  **Ember crust** (0.22.9) lights the rest: basalt, or smooth basalt, crazed with fine cracks, a few of them still
-  glowing lava orange (0.24.1), the stone round it up close. Lit cracks run down the joints between the columns of the walls and the high ground's cliffs,
-  small webs of cooling cracks lie across the tops about every ten blocks, and cracks run over the vaults, in the halls,
-  the Caldera, the Causeway and the Basalt Rifts (never under the lava's old tide mark 40 blocks over its table, nor on
-  the clusters hanging from the vaults). Each
-  gives light 13; together they light about two thirds of the high ground, with dark stretches between. Mined with a
-  pickaxe it drops itself, a light block that looks like basalt.
-* **Blue Reaches** keep 0.2.0's sizes: the Deep Blue Rift, up to 160 blocks deep, with its ledge path, natural bridges
-  and the Sapphire Geodes beside it (lined with sapphire whose budding patches grow clusters as amethyst's do); the
-  deep dark's caverns on two tiers, with an ancient city in about one cell in seven. The network's rooms and tunnels
-  join them.
-  The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
-* **Stone chests** (0.30.0): every chest of an ancient city (its ice box's and the golden apple's in its heart too) and
-  of the Galleries' ruins is a stone chest, carved from polished deepslate with a small arch on its front, holding the
-  loot it always held. Its heavy lid slides back over the box as it opens, slower than a wooden lid (16 ticks to its
-  10), its pace catching as stone drags on stone, and grinds home again with a thud; since it slides, a block over it
-  never keeps it shut. Eight polished deepslate round a hollow make one and a pickaxe takes it back; two side by side
-  join into a large stone chest with one long lid, as wooden ones do. Hoppers, comparators and the sneak that keeps
-  two apart work as on a wooden chest.
-  Other structures' chests are stone chests of their own stone (0.34.8): a bastion's are blackstone chests (polished
-  blackstone bricks, a piglin's snout carved proud on the front), a Nether fortress's nether brick chests (chiseled
-  nether bricks' square sunk in the front), an end city's purpur chests, its ship's too (purpur blocks, a pillar's top
-  for a lid and an end rod's tip for its pull), a desert pyramid's sandstone chests (cut sandstone with chiseled
-  sandstone's face), and an ocean ruin's the chest of its stone: sandstone in a warm ruin, and in a cold one a mossy
-  stone brick chest, moss grown over its lid and down its box (0.35.4). A jungle temple's chests and a dungeon's are
-  mossy stone brick chests too (0.36.3). Each
-  works as the stone chest does, its grind a little lower in the dark stones and higher in the light, and is as hard as
-  its stone; eight polished blackstone, nether bricks, purpur blocks, cut sandstone or mossy stone bricks round a
-  hollow make one. Piglins
-  guard every stone chest as they guard wooden ones. Only the chests a structure itself places turn: a ruined portal's
-  chest beside one stays wooden. `/remix chests` lists the chests round you and `/remix chests tp <kind>` stands you
-  before one.
-* Each layer has a flat water table (lava in the Wasteland, at y -630, and in the Basalt Galleries, at y -774), with
-  lakes perched above it. The server log lists every layer's rows and table when it starts.
-* **The Basalt Galleries' lava cycle:** every 20 minutes the lava floods the whole lower Galleries and falls again,
-  on one clock for everyone on the server: 12.75 calm minutes, a 3-minute build-up, a 3-minute rise, a minute at full
-  under heavy smoke and a 15-second fall back to its table. The build-up is the warning: big quakes that come closer
-  and closer together, a minute apart at first and each gap two thirds of the last, growing from half strength to
-  full, until the ground shakes nonstop ten seconds before the lava starts to climb. The ground goes on shaking through
-  the whole rise, rolling at about half a big quake with a surge every 5 to 10 seconds, rock falling from the ceilings
-  round the players and blocks they placed toppling at each surge. The lava rises in one go as a smooth plane, 127
-  blocks from its table to a block under the lips of the ways up into the Wasteland (it gathers speed over its first
-  18 seconds, climbs at about 0.8 blocks a second and slows into the brim over its last 18), so everything in the
-  lower Galleries goes under, the high ground and the ruins too: when the quakes start coming closer together, make for
-  a ramp up into the Wasteland (they come down into the halls about every 120 blocks, and the crater floors round them
-  stay dry). There is no timer on screen. The lava is a plane, not blocks: it places and takes nothing, and whatever
-  stands under its surface is in lava as in vanilla lava (set alight, slowed, items burning; the fire-proof are safe).
-  The Caldera's vents stop erupting once the lava covers them. The shake can be turned off (`screenShake` in
-  `explorationremix-client.toml`). While the lava stands full, the **terrain reset** puts everything changed in the
-  Galleries since the last one (blocks broken or placed, lava let flow) back as it was generated, round the players in
-  or near them (up to 48 blocks into the Wasteland; mined ores come back as plain rock; containers break and drop their
-  contents once the lava is down); `/remix reset` tells where it is, `/remix reset now` runs it at once. In the calm,
-  **quakes** come every 3 to 7 minutes, with light tremors between them, none in the minute before the build-up:
-  blocks players placed fall unless natural rock is at most two blocks under them (so pillars and bridges come down,
-  steps and low walls stay), and in a big quake basalt comes loose from the ceilings round the players there, grit and
-  a crack first. **Eruptions** in the Caldera throw up a fountain of lava and lava bombs that blow craters in the rock,
-  every few minutes and more often while the lava rises. What quakes and eruptions break goes back with the terrain
-  reset; their sections of `explorationremix-world.toml` tune them (the cycle's phases are `calmTime`, `buildUpTime`,
-  `riseTime`, `fullTime` and `fallTime` in minutes, under `lavaCycle`), and `/remix quake now` and `/remix erupt now`
-  set one off (`/remix quake now rise` the nonstop quake of the rise).
-* **Upper caves** are the pack's own (Tectonic's and Immersive Weathering's caves stay as they are), with entrances
-  into them from the surface and more plants. The deep dark and its ancient cities moved down into the Blue Reaches;
-  where the pack put the deep dark above the first band, its ordinary caves are back.
-  * **Root Vaults** under forests, jungles, taigas, swamps and cherry groves: clusters of 2 to 5 chambers of mixed
-    sizes (small, medium, large) close together, roofed 4 to 6 blocks under the ground, where the trees above push
-    their roots (in their own wood: oak, birch, spruce, jungle, dark oak, cherry or mangrove) through the ceilings.
-    Three looks: root halls with a stream and terraced walls, teal grottos around a pool, and ravines open to the
-    sky; halls and grottos can have a skylight. Each cluster has one or two mouths up to the surface, descents into
-    the pack's caves (most into a plant cave), passages between its chambers and links to the next cluster; every
-    chamber has at least two ways out. Under jungles and mangrove swamps the teal grottos and ravines are veridium,
-    and where a descent opens into a lush cave the veridium runs on into it; elsewhere they are grey stone with pale
-    limestone ledges, and the ravines limestone cliffs. Under snowy forests a whole cluster is **frozen**: round its
-    mouths, ravines and skylights deep snow and drifts, ice over the water, packed ice in the walls, Immersive
-    Weathering's icicles in clusters, hoarfrost in big patches and giant icicles; further in it thaws to blue frost
-    moss and limestone, and only deep inside grow frosty ferns, frost asters, snowbells and frostberry vines.
-    Their tunnels keep off the sea (0.32.3): over the last 70 or so blocks before an ocean or a beach they thin out,
-    bending round in loops and coming back (none nearer than about 20 blocks), so none runs on bare under the sea
-    floor any more and none ends blind at a coast; they still pass under rivers. `keepOffSeas` (under `upperCaves` in
-    `explorationremix-world.toml`) turns it off.
-  * **Sinkholes** under plains, meadows and savannas: a pit open to the sky over a pool, undercut below its rim, with
-    a talus slope down one side; grass, flowers and trailing grass in the daylight, lily pads and sugar cane by the
-    pool. Under snowy plains they are snowed in.
-  * **Oasis hollows** under deserts (sandstone near the top, then ochrum in big blobs, as the jungles' Root Vaults have
-    veridium, since 0.33.1) and badlands (red sandstone and terracotta): a domed hollow round a turquoise pool under
-    a skylight, with fan palms, oasis grass, glowing dune lilies and sand (or ochre dust) trickling from the ceiling.
-  * **Gold** (0.28.7): the only gold above the first band is **Native Gold**, vanilla's gold ore under that name (the
-    deepslate one is Deepslate Native Gold), in the badlands: about one badlands chunk in three holds a cluster of 3
-    to 6, in the stone (or its granite, diorite and andesite) from y 32 up to the ground, always starting in a wall,
-    floor or roof that shows it (a cave, a river tunnel, a canyon side). It drops raw gold, as vanilla's does. With
-    Minecraft Remix, its gold quartz veins are taken out from the first band's bottom up to the sky, the badlands'
-    mesas too, so gold quartz is an ore of the deep layers. Ground made before 0.28.7 keeps the gold it had.
-  * **Plant caves** are much more common: about half of the pack's ordinary caves grow plants, and nine in ten of
-    those 25 to 65 blocks under the ground, so a way down crosses one almost anywhere, but none grows in Tectonic's
-    underground rivers (0.34.9). Under cold ground they are the
-    **Frost Fern Grotto**: blue frost moss, Immersive Weathering's frosty ferns, snowbells and frostberry vines, its
-    frost over the rock and its icy caves' icicle clusters on the ceilings, with rime glowing on the walls.
-  * On the snowy surface Immersive Weathering's frost gives way to the mod's hoarfrost, in bigger patches on cliffs,
-    banks and overhangs.
-  * **Frozen lakes and falls** (0.27.7): in the cold caves (the Frost Fern Grotto, the frozen Root Vaults and the
-    sinkholes under snowy ground) every lake and pool has a sheet of clear ice over it that you can walk on, with the
-    water left under it (white packed ice in patches along the shore); a torch melts a hole, as in vanilla. Every
-    spring, waterfall and spill is frozen where its water would have run: down the wall, over the ledges of a cascade
-    and out over the floor into the next pool, in waterfall ice, a clear ice streaked with the water's run that never
-    melts and leaves no water when broken (silk touch gives ice). White rime bulges over a frozen fall, thicker toward
-    its foot, icicles hang from its lip and the rime, and an ice cone builds up where it lands. A frozen fall never
-    shuts a passage its water left open: in a narrow tunnel the ice stops above head height.
-  * **Fewer dead ends:** where one of the pack's caves ends blindly, a short tunnel (6 to 24 blocks, never steeper
-    than a walkable slope) joins it to another cave nearby, so most ways through the caves loop.
-  * **Tectonic's underground rivers** (0.30.3) keep their water whole: under a river's water line the mod's caves (the
-    Root Vaults, sinkholes, rifts and halls grown from noise) end about 4 blocks short of it, so no dry tube runs
-    through the water and none of it turns to stone; over the water line they open into the river's air, so a tunnel
-    can come out onto a river at the water's edge or high in its wall, and a thin floor over a river falls away into
-    it. No pool, spring, root, icicle or biome of the mod's caves reaches into a river, and a tunnel joining a dead
-    end can come out onto a river over its water. `keepOffRivers` (under `upperCaves` in `explorationremix-world.toml`)
-    turns it off. Since 0.34.9 the rivers are no plant caves either: a river and a few blocks round it keep the biome
-    of the ground over them, as Tectonic made them, and the pack's own lush caves there take it too
-    (`plantCavesInRivers`, under `upperCaves`, lets the plant caves grow in them again, as from 0.30.3 to 0.34.8).
-  * **No lava** above the old floor: lava springs, lava lakes and Tectonic's lava tunnels hold water instead.
-  * **Mossback dens** lie on the old floor at y -64, each with a ramp up into the pack's caves and a ferny rift down
-    through band 1 into the Blue Reaches. From behind each den a crack of the Silver Fern Rift's kind runs on to the
-    nearest Silver Fern Rift (0.27.4, with the Upper Caves from noise), most 60 to 130 blocks long, its floor climbing
-    in one-block steps to the rift's, so walking a rift can bring you to a den and the way down.
-  * The Silver Fern Rift and the Ivory Root Cavern are set pieces 40 to 60 blocks across, carved into the pack's caves
-    between y -64 and about y 0, never under an ocean or river. Strongholds and mineshafts stay above y -56 so the End
-    stays reachable.
-  * The Ivory Root Cavern's halls (0.33.6) stand 13 to 32 blocks high. Their terraces are cream limestone with white
-    calcite along their edges and round the pools, as rimstone lies, and step down into lakes up to three blocks deep
-    in their low parts, clear light blue under a cool grey haze; now and then a waterfall pours from a notch in the
-    ceiling into a lake's deep middle. Slender stalactites taper to white points in groves, some over a stalagmite, and
-    the walls are soft wavy layers of cream limestone with thin white partings and grey stone low down (the surface's
-    granite, diorite and dirt blobs stay out of them, and the hall's own biome runs a cell past its edge, so no wall
-    keeps the pack's lush cave rock, clay or vines). The floors have patches of moss on them; about half of each
-    patch is bare Create limestone in rounded pieces a few blocks across (0.24.6), and moss carpets grow only on the
-    moss.
-  * Jellyfish caps (0.31.0) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
-    across, domed on top and thin at the rim, glowing white-gold underneath, with fine glowing strands (Jellyfish
-    Strands: threads with droplets of light) 2 to 8 blocks long hanging from them, longest in the middle, never down to
-    the floor, and a spore drifting down now and then. A cap lights the hall round it (light 13), one every 12 blocks of wall or so, and it bounces whatever lands on
-    it, as a slime block does (sneak to land on it).
-  * **Mossbacks** (0.6; faster and sharper-eyed since 0.26.8): big mossy lizards about three blocks long, too wide
-    for a one-block crack, that walk the floors, walls and ceilings of the green caves and live in families at the den
-    gates down to the Blue Reaches. A roaming one walks about 2.6 blocks a second and now and then settles still and dim
-    among the plants to wait. It sees 24 blocks ahead and to its sides (it is blind only behind it) and notices you
-    within 6 blocks whichever way it faces, never through rock; sneaking, you are seen only 12 blocks off and can creep
-    up behind it, but sneaking won't shake one already after you. Spotting you it hisses, then for three seconds rushes
-    you faster than you can sprint (6.4 blocks a second) and after that runs just under a sprint (5.4), gaining at every
-    climb and turn; it rears for half a second before each lunge, clamps on and shakes you (about nine hearts over a
-    full hold unarmoured, five in iron) until you hit it hard enough, and gives up about 20 seconds after losing you.
-  * **Cave Bats** (0.25.3; vanilla's own bats since 0.25.6): colonies of 20 to 40 bats, each drawn as vanilla's bat
-    (its blocky head with the two pale eyes, its big ears, its body and wings, cut from vanilla's own bat texture) and
-    its size, hang packed together, head down with their wings wrapped round them and their faces looking out upside
-    down, from high ceilings all through the Upper Caves, over at least five blocks of open air, never near a Mossback
-    den, one or two to a big cave. They are the only bats in the world: since 0.30.7 vanilla's lone bats come out
-    nowhere, in no layer or dimension (the Upper Caves lost them in 0.25.6, the deep layers kept them until then),
-    nothing makes one (no structure, spawner or event, and since 0.32.0 no spawn egg or command either: `/summon
-    minecraft:bat` says so, and the bat spawn egg is gone from the creative menu), and every one from before, named or
-    not, is gone as its part of the world loads. A Mossback on the move startles a colony from 16
-    blocks off across the floor, however high the roost (20 while it runs; one lying still goes unseen; 12 and 16
-    before 0.26.8, when Mossbacks were slower), about six seconds before a roaming one gets there: the bats
-    nearest it let go first and the rest follow in a wave, and the colony streams away from it in a long, weaving
-    ribbon, 20 to 40 blocks from its roost (where rock stands behind the roost, out along the wall and down the nearest
-    passage, never back past the lizard), with a rush of wings heard 40 blocks off; there it circles a few seconds and
-    hangs up again from another ceiling, and once the Mossback has gone it flies home the way it came. A player only
-    startles a colony up close (4 blocks, 2 sneaking, 6 sprinting), so a colony bursting off the rock further from you
-    than that means something else is coming. Hanging, a colony chitters softly now and then when you are within 12
-    blocks, in spectator mode too (0.36.4; from 0.30.5 it gave vanilla's bat squeak instead), a bat now and then stretches a wing
-    or loops out under the roost and back, and a swing at one bursts it apart at once.
-    In caves made before 0.25.3 colonies come now and then while you explore, always out of sight.
-    Nights out (0.25.7): a colony whose roost lies within 64 blocks of cave from a way out to the sky lets go at dusk,
-    one bat after another, and pours along that way as a long ribbon, out of the cave's mouth and up across the evening
-    sky (clear of the hillside and the trees), where its bats spread out each its own way; by morning they gather in
-    from across the sky, stream back in through the mouth and hang at home again, so a stream of bats at dusk or dawn
-    shows you a way in. Where no player is near to see it go or come, a colony is simply out, or home. A Mossback lying
-    still in the plants by a stream's way may snap a bat out of it as it goes by (half the time it tries, once a pass):
-    its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
-    from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
-    short grows back by one a day to the size it was.
-    Never stuck outside (0.34.4): out of its cave a colony only ever flies its night out. It hangs, and makes its home,
-    only under a cave's ceiling deep in the hill (never an overhang, a tree or a roof out on the land); a fright keeps
-    it in the cave; its flight over out in the open, it flies straight home (or is out for the night at its time), and
-    lost out there it goes off across the sky and is home once nobody would see it come. Loaded in the air (the game
-    left mid-flight) it is home at once, and it never flies on into the world past every player's simulation distance,
-    where it froze in the sky with its bats milling. A colony an older build left with a home out in the open moves to
-    a cave near by while nobody is near (none within 48 blocks: it leaves).
-* **Looks:** new plants and crystals (white glow flowers, lantern fungi and roots, glowing jellyfish caps, silver ferns (placed on the side of a block they hang down it, as in the Silver Fern Rift), sapphire crystals and
-  amber shards (vanilla's amethyst, recoloured as the game loads it),
-  blue glow mushrooms and vines), glow berries thick in the upper caves, lava falls and magma in the Wasteland and the
-  Basalt Galleries, each biome's own fog, water colour, particles and ambient sound, steam over hot pools,
-  embers over lava, and pollen in daylight shafts. Tuned for vanilla lighting without shaders: every biome carries
-  enough glowing things to see by. While the camera is under the old world floor (y -64) the clouds are moved far
-  above it, so no clouds (a shader pack's included) show past the edge of the drawn world in the deep caves.
-* **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
-  far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
-  underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
-  and starting again once you have passed; now and then water drips somewhere in the cave, a soft plop (0.31.9; a splash in
-  0.31.2, and until then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
-  draft. The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
-  low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
-  `nearCrickets` in `explorationremix-client.toml` say where the crickets sing. 0.28.1 took out the live vents' hiss up
-  close and the frozen caves' ice ticks heard everywhere in them. It took out the near crickets too, taken for the bird
-  chirps, and 0.30.5 the bat roosts' chitter (a hanging colony squeaked as vanilla bats do instead); the chirps were
-  the drips, so the near crickets sing again and the roosts chitter again (0.36.4). The Blue Reaches' drips echoing off far walls are splashes
-  too since 0.31.2.
-* **Lake ice** (0.28.1): over any frozen lake, river or sea, in the cold caves or under the sky, the ice talks. Standing
-  on it, or up to three blocks over it, you hear it crack now and then a few blocks off, twice as often while you walk
-  or run on it, and under you, deeper, when you drop onto it; every minute or so it sings somewhere far out across the
-  lake, a long falling whistle and its echoes off the far shores. A frozen puddle stays still: it takes ten blocks of ice
-  over water round you to make a lake. The sounds are dry and play on the blocks channel, set just over the ice, so
-  Sound Physics gives a cave lake its echo and leaves one under the sky open.
+Settings from Exploration Remix, this mod's old name, carry over on the first start.
 
-## The Nether
+## For operators and pack makers
 
-* **Quartz veins** (0.33.3; Progression Remix's since 0.36.2): the Nether's quartz in long winding veins of Create's
-  crimsite through the netherrack was this mod's from 0.33.3 to 0.36.1. Since 0.36.2 Progression Remix (0.91.0 on)
-  draws the veins, in the same places, with its crimsite nether quartz ore as their ore and a thin fringe of vanilla's
-  nether quartz ore round them, and takes vanilla's scattered quartz out; this mod draws none and leaves the scattered
-  quartz alone, so without Progression Remix the Nether has vanilla's quartz. Create's layered stone bands stay out of
-  the Nether (since 0.33.9); `createBands` under `nether` in `explorationremix-world.toml` brings them back.
-* **Nether gravel** (0.34.6): the Nether's gravel is nether gravel, vanilla's gravel in netherrack's reds. The game
-  recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel; since 0.36.1
-  its reds are a shade lighter than netherrack's (an average of #6D2F2F to netherrack's #622626), so the beaches stand
-  out from the rock round them. It falls like gravel and sounds like gravel; a fire lit on it burns forever as on
-  netherrack (in every dimension); it is dug with a shovel and drops flint one time in ten, more with Fortune, as gravel
-  does (itself to Silk Touch); and it is in the `forge:gravel` tags, for other mods' recipes that take any gravel. All
-  the gravel the Nether makes is nether gravel instead, in the numbers and places it always had: the beaches by the
-  lava sea, the patches under basalt deltas and soul sand valleys, the blobs through the netherrack (in the same
-  shapes), Amplified Nether's and any other mod's, and the gravel round lava springs. Only new ground changes: chunks
-  made before keep their gravel, and gravel a player places stays gravel. The biomes are the tag
-  `explorationremix:nether_gravel` (every Nether biome); `gravel` under `nether` in `explorationremix-world.toml` turns
-  it off.
-* **Nether gravel slab** (0.36.1): half a block of nether gravel that falls as gravel falls (a top slab lands as a
-  bottom one) and burns forever as the block does (a fire on a double or top slab never goes out); three nether gravel
-  in a row make six. Terrain Slabs lays it on nether gravel's steps as it lays its gravel slab on gravel's: on the
-  beaches' steps, under nether gravel ceilings, and on the blobs where it turns the netherrack slabs beside an ore of
-  nether gravel, so no grey gravel slab and no netherrack slab lies on the red gravel. With Terrain Slabs installed it
-  is that mod's own falling slab made of nether gravel, so everything it does with its gravel slab it does with this
-  one: a laid slab drops as nether gravel does (flint now and then), a falling block that lands on a laid slab fills it
-  out into a block, lava flowing in washes a laid slab out. A slab a player made drops itself, two from a double slab
-  (Terrain Slabs' gravel slab drops nothing then without Silk Touch). Without Terrain Slabs it is the mod's own slab,
-  which falls, lands and drops the same way and is never laid.
+`/depths` holds the operators' commands for looking round a test world: where you are, a teleport to the top of each
+layer, its gate, the nearest deep vent or a biome, the lava cycle and the creatures. Every system's numbers, every
+setting and every command are in the **[full reference](docs/REFERENCE.md)**.
 
-## Hostile mobs in groups
+**Building from source.** `./gradlew build` puts the jar in `build/libs`. The data, models, textures and language
+files are generated: `python3 tools/gen_data.py` writes them all from `tools/*.py`, so edit the Python, not the JSON;
+the `tools/synth_*.py` scripts make the sounds.
 
-Vanilla's hostile mobs come out in groups of their own kind, each kind in its own home, in place of vanilla's scattered
-spawns in the overworld:
+## License
 
-* **Woods and savannas** (forests, taigas, jungles, swamps, savannas, cherry groves, wooded badlands; under trees, not
-  in their open patches): zombie groups and skeleton groups, about half each, never the two together. Each zombie
-  and each skeleton wears one of four looks of its own (see below).
-* **Dark oak forests:** spider packs (a few cave spiders among them where the biome has them) and witch covens of two.
-* **The green Upper Caves** (lush caves, Rootvaults and frozen Rootvaults, Silver Fern Rifts, the Frost Fern Grotto):
-  creepers and slimes, in groups of their own kind.
-* **Deserts:** husks. **Snowy land:** strays. **Rivers and the sea:** drowned.
-* **Everywhere else** (plains, meadows, peaks, ordinary caves, the deep layers): nothing but a lone enderman now and
-  then, at most one near you and often none. Biomes with no monsters at all (mushroom fields, the deep dark, the
-  Basalt Galleries) stay empty.
-
-A group is 3 to 5 (a witch coven 2) and comes out 24 to 80 blocks from you, only where it is dark enough, as vanilla's
-monsters do; two groups of each home are kept round you and a third comes now and then. A group roams together (a
-member that strays more than 8 blocks from its leader walks back), fights together (when one turns on you, the others
-within 24 blocks come too) and despawns together. Grouped monsters never hurt or turn on one another (a skeleton's
-arrow does not hurt a zombie in its way), though a creeper's blast still hurts everything round it; a slime comes out
-no bigger than its spot has room for. Spawners, the structures' own spawns (witch huts, ocean monuments,
-pillager outposts), patrols, phantoms, village sieges, the Nether and the End are untouched. Sizes, counts, the
-enderman's chance and how wooded the woods must be are in `explorationremix-world.toml` (`[mobGroups]`, read while the
-server runs; `enabled = false` brings vanilla's own spawning back).
-
-**Their looks.** Every zombie and every skeleton wears one of four looks of its own, picked by the mob (the same each
-time you meet it), so a group is a mix of them; vanilla's are retired. The zombies are people the woods took, in faded,
-torn clothes: a woodcutter in a checked flannel shirt and a knitted cap, sleeves rolled, one torn off over a bite; a
-miner in a dented steel helmet with a dead lamp and a long sooty coat; a hunter in a dusk-blue hood and cloak, a quiver
-on the back and cloth wound round the forearms and shins; a farmer in denim overalls and a flat cap, one boot lost. The
-skeletons are weathered by the woods: sun-bleached chalk-white; grey-green, moss over the crown and the shoulders and
-creeping up from the feet, a sprig in one eye; old and cracked, a hole knocked in the skull, teeth and a rib gone, rags
-knotted round the hips; and charred dark by a fire, ash on the crown and the shoulders. Hoods, coats, moss and rags stand
-a little off the body, as a player's outer skin layer does. Husks, strays, drowned and wither skeletons keep vanilla's.
-
-## How hostile mobs fight
-
-Vanilla's hostile mobs of the overworld (zombies, husks, zombie villagers and drowned; skeletons and strays; spiders and
-cave spiders; creepers; endermen; witches; slimes; pillagers and vindicators) fight harder, and show each blow before
-it lands (0.23.8). They have a quarter more health and hit half again as hard (a zombie has 25 health and slams for 4.5
-on Normal); vindicators, pillagers, witches and creepers keep their damage. Every blow winds up first, about half a
-second, with the mob's own voice, a rush of air, a glint at its eyes and a pose of its body, so it can be parried,
-blocked, stepped out of or stopped by a strong attack, as the cave hunters' blows can; a blow that misses leaves the mob
-open for longer than one that lands. No more than two mobs wind up at one player at a time: the rest circle, the first
-behind the player and the next on the flanks, and step in as a turn comes free.
-
-Each kind has a move of its own:
-
-* **Zombies** raise both arms over their head and slam them down with a lurch of about two blocks; a slam that misses
-  drives their fists into the ground.
-* **Skeletons** aim where a running player will be, creak and glint on the last of every draw (time to raise a guard and
-  turn the arrow back), back off from a player who comes near and kick away one who reaches them. Without a bow they
-  swipe. They shoot by turns: two at a time draw on one player (strays too), each keeping its turn until it could draw
-  again, while the rest keep their distance and wait in the order they came.
-* **Spiders** crouch with their front legs up and pounce from 2.4 to 5 blocks away, and let go onto a player below a
-  ledge or a wall they cling to; cave spiders do it quicker.
-* **Creepers** crouch and shudder as they swell, and once lit run down the last blocks, so backing off at a walk no
-  longer saves you.
-* **Endermen** blink behind a player 4 to 16 blocks away, with a sound, and wind up an overhead claw a little later than
-  usual: time to turn round.
-* **Witches** wind up each throw and keep their distance; a bottle parried flies back at the witch.
-* **Slimes** squash before each hop, and hurt only in a landing slam that throws you, never by touch.
-* **Vindicators** chop overhead with the axe, slowly; **pillagers** show each bolt before it goes.
-
-Their bodies move as bodies do (0.29.3). A blow bends them at the hips with their feet kept on the ground, each part
-follows the one it hangs from a moment late and settles with a little give, a move broken off eases out instead of
-jumping back to rest, and their feet stay on the ground as they walk. A hit rocks them away from where it came from and
-they wobble back; while they reel they stand on their feet with their arms hanging. Standing, they breathe and shift
-their weight now and then. Since 0.31.8 each wind-up's pose is a little smaller, three quarters of what it was, while
-its sound, its glint and the blow itself are unchanged. Each zombie shambles its own way, the same in every game (it comes from the zombie's id): a
-limp on one leg, a lurch bent over its feet, a foot that drags or a steady walk, with its head tilted and its arms held
-unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own creatures are untouched. The kinds, the damage and health, the wind-ups' length, the glint and how many
-strike at once are in `explorationremix-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
-vanilla's fights back; `archers` sets how many shoot at once, 0 for all at will), and the poses can be turned off in `explorationremix-client.toml` (`foePoses`).
-
-## Players
-
-**Their bodies** (0.36.0). A player who dies falls as a ragdoll, as the monsters do, and lies where they come to rest
-as a body that keeps everything they dropped: laid out as their inventory was (armour along the top row, the hotbar on
-the fifth), wearing their armour, holding what was in their hands, with the arrows still in it. It stays until it is
-looted, takes no harm and never despawns; twenty minutes of the world's time after the death it is bones (its look
-only: no skeleton comes), and once emptied it crumbles away. A right click opens it like a big chest (things can only be
-taken out); a sneak right click takes everything at once, each thing back into the slot it came from. As you die the
-view pulls back from your eyes to watch your body fall and stays on it, turning slowly round it, until you respawn. Who
-may loot a body, when it turns to bones, the experience and an empty body are in `explorationremix-world.toml`
-(`[bodies]`); the ragdoll and the death view in `explorationremix-client.toml` (`playerRagdolls`, `deathView`).
-
-**Their moves in third person** (0.36.0: yourself in F5 and everyone else, never your own first-person view). Players
-move as the monsters' bodies do: they lean into their walk (more at a sprint) and into their turns, their weight rolls
-onto the leg they stand on and their arms swing a beat behind their steps. They climb ladders and vines hand over hand,
-legs stepping in turn, hands holding still when they stop; food goes to the mouth in bites and a drink is tipped back
-with the head; a drop of more than a block and a quarter lands in a crouch as deep as the drop was long; in a fall the
-arms go out for balance and wave on a long one; standing still they breathe and shift their weight from foot to foot;
-a blow jolts them away from where it came from. Each move can be turned off, and all of them made bigger or subtler, in
-`explorationremix-client.toml` (`[players]`).
-
-**Their attacks** (0.36.5) move the whole body too. A sword or axe swing coils the hips and chest, rocks back onto the
-back foot and steps through, the free arm going out the other way for balance; each cut is one clean arc, edge first,
-as in first person (the slash down from over the shoulder, the rising backhand, the overhead chop), carried past the
-blow and settling, and the next swing of a chain starts from wherever the last one left the body. A sword's strong
-attack draws back at the hip and lunges, its point level at your aim; an axe's is heaved up overhead with both arms and
-comes down with both hands on the handle; a jump attack tucks the knees up in the air and lands deep. Anything else strikes its own blow at a creature or the air: a fist
-jabs with the other fist up, a pickaxe or a hoe chops, a shovel or a trident thrusts, anything else gives a short
-forehand (mining and placing keep vanilla's swing). `swings` in `[players]` turns this off (the swinging arm and chest
-alone, as before), and `motionScale` sizes it with the other moves.
-
-## Health coming back
-
-A player's health comes back once they have gone 5 seconds unhurt, two hearts a second, so it takes a run of blows close
-together to bring someone down (0.23.8). It needs more than three drumsticks and costs a third of the food vanilla's
-healing would for the same health (a whole bar for five drumsticks); vanilla's own slow healing from a full food bar is
-gone, so nothing heals you mid-fight. The hearts ripple while it works, as with Regeneration. The `naturalRegeneration`
-game rule turns it off with vanilla's. The wait, the rate, the cost, whether falls and fire restart the wait, and
-whether vanilla's healing stays are in `explorationremix-world.toml` (`[recovery]`).
-
-## Runes
-
-Runes replace vanilla enchanting. They are items set into sockets at an enchanting table: use the table with a
-weapon, a piece of armor (held or worn) or a tool, and the view eases onto the table with the gear's sockets floating
-over the book. Runes come from the rune stones hidden in each layer, from the hostile creatures killed underground
-(now and then one of their layer's collect runes) and from librarians; chests hold none (an enchanted book in a chest
-comes as a plain book), and gear found or worn by mobs comes plain. Of the mod's own creatures the Mossback, the giant
-Skein and the Chimney Spider drop runes; the Skein drops none (0.34.2). A rune a creature drops bursts out of its body
-as it dies, in a flash and a ring of light with a glassy chime, hangs a moment over it, then flies to whoever killed it
-and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody to fly to leaves its runes lying by it).
-
-* **Weapons** (swords, bows, crossbows) have three sockets: an **active** rune (what is cast), a **modifier** (how:
-  Swift, Heavy, Wide, Seek, Arc, Bounce, Pierce, Siphon, Fan) and a **passive** (an element over the whole weapon, or
-  On hit or After a moment). A sword casts on the cast key (**R** by default) and again each time it is ready while
-  the key is held; a bow or crossbow casts with a full shot, and its own actives (Glow, Rope, Snare, Volley, Mine) go
-  off where the arrow lands. Each cast is paid from the weapon's energy; full-strength hits on creatures fighting you
-  charge it, and Siphon knocks loose white motes that refill it. Every active rune has a second, stronger phase,
-  awake while your XP level is at or above the rune's own. Cleave is a chain (0.27.0, held since 0.28.3):
-  holding the cast key sets the sword slashing in front of you five times a second, each slash paid from its energy,
-  until the energy runs out; the slash that spends the last of it is the finisher, twice as wide and hard. The slashes
-  hold what they hit where it stands; the finisher throws it back. Let go, swing or raise the guard to stop it early
-  (a tap is one slash). (Barrier left in 0.27.0: old Barrier runes are Cleave runes now.)
-* **Armor**: each piece has an effect socket of its own (helmet: Lantern, Sense, Far Sight; chestplate: Glide, Second
-  Wind, Steadfast; leggings: Stride, Climb, Swim; boots: Leap, Feather, Frost Walk) and two collect sockets. A collect
-  rune (Mend, Vigor, Fleet, Thirst, Ward, Wisdom) does nothing alone: on three pieces its set wakes, on all four it is
-  full, and the action bar says so.
-* **Tools** have one socket: Haste, Bounty or Gentle (vanilla's Efficiency, Fortune and Silk Touch), or **Skyward**
-  (0.35.9, first found in the Upper Caves): hold use with the tool for six seconds to rise up through the rock to
-  the surface straight above you (over water, the nearest dry ground within 64 blocks, else afloat on it). The tool
-  goes up to the sky as light gathers round you over a rising hum, a ring round the crosshair fills, and you come up in
-  a flash and a wash of light blue. A hit, letting go or taking another item breaks it (the light falls away). It does
-  not start under the open sky or in the Nether, and falls away at the end if there is nowhere to stand above. Use does
-  what it always did first: stripping a log, tilling, a shield or food in the other hand.
-* **Looks**: a weapon's active rune lays its own pattern of light over it, close round the blade, its sides included,
-  and in light blue (an element passive tints it towards its own colour), while it has the energy to cast; when it is
-  ready again a bright band sweeps from the hand to the tip with a soft note. A tool with a tool rune, and a weapon with
-  a passive rune but no active one (bows too), wear a softer glow breathing slowly, about half as bright, in light blue
-  or its element's tint (0.35.9). An armor effect rune gives its piece a look of its own, and a woken collect set rises
-  over its pieces as a band of light in the set's colour.
-
-The creative tab **Runes** holds every rune. Limits and who runes may touch (other players only with
-`runesHurtPlayers` on) are in the server config `explorationremix-runes.toml`.
-
-| Command | Does |
-|---|---|
-| `/remix rune give <rune\|all> [count]` | rune items |
-| `/remix rune set <runes>` | sets the held weapon's sockets: rune ids in any order, each to the socket of its kind |
-| `/remix rune armor <piece> <runes>` | sets the sockets of the piece worn there (`_` alone empties it) |
-| `/remix rune tool <rune\|clear>` | sets the socket of the tool in your main hand |
-| `/remix rune clear` | empties the held weapon's sockets |
-| `/remix plating test` | runs a smithing table and a grindstone through plating a piece and taking it off, and checks a full set, a mixed one and a struck creature's grudge (your armor is put back after) |
-| `/remix plating near` | your plating set, and each Mossback, Skein and giant Skein within 32 blocks with whom it is after |
-| `/remix rune energy [amount]` | fills the held weapon's energy, or sets it |
-| `/remix rune table <pos>` | opens the rune sockets of what you hold and wear at the enchanting table there |
-| `/remix rune info` | the held weapon's runes read out at your XP level, with its energy |
-| `/remix rune worn` | what the runes you wear do, and how far each collect set has come |
-
-## Swords and axes
-
-Swords (other mods' too) and axes swing the timed way. A tap of the attack button is a light swing that lands a
-quarter of a second after the press; light swings in a row make a chain (a sword's slash, rising backhand and overhead chop;
-an axe's slower slash and chop), and after the chain's last swing comes a 1.2 second cooldown in which only a strong
-attack can be made. Held, the swing turns strong: the blade draws back and fires on its own half a second after the
-press (an axe's 0.7), lunges about a block and a half and strikes everything in its line; then nothing can start for
-2 seconds. Held in mid-air, a sword's attack is a jump attack that comes down hard on its target alone, up to twice
-as hard again after a fall of about eight blocks, with the same 2-second cooldown. Every swing that lands is at full
-strength (vanilla's charge bar is gone for these weapons). A strong attack that lands while a Mossback or a Skein
-rears to strike stops the strike and leaves it reeling. Marks under the crosshair show the chain and the cooldown. A
-press on a block the weapon is meant for (an axe on wood, a sword on a cobweb) with nothing in reach mines it as ever.
-
-**Through plants** (0.35.8): a sword or an axe swings through grass, flowers, ferns, crops, saplings, mushrooms,
-vines, lichen, hanging roots and kelp (the caves' own plants and other mods' too) instead of cutting them, so a press
-at a mob walking up behind them is always a swing, and the blow goes on through to it. Sneak and press to cut a plant.
-Plants you can stand on or bump into (a lily pad, an azalea, the dripleaf's leaf, bamboo) stop a blade as rock does,
-and a press still clears a cobweb. The plants a blade passes through throw off a few bits of leaf the way it went, with
-a soft rustle, and stay whole: your swings, other players' and armed mobs', and an axe slam's ring. Both can be turned
-off in the client settings (`swingThroughPlants`, `plantRustle`).
-
-A sword **guards** on right click (when the other hand's own use, a shield or food, doesn't take the click): a guard
-takes two thirds off a blow from the front and halves its push, and blocks arrows from the front. Raised just before a
-blow lands, it **parries**: the attacker is thrown back a step and reels, a parried arrow flies back, and the sword
-gains energy as from a full hit. A shield still blocks everything, as ever.
-
-## Commands
-
-`/remix` is for operators, to look around a test world:
-
-| Command | Does |
-|---|---|
-| `/remix layers` | lists the layers and bands |
-| `/remix info` | where you are: layer, biome, and in a deep layer the network's chamber, tunnel, climb or rift there and the way down |
-| `/remix tp <1-4>` | the landing at the top of a layer |
-| `/remix tp gate <1-4>` | the landing above a band, where its gate starts (band 3 has none: see `/remix tp deepvent`) |
-| `/remix tp deepvent` | the floor of the nearest deep vent that leads down to the Wasteland (within 1500 blocks), facing its throat's mouth |
-| `/remix tp bedrock` | the bedrock landing of the last layer's network in this cell |
-| `/remix dengates` | the Mossback dens' gates in the nine cells round you, nearest first, with the top of each ramp and where each den's crack meets a Silver Fern Rift; works from the server console |
-| `/remix tp denlink [along]` | onto the floor of the nearest den's crack to the rifts, `along` blocks from the den's middle (20 if not given; negative: that far short of the rift), facing on to the rift; `/remix dengates link [along]` says the spot without moving you |
-| `/remix tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow` and `frost_fern_grotto` |
-| `/remix view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
-| `/remix entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
-| `/remix seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |
-| `/remix seas map <x> <z> [radius]` | a picture of the ground round (x, z) from above (200 blocks each way if not given, at most 512), a pixel a block, with the Root Vaults' tunnels over it: white where they run now and ran before, violet where they ran before and no longer do, green where they run only now (their bends); in `remix_seas/`. Both are slow on ground nobody has asked about yet, and the server stands still while they run (8 minutes for `find 600`) |
-| `/remix slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
-| `/remix census [radius]` | how overgrown and lit the caves around you are, per biome |
-| `/remix lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |
-| `/remix lava set <phase> [seconds]` | jumps the cycle to that far into `calm`, `warning` (the quakes' build-up), `rise`, `full` or `drain` |
-| `/remix lava level <blocks>` | jumps the lava to that height over its table (0 to 127 with the layer's default shape) and holds the cycle there |
-| `/remix lava freeze`, `/remix lava unfreeze` | holds the cycle where it is, or lets it run on |
-| `/remix lava length <minutes>` | the cycle's length from now on, keeping its place in the phase (0: back to the config's) |
-| `/remix deadends [radius]` | the blind cave ends left above the old floor in the loaded chunks round you, what lies round them, how many generation joined and why the rest were not, any lava in the caves there, and how many of the surface biome's ore placements generation let into the plant caves' and entrances' rock |
-| `/remix gold [radius]` | the gold in the loaded chunks within that many chunks (8 if not given), and how many of them are badlands: Native Gold (how many, in how many chunks, its rows, the nearest), gold quartz above the first band (and how much under badlands) and under it, and what generation set down and took out since the server started; works from the server console with `execute positioned` |
-| `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
-| `/remix nether [radius]` | in the Nether, the loaded chunks within that many chunks (6 if not given): the quartz veins' crimsite and quartz ore (vanilla's, and Progression Remix's crimsite nether quartz ore), any of Create's band stones, the nether gravel, its slabs and how many of them Terrain Slabs laid, any gravel left and Terrain Slabs' gravel slabs (none in new chunks), and what the gravel passes did since the server started; works from the server console with `execute in minecraft:the_nether positioned` |
-| `/remix nether tp veins [n]`, `/remix nether tp gravel [n]` | to a spot in the open looking at the stretch of quartz vein, or of nether gravel (a beach, a patch, a blob in a wall), within 8 chunks that shows the n-th most (1 if not given) |
-| `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
-| `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
-| `/remix groups spawn <kind>` | a group of `zombies`, `skeletons`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
-| `/remix groups stats` | what the group spawner has done since the server started |
-| `/remix foes` | the reworked hostile mobs within 24 blocks of you: what each is doing, its health and what it is after; how many hold a turn at you and how many wait; how long since you were last hurt, and whether your health is coming back |
-| `/remix foes hold <targets> <move> <phase> <ticks> <at>` | holds mobs still `at` ticks into a phase of a move `ticks` long (`slam windup 10 5`), drawn so on every game that sees them, for pictures; give them `NoAI` first, or their own fight poses them otherwise |
-| `/remix foes release <targets>` | lets them go |
-| `/remix ember spawn` | a heliozoa where you look, stood up on its spines over the floor there |
-| `/remix ember list [radius]` | the heliozoa round you (64 blocks), nearest first: where each is, what it is doing (whom it chases) and how fast it goes |
-| `/remix ember tp [n] [distance]` | to the n-th nearest heliozoa, standing 8 blocks (or the distance given) ahead of it on its tunnel's floor, facing it |
-| `/remix ember flare` | the nearest heliozoa flares, as if hurt, for ten seconds |
-| `/remix ember chase` | the nearest heliozoa (within 32 blocks) comes for you, as if you hurt it |
-| `/remix ember refill` | one heliozoa set down out of sight round you now, as the top-up near players would |
-| `/remix ember counts` | the floors looked at and the heliozoa set down with the world since the server started, and by the top-up |
-| `/remix bats spawn [count]` | a colony of Cave Bats (kept for good) hanging at home from the ceiling over where you look |
-| `/remix bats list [radius]` | the colonies round you (64 blocks), nearest first, and what each is doing |
-| `/remix bats startle`, `/remix bats scatter` | the nearest colony goes up as if you had walked under it, or bursts apart as if struck at |
-| `/remix bats land`, `/remix bats home` | the nearest colony hangs at once from the best ceiling near it, or flies home now |
-| `/remix bats view [distance]` | into the air about 8 blocks (or the distance given) from the colony that went up last (in the last half minute) or else the nearest, a little under it, facing it |
-| `/remix bats lizard [distance] [hunt]` | a Mossback set down about 24 blocks (or the distance given) from the floor under the nearest colony, walking (or with `hunt`, running) there |
-| `/remix bats homes` | the colonies set down with the world since the server started (and how many gave way to one close by in the same cave), those loaded now, those the slow spawner brought into caves made before, and vanilla's bats: how many biomes still list them among their spawns (none, when the mod's biome modifier works) and how many were kept out or cleared; and how many loaded colonies have a home out in the open or none, and since the start how many loaded in the air, lost their way back in from the open, moved from the open to a cave, or left with no cave near |
-| `/remix bats density [radius] [samples]` | at random spots a player could stand on in the Upper Caves round you, how many colonies are within 32 and 64 blocks and in sight |
-| `/remix bats watch [ticks]` | every colony writes what it does (startles, flights, roosts, homecomings) to the server log as `[bats]` lines for a while |
-| `/remix bats way`, `/remix bats ways [radius]` | the nearest colony's way to the sky planned again now (its points, how far through the cave, where it comes out), or every colony's within 160 blocks (or the radius given): how many have one, how long they are |
-| `/remix bats dusk`, `/remix bats dawn` | the nearest colony with a way to the sky goes out for the night now along it, or the nearest one out comes home now |
-| `/remix bats ambush` | a Mossback set down lying still where the nearest colony's way to the sky passes low over a dry floor, its jaws in reach of it, and for two minutes every Mossback in wait by a stream snaps a bat out of it; you are taken to watch its jaws (then send the colony out with `dusk` or the time) |
-| `/remix bats mouth [distance]` | to watch the mouth of the nearest colony's way to the sky from outside, about 10 blocks (or the distance given) off the way its bats come out |
-| `/remix mossback hold [what]` | the nearest Mossback holds that animal (a Cave Bat if not named) up in its jaws for a minute, as just after a snap |
-| `/remix mossback sight` | what the nearest Mossback makes of you: how far off you are, how far round from its look, sneaking or not, rock between, and whether it sees you and would notice you |
-| `/remix mossback trace [ticks]` | logs what every Mossback within 64 blocks does every 4 ticks (state, rush, place, how far it went a tick, its quarry) as `[mossback trace]` lines in the server log |
-
-## Building
-
-```
-./gradlew build                 # jar in build/libs, runs the terrain tests
-python3 tools/gen_data.py       # regenerates every datapack JSON, model, texture and lang file from tools/*.py
-python3 tools/synth_sounds.py   # regenerates the drips (plops and splashes), the Deep Blue Rift's roar and the rolls of distant rumbling
-python3 tools/synth_layer_sounds.py  # regenerates each layer's own ambience (crickets, cold draft, vents, the Galleries' rumble) and the lake ice
-python3 tools/synth_lava_sounds.py  # regenerates the lava cycle's rumbles and surge
-python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' wind-up sounds
-```
-
-`src/preview` holds an offline preview (`TerrainPreview`) that draws each deep layer's network, sections through its
-set pieces and the stack of layers without Minecraft. The generated folders are owned by
-`tools/gen_data.py`: edit the Python, not the JSON.
+[MIT](LICENSE.txt). Made by Taran.

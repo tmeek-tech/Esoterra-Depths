@@ -9,7 +9,7 @@ the armor shows wherever the plating is clear. Taran's card picks:
     ("Lights up as you move": <kind>_outer_glow and _inner_glow, drawn lit, brighter with the wearer's stride).
   * Skein Plate plating: overlapping cobalt plates down the back, on the shoulders and the shins, each with a light blue
     rim ("Cobalt plates, light blue rims").
-Also the plating recipe (data/explorationremix/recipes/plating.json, plating.PlatingRecipe) and the plating's words.
+Also the plating recipe (data/esoterra_depths/recipes/plating.json, plating.PlatingRecipe) and the plating's words.
 
 Each part's four sides lie side by side in the texture, so a part is painted as one strip round it: its outer side
 (for the right arm or leg; the left one is the same, mirrored), front, inner side and back, x running round, y down
@@ -22,7 +22,7 @@ from PIL import Image
 
 import creatures
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 W, H = 64, 32
 
 # The creatures' own colours (creatures.py): the Mossback's hide, ferns and markings, the Skein's shell and rims

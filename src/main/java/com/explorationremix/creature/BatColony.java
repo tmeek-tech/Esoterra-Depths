@@ -175,7 +175,7 @@ public class BatColony extends Entity {
      */
     static final double APART = 28.0, MET_RANGE = 48.0;
     static final int APART_LOOK = 40;
-    /** How many set-down colonies gave way to another since the game started (for /remix bats homes). */
+    /** How many set-down colonies gave way to another since the game started (for /depths bats homes). */
     public static final java.util.concurrent.atomic.AtomicLong GAVE_WAY = new java.util.concurrent.atomic.AtomicLong();
     /** As ambient mobs: gone at once with no player within {@link #DESPAWN_FAR}, in time with none within {@link #DESPAWN_NEAR}. */
     static final double DESPAWN_FAR = 128.0, DESPAWN_NEAR = 32.0;
@@ -220,9 +220,9 @@ public class BatColony extends Entity {
     static final double LEAP = 16.0;
     /** What it does about the night: nothing, flying out to the sky, or flying home from it. */
     static final byte STAY = 0, LEAVING = 1, RETURNING = 2;
-    /** For /remix bats homes, since the game started: bats snapped out of a stream; nights out begun and ended where a player could see. */
+    /** For /depths bats homes, since the game started: bats snapped out of a stream; nights out begun and ended where a player could see. */
     public static final AtomicLong SNAPPED = new AtomicLong(), WENT_OUT = new AtomicLong(), CAME_HOME = new AtomicLong();
-    /** For /remix bats ambush: until this game time a Mossback lying in wait by a stream always snaps a bat out of it. */
+    /** For /depths bats ambush: until this game time a Mossback lying in wait by a stream always snaps a bat out of it. */
     public static long sureSnapsUntil = Long.MIN_VALUE;
     /** The game time a way to the sky was last planned: one colony plans its way in a tick, at most. */
     private static long lastWayPlan = Long.MIN_VALUE;
@@ -246,7 +246,7 @@ public class BatColony extends Entity {
     /** What {@link #shelter} finds over a roost: a cave's ceiling, one out in the open, or not known yet (some of the land round it is not loaded). */
     static final int SHELTERED = 1, IN_THE_OPEN = 0, UNKNOWN = -1;
     /**
-     * For /remix bats homes, since the game started: colonies that loaded in the air and were home at once, went off
+     * For /depths bats homes, since the game started: colonies that loaded in the air and were home at once, went off
      * across the sky having lost their way back in, moved from a home in the open to a cave, and left with no cave near.
      */
     public static final AtomicLong SETTLED_ON_LOAD = new AtomicLong(), STRAYED = new AtomicLong(), MOVED_HOUSE = new AtomicLong(),
@@ -297,7 +297,7 @@ public class BatColony extends Entity {
     private int homingTicks;
     private int flightTicks, chitterIn = CHITTER_MIN, flightSoundIn;
     @Nullable private Vec3 fledFrom;          // where the centre was when it last went up (its flight is measured from there)
-    private long wentUp = Long.MIN_VALUE;     // the game time it was last startled or struck, or set off out or home for the night (for /remix bats view)
+    private long wentUp = Long.MIN_VALUE;     // the game time it was last startled or struck, or set off out or home for the night (for /depths bats view)
     private int farTicks;
     private boolean kept, alone, resting;
     /** Set down with the world and no player has come near it yet (see {@link #giveWay}). */
@@ -839,7 +839,7 @@ public class BatColony extends Entity {
         flightSoundIn = 10;
     }
 
-    /** For /remix bats home: off home now along its path, whatever is near home. False when it is at home or has none. */
+    /** For /depths bats home: off home now along its path, whatever is near home. False when it is at home or has none. */
     public boolean flyHome() {
         if (home == null || atHome()) return false;
         startHome();
@@ -1161,7 +1161,7 @@ public class BatColony extends Entity {
         endFlight();
     }
 
-    /** For /remix bats dusk: off out for the night now, along its way (planned now if need be). False when it has none or is out. */
+    /** For /depths bats dusk: off out for the night now, along its way (planned now if need be). False when it has none or is out. */
     public boolean leaveNow() {
         if (out() || home == null || !hasWay(true)) return false;
         if (!atHome()) {
@@ -1172,14 +1172,14 @@ public class BatColony extends Entity {
         return true;
     }
 
-    /** For /remix bats dawn: home from the night now, along its way. False when it is not out. */
+    /** For /depths bats dawn: home from the night now, along its way. False when it is not out. */
     public boolean backNow() {
         if (!out()) return false;
         comeHome(true);
         return true;
     }
 
-    /** For /remix bats way: plans its way to the sky from home again now. False when it has none. */
+    /** For /depths bats way: plans its way to the sky from home again now. False when it has none. */
     public boolean planWayNow() {
         if (home == null) return false;
         planWay(level().getGameTime());
@@ -1849,7 +1849,7 @@ public class BatColony extends Entity {
     }
 
     /**
-     * For /remix bats land: hangs it at once from the best ceiling within a few blocks (looked for as when it flies),
+     * For /depths bats land: hangs it at once from the best ceiling within a few blocks (looked for as when it flies),
      * wherever the players are. Its home, if {@code home}. False when there is none.
      */
     public boolean landNow(boolean makeHome) {
@@ -2093,7 +2093,7 @@ public class BatColony extends Entity {
         settleOnLoad = !landed() && !out();
     }
 
-    /** For /remix bats watch: until this game time every colony writes what it does to the server log. */
+    /** For /depths bats watch: until this game time every colony writes what it does to the server log. */
     public static long watchUntil = -1L;
 
     private void note(String what) {
@@ -2111,7 +2111,7 @@ public class BatColony extends Entity {
     /** The game time it was last startled or struck; Long.MIN_VALUE when never since it loaded. */
     public long wentUp() { return wentUp; }
 
-    /** For /remix bats list: what it is doing. */
+    /** For /depths bats list: what it is doing. */
     public String describe() {
         StringBuilder b = new StringBuilder();
         if (out()) {

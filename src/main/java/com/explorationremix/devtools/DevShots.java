@@ -23,7 +23,7 @@ import java.util.List;
 /**
  * Development only, and only when the environment variable ER_SHOTS names a shot list: once a world is open (single
  * player, or a server where the player is an operator), takes a screenshot of each listed biome from the best view
- * /remix view finds, then quits. Each line of the list is "file-name biome [n]", "file-name biome [n] near x z" (the
+ * /depths view finds, then quits. Each line of the list is "file-name biome [n]", "file-name biome [n] near x z" (the
  * view searched for round x z), "file-name @ x y z yaw pitch" for a picture from a chosen spot, or "file-name here
  * [ticks]" for a picture from where the camera is now, with no teleport: it waits that many client ticks (20 if not
  * given) for the server's messages and the particles they bring, then for the usual quiet and still view, but without
@@ -170,7 +170,7 @@ public final class DevShots {
                         "gamerule doMobSpawning false", "weather clear", "remix lava level 0",
                         "remix quake spectators act"};
                 if (remote) {
-                    // /remix view generates chunks on the server thread, which can go quiet for longer than the
+                    // /depths view generates chunks on the server thread, which can go quiet for longer than the
                     // client's 30 second read timeout. Give this test connection ten minutes instead.
                     io.netty.channel.Channel ch = mc.getConnection().getConnection().channel();
                     if (ch.pipeline().get("timeout") != null)

@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.Block;
 public final class ERTags {
     private ERTags() {}
 
-    /** Every plant and crystal the caves grow, ours and vanilla's: what /remix census counts as growth. */
+    /** Every plant and crystal the caves grow, ours and vanilla's: what /depths census counts as growth. */
     public static final TagKey<Block> PLANTS = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "plants"));
 
     /**

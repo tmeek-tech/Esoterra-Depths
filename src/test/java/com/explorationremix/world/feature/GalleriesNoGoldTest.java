@@ -19,11 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * "Can you get rid of gold / gold quartz generating in the lower Basalt Galleries?").
  */
 class GalleriesNoGoldTest {
-    private static final Path DATA = Path.of("src/main/resources/data/explorationremix/worldgen");
+    private static final Path DATA = Path.of("src/main/resources/data/esoterra_depths/worldgen");
 
     @Test
     void anOreGoesBackToTheRockItsIdNames() {
-        // every block of #forge:ores/gold in Taran's pack: Minecraft Remix 0.44.1's nineteen gold quartz ores, vanilla's three
+        // every block of #forge:ores/gold in Taran's pack: Esoterra: Core 0.44.1's nineteen gold quartz ores, vanilla's three
         Map<String, String> rocks = Map.ofEntries(
                 Map.entry("gold_quartz_ore", "stone"), Map.entry("deepslate_gold_quartz_ore", "deepslate"),
                 Map.entry("granite_gold_quartz_ore", "granite"), Map.entry("diorite_gold_quartz_ore", "diorite"),
@@ -52,7 +52,7 @@ class GalleriesNoGoldTest {
                     .getAsJsonArray("features").forEach(steps::add);
             int places = 0;
             for (JsonElement step : steps)
-                for (JsonElement f : step.getAsJsonArray()) if (f.getAsString().equals("explorationremix:basalt_galleries/no_gold")) places++;
+                for (JsonElement f : step.getAsJsonArray()) if (f.getAsString().equals("esoterra_depths:basalt_galleries/no_gold")) places++;
             for (JsonElement f : steps.get(steps.size() - 1).getAsJsonArray()) last.add(f.getAsString());
             if (biome.equals("wasteland")) {
                 assertEquals(0, places, "the Wasteland keeps its gold");
@@ -60,10 +60,10 @@ class GalleriesNoGoldTest {
             }
             assertEquals(11, steps.size(), biome + ": top_layer_modification is the last step");
             assertEquals(1, places, biome);
-            assertEquals("explorationremix:basalt_galleries/no_gold", last.get(last.size() - 1), biome + ": " + last);
+            assertEquals("esoterra_depths:basalt_galleries/no_gold", last.get(last.size() - 1), biome + ": " + last);
         }
         String placed = Files.readString(DATA.resolve("placed_feature/basalt_galleries/no_gold.json"));
-        assertTrue(placed.contains("\"placement\": []"), "no biome filter: the pass runs in every chunk, as Minecraft Remix's ore bodies do");
-        assertTrue(Files.readString(DATA.resolve("configured_feature/basalt_galleries/no_gold.json")).contains("explorationremix:galleries_no_gold"));
+        assertTrue(placed.contains("\"placement\": []"), "no biome filter: the pass runs in every chunk, as Esoterra: Core's ore bodies do");
+        assertTrue(Files.readString(DATA.resolve("configured_feature/basalt_galleries/no_gold.json")).contains("esoterra_depths:galleries_no_gold"));
     }
 }

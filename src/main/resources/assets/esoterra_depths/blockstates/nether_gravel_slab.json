@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "esoterra_depths:block/nether_gravel_slab"
+    },
+    "type=top": {
+      "model": "esoterra_depths:block/nether_gravel_slab_top"
+    },
+    "type=double": {
+      "model": "esoterra_depths:block/nether_gravel"
+    }
+  }
+}

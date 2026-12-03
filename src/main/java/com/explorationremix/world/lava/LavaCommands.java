@@ -19,17 +19,17 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * {@code /remix lava}: the Basalt Galleries' lava cycle, for operators testing a world.
+ * {@code /depths lava}: the Basalt Galleries' lava cycle, for operators testing a world.
  * <ul>
- *     <li>{@code /remix lava}: the phase (and how fast the lava climbs in the rise), the time left in it, the lava plane's
+ *     <li>{@code /depths lava}: the phase (and how fast the lava climbs in the rise), the time left in it, the lava plane's
  *     height and surface, how many chunks round the players in or near the Galleries still drain lava blocks an older
  *     build left, and what that has cost per tick</li>
- *     <li>{@code /remix lava set <calm|warning|rise|full|drain> [seconds]}: jumps the clock to that far into a phase
+ *     <li>{@code /depths lava set <calm|warning|rise|full|drain> [seconds]}: jumps the clock to that far into a phase
  *     (it stays held if it was frozen)</li>
- *     <li>{@code /remix lava level <rows>}: jumps the lava to the moment that many rows of the band are first under its
+ *     <li>{@code /depths lava level <rows>}: jumps the lava to the moment that many rows of the band are first under its
  *     surface and holds the clock there (0 to the rise, 127 rows since 0.25.4: more is the full lava)</li>
- *     <li>{@code /remix lava freeze}, {@code unfreeze}: holds the clock, or lets it run on</li>
- *     <li>{@code /remix lava length <minutes>}: the cycle's length from now on, keeping the place in the phase (0: back
+ *     <li>{@code /depths lava freeze}, {@code unfreeze}: holds the clock, or lets it run on</li>
+ *     <li>{@code /depths lava length <minutes>}: the cycle's length from now on, keeping the place in the phase (0: back
  *     to the config's)</li>
  * </ul>
  * Replies that refuse start with "No " or "There ", which the picture taker (DevShots) skips.
@@ -37,7 +37,7 @@ import java.util.Locale;
 public final class LavaCommands {
     private LavaCommands() {}
 
-    /** The command, which RemixCommands adds under /remix. */
+    /** The command, which RemixCommands adds under /depths. */
     public static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("lava").executes(LavaCommands::status)
                 .then(Commands.literal("set").then(Commands.argument("phase", StringArgumentType.word())
@@ -65,7 +65,7 @@ public final class LavaCommands {
         boolean on = ERConfig.INSTANCE.lavaCycleEnabled.get();
         double h = on ? s.height() : 0;
         say(c, String.format(Locale.ROOT, "Lava cycle%s: %s%s, %s left of %s; the lava %.2f of %d blocks over its table (surface y %.2f, %d rows under it, table y %d)%s",
-                on ? "" : " (turned off in explorationremix-world.toml: the lava stays at its table)", s.phase().id(), stage(cycle, s),
+                on ? "" : " (turned off in esoterra_depths-world.toml: the lava stays at its table)", s.phase().id(), stage(cycle, s),
                 LavaFlood.minutes(s.left()), LavaFlood.minutes(s.phaseLength()), h, b.rise(), b.tableY() - LavaCycle.SURFACE_DROP + h,
                 on ? s.level() : 0, b.tableY() - 1, clock.frozen() ? ", clock held" : ""));
         say(c, String.format(Locale.ROOT, "  cycle %s (%s)%s, %d cycles ended", LavaFlood.minutes(cycle.length()), LavaFlood.describe(cycle),
@@ -191,7 +191,7 @@ public final class LavaCommands {
     private static LavaClock running(CommandContext<CommandSourceStack> c, ServerLevel level) {
         LavaClock clock = clock(c, level);
         if (clock != null && !ERConfig.INSTANCE.lavaCycleEnabled.get()) {
-            c.getSource().sendFailure(Component.literal("No lava cycle: it is turned off in explorationremix-world.toml (lavaCycle.enabled)."));
+            c.getSource().sendFailure(Component.literal("No lava cycle: it is turned off in esoterra_depths-world.toml (lavaCycle.enabled)."));
             return null;
         }
         return clock;

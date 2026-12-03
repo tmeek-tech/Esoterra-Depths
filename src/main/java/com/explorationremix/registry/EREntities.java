@@ -108,7 +108,7 @@ public final class EREntities {
 
     /**
      * What a vent urchin leaves: one of its spines (the 0.21.0 lurker's fang, its id kept), since 0.29.1 in its spider's
-     * colour, which lights Progression Remix's argon tubes (LurkerSpineItem).
+     * colour, which lights Esoterra: Core's argon tubes (LurkerSpineItem).
      */
     public static final RegistryObject<Item> CHIMNEY_LURKER_FANG = ERBlocks.ITEMS.register("chimney_lurker_fang",
             () -> new LurkerSpineItem(new Item.Properties()));

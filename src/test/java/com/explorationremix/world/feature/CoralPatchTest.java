@@ -318,8 +318,8 @@ class CoralPatchTest {
      */
     @Test
     void theHollowsAndTheTunnelsPastThem() throws IOException {
-        Path data = Path.of("src/main/resources/data/explorationremix/worldgen");
-        Map<String, String> where = Map.of("ash_hollows.json", "explorationremix:ash_hollows/dead_coral", "wasteland.json", "explorationremix:wasteland/dead_coral");
+        Path data = Path.of("src/main/resources/data/esoterra_depths/worldgen");
+        Map<String, String> where = Map.of("ash_hollows.json", "esoterra_depths:ash_hollows/dead_coral", "wasteland.json", "esoterra_depths:wasteland/dead_coral");
         try (Stream<Path> biomes = Files.list(data.resolve("biome"))) {
             for (Path b : biomes.toList()) {
                 JsonObject o = JsonParser.parseString(Files.readString(b)).getAsJsonObject();
@@ -341,9 +341,9 @@ class CoralPatchTest {
         }
         for (String part : new String[]{"ash_hollows", "wasteland"}) {
             JsonObject placed = JsonParser.parseString(Files.readString(data.resolve("placed_feature/" + part + "/dead_coral.json"))).getAsJsonObject();
-            assertEquals("explorationremix:" + part + "/dead_coral", placed.get("feature").getAsString());
+            assertEquals("esoterra_depths:" + part + "/dead_coral", placed.get("feature").getAsString());
             JsonObject cf = JsonParser.parseString(Files.readString(data.resolve("configured_feature/" + part + "/dead_coral.json"))).getAsJsonObject();
-            assertEquals("explorationremix:dead_coral_patch", cf.get("type").getAsString());
+            assertEquals("esoterra_depths:dead_coral_patch", cf.get("type").getAsString());
             JsonObject c = cf.getAsJsonObject("config");
             assertEquals(part.equals("wasteland"), c.has("outside") && c.get("outside").getAsBoolean(), part + ": outside the hollows");
             // a plan reaches CoralPatch.reach(radius) from its origin: within the chunks round the one being decorated
@@ -364,7 +364,7 @@ class CoralPatchTest {
      */
     @Test
     void theCoralThinsOutAShortWay() throws IOException {
-        Path data = Path.of("src/main/resources/data/explorationremix/worldgen");
+        Path data = Path.of("src/main/resources/data/esoterra_depths/worldgen");
         double fadeTo = JsonParser.parseString(Files.readString(data.resolve("configured_feature/wasteland/dead_coral.json")))
                 .getAsJsonObject().getAsJsonObject("config").get("fade_to").getAsDouble();
         com.explorationremix.world.terrain.WastelandField f = new com.explorationremix.world.terrain.Terrain(

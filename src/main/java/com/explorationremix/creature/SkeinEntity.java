@@ -310,7 +310,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     // ------------------------------------------------------------------------------------------------ state
     public static final byte STILL = 0, SKITTER = 1, STALK = 2, REAR = 3, LUNGE = 4, BOLT = 5, EAT = 6, JOURNEY = 7, CIRCLE = 8,
             LASH = 9, DROP = 10;
-    /** The state names, by id, for /remix skein. */
+    /** The state names, by id, for /depths skein. */
     public static final String[] STATE_NAMES = {"still", "skitter", "stalk", "rear", "lunge", "bolt", "eat", "journey", "circle",
             "lash", "drop"};
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(SkeinEntity.class, EntityDataSerializers.BYTE);
@@ -335,7 +335,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     // the point under its head where its trail runs, and its rock's way out there: each side its own (see followHead)
     @Nullable private Vec3 foot;
     private Vec3 footUp = new Vec3(0, 1, 0);
-    private int trace;                       // ticks left to log its body's moves (/remix skein trace)
+    private int trace;                       // ticks left to log its body's moves (/depths skein trace)
     private int laidAt = -1;                 // for the trace: the tick its trail was last laid afresh, and the way back from its head
     private Vec3 laidBack = Vec3.ZERO;
     private final SkeinGait gait = new SkeinGait();
@@ -365,7 +365,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     private int lashCooldown;
     private int circleFlips;                 // CIRCLE: how many times it has turned round the other way
     private boolean dropOn;                  // REAR: it means to drop on them, not lunge
-    private boolean posed;                   // REAR: held coiled at where its aim was, for a picture (/remix skein state rear <ticks>)
+    private boolean posed;                   // REAR: held coiled at where its aim was, for a picture (/depths skein state rear <ticks>)
     private boolean bitInDrop;               // DROP: it has bitten on the way down
     private int landedAt = -1;               // DROP: the state tick it landed on
     private int watched = -1;                // the player it watches (entity id), or -1
@@ -2159,7 +2159,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     /**
      * Sets it down at {@code pos} on {@code rock} (the side its rock is on), heading along {@code fwd}, its body laid
-     * straight behind it, lying still (for the spawner and /remix skein spawn).
+     * straight behind it, lying still (for the spawner and /depths skein spawn).
      */
     public void placeOn(Vec3 pos, Direction rock, Vec3 fwd) {
         aim(pos, rock, fwd);
@@ -2444,7 +2444,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     // ------------------------------------------------------------------------------------------------ dev commands
 
-    /** For /remix skein: what it is doing. */
+    /** For /depths skein: what it is doing. */
     public String describe() {
         byte s = state();
         Direction d = surface();
@@ -2471,7 +2471,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     }
 
     /**
-     * For /remix skein state: puts it in state {@code s} for about {@code ticks} (STILL, SKITTER, BOLT and JOURNEY go
+     * For /depths skein state: puts it in state {@code s} for about {@code ticks} (STILL, SKITTER, BOLT and JOURNEY go
      * by the gait; -1 for as long as usual); a strike or a bolt is at or from {@code who}, a rear (or a drop's) held
      * coiled for {@code ticks} when given, so that a picture can be taken of it. Returns false when that state cannot
      * be started now.
@@ -2517,7 +2517,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return true;
     }
 
-    /** For /remix skein state: makes it hungry now (so it goes for the nearest landed swarm). */
+    /** For /depths skein state: makes it hungry now (so it goes for the nearest landed swarm). */
     public void starve() { hunger = 0; }
 
     // ------------------------------------------------------------------------------------------------ tick
@@ -2565,7 +2565,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         return dormant;
     }
 
-    /** For /remix skein homes, since the game started: Skeins that left the Deep Dark unseen ({@link #dormantNow}). */
+    /** For /depths skein homes, since the game started: Skeins that left the Deep Dark unseen ({@link #dormantNow}). */
     public static long LEFT_DEEP_DARK;
 
     /** Whether any player (a spectator too: one flying round to look sees it move) is within {@code range}. */
@@ -2669,10 +2669,10 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         }
     }
 
-    /** For testing only: with ER_SKEIN_TRACE set, the client logs how each Skein's body moves each tick, as the server does for /remix skein trace. */
+    /** For testing only: with ER_SKEIN_TRACE set, the client logs how each Skein's body moves each tick, as the server does for /depths skein trace. */
     private static final boolean CLIENT_TRACE = System.getenv("ER_SKEIN_TRACE") != null;
 
-    /** For /remix skein trace: logs how its body moves each tick for the next {@code ticks}. */
+    /** For /depths skein trace: logs how its body moves each tick for the next {@code ticks}. */
     public void trace(int ticks) { trace = Math.max(0, ticks); }
 
     // ------------------------------------------------------------------------------------------------ client

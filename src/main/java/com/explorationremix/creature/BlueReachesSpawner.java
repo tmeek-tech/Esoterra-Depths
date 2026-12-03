@@ -131,12 +131,12 @@ public final class BlueReachesSpawner {
     private static final Set<UUID> SKEIN_DUE = new HashSet<>();
 
     /**
-     * For /remix skein homes, since the game started: looks round a player with no Skein within the refill radius, the
+     * For /depths skein homes, since the game started: looks round a player with no Skein within the refill radius, the
      * refill's rolls that came up, and the Skeins that moved in.
      */
     public static long REFILL_LOOKS, REFILL_ROLLS, REFILL_IN;
 
-    /** For /remix skein refill: a Skein is due for {@code p} now (it comes at the next look that finds a spot). */
+    /** For /depths skein refill: a Skein is due for {@code p} now (it comes at the next look that finds a spot). */
     public static void skeinDue(ServerPlayer p) { SKEIN_DUE.add(p.getUUID()); }
 
     /** A Skein moves in out of every player's sight, or not this time (false). */
@@ -185,7 +185,7 @@ public final class BlueReachesSpawner {
     private static final Set<UUID> SWARM_DUE = new HashSet<>();
 
     /**
-     * For /remix fireflies homes, since the game started: looks round a player with fewer swarms near than the caves
+     * For /depths fireflies homes, since the game started: looks round a player with fewer swarms near than the caves
      * keep, the rolls that came up, and the swarms that came out.
      */
     public static long SWARM_LOOKS, SWARM_ROLLS, SWARM_IN;

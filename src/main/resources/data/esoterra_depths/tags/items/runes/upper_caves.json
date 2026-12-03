@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:rune_spark",
+    "esoterra_depths:rune_shard",
+    "esoterra_depths:rune_orb",
+    "esoterra_depths:rune_burst",
+    "esoterra_depths:rune_cleave",
+    "esoterra_depths:rune_dash",
+    "esoterra_depths:rune_glow",
+    "esoterra_depths:rune_rope",
+    "esoterra_depths:rune_swift",
+    "esoterra_depths:rune_heavy",
+    "esoterra_depths:rune_wide",
+    "esoterra_depths:rune_arc",
+    "esoterra_depths:rune_bounce",
+    "esoterra_depths:rune_recall",
+    "esoterra_depths:rune_lantern",
+    "esoterra_depths:rune_far_sight",
+    "esoterra_depths:rune_steadfast",
+    "esoterra_depths:rune_stride",
+    "esoterra_depths:rune_feather",
+    "esoterra_depths:rune_haste",
+    "esoterra_depths:rune_skyward"
+  ]
+}

@@ -41,7 +41,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plants import hexc
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 
 # ============================================================================================== the hosts
 # host -> (its vanilla block, its side texture, its end texture (top and bottom), its shades darkest first, the panels

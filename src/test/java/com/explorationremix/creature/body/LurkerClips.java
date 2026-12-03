@@ -359,7 +359,7 @@ class LurkerClips {
         int fps = Integer.getInteger("lurker.fps", 20);
         File dir = new File(out);
         dir.mkdirs();
-        String base = "src/main/resources/assets/explorationremix/textures/entity/chimney_lurker/chimney_lurker_" + colour;
+        String base = "src/main/resources/assets/esoterra_depths/textures/entity/chimney_lurker/chimney_lurker_" + colour;
         SoftRaster.Tex tex = SoftRaster.Tex.load(new File(base + ".png"));
         SoftRaster.Tex glow = SoftRaster.Tex.load(new File(base + "_glow.png"));
         LurkerRig rig = LurkerRig.load(LurkerSpec.GAME_SCALE);

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/frost_aster"
+      },
+      {
+        "model": "esoterra_depths:block/frost_aster_2"
+      }
+    ]
+  }
+}

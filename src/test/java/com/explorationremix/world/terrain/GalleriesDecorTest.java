@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * and 1557 lava falls in its 2400 chunks, side by side in curtains, 85 to 93 in a 128-block square.
  */
 class GalleriesDecorTest {
-    static final Path WORLDGEN = Path.of("src/main/resources/data/explorationremix/worldgen");
+    static final Path WORLDGEN = Path.of("src/main/resources/data/esoterra_depths/worldgen");
     static final long SEED = 8675309L;
     /** The least distance between two falls (FallSites keep 24: the falls' blocks keep to their sites' shares). */
     static final double FALL_KEEP = 24;
@@ -73,7 +73,7 @@ class GalleriesDecorTest {
 
     /**
      * 0.22.4 (Taran: "remove the invisible light sources"): no feature the data ships places light with nothing to see,
-     * neither the old glow pass (feature type explorationremix:hall_glow) nor its block (explorationremix:glow), in any
+     * neither the old glow pass (feature type esoterra_depths:hall_glow) nor its block (esoterra_depths:glow), in any
      * layer, so every light in the Galleries comes from lava or blocks you can see.
      */
     @Test
@@ -82,7 +82,7 @@ class GalleriesDecorTest {
         try (java.util.stream.Stream<Path> files = java.nio.file.Files.walk(WORLDGEN)) {
             for (Path f : (Iterable<Path>) files.filter(q -> q.toString().endsWith(".json"))::iterator) {
                 String text = java.nio.file.Files.readString(f);
-                if (text.contains("explorationremix:hall_glow") || text.contains("\"explorationremix:glow\"")) found.add(WORLDGEN.relativize(f).toString());
+                if (text.contains("esoterra_depths:hall_glow") || text.contains("\"esoterra_depths:glow\"")) found.add(WORLDGEN.relativize(f).toString());
             }
         }
         assertTrue(found.isEmpty(), "invisible light in the shipped worldgen: " + found);

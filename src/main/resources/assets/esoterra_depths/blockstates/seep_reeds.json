@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/seep_reeds"
+      },
+      {
+        "model": "esoterra_depths:block/seep_reeds_2"
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "esoterra_depths:block/template/cube_top_side_bottom_glow",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "top": "esoterra_depths:block/glow_cap_lime_top",
+    "side": "esoterra_depths:block/glow_cap_lime_side",
+    "bottom": "esoterra_depths:block/glow_cap_lime_bottom",
+    "top_glow": "esoterra_depths:block/glow_cap_lime_top_glow",
+    "side_glow": "esoterra_depths:block/glow_cap_lime_side_glow",
+    "bottom_glow": "esoterra_depths:block/glow_cap_lime_bottom_glow"
+  }
+}

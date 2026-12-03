@@ -8,7 +8,7 @@ slam into the ground (a deeper boom, then the ground's rumble and stones settlin
 jaws won't let up (a muffled knock and a rasp, no ring). Built from tones and filtered
 noise with the helpers in synth_sounds.py. Deterministic.
 
-Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/swing/*.ogg,
+Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/esoterra_depths/sounds/swing/*.ogg,
 sounds/runes/*.ogg and sounds/creature/<who>/windup*.ogg (tools/sounds.py lists them in sounds.json).
 Run from anywhere: python3 tools/synth_swing_sounds.py [folder ...] (only those sets, e.g. "runes")
 """
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synth_sounds as S
 from synth_sounds import SR
 
-SOUNDS = os.path.join(S.ROOT, "src/main/resources/assets/explorationremix/sounds")
+SOUNDS = os.path.join(S.ROOT, "src/main/resources/assets/esoterra_depths/sounds")
 
 
 def secs(n): return int(n * SR)

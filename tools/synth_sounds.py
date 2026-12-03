@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Makes Exploration Remix's first ambient sounds from scratch: wind, birds, drips with echoes, bubbling hot springs, the
+"""Makes Esoterra: Depths' first ambient sounds from scratch: wind, birds, drips with echoes, bubbling hot springs, the
 distant roar of falling water and the basalt rumble (since 0.20.9 only the drips, the roar and the rolls of rumbling are
 still saved: see RETIRED; synth_layer_sounds.py makes each layer's own ambience; since 0.31.2 the drips are splashes,
 drip_splash and echo_splash, for the ringing drips read as birds, and since 0.31.9 the upper caves' are a soft plop,
 drip_plop). Every loop is built to repeat seamlessly (its noise and its
 events wrap around the loop's end). Deterministic: the same script gives the same sounds.
 
-Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/ambient/*.ogg.
+Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/esoterra_depths/sounds/ambient/*.ogg.
 Run from anywhere: python3 tools/synth_sounds.py
 """
 import os, subprocess, tempfile, wave
@@ -14,7 +14,7 @@ import numpy as np
 
 SR = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "src/main/resources/assets/explorationremix/sounds/ambient")
+OUT = os.path.join(ROOT, "src/main/resources/assets/esoterra_depths/sounds/ambient")
 
 
 # ----------------------------------------------------------------------------------------------- building blocks

@@ -38,7 +38,7 @@
     }
   },
   "start_height": {
-    "type": "explorationremix:layer_height",
+    "type": "esoterra_depths:layer_height",
     "layer": "blue_reaches",
     "above_fluid": 46,
     "fallback": -27

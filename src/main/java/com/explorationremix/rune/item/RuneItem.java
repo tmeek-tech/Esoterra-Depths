@@ -59,28 +59,28 @@ public class RuneItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tips, TooltipFlag flag) {
-        // which socket it goes in and on what, then what it does, in the rune list's words (lang: rune.explorationremix.<id>.desc)
+        // which socket it goes in and on what, then what it does, in the rune list's words (lang: rune.esoterra_depths.<id>.desc)
         int kind = kindColour(rune.kind);
-        tips.add(Component.translatable("rune.explorationremix.kind." + rune.kind.word).withStyle(s -> s.withColor(kind))
-                .append(Component.literal("  ").append(Component.translatable("rune.explorationremix.fits." + Fits.word(rune.fits)))
+        tips.add(Component.translatable("rune.esoterra_depths.kind." + rune.kind.word).withStyle(s -> s.withColor(kind))
+                .append(Component.literal("  ").append(Component.translatable("rune.esoterra_depths.fits." + Fits.word(rune.fits)))
                         .withStyle(net.minecraft.ChatFormatting.DARK_GRAY)));
-        tips.add(Component.translatable("rune.explorationremix." + rune.id + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+        tips.add(Component.translatable("rune.esoterra_depths." + rune.id + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY));
         if (rune.isCollect()) {
-            tips.add(Component.translatable("rune.explorationremix.collect_three", rune.three).withStyle(s -> s.withColor(0xC9BFEA)));
-            tips.add(Component.translatable("rune.explorationremix.collect_full", rune.full).withStyle(s -> s.withColor(0xE0D4FF)));
+            tips.add(Component.translatable("rune.esoterra_depths.collect_three", rune.three).withStyle(s -> s.withColor(0xC9BFEA)));
+            tips.add(Component.translatable("rune.esoterra_depths.collect_full", rune.full).withStyle(s -> s.withColor(0xE0D4FF)));
         }
         if (rune.isAction()) {
-            tips.add(Component.translatable(rune.chains() ? "rune.explorationremix.cost_slash" : "rune.explorationremix.cost", rune.cost)
+            tips.add(Component.translatable(rune.chains() ? "rune.esoterra_depths.cost_slash" : "rune.esoterra_depths.cost", rune.cost)
                     .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-            tips.add(Component.translatable("rune.explorationremix.phase_two", rune.phaseLevel, rune.phaseTwo).withStyle(s -> s.withColor(0xA9B8E8)));
+            tips.add(Component.translatable("rune.esoterra_depths.phase_two", rune.phaseLevel, rune.phaseTwo).withStyle(s -> s.withColor(0xA9B8E8)));
         } else if (rune.cost > 0) {
             // a modifier that changes a Cleave adds half as much to each of its chain's slashes (Act.modCost)
             int slash = Act.modCost(RuneId.CLEAVE, rune);
             tips.add((rune.changes(RuneId.CLEAVE) && slash != rune.cost
-                    ? Component.translatable("rune.explorationremix.cost_each_chain", rune.cost, slash)
-                    : Component.translatable("rune.explorationremix.cost_each", rune.cost)).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                    ? Component.translatable("rune.esoterra_depths.cost_each_chain", rune.cost, slash)
+                    : Component.translatable("rune.esoterra_depths.cost_each", rune.cost)).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         }
-        tips.add(Component.translatable("rune.explorationremix.set_at_table").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        tips.add(Component.translatable("rune.esoterra_depths.set_at_table").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }
 
     // ---- nothing is lost by tinkering

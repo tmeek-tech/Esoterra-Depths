@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/glowworm_threads"
+      },
+      {
+        "model": "esoterra_depths:block/glowworm_threads_2"
+      }
+    ]
+  }
+}

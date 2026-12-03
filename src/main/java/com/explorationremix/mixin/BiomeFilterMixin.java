@@ -66,7 +66,7 @@ public abstract class BiomeFilterMixin {
     /** How far from an ore's start its blob may reach (vanilla's blobs of 64 blocks reach about this far). */
     private static final int ER$BLOB_REACH = 7;
     private static final net.minecraft.resources.ResourceKey<Biome> ER$IVORY = net.minecraft.resources.ResourceKey.create(
-            net.minecraft.core.registries.Registries.BIOME, new net.minecraft.resources.ResourceLocation("explorationremix", "ivory_root_cavern"));
+            net.minecraft.core.registries.Registries.BIOME, new net.minecraft.resources.ResourceLocation("esoterra_depths", "ivory_root_cavern"));
 
     /** True where an Ivory Root Cavern's cells lie within a blob's reach of a block (the block and six round it). */
     private static boolean er$nearIvory(PlacementContext ctx, BlockPos pos) {

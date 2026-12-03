@@ -37,7 +37,7 @@ public final class RuneStoneVentsFeature extends Feature<NoneFeatureConfiguratio
     static final int WAYS = 16;
     private static final long SALT = RuneStoneSites.VENT_SALT;
 
-    /** For /remix runestones: vents met that hide a stone, and stones set in them. */
+    /** For /depths runestones: vents met that hide a stone, and stones set in them. */
     public static final AtomicLong VENTS = new AtomicLong(), SET = new AtomicLong();
 
     public RuneStoneVentsFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }

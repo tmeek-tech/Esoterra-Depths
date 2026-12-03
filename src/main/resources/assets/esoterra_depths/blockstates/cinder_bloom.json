@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/cinder_bloom"
+      },
+      {
+        "model": "esoterra_depths:block/cinder_bloom_2"
+      }
+    ]
+  }
+}

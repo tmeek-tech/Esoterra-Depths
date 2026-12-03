@@ -25,7 +25,7 @@ import java.util.UUID;
  * often walks and dies a hundred blocks or more from home.
  */
 public final class DenRegistry extends SavedData {
-    private static final String NAME = "explorationremix_mossback_dens";
+    private static final String NAME = "esoterra_depths_mossback_dens";
 
     public enum Role {
         /** Stays at the den: roams and lies in wait round it, so the den is always a fight. */

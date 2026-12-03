@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:basalt",
+    "minecraft:polished_basalt",
+    "minecraft:smooth_basalt",
+    "minecraft:blackstone",
+    "minecraft:tuff",
+    "esoterra_depths:ember_crust",
+    "esoterra_depths:smooth_ember_crust",
+    {
+      "id": "create:scoria",
+      "required": false
+    },
+    {
+      "id": "create:scorchia",
+      "required": false
+    }
+  ]
+}

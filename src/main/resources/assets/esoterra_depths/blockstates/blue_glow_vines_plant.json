@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/blue_glow_vines_plant"
+      },
+      {
+        "model": "esoterra_depths:block/blue_glow_vines_plant_2"
+      }
+    ]
+  }
+}

@@ -21,7 +21,7 @@ import org.joml.Quaternionf;
 public final class GlowSprite {
     private GlowSprite() {}
 
-    /** explorationremix:textures/entity/rune/{@code name}.png */
+    /** esoterra_depths:textures/entity/rune/{@code name}.png */
     public static ResourceLocation texture(String name) {
         return ResourceLocation.fromNamespaceAndPath(ExplorationRemix.MOD_ID, "textures/entity/rune/" + name + ".png");
     }

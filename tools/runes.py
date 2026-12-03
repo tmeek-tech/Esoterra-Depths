@@ -1,6 +1,6 @@
-"""Exploration Remix's runes: their art and their data. Called by gen_data.py.
+"""Esoterra: Depths' runes: their art and their data. Called by gen_data.py.
 
-A rune is an item (explorationremix:rune_<id>) drawn as a small slate tablet with a glowing glyph carved into it. The
+A rune is an item (esoterra_depths:rune_<id>) drawn as a small slate tablet with a glowing glyph carved into it. The
 glyph's colour tells the rune's kind (the socket it goes in) at a glance, in the enchanting table's colours: active
 runes light blue, modifiers lavender, passives silver-blue, and the four element passives their element's own colour
 (the colour its casts are drawn in, Element.java); armor's effect runes periwinkle, its collect runes pale lilac, and
@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plants import hexc
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNE_ID_JAVA = os.path.join(ROOT, "src/main/java/com/explorationremix/rune/engine/RuneId.java")
 ELEMENT_JAVA = os.path.join(ROOT, "src/main/java/com/explorationremix/rune/engine/Element.java")
@@ -104,7 +104,7 @@ RUNES = {
 }
 LAYERS = ["upper_caves", "blue_reaches", "deep_gardens"]
 
-# What each rune does, one plain line (its tooltip: rune.explorationremix.<id>.desc). An active rune's second phase is
+# What each rune does, one plain line (its tooltip: rune.esoterra_depths.<id>.desc). An active rune's second phase is
 # RuneId's phaseTwo, shown under it with its level; a collect rune's set on three pieces and as a full set are RuneId's
 # three and full, shown under it.
 DESC = {
@@ -176,7 +176,7 @@ LANG = {
     f"container.{MOD}.rune_table": "Runes",
     f"key.{MOD}.cast_runes": "Cast runes",
     f"key.{MOD}.peer": "Peer (Far Sight)",
-    f"key.categories.{MOD}": "Exploration Remix",
+    f"key.categories.{MOD}": "Esoterra: Depths",
     f"rune.{MOD}.kind.active": "Active",
     f"rune.{MOD}.kind.modifier": "Modifier",
     f"rune.{MOD}.kind.passive": "Passive",

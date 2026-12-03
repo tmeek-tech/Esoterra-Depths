@@ -58,7 +58,7 @@ import java.util.UUID;
  * stands, with vanilla's drops, when it cannot fall as an entity (a block entity, a two-part block, a block that cannot
  * rest on its bottom) or no way down is free. The write where it stood is always air (never a waterlogged block's water),
  * quiet (no neighbour updates) when a fluid touches it, so a plug is never pulled with a fluid tick. With the reset on,
- * a natural stone kind ({@code #explorationremix:galleries_rock}) never becomes an item: the reset regrows it at its
+ * a natural stone kind ({@code #esoterra_depths:galleries_rock}) never becomes an item: the reset regrows it at its
  * source. Every block found is read again when its turn comes, so what a player changed in between is judged again.
  */
 final class Topple {

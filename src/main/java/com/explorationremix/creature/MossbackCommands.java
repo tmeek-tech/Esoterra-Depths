@@ -29,42 +29,42 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix mossback: looking after the Mossbacks while testing (operators only).
+ * /depths mossback: looking after the Mossbacks while testing (operators only).
  * <ul>
- *     <li>{@code /remix mossback spawn [moss|frost]}: one on the floor where you look (no den)</li>
- *     <li>{@code /remix mossback list [radius]}: the Mossbacks round you and what each is doing</li>
- *     <li>{@code /remix mossback state <name> [ticks]}: sets the nearest one's state (roam, wait, chase, search...)</li>
- *     <li>{@code /remix mossback put floor|wall|ceiling}: sets the nearest one on the nearest floor, wall or ceiling
+ *     <li>{@code /depths mossback spawn [moss|frost]}: one on the floor where you look (no den)</li>
+ *     <li>{@code /depths mossback list [radius]}: the Mossbacks round you and what each is doing</li>
+ *     <li>{@code /depths mossback state <name> [ticks]}: sets the nearest one's state (roam, wait, chase, search...)</li>
+ *     <li>{@code /depths mossback put floor|wall|ceiling}: sets the nearest one on the nearest floor, wall or ceiling
  *     within 10 blocks (heading up a wall) and freezes it there (for pictures)</li>
- *     <li>{@code /remix view mossback [n]}: puts you a few blocks from the nearest one, looking at it (for the shot
+ *     <li>{@code /depths view mossback [n]}: puts you a few blocks from the nearest one, looking at it (for the shot
  *     driver): even n from its side, odd n from in front; 4 + n / 2 blocks away</li>
- *     <li>{@code /remix mossback freeze|unfreeze}: holds the Mossbacks within 64 blocks still where they are, in the
+ *     <li>{@code /depths mossback freeze|unfreeze}: holds the Mossbacks within 64 blocks still where they are, in the
  *     state they are in, or lets them go on (for pictures)</li>
- *     <li>{@code /remix mossback dens [chunks]}: the dens in the loaded chunks round you, nearest first, how each stands
+ *     <li>{@code /depths mossback dens [chunks]}: the dens in the loaded chunks round you, nearest first, how each stands
  *     and its family (each member's role, and where it is or was last seen)</li>
- *     <li>{@code /remix mossback den}: takes you to the nearest den in the loaded chunks within 8 chunks, and lists its family</li>
- *     <li>{@code /remix mossback away <blocks>}: puts you on open floor about that far from the nearest den, in sight of
+ *     <li>{@code /depths mossback den}: takes you to the nearest den in the loaded chunks within 8 chunks, and lists its family</li>
+ *     <li>{@code /depths mossback away <blocks>}: puts you on open floor about that far from the nearest den, in sight of
  *     it (far enough for the den to bring out its family, near enough for them to come for you)</li>
- *     <li>{@code /remix mossback catch}: gives the nearest roamer a chicken in its jaws and sends it home with it (to try
+ *     <li>{@code /depths mossback catch}: gives the nearest roamer a chicken in its jaws and sends it home with it (to try
  *     following one home)</li>
- *     <li>{@code /remix mossback hold [what]}: the nearest Mossback holds that animal (a Cave Bat if not named) up in
+ *     <li>{@code /depths mossback hold [what]}: the nearest Mossback holds that animal (a Cave Bat if not named) up in
  *     its jaws, still, for a minute, as just after a snap (to picture a catch)</li>
- *     <li>{@code /remix mossback foray}: sends the nearest roamer out on a foray now (a guard stays at home)</li>
- *     <li>{@code /remix mossback sight}: what the nearest one makes of you: how far off you are, how far round from the
+ *     <li>{@code /depths mossback foray}: sends the nearest roamer out on a foray now (a guard stays at home)</li>
+ *     <li>{@code /depths mossback sight}: what the nearest one makes of you: how far off you are, how far round from the
  *     way it looks, sneaking or not, rock between, and whether it sees you and would notice you</li>
- *     <li>{@code /remix mossback trace [ticks]}: logs what every one within 64 blocks does every 4 ticks for that long
+ *     <li>{@code /depths mossback trace [ticks]}: logs what every one within 64 blocks does every 4 ticks for that long
  *     (400 by default; 0 stops): its state, whether it rushes, where it is, how far it went a tick, its quarry and how
  *     far off ({@code [mossback trace]} lines in the server log)</li>
- *     <li>{@code /remix mossback watch [ticks] [mind|roam|hunt] [radius]}: logs how every Mossback within the radius (256
+ *     <li>{@code /depths mossback watch [ticks] [mind|roam|hunt] [radius]}: logs how every Mossback within the radius (256
  *     by default) gets on for that long (6000 ticks by default; 0 stops): each stall, where it was sent somewhere and
  *     stayed put, with the rock round it, and a summary ({@code [mossback watch]} and {@code [mossback stall]} lines in
  *     the server log). {@code mind}: they go about as they would; {@code roam}: they keep on the move (no waits in the
  *     plants, short pauses); {@code hunt}: each chases a spot 10 to 24 blocks off as it would its quarry, and the spot
  *     moves on whenever it gets there</li>
- *     <li>{@code /remix mossback replay <from> <to> roam|hunt [ticks]}: sets one down at {@code from} and has it walk to
+ *     <li>{@code /depths mossback replay <from> <to> roam|hunt [ticks]}: sets one down at {@code from} and has it walk to
  *     {@code to} as it would roaming (one path, a new one when it runs out) or hunting (a fresh path every half second),
  *     watched; a {@code [mossback replay]} line says whether and when it got there (for going over a stall again)</li>
- *     <li>{@code /remix mossback scatter <count> [radius] [seed]}: sets that many down (no den) on cave floors under the
+ *     <li>{@code /depths mossback scatter <count> [radius] [seed]}: sets that many down (no den) on cave floors under the
  *     rock in the loaded chunks round you, at least 24 blocks apart, never in dripstone caves (for watching them); with a
  *     seed, on the same spots each time</li>
  * </ul>

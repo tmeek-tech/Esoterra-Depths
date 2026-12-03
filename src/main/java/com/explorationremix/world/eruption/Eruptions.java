@@ -69,7 +69,7 @@ import java.util.UUID;
  *     while an eruption or a quake is held by command. Commands still start eruptions.</li>
  *     <li>The players in or near the Galleries are the watchers, who are told of the eruptions within
  *     {@code heardRange} of them, or {@code farRange} (0.29.6: they hear it from afar); those not in spectator mode, or
- *     all of them with {@code /remix quake spectators act}, are the actors ({@link Quakes#actors}), who wake the
+ *     all of them with {@code /depths quake spectators act}, are the actors ({@link Quakes#actors}), who wake the
  *     Calderas: only a Caldera with a vent within {@code range} of an actor, or {@code farRange}, keeps a clock, and only
  *     such a vent erupts.</li>
  * </ol>
@@ -824,7 +824,7 @@ public final class Eruptions {
     // ================================================================================================ the command
 
     /**
-     * {@code /remix erupt}: the Calderas near here, when each erupts next and what its last eruption did, where their
+     * {@code /depths erupt}: the Calderas near here, when each erupts next and what its last eruption did, where their
      * vents stand, then those heard from afar (0.29.6) one line each, the bombs in flight and what the last burst cost the
      * server a tick; {@code now [<pos>] [strength] [seed]} starts the vent nearest the position (the source's by default)
      * at once, even while the lava clock is held, a seed making it repeatable; {@code hold [ticks]} holds the running
@@ -858,7 +858,7 @@ public final class Eruptions {
             return null;
         }
         if (!ERConfig.INSTANCE.eruptionsEnabled.get()) {
-            c.getSource().sendFailure(Component.literal("No eruptions: they are turned off in explorationremix-world.toml (eruptions.enabled)."));
+            c.getSource().sendFailure(Component.literal("No eruptions: they are turned off in esoterra_depths-world.toml (eruptions.enabled)."));
             return null;
         }
         return level;

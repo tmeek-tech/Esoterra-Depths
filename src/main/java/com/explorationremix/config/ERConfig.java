@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * World settings, read when a server starts. Written to {@code config/explorationremix-world.toml}. The sizes are
+ * World settings, read when a server starts. Written to {@code config/esoterra_depths-world.toml}. The sizes are
  * starting values, not limits.
  */
 public final class ERConfig {
@@ -56,7 +56,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     // 0.33.9: Create's layered stone bands out of the Nether (nether.createBands), read when a server starts. 0.36.2: the
-    // quartz veins and their keys (quartzVeins, quartzScatter) moved to Progression Remix, which draws them.
+    // quartz veins and their keys (quartzVeins, quartzScatter) moved to Esoterra: Core, which draws them.
     public final ForgeConfigSpec.BooleanValue netherCreateBands;
     // 0.34.6: nether gravel in place of the Nether's gravel (nether.gravel), read as each chunk generates
     public final ForgeConfigSpec.BooleanValue netherGravel;

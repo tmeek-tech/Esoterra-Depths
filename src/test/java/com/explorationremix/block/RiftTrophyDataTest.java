@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class RiftTrophyDataTest {
     static final Path RES = Path.of("src/main/resources");
-    static final Path ASSETS = RES.resolve("assets/explorationremix"), DATA = RES.resolve("data/explorationremix");
+    static final Path ASSETS = RES.resolve("assets/esoterra_depths"), DATA = RES.resolve("data/esoterra_depths");
 
     static JsonObject json(Path p) throws IOException {
         try (Reader r = Files.newBufferedReader(p)) {
@@ -41,10 +41,10 @@ class RiftTrophyDataTest {
         Map<String, Integer> turns = Map.of("north", 0, "east", 90, "south", 180, "west", 270);
         for (Map.Entry<String, Integer> t : turns.entrySet()) {
             JsonObject lower = variants.getAsJsonObject("facing=" + t.getKey() + ",half=lower");
-            assertEquals("explorationremix:block/rift_trophy", lower.get("model").getAsString());
+            assertEquals("esoterra_depths:block/rift_trophy", lower.get("model").getAsString());
             assertEquals((int) t.getValue(), lower.has("y") ? lower.get("y").getAsInt() : 0, t.getKey());
             JsonObject upper = variants.getAsJsonObject("facing=" + t.getKey() + ",half=upper");
-            assertEquals("explorationremix:block/rift_trophy_top", upper.get("model").getAsString());
+            assertEquals("esoterra_depths:block/rift_trophy_top", upper.get("model").getAsString());
         }
         JsonObject top = json(ASSETS.resolve("models/block/rift_trophy_top.json"));
         assertFalse(top.has("elements"), "the upper half draws nothing");
@@ -84,7 +84,7 @@ class RiftTrophyDataTest {
         assertEquals(2, pools.size());
         for (JsonElement p : pools) {
             JsonObject pool = p.getAsJsonObject();
-            assertEquals("explorationremix:giant_skein_spine",
+            assertEquals("esoterra_depths:giant_skein_spine",
                     pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
             String half = null, other = null;
             for (JsonElement c : pool.getAsJsonArray("conditions")) {
@@ -108,7 +108,7 @@ class RiftTrophyDataTest {
         for (JsonElement p : pools) {
             for (JsonElement e : p.getAsJsonObject().getAsJsonArray("entries")) {
                 JsonObject entry = e.getAsJsonObject();
-                if (!entry.has("name") || !entry.get("name").getAsString().equals("explorationremix:giant_skein_spine")) continue;
+                if (!entry.has("name") || !entry.get("name").getAsString().equals("esoterra_depths:giant_skein_spine")) continue;
                 spines++;
                 assertEquals(1, p.getAsJsonObject().get("rolls").getAsInt());
                 assertFalse(entry.has("functions"), "no more than one spine, looting or not");

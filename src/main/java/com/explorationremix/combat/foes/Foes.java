@@ -275,8 +275,8 @@ public final class Foes {
 
     /** Health a quarter more, blows half again (as set); a mob new to the world comes at its full new health. */
     static void stats(Mob mob, FoeKind k, boolean fresh) {
-        modifier(mob.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, "Exploration Remix: tougher", health() - 1.0);
-        modifier(mob.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_ID, "Exploration Remix: harder blows", k.harder ? damage() - 1.0 : 0.0);
+        modifier(mob.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, "Esoterra: Depths tougher mobs", health() - 1.0);
+        modifier(mob.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_ID, "Esoterra: Depths harder blows", k.harder ? damage() - 1.0 : 0.0);
         if (fresh) mob.setHealth(mob.getMaxHealth());
         else if (mob.getHealth() > mob.getMaxHealth()) mob.setHealth(mob.getMaxHealth());
     }

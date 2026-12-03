@@ -1,13 +1,13 @@
-"""Exploration Remix's sound events: assets/explorationremix/sounds.json. Called by gen_data.py.
+"""Esoterra: Depths' sound events: assets/esoterra_depths/sounds.json. Called by gen_data.py.
 
 The ambient loops are the mod's own recordings, made by synth_sounds.py and (0.20.9, each layer's own ambience)
-synth_layer_sounds.py into assets/explorationremix/sounds/ambient/.
+synth_layer_sounds.py into assets/esoterra_depths/sounds/ambient/.
 One-shot additions mix those with vanilla sounds, which are only referenced, never copied.
 The event ids must match ERSounds.java.
 """
 import os
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 
 
 def own(name, volume=1.0, stream=False, weight=1, pitch=1.0, attenuation_distance=None):

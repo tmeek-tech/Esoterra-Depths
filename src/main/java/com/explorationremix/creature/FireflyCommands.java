@@ -28,25 +28,25 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /remix fireflies: looking after the blue firefly swarms while testing (operators only).
+ * /depths fireflies: looking after the blue firefly swarms while testing (operators only).
  * <ul>
- *     <li>{@code /remix fireflies spawn [count]}: a swarm in the open air where you look (count 1 to 160; without
+ *     <li>{@code /depths fireflies spawn [count]}: a swarm in the open air where you look (count 1 to 160; without
  *     one, a size as the spawner picks them: 30 to 60, now and then 120 to 160)</li>
- *     <li>{@code /remix fireflies list [radius]}: the swarms round you, nearest first: where each is, flying or landed
+ *     <li>{@code /depths fireflies list [radius]}: the swarms round you, nearest first: where each is, flying or landed
  *     (and on what), how many fireflies it has of how many it grows back to</li>
- *     <li>{@code /remix fireflies land [seconds]}: the nearest swarm settles at once on the best patch of rock within a
+ *     <li>{@code /depths fireflies land [seconds]}: the nearest swarm settles at once on the best patch of rock within a
  *     few blocks, for its longest stay (40 s, or the seconds given, or until a player comes near enough to startle
  *     it), wherever the players are</li>
- *     <li>{@code /remix fireflies scatter}: the nearest swarm scatters away from you, as if struck</li>
- *     <li>{@code /remix fireflies startle}: the nearest landed swarm is startled up by you, as if you had walked up to
+ *     <li>{@code /depths fireflies scatter}: the nearest swarm scatters away from you, as if struck</li>
+ *     <li>{@code /depths fireflies startle}: the nearest landed swarm is startled up by you, as if you had walked up to
  *     it: it lifts off in a wave from your side with a flutter, flies off and lands again a little way off</li>
- *     <li>{@code /remix fireflies homes}: the swarms set down with the world since the game started (0.19.2), those in
+ *     <li>{@code /depths fireflies homes}: the swarms set down with the world since the game started (0.19.2), those in
  *     the loaded world now (kept for good, landed, resting with no player near, homes by place), how many left the
  *     Deep Dark unseen (0.19.8), and the spawner's refill</li>
- *     <li>{@code /remix fireflies density [radius] [samples]}: how many swarms a player would have round them: at
+ *     <li>{@code /depths fireflies density [radius] [samples]}: how many swarms a player would have round them: at
  *     random spots a player could stand on in the Blue Reaches round you (in loaded chunks, with their neighbours'
  *     entities loaded), the swarms within the spawner's radius of each, by place, against what the caves keep</li>
- *     <li>{@code /remix fireflies chasm [radius] [samples]}: the Deep Blue Rift's great chasm against the tunnels off
+ *     <li>{@code /depths fireflies chasm [radius] [samples]}: the Deep Blue Rift's great chasm against the tunnels off
  *     it (0.20.8): the swarms by where their homes are, and round spots to stand on, those near and those in sight, as
  *     they are and as they would be with the chasm keeping fewer</li>
  * </ul>
@@ -172,7 +172,7 @@ public final class FireflyCommands {
         return got;
     }
 
-    /** Where a swarm's home or a spot to stand on lies, for /remix fireflies chasm. */
+    /** Where a swarm's home or a spot to stand on lies, for /depths fireflies chasm. */
     private enum Where { CHASM, TUNNELS, GEODES, ELSEWHERE }
 
     private static Where where(ServerLevel level, Terrain t, BlockPos p) {
@@ -184,14 +184,14 @@ public final class FireflyCommands {
     }
 
     /**
-     * The shares of its swarms the chasm might keep that /remix fireflies chasm counts with (over bare rock, by water or
+     * The shares of its swarms the chasm might keep that /depths fireflies chasm counts with (over bare rock, by water or
      * glowbells): every one, as before 0.20.8, first, then fewer and fewer.
      */
     private static final double[][] CHASM_SHARES = {{1.0, 1.0}, {0.5, 0.75}, {0.3, 0.5}, {0.2, 0.4}, {0.15, 0.3}, {0.1, 0.2}, {0.05, 0.1}};
-    /** /remix fireflies chasm counts the swarms in sight of a spot this far off. */
+    /** /depths fireflies chasm counts the swarms in sight of a spot this far off. */
     private static final double SIGHT_COUNT = 64.0;
 
-    /** A loaded swarm, for /remix fireflies chasm: where its home is, whether water or glowbells are by it, its roll. */
+    /** A loaded swarm, for /depths fireflies chasm: where its home is, whether water or glowbells are by it, its roll. */
     private record Judged(Where where, boolean drawn, double roll) {
         boolean keptAt(double[] share) { return where != Where.CHASM || roll < (drawn ? share[1] : share[0]); }
     }

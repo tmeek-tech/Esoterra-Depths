@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "esoterra_depths:item/chimney_lurker_fang"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.25
+      },
+      "model": "esoterra_depths:item/chimney_lurker_fang_magenta"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.5
+      },
+      "model": "esoterra_depths:item/chimney_lurker_fang_violet"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 0.75
+      },
+      "model": "esoterra_depths:item/chimney_lurker_fang_lime"
+    },
+    {
+      "predicate": {
+        "esoterra_depths:neon": 1.0
+      },
+      "model": "esoterra_depths:item/chimney_lurker_fang_light_blue"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:lantern_lake",
+    "esoterra_depths:ember_gardens",
+    "esoterra_depths:rust_springs",
+    "esoterra_depths:deep_blue_rift",
+    "esoterra_depths:asurine_geodes",
+    "esoterra_depths:basalt_galleries",
+    "esoterra_depths:obsidian_tubes",
+    "esoterra_depths:wasteland",
+    "esoterra_depths:ash_hollows",
+    "esoterra_depths:caldera",
+    "esoterra_depths:causeway",
+    "esoterra_depths:scoria_canyons",
+    "esoterra_depths:seep_beds",
+    "esoterra_depths:chimney_halls",
+    "esoterra_depths:vent_domes"
+  ]
+}

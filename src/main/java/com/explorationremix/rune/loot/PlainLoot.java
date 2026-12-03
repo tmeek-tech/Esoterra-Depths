@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  * comes without its enchantments, and an enchanted book becomes a rune, but in a chest, where it comes as a plain book
  * (0.24.5, Taran: "Can you take the runes out of other chests as well?"). A broken block's drops are left alone: a block
  * that keeps a player's own gear and drops it as loot gives it back as it was.
- * (data/explorationremix/loot_modifiers/plain_loot.json, listed in data/forge/loot_modifiers/global_loot_modifiers.json.)
+ * (data/esoterra_depths/loot_modifiers/plain_loot.json, listed in data/forge/loot_modifiers/global_loot_modifiers.json.)
  */
 public final class PlainLoot extends LootModifier {
     public static final Supplier<Codec<PlainLoot>> CODEC =

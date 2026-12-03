@@ -35,9 +35,9 @@ import java.util.List;
  * it back to its player ({@code RuneGear.handBack}), and a grindstone or a breaking weapon gives it back too.
  */
 public final class RuneTags {
-    public static final String LOADOUT = "explorationremix:loadout";
-    public static final String OLD_ROW = "explorationremix:runes";
-    public static final String CAST = "explorationremix:cast";
+    public static final String LOADOUT = "esoterra_depths:loadout";
+    public static final String OLD_ROW = "esoterra_depths:runes";
+    public static final String CAST = "esoterra_depths:cast";
     static final int VERSION = 2;
     /** The sockets' keys, by {@link Socket} order: a weapon's three, a piece of armor's, then a tool's. */
     private static final String[] KEYS = {"a", "m", "p", "e", "c", "d", "t"};

@@ -30,7 +30,7 @@ before it is levelled (synth_sounds.py's loops kept most of their level below 20
 basalt_rumble was 99.9% that, so the Galleries were silent). Deterministic, with its own seed, so the other sets are
 left as they are.
 
-Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/explorationremix/sounds/ambient/*.ogg.
+Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/esoterra_depths/sounds/ambient/*.ogg.
 Run from anywhere: python3 tools/synth_layer_sounds.py [--previews DIR] (DIR: MP3 previews to listen to as well)
 """
 import os, subprocess, sys, tempfile, wave

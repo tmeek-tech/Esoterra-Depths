@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#esoterra_depths:upper/plains",
+  "features": "esoterra_depths:upper/sinkhole_rim",
+  "step": "top_layer_modification"
+}

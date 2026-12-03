@@ -1,7 +1,7 @@
 {
   "replace": false,
   "values": [
-    "explorationremix:nether_gravel",
-    "explorationremix:nether_gravel_slab"
+    "esoterra_depths:nether_gravel",
+    "esoterra_depths:nether_gravel_slab"
   ]
 }

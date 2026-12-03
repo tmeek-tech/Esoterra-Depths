@@ -62,7 +62,7 @@ public final class RuneRegistry {
     /** Loot made plain (0.22.6): enchanted books found become runes, enchanted gear comes without its enchantments. */
     public static final RegistryObject<Codec<PlainLoot>> PLAIN_LOOT = LOOT_MODIFIERS.register("plain_loot", PlainLoot.CODEC);
 
-    /** Rune damage: credited to the caster, never blocked by a shield (data/explorationremix/damage_type/rune.json). */
+    /** Rune damage: credited to the caster, never blocked by a shield (data/esoterra_depths/damage_type/rune.json). */
     public static final ResourceKey<DamageType> RUNE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(MOD, "rune"));
     /** A creature knocked hard into a wall (the combat layer's slams). */
     public static final ResourceKey<DamageType> SLAM_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(MOD, "slam"));
@@ -74,7 +74,7 @@ public final class RuneRegistry {
     private static final Map<RuneId, RegistryObject<Item>> RUNES = new EnumMap<>(RuneId.class);
 
     static {
-        // explorationremix:rune_<id>; they never burn (RuneItem keeps them from blasts, cactus and the void too)
+        // esoterra_depths:rune_<id>; they never burn (RuneItem keeps them from blasts, cactus and the void too)
         for (RuneId r : RuneId.runes()) {
             RUNES.put(r, ITEMS.register("rune_" + r.id, () -> new RuneItem(r, new Item.Properties().stacksTo(16).fireResistant())));
         }
@@ -180,7 +180,7 @@ public final class RuneRegistry {
     // ------------------------------------------------------------------------------------------------ creative tab
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("runes", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.explorationremix.runes"))
+            .title(Component.translatable("itemGroup.esoterra_depths.runes"))
             .icon(() -> {
                 Item spark = item(RuneId.SPARK);
                 return spark == null ? ItemStack.EMPTY : new ItemStack(spark);

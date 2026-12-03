@@ -24,7 +24,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 /**
- * The runes' channel, {@code explorationremix:runes}. Small on purpose: a weapon carries its own runes and energy
+ * The runes' channel, {@code esoterra_depths:runes}. Small on purpose: a weapon carries its own runes and energy
  * (sent as item data, like any item change), the rune table is a vanilla menu (its changes are menu buttons), and
  * bolts, fields and motes are entities. Only these need words of their own: the run depth (server to client), the
  * cast key going down and up (client to server), Reel's pull on a player (the server starts it and may stop it, the

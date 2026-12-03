@@ -1,4 +1,4 @@
-"""Exploration Remix's blue fireflies: the glow each one is drawn with. textures.py merges this file's PAINTERS.
+"""Esoterra: Depths' blue fireflies: the glow each one is drawn with. textures.py merges this file's PAINTERS.
 
 A firefly is too small for a shape of its own. The game (client.render.FireflySwarmRenderer) draws each as two little
 squares that always face the camera, a bright core and a wider, fainter halo, each cut from its own half of this one

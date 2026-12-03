@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "minecraft:block/gravel_esoterra_depths_nether",
+    "top": "minecraft:block/gravel_esoterra_depths_nether",
+    "side": "minecraft:block/gravel_esoterra_depths_nether"
+  }
+}

@@ -1,4 +1,4 @@
-"""Plant and crystal textures for Exploration Remix: 16 by 16, vanilla style, colours taken from Taran's pictures.
+"""Plant and crystal textures for Esoterra: Depths: 16 by 16, vanilla style, colours taken from Taran's pictures.
 
 Shapes that need exact pixels are drawn as character grids (one character per pixel, '.' is transparent); hanging
 vines and fronds are drawn by small deterministic routines, so every texture only changes when this file does. The

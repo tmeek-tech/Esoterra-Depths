@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/ash_fern"
+      },
+      {
+        "model": "esoterra_depths:block/ash_fern_2"
+      }
+    ]
+  }
+}

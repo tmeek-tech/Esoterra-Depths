@@ -1,7 +1,7 @@
-"""Exploration Remix's creatures: their shapes, textures and previews. Called by gen_data.py.
+"""Esoterra: Depths' creatures: their shapes, textures and previews. Called by gen_data.py.
 
 A creature's shape is a tree of named parts, each a pivot, a rest rotation and a few boxes, written as JSON to
-assets/explorationremix/geometry/<creature>.json. The game builds its model from that file (client.model.Geometry), so
+assets/esoterra_depths/geometry/<creature>.json. The game builds its model from that file (client.model.Geometry), so
 the shape lives in this one place and the painter below always knows which pixel lands on which face.
 
 Textures are painted face by face in vanilla's box layout (see FACES), so a box's top, belly and flanks each get the
@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plants import hexc
 
-MOD = "explorationremix"
+MOD = "esoterra_depths"
 TEX_W, TEX_H = 128, 128
 
 

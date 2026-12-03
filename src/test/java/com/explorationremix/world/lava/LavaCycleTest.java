@@ -224,7 +224,7 @@ class LavaCycleTest {
 
     @Test
     void heightsAreFoundInTheFallWhenTheRiseIsEmpty() {
-        // a config may give the rise (or the rise and the full phase) no share: /remix lava level must still find each
+        // a config may give the rise (or the rise and the full phase) no share: /depths lava level must still find each
         // height, in the fall
         for (double[] shares : new double[][]{{12.75, 3, 0, 1, 2}, {12.75, 3, 0, 0, 2}}) {
             LavaCycle c = new LavaCycle(LavaCycle.scale(24000, shares), RISE);

@@ -23,11 +23,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * {@code /remix census [radius]}: how overgrown and how lit the caves around you are, per biome, to tune the plant
+ * {@code /depths census [radius]}: how overgrown and how lit the caves around you are, per biome, to tune the plant
  * counts in tools/worldgen.py against the targets of the vegetation design. It looks at the loaded chunks within radius
  * chunks of you (3 if not given) through your whole layer (48 blocks up and down above the first band), at the dry
  * open blocks: air, or a plant
- * tagged {@code explorationremix:plants}. Of those it counts
+ * tagged {@code esoterra_depths:plants}. Of those it counts
  * <ul>
  *     <li>the floor (on a solid top that is not a plant) and the share of it holding a plant,</li>
  *     <li>the ceiling (under a solid underside that is not a plant) and the share with something hanging from it,</li>
@@ -42,7 +42,7 @@ public final class PlantCensus {
 
     private static final int FLOOR = 0, FLOOR_PLANT = 1, CEILING = 2, CEILING_PLANT = 3, LIT_4 = 4, LIT_8 = 5, OPEN = 6, LIGHTS = 7;
 
-    /** The command, which RemixCommands adds under /remix. */
+    /** The command, which RemixCommands adds under /depths. */
     static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("census").executes(c -> census(c, 3))
                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 8)).executes(c -> census(c, IntegerArgumentType.getInteger(c, "radius"))));

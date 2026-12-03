@@ -55,7 +55,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *     it lays rock slabs inside the powder snow the surface put down, and the snow over them is left floating half a
  *     block up. Here it lays no slab in place of powder snow, which keeps the snow whole.</li>
  *     <li>It takes any fluid for open air too, and a slab can hold only water, so a slab laid in any other fluid puts
- *     out the fluid in that block. Every Deep Gardens oil pool is mcremix's crude oil sunk one block into the floor
+ *     out the fluid in that block. Every Deep Gardens oil pool is Esoterra: Core's crude oil sunk one block into the floor
  *     (GardensBlocks), so the pool's edge is a one-block step, and it laid a dry half slab of the pool's floor in every
  *     block of oil along the shore: each pool had a dry ledge round its rim, half a block below the oil beside it.
  *     Worse, its own fluid rule lets any fluid that flows into a laid slab break it, and a source of the thick oil
@@ -74,7 +74,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>All four hang off {@code WorldGenRegion.setBlock} ({@code WorldGenRegionMixin}), the way every feature and
  * structure writes a block. Nothing changes without Terrain Slabs, with {@code compat.terrainSlabs} off in
- * {@code explorationremix-world.toml}, or for slabs a player placed. Safe on any thread.
+ * {@code esoterra_depths-world.toml}, or for slabs a player placed. Safe on any thread.
  */
 public final class TerrainSlabsCompat {
     private TerrainSlabsCompat() {}

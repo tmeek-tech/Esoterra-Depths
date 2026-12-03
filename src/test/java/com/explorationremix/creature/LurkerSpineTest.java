@@ -18,11 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Coloured spines (0.29.1): the Chimney Spider's loot table gives each spine its spider's colour (one alternative for
  * each of its Colour values, in block.Neon's order, and a plain spine last for one with none yet), the spine's model
- * picks a coloured look by explorationremix:neon as client.ClientSetup reads it, and each colour has its words.
+ * picks a coloured look by esoterra_depths:neon as client.ClientSetup reads it, and each colour has its words.
  */
 class LurkerSpineTest {
     static final Path RES = Path.of("src/main/resources");
-    static final String SPINE = "explorationremix:chimney_lurker_fang";
+    static final String SPINE = "esoterra_depths:chimney_lurker_fang";
 
     static JsonObject read(String path) throws IOException {
         try (Reader r = Files.newBufferedReader(RES.resolve(path))) {
@@ -32,7 +32,7 @@ class LurkerSpineTest {
 
     @Test
     void aSpineKeepsItsSpidersColour() throws IOException {
-        JsonObject pool = read("data/explorationremix/loot_tables/entities/chimney_lurker.json").getAsJsonArray("pools").get(0).getAsJsonObject();
+        JsonObject pool = read("data/esoterra_depths/loot_tables/entities/chimney_lurker.json").getAsJsonArray("pools").get(0).getAsJsonObject();
         JsonObject entry = pool.getAsJsonArray("entries").get(0).getAsJsonObject();
         assertEquals("minecraft:alternatives", entry.get("type").getAsString());
         JsonArray children = entry.getAsJsonArray("children");
@@ -60,19 +60,19 @@ class LurkerSpineTest {
 
     @Test
     void itsLookAndWords() throws IOException {
-        JsonArray overrides = read("assets/explorationremix/models/item/chimney_lurker_fang.json").getAsJsonArray("overrides");
-        JsonObject lang = read("assets/explorationremix/lang/en_us.json");
+        JsonArray overrides = read("assets/esoterra_depths/models/item/chimney_lurker_fang.json").getAsJsonArray("overrides");
+        JsonObject lang = read("assets/esoterra_depths/lang/en_us.json");
         Neon[] neons = Neon.values();
         assertEquals(neons.length, overrides.size());
         for (int k = 0; k < neons.length; k++) {
             String name = neons[k].getSerializedName();
             JsonObject o = overrides.get(k).getAsJsonObject();
-            assertEquals((k + 1) / (float) neons.length, o.getAsJsonObject("predicate").get("explorationremix:neon").getAsFloat(), 1e-6);
-            assertEquals("explorationremix:item/chimney_lurker_fang_" + name, o.get("model").getAsString());
-            assertTrue(Files.exists(RES.resolve("assets/explorationremix/models/item/chimney_lurker_fang_" + name + ".json")), name);
-            assertTrue(Files.exists(RES.resolve("assets/explorationremix/textures/item/chimney_lurker_fang_" + name + ".png")), name);
-            assertTrue(lang.has("item.explorationremix.chimney_lurker_fang.neon." + name), name);
+            assertEquals((k + 1) / (float) neons.length, o.getAsJsonObject("predicate").get("esoterra_depths:neon").getAsFloat(), 1e-6);
+            assertEquals("esoterra_depths:item/chimney_lurker_fang_" + name, o.get("model").getAsString());
+            assertTrue(Files.exists(RES.resolve("assets/esoterra_depths/models/item/chimney_lurker_fang_" + name + ".json")), name);
+            assertTrue(Files.exists(RES.resolve("assets/esoterra_depths/textures/item/chimney_lurker_fang_" + name + ".png")), name);
+            assertTrue(lang.has("item.esoterra_depths.chimney_lurker_fang.neon." + name), name);
         }
-        assertTrue(lang.has("item.explorationremix.chimney_lurker_fang.argon"));
+        assertTrue(lang.has("item.esoterra_depths.chimney_lurker_fang.argon"));
     }
 }

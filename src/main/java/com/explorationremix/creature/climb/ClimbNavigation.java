@@ -88,7 +88,7 @@ public class ClimbNavigation extends net.minecraft.world.entity.ai.navigation.Pa
         this.mob.getMoveControl().setWantedPosition(wanted.x, wanted.y, wanted.z, this.speedModifier);
     }
 
-    /** Paths given up because the next node took too long to reach (vanilla's timeout), for /remix mossback watch. */
+    /** Paths given up because the next node took too long to reach (vanilla's timeout), for /depths mossback watch. */
     private int timeouts;
     public int timeouts() { return timeouts; }
 
@@ -100,7 +100,7 @@ public class ClimbNavigation extends net.minecraft.world.entity.ai.navigation.Pa
     private long stepFrom = Long.MAX_VALUE, stepTo = Long.MAX_VALUE;
     private int stepTicks, failedMoves;
 
-    /** Moves it gave up as ones it could not make, for /remix mossback watch. */
+    /** Moves it gave up as ones it could not make, for /depths mossback watch. */
     public int failedMoves() { return failedMoves; }
 
     /**

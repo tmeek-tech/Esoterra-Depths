@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/blue_glow_mushroom"
+      },
+      {
+        "model": "esoterra_depths:block/blue_glow_mushroom_2"
+      },
+      {
+        "model": "esoterra_depths:block/blue_glow_mushroom_3"
+      }
+    ]
+  }
+}

@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Where each kind of group lives, read from the world: the biome tags {@code explorationremix:mob_homes/woods},
+ * Where each kind of group lives, read from the world: the biome tags {@code esoterra_depths:mob_homes/woods},
  * {@code dark_oak} and {@code green_caves}, each biome's own monster list as the biome and the pack's biome modifiers
  * left it (husks for deserts, strays for snowy land, drowned for rivers and the sea, endermen for the lone enderman),
  * and the trees round a spot.

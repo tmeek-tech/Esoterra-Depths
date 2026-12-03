@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "host=blackstone": [
+      {
+        "model": "esoterra_depths:block/rune_stone/blackstone_0"
+      },
+      {
+        "model": "esoterra_depths:block/rune_stone/blackstone_1"
+      },
+      {
+        "model": "esoterra_depths:block/rune_stone/blackstone_2"
+      },
+      {
+        "model": "esoterra_depths:block/rune_stone/blackstone_3"
+      }
+    ],
+    "host=deepslate": [
+      {
+        "model": "esoterra_depths:block/rune_stone/deepslate_0"
+      },
+      {
+        "model": "esoterra_depths:block/rune_stone/deepslate_1"
+      },
+      {
+        "model": "esoterra_depths:block/rune_stone/deepslate_2"
+      },
+      {
+        "model": "esoterra_depths:block/rune_stone/deepslate_3"
+      }
+    ]
+  }
+}
