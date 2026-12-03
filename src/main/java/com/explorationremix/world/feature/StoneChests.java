@@ -19,16 +19,15 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.structures.OceanRuinStructure;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -44,10 +43,13 @@ import java.util.concurrent.atomic.AtomicLong;
  * ruin and stone in a cold one.
  *
  * <p>These are vanilla's structures, built from their own pieces and templates; as each chunk of one is built
- * (StructureStartMixin, after its pieces, as its rune stones are set), every wooden chest its pieces placed there
+ * (StructureStartMixin, round its pieces, as its rune stones are set), every wooden chest its pieces placed there
  * becomes that chest facing the same way, holding what the wooden one held: its loot table and the seed it rolls with
  * ("Each place's own loot"), or its items, and its name. A double chest's halves both turn, each in its own chunk, so
- * they stay one chest. The Galleries' ruins place theirs as they are built (GalleriesRuinsFeature).
+ * they stay one chest. The chests are those the structure itself placed, the chunk's wooden chests after its pieces
+ * less those before them (not those inside its pieces' outlines: a desert pyramid's treasure room lies under its
+ * piece's, and a dungeon's chest made before a structure may lie inside one). The Galleries' ruins place theirs as they
+ * are built (GalleriesRuinsFeature).
  */
 public final class StoneChests {
     private StoneChests() {}
@@ -55,15 +57,36 @@ public final class StoneChests {
     /** For the rig: the wooden chests made stone, by the chest's id. */
     private static final Map<String, AtomicLong> SWAPPED = new ConcurrentHashMap<>();
 
+    /**
+     * The structure being built in a chunk on this thread: the chest its wooden chests become, and the wooden chests in
+     * the chunk before its pieces were built there (a structure's building in a chunk never nests in another's).
+     */
+    private record Building(Block chest, Set<BlockPos> before) {}
+
+    private static final ThreadLocal<Building> BUILDING = new ThreadLocal<>();
+
+    /** Before start's pieces are built in the chunk at {@code chunkPos} ({@code box}: its blocks). */
+    public static void building(StructureStart start, WorldGenLevel level, BoundingBox box, ChunkPos chunkPos) {
+        Block chest = chestFor(level.registryAccess(), start.getStructure());
+        BUILDING.set(chest == null ? null : new Building(chest, chests(level.getChunk(chunkPos.x, chunkPos.z), box)));
+    }
+
     /** After start's pieces are built in the chunk at {@code chunkPos} ({@code box}: its blocks). */
     public static void placed(StructureStart start, WorldGenLevel level, BoundingBox box, ChunkPos chunkPos) {
-        Block chest = chestFor(level.registryAccess(), start.getStructure());
-        if (chest == null) return;
+        Building b = BUILDING.get();
+        BUILDING.remove();
+        if (b == null) return;
         ChunkAccess chunk = level.getChunk(chunkPos.x, chunkPos.z);
-        List<BlockPos> chests = new ArrayList<>();
+        for (BlockPos p : chests(chunk, box))
+            if (!b.before.contains(p)) swap(level, chunk, p, b.chest);
+    }
+
+    /** The wooden chests in the chunk, in box. */
+    static Set<BlockPos> chests(ChunkAccess chunk, BoundingBox box) {
+        Set<BlockPos> out = new HashSet<>();
         for (BlockPos p : chunk.getBlockEntitiesPos())
-            if (box.isInside(p) && chunk.getBlockState(p).is(Blocks.CHEST) && inside(start, p)) chests.add(p.immutable());
-        for (BlockPos p : chests) swap(level, chunk, p, chest);
+            if (box.isInside(p) && chunk.getBlockState(p).is(Blocks.CHEST)) out.add(p.immutable());
+        return out;
     }
 
     /**
@@ -85,13 +108,6 @@ public final class StoneChests {
         if (key.get().equals(BuiltinStructures.ANCIENT_CITY)) return ERBlocks.STONE_CHEST.get();
         if (key.get().equals(BuiltinStructures.BASTION_REMNANT)) return ERBlocks.BLACKSTONE_CHEST.get();
         return null;
-    }
-
-    /** Whether p lies in one of start's pieces. */
-    static boolean inside(StructureStart start, BlockPos p) {
-        for (StructurePiece piece : start.getPieces())
-            if (piece.getBoundingBox().isInside(p)) return true;
-        return false;
     }
 
     /** The wooden chest at p becomes the given stone one, as it was in all else. */

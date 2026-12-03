@@ -22,6 +22,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(StructureStart.class)
 public abstract class StructureStartMixin {
+    /** The chests in the chunk before the structure's pieces are built there, which stay as they are (StoneChests). */
+    @Inject(method = "placeInChunk", at = @At("HEAD"))
+    private void er$chestsBefore(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box,
+                                 ChunkPos chunkPos, CallbackInfo ci) {
+        StoneChests.building((StructureStart) (Object) this, level, box, chunkPos);
+    }
+
     @Inject(method = "placeInChunk", at = @At("TAIL"))
     private void er$runeStones(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box,
                                ChunkPos chunkPos, CallbackInfo ci) {
