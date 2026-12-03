@@ -2,7 +2,10 @@ package com.explorationremix.client.combat;
 
 import com.explorationremix.combat.swing.SwingKind;
 import com.explorationremix.combat.swing.WeaponProfile;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -140,30 +143,79 @@ class SwingStanceTest {
         }
     }
 
-    /** An axe held in both hands: the other hand takes the handle just above the blade hand's, wherever the axe is. */
+    /**
+     * An axe held in both hands: the other hand takes the handle just above the blade hand's, wherever the axe is but over
+     * the head (a straight arm can't reach it there without going through the head): there it goes up beside the head.
+     */
     @Test
     void theOtherHandTakesTheHandle() {
-        ModelPart arm = new ModelPart(List.of(), Map.of()), other = new ModelPart(List.of(), Map.of());
-        arm.setPos(-5.0F, 2.0F, 0.0F);
-        other.setPos(5.0F, 2.0F, 0.0F);
-        for (Pose p : new Pose[]{HEAVE.drawn(), HEAVE.mid(), HEAVE.follow(), HEAVE.settled()}) {
-            arm.setRotation(p.get(ARM_X), p.get(ARM_Y), p.get(ARM_Z));
-            float[] r = new float[3];
-            SwingPoses.onHandle(arm, other, p.get(TURN), 1.0F, r);
-            // where the handle is, and where the other hand is put
-            float t = p.get(TURN), sin = Mth.sin(t), cos = Mth.cos(t);
-            Vector3f handle = new Vector3f(-1.0F, 10.0F, -2.0F).add(0.0F, -(0.98481F * sin - 0.17365F * cos) * SwingPoses.HANDLE_REACH,
-                    -(0.98481F * cos + 0.17365F * sin) * SwingPoses.HANDLE_REACH);
-            new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot).transform(handle).add(arm.x, arm.y, arm.z);
-            Vector3f hand = new Quaternionf().rotationZYX(r[2], r[1], r[0]).transform(new Vector3f(1.0F, 10.0F, -2.0F)).add(other.x, other.y,
-                    other.z);
-            // the hand aims straight at the handle (a straight arm reaching for it, within a little of it)
-            Vector3f toHandle = new Vector3f(handle).sub(other.x, other.y, other.z).normalize();
-            Vector3f toHand = new Vector3f(hand).sub(other.x, other.y, other.z).normalize();
-            assertTrue(toHandle.angle(toHand) < 1.0E-3F, "aimed at the handle: " + toHandle.angle(toHand));
-            assertTrue(hand.distance(handle) < 4.5F, "near the handle: " + hand.distance(handle));
+        ModelPart arm = part(-5.0F, 2.0F, 0.0F), other = part(5.0F, 2.0F, 0.0F), head = part(0.0F, 0.0F, 0.0F);
+        int reached = 0, raised = 0;
+        for (Keys k : new Keys[]{HEAVE, SLAM}) {
+            for (Pose p : new Pose[]{k.drawn(), k.mid(), k.follow(), k.settled()}) {
+                arm.setRotation(p.get(ARM_X), p.get(ARM_Y), p.get(ARM_Z));
+                float[] r = new float[3];
+                SwingPoses.onHandle(arm, other, head, p.get(TURN), 1.0F, 1.0F, r);
+                // never through the head
+                assertTrue(SwingPoses.inHead(turns(r), other, head, 1.0F) < 0.35F, "kept out of the head: " + SwingPoses.inHead(turns(r), other, head, 1.0F));
+                // where the handle is, and where the other hand is put
+                float t = p.get(TURN), sin = Mth.sin(t), cos = Mth.cos(t);
+                Vector3f handle = new Vector3f(-1.0F, 10.0F, -2.0F).add(0.0F, -(0.98481F * sin - 0.17365F * cos) * SwingPoses.HANDLE_REACH,
+                        -(0.98481F * cos + 0.17365F * sin) * SwingPoses.HANDLE_REACH);
+                turns(new float[]{arm.xRot, arm.yRot, arm.zRot}).transform(handle).add(arm.x, arm.y, arm.z);
+                Vector3f hand = turns(r).transform(new Vector3f(1.0F, 10.0F, -2.0F)).add(other.x, other.y, other.z);
+                if (handle.y > -0.5F) {
+                    // below the chin: the hand aims straight at the handle and holds it
+                    Vector3f toHandle = new Vector3f(handle).sub(other.x, other.y, other.z).normalize();
+                    Vector3f toHand = new Vector3f(hand).sub(other.x, other.y, other.z).normalize();
+                    assertTrue(toHandle.angle(toHand) < 1.0E-3F, "aimed at the handle: " + toHandle.angle(toHand));
+                    assertTrue(hand.distance(handle) < 4.5F, "near the handle: " + hand.distance(handle));
+                    reached++;
+                } else if (handle.y < -4.0F && Math.abs(handle.z) < 4.0F) {
+                    // over the head: up beside it
+                    assertTrue(hand.y < -6.0F && hand.x > 4.0F, "up beside the head: " + hand);
+                    raised++;
+                }
+            }
+        }
+        assertTrue(reached >= 4 && raised >= 2, "both seen: " + reached + " " + raised);
+    }
+
+    /** The other arm on an axe's handle never jumps either: a heave, and a slam that lands 12 ticks in. */
+    @Test
+    void theOtherArmNeverJumps() {
+        PlayerModel<?> m = new PlayerModel<>(LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot(), false);
+        WeaponProfile w = WeaponProfile.AXE;
+        for (SwingKind kind : new SwingKind[]{SwingKind.STRONG, SwingKind.JUMP}) {
+            SwingBench.Run r = SwingBench.swing(w, 0, 0.0F, From.NONE).upgrade(kind, w.holdAt());
+            if (kind == SwingKind.JUMP) r.land(12.0F);
+            float[] v = new float[N], wt = new float[5], prev = null;
+            for (float t = 0.0F; t < 30.0F; t += STEP) {
+                float[] now = {0.0F, 0.0F, 0.0F};
+                if (SwingBench.stance(r, t, CX, v, wt)) {
+                    for (ModelPart q : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) q.setRotation(0.0F, 0.0F, 0.0F);
+                    m.rightArm.setPos(-5.0F, 2.0F, 0.0F);
+                    m.leftArm.setPos(5.0F, 2.0F, 0.0F);
+                    SwingPoses.pose(m, v, wt, 1.0F, 1.0F, true, true, SwingBench.both(r, t, wt[G_ARM]));
+                    now = new float[]{m.leftArm.xRot, m.leftArm.yRot, m.leftArm.zRot};
+                    assertTrue(SwingPoses.inHead(turns(now), m.leftArm, m.head, 1.0F) < 0.35F, kind + " in the head at " + t + ": " + SwingPoses.inHead(turns(now), m.leftArm, m.head, 1.0F));
+                }
+                if (prev != null) {
+                    for (int c = 0; c < 3; c++) assertTrue(Math.abs(now[c] - prev[c]) < JUMP, kind + ": the other arm's " + c + " jumps at " + t + " by " + (now[c] - prev[c]));
+                }
+                prev = now;
+            }
         }
     }
+
+    private static ModelPart part(float x, float y, float z) {
+        ModelPart p = new ModelPart(List.of(), Map.of());
+        p.setPos(x, y, z);
+        return p;
+    }
+
+    /** A part's turns (x, y, z) as the rotation ModelPart makes of them. */
+    private static Quaternionf turns(float[] r) { return new Quaternionf().rotationZYX(r[2], r[1], r[0]); }
 
     /** What a pose shows of each channel over vanilla's rest: its value, as much as its group shows. */
     private static float[] shown(float[] v, float[] w) {

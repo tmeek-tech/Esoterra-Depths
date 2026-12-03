@@ -565,6 +565,12 @@ public final class PlayerMotion {
             h.leftLeg.zRot -= 0.07F * l;
             h.leftLeg.xRot -= 0.06F * l;
         }
+        // its head: jolted by a blow, and its eyes kept where it looks as its body bends under them (before a swing, whose
+        // arms on an axe's handle keep out of the head where it is)
+        float lean = (m.lean.x + LAND_LEAN * k) * Mth.DEG_TO_RAD, twist = m.twist.x * Mth.DEG_TO_RAD, roll = m.roll.x * Mth.DEG_TO_RAD;
+        h.head.xRot += m.headX.x - 0.8F * lean;
+        h.head.yRot -= 0.85F * twist;
+        h.head.zRot += m.headZ.x - 0.5F * roll;
         // a swing or a blow: the chest, both arms, the legs stepping (standing; walking keeps its walk, and in the air
         // only a jump attack's legs ride), the head nodding into it, and its lowest foot kept on the ground
         float drop = 0.0F;
@@ -580,10 +586,8 @@ public final class PlayerMotion {
             }
         }
         if (step) m.drop = drop;
-        // a blow's jolt through its head and arms
+        // a blow's jolt through its arms
         float kick = m.armKick.x;
-        h.head.xRot += m.headX.x;
-        h.head.zRot += m.headZ.x;
         if (freeR) {
             h.rightArm.xRot -= kick;
             h.rightArm.zRot += 0.4F * kick;
@@ -593,7 +597,6 @@ public final class PlayerMotion {
             h.leftArm.zRot -= 0.4F * kick;
         }
 
-        float lean = (m.lean.x + LAND_LEAN * k) * Mth.DEG_TO_RAD, twist = m.twist.x * Mth.DEG_TO_RAD, roll = m.roll.x * Mth.DEG_TO_RAD;
         // its legs turned back against the bend at its hips, so its feet stay where they stand (in the air they swing with it)
         float ft = m.feet.x;
         if (ft > 0.001F && (lean != 0.0F || twist != 0.0F || roll != 0.0F)) {
@@ -601,10 +604,6 @@ public final class PlayerMotion {
             FoeBend.turn(h.rightLeg, UNBEND);
             FoeBend.turn(h.leftLeg, UNBEND);
         }
-        // its eyes kept where it looks as its body bends under them
-        h.head.xRot -= 0.8F * lean;
-        h.head.yRot -= 0.85F * twist;
-        h.head.zRot -= 0.5F * roll;
         if (drop != 0.0F) {
             for (ModelPart q : new ModelPart[]{h.head, h.body, h.rightArm, h.leftArm, h.rightLeg, h.leftLeg}) q.y += drop;
         }

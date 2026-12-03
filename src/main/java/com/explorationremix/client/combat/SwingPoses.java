@@ -280,15 +280,15 @@ public final class SwingPoses {
         } else {
             other.yRot += wc * by;
         }
+        // the head nods into the blow (PlayerMotion keeps it on what it looks at as the hips bend)
+        h.head.xRot += wa * v[NOD];
         if (both > 0.0F) {
-            // an axe's slam or heave: the other hand on the handle just above the blade hand's, as far as the axe has
-            // risen (it began as a light swing, one-handed)
+            // an axe's slam or heave: the other hand on the handle just above the blade hand's (up beside the head while
+            // the axe is over it), as far as the axe has risen (it began as a light swing, one-handed)
             other.z += both * v[ARM_FWD];
             float[] r = new float[3];
-            onHandle(arm, other, w[G_BLADE] * (v[GRIP] * arm.xRot + v[TURN]), side, r);
-            other.xRot = Mth.lerp(both, other.xRot, r[0]);
-            other.yRot = Mth.lerp(both, other.yRot, r[1]);
-            other.zRot = Mth.lerp(both, other.zRot, r[2]);
+            onHandle(arm, other, h.head, w[G_BLADE] * (v[GRIP] * arm.xRot + v[TURN]), side, both, r);
+            other.setRotation(r[0], r[1], r[2]);
         }
         // the legs: the weight rocked back onto the blade side's foot, then a short step through
         if (wl > 0.0F) {
@@ -297,8 +297,6 @@ public final class SwingPoses {
             h.rightLeg.zRot += wl * v[LEG_OUT];
             h.leftLeg.zRot -= wl * v[LEG_OUT];
         }
-        // the head nods into the blow (PlayerMotion keeps it on what it looks at as the hips bend)
-        h.head.xRot += wa * v[NOD];
     }
 
     /** How far up the handle from the blade hand the other hand takes an axe held in both (model pixels): right beside it. */
@@ -306,27 +304,81 @@ public final class SwingPoses {
 
     /**
      * The other arm's turns (x, y and z into {@code out}) that put its hand on the handle of the axe in {@code arm}'s hand,
-     * just above it: the blade arm's mirror, turned the least that aims the hand there (a straight arm: a handle out of
-     * its reach is reached for). {@code turn} is the axe's turn in the fist ({@link BladeGrip}), {@code side} the blade
+     * just above it, {@code both} of the way from where it is: the blade arm's mirror, turned the least that aims the hand
+     * there (a straight arm: a handle out of its reach is reached for). Over the head a straight arm can't reach the
+     * handle without going through the head, so there the hand goes up beside the head instead, and comes over to the
+     * handle as the axe comes down in front; and whatever else would take the arm into the head (a head turned across its
+     * way) swings it out round it. {@code turn} is the axe's turn in the fist ({@link BladeGrip}), {@code side} the blade
      * hand's (1 the right).
      */
-    static void onHandle(ModelPart arm, ModelPart other, float turn, float side, float[] out) {
+    static void onHandle(ModelPart arm, ModelPart other, ModelPart head, float turn, float side, float both, float[] out) {
         // the handle above the blade hand: the hand (as ItemInHandLayer puts it on the arm) and up the axe's length from
         // there (BladeGrip's axis, turned in the fist)
         float sin = Mth.sin(turn), cos = Mth.cos(turn);
         Vector3f handle = new Vector3f(-side, 10.0F, -2.0F).add(0.0F,
                 -(BladeGrip.AXIS_Y * sin + BladeGrip.AXIS_Z * cos) * HANDLE_REACH, -(BladeGrip.AXIS_Y * cos - BladeGrip.AXIS_Z * sin) * HANDLE_REACH);
-        new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot).transform(handle).add(arm.x - other.x, arm.y - other.y, arm.z - other.z);
-        // the other arm as the blade arm's mirror, then turned so its hand points at the handle
+        new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot).transform(handle).add(arm.x, arm.y, arm.z);
+        // over the head or before the face (above the chin, within a few pixels of its depth): beside the head at the
+        // handle's height instead
+        float over = smooth((head.y - 0.5F - handle.y) / 3.5F) * smooth((10.0F - Math.abs(handle.z - head.z)) / 4.0F);
+        if (over > 0.0F) handle.x = Mth.lerp(over, handle.x, head.x + side * BESIDE_HEAD);
+        handle.sub(other.x, other.y, other.z);
+        // the other arm as the blade arm's mirror, then turned so its hand points there
         Quaternionf mirror = new Quaternionf().rotationZYX(-arm.zRot, -arm.yRot, arm.xRot);
         Vector3f hand = mirror.transform(new Vector3f(side, 10.0F, -2.0F));
         Quaternionf q = new Quaternionf().rotationTo(hand.normalize(), handle.normalize()).mul(mirror);
-        // back to the part's turns (z, y, x, as ModelPart turns them), the branch nearest the mirror's
+        // as the part's turns (the branch nearest the mirror's), from where it is
+        euler(q, arm.xRot, -arm.zRot, out);
+        if (both < 1.0F) {
+            float b = Math.max(0.0F, both);
+            out[0] = Mth.lerp(b, other.xRot, out[0]);
+            out[1] = Mth.lerp(b, other.yRot, out[1]);
+            out[2] = Mth.lerp(b, other.zRot, out[2]);
+        }
+        // kept out of the head: swung out on its shoulder (round the body's front-to-back line) as far as it goes in
+        q.rotationZYX(out[2], out[1], out[0]);
+        float in = inHead(q, other, head, side);
+        if (in > 0.0F) euler(new Quaternionf().rotationZ(side * Math.min(HEAD_SWING_MAX, HEAD_SWING * in)).mul(q), out[0], out[2], out);
+    }
+
+    /** Rotation {@code q} as a part's turns (x, y, z into {@code out}, as ModelPart turns them), x and z nearest {@code refX} and {@code refZ}. */
+    private static void euler(Quaternionf q, float refX, float refZ, float[] out) {
         Vector3f ex = q.transform(new Vector3f(1.0F, 0.0F, 0.0F)), ey = q.transform(new Vector3f(0.0F, 1.0F, 0.0F)),
                 ez = q.transform(new Vector3f(0.0F, 0.0F, 1.0F));
-        out[0] = near((float) Mth.atan2(ey.z, ez.z), arm.xRot);
+        out[0] = near((float) Mth.atan2(ey.z, ez.z), refX);
         out[1] = (float) Math.asin(Mth.clamp(-ex.z, -1.0F, 1.0F));
-        out[2] = near((float) Mth.atan2(ex.y, ex.x), -arm.zRot);
+        out[2] = near((float) Mth.atan2(ex.y, ex.x), refZ);
+    }
+
+    /** Where the other hand goes up beside the head (model pixels out from its middle): the arm straight up past it. */
+    static final float BESIDE_HEAD = 5.5F;
+
+    private static float smooth(float x) {
+        float t = Mth.clamp(x, 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
+    }
+
+    /** How far an arm on an axe's handle swings out for each pixel it would go into the head, and at most (radians). */
+    static final float HEAD_SWING = 0.6F, HEAD_SWING_MAX = 1.2F;
+
+    /**
+     * How deep (model pixels) the middle line of arm {@code part}, turned {@code q}, goes into {@code head}'s cube (0 or
+     * less: it stays out; the arm's sides may still brush the head's corners, as a raised arm's do). The line runs down the
+     * arm's middle from its shoulder end to its hand; {@code side} is the blade hand's (1 the right): this arm is the other
+     * one, its middle {@code side} pixels out from its pivot (+x the model's left).
+     */
+    static float inHead(Quaternionf q, ModelPart part, ModelPart head, float side) {
+        Quaternionf toHead = new Quaternionf().rotationZYX(head.zRot, head.yRot, head.xRot).conjugate();
+        float deepest = -Float.MAX_VALUE;
+        Vector3f p = new Vector3f();
+        for (int s = -2; s <= 10; s++) {
+            q.transform(p.set(side, s, 0.0F)).add(part.x - head.x, part.y - head.y, part.z - head.z);
+            toHead.transform(p);
+            // the head's cube: -4 to 4 across and front to back, -8 to 0 up from its pivot at the neck
+            float depth = Math.min(Math.min(4.0F - Math.abs(p.x), 4.0F - Math.abs(p.z)), Math.min(p.y + 8.0F, -p.y));
+            deepest = Math.max(deepest, depth);
+        }
+        return deepest;
     }
 
     /** Angle {@code a} a whole turn round to within half a turn of {@code ref}. */
