@@ -25,7 +25,8 @@ import java.util.List;
  * Caves, Fleet and Thirst in the Blue Reaches, Ward and Wisdom in the Deep Gardens (and the Galleries below them). Any
  * hostile creature a player kills underground has a chance at one, by the layer it dies in; the mod's own creatures
  * drop them more often, from their loot tables (tools/gen_data.py). Armor's sets wake on three pieces carrying one kind,
- * so the runes for them have to come often.
+ * so the runes for them have to come often. Since 0.34.2 the rune bursts out of the body and flies to the player who
+ * killed it, as every rune a creature drops does ({@link FreedDrops}).
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
 public final class LayerDrops {

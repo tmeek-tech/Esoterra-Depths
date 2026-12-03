@@ -435,9 +435,23 @@ public final class RuneFx {
         send(l, Fx.Kind.STONE_FLARE, at, from, STONE_BLUE, Element.NONE, 1.0F, delay, -1, FAR);
     }
 
-    /** A freed rune reaches {@code player} at {@code at}: {@code index} 0 a stone's first rune, 1 its second. */
+    /** A freed rune reaches {@code player} at {@code at}: {@code index} 0 a stone's (or a body's) first rune, 1 its second, and so on. */
     public static void stoneCatch(ServerLevel l, Vec3 at, int index, int player) {
         send(l, Fx.Kind.STONE_CATCH, at, Vec3.ZERO, STONE_BLUE, Element.NONE, index, 0.0F, player, NEAR);
+    }
+
+    /**
+     * A creature's runes burst out of its body as it dies (0.34.2): at the body's middle {@code c}, {@code toward} whoever
+     * killed it, the body {@code width} by {@code height} blocks; {@code entity} the creature. A rune stone's burst
+     * without its stone, and a glassy chime ringing out with light falling through it.
+     */
+    public static void bodyBurst(ServerLevel l, Vec3 c, Vec3 toward, float width, float height, int entity) {
+        // only its way: a bow's kill from far off would be past what a sane effect may carry
+        Vec3 way = toward.lengthSqr() < 1.0E-6 ? Vec3.ZERO : toward.normalize();
+        send(l, Fx.Kind.BODY_BURST, c, way, STONE_BLUE, Element.NONE, width, height, entity, FAR);
+        // heard as the runes' other sounds are (a player's own: turning creatures down never hides the reward)
+        l.playSound(null, c.x, c.y, c.z, com.explorationremix.registry.ERSounds.RUNE_RELEASE.get(), SoundSource.PLAYERS, 1.0F,
+                0.95F + l.random.nextFloat() * 0.1F);
     }
 
     // ------------------------------------------------------------------------------------------------ sounds

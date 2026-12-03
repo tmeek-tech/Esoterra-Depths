@@ -1980,7 +1980,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     /**
      * What it leaves lands at the feet of the player who killed it, when they are near: dying on a wall, it would drop
-     * it all into the rift.
+     * it all into the rift. Gathered with the rest of its death's drops while they are (0.34.2), so the drop handlers
+     * see them: its runes burst out of its body and fly to that player instead (rune.loot.FreedDrops).
      */
     @Nullable
     @Override
@@ -1989,7 +1990,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         if (!stack.isEmpty() && !level().isClientSide && p != null && p.isAlive() && p.level() == level() && p.distanceToSqr(this) < 40.0 * 40.0) {
             ItemEntity item = new ItemEntity(level(), p.getX(), p.getY() + 0.5, p.getZ(), stack);
             item.setDefaultPickUpDelay();
-            level().addFreshEntity(item);
+            if (captureDrops() != null) captureDrops().add(item);
+            else level().addFreshEntity(item);
             return item;
         }
         return super.spawnAtLocation(stack, yOffset);

@@ -352,6 +352,8 @@ CREATURE_SUBTITLES.update(EMBER_SUBTITLES)
 # client plays louder and higher as the pick works, heard only close by. It breaks with a bright crack and a glassy
 # chime; each rune it frees lands in the pack with a clear note (the second a fourth higher, by its pitch); and every
 # stone answering a broken one chimes from where it lies, softly, as if from inside the rock, heard 32 blocks off.
+# 0.34.2: a creature's runes burst out of its body as it dies (rune.loot.FreedDrops): the stone's chime without the
+# stone, a breath drawn in and the glass ringing out with light falling through it, heard 24 blocks off.
 def rune_stone(name, volume=1.0, attenuation=None, count=1):
     out = []
     for i in range(1, count + 1):
@@ -366,10 +368,12 @@ RUNE_STONE_EVENTS = {
     "rune_stone.break": rune_stone("break", 1.0, 24, count=2),
     "rune_stone.catch": rune_stone("catch", 0.7, count=2),
     "rune_stone.flare": rune_stone("flare", 0.9, 32, count=3),
+    "rune_stone.release": rune_stone("release", 0.9, 24, count=2),
 }
 RUNE_STONE_SUBTITLES = {
     "rune_stone.hum": "Rune stone hums", "rune_stone.break": "Rune stone shatters",
     "rune_stone.catch": "A rune comes to you", "rune_stone.flare": "A rune stone answers",
+    "rune_stone.release": "A rune bursts free",
 }
 CREATURE_EVENTS.update(RUNE_STONE_EVENTS)
 CREATURE_SUBTITLES.update(RUNE_STONE_SUBTITLES)

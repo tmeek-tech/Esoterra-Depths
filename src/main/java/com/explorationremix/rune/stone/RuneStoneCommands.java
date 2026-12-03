@@ -104,6 +104,9 @@ public final class RuneStoneCommands {
                 RuneStoneVentsFeature.VENTS.get()));
         s.append(String.format(Locale.ROOT, "Galleries %d (ruins). Broken %d, runes freed %d.", RuneStones.placedCount(RuneStoneKind.GALLERIES),
                 RuneStones.BROKEN.get(), RuneStones.FREED.get()));
+        // 0.34.2: runes that burst out of creatures' bodies as they died, and those that reached their killers
+        s.append(String.format(Locale.ROOT, " Runes out of bodies %d, caught %d.", com.explorationremix.rune.loot.FreedDrops.FREED.get(),
+                com.explorationremix.rune.loot.FreedDrops.CAUGHT.get()));
         String out = s.toString();
         c.getSource().sendSuccess(() -> Component.literal(out), false);
         return 1;
