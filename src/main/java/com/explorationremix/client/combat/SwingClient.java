@@ -4,19 +4,23 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.client.combat.SwingAnim.Hand;
 import com.explorationremix.client.rune.fx.RuneCamera;
 import com.explorationremix.mixin.client.ItemInHandRendererAccessor;
+import com.explorationremix.combat.swing.BladePlants;
 import com.explorationremix.combat.swing.SwingKind;
 import com.explorationremix.combat.swing.SwingMachine;
 import com.explorationremix.combat.swing.SwingNet;
 import com.explorationremix.combat.swing.WeaponProfile;
 import com.explorationremix.combat.swing.Weapons;
+import com.explorationremix.config.ERClientConfig;
 import com.explorationremix.mixin.accessor.LivingEntityAccessor;
 import com.explorationremix.registry.ERSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,7 +53,10 @@ import java.util.Set;
  * server says when theirs start and land).
  *
  * <p>A press on a block the weapon is meant for (an axe on wood, a sword on cobweb or leaves) with no creature in
- * reach still mines it the vanilla way, for as long as the button is held.
+ * reach still mines it the vanilla way, for as long as the button is held. Plants are the exception (Taran 2026-12-03:
+ * "swing through plants instead of breaking them"): a press on grass, a flower, a vine always swings, its hit goes on
+ * through to what stands behind, and the plants the blade crossed rustle ({@link PlantRustle}); sneaking, a press cuts
+ * the plant as before.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class SwingClient {
@@ -188,19 +195,30 @@ public final class SwingClient {
 
     /**
      * Whether this press mines: the crosshair on a block the weapon is meant for (or, in creative, any block, with an
-     * axe), and no creature in the swing's reach to swing at instead.
+     * axe), and no creature in the swing's reach to swing at instead. A plant the blade passes through
+     * ({@link BladePlants}) is never mined standing, as a creature walking up behind it is still out of reach when the
+     * press for it comes (the swing winds up); sneaking, any plant is cut by either weapon (Taran's card pick,
+     * 2026-12-03). Nothing is mined with what can't break blocks (a sword in creative): every press swings.
      */
     private static boolean mines(Minecraft mc, LocalPlayer p, WeaponProfile w) {
         HitResult hr = mc.hitResult;
         if (!(hr instanceof BlockHitResult bhr) || hr.getType() != HitResult.Type.BLOCK) return false;
-        BlockState st = p.level().getBlockState(bhr.getBlockPos());
+        BlockPos pos = bhr.getBlockPos();
+        BlockState st = p.level().getBlockState(pos);
         if (st.isAir()) return false;
         ItemStack stack = p.getMainHandItem();
-        boolean meant = stack.getDestroySpeed(st) > 1.0F || (p.isCreative() && !(stack.getItem() instanceof SwordItem));
+        if (!stack.getItem().canAttackBlock(st, p.level(), pos, p)) return false;
+        boolean meant;
+        if (ERClientConfig.INSTANCE.swingThroughPlants.get() && BladePlants.passes(st, p.level(), pos)) {
+            if (!p.isShiftKeyDown()) return false;
+            meant = true;
+        } else {
+            meant = stack.getDestroySpeed(st) > 1.0F || (p.isCreative() && !(stack.getItem() instanceof SwordItem));
+        }
         return meant && SwingAim.best(p, reach(p, SwingKind.LIGHT, w), w.lightCone()) == null;
     }
 
-    static double reach(LocalPlayer p, SwingKind kind, WeaponProfile w) {
+    static double reach(Player p, SwingKind kind, WeaponProfile w) {
         double base = p.getEntityReach();
         return switch (kind) {
             case STRONG -> base + w.strongReach();
@@ -336,6 +354,8 @@ public final class SwingClient {
                 lungeStruck.add(root(t.entity()).getId());
             }
             send(new SwingNet.Land(seq, (byte) kind.ordinal(), (byte) combo, false, ids.stream().mapToInt(Integer::intValue).toArray()));
+            // the plants the blade went through stir as it passes
+            PlantRustle.player(p, kind, combo, w, reach(p, kind, w));
             boolean finisher = kind == SwingKind.LIGHT && combo >= w.chain() - 1;
             if (kind == SwingKind.JUMP) {
                 play(p, w.slam() ? ERSounds.SWING_SLAM.get() : ERSounds.SWING_SMASH.get(), 1.0F, 1.0F);
@@ -587,6 +607,7 @@ public final class SwingClient {
                 Swing sw = SWINGS.get(s.player());
                 if (sw == null || sw.seq != s.seq()) begin(s.player(), s.seq(), s.swingKind(), s.combo(), w);
                 landed(s.player(), s.seq());
+                PlantRustle.player(other, s.swingKind(), s.combo(), w, reach(other, s.swingKind(), w));
             }
             case SwingNet.CANCELLED -> cancelled(s.player(), s.seq());
             default -> {}

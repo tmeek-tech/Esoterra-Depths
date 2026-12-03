@@ -1,6 +1,8 @@
 package com.explorationremix.entity;
 
+import com.explorationremix.combat.swing.BladePlants;
 import com.explorationremix.combat.swing.SlamRules;
+import com.explorationremix.config.ERClientConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -159,12 +161,16 @@ public class GroundHeave extends Entity {
         }
     }
 
-    /** The ring reaches block {@code b}: dust off its top in its own colour, and now and then a chip of it thrown up. */
+    /**
+     * The ring reaches block {@code b}: dust off its top in its own colour, and now and then a chip of it thrown up; a
+     * plant standing on it shakes, a few bits of it thrown up and out (2026-12-03, Taran's card pick; it stays whole).
+     */
     private void puff(Lift b, RandomSource r) {
         Level level = level();
         BlockPos p = b.pos();
         double y = p.getY() + (b.cover() == null ? 1.02 : 1.15);
         double near = 1.0 - Math.min(1.0, b.dist() / radius);
+        shake(level, b, b.cover() == null ? p.above() : p.above(2), near, r);
         if (b.wet()) {
             for (int i = 0; i < 1 + r.nextInt(2); i++) {
                 level.addParticle(ParticleTypes.BUBBLE, p.getX() + r.nextDouble(), y + 0.05, p.getZ() + r.nextDouble(), b.outX() * 0.05,
@@ -183,6 +189,18 @@ public class GroundHeave extends Entity {
         if (r.nextFloat() < 0.25F + 0.5F * near) {
             level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, face), p.getX() + 0.2 + r.nextDouble() * 0.6, y,
                     p.getZ() + 0.2 + r.nextDouble() * 0.6, b.outX(), 1.6, b.outZ());
+        }
+    }
+
+    /** The plant at {@code at} on block {@code b}, if one stands there that a blade would pass: bits of it thrown up and out. */
+    private static void shake(Level level, Lift b, BlockPos at, double near, RandomSource r) {
+        BlockState plant = level.getBlockState(at);
+        if (!BladePlants.passes(plant, level, at) || !ERClientConfig.INSTANCE.plantRustle.get()) return;
+        BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, plant).setPos(at);
+        int n = 1 + r.nextInt(2) + (r.nextFloat() < near ? 1 : 0);
+        for (int i = 0; i < n; i++) {
+            level.addParticle(bits, at.getX() + 0.2 + r.nextDouble() * 0.6, at.getY() + 0.1 + r.nextDouble() * 0.5, at.getZ() + 0.2 + r.nextDouble() * 0.6,
+                    b.outX() * 0.8, 1.4, b.outZ() * 0.8);
         }
     }
 
