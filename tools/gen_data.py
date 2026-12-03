@@ -339,7 +339,7 @@ BLOCK_TAGS = {
                                         *rune_stones.BLOCK_IDS,
                                         # 0.27.7: the frozen falls' ice, as vanilla's ice
                                         "waterfall_ice",
-                                        # 0.30.0: the stone chest, as the deepslate it is carved from; 0.34.7: the
+                                        # 0.30.0: the stone chest, as the deepslate it is carved from; 0.34.8: the
                                         # blackstone, nether brick, purpur and sandstone chests, as their stones
                                         *stone_chest.CHESTS],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
@@ -358,7 +358,7 @@ BLOCK_TAGS = {
     ("minecraft", "bamboo_plantable_on"): ["nether_gravel"],
     ("minecraft", "sculk_replaceable"): ["nether_gravel"],
     ("forge", "gravel"): ["nether_gravel"],
-    # 0.34.7: piglins guard every stone chest as they guard vanilla's chests (breaking one near them angers them; opening
+    # 0.34.8: piglins guard every stone chest as they guard vanilla's chests (breaking one near them angers them; opening
     # one does already, as it is a chest), the bastions' blackstone chests above all
     ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
 }
@@ -1315,7 +1315,7 @@ def tags():
     # Band stone: nothing breaks it, moves it or grows through it.
     # 0.23.1: and no feature carves or grows through a rune stone either, nor does a geode swallow one
     stones = [f"{MOD}:{b}" for b in rune_stones.BLOCK_IDS]
-    # 0.30.0: and no feature overwrites a stone chest, as none overwrites vanilla's chests (0.34.7: any of them)
+    # 0.30.0: and no feature overwrites a stone chest, as none overwrites vanilla's chests (0.34.8: any of them)
     kept = {"features_cannot_replace": stones + [f"{MOD}:{b}" for b in stone_chest.CHESTS], "geode_invalid_blocks": stones}
     for t in ("dragon_immune", "wither_immune", "features_cannot_replace", "geode_invalid_blocks"):
         tag("minecraft", "blocks", t, [f"{MOD}:band_stone"] + kept.get(t, []))
@@ -1538,7 +1538,7 @@ def main():
     names.update(sapphire_items())
     # 0.23.1: the rune stones, a hidden block in each layer that frees runes when broken (rune_stones.py)
     names.update(rune_stones.write_all(RES, write))
-    # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py); 0.34.7: the blackstone,
+    # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py); 0.34.8: the blackstone,
     # nether brick, purpur and sandstone chests of the bastions, fortresses, end cities, desert pyramids and warm ruins
     names.update(stone_chest.write_all(RES, write))
     # 0.12.0: the timed swords' blade light and swing sweep (textures/misc)

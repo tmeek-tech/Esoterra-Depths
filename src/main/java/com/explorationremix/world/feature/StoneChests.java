@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Some structures' wooden chests are stone ones of the structure's own stone. An ancient city's are stone chests
  * (0.30.0; Taran: "have it generate in ancient cities and Basalt Galleries ruins", card pick "Every chest there": the
- * ice box's too, and the golden apple's in the city's heart). Then (0.34.7, Taran: "Replace chests in bastions with
+ * ice box's too, and the golden apple's in the city's heart). Then (0.34.8, Taran: "Replace chests in bastions with
  * blackstone chests, chests in fortresses with nether brick chests, chests in end cities with purpur chests, and chests
  * in pyramids with sandstone chests ... Also replace chests in ocean ruins with either stone or sandstone chests"):
  * a bastion's are blackstone chests, a Nether fortress's nether brick ones, an end city's (its ship's too) purpur ones,
