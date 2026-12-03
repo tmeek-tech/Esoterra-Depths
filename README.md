@@ -214,7 +214,8 @@ view eases onto the table and your gear floats over the book.
   use for six seconds and you rise up through the rock to the surface above you as light gathers round you.
 - **Where they come from**: rune stones hidden in each layer (in strongholds, in ponds and ancient cities, in the
   vents, in the Galleries' ruins), which burst open into runes that fly to you; runes that burst from the creatures you
-  kill underground; and librarians. Chests hold none, and gear found on mobs comes plain.
+  kill underground; and librarians. Chests hold none, and gear found on mobs comes plain. With no enchanted books to
+  find, JEI leaves them out of its list and its anvil.
 - **They light up**: a weapon's active rune lays its own pattern of light over the blade, and a ready weapon flashes
   from hilt to tip. And runes wake some of the caves' plants: glowbells ring and show creatures through the walls,
   silver ferns unroll into curtains you can climb, frostberry vines burst into frost.

@@ -384,7 +384,7 @@ public class FireflySwarm extends Entity {
 
     /**
      * How far a landed swarm of {@code n} reaches from its anchor, about, to the nearest of its fireflies on the side
-     * a player comes from: the patch they sit in ({@link Perches#pick} sets them about a block apart since 0.37.1, half
+     * a player comes from: the patch they sit in ({@link Perches#pick} sets them about a block apart since 0.37.5, half
      * a block before, so the patch is {@link Flock#SPREAD} times as wide).
      */
     static double patchExtent(int n) {
@@ -426,7 +426,7 @@ public class FireflySwarm extends Entity {
 
     /**
      * Wide enough for every firefly: a landed one sits within {@link Perches#reach}, and a flying one is lost past its
-     * cloud's radius by {@code Flock.LOST_BEYOND} (1.7 blocks before 0.37.1, wider by {@link Flock#SPREAD}), with a
+     * cloud's radius by {@code Flock.LOST_BEYOND} (1.7 blocks before 0.37.5, wider by {@link Flock#SPREAD}), with a
      * block to spare.
      */
     @Override

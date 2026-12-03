@@ -44,7 +44,7 @@ public final class Flock {
 
     // ------------------------------------------------------------------------------------------------ tuning
     /**
-     * How much more widely the fireflies spread than they did up to 0.37.0 (Taran, 3 Dec 2026: "Make firefly swarms
+     * How much more widely the fireflies spread than they did before 0.37.5 (Taran, 3 Dec 2026: "Make firefly swarms
      * more spread out"): a cloud is the old one grown this many times wider, as many fireflies this many times as far
      * apart, each flying as fast as before in loops as much wider. So every distance in the flocking (how far the cloud
      * reaches, how near two come before they push apart, how far one looks to its neighbours, how far out one is lost)
@@ -78,7 +78,7 @@ public final class Flock {
      * it takes {@link #SPREAD} times as long to come round when each turn is smaller by the square root of it).
      */
     static final double W_WANDER = 0.006 / SPREAD, WANDER_TURN = 0.35 / Math.sqrt(SPREAD);
-    /** What a tick in the air leaves of a firefly's own flight (0.965 before 0.37.1, its loss slower by {@link #SPREAD}). */
+    /** What a tick in the air leaves of a firefly's own flight (0.965 before 0.37.5, its loss slower by {@link #SPREAD}). */
     static final double DAMPING = 1.0 - 0.035 / SPREAD;
     /**
      * They fly in the swarm's own air: its centre's motion (blocks a tick, eased in by this share a tick) carries them
@@ -133,7 +133,7 @@ public final class Flock {
      * nearest the threat, each one going up to {@link #RIPPLE_JITTER} ticks late or early of its place in the wave; it
      * leaves its face this fast, outwards off it and away from the threat; then the flock flies up to
      * {@link #HURRY_SPEED} for {@link #HURRY_TICKS}, easing back to its cruising limit. The wave crosses a patch
-     * {@link #SPREAD} times as wide as it was in as little time (0.35 blocks a tick before 0.37.1), so a whole swarm is
+     * {@link #SPREAD} times as wide as it was in as little time (0.35 blocks a tick before 0.37.5), so a whole swarm is
      * up within a second or so, as before.
      */
     static final double RIPPLE = 0.35 * SPREAD;
@@ -230,7 +230,7 @@ public final class Flock {
     public int add(double cx, double cy, double cz) {
         if (size >= MAX) return -1;
         int i = size++;
-        // in the inner part of the cloud: 0.8 blocks round a smallest cloud's 1.8 before 0.37.1, wider as it widens
+        // in the inner part of the cloud: 0.8 blocks round a smallest cloud's 1.8 before 0.37.5, wider as it widens
         double[] r = inBall(radius(size) * (0.8 / 1.8));
         x[i] = xo[i] = cx + r[0];
         y[i] = yo[i] = cy + r[1] * 0.6;

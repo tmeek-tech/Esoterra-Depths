@@ -57,7 +57,7 @@ public final class FireflyHomes {
     public static final int PERCH_REACH = 4;
     /**
      * Two swarms of one chunk rest at least this far apart, patch middle to patch middle, so they never sit on one
-     * another. Since 0.37.1 a swarm of 45 sits over rock about 5 blocks round its middle (3 before, {@code
+     * another. Since 0.37.5 a swarm of 45 sits over rock about 5 blocks round its middle (3 before, {@code
      * firefly.Perches#reach}), so two resting this near meet at their edges: there the one that lands second spreads
      * into the gaps between the other's fireflies ({@code firefly.Perches#pick}), and the two make one field as loose
      * as either. Kept at 6, so the caves keep every swarm they had.

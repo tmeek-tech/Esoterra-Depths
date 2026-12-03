@@ -10,7 +10,7 @@ import java.util.List;
  * {@link #APART}), while staying near the anchor, so the swarm settles as a loose patch several blocks across: a bigger
  * swarm spreads wider ({@link #reach}), its fireflies as far apart as a small swarm's, not thicker.
  *
- * <p>Since 0.37.1 they sit {@link Flock#SPREAD} times as far apart as they did (about a block, where they sat half a
+ * <p>Since 0.37.5 they sit {@link Flock#SPREAD} times as far apart as they did (about a block, where they sat half a
  * block apart), over a patch as much wider, as they fly (Taran: "Make firefly swarms more spread out"): a landed
  * swarm glimmers over the rock round its anchor rather than lying on it in one bright mat.
  *
@@ -19,20 +19,20 @@ import java.util.List;
 public final class Perches {
     /**
      * No firefly settles further from the anchor than {@link #reach}: at least this, and at most {@link #MAX_REACH}
-     * (2.5 and 6 before 0.37.1, wider by {@link Flock#SPREAD}).
+     * (2.5 and 6 before 0.37.5, wider by {@link Flock#SPREAD}).
      */
     public static final double REACH = 2.5 * Flock.SPREAD, MAX_REACH = 6.0 * Flock.SPREAD;
     /**
      * A bigger swarm covers more faces: {@link #reach} leaves room for about this many fireflies to a block face, a
      * little thinner than they sit (about {@link #APART} apart), so a big patch is never cramped by its reach (2 to a
-     * face before 0.37.1, when they sat half a block apart; fewer by the square of {@link Flock#SPREAD}).
+     * face before 0.37.5, when they sat half a block apart; fewer by the square of {@link Flock#SPREAD}).
      */
     static final double DENSITY = 2.0 / (Flock.SPREAD * Flock.SPREAD);
     /** How far a firefly sits off its face, into the air (its glow then never sinks into the rock). */
     public static final double LIFT = 0.03;
     /**
      * Once fireflies are this far apart, spreading them further counts for nothing: nearness to the anchor wins (0.55
-     * before 0.37.1, wider by {@link Flock#SPREAD}).
+     * before 0.37.5, wider by {@link Flock#SPREAD}).
      */
     public static final double APART = 0.55 * Flock.SPREAD;
     /**

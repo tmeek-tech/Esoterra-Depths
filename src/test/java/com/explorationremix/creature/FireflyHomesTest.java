@@ -58,7 +58,7 @@ class FireflyHomesTest {
         assertFalse(apart(0, 0, 0, APART - 0.1, 0, 0));
         assertFalse(apart(0, 0, 0, 4, 4, 4), "height counts too");
         assertTrue(apart(0, 0, 0, 0, APART, 0));
-        // two swarms' resting patches never share their middles (about 5 blocks round since 0.37.1, two may meet at
+        // two swarms' resting patches never share their middles (about 5 blocks round since 0.37.5, two may meet at
         // their edges, where the second spreads into the gaps between the first's fireflies: firefly.PerchesTest)
         assertTrue(PERCH_APART <= APART && PERCH_APART >= 2 * 3.0, "two swarms' resting patches never sit on one another");
         // a try's perch search and its water scan reach only into the neighbouring chunks' near edges

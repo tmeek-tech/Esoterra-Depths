@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * round a drifting centre and how it widens with the swarm, a burst and the regrouping after it, keeping out of rock,
  * parting round a body running through and leaving room round one standing among them, settling on perches and lifting
  * off them, calmly or startled, and fireflies coming and going. Distances in the flock's own make (how far apart, how
- * wide a cloud) are in units of {@link Flock#SPREAD}: the cloud is the 0.37.0 one grown that many times wider.
+ * wide a cloud) are in units of {@link Flock#SPREAD}: the cloud is the one before 0.37.5 grown that many times wider.
  */
 class FlockTest {
 

@@ -113,7 +113,7 @@ class PerchesTest {
 
     @Test
     void theySitAboutABlockApart() {
-        // twice as far apart as up to 0.37.0, when they sat about half a block apart
+        // twice as far apart as before 0.37.5, when they sat about half a block apart
         List<Perches.Spot> spots = floor(12, 6);
         for (int n : new int[]{16, 45, 140}) {
             int[] pick = Perches.pick(spots, 0.5, 64.25, 0.5, n, 6);
