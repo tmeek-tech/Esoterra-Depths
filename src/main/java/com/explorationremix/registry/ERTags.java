@@ -35,12 +35,6 @@ public final class ERTags {
     public static final TagKey<Block> BUILT = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "built"));
 
     /**
-     * 0.33.3: the rock the Nether's quartz veins cut through: netherrack alone since 0.33.9 (Taran: "can you have them
-     * only replace netherrack?"), so the basalt deltas' basalt and blackstone, nylium, soul sand and soul soil stay whole.
-     */
-    public static final TagKey<Block> NETHER_VEIN_HOST = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "nether_vein_host"));
-
-    /**
      * 0.34.6: the biomes whose gravel generation makes nether gravel ({@code world.nether.NetherGravel}): every Nether
      * biome ({@code #minecraft:is_nether}).
      */

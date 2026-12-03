@@ -379,6 +379,12 @@ y -896 instead of -784, and its Galleries only join the Wasteland in a new world
 
 ## The Nether
 
+* **Quartz veins** (0.33.3; Progression Remix's since 0.36.2): the Nether's quartz in long winding veins of Create's
+  crimsite through the netherrack was this mod's from 0.33.3 to 0.36.1. Since 0.36.2 Progression Remix (0.91.0 on)
+  draws the veins, in the same places, with its crimsite nether quartz ore as their ore and a thin fringe of vanilla's
+  nether quartz ore round them, and takes vanilla's scattered quartz out; this mod draws none and leaves the scattered
+  quartz alone, so without Progression Remix the Nether has vanilla's quartz. Create's layered stone bands stay out of
+  the Nether (since 0.33.9); `createBands` under `nether` in `explorationremix-world.toml` brings them back.
 * **Nether gravel** (0.34.6): the Nether's gravel is nether gravel, vanilla's gravel in netherrack's reds. The game
   recolours vanilla's own gravel texture as it loads, so the block keeps gravel's pebbles pixel for pixel; since 0.36.1
   its reds are a shade lighter than netherrack's (an average of #6D2F2F to netherrack's #622626), so the beaches stand
@@ -620,7 +626,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/remix deadends [radius]` | the blind cave ends left above the old floor in the loaded chunks round you, what lies round them, how many generation joined and why the rest were not, any lava in the caves there, and how many of the surface biome's ore placements generation let into the plant caves' and entrances' rock |
 | `/remix gold [radius]` | the gold in the loaded chunks within that many chunks (8 if not given), and how many of them are badlands: Native Gold (how many, in how many chunks, its rows, the nearest), gold quartz above the first band (and how much under badlands) and under it, and what generation set down and took out since the server started; works from the server console with `execute positioned` |
 | `/remix gold tp [n]` | in front of the n-th nearest cluster of Native Gold showing in a wall (1 if not given), close enough that the block under the cross is one of its ores |
-| `/remix nether [radius]` | in the Nether, the loaded chunks within that many chunks (6 if not given): the quartz veins' crimsite and nether quartz ore, any of Create's band stones, the nether gravel, its slabs and how many of them Terrain Slabs laid, any gravel left and Terrain Slabs' gravel slabs (none in new chunks), and what the vein pass and the gravel passes did since the server started; works from the server console with `execute in minecraft:the_nether positioned` |
+| `/remix nether [radius]` | in the Nether, the loaded chunks within that many chunks (6 if not given): the quartz veins' crimsite and quartz ore (vanilla's, and Progression Remix's crimsite nether quartz ore), any of Create's band stones, the nether gravel, its slabs and how many of them Terrain Slabs laid, any gravel left and Terrain Slabs' gravel slabs (none in new chunks), and what the gravel passes did since the server started; works from the server console with `execute in minecraft:the_nether positioned` |
 | `/remix nether tp veins [n]`, `/remix nether tp gravel [n]` | to a spot in the open looking at the stretch of quartz vein, or of nether gravel (a beach, a patch, a blob in a wall), within 8 chunks that shows the n-th most (1 if not given) |
 | `/remix groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
 | `/remix groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
