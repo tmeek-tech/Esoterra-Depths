@@ -14,10 +14,6 @@
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
-    },
-    "additions_sound": {
-      "sound": "esoterra_depths:ambient.upper.additions",
-      "tick_chance": 0.0013
     }
   },
   "spawners": {

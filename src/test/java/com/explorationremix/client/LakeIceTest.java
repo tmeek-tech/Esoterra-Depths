@@ -133,8 +133,11 @@ class LakeIceTest {
         assertEquals(2, LakeIce.pace(0.216, true), 0.1, "walking");
         assertEquals(2, LakeIce.pace(0.45, true), 1e-6, "sliding fast on it: no more than walking");
         assertEquals(1, LakeIce.pace(0.6, false), 1e-6, "flying over it: no weight on the ice");
-        // standing, a crack every 7 to 21 seconds; walking, half that
-        assertEquals(7, LakeIceSounds.CRACK_MIN / 20.0 / LakeIce.pace(0, true), 1e-6);
-        assertEquals(10.5, (LakeIceSounds.CRACK_MIN + LakeIceSounds.CRACK_SPAN) / 20.0 / LakeIce.pace(0.25, true), 1e-6);
+        // standing, a crack every 12 to 30 seconds (since 0.38.3; 7 to 21 before); walking, half that
+        assertEquals(12, LakeIceSounds.CRACK_MIN / 20.0 / LakeIce.pace(0, true), 1e-6);
+        assertEquals(15, (LakeIceSounds.CRACK_MIN + LakeIceSounds.CRACK_SPAN) / 20.0 / LakeIce.pace(0.25, true), 1e-6);
+        // the song every one to two minutes
+        assertEquals(60, LakeIceSounds.SONG_MIN / 20.0, 1e-6);
+        assertEquals(120, (LakeIceSounds.SONG_MIN + LakeIceSounds.SONG_SPAN) / 20.0, 1e-6);
     }
 }

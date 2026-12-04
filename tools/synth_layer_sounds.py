@@ -10,7 +10,9 @@ should be quiet and the Basalt Galleries should have a low rumble."
   0.30.4, taken for "the bird noises in the upper caves", and came back in 0.30.5 (Taran: "It wasn't the cricket
   noises. The upper caves still have bird chirps."). The chirps were the upper caves' water drips, a ringing tone
   (synth_sounds.py: no ringing tone since 0.31.2).
-- Frozen caves (the Frozen Root Vaults and the Frost Fern Grottos): no crickets in the cold, a thin draft (cold_draft).
+- Frozen caves (the Frozen Root Vaults and the Frost Fern Grottos): no crickets in the cold. Since 0.38.3 a soft hush of
+  cold air (ice_hush; Taran: "Can you make the noise in ice caves quieter and more ambient"), made from its own seed
+  after the rest; until then a thin draft (cold_draft), bright and gusty with a whistle in it, still made but not saved.
   Their ice ticks (ice_tick1-3) and far singing (ice_song1-3) went in 0.28.1 (Taran: "make the ice cracking noises only
   play when you're over a lake"): the lake ice has its own now, below.
 - Deep Gardens: a hush, a faint draft through the chimneys (gardens_hush) and a far-off vent breathing out
@@ -400,6 +402,27 @@ def cold_draft(rng):
     return level_to(hp(x, 60), -40)
 
 
+def ice_hush(rng):
+    """The frozen caves' bed since 0.38.3 (Taran: "Can you make the noise in ice caves quieter and more ambient"): the
+    hush of cold air in a big still cave, steady and soft, kept in the background. The old thin draft was bright (most of
+    it over 1 kHz), its gusts swung it 12 dB and a hollow whistle came and went through it, so it was heard as a noise;
+    this one is mostly low air (230 and 800 Hz bands) with only a breath of cold air over 2 kHz, no whistle, and swells
+    so slow and shallow (a 20-second wander, about 1.5 dB) that it reads as the cave's own quiet, not as wind.
+    sounds.json plays it at 0.32: about 8 dB under the old draft's average and 14 dB under its gusts, a few dB under the
+    Deep Gardens' hush."""
+    n = LOOP_S * SR
+    out = []
+    for _ in range(2):
+        body = filt(periodic_noise(n, rng, pink), lambda f: bandpass(230, 0.7)(f) * highpass(55, 3)(f)) * slow_env(n, rng, 21, 0.5)
+        air = filt(periodic_noise(n, rng, pink), bandpass(800, 0.8)) * slow_env(n, rng, 15, 0.55) * 0.42
+        cold = filt(periodic_noise(n, rng, pink), bandpass(3300, 0.9)) * slow_env(n, rng, 11, 0.4) * 0.06
+        out.append(body + air + cold)
+    x = np.array(out)
+    ir = cave_ir(rng, 3.5, 3.0, predelay=0.025)
+    x = x + 0.3 * np.array([conv(x[0], ir[:1], True)[0], conv(x[1], ir[1:], True)[0]])
+    return level_to(hp(x, 45), -40)
+
+
 def ice_tick(rng):
     """Ice settling in the cold: a tiny crisp tick with a short glassy ring, and the cave's echo."""
     n = int(1.9 * SR)
@@ -617,9 +640,9 @@ def main():
     # The near crickets, left out from 0.28.1 and saved again since 0.30.5, come out as they were.
     for k, (f0, period, chirps, syl) in enumerate(((3600, 1.1, 5, 3), (3950, 0.95, 6, 3), (3380, 1.3, 4, 4), (3750, 1.0, 5, 4)), 1):
         save_ogg(f"cricket{k}", near_cricket(rng, f0, period, chirps, syl))
-    # The sounds retired in 0.28.1 (the frozen caves' ice ticks and songs, the vents' simmer) are still made, though no
-    # longer saved, so that every sound after them comes out as it was heard.
-    save_ogg("cold_draft", cold_draft(rng), 3)
+    # The sounds retired in 0.28.1 (the frozen caves' ice ticks and songs, the vents' simmer) and 0.38.3 (the frozen
+    # caves' thin draft) are still made, though no longer saved, so that every sound after them comes out as it was heard.
+    old_draft = cold_draft(rng)
     old_ticks = [ice_tick(rng) for _ in range(3)]
     old_songs = [ice_song(rng) for _ in range(3)]
     save_ogg("gardens_hush", gardens_hush(rng), 3)
@@ -636,7 +659,13 @@ def main():
         save_ogg(f"lake_crack{k}", x)
     for k, x in enumerate(songs, 1):
         save_ogg(f"lake_song{k}", x)
+    # 0.38.3: the frozen caves' soft hush in place of the thin draft, from a seed of its own
+    hush = ice_hush(np.random.default_rng(20261204))
+    save_ogg("ice_hush", hush, 3)
     if previews:
+        # the frozen caves' old draft and their hush, each at the volume sounds.json plays it (0.8 and 0.32)
+        save_mp3(os.path.join(previews, "frozen_old_draft.mp3"), fade(old_draft[:, :30 * SR] * 0.8, 1.5, 3))
+        save_mp3(os.path.join(previews, "frozen_ice_hush.mp3"), fade(hush[:, :30 * SR] * 0.32, 1.5, 3))
         save_mp3(os.path.join(previews, "crickets_both.mp3"), fade(both[:, :30 * SR], 1.5, 3))
         save_mp3(os.path.join(previews, "crickets_chorus.mp3"), fade(loop[:, :30 * SR], 1.5, 3))
         save_mp3(os.path.join(previews, "crickets_singers.mp3"), fade(crickets_loop(crng, "singers")[:, :30 * SR], 1.5, 3))

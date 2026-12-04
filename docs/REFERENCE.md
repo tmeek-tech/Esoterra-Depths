@@ -351,9 +351,10 @@ creatures had the old mod id.
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
   and starting again once you have passed. Leaving one of those caves, the crickets fade as you walk off, about half as
   loud ten blocks out and gone about twenty blocks out, and the crickets near you sing on behind you (0.37.0; before,
-  they stopped within two seconds of the cave's edge). Now and then water drips somewhere in the cave, a soft plop (0.31.9; a splash in
-  0.31.2, and until then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern Grotto are cold and still: a thin
-  draft. The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
+  they stopped within two seconds of the cave's edge). No water drips there since 0.38.3 (they were a soft plop from 0.31.9, a splash in
+  0.31.2, and until then a ringing tone that rose as it went, the bird chirps heard there). The frozen Root Vaults and the Frost Fern
+  Grotto are cold and still: a soft, steady hush of cold air in the background (0.38.3; until then a thin draft, brighter and about
+  8 dB louder, gusting and with a whistle coming and going in it). The Deep Gardens are hushed, a faint draft and a far-off vent sighing now and then. The Basalt Galleries have a
   low, steady rumble of the deep rock, smooth, so the lava's warning rumbles still stand out. `cricketCaves` and
   `nearCrickets` in `esoterra_depths-client.toml` say where the crickets sing. 0.28.1 took out the live vents' hiss up
   close and the frozen caves' ice ticks heard everywhere in them. It took out the near crickets too, taken for the bird
@@ -361,9 +362,10 @@ creatures had the old mod id.
   the drips, so the near crickets sing again and the roosts chitter again (0.36.4). The Blue Reaches' drips echoing off far walls are splashes
   too since 0.31.2.
 * **Lake ice** (0.28.1): over any frozen lake, river or sea, in the cold caves or under the sky, the ice talks. Standing
-  on it, or up to three blocks over it, you hear it crack now and then a few blocks off, twice as often while you walk
-  or run on it, and under you, deeper, when you drop onto it; every minute or so it sings somewhere far out across the
-  lake, a long falling whistle and its echoes off the far shores. A frozen puddle stays still: it takes ten blocks of ice
+  on it, or up to three blocks over it, you hear it crack now and then a few blocks off (every 12 to 30 seconds), twice
+  as often while you walk or run on it, and under you, deeper, when you drop onto it; every minute or two it sings
+  somewhere far out across the lake, a long falling whistle and its echoes off the far shores. Since 0.38.3 both are
+  softer (the cracks by about 8 dB, the song by 6) and less often than before, so they stay in the background. A frozen puddle stays still: it takes ten blocks of ice
   over water round you to make a lake. The sounds are dry and play on the blocks channel, set just over the ice, so
   Sound Physics gives a cave lake its echo and leaves one under the sky open.
 
