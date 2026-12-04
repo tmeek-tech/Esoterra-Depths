@@ -195,7 +195,7 @@ class PaletteLooksTest {
                 () -> assertEquals("a79cc526d8233378", String.format("%016x", fInterior), "layers 0 and 1, interior"),
                 () -> assertEquals("964eaf4d56baa00f", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
                 () -> assertEquals("689f52e2c62433bd", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
-                // 0.33.6: the Ivory Root Cavern's cream treads and layered walls; 0.37.7: a sinkhole's bare floor is its walls'
+                // 0.33.6: the Ivory Root Cavern's cream treads and layered walls; 0.37.9: a sinkhole's bare floor is its walls'
                 // rock with gravel, not cobblestone
                 () -> assertEquals("5905033a290cc5fb", String.format("%016x", fUpper), "the upper caves but the cold ones"),
                 () -> assertEquals("ac2a7d75882ff5c5", String.format("%016x", fCold), "the frozen Root Vaults and the Frost Fern Grotto"));

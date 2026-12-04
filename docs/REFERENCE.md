@@ -222,7 +222,7 @@ creatures had the old mod id.
     `esoterra_depths-world.toml`) turns it off.
   * **Sinkholes** under plains, meadows and savannas: a pit open to the sky over a pool, undercut below its rim, with
     a talus slope down one side; grass, flowers and trailing grass in the daylight, lily pads and sugar cane by the
-    pool. Under snowy plains they are snowed in. Since 0.37.7 no two shafts are the same shape: a pit narrows toward
+    pool. Under snowy plains they are snowed in. Since 0.37.9 no two shafts are the same shape: a pit narrows toward
     its rim (a bell) or its foot (a funnel) or neither, its walls swell and hollow on the way down, their grooves wander
     and fade, and in most pits fallen rock lies heaped along the foot of the walls; the bare patches of the floor are
     the walls' own rock with gravel (cobblestone and mossy cobblestone before). The rock a pit keeps round itself is

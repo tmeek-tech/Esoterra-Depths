@@ -988,7 +988,7 @@ public final class Palette {
      * A sinkhole's floors: moss, grass, gravel and bare rock on its talus and shore, clay, sand and gravel under its pool;
      * under snowy plains, snow on the talus and the shore and packed ice in patches on the walls. Its walls are the
      * ground it is carved into ({@code HostRule}): the soil at the rim, then the rock under the plains (limestone in big
-     * blobs). Until 0.37.7 the bare patches were cobblestone and mossy cobblestone, a dungeon's floor (Taran, 3 Dec: "the
+     * blobs). Until 0.37.9 the bare patches were cobblestone and mossy cobblestone, a dungeon's floor (Taran, 3 Dec: "the
      * walls and floor make them look like structures"); now they are the walls' own rock, fallen, with gravel in it.
      */
     public Rock sinkhole(int x, int y, int z, int above, int below, boolean wet, double shell, boolean cold) {

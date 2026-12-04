@@ -2715,7 +2715,7 @@ public final class UpperShapes {
      * off there, the canyons too); the top sheet's tunnels that head for a pit dip down and open into the undercut at its
      * foot instead, where the lower sheet's tunnels meet it too.
      *
-     * 0.37.7 (Taran, 3 Dec: "some sinkholes still have floating terrain over them. Also the walls and floor make them look
+     * 0.37.9 (Taran, 3 Dec: "some sinkholes still have floating terrain over them. Also the walls and floor make them look
      * like structures from inside other caves"): the shaft was a straight-sided well, one radius by angle from the bell's
      * foot to the lake, its flutes even ribs from top to bottom, its lake ringed by a level shore; and the rock it keeps
      * met other caves as a smooth round wall over a flat floor, dressed with the pit's grass and cobbles. Now its walls
@@ -2743,12 +2743,12 @@ public final class UpperShapes {
     /** The pack's caves keep this far from them (sealed in rock, {@code UpperSeal}): thicker than a {@link #SEAM}, so none falls away. */
     static final double PIT_PACK_KEEP = SEAM + 1;
     /**
-     * How far a pit's wall wanders in and out with the 3D noise, in blocks: a slow part, and since 0.37.7 a quick one that
+     * How far a pit's wall wanders in and out with the 3D noise, in blocks: a slow part, and since 0.37.9 a quick one that
      * roughens it block by block; at most both together.
      */
     static final double PIT_ROUGH = 1.3, PIT_GRAIN = 0.35, PIT_ROUGH_MAX = PIT_ROUGH + PIT_GRAIN;
     /**
-     * A pit's shape down its shaft (0.37.7; Taran, 3 Dec: "the walls and floor make them look like structures"): its rim
+     * A pit's shape down its shaft (0.37.9; Taran, 3 Dec: "the walls and floor make them look like structures"): its rim
      * up to this share narrower than its foot (a bell) or its foot than its rim (a funnel), never wider than its outline,
      * and its walls swelling out and cutting back in by this much, by pit.
      */
@@ -2756,12 +2756,12 @@ public final class UpperShapes {
     /** A pit's walls swell and hollow by at most this share of its radius, and stand at least this share of its outline out. */
     static final double PIT_WOBBLE_SHARE = 0.2, PIT_NARROWEST = 0.6;
     /**
-     * How far over the ground the shaft is cut (0.37.7): the ground's estimate here can lie a few blocks under the pack's
+     * How far over the ground the shaft is cut (0.37.9): the ground's estimate here can lie a few blocks under the pack's
      * real ground (a dune, a knoll, a step of the badlands), and up to 0.36.6 the shaft stopped 3 blocks over it, so ground
      * that rose more than that over a pit's mouth was left hanging over it, its foot cut away under it.
      */
     static final double PIT_SKY = 28;
-    /** How far the rock a pit keeps round itself swells out in lumps past its keep (0.37.7), so it never meets another cave as a smooth wall. */
+    /** How far the rock a pit keeps round itself swells out in lumps past its keep (0.37.9), so it never meets another cave as a smooth wall. */
     static final double PIT_LUMP = 2.4;
     /** Over how many blocks before a pit's keep the top sheet's tunnels dip to its undercut. */
     static final double PIT_DIP = 22;
@@ -2790,7 +2790,7 @@ public final class UpperShapes {
         /** How far the undercut at its foot runs in under the walls; how deep the flutes down its walls are; its mean radius at depth. */
         final double under, flute, mean;
         /**
-         * Its shape down the shaft (0.37.7): how much narrower its rim stands than its foot (over 0, a bell) or its foot than
+         * Its shape down the shaft (0.37.9): how much narrower its rim stands than its foot (over 0, a bell) or its foot than
          * its rim (under 0, a funnel), as a share of its radius; how far its walls swell out and cut back in; and how much
          * fallen rock lies along the foot of its walls (0 none).
          */
@@ -3108,7 +3108,7 @@ public final class UpperShapes {
             bell[i] = (float) clamp(overhang * (0.7 + 0.3 * Math.cos(2 * a + side)), 0, Math.max(0, r - 2.5));
         }
         double under = 1.2 + 4.8 * trait(mx, mz, TRAIT_UNDER), flute = 0.2 + 0.9 * trait(mx, mz, TRAIT_FLUTE);
-        // its shape down the shaft (0.37.7): bell, straight or funnel, how much its walls swell and hollow, its fallen rock
+        // its shape down the shaft (0.37.9): bell, straight or funnel, how much its walls swell and hollow, its fallen rock
         double taper = (trait(mx, mz, TRAIT_TAPER) - 0.5) * 2 * PIT_TAPER;
         double wobble = PIT_WOBBLE_MIN + (PIT_WOBBLE_MAX - PIT_WOBBLE_MIN) * trait(mx, mz, TRAIT_WOBBLE);
         double rubble = trait(mx, mz, TRAIT_RUBBLE);
@@ -3201,7 +3201,7 @@ public final class UpperShapes {
         if (yy < base - 3 || yy > c.gF - 7) return 0;
         double amount = clamp((pitTrait(c, TRAIT_SHELVES) - 0.3) / 0.4, 0, 1);
         if (amount <= 0) return 0;
-        // (0.37.7) each shelf rises and falls as it runs round the wall, by up to 2 blocks, so none lies level all round
+        // (0.37.9) each shelf rises and falls as it runs round the wall, by up to 2 blocks, so none lies level all round
         double fl = c.pit.mean / 12.0;
         double lift = 2 * K2 * sB.noise2(fl * c.sCos + 0.413 * c.pit.mz + 40, fl * c.sSin - 0.297 * c.pit.mx - 40);
         double yl = yy + lift;
@@ -3225,7 +3225,7 @@ public final class UpperShapes {
      * thickly grass and roots hang over the rim (the features read these two). Since 0.31.3 its shape too:
      * {@link #TRAIT_BELL} how far its rim overhangs the shaft (with the field), {@link #TRAIT_UNDER} how far the undercut
      * at its foot runs in, {@link #TRAIT_FLUTE} how deep the flutes down its walls are, and from {@link #TRAIT_LUMPS} on
-     * the lumps of its outline. Since 0.37.7 its shape down the shaft too: {@link #TRAIT_TAPER} a bell (its rim narrower
+     * the lumps of its outline. Since 0.37.9 its shape down the shaft too: {@link #TRAIT_TAPER} a bell (its rim narrower
      * than its foot), straight or a funnel, {@link #TRAIT_WOBBLE} how far its walls swell and hollow, and
      * {@link #TRAIT_RUBBLE} how much fallen rock lies along the foot of its walls ({@link #rubbleRise}).
      */
@@ -3277,7 +3277,7 @@ public final class UpperShapes {
     }
 
     /**
-     * For the checks (0.37.7): true where a pit decides a block, its own open space within 2 blocks of it or the rock it
+     * For the checks (0.37.9): true where a pit decides a block, its own open space within 2 blocks of it or the rock it
      * keeps whole round itself ({@link #pitKeep} under {@link #PIT_KEEP}), so rock left loose there is the pit's doing.
      */
     boolean pitDecides(int x, int y, int z) {
@@ -3345,7 +3345,7 @@ public final class UpperShapes {
     }
 
     /**
-     * Fallen rock along the foot of a pit's walls (0.37.7; Taran, 3 Dec: "the walls and floor make them look like
+     * Fallen rock along the foot of a pit's walls (0.37.9; Taran, 3 Dec: "the walls and floor make them look like
      * structures"): until then every pit's lake ran to its walls round a level ring of shore. Now in most pits slopes of
      * rubble lean on stretches of the wall (about 11 blocks of wall each, half the wall or more in some pits, none in about
      * one pit in five), rising from the lake to a few blocks up the wall and on under the undercut, lumpy, so the shore
@@ -3382,7 +3382,7 @@ public final class UpperShapes {
     }
 
     /**
-     * The shaft's wall at a height before the bell at its rim (0.37.7; Taran, 3 Dec: "the walls and floor make them look
+     * The shaft's wall at a height before the bell at its rim (0.37.9; Taran, 3 Dec: "the walls and floor make them look
      * like structures"). Until then it stood at one radius by angle from the bell's foot to the lake, a straight-sided well
      * whose flutes ran down it as even ribs. Now the pit's taper narrows its rim or its foot (a bell or a funnel, by pit),
      * its walls swell out and cut back in as they go down (hollows and bulges a few blocks across), and its flutes wander,
@@ -3415,7 +3415,7 @@ public final class UpperShapes {
 
     /**
      * How far the pit's wall wanders in and out at a block (the 3D noise), the same for the shaft and the undercut: a slow
-     * part, a little flatter up and down (beds of rock), and since 0.37.7 a quick one, so the wall is rough block by block.
+     * part, a little flatter up and down (beds of rock), and since 0.37.9 a quick one, so the wall is rough block by block.
      */
     private double pitRough(int x, int y, int z) {
         return PIT_ROUGH * K3 * sA.noise3(x / 9.0, y / 6.5, z / 9.0) + PIT_GRAIN * K3 * sB.noise3(x / 3.6 + 9, y / 3.2, z / 3.6 - 9);
@@ -3462,14 +3462,14 @@ public final class UpperShapes {
         return false;
     }
 
-    /** The undercut's roof at a block: some blocks over the lake, lumpy (more so since 0.37.7), and kept 6 blocks under the ground. */
+    /** The undercut's roof at a block: some blocks over the lake, lumpy (more so since 0.37.9), and kept 6 blocks under the ground. */
     private double underTop(Col c, int x, int y, int z) {
         return Math.min(c.sLake + 1 + c.sThick + 1.3 * K3 * roughN.noise3(x / 7.0 + 20, y / 5.0, z / 7.0 + 20), c.gF - 6);
     }
 
     /**
      * How far out the undercut's back wall stands at a block (its roughness included): it runs in further here and less
-     * there, from the shaft's wall at its height (0.37.7: from the outline at depth before).
+     * there, from the shaft's wall at its height (0.37.9: from the outline at depth before).
      */
     private double underRadius(Col c, int x, int y, int z, double rough) {
         return wallBase(c, y + 0.5) + c.sUnder * (0.55 + 0.45 * K3 * sB.noise3(x / 25.0 + 5, y / 15.0, z / 25.0 + 5)) + rough;
@@ -3488,7 +3488,7 @@ public final class UpperShapes {
     }
 
     /**
-     * {@link #sinkDist} over the lake: the shaft up through the ground (and {@link #PIT_SKY} over it, 0.37.7, so no ground
+     * {@link #sinkDist} over the lake: the shaft up through the ground (and {@link #PIT_SKY} over it, 0.37.9, so no ground
      * the estimate missed is left over the mouth), and the undercut round its foot.
      */
     private double overLake(Col c, int x, int y, int z, double bed) {
@@ -3500,13 +3500,13 @@ public final class UpperShapes {
         double rough = pitRough(x, y, z);
         double top = underTop(c, x, y, z), back = clamp((c.sRho - wallBase(c, yy)) / Math.max(1.5, c.sUnder), 0, 1);
         double cave = Math.max(c.sRho - underRadius(c, x, y, z, rough), Math.max(floor - yy, yy - (top - 2 * back)));
-        // (0.37.7) over the floor, where the undercut's roof meets the shaft's wall, the two join in a rounded corner, so
+        // (0.37.9) over the floor, where the undercut's roof meets the shaft's wall, the two join in a rounded corner, so
         // the wall's grain leaves no speck of rock standing alone in the corner
         if (yy > floor + 1 && Math.abs(pit - cave) < PIT_CORNER) return smin(pit, cave, PIT_CORNER);
         return Math.min(pit, cave);
     }
 
-    /** Over how many blocks the undercut's roof and the shaft's wall join (0.37.7). */
+    /** Over how many blocks the undercut's roof and the shaft's wall join (0.37.9). */
     static final double PIT_CORNER = 1.2;
 
     /**
@@ -3544,7 +3544,7 @@ public final class UpperShapes {
      * the shaft and 4 a block up from the lake, so a tunnel that meets the undercut is rounded off at the band's edges,
      * not cut flat; inside the band other caves may open into the undercut. {@link #SOLID} where no pit is near.
      *
-     * <p>Since 0.37.7 (Taran, 3 Dec: "the walls and floor make them look like structures from inside other caves") the
+     * <p>Since 0.37.9 (Taran, 3 Dec: "the walls and floor make them look like structures from inside other caves") the
      * rock kept round the shaft follows the wall at each height (its swells and hollows, {@link #wallBase}), not one
      * radius by angle from top to bottom, and the rock under and round the lake is a lens, not a disc: its top falls
      * away past the lake's shore and its underside bows down under the middle and up toward its edge. And all of it
@@ -3579,11 +3579,11 @@ public final class UpperShapes {
         return Math.min(Math.max(across - lump, side), Math.max(out - lump, Math.max(over, under - lump)));
     }
 
-    /** How much deeper the rock under a pit's lake reaches under its middle than at its shore (0.37.7). */
+    /** How much deeper the rock under a pit's lake reaches under its middle than at its shore (0.37.9). */
     static final double PIT_LENS = 2.5;
 
     /**
-     * How far the rock a pit keeps swells out past its keep at a block (0.37.7): 0 to {@link #PIT_LUMP}, in lumps a few
+     * How far the rock a pit keeps swells out past its keep at a block (0.37.9): 0 to {@link #PIT_LUMP}, in lumps a few
      * blocks across and smaller knobs on them.
      */
     private double pitLumps(int x, int y, int z) {
@@ -3629,7 +3629,7 @@ public final class UpperShapes {
     /**
      * A column with only what the rock kept round a pit asks for ({@link #pitKeep}, {@link #pitSealAt}): its ground, its
      * lowest ground and the pit near it ({@link #pitNear}), in a cache of its own. Working it out never works out another
-     * column's shapes, so it may be asked while a column is being filled (0.37.7). Until then the seal went through the
+     * column's shapes, so it may be asked while a column is being filled (0.37.9). Until then the seal went through the
      * main cache, and the check whether a hall's stalactites keep thick rock round them ({@link #anchored}) asked it of
      * the columns beside them in the middle of their own fill: each of those filled its own hall and asked the columns
      * beside it in turn, a chain across the hall that overflowed the stack (Distant Horizons' world generation on
@@ -4426,7 +4426,7 @@ public final class UpperShapes {
         if (keepRivers && riverDist(c, y) < RIVER_BIOME) return null;
         Entrances.Area a = inArea(x, y, z, true);
         if (a != null) return a;
-        // a pit's look reaches to the side only into the rock it keeps whole (0.37.7, see inArea)
+        // a pit's look reaches to the side only into the rock it keeps whole (0.37.9, see inArea)
         boolean pits = !c.sNear || pitKeep(c, y) < PIT_PACK_KEEP;
         a = inArea(x - 4, y, z, pits);
         if (a == null) a = inArea(x + 4, y, z, pits);
@@ -4438,7 +4438,7 @@ public final class UpperShapes {
 
     /**
      * The area a block lies in by the shapes round it, without the cell to the side; the pits' only with {@code pits}.
-     * A pit's look reaches 5 blocks into its walls, but since 0.37.7 only 2.5 into rock other caves may open in (outside
+     * A pit's look reaches 5 blocks into its walls, but since 0.37.9 only 2.5 into rock other caves may open in (outside
      * what it keeps whole, {@link #pitKeep}): until then the pack's caves beside a pit took its biome, and their floors
      * its grass, moss and cobbles, by the smooth wall of rock it keeps (Taran, 3 Dec: "the walls and floor make them look
      * like structures from inside other caves").

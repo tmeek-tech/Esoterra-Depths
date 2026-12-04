@@ -58,7 +58,7 @@ class SinkholesTest {
      * Whether the pit decides a block ({@link UpperShapes#pitDecides}): its own open space within 2 blocks, or the rock it
      * keeps from other caves. Elsewhere in its box, where the warrens' tunnels dip toward the pit, a hall's ceiling, a
      * tunnel and the pack's caves can still meet round a lone lump of rock (the known leftover of 0.32.5, in about one box
-     * in twenty over both seeds' 226 pits, as many in 0.37.7 as in 0.36.6), which is not the pit's.
+     * in twenty over both seeds' 226 pits, as many in 0.37.9 as in 0.36.6), which is not the pit's.
      */
     private static boolean inReach(UpperShapes s, int[] p, int x, int y, int z) {
         UpperShapes.Col c = s.column(x, z);

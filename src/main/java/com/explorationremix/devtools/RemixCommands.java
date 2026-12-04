@@ -170,7 +170,7 @@ public final class RemixCommands {
                                         .executes(c -> shapes(c, StringArgumentType.getString(c, "kind"), IntegerArgumentType.getInteger(c, "n"), false))
                                         .then(Commands.literal("view")
                                                 .executes(c -> shapes(c, StringArgumentType.getString(c, "kind"), IntegerArgumentType.getInteger(c, "n"), true))))))
-                // 0.37.7: the sinkholes and desert hollows round you, from the pit field alone (no chunk is made, but slow over a wide
+                // 0.37.9: the sinkholes and desert hollows round you, from the pit field alone (no chunk is made, but slow over a wide
                 // radius: about 15 minutes for 3000 on the test server)
                 .then(Commands.literal("pits").executes(c -> pits(c, 1000))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(16, 6000)).executes(c -> pits(c, IntegerArgumentType.getInteger(c, "radius")))))
@@ -1367,7 +1367,7 @@ public final class RemixCommands {
     }
 
     /**
-     * The sinkholes and desert hollows whose centres lie within radius of you, nearest first (0.37.7), worked out from the
+     * The sinkholes and desert hollows whose centres lie within radius of you, nearest first (0.37.9), worked out from the
      * pit field alone, so no chunk is made: each one's centre, lake and size, for the dev scans and the rig.
      */
     private static int pits(CommandContext<CommandSourceStack> c, int radius) {
