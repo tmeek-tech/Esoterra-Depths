@@ -511,6 +511,11 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
     @Override
     public void tick() {
         if (!level().isClientSide && dormantNow()) return;
+        if (level().isClientSide && FarSight.unseen(this)) {
+            // far out of sight of this client (0.38.1): its body is laid out afresh when it comes back, as on first sight
+            body = null;
+            return;
+        }
         super.tick();
         if (level().isClientSide) clientTick();
     }

@@ -278,6 +278,7 @@ public final class CaveAtmosphere {
                     });
             BLOCKS.level = null;
         }
+        if (!makersNear(level, px, py, pz, time)) return;
         for (int i = 0; i < 400; i++) {
             p.set(px + random.nextInt(49) - 24, py + random.nextInt(25) - 12, pz + random.nextInt(49) - 24);
             BlockState s = level.getBlockState(p);
@@ -331,6 +332,50 @@ public final class CaveAtmosphere {
                 }
             }
         }
+    }
+
+    /** The biomes the loop over the blocks round the player makes something in (each of its biome tests). */
+    private static final java.util.Set<ResourceKey<Biome>> MAKERS = java.util.Set.of(EMBER_GARDENS, RUST_SPRINGS, BASALT_GALLERIES,
+            OBSIDIAN_TUBES, WASTELAND, ASH_HOLLOWS, CALDERA, CAUSEWAY, SCORIA_CANYONS, ROOTVAULTS, SINKHOLE, OASIS_HOLLOW,
+            LANTERN_LAKE, IVORY_ROOT_CAVERN, SILVER_FERN_RIFT, FROST_FERN_GROTTO);
+    /** Blocks the player may move from where the biomes were last looked over, and ticks between looks. */
+    static final int NEAR_SLACK = 8, NEAR_EVERY = 40;
+    private static WeakReference<ClientLevel> nearLevel = new WeakReference<>(null);
+    private static long nearAt;
+    private static int nearX, nearY, nearZ;
+    private static boolean near;
+
+    /**
+     * Whether a biome the loop makes something in ({@link #MAKERS}) is near enough for its reads to find (0.38.1): every
+     * cell of the biome map that a read within its reach of the player could be given (vanilla's blending looks one
+     * cell further) and {@link #NEAR_SLACK} blocks more, looked over every {@link #NEAR_EVERY} ticks, and at once when
+     * the player has moved that far. Where there is none (on the surface, in vanilla's caves and the quiet biomes) the
+     * loop's 800 block reads a tick would find nothing to make, and are left out.
+     */
+    private static boolean makersNear(ClientLevel level, int px, int py, int pz, long time) {
+        if (nearLevel.get() != level || time - nearAt >= NEAR_EVERY || time < nearAt
+                || Math.abs(px - nearX) > NEAR_SLACK || Math.abs(py - nearY) > NEAR_SLACK || Math.abs(pz - nearZ) > NEAR_SLACK) {
+            nearLevel = new WeakReference<>(level);
+            nearAt = time;
+            nearX = px;
+            nearY = py;
+            nearZ = pz;
+            near = scanMakers(level, px, py, pz);
+        }
+        return near;
+    }
+
+    private static boolean scanMakers(ClientLevel level, int px, int py, int pz) {
+        int r = 24 + NEAR_SLACK, ry = 12 + NEAR_SLACK;
+        // vanilla's biome at a block blends the cells round (block - 2) / 4 and the next ones up
+        int qx0 = (px - r - 2) >> 2, qx1 = ((px + r - 2) >> 2) + 1;
+        int qy0 = (py - ry - 2) >> 2, qy1 = ((py + ry - 2) >> 2) + 1;
+        int qz0 = (pz - r - 2) >> 2, qz1 = ((pz + r - 2) >> 2) + 1;
+        for (int qx = qx0; qx <= qx1; qx++)
+            for (int qz = qz0; qz <= qz1; qz++)
+                for (int qy = qy0; qy <= qy1; qy++)
+                    if (level.getNoiseBiome(qx, qy, qz).unwrapKey().map(MAKERS::contains).orElse(false)) return true;
+        return false;
     }
 
     /** The Basalt Galleries' lifeless biomes, all over the one lava sea. */

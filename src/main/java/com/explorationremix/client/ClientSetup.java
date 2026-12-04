@@ -49,6 +49,11 @@ public final class ClientSetup {
         // overrides on esoterra_depths:neon (tools/gen_data.py): 0 magenta, 1/3 violet, 2/3 lime, 1 light blue.
         // 2026-12-03: a dead player's body is drawn by its ragdoll in this game (client.ragdoll.PlayerBodies)
         com.explorationremix.entity.body.PlayerBody.client = com.explorationremix.client.ragdoll.PlayerBodies.HOOKS;
+        // 0.38.1: creatures too far from the camera to be seen skip their client ticks (creature.FarSight)
+        com.explorationremix.creature.FarSight.eye = () -> {
+            net.minecraft.client.Camera camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+            return camera.isInitialized() ? camera.getPosition() : null;
+        };
         event.enqueueWork(() -> {
             // its six rows of nine open as a big chest does
             net.minecraft.client.gui.screens.MenuScreens.<net.minecraft.world.inventory.ChestMenu, net.minecraft.client.gui.screens.inventory.ContainerScreen>register(

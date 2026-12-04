@@ -24,6 +24,8 @@ public final class TerrainPatch {
 
     private int ox, oy, oz, sx, sy, sz;
     private int[] cellStart = new int[0], cellCount = new int[0];
+    /** Per cell: its one box is the whole block (most of any cave's rock). */
+    private boolean[] whole = new boolean[0];
     private double[] boxes = new double[BOX * 256];
     private int boxCount;
     /** Per face: axis (0 x, 1 y, 2 z), sign of its outward normal (+1/-1), plane, the rect on the other two axes, group. */
@@ -36,13 +38,15 @@ public final class TerrainPatch {
     private int[] touched = new int[64];
     private int touchedCount;
     private final Terrain.BoxSink sink = this::addBox;
+    // the five points a face tests, along its two other axes
+    private final double[] as = new double[5], bs = new double[5];
 
     /** Reads the boxes of every block from (x0, y0, z0) to (x1, y1, z1) inclusive, and finds their open faces. */
     public void build(Terrain t, int x0, int y0, int z0, int x1, int y1, int z1) {
         ox = x0; oy = y0; oz = z0;
         sx = Math.max(1, x1 - x0 + 1); sy = Math.max(1, y1 - y0 + 1); sz = Math.max(1, z1 - z0 + 1);
         int cells = sx * sy * sz;
-        if (cellStart.length < cells) { cellStart = new int[cells]; cellCount = new int[cells]; }
+        if (cellStart.length < cells) { cellStart = new int[cells]; cellCount = new int[cells]; whole = new boolean[cells]; }
         boxCount = 0;
         for (int x = 0; x < sx; x++)
             for (int y = 0; y < sy; y++)
@@ -51,19 +55,40 @@ public final class TerrainPatch {
                     cellStart[c] = boxCount;
                     t.boxes(ox + x, oy + y, oz + z, sink);
                     cellCount[c] = boxCount - cellStart[c];
+                    whole[c] = cellCount[c] == 1 && isBlock(cellStart[c], ox + x, oy + y, oz + z);
                 }
         faceCount = 0;
         groupCount = 0;
-        for (int b = 0; b < boxCount; b++) {
-            int o = BOX * b;
-            double x0b = boxes[o], y0b = boxes[o + 1], z0b = boxes[o + 2], x1b = boxes[o + 3], y1b = boxes[o + 4], z1b = boxes[o + 5];
-            face(0, -1, x0b, y0b, y1b, z0b, z1b);
-            face(0, 1, x1b, y0b, y1b, z0b, z1b);
-            face(1, -1, y0b, x0b, x1b, z0b, z1b);
-            face(1, 1, y1b, x0b, x1b, z0b, z1b);
-            face(2, -1, z0b, x0b, x1b, y0b, y1b);
-            face(2, 1, z1b, x0b, x1b, y0b, y1b);
-        }
+        // Box by box in the order they were read. A whole block's face against another whole block of the patch is
+        // pressed shut (every point it would test lies in that block), so it is passed over untested (0.38.1: most of
+        // a patch is solid rock, and its hidden faces were most of the cost of building one); the faces kept are the same.
+        for (int x = 0; x < sx; x++)
+            for (int y = 0; y < sy; y++)
+                for (int z = 0; z < sz; z++) {
+                    int c = (x * sy + y) * sz + z;
+                    boolean shut = whole[c];
+                    for (int b = cellStart[c], e = b + cellCount[c]; b < e; b++) {
+                        int o = BOX * b;
+                        double x0b = boxes[o], y0b = boxes[o + 1], z0b = boxes[o + 2], x1b = boxes[o + 3], y1b = boxes[o + 4], z1b = boxes[o + 5];
+                        if (!shut || !wholeAt(x - 1, y, z)) face(0, -1, x0b, y0b, y1b, z0b, z1b);
+                        if (!shut || !wholeAt(x + 1, y, z)) face(0, 1, x1b, y0b, y1b, z0b, z1b);
+                        if (!shut || !wholeAt(x, y - 1, z)) face(1, -1, y0b, x0b, x1b, z0b, z1b);
+                        if (!shut || !wholeAt(x, y + 1, z)) face(1, 1, y1b, x0b, x1b, z0b, z1b);
+                        if (!shut || !wholeAt(x, y, z - 1)) face(2, -1, z0b, x0b, x1b, y0b, y1b);
+                        if (!shut || !wholeAt(x, y, z + 1)) face(2, 1, z1b, x0b, x1b, y0b, y1b);
+                    }
+                }
+    }
+
+    /** Whether box b is the whole block at (x, y, z). */
+    private boolean isBlock(int b, int x, int y, int z) {
+        int o = BOX * b;
+        return boxes[o] == x && boxes[o + 1] == y && boxes[o + 2] == z && boxes[o + 3] == x + 1 && boxes[o + 4] == y + 1 && boxes[o + 5] == z + 1;
+    }
+
+    /** Whether the patch's cell (x, y, z) (from its corner) is a whole block; none outside the patch. */
+    private boolean wholeAt(int x, int y, int z) {
+        return x >= 0 && x < sx && y >= 0 && y < sy && z >= 0 && z < sz && whole[(x * sy + y) * sz + z];
     }
 
     private void addBox(double x0, double y0, double z0, double x1, double y1, double z1) {
@@ -83,8 +108,9 @@ public final class TerrainPatch {
         double out = plane + sign * 1.0E-3;
         double ia = (a1 - a0) * 0.15, ib = (b1 - b0) * 0.15;
         boolean open = false;
-        double[] as = {(a0 + a1) * 0.5, a0 + ia, a1 - ia, a0 + ia, a1 - ia};
-        double[] bs = {(b0 + b1) * 0.5, b0 + ib, b0 + ib, b1 - ib, b1 - ib};
+        double[] as = this.as, bs = this.bs;
+        as[0] = (a0 + a1) * 0.5; as[1] = a0 + ia; as[2] = a1 - ia; as[3] = a0 + ia; as[4] = a1 - ia;
+        bs[0] = (b0 + b1) * 0.5; bs[1] = b0 + ib; bs[2] = b0 + ib; bs[3] = b1 - ib; bs[4] = b1 - ib;
         for (int i = 0; i < 5 && !open; i++) {
             double px, py, pz;
             switch (axis) {
@@ -116,6 +142,9 @@ public final class TerrainPatch {
     }
 
     public int faceCount() { return faceCount; }
+
+    /** Kept face f: its axis, the sign of its way out, its plane, its rect on the other two axes and its surface (tests). */
+    double[] faceAt(int f) { return Arrays.copyOfRange(faces, FACE * f, FACE * f + FACE); }
     public int boxCount() { return boxCount; }
 
     /** Whether the point lies inside any box (looking in its own cell and the one below, for boxes taller than a block). */

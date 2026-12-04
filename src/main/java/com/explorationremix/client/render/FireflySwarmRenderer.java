@@ -6,7 +6,6 @@ import com.explorationremix.creature.firefly.Flock;
 import com.explorationremix.creature.firefly.Pulse;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -15,9 +14,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Draws a swarm's fireflies (the client's {@link Flock}) as tiny points of cyan-blue light: each one a small bright
@@ -88,20 +87,32 @@ public class FireflySwarmRenderer extends EntityRenderer<FireflySwarm> {
         if (f == null) return;
         double ticks = e.tickCount + partialTick;
         long seed = e.seed();
+        Matrix4f m = pose.last().pose();
+        Vector3f across = new Vector3f(), up = new Vector3f(), normal = new Vector3f(), at = new Vector3f();
+        facing(pose.last(), facing, across, up, normal);
         for (int i = 0; i < f.size(); i++) {
             float b = (float) Pulse.brightness(seed, f.id(i), ticks, f.settledness(i, partialTick));
             double x = f.x(i, partialTick), y = f.y(i, partialTick), z = f.z(i, partialTick);
             float grow = haloGrowth(Math.sqrt(eye.distanceToSqr(x, y, z)));
             float flare = (float) f.flare(i, partialTick);
-            pose.pushPose();
-            pose.translate(x - ox, y - oy, z - oz);
-            pose.mulPose(facing);
-            pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+            m.transformPosition((float) (x - ox), (float) (y - oy), (float) (z - oz), at);
             float halo = HALO * grow * (HALO_DIM + (1.0F - HALO_DIM) * b) * (1.0F + FLARE_HALO * flare);
-            quad(vc, pose, halo, Math.min(1.0F, b * HALO_LEVEL * (1.0F + FLARE_LEVEL * flare)), HALO_U0, HALO_U1, fading);
-            quad(vc, pose, CORE * (1.0F + FLARE_CORE * flare), b, CORE_U0, CORE_U1, fading);
-            pose.popPose();
+            quad(vc, at, across, up, normal, halo, Math.min(1.0F, b * HALO_LEVEL * (1.0F + FLARE_LEVEL * flare)), HALO_U0, HALO_U1, fading);
+            quad(vc, at, across, up, normal, CORE * (1.0F + FLARE_CORE * flare), b, CORE_U0, CORE_U1, fading);
         }
+    }
+
+    /**
+     * How every square of a swarm lies in {@code pose}, all turned alike to face the camera ({@code facing}, then half
+     * round): a step across each (into {@code across}) and one up it ({@code up}), as the pose's own turns would place
+     * them for one firefly, and their normal. Worked out once a swarm, and each firefly's corners are its middle plus
+     * these steps (0.38.1: no turning of the pose firefly by firefly).
+     */
+    static void facing(PoseStack.Pose pose, Quaternionf facing, Vector3f across, Vector3f up, Vector3f normal) {
+        Quaternionf turn = new Quaternionf(facing).rotateY((float) Math.PI);
+        pose.pose().transformDirection(turn.transform(across.set(1.0F, 0.0F, 0.0F)));
+        pose.pose().transformDirection(turn.transform(up.set(0.0F, 1.0F, 0.0F)));
+        pose.normal().transform(turn.transform(normal.set(0.0F, 1.0F, 0.0F)));
     }
 
     /**
@@ -114,22 +125,23 @@ public class FireflySwarmRenderer extends EntityRenderer<FireflySwarm> {
     }
 
     /**
-     * One square of glow, {@code r} from its middle to each side, facing the camera, scaled to {@code level}, cut from
-     * the texture between {@code u0} and {@code u1}; its alpha scaled too when {@code fading}.
+     * One square of glow round {@code at} (in the pose's space), {@code r} from its middle to each side along
+     * {@code across} and {@code up} (the camera's), scaled to {@code level}, cut from the texture between {@code u0} and
+     * {@code u1}; its alpha scaled too when {@code fading}.
      */
-    private static void quad(VertexConsumer vc, PoseStack pose, float r, float level, float u0, float u1, boolean fading) {
-        PoseStack.Pose last = pose.last();
-        Matrix4f m = last.pose();
-        Matrix3f n = last.normal();
+    private static void quad(VertexConsumer vc, Vector3f at, Vector3f across, Vector3f up, Vector3f n, float r, float level,
+                             float u0, float u1, boolean fading) {
         float alpha = fading ? level : 1.0F;
-        vertex(vc, m, n, -r, -r, u0, 1.0F, level, alpha);
-        vertex(vc, m, n, r, -r, u1, 1.0F, level, alpha);
-        vertex(vc, m, n, r, r, u1, 0.0F, level, alpha);
-        vertex(vc, m, n, -r, r, u0, 0.0F, level, alpha);
+        vertex(vc, at, across, up, n, -r, -r, u0, 1.0F, level, alpha);
+        vertex(vc, at, across, up, n, r, -r, u1, 1.0F, level, alpha);
+        vertex(vc, at, across, up, n, r, r, u1, 0.0F, level, alpha);
+        vertex(vc, at, across, up, n, -r, r, u0, 0.0F, level, alpha);
     }
 
-    private static void vertex(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float u, float v, float level, float alpha) {
-        vc.vertex(m, x, y, 0.0F).color(level, level, level, alpha).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(FULL_BRIGHT).normal(n, 0.0F, 1.0F, 0.0F).endVertex();
+    /** A corner {@code a} across and {@code b} up from {@code at}, in one call as vanilla's models give theirs. */
+    private static void vertex(VertexConsumer vc, Vector3f at, Vector3f across, Vector3f up, Vector3f n, float a, float b,
+                               float u, float v, float level, float alpha) {
+        vc.vertex(at.x + across.x * a + up.x * b, at.y + across.y * a + up.y * b, at.z + across.z * a + up.z * b,
+                level, level, level, alpha, u, v, OverlayTexture.NO_OVERLAY, FULL_BRIGHT, n.x, n.y, n.z);
     }
 }
