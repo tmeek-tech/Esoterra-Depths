@@ -266,6 +266,10 @@ creatures had the old mod id.
   * The Silver Fern Rift and the Ivory Root Cavern are set pieces 40 to 60 blocks across, carved into the pack's caves
     between y -64 and about y 0, never under an ocean or river. Strongholds and mineshafts stay above y -56 so the End
     stays reachable.
+  * The Silver Fern Rift changes with depth: moss, ferns and glow berry vines up top, silver ferns through the middle,
+    and bare blue rock by the floor, where glowbells and blue glow mushrooms grow in patches with dark rock between
+    them (0.37.6; until then one or two at a time, with blue lichen on the walls), each patch about 5 to 7 blocks
+    across, the two plants in clumps of each.
   * The Ivory Root Cavern's halls (0.33.6) stand 13 to 32 blocks high. Their terraces are cream limestone with white
     calcite along their edges and round the pools, as rimstone lies, and step down into lakes up to three blocks deep
     in their low parts, clear light blue under a cool grey haze; now and then a waterfall pours from a notch in the

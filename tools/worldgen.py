@@ -311,6 +311,38 @@ def patch(provider, survive, tries=32, xz=6, y=3, on=None, not_on=None):
                     "placement": [{"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:all_of", "predicates": preds}}]}}}
 
 
+def floor_patch(provider, survive, tries=24, xz=3, y=2, depth=8):
+    """A patch of plants over a rough floor (0.37.6): each try looks down from where it lands for the floor under it, at
+    most depth blocks, and grows there, so the patch follows its ground up and down its steps, where a plain patch
+    (patch) loses every try that lands in the rock or in the air over the floor. Give the patch's spot a lift (LIFT) so
+    its tries start in the air over the ground."""
+    preds = [AIR, {"type": "minecraft:would_survive", "state": survive}]
+    return {"type": "minecraft:random_patch", "config": {
+        "tries": tries, "xz_spread": xz, "y_spread": y,
+        "feature": {"feature": {"type": "minecraft:simple_block", "config": {"to_place": provider}},
+                    "placement": floor(steps=depth) + [{"type": "minecraft:block_predicate_filter",
+                                                        "predicate": {"type": "minecraft:all_of", "predicates": preds}}]}}}
+
+
+# Lifts a floor_patch's spot from the block over its floor to 3 over it, so the patch's tries (y 2 each way) all start
+# in the air and look down.
+LIFT = {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": 2}
+# The Silver Fern Rift's glow patches (0.37.6): tries a chunk, tries a patch, and the clumps' noise step per block.
+GLOW_PATCHES, GLOW_TRIES, GLOW_CLUMPS = 1, 28, 0.14
+
+
+def clumps(low, high, scale, purity=0.85, seed=0):
+    """Two plants growing in clumps of each over the ground (vanilla's noise_threshold_provider, as its flower meadows
+    pick their flowers): low where a noise of the block's place lies under 0, high over it, with about 1 - purity of
+    the other mixed in, so the clumps' edges mingle. scale is the noise's step per block, the smaller the bigger the
+    clumps: at 0.14 (GLOW_CLUMPS) a clump is about as wide as a patch, so some patches are mostly one plant and most
+    hold clumps of both."""
+    k = round(purity / (1 - purity))
+    return {"type": "minecraft:noise_threshold_provider", "seed": seed, "noise": {"firstOctave": 0, "amplitudes": [1.0]},
+            "scale": scale, "threshold": 0.0, "high_chance": k / (k + 1), "default_state": low,
+            "low_states": [low] * k + [high], "high_states": [high]}
+
+
 def hanging_column(body, tip, lo, hi):
     """A vine hanging from a ceiling: lo to hi blocks of body, then its tip (a block id, or a state provider)."""
     return {"type": "minecraft:block_column", "config": {
@@ -613,13 +645,9 @@ def build_features():
     feature("silver_fern_rift/ivy", "underground_decoration", ["silver_fern_rift"],
             attach(simple("immersive_weathering:ivy"), "walls_ceiling", 48, f"#{MOD}:cave_rock", radius=6, height=6),
             [count(12), SQUARE, layer(up), band("green"), BIOME])
-    # Low down, specks of blue lichen on its asurine, light blue from below, as in the Deep Blue Rift. Only on the
-    # asurine and never in solid patches: over the moss of the blend they read as lapis. No asurine buds (0.20.8,
-    # Taran's ask: "Remove asurine buds from Silver Fern Rifts"): the crystals stay the Blue Reaches' own. Since 0.27.4
-    # on band 1's band stone too, where a den's rift cuts down through it.
-    feature("silver_fern_rift/blue_lichen", "underground_decoration", ["silver_fern_rift"],
-            attach(simple(f"{MOD}:blue_lichen"), "walls", 40, f"#{MOD}:fern_rift_lichen_rock", radius=5, height=4),
-            [count(12), SQUARE, layer(up), band("blue"), BIOME])
+    # (No blue lichen low down since 0.37.6, Taran's ask: "Remove the blue lichen from Silver Fern Rifts", nor asurine
+    # buds since 0.20.8: the lichen and the crystals stay the Blue Reaches' own, and the patches of glowbells and
+    # mushrooms by the floor carry the blue band's light.)
     feature("ivory_root_cavern/brackets", "underground_decoration", ["ivory_root_cavern"],
             attach(simple(f"{MOD}:ivory_bracket"), "walls", 64, f"#{MOD}:cave_rock", radius=7, height=8),
             [count(3), SQUARE, layer(up), BIOME])
@@ -711,8 +739,7 @@ def build_features():
             patch(simple("esoterra_depths:white_glow_flower"), state("esoterra_depths:white_glow_flower"), tries=12, xz=4, on=PLANT_FLOORS),
             [count(10), SQUARE, layer(up)] + floor() + [looks(0, 2), BIOME])
     # The bands' floors: vanilla's ferns and grass on the moss up top, the silver ferns through the middle, and by the
-    # floor a few small groups of the Blue Reaches' glowbells and mushrooms foreshadowing them (0.14.6, Taran: "more
-    # rare and in small groups").
+    # floor patches of the Blue Reaches' glowbells and mushrooms foreshadowing them (below).
     feature("silver_fern_rift/green_plants", "vegetal_decoration", ["silver_fern_rift"],
             patch({"type": "minecraft:weighted_state_provider", "entries": [
                 {"data": state("minecraft:fern"), "weight": 3}, {"data": state("minecraft:grass"), "weight": 3},
@@ -722,12 +749,17 @@ def build_features():
     feature("silver_fern_rift/silver_ferns", "vegetal_decoration", ["silver_fern_rift"],
             patch(simple(f"{MOD}:silver_fern"), state(f"{MOD}:silver_fern"), tries=40, xz=5, y=4),
             [count(40), SQUARE, layer(up)] + floor() + [band("silver"), BIOME])
-    feature("silver_fern_rift/glowbells", "vegetal_decoration", ["silver_fern_rift"],
-            patch(simple(f"{MOD}:glowbell"), state(f"{MOD}:glowbell"), tries=6, xz=2, y=1),
-            [count(4), SQUARE, layer(up)] + floor() + [band("blue"), BIOME])
-    feature("silver_fern_rift/mushrooms", "vegetal_decoration", ["silver_fern_rift"],
-            patch(simple(f"{MOD}:blue_glow_mushroom"), state(f"{MOD}:blue_glow_mushroom"), tries=5, xz=2, y=1),
-            [count(3), SQUARE, layer(up)] + floor() + [band("blue"), BIOME])
+    # 0.37.6 (Taran, 2026-12-03: "have the glowbell and blue glow mushrooms generate in patches"): by the floor, in the
+    # blue band, the glowbells and the blue glow mushrooms grow together in patches with bare rock between them, where
+    # they had stood one or two at a time (0.14.6, "more rare and in small groups"): each patch about 5 to 7 blocks
+    # across, thickest in its middle, following its floor up and down a step (floor_patch), the two plants in clumps of
+    # each (clumps), so one patch is mostly mushrooms, the next mostly glowbells, a third half of each with their edges
+    # mingling. GLOW_PATCHES a chunk, most of whose spots miss the blue band's floor: in the test world (seed 8675309)
+    # the nearest other patch lay a median 29 blocks off (15 to 84), a pool of light at a time along the rift's floor.
+    feature("silver_fern_rift/glow_patches", "vegetal_decoration", ["silver_fern_rift"],
+            floor_patch(clumps(state(f"{MOD}:blue_glow_mushroom"), state(f"{MOD}:glowbell"), GLOW_CLUMPS, seed=361),
+                        state(f"{MOD}:glowbell"), tries=GLOW_TRIES, xz=3, y=2),
+            [count(GLOW_PATCHES), SQUARE, layer(up)] + floor() + [band("blue"), BIOME, LIFT])
     # (0.31.0: never on a jellyfish cap's top, where a try's scan for the floor may stop)
     feature("ivory_root_cavern/lantern_fungi", "vegetal_decoration", ["ivory_root_cavern"],
             patch(simple("esoterra_depths:lantern_fungus"), state("esoterra_depths:lantern_fungus"), tries=12, xz=5, y=3,
@@ -1361,9 +1393,7 @@ BLOCK_TAGS = {
     "asurine_lining": ["minecraft:deepslate_tiles"] + optional(["create:asurine"]),
     # 0.27.2: the Sapphire Geodes' lining (Palette), which their crystals grow on
     "sapphire_lining": [f"{MOD}:sapphire_block", f"{MOD}:budding_sapphire"],
-    # 0.27.4: what the Fern Rift's blue lichen grows on: its asurine, and band 1's band stone where a den's rift cuts
-    # through it, so specks of light blue carry the rift's blue band down into the dark layer.
-    "fern_rift_lichen_rock": [f"#{MOD}:asurine_lining", f"{MOD}:band_stone"],
+    # (fern_rift_lichen_rock, what the Fern Rift's blue lichen grew on from 0.27.4, went with the lichen in 0.37.6.)
     "blue_rift_walls": ["minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:gravel", "minecraft:tuff", "minecraft:calcite",
                         "minecraft:deepslate_tiles"] + optional(["create:asurine"]),
     # (The old Deep Gardens' soil, garden_soil, and their pale ceilings, pale_rock, went with those biomes' last
