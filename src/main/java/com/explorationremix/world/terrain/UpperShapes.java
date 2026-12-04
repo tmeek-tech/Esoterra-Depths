@@ -467,6 +467,8 @@ public final class UpperShapes {
         double sRho, sRtop, sRdeep, sUnder, sRfar;
         /** How far the rim overhangs at the column's angle (the bell), before the mouth's least radius. */
         double sBell;
+        /** The shaft's wall at the lake (by wallBase), and wallBase's last answer here: its height (NaN for none) and radius. */
+        double sFoot, wbY = Double.NaN, wbR;
         /** The column's angle round its pit's centre (from +x toward +z), and its cosine and sine. */
         double sAng, sCos, sSin;
         /** Over how many blocks the warrens' two sheets join where the top one dips toward a pit (0 elsewhere). */
@@ -720,7 +722,8 @@ public final class UpperShapes {
         // other caves keep from its shaft
         c.sJoin = 0;
         if (c.sNear) {
-            double edge = c.sRfar + c.sUnder + PIT_ROUGH_MAX + PIT_KEEP;
+            // (as up to 0.36.6: the walls' swells and grain do not move the warrens)
+            double edge = c.sRdeep + c.pit.flute + c.sUnder + PIT_ROUGH + PIT_KEEP;
             for (int i = 0; i < 2; i++) {
                 double t = i == 0 ? smooth((edge + PIT_DIP - c.sRho) / PIT_DIP) : smooth((edge + 8 - c.sRho) / 8);
                 double to = c.sLake + 1 + 0.6 * c.wHh[i];
@@ -2743,13 +2746,15 @@ public final class UpperShapes {
      * How far a pit's wall wanders in and out with the 3D noise, in blocks: a slow part, and since 0.37.7 a quick one that
      * roughens it block by block; at most both together.
      */
-    static final double PIT_ROUGH = 1.3, PIT_GRAIN = 0.45, PIT_ROUGH_MAX = PIT_ROUGH + PIT_GRAIN;
+    static final double PIT_ROUGH = 1.3, PIT_GRAIN = 0.35, PIT_ROUGH_MAX = PIT_ROUGH + PIT_GRAIN;
     /**
      * A pit's shape down its shaft (0.37.7; Taran, 3 Dec: "the walls and floor make them look like structures"): its rim
      * up to this share narrower than its foot (a bell) or its foot than its rim (a funnel), never wider than its outline,
      * and its walls swelling out and cutting back in by this much, by pit.
      */
     static final double PIT_TAPER = 0.28, PIT_WOBBLE_MIN = 0.6, PIT_WOBBLE_MAX = 1.9;
+    /** A pit's walls swell and hollow by at most this share of its radius, and stand at least this share of its outline out. */
+    static final double PIT_WOBBLE_SHARE = 0.2, PIT_NARROWEST = 0.6;
     /**
      * How far over the ground the shaft is cut (0.37.7): the ground's estimate here can lie a few blocks under the pack's
      * real ground (a dune, a knoll, a step of the badlands), and up to 0.36.6 the shaft stopped 3 blocks over it, so ground
@@ -2814,7 +2819,6 @@ public final class UpperShapes {
             this.under = under;
             this.flute = flute;
             this.taper = taper;
-            this.wobble = wobble;
             this.rubble = rubble;
             this.desert = desert;
             double far = 0, sum = 0;
@@ -2823,7 +2827,9 @@ public final class UpperShapes {
                 sum += r;
             }
             mean = deep.length == 0 ? 0 : sum / deep.length;
-            outer = far + flute + wobble + under + PIT_ROUGH_MAX;
+            // a narrow pit's walls swell and hollow less, so its shaft never pinches shut
+            this.wobble = Math.min(wobble, PIT_WOBBLE_SHARE * mean);
+            outer = far + flute + this.wobble + under + PIT_ROUGH_MAX;
             open = outer + 1;
             reach = outer + PIT_KEEP + PIT_SOFT + PIT_DIP;
         }
@@ -3118,6 +3124,7 @@ public final class UpperShapes {
     private void pitNear(Col c) {
         c.sNear = false;
         c.pit = null;
+        c.wbY = Double.NaN;
         if (!sinkholes) return;
         Pit best = null;
         double bq = Double.MAX_VALUE;
@@ -3152,6 +3159,7 @@ public final class UpperShapes {
         c.sCz = p.mz;
         c.sThick = Math.max(2.5, 5 + 2.5 * K2 * sB.noise2(c.x / 30.0, c.z / 30.0));
         c.sScore = clamp(1 - c.sRho / Math.max(1, c.sRdeep + c.sUnder), 0, 1);
+        c.sFoot = wallBase(c, c.sLake + 0.5);
     }
 
     /** Whether a column near a pit may hold its open space: dry plains or desert within its reach. */
@@ -3268,6 +3276,15 @@ public final class UpperShapes {
         return c.sOn ? new int[]{c.sCx, c.sCz, c.sLake, (int) Math.floor(c.gF), (int) Math.round(1000 * c.sScore), c.desert ? 1 : 0} : null;
     }
 
+    /**
+     * For the checks (0.37.7): true where a pit decides a block, its own open space within 2 blocks of it or the rock it
+     * keeps whole round itself ({@link #pitKeep} under {@link #PIT_KEEP}), so rock left loose there is the pit's doing.
+     */
+    boolean pitDecides(int x, int y, int z) {
+        Col c = column(x, z);
+        return c.sNear && (pitKeep(c, y) < PIT_KEEP || c.sOn && sinkDist(c, x, y, z) < 2);
+    }
+
     /** For the dev scans: true where the sinkhole's own open space (its pit or the undercut at its foot) lies at a block. */
     public boolean sinkOpen(int x, int y, int z) {
         Col c = column(x, z);
@@ -3344,7 +3361,7 @@ public final class UpperShapes {
         double patch = smooth((K2 * sB.noise2(f * c.sCos + 0.379 * p.mx + 61, f * c.sSin + 0.443 * p.mz - 61) - 0.35 + 0.55 * amount) / 0.45);
         if (patch <= 0) return 0;
         // from a few blocks out in the lake up to the foot of the wall, and on under the undercut
-        double foot = wallBase(c, c.sLake + 0.5), w = 2.5 + 2.5 * amount;
+        double foot = c.sFoot, w = 2.5 + 2.5 * amount;
         double ramp = smooth((c.sRho - (foot - w)) / w);
         if (ramp <= 0) return 0;
         double rise = (1.5 + 3.5 * amount) * patch * ramp;
@@ -3375,6 +3392,8 @@ public final class UpperShapes {
     private double wallBase(Col c, double yy) {
         Pit p = c.pit;
         double y = Math.min(yy, c.gF - 4);
+        // the shaft, its undercut and the rock kept round it ask it at the same height one after another
+        if (y == c.wbY) return c.wbR;
         // from 0 at the rim to 1 at the lake
         double s = clamp((c.gF - 4 - y) / Math.max(8, c.gF - 5 - c.sLake), 0, 1);
         double t = p.taper;
@@ -3388,6 +3407,9 @@ public final class UpperShapes {
         double g = p.mean / 6.5;
         double fade = clamp(0.45 + 1.2 * K3 * sA.noise3(0.5 * g * c.sCos - oz, y / 12.0, 0.5 * g * c.sSin + ox), 0, 1);
         if (fade > 0) r += p.flute * fade * K3 * sB.noise3(g * c.sCos + 31 + oz, y / 26.0 + 9, g * c.sSin - 17 - ox);
+        r = Math.max(r, PIT_NARROWEST * c.sRdeep);
+        c.wbY = y;
+        c.wbR = r;
         return r;
     }
 
@@ -3396,7 +3418,7 @@ public final class UpperShapes {
      * part, a little flatter up and down (beds of rock), and since 0.37.7 a quick one, so the wall is rough block by block.
      */
     private double pitRough(int x, int y, int z) {
-        return PIT_ROUGH * K3 * sA.noise3(x / 9.0, y / 6.5, z / 9.0) + PIT_GRAIN * K3 * sB.noise3(x / 3.6 + 9, y / 2.8, z / 3.6 - 9);
+        return PIT_ROUGH * K3 * sA.noise3(x / 9.0, y / 6.5, z / 9.0) + PIT_GRAIN * K3 * sB.noise3(x / 3.6 + 9, y / 3.2, z / 3.6 - 9);
     }
 
     /**
@@ -3478,8 +3500,14 @@ public final class UpperShapes {
         double rough = pitRough(x, y, z);
         double top = underTop(c, x, y, z), back = clamp((c.sRho - wallBase(c, yy)) / Math.max(1.5, c.sUnder), 0, 1);
         double cave = Math.max(c.sRho - underRadius(c, x, y, z, rough), Math.max(floor - yy, yy - (top - 2 * back)));
+        // (0.37.7) over the floor, where the undercut's roof meets the shaft's wall, the two join in a rounded corner, so
+        // the wall's grain leaves no speck of rock standing alone in the corner
+        if (yy > floor + 1 && Math.abs(pit - cave) < PIT_CORNER) return smin(pit, cave, PIT_CORNER);
         return Math.min(pit, cave);
     }
+
+    /** Over how many blocks the undercut's roof and the shaft's wall join (0.37.7). */
+    static final double PIT_CORNER = 1.2;
 
     /**
      * How far a column lies out of its pit's lake, negative in it: within {@link #lakeRadius} and with the shaft or the
@@ -3522,6 +3550,8 @@ public final class UpperShapes {
      * away past the lake's shore and its underside bows down under the middle and up toward its edge. And all of it
      * swells out in lumps by up to {@link #PIT_LUMP} ({@link #pitLumps}), never in, so the pack's caves, which are
      * sealed off in it, no longer end at a smooth round wall over a flat floor, and our own shapes' ends are as rough.
+     * Every caller asks only whether it is under {@code PIT_KEEP + PIT_SOFT}, so from there up it may answer with a bound
+     * under the true distance, without working out the wall or the lumps.
      */
     private double pitKeep(Col c, int y) {
         if (!c.sNear) return SOLID;
@@ -3534,17 +3564,19 @@ public final class UpperShapes {
         if (clear >= PIT_KEEP + PIT_SOFT + 8) return clear;
         double bot = lake - 2 - SEAM - PIT_LENS;
         if (yy < bot - PIT_KEEP - PIT_SOFT - PIT_LUMP - 8) return bot - PIT_LUMP - yy;
-        double lump = pitLumps(c.x, y, c.z);
         // the shaft: across from the wall at this height, down to the undercut's band
-        double reach = wallBase(c, yy) + PIT_ROUGH_MAX;
-        double shaft = Math.max(c.sRho - reach - lump, 3 * (band - yy));
+        double across = c.sRho - (wallBase(c, yy) + PIT_ROUGH_MAX), side = 3 * (band - yy);
         // the lake: a lens round it
-        double foot = wallBase(c, lake + 0.5) + PIT_ROUGH_MAX + poolOut;
-        double past = Math.max(0, c.sRho - foot - 3);
-        double top = lake + 0.5 - 0.8 * past;
-        double under = lake - 2 - SEAM - PIT_LENS * clamp(1 - c.sRho / Math.max(1, foot), 0, 1) + 1.2 * Math.max(0, c.sRho - foot);
-        double pool = Math.max(c.sRho - foot - lump, Math.max(4 * (yy - top), under - yy - lump));
-        return Math.min(shaft, pool);
+        double foot = c.sFoot + PIT_ROUGH_MAX + poolOut;
+        double out = c.sRho - foot;
+        double top = lake + 0.5 - 0.8 * Math.max(0, out - 3);
+        double under = lake - 2 - SEAM - PIT_LENS * clamp(1 - c.sRho / Math.max(1, foot), 0, 1) + 1.2 * Math.max(0, out) - yy;
+        double over = 4 * (yy - top);
+        // with the lumps at their most: far enough that no caller minds, the lumps are not worked out
+        double least = Math.min(Math.max(across - PIT_LUMP, side), Math.max(out - PIT_LUMP, Math.max(over, under - PIT_LUMP)));
+        if (least >= PIT_KEEP + PIT_SOFT) return least;
+        double lump = pitLumps(c.x, y, c.z);
+        return Math.min(Math.max(across - lump, side), Math.max(out - lump, Math.max(over, under - lump)));
     }
 
     /** How much deeper the rock under a pit's lake reaches under its middle than at its shore (0.37.7). */
@@ -3555,8 +3587,8 @@ public final class UpperShapes {
      * blocks across and smaller knobs on them.
      */
     private double pitLumps(int x, int y, int z) {
-        double n = 0.65 * K3 * roughN.noise3(x / 7.0 - 40, y / 5.0 + 3, z / 7.0 + 40) + 0.35 * K3 * roughN.noise3(x / 3.2 + 17, y / 2.7 - 5, z / 3.2 - 17);
-        return PIT_LUMP * clamp(0.5 + 0.65 * n, 0, 1);
+        double n = 0.7 * K3 * roughN.noise3(x / 7.5 - 40, y / 6.0 + 3, z / 7.5 + 40) + 0.3 * K3 * roughN.noise3(x / 4.2 + 17, y / 3.8 - 5, z / 4.2 - 17);
+        return PIT_LUMP * clamp(0.5 + 0.55 * n, 0, 1);
     }
 
     /** A shape's distance {@code d} kept off a pit near its column (see {@link #pitKeep}), blended over {@link #PIT_SOFT}. */

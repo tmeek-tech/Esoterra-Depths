@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * the deep world builds it:
  * <ul>
  *     <li>every pit opens as one mouth, and round its centre it is open from its lake to the sky;</li>
- *     <li>no rock floats in or round a pit: every piece of rock in its reach, in a box round it, holds to the box's sides
- *     or bottom;</li>
+ *     <li>no rock floats in or round a pit: every piece of rock the pit decides, in a box round it, holds to the box's
+ *     sides or bottom;</li>
  *     <li>nothing else opens into a pit's shaft or its lake: other caves, ours and the pack's, meet it only at the undercut
  *     round its foot;</li>
  *     <li>no rock lies on a lake's water;</li>
@@ -55,16 +55,14 @@ class SinkholesTest {
     private static boolean own(UpperShapes.Col c, int[] p) { return c.sOn && c.sCx == p[0] && c.sCz == p[1]; }
 
     /**
-     * Whether a column lies where the pit's own shapes, or the rock it keeps from other caves, decide what is open: out
-     * past its walls, flutes, undercut and roughness by its keep and the lumps on the keep. Farther out, where the warrens'
-     * tunnels dip toward the pit, a hall, a tunnel and the pack's caves can still meet round a lone lump of rock (the known
-     * leftover of 0.32.5, about one box in ten, and one of seed 12345's boxes since the halls' changes of 0.33.6), which
-     * is not the pit's.
+     * Whether the pit decides a block ({@link UpperShapes#pitDecides}): its own open space within 2 blocks, or the rock it
+     * keeps from other caves. Elsewhere in its box, where the warrens' tunnels dip toward the pit, a hall's ceiling, a
+     * tunnel and the pack's caves can still meet round a lone lump of rock (the known leftover of 0.32.5, in about one box
+     * in twenty over both seeds' 226 pits, as many in 0.37.7 as in 0.36.6), which is not the pit's.
      */
-    private static boolean inReach(UpperShapes s, int[] p, int x, int z) {
+    private static boolean inReach(UpperShapes s, int[] p, int x, int y, int z) {
         UpperShapes.Col c = s.column(x, z);
-        return c.sNear && c.sCx == p[0] && c.sCz == p[1]
-                && c.sRho < c.sRfar + c.sUnder + UpperShapes.PIT_ROUGH_MAX + UpperShapes.PIT_KEEP + UpperShapes.PIT_SOFT + UpperShapes.PIT_LUMP + 1;
+        return c.sNear && c.sCx == p[0] && c.sCz == p[1] && s.pitDecides(x, y, z);
     }
 
     /**
@@ -130,7 +128,7 @@ class SinkholesTest {
 
     /**
      * No rock floats in or round a pit, the pack's caves merged in: in a box round each of some pits, from under its lake
-     * to over the ground, every piece of rock in the pit's reach ({@link #inReach}) holds to the box's sides or bottom
+     * to over the ground, every piece of rock the pit decides ({@link #inReach}) holds to the box's sides or bottom
      * (0.30.5 left a strip of rock on a lake where its top level could not hold, and single blocks at the rim and on shelf
      * tips).
      */
@@ -173,7 +171,7 @@ class SinkholesTest {
                 for (int v = 0; v < solid.length; v++) {
                     if (!solid[v] || held[v]) continue;
                     int x = x0 + v % n, z = z0 + (v / n) % n, y = y0 + v / n / n;
-                    if (!inReach(s, p, x, z)) {
+                    if (!inReach(s, p, x, y, z)) {
                         beyond++;
                         continue;
                     }
@@ -182,7 +180,7 @@ class SinkholesTest {
                 assertEquals(0, loose, "loose rock round the pit of peak " + p[0] + " " + p[1] + "; first at " + first);
                 boxes++;
             }
-            System.out.printf("seed %d: no loose rock in the reach of %d pits (%d loose blocks farther out in their boxes)%n", seed,
+            System.out.printf("seed %d: no loose rock the pit decides round %d pits (%d loose blocks elsewhere in their boxes)%n", seed,
                     boxes, beyond);
             assertTrue(boxes >= BOX_PITS, "only " + boxes + " pits looked at");
         }
