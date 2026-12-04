@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:simple_block",
+  "config": {
+    "to_place": {
+      "type": "minecraft:noise_threshold_provider",
+      "seed": 361,
+      "noise": {
+        "firstOctave": 0,
+        "amplitudes": [
+          1.0
+        ]
+      },
+      "scale": 0.14,
+      "threshold": 0.0,
+      "high_chance": 0.8571428571428571,
+      "default_state": {
+        "Name": "esoterra_depths:blue_glow_mushroom"
+      },
+      "low_states": [
+        {
+          "Name": "esoterra_depths:blue_glow_mushroom"
+        },
+        {
+          "Name": "esoterra_depths:blue_glow_mushroom"
+        },
+        {
+          "Name": "esoterra_depths:blue_glow_mushroom"
+        },
+        {
+          "Name": "esoterra_depths:blue_glow_mushroom"
+        },
+        {
+          "Name": "esoterra_depths:blue_glow_mushroom"
+        },
+        {
+          "Name": "esoterra_depths:blue_glow_mushroom"
+        },
+        {
+          "Name": "esoterra_depths:glowbell"
+        }
+      ],
+      "high_states": [
+        {
+          "Name": "esoterra_depths:glowbell"
+        }
+      ]
+    }
+  }
+}
