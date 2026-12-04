@@ -192,6 +192,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private static final EntityDataAccessor<Vector3f> DATA_FORWARD = SynchedEntityData.defineId(MossbackEntity.class, EntityDataSerializers.VECTOR3);
     /** The kind of animal it carries home in its jaws (an entity type id), empty when it carries nothing. */
     private static final EntityDataAccessor<String> DATA_CARRY = SynchedEntityData.defineId(MossbackEntity.class, EntityDataSerializers.STRING);
+    /** It lies crouched in wait: settled still in the plants (WAIT, there), so the clients draw it pressed low. */
+    private static final EntityDataAccessor<Boolean> DATA_CROUCH = SynchedEntityData.defineId(MossbackEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final byte MOSS = 0, FROST = 1;
     /** A roamer's trip: at home (resting between forays), out on a foray, or on its way back. */
@@ -253,6 +255,15 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private int windupTicks;
     /** Client: ticks into a snap at a bat flying past. */
     private int snapTicks;
+    /**
+     * Client: how far it has crouched (0 to 1; the body eases it at both ends). Lying in wait (0.37.4, Taran's ask) it
+     * sinks onto the rock over about a second ({@link #CROUCH_SINK} a tick); it springs up to strike, hiss or run at what
+     * hurt it in a few ticks ({@link #CROUCH_SPRING}), and gets up more slowly to move on ({@link #CROUCH_RISE}).
+     */
+    public float crouch, crouchO;
+    static final float CROUCH_SINK = 0.05F, CROUCH_SPRING = 0.34F, CROUCH_RISE = 0.1F;
+    /** Client: whether it has ticked here yet (one first seen lying in wait is already down: it does not sink in sight). */
+    private boolean crouchKnown;
     // client: the way it heads and the way out of its rock, eased; the way it heads now (its head leads with it)
     private Vec3 clientForward = new Vec3(0, 0, 1);
     private Vec3 clientUp = new Vec3(0, 1, 0);
@@ -309,6 +320,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         entityData.define(DATA_HELD, -1);
         entityData.define(DATA_FORWARD, new Vector3f(0, 0, 1));
         entityData.define(DATA_CARRY, "");
+        entityData.define(DATA_CROUCH, false);
     }
 
     @Override
@@ -337,6 +349,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     public boolean holds(Entity e) { return state() == GRAB && heldId() == e.getId(); }
     /** The entity type id of what it carries home in its jaws, or "" when it carries nothing. */
     public String carried() { return entityData.get(DATA_CARRY); }
+    /** Whether it lies crouched in wait (both sides: synched). */
+    public boolean crouched() { return entityData.get(DATA_CROUCH); }
     public boolean carrying() { return !carried().isEmpty(); }
     private void setCarried(String id) { entityData.set(DATA_CARRY, id); }
     @Nullable public BlockPos den() { return den; }
@@ -1761,6 +1775,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         else if (isAlive()) {
             if (airTicks > 0) airDist += Math.sqrt(Mth.square(getX() - xo) + Mth.square(getY() - yo) + Mth.square(getZ() - zo));
             updateForward();
+            entityData.set(DATA_CROUCH, state() == WAIT && ambushing);
             if (watch != null && !watch.tick(this)) watch = null;
             traceTick();
         }
@@ -1883,6 +1898,17 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         rear += (rearT - rear) * (s == SNAP ? 0.6F : 0.3F);
         float frillT = (s == ALERT || s == REAR || s == LUNGE || s == GRAB || s == CHASE || s == DROP || s == SNAP) ? 1.0F : 0.0F;
         frill += (frillT - frill) * 0.25F;
+        crouchO = crouch;
+        if (!crouchKnown) {
+            crouchKnown = true;
+            if (crouched()) crouch = crouchO = 1.0F;
+        }
+        if (crouched() && !isDeadOrDying()) crouch = Math.min(1.0F, crouch + CROUCH_SINK);
+        else if (!isDeadOrDying()) {
+            // up at once to hiss, strike or run at what hurt it; slower to get up and move on
+            boolean springs = s == ALERT || s == CHASE || s == REAR || s == LUNGE || s == DROP || s == GRAB || s == SNAP;
+            crouch = Math.max(0.0F, crouch - (springs ? CROUCH_SPRING : CROUCH_RISE));
+        }
 
         orientation();
         // its body: while it is drawn, or near enough to a player to be heard
@@ -1982,6 +2008,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         else if (s == LUNGE || s == DROP || bodyAir > BODY_AIR_GRACE) in.mode = MossbackBody.Mode.AIR;
         else in.mode = MossbackBody.Mode.GROUND;
         in.rear = rear;
+        in.crouch = crouch;
         in.hurry = s == CHASE;
         in.step = atStep && in.mode == MossbackBody.Mode.GROUND;
         int[] b = bodyBounds;
@@ -2003,6 +2030,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     public float rear(float pt) { return Mth.lerp(pt, rearO, rear); }
     public float frill(float pt) { return Mth.lerp(pt, frillO, frill); }
     public float windup(float pt) { return Mth.lerp(pt, windupO, windup); }
+    public float crouch(float pt) { return Mth.lerp(pt, crouchO, crouch); }
     /** Client: it shakes the bat it has just snapped (as it thrashes a catch it holds, briefly). */
     public boolean shakingCatch() { return state() == SNAP && snapTicks > SNAP_BITE && snapTicks <= SNAP_BITE + SNAP_SHAKE; }
 }
