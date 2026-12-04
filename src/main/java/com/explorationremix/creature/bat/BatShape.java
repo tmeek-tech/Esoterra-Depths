@@ -120,7 +120,17 @@ public final class BatShape {
      * Draws bat i of the flock as it is between ticks ({@code t} 0 to 1), {@code scale} times its size, its corners
      * given less (ox, oy, oz).
      */
-    public static synchronized void draw(BatFlock f, int i, double t, double scale, long seed, double ox, double oy, double oz, Sink out) {
+    public static void draw(BatFlock f, int i, double t, double scale, long seed, double ox, double oy, double oz, Sink out) {
+        draw(f, i, t, scale, seed, ox, oy, oz, false, out);
+    }
+
+    /**
+     * As {@link #draw(BatFlock, int, double, double, long, double, double, double, Sink)}; {@code simple} (0.38.2, the
+     * lightest creature detail, for a bat far off) leaves out its feet and draws its ears flat, their front and back
+     * only: nine of its twenty-nine faces fewer.
+     */
+    public static synchronized void draw(BatFlock f, int i, double t, double scale, long seed, double ox, double oy, double oz,
+                                         boolean simple, Sink out) {
         double h = smooth(f.hang(i, t));
         centre(f, i, t, scale, C);
         // the frame: in flight from its heading and bank, hanging head down facing its way; in between, turning over
@@ -137,13 +147,14 @@ public final class BatShape {
         // the body and the feet under it, as vanilla's model has them
         part(0.0, BODY_MID);
         cube(cx, cy, cz, s, -3, 4, -3, 6, 12, 6, 0, 16, false, ALL, out);
-        cube(cx, cy, cz, s, -5, 16, 0, 10, 6, 1, 0, 34, false, NORTH, out);
+        if (!simple) cube(cx, cy, cz, s, -5, 16, 0, 10, 6, 1, 0, 34, false, NORTH, out);
         // the head and its ears: flying, turned a quarter up so its face looks ahead and its ears stand up; hanging, as
         // vanilla's hangs, its face looking out from its belly's side, upside down, its ears down
         part(HEAD_FLYING * (1.0 - h), HEAD_Z);
         cube(cx, cy, cz, s, -3, -3, -3, 6, 6, 6, 0, 0, false, ALL, out);
-        cube(cx, cy, cz, s, -4, -6, -2, 3, 4, 1, 24, 0, false, ALL, out);
-        cube(cx, cy, cz, s, 1, -6, -2, 3, 4, 1, 24, 0, true, ALL, out);
+        int ears = simple ? NORTH | SOUTH : ALL;
+        cube(cx, cy, cz, s, -4, -6, -2, 3, 4, 1, 24, 0, false, ears, out);
+        cube(cx, cy, cz, s, 1, -6, -2, 3, 4, 1, 24, 0, true, ears, out);
 
         // the wings
         double beat = f.flap(i, t);

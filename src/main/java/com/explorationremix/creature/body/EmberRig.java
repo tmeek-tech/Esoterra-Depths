@@ -15,6 +15,11 @@ import java.util.List;
  *
  * <p>Every face keeps the texture vanilla's model boxes give it (ModelPart.Cube's layout, {@link MossbackRig#faces}),
  * so the painted texture lands where tools/ember_urchin.py put it. Built once from the shape.
+ *
+ * <p>(0.38.2) A second rig, {@link #sharedFar}, draws an urchin seen from afar: its walking spines cut every
+ * {@link #FAR_SLICE} pixels or less instead of {@link #SLICE} (still always where the glowing point starts), its ball's
+ * faces into {@link #FAR_BALL_GRID} squares a side. It has the same parts, texture and glow, and moves by the same
+ * body; at the range it is drawn from it lies under a pixel from the full one, with well under half its corners.
  */
 public final class EmberRig {
     public final CreatureShape shape;
@@ -26,6 +31,9 @@ public final class EmberRig {
     static final double SLICE = 2.0;
     /** A walking spine's point glows from this far along it on (pixels; tools/ember_urchin.py TIP: its last seven). */
     static final double TIP_FROM = 38.0;
+    /** Seen from afar (0.38.2): a walking spine is cut this often or more, and the ball's faces into this many squares a side. */
+    static final double FAR_SLICE = 6.0;
+    static final int FAR_BALL_GRID = 4;
 
     /** What each vertex is part of, for its glow. */
     public static final byte BALL = 0, SPINE = 1, COAT = 2, BOSS = 3;
@@ -57,9 +65,23 @@ public final class EmberRig {
     /** A walking spine's length, pixels. */
     final double spineLength;
 
+    /** How often a walking spine is cut across (pixels) and the ball's squares a side: this rig's own. */
+    final double slice;
+    final int ballGrid;
+    /** Drawn from afar ({@link #sharedFar}): a spine is always cut where its glowing point starts. */
+    final boolean far;
+
     public EmberRig(CreatureShape shape, EmberSpec spec) {
+        this(shape, spec, false);
+    }
+
+    /** The rig as drawn close up, or ({@code far}) from afar: fewer pieces to each spine and the ball. */
+    EmberRig(CreatureShape shape, EmberSpec spec, boolean far) {
         this.shape = shape;
         this.spec = spec;
+        this.far = far;
+        this.slice = far ? FAR_SLICE : SLICE;
+        this.ballGrid = far ? FAR_BALL_GRID : BALL_GRID;
         partCount = shape.parts.size();
         CreatureShape.Part ballPart = shape.part("ball");
         ball = ballPart.index;
@@ -87,8 +109,7 @@ public final class EmberRig {
             if (b.inflate() != 0) continue;
             double y0 = b.y(), y1 = b.y() + b.h();
             len = Math.max(len, y1);
-            int n = Math.max(1, (int) Math.ceil((y1 - y0) / SLICE - 1.0E-9));
-            for (int c = 0; c <= n; c++) addRow(rows, y0 + (y1 - y0) * c / n);
+            for (double y : cuts(y0, y1)) addRow(rows, y);
         }
         spineLength = len;
         rows.sort(Double::compare);
@@ -116,8 +137,8 @@ public final class EmberRig {
                     if (Math.sqrt(nx * nx + ny * ny + nz * nz) < 1.0E-6) continue;
                     List<double[][]> pieces = new ArrayList<>();
                     if (cut && alongY(face, y0, y1)) {
-                        int n = Math.max(1, (int) Math.ceil((y1 - y0) / SLICE - 1.0E-9));
-                        for (int c = 0; c < n; c++) pieces.add(LurkerRig.sliceY(face, y0, y1, y0 + (y1 - y0) * c / n, y0 + (y1 - y0) * (c + 1) / n));
+                        double[] at = cuts(y0, y1);
+                        for (int c = 0; c + 1 < at.length; c++) pieces.add(LurkerRig.sliceY(face, y0, y1, at[c], at[c + 1]));
                     } else pieces.add(face);
                     for (double[][] q : pieces) {
                         double top = Math.max(Math.max(q[0][1], q[1][1]), Math.max(q[2][1], q[3][1]));
@@ -155,6 +176,28 @@ public final class EmberRig {
         for (int i = 0; i < glowQuads.length; i++) glowQuads[i] = lit.get(i);
     }
 
+    /**
+     * Where a walking spine's box from {@code y0} to {@code y1} (pixels along it) is cut across, its ends among them:
+     * evenly, every {@link #slice} pixels or less; drawn from afar, the start of its glowing point ({@link #TIP_FROM}) is
+     * always a cut, so the glow begins where it does close up.
+     */
+    private double[] cuts(double y0, double y1) {
+        if (far && y0 < TIP_FROM - 1.0E-9 && TIP_FROM < y1 - 1.0E-9) {
+            double[] below = evenly(y0, TIP_FROM, slice), above = evenly(TIP_FROM, y1, slice);
+            double[] all = java.util.Arrays.copyOf(below, below.length + above.length - 1);
+            System.arraycopy(above, 1, all, below.length, above.length - 1);
+            return all;
+        }
+        return evenly(y0, y1, slice);
+    }
+
+    private static double[] evenly(double y0, double y1, double slice) {
+        int n = Math.max(1, (int) Math.ceil((y1 - y0) / slice - 1.0E-9));
+        double[] at = new double[n + 1];
+        for (int c = 0; c <= n; c++) at[c] = y0 + (y1 - y0) * c / n;
+        return at;
+    }
+
     private static void addRow(List<Double> rows, double y) {
         for (double r : rows) if (Math.abs(r - y) < 1.0E-6) return;
         rows.add(y);
@@ -172,7 +215,7 @@ public final class EmberRig {
      * face has it there. The corners keep the face's winding (a b c d), so the quads face out as the box's did.
      */
     private void ballFace(double[][] f, List<double[]> verts, List<Integer> parts, List<Integer> lit, int part) {
-        int n = BALL_GRID;
+        int n = ballGrid;
         double r = ballRadius;
         for (int a = 0; a < n; a++)
             for (int b = 0; b < n; b++) {
@@ -221,7 +264,7 @@ public final class EmberRig {
         return new EmberRig(shape, new EmberSpec(shape, scale));
     }
 
-    private static volatile EmberRig shared;
+    private static volatile EmberRig shared, sharedFar;
 
     /** The one rig every urchin is drawn with (and whose measurements every body moves by), at the game's scale. */
     public static EmberRig shared() {
@@ -230,6 +273,21 @@ public final class EmberRig {
             synchronized (EmberRig.class) {
                 r = shared;
                 if (r == null) shared = r = load(EmberSpec.GAME_SCALE);
+            }
+        }
+        return r;
+    }
+
+    /** The rig an urchin is drawn with from afar (0.38.2: fewer pieces to its spines and ball), at the game's scale. */
+    public static EmberRig sharedFar() {
+        EmberRig r = sharedFar;
+        if (r == null) {
+            synchronized (EmberRig.class) {
+                r = sharedFar;
+                if (r == null) {
+                    EmberRig near = shared();
+                    sharedFar = r = new EmberRig(near.shape, near.spec, true);
+                }
             }
         }
         return r;
