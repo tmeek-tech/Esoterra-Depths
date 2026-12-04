@@ -648,22 +648,22 @@ class PaletteLooksTest {
             for (JsonElement step : bj.getAsJsonArray("features")) for (JsonElement f : step.getAsJsonArray()) {
                 String id = f.getAsString();
                 assertTrue(id.startsWith("esoterra_depths:"), biome + " places a feature that is not the mod's: " + id);
-                JsonObject placed = json(data.resolve("worldgen/placed_feature/" + id.substring(17) + ".json"));
+                JsonObject placed = json(data.resolve("worldgen/placed_feature/" + id.substring("esoterra_depths:".length()) + ".json"));
                 List<JsonElement> parts = new ArrayList<>(List.of(placed));
                 JsonElement feature = placed.get("feature");
-                if (feature.isJsonPrimitive()) parts.add(json(data.resolve("worldgen/configured_feature/" + feature.getAsString().substring(17) + ".json")));
+                if (feature.isJsonPrimitive()) parts.add(json(data.resolve("worldgen/configured_feature/" + feature.getAsString().substring("esoterra_depths:".length()) + ".json")));
                 for (JsonElement part : parts) {
                     Set<String> named = new TreeSet<>();
                     names(part, named);
                     for (String n : named) {
-                        if (n.startsWith("#esoterra_depths:")) found.addAll(tag(data, n.substring(18)));
+                        if (n.startsWith("#esoterra_depths:")) found.addAll(tag(data, n.substring("#esoterra_depths:".length())));
                         else if (!n.startsWith("#")) found.add(n);
                     }
                     Set<String> types = new TreeSet<>();
                     types(part, types);
                     for (String type : types) {
                         if (!type.startsWith("esoterra_depths:")) continue;
-                        String cls = featureClasses.get(type.substring(17));
+                        String cls = featureClasses.get(type.substring("esoterra_depths:".length()));
                         if (cls != null) (type.equals("esoterra_depths:galleries_ruins") ? ruins : found).addAll(codeBlocks(cls));
                     }
                 }
@@ -713,7 +713,7 @@ class PaletteLooksTest {
         Set<String> out = new TreeSet<>();
         for (JsonElement v : json(data.resolve("tags/blocks/" + name + ".json")).getAsJsonArray("values")) {
             String id = v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString();
-            if (id.startsWith("#esoterra_depths:")) out.addAll(tag(data, id.substring(18)));
+            if (id.startsWith("#esoterra_depths:")) out.addAll(tag(data, id.substring("#esoterra_depths:".length())));
             else if (!id.startsWith("#")) out.add(id);
         }
         return out;

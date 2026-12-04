@@ -5,28 +5,38 @@ import com.explorationremix.world.gen.DeepBiomeResolver;
 import com.explorationremix.world.nether.NetherGravel;
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import org.apache.commons.lang3.mutable.MutableObject;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import javax.annotation.Nullable;
+import java.util.OptionalInt;
+import java.util.function.Predicate;
 
 /**
  * Routes biome placement below the pack's floor through the deep terrain, and the Upper Caves' own biomes above it; keeps
- * whole-column scans for structure placement above the pack's floor; and (0.34.6) turns the Nether's surface gravel into
- * nether gravel as soon as a chunk's surface is built.
+ * whole-column scans and height probes for structure placement above the pack's floor; and (0.34.6) turns the Nether's
+ * surface gravel into nether gravel as soon as a chunk's surface is built.
  */
 @Mixin(NoiseBasedChunkGenerator.class)
 public abstract class NoiseBasedChunkGeneratorMixin {
@@ -43,14 +53,6 @@ public abstract class NoiseBasedChunkGeneratorMixin {
     }
 
     /**
-     * A base column (the ruined portals' corner scans, from /locate and from each start chunk's structure step) covers
-     * only the rows from the pack's floor up; the rows below read as air. The deep world's rows would cost the Deep
-     * Gardens' vent decisions and block tiles round the column, seconds of work on the server thread or in the chunk
-     * system's one structure queue, and no start may stand there anyway: below the floor {@link StructureMixin} lets
-     * only the planned ancient cities stand, and they scan no columns. The rows kept are the same cells as before (the
-     * floor is on a cell boundary), so every start that can stand stands where it did.
-     */
-    /**
      * 0.34.6: the gravel the surface rules just laid in a Nether biome (the beaches by the lava sea, the patches under
      * basalt deltas and soul sand valleys) becomes nether gravel before anything else reads the chunk: Terrain Slabs then
      * lays no grey gravel slab on it, and Distant Horizons' far terrain shows it red ({@link NetherGravel}).
@@ -62,6 +64,14 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         NetherGravel.afterSurface(chunk, ((ChunkGenerator) (Object) this).getBiomeSource());
     }
 
+    /**
+     * A base column (the ruined portals' corner scans, from /locate and from each start chunk's structure step) covers
+     * only the rows from the pack's floor up; the rows below read as air. The deep world's rows would cost the Deep
+     * Gardens' vent decisions and block tiles round the column, seconds of work on the server thread or in the chunk
+     * system's one structure queue, and no start may stand there anyway: below the floor {@link StructureMixin} lets
+     * only the planned ancient cities stand, and they scan no columns. The rows kept are the same cells as before (the
+     * floor is on a cell boundary), so every start that can stand stands where it did.
+     */
     @ModifyArg(method = "getBaseColumn",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/NoiseBasedChunkGenerator;iterateNoiseColumn(Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/world/level/levelgen/RandomState;IILorg/apache/commons/lang3/mutable/MutableObject;Ljava/util/function/Predicate;)Ljava/util/OptionalInt;"),
             index = 0)
@@ -70,5 +80,29 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         int floor = DeepWorld.packFloor();
         if (height.getMinBuildHeight() >= floor || height.getMaxBuildHeight() <= floor) return height;
         return LevelHeightAccessor.create(floor, height.getMaxBuildHeight() - floor);
+    }
+
+    @Shadow
+    private OptionalInt iterateNoiseColumn(LevelHeightAccessor height, RandomState random, int x, int z,
+                                           @Nullable MutableObject<NoiseColumn> column, @Nullable Predicate<BlockState> stop) {
+        throw new AssertionError();
+    }
+
+    /**
+     * A height probe (a structure's footing: an ocean ruin's, a shipwreck's, buried treasure's, a village's; for /locate,
+     * a treasure map, a dolphin, or a chunk's structure step) reads its column from the top down to the first block that
+     * stops it, which over the deep world lies above the pack's floor; the game would still work the whole column out
+     * first, the deep layers' rows included. Read the rows from the floor up (the same cells, the floor being on a cell
+     * boundary), and the whole column only where none of them stops it: the same height either way, without the deep
+     * rows' work (a tenth of a far /locate).
+     */
+    @Inject(method = "getBaseHeight", at = @At("HEAD"), cancellable = true)
+    private void er$baseHeightAboveFloor(int x, int z, Heightmap.Types type, LevelHeightAccessor height, RandomState random,
+                                         CallbackInfoReturnable<Integer> cir) {
+        if (!DeepWorld.installed() || !DeepWorld.isDeepGenerator(this)) return;
+        int floor = DeepWorld.packFloor();
+        if (height.getMinBuildHeight() >= floor || height.getMaxBuildHeight() <= floor) return;
+        OptionalInt top = iterateNoiseColumn(LevelHeightAccessor.create(floor, height.getMaxBuildHeight() - floor), random, x, z, null, type.isOpaque());
+        if (top.isPresent()) cir.setReturnValue(top.getAsInt());
     }
 }

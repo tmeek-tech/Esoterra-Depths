@@ -6,8 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongFunction;
 import java.util.function.Predicate;
 
@@ -25,7 +30,8 @@ import static com.explorationremix.world.terrain.GardensPlan.SY;
  * made per 128-block tile from a window 40 blocks wider each side (the rubble, the dressing and the oil need that
  * much round them), and only the tile's own columns are kept.
  *
- * <p>Thread safe: the game's worker threads share the caches; at most two block tiles are made at once.
+ * <p>Thread safe: the game's worker threads share the caches; at most two block tiles are made at once. The vent
+ * decisions a block tile needs are worked out side by side on the planners ({@link #planAhead}) before it is made.
  */
 public final class GardensField {
     /** Tiles: the footprint inputs, the distance fields (and their margin), the vent decisions, the blocks (and margin). */
@@ -169,7 +175,15 @@ public final class GardensField {
                     throw t;
                 }
             }
-            return f.join();
+            return await(f);
+        }
+
+        /** Whether the value for a key is made and kept: a look that makes nothing and waits for nothing. */
+        boolean made(long key) {
+            synchronized (map) {
+                CompletableFuture<V> f = map.get(key);
+                return f != null && f.isDone() && !f.isCompletedExceptionally();
+            }
         }
 
         void clear() {
@@ -177,6 +191,29 @@ public final class GardensField {
                 map.clear();
             }
         }
+    }
+
+    /**
+     * A future's value once it is made (its failure as a CompletionException), waited for on a plain latch: a world
+     * generation worker that waits on the future itself tells its pool it is blocked, and a pool whose workers all wait
+     * adds another, which takes the next chunk and soon waits too (see {@link #planAhead}).
+     */
+    static <V> V await(CompletableFuture<V> f) {
+        if (!f.isDone()) {
+            java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            f.whenComplete((v, t) -> done.countDown());
+            boolean interrupted = false;
+            while (true) {
+                try {
+                    done.await();
+                    break;
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt();
+        }
+        return f.join();
     }
 
     /** A tile's or column's key: packed, then mixed so hash tables spread neighbours evenly. */
@@ -556,10 +593,38 @@ public final class GardensField {
 
     // ================================================================================================ decisions
 
+    /** The vent halls being worked out by {@link #held}, so two threads asking at once work one out only once. */
+    private final Map<Long, CompletableFuture<Boolean>> holding = new ConcurrentHashMap<>();
+
     /** Whether vent hall v lifts its storey: some member of its stack stands on the first pass (gen3's held halls). */
     boolean held(GardensPlan.VHall v) {
-        Boolean b = held.get(v.key());
+        Long key = v.key();
+        Boolean b = held.get(key);
         if (b != null) return b;
+        CompletableFuture<Boolean> mine = new CompletableFuture<>(), other = holding.putIfAbsent(key, mine);
+        if (other != null) {
+            try {
+                return await(other);
+            } catch (CompletionException e) {
+                // the thread working it out failed: work it out here (and meet the error here)
+                return held(v);
+            }
+        }
+        try {
+            // it may have been finished between the two looks
+            b = held.get(key);
+            if (b == null) b = workOutHeld(v);
+            mine.complete(b);
+            return b;
+        } catch (Throwable t) {
+            mine.completeExceptionally(t);
+            throw t;
+        } finally {
+            holding.remove(key, mine);
+        }
+    }
+
+    private boolean workOutHeld(GardensPlan.VHall v) {
         long ts = System.nanoTime();
         Memo m = new Memo(passA);
         GardensSites sa = new GardensSites(plan, fields(m));
@@ -665,6 +730,96 @@ public final class GardensField {
         return out;
     }
 
+    // ================================================================================================ planning ahead
+
+    /** A planner's thread: one never waits on the others' work (see {@link #planAhead}). */
+    private static final class Planner extends Thread {
+        Planner(Runnable r, int n) {
+            super(r, "Depths Gardens planner " + n);
+            setDaemon(true);
+        }
+    }
+
+    /**
+     * The planners: as many threads as the game has world generation workers (one fewer than the processors), made when
+     * first needed and let go after a minute idle.
+     */
+    private static final class Planners {
+        private static final AtomicInteger MADE = new AtomicInteger();
+        static final ThreadPoolExecutor POOL = make();
+
+        private static ThreadPoolExecutor make() {
+            int n = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
+            ThreadPoolExecutor p = new ThreadPoolExecutor(n, n, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
+                    r -> new Planner(r, MADE.incrementAndGet()));
+            p.allowCoreThreadTimeOut(true);
+            return p;
+        }
+    }
+
+    /**
+     * Works out the vent decisions over a box's site tiles (the decided tiles sx0..sx1 by sz0..sz1, not yet made) side by
+     * side on the planners, and waits for them: each tile's sites, then the sites round each tile that has any (its door
+     * tests read its neighbours' vents), then its door tests, each as soon as what it reads is made. Every one of them is
+     * a pure function of the seed, so who works it out, and when, never changes it; this only spreads over the processors
+     * what the caller would otherwise work out alone, one tile after another (the first block tile of a place waits on
+     * up to 25 site tiles and 9 decided ones). It does nothing on a planner, which never waits on the others, and a job
+     * that fails is left for the caller, which then works it out again in order and meets the error itself.
+     */
+    void planAhead(int sx0, int sx1, int sz0, int sz1) {
+        if (Thread.currentThread() instanceof Planner) return;
+        Map<Long, CompletableFuture<List<GardensSites.Site>>> siteJobs = new ConcurrentHashMap<>();
+        List<CompletableFuture<?>> jobs = new ArrayList<>();
+        for (int a = sx0; a <= sx1; a++)
+            for (int b = sz0; b <= sz1; b++) {
+                if (decidedTiles.made(key(a, b))) continue;
+                int sa = a, sb = b;
+                jobs.add(siteJob(siteJobs, sa, sb).thenCompose(mine -> {
+                    if (mine.isEmpty()) return CompletableFuture.completedFuture(null);
+                    List<CompletableFuture<?>> round = new ArrayList<>(9);
+                    for (int i = -1; i <= 1; i++)
+                        for (int j = -1; j <= 1; j++) round.add(siteJob(siteJobs, sa + i, sb + j));
+                    return CompletableFuture.allOf(round.toArray(CompletableFuture[]::new)).thenRunAsync(() -> decided(sa, sb), Planners.POOL);
+                }));
+            }
+        // waited for on a plain latch ({@link #await}: on the futures themselves, the spawn area's world generation pool
+        // had grown to two hundred workers by the time it was half made); a job that fails is left for the caller
+        for (CompletableFuture<?> f : jobs) {
+            try {
+                await(f);
+            } catch (CompletionException | java.util.concurrent.CancellationException e) {
+                // (see above)
+            }
+        }
+    }
+
+    /** The planners' job for a site tile, once per plan: done at once if the tile is made. */
+    private CompletableFuture<List<GardensSites.Site>> siteJob(Map<Long, CompletableFuture<List<GardensSites.Site>>> jobs, int a, int b) {
+        long k = key(a, b);
+        CompletableFuture<List<GardensSites.Site>> f = jobs.get(k);
+        if (f != null) return f;
+        CompletableFuture<List<GardensSites.Site>> mine = new CompletableFuture<>();
+        f = jobs.putIfAbsent(k, mine);
+        if (f != null) return f;
+        Runnable job = () -> {
+            try {
+                mine.complete(sites(a, b));
+            } catch (Throwable t) {
+                mine.completeExceptionally(t);
+            }
+        };
+        if (siteTiles.made(k)) job.run();
+        else Planners.POOL.execute(job);
+        return mine;
+    }
+
+    /** {@link #planAhead} for the decided tiles {@link #ventsNear} reads over a box. */
+    private void planAheadOver(double minX, double minZ, double maxX, double maxZ) {
+        double r = VENT_REACH;
+        planAhead(Math.floorDiv((int) Math.floor(minX - r), TS), Math.floorDiv((int) Math.floor(maxX + r), TS),
+                Math.floorDiv((int) Math.floor(minZ - r), TS), Math.floorDiv((int) Math.floor(maxZ + r), TS));
+    }
+
     // ================================================================================================ blocks
 
     /** A block tile: each block's code and colour (code | colour << 5), and each column's storey floors and bands. */
@@ -722,7 +877,9 @@ public final class GardensField {
     Tile makeTile(int cx0, int cz0, int x0, int z0, int nx, int nz) {
         if (cx0 - x0 < BM || cz0 - z0 < BM || x0 + nx - (cx0 + TB) < BM || z0 + nz - (cz0 + TB) < BM)
             throw new IllegalArgumentException("a block window without its margin");
-        // the vent decisions first, outside the limit on heavy work (they make the lighter tiles they need)
+        // the vent decisions first, outside the limit on heavy work (they make the lighter tiles they need), worked out
+        // side by side on the planners
+        planAheadOver(x0, z0, x0 + nx, z0 + nz);
         List<GardensSites.Site> sites = ventsNear(x0, z0, x0 + nx, z0 + nz);
         heavy.acquireUninterruptibly();
         try {
@@ -1096,7 +1253,9 @@ public final class GardensField {
 
     /** The standing deep vent of a deep site, with its exit, or null (no throat, or the vent did not stand). */
     GardensSites.Site deepVentOf(GardensPlan.DeepSite d) {
-        for (GardensSites.Site s : decided(Math.floorDiv((int) Math.floor(d.x()), TS), Math.floorDiv((int) Math.floor(d.z()), TS)))
+        int sx = Math.floorDiv((int) Math.floor(d.x()), TS), sz = Math.floorDiv((int) Math.floor(d.z()), TS);
+        planAhead(sx, sx, sz, sz);
+        for (GardensSites.Site s : decided(sx, sz))
             if (s.form == 3 && s.deep != null && s.deep.i() == d.i() && s.deep.kk() == d.kk()) return s;
         return null;
     }
