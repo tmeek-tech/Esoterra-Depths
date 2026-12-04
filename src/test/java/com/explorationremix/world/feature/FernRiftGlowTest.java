@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Silver Fern Rift's floor plants as the game's data gives them (0.37.3, Taran, 2026-12-03: "Remove the blue lichen
+ * The Silver Fern Rift's floor plants as the game's data gives them (0.37.6, Taran, 2026-12-03: "Remove the blue lichen
  * from Silver Fern Rifts and have the glowbell and blue glow mushrooms generate in patches"): no blue lichen anywhere in
  * the rift, and its glowbells and blue glow mushrooms only in patches by the floor, both plants in one patch, each try
  * of a patch looking down for its floor.

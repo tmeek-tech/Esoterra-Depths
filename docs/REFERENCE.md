@@ -268,7 +268,7 @@ creatures had the old mod id.
     stays reachable.
   * The Silver Fern Rift changes with depth: moss, ferns and glow berry vines up top, silver ferns through the middle,
     and bare blue rock by the floor, where glowbells and blue glow mushrooms grow in patches with dark rock between
-    them (0.37.3; until then one or two at a time, with blue lichen on the walls), each patch about 5 to 7 blocks
+    them (0.37.6; until then one or two at a time, with blue lichen on the walls), each patch about 5 to 7 blocks
     across, the two plants in clumps of each.
   * The Ivory Root Cavern's halls (0.33.6) stand 13 to 32 blocks high. Their terraces are cream limestone with white
     calcite along their edges and round the pools, as rimstone lies, and step down into lakes up to three blocks deep
@@ -287,7 +287,11 @@ creatures had the old mod id.
   * **Mossbacks** (0.6; faster and sharper-eyed since 0.26.8): big mossy lizards about three blocks long, too wide
     for a one-block crack, that walk the floors, walls and ceilings of the green caves and live in families at the den
     gates down to the Blue Reaches. A roaming one walks about 2.6 blocks a second and now and then settles still and dim
-    among the plants to wait. It sees 24 blocks ahead and to its sides (it is blind only behind it) and notices you
+    among the plants to wait, crouched low (0.37.4): over about a second it sinks until its belly rests on the rock, its
+    back a little over half as high as it stands, its trunk pressed flat and wide, its legs splayed with the elbows up,
+    its head held level just off the rock and its frills folded flat; its feet then shuffle out one at a time, it
+    breathes slow and deep, and every few seconds the tip of its tail twitches. It springs up out of the crouch at once
+    to hiss or strike, and gets up more slowly to move on; it crouches the same way on a wall or a ceiling. It sees 24 blocks ahead and to its sides (it is blind only behind it) and notices you
     within 6 blocks whichever way it faces, never through rock; sneaking, you are seen only 12 blocks off and can creep
     up behind it, but sneaking won't shake one already after you. Spotting you it hisses, then for three seconds rushes
     you faster than you can sprint (6.4 blocks a second) and after that runs just under a sprint (5.4), gaining at every
@@ -514,6 +518,9 @@ comes as a plain book), and gear found or worn by mobs comes plain. Of the mod's
 Skein and the Chimney Spider drop runes; the Skein drops none (0.34.2). A rune a creature drops bursts out of its body
 as it dies, in a flash and a ring of light with a glassy chime, hangs a moment over it, then flies to whoever killed it
 and into their pack, as a broken rune stone's do (0.34.2; one killed with nobody to fly to leaves its runes lying by it).
+With JEI installed (0.37.2), its list has no enchanted books, and its anvil hides the recipes with one in them (gear
+taking a book); the anvil's repairs stay. The creative inventory and `/give` still have them. `client/jei/DepthsJeiPlugin`,
+which JEI finds by its annotation; JEI's API is compile-only, so the mod runs without it.
 
 * **Weapons** (swords, bows, crossbows) have three sockets: an **active** rune (what is cast), a **modifier** (how:
   Swift, Heavy, Wide, Seek, Arc, Bounce, Pierce, Siphon, Fan) and a **passive** (an element over the whole weapon, or

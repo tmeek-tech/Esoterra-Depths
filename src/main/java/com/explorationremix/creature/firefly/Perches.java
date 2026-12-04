@@ -7,25 +7,34 @@ import java.util.List;
  * patch instead of heaped on one spot. The client lists the faces near the anchor (floor, wall or ceiling, any that
  * face open air), {@link #face} turns each into a few points on it, and {@link #pick} chooses one point per firefly:
  * the one nearest the anchor first, then each next one as far from those already taken as it can be (up to
- * {@link #SPREAD}), while staying near the anchor, so the swarm settles as a loose patch a few blocks across: a bigger
+ * {@link #APART}), while staying near the anchor, so the swarm settles as a loose patch several blocks across: a bigger
  * swarm spreads wider ({@link #reach}), its fireflies as far apart as a small swarm's, not thicker.
+ *
+ * <p>Since 0.37.5 they sit {@link Flock#SPREAD} times as far apart as they did (about a block, where they sat half a
+ * block apart), over a patch as much wider, as they fly (Taran: "Make firefly swarms more spread out"): a landed
+ * swarm glimmers over the rock round its anchor rather than lying on it in one bright mat.
  *
  * <p>Plain numbers, no game classes, so it can be tested on its own.
  */
 public final class Perches {
     /**
-     * No firefly settles further from the anchor than {@link #reach}: at least this, and at most {@link #MAX_REACH}.
+     * No firefly settles further from the anchor than {@link #reach}: at least this, and at most {@link #MAX_REACH}
+     * (2.5 and 6 before 0.37.5, wider by {@link Flock#SPREAD}).
      */
-    public static final double REACH = 2.5, MAX_REACH = 6.0;
+    public static final double REACH = 2.5 * Flock.SPREAD, MAX_REACH = 6.0 * Flock.SPREAD;
     /**
      * A bigger swarm covers more faces: {@link #reach} leaves room for about this many fireflies to a block face, a
-     * little thinner than they sit (about half a block apart), so a big patch is never cramped by its reach.
+     * little thinner than they sit (about {@link #APART} apart), so a big patch is never cramped by its reach (2 to a
+     * face before 0.37.5, when they sat half a block apart; fewer by the square of {@link Flock#SPREAD}).
      */
-    static final double DENSITY = 2.0;
+    static final double DENSITY = 2.0 / (Flock.SPREAD * Flock.SPREAD);
     /** How far a firefly sits off its face, into the air (its glow then never sinks into the rock). */
     public static final double LIFT = 0.03;
-    /** Once fireflies are this far apart, spreading them further counts for nothing: nearness to the anchor wins. */
-    static final double SPREAD = 0.55;
+    /**
+     * Once fireflies are this far apart, spreading them further counts for nothing: nearness to the anchor wins (0.55
+     * before 0.37.5, wider by {@link Flock#SPREAD}).
+     */
+    public static final double APART = 0.55 * Flock.SPREAD;
     /**
      * How much each block of distance from the anchor counts against a point, for a swarm of up to {@link #PULL_COUNT};
      * a bigger swarm's pull is weaker by the square root of how many more, so it spreads out as loosely as a small one
@@ -33,8 +42,8 @@ public final class Perches {
      */
     static final double PULL = 0.18;
     static final int PULL_COUNT = 16;
-    /** A little seeded noise in the choice, so the patch never looks like a grid. */
-    static final double JITTER = 0.06;
+    /** A little seeded noise in the choice, so the patch never looks like a grid (in blocks, as {@link #APART} is). */
+    static final double JITTER = 0.06 * Flock.SPREAD;
     /** The points on a face: a two by two grid this far in from its edges, each nudged up to {@link #NUDGE}. */
     static final double INSET = 0.27, NUDGE = 0.08;
 
@@ -45,7 +54,7 @@ public final class Perches {
      * block face round it, from {@link #REACH} to {@link #MAX_REACH}.
      */
     public static double reach(int n) {
-        return Math.min(MAX_REACH, Math.max(REACH, 0.8 + Math.sqrt(Math.max(0, n) / (Math.PI * DENSITY))));
+        return Math.min(MAX_REACH, Math.max(REACH, 0.8 * Flock.SPREAD + Math.sqrt(Math.max(0, n) / (Math.PI * DENSITY))));
     }
 
     /** A point a firefly can sit on, and the way its face looks (out of the rock, into the air). */
@@ -86,15 +95,28 @@ public final class Perches {
      * empty.
      */
     public static int[] pick(List<Spot> candidates, double ax, double ay, double az, int n, long seed) {
+        return pick(candidates, ax, ay, az, n, seed, List.of());
+    }
+
+    /**
+     * As {@link #pick(List, double, double, double, int, long)}, with fireflies of other swarms already sitting near
+     * the anchor at {@code others} (points: x, y, z): these fireflies keep {@link #APART} from those as from each other,
+     * so a swarm landing beside another spreads into the gaps between its fireflies, and two patches that meet make one
+     * evenly spread field rather than a mat twice as thick where they overlap. Its first firefly then takes the point
+     * nearest the anchor that is clear of them.
+     */
+    public static int[] pick(List<Spot> candidates, double ax, double ay, double az, int n, long seed, List<double[]> others) {
         int m = candidates.size();
         double reach = reach(n), pull = PULL * Math.sqrt(Math.min(1.0, PULL_COUNT / (double) Math.max(1, n)));
         double[] anchor = new double[m];
-        double[] nearest = new double[m];         // distance to the nearest point already taken
+        double[] nearest = new double[m];         // distance to the nearest point already taken, by these or by others
         boolean[] taken = new boolean[m];
         int usable = 0;
         for (int i = 0; i < m; i++) {
-            anchor[i] = Math.sqrt(candidates.get(i).dist2(ax, ay, az));
+            Spot c = candidates.get(i);
+            anchor[i] = Math.sqrt(c.dist2(ax, ay, az));
             nearest[i] = Double.MAX_VALUE;
+            for (double[] o : others) nearest[i] = Math.min(nearest[i], Math.sqrt(c.dist2(o[0], o[1], o[2])));
             if (anchor[i] <= reach) usable++;
             else taken[i] = true;                 // out of reach: never offered
         }
@@ -106,7 +128,7 @@ public final class Perches {
             double bestScore = -Double.MAX_VALUE;
             for (int i = 0; i < m; i++) {
                 if (taken[i]) continue;
-                double spread = got == 0 ? 0.0 : Math.min(nearest[i], SPREAD);
+                double spread = got == 0 && others.isEmpty() ? 0.0 : Math.min(nearest[i], APART);
                 double score = spread - pull * anchor[i] + JITTER * Pulse.unit(seed, i, 9);
                 if (score > bestScore) { bestScore = score; best = i; }
             }

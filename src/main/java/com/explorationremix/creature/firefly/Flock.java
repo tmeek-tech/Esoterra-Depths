@@ -43,15 +43,27 @@ public final class Flock {
     public static final Space ANYWHERE = (x, y, z) -> true;
 
     // ------------------------------------------------------------------------------------------------ tuning
+    /**
+     * How much more widely the fireflies spread than they did before 0.37.5 (Taran, 3 Dec 2026: "Make firefly swarms
+     * more spread out"): a cloud is the old one grown this many times wider, as many fireflies this many times as far
+     * apart, each flying as fast as before in loops as much wider. So every distance in the flocking (how far the cloud
+     * reaches, how near two come before they push apart, how far one looks to its neighbours, how far out one is lost)
+     * is this many times what it was; the pulls that hold the cloud together (the spring to the centre and its pull past
+     * the edge, the drift to the neighbours' middle) are weaker by its square; and the pushes and turns of a firefly's
+     * own flight (keeping apart, turning with its neighbours, its wander and how fast that turns, the air's drag on it)
+     * are slower by it, so it sweeps round in wide, lazy arcs rather than curling tightly inside a wide cloud.
+     * {@link Perches} spreads a landed swarm by the same.
+     */
+    public static final double SPREAD = 2.0;
     /** Neighbours are the fireflies within this; those within {@link #SEPARATION} push each other apart. */
-    static final double NEIGHBOUR = 1.2, SEPARATION = 0.5;
-    static final double W_SEPARATE = 0.025, W_ALIGN = 0.03, W_COHERE = 0.002;
+    static final double NEIGHBOUR = 1.2 * SPREAD, SEPARATION = 0.5 * SPREAD;
+    static final double W_SEPARATE = 0.025 / SPREAD, W_ALIGN = 0.03 / SPREAD, W_COHERE = 0.002 / (SPREAD * SPREAD);
     /**
      * The spring to the centre (at a swarm of {@link #BASE_COUNT}; a wider swarm's is weaker by the square of how much
      * wider it is, so its cloud fills its width as thinly as a small one's), and the extra pull on a firefly further out
      * than the swarm's {@link #radius}.
      */
-    static final double K_CENTRE = 0.003, K_FAR = 0.02;
+    static final double K_CENTRE = 0.003 / (SPREAD * SPREAD), K_FAR = 0.02 / (SPREAD * SPREAD);
     /**
      * A swarm of up to {@link #BASE_COUNT} fireflies keeps within {@link #BASE_RADIUS} of its centre; a bigger one's
      * cloud is wider by the square root of how many more it holds, up to {@link #MAX_RADIUS}. Seen from outside, a cloud
@@ -60,10 +72,14 @@ public final class Flock {
      * thicker than the old ones).
      */
     static final int BASE_COUNT = 16;
-    static final double BASE_RADIUS = 1.8, MAX_RADIUS = 5.7;
-    /** The wander: its push, and how far its heading turns each tick. */
-    static final double W_WANDER = 0.006, WANDER_TURN = 0.35;
-    static final double DAMPING = 0.965;
+    static final double BASE_RADIUS = 1.8 * SPREAD, MAX_RADIUS = 5.7 * SPREAD;
+    /**
+     * The wander: its push, and how far its heading turns each tick (a heading's turns add up as a random walk's do, so
+     * it takes {@link #SPREAD} times as long to come round when each turn is smaller by the square root of it).
+     */
+    static final double W_WANDER = 0.006 / SPREAD, WANDER_TURN = 0.35 / Math.sqrt(SPREAD);
+    /** What a tick in the air leaves of a firefly's own flight (0.965 before 0.37.5, its loss slower by {@link #SPREAD}). */
+    static final double DAMPING = 1.0 - 0.035 / SPREAD;
     /**
      * They fly in the swarm's own air: its centre's motion (blocks a tick, eased in by this share a tick) carries them
      * along, so a swarm on the move keeps its shape rather than trailing out behind; a centre that jumps further than
@@ -81,7 +97,7 @@ public final class Flock {
      * Further than this beyond the radius from the centre (once a burst is over) a firefly is lost, behind a wall say:
      * it may go through rock on its way back.
      */
-    static final double LOST_BEYOND = 1.7;
+    static final double LOST_BEYOND = 1.7 * SPREAD;
     /** Flying to its perch: top speed, and how near counts as there. */
     static final double SETTLE_SPEED = 0.1, ARRIVE = 0.03;
     /** Lifting off its face calmly: the push away from it, and the longest wait before it goes (ticks). */
@@ -116,9 +132,11 @@ public final class Flock {
      * A startled take-off ({@link #flush}): the wave runs across the patch at this many blocks a tick from the firefly
      * nearest the threat, each one going up to {@link #RIPPLE_JITTER} ticks late or early of its place in the wave; it
      * leaves its face this fast, outwards off it and away from the threat; then the flock flies up to
-     * {@link #HURRY_SPEED} for {@link #HURRY_TICKS}, easing back to its cruising limit.
+     * {@link #HURRY_SPEED} for {@link #HURRY_TICKS}, easing back to its cruising limit. The wave crosses a patch
+     * {@link #SPREAD} times as wide as it was in as little time (0.35 blocks a tick before 0.37.5), so a whole swarm is
+     * up within a second or so, as before.
      */
-    static final double RIPPLE = 0.35;
+    static final double RIPPLE = 0.35 * SPREAD;
     static final int RIPPLE_JITTER = 1;
     static final double STARTLED_OFF = 0.11, STARTLED_AWAY = 0.12, STARTLED_UP = 0.03;
     static final double HURRY_SPEED = 0.3;
@@ -188,6 +206,12 @@ public final class Flock {
     public double hurry() { return hurryTicks / (double) HURRY_TICKS; }
     /** Whether a firefly is on its face (sitting, or about to lift off it). */
     public boolean perched(int i) { return mode[i] == PERCH || mode[i] == LIFT; }
+    /** Whether a firefly sits on its point, or is flying in to sit there: its point is taken, at {@link #perchX} and on. */
+    public boolean sitting(int i) { return mode[i] == PERCH || mode[i] == SETTLE; }
+    /** The point firefly i sits on, or was last sent to. */
+    public double perchX(int i) { return px[i]; }
+    public double perchY(int i) { return py[i]; }
+    public double perchZ(int i) { return pz[i]; }
 
     /**
      * How far from its centre a swarm of {@code n} fireflies keeps: {@link #BASE_RADIUS} up to {@link #BASE_COUNT},
@@ -206,7 +230,8 @@ public final class Flock {
     public int add(double cx, double cy, double cz) {
         if (size >= MAX) return -1;
         int i = size++;
-        double[] r = inBall(0.8 * radius(size) / BASE_RADIUS);
+        // in the inner part of the cloud: 0.8 blocks round a smallest cloud's 1.8 before 0.37.5, wider as it widens
+        double[] r = inBall(radius(size) * (0.8 / 1.8));
         x[i] = xo[i] = cx + r[0];
         y[i] = yo[i] = cy + r[1] * 0.6;
         z[i] = zo[i] = cz + r[2];
@@ -224,6 +249,68 @@ public final class Flock {
         id[i] = nextId++;
         return i;
     }
+
+    /**
+     * Fills the flock up to {@code n} fireflies, flying, spread through the open air of the cloud that many fly in round
+     * the centre, as a cloud's fireflies lie once it has flown a while: so at first sight of a flying swarm it is
+     * already as wide as it flies, rather than opening out from its middle over ten seconds (a wide cloud's pull is
+     * gentle). None starts in rock or behind a wall ({@link #seed}).
+     */
+    public void fill(int n, double cx, double cy, double cz, Space space) {
+        int m = Math.min(n, MAX);
+        double r = radius(m) * SEED_REACH;
+        while (size < m) seed(cx, cy, cz, r, space);
+    }
+
+    /**
+     * A new firefly somewhere in the open air of the cloud round the centre, flying: one that joins a flying swarm
+     * joins anywhere in it ({@link #seed}). Returns its index, or -1 when the flock is full.
+     */
+    public int add(double cx, double cy, double cz, Space space) {
+        return size >= MAX ? -1 : seed(cx, cy, cz, radius(size + 1) * SEED_REACH, space);
+    }
+
+    /**
+     * Adds a firefly at a point of a ball of radius {@code r} round the centre, squashed to {@link #SEED_FLAT} of its
+     * height, taken only where open air runs all the way to it from the centre; a try that finds none tries again
+     * nearer the middle, so in a narrow place the fireflies still find room, and when every try fails it starts at
+     * the centre. With the centre itself in rock (a moment's lag) it starts in the inner part of the cloud, as
+     * {@link #add(double, double, double)}.
+     */
+    private int seed(double cx, double cy, double cz, double r, Space space) {
+        int i = add(cx, cy, cz);
+        if (i < 0 || !space.open(cx, cy, cz)) return i;
+        for (int k = 0; k < SEED_TRIES; k++) {
+            double[] p = inBall(r * (1.0 - k / (double) SEED_TRIES));
+            double px = cx + p[0], py = cy + p[1] * SEED_FLAT, pz = cz + p[2];
+            if (!inSight(cx, cy, cz, px, py, pz, space)) continue;
+            x[i] = xo[i] = px; y[i] = yo[i] = py; z[i] = zo[i] = pz;
+            return i;
+        }
+        x[i] = xo[i] = cx; y[i] = yo[i] = cy; z[i] = zo[i] = cz;
+        return i;
+    }
+
+    /**
+     * Where {@link #seed} puts a new firefly: in a ball this much wider than the swarm's {@link #radius}, squashed to
+     * this share of its height, which is about how a cloud's fireflies lie once it has flown a while (wider than tall,
+     * half of them past four fifths of its radius, hardly any past it); and how many points it tries.
+     */
+    static final double SEED_REACH = 1.15, SEED_FLAT = 0.65;
+    static final int SEED_TRIES = 6;
+
+    /** Whether open air runs all the way from (ax, ay, az) to (bx, by, bz), looked at every {@link #SIGHT_STEP} blocks. */
+    private static boolean inSight(double ax, double ay, double az, double bx, double by, double bz, Space space) {
+        double dx = bx - ax, dy = by - ay, dz = bz - az;
+        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) / SIGHT_STEP));
+        for (int s = 0; s <= steps; s++) {
+            double t = s / (double) steps;
+            if (!space.open(ax + dx * t, ay + dy * t, az + dz * t)) return false;
+        }
+        return true;
+    }
+
+    static final double SIGHT_STEP = 0.4;
 
     /** Puts firefly i at (px, py, pz), flying at (qx, qy, qz): for tests that need the flock just so. */
     void put(int i, double px, double py, double pz, double qx, double qy, double qz) {

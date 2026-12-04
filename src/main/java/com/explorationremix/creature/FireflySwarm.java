@@ -384,10 +384,11 @@ public class FireflySwarm extends Entity {
 
     /**
      * How far a landed swarm of {@code n} reaches from its anchor, about, to the nearest of its fireflies on the side
-     * a player comes from: the patch they sit in ({@link Perches#pick} packs them about half a block apart).
+     * a player comes from: the patch they sit in ({@link Perches#pick} sets them about a block apart since 0.37.5, half
+     * a block before, so the patch is {@link Flock#SPREAD} times as wide).
      */
     static double patchExtent(int n) {
-        return Math.min(Perches.reach(n), 0.3 + Math.sqrt(Math.max(0, n) * 0.3 / Math.PI));
+        return Math.min(Perches.reach(n), Flock.SPREAD * (0.3 + Math.sqrt(Math.max(0, n) * 0.3 / Math.PI)));
     }
 
     /**
@@ -423,10 +424,15 @@ public class FireflySwarm extends Entity {
     @Override public boolean fireImmune() { return true; }
     @Override public boolean canChangeDimensions() { return false; }
 
+    /**
+     * Wide enough for every firefly: a landed one sits within {@link Perches#reach}, and a flying one is lost past its
+     * cloud's radius by {@code Flock.LOST_BEYOND} (1.7 blocks before 0.37.5, wider by {@link Flock#SPREAD}), with a
+     * block to spare.
+     */
     @Override
     public AABB getBoundingBoxForCulling() {
         int n = count();
-        return getBoundingBox().inflate(landed() ? Perches.reach(n) + 1.0 : Flock.radius(n) + 2.7);
+        return getBoundingBox().inflate(landed() ? Perches.reach(n) + 1.0 : Flock.radius(n) + 1.7 * Flock.SPREAD + 1.0);
     }
 
     @Override
@@ -1108,14 +1114,16 @@ public class FireflySwarm extends Entity {
         }
         Vec3 c = centre();
         boolean landed = landed();
+        Flock.Space space = (x, y, z) -> open(level(), BlockPos.containing(x, y, z));
         Flock f = flock;
         if (f == null || flockSeed != seed()) {
-            // first sight of it: its fireflies already about it (sitting on their faces, if it has landed)
+            // first sight of it: its fireflies already spread through its cloud (sitting on their faces, if it has
+            // landed)
             f = flock = new Flock(seed());
             flockSeed = seed();
             seenScatters = entityData.get(DATA_SCATTERS);
             seenFlushes = entityData.get(DATA_FLUSHES);
-            for (int i = 0; i < Math.min(Flock.MAX, count()); i++) f.add(c.x, c.y, c.z);
+            f.fill(count(), c.x, c.y, c.z, space);
             wasLanded = landed;
             firstSight = true;
             perchedAt = null;
@@ -1153,19 +1161,20 @@ public class FireflySwarm extends Entity {
             f.burst(s.x, s.y, s.z);
         } else if (strikeTicks > 0) strikeTicks--;
 
-        // the count: eaten ones go from where the jaws closed, new ones join at the centre (and find a perch if it sits)
+        // the count: eaten ones go from where the jaws closed, new ones join somewhere in the cloud (and find a perch
+        // if it sits)
         int want = Math.min(Flock.MAX, count());
         while (f.size() > want) {
             if (lastStrike != null && strikeTicks > 0) f.removeNearest(lastStrike.x, lastStrike.y, lastStrike.z, 1);
             else f.remove(f.size() - 1);
         }
         while (f.size() < want) {
-            int i = f.add(c.x, c.y, c.z);
+            int i = f.add(c.x, c.y, c.z, space);
             // the points were chosen for a full flock in order, so the newcomer's is the next one nobody has
             if (perchedAt != null && i >= 0 && i < spotOrder.length) f.settleOn(i, spots.get(spotOrder[i]), 0);
         }
         gatherBodies(f, c);
-        f.step(c.x, c.y, c.z, (x, y, z) -> open(level(), BlockPos.containing(x, y, z)));
+        f.step(c.x, c.y, c.z, space);
     }
 
     /**
@@ -1202,9 +1211,10 @@ public class FireflySwarm extends Entity {
         BlockPos a = anchor();
         // the points for the swarm as it is and a few more, so a firefly that grows back has one waiting
         int n = Math.min(Flock.MAX, Math.max(f.size(), count()) + 16);
-        spots = perchSpots(a, Mth.ceil(Perches.reach(n)));
+        double reach = Perches.reach(n);
+        spots = perchSpots(a, reach);
         Vec3 at = landingPoint(a, anchorRock());
-        spotOrder = Perches.pick(spots, at.x, at.y, at.z, n, seed());
+        spotOrder = Perches.pick(spots, at.x, at.y, at.z, n, seed(), othersSitting(at, reach + Perches.APART));
         if (spotOrder.length == 0) return false;
         // each spot, in the order chosen, goes to the nearest firefly not yet given one
         boolean[] given = new boolean[f.size()];
@@ -1225,15 +1235,38 @@ public class FireflySwarm extends Entity {
     }
 
     /**
-     * The points the fireflies may sit on round the anchor: the faces of rock seen from the open blocks within
-     * {@code r} blocks of it that open air joins to it (so none sits behind a wall).
+     * Where the fireflies of the other swarms landed round {@code at} sit, or are flying in to sit, within {@code r} of
+     * it: this swarm's fireflies keep clear of them as of each other ({@link Perches#pick}), so a swarm landing beside
+     * another spreads into the gaps between its fireflies and the two patches make one evenly spread field.
      */
-    private List<Perches.Spot> perchSpots(BlockPos anchor, int r) {
+    private List<double[]> othersSitting(Vec3 at, double r) {
+        List<double[]> out = new ArrayList<>();
+        for (FireflySwarm s : level().getEntitiesOfClass(FireflySwarm.class, new AABB(at, at).inflate(r))) {
+            Flock o = s.flock;
+            if (s == this || o == null || !s.landed()) continue;
+            for (int i = 0; i < o.size(); i++) {
+                if (!o.sitting(i)) continue;
+                double x = o.perchX(i), y = o.perchY(i), z = o.perchZ(i);
+                if (Mth.square(x - at.x) + Mth.square(y - at.y) + Mth.square(z - at.z) <= r * r) out.add(new double[]{x, y, z});
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The points the fireflies may sit on round the anchor: the faces of rock seen from the open blocks within about
+     * {@code reach} of it that open air joins to it (so none sits behind a wall). Points further than the reach are
+     * never chosen ({@link Perches#pick}), so the search keeps to the ball round the anchor that can hold them.
+     */
+    private List<Perches.Spot> perchSpots(BlockPos anchor, double reach) {
         Level level = level();
         List<Perches.Spot> out = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> todo = new ArrayDeque<>();
         if (!open(level, anchor)) return out;
+        // a face point of an open block lies within a block of the block's middle, and the landing point within a
+        // block of the anchor's middle
+        double r2 = Mth.square(reach + 2.0);
         todo.add(anchor);
         seen.add(anchor);
         while (!todo.isEmpty()) {
@@ -1241,8 +1274,7 @@ public class FireflySwarm extends Entity {
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
                 if (open(level, q)) {
-                    if (Math.abs(q.getX() - anchor.getX()) <= r && Math.abs(q.getY() - anchor.getY()) <= r && Math.abs(q.getZ() - anchor.getZ()) <= r
-                            && seen.add(q)) todo.add(q);
+                    if (q.distSqr(anchor) <= r2 && seen.add(q)) todo.add(q);
                 } else if (sturdy(level, p, d)) {
                     Perches.face(p.getX(), p.getY(), p.getZ(), d.getStepX(), d.getStepY(), d.getStepZ(), seed(), out);
                 }

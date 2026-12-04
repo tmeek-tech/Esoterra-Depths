@@ -126,7 +126,8 @@ back as they were made, ruins rebuilt and their chests empty.
 ## Creatures
 
 - **Mossback** (Upper Caves): a big mossy lizard about three blocks long that walks the floors, walls and ceilings of
-  the green caves, and settles still and dim among the plants to wait. It sees far ahead of it and notices you close
+  the green caves, and settles still and dim among the plants to wait, crouched low to the ground with its belly on the
+  rock, springing up out of the crouch when it strikes. It sees far ahead of it and notices you close
   by whichever way it faces; sneaking, you can creep up behind it. Once it has you it rushes faster than you can sprint,
   rears before each lunge, clamps on and shakes you until you hit it hard enough. In its jaws you can't block or make
   a strong attack.
@@ -142,8 +143,9 @@ back as they were made, ruins rebuilt and their chests empty.
 - **The giant Skein** (Blue Reaches): about thirty blocks long, pale ice blue and spiked all over, its spike tips
   glowing. One lives in each Deep Blue Rift, always on the move along its walls, and hunts anyone who comes into its
   rift. Tough, and gone for good once killed.
-- **Blue fireflies** (Blue Reaches): swarms of thirty to sixty, now and then over a hundred, that part round you like
-  water, land on the rock and pulse out of step, and lift off in a ripple when you come close.
+- **Blue fireflies** (Blue Reaches): loose swarms of thirty to sixty, now and then over a hundred, that drift wide
+  through the dark, part round you like water, settle in a scatter over the rock and pulse out of step, and lift off
+  in a ripple when you come close.
 - **Stilt Mantis** (Deep Gardens): tall, alien grazers on long stilt legs that step on the real blocks, glowing in the
   neon of the mats they graze. They go about in small herds, watch you warily, step away, and bolt if you run at them.
   Harmless.
@@ -213,7 +215,8 @@ view eases onto the table and your gear floats over the book.
   use for six seconds and you rise up through the rock to the surface above you as light gathers round you.
 - **Where they come from**: rune stones hidden in each layer (in strongholds, in ponds and ancient cities, in the
   vents, in the Galleries' ruins), which burst open into runes that fly to you; runes that burst from the creatures you
-  kill underground; and librarians. Chests hold none, and gear found on mobs comes plain.
+  kill underground; and librarians. Chests hold none, and gear found on mobs comes plain. With no enchanted books to
+  find, JEI leaves them out of its list and its anvil.
 - **They light up**: a weapon's active rune lays its own pattern of light over the blade, and a ready weapon flashes
   from hilt to tip. And runes wake some of the caves' plants: glowbells ring and show creatures through the walls,
   silver ferns unroll into curtains you can climb, frostberry vines burst into frost.

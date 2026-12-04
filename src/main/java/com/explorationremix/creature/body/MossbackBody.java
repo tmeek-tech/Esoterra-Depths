@@ -118,6 +118,11 @@ public final class MossbackBody {
         public Mode mode = Mode.GROUND;
         /** How far it rears (0 to 1): its front lifts and its front feet let go. */
         public double rear;
+        /**
+         * How far it has crouched (0 to 1, as the entity eases it): its trunk sinks onto the rock and flattens and its feet
+         * set wider ({@link MossbackSpec#low}, {@link MossbackSpec#CROUCH_STANCE}), eased at both ends ({@link #low}).
+         */
+        public double crouch;
         /** Breaks into a trot at any speed (it hunts). */
         public boolean hurry;
         /**
@@ -154,6 +159,8 @@ public final class MossbackBody {
     private int standing;
     private Mode mode = Mode.GROUND, modePrev = Mode.GROUND;
     private double rear, rearPrev;
+    /** How far it has crouched, as driven (see {@link Drive#crouch}), this tick and last. */
+    private double crouch, crouchPrev;
     private long ticks;
     private Footfalls footfalls;
 
@@ -204,6 +211,16 @@ public final class MossbackBody {
     /** When in the stride a foot lands (a share of a stride), between the walk's timing and the trot's. */
     public double offset(int foot, double pt) { return lerpPhase(WALK_OFFSET[foot], TROT_OFFSET[foot], trot(pt)); }
     public double rear(double pt) { return rearPrev + (rear - rearPrev) * pt; }
+    /** How low it lies, part way through the tick: its crouch eased at both ends (0 standing, 1 crouched). */
+    public double low(double pt) { return MossbackSpec.smooth(crouchPrev + (crouch - crouchPrev) * pt); }
+    /** How low it lies this tick. */
+    private double low() { return MossbackSpec.smooth(crouch); }
+
+    /** How high joint i rides over flat rock now: from its standing height down to its crouched one as it crouches. */
+    double ride(int i) {
+        double k = low();
+        return spec.ride[i] + (spec.low[i] - spec.ride[i]) * k;
+    }
 
     /** The region of blocks the next tick reads (joints and feet, with room for their reach), or round the box when laying it out. */
     public void bounds(Drive in, int[] out) {
@@ -238,9 +255,10 @@ public final class MossbackBody {
             ft.prevAt.set(ft.at); ft.prevNrm.set(ft.nrm);
             ft.tPrev = ft.t; ft.toPrev.set(ft.to); ft.toNPrev.set(ft.toN); ft.swung = false;
         }
-        phasePrev = phase; speedPrev = speed; mixPrev = mix; rearPrev = rear; modePrev = mode;
+        phasePrev = phase; speedPrev = speed; mixPrev = mix; rearPrev = rear; modePrev = mode; crouchPrev = crouch;
         mode = in.mode;
         rear += (in.rear - rear) * 0.5;
+        crouch = Math.max(0.0, Math.min(1.0, in.crouch));
         if (!laid || lastCentre.distanceSquared(in.x, in.y, in.z) > JUMP * JUMP) {
             lay(rock, in);
             return;
@@ -274,9 +292,9 @@ public final class MossbackBody {
         Vector3d target = t0.set(in.x, in.y, in.z);
         Vector3d n = n0.set(in.up);
         // at a step it rides with its box, rising up the riser or coming down off it, not onto the riser's face
-        if (!(ground && !in.step && project(rock, target, spec.ride[c], n))) {
+        if (!(ground && !in.step && project(rock, target, ride(c), n))) {
             double ext = Math.abs(in.up.x) * in.halfWidth + Math.abs(in.up.y) * in.halfHeight + Math.abs(in.up.z) * in.halfWidth;
-            target.set(in.x, in.y, in.z).fma(spec.ride[c] - ext, in.up);
+            target.set(in.x, in.y, in.z).fma(ride(c) - ext, in.up);
             n.set(in.up);
         }
         // eased back to the rock after the box pops up or down (from where it would be without any carry-over)
@@ -302,14 +320,14 @@ public final class MossbackBody {
         dir.normalize();
         // on a floor, what reaches into a step a block or so high goes up over its top (not back out of its riser)
         Vector3d over = in.up.y > 0.9 ? in.up : null;
-        reach(rock, pos[c], pos[s], dir, spec.length(c, s), spec.ride[s], 0.12 * lift, ground, up[s], over);
+        reach(rock, pos[c], pos[s], dir, spec.length(c, s), ride(s), 0.12 * lift, ground, up[s], over);
         // neck: a share of the way the head leads
         steer(pos[c], pos[s], NECK_LEAD, up[s], t1);
-        reach(rock, pos[s], pos[nk], t1, spec.length(s, nk), spec.ride[nk], 0.26 * lift, ground, up[nk], over);
+        reach(rock, pos[s], pos[nk], t1, spec.length(s, nk), ride(nk), 0.26 * lift, ground, up[nk], over);
         limitBend(pos[c], pos[s], pos[nk], spec.length(s, nk), BEND_SHOULDERS);
         // head
         steer(pos[s], pos[nk], HEAD_LEAD, up[nk], t1);
-        reach(rock, pos[nk], pos[h], t1, spec.length(nk, h), spec.ride[h], 0.38 * lift, ground, up[h], over);
+        reach(rock, pos[nk], pos[h], t1, spec.length(nk, h), ride(h), 0.38 * lift, ground, up[h], over);
         limitBend(pos[s], pos[nk], pos[h], spec.length(nk, h), BEND_NECK);
     }
 
@@ -381,8 +399,8 @@ public final class MossbackBody {
     private void rearJoints(TerrainPatch rock, boolean ground) {
         int s = spec.shoulders, c = spec.middle, hp = spec.hips, tb = spec.tailBase;
         double relax = standing > 4 ? RELAX_STAND : RELAX_MOVE;
-        drag(rock, pos[s], pos[c], pos[hp], spec.length(c, hp), spec.ride[hp], ground, BEND_MIDDLE, relax);
-        drag(rock, pos[c], pos[hp], pos[tb], spec.length(hp, tb), spec.ride[tb], ground, BEND_HIPS, relax);
+        drag(rock, pos[s], pos[c], pos[hp], spec.length(c, hp), ride(hp), ground, BEND_MIDDLE, relax);
+        drag(rock, pos[c], pos[hp], pos[tb], spec.length(hp, tb), ride(tb), ground, BEND_HIPS, relax);
         old[hp].set(pos[hp]);
         old[tb].set(pos[tb]);
     }
@@ -519,7 +537,7 @@ public final class MossbackBody {
         boolean ground = mode == Mode.GROUND;
         for (int i = 0; i < joints; i++) {
             Vector3d want = t1;
-            boolean felt = ground && rock.field(pos[i].x, pos[i].y, pos[i].z, REACH, SOFT, f) && f[0] < spec.ride[i] + HOLD + LET_GO;
+            boolean felt = ground && rock.field(pos[i].x, pos[i].y, pos[i].z, REACH, SOFT, f) && f[0] < ride(i) + HOLD + LET_GO;
             if (felt) {
                 want.set(f[1], f[2], f[3]);
                 if (i <= spec.tailBase) {
@@ -652,6 +670,7 @@ public final class MossbackBody {
     /** Lays the body out afresh round its box: straight along the way it heads, on the rock, its feet planted. */
     private void lay(TerrainPatch rock, Drive in) {
         laid = true;
+        crouchPrev = crouch;                   // come into sight crouched, it is laid out crouched
         lastCentre.set(in.x, in.y, in.z);
         carry.set(0, 0, 0);
         steppedPrev = in.mode == Mode.GROUND && in.step;
@@ -664,9 +683,9 @@ public final class MossbackBody {
         // start the middle on its target outright
         int c = spec.middle;
         Vector3d target = t0.set(in.x, in.y, in.z);
-        if (!(ground && project(rock, target, spec.ride[c], n0))) {
+        if (!(ground && project(rock, target, ride(c), n0))) {
             double ext = Math.abs(in.up.x) * in.halfWidth + Math.abs(in.up.y) * in.halfHeight + Math.abs(in.up.z) * in.halfWidth;
-            target.set(in.x, in.y, in.z).fma(spec.ride[c] - ext, in.up);
+            target.set(in.x, in.y, in.z).fma(ride(c) - ext, in.up);
         }
         pos[c].set(target);
         frontJoints(rock, in, ground);
@@ -788,26 +807,38 @@ public final class MossbackBody {
         }
     }
 
-    /** Where a foot rests, standing still: out from its shoulder and down on the rock under the girdle (if the rock is flat). */
-    private void neutral(Foot ft, Frame g, Vector3d out) {
+    /**
+     * Where a foot rests, standing still: out from its shoulder and down on the rock under the girdle (if the rock is flat);
+     * crouched ({@code k} of the way), wider and longer, its front feet further ahead and its hind feet back.
+     */
+    private void neutral(Foot ft, Frame g, Vector3d out, double k) {
         MossbackSpec.Leg l = ft.leg;
-        out.set(g.pos).fma(l.side * l.stance, g.left).fma(l.fore, g.fwd).fma(-spec.ride[l.joint], g.up);
+        double stance = l.stance + MossbackSpec.CROUCH_STANCE * k;
+        double fore = l.fore + (l.front ? MossbackSpec.CROUCH_FORE : -MossbackSpec.CROUCH_AFT) * k;
+        double ride = spec.ride[l.joint] + (spec.low[l.joint] - spec.ride[l.joint]) * k;
+        out.set(g.pos).fma(l.side * stance, g.left).fma(fore, g.fwd).fma(-ride, g.up);
     }
 
+    private void neutral(Foot ft, Frame g, Vector3d out) { neutral(ft, g, out, low()); }
+
+    /** Its shoulder (or hip): out to its side of the spine and down under it, crouched as its flattened trunk has it. */
     private void shoulder(Foot ft, Frame g, Vector3d out) {
         MossbackSpec.Leg l = ft.leg;
-        out.set(g.pos).fma(l.side * l.lateral, g.left).fma(-l.drop, g.up);
+        double share = spec.flatShare(spec.arc[l.joint]) * low();
+        out.set(g.pos).fma(l.side * l.lateral * MossbackSpec.spread(share), g.left).fma(-l.drop * MossbackSpec.flat(share), g.up);
     }
 
     private void feet(TerrainPatch rock, Drive in) {
         girdles();
         // how far the feet's resting places moved: the stride runs on with it (turning on the spot as well as walking)
-        double moved = 0;
+        // (not counting its feet's resting places easing out or in as it crouches or rises: that is no stride)
+        double moved = 0, kPrev = MossbackSpec.smooth(crouchPrev);
         for (Foot ft : feet) {
             Frame g = ft.leg.front ? front : hind;
             ft.idealPrev.set(ft.ideal);
             neutral(ft, g, ft.ideal);
-            moved += ft.ideal.distance(ft.idealPrev);
+            neutral(ft, g, t4, kPrev);
+            moved += t4.distance(ft.idealPrev);
         }
         moved = Math.min(0.6, moved / 4.0);
         speed += (moved - speed) * 0.3;
