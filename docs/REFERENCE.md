@@ -222,7 +222,12 @@ creatures had the old mod id.
     `esoterra_depths-world.toml`) turns it off.
   * **Sinkholes** under plains, meadows and savannas: a pit open to the sky over a pool, undercut below its rim, with
     a talus slope down one side; grass, flowers and trailing grass in the daylight, lily pads and sugar cane by the
-    pool. Under snowy plains they are snowed in.
+    pool. Under snowy plains they are snowed in. Since 0.37.7 no two shafts are the same shape: a pit narrows toward
+    its rim (a bell) or its foot (a funnel) or neither, its walls swell and hollow on the way down, their grooves wander
+    and fade, and in most pits fallen rock lies heaped along the foot of the walls; the bare patches of the floor are
+    the walls' own rock with gravel (cobblestone and mossy cobblestone before). The rock a pit keeps round itself is
+    lumpy, so a cave that ends against it ends in rough rock, without the pit's grass and moss on its floor, and the
+    shaft is cut clear through any ground over its mouth.
   * **Oasis hollows** under deserts (sandstone near the top, then ochrum in big blobs, as the jungles' Root Vaults have
     veridium, since 0.33.1) and badlands (red sandstone and terracotta): a domed hollow round a turquoise pool under
     a skylight, with fan palms, oasis grass, glowing dune lilies and sand (or ochre dust) trickling from the ceiling.
@@ -602,6 +607,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 |---|---|
 | `/depths layers` | lists the layers and bands |
 | `/depths info` | where you are: layer, biome, and in a deep layer the network's chamber, tunnel, climb or rift there and the way down |
+| `/depths pits [radius]` | the sinkholes and oasis hollows within that many blocks (1000 if not given), nearest first: each one's centre, lake, radius at depth, undercut, overhang and grooves; makes no chunk but is slow over a wide radius (about 15 minutes for 3000); works from the server console with `execute positioned` |
 | `/depths tp <1-4>` | the landing at the top of a layer |
 | `/depths tp gate <1-4>` | the landing above a band, where its gate starts (band 3 has none: see `/depths tp deepvent`) |
 | `/depths tp deepvent` | the floor of the nearest deep vent that leads down to the Wasteland (within 1500 blocks), facing its throat's mouth |
