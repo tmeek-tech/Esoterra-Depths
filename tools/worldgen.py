@@ -327,8 +327,9 @@ def floor_patch(provider, survive, tries=24, xz=3, y=2, depth=8):
 # Lifts a floor_patch's spot from the block over its floor to 3 over it, so the patch's tries (y 2 each way) all start
 # in the air and look down.
 LIFT = {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": 2}
-# The Silver Fern Rift's glow patches (0.37.6): tries a chunk, tries a patch, and the clumps' noise step per block.
-GLOW_PATCHES, GLOW_TRIES, GLOW_CLUMPS = 1, 28, 0.14
+# The Silver Fern Rift's glow patches (0.37.6): tries a chunk, tries a patch, and the clumps' noise step per block; and
+# the lone plants that stray between them (0.37.8): tries a chunk, one plant each.
+GLOW_PATCHES, GLOW_TRIES, GLOW_CLUMPS, GLOW_STRAGGLERS = 1, 28, 0.14, 3
 
 
 def clumps(low, high, scale, purity=0.85, seed=0):
@@ -756,10 +757,21 @@ def build_features():
     # each (clumps), so one patch is mostly mushrooms, the next mostly glowbells, a third half of each with their edges
     # mingling. GLOW_PATCHES a chunk, most of whose spots miss the blue band's floor: in the test world (seed 8675309)
     # the nearest other patch lay a median 29 blocks off (15 to 84), a pool of light at a time along the rift's floor.
+    glow = clumps(state(f"{MOD}:blue_glow_mushroom"), state(f"{MOD}:glowbell"), GLOW_CLUMPS, seed=361)
     feature("silver_fern_rift/glow_patches", "vegetal_decoration", ["silver_fern_rift"],
-            floor_patch(clumps(state(f"{MOD}:blue_glow_mushroom"), state(f"{MOD}:glowbell"), GLOW_CLUMPS, seed=361),
-                        state(f"{MOD}:glowbell"), tries=GLOW_TRIES, xz=3, y=2),
+            floor_patch(glow, state(f"{MOD}:glowbell"), tries=GLOW_TRIES, xz=3, y=2),
             [count(GLOW_PATCHES), SQUARE, layer(up)] + floor() + [band("blue"), BIOME, LIFT])
+    # 0.37.8 (Taran, 2026-12-04: "Can you also scatter a few stragglers between the clumps?"): a few lone glowbells and
+    # blue glow mushrooms on the dark floor between the patches, one plant a try anywhere on the blue band's floor, so a
+    # long look down the rift finds a lone light or two between its pools. Each is the plant its spot's clump would grow
+    # (the patches' own clumps noise), so a straggler near a mushroom patch is most likely a mushroom. In the test world
+    # (seed 8675309) GLOW_STRAGGLERS 3 put 58 lone plants by the 13 patches of 4 or more (8 before): a median 12 blocks
+    # from the nearest patch plant, 14 within 6 blocks of one, 26 at 6 to 15, 26 farther along the floor.
+    feature("silver_fern_rift/glow_stragglers", "vegetal_decoration", ["silver_fern_rift"],
+            {"type": "minecraft:simple_block", "config": {"to_place": glow}},
+            [count(GLOW_STRAGGLERS), SQUARE, layer(up)] + floor() + [band("blue"), BIOME, {
+                "type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:all_of", "predicates": [
+                    AIR, {"type": "minecraft:would_survive", "state": state(f"{MOD}:glowbell")}]}}])
     # (0.31.0: never on a jellyfish cap's top, where a try's scan for the floor may stop)
     feature("ivory_root_cavern/lantern_fungi", "vegetal_decoration", ["ivory_root_cavern"],
             patch(simple("esoterra_depths:lantern_fungus"), state("esoterra_depths:lantern_fungus"), tries=12, xz=5, y=3,
