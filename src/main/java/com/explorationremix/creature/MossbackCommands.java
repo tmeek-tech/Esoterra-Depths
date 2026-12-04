@@ -1,6 +1,14 @@
 package com.explorationremix.creature;
 
+import com.explorationremix.creature.climb.CaveRoute;
+import com.explorationremix.creature.climb.ClimbNodeEvaluator;
 import com.explorationremix.registry.EREntities;
+import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.feature.MossbackGroundsFeature;
+import com.explorationremix.world.gen.SurfaceOracle;
+import com.explorationremix.world.terrain.Plans;
+import com.explorationremix.world.terrain.Terrain;
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -12,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -68,6 +77,17 @@ import java.util.Locale;
  *     <li>{@code /depths mossback scatter <count> [radius] [seed]}: sets that many down (no den) on cave floors under the
  *     rock in the loaded chunks round you, at least 24 blocks apart, never in dripstone caves (for watching them); with a
  *     seed, on the same spots each time</li>
+ *     <li>{@code /depths mossback route [boxes] [weight]}: works out, there and then, the way through the caves from the
+ *     nearest Mossback to its den as it would with no trail of its own ({@link CaveRoute}), looking at no more than that
+ *     many boxes (30000 by default) with its guess at the distance left weighing that much (1.5), and says whether it
+ *     found one, how long it is, how many boxes it looked at and how long that took</li>
+ *     <li>{@code /depths mossback routes [radius]}: the same for every roamer in a hunting ground within the radius (256 by
+ *     default), from where each stands to its den, and how many found a way, were cut off (their cave does not meet the
+ *     den's), or could not tell (chunks not loaded, too far to look)</li>
+ *     <li>{@code /depths mossback grounds [radius]}: the hunting grounds round you (160 blocks by default), nearest first:
+ *     each one's cell, middle and height, its den gate, and how its roamer stands (out there now, held by a member last
+ *     seen somewhere, owed by its den, or not yet checked in), with how many grounds' chunks were made and roamers set
+ *     down since the game started</li>
  * </ul>
  */
 public final class MossbackCommands {
@@ -128,7 +148,20 @@ public final class MossbackCommands {
                                 .executes(c -> scatter(c, IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "radius"), null))
                                 .then(Commands.argument("seed", com.mojang.brigadier.arguments.LongArgumentType.longArg())
                                         .executes(c -> scatter(c, IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "radius"),
-                                                com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "seed")))))));
+                                                com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "seed")))))))
+                .then(Commands.literal("route").executes(c -> route(c, 30000, 1.5F, 40, 40))
+                        .then(Commands.argument("boxes", IntegerArgumentType.integer(100, 2_000_000)).executes(c -> route(c, IntegerArgumentType.getInteger(c, "boxes"), 1.5F, 40, 40))
+                                .then(Commands.argument("weight", FloatArgumentType.floatArg(1.0F, 10.0F))
+                                        .executes(c -> route(c, IntegerArgumentType.getInteger(c, "boxes"), FloatArgumentType.getFloat(c, "weight"), 40, 40))
+                                        .then(Commands.argument("margin", IntegerArgumentType.integer(0, 512))
+                                                .then(Commands.argument("up", IntegerArgumentType.integer(0, 512))
+                                                        .executes(c -> route(c, IntegerArgumentType.getInteger(c, "boxes"),
+                                                                FloatArgumentType.getFloat(c, "weight"),
+                                                                IntegerArgumentType.getInteger(c, "margin"), IntegerArgumentType.getInteger(c, "up"))))))))
+                .then(Commands.literal("routes").executes(c -> routes(c, 256))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(16, 2048)).executes(c -> routes(c, IntegerArgumentType.getInteger(c, "radius")))))
+                .then(Commands.literal("grounds").executes(c -> grounds(c, 160))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(16, 512)).executes(c -> grounds(c, IntegerArgumentType.getInteger(c, "radius")))));
     }
 
     /** What the nearest Mossback makes of you: how far off and how far round from its look you are, and whether it sees you. */
@@ -198,8 +231,8 @@ public final class MossbackCommands {
             int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
             floors.clear();
             for (int y = top - 4; y >= -63; y--) {
-                if (com.explorationremix.creature.climb.ClimbNodeEvaluator.classify(level, x, y, z, 2, 1, 2)
-                        != com.explorationremix.creature.climb.ClimbNodeEvaluator.FLOOR) continue;
+                if (ClimbNodeEvaluator.classify(level, x, y, z, 2, 1, 2)
+                        != ClimbNodeEvaluator.FLOOR) continue;
                 BlockPos at = new BlockPos(x, y, z);
                 if (level.canSeeSky(at) || level.getBiome(at).is(net.minecraft.world.level.biome.Biomes.DRIPSTONE_CAVES)) continue;
                 floors.add(y);
@@ -240,8 +273,8 @@ public final class MossbackCommands {
             for (int dy = -4; dy <= 4; dy++)
                 for (int dz = -5; dz <= 5; dz++) {
                     BlockPos n = near.offset(dx, dy, dz);
-                    if (com.explorationremix.creature.climb.ClimbNodeEvaluator.classify(level, n.getX(), n.getY(), n.getZ(), 2, 1, 2)
-                            != com.explorationremix.creature.climb.ClimbNodeEvaluator.FLOOR) continue;
+                    if (ClimbNodeEvaluator.classify(level, n.getX(), n.getY(), n.getZ(), 2, 1, 2)
+                            != ClimbNodeEvaluator.FLOOR) continue;
                     double d = Vec3.atLowerCornerOf(n).add(1.0, 0.0, 1.0).distanceToSqr(at);
                     if (d < bestD) { bestD = d; best = n; }
                 }
@@ -372,9 +405,9 @@ public final class MossbackCommands {
         if (all.isEmpty()) { c.getSource().sendFailure(Component.literal("No Mossback within 64 blocks.")); return 0; }
         MossbackEntity m = all.get(0);
         byte want = switch (where) {
-            case "wall" -> com.explorationremix.creature.climb.ClimbNodeEvaluator.WALL;
-            case "ceiling" -> com.explorationremix.creature.climb.ClimbNodeEvaluator.CEILING;
-            default -> com.explorationremix.creature.climb.ClimbNodeEvaluator.FLOOR;
+            case "wall" -> ClimbNodeEvaluator.WALL;
+            case "ceiling" -> ClimbNodeEvaluator.CEILING;
+            default -> ClimbNodeEvaluator.FLOOR;
         };
         ServerLevel level = c.getSource().getLevel();
         BlockPos at = m.blockPosition();
@@ -385,7 +418,7 @@ public final class MossbackCommands {
                 for (int dz = -10; dz <= 10; dz++) {
                     BlockPos n = at.offset(dx, dy, dz);
                     if (!level.isLoaded(n)) continue;
-                    if (com.explorationremix.creature.climb.ClimbNodeEvaluator.classify(level, n.getX(), n.getY(), n.getZ(), 2, 1, 2) != want) continue;
+                    if (ClimbNodeEvaluator.classify(level, n.getX(), n.getY(), n.getZ(), 2, 1, 2) != want) continue;
                     double d = n.distSqr(at);
                     if (d < bestD) { bestD = d; best = n; }
                 }
@@ -393,10 +426,10 @@ public final class MossbackCommands {
         // which side the rock is on, and where the box sits against it
         Direction rock = Direction.DOWN;
         double x = best.getX() + 1.0, y = best.getY(), z = best.getZ() + 1.0;
-        if (want == com.explorationremix.creature.climb.ClimbNodeEvaluator.CEILING) {
+        if (want == ClimbNodeEvaluator.CEILING) {
             rock = Direction.UP;
             y = best.getY() + 1.0 - m.getBbHeight() - 0.01;
-        } else if (want == com.explorationremix.creature.climb.ClimbNodeEvaluator.WALL) {
+        } else if (want == ClimbNodeEvaluator.WALL) {
             double half = m.getBbWidth() / 2.0;
             rock = rockSide(level, best);
             switch (rock) {
@@ -511,5 +544,110 @@ public final class MossbackCommands {
             for (String line : f.tile.describeMembers(level)) say(c, "  " + line);
         }
         return found.size();
+    }
+
+    /** The hunting grounds round you, nearest first, and how each one's roamer stands. */
+    private static int grounds(CommandContext<CommandSourceStack> c, int radius) {
+        ServerLevel level = c.getSource().getLevel();
+        Terrain t = DeepWorld.installed() ? DeepWorld.terrain() : null;
+        SurfaceOracle above = DeepWorld.oracle();
+        if (t == null || above == null || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+            c.getSource().sendFailure(Component.literal("No deep world here, so no hunting grounds."));
+            return 0;
+        }
+        Vec3 p = c.getSource().getPosition();
+        MossbackGrounds grounds = MossbackGrounds.of(t);
+        List<MossbackGrounds.Ground> all = grounds.near(p.x, p.z, radius);
+        say(c, String.format(Locale.ROOT, "%d hunting grounds within %d blocks; since the game started %d grounds' chunks made, %d roamers "
+                        + "set down there (left for their dens to bring out: %d with no floor, %d with floors only in the Root Vaults or dripstone "
+                        + "caves, %d with no room), %.1f ms a ground", all.size(), radius, MossbackGroundsFeature.GROUNDS.get(), MossbackGroundsFeature.PLACED.get(),
+                MossbackGroundsFeature.NO_FLOOR.get(), MossbackGroundsFeature.SHUNNED_ONLY.get(), MossbackGroundsFeature.NO_ROOM.get(),
+                MossbackGroundsFeature.NANOS.get() / 1e6 / Math.max(1, MossbackGroundsFeature.GROUNDS.get())));
+        long found = MossbackEntity.ROUTES_FOUND.get(), none = MossbackEntity.ROUTES_NONE.get();
+        say(c, String.format(Locale.ROOT, "Ways worked out through the caves since the game started: %d found, %d not, %d boxes looked at (%d a way)",
+                found, none, MossbackEntity.ROUTE_BOXES.get(), MossbackEntity.ROUTE_BOXES.get() / Math.max(1, found + none)));
+        if (all.isEmpty()) return 0;
+        // the Mossbacks out in them now, by ground
+        double reach = radius + MossbackGrounds.RADIUS + MossbackGrounds.STRAY_OUT + 32;
+        java.util.Map<Long, MossbackEntity> out = new java.util.HashMap<>();
+        for (MossbackEntity m : level.getEntities(EREntities.MOSSBACK.get(), new AABB(p, p).inflate(reach, 400, reach), m -> m.ground() != 0))
+            out.merge(m.ground(), m, (a, b) -> a.position().distanceToSqr(p) <= b.position().distanceToSqr(p) ? a : b);
+        DenRegistry reg = DenRegistry.get(level);
+        long now = level.getGameTime();
+        for (MossbackGrounds.Ground g : all) {
+            int i = MossbackGrounds.idI(g.id()), j = MossbackGrounds.idJ(g.id());
+            int y = grounds.height(g, above);
+            Plans.Gate gate = g.gate();
+            DenRegistry.Den den = reg.ofGate(g.gateKey());
+            StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "(%d, %d) at %d %d %d, %.0f blocks%s; den gate %d %d %d%s",
+                    i, j, g.x(), y, g.z(), g.distance(p.x, p.z), g.holds(p.x, p.z) ? " (you are in it)" : "",
+                    (int) Math.floor(gate.ux), (int) Math.floor(gate.uFloor), (int) Math.floor(gate.uz), den == null ? ", den not seen yet" : ""));
+            MossbackEntity m = out.get(g.id());
+            DenRegistry.Member holder = den == null ? null : den.holder(g.id());
+            if (m != null) {
+                line.append(String.format(Locale.ROOT, "; its Mossback at %s (%s), %.0f from the middle, %s%s",
+                        m.blockPosition().toShortString(), level.getBiome(m.blockPosition()).unwrapKey().map(k -> k.location().getPath()).orElse("?"),
+                        g.distance(m.getX(), m.getZ()), STATES[Math.max(0, Math.min(STATES.length - 1, m.state()))],
+                        m.denGuessed() ? ", not checked in yet" : m.hasGround() && m.carrying() ? ", carrying " + m.carried() : ""));
+            } else if (holder != null) {
+                line.append("; held by ").append(holder.id.toString(), 0, 8)
+                        .append(holder.last != null ? ", last seen at " + holder.last.toShortString() : "")
+                        .append(holder.missing > 0 ? ", missed " + holder.missing + " times" : "");
+            } else if (den != null && den.vacant.containsKey(g.id())) {
+                long due = den.vacant.get(g.id());
+                line.append(due <= now ? "; owed a roamer now" : String.format(Locale.ROOT, "; owed a roamer in %d s", (due - now) / 20));
+            } else if (den != null) {
+                Integer seen = den.unseen.get(g.id());
+                line.append("; no roamer checked in").append(seen != null ? ", watched " + seen + " of " + MossbackDen.CLAIM_TICKS + " ticks" : "");
+            }
+            say(c, line.toString());
+        }
+        return all.size();
+    }
+
+    /** Works out the way from the nearest Mossback with a den to that den there and then, and says how it went. */
+    private static int route(CommandContext<CommandSourceStack> c, int boxes, float weight, int margin, int up) {
+        List<MossbackEntity> all = near(c, 96);
+        MossbackEntity m = all.stream().filter(e -> e.den() != null).findFirst().orElse(null);
+        if (m == null) { c.getSource().sendFailure(Component.literal("No Mossback with a den within 96 blocks.")); return 0; }
+        BlockPos den = m.den();
+        int sx = Mth.floor(m.getX() - 0.5), sy = Mth.floor(m.getY() + 0.05), sz = Mth.floor(m.getZ() - 0.5);
+        com.explorationremix.creature.climb.CaveRoute r = CaveRoute.toward(
+                ClimbNodeEvaluator.routeCells(m.level()), sx, sy, sz, den.getX(), den.getY(), den.getZ(),
+                2.5, 2, m.level().getMinBuildHeight(), boxes, weight, margin, up);
+        long t0 = System.nanoTime();
+        CaveRoute.Status st = r.step(Integer.MAX_VALUE);
+        double ms = (System.nanoTime() - t0) / 1e6;
+        int[] path = r.path();
+        double[] n = r.nearest();
+        say(c, String.format(Locale.ROOT, "From %d %d %d to its den at %s (%.0f blocks straight): %s%s, %d boxes long, %d looked at in %.0f ms%s; "
+                        + "nearest it came: %.0f %.0f %.0f, %.0f off", sx, sy, sz, den.toShortString(), Math.sqrt(den.distToCenterSqr(m.position())), st,
+                r.ranOut() ? " (ran out of boxes it may look at)" : st == CaveRoute.Status.NONE ? " (no more ways to try)" : "",
+                path.length / 3, r.expanded(), ms, r.sawUnloaded() ? ", some of it in chunks not loaded" : "", n[0], n[1], n[2], n[3]));
+        return st == CaveRoute.Status.FOUND ? 1 : 0;
+    }
+
+    /** For every roamer with a ground round you: whether a way home is found, and a tally. */
+    private static int routes(CommandContext<CommandSourceStack> c, int radius) {
+        List<MossbackEntity> all = near(c, radius).stream().filter(m -> m.den() != null && m.ground() != 0).toList();
+        int found = 0, cut = 0, unsure = 0;
+        long t0 = System.nanoTime();
+        for (MossbackEntity m : all) {
+            BlockPos den = m.den();
+            int sx = Mth.floor(m.getX() - 0.5), sy = Mth.floor(m.getY() + 0.05), sz = Mth.floor(m.getZ() - 0.5);
+            com.explorationremix.creature.climb.CaveRoute r = CaveRoute.toward(
+                    ClimbNodeEvaluator.routeCells(m.level()), sx, sy, sz, den.getX(), den.getY(), den.getZ(),
+                    2.5, 2, m.level().getMinBuildHeight(), 300_000, 1.5F, 60, 60);
+            CaveRoute.Status st = r.step(Integer.MAX_VALUE);
+            String how;
+            if (st == CaveRoute.Status.FOUND) { found++; how = "found, " + r.path().length / 3 + " boxes long"; }
+            else if (r.cutOff()) { cut++; how = "cut off"; }
+            else { unsure++; how = r.ranOut() ? "ran out" : r.sawUnloaded() ? "chunks not loaded" : "cave goes on past the edge"; }
+            say(c, String.format(Locale.ROOT, "%s at %d %d %d, %.0f from its den %s: %s (%d looked at)", m.getUUID().toString().substring(0, 8),
+                    sx, sy, sz, Math.sqrt(den.distToCenterSqr(m.position())), den.toShortString(), how, r.expanded()));
+        }
+        say(c, String.format(Locale.ROOT, "%d roamers: %d found a way home, %d cut off, %d could not tell (%.0f ms in all)", all.size(), found, cut, unsure,
+                (System.nanoTime() - t0) / 1e6));
+        return found;
     }
 }

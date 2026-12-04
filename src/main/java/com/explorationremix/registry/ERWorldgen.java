@@ -10,6 +10,7 @@ import com.explorationremix.world.feature.ColumnClusterFeature;
 import com.explorationremix.world.feature.DaylightShaftFeature;
 import com.explorationremix.world.feature.DeadCoralPatchFeature;
 import com.explorationremix.world.feature.DenLairFeature;
+import com.explorationremix.world.feature.MossbackGroundsFeature;
 import com.explorationremix.world.feature.FallSitesPlacement;
 import com.explorationremix.world.feature.FallbackStateProvider;
 import com.explorationremix.world.feature.FloorLavaFeature;
@@ -109,6 +110,9 @@ public final class ERWorldgen {
     // the den gates' Mossback lairs: the den on each gate's upper landing, and the bones and scraps round it (0.6.0's dens
     // in the plant caves are gone)
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> DEN_LAIR = FEATURES.register("den_lair", () -> new DenLairFeature(NoneFeatureConfiguration.CODEC));
+    // the Mossbacks of the den gates' hunting grounds out in the Upper Caves, each set down in its ground as the caves
+    // there are made (0.38.4)
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> MOSSBACK_GROUNDS = FEATURES.register("mossback_grounds", () -> new MossbackGroundsFeature(NoneFeatureConfiguration.CODEC));
     // the Blue Reaches' Skeins, set down as each chunk is made (0.17.0), so they are there before anyone comes
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SKEINS = FEATURES.register("skeins", () -> new SkeinsFeature(NoneFeatureConfiguration.CODEC));
     // the Blue Reaches' firefly swarms, set down as each chunk is made (0.19.2), resting on their rock until someone comes

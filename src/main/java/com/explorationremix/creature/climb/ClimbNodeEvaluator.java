@@ -10,9 +10,12 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
@@ -462,6 +465,67 @@ public class ClimbNodeEvaluator extends NodeEvaluator {
 
     /** A collision shape no taller than this (carpets, the den) lies under the box without lifting it. */
     private static final double THIN = 0.1;
+
+    /**
+     * What each cell holds for a {@link CaveRoute} through {@code level}'s loaded chunks (a chunk not loaded is never
+     * loaded for it): open where nothing stops a box (a carpet, a slab or a snow layer does not), rock, water with open
+     * air over it (it swims at the top), or none to go into (lava, a harmful block, water under water or rock).
+     */
+    public static CaveRoute.Cells routeCells(Level level) {
+        return new CaveRoute.Cells() {
+            private final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            private LevelChunk chunk;
+            private int cx = Integer.MIN_VALUE, cz = Integer.MIN_VALUE;
+
+            @Override
+            public byte at(int x, int y, int z) {
+                if (y < level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) return CaveRoute.SOLID;
+                int ax = x >> 4, az = z >> 4;
+                if (ax != cx || az != cz) {
+                    cx = ax;
+                    cz = az;
+                    chunk = level.getChunkSource().getChunkNow(ax, az);
+                }
+                if (chunk == null) return CaveRoute.UNLOADED;
+                BlockState s = chunk.getBlockState(p.set(x, y, z));
+                if (harmful(s)) return CaveRoute.BAD;
+                FluidState f = s.getFluidState();
+                if (f.is(FluidTags.LAVA)) return CaveRoute.BAD;
+                if (f.is(FluidTags.WATER)) {
+                    // it swims at the top, where it can breathe: water with open air over it
+                    if (y + 1 >= level.getMaxBuildHeight()) return CaveRoute.WATER;
+                    BlockState over = chunk.getBlockState(p.set(x, y + 1, z));
+                    return over.getFluidState().isEmpty() && over.getCollisionShape(level, p).isEmpty() ? CaveRoute.WATER : CaveRoute.BAD;
+                }
+                VoxelShape shape = s.getCollisionShape(level, p.set(x, y, z));
+                return shape.isEmpty() || shape.max(net.minecraft.core.Direction.Axis.Y) <= 0.5 ? CaveRoute.OPEN : CaveRoute.SOLID;
+            }
+        };
+    }
+
+    /**
+     * As {@link #routeCells(Level)}, for a world being made ({@code level} a WorldGenRegion, say): the cells between
+     * (minX, minZ) and (maxX, maxZ) across read from it, any other reads as not loaded.
+     */
+    public static CaveRoute.Cells routeCells(net.minecraft.world.level.LevelReader level, int minX, int minZ, int maxX, int maxZ) {
+        return (x, y, z) -> {
+            if (x < minX || x > maxX || z < minZ || z > maxZ) return CaveRoute.UNLOADED;
+            if (y < level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) return CaveRoute.SOLID;
+            BlockPos p = new BlockPos(x, y, z);
+            BlockState s = level.getBlockState(p);
+            if (harmful(s)) return CaveRoute.BAD;
+            FluidState f = s.getFluidState();
+            if (f.is(FluidTags.LAVA)) return CaveRoute.BAD;
+            if (f.is(FluidTags.WATER)) {
+                if (y + 1 >= level.getMaxBuildHeight()) return CaveRoute.WATER;
+                BlockPos up = p.above();
+                BlockState over = level.getBlockState(up);
+                return over.getFluidState().isEmpty() && over.getCollisionShape(level, up).isEmpty() ? CaveRoute.WATER : CaveRoute.BAD;
+            }
+            VoxelShape shape = s.getCollisionShape(level, p);
+            return shape.isEmpty() || shape.max(net.minecraft.core.Direction.Axis.Y) <= 0.5 ? CaveRoute.OPEN : CaveRoute.SOLID;
+        };
+    }
 
     private static boolean harmful(BlockState s) {
         return s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.POWDER_SNOW)
