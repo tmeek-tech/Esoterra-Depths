@@ -139,6 +139,33 @@ class BatShapeTest {
         assertTrue(hung, "it got there");
     }
 
+    /** The game culls each bat by a box {@link BatShape#REACH} round its body's middle (0.38.1): nothing of it pokes out. */
+    @Test
+    void noCornerLiesBeyondItsReach() {
+        BatFlock f = new BatFlock(SEED);
+        double[] c = new double[3];
+        double furthest = 0.0;
+        // flying (a flock milling, then hurried off), then turning over to hang, then hanging (stretching now and then)
+        for (int k = 0; k < 12; k++) f.add(0.5 + k * 0.3, 5.0, 0.5);
+        for (int t = 0; t < 900; t++) {
+            if (t == 60) f.burst(0.5, 5.0, 0.5);
+            if (t == 200) for (int i = 0; i < f.size(); i++) f.settleOn(i, new Spot(0.5 + i, 9.0 - Roosts.LIFT, 0.5, i * 0.5), i * 3);
+            f.step(0.5, 7.0, 0.5, BatFlock.ANYWHERE);
+            for (double part : new double[]{0.0, 0.5, 1.0}) {
+                for (int i = 0; i < f.size(); i++) {
+                    double scale = BatShape.scale(SEED, f.id(i));
+                    BatShape.centre(f, i, part, scale, c);
+                    for (float[] p : corners(f, i, part)) {
+                        double d = Math.sqrt((p[0] - c[0]) * (p[0] - c[0]) + (p[1] - c[1]) * (p[1] - c[1]) + (p[2] - c[2]) * (p[2] - c[2])) / scale;
+                        furthest = Math.max(furthest, d);
+                    }
+                }
+            }
+        }
+        assertTrue(furthest <= BatShape.REACH, "within its reach: " + furthest / BatShape.PX + " pixels");
+        assertTrue(furthest > 0.8 * BatShape.REACH, "the reach not far bigger than it needs: " + furthest / BatShape.PX + " pixels");
+    }
+
     @Test
     void framesPointTheWayTheyShould() {
         double[] q = new double[4], m = new double[9];

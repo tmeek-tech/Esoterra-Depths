@@ -51,6 +51,13 @@ public final class BatShape {
     static final double ARM_LEAD = 8.0, ARM_TRAIL = -8.0, HAND_LEAD = 7.0, HAND_TRAIL = -5.0;
     /** Across the wings, tip to tip, at its own size 1. */
     public static final double SPAN = 2.0 * (WING_X + ARM + HAND) * PX;
+    /**
+     * No corner of a bat lies further than this from its body's middle ({@link #centre}), at its own size 1: a wing's tip
+     * at full reach is at most 21 pixels out from its root's corner and 8 along the body (22.3 in all), the ears' tips
+     * under 17 (BatShapeTest flies, turns and hangs a flock to check). The game culls each bat by a box this far round
+     * it, times its size (0.38.1).
+     */
+    public static final double REACH = 24.0 * PX;
     /** Hanging, its body's middle is this far under the point its feet grip (its feet at the point). */
     static final double HANG_DROP = 12.0 * PX;
     /** Hanging, the tips of its ears (the lowest of it) are this far under its body's middle. */

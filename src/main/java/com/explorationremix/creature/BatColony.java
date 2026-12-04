@@ -341,6 +341,17 @@ public class BatColony extends Entity {
     private int seenSnaps, disperseTicks;
     private boolean dispersing, wasOut;
     private final double[] flockBox = new double[6];
+    /** The flock {@link #flockBox} was last worked out for, and the tick: once a tick, not each time it is drawn. */
+    @Nullable private BatFlock boxedFlock;
+    private int boxedAt;
+    private boolean boxed;
+    /**
+     * Client (0.38.1): a colony this many blocks past its sight range ({@link #SEEN_FROM}, scaled) from the camera has no
+     * bats on this client, nor their flight to work out each tick, till the camera comes back within
+     * {@link #FAR_BACK} of the range, when they are there again as on first sight (hanging from the ceiling at once, or
+     * about the centre in the air) well before any could be seen.
+     */
+    static final double FAR_OFF = 48.0, FAR_BACK = 32.0;
 
     public BatColony(EntityType<? extends BatColony> type, Level level) {
         super(type, level);
@@ -548,11 +559,32 @@ public class BatColony extends Entity {
     @Override public boolean fireImmune() { return true; }
     @Override public boolean canChangeDimensions() { return false; }
 
+    /**
+     * Never in water or lava (0.38.1): a colony is its bats, which fly through whatever they meet, never swim or burn,
+     * and nothing of it asks what it is in, so vanilla's fluid tests over its box each tick (both sides) are left out.
+     */
+    @Override protected boolean updateInWaterStateAndDoFluidPushing() { return false; }
+    @Override public void updateSwimming() {}
+    @Override public boolean canSpawnSprintParticle() { return false; }
+
+    /**
+     * Client: the box round its bats as they stand this tick, worked out once a tick (they only move in its tick) rather
+     * than each time the game asks, twice a frame; false with no bats.
+     */
+    private boolean flockBoxed(BatFlock f) {
+        if (f != boxedFlock || tickCount != boxedAt) {
+            boxed = f.bounds(flockBox);
+            boxedFlock = f;
+            boxedAt = tickCount;
+        }
+        return boxed;
+    }
+
     /** Client: round its bats where it has them (a long ribbon, or bats spread across the sky), else round its box. */
     @Override
     public AABB getBoundingBoxForCulling() {
         BatFlock f = flock;
-        if (level().isClientSide && f != null && f.bounds(flockBox))
+        if (level().isClientSide && f != null && flockBoxed(f))
             return new AABB(flockBox[0], flockBox[1], flockBox[2], flockBox[3], flockBox[4], flockBox[5]).inflate(1.0);
         return getBoundingBox().inflate(landed() ? Roosts.REACH + 1.0 : 9.0);
     }
@@ -562,7 +594,7 @@ public class BatColony extends Entity {
     public boolean shouldRender(double x, double y, double z) {
         BatFlock f = flock;
         if (f == null) return !out() && super.shouldRender(x, y, z);
-        if (!f.bounds(flockBox)) return false;
+        if (!flockBoxed(f)) return false;
         double dx = Math.max(0.0, Math.max(flockBox[0] - x, x - flockBox[3])), dy = Math.max(0.0, Math.max(flockBox[1] - y, y - flockBox[4])),
                 dz = Math.max(0.0, Math.max(flockBox[2] - z, z - flockBox[5]));
         return shouldRenderAtSqrDistance(dx * dx + dy * dy + dz * dz);
@@ -2189,6 +2221,11 @@ public class BatColony extends Entity {
             flock = null;
             dispersing = false;
         }
+        if (farOff(c)) {
+            // far out of this client's sight: no bats here till it comes back near (0.38.1)
+            flock = null;
+            return;
+        }
         boolean landed = landed();
         BatFlock f = flock;
         if (f == null || flockSeed != seed()) {
@@ -2264,6 +2301,18 @@ public class BatColony extends Entity {
         Level level = level();
         // hanging, those in the air (flying up to hang, or out on a loop) circle a little under the roost, not in its rock
         f.step(c.x, c.y - (landed ? MILL_UNDER : 0.0), c.z, (x, y, z) -> open(level, BlockPos.containing(x, y, z)));
+    }
+
+    /**
+     * Client: whether this colony is too far from the camera for its bats to be wanted here ({@link #FAR_OFF} past its
+     * sight range from the nearest of them; with none, {@link #FAR_BACK} past it from its centre, so they come back
+     * before they could be seen and a colony on the edge does not come and go).
+     */
+    private boolean farOff(Vec3 c) {
+        BatFlock f = flock;
+        if (f == null || !flockBoxed(f)) return FarSight.beyond(c.x, c.y, c.z, SEEN_FROM, FAR_BACK);
+        return FarSight.beyond(Math.min(c.x, flockBox[0]), Math.min(c.y, flockBox[1]), Math.min(c.z, flockBox[2]),
+                Math.max(c.x, flockBox[3]), Math.max(c.y, flockBox[4]), Math.max(c.z, flockBox[5]), SEEN_FROM, FAR_OFF);
     }
 
     /**

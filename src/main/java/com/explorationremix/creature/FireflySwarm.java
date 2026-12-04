@@ -140,6 +140,13 @@ public class FireflySwarm extends Entity {
     static final double HALF = 0.3;
     /** Drawn while within this many blocks (times the view-distance scale): a light in the dark carries far. */
     static final double SEEN_FROM = 96.0;
+    /**
+     * Client (0.38.1): a swarm this many blocks past its sight range ({@link #SEEN_FROM}, scaled) from the camera has no
+     * fireflies on this client, nor their flight to work out each tick, till the camera comes back within
+     * {@link #FAR_BACK} of the range, when they are there again as on first sight (sitting on their faces, or spread
+     * through the cloud) well before any could be seen.
+     */
+    static final double FAR_OFF = 48.0, FAR_BACK = 32.0;
     /** Random points it tries for its next one, at each pick; startled, for each hop away. */
     static final int PICK_TRIES = 12, FLEE_TRIES = 16;
     /** After a pick that found nowhere to go, it hovers this long (ticks) before it tries again, not every tick. */
@@ -423,6 +430,14 @@ public class FireflySwarm extends Entity {
     @Override public boolean isIgnoringBlockTriggers() { return true; }  // no pressure plates, no tripwires
     @Override public boolean fireImmune() { return true; }
     @Override public boolean canChangeDimensions() { return false; }
+
+    /**
+     * Never in water or lava (0.38.1): a swarm is its fireflies, which never swim or burn, and nothing of it asks what it
+     * is in, so vanilla's fluid tests over its box each tick (both sides) are left out.
+     */
+    @Override protected boolean updateInWaterStateAndDoFluidPushing() { return false; }
+    @Override public void updateSwimming() {}
+    @Override public boolean canSpawnSprintParticle() { return false; }
 
     /**
      * Wide enough for every firefly: a landed one sits within {@link Perches#reach}, and a flying one is lost past its
@@ -1111,6 +1126,12 @@ public class FireflySwarm extends Entity {
         if (lerpSteps > 0) {
             setPos(getX() + (lerpX - getX()) / lerpSteps, getY() + (lerpY - getY()) / lerpSteps, getZ() + (lerpZ - getZ()) / lerpSteps);
             lerpSteps--;
+        }
+        AABB box = getBoundingBoxForCulling();
+        if (FarSight.beyond(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, SEEN_FROM, flock != null ? FAR_OFF : FAR_BACK)) {
+            // far out of this client's sight: no fireflies here till it comes back near (0.38.1)
+            flock = null;
+            return;
         }
         Vec3 c = centre();
         boolean landed = landed();

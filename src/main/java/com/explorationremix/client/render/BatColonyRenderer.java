@@ -10,14 +10,17 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Draws a colony's bats (the client's {@link BatFlock}), each as {@link BatShape} lays it out: vanilla's own bat, its
@@ -25,12 +28,23 @@ import org.joml.Matrix4f;
  * beat as it flies and wrap round it as it hangs, lit by the light where each bat is rather than where the colony's
  * centre is, so a stream pouring past a torch flickers light and dark as it goes. Drawn both sides (the wings are
  * single panels), as cut-outs: no glow, no blending.
+ *
+ * <p>(0.38.1, the client's heaviest drawing in the Upper Caves) Only the bats on screen are drawn: the frustum the game
+ * culls the colony by is kept for its draw, and a bat whose box is out of it is passed over. Its corners go into the
+ * buffer as vanilla's own models put theirs, turned by the pose here and handed over whole, a vertex at a time, rather
+ * than through the buffer's element-by-element calls; the same numbers either way.
  */
 public class BatColonyRenderer extends EntityRenderer<BatColony> {
     /** Vanilla's bat texture (0.25.6: the colonies are vanilla's bats, Taran's pick). */
     public static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/bat.png");
     /** For the shot driver's "! bats" ({@link #devLog}): colonies drawn, and bats in them, since the last look. */
     private static int devDrawn, devBats;
+    /**
+     * The frustum the game last culled a colony by ({@link #shouldRender}), and that colony: its draw, which follows at
+     * once, culls the bats by it. Any other draw of the colony (one without that test just before) draws every bat.
+     */
+    private Frustum culledBy;
+    private BatColony culled;
 
     public BatColonyRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -43,7 +57,18 @@ public class BatColonyRenderer extends EntityRenderer<BatColony> {
     }
 
     @Override
+    public boolean shouldRender(BatColony e, Frustum frustum, double x, double y, double z) {
+        boolean seen = super.shouldRender(e, frustum, x, y, z);
+        culledBy = seen ? frustum : null;
+        culled = seen ? e : null;
+        return seen;
+    }
+
+    @Override
     public void render(BatColony e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        Frustum frustum = culled == e ? culledBy : null;
+        culledBy = null;
+        culled = null;
         BatFlock f = e.flock();
         if (f != null && f.size() > 0 && !e.isInvisible()) {
             // the pose stands at the entity's drawn position; each bat's corners are given relative to it
@@ -64,6 +89,10 @@ public class BatColonyRenderer extends EntityRenderer<BatColony> {
             for (int i = 0; i < f.size(); i++) {
                 double s = BatShape.scale(seed, f.id(i));
                 BatShape.centre(f, i, partialTick, s, c);
+                if (frustum != null) {
+                    double r = BatShape.REACH * s;
+                    if (!frustum.isVisible(new AABB(c[0] - r, c[1] - r, c[2] - r, c[0] + r, c[1] + r, c[2] + r))) continue;
+                }
                 at.set(Mth.floor(c[0]), Mth.floor(c[1]), Mth.floor(c[2]));
                 sink.light = LevelRenderer.getLightColor(level, at);
                 BatShape.draw(f, i, partialTick, s, seed, ex, ey, ez, sink);
@@ -107,11 +136,16 @@ public class BatColonyRenderer extends EntityRenderer<BatColony> {
         }
     }
 
-    /** Passes the bat's corners on to the buffer, in the pose, lit as its own block is. */
+    /**
+     * Passes the bat's corners on to the buffer, in the pose, lit as its own block is: the corner and its normal turned
+     * here (as the buffer's own {@code vertex(Matrix4f, ...)} and {@code normal(Matrix3f, ...)} turn them) and the whole
+     * vertex handed over in one call, as vanilla's model parts do, which the game's buffer writes straight out.
+     */
     private static final class Sink implements BatShape.Sink {
         private final VertexConsumer vc;
         private final Matrix4f m;
         private final Matrix3f n;
+        private final Vector3f p = new Vector3f(), q = new Vector3f();
         int light;
 
         Sink(VertexConsumer vc, Matrix4f m, Matrix3f n) {
@@ -122,8 +156,9 @@ public class BatColonyRenderer extends EntityRenderer<BatColony> {
 
         @Override
         public void vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz) {
-            vc.vertex(m, x, y, z).color(1.0F, 1.0F, 1.0F, 1.0F).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
-                    .uv2(light).normal(n, nx, ny, nz).endVertex();
+            m.transformPosition(x, y, z, p);
+            n.transform(nx, ny, nz, q);
+            vc.vertex(p.x, p.y, p.z, 1.0F, 1.0F, 1.0F, 1.0F, u, v, OverlayTexture.NO_OVERLAY, light, q.x, q.y, q.z);
         }
     }
 }
