@@ -53,6 +53,35 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue swingThroughPlants;
     /** The plants a blade passes through throw off a few bits and rustle (client.combat.PlantRustle, 0.35.8). */
     public final ForgeConfigSpec.BooleanValue plantRustle;
+    /** How finely the busiest creatures are drawn far from the camera ({@code creatureDetail}, 0.38.2). */
+    public final ForgeConfigSpec.EnumValue<CreatureDetail> creatureDetail;
+
+    /**
+     * How finely the mod's busiest creatures are drawn far from the camera ({@code creatureDetail}, 0.38.2): from
+     * afar an Ember Urchin's thirty spines bend in fewer pieces and its ball has fewer facets
+     * (creature.body.EmberRig#sharedFar), and, lighter still, a bat is drawn without its feet and with flat ears.
+     */
+    public enum CreatureDetail {
+        /** Every piece at every distance. */
+        FULL(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY),
+        /** Urchins with fewer pieces past 32 blocks, where the two lie under a pixel apart (the default). */
+        BALANCED(32.0, Double.POSITIVE_INFINITY),
+        /** That from 16 blocks, and bats past 24 blocks without feet and with flat ears. */
+        LIGHT(16.0, 24.0);
+
+        /** Past these many blocks from the camera an urchin and a bat are drawn lighter (never, infinite). */
+        public final double urchinsFrom, batsFrom;
+
+        CreatureDetail(double urchinsFrom, double batsFrom) {
+            this.urchinsFrom = urchinsFrom;
+            this.batsFrom = batsFrom;
+        }
+    }
+
+    /** The detail the creatures are drawn at now (BALANCED before the config is read). */
+    public static CreatureDetail creatureDetail() {
+        return SPEC.isLoaded() ? INSTANCE.creatureDetail.get() : CreatureDetail.BALANCED;
+    }
 
     /** How a player lands from a drop in third person ({@code landing}). */
     public enum Landing {
@@ -92,6 +121,12 @@ public final class ERClientConfig {
                 "Turned off, an eruption's fountain stays (thinner) and the grit that warns of falling rock still shows.").define("caveParticles", true);
         caveLight = b.comment("Tint the light of glowing blocks with each deep biome's own colour: cold blue in the Blue Reaches, red in",
                 "the Rust Springs and the Basalt Galleries.").define("caveLight", true);
+        b.pop();
+        b.comment("How finely things are drawn. Lighter settings help a slower computer.").push("detail");
+        creatureDetail = b.comment("How finely the busiest creatures are drawn far from you. FULL: every piece at every distance. BALANCED:",
+                "a Heliozoa past 32 blocks has its spines bent in fewer pieces and a ball of fewer facets, under a pixel",
+                "apart from the full one there and well under half the drawing. LIGHT: that from 16 blocks, and bats past 24",
+                "blocks drawn without feet and with flat ears.").defineEnum("creatureDetail", CreatureDetail.BALANCED);
         b.pop();
         b.push("sounds");
         // 0.20.9 called this "crickets", with every upper cave as its default; under a new key a file written then takes

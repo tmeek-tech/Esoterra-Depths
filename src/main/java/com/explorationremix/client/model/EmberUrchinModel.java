@@ -1,6 +1,7 @@
 package com.explorationremix.client.model;
 
 import com.explorationremix.client.ragdoll.Ragdolls;
+import com.explorationremix.config.ERClientConfig;
 import com.explorationremix.creature.EmberUrchinEntity;
 import com.explorationremix.creature.body.EmberBody;
 import com.explorationremix.creature.body.Limp;
@@ -8,6 +9,8 @@ import com.explorationremix.creature.body.EmberPose;
 import com.explorationremix.creature.body.EmberRig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -32,9 +35,18 @@ import javax.annotation.Nullable;
  * braced on the rock; its coat of short spines lying back, bristling as it flares. One pose is worked out per urchin
  * per frame ({@link #setupAnim}) and drawn by the main pass and the glowing layer alike, as the Chimney Spider's
  * (LurkerModel).
+ *
+ * <p>(0.38.2) Seen from further off than the creature detail setting gives (ERClientConfig.CreatureDetail, 32 blocks by
+ * default), a living urchin is posed and drawn by the far rig (EmberRig#sharedFar): its spines bent in fewer pieces, its
+ * ball of fewer facets, under a pixel from the full one at that range and well under half the corners. A dying or
+ * fallen one is always drawn in full, as its body falls from its full pose.
  */
 public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
     private final EmberPose pose;
+    /** Its pose by the far rig, for an urchin seen from afar (0.38.2). */
+    private final EmberPose farPose;
+    /** The pose worked out for this frame, the one drawn. */
+    private EmberPose drawn;
     private final EmberPose.Inputs in = new EmberPose.Inputs();
     private float partialTick;
     @Nullable private Level level;
@@ -56,6 +68,8 @@ public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
     public EmberUrchinModel() {
         super(RenderType::entityCutoutNoCull);
         this.pose = new EmberPose(EmberRig.shared());
+        this.farPose = new EmberPose(EmberRig.sharedFar());
+        this.drawn = pose;
     }
 
     @Override
@@ -68,6 +82,7 @@ public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
         float pt = partialTick;
         level = e.level();
         double ox = Mth.lerp(pt, e.xOld, e.getX()), oy = Mth.lerp(pt, e.yOld, e.getY()), oz = Mth.lerp(pt, e.zOld, e.getZ());
+        drawn = pose;
         // killed, it falls limp (client.ragdoll): put together where its ball lies, its spines drooping round it
         if (Ragdolls.limp(e, pose, pt, ox, oy, oz, limpLight)) {
             level = null;
@@ -81,10 +96,20 @@ public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
         in.age = age;
         in.breath = e.isDeadOrDying() ? -1.0 : e.breath(pt);
         int fallback = LevelRenderer.getLightColor(level, e.blockPosition());
-        pose.compute(body, pt, in, ox, oy, oz, light, fallback);
+        EmberPose p = !e.isDeadOrDying() && far(ox, oy, oz) ? farPose : pose;
+        p.compute(body, pt, in, ox, oy, oz, light, fallback);
+        drawn = p;
         // just killed: its body is made from this pose
         Ragdolls.posed(e, pose, ox, oy, oz);
         level = null;
+    }
+
+    /** Whether (x, y, z) is further from the camera than the creature detail setting draws an urchin in full. */
+    private static boolean far(double x, double y, double z) {
+        double from = ERClientConfig.creatureDetail().urchinsFrom;
+        if (from == Double.POSITIVE_INFINITY) return false;
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        return camera.isInitialized() && camera.getPosition().distanceToSqr(x, y, z) > from * from;
     }
 
     /** The light where a part of it is (the brightest open block beside it, should that part lie in rock). */
@@ -110,12 +135,13 @@ public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
     @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay,
                                float r, float g, float b, float a) {
-        if (!pose.ready()) return;
+        EmberPose p = drawn;
+        if (!p.ready()) return;
         place(poseStack);
         out = consumer;
         overlay = packedOverlay;
         red = r; green = g; blue = b; alpha = a;
-        pose.emit(sink, LightTexture.FULL_BRIGHT, false);
+        p.emit(sink, LightTexture.FULL_BRIGHT, false);
         out = null;
     }
 
@@ -124,11 +150,12 @@ public class EmberUrchinModel extends EntityModel<EmberUrchinEntity> {
      * the share {@code shade} gives it (the breath rolling over its ball, its points' flicker).
      */
     public void renderGlow(PoseStack poseStack, VertexConsumer consumer, float level, EmberPose.Shade shade) {
-        if (!pose.ready()) return;
+        EmberPose p = drawn;
+        if (!p.ready()) return;
         place(poseStack);
         out = consumer;
         glowLevel = level;
-        pose.emitGlow(glowSink, shade);
+        p.emitGlow(glowSink, shade);
         out = null;
     }
 

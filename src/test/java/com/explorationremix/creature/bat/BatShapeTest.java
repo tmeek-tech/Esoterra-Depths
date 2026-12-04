@@ -166,6 +166,45 @@ class BatShapeTest {
         assertTrue(furthest > 0.8 * BatShape.REACH, "the reach not far bigger than it needs: " + furthest / BatShape.PX + " pixels");
     }
 
+    /**
+     * Drawn simple (0.38.2, far off at the lightest creature detail) a bat keeps its body, head and wings as they are and
+     * leaves out its feet and its ears' edges: nine faces fewer, and every face it keeps one the full bat has.
+     */
+    @Test
+    void drawnSimpleItKeepsTwentyOfItsFaces() {
+        BatFlock f = new BatFlock(SEED);
+        for (int k = 0; k < 6; k++) f.add(0.5 + k * 0.3, 5.0, 0.5);
+        for (int t = 0; t < 300; t++) {
+            if (t == 120) for (int i = 0; i < f.size(); i++) f.settleOn(i, new Spot(0.5 + i, 9.0 - Roosts.LIFT, 0.5, i * 0.5), i * 3);
+            f.step(0.5, 7.0, 0.5, BatFlock.ANYWHERE);
+            if (t % 50 != 0) continue;
+            for (int i = 0; i < f.size(); i++) {
+                List<float[]> full = quads(f, i, 0.5, false), simple = quads(f, i, 0.5, true);
+                assertEquals(29, full.size());
+                assertEquals(20, simple.size());
+                for (float[] q : simple) {
+                    boolean found = false;
+                    for (float[] g : full) if (java.util.Arrays.equals(q, g)) { found = true; break; }
+                    assertTrue(found, "a face the full bat has");
+                }
+            }
+        }
+    }
+
+    /** Bat i's faces, the four corners' x, y, z, u, v each. */
+    private static List<float[]> quads(BatFlock f, int i, double t, boolean simple) {
+        List<float[]> out = new ArrayList<>();
+        float[][] q = {new float[20]};
+        int[] k = {0};
+        BatShape.draw(f, i, t, BatShape.scale(SEED, f.id(i)), SEED, 0.0, 0.0, 0.0, simple, (x, y, z, u, v, nx, ny, nz) -> {
+            float[] a = q[0];
+            a[5 * k[0]] = x; a[5 * k[0] + 1] = y; a[5 * k[0] + 2] = z; a[5 * k[0] + 3] = u; a[5 * k[0] + 4] = v;
+            if (++k[0] == 4) { out.add(a); q[0] = new float[20]; k[0] = 0; }
+        });
+        assertEquals(0, k[0], "whole faces");
+        return out;
+    }
+
     @Test
     void framesPointTheWayTheyShould() {
         double[] q = new double[4], m = new double[9];

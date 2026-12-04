@@ -1,6 +1,7 @@
 package com.explorationremix.client.render;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.config.ERClientConfig;
 import com.explorationremix.creature.BatColony;
 import com.explorationremix.creature.bat.BatFlock;
 import com.explorationremix.creature.bat.BatShape;
@@ -18,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -86,6 +88,10 @@ public class BatColonyRenderer extends EntityRenderer<BatColony> {
             Sink sink = new Sink(vc, m, n);
             devDrawn++;
             devBats += f.size();
+            // the lightest creature detail draws a bat this far off simpler (0.38.2)
+            double simpleFrom = ERClientConfig.creatureDetail().batsFrom;
+            double simpleSq = simpleFrom == Double.POSITIVE_INFINITY ? Double.POSITIVE_INFINITY : simpleFrom * simpleFrom;
+            Vec3 eye = entityRenderDispatcher.camera.getPosition();
             for (int i = 0; i < f.size(); i++) {
                 double s = BatShape.scale(seed, f.id(i));
                 BatShape.centre(f, i, partialTick, s, c);
@@ -95,7 +101,8 @@ public class BatColonyRenderer extends EntityRenderer<BatColony> {
                 }
                 at.set(Mth.floor(c[0]), Mth.floor(c[1]), Mth.floor(c[2]));
                 sink.light = LevelRenderer.getLightColor(level, at);
-                BatShape.draw(f, i, partialTick, s, seed, ex, ey, ez, sink);
+                boolean simple = eye.distanceToSqr(c[0], c[1], c[2]) > simpleSq;
+                BatShape.draw(f, i, partialTick, s, seed, ex, ey, ez, simple, sink);
             }
         }
         super.render(e, yaw, partialTick, pose, buffers, light);
