@@ -8,7 +8,8 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.RandomState;
 
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The pack's own final density (Tectonic's terrain and caves) at any block, the same number the world's noise chunks
@@ -53,30 +54,21 @@ public final class PackProbe implements UpperShapes.Pack {
     @Override
     public double density(int x, int y, int z) { return density.compute(new DensityFunction.SinglePointContext(x, y, z)); }
 
-    /** Puts each of the noise chunk's caches back as the chunk reads it. */
+    /**
+     * Puts each of the noise chunk's caches back as the chunk reads it: one stand-in for each distinct part cached, however
+     * many places in the pack's tree name it (as {@link SurfaceOracle}'s flat caches), so the places share its values.
+     */
     private final class Replica implements DensityFunction.Visitor {
+        private final Map<DensityFunctions.Marker, DensityFunction> made = new HashMap<>();
+
         @Override
         public DensityFunction apply(DensityFunction f) {
             if (!(f instanceof DensityFunctions.Marker m)) return f;
             return switch (m.type()) {
-                case Interpolated -> new Interp(m.wrapped());
-                case FlatCache -> new Flat(m.wrapped());
+                case Interpolated -> made.computeIfAbsent(m, k -> new Interp(k.wrapped()));
+                case FlatCache -> made.computeIfAbsent(m, k -> new Flat(k.wrapped()));
                 default -> m.wrapped();
             };
-        }
-    }
-
-    /** Per thread, a direct-mapped table of values by a cell corner or a quart column. */
-    private static final class Table {
-        final long[] key;
-        final double[] value;
-        final int mask;
-
-        Table(int bits) {
-            key = new long[1 << bits];
-            value = new double[key.length];
-            mask = key.length - 1;
-            Arrays.fill(key, Long.MIN_VALUE);
         }
     }
 
@@ -84,21 +76,16 @@ public final class PackProbe implements UpperShapes.Pack {
         return ((long) cx << 40) | ((long) (cy & 0xFFFF) << 24) | (cz & 0xFFFFFFL);
     }
 
-    private static int slot(long key, int mask) {
-        long h = key * 0x9E3779B97F4A7C15L;
-        return (int) (h ^ (h >>> 29)) & mask;
-    }
-
     /** An interpolated part: straight between the values at its noise cell's eight corners. */
     private final class Interp implements DensityFunction {
         private final DensityFunction inner;
-        private final ThreadLocal<Table> corners = ThreadLocal.withInitial(() -> new Table(13));
+        private final ThreadLocal<DensityTable> corners = ThreadLocal.withInitial(() -> new DensityTable(13));
 
         Interp(DensityFunction inner) { this.inner = inner; }
 
-        private double corner(Table t, int cx, int cy, int cz) {
+        private double corner(DensityTable t, int cx, int cy, int cz) {
             long k = cornerKey(cx, cy, cz);
-            int i = slot(k, t.mask);
+            int i = t.slot(k);
             if (t.key[i] == k) return t.value[i];
             double v = inner.compute(new SinglePointContext(cx * cellW, cy * cellH, cz * cellW));
             t.key[i] = k;
@@ -111,7 +98,7 @@ public final class PackProbe implements UpperShapes.Pack {
             int x = c.blockX(), y = c.blockY(), z = c.blockZ();
             int cx = Math.floorDiv(x, cellW), cy = Math.floorDiv(y, cellH), cz = Math.floorDiv(z, cellW);
             double fx = (double) (x - cx * cellW) / cellW, fy = (double) (y - cy * cellH) / cellH, fz = (double) (z - cz * cellW) / cellW;
-            Table t = corners.get();
+            DensityTable t = corners.get();
             return Mth.lerp3(fx, fy, fz,
                     corner(t, cx, cy, cz), corner(t, cx + 1, cy, cz), corner(t, cx, cy + 1, cz), corner(t, cx + 1, cy + 1, cz),
                     corner(t, cx, cy, cz + 1), corner(t, cx + 1, cy, cz + 1), corner(t, cx, cy + 1, cz + 1), corner(t, cx + 1, cy + 1, cz + 1));
@@ -136,16 +123,16 @@ public final class PackProbe implements UpperShapes.Pack {
     /** A flat cache: what it wraps at y 0 on the block's quart corner, kept per thread by quart column. */
     private static final class Flat implements DensityFunction {
         private final DensityFunction inner;
-        private final ThreadLocal<Table> columns = ThreadLocal.withInitial(() -> new Table(10));
+        private final ThreadLocal<DensityTable> columns = ThreadLocal.withInitial(() -> new DensityTable(10));
 
         Flat(DensityFunction inner) { this.inner = inner; }
 
         @Override
         public double compute(FunctionContext c) {
             int x = c.blockX() & ~3, z = c.blockZ() & ~3;
-            long k = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
-            Table t = columns.get();
-            int i = slot(k, t.mask);
+            long k = DensityTable.columnKey(x, z);
+            DensityTable t = columns.get();
+            int i = t.slot(k);
             if (t.key[i] == k) return t.value[i];
             double v = inner.compute(new SinglePointContext(x, 0, z));
             t.key[i] = k;

@@ -20,10 +20,13 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
 
 import javax.annotation.Nullable;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
@@ -48,7 +51,15 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * grid heights as the world interpolates them.
  */
 public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
-    private static final int BITS = 16, SIZE = 1 << BITS;
+    /**
+     * The 4x4 columns' table: 131072 of them, so the columns round the chunks being built (and the sea's reach round them,
+     * 80 blocks) stay in it; at 65536 half of what spawn preparation asked for was worked out twice.
+     */
+    private static final int BITS = 17, SIZE = 1 << BITS;
+    /** The noise-cell corners' table, each corner worked out once for four columns. */
+    private static final int CORNER_BITS = 16;
+    /** Each flat cache's per-thread table: 4096 quart columns, 64 x 64 of them (256 blocks across). */
+    private static final int FLAT_BITS = 12;
     private static final TagKey<Biome> NO_RAVINES = tag("rootvaults/no_ravines");
     private static final TagKey<Biome> PLAINS = tag("upper/plains"), DESERT = tag("upper/desert"), BADLANDS = tag("upper/badlands");
     /**
@@ -68,14 +79,18 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         for (RootKind k : RootKind.TAGGED) KIND_TAGS.put(k, tag("rootvaults/" + k.id));
     }
 
-    private final Climate.Sampler sampler;
+    /**
+     * The climate as the pack's own sampler reads it, and the same functions with their flat caches shared with the
+     * density's ({@link FlatCachesAtY0}): the same numbers at y 0, each flat part worked out once per quart column.
+     */
+    private final Climate.Sampler packSampler, sampler;
     private final DensityFunction density;
     private final BiomeSource source;
     @Nullable private final MultiNoiseBiomeSource multiNoise;
     private final int seaLevel, minY, maxY, cellW, cellH;
     private final boolean linearDepth;
     private final AtomicReferenceArray<Entry> cache = new AtomicReferenceArray<>(SIZE);
-    private final AtomicReferenceArray<Corner> corners = new AtomicReferenceArray<>(SIZE);
+    private final AtomicReferenceArray<Corner> corners = new AtomicReferenceArray<>(1 << CORNER_BITS);
     private final ConcurrentHashMap<Holder<Biome>, Info> infos = new ConcurrentHashMap<>();
 
     private record Entry(long key, Surface surface, int low, Holder<Biome> biome, @Nullable Rock host) {}
@@ -92,8 +107,12 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      * @param cellW  the pack's noise cell width and height in blocks (4 and 8 for vanilla and Tectonic)
      */
     public SurfaceOracle(RandomState pack, BiomeSource source, int seaLevel, int minY, int maxY, int cellW, int cellH) {
-        this.sampler = pack.sampler();
-        this.density = pack.router().finalDensity().mapAll(FlatCachesAtY0.INSTANCE);
+        FlatCachesAtY0 flat = new FlatCachesAtY0();
+        NoiseRouter r = pack.router();
+        this.density = r.finalDensity().mapAll(flat);
+        this.packSampler = pack.sampler();
+        this.sampler = new Climate.Sampler(r.temperature().mapAll(flat), r.vegetation().mapAll(flat), r.continents().mapAll(flat),
+                r.erosion().mapAll(flat), r.depth().mapAll(flat), r.ridges().mapAll(flat), packSampler.spawnTarget());
         this.source = source;
         this.multiNoise = source instanceof MultiNoiseBiomeSource m ? m : null;
         this.seaLevel = seaLevel;
@@ -102,8 +121,9 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         this.cellW = Math.max(4, cellW & ~3);
         this.cellH = Math.max(1, cellH);
         this.linearDepth = checkDepth();
-        ExplorationRemix.LOGGER.info("Surface oracle: depth {} linear in y, biomes {}", linearDepth ? "is" : "is NOT (scanning the density instead)",
-                multiNoise != null ? "asked at depth 0" : "asked at the ground (not a multi-noise biome source)");
+        ExplorationRemix.LOGGER.info("Surface oracle: depth {} linear in y, biomes {}, {} flat caches in the pack's terrain and climate, {} worked out",
+                linearDepth ? "is" : "is NOT (scanning the density instead)",
+                multiNoise != null ? "asked at depth 0" : "asked at the ground (not a multi-noise biome source)", flat.seen, flat.made.size());
     }
 
     @SuppressWarnings("unchecked")
@@ -122,8 +142,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         int[][] at = {{0, 0}, {400, -300}, {-750, 520}, {1200, 1900}};
         for (int[] p : at) {
             int qx = QuartPos.fromBlock(p[0]), qz = QuartPos.fromBlock(p[1]);
-            double d0 = Climate.unquantizeCoord(sampler.sample(qx, 0, qz).depth());
-            double d1 = Climate.unquantizeCoord(sampler.sample(qx, QuartPos.fromBlock(-64), qz).depth());
+            double d0 = Climate.unquantizeCoord(packSampler.sample(qx, 0, qz).depth());
+            double d1 = Climate.unquantizeCoord(packSampler.sample(qx, QuartPos.fromBlock(-64), qz).depth());
             if (Math.abs(d1 - d0 - 0.5) > 0.02) return false;
         }
         return true;
@@ -177,7 +197,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         }
         Holder<Biome> b = multiNoise != null
                 ? multiNoise.getNoiseBiome(new Climate.TargetPoint(t.temperature(), t.humidity(), t.continentalness(), t.erosion(), 0L, t.weirdness()))
-                : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, sampler);
+                : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
         Info info = infos.computeIfAbsent(b, SurfaceOracle::classify);
         boolean ravineOk = !info.wet && !info.noRavine && y >= seaLevel + 4;
         // Snow lies where the biome is snowy or cold at the ground's height: groves and high taigas too, which the pack
@@ -197,7 +217,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     /** The ground in the noise-cell corner column at (x, z), cached: each corner serves four columns. */
     private int corner(int x, int z) {
         long key = ((long) x << 32) ^ (z & 0xffffffffL);
-        int i = (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - BITS));
+        int i = (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - CORNER_BITS));
         Corner c = corners.get(i);
         if (c != null && c.key == key) return c.ground;
         int g = cornerGround(x, z, levelOf(sampler.sample(QuartPos.fromBlock(x), 0, QuartPos.fromBlock(z))));
@@ -238,23 +258,50 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     @Override
     public double packDensity(int x, int y, int z) { return density.compute(new DensityFunction.SinglePointContext(x, y, z)); }
 
-    /** Turns every flat cache into {@link FlatAtY0}, as a noise chunk would fill it. */
-    private enum FlatCachesAtY0 implements DensityFunction.Visitor {
-        INSTANCE;
+    /**
+     * Turns every flat cache into {@link FlatAtY0}, as a noise chunk would fill it: one for each distinct function cached,
+     * however many places in the pack's trees name it (Tectonic's splines read its continents, erosion and ridges in many
+     * places, each its own copy once the tree is mapped), so each is worked out once per quart column rather than once
+     * per place. The trees' parts compare by what they are, so equal parts made apart from each other share one.
+     */
+    private static final class FlatCachesAtY0 implements DensityFunction.Visitor {
+        private final Map<DensityFunction, FlatAtY0> made = new HashMap<>();
+        /** How many flat caches the mapped trees named. */
+        int seen;
 
         @Override
         public DensityFunction apply(DensityFunction f) {
-            return f instanceof DensityFunctions.Marker m && m.type() == DensityFunctions.Marker.Type.FlatCache ? new FlatAtY0(m.wrapped()) : f;
+            if (!(f instanceof DensityFunctions.Marker m) || m.type() != DensityFunctions.Marker.Type.FlatCache) return f;
+            seen++;
+            return made.computeIfAbsent(m.wrapped(), FlatAtY0::new);
         }
     }
 
     /**
      * A flat cache read as {@code NoiseChunk.FlatCache} fills it: the wrapped function at y 0 on the quart corner of the
-     * asked block, whatever height is asked. Stateless, so safe on any thread; never serialised.
+     * asked block, whatever height is asked. Kept per thread by quart column, as a noise chunk keeps it for its column:
+     * the ground's few probes in a column, and the corner columns the next 4x4 columns share, read it once (the wrapped
+     * parts are the pack's splines and its flat-cached ridge noise, most of what a probe costs). Safe on any thread;
+     * never serialised.
      */
-    private record FlatAtY0(DensityFunction wrapped) implements DensityFunction {
+    private static final class FlatAtY0 implements DensityFunction {
+        private final DensityFunction wrapped;
+        private final ThreadLocal<DensityTable> columns = ThreadLocal.withInitial(() -> new DensityTable(FLAT_BITS));
+
+        FlatAtY0(DensityFunction wrapped) { this.wrapped = wrapped; }
+
         @Override
-        public double compute(FunctionContext c) { return wrapped.compute(new SinglePointContext(c.blockX() & ~3, 0, c.blockZ() & ~3)); }
+        public double compute(FunctionContext c) {
+            int x = c.blockX() & ~3, z = c.blockZ() & ~3;
+            long k = DensityTable.columnKey(x, z);
+            DensityTable t = columns.get();
+            int i = t.slot(k);
+            if (t.key[i] == k) return t.value[i];
+            double v = wrapped.compute(new SinglePointContext(x, 0, z));
+            t.key[i] = k;
+            t.value[i] = v;
+            return v;
+        }
 
         @Override
         public void fillArray(double[] a, ContextProvider p) { p.fillAllDirectly(a, this); }

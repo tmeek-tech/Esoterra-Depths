@@ -1220,29 +1220,17 @@ public final class UpperShapes {
         }
     }
 
-    private static final Pillar NO_PILLAR = new Pillar(-1, 0, 0, 0, 0, 0, 0, 0, 0);
-    private static final int PILLAR_SLOTS = 64;
-    /** Per thread, the pillars of the cells asked about lately, by cell and sheet. */
-    private final ThreadLocal<long[]> pillarKeys = ThreadLocal.withInitial(() -> {
-        long[] a = new long[PILLAR_SLOTS];
-        java.util.Arrays.fill(a, Long.MIN_VALUE);
-        return a;
-    });
-    private final ThreadLocal<Pillar[]> pillarVals = ThreadLocal.withInitial(() -> new Pillar[PILLAR_SLOTS]);
+    /** The pillars of the cells asked about lately, by cell and sheet, shared by every thread (8192: 64 x 64 cells). */
+    private final SharedTable<Pillar> pillars = new SharedTable<>(13);
 
     /** A cell's pillar on sheet i, or null. */
     Pillar pillarOf(int cx, int cz, int i) {
         long key = ((long) cx << 33) ^ ((cz & 0xFFFFFFFFL) << 1) ^ i;
-        int slot = ((cx * 7 + cz * 3) * 2 + i) & (PILLAR_SLOTS - 1);
-        long[] keys = pillarKeys.get();
-        Pillar[] vals = pillarVals.get();
-        if (keys[slot] != key) {
-            Pillar p = makePillar(cx, cz, i);
-            keys[slot] = key;
-            vals[slot] = p == null ? NO_PILLAR : p;
-        }
-        Pillar p = vals[slot];
-        return p == NO_PILLAR ? null : p;
+        SharedTable.Slot<Pillar> s = pillars.find(key);
+        if (s != null) return s.value();
+        Pillar p = makePillar(cx, cz, i);
+        pillars.put(key, p);
+        return p;
     }
 
     /**
@@ -1441,29 +1429,20 @@ public final class UpperShapes {
 
     /** The largest a bulb may be across (half), and how far out its open space may reach then. */
     private static final double BULB_MAX_R = 9.5, BULB_MAX_REACH = BULB_MAX_R + BULB_LUMP * K3 + 1.2;
-    private static final Bulb NO_BULB = new Bulb(-1, 0, 0, 0, 1, 0, 1, 0, false, new double[0][]);
-    private static final int BULB_SLOTS = 64;
-    /** Per thread, the bulbs of the cells asked about lately, by cell and sheet. */
-    private final ThreadLocal<long[]> bulbKeys = ThreadLocal.withInitial(() -> {
-        long[] a = new long[BULB_SLOTS];
-        java.util.Arrays.fill(a, Long.MIN_VALUE);
-        return a;
-    });
-    private final ThreadLocal<Bulb[]> bulbVals = ThreadLocal.withInitial(() -> new Bulb[BULB_SLOTS]);
+    /**
+     * The bulbs of the cells asked about lately, by cell and sheet, shared by every thread (8192: 64 x 64 cells, 2560
+     * blocks across): a bulb costs a hundred or so columns of its own to place.
+     */
+    private final SharedTable<Bulb> bulbs = new SharedTable<>(13);
 
     /** A cell's bulb on sheet i, or null. */
     Bulb bulbOf(int cx, int cz, int i) {
         long key = ((long) cx << 33) ^ ((cz & 0xFFFFFFFFL) << 1) ^ i;
-        int slot = ((cx * 5 + cz * 3) * 2 + i) & (BULB_SLOTS - 1);
-        long[] keys = bulbKeys.get();
-        Bulb[] vals = bulbVals.get();
-        if (keys[slot] != key) {
-            Bulb b = makeBulb(cx, cz, i);
-            keys[slot] = key;
-            vals[slot] = b == null ? NO_BULB : b;
-        }
-        Bulb b = vals[slot];
-        return b == NO_BULB ? null : b;
+        SharedTable.Slot<Bulb> s = bulbs.find(key);
+        if (s != null) return s.value();
+        Bulb b = makeBulb(cx, cz, i);
+        bulbs.put(key, b);
+        return b;
     }
 
     /** The bulbs whose reach takes in a column, the nearest per sheet, and the heights they open over it. */

@@ -743,6 +743,23 @@ class GardensFieldTest {
     }
 
     /**
+     * A block tile plans only the vent decisions round it (0.38.0): the decided tiles its window reads (3 x 3) and the
+     * site tiles round those (5 x 5 at most), worked out side by side on the planners. (A slip that read the window's
+     * corner as tile numbers had the planners work out site tiles by the ten thousand, all far off, before the first
+     * block tile of the spawn area was made.)
+     */
+    @Test
+    void aBlockTilePlansOnlyTheTilesRoundIt() {
+        GardensField g = new Terrain(TerrainSettings.defaults(), -64, SEED).gardens;
+        g.tileAt((int) Math.floor(VX), (int) Math.floor(VZ));
+        long sites = g.stats.get(GardensField.S_SITES), decided = g.stats.get(GardensField.S_DECIDED);
+        System.out.printf(Locale.ROOT, "aBlockTilePlansOnlyTheTilesRoundIt: %d site tiles, %d decided tiles%n", sites, decided);
+        assertTrue(decided > 0, "no decided tile");
+        assertTrue(decided <= 9, decided + " decided tiles");
+        assertTrue(sites <= 25, sites + " site tiles");
+    }
+
+    /**
      * The field is a pure function of the seed: the per-block pass, fluid, biome and the blocks' codes and colours
      * answer the same on four threads in shuffled order, from a fresh instance whose caches fill while they ask, as on
      * one (the Deep Gardens' rows over the area, and the rows under the layer round the first way down, whose throat and
