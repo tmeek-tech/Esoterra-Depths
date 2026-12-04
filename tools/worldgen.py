@@ -1228,6 +1228,11 @@ def build_features():
     # blocks of it, once the ways are open. Band 1 is the Deep Blue Rift under every column, so this reaches every
     # chunk, and the feature works out from the plan which chunks hold a lair.
     feature("den_lair", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:den_lair", "config": {}}, [])
+    # The Mossbacks of the den gates' hunting grounds out in the Upper Caves (MossbackGroundsFeature, 0.38.4): each
+    # ground's roamer set down as the chunk holding the ground's middle is made (in it or one of the eight round it),
+    # after the den lairs; every chunk, as for the den lairs, and the feature works out from the plan which chunks hold
+    # a ground's middle.
+    feature("mossback_grounds", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:mossback_grounds", "config": {}}, [])
     # The Blue Reaches' Skeins (SkeinsFeature, 0.17.0): set down as each chunk is made, last, so they lie on the rock
     # the chunk ends up with and are there before anyone comes; every chunk, as for the den lairs, and the feature rolls
     # which chunks are a Skein's home.

@@ -56,6 +56,20 @@ public final class Breadcrumbs {
         return true;
     }
 
+    /**
+     * A crumb at (x, y, z) after the last, however near it lies and with no loop cut: a trail laid out from a plan (a
+     * den's door, 0.38.4), not walked. Past {@link #MAX} crumbs it thins as a walked trail does.
+     */
+    public void append(int x, int y, int z) {
+        add(x, y, z);
+        if (size > MAX) thin();
+    }
+
+    /** The trail becomes a copy of {@code o}. */
+    public void copyFrom(Breadcrumbs o) {
+        fromArray(o.toArray());
+    }
+
     /** The crumb nearest the end of the trail is gone (reached, or given up on). */
     public void pop() {
         if (size > 0) size--;

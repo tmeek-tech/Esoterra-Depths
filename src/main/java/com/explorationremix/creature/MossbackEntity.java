@@ -9,6 +9,7 @@ import com.explorationremix.combat.swing.Swordplay;
 import com.explorationremix.rune.effect.RuneFx;
 import com.explorationremix.creature.climb.ClimbMoveControl;
 import com.explorationremix.creature.climb.ClimbNavigation;
+import com.explorationremix.creature.climb.CaveRoute;
 import com.explorationremix.creature.climb.ClimbNodeEvaluator;
 import com.explorationremix.creature.body.LevelTerrain;
 import com.explorationremix.creature.body.MossbackBody;
@@ -86,12 +87,15 @@ import java.util.UUID;
  * hungry, and fights other Mossbacks that cross its patch.
  *
  * <p>Mossbacks live in families at the dens on the den gates' landings ({@link MossbackDen}). The guard never goes
- * far from its den: it roams and lies in wait round it and chases no further than a short leash. The roamers go out
- * on long forays, legs of a couple of dozen blocks leading away from the den, then wandering, dropping crumbs of the
- * way as they go ({@link Breadcrumbs}). On a foray a roamer takes any cave animal it sees; it carries the catch home
- * in its jaws along its crumbs, at a pace a walking player can follow, minding nobody unless it is hurt or someone
- * comes right up in front of it, and eats it at the den. One that catches nothing comes home after a while all the
- * same. Den-mates share their den as home, so they never fight each other; other families' lizards are rivals.
+ * far from its den: it roams and lies in wait round it and chases no further than a short leash. Each roamer has a
+ * hunting ground of its own out in the Upper Caves (0.38.4, {@link MossbackGrounds}; Taran: "give them each a hunting
+ * ground so they stay spread out"): it lives there, roaming and lying in wait by turns, mostly low down, and never
+ * chooses to walk into the Root Vaults. It takes any cave animal it sees and carries the catch home in its jaws, at a
+ * pace a walking player can follow, minding nobody unless it is hurt or someone comes right up in front of it; it eats
+ * it at the den, rests, and walks back out to its ground. It drops crumbs of the way as it goes ({@link Breadcrumbs})
+ * and goes home along them; one with no trail yet goes by its den's doors (the gate's ramp, and the den's link to the
+ * rifts). A roamer from before 0.38.4 with no ground goes out on forays instead, as they all did, and comes home after
+ * a while with a catch or without. Den-mates never fight each other; other families' lizards are rivals.
  *
  * <p>Lying still in the plants it can snap a Cave Bat out of a colony's stream flying past (0.25.7, Taran's card: "now
  * and then, from ambush"; the colony decides it, {@link BatColony}): its jaws shoot open and shut on the bat, and a
@@ -119,6 +123,32 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     static final double FORAY_OUT = 120.0;
     /** This near its den, the way home is a straight path to it rather than the crumbs. */
     static final double DIRECT_HOME = 32.0;
+    /**
+     * In its hunting ground it roams and lies in wait by turns: one stop in three is a wait in the plants, of 20 to 60
+     * seconds (0.38.4, the card's first pick); its walks there are this long.
+     */
+    static final float GROUND_WAITS = 1.0F / 3.0F;
+    static final int GROUND_WAIT_MIN = 400, GROUND_WAIT_MAX = 1200, GROUND_LEG_MIN = 8, GROUND_LEG_MAX = 22;
+    /** Heading home by a door of its den: once this near the door's line, it follows the line in. */
+    static final double DOOR_NEAR = 10.0;
+    /**
+     * Working out a way through the caves ({@link CaveRoute}): the boxes one Mossback looks at in a tick, and all of them
+     * together in a tick; the least spacing of the crumbs it walks by along a way worked out.
+     */
+    static final int ROUTE_NODES = 300, ROUTE_NODES_ALL = 900;
+    static final double ROUTE_SPACING = 8.0;
+    /**
+     * Ways home it works out on one walk home: where it cannot see all the way (chunks not loaded, the cave going on past
+     * where it may look), it walks as far towards home as it can see and works it out again from there, this many times
+     * in all; and how much nearer home that must bring it to be worth it (blocks).
+     */
+    static final int ROUTE_TRIES = 3;
+    static final double ROUTE_GAIN = 16.0;
+    private static long routeBudgetTick = Long.MIN_VALUE;
+    private static int routeBudgetLeft;
+    /** For /depths mossback grounds: ways worked out since the game started, found and not, and the boxes looked at. */
+    public static final java.util.concurrent.atomic.AtomicLong ROUTES_FOUND = new java.util.concurrent.atomic.AtomicLong(),
+            ROUTES_NONE = new java.util.concurrent.atomic.AtomicLong(), ROUTE_BOXES = new java.util.concurrent.atomic.AtomicLong();
     /** Within this of its den it counts as home: stuck {@link #HOME_NEAR_TICKS} on the way home, or eating its catch. */
     static final double HOME_NEAR = 8.0;
     static final int HOME_NEAR_TICKS = 300;
@@ -239,6 +269,36 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private final Breadcrumbs crumbs = new Breadcrumbs();
     private double legHeading;
     @Nullable private BlockPos chaseFrom;    // a roamer's leash runs from where its chase began
+    // its hunting ground (0.38.4, MossbackGrounds): which it is and where it lives (its middle, at its height); whether
+    // it has got there on this trip out; and the trails between the ground and the den: the way it is walking home,
+    // from where it set off, and the way it last came home, which it walks back out (its ground's end first)
+    private long ground;
+    @Nullable private BlockPos groundAt;
+    private boolean inGround;
+    private final Breadcrumbs homeTrail = new Breadcrumbs();
+    private final Breadcrumbs way = new Breadcrumbs();
+    @Nullable private BlockPos wayGoal;      // the crumb of its way out it walks to, and walks that missed it
+    private int wayFails;
+    private double travelBest = Double.MAX_VALUE;   // walking to its ground: the nearest it has got, and walks since
+    private int travelStall;
+    // its way out ended short of its ground (the caves from its den do not reach it): where, as it hunts round there;
+    // and where it stood when it was nearest its ground on this walk out
+    @Nullable private BlockPos strandAt, travelBestAt;
+    // set down in its ground before its den was made: its den is its gate's landing until it learns where the den is
+    private boolean denGuessed;
+    private long gate = -1;                  // its family's den gate (Terrain.denKey), worked out when first asked
+    // heading home by one of its den's doors: across the caves to the door's line first; which door it tries
+    private boolean approach;
+    private int doorTry;
+    // a way it is working out through the caves (CaveRoute, 0.38.4): home with no trail of its own, or out to its
+    // ground with no way out; which of the two; and whether it has worked one out on this walk home already. Not saved:
+    // after a reload it works it out again.
+    @Nullable private CaveRoute route;
+    private boolean routeOut;
+    private int routeTries;                  // ways home worked out on this walk home (one, or a few as far as it can see)
+    // whether it has looked to see that its cave is more than a sealed pocket (once each time it is loaded), and found
+    // it is one: it then leaves, unseen, and its den brings out another for its ground
+    private boolean roomChecked, sealed;
     // heading home: the leg's goal, when it began, and how the walk is going
     @Nullable private BlockPos legGoal;
     private int legStart, crumbFails, denFails, homeStall;
@@ -356,18 +416,102 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     @Nullable public BlockPos den() { return den; }
     /** A den's lizards all take the den as home, so den-mates are never rivals. */
     public void setDen(@Nullable BlockPos pos) {
-        if (pos == null && den != null) kinDen = den;      // its den is gone: its old family are still kin
+        if (pos == null && den != null) { kinDen = den; familyGate(); }   // its den is gone: its old family are still kin
         this.den = pos;
-        if (pos != null) this.home = pos;
+        denGuessed = false;
+        if (pos != null) { this.home = pos; gate = -1; }
         else leaveFamily();
     }
     /** No den any more: its patch becomes wherever it is now (so a newcomer at its old den is a rival). */
-    void becomeStray() { this.kinDen = den != null ? den : kinDen; this.den = null; this.home = blockPosition(); leaveFamily(); }
+    void becomeStray() {
+        familyGate();                                      // its old family are still kin
+        this.kinDen = den != null && !denGuessed ? den : kinDen;
+        this.den = null;
+        this.home = blockPosition();
+        leaveFamily();
+    }
 
     private void leaveFamily() {
         role = null;
         trip = AT_HOME;
         calledHome = false;
+        crumbs.clear();
+        denGuessed = false;
+        loseGround();
+    }
+
+    private void loseGround() {
+        ground = 0;
+        groundAt = null;
+        inGround = false;
+        way.clear();
+        homeTrail.clear();
+        approach = false;
+    }
+
+    /** Its hunting ground's id ({@link MossbackGrounds#id}), 0 for none (a guard, a stray, a roamer from before 0.38.4). */
+    public long ground() { return ground; }
+    /** Where it lives in its hunting ground (the ground's middle, at its height), or null. */
+    @Nullable public BlockPos groundAt() { return groundAt; }
+    /** Whether it has a hunting ground of its own to live in. */
+    public boolean hasGround() { return isRoamer() && groundAt != null; }
+
+    /** Set down in its ground before its den was made: its den is its gate's landing until it learns better. */
+    boolean denGuessed() { return den != null && denGuessed; }
+
+    /**
+     * Its family's den gate ({@code Terrain.denKey}) from its den (or the one it left), worked out once: kin know each
+     * other by it, and a lizard set down in its ground finds its den by it. -1 off any den gate.
+     */
+    long familyGate() {
+        BlockPos d = den != null ? den : kinDen;
+        if (gate == -1 && d != null) {
+            com.explorationremix.world.terrain.Plans.Gate g = MossbackDen.gateOf(level(), d);
+            gate = g != null ? com.explorationremix.world.terrain.Terrain.denKey(g) : -2;      // -2: worked out, none
+        }
+        return gate >= 0 ? gate : -1;
+    }
+
+    /** It knows where its den is now (it was set down in its ground before the den was made). */
+    void foundDen(BlockPos pos) {
+        den = pos;
+        home = pos;
+        denGuessed = false;
+        if (trip != OUT) crumbs.clear();                  // a trail from the landing it guessed at is no trail from the den
+    }
+
+    /**
+     * Its den gives it hunting ground {@code id} (0: none): it lives there from now on. One that is out goes there; one
+     * with a ground no longer its own forgets the way to it.
+     */
+    void learnGround(long id) {
+        if (id == ground && (id == 0) == (groundAt == null)) return;
+        BlockPos at = id == 0 ? null : MossbackDen.groundHome(id);
+        loseGround();
+        if (at == null) return;
+        ground = id;
+        groundAt = at;
+        inGround = inReachOfGround(position(), 0.0);
+        travelBest = Double.MAX_VALUE;
+        travelStall = 0;
+    }
+
+    /**
+     * Set down as the caves of its hunting ground are made (MossbackGroundsFeature): a roamer of its den gate's family
+     * living in ground {@code id} at {@code at}, out hunting there already. Its den is not made yet, or not known: it
+     * takes the gate's landing ({@code landing}, the den's two by two's low corner there) for its den until it checks in
+     * and learns where the den is.
+     */
+    public void settleInGround(BlockPos landing, long id, BlockPos at, long gateKey) {
+        den = landing;
+        home = landing;
+        denGuessed = true;
+        gate = gateKey;
+        role = DenRegistry.Role.ROAMER;
+        ground = id;
+        groundAt = at;
+        trip = OUT;
+        inGround = true;
         crumbs.clear();
     }
 
@@ -391,6 +535,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (r == DenRegistry.Role.GUARD) {
             calledHome = false;
             if (was != DenRegistry.Role.GUARD) { trip = AT_HOME; crumbs.clear(); }
+            if (ground != 0 || groundAt != null) loseGround();     // a guard has no ground: the den's patch is its
             return;
         }
         if (was != DenRegistry.Role.ROAMER) {
@@ -611,16 +756,33 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (den != null && tickCount % 100 == 0) MossbackDen.checkIn(this);
     }
 
-    /** A roamer's trip goes on: rest at home counts down; out on a foray it drops crumbs, and in time turns for home. */
+    /**
+     * A roamer's trip goes on: rest at home counts down; out from the den it drops crumbs (on a trail from the den),
+     * and a forayer in time turns for home, while one with a hunting ground stays out until it catches something. On
+     * its way home a roamer with a ground marks the way it walks, to walk back out by next time.
+     */
     private void tripTick() {
         if (!isRoamer()) return;
+        if (route != null) routeTick();
+        if (ground != 0 && tickCount % 20 == 0) {
+            if (!roomChecked) checkRoom();
+            if (sealed && level().getNearestPlayer(this, 48.0) == null) { discard(); return; }
+        }
+        boolean marks = tickCount % 10 == 0 && surface() != null && !isInWater();
+        if (trip != RETURN && !homeTrail.isEmpty()) homeTrail.clear();
         if (trip == AT_HOME) {
             if (restTicks > 0) restTicks--;
         } else if (trip == OUT) {
             forayTicks++;
-            if (tickCount % 10 == 0 && surface() != null && !isInWater()) crumbs.record(nodeX(), nodeY(), nodeZ());
-            // nothing caught all this while: home with empty jaws
-            if (forayTicks >= FORAY_TICKS) trip = RETURN;
+            if (marks && !crumbs.isEmpty()) crumbs.record(nodeX(), nodeY(), nodeZ());
+            if (groundAt != null) {
+                if (!inGround && tickCount % 20 == 0 && inReachOfGround(position(), 0.0)) { inGround = true; way.clear(); strandAt = null; }
+            } else if (forayTicks >= FORAY_TICKS) {
+                trip = RETURN;                     // nothing caught all this while: home with empty jaws
+            }
+        } else if (groundAt != null && marks && (state() == CARRY || state() == HOME)) {
+            if (homeTrail.isEmpty()) homeTrail.start(nodeX(), nodeY(), nodeZ());
+            else homeTrail.record(nodeX(), nodeY(), nodeZ());
         }
     }
 
@@ -635,6 +797,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         // a roamer on its way back goes on home after whatever stopped it; a guard far from its den goes straight back
         if (carrying() || (isRoamer() && trip == RETURN)) { toState(carrying() ? CARRY : HOME, 0); return; }
         if (isGuard() && !nearDen(2 * GUARD_RANGE + 8)) { toState(HOME, 0); return; }
+        // working out its way out to its ground: it stands and gets its bearings (a second or two)
+        if (route != null && routeOut) { getNavigation().stop(); return; }
         if (tickCount % 5 == 0 && spot(true)) return;
         PathNavigation nav = getNavigation();
         if (pauseTicks > 0) { pauseTicks--; return; }
@@ -642,11 +806,19 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             if (stateTicks > 40) {
                 if (isRoamer() && trip == AT_HOME && restTicks <= 0) startForay();
                 boolean out = onForay();
+                // in its hunting ground it roams and waits by turns; on its way out to it, it keeps going (unless it has
+                // long stopped getting nearer: then it hunts where it got to)
+                boolean hunting = out && groundAt != null && (inGround || travelStall >= 8);
+                boolean travelling = out && groundAt != null && !hunting;
                 // a leg is done: sometimes settle in the plants to wait (a guard often, a roamer out on a foray seldom
                 // and not for long), otherwise pause and pick the next leg
-                float waits = isGuard() ? 0.35F : out ? 0.1F : 0.25F;
+                float waits = isGuard() ? 0.35F : hunting ? GROUND_WAITS : travelling ? 0.0F : out ? 0.1F : 0.25F;
                 boolean keepOn = watch != null && watch.roam;          // watched on the move: no waits, short pauses
-                if (!keepOn && random.nextFloat() < waits && findWaitSpot()) { toState(WAIT, out ? 200 + random.nextInt(400) : 600 + random.nextInt(1200)); return; }
+                if (!keepOn && random.nextFloat() < waits && findWaitSpot()) {
+                    toState(WAIT, hunting ? GROUND_WAIT_MIN + random.nextInt(GROUND_WAIT_MAX - GROUND_WAIT_MIN + 1)
+                            : out ? 200 + random.nextInt(400) : 600 + random.nextInt(1200));
+                    return;
+                }
                 pauseTicks = keepOn ? 5 : out ? 10 + random.nextInt(25) : 20 + random.nextInt(50);
                 stateTicks = 0;
                 // a foray leg that got it nowhere (water or rock it cannot cross that way): the next one fans wider
@@ -665,7 +837,11 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
 
     private boolean onForay() { return isRoamer() && trip == OUT; }
 
-    /** Out from the den: a fresh trail of crumbs, starting at the den, and a way to set off. */
+    /**
+     * Out from the den: a fresh trail of crumbs, starting at the den, and a way to set off. One with a hunting ground
+     * walks out to it along the way it last came home (backwards), or with none yet by its den's door nearest the
+     * ground.
+     */
     private void startForay() {
         trip = OUT;
         forayTicks = 0;
@@ -674,6 +850,32 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (den != null) crumbs.start(den.getX(), den.getY(), den.getZ());
         else crumbs.clear();
         legHeading = random.nextDouble() * Math.PI * 2.0;
+        if (groundAt != null) {
+            inGround = inReachOfGround(position(), 0.0);
+            travelBest = Double.MAX_VALUE;
+            travelStall = 0;
+            strandAt = travelBestAt = null;
+            wayGoal = null;
+            wayFails = 0;
+            // no way out of its own: it works one out through the caves (by its den's door if there is none)
+            if (way.size() < 2 && den != null) startRoute(true);
+        }
+    }
+
+    /** Its way out, with none of its own: along its den's door whose far end lies nearest its ground, from the den. */
+    private void wayOutByDoor() {
+        way.clear();
+        int[] best = null;
+        double bd = Double.MAX_VALUE;
+        for (int[] d : MossbackDen.doors(level(), den)) {
+            int n = d.length / 3;
+            double dist = Math.hypot(d[3 * n - 3] - groundAt.getX(), d[3 * n - 1] - groundAt.getZ());
+            if (dist < bd) { bd = dist; best = d; }
+        }
+        if (best == null) return;
+        // only if the door gets it nearer its ground than the den itself lies
+        if (bd >= Math.hypot(den.getX() - groundAt.getX(), den.getZ() - groundAt.getZ())) return;
+        for (int k = best.length / 3 - 1; k >= 0; k--) way.append(best[3 * k], best[3 * k + 1], best[3 * k + 2]);
     }
 
     /**
@@ -684,6 +886,11 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private Vec3 roamTarget() {
         // a den's lizard down its gate's passage (after a chase): back up to the den first
         if (den != null && belowDen(blockPosition())) return new Vec3(den.getX() + 1.0, den.getY(), den.getZ() + 1.0);
+        if (onForay() && groundAt != null) {
+            // its walks out stopped getting it nearer: it hunts where it got to, round the spot it stopped at
+            if (!inGround && travelStall >= 8 && strandAt == null) strandAt = travelBestAt != null ? travelBestAt : blockPosition();
+            return inGround || travelStall >= 8 ? groundLeg() : wayOutLeg();
+        }
         if (onForay()) {
             Vec3 leg = forayTarget();
             return leg != null ? leg : spotNear(blockPosition(), 12, 4);
@@ -702,6 +909,99 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             if (v != null) return v;
         }
         return null;
+    }
+
+    /**
+     * Whether {@code p} lies within its hunting ground's reach across ({@link MossbackGrounds#RADIUS} round the middle,
+     * and {@code more} past that).
+     */
+    private boolean inReachOfGround(Vec3 p, double more) {
+        if (groundAt == null) return false;
+        double r = MossbackGrounds.RADIUS + more;
+        return Mth.square(p.x - (groundAt.getX() + 0.5)) + Mth.square(p.z - (groundAt.getZ() + 0.5)) <= r * r;
+    }
+
+    /**
+     * Where to walk next in its hunting ground: {@link #GROUND_LEG_MIN} to {@link #GROUND_LEG_MAX} blocks to a spot
+     * inside it, or one walk in five ({@link MossbackGrounds#STRAY_CHANCE}, Taran's card) up to
+     * {@link MossbackGrounds#STRAY_OUT} out past its edge; drawn up or down towards its height there, and never onto its
+     * den's own patch, which is the guard's. Out past where it may go (after a chase, say), its walks lead back in.
+     */
+    @Nullable
+    private Vec3 groundLeg() {
+        // short of its ground, where its den's caves do not reach it: round the spot its way out ended, half as far
+        boolean stranded = !inGround && strandAt != null;
+        BlockPos middle = stranded ? strandAt : groundAt;
+        double gx = middle.getX() + 0.5, gz = middle.getZ() + 0.5;
+        double reach = (stranded ? MossbackGrounds.RADIUS * 0.5 : MossbackGrounds.RADIUS)
+                + (random.nextFloat() < MossbackGrounds.STRAY_CHANCE ? MossbackGrounds.STRAY_OUT : 0.0);
+        double now = Math.hypot(getX() - gx, getZ() - gz);
+        int y0 = nodeY(), gy = middle.getY();
+        for (int i = 0; i < 16; i++) {
+            double a = random.nextDouble() * Math.PI * 2.0;
+            double len = GROUND_LEG_MIN + random.nextInt(GROUND_LEG_MAX - GROUND_LEG_MIN + 1);
+            double x = getX() + Math.cos(a) * len, z = getZ() + Math.sin(a) * len;
+            double d = Math.hypot(x - gx, z - gz);
+            if (d > reach && d > now - 4.0) continue;           // inside its reach, or at least back towards it
+            int dy = y0 > gy + MossbackGrounds.BAND ? -(3 + random.nextInt(6)) : y0 < gy - MossbackGrounds.BAND ? 3 + random.nextInt(6)
+                    : random.nextInt(9) - 4;
+            Vec3 v = walkableNear(BlockPos.containing(x, y0 + dy, z));
+            if (v == null || onDenPatch(v)) continue;
+            return v;
+        }
+        return now > reach ? legToward(middle) : spotNear(blockPosition(), 8, 4);
+    }
+
+    /** Whether {@code v} lies on its den's own patch (round the den as far as the guard roams, and a little more). */
+    private boolean onDenPatch(Vec3 v) {
+        return den != null && v.distanceToSqr(den.getX() + 1.0, den.getY(), den.getZ() + 1.0) < Mth.square(GUARD_RANGE + 6.0);
+    }
+
+    /**
+     * Walking out to its hunting ground: along its way out crumb by crumb (a crumb missed twice is skipped), then legs
+     * towards the ground's middle.
+     */
+    @Nullable
+    private Vec3 wayOutLeg() {
+        if (!way.isEmpty()) {
+            way.reached(nodeX(), nodeY(), nodeZ(), 3.0);
+            if (!way.isEmpty()) {
+                int i = way.size() - 1;
+                BlockPos c = new BlockPos(way.x(i), way.y(i), way.z(i));
+                if (c.equals(wayGoal) && ++wayFails > 2) {
+                    way.pop();
+                    wayGoal = null;
+                    wayFails = 0;
+                    return wayOutLeg();
+                }
+                if (!c.equals(wayGoal)) { wayGoal = c; wayFails = 0; }
+                return new Vec3(c.getX() + 1.0, c.getY(), c.getZ() + 1.0);
+            }
+        }
+        return legToward(groundAt);
+    }
+
+    /**
+     * A leg of {@link #LEG_MIN} to {@link #LEG_MAX} blocks towards {@code goal}, fanning out wider when the way straight
+     * on is rock, and wider still once its legs have stopped getting it nearer; drawn up or down towards its height.
+     */
+    @Nullable
+    private Vec3 legToward(BlockPos goal) {
+        double gx = goal.getX() + 0.5, gz = goal.getZ() + 0.5;
+        double d = Math.hypot(gx - getX(), gz - getZ());
+        if (d < travelBest - 2.0) { travelBest = d; travelStall = 0; travelBestAt = blockPosition(); }
+        else travelStall++;
+        double toward = Math.atan2(gz - getZ(), gx - getX());
+        int y0 = nodeY();
+        for (int i = 0; i < 12; i++) {
+            double spread = 60 + 20 * i + 50 * legFails + (travelStall >= 3 ? 120 : 0);
+            double a = spread < 360 ? toward + (random.nextDouble() - 0.5) * Math.toRadians(spread) : random.nextDouble() * Math.PI * 2.0;
+            double len = Math.min(d + 2.0, LEG_MIN + random.nextInt(LEG_MAX - LEG_MIN + 1));
+            int dy = Mth.clamp(goal.getY() - y0, -5, 5) + random.nextInt(7) - 3;
+            Vec3 v = walkableNear(BlockPos.containing(getX() + Math.cos(a) * len, y0 + dy, getZ() + Math.sin(a) * len));
+            if (v != null) return v;
+        }
+        return spotNear(blockPosition(), 12, 4);
     }
 
     /**
@@ -729,9 +1029,28 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private Vec3 walkableNear(BlockPos c) {
         if (!loadedAround(c)) return null;
         BlockPos n = nearestWalkable(c, 6);
-        if (n == null || !level().isLoaded(n) || isRefuge(n) || belowDen(n)) return null;
+        if (n == null || !level().isLoaded(n) || isRefuge(n) || belowDen(n) || shunned(n)) return null;
         return new Vec3(n.getX() + 1.0, n.getY(), n.getZ() + 1.0);
     }
+
+    /**
+     * The Root Vaults, the root warrens just under the ground (0.38.4, Taran: "have almost none in the rootvaults"): it
+     * never chooses to walk or wait there, though a chase or the way home may take it through. One that finds itself
+     * in them anyway (after a chase) may choose any way out.
+     */
+    private boolean shunned(BlockPos p) {
+        return isRootVault(p) && !isRootVault(blockPosition());
+    }
+
+    static boolean isRootVault(net.minecraft.world.level.LevelReader level, BlockPos p) {
+        var b = level.getBiome(p);
+        return b.is(ROOTVAULTS) || b.is(FROZEN_ROOTVAULTS);
+    }
+
+    private boolean isRootVault(BlockPos p) { return isRootVault(level(), p); }
+
+    public static final ResourceKey<Biome> ROOTVAULTS = ResourceKey.create(Registries.BIOME, com.explorationremix.world.gen.DeepBiomes.ROOTVAULTS),
+            FROZEN_ROOTVAULTS = ResourceKey.create(Registries.BIOME, com.explorationremix.world.gen.DeepBiomes.FROZEN_ROOTVAULTS);
 
     /**
      * Under its den's floor: down the gate's passage, or the Blue Reaches beyond it. A den's lizards hunt the Upper
@@ -773,9 +1092,11 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             BlockPos c = me.offset(random.nextInt(21) - 10, random.nextInt(9) - 4, random.nextInt(21) - 10);
             if (!loadedAround(c)) continue;
             BlockPos n = nearestWalkable(c, 3);
-            if (n == null || isRefuge(n) || belowDen(n)) continue;
+            if (n == null || isRefuge(n) || belowDen(n) || shunned(n)) continue;
             // at home it waits by its den: never further out than a guard roams
             if (den != null && !onForay() && n.distSqr(den) > (double) GUARD_RANGE * GUARD_RANGE) continue;
+            // out in its hunting ground it leaves its den's own patch to the guard
+            if (onForay() && groundAt != null && onDenPatch(new Vec3(n.getX() + 1.0, n.getY(), n.getZ() + 1.0))) continue;
             int score = plantsAround(n);
             if (score > bestScore) { bestScore = score; best = n; }
         }
@@ -930,8 +1251,10 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (player != null) return player;
         long now = level().getGameTime();
         if (now >= ignoreRivalsUntil && home != null) {
+            // its patch: round its den, or out in its hunting ground the ground's middle
+            BlockPos patch = onForay() && groundAt != null ? groundAt : home;
             for (MossbackEntity m : level().getEntitiesOfClass(MossbackEntity.class, getBoundingBox().inflate(12), m -> m != this && m.isAlive())) {
-                if (m.home != null && !m.home.equals(home) && !denMate(m) && m.blockPosition().distSqr(home) < (double) TERRITORY * TERRITORY && canSee(m)) return m;
+                if (m.home != null && !m.home.equals(home) && !denMate(m) && m.blockPosition().distSqr(patch) < (double) TERRITORY * TERRITORY && canSee(m)) return m;
             }
         }
         // out on a foray a roamer takes any cave animal it sees, hungry or not: it is hunting for the den
@@ -1360,7 +1683,21 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         setCarried("");
         // its guard died while it ate: it takes the guard's place now, rather than after another foray
         if (nearDen(HOME_NEAR) && calledHome) MossbackDen.arrivedHome(this);
-        if (isRoamer()) restAtHome(400 + random.nextInt(800));
+        if (!isRoamer()) return;
+        // one with a hunting ground that ate out in the caves (it lost its way home) goes back to hunting there
+        if (groundAt != null && !nearDen(DIRECT_HOME)) backToGround();
+        else restAtHome(400 + random.nextInt(800));
+    }
+
+    /** Out in the caves away from home, it goes back to its hunting ground (no trail from the den any more). */
+    private void backToGround() {
+        trip = OUT;
+        forayTicks = 0;
+        crumbs.clear();
+        inGround = inReachOfGround(position(), MossbackGrounds.STRAY_OUT);
+        travelBest = Double.MAX_VALUE;
+        travelStall = 0;
+        strandAt = travelBestAt = null;
     }
 
     private void restAtHome(int ticks) {
@@ -1379,6 +1716,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         setCarried("");
         if (isRoamer() && trip == RETURN && !calledHome) {
             if (atDen) restAtHome(200 + random.nextInt(400));
+            else if (groundAt != null) backToGround();
             else trip = OUT;
         }
     }
@@ -1387,8 +1725,10 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
 
     /**
      * Back to the den, with a catch or without: along its crumbs in reverse, a path to each in turn, skipping one it
-     * cannot reach; within {@link #DIRECT_HOME} of the den, straight to it. With no crumbs (or none that work) it
-     * makes greedy legs towards the den, going round sideways when those stop getting it nearer.
+     * cannot reach; within {@link #DIRECT_HOME} of the den, straight to it. With no crumbs (a roamer set down in its
+     * hunting ground, which has never walked from the den) it goes by one of the den's doors: greedy legs across the
+     * caves to the door's line, going round sideways when those stop getting it nearer, then along the line in. With
+     * none of that, greedy legs towards the den itself.
      */
     private void headHome(boolean withCatch) {
         if (withCatch && !carrying()) { toState(HOME, 0); return; }        // nothing in its jaws after all
@@ -1402,10 +1742,38 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         Vec3 goal = new Vec3(den.getX() + 1.0, den.getY(), den.getZ() + 1.0);
         Vec3 at = position();
         if (Mth.square(at.x - goal.x) + Mth.square(at.z - goal.z) < 2.5 * 2.5 && Math.abs(at.y - goal.y) < 2.0) { arriveHome(); return; }
-        // past any crumb it now stands near (and every later one: the trail behind it)
-        if (crumbs.reached(nodeX(), nodeY(), nodeZ(), 3.0)) { crumbFails = 0; denFails = 0; legGoal = null; homeLost = 0; lostBest = Double.MAX_VALUE; }
         double toDen = at.distanceTo(goal);
-        if (toDen < lostBest - 4.0) { lostBest = toDen; homeLost = 0; }
+        // no trail from the den to follow, and far from it: it works out a way home through the caves, standing still
+        // to get its bearings a second or two; if there is none it can find, by one of the den's doors
+        if (crumbs.size() <= 1 && !approach && toDen > DIRECT_HOME) {
+            if (route == null && routeTries < ROUTE_TRIES) startRoute(false);
+            if (route != null && !routeOut) { getNavigation().stop(); return; }
+            if (crumbs.size() <= 1) doorHome();
+        }
+        // past any crumb it now stands near (and every later one: the trail behind it)
+        if (crumbs.reached(nodeX(), nodeY(), nodeZ(), 3.0)) {
+            crumbFails = 0; denFails = 0; legGoal = null; homeLost = 0; lostBest = Double.MAX_VALUE;
+            if (approach) { approach = false; homeBest = Double.MAX_VALUE; homeStall = 0; }
+        }
+        // by a door: across the caves to the nearest point of the door's line first
+        Vec3 doorAt = null;
+        if (approach) {
+            if (crumbs.size() <= 1) approach = false;
+            else {
+                BlockPos c = lastCrumb();
+                doorAt = new Vec3(c.getX() + 1.0, c.getY(), c.getZ() + 1.0);
+                if (at.distanceTo(doorAt) < DOOR_NEAR) {
+                    approach = false;
+                    doorAt = null;
+                    lostBest = Double.MAX_VALUE;
+                    homeLost = 0;
+                    homeBest = Double.MAX_VALUE;
+                    homeStall = 0;
+                }
+            }
+        }
+        double toGoal = doorAt != null ? at.distanceTo(doorAt) : toDen;
+        if (toGoal < lostBest - 4.0) { lostBest = toGoal; homeLost = 0; }
         PathNavigation nav = getNavigation();
         // stuck a while close to home (a ledge it cannot get down from, say), with no way on: near enough
         Path way = nav.getPath();
@@ -1424,7 +1792,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         }
         legStart = stateTicks;
         // the first crumb is the den itself: once only that is left, the greedy legs below take over
-        BlockPos target = toDen < DIRECT_HOME && denFails < 3 ? den : crumbs.size() > 1 ? lastCrumb() : null;
+        BlockPos target = toDen < DIRECT_HOME && denFails < 3 ? den : doorAt == null && crumbs.size() > 1 ? lastCrumb() : null;
         if (target != null) {
             legGoal = target;
             Path p = nav.createPath(target.offset(1, 0, 1), 1);
@@ -1432,16 +1800,144 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             return;
         }
         legGoal = null;
-        if (toDen < homeBest - 2.0) { homeBest = toDen; homeStall = 0; }
+        Vec3 aim = doorAt != null ? doorAt : goal;
+        if (toGoal < homeBest - 2.0) { homeBest = toGoal; homeStall = 0; }
         else homeStall++;
-        Vec3 to = goal;
+        Vec3 to = aim;
         if (homeStall >= 2) {
-            Vec3 side = sideLeg(goal);
+            Vec3 side = sideLeg(aim);
             if (side != null) to = side;
             homeStall = 0;
             denFails = 0;
         }
         nav.moveTo(to.x, to.y, to.z, speed);
+    }
+
+    /**
+     * Whether the cave it stands in is more than a pocket ({@link MossbackGrounds#ROOMY}): a roamer set down as the caves
+     * were made can find the cave sealed round it by what grew there after (the rig found one, 0.38.4). Sealed in, it
+     * can never hunt nor go home: it leaves, when no one is near to see it go, and its den brings out another.
+     */
+    private void checkRoom() {
+        roomChecked = true;
+        CaveRoute.Goal nowhere = new CaveRoute.Goal() {
+            @Override public boolean reached(int x, int y, int z) { return false; }
+            @Override public double estimate(int x, int y, int z) { return 0.0; }
+        };
+        int x = nodeX(), y = nodeY(), z = nodeZ();
+        CaveRoute r = new CaveRoute(ClimbNodeEvaluator.routeCells(level()), x, y, z, nowhere, x - 48, y - 48, z - 48, x + 48, y + 48, z + 48,
+                MossbackGrounds.ROOMY);
+        r.step(MossbackGrounds.ROOMY + 1);
+        sealed = r.cutOff();
+    }
+
+    /**
+     * Sets to work out a way through the caves from where it stands ({@link CaveRoute}): home to its den, or out into its
+     * hunting ground (within three quarters of its reach of the middle, and its height band). A little of it each tick
+     * ({@link #routeTick}).
+     */
+    private void startRoute(boolean out) {
+        if (out ? groundAt == null : den == null) return;
+        CaveRoute.Cells cells = ClimbNodeEvaluator.routeCells(level());
+        int floor = level().getMinBuildHeight();
+        route = out ? CaveRoute.toward(cells, nodeX(), nodeY(), nodeZ(), groundAt.getX(), groundAt.getY(), groundAt.getZ(),
+                MossbackGrounds.RADIUS * 0.75, MossbackGrounds.BAND, floor)
+                : CaveRoute.toward(cells, nodeX(), nodeY(), nodeZ(), den.getX(), den.getY(), den.getZ(), 2.5, 2, floor);
+        routeOut = out;
+        if (!out) routeTries++;
+    }
+
+    /**
+     * A little more of the way it is working out, its share of {@link #ROUTE_NODES_ALL} this tick. Found, the way home
+     * becomes its trail from the den (crumbs at least {@link #ROUTE_SPACING} apart), the way out its way out; none found,
+     * it goes by its den's door as before.
+     */
+    private void routeTick() {
+        long now = level().getGameTime();
+        if (now != routeBudgetTick) { routeBudgetTick = now; routeBudgetLeft = ROUTE_NODES_ALL; }
+        int n = Math.min(ROUTE_NODES, routeBudgetLeft);
+        if (n <= 0) return;
+        routeBudgetLeft -= n;
+        int before = route.expanded();
+        CaveRoute.Status s = route.step(n);
+        ROUTE_BOXES.addAndGet(route.expanded() - before);
+        if (s == CaveRoute.Status.RUNNING) return;
+        CaveRoute r = route;
+        boolean out = routeOut;
+        route = null;
+        (s == CaveRoute.Status.FOUND ? ROUTES_FOUND : ROUTES_NONE).incrementAndGet();
+        BlockPos goal = out ? groundAt : den;
+        if (goal == null || (out ? trip != OUT : trip != RETURN)) return;
+        // the way runs from the goal's end back to where it stood; with none found, as far towards the goal as it can
+        // see, if that brings it a good deal nearer (and the goal is not cut off from its cave altogether)
+        int[] path = r.path();
+        if (s != CaveRoute.Status.FOUND && !r.cutOff()) {
+            double[] near = r.nearest();
+            double here = out ? Math.hypot(getX() - goalX(goal), getZ() - goalZ(goal)) : position().distanceTo(Vec3.atLowerCornerOf(goal));
+            double there = out ? Math.hypot(near[0] + 1.0 - goalX(goal), near[2] + 1.0 - goalZ(goal))
+                    : new Vec3(near[0], near[1], near[2]).distanceTo(Vec3.atLowerCornerOf(goal));
+            if (there < here - ROUTE_GAIN) path = r.partialPath();
+        }
+        int[] pts = path.length >= 6 ? CaveRoute.points(path, ROUTE_SPACING, Breadcrumbs.MAX - 1) : null;
+        if (out) {
+            if (pts == null) { if (den != null) wayOutByDoor(); return; }
+            way.clear();                                    // its ground's end first, as a way walked home is kept
+            for (int i = 0; i < pts.length; i += 3) way.append(pts[i], pts[i + 1], pts[i + 2]);
+            wayGoal = null;
+            wayFails = 0;
+            return;
+        }
+        if (r.cutOff()) {
+            // its cave does not meet its den's: it cannot go home from here, and eats its catch where it is
+            routeTries = ROUTE_TRIES;
+            if (state() == CARRY || state() == HOME) lostOnWayHome();
+            return;
+        }
+        if (pts == null) { routeTries = ROUTE_TRIES; return; }     // nothing nearer it can see: by its den's door
+        crumbs.start(den.getX(), den.getY(), den.getZ());        // the den first, as a trail walked out is kept
+        for (int i = 0; i < pts.length; i += 3) crumbs.append(pts[i], pts[i + 1], pts[i + 2]);
+        approach = false;
+        legGoal = null;
+        crumbFails = denFails = homeStall = 0;
+        homeBest = Double.MAX_VALUE;
+        homeLost = 0;
+        lostBest = Double.MAX_VALUE;
+    }
+
+    private static double goalX(BlockPos g) { return g.getX() + 0.5; }
+    private static double goalZ(BlockPos g) { return g.getZ() + 0.5; }
+
+    /**
+     * With no trail of its own from the den, it goes home by one of the den's doors ({@link MossbackDen#doors}: its
+     * gate's ramp, its link to the rifts): its trail becomes the door's line from the den out to the point of it nearest
+     * where it stands, which it makes for across the caves first. The nearest door first; after losing its way by one,
+     * the next. None where the den itself lies nearer than any door.
+     */
+    private void doorHome() {
+        List<int[]> doors = MossbackDen.doors(level(), den);
+        if (doors.isEmpty()) return;
+        int n = doors.size();
+        double[] near = new double[n];
+        int[] at = new int[n];
+        Integer[] order = new Integer[n];
+        for (int d = 0; d < n; d++) {
+            int[] l = doors.get(d);
+            near[d] = Double.MAX_VALUE;
+            for (int k = 0; k < l.length / 3; k++) {
+                double dist = position().distanceTo(new Vec3(l[3 * k] + 1.0, l[3 * k + 1], l[3 * k + 2] + 1.0));
+                if (dist < near[d]) { near[d] = dist; at[d] = k; }
+            }
+            order[d] = d;
+        }
+        java.util.Arrays.sort(order, java.util.Comparator.comparingDouble(d -> near[d]));
+        int pick = order[Math.floorMod(doorTry, n)];
+        if (near[pick] >= position().distanceTo(new Vec3(den.getX() + 1.0, den.getY(), den.getZ() + 1.0))) return;
+        int[] l = doors.get(pick);
+        crumbs.start(den.getX(), den.getY(), den.getZ());
+        for (int k = 0; k <= at[pick]; k++) crumbs.append(l[3 * k], l[3 * k + 1], l[3 * k + 2]);
+        approach = true;
+        homeBest = Double.MAX_VALUE;
+        homeStall = 0;
     }
 
     private BlockPos lastCrumb() {
@@ -1463,6 +1959,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     }
 
     private void resetHoming() {
+        routeTries = 0;
         legGoal = null;
         legStart = -10;
         crumbFails = denFails = homeStall = 0;
@@ -1473,22 +1970,38 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
 
     /**
      * {@link #LOST_TICKS} on the way home without getting anywhere: it has lost the way. It eats what it carries where
-     * it stands and leaves its family to roam on alone, and the den brings out another in its place a day later.
+     * it stands. A roamer with a hunting ground then goes back to hunting there, and tries another of its den's doors
+     * next time; any other leaves its family to roam on alone, and the den brings out another in its place a day later.
      */
     private void lostOnWayHome() {
         getNavigation().stop();
         boolean meal = carrying();
+        approach = false;
+        if (hasGround()) {
+            doorTry++;
+            calledHome = false;                    // called home, it tries again at its next check-in
+            if (meal) { toState(EAT, MEAL_TICKS); return; }        // the meal over, back to its ground (finishMeal)
+            backToGround();
+            toState(ROAM, 0);
+            return;
+        }
         MossbackDen.lizardStrayed(this);
         becomeStray();
         if (meal) toState(EAT, MEAL_TICKS);
         else toState(ROAM, 0);
     }
 
-    /** At the den: a catch is eaten there; a roamer rests; one called home may find it is the guard now. */
+    /**
+     * At the den: a catch is eaten there; a roamer rests; one called home may find it is the guard now. A roamer with a
+     * hunting ground keeps the way it walked home, to walk back out by.
+     */
     private void arriveHome() {
         getNavigation().stop();
         MossbackDen.arrivedHome(this);
         crumbs.clear();
+        approach = false;
+        if (groundAt != null && homeTrail.size() >= 2) way.copyFrom(homeTrail);
+        homeTrail.clear();
         if (carrying()) { toState(EAT, MEAL_TICKS); return; }
         if (isRoamer()) restAtHome(200 + random.nextInt(400));
         toState(ROAM, 0);
@@ -1560,7 +2073,10 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private boolean denMate(Entity e) {
         if (!(e instanceof MossbackEntity m)) return false;
         BlockPos mine = den != null ? den : kinDen, theirs = m.den != null ? m.den : m.kinDen;
-        return mine != null && mine.equals(theirs);
+        if (mine != null && mine.equals(theirs)) return true;
+        // the same den gate's family (a roamer set down in its ground knows its den only by its gate at first)
+        long a = familyGate();
+        return a >= 0 && a == m.familyGate();
     }
 
     @Override
@@ -1640,6 +2156,19 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         tag.putInt("Rest", restTicks);
         tag.putBoolean("CalledHome", calledHome);
         if (!crumbs.isEmpty()) tag.putIntArray("Crumbs", crumbs.toArray());
+        // its hunting ground and the ways between it and the den (0.38.4)
+        if (ground != 0 && groundAt != null) {
+            tag.putLong("Ground", ground);
+            tag.put("GroundAt", NbtUtils.writeBlockPos(groundAt));
+            tag.putBoolean("InGround", inGround);
+            if (strandAt != null) tag.put("StrandAt", NbtUtils.writeBlockPos(strandAt));
+        }
+        if (denGuessed) tag.putBoolean("DenGuessed", true);
+        if (gate >= 0) tag.putLong("Gate", gate);
+        if (!way.isEmpty()) tag.putIntArray("Way", way.toArray());
+        if (!homeTrail.isEmpty()) tag.putIntArray("HomeTrail", homeTrail.toArray());
+        if (approach) tag.putBoolean("Approach", true);
+        if (doorTry != 0) tag.putInt("DoorTry", doorTry);
     }
 
     @Override
@@ -1661,6 +2190,17 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         restTicks = tag.getInt("Rest");
         calledHome = tag.getBoolean("CalledHome");
         crumbs.fromArray(tag.getIntArray("Crumbs"));
+        ground = tag.getLong("Ground");
+        groundAt = ground != 0 && tag.contains("GroundAt") ? NbtUtils.readBlockPos(tag.getCompound("GroundAt")) : null;
+        if (groundAt == null) ground = 0;
+        inGround = tag.getBoolean("InGround");
+        strandAt = groundAt != null && tag.contains("StrandAt") ? NbtUtils.readBlockPos(tag.getCompound("StrandAt")) : null;
+        denGuessed = tag.getBoolean("DenGuessed");
+        gate = tag.contains("Gate") ? tag.getLong("Gate") : -1;
+        way.fromArray(tag.getIntArray("Way"));
+        homeTrail.fromArray(tag.getIntArray("HomeTrail"));
+        approach = tag.getBoolean("Approach");
+        doorTry = tag.getInt("DoorTry");
     }
 
     /** For /depths mossback: what it is doing. */
@@ -1700,11 +2240,19 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         if (role == DenRegistry.Role.GUARD) return " (guard)";
         int far = (int) Math.round(Math.sqrt(position().distanceToSqr(den.getX() + 1.0, den.getY(), den.getZ() + 1.0)));
         String where = switch (trip) {
-            case OUT -> "out " + forayTicks / 20 + "s of " + FORAY_TICKS / 20 + "s";
-            case RETURN -> calledHome ? "called home" : "heading home";
+            case OUT -> groundAt == null ? "out " + forayTicks / 20 + "s of " + FORAY_TICKS / 20 + "s"
+                    : inGround ? "hunting in its ground" : travelStall >= 8 ? "hunting where it got to on its way out"
+                    : route != null && routeOut ? "working out its way out to its ground (" + route.expanded() + " looked at)"
+                    : "walking out to its ground (" + way.size() + " crumbs of its way left)";
+            case RETURN -> (calledHome ? "called home" : "heading home") + (route != null && !routeOut ? ", working out its way ("
+                    + route.expanded() + " looked at)" : approach ? " by a door of its den" : "");
             default -> restTicks > 0 ? "resting " + restTicks / 20 + "s more" : "about to go out";
         };
-        return " (roamer, " + where + ", " + far + " blocks from it, " + crumbs.size() + " crumbs)";
+        String g = groundAt == null ? "" : String.format(java.util.Locale.ROOT, ", its ground's middle %d %d %d (%.0f blocks off across, %d up or down)",
+                groundAt.getX(), groundAt.getY(), groundAt.getZ(), Math.hypot(getX() - groundAt.getX() - 0.5, getZ() - groundAt.getZ() - 0.5),
+                nodeY() - groundAt.getY());
+        return " (roamer, " + where + ", " + far + " blocks from " + (denGuessed ? "its gate's landing, its den not known yet" : "it") + g
+                + ", " + crumbs.size() + " crumbs, " + way.size() + " on its way out)";
     }
 
     public void forceState(byte s, int length) {

@@ -2075,6 +2075,33 @@ public final class UpperShapes {
         return new double[]{l.px[i] + u * tx, l.floorAt(at), l.pz[i] + u * tz, Math.toDegrees(Math.atan2(-tx, tz)), l.len, best.x(), best.z()};
     }
 
+    /**
+     * The way along the link to the rifts of the den whose middle is (x, z) (its gate's upper landing), from the den out
+     * to where the link meets its rift: points on its floor (where one stands) about {@code step} blocks apart, x, y, z
+     * of each in turn. A Mossback with no trail of its own between its den and where it is goes home by it (0.38.4).
+     * Null where that den has no link, or the rifts are off.
+     */
+    public int[] denLinkWay(double x, double z, double step) {
+        if (dens == null || !rifts) return null;
+        for (Den d : dens.near(x, z, 0.5)) {
+            DenLink l = denLink(d);
+            if (l == null) return null;
+            int n = Math.max(2, (int) Math.ceil(l.len / step) + 1);
+            int[] out = new int[3 * n];
+            for (int k = 0; k < n; k++) {
+                double at = l.len * k / (n - 1);
+                int i = 0;
+                while (i + 2 < l.ps.length && at > l.ps[i + 1]) i++;
+                double u = clamp((at - l.ps[i]) / Math.max(1e-9, l.ps[i + 1] - l.ps[i]), 0, 1);
+                out[3 * k] = (int) Math.floor(l.px[i] + u * (l.px[i + 1] - l.px[i]));
+                out[3 * k + 1] = l.floorAt(at);
+                out[3 * k + 2] = (int) Math.floor(l.pz[i] + u * (l.pz[i + 1] - l.pz[i]));
+            }
+            return out;
+        }
+        return null;
+    }
+
     /** The den links whose reach can take in the tile of (x, z). */
     private DenLink[] linksOver(int x, int z) {
         int tx = Math.floorDiv(x, LINK_TILE), tz = Math.floorDiv(z, LINK_TILE);
