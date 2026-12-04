@@ -25,6 +25,7 @@ class MossbackDebugRun {
             int[] bounds = new int[6];
             int seg = 0, segT = 0, tick = 0;
             boolean told = false;
+            boolean[] swung = new boolean[4];
             while (seg < s.script().size()) {
                 if (!s.script().get(seg).tick(s.driver(), segT++)) { seg++; segT = 0; }
                 s.driver().drive(drive);
@@ -33,6 +34,12 @@ class MossbackDebugRun {
                 body.tick(rock, drive);
                 tick++;
                 pose.compute(body, 0.0, in, 0, 0, 0, null, 0);
+                // each step as it begins (which foot, when, how low the body lies)
+                for (int k = 0; k < 4; k++) {
+                    MossbackBody.Foot f = body.feet[k];
+                    if (f.swinging && !swung[k]) System.out.printf("%s tick %d: foot %d steps (crouch %.2f, rear %.2f)%n", s.name(), tick, k, drive.crouch, drive.rear);
+                    swung[k] = f.swinging;
+                }
                 StringBuilder bad = new StringBuilder();
                 for (int i = 0; i < body.joints; i++) {
                     Vector3d p = body.jointNow(i);

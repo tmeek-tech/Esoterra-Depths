@@ -18,6 +18,8 @@ class ClipDriver {
     /** Off its floor at a step: climbing a riser, or coming down off one (MossbackBody.Drive#step). */
     boolean step;
     double rear;
+    /** How far it has crouched (0 to 1, as MossbackEntity's client eases it). */
+    double crouch;
     MossbackBody.Mode mode = MossbackBody.Mode.GROUND;
     static final double HW = 0.7, HH = 0.45;
 
@@ -118,6 +120,7 @@ class ClipDriver {
         d.lead.set(heading);
         d.mode = mode;
         d.rear = rear;
+        d.crouch = crouch;
         d.hurry = hurry;
         d.step = step;
     }

@@ -33,7 +33,8 @@ import java.util.Locale;
  * <ul>
  *     <li>{@code /depths mossback spawn [moss|frost]}: one on the floor where you look (no den)</li>
  *     <li>{@code /depths mossback list [radius]}: the Mossbacks round you and what each is doing</li>
- *     <li>{@code /depths mossback state <name> [ticks]}: sets the nearest one's state (roam, wait, chase, search...)</li>
+ *     <li>{@code /depths mossback state <name> [ticks]}: sets the nearest one's state (roam, wait, chase, search...); wait
+ *     has it lie in wait where it stands, crouched</li>
  *     <li>{@code /depths mossback put floor|wall|ceiling}: sets the nearest one on the nearest floor, wall or ceiling
  *     within 10 blocks (heading up a wall) and freezes it there (for pictures)</li>
  *     <li>{@code /depths view mossback [n]}: puts you a few blocks from the nearest one, looking at it (for the shot
@@ -279,7 +280,9 @@ public final class MossbackCommands {
         if (s == MossbackEntity.CHASE || s == MossbackEntity.ALERT || s == MossbackEntity.SEARCH) {
             if (c.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity me) m.setTarget(me);
         }
-        m.forceState((byte) s, ticks);
+        // wait: it lies in wait where it stands, settled and crouched (as in its plants), rather than setting out for some
+        if (s == MossbackEntity.WAIT) m.lieInWait(ticks);
+        else m.forceState((byte) s, ticks);
         say(c, "Now: " + m.describe());
         return 1;
     }

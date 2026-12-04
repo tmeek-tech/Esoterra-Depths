@@ -256,6 +256,91 @@ class MossbackBodyTest {
     }
 
     @Test
+    void crouchedItLiesOnItsBellyWithItsFeetOutAndSpringsUpAgain() {
+        // lying in wait (0.37.4) it sinks until its belly is just off the rock, its back a little over half as high as
+        // it stands, its feet stepped out wider one at a time and then still; sprung, it stands as it did
+        BlockWorld world = new BlockWorld().fill(-8, -1, -8, 8, -1, 8);
+        TerrainPatch rock = new TerrainPatch();
+        MossbackBody.Drive drive = new MossbackBody.Drive();
+        int[] bounds = new int[6];
+        MossbackBody body = standing(world, rock, drive, bounds);
+        for (int t = 0; t < 30; t++) tick(body, world, rock, drive, bounds);
+        MossbackPose pose = new MossbackPose(rig);
+        double[] stood = heights(body, pose);
+        double[] stoodOut = new double[4];
+        for (int k = 0; k < 4; k++) stoodOut[k] = Math.abs(body.feet[k].at.x - drive.x);
+        int[] steps = new int[4];
+        boolean[] swung = new boolean[4];
+        int lastStep = 0;
+        for (int t = 0; t < 100; t++) {
+            drive.crouch = Math.min(1.0, drive.crouch + 0.05);
+            tick(body, world, rock, drive, bounds);
+            for (int k = 0; k < 4; k++) {
+                boolean sw = body.feet[k].swinging();
+                if (sw && !swung[k]) { steps[k]++; lastStep = t; }
+                swung[k] = sw;
+            }
+        }
+        double[] low = heights(body, pose);
+        System.out.printf("crouch: back %.3f to %.3f (%.0f%%), belly %.3f to %.3f, head's hinge %.3f, last foot step %d ticks in%n", stood[0], low[0],
+                100.0 * low[0] / stood[0], stood[1], low[1], body.jointNow(MossbackSpec.HEAD).y, lastStep);
+        assertTrue(low[1] > -0.005 && low[1] < 0.07, "its belly lies " + low[1] + " over the rock (standing " + stood[1] + ")");
+        assertTrue(low[0] < stood[0] * 0.62 && low[0] > stood[0] * 0.45, "its back is " + low[0] + " high crouched, " + stood[0] + " standing");
+        double head = body.jointNow(MossbackSpec.HEAD).y;
+        assertTrue(head > 0.25 && head < 0.4, "the hinge of its head is " + head + " high");
+        assertEquals(rig.spec.low[MossbackSpec.MIDDLE], body.jointNow(MossbackSpec.MIDDLE).y, 0.01, "its middle");
+        for (int k = 0; k < 4; k++) {
+            assertEquals(1, steps[k], "foot " + k + " stepped " + steps[k] + " times as it settled");
+            assertTrue(Math.abs(body.feet[k].at.x - drive.x) > stoodOut[k] + 0.08, "foot " + k + " was not set out wider");
+            assertTrue(body.feet[k].planted && !body.feet[k].swinging(), "foot " + k + " is not down");
+        }
+        assertTrue(lastStep < 70, "its feet still shuffled " + lastStep + " ticks in");
+        for (int t = 0; t < 30; t++) {
+            drive.crouch = Math.max(0.0, drive.crouch - 0.34);
+            tick(body, world, rock, drive, bounds);
+        }
+        double[] up = heights(body, pose);
+        assertEquals(stood[0], up[0], 0.01, "its back once up again");
+        assertEquals(stood[1], up[1], 0.01, "its belly once up again");
+    }
+
+    @Test
+    void oneFirstSeenLyingInWaitIsAlreadyDown() {
+        // a player coming near one already crouched sees it lying low, its feet out, not sinking in front of them
+        BlockWorld world = new BlockWorld().fill(-8, -1, -8, 8, -1, 8);
+        TerrainPatch rock = new TerrainPatch();
+        MossbackBody.Drive drive = new MossbackBody.Drive();
+        int[] bounds = new int[6];
+        drive.x = 0.5; drive.y = 0.45; drive.z = 0.5;
+        drive.crouch = 1.0;
+        MossbackBody body = new MossbackBody(rig.spec);
+        tick(body, world, rock, drive, bounds);
+        assertEquals(rig.spec.low[MossbackSpec.MIDDLE], body.jointNow(MossbackSpec.MIDDLE).y, 0.01, "its middle");
+        assertEquals(1.0, body.low(0.0), 1.0E-9);
+        for (int k = 0; k < 4; k++) {
+            MossbackSpec.Leg l = rig.spec.legs[k];
+            assertEquals(l.stance + MossbackSpec.CROUCH_STANCE, Math.abs(body.feet[k].at.x - drive.x), 0.03, "foot " + k + " out to its side");
+        }
+    }
+
+    /** Its back's top and its belly's bottom between its shoulders and hips, over the floor (y 0), as drawn now. */
+    private static double[] heights(MossbackBody body, MossbackPose pose) {
+        MossbackPose.Inputs in = new MossbackPose.Inputs();
+        pose.compute(body, 1.0, in, 0, 0, 0, null, 0);
+        float[] ys = pose.ys();
+        double back = -9, belly = 9;
+        for (int i = 0; i < ys.length; i++) {
+            int st = rig.vStation[i];
+            if (st < 0) continue;
+            double arc = rig.station[st];
+            if (arc < rig.spec.arc[MossbackSpec.SHOULDERS] || arc > rig.spec.arc[MossbackSpec.HIPS]) continue;
+            back = Math.max(back, ys[i]);
+            belly = Math.min(belly, ys[i]);
+        }
+        return new double[]{back, belly};
+    }
+
+    @Test
     void plantedFeetReachTheirRock() {
         // a leg may fall a little short for a moment over rubble; mostly every planted foot is reached
         for (Run r : RUNS) assertTrue(r.shortFeet <= r.footTicks * 0.03, r.name + " left feet short too often\n" + report());

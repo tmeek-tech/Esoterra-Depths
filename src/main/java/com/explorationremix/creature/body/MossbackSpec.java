@@ -32,6 +32,19 @@ public final class MossbackSpec {
     /** A stride's length walking and trotting, and the furthest a foot lands ahead of where it would rest. */
     public final double walkStride = 1.4, trotStride = 2.0, maxStep = 0.55;
 
+    /**
+     * Crouched in wait (0.37.4, Taran: "crouch low to the ground when waiting in ambush"): its belly on the rock and its
+     * trunk pressed flat, its ribs spread as a lizard's are when it flattens itself, at its chest and hips this much as
+     * tall ({@link #CROUCH_FLAT}) and this much as wide ({@link #CROUCH_SPREAD}), less of both toward its head and along
+     * its tail ({@link #flatShare}); its belly {@link #CROUCH_GAP} off the rock, the hinge of its head {@link #CROUCH_HEAD}
+     * over it (its jaw and throat just clear of the rock).
+     */
+    public static final double CROUCH_FLAT = 0.72, CROUCH_SPREAD = 1.12, CROUCH_GAP = 0.02, CROUCH_HEAD = 0.33;
+    /** Crouched, its feet rest this much further out to each side, the front ones this much further ahead and the hind ones back. */
+    public static final double CROUCH_STANCE = 0.14, CROUCH_FORE = 0.08, CROUCH_AFT = 0.06;
+    /** How high each joint rides over flat rock crouched (the tail past its root lies on the rock as it always does). */
+    public final double[] low;
+
     /** One leg, measured from its shoulder (or hip). */
     public static final class Leg {
         public final String name;
@@ -62,6 +75,37 @@ public final class MossbackSpec {
         this.arc = arc;
         this.ride = ride;
         this.radius = radius;
+        int n = arc.length;
+        low = new double[n];
+        for (int i = 0; i < n; i++) {
+            if (i == HEAD) low[i] = Math.min(ride[i], CROUCH_HEAD);
+            else if (i <= TAIL_BASE) low[i] = Math.min(ride[i], radius[i] * flat(flatShare(arc[i])) + CROUCH_GAP);
+            else low[i] = ride[i];
+        }
+    }
+
+    /**
+     * How much of its crouch's flattening the body takes at {@code s} along its spine: all of it over its chest and hips,
+     * easing in along its neck from the hinge of its head (the head itself keeps its shape) and out along the first two
+     * parts of its tail.
+     */
+    public double flatShare(double s) {
+        double a = arc[HEAD], b = arc[SHOULDERS], c = arc[HIPS], d = arc[TAIL_BASE + 2];
+        if (s <= a || s >= d) return 0.0;
+        if (s < b) return smooth((s - a) / (b - a));
+        if (s <= c) return 1.0;
+        return 1.0 - smooth((s - c) / (d - c));
+    }
+
+    /** How tall the trunk is, crouched, where it takes {@code share} of the flattening (1 standing). */
+    public static double flat(double share) { return 1.0 - (1.0 - CROUCH_FLAT) * share; }
+    /** How wide the trunk is, crouched, where it takes {@code share} of the flattening (1 standing). */
+    public static double spread(double share) { return 1.0 + (CROUCH_SPREAD - 1.0) * share; }
+
+    /** 0 to 1 eased at both ends. */
+    public static double smooth(double t) {
+        t = Math.max(0.0, Math.min(1.0, t));
+        return t * t * (3.0 - 2.0 * t);
     }
 
     /** The whole spine's length, head's hinge to tail tip. */
