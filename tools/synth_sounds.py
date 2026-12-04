@@ -2,9 +2,10 @@
 """Makes Esoterra: Depths' first ambient sounds from scratch: wind, birds, drips with echoes, bubbling hot springs, the
 distant roar of falling water and the basalt rumble (since 0.20.9 only the drips, the roar and the rolls of rumbling are
 still saved: see RETIRED; synth_layer_sounds.py makes each layer's own ambience; since 0.31.2 the drips are splashes,
-drip_splash and echo_splash, for the ringing drips read as birds, and since 0.31.9 the upper caves' are a soft plop,
-drip_plop). Every loop is built to repeat seamlessly (its noise and its
-events wrap around the loop's end). Deterministic: the same script gives the same sounds.
+drip_splash and echo_splash, for the ringing drips read as birds; the upper caves' were a soft plop, drip_plop, from
+0.31.9 until 0.38.3 took their drips out, so only the Blue Reaches' echoing splashes are still saved). Every loop is
+built to repeat seamlessly (its noise and its events wrap around the loop's end). Deterministic: the same script gives
+the same sounds.
 
 Needs numpy and ffmpeg with libvorbis. Writes src/main/resources/assets/esoterra_depths/sounds/ambient/*.ogg.
 Run from anywhere: python3 tools/synth_sounds.py
@@ -488,11 +489,12 @@ def cave_plop(rng, db=-24.0):
 # Made but no longer saved since 0.20.9, when each layer got its own ambience (synth_layer_sounds.py): the upper caves'
 # wind and birds (now crickets), the Deep Gardens' drips and hot springs (now a hush) and the old basalt rumble (almost
 # all below 20 Hz, so never heard); since 0.31.2 the ringing drips, the upper caves' and the Blue Reaches' echoing
-# ones (now splashes, made at the end); and since 0.31.9 the upper caves' splashes (now the soft plop). Still made, so
-# the random numbers the kept sounds draw stay the same.
+# ones (now splashes, made at the end); since 0.31.9 the upper caves' splashes (then the soft plop); and since 0.38.3
+# the soft plop too (Taran: "get rid of the drip sounds in the upper caves": their biomes play no drips). Still made,
+# so the random numbers the kept sounds draw stay the same.
 RETIRED = {"upper_wind", "bird1", "bird2", "bird3", "bird4", "gardens_drips", "springs_bubbling", "basalt_rumble",
            "drip1", "drip2", "drip3", "drip4", "echo_drip1", "echo_drip2", "echo_drip3", "echo_drip4",
-           "drip_splash1", "drip_splash2", "drip_splash3", "drip_splash4"}
+           "drip_splash1", "drip_splash2", "drip_splash3", "drip_splash4", "drip_plop1", "drip_plop2", "drip_plop3", "drip_plop4"}
 
 
 def keep(name, x, quality=4):
@@ -521,10 +523,10 @@ def main():
         keep(f"drip_splash{k}", cave_drip(srng))
     for k in range(1, 5):
         save(f"echo_splash{k}", echo_splash(srng))
-    # 0.31.9: the upper caves' drips as a soft plop, from a seed of its own
+    # 0.31.9: the upper caves' drips as a soft plop, from a seed of its own (retired in 0.38.3)
     prng = np.random.default_rng(20261202)
     for k in range(1, 5):
-        save(f"drip_plop{k}", cave_plop(prng))
+        keep(f"drip_plop{k}", cave_plop(prng))
 
 
 if __name__ == "__main__":

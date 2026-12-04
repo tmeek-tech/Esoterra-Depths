@@ -34,20 +34,20 @@ EVENTS = {
     # stereo bed, a soft far chorus of tree crickets (card pick "Far chorus only"), and a single cricket (two in a big
     # cave) singing now and then from the rock near you, which goes quiet as you come close (positional, mono; card pick
     # "Yes, it goes quiet"). That cricket was out from 0.28.1 to 0.30.4, taken for the bird noises Taran asked to be rid
-    # of (Taran: "It wasn't the cricket noises"). Made by synth_layer_sounds.py, like everything new in 0.20.9. The mod's
-    # own upper caves keep their water drips as additions; before 0.31.2 those were a ringing tone that rose as it went,
-    # the bird chirps themselves (Taran: "It's a single chirp with a randomized pitch." "The subtitles say water drips."),
-    # since 0.31.2 they were splashes (synth_sounds.py drip_splash), softer, about 11 dB under the old ones, and since
-    # 0.31.9 a soft plop (drip_plop), lower and rounder, as loud as the splash: the recommended one of three options
-    # (Taran: "Can you make two more options for each of those two layers please?").
+    # of (Taran: "It wasn't the cricket noises"). Made by synth_layer_sounds.py, like everything new in 0.20.9. Since
+    # 0.38.3 the mod's own upper caves play no water drips (Taran: "get rid of the drip sounds in the upper caves"): until
+    # then their biomes' additions (ambient.upper.additions, "Water drips"), before 0.31.2 a ringing tone that rose as it
+    # went, the bird chirps themselves (Taran: "It's a single chirp with a randomized pitch." "The subtitles say water
+    # drips."), then splashes (synth_sounds.py drip_splash) and from 0.31.9 a soft plop (drip_plop).
     "ambient.upper.crickets": [own("crickets_loop", 0.75, stream=True)],
     "ambient.upper.cricket": [own(f"cricket{i}", 0.5, attenuation_distance=24) for i in range(1, 5)],
-    "ambient.upper.additions": [own(f"drip_plop{i}", 0.54) for i in range(1, 5)],
     # The frozen caves (the Frozen Root Vaults and the Frost Fern Grottos; Taran's card pick "Cold and still"): no
-    # crickets in the cold, a thin draft. 0.28.1 (Taran: "make the ice cracking noises only play when you're over a
-    # lake"): the ice's ticks and its far singing are no longer the biomes' additions, heard all through the cold caves;
-    # they are the lake ice's own (lake_ice.*, below).
-    "ambient.frozen.loop": [own("cold_draft", 0.8, stream=True)],
+    # crickets in the cold. 0.28.1 (Taran: "make the ice cracking noises only play when you're over a lake"): the ice's
+    # ticks and its far singing are no longer the biomes' additions, heard all through the cold caves; they are the lake
+    # ice's own (lake_ice.*, below). 0.38.3 (Taran: "Can you make the noise in ice caves quieter and more ambient"): a
+    # soft, steady hush of cold air (ice_hush), about 8 dB under the old thin draft (cold_draft at 0.8, bright, gusty
+    # and with a whistle coming and going) and 14 dB under its gusts.
+    "ambient.frozen.loop": [own("ice_hush", 0.32, stream=True)],
     # Deep Gardens (0.20.9, Taran: "The Deep Gardens should be quiet"; card pick "Hushed, vents breathe up close"): a
     # faint slow draft through the chimneys and a far vent sighing every half minute or so. 0.28.1 (Taran: "remove the
     # vent hissing noises in vents"): a live vent's crown no longer hisses and simmers up close; the far sighs stay (card
@@ -58,9 +58,12 @@ EVENTS = {
     # the sky: Taran's card pick "Every frozen lake"): the ice cracking round the player as they cross it, set in the ice
     # a few blocks off (mono), and now and then the ice singing somewhere out across the lake (mono, set far out on the
     # ice, so it carries further). Both dry, with no cave in them, so a lake under the sky sounds as right as one in a
-    # cave: they play on the blocks channel, where Sound Physics gives them the place's own echo.
-    "lake_ice.crack": [own(f"lake_crack{i}", 0.9, attenuation_distance=20) for i in range(1, 5)],
-    "lake_ice.song": [own(f"lake_song{i}", 1.0, attenuation_distance=48) for i in range(1, 4)],
+    # cave: they play on the blocks channel, where Sound Physics gives them the place's own echo. 0.38.3 (the ice caves
+    # quieter and more ambient): the cracks 7 dB softer (0.9 to 0.4; about 8 with their spots a little farther off, as
+    # much as the caves' new hush is under the old draft, so they stand out of it no more than before) and the song 6 dB
+    # (1.0 to 0.5), both less often (LakeIceSounds); their reach is unchanged (under volume 1 it stays the attenuation).
+    "lake_ice.crack": [own(f"lake_crack{i}", 0.4, attenuation_distance=20) for i in range(1, 5)],
+    "lake_ice.song": [own(f"lake_song{i}", 0.5, attenuation_distance=48) for i in range(1, 4)],
     # Blue Reaches: a distant roar of falling water, and now and then a drip echoing off far walls: since 0.31.2 a splash
     # under the old echoes (Taran: "Actually can you redo the Blue Reaches drips?"), no longer the upper caves' ringing
     # tone, lower; about 10 dB softer than before.
@@ -85,8 +88,7 @@ EVENTS = {
 
 SUBTITLES = {
     "ambient.upper.crickets": "Crickets chirp", "ambient.upper.cricket": "A cricket chirps",
-    "ambient.upper.additions": "Water drips",
-    "ambient.frozen.loop": "A cold draft blows",
+    "ambient.frozen.loop": "Cold air stirs",
     "ambient.gardens.loop": "Air stirs", "ambient.gardens.additions": "A vent sighs far off",
     "lake_ice.crack": "Lake ice cracks", "lake_ice.song": "Lake ice sings",
     "ambient.blue.loop": "Water roars far below", "ambient.blue.additions": "A drip echoes",

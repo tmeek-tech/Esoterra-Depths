@@ -34,32 +34,11 @@
     ],
     "subtitle": "subtitles.esoterra_depths.ambient.upper.cricket"
   },
-  "ambient.upper.additions": {
-    "sounds": [
-      {
-        "name": "esoterra_depths:ambient/drip_plop1",
-        "volume": 0.54
-      },
-      {
-        "name": "esoterra_depths:ambient/drip_plop2",
-        "volume": 0.54
-      },
-      {
-        "name": "esoterra_depths:ambient/drip_plop3",
-        "volume": 0.54
-      },
-      {
-        "name": "esoterra_depths:ambient/drip_plop4",
-        "volume": 0.54
-      }
-    ],
-    "subtitle": "subtitles.esoterra_depths.ambient.upper.additions"
-  },
   "ambient.frozen.loop": {
     "sounds": [
       {
-        "name": "esoterra_depths:ambient/cold_draft",
-        "volume": 0.8,
+        "name": "esoterra_depths:ambient/ice_hush",
+        "volume": 0.32,
         "stream": true
       }
     ],
@@ -96,22 +75,22 @@
     "sounds": [
       {
         "name": "esoterra_depths:ambient/lake_crack1",
-        "volume": 0.9,
+        "volume": 0.4,
         "attenuation_distance": 20
       },
       {
         "name": "esoterra_depths:ambient/lake_crack2",
-        "volume": 0.9,
+        "volume": 0.4,
         "attenuation_distance": 20
       },
       {
         "name": "esoterra_depths:ambient/lake_crack3",
-        "volume": 0.9,
+        "volume": 0.4,
         "attenuation_distance": 20
       },
       {
         "name": "esoterra_depths:ambient/lake_crack4",
-        "volume": 0.9,
+        "volume": 0.4,
         "attenuation_distance": 20
       }
     ],
@@ -121,17 +100,17 @@
     "sounds": [
       {
         "name": "esoterra_depths:ambient/lake_song1",
-        "volume": 1.0,
+        "volume": 0.5,
         "attenuation_distance": 48
       },
       {
         "name": "esoterra_depths:ambient/lake_song2",
-        "volume": 1.0,
+        "volume": 0.5,
         "attenuation_distance": 48
       },
       {
         "name": "esoterra_depths:ambient/lake_song3",
-        "volume": 1.0,
+        "volume": 0.5,
         "attenuation_distance": 48
       }
     ],

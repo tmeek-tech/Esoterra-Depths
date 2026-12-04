@@ -120,19 +120,22 @@ PARTICLES = {
 # a far vent sighing every half minute or so; the Galleries keep their pops' rate and lose the rolls of rumbling, which
 # stay the lava's warning; their refuge, the Obsidian Tubes, sounds like the Wasteland's. 0.28.1 (Taran: "make the ice
 # cracking noises only play when you're over a lake"): the frozen caves keep only their draft; the ice's ticks and far
-# singing went from their additions to the lake ice itself (the client's LakeIceSounds, over any frozen lake).
-UPPER_DRIPS = f"{MOD}:ambient.upper.additions"
+# singing went from their additions to the lake ice itself (the client's LakeIceSounds, over any frozen lake). 0.38.3
+# (Taran: "Can you make the noise in ice caves quieter and more ambient and get rid of the drip sounds in the upper
+# caves?"): the frozen caves' loop is a soft hush of cold air (sounds.py), and the upper caves' biomes play no sounds of
+# their own: their water drips (ambient.upper.additions) are gone, and only the client's crickets sing there.
+UPPER_QUIET = (None, None, 0)
 FROZEN = (f"{MOD}:ambient.frozen.loop", None, 0)
 HUSH = (f"{MOD}:ambient.gardens.loop", f"{MOD}:ambient.gardens.additions", 0.0015)
 GALLERIES_SOUND = (f"{MOD}:ambient.basalt.loop", f"{MOD}:ambient.basalt.additions", 0.0072)
 REFUGE_SOUND = (f"{MOD}:ambient.hollows.loop", f"{MOD}:ambient.hollows.additions", 0.004)
 SOUNDS = {
-    "rootvaults": (None, UPPER_DRIPS, 0.0027),
-    "silver_fern_rift": (None, UPPER_DRIPS, 0.0027),
-    "ivory_root_cavern": (None, UPPER_DRIPS, 0.0027),
+    "rootvaults": UPPER_QUIET,
+    "silver_fern_rift": UPPER_QUIET,
+    "ivory_root_cavern": UPPER_QUIET,
     "frozen_rootvaults": FROZEN,
-    "sinkhole": (None, UPPER_DRIPS, 0.002),
-    "oasis_hollow": (None, UPPER_DRIPS, 0.0013),
+    "sinkhole": UPPER_QUIET,
+    "oasis_hollow": UPPER_QUIET,
     "frost_fern_grotto": FROZEN,
     "lantern_lake": HUSH,
     "ember_gardens": HUSH,

@@ -52,12 +52,13 @@ public final class ERSounds {
     // Each layer's own ambience (0.20.9; tools/synth_layer_sounds.py makes the new files, tools/sounds.py says which).
     // The Upper Caves: crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves, a stereo bed and a
     // cricket (two in a big cave) singing now and then on the rock near the player, which goes quiet as they come close
-    // (out from 0.28.1 to 0.30.4, taken for the bird noises); the mod's upper caves' water drips (their biomes'
-    // additions), which were those bird noises before 0.31.2, a ringing tone, and are a soft plop since 0.31.9.
+    // (out from 0.28.1 to 0.30.4, taken for the bird noises). The upper caves' water drips (ambient.upper.additions,
+    // their biomes' additions: the bird noises before 0.31.2, then splashes, then a soft plop) went in 0.38.3 (Taran: "get
+    // rid of the drip sounds in the upper caves"); old worlds' mapping of it is ignored (ERRemaps).
     public static final RegistryObject<SoundEvent> UPPER_CRICKETS = register("ambient.upper.crickets");
     public static final RegistryObject<SoundEvent> UPPER_CRICKET = register("ambient.upper.cricket");
-    public static final RegistryObject<SoundEvent> UPPER_ADDITIONS = register("ambient.upper.additions");
-    // The frozen caves, cold and still: a thin draft (their ice cracks and sings only over a lake since 0.28.1, below)
+    // The frozen caves, cold and still: since 0.38.3 a soft, steady hush of cold air, until then a brighter, gustier
+    // thin draft (their ice cracks and sings only over a lake since 0.28.1, below)
     public static final RegistryObject<SoundEvent> FROZEN_LOOP = register("ambient.frozen.loop");
     // The Deep Gardens' hush and a far vent's sigh (a live vent's hiss up close went in 0.28.1)
     public static final RegistryObject<SoundEvent> GARDENS_LOOP = register("ambient.gardens.loop");

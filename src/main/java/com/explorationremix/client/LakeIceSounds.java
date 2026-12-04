@@ -34,10 +34,14 @@ import net.minecraftforge.fml.common.Mod;
  *     brings the cracks twice as often, and dropping onto it from two blocks or more cracks it under the player, a
  *     deeper crack (card pick "More when you run or land"). The first comes a few seconds after stepping on, so a lake
  *     makes itself known.</li>
- *     <li><b>The song</b> ({@code lake_ice.song}): every minute or so the ice sings somewhere out across the lake, the
+ *     <li><b>The song</b> ({@code lake_ice.song}): every minute or two the ice sings somewhere out across the lake, the
  *     long falling whistle of a wave running through the sheet and its echoes off the far shores (card pick "Only over
  *     frozen lakes").</li>
  * </ul>
+ * 0.38.3 (Taran: "Can you make the noise in ice caves quieter and more ambient"): both softer (sounds.json: the cracks
+ * 7 dB, about 8 with their spots a little farther off, as much as the cold caves' new hush is under the old draft; the
+ * song 6 dB) and less often, so the ice talks in the background: standing, a crack every 12 to 30 seconds (7 to 21
+ * before), and the song every 60 to 120 (35 to 80).
  * Both are mono and set just over the ice, so the game places them, and play on the blocks channel, where Sound Physics
  * gives them the place's own echo (a lake in a cave rings, one under the sky does not); the files are dry for that.
  * A player counts as over the lake standing on it or up to {@link #ABOVE} blocks above it (card pick "On the ice").
@@ -52,18 +56,18 @@ public final class LakeIceSounds {
     static final int REACH = 4, LAKE = 10;
     /** How often the player's place is looked at, in ticks. */
     static final int LOOK = 5;
-    /** The time to the next crack, in ticks at standing pace: 7 to 21 seconds; walking or running on the ice halves it. */
-    static final int CRACK_MIN = 140, CRACK_SPAN = 280;
-    /** The first crack after stepping onto a lake: 1.5 to 4.5 seconds. */
-    static final int FIRST_MIN = 30, FIRST_SPAN = 60;
-    /** The time to the next song: 35 to 80 seconds; the first 15 to 45 seconds after stepping on. */
-    static final int SONG_MIN = 700, SONG_SPAN = 900, SONG_FIRST_MIN = 300, SONG_FIRST_SPAN = 600;
+    /** The time to the next crack, in ticks at standing pace: 12 to 30 seconds; walking or running on the ice halves it. */
+    static final int CRACK_MIN = 240, CRACK_SPAN = 360;
+    /** The first crack after stepping onto a lake: 3 to 8 seconds. */
+    static final int FIRST_MIN = 60, FIRST_SPAN = 100;
+    /** The time to the next song: 60 to 120 seconds; the first 20 to 60 seconds after stepping on. */
+    static final int SONG_MIN = 1200, SONG_SPAN = 1200, SONG_FIRST_MIN = 400, SONG_FIRST_SPAN = 800;
     /** A drop onto the ice of this many blocks or more cracks it under the player. */
     static final float DROP = 2.0F;
     /** How long after a crack under the player another may come, in ticks. */
     static final int DROP_AGAIN = 30;
     /** Where a crack is set, in blocks from the player across the ice, and where the song is. */
-    static final double CRACK_NEAR = 1.5, CRACK_FAR = 6, SONG_NEAR = 8, SONG_FAR = 22;
+    static final double CRACK_NEAR = 2, CRACK_FAR = 8, SONG_NEAR = 8, SONG_FAR = 22;
 
     private static final View VIEW = new View();
     /** The top of the lake's ice under the player, or {@link LakeIce#NONE}. */
