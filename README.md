@@ -143,8 +143,9 @@ back as they were made, ruins rebuilt and their chests empty.
 - **The giant Skein** (Blue Reaches): about thirty blocks long, pale ice blue and spiked all over, its spike tips
   glowing. One lives in each Deep Blue Rift, always on the move along its walls, and hunts anyone who comes into its
   rift. Tough, and gone for good once killed.
-- **Blue fireflies** (Blue Reaches): swarms of thirty to sixty, now and then over a hundred, that part round you like
-  water, land on the rock and pulse out of step, and lift off in a ripple when you come close.
+- **Blue fireflies** (Blue Reaches): loose swarms of thirty to sixty, now and then over a hundred, that drift wide
+  through the dark, part round you like water, settle in a scatter over the rock and pulse out of step, and lift off
+  in a ripple when you come close.
 - **Stilt Mantis** (Deep Gardens): tall, alien grazers on long stilt legs that step on the real blocks, glowing in the
   neon of the mats they graze. They go about in small herds, watch you warily, step away, and bolt if you run at them.
   Harmless.
