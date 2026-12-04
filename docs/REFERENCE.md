@@ -224,8 +224,9 @@ creatures had the old mod id.
     a talus slope down one side; grass, flowers and trailing grass in the daylight, lily pads and sugar cane by the
     pool. Under snowy plains they are snowed in. Since 0.37.9 no two shafts are the same shape: a pit narrows toward
     its rim (a bell) or its foot (a funnel) or neither, its walls swell and hollow on the way down, their grooves wander
-    and fade, and in most pits fallen rock lies heaped along the foot of the walls; the bare patches of the floor are
-    the walls' own rock with gravel (cobblestone and mossy cobblestone before). The rock a pit keeps round itself is
+    and fade, and in most pits fallen rock lies heaped along the foot of the walls; the bare patches of the floor, in
+    the pits and in the tunnels under plains that share their look, are the walls' own rock with gravel (cobblestone
+    and mossy cobblestone before). The rock a pit keeps round itself is
     lumpy, so a cave that ends against it ends in rough rock, without the pit's grass and moss on its floor, and the
     shaft is cut clear through any ground over its mouth.
   * **Oasis hollows** under deserts (sandstone near the top, then ochrum in big blobs, as the jungles' Root Vaults have
