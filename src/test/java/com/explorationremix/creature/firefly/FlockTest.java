@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * A swarm's flock: each firefly's steering (apart, along, together, back to the centre), the loose cloud they make
  * round a drifting centre and how it widens with the swarm, a burst and the regrouping after it, keeping out of rock,
  * parting round a body running through and leaving room round one standing among them, settling on perches and lifting
- * off them, calmly or startled, and fireflies coming and going.
+ * off them, calmly or startled, and fireflies coming and going. Distances in the flock's own make (how far apart, how
+ * wide a cloud) are in units of {@link Flock#SPREAD}: the cloud is the one before 0.37.5 grown that many times wider.
  */
 class FlockTest {
 
@@ -74,21 +75,23 @@ class FlockTest {
     @Test
     void aFireflyTurnsTheWayItsNeighboursFly() {
         Flock f = flock(1, 4, 0, 64, 0);
-        // three neighbours a block off (too far to push it, near enough to follow) all flying +x; it hangs still
+        // three neighbours a little way off (too far to push it, near enough to follow) all flying +x; it hangs still
+        double k = Flock.SPREAD;
         f.put(0, 0, 64, 0, 0, 0, 0);
-        f.put(1, 0, 64, 0.9, 0.1, 0, 0);
-        f.put(2, 0, 64.9, 0, 0.1, 0, 0);
-        f.put(3, 0, 63.1, 0, 0.1, 0, 0);
+        f.put(1, 0, 64, 0.9 * k, 0.1, 0, 0);
+        f.put(2, 0, 64 + 0.9 * k, 0, 0.1, 0, 0);
+        f.put(3, 0, 64 - 0.9 * k, 0, 0.1, 0, 0);
         double[] s = f.steer(0, 0, 64, 0, 1.0);
-        assertTrue(s[0] > 0.002, "it turns along +x with them, got " + s[0]);
+        assertTrue(s[0] > 0.002 / k, "it turns along +x with them, got " + s[0]);
     }
 
     @Test
     void aFireflyDriftsToItsNeighboursMiddle() {
         Flock f = flock(1, 3, 0, 64, 0);
+        double k = Flock.SPREAD;
         f.put(0, 0, 64, 0, 0, 0, 0);
-        f.put(1, 1.0, 64, 0.2, 0, 0, 0);
-        f.put(2, 1.0, 64, -0.2, 0, 0, 0);
+        f.put(1, 1.0 * k, 64, 0.2 * k, 0, 0, 0);
+        f.put(2, 1.0 * k, 64, -0.2 * k, 0, 0, 0);
         double[] s = f.steer(0, 0, 64, 0, 1.0);
         assertTrue(s[0] > 0, "towards them, got " + s[0]);
         assertEquals(0.0, s[2], 1.0E-12, "their middle is straight ahead");
@@ -97,9 +100,10 @@ class FlockTest {
     @Test
     void theCentrePullsAStrayHarderFurtherOut() {
         Flock f = flock(1, 1, 0, 64, 0);
-        f.put(0, 1.0, 64, 0, 0, 0, 0);
+        // inside the swarm's edge, and out past it
+        f.put(0, 1.0 * Flock.SPREAD, 64, 0, 0, 0, 0);
         double near = -f.steer(0, 0, 64, 0, 1.0)[0];
-        f.put(0, 3.0, 64, 0, 0, 0, 0);
+        f.put(0, 3.0 * Flock.SPREAD, 64, 0, 0, 0, 0);
         double far = -f.steer(0, 0, 64, 0, 1.0)[0];
         assertTrue(near > 0 && far > 0, "both pulled back to the centre");
         assertTrue(far > 3.0 * near * 1.5, "past the swarm's edge the pull grows faster than the distance: " + near + " " + far);
@@ -133,11 +137,11 @@ class FlockTest {
                             minPair = Math.min(minPair, Math.sqrt(sq(f.x(i) - f.x(j)) + sq(f.y(i) - f.y(j)) + sq(f.z(i) - f.z(j))));
                     closest += minPair;
                 }
-                double mean = sum / samples;
+                double mean = sum / samples, k = Flock.SPREAD;
                 String at = "seed " + seed + ", " + n + " fireflies: ";
-                assertTrue(mean > 0.6 && mean < 2.0, at + "mean distance from the centre " + mean);
-                assertTrue(worst < 3.5, at + "one strayed " + worst + " blocks off");
-                assertTrue(closest / samples > 0.2, at + "heaped together: nearest pair " + closest / samples + " apart on average");
+                assertTrue(mean > 0.6 * k && mean < 2.0 * k, at + "mean distance from the centre " + mean);
+                assertTrue(worst < 3.5 * k, at + "one strayed " + worst + " blocks off");
+                assertTrue(closest / samples > 0.2 * k, at + "heaped together: nearest pair " + closest / samples + " apart on average");
             }
         }
     }
@@ -204,7 +208,7 @@ class FlockTest {
         assertTrue(widest > before + 1.5, "blown apart: " + before + " then " + widest);
         for (int t = 0; t < 100; t++) f.step(0, 64, 0, Flock.ANYWHERE);
         assertEquals(0.0, f.scattering(), 1.0E-12);
-        assertTrue(meanDist(f, 0, 64, 0) < 2.0, "together again five seconds later: " + meanDist(f, 0, 64, 0));
+        assertTrue(meanDist(f, 0, 64, 0) < 2.0 * Flock.SPREAD, "together again five seconds later: " + meanDist(f, 0, 64, 0));
     }
 
     @Test
@@ -224,12 +228,12 @@ class FlockTest {
 
     @Test
     void aFireflyLostBehindAWallComesBack() {
-        // a wall at x 1 to 2; the firefly ends up behind it, far from the centre
+        // a wall at x 1 to 2; the firefly ends up behind it, far from the centre (well past the swarm's edge)
         Flock.Space wall = (x, y, z) -> x < 1 || x >= 2;
         Flock f = flock(7, 1, 0, 64, 0);
-        f.put(0, 6.0, 64, 0, 0, 0, 0);
+        f.put(0, -1.0 + 7.0 * Flock.SPREAD, 64, 0, 0, 0, 0);
         for (int t = 0; t < 400; t++) f.step(-1, 64, 0, wall);
-        assertTrue(distTo(f, 0, -1, 64, 0) < 2.5, "back with the swarm: " + distTo(f, 0, -1, 64, 0));
+        assertTrue(distTo(f, 0, -1, 64, 0) < 2.5 * Flock.SPREAD, "back with the swarm: " + distTo(f, 0, -1, 64, 0));
     }
 
     // ------------------------------------------------------------------------------------------------ bodies among them
@@ -290,7 +294,8 @@ class FlockTest {
         String gaps = "sneaking " + sneak + ", walking " + walk + ", sprinting " + sprint;
         assertTrue(sneak < walk && walk < sprint, gaps);
         assertTrue(sneak > 0.8, "a block even sneaking: " + gaps);
-        assertTrue(sprint > 1.3 && sprint < 2.2, "a block or two at a sprint: " + gaps);
+        // the five nearest of a looser cloud lie further off anyway, wherever the runner is
+        assertTrue(sprint > 1.3 && sprint < 2.2 * Math.sqrt(Flock.SPREAD), "a block or two at a sprint: " + gaps);
     }
 
     @Test
@@ -338,7 +343,8 @@ class FlockTest {
         }
         nearest /= samples;
         assertTrue(least > 0.6, "one came within " + least);
-        assertTrue(nearest > 0.8 && nearest < 1.3, "about a block of room: the nearest is " + nearest + " off on average");
+        // the nearest of a looser cloud lies a little further off anyway
+        assertTrue(nearest > 0.8 && nearest < 1.3 * Math.sqrt(Flock.SPREAD), "about a block of room: the nearest is " + nearest + " off on average");
         assertTrue(around / samples < Flock.radius(45) + 0.5, "they stay round them rather than leave: " + around / samples);
     }
 
@@ -419,12 +425,13 @@ class FlockTest {
         for (int i = 0; i < f.size(); i++) assertTrue(f.y(i) > y0[i], "away from the floor");
     }
 
-    /** A landed swarm of {@code n} on a floor round (0.5, 64.25, 0.5). */
+    /** A landed swarm of {@code n} on a floor round (0.5, 64.25, 0.5), wide enough for the biggest swarm's patch. */
     private static Flock seated(long seed, int n) {
         Flock f = flock(seed, n, 0.5, 65, 0.5);
         List<Perches.Spot> spots = new ArrayList<>();
-        for (int x = -7; x <= 7; x++)
-            for (int z = -7; z <= 7; z++) Perches.face(x, 64, z, 0, -1, 0, seed, spots);
+        int r = (int) Math.ceil(Perches.MAX_REACH);
+        for (int x = -r; x <= r; x++)
+            for (int z = -r; z <= r; z++) Perches.face(x, 64, z, 0, -1, 0, seed, spots);
         int[] pick = Perches.pick(spots, 0.5, 64.25, 0.5, n, seed);
         for (int i = 0; i < f.size(); i++) f.seat(i, spots.get(pick[i]));
         return f;
@@ -434,8 +441,8 @@ class FlockTest {
     void startledTheyGoUpInAWaveFromTheThreatsSide() {
         for (int n : new int[]{45, 140}) {
             Flock f = seated(20, n);
-            // the threat stands off to the west, at eye height
-            double tx = -6.0, ty = 65.6, tz = 0.5;
+            // the threat stands off to the west, at eye height, a few blocks short of the patch
+            double tx = -6.0 * Flock.SPREAD, ty = 65.6, tz = 0.5;
             double[] dist = new double[f.size()];
             for (int i = 0; i < f.size(); i++) dist[i] = distTo(f, i, tx, ty, tz);
             f.flush(tx, ty, tz);
@@ -482,7 +489,7 @@ class FlockTest {
     @Test
     void startledTheyKeepUpWithTheirSwarmAsItFlees() {
         Flock f = seated(21, 60);
-        f.flush(-6.0, 65.6, 0.5);
+        f.flush(-6.0 * Flock.SPREAD, 65.6, 0.5);
         // the swarm's centre goes up off the floor and away east, as fast as a startled swarm flees
         double cx = 0.5, cy = 64.6, worst = 0, flare = 0;
         for (int t = 1; t <= Flock.HURRY_TICKS; t++) {
@@ -539,6 +546,57 @@ class FlockTest {
         for (int i = 0; i < Flock.MAX; i++) assertEquals(i, f.add(0, 64, 0));
         assertEquals(-1, f.add(0, 64, 0));
         assertEquals(Flock.MAX, f.size());
+    }
+
+    @Test
+    void aSwarmFirstSeenIsAlreadyAsWideAsItFlies() {
+        // filled at once, its fireflies are spread through its cloud from the first tick, about as far from the centre
+        // as once it has flown a while; added one by one at the centre, they start in its middle and take ten seconds
+        // to open out
+        for (int n : new int[]{16, 45, 140}) {
+            double filled = 0, centred = 0, settled = 0;
+            for (long seed = 1; seed <= 4; seed++) {
+                Flock f = new Flock(seed);
+                f.fill(n, 0, 64, 0, Flock.ANYWHERE);
+                assertEquals(n, f.size());
+                filled += meanDist(f, 0, 64, 0) / 4;
+                centred += meanDist(flock(seed, n, 0, 64, 0), 0, 64, 0) / 4;
+                for (int t = 0; t < 1200; t++) {
+                    f.step(0, 64, 0, Flock.ANYWHERE);
+                    if (t >= 800) settled += meanDist(f, 0, 64, 0) / 400 / 4;
+                }
+            }
+            String at = n + " fireflies: ";
+            assertTrue(filled > 0.85 * settled && filled < 1.15 * settled, at + "filled " + filled + " from the centre, settled " + settled);
+            assertTrue(centred < 0.45 * settled, at + "added at the centre they start " + centred + " from it (settled " + settled + ")");
+        }
+        Flock full = new Flock(5);
+        full.fill(Flock.MAX + 40, 0, 64, 0, Flock.ANYWHERE);
+        assertEquals(Flock.MAX, full.size());
+    }
+
+    @Test
+    void filledInANarrowPlaceNoneStartsInRockOrBehindAWall() {
+        // a tunnel 4 wide and 3 tall along x, the same with a wall across it from x 3 to 4, and a closet a block and a
+        // half across: every firefly starts in the open air on the centre's side, and along the tunnel they still
+        // spread out most of the way the cloud reaches
+        Flock.Space tunnel = (x, y, z) -> Math.abs(z) < 2.0 && y >= 62.5 && y < 65.5;
+        Flock.Space walled = (x, y, z) -> tunnel.open(x, y, z) && (x < 3 || x >= 4);
+        Flock.Space closet = (x, y, z) -> Math.abs(x) < 0.75 && Math.abs(z) < 0.75 && Math.abs(y - 64) < 0.75;
+        for (long seed = 1; seed <= 5; seed++) {
+            Flock t = new Flock(seed), w = new Flock(seed), c = new Flock(seed);
+            t.fill(45, 0, 64, 0, tunnel);
+            w.fill(45, 0, 64, 0, walled);
+            c.fill(45, 0, 64, 0, closet);
+            double far = 0;
+            for (int i = 0; i < 45; i++) {
+                assertTrue(tunnel.open(t.x(i), t.y(i), t.z(i)), "seed " + seed + ": one starts in the tunnel's rock at " + t.x(i) + " " + t.y(i) + " " + t.z(i));
+                assertTrue(walled.open(w.x(i), w.y(i), w.z(i)) && w.x(i) < 3, "seed " + seed + ": one starts in or behind the wall at x " + w.x(i));
+                assertTrue(closet.open(c.x(i), c.y(i), c.z(i)), "seed " + seed + ": one starts outside the closet at " + c.x(i) + " " + c.y(i) + " " + c.z(i));
+                far = Math.max(far, Math.abs(t.x(i)));
+            }
+            assertTrue(far > 0.75 * Flock.radius(45), "seed " + seed + ": along the tunnel the furthest starts only " + far + " out");
+        }
     }
 
     @Test

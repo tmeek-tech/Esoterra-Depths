@@ -1,0 +1,103 @@
+{
+  "type": "minecraft:random_patch",
+  "config": {
+    "tries": 28,
+    "xz_spread": 3,
+    "y_spread": 2,
+    "feature": {
+      "feature": {
+        "type": "minecraft:simple_block",
+        "config": {
+          "to_place": {
+            "type": "minecraft:noise_threshold_provider",
+            "seed": 361,
+            "noise": {
+              "firstOctave": 0,
+              "amplitudes": [
+                1.0
+              ]
+            },
+            "scale": 0.14,
+            "threshold": 0.0,
+            "high_chance": 0.8571428571428571,
+            "default_state": {
+              "Name": "esoterra_depths:blue_glow_mushroom"
+            },
+            "low_states": [
+              {
+                "Name": "esoterra_depths:blue_glow_mushroom"
+              },
+              {
+                "Name": "esoterra_depths:blue_glow_mushroom"
+              },
+              {
+                "Name": "esoterra_depths:blue_glow_mushroom"
+              },
+              {
+                "Name": "esoterra_depths:blue_glow_mushroom"
+              },
+              {
+                "Name": "esoterra_depths:blue_glow_mushroom"
+              },
+              {
+                "Name": "esoterra_depths:blue_glow_mushroom"
+              },
+              {
+                "Name": "esoterra_depths:glowbell"
+              }
+            ],
+            "high_states": [
+              {
+                "Name": "esoterra_depths:glowbell"
+              }
+            ]
+          }
+        }
+      },
+      "placement": [
+        {
+          "type": "minecraft:environment_scan",
+          "direction_of_search": "down",
+          "target_condition": {
+            "type": "minecraft:has_sturdy_face",
+            "direction": "up"
+          },
+          "allowed_search_condition": {
+            "type": "minecraft:matching_blocks",
+            "blocks": [
+              "minecraft:air",
+              "minecraft:cave_air"
+            ]
+          },
+          "max_steps": 8
+        },
+        {
+          "type": "minecraft:random_offset",
+          "xz_spread": 0,
+          "y_spread": 1
+        },
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:all_of",
+            "predicates": [
+              {
+                "type": "minecraft:matching_blocks",
+                "blocks": [
+                  "minecraft:air",
+                  "minecraft:cave_air"
+                ]
+              },
+              {
+                "type": "minecraft:would_survive",
+                "state": {
+                  "Name": "esoterra_depths:glowbell"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
