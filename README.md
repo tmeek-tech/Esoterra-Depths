@@ -141,8 +141,10 @@ back as they were made, ruins rebuilt and their chests empty.
   you come near, rears up into an S with its jaws wide, strikes, and circles to strike again; it lashes with its tail
   and drops on you from the ceiling.
 - **The giant Skein** (Blue Reaches): about thirty blocks long, pale ice blue and spiked all over, its spike tips
-  glowing. One lives in each Deep Blue Rift, always on the move along its walls, and hunts anyone who comes into its
-  rift. Tough, and gone for good once killed.
+  glowing. One lives in each Deep Blue Rift, always on the move round it: along one wall through all the rift's
+  switchbacks to its far end, across to the other wall where the end narrows (over the roof where it can) and back
+  along that, never doubling back. It hunts anyone who comes into its rift, and watches you as it passes when it
+  can't reach you. Tough, and gone for good once killed.
 - **Blue fireflies** (Blue Reaches): loose swarms of thirty to sixty, now and then over a hundred, that drift wide
   through the dark, part round you like water, settle in a scatter over the rock and pulse out of step, and lift off
   in a ripple when you come close.
