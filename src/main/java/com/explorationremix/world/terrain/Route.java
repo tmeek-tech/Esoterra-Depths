@@ -458,6 +458,18 @@ public final class Route {
     }
 
     /**
+     * As {@link #locate}, and then where (x, z) lies by the nearest stretch of the centre line apart from that one (a
+     * switchback rift's legs run side by side, their walls one hall): {distance, arc length, signed sideways distance,
+     * the other stretch's distance and arc length (NaN with none near)}; null when the route is out of reach.
+     */
+    public double[] locateBoth(double x, double z) {
+        double[] o = new double[6];
+        if (!nearest(x, z, o)) return null;
+        boolean other = o[4] < 1e8;
+        return new double[]{o[0], o[1], o[2], other ? o[4] : Double.NaN, other ? atIndex(ps, o[5]) : Double.NaN};
+    }
+
+    /**
      * Nearest point on the route's centre line to (x, z), written into {@code out}: [distance, arc length, signed
      * sideways distance, fractional point index]. Returns false when the route is out of reach of the point.
      */

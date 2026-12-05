@@ -49,6 +49,8 @@ public final class GiantCrawl {
     static final double HOLD = -0.1;
     /** The widest circle it turns in as it goes (blocks), and the least it can turn a tick (radians) however slow. */
     public static final double TURN_RADIUS = 2.4, MIN_TURN = 0.045;
+    /** Turning wide ({@link #step(Terrain, double, double, double, double, double)}), it keeps this share of its pace through a hard turn. */
+    public static final double WIDE_KEEP = 0.7;
     /** It eases its pace up or down by at most this a tick (blocks a tick, a tick). */
     public static final double ACCEL = 0.012;
     /** Ticks barely moving while it means to go, before it counts as stalled. */
@@ -214,6 +216,16 @@ public final class GiantCrawl {
      * along the rock, a step on, and back onto its ride. False (and it stays put) when it holds no rock.
      */
     public boolean step(Terrain t, double tx, double ty, double tz, double want) {
+        return step(t, tx, ty, tz, want, 0.0);
+    }
+
+    /**
+     * As {@link #step(Terrain, double, double, double, double)}, turning no tighter than a circle {@code wide} blocks
+     * round however slow it goes (0: as tight as its own turning lets it): a big thing going its rounds sweeps round in
+     * broad arcs, keeping {@link #WIDE_KEEP} of its pace through a hard turn, and never turns round where it is (0.38.5,
+     * the giant Skein's rounds). Wedged in a squeeze it may turn as tight as it can again, to get free.
+     */
+    public boolean step(Terrain t, double tx, double ty, double tz, double want, double wide) {
         was.set(pos);
         wasUp.set(up);
         if (!read(t, false)) {
@@ -235,6 +247,7 @@ public final class GiantCrawl {
             double most = Math.max(spec.minTurn(), speed / spec.turnRadius());
             // (nearly) standing still, a quick crawler snaps round where it is (0.34.1, the Skein; none for the giant)
             if (spec.pivotTurn() > most) most = Math.max(most, spec.pivotTurn() * Math.max(0.0, 1.0 - speed / spec.pivotPace()));
+            if (wide > 0.0 && stalled < STALL_TICKS) most = Math.min(most, speed / wide);
             // a goal lying mostly straight out from the rock (across a gap) gives a way along the rock that swings round
             // with every tilt of the rock under it: it turns towards that only as far as the goal lies along the rock
             double off = Math.abs(along);
@@ -245,7 +258,7 @@ public final class GiantCrawl {
         }
         // slower to turn hard (a long body swings wide otherwise), and as it comes to its goal
         double goal = Math.sqrt(Math.pow(tx - pos.x, 2) + Math.pow(ty - pos.y, 2) + Math.pow(tz - pos.z, 2));
-        double keep = spec.slowTurn();
+        double keep = wide > 0.0 ? Math.max(spec.slowTurn(), WIDE_KEEP) : spec.slowTurn();
         double pace = want * (keep + (1.0 - keep) * Math.max(0.0, Math.cos(Math.min(Math.abs(bend), Math.PI / 2))));
         if (goal < spec.arrive()) pace *= Math.max(0.25, goal / spec.arrive());
         speed += Math.max(-spec.brake(), Math.min(spec.accel(), pace - speed));

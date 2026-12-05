@@ -261,6 +261,41 @@ class GiantCrawlTest {
         assertTrue(jump < 0.6, "nor the trail it lays: " + jump);
     }
 
+    /**
+     * Heads one way over a floor towards a goal far behind it, turning no tighter than {@code wide} (0: its own
+     * turning): {how far out to the side it swung, the most it turned in a tick against how far it went, ticks till it
+     * heads for the goal}.
+     */
+    static double[] turnRound(double wide) {
+        Terrain t = world((x, y, z) -> y < 0);
+        GiantCrawl c = new GiantCrawl();
+        c.place(0.5, 2.0, 0.5, 1, 0, 0);
+        assertTrue(c.settle(t));
+        double side = 0, worst = 0;
+        int round = -1;
+        for (int i = 0; i < 1200 && round < 0; i++) {
+            double before = c.speed;
+            assertTrue(c.step(t, -60.5, 1.2, 0.5, 0.078, wide));
+            side = Math.max(side, Math.abs(c.pos.z - 0.5));
+            if (wide > 0 && c.moved > 1.0E-3) worst = Math.max(worst, c.turned * wide / Math.max(before, 1.0E-6));
+            if (c.heading.x < -0.99) round = i;
+        }
+        return new double[]{side, worst, round};
+    }
+
+    @Test
+    void goingItsRoundsItTurnsRoundInABroadSweepNeverWhereItIs() {
+        double[] tight = turnRound(0.0), wide = turnRound(4.0);
+        System.out.printf(Locale.ROOT, "[giant crawl] turning round: as tight as it can, out %.2f to the side in %.0f ticks; "
+                + "no tighter than a circle 8 across, out %.2f in %.0f ticks (turned at most %.2f of its circle's turn a tick)%n",
+                tight[0], tight[2], wide[0], wide[2], wide[1]);
+        assertTrue(tight[2] >= 0 && wide[2] >= 0, "it comes round to its goal either way");
+        assertTrue(tight[0] < 4.0, "as tight as it can, it turns nearly where it is: " + tight[0]);
+        // a half circle of radius 4: about 8 out to the side before it heads back
+        assertTrue(wide[0] > 7.0, "it sweeps round wide: " + wide[0]);
+        assertTrue(wide[1] < 1.0 + 1.0E-6, "never tighter than its circle: " + wide[1]);
+    }
+
     @Test
     void droppedItFallsAndLandsOnTheFloorBelow() {
         Terrain t = world((x, y, z) -> y < 0 || y >= 20);

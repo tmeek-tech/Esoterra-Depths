@@ -78,9 +78,13 @@ import org.joml.Vector3f;
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -92,13 +96,16 @@ import java.util.concurrent.atomic.AtomicInteger;
  * for good: nothing moves in after it.
  *
  * <p>It is never still while anyone could see it (0.35.3, Taran's ask of 2 Dec 2026): with a player within {@link
- * #WAKE_RANGE} it goes its rounds, crawling on slowly and steadily, leg after leg with no stop between them, its legs
- * rippling in waves down its length, mostly over the walls and now and then down across the ledge path or over a
- * bridge, keeping on one way along its rift for a while and turning back at its ends or now and then ({@link
- * #roamGoal}). It lies still along a wall only with no one near (dormant then), its feelers moving, a slow ripple now
- * and then down its legs. Where it cannot reach a quarry (not to them, nor up onto the roof over them), it prowls round
- * a loop on the rock nearest them, slowly, its head turned and lifted to watch them, coming for them the moment a way
- * opens, and after half a minute gives them up and crawls off on its rounds ({@link GiantProwl}). It hunts players in its rift: one it can
+ * #WAKE_RANGE} or anywhere in its rift it goes its rounds, crawling on slowly and steadily, leg after leg with no stop
+ * between them, its legs rippling in waves down its length, mostly over the walls and now and then down across the
+ * ledge path or over a bridge. It never turns back (0.38.5, Taran's ask of 4 Dec 2026: "keep the giant Skein from
+ * turning 180 degrees so it moves around the whole cave"): its rounds follow its rift's own wall on round the way it
+ * already heads, the rock always on the same side, so it goes round the whole hall its switchbacks make, round the bends,
+ * and where an end narrows it crosses over to the far wall and comes back along that ({@link GiantRounds}); its head
+ * sweeps round in broad arcs, never round where it is. It lies still along a
+ * wall only with no one near (dormant then), its feelers moving, a slow ripple now and then down its legs. Where it
+ * cannot reach a quarry (not to them, nor up onto the roof over them), it goes on round its rift, its head turned and
+ * lifted to watch them as it passes ({@link GiantLook#look}), and comes for them the moment a way opens. It hunts players in its rift: one it can
  * see within {@link #SIGHT} blocks it turns to, then comes after as fast as a sprinting player while it sees them
  * (0.21.5, Taran's ask: it speeds up when it sees you), and from about {@link #STRIKE_REACH} blocks it rears its front up off the
  * rock with a deep rattle, coils, and strikes ({@link GiantStrike}); a strong attack landing in the rear spoils the
@@ -148,39 +155,40 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     static final double FOUND_IN_REEDS = 3.0;
     static final int HIDDEN_LOSE_TICKS = 30;
     /**
-     * With no player near it rests this long (ticks), dormant (anyone coming within {@link #WAKE_RANGE} sets it off on
-     * its rounds at once); set down afresh, or let go by a command, a short rest.
+     * With no player near it rests this long (ticks), dormant (anyone coming within {@link #WAKE_RANGE}, or into its
+     * rift, sets it off on its rounds at once); set down afresh, or let go by a command, a short rest.
      */
     static final int REST_MIN = 600, REST_MAX = 2400, SHORT_REST = 200;
     /**
      * Its rounds (0.35.3, Taran's ask, 2 Dec 2026: never still while it could be seen; the cards' first picks): it sets
-     * out on each leg as it comes within {@link #CHAIN} blocks of the end of the last, so it never stops between them, and
-     * keeps on one way along its rift, turning back at the rift's ends or of itself one leg in four or so ({@link
-     * #ROUNDS_TURN}: about sixty blocks a way). Finding no leg to crawl, it looks again after {@link #LEG_RETRY} ticks,
-     * twice as long each time it finds none (to {@link #LEG_RETRY_MOST}), coasting to a stop meanwhile.
+     * out on each leg as it comes within {@link #CHAIN} blocks of the end of the last, so it never stops between them.
+     * Since 0.38.5 (Taran's ask of 4 Dec: never turning 180 degrees, round the whole cave; the cards' first picks) each
+     * leg follows its rift's wall on round the way it heads ({@link GiantRounds#alongWall}), crossing to the far wall
+     * where an end narrows. Finding no leg to crawl, it looks again after {@link #LEG_RETRY} ticks, twice as long each
+     * time it finds none (to {@link #LEG_RETRY_MOST}), coasting to a stop meanwhile.
      */
-    static final double CHAIN = 3.0, ROUNDS_TURN = 0.25;
+    static final double CHAIN = 3.0;
     static final int LEG_RETRY = 20, LEG_RETRY_MOST = 200;
     /**
-     * Its prowl (0.35.3, Taran's ask, 2 Dec 2026: never still where it cannot reach you, nor get onto the roof over you):
-     * hunting a quarry it can find no way to (or its every way there sticks), it goes round a loop on the rock nearest
-     * them ({@link GiantProwl}) at its rounds' pace (Taran's card), watching them. It takes a way to them only if the way
-     * ends {@link #PROWL_NEARER} blocks nearer them than it came, or once they have moved {@link #PROWL_MOVED} from where
-     * they were when it began; after {@link #PROWL_TICKS} (Taran's card: about half a minute) it gives them up and goes
-     * back to its rounds, away from them.
+     * A quarry it cannot reach (0.38.5, Taran's card: no way to them, nor onto the roof over them, or its every way there
+     * sticks): it goes on round its rift, watching them as it passes, and looks for a way to them every
+     * {@link #PASS_LOOK} ticks while it sees them, coming for them once one gets it within {@link #STRIKE_REACH} of them
+     * (or up over them to drop), or once they have moved {@link #MOVED} blocks from where it found them out of reach.
      */
-    static final double PROWL_PACE = ROAM_PACE, PROWL_NEARER = 2.0, PROWL_MOVED = 3.0;
-    static final int PROWL_TICKS = 600;
+    static final double MOVED = 3.0;
+    static final int PASS_LOOK = 40;
     /**
-     * Hunting with no way to its quarry this long (they are where it cannot go, or every way there leaves its rift), it
-     * gives them up, and pays them no heed for {@link #GIVE_UP_TICKS} (it goes its own way, not stare at them forever).
+     * Hunting with no way to its quarry this long (each way it finds ends where it is), it counts them out of its reach
+     * and goes on round its rift ({@link #passBy}): it goes its own way, not stare at them forever.
      */
-    static final int NO_WAY_TICKS = 100, GIVE_UP_TICKS = 600;
+    static final int NO_WAY_TICKS = 100;
     static final double LEG_MIN = 10.0, LEG_MAX = 22.0;
     /** A short leg over the rock round it, where its rift's own legs all fail (blocks). */
     static final double NEAR_MIN = 6.0, NEAR_MAX = 14.0;
     /** Now and then a crawl takes it across the ledge path's height on its wall, or over a bridge to the far wall. */
     static final double CROSS_PATH = 0.3, CROSS_RIFT = 0.12;
+    /** How near the ledge path's height (blocks, over or under it) it has to be to cross it (further, it keeps to its own height). */
+    static final double PATH_NEAR = 16.0;
     /** Below this share of its health it draws off, for this long. */
     static final double RETREAT_AT = 0.3;
     static final int RETREAT_TICKS = 600;
@@ -189,8 +197,9 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     /** Small Skeins this near its body get out of its way. */
     public static final double SCATTERS = 14.0;
     /**
-     * Lying still with no player within this, it lies dormant (as the Skein does): its ticks are skipped until one
-     * comes this near, or it is hurt. Players are looked for once a second.
+     * Lying still with no player within this (nor, since 0.38.5, anywhere in its rift), it lies dormant (as the Skein
+     * does): its ticks are skipped until one comes this near or into its rift, or it is hurt. Players are looked for once
+     * a second.
      */
     public static final double WAKE_RANGE = 128.0;
     static final int WAKE_LOOK = 20;
@@ -308,7 +317,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private static final EntityDataAccessor<Float> DATA_RISE = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.FLOAT);
     /** Where the rope of its last drop or fall started (see {@link #ropeTag}): each client drops the same rope. */
     private static final EntityDataAccessor<CompoundTag> DATA_ROPE = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.COMPOUND_TAG);
-    /** The quarry it watches as it prowls (their entity id), or -1. */
+    /** The quarry it watches as it passes them, out of its reach (their entity id), or -1. */
     private static final EntityDataAccessor<Integer> DATA_WATCH = SynchedEntityData.defineId(GiantSkeinEntity.class, EntityDataSerializers.INT);
 
     private final Section[] sections;
@@ -334,29 +343,40 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     @Nullable private Vec3 perchAt;          // HUNT: where it climbs to over its quarry, while perching
     @Nullable private String wayWhy;         // for the dev listing: why its last try for a way found none
     private int noWay;                       // HUNT: ticks running it has had no way to its quarry
-    @Nullable private UUID givenUp;          // the quarry it last gave up for want of a way, and till when it lets them be
-    private long givenUpUntil;
     private int landedAt, dropCooldown, drops, landings, perchWait;
     private byte fellFrom;
     private double movedLast;
     private Vec3 forward = new Vec3(0, 0, 1);
     private int stateTicks, stateLength;
-    private int roundsWay;                   // the way along its rift its rounds take it (1 or -1; 0 not yet chosen)
-    private boolean roundsKeep;              // its next leg keeps that way (it has just turned away from a quarry)
+    private int roundsSide;                  // its rounds keep the wall on its right (1) or left (-1); 0 not yet chosen
+    private Vec3 planHeading = Vec3.ZERO;    // the way it last headed across the ground (seen from above), unit or zero
+    // the side its rounds keep the rock on is chosen once, as it sets out on them (the way round that goes on the way it
+    // heads), and after a bridge (the way it went before it, to go on along the far wall that way), then kept leg after
+    // leg: a sway of its head, a turn round a corner, never swaps it (that would be the way back along the same wall)
+    private boolean chooseSide;
+    @Nullable private Vec3 sideHeading;
+    // the way its wall runs on where its last leg along it ended (seen from above, unit): its next leg sets out from the
+    // wall that way, whichever way its head or trail points as it gets there (straight down a wall, round a corner)
+    @Nullable private Vec3 legOn, legEnd;
+    private Vec3 lastTravel = Vec3.ZERO;
     private long legRetry;                   // CRAWL (and drawing off): when it looks for a leg again, having found none
     private int legFails;                    // legs looked for in a row and none found
     private boolean restHeld;                // REST: held still by /depths giant state rest (no one coming near wakes it)
     private long awakeLooked = Long.MIN_VALUE;
-    private boolean awakeWas;                // whether a player was within WAKE_RANGE when last looked for
-    // HUNT: its prowl round a quarry it cannot reach (GiantProwl): the loop's corners, the next of them, where its
-    // quarry was as it began and how near it had come, ticks prowling with no leg to go, ways to them that stuck
-    private boolean prowling;
-    private final double[] prowlLoop = new double[12];
-    private int prowlNext, prowlStill, huntStuck;
-    @Nullable private Vec3 prowlFrom;
-    private double prowlNearest;
+    private boolean awakeWas;                // whether a player was near (or in its rift) when last looked for
+    // CRAWL: its leg crosses to the far wall where an end of its rift narrows
+    private boolean crossing;
+    // a quarry out of its reach (0.38.5): who, where they stood, when it last looked for a way to them; and HUNT: ways
+    // to its quarry that stuck (no headway), twice over counting as none
+    @Nullable private UUID outOfReach;
+    @Nullable private Vec3 outOfReachAt;
+    private long reachLooked;
+    private int reachTries, huntStuck;
     @Nullable private Vec3 perchFailed;      // HUNT: where its quarry stood when it last waited over them in vain
-    private final Deque<Vec3> waypoints = new ArrayDeque<>();   // CRAWL: the rest of a way over a bridge
+    private final Deque<Vec3> waypoints = new ArrayDeque<>();   // CRAWL: the rest of a way over a bridge or the roof
+    // for /depths giant: its crossings to the far wall where an end narrows, and the times it went back the way it came
+    // for want of any other way
+    private int crossings, turnedBack;
     @Nullable private Vec3 lastSeenAt;       // HUNT and SEARCH: where its quarry was last seen
     private long lastSeen;
     private int strikeCooldown;
@@ -378,7 +398,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     // client-side animation state (see GiantSkeinRenderer)
     public float run, runO, legPhase, legPhaseO, glow, glowO, lift, liftO, jaw, jawO, shudder, shudderO;
     public float ripple = -1, rippleO = -1;
-    // its head turned (to its right) and lifted (up off its rock) to the quarry it watches as it prowls, radians, and how
+    // its head turned (to its right) and lifted (up off its rock) to the quarry it watches as it passes, radians, and how
     // much it watches (0 to 1): on both sides (the client draws its head so, the server puts its jaws' box there)
     public float look, lookO, lookYaw, lookYawO, lookTilt, lookTiltO;
     public final float[] feelerYaw = new float[2], feelerYawO = new float[2], feelerPitch = new float[2], feelerPitchO = new float[2];
@@ -531,7 +551,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             if (look > 1.0E-3) {
                 // its head turned to the quarry it watches: its jaws with it
                 double[] g = new double[3];
-                GiantProwl.turned(new double[]{fx, fy, fz}, new double[]{nx, ny, nz}, lookYaw, lookTilt, g);
+                GiantLook.turned(new double[]{fx, fy, fz}, new double[]{nx, ny, nz}, lookYaw, lookTilt, g);
                 fx = g[0]; fy = g[1]; fz = g[2];
             }
             jaws = new double[]{at[0] + fx * JAWS_TIP, at[1] + fy * JAWS_TIP, at[2] + fz * JAWS_TIP, nx, ny, nz,
@@ -812,7 +832,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         double want = goal == null ? 0.0 : pace;
         if (goal == null) goal = faceTo;
         boolean held = true;
-        if (goal != null) held = crawl.step(rock(), goal.x, goal.y, goal.z, want);
+        if (goal != null) held = crawl.step(rock(), goal.x, goal.y, goal.z, want, turnRadius());
         else if (crawl.speed > 1.0E-4 || tickCount % 10 == 0) {
             // lying still it holds where it is (felt again now and then, in case the rock under it has gone)
             Vector3d p = crawl.pos, h = crawl.heading;
@@ -823,20 +843,45 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     }
 
     /**
+     * The narrowest circle its head turns in now (radius, blocks; 0 for as tight as its crawl can): on its rounds, and
+     * looking where it last saw a quarry, broad sweeps ({@link GiantRounds#RADIUS}, Taran's card, 4 Dec 2026), so its
+     * long body follows in wide arcs and its head never folds back alongside it; hunting, striking or drawing off, as
+     * tight as it can.
+     */
+    private double turnRadius() {
+        byte s = state();
+        return s == CRAWL || s == SEARCH ? GiantRounds.RADIUS : 0.0;
+    }
+
+    /**
      * The node of its way it heads for now (the middle of the node's box), moving on along the way as it comes to each
-     * (or goes past it); null when it has no way, or its way is done, or given up (no headway for {@link #WAY_IDLE}).
+     * (or goes past it, or turning wide finds it inside the circle it turns in: it could only come to it by going round,
+     * {@link GiantRounds#insideTurn}); null when it has no way, or its way is done, or given up (no headway for
+     * {@link #WAY_IDLE}).
      */
     @Nullable
     private Vec3 wayGoal() {
         Path p = way;
         if (p == null) return null;
         Vec3 at = new Vec3(crawl.pos.x, crawl.pos.y, crawl.pos.z), h = new Vec3(crawl.heading.x, crawl.heading.y, crawl.heading.z);
+        Vec3 u = new Vec3(crawl.up.x, crawl.up.y, crawl.up.z);
+        double wide = turnRadius();
         while (wayAt < p.getNodeCount()) {
             Node n = p.getNode(wayAt);
             Vec3 c = new Vec3(n.x + 1.5, n.y + 1.0, n.z + 1.5);
             double d = at.distanceTo(c);
             boolean last = wayAt == p.getNodeCount() - 1;
-            if (d < (last ? WAY_END : WAY_NEAR) || (!last && d < WAY_PASSED && c.subtract(at).dot(h) < 0.0)) {
+            boolean inside = false;
+            if (wide > 0.0 && d < 2.0 * wide) {
+                // the node's bearing along the rock from the way its head points
+                Vec3 to = c.subtract(at);
+                to = to.subtract(u.scale(to.dot(u)));
+                double tl = to.length();
+                inside = tl > 1.0E-3 && GiantRounds.insideTurn(tl, h.cross(to).length() / tl, wide)
+                        // (a way's end only once it has gone along it a moment: never a new way every tick)
+                        && (!last || level().getGameTime() - wayStarted >= 10);
+            }
+            if (d < (last ? WAY_END : WAY_NEAR) || (!last && d < WAY_PASSED && c.subtract(at).dot(h) < 0.0) || inside) {
                 wayAt++;
                 wayBest = Double.MAX_VALUE;
                 wayIdle = 0;
@@ -875,6 +920,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             forward = new Vec3(crawl.heading.x, crawl.heading.y, crawl.heading.z);
             up = new Vec3(crawl.up.x, crawl.up.y, crawl.up.z);
         }
+        double flat = Math.sqrt(forward.x * forward.x + forward.z * forward.z);
+        if (flat > 0.35) planHeading = new Vec3(forward.x / flat, 0.0, forward.z / flat);
         if (onFloor()) {
             float yaw = (float) (Mth.atan2(forward.z, forward.x) * Mth.RAD_TO_DEG) - 90.0F;
             setYRot(yaw);
@@ -937,14 +984,23 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         riftLooked = true;
     }
 
-    /** Whether a point is in its rift (anywhere at all for one that lives in none). */
+    /**
+     * Whether a point is in its rift (anywhere at all for one that lives in none): by either of the two nearest
+     * stretches of its centre line, since a switchback rift's legs run side by side and their walls make one hall
+     * (0.38.5: by the nearest alone, the hall had holes in it where another leg's end, or a deeper leg's lower rim, lay
+     * nearer, and it could not go its rounds through them).
+     */
     public boolean inRift(double x, double y, double z) {
         Route r = rift();
         if (r == null) return true;
-        double[] loc = r.locate(x, z);
+        double[] loc = r.locateBoth(x, z);
         if (loc == null) return false;
-        return Math.abs(loc[2]) <= r.riftHalfAt(loc[1]) + 4.0 && y <= r.riftTopAt(loc[1]) + 10.0 && y >= r.W - 6.0
-                && loc[1] > 4.0 && loc[1] < r.length - 4.0;
+        return inStretch(r, Math.abs(loc[2]), loc[1], y) || (!Double.isNaN(loc[3]) && inStretch(r, loc[3], loc[4], y));
+    }
+
+    /** Whether a point {@code d} across from its rift's centre line at {@code s} along it, at height y, is in its rift. */
+    private static boolean inStretch(Route r, double d, double s, double y) {
+        return d <= r.riftHalfAt(s) + 4.0 && y <= r.riftTopAt(s) + 10.0 && y >= r.W - 6.0 && s > 4.0 && s < r.length - 4.0;
     }
 
     private boolean inRift(Vec3 p) { return inRift(p.x, p.y, p.z); }
@@ -963,7 +1019,9 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             huntStuck = 0;
             perchFailed = null;
         }
-        if (s != HUNT) endProwl();
+        // it watches a quarry only as it passes them on its rounds
+        if (s != CRAWL) watch(null);
+        if (s != CRAWL) crossing = false;
         if (s != REST) restHeld = false;
         entityData.set(DATA_STATE, s);
         stateTicks = 0;
@@ -1024,22 +1082,35 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     }
 
     /**
-     * Whether a player is within {@link #WAKE_RANGE} of it (looked for once a second): it is on its rounds then, never
-     * still, and lies still (dormant) only with no one that near.
+     * Whether anyone is near (looked for once a second, {@link #someoneNear}): it is on its rounds then, never still, and
+     * lies still (dormant) only with no one near.
      */
     private boolean awake() {
+        // (watched roaming, as if someone were in its rift: its legs run on one into the next as they do then)
+        if (watching != null && watching.roam) return true;
         long now = level().getGameTime();
         if (now < awakeLooked || now >= awakeLooked + WAKE_LOOK) {
             awakeLooked = now;
-            awakeWas = false;
-            for (Player p : level().players()) {
-                if (p.distanceToSqr(this) < WAKE_RANGE * WAKE_RANGE) {
-                    awakeWas = true;
-                    break;
-                }
-            }
+            awakeWas = someoneNear();
         }
         return awakeWas;
+    }
+
+    /**
+     * Whether a player is within {@link #WAKE_RANGE} of it, or anywhere in its rift (0.38.5, Taran's card: it goes on
+     * round the whole rift while anyone is in it, however far off, so it never lies still at the far end of a long rift
+     * and never comes back round), on its ledge path, bridges or landings, or in the rock just round it.
+     */
+    private boolean someoneNear() {
+        Route r = rift();
+        for (Player p : level().players()) {
+            if (p.distanceToSqr(this) < WAKE_RANGE * WAKE_RANGE) return true;
+            if (r == null) continue;
+            double[] loc = r.locate(p.getX(), p.getZ());
+            if (loc != null && Math.abs(loc[2]) <= r.riftHalfAt(loc[1]) + 16.0 && p.getY() <= r.riftTopAt(loc[1]) + 24.0
+                    && p.getY() >= r.W - 12.0) return true;
+        }
+        return false;
     }
 
     // --- resting, and its rounds about its rift
@@ -1052,13 +1123,44 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         if (stateTicks >= stateLength || (!restHeld && (tickCount + getId()) % WAKE_LOOK == 0 && awake())) startRounds();
     }
 
-    /** Off on its rounds: leg after leg along its rift, never stopping between them while anyone is near. */
+    /**
+     * Off on its rounds: leg after leg round its rift's wall, never stopping between them while anyone is near, on the
+     * way round it already heads (Taran's card, 4 Dec 2026: it never turns back to go its rounds, whatever it was about).
+     */
     private void startRounds() {
         restHeld = false;
         toState(CRAWL, 0);
         legFails = 0;
         legRetry = 0;
+        // (a way over a bridge or the roof it was on before is no way from where it is now)
+        waypoints.clear();
+        chooseSide = true;
+        sideHeading = null;
+        legOn = null;
         if (!nextLeg()) noLeg();
+    }
+
+    /** How far back along its trail (blocks) it takes the way it heads from ({@link #travelHeading}). */
+    private static final double HEADING_TRAIL = 12.0;
+
+    /**
+     * The way it heads across the ground, seen from above (unit or zero): the way its head came over the last
+     * {@link #HEADING_TRAIL} blocks of its trail, so a sway of its head, or its turn onto another face, never reads as a
+     * way back; further back where its trail went up or down a wall, and as it last went across the ground (or its
+     * head's way) where all of it did.
+     */
+    private Vec3 travelHeading() {
+        if (body.laid()) {
+            double[] a = new double[6], b = new double[6];
+            body.trailSample(0.0, a);
+            // (further back where its trail went up or down a wall: the way it last went across the ground)
+            for (double back = HEADING_TRAIL; back < TRAIL_KEEP; back += HEADING_TRAIL) {
+                body.trailSample(back, b);
+                double dx = a[0] - b[0], dz = a[2] - b[2], l = Math.sqrt(dx * dx + dz * dz);
+                if (l > HEADING_TRAIL * 0.4) return lastTravel = new Vec3(dx / l, 0.0, dz / l);
+            }
+        }
+        return lastTravel.lengthSqr() > 0.5 ? lastTravel : planHeading;
     }
 
     /**
@@ -1067,6 +1169,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
      */
     private void crawl() {
         if (tickCount % 10 == 0 && notice()) return;
+        if (outOfReach != null && passing()) return;
         if (way == null || stateTicks > 900 || legEnding()) {
             if (!awake()) {
                 if (way == null || stateTicks > 900) { settle(restLength()); return; }
@@ -1107,42 +1210,126 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     }
 
     /**
-     * The next leg of its rounds (the next waypoint of a way over a bridge first), on the way along its rift its rounds
-     * go, turning back now and then ({@link #ROUNDS_TURN}), or at once where that way has no leg to give. False (its way
-     * as it was) when there is none to be found. Set out on without a stop: the leg before runs on into it.
+     * The next leg of its rounds (the next waypoint of a way over a bridge or the roof first): on round its rift's wall
+     * at about its height, the way round it already heads, never back (Taran's ask, 4 Dec 2026), now and then over a
+     * bridge to the far wall; where an end of its rift narrows ahead it crosses over the roof to the far wall
+     * ({@link #roamGoal(Route, double[], int, boolean)}). False (its way as it was) when there is none to be found. Set
+     * out on without a stop: the leg before runs on into it.
      */
     private boolean nextLeg() {
-        while (!waypoints.isEmpty()) {
-            Vec3 w = waypoints.poll();
-            if (goTo(w, 4, ROAM_PACE)) { stateTicks = 0; return true; }
-        }
-        if (roundsWay == 0) roundsWay = random.nextBoolean() ? 1 : -1;
-        else if (!roundsKeep && random.nextDouble() < ROUNDS_TURN) roundsWay = -roundsWay;
-        roundsKeep = false;
-        for (int i = 0; i < 6; i++) {
-            // none of its legs that way to be had: back the other way
-            if (i == 3) roundsWay = -roundsWay;
-            Vec3 g = roamGoal();
-            if (g != null && goTo(g, 3, ROAM_PACE)) { stateTicks = 0; return true; }
-        }
-        // where its rift's own legs all fail (near the rift's ends its wall turns away from the rift's line, and no wall
-        // is found where a leg would go): a short way over the rock round it, mostly towards the rift's middle, so it
-        // never lies there for good
-        Vec3 toward = forward, u = up();
+        if (followWaypoints()) return true;
+        crossing = false;
         Route r = rift();
         double[] loc = r == null ? null : r.locate(getX(), getZ());
-        if (r != null && loc != null) {
-            double[] d = r.directionAt(loc[1]);
-            double sgn = loc[1] < r.length / 2.0 ? 1.0 : -1.0;
-            Vec3 along = new Vec3(d[0] * sgn, 0.0, d[1] * sgn), flat = along.subtract(u.scale(along.dot(u)));
-            if (flat.lengthSqr() > 1.0E-4) toward = flat.normalize();
+        if (r != null && random.nextDouble() < CROSS_RIFT) {
+            Vec3 was = travelHeading();
+            if (overBridge(r, was) && followWaypoints()) {
+                // then on along the far wall the way it was going
+                chooseSide = true;
+                sideHeading = was.lengthSqr() > 0.5 ? was : null;
+                legOn = null;
+                return true;
+            }
         }
-        for (int i = 0; i < 4; i++) {
-            Vec3 heading = SkeinEntity.rotate(toward, u, (random.nextDouble() - 0.5) * Math.PI * (i < 2 ? 0.8 : 2.0));
+        for (int i = 0; i < 6; i++) {
+            // a shorter leg each time, nearer its own height, till one will do
+            Vec3 g = roamGoal(r, loc, i, true);
+            if (g == null) {
+                legLog("try %d at y %d: no wall on its %s", i, legY, roundsSide >= 0 ? "right" : "left");
+                continue;
+            }
+            Vec3 roof = legRoof;
+            boolean set = false;
+            if (roof != null && goTo(roof, 3, ROAM_PACE)) {
+                // over the roof where its rift narrows, then down onto the far wall
+                waypoints.clear();
+                waypoints.add(g);
+                set = true;
+            } else set = goTo(g, 3, ROAM_PACE);
+            if (!set) {
+                legLog("try %d at y %d: to %.0f %.0f %.0f along its %s wall%s, no way (%s)", i, legY, g.x, g.y, g.z,
+                        roundsSide >= 0 ? "right" : "left", legCrosses ? ", crossing" : "", wayWhy);
+                continue;
+            }
+            crossing = legCrosses;
+            if (legCrosses) crossings++;
+            // its side chosen: kept now, leg after leg (over to the far wall at a narrow end too: along that the rock is
+            // on the same side of it)
+            chooseSide = false;
+            sideHeading = null;
+            legOn = legOnNext;
+            legEnd = legEndNext;
+            legLog("leg to %.0f %.0f %.0f along its %s wall%s", g.x, g.y, g.z, roundsSide >= 0 ? "right" : "left",
+                    legCrosses ? ", over to the far wall" : "");
+            stateTicks = 0;
+            return true;
+        }
+        // none along its wall to be had: a short way over the rock round it, on the way it heads (wider round only where
+        // none ahead will do, and never more than square to it), so it never lies there for good; its head sweeps round
+        // no tighter than its circle
+        Vec3 u = up();
+        for (int i = 0; i < 6; i++) {
+            double spread = i < 2 ? 0.25 : i < 4 ? 0.375 : 0.5;
+            Vec3 heading = SkeinEntity.rotate(forward, u, (random.nextDouble() * 2.0 - 1.0) * Math.PI * spread);
             if (goTo(bodyCentre().add(heading.scale(NEAR_MIN + random.nextDouble() * (NEAR_MAX - NEAR_MIN))), 3, ROAM_PACE)) {
+                legLog("a short way round it, %d", i);
                 stateTicks = 0;
                 return true;
             }
+        }
+        legLog("no short way round it either (%s)", wayWhy);
+        if (r != null && loc != null && backIn(r, loc)) {
+            stateTicks = 0;
+            return true;
+        }
+        // nothing that way at all, nor any way round (shut in by rock): the other way round its rift
+        if (r != null && loc != null) {
+            roundsSide = roundsSide == 0 ? -1 : -roundsSide;
+            for (int i = 2; i < 6; i++) {
+                Vec3 g = roamGoal(r, loc, i, false);
+                if (g != null && goTo(g, 3, ROAM_PACE)) {
+                    legLog("the other way round");
+                    turnedBack++;
+                    chooseSide = false;
+                    sideHeading = null;
+                    legOn = legOnNext;
+                    legEnd = legEndNext;
+                    stateTicks = 0;
+                    return true;
+                }
+            }
+            roundsSide = -roundsSide;
+        }
+        return false;
+    }
+
+    /**
+     * At its rift's edge, where no leg along its wall nor any short way will do (strayed out by a side cave's mouth, or
+     * over the rim): a way back in, towards its rift's middle at about its height, or down to the floor there. False
+     * away from the edge, or with none.
+     */
+    private boolean backIn(Route r, double[] loc) {
+        if (Math.abs(loc[2]) < r.riftHalfAt(loc[1]) - 6.0) return false;
+        double[] c = r.pointAt(loc[1]);
+        double dx = c[0] - getX(), dz = c[1] - getZ(), l = Math.sqrt(dx * dx + dz * dz);
+        if (l < 1.0) return false;
+        for (double d : new double[]{10.0, 16.0, 22.0})
+            for (double dy : new double[]{0.0, -8.0, 8.0, -16.0}) {
+                Vec3 g = new Vec3(getX() + dx / l * d, getY() + dy, getZ() + dz / l * d);
+                if (goTo(g, 4, ROAM_PACE)) {
+                    legLog("back in from its rift's edge, to %.0f %.0f %.0f", g.x, g.y, g.z);
+                    legOn = null;
+                    return true;
+                }
+            }
+        return false;
+    }
+
+    /** On to the next of its waypoints it can find a way to (over a bridge, or the roof); false with none left. */
+    private boolean followWaypoints() {
+        while (!waypoints.isEmpty()) {
+            Vec3 w = waypoints.poll();
+            if (goTo(w, 4, ROAM_PACE)) { stateTicks = 0; return true; }
         }
         return false;
     }
@@ -1158,14 +1345,6 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     /** As {@link #goTo(Vec3, int, double)}, only for a way that ends within {@code within} blocks of the node there. */
     private boolean goTo(Vec3 p, int r, double speed, double within) {
-        return goTo(p, r, speed, within, null, Double.MAX_VALUE);
-    }
-
-    /**
-     * As {@link #goTo(Vec3, int, double, double)}, and (with {@code quarry}) only for a way that ends within {@code nearer}
-     * blocks of them: prowling round a quarry it cannot reach, it takes only a way that gets it nearer them than it came.
-     */
-    private boolean goTo(Vec3 p, int r, double speed, double within, @Nullable Vec3 quarry, double nearer) {
         BlockPos n = nodeNear(p, r);
         if (n == null) { wayWhy = "no rock to stand on there"; return false; }
         Path path = getNavigation().createPath(n.offset(1, 0, 1), 0);
@@ -1180,11 +1359,6 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             wayWhy = "it ends short";
             return false;
         }
-        if (quarry != null && Mth.square(end.x + 1.5 - quarry.x) + Mth.square(end.y + 1.0 - quarry.y) + Mth.square(end.z + 1.5 - quarry.z)
-                > (nearer <= 0.0 ? 0.0 : nearer * nearer)) {
-            wayWhy = "it ends no nearer them";
-            return false;
-        }
         wayWhy = null;
         way = path;
         wayStarted = level().getGameTime();
@@ -1197,66 +1371,227 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         return true;
     }
 
-    /**
-     * Where a leg of its crawl goes: in its rift, a spot on its wall {@link #LEG_MIN} to {@link #LEG_MAX} blocks along
-     * the rift either way, at about its own height or (now and then) across the ledge path's height on the wall the
-     * path keeps to, so it crosses the path; more rarely over a bridge to the far wall ({@link #CROSS_RIFT}). Mostly up
-     * on the walls, well above the stream. Out of any rift, a spot on the rock round it.
-     */
+    /** Where the next leg of its crawl goes from where it is ({@link #roamGoal(Route, double[], int, boolean)}, a first try). */
     @Nullable
     private Vec3 roamGoal() {
         Route r = rift();
-        double[] loc = r == null ? null : r.locate(getX(), getZ());
+        return roamGoal(r, r == null ? null : r.locate(getX(), getZ()), 0, true);
+    }
+
+    // what the last roamGoal found: whether its leg crosses to the far wall where its rift narrows, and the roof it
+    // crosses under (null when it crosses lower, or not at all), and the height its wall was followed at
+    private boolean legCrosses;
+    @Nullable private Vec3 legRoof, legOnNext, legEndNext;
+    private int legY;
+
+    /** For /depths giant watch: how a leg of its rounds was looked for ([giant leg] lines), only while watched. */
+    private void legLog(String f, Object... args) {
+        if (watching != null) ExplorationRemix.LOGGER.info("[giant leg] " + watching.ticks + " " + String.format(Locale.ROOT, f, args));
+    }
+
+    /**
+     * Where a leg of its crawl goes: in its rift ({@code r}, where it is along it {@code loc}), a spot on round its wall
+     * {@link #LEG_MIN} to {@link #LEG_MAX} blocks off, at about its own height or (now and then) across the ledge path's
+     * height on the wall the path keeps to, mostly up on the walls, well above the stream. The wall on the side its rounds
+     * keep the rock on is followed at that height ({@link GiantRounds#alongWall}); with {@code heed}, as it sets out on
+     * its rounds (or on from a bridge) that side is chosen, the way round that goes on the way it heads
+     * ({@link GiantRounds#onward}), and kept after. Where the wall ahead comes back by itself across a narrow end ({@link GiantRounds#leg}), the leg crosses to the far
+     * wall there, under the roof where there is one near over it ({@link #legRoof}). Each later {@code attempt} a shorter
+     * leg nearer its own height. Out of any rift, a spot on the rock ahead of it. Null where no wall is found near.
+     */
+    @Nullable
+    private Vec3 roamGoal(@Nullable Route r, @Nullable double[] loc, int attempt, boolean heed) {
+        legCrosses = false;
+        legRoof = null;
+        double len = (LEG_MIN + random.nextDouble() * (LEG_MAX - LEG_MIN)) * (1.0 - 0.1 * attempt);
         if (r == null || loc == null) {
-            // out of any rift: mostly on the way it heads, now and then back the way it came
-            double back = random.nextDouble() < ROUNDS_TURN ? Math.PI : 0.0;
-            Vec3 heading = SkeinEntity.rotate(forward, up(), back + (random.nextDouble() - 0.5) * Math.PI * 0.7);
-            return bodyCentre().add(heading.scale(LEG_MIN + random.nextDouble() * (LEG_MAX - LEG_MIN)));
+            // out of any rift: on ahead of it, a little either side (never back the way it came)
+            Vec3 heading = SkeinEntity.rotate(forward, up(), (random.nextDouble() - 0.5) * Math.PI * (0.5 + 0.1 * attempt));
+            return bodyCentre().add(heading.scale(len));
         }
         double s0 = loc[1], side = loc[2] >= 0 ? 1.0 : -1.0;
-        if (random.nextDouble() < CROSS_RIFT && overBridge(r, s0, side)) return waypoints.poll();
-        double len = LEG_MIN + random.nextDouble() * (LEG_MAX - LEG_MIN);
-        if (roundsWay == 0) roundsWay = random.nextBoolean() ? 1 : -1;
-        double s1 = s0 + roundsWay * len;
-        if (s1 < 24.0 || s1 > r.length - 24.0) {
-            // come to its rift's end, its rounds turn back
-            roundsWay = -roundsWay;
-            s1 = s0 + roundsWay * len;
+        double bed = r.W, top = r.riftTopAt(s0), depth = top - bed;
+        double lo = bed + Math.max(8.0, depth * 0.3), hi = top - 5.0;
+        // (in a switchback rift's hall, between the heights either leg it lies by keeps to)
+        double[] both = r.locateBoth(getX(), getZ());
+        if (both != null && !Double.isNaN(both[3]) && both[3] <= r.riftHalfAt(both[4]) + 4.0) {
+            double top2 = r.riftTopAt(both[4]);
+            lo = Math.min(lo, bed + Math.max(8.0, (top2 - bed) * 0.3));
+            hi = Math.max(hi, top2 - 5.0);
         }
-        s1 = Mth.clamp(s1, 24.0, r.length - 24.0);
-        double bed = r.W, top = r.riftTopAt(s1), depth = top - bed;
-        double y = getY() + (random.nextDouble() - 0.5) * 12.0;
-        double pathY = Route.feetAt(r.floorAt(s1));
-        boolean pathSide = r.pathSideAt(s1) * side > 0.3;
-        if (pathSide && random.nextDouble() < CROSS_PATH) {
+        double y = getY() + (random.nextDouble() - 0.5) * 12.0 * (1.0 - 0.15 * attempt);
+        // below the upper walls (after a hunt on the floor, or a leg down across the path's height): back up to them, a
+        // few blocks a leg (low down a switchback rift's hall is split by the ridges between its trenches, and along a
+        // trench its rounds would go up and down it)
+        boolean low = getY() < lo;
+        if (low) y = getY() + (3.0 + random.nextDouble() * 9.0) * (1.0 - 0.15 * attempt);
+        double pathY = Route.feetAt(r.floorAt(s0));
+        boolean pathSide = r.pathSideAt(s0) * side > 0.3;
+        boolean pathNear = Math.abs(getY() - pathY) < PATH_NEAR;
+        if (pathSide && pathNear && attempt < 2 && (!low || getY() < pathY) && random.nextDouble() < CROSS_PATH) {
             // across the path's height on its wall: from above the path to below it, or from below to above
             y = getY() > pathY ? pathY - 5.0 - random.nextDouble() * 10.0 : pathY + 5.0 + random.nextDouble() * 12.0;
         } else if (pathSide && Math.abs(y - pathY) < 4.0) {
             y += y >= pathY ? 4.0 : -4.0;          // a wall, not the path itself
         }
-        // mostly the upper walls: well above the stream, under the rim
-        y = Mth.clamp(y, bed + Math.max(8.0, depth * 0.3), top - 5.0);
-        return wallAt(r, s1, side, y);
+        // mostly the upper walls: well above the stream, under the rim (below them, up, never further down)
+        lo = Math.min(lo, getY() - 1.0);
+        y = Mth.clamp(y, lo, Math.max(lo, hi));
+        int yi = Mth.floor(y);
+        legY = yi;
+        GiantRounds.Open open = roundsOpen(r, yi);
+        if (roundsSide == 0) roundsSide = 1;
+        boolean on = legOn != null && !chooseSide && sideHeading == null;
+        Vec3 h = sideHeading != null ? sideHeading : on ? legOn : travelHeading();
+        // on from the wall on its side (never a rock on its other side: kept on its side, that one would take it back),
+        // from where its last leg along it ended (where it went over to the far wall, there), so its legs run on along
+        // the one wall whichever way the way there took it round (where its way there was given up short of it, on from
+        // there all the same: from where it is, it would only look for that leg again, over and over). Far behind it
+        // (ways that ended far short, one after another), from where it is, on towards it
+        Vec3 from = position();
+        if (on && legEnd != null) {
+            double dx = legEnd.x - getX(), dz = legEnd.z - getZ(), d = Math.sqrt(dx * dx + dz * dz);
+            if (d < LEG_BEHIND) from = legEnd;
+            else h = d < 2.0 * LEG_BEHIND ? new Vec3(dx / d, 0.0, dz / d) : travelHeading();
+        }
+        double hx = h.x, hz = h.z;
+        double[][] w = GiantRounds.alongWall(open, from.x, from.z, hx, hz, roundsSide, GiantRounds.AHEAD);
+        if (heed && chooseSide) {
+            // setting out on its rounds (or on from a bridge): the way round that goes on most nearly the way it heads
+            double[][] o = GiantRounds.alongWall(open, from.x, from.z, hx, hz, -roundsSide, GiantRounds.AHEAD);
+            if (o != null && o.length >= 2 && (w == null || w.length < 2
+                    || GiantRounds.onward(o, hx, hz) > GiantRounds.onward(w, hx, hz) + 0.1)) {
+                roundsSide = -roundsSide;
+                w = o;
+            }
+        }
+        if (w == null || w.length < 2) return null;
+        int[] leg = GiantRounds.leg(w, len, open);
+        if (leg[1] < 0 && !rockBy(w[leg[0]], yi)) {
+            // the wall it follows there is only its rift's edge, open at that height into a cave beside it, no rock to
+            // stand on: the leg ends at the next point along it by rock (or the last one back towards it)
+            int f = -1;
+            for (int i = leg[0] + 1; i < w.length && f < 0; i++) if (rockBy(w[i], yi)) f = i;
+            for (int i = leg[0] - 1; i > 0 && f < 0; i--) if (rockBy(w[i], yi)) f = i;
+            if (f < 0) return null;
+            leg[0] = f;
+        }
+        double[] e = w[leg[0]];
+        // (a wall that comes round right by it at this height, a nook: no leg)
+        if (Mth.square(e[0] - getX()) + Mth.square(e[1] - getZ()) < 16.0) return null;
+        // the way the wall runs on where the leg ends, for the next
+        int ka = Math.max(0, leg[0] - 2), kb = Math.min(w.length - 1, leg[0] + 2);
+        double ox = w[kb][0] - w[ka][0], oz = w[kb][1] - w[ka][1], ol = Math.sqrt(ox * ox + oz * oz);
+        legOnNext = ol > 1.0E-6 ? new Vec3(ox / ol, 0.0, oz / ol) : null;
+        legEndNext = new Vec3(e[0], y, e[1]);
+        if (leg[1] >= 0 && GiantRounds.turnsRound(w, leg[1], leg[0])) {
+            // over to the far wall of a narrow end (not just across the mouth of a pocket in its wall)
+            double[] a = w[leg[1]];
+            legCrosses = true;
+            legRoof = roofOver((a[0] + e[0]) / 2.0, yi, (a[1] + e[1]) / 2.0);
+            if (watching != null) ExplorationRemix.LOGGER.info(String.format(Locale.ROOT,
+                    "[giant route] crosses from %.0f %d %.0f to %.0f %d %.0f (%.1f across)%s", a[0], yi, a[1], e[0], yi, e[1],
+                    Math.sqrt(Mth.square(e[0] - a[0]) + Mth.square(e[1] - a[1])), legRoof == null ? "" : String.format(Locale.ROOT,
+                            " under the roof at %.0f", legRoof.y)));
+        }
+        return new Vec3(e[0], y, e[1]);
+    }
+
+    /** How far behind where its last leg ended (blocks, seen from above) it may be and still set out from there on the next. */
+    static final double LEG_BEHIND = 24.0;
+
+    /**
+     * Whether there is rock in its rift by the point {x, z} of its wall at about height y (a block either way, up or
+     * down): its wall there is rock to cling to, not only its rift's edge in the open.
+     */
+    private boolean rockBy(double[] q, int y) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int bx = Mth.floor(q[0]), bz = Mth.floor(q[1]);
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dy = -1; dy <= 1; dy++) {
+                    p.set(bx + dx, y + dy, bz + dz);
+                    if (loaded(level(), p) && solid(p) && inRift(bx + dx + 0.5, y + dy, bz + dz + 0.5)) return true;
+                }
+        return false;
+    }
+
+    /** How thin a slab across its rift (blocks) is no wall to its rounds: a bridge's deck, an arch. */
+    static final int THIN = 8;
+    /** How far over a crossing (blocks) it looks for a roof to go over by (higher, it crosses lower down). */
+    static final int ROOF_REACH = 12;
+
+    /**
+     * Height {@code y} of its rift as its rounds see it ({@link GiantRounds.Open}): a column is open where there is no
+     * rock at that height, or only a thin slab with open air close over and under it (a bridge: it goes on past it, not
+     * along it), and closed out of its rift (a side cave's mouth is passed by) or where the world is not loaded.
+     */
+    private GiantRounds.Open roundsOpen(Route r, int y) {
+        Map<Long, Boolean> seen = new HashMap<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        return (x, z) -> seen.computeIfAbsent(((long) x << 32) ^ (z & 0xFFFFFFFFL), k -> {
+            p.set(x, y, z);
+            if (!loaded(level(), p) || !inRift(x + 0.5, y, z + 0.5)) return false;
+            if (!solid(p)) return true;
+            boolean over = false, under = false;
+            for (int d = 1; d <= THIN && !over; d++) over = !solid(p.set(x, y + d, z));
+            for (int d = 1; d <= THIN && over && !under; d++) under = !solid(p.set(x, y - d, z));
+            return over && under;
+        });
+    }
+
+    private boolean solid(BlockPos p) {
+        return !level().getBlockState(p).getCollisionShape(level(), p).isEmpty();
     }
 
     /**
-     * A way over the nearest bridge within reach to the far wall, as waypoints; false when there is none near. Since
-     * 0.33.5 a crossing of the ledge path has no plank across the rift: the way follows the path's arch from wall to
-     * wall ({@link #alongCrossing}). A natural bridge is laid straight across where the rift is narrowest, not square to
-     * it: the way runs along its line, over its arched top ({@link #acrossBridge}).
+     * The open block under the roof over (x, z), looking up from {@code y}: at least 3 blocks over it and within
+     * {@link #ROOF_REACH}; null where the roof is lower or none is found.
      */
-    private boolean overBridge(Route r, double s0, double side) {
-        Route.Bridge best = null;
+    @Nullable
+    private Vec3 roofOver(double x, int y, double z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        for (int yy = y + 1; yy <= y + ROOF_REACH; yy++) {
+            p.set(bx, yy, bz);
+            if (!loaded(level(), p)) return null;
+            if (solid(p)) return yy - 1 >= y + 3 ? new Vec3(x, yy - 1, z) : null;
+        }
+        return null;
+    }
+
+    /** How near (blocks, seen from above) a bridge it crosses on its rounds is. */
+    static final double BRIDGE_REACH = 48.0;
+
+    /**
+     * A way over the nearest bridge within {@link #BRIDGE_REACH} to the far wall, from its end nearer it, as waypoints,
+     * of those that lead on the way it heads {@code h} ({@link GiantRounds#leadsOn}: in a switchback rift a bridge may
+     * run any way, and the ledge path's crossing back along the hall); false when there is none. Since 0.33.5 a crossing
+     * of the ledge path has no plank across the rift: the way follows the path's arch from wall to wall
+     * ({@link #alongCrossing}). A natural bridge is laid straight across where the rift is narrowest, not square to it:
+     * the way runs along its line, over its arched top ({@link #acrossBridge}).
+     */
+    private boolean overBridge(Route r, Vec3 h) {
+        List<Route.Bridge> near = new ArrayList<>();
         for (Route.Bridge b : r.bridges)
-            // on its rounds, a bridge ahead of it (or by it), not one back the way it came
-            if (Math.abs(b.s() - s0) < 48.0 && (b.s() - s0) * roundsWay > -8.0
-                    && (best == null || Math.abs(b.s() - s0) < Math.abs(best.s() - s0))) best = b;
-        if (best == null) return false;
-        List<Vec3> way = best.crossing() ? alongCrossing(r, best, side) : acrossBridge(r, best, side);
-        if (way == null) return false;
-        waypoints.clear();
-        waypoints.addAll(way);
-        return true;
+            // (one by it and near its height: not one 40 blocks down a wall)
+            if (Mth.square(b.x() - getX()) + Mth.square(b.z() - getZ()) < BRIDGE_REACH * BRIDGE_REACH && Math.abs(b.y() - getY()) < 20.0) near.add(b);
+        near.sort(Comparator.comparingDouble(b -> Mth.square(b.x() - getX()) + Mth.square(b.z() - getZ())));
+        for (Route.Bridge b : near) {
+            List<Vec3> way = b.crossing() ? alongCrossing(r, b, 1.0) : acrossBridge(r, b, 1.0);
+            if (way == null || way.isEmpty()) continue;
+            // from its end nearer it
+            if (way.get(way.size() - 1).distanceToSqr(position()) < way.get(0).distanceToSqr(position())) Collections.reverse(way);
+            // (onto it ahead of it, not back to its end where it has just gone past that)
+            while (way.size() > 2 && (way.get(0).x - getX()) * h.x + (way.get(0).z - getZ()) * h.z < -1.0) way.remove(0);
+            double[][] flat = new double[way.size()][];
+            for (int i = 0; i < flat.length; i++) flat[i] = new double[]{way.get(i).x, way.get(i).z};
+            if (!GiantRounds.leadsOn(flat, getX(), getZ(), h.x, h.z)) continue;
+            waypoints.clear();
+            waypoints.addAll(way);
+            return true;
+        }
+        return false;
     }
 
     /** How far (blocks) along the ledge path either way from a crossing's middle the way over it starts and ends. */
@@ -1374,7 +1709,9 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             if (!huntable(p)) continue;
             double d = p.distanceToSqr(e);
             if (d >= bestD || !inRift(p.position()) || isRefuge(p.blockPosition()) || !canSee(p)) continue;
-            if (p.getUUID().equals(givenUp) && level().getGameTime() < givenUpUntil) continue;
+            // one out of its reach it notices afresh only once they move off from where they were (it watches them as
+            // it passes meanwhile)
+            if (p.getUUID().equals(outOfReach) && outOfReachAt != null && p.position().distanceToSqr(outOfReachAt) <= MOVED * MOVED) continue;
             bestD = d;
             best = p;
         }
@@ -1412,24 +1749,19 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         // on its way up over them it keeps to the climb, striking only if they come right up to its jaws
         if (tickCount % 2 == 0 && (!perching || inReach(t, CLOSE_STRIKE)) && canStrike(t)) { startStrike(t); return; }
         if (tickCount % 2 == 1 && sees && canDrop(t)) { startHang(t); return; }
-        // a way to them that sticks (no headway) twice over counts as none: it prowls rather than try it again and again
+        // a way to them that sticks (no headway) twice over counts as none: it goes on round rather than try it again and
+        // again
         if (wayStuck) {
-            if (!prowling) huntStuck++;
+            huntStuck++;
             wayStuck = false;
-        }
-        // prowling round them, and they have moved off from where they were: it looks for a way to them afresh
-        if (prowling && prowlFrom != null && t.position().distanceToSqr(prowlFrom) > PROWL_MOVED * PROWL_MOVED) {
-            endProwl();
-            huntStuck = 0;
         }
         if (stateTicks % REPATH == 1 || (way == null && now >= wayRetry)) {
             Vec3 goal = sees || lastSeenAt == null ? t.position() : lastSeenAt;
             // (not up to a roof it waited on in vain while they stay about where they were)
-            boolean perchOk = sees && dropCooldown == 0 && (perchFailed == null || t.position().distanceToSqr(perchFailed) > PROWL_MOVED * PROWL_MOVED);
+            boolean perchOk = sees && dropCooldown == 0 && (perchFailed == null || t.position().distanceToSqr(perchFailed) > MOVED * MOVED);
             Vec3 perch = perchOk ? perchOver(t) : null;
             if (perch != null && perch.distanceToSqr(crawl.pos.x, crawl.pos.y, crawl.pos.z) < PERCHED * PERCHED) {
                 // over them already: it waits a moment for its chance to drop, then gives the roof up a while
-                endProwl();
                 way = null;
                 perching = true;
                 wayRetry = now + REPATH;
@@ -1441,109 +1773,131 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 }
             } else {
                 perchWait = 0;
-                // prowling, it takes only a way that gets it nearer them than it had come (or up over them to drop)
-                Vec3 q = prowling ? t.position() : null;
-                double nearer = prowlNearest - PROWL_NEARER;
                 boolean found = false;
                 if (huntStuck < 2) {
                     // only a way that gets all the way up there (not one that ends short of it, by them on the floor)
                     perching = perch != null && goTo(perch, 2, HUNT_PACE, PERCH_REACHED);
                     perchAt = perching ? perch : null;
-                    found = perching || goTo(goal, 4, HUNT_PACE, Double.MAX_VALUE, q, nearer)
-                            || !prowling && goTo(position().add(goal.subtract(position()).scale(0.5)), 4, HUNT_PACE);
+                    found = perching || goTo(goal, 4, HUNT_PACE) || goTo(position().add(goal.subtract(position()).scale(0.5)), 4, HUNT_PACE);
                 }
-                if (found) endProwl();
                 // in reach and in sight of them, it waits, turned to them, for its strike to be ready again
-                else if (strikable(t)) wayRetry = now + REPATH;
-                // no way to them, nor onto the roof over them: it prowls round them (Taran's ask, 2 Dec 2026)
-                else if (!prowling) startProwl(t);
-                else if (way == null && !prowlLeg()) wayRetry = now + REPATH;
+                if (!found && strikable(t)) wayRetry = now + REPATH;
+                // no way to them, nor onto the roof over them: it goes on round its rift, watching them as it passes
+                // (Taran's card, 4 Dec 2026)
+                else if (!found) { passBy(t); return; }
             }
-        } else if (prowling && now >= wayRetry && legEnding() && !prowlLeg()) wayRetry = now + REPATH;
-        // no way to them for long: it gives them up a while. Prowling round them, after about half a minute of it (Taran's
-        // card); with no way at all, not even to prowl, sooner (it goes its own way, not stare at them forever)
-        if (prowling) {
-            noWay++;
-            prowlStill = way == null ? prowlStill + 1 : 0;
-        } else noWay = way == null && !perching && t.getBoundingBox().distanceToSqr(mouth()) > Mth.square(STRIKE_REACH + 2.0) ? noWay + 1 : 0;
-        if (noWay > (prowling ? PROWL_TICKS : NO_WAY_TICKS) || prowlStill > NO_WAY_TICKS) {
-            givenUp = t.getUUID();
-            givenUpUntil = now + GIVE_UP_TICKS;
+        }
+        // no way to them for long (each way it finds ends where it is): out of its reach, as above
+        noWay = way == null && !perching && t.getBoundingBox().distanceToSqr(mouth()) > Mth.square(STRIKE_REACH + 2.0) ? noWay + 1 : 0;
+        if (noWay > NO_WAY_TICKS) {
             noWay = 0;
-            // it crawls off on its rounds away from them
-            roundsAwayFrom(t.position());
-            lostQuarry();
+            passBy(t);
             return;
         }
-        // it speeds up while it sees its quarry, slowing to a search's pace when it has lost sight of them; prowling round
-        // them, slowly (Taran's card: its rounds' pace), its head turned to them
-        pace = prowling ? PROWL_PACE : sees ? HUNT_PACE : SEARCH_PACE;
+        // it speeds up while it sees its quarry, slowing to a search's pace when it has lost sight of them
+        pace = sees ? HUNT_PACE : SEARCH_PACE;
         if (way == null && !perching) faceTo = t.getEyePosition();
-        watch(prowling && sees ? t : null);
         steps();
     }
 
     /**
-     * It can find no way to its quarry, nor up onto the roof over them (Taran's ask, 2 Dec 2026: it is never still then):
-     * it prowls round a loop on the rock in front of them, from where it is ({@link GiantProwl#loop}), slowly, watching
-     * them, ready to come the moment a way opens.
+     * It cannot reach {@code t} (no way to them, nor up onto the roof over them, or its every way there sticks): it goes
+     * on round its rift the way it heads (Taran's card, 4 Dec 2026: never pacing in front of them), watching them as it
+     * passes ({@link #passing}). Found out of reach a second time where they stand, it no longer looks for a way to them
+     * while they stay there (it only strikes if they come within its reach).
      */
-    private void startProwl(LivingEntity t) {
-        prowling = true;
-        prowlFrom = t.position();
-        prowlNearest = Math.sqrt(t.position().distanceToSqr(crawl.pos.x, crawl.pos.y, crawl.pos.z));
-        prowlStill = 0;
-        prowlNext = 0;
-        Vec3 c = bodyCentre(), u = up(), q = t.position();
-        boolean loop = GiantProwl.loop(new double[]{c.x, c.y, c.z}, new double[]{u.x, u.y, u.z}, new double[]{q.x, q.y, q.z},
-                new double[]{forward.x, forward.y, forward.z}, prowlLoop);
-        if (!loop) {
-            // (it heads straight out from its rock: a loop along any way across it)
-            Vec3 a = Math.abs(u.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
-            GiantProwl.loop(new double[]{c.x, c.y, c.z}, new double[]{u.x, u.y, u.z}, new double[]{q.x, q.y, q.z},
-                    new double[]{a.x, a.y, a.z}, prowlLoop);
-        }
-        if (!prowlLeg()) dropWay();
+    private void passBy(LivingEntity t) {
+        Vec3 was = outOfReachAt;
+        boolean again = t.getUUID().equals(outOfReach) && was != null && t.position().distanceToSqr(was) <= MOVED * MOVED;
+        reachTries = again ? reachTries + 1 : 1;
+        outOfReach = t.getUUID();
+        outOfReachAt = t.position();
+        reachLooked = level().getGameTime();
+        carryOn();
+        if (state() == CRAWL && canSee(t)) watch(t);
     }
 
     /**
-     * The next leg of its prowl: to the next corner of its loop it can find a way to (set out on as it comes near the
-     * last, so it never stops at one). False (its way as it was) when it can reach none of them.
+     * On its rounds past a quarry out of its reach: while it sees them it watches them, its head turned and lifted to
+     * them ({@link GiantLook#look}), and every {@link #PASS_LOOK} ticks it looks for a way to them; it strikes if they
+     * come within its reach, and hunts them again once a way opens ({@link #wayOpens}). Gone, or moved off from where it
+     * found them out of reach, they are forgotten (and noticed afresh, as anyone). True when it has turned on them (its
+     * rounds end there).
      */
-    private boolean prowlLeg() {
-        for (int i = 0; i < 4; i++) {
-            int k = (prowlNext + i) % 4;
-            Vec3 p = new Vec3(prowlLoop[3 * k], prowlLoop[3 * k + 1], prowlLoop[3 * k + 2]);
-            if (goTo(p, 3, PROWL_PACE)) {
-                prowlNext = (k + 1) % 4;
+    private boolean passing() {
+        Player p = level().getPlayerByUUID(outOfReach);
+        Vec3 at = outOfReachAt;
+        if (p == null || at == null || !hunting(p) || p.position().distanceToSqr(at) > MOVED * MOVED) {
+            forgetOutOfReach();
+            return false;
+        }
+        if (tickCount % 5 == 0) watch(p.distanceToSqr(eyes()) < SIGHT * SIGHT && canSee(p) ? p : null);
+        if (entityData.get(DATA_WATCH) != p.getId()) return false;
+        if (tickCount % 2 == 0 && canStrike(p)) {
+            startStrike(p);
+            return true;
+        }
+        long now = level().getGameTime();
+        if (reachTries < 2 && now - reachLooked >= PASS_LOOK) {
+            reachLooked = now;
+            if (wayOpens(p)) {
+                setTarget(p);
+                lastSeen = now;
+                lastSeenAt = p.position();
+                toState(HUNT, 0);
                 return true;
             }
         }
         return false;
     }
 
-    /** It prowls no longer (and watches no one). */
-    private void endProwl() {
-        prowling = false;
-        prowlFrom = null;
-        prowlStill = 0;
+    /** Whether a way has opened to {@code t} from where it is: one that ends within the reach of its strike at them. */
+    private boolean wayOpens(LivingEntity t) {
+        BlockPos n = nodeNear(t.position(), 4);
+        if (n == null) return false;
+        Path path = getNavigation().createPath(n.offset(1, 0, 1), 0);
+        if (path == null || path.getNodeCount() < 2 || leavesRift(path)) return false;
+        Node end = path.getEndNode();
+        return end != null && t.position().distanceToSqr(end.x + 1.5, end.y + 1.0, end.z + 1.5) < Mth.square(STRIKE_REACH - 1.5);
+    }
+
+    /** It forgets a quarry it could not reach (they have gone, or moved off from where they were), and watches no one. */
+    private void forgetOutOfReach() {
+        outOfReach = null;
+        outOfReachAt = null;
+        reachTries = 0;
         watch(null);
     }
 
-    /** It watches {@code t} as it prowls (its head turned and lifted to them, GiantProwl#look), or no one. */
+    /** It watches {@code t} as it passes them, out of its reach (its head turned and lifted to them, GiantLook#look), or no one. */
     private void watch(@Nullable LivingEntity t) {
         int id = t == null ? -1 : t.getId();
         if (entityData.get(DATA_WATCH) != id) entityData.set(DATA_WATCH, id);
     }
 
-    /** Its rounds go on away from {@code p} along its rift (giving a quarry up, or drawing off from what hurt it). */
+    /**
+     * Its rounds go on round its rift's wall away from {@code p} while it draws off from what hurt it (its legs as it
+     * flees): the way round whose first stretch along the wall ends further from them.
+     */
     private void roundsAwayFrom(@Nullable Vec3 p) {
         Route r = rift();
         if (p == null || r == null) return;
-        double[] a = r.locate(getX(), getZ()), b = r.locate(p.x, p.z);
-        if (a == null || b == null || Math.abs(a[1] - b[1]) < 1.0) return;
-        roundsWay = a[1] > b[1] ? 1 : -1;
-        roundsKeep = true;
+        GiantRounds.Open open = roundsOpen(r, Mth.floor(getY()));
+        int best = 0;
+        double bestD = -1.0;
+        for (int side = -1; side <= 1; side += 2) {
+            double[][] w = GiantRounds.alongWall(open, getX(), getZ(), 0.0, 0.0, side, 16.0);
+            if (w == null || w.length < 2) continue;
+            double[] e = w[w.length - 1];
+            double d = Mth.square(e[0] - p.x) + Mth.square(e[1] - p.z);
+            if (d > bestD) { bestD = d; best = side; }
+        }
+        if (best != 0) {
+            roundsSide = best;
+            chooseSide = false;
+            sideHeading = null;
+            legOn = null;
+        }
     }
 
     /** It has lost its quarry (gone out of its rift, into the refuge, dead, or far off, or given up): its own way again. */
@@ -2167,13 +2521,21 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         return best;
     }
 
-    /** Whether a path runs out of its rift, or into the refuge. */
+    /**
+     * Whether a path runs out of its rift, or into the refuge. A way back into its rift from just over its edge, where
+     * it has strayed (by a side cave's mouth, over the rim), or out of the refuge's edge (its biome reaches a little way
+     * into the rift by a geode), is no way out: only once in its rift (or clear of the refuge) does a step out count.
+     */
     private boolean leavesRift(Path p) {
+        boolean in = false, clear = false;
         for (int i = 0; i < p.getNodeCount(); i++) {
             Node n = p.getNode(i);
-            if (!inRift(n.x + 1.5, n.y, n.z + 1.5) || isRefuge(new BlockPos(n.x + 1, n.y, n.z + 1))) return true;
+            if (!isRefuge(new BlockPos(n.x + 1, n.y, n.z + 1))) clear = true;
+            else if (clear) return true;
+            if (inRift(n.x + 1.5, n.y, n.z + 1.5)) in = true;
+            else if (in) return true;
         }
-        return false;
+        return !in || !clear;
     }
 
     // ------------------------------------------------------------------------------------------------ sounds
@@ -2554,12 +2916,16 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                 .append(String.format(Locale.ROOT, ", health %.0f/%.0f", getHealth(), getMaxHealth()))
                 .append(Stagger.reeling(this) ? ", reeling" : "");
         if (s == REST) b.append(", resting ").append(Math.max(0, stateLength - stateTicks) / 20).append("s more")
-                .append(restHeld ? " (held still)" : " or until anyone comes within " + (int) WAKE_RANGE + " blocks");
-        if (s == CRAWL) b.append(", on its rounds").append(rift() == null ? "" : roundsWay >= 0 ? ", on along its rift" : ", back along its rift")
-                .append(waypoints.isEmpty() ? "" : ", over a bridge")
+                .append(restHeld ? " (held still)" : " or until anyone comes within " + (int) WAKE_RANGE + " blocks or into its rift");
+        if (s == CRAWL) b.append(", on its rounds").append(rift() == null ? "" : roundsSide >= 0 ? ", its wall on its right" : ", its wall on its left")
+                .append(crossing ? ", crossing to the far wall where its rift narrows" : waypoints.isEmpty() ? "" : ", over a bridge")
                 .append(way == null && legFails > 0 ? String.format(Locale.ROOT, ", no leg found (%d tries)", legFails) : "");
-        if (s == HUNT && prowling) b.append(String.format(Locale.ROOT, ", prowling round its quarry (no way to them nearer than %.0f blocks), %ds of %ds",
-                prowlNearest, noWay / 20, PROWL_TICKS / 20));
+        if (crossings + turnedBack > 0) b.append(String.format(Locale.ROOT,
+                ", has crossed to the far wall %d times where its rift narrows, gone back the way it came %d", crossings, turnedBack));
+        Player out = outOfReach == null ? null : level().getPlayerByUUID(outOfReach);
+        if (out != null) b.append(", ").append(out.getName().getString()).append(" out of its reach")
+                .append(entityData.get(DATA_WATCH) == out.getId() ? " (watching them as it passes)" : "")
+                .append(reachTries >= 2 ? ", no more looking for a way to them while they stay put" : "");
         if (look > 0.05F) b.append(String.format(Locale.ROOT, ", its head turned %.0f degrees %s and lifted %.0f to watch them",
                 Math.toDegrees(Math.abs(lookYaw)), lookYaw >= 0.0F ? "right" : "left", Math.toDegrees(lookTilt)));
         if (way != null) b.append(String.format(Locale.ROOT, ", node %d of %d of its way", wayAt, way.getNodeCount()))
@@ -2642,6 +3008,10 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
      */
     public void watch(int ticks, boolean roam) {
         watching = ticks > 0 ? new Watch(ticks, roam, slips, waysGivenUp, drops, landings) : null;
+        if (watching != null) {
+            watching.cross0 = crossings;
+            watching.back0 = turnedBack;
+        }
     }
 
     /** What /depths giant watch has seen so far. */
@@ -2653,8 +3023,24 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         double[] arcs = new double[0], at = new double[0];
         int ticks, lineIn, lineTouch, flankIn, flips, jumps, hangs, roamTicks, huntTicks;
         // never still while anyone is near (0.35.3): ticks it barely moved on its rounds (or resting) and the longest run
-        // of them, and hunting (of which prowling)
-        int calmTicks, calmStill, calmRun, calmRunMost, huntAll, huntStill, prowlTicks;
+        // of them, and hunting; ticks on its rounds watching a quarry out of its reach as it passes (0.38.5)
+        int calmTicks, calmStill, calmRun, calmRunMost, huntAll, huntStill, passTicks;
+        // round the whole rift, never turning back (0.38.5): how far along its rift its rounds took it (and which stretches
+        // of 16 blocks, and how often from one end to the other), its crossings to the far wall where an end narrows and
+        // its goings back, the tightest circle its head turned in on its rounds (over 2 s, radius), and its head turned
+        // back on itself within 6 blocks of crawl on its rounds (hairpins)
+        double sLo = Double.MAX_VALUE, sHi = -Double.MAX_VALUE, tight = Double.MAX_VALUE, sumMoved, sumTurned;
+        double lastSample = -1.0, lastHairpin = -100.0;
+        int cross0, back0, hairpins, winAt, ends, lastEnd;
+        final boolean[] stretches = new boolean[64];
+        final double[] winMoved = new double[40], winTurned = new double[40];
+        final ArrayDeque<double[]> headings = new ArrayDeque<>();
+        // came back along its own way on its rounds: where it was every 2 blocks of crawl and the way it headed then
+        // (its trail's), and how often it came within 6 blocks of where it was 24 to 100 blocks of crawl before, heading
+        // back against the way it headed there
+        final ArrayDeque<double[]> past = new ArrayDeque<>();
+        double lastPast = -10.0, lastBack = -100.0;
+        int backs;
         double line = Double.MAX_VALUE, flank = Double.MAX_VALUE, gapLo = Double.MAX_VALUE, gapHi, crawled, most;
         double roamPace, huntPace, huntTop;
         @Nullable Direction side;
@@ -2669,6 +3055,12 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             this.drops0 = drops0;
             this.landings0 = landings0;
         }
+    }
+
+    private static int stretchesSeen(Watch w) {
+        int n = 0;
+        for (boolean b : w.stretches) if (b) n++;
+        return n;
     }
 
     /** Server, after its body has moved: one tick of /depths giant watch. */
@@ -2748,11 +3140,74 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                     w.calmStill++;
                     w.calmRunMost = Math.max(w.calmRunMost, ++w.calmRun);
                 } else w.calmRun = 0;
+                if (s == CRAWL && entityData.get(DATA_WATCH) >= 0) w.passTicks++;
             } else {
                 w.huntAll++;
                 if (still) w.huntStill++;
-                if (prowling) w.prowlTicks++;
             }
+        }
+        // its rounds: how far along its rift, how tight its head turns (only its rounds' turns go in the 2 s window),
+        // and whether its head ever turns back on itself within 6 blocks of crawl
+        boolean rounds = onRock && (s == CRAWL || s == SEARCH);
+        Route rr = rift();
+        double[] rl = rounds && rr != null ? rr.locate(getX(), getZ()) : null;
+        if (rl != null && s == CRAWL) {
+            w.sLo = Math.min(w.sLo, rl[1]);
+            w.sHi = Math.max(w.sHi, rl[1]);
+            w.stretches[Mth.clamp((int) (rl[1] / 16.0), 0, w.stretches.length - 1)] = true;
+            int end = rl[1] < 70.0 ? -1 : rl[1] > rr.length - 70.0 ? 1 : 0;
+            if (end != 0 && end != w.lastEnd) {
+                if (w.lastEnd != 0) w.ends++;
+                w.lastEnd = end;
+            }
+        }
+        double mv = rounds ? crawl.moved : 0.0, tu = rounds ? crawl.turned : 0.0;
+        w.sumMoved += mv - w.winMoved[w.winAt];
+        w.sumTurned += tu - w.winTurned[w.winAt];
+        w.winMoved[w.winAt] = mv;
+        w.winTurned[w.winAt] = tu;
+        w.winAt = (w.winAt + 1) % w.winMoved.length;
+        if (w.sumTurned > 0.5) w.tight = Math.min(w.tight, w.sumMoved / w.sumTurned);
+        if (!rounds) w.headings.clear();
+        else if (w.crawled - w.lastSample >= 0.5) {
+            w.lastSample = w.crawled;
+            w.headings.addLast(new double[]{w.crawled, crawl.heading.x, crawl.heading.y, crawl.heading.z});
+            while (w.headings.size() > 2 && w.headings.peekFirst()[0] < w.crawled - 6.0) w.headings.pollFirst();
+            double[] then = w.headings.peekFirst();
+            if (then[0] <= w.crawled - 5.5 && w.crawled - w.lastHairpin > 10.0
+                    && then[1] * crawl.heading.x + then[2] * crawl.heading.y + then[3] * crawl.heading.z < -0.7) {
+                w.hairpins++;
+                w.lastHairpin = w.crawled;
+            }
+        }
+        if (s != CRAWL && s != SEARCH) w.past.clear();
+        else if (rounds && w.crawled - w.lastPast >= 2.0) {
+            w.lastPast = w.crawled;
+            Vec3 th = travelHeading();
+            for (double[] p : w.past) {
+                double ago = w.crawled - p[0];
+                if (ago < 24.0) break;
+                if (Mth.square(p[1] - getX()) + Mth.square(p[2] - getZ()) < 36.0 && p[3] * th.x + p[4] * th.z < -0.5
+                        && w.crawled - w.lastBack > 24.0) {
+                    w.backs++;
+                    w.lastBack = w.crawled;
+                    ExplorationRemix.LOGGER.info(String.format(Locale.ROOT, "[giant route] came back along its own way at %.0f %.0f %.0f (%.0f blocks of crawl after it was there)",
+                            getX(), getY(), getZ(), ago));
+                    break;
+                }
+            }
+            w.past.addLast(new double[]{w.crawled, getX(), getZ(), th.x, th.z});
+            while (w.past.peekFirst()[0] < w.crawled - 100.0) w.past.pollFirst();
+        }
+        // where it is along its rift every 2 s ([giant route] lines), to follow its rounds
+        if (w.ticks % 40 == 0) {
+            double[] at = rr == null ? null : rr.locate(getX(), getZ());
+            Direction sd2 = surface();
+            ExplorationRemix.LOGGER.info(String.format(Locale.ROOT, "[giant route] %d %s s %.1f v %.1f at %.0f %.0f %.0f on %s, wall %s%s%s",
+                    w.ticks, STATE_NAMES[Math.max(0, Math.min(STATE_NAMES.length - 1, s))], at == null ? -1.0 : at[1],
+                    at == null ? 0.0 : at[2], getX(), getY(), getZ(), sd2 == null ? "nothing" : sd2.getName(),
+                    roundsSide >= 0 ? "right" : "left", crossing ? ", crossing" : waypoints.isEmpty() ? "" : ", by waypoints",
+                    way == null ? " (no way)" : ""));
         }
         boolean done = w.ticks >= w.length;
         if (done || w.ticks % 1200 == 0) {
@@ -2761,12 +3216,19 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
                             + "head ride %.2f to %.2f, crawled %.1f blocks (most %.2f a tick, %d jumps over a block), %d turns to another face, "
                             + "%d slips off its rock, %d ways given up, roam pace %.3f (%d ticks), hunt pace %.3f (top %.3f, %d ticks), "
                             + "%d hangs, %d drops, %d landed on; still on its rounds %d of %d ticks (longest %d), still hunting %d of %d "
-                            + "ticks (prowling %d); now %s",
+                            + "ticks; its rounds from %.0f to %.0f along its rift (%.0f long; %d of its %d stretches of 16 blocks), from one "
+                            + "end to the other %d times, crossed to the far wall where it narrows %d times, went back the way it came %d "
+                            + "times (came back along its own way %d), tightest turn on its rounds a circle %.1f blocks across, %d hairpins; on its rounds watching a quarry "
+                            + "out of its reach %d ticks; now %s",
                     done ? "done" : "so far", w.ticks, w.roam ? " (roaming)" : "", w.line, BODY_LIFT, w.lineTouch, w.lineIn,
                     w.flank, w.flankIn, w.gapLo == Double.MAX_VALUE ? 0.0 : w.gapLo, w.gapHi, w.crawled, w.most, w.jumps, w.flips,
                     slips - w.slips0, waysGivenUp - w.given0, w.roamTicks == 0 ? 0.0 : w.roamPace / w.roamTicks, w.roamTicks,
                     w.huntTicks == 0 ? 0.0 : w.huntPace / w.huntTicks, w.huntTop, w.huntTicks, w.hangs, drops - w.drops0,
-                    landings - w.landings0, w.calmStill, w.calmTicks, w.calmRunMost, w.huntStill, w.huntAll, w.prowlTicks, describe()));
+                    landings - w.landings0, w.calmStill, w.calmTicks, w.calmRunMost, w.huntStill, w.huntAll,
+                    w.sLo == Double.MAX_VALUE ? 0.0 : w.sLo, w.sHi == -Double.MAX_VALUE ? 0.0 : w.sHi, rr == null ? 0.0 : rr.length,
+                    stretchesSeen(w), rr == null ? 0 : (int) Math.ceil(rr.length / 16.0), w.ends,
+                    crossings - w.cross0, turnedBack - w.back0, w.backs, w.tight == Double.MAX_VALUE ? 0.0 : 2.0 * w.tight,
+                    w.hairpins, w.passTicks, describe()));
         }
         if (done) watching = null;
     }
@@ -2823,7 +3285,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     }
 
     /**
-     * Both sides, once a tick: its head turned and lifted to the quarry it watches as it prowls ({@link GiantProwl#look},
+     * Both sides, once a tick: its head turned and lifted to the quarry it watches as it passes ({@link GiantLook#look},
      * eased there and back), or turned back to the way it goes. The client draws its head so; the server puts the box of
      * its jaws there.
      */
@@ -2832,7 +3294,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         lookYawO = lookYaw;
         lookTiltO = lookTilt;
         int id = entityData.get(DATA_WATCH);
-        Entity w = id >= 0 && state() == HUNT && !dropping() ? level().getEntity(id) : null;
+        Entity w = id >= 0 && state() == CRAWL && !dropping() ? level().getEntity(id) : null;
         Vec3 foot = footPoint;
         double yawT = 0.0, tiltT = 0.0;
         if (w != null && foot != null) {
@@ -2840,7 +3302,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
             Vec3 f = client ? clientForward : forward, u = client ? clientUp : up();
             Vec3 d = w.getEyePosition().subtract(foot.add(u.scale(GiantCrawl.RIDE)));
             double[] a = new double[2];
-            GiantProwl.look(new double[]{f.x, f.y, f.z}, new double[]{u.x, u.y, u.z}, new double[]{d.x, d.y, d.z}, lookYaw, a);
+            GiantLook.look(new double[]{f.x, f.y, f.z}, new double[]{u.x, u.y, u.z}, new double[]{d.x, d.y, d.z}, lookYaw, a);
             yawT = a[0];
             tiltT = a[1];
         }
@@ -2855,11 +3317,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     private boolean dormantNow() {
         if (state() != REST || !body.laid() || !isAlive() || hurtTime > 0 || isOnFire() || isInWater() || isInLava()
                 || surface() == null || isPassenger() || trace > 0 || watching != null) return dormant = false;
-        if ((tickCount + getId()) % WAKE_LOOK == 0) {
-            boolean near = false;
-            for (Player p : level().players()) if (p.distanceToSqr(this) < WAKE_RANGE * WAKE_RANGE) { near = true; break; }
-            dormant = !near;
-        }
+        if ((tickCount + getId()) % WAKE_LOOK == 0) dormant = !someoneNear();
         return dormant;
     }
 
@@ -2943,8 +3401,8 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         run += ((moving ? 1.0F : 0.0F) - run) * 0.2F;
         // the legs' wave keeps pace with the ground it covers (each foot set down where it is carried back from)
         legPhase += (float) (falling ? 0.5 : moved * 2.1);
-        // (a little more as it prowls, its head lifted to watch you)
-        float liftT = s == ALERT ? 1.0F : s == HUNT ? 0.35F + 0.25F * look : 0.0F;
+        // (and a little as it passes you on its rounds, its head lifted to watch you)
+        float liftT = s == ALERT ? 1.0F : s == HUNT ? 0.35F : s == CRAWL ? 0.25F * look : 0.0F;
         lift += (liftT - lift) * 0.12F;
         float jawT = switch (s) {
             case REAR, HANG -> 0.6F + 0.4F * (float) strikeProgress(0.0F);
@@ -3028,7 +3486,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         if (f.lengthSqr() < 1.0E-4) f = Math.abs(clientUp.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1);
         clientForward = f.normalize();
         headOrient.set(SkeinEntity.basis(clientForward, clientUp));
-        // turned and lifted to the quarry it watches as it prowls (its right is the model's +x, its back +y)
+        // turned and lifted to the quarry it watches as it passes (its right is the model's +x, its back +y)
         if (lookYaw != 0.0F || lookTilt != 0.0F) headOrient.rotateY(-lookYaw).rotateX(lookTilt);
         if (tickCount < 2) headOrientO.set(headOrient);
     }
@@ -3047,7 +3505,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
     public float legPhase(float pt) { return Mth.lerp(pt, legPhaseO, legPhase); }
     public float glow(float pt) { return Mth.lerp(pt, glowO, glow); }
     public float lift(float pt) { return Mth.lerp(pt, liftO, lift); }
-    /** How far its head is turned to its right to watch its quarry as it prowls (radians), {@code pt} of a tick on. */
+    /** How far its head is turned to its right to watch its quarry as it passes (radians), {@code pt} of a tick on. */
     public float lookYaw(float pt) { return Mth.lerp(pt, lookYawO, lookYaw); }
     public float jaw(float pt) { return Mth.lerp(pt, jawO, jaw); }
     public float shudder(float pt) { return Mth.lerp(pt, shudderO, shudder); }
