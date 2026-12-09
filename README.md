@@ -26,6 +26,7 @@ A Forge mod for Minecraft 1.20.1.
 - [Swords and axes](#swords-and-axes)
 - [Runes](#runes)
 - [Players](#players)
+- [Ruins on the surface](#ruins-on-the-surface)
 - [Chests](#chests)
 - [The Nether](#the-nether)
 - [With Esoterra: Core](#with-esoterra-core)
@@ -237,13 +238,25 @@ with the whole body.
 **Health comes back** once you have gone five seconds without being hurt, quickly, paid for in food; vanilla's slow
 healing from a full food bar is gone, so nothing heals you in the middle of a fight.
 
+## Ruins on the surface
+
+Here and there on the overworld's land lie the ruins of a people long gone, in **pockets**: eight to fourteen ruins
+within a short walk of each other, about 900 blocks from the next pocket. Most are easy to miss, the outline of a
+house's walls in the grass, a few wall stumps, a fallen column, a heap of rubble, steps up a slope. Some are broken
+walls, an arch, a doorway, a colonnade, a roofless room or a shrine, and at each pocket's heart stands its largest, a
+tower stump, a roofless hall or a ring of columns. Faint paths run between some of them, worn stones carved with
+strange glyphs stand in the bigger ones, and in about half the pockets a stair leads down to a small buried room, its
+corner fallen in. Little was left behind: about one ruin in ten holds a stone chest, with a few scraps in it. They are
+built of the land's stone, worn stone bricks in the green lands, sandstone in the deserts and red sandstone in the
+badlands, mossy and hung with vines in the wet woods.
+
 ## Chests
 
 Every chest in an ancient city and in the Galleries' ruins is a **stone chest** of polished deepslate, whose heavy lid
 slides back with a grind of stone on stone. Other structures' chests are stone chests of their own stone: blackstone in
 bastions, nether brick in fortresses, purpur in end cities, sandstone in desert pyramids and warm ocean ruins, and
-mossy stone brick, moss grown over the lid, in cold ocean ruins, jungle temples and dungeons. Eight blocks of the stone
-round a hollow make one.
+mossy stone brick, moss grown over the lid, in cold ocean ruins, jungle temples, dungeons and the ruins on the surface
+(sandstone in the deserts and badlands). Eight blocks of the stone round a hollow make one.
 
 ## The Nether
 
@@ -292,7 +305,7 @@ replace the same attack.
 
 - `config/esoterra_depths-world.toml`, for the world and the server: the layers' shape, the lava cycle's timing,
   quakes and eruptions, the monster groups and how monsters fight (each with a switch that brings vanilla's back),
-  health coming back, players' bodies, and the nether gravel.
+  health coming back, players' bodies, the nether gravel and the ruins on the surface.
 - `config/esoterra_depths-client.toml`, for each player: fog and particles, the screen shake, the crickets, the
   monsters' poses, the players' moves and how big they are, ragdolls and the death view, and blades through plants.
 - `serverconfig/esoterra_depths-runes.toml`, in each world: the runes' limits, and whether runes can hurt other

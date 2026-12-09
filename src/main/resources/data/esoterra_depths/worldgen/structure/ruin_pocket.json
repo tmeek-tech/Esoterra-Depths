@@ -1,0 +1,7 @@
+{
+  "type": "esoterra_depths:ruin_pocket",
+  "biomes": "#esoterra_depths:has_structure/ruin_pocket",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

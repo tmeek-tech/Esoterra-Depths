@@ -311,6 +311,24 @@ public final class ERBlocks {
     public static final RegistryObject<Block> MOSSY_STONE_BRICK_CHEST = block("mossy_stone_brick_chest", () -> new StoneChestBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
                     .strength(1.5F, 6.0F), 1.02F));
+    // ------------------------------------------------------------------------------------------- the surface ruins
+    /*
+     * 0.38.7, the glyph stones of the surface ruins (world.terrain.SurfaceRuins; Taran's ruins card, "a new worn glyph
+     * stone block"): a dressed stone with a worn glyph cut into its face, one of four, in the ruins' own stone (stone
+     * bricks' greys, sandstone's or red sandstone's). The pocket's centrepiece shows one where it is carved, and now and
+     * then one other ruin. Hard as its stone, a pickaxe takes it back. It frees nothing and has no glow, so it never
+     * passes for a rune stone.
+     */
+    public static final RegistryObject<Block> GLYPH_STONE = block("glyph_stone", () -> new Block(
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(1.5F, 6.0F)));
+    public static final RegistryObject<Block> GLYPH_SANDSTONE = block("glyph_sandstone", () -> new Block(
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(0.8F)));
+    public static final RegistryObject<Block> GLYPH_RED_SANDSTONE = block("glyph_red_sandstone", () -> new Block(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
+                    .strength(0.8F)));
+
     /** Every chest of stone, the stone chest first: they share one block entity type, renderer and sounds. */
     public static final List<RegistryObject<Block>> STONE_CHESTS = List.of(STONE_CHEST, BLACKSTONE_CHEST, NETHER_BRICK_CHEST, PURPUR_CHEST,
             SANDSTONE_CHEST, MOSSY_STONE_BRICK_CHEST);

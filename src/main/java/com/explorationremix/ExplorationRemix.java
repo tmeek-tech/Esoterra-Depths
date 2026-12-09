@@ -65,6 +65,9 @@ public final class ExplorationRemix {
         EREntities.MENUS.register(modBus);
         modBus.addListener(EREntities::onAttributes);
         ERWorldgen.FEATURES.register(modBus);
+        // 0.38.7: the surface ruins' pockets
+        com.explorationremix.registry.ERStructures.TYPES.register(modBus);
+        com.explorationremix.registry.ERStructures.PIECES.register(modBus);
         // 0.28.7: vanilla's gold ores take this mod's name keys, Native Gold (NativeGoldFeature)
         modBus.addListener(com.explorationremix.world.feature.NativeGoldFeature::rename);
         // 0.36.1: Terrain Slabs lays the nether gravel slab on nether gravel's steps (NetherGravel)

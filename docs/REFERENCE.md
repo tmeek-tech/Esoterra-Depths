@@ -166,7 +166,8 @@ creatures had the old mod id.
   for a lid and an end rod's tip for its pull), a desert pyramid's sandstone chests (cut sandstone with chiseled
   sandstone's face), and an ocean ruin's the chest of its stone: sandstone in a warm ruin, and in a cold one a mossy
   stone brick chest, moss grown over its lid and down its box (0.35.4). A jungle temple's chests and a dungeon's are
-  mossy stone brick chests too (0.36.3). Each
+  mossy stone brick chests too (0.36.3), and so are the surface ruins' few chests (sandstone chests in the deserts
+  and badlands; 0.38.7, see [Ruins on the surface](#ruins-on-the-surface)). Each
   works as the stone chest does, its grind a little lower in the dark stones and higher in the light, and is as hard as
   its stone; eight polished blackstone, nether bricks, purpur blocks, cut sandstone or mossy stone bricks round a
   hollow make one. Piglins
@@ -368,6 +369,45 @@ creatures had the old mod id.
   softer (the cracks by about 8 dB, the song by 6) and less often than before, so they stay in the background. A frozen puddle stays still: it takes ten blocks of ice
   over water round you to make a lake. The sounds are dry and play on the blocks channel, set just over the ice, so
   Sound Physics gives a cave lake its echo and leaves one under the sky open.
+
+## Ruins on the surface
+
+Since 0.38.7 the overworld's land holds **pockets of ruins**, all that is left of a fallen old people. A pocket is 8 to
+14 ruins round a heart, all within about 60 blocks of it, each 10 to 30 blocks from the next, so walking through one you
+keep coming on another. The pockets lie about 900 blocks apart where the land suits them (the structure set
+`esoterra_depths:ruin_pockets`: a start in about every 48 chunks square, at least 20 apart, none within 8 chunks of a
+village's start).
+
+* **Mostly easy to miss.** About six ruins in ten are low traces, a block or two over the ground: a room's outline,
+  wall stumps, a fallen column, a heap of rubble, a patch of paving, steps up a slope, a well, a broken wall line, a
+  plinth. About three in ten are broken walls up to six blocks tall: a corner, an arch, a wall with a doorway, a
+  colonnade, a roofless room, a shrine. About one in ten is a taller shell: a tower stump, a roofless hall or a ring of
+  columns. Every pocket has one of these shells at its heart as its **centrepiece**, mostly under 8 blocks tall.
+* **Paths:** faint, broken paths of gravel, cobblestone and coarse dirt (sandstone bits in the deserts) join some of
+  the ruins near each other, only over the ground's own dirt, sand and gravel.
+* **Buried rooms:** about half the pockets have one: a stair of four steps goes down beside a ruin (mostly the
+  centrepiece, else a roofless room or a shrine) to a small, low room under the ground, one corner of its ceiling
+  fallen in on a heap of gravel, with cobwebs, an unlit candle and a carved block set in its far wall.
+* **Loot:** about one ruin in ten holds a chest, and some pockets none. Each is a stone chest of the ruin's stone (mossy
+  stone brick; sandstone in the deserts and badlands), set into the floor, or against the far wall of the buried room
+  when the pocket has one. It holds a few scraps (`esoterra_depths:chests/surface_ruin`): bones, iron and gold nuggets,
+  bread, wheat, string, flint, candles, paper, a worn stone tool, now and then a plain book or an emerald.
+* **Glyph stones:** the centrepiece, and in half the pockets one more of the arches, doorways, plinths, shrines and
+  shells, has its carved blocks cut as glyph stones (Glyph Stone, Glyph Sandstone, Glyph Red Sandstone), each worn and
+  cut with one of four signs, a ring, roots, the depths or a spiral, picked by where it stands. The other carved
+  blocks are vanilla's chiseled stone bricks and chiseled sandstone. Glyph stones are decoration and drop themselves.
+* **Looks by place:** worn stone bricks (mossy and cracked, with patches of cobblestone and andesite, columns of
+  polished andesite) on most land; cut and smooth sandstone in the deserts, red sandstone in the badlands. In warm, wet
+  woods moss carpets their tops and vines hang down their walls; where it is cold, snow settles on them; in the deserts
+  sand drifts against their feet.
+* **Where:** forests, taigas, jungles, savannas, badlands, plains, sunflower plains, snowy plains, meadows, cherry
+  groves, groves, deserts, swamps, dark forests and the windswept hills (`#esoterra_depths:has_structure/ruin_pocket`);
+  never oceans, rivers, beaches, mushroom fields or the high peaks. Every ruin stands on dry, fairly level, solid
+  ground: none over water, a sinkhole or a cave mouth, and none on a tree. Low stones, rubble and paving lie along the
+  ground as it goes; walls stand level, on at most three blocks of footing where the ground dips (a column that would
+  need more is left out, as is one over water or a tree).
+* **Setting:** `ruins` under `[surface]` in `esoterra_depths-world.toml` (read when the server starts); `false` makes no
+  new pockets.
 
 ## The Nether
 
@@ -622,6 +662,9 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
 | `/depths seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |
 | `/depths seas map <x> <z> [radius]` | a picture of the ground round (x, z) from above (200 blocks each way if not given, at most 512), a pixel a block, with the Root Vaults' tunnels over it: white where they run now and ran before, violet where they ran before and no longer do, green where they run only now (their bends); in `remix_seas/`. Both are slow on ground nobody has asked about yet, and the server stands still while they run (8 minutes for `find 600`) |
+| `/depths ruins` | the ruin pocket you stand in: its ruins and paths, numbered, each with its kind, where it stands, its size, what it holds (centrepiece, buried room, chest, glyph) and its look; works from the server console with `execute positioned` |
+| `/depths ruins tp <n>` | onto the middle of the pocket's n-th ruin or path |
+| `/depths ruins plan` | the pocket a start in your chunk would plan, without making anything: its ruins, or that none fits there; `/locate structure esoterra_depths:ruin_pocket` finds the nearest real one |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/depths census [radius]` | how overgrown and lit the caves around you are, per biome |
 | `/depths lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |

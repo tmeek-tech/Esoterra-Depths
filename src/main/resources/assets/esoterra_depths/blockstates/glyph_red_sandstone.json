@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/glyph/glyph_red_sandstone_ring"
+      },
+      {
+        "model": "esoterra_depths:block/glyph/glyph_red_sandstone_roots"
+      },
+      {
+        "model": "esoterra_depths:block/glyph/glyph_red_sandstone_depths"
+      },
+      {
+        "model": "esoterra_depths:block/glyph/glyph_red_sandstone_spiral"
+      }
+    ]
+  }
+}

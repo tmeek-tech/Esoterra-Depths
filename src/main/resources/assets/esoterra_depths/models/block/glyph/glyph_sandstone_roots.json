@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "esoterra_depths:block/glyph/glyph_sandstone_roots",
+    "end": "minecraft:block/sandstone_top"
+  }
+}

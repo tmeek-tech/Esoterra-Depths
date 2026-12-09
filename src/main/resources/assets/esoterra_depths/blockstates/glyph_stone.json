@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/glyph/glyph_stone_ring"
+      },
+      {
+        "model": "esoterra_depths:block/glyph/glyph_stone_roots"
+      },
+      {
+        "model": "esoterra_depths:block/glyph/glyph_stone_depths"
+      },
+      {
+        "model": "esoterra_depths:block/glyph/glyph_stone_spiral"
+      }
+    ]
+  }
+}
