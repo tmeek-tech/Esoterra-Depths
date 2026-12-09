@@ -6,22 +6,30 @@ For each block (each look a block state can pick, in each state that uses the ch
 south-east and from the north-west, as the game bakes it (elements with their rotations, face UVs and rotations,
 blockstate x/y turns, the game's face shading, cutout transparency), and, when a part of it glows (an element with
 forge_data block_light), the same model as it reads in a dark cave: the rest at a fifth of its light, the glow at full.
-Each item is drawn as its sprite (or, for an item that shows its block, the block). Every texture used is drawn large
-with its pixel grid. Animated textures show their first frame; tinted faces get the plains grass colour; textures of
-other mods than Minecraft and this one show the game's magenta and black missing texture.
+Each item is drawn as its sprite (or, for an item that shows its block, the block). Every texture its faces draw is
+drawn large with its pixel grid. Animated textures show their first frame; tinted faces get the plains grass colour.
+Other mods' models and textures (Create's, Forge's) are read from their jars in Gradle's caches, Minecraft's from its
+client jar there; one not found shows the game's magenta and black missing texture. A block of this repo drawn with
+another mod's model, its textures swapped in code by name (Esoterra: Core's iron, steel, aluminium and brass pipes,
+pumps and tanks are Create's copper ones: create:block/fluid_tank_top becomes block/iron_fluid_tank_top), is drawn in
+its own textures, and a change to one of those textures finds it.
+Not drawn as the game draws them: uvlock (a turned state's texture turns with it here; each model is drawn in its
+least turned state unless --states), connected textures, block entity renderers and Flywheel visuals (a shaft's turning
+parts), creatures.
 
 What it draws (any mix):
   python3 tools/look_preview.py                    what changed since main: changed textures, models and block states,
                                                    followed to every block and item that uses them
   python3 tools/look_preview.py glowbell jellyfish_cap      blocks or items by id (globs work: 'glow*')
-  python3 tools/look_preview.py --textures block/glowbell   textures by path under textures/, globs work (a texture
+  python3 tools/look_preview.py --textures 'block/glowbell*'   textures by path under textures/, globs work (a texture
                                                    shows the blocks and items using it; one no model uses is drawn flat)
   python3 tools/look_preview.py --since REF        changes since REF
   python3 tools/look_preview.py --all              every block and item (one sheet per 40 rows)
 Options: --out FILE.png (default build/look-preview/look-<time>.png), --scale N (pixels per model unit, default 7),
-  --vanilla JAR (Minecraft's client jar for parent models and textures; found in the Gradle cache by default),
-  --assets DIR_OR_JAR (more assets, such as another mod's jar; repeatable), --states (every state, not only the first
-  of each block), --no-dark, --namespace NS (this repo's own namespace is found from src/main/resources/assets).
+  --vanilla JAR (Minecraft's client jar for parent models and textures; found in Gradle's caches by default),
+  --assets DIR_OR_JAR (more assets, such as another mod's jar; repeatable), --states (every state, not only one state
+  per model, the least turned), --no-dark, --namespace NS (this repo's own namespace is found from gradle.properties'
+  mod_id, else from src/main/resources/assets).
 Prints the sheet's path; exit 1 if nothing matched.
 """
 import argparse
@@ -69,11 +77,13 @@ def say(*a):
 
 # ---------------------------------------------------------------------------------------------------- assets
 class Assets:
-    """Reads assets from this repo first, then any extra folders or jars, then Minecraft's client jar."""
+    """Reads assets from this repo first, then any extra folders or jars, then Minecraft's client jar, then (for a
+    namespace none of those has, such as create or forge) a jar of that name in Gradle's caches."""
 
-    def __init__(self, extra=(), vanilla=None):
+    def __init__(self, extra=(), vanilla=None, find_jars=True):
         self.dirs = [ASSETS]
         self.jars = []
+        self.find_jars, self.by_ns, self.found = find_jars, {}, []
         for e in extra:
             p = Path(e)
             if p.is_dir():
@@ -105,17 +115,62 @@ class Assets:
                     break
                 except KeyError:
                     continue
+        if data is None and self.find_jars:
+            z = self.jar_for(rel.split("/", 1)[0])
+            if z is not None:
+                try:
+                    data = z.read("assets/" + rel)
+                except KeyError:
+                    pass
         self.cache[rel] = data
         return data
+
+    def jar_for(self, ns):
+        """The newest jar in Gradle's caches named for a namespace (create-*.jar for create) that holds its assets."""
+        if ns in self.by_ns:
+            return self.by_ns[ns]
+        self.by_ns[ns] = None
+        home = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle"))
+        names = {ns, ns.replace("_", "-"), ns.replace("_", "")}
+        hits = []
+        for jar in glob.glob(str(home / "caches/modules-2/files-2.1/*/*/*/*/*.jar")):
+            base = os.path.basename(jar).lower()
+            if base.endswith(("-sources.jar", "-javadoc.jar")) or not any(
+                    base.startswith(n + "-") or base.startswith("create-" + n) or f"-{n}-" in base for n in names):
+                continue
+            hits.append(jar)
+        for jar in sorted(hits, key=os.path.getmtime, reverse=True):
+            try:
+                z = zipfile.ZipFile(jar)
+            except (OSError, zipfile.BadZipFile):
+                continue
+            if any(n.startswith(f"assets/{ns}/") for n in z.namelist()):
+                self.by_ns[ns] = z
+                self.found.append(f"{ns}: {jar}")
+                break
+        return self.by_ns[ns]
 
     def json(self, rel):
         b = self.read(rel)
         return json.loads(b) if b else None
 
 
+def mod_id():
+    """gradle.properties' mod_id, when this repo has assets under it."""
+    props = ROOT / "gradle.properties"
+    if props.is_file():
+        m = re.search(r"^mod_id\s*=\s*(\S+)", props.read_text(), re.M)
+        if m and (ASSETS / m.group(1)).is_dir():
+            return m.group(1)
+    return None
+
+
 def find_vanilla():
+    """Minecraft's client resources: ModDevGradle's (this build's, then its cache), or ForgeGradle's cache."""
     home = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle"))
-    hits = sorted(glob.glob(str(home / "caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar")))
+    hits = sorted(glob.glob(str(ROOT / "build/moddev/artifacts/client-extra-*.jar")))
+    hits += sorted(glob.glob(str(home / "caches/neoformruntime/artifacts/minecraft_1.20.1_client.jar")))
+    hits += sorted(glob.glob(str(home / "caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar")))
     hits += sorted(glob.glob(str(home / "caches/forge_gradle/minecraft_repo/versions/*/client-extra.jar")))
     return hits[0] if hits else None
 
@@ -447,24 +502,34 @@ def big_texture(im, px=6):
 
 # ---------------------------------------------------------------------------------------------------- what to draw
 class Subject:
-    def __init__(self, label, kind, model, bx=0, by=0, note=""):
+    def __init__(self, label, kind, model, bx=0, by=0, note="", swaps=None):
         self.label, self.kind, self.model, self.bx, self.by, self.note = label, kind, model, bx, by, note
+        self.swaps = swaps or {}                         # texture id -> the texture the game draws in its place
+
+
+def when_text(w):
+    """A multipart part's condition in the block state's own words: facing=north,lit=true; OR lists joined by "or"."""
+    if not w:
+        return ""
+    if "OR" in w or "AND" in w:
+        joiner = " or " if "OR" in w else " and "
+        return joiner.join(f"({when_text(c)})" for c in w.get("OR", w.get("AND", [])))
+    return ",".join(f"{k}={str(v).lower()}" for k, v in w.items())
 
 
 def blockstate_models(bs):
-    """(state key, [(model id, x, y)]) for each state of a block state file; a multipart's parts all together."""
+    """(state key, [(model id, x, y, uvlock)]) for each state of a block state file: a variant's key, or a multipart
+    part's condition ("always" when it has none), with the models the game picks among at random."""
     out = []
+    def opts_of(v):
+        return [(o["model"], int(o.get("x", 0)), int(o.get("y", 0)), bool(o.get("uvlock")))
+                for o in (v if isinstance(v, list) else [v])]
     if "variants" in bs:
         for key, v in bs["variants"].items():
-            opts = v if isinstance(v, list) else [v]
-            out.append((key, [(o["model"], int(o.get("x", 0)), int(o.get("y", 0)), bool(o.get("uvlock"))) for o in opts]))
+            out.append((key, opts_of(v)))
     elif "multipart" in bs:
-        parts = []
         for part in bs["multipart"]:
-            a = part["apply"]
-            a = a[0] if isinstance(a, list) else a
-            parts.append((a["model"], int(a.get("x", 0)), int(a.get("y", 0)), bool(a.get("uvlock"))))
-        out.append(("all parts", parts))
+            out.append((when_text(part.get("when")) or "always", opts_of(part["apply"])))
     return out
 
 
@@ -502,7 +567,7 @@ def collect(args, assets, ns):
         want_items |= set(items) - set(blocks)
     if args.changed:
         for f in args.changed:
-            m = re.match(rf"src/main/resources/assets/([^/]+)/(textures|models|blockstates)/(.+?)(\.png\.mcmeta|\.png|\.json)$", f)
+            m = re.match(r"src/main/resources/assets/([^/]+)/(textures|models|blockstates)/(.+?)(\.png\.mcmeta|\.png|\.json)$", f)
             if not m:
                 continue
             fns, kind, path = m.group(1), m.group(2), m.group(3)
@@ -519,9 +584,28 @@ def collect(args, assets, ns):
         if ident not in model_cache:
             model_cache[ident] = Model(assets, ident, ns)
         return model_cache[ident]
-    def uses(m):
-        return bool(want_tex & set(m.all_textures(ns))) or any(
+    def uses(m, swaps=None):
+        drawn = {(swaps or {}).get(t, t) for t in m.all_textures(ns)}
+        return bool(want_tex & drawn) or any(
             f.removesuffix(".json").replace("/models/", ":", 1) in want_models for f in m.files)
+
+    own_tex = {f"{ns}:{q.relative_to(textures_dir).with_suffix('').as_posix()}" for q in textures_dir.rglob("*.png")}
+    def swaps_for(block, m):
+        """Another mod's model drawn in this block's own textures, as this repo's code swaps them by name (Core's
+        FluidPartModels: Create's tank in iron is create:block/fluid_tank_top drawn as block/iron_fluid_tank_top):
+        each texture of another namespace's block/ folder goes to block/<the start of this block's name>_<its name>
+        where that texture exists."""
+        words, out = block.split("_"), {}
+        for t in m.all_textures(ns):
+            tns, path = t.split(":", 1)
+            if tns == ns or not path.startswith("block/"):
+                continue
+            for k in range(len(words) - 1, 0, -1):         # the longest start first: iron_fluid_tank_ before iron_
+                cand = f"{ns}:block/{'_'.join(words[:k])}_{path[len('block/'):]}"
+                if cand in own_tex:
+                    out[t] = cand
+                    break
+        return out
 
     subjects, used_tex = [], set()
     for b in blocks:
@@ -531,8 +615,9 @@ def collect(args, assets, ns):
         for key, opts in blockstate_models(bs):
             for n, (mid, bx, by, lock) in enumerate(opts):
                 m = model(norm_model(mid, ns))
-                if whole or uses(m):
-                    picks.append((key, n, len(opts), mid, bx, by, lock, m))
+                swaps = swaps_for(b, m) if norm_model(mid, ns).split(":")[0] != ns else {}
+                if whole or uses(m, swaps):
+                    picks.append((key, n, len(opts), mid, bx, by, lock, m, swaps))
         if not args.states:                              # each model once, from the state that turns it least
             best = {}
             for i, pk in enumerate(picks):
@@ -542,15 +627,17 @@ def collect(args, assets, ns):
                     best[k] = (turned, i)
             keep = {i for _, i in best.values()}
             picks = [pk for i, pk in enumerate(picks) if i in keep]
-        for key, n, count, mid, bx, by, lock, m in picks:
-            parts = key == "all parts"
-            look = (f", part {n + 1} of {count}" if parts else f", look {n + 1} of {count}") if count > 1 else ""
-            state = "" if key in ("", "all parts") else f" [{key}]"
+        for key, n, count, mid, bx, by, lock, m, swaps in picks:
+            look = f", look {n + 1} of {count}" if count > 1 else ""
+            state = {"": "", "always": " (a part always drawn)"}.get(key, f" [{key}]")
             turn = (f" x{bx}" if bx else "") + (f" y{by}" if by else "")
             if lock and (bx or by):
                 turn += ", uvlock not applied (its texture turns with it here)"
-            subjects.append(Subject(f"{b}{state}{look}", "block", m, bx, by, mid.split(":")[-1] + turn))
-            used_tex |= set(m.all_textures(ns))
+            if swaps:
+                turn += f", in its own textures as the code swaps them by name ({len(swaps)})"
+            where = mid if ":" in mid and not mid.startswith(ns + ":") else mid.split(":")[-1]
+            subjects.append(Subject(f"{b}{state}{look}", "block", m, bx, by, where + turn, swaps))
+            used_tex |= {swaps.get(t, t) for t in m.all_textures(ns)}
     for i in items:
         if i in want_blocks and i not in want_items:
             continue
@@ -572,9 +659,24 @@ def font(size, bold=False):
         return ImageFont.load_default()
 
 
+def glow_side(quads):
+    """The side, "se" or "nw", that sees more of the glowing faces (by their area as the camera sees it)."""
+    seen = {}
+    for side in ("se", "nw"):
+        fwd = camera(side)[2]
+        total = 0.0
+        for corners, _, _, normal, _, _, light in quads:
+            facing = -float(np.dot(normal, fwd))
+            if light and facing > 1e-6:
+                c = np.array(corners, np.float64)
+                total += float(np.linalg.norm(np.cross(c[1] - c[0], c[3] - c[0]))) * facing
+        seen[side] = total
+    return "nw" if seen["nw"] > seen["se"] + 1e-6 else "se"
+
+
 def row_images(s, textures, ns, scale, dark_on):
     """The pictures of one subject: [(caption, image)] for its views, then its textures."""
-    views, texs = [], []
+    views, texs, quads = [], [], []
     if s.kind == "item" and s.model.generated:
         sp = sprite(s.model, textures, ns, scale)
         if sp:
@@ -583,15 +685,26 @@ def row_images(s, textures, ns, scale, dark_on):
         quads = []
         for el in s.model.elements:
             quads += element_quads(el, s.model, ns, s.bx, s.by)
+        if s.swaps:
+            quads = [(c, uv, s.swaps.get(t, t), *rest) for c, uv, t, *rest in quads]
         if quads:
             rt = s.model.render_type
             views.append(("from south-east", render(quads, textures, "se", scale, render_type=rt)))
             views.append(("from north-west", render(quads, textures, "nw", scale, render_type=rt)))
             if dark_on and any(q[6] for q in quads):
-                views.append(("in the dark", render(quads, textures, "se", scale, dark=True, render_type=rt)))
+                side = glow_side(quads)
+                views.append(("in the dark" + ("" if side == "se" else ", from north-west"),
+                              render(quads, textures, side, scale, dark=True, render_type=rt)))
         elif not s.model.elements:
             views.append(("no elements (drawn in code?)", Image.new("RGBA", (int(16 * scale), int(16 * scale)), (0, 0, 0, 0))))
-    for t in s.model.all_textures(ns):
+    drawn = []                                           # the textures its faces use, in the order they first do
+    if s.kind == "item" and s.model.generated:
+        drawn = [t for t in (s.model.texture(f"#layer{i}", ns) for i in range(8)) if t]
+    else:
+        for q in quads if s.model.elements else []:
+            if q[2] and q[2] not in drawn:
+                drawn.append(q[2])
+    for t in drawn or [s.swaps.get(t, t) for t in s.model.all_textures(ns)]:
         if t.endswith(("missingno", "particle")):
             continue
         texs.append((t.split(":", 1)[1] if t.startswith(ns + ":") else t, big_texture(textures.image(t))))
@@ -691,7 +804,7 @@ def main(argv=None):
     ap.add_argument("--textures", nargs="+", metavar="PATH", help="textures by path under textures/, e.g. block/glowbell")
     ap.add_argument("--since", metavar="REF", help="what changed since REF (default: since main)")
     ap.add_argument("--all", action="store_true", help="every block and item")
-    ap.add_argument("--states", action="store_true", help="every state of a named block, not only the first")
+    ap.add_argument("--states", action="store_true", help="every state of a block, not only one state per model (the least turned)")
     ap.add_argument("--no-dark", action="store_true", help="leave out the in-the-dark views")
     ap.add_argument("--out", metavar="FILE", help="where the sheet goes (.png)")
     ap.add_argument("--scale", type=float, default=7, help="pixels per model unit (a block is 16 units)")
@@ -700,7 +813,8 @@ def main(argv=None):
     ap.add_argument("--namespace", help="this repo's namespace (found from its assets)")
     args = ap.parse_args(argv)
 
-    ns = args.namespace or next((p.name for p in sorted(ASSETS.iterdir()) if p.is_dir() and p.name != "minecraft"), None)
+    ns = args.namespace or mod_id() or next((p.name for p in sorted(ASSETS.iterdir())
+                                             if p.is_dir() and p.name != "minecraft"), None)
     if not ns:
         say("no assets folder of this repo's own under src/main/resources/assets")
         return 2
@@ -731,6 +845,8 @@ def main(argv=None):
         p = out if len(pages) == 1 else out.with_name(f"{out.stem}-{n + 1}{out.suffix}")
         img.save(p)
         written.append(p)
+    for line in assets.found:
+        say(f"assets of {line} (from Gradle's caches)")
     for p in written:
         say(str(p))
     return 0

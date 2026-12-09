@@ -710,9 +710,11 @@ python3 tools/look_preview.py --textures 'block/glow_mat_*'
 draws a sheet in a second or two, without the game (`build/look-preview/`): each block in 3D from the south-east and
 the north-west as the game bakes its model (element and block state turns, face UVs and their turns, the game's face
 shading, back faces culled, cutout, cutout_mipped and translucent transparency, the block atlas's paletted sprites),
-and, when a face glows (Forge's `block_light`), as it reads in a dark cave; each item as its sprite; every texture large
-with its pixel grid. It leaves out what is drawn in code (block entities, creatures), shaders, the world's light and
-`uvlock` (it says so on the block).
+and, when a face glows (Forge's `block_light`), as it reads in a dark cave, from the side that shows the glow; each item
+as its sprite; every texture its faces draw, large with its pixel grid. Each look is named by its block state (a
+multipart part by its condition). Other mods' models and textures come from their jars in Gradle's caches. It leaves
+out what is drawn in code (block entities, creatures), shaders, the world's light and `uvlock` (it says so on the
+block).
 
 For a look in the game without the pack, the test rig's `quick.sh` starts a fresh world at the spot the check looks
 at, or a flat one for blocks, items and creatures on a stand, through two JVM properties:
