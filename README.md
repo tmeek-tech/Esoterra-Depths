@@ -14,7 +14,7 @@ timing with a guard and a parry, and the overworld's monsters come out in groups
 
 A Forge mod for Minecraft 1.20.1.
 
-> **Part of the Esoterra modpack.** Esoterra: Depths and **[Esoterra: Core](https://github.com/tmeek-tech/Progression-Remix)**,
+> **Part of the Esoterra modpack.** Esoterra: Depths and **[Esoterra: Core](https://github.com/tmeek-tech/Esoterra-Core)**,
 > the pack's progression mod, are the pack's own two mods, made to be played together, so install both. Depths still
 > runs on its own; [With Esoterra: Core](#with-esoterra-core) says what the two do together.
 
