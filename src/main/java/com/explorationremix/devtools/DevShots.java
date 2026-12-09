@@ -49,6 +49,9 @@ public final class DevShots {
     private static final int RADIUS = envInt("ER_SHOTS_RADIUS", 6);
     /** How many frames in a row the count of drawn sections must stand still before the picture (ER_SHOTS_FRAMES). */
     private static final int STILL_FRAMES = Math.max(1, envInt("ER_SHOTS_FRAMES", 20));
+    /** Client ticks in the world before the list starts (ER_SHOTS_START): 200, or less for the rig's quick runs, whose
+     * first picture waits for its ground anyway. */
+    private static final int START = Math.max(20, envInt("ER_SHOTS_START", 200));
     /** After this many ticks at a view the picture is taken anyway, and the log and the shot list say it never settled. */
     private static final int GIVE_UP = Math.max(12000, SETTLE + 600);
 
@@ -148,7 +151,7 @@ public final class DevShots {
         ticks++;
         switch (phase) {
             case WAIT_WORLD -> {
-                if (ticks < 200) return;
+                if (ticks < START) return;
                 try {
                     shots = new ArrayList<>();
                     for (String line : Files.readAllLines(Path.of(LIST), StandardCharsets.UTF_8)) {

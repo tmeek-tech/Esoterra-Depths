@@ -285,20 +285,38 @@ class Pick:
 
 
 def resource_hits(src, changed_res):
-    """The changed resources a test reads: a path in its strings that a changed file starts with or ends with, or the
-    changed file's name (without its numbered variant) as a word in its strings."""
+    """The changed files a test reads, by the strings in its code:
+      - a string that ends a changed file's path, with a name before its extension ("lang/en_us.json", "plants.py");
+      - a folder string (three or more slashes) that a changed file's path starts with, when the rest of that path
+        starts with another of its strings: ASSETS = ".../assets/esoterra_depths" with "textures/particle/" reads the
+        particle textures, not every asset;
+      - for a file under src/main/resources, its name (without a numbered variant) as an id or a part of one, as in
+        "esoterra_depths:glowbell" or "block/glowbell" (strings with spaces, messages, are not ids)."""
     hits = []
+    strings = [t.strip() for t in src.strings if len(t.strip()) >= 4]
+    subpaths = [t for t in strings if "/" in t and " " not in t]
     for f in changed_res:
         under = f[len(RESOURCES):] if f.startswith(RESOURCES) else f
         stem = re.sub(r"(_\d+)?(\.png\.mcmeta|\.\w+)$", "", under.rsplit("/", 1)[-1])
-        for s in src.strings:
-            s = s.strip()
-            if len(s) < 4:
-                continue
-            deep = s.count("/") >= 3                          # a folder deep enough to name a kind of file
-            if (s.endswith((".json", ".png", ".py", ".ogg", ".nbt")) and (f.endswith(s) or under.endswith(s))) \
-                    or (deep and (f.startswith(s) or under.startswith(s))) \
-                    or (len(stem) >= 5 and re.search(r"(^|[/:_ ])" + re.escape(stem) + r"($|[/._ ])", s)):
+        for t in strings:
+            named = re.search(r"\w{2,}\.(json|png|py|ogg|nbt|mcmeta|toml|txt)$", t)
+            if named and (f.endswith(t) or under.endswith(t)) and (len(t) == len(f) or f[-len(t) - 1] in "/" or
+                                                                    under == t or f.endswith("/" + t)):
+                hits.append(f)
+                break
+            if t.count("/") >= 3 and " " not in t:
+                root = t.rstrip("/") + "/"
+                for path in (f, under):
+                    if path.startswith(root):
+                        rest = path[len(root):]
+                        if any(rest.startswith(u.lstrip("/")) for u in subpaths if u is not t and not u.startswith(root)):
+                            hits.append(f)
+                            break
+                else:
+                    continue
+                break
+            if f.startswith(RESOURCES) and len(stem) >= 5 and " " not in t \
+                    and re.search(r"(^|[/:_.])" + re.escape(stem) + r"($|[/:_.])", t):
                 hits.append(f)
                 break
     return hits
@@ -555,6 +573,11 @@ def show_plan(pick, left_slow, tmap, sources, changed, base_note):
         say("\nNo test class touches these changes.")
     if left_slow:
         say(f"Left out, all their tests are slow (--slow runs them): {', '.join(f.rsplit('.', 1)[-1] for f in left_slow)}")
+    build = [f for f in changed if f in ("build.gradle", "settings.gradle", "gradle.properties")
+             or f.startswith("gradle/")]
+    if build and any(f != "gradle.properties" for f in build):
+        say(f"Note: the build changed ({', '.join(build)}). A change to dependencies or to how tests run can touch "
+            "any test; --all runs them all.")
     if total > LONG_RUN:
         say(f"Over {LONG_RUN // 60} minutes: the standing rule runs this on Fizywig (see the tool's doc, --import).")
     return total

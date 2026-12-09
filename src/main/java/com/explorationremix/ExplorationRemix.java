@@ -103,6 +103,8 @@ public final class ExplorationRemix {
         MinecraftForge.EVENT_BUS.register(com.explorationremix.entity.body.BodyDeaths.class);
         com.explorationremix.entity.body.BodyNet.register();
         if (DevAutoRun.enabled()) MinecraftForge.EVENT_BUS.register(DevAutoRun.class);
+        // the test rig's quick worlds: a new world's spawn where the test looks (esoterra_depths.dev.spawnAt)
+        if (com.explorationremix.devtools.DevSpawn.enabled()) MinecraftForge.EVENT_BUS.register(com.explorationremix.devtools.DevSpawn.class);
     }
 
     /** The mod's id until 0.36.6, when Exploration Remix became Esoterra: Depths. */

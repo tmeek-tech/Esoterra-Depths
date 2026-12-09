@@ -679,3 +679,43 @@ python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' w
 `src/preview` holds an offline preview (`TerrainPreview`) that draws each deep layer's network, sections through its
 set pieces and the stack of layers without Minecraft. The generated folders are owned by
 `tools/gen_data.py`: edit the Python, not the JSON.
+
+### Testing only what a change touches
+
+The whole test suite takes over 20 minutes on a fast desktop and an hour or more on a small cloud machine. For a change
+to a few files:
+
+```
+python3 tools/quicktest.py            # the tests that ran the changed code, and the guards; records what they ran
+python3 tools/quicktest.py --plan     # which tests it would run and why, with the time each took last, without running
+python3 tools/quicktest.py --area creature --tests 'Skein*'   # tests by package or class name instead
+python3 tools/quicktest.py --catch-up # also the tests whose code other merges changed since they last ran
+python3 tools/quicktest.py --status   # how much of the suite the test map knows, and how fresh it is
+```
+
+For the files changed since main (committed or not) it picks every test class that ran code from a changed file when
+it last ran, every test class that names a changed class or reads a changed resource, a changed test class itself, and
+the guards: `CommonClassesTest` after any Java change and, after a change to `tools/` or the data, a check (in a
+scratch copy) that `tools/gen_data.py` still writes exactly the data in the repo, then `tools/check_data.py`. What each
+test class ran comes from the test map, which every quick run keeps fresh: Gradle's `-PtestMap` runs the tests under
+JaCoCo's agent and writes, for each test class, the classes it ran (`build/test-map/`). `--all` records the whole
+suite. Run the whole suite before a release, as before.
+
+```
+python3 tools/look_preview.py                         # every block and item whose texture, model or block state changed
+python3 tools/look_preview.py glowbell 'jellyfish*'   # blocks and items by id
+python3 tools/look_preview.py --textures 'block/glow_mat_*'
+```
+
+draws a sheet in a second or two, without the game (`build/look-preview/`): each block in 3D from the south-east and
+the north-west as the game bakes its model (element and block state turns, face UVs and their turns, the game's face
+shading, back faces culled, cutout, cutout_mipped and translucent transparency, the block atlas's paletted sprites),
+and, when a face glows (Forge's `block_light`), as it reads in a dark cave; each item as its sprite; every texture large
+with its pixel grid. It leaves out what is drawn in code (block entities, creatures), shaders, the world's light and
+`uvlock` (it says so on the block).
+
+For a look in the game without the pack, the test rig's `quick.sh` starts a fresh world at the spot the check looks
+at, or a flat one for blocks, items and creatures on a stand, through two JVM properties:
+`-Desoterra_depths.dev.spawnAt=x,z` (or `x,y,z`) puts a new world's spawn there with no spawn search (a world that
+exists keeps its own), and `-Desoterra_depths.dev.spawnRadius=r` (1 to 11) prepares and keeps loaded a start area of
+radius r instead of vanilla's 11 (21 x 21 ticking chunks; 2 is 3 x 3). Neither does anything when unset.
