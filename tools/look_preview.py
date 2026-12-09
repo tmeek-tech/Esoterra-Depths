@@ -18,8 +18,9 @@ least turned state unless --states), connected textures, block entity renderers 
 parts), creatures.
 
 What it draws (any mix):
-  python3 tools/look_preview.py                    what changed since main: changed textures, models and block states,
-                                                   followed to every block and item that uses them
+  python3 tools/look_preview.py                    what changed since this branch left dev (or main, for a fix to a
+                                                   release): changed textures, models and block states, followed to
+                                                   every block and item that uses them
   python3 tools/look_preview.py glowbell jellyfish_cap      blocks or items by id (globs work: 'glow*')
   python3 tools/look_preview.py --textures 'block/glowbell*'   textures by path under textures/, globs work (a texture
                                                    shows the blocks and items using it; one no model uses is drawn flat)
@@ -785,24 +786,30 @@ def sheet(subjects, flat, textures, ns, scale, dark_on, title):
 
 # ---------------------------------------------------------------------------------------------------- main
 def changed_since(ref):
+    """The files changed since REF, else since this branch left dev, or main for a fix to a release (the nearer merge
+    base), and what they are counted from."""
     def git(*a):
         return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout
-    base = ref
+    base, since = ref, ref
     if not base:
-        for b in ("origin/main", "main"):
-            base = git("merge-base", "HEAD", b).strip()
-            if base:
-                break
+        best = None
+        for b in ("origin/dev", "dev", "origin/main", "main"):
+            mb = git("merge-base", "HEAD", b).strip()
+            ahead = git("rev-list", "--count", mb + "..HEAD").strip() if mb else ""
+            if ahead.isdigit() and (best is None or int(ahead) < best[0]):
+                best = (int(ahead), mb, b.split("/")[-1])
+        if best:
+            base, since = best[1], best[2]
     files = set(git("diff", "--name-only", "--no-renames", base).split()) if base else set()
     files |= set(git("ls-files", "--others", "--exclude-standard").split())
-    return sorted(files)
+    return sorted(files), since or "nothing (no dev or main branch here: new files only)"
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("names", nargs="*", help="blocks or items by id (globs work)")
     ap.add_argument("--textures", nargs="+", metavar="PATH", help="textures by path under textures/, e.g. block/glowbell")
-    ap.add_argument("--since", metavar="REF", help="what changed since REF (default: since main)")
+    ap.add_argument("--since", metavar="REF", help="what changed since REF (default: since this branch left dev or main)")
     ap.add_argument("--all", action="store_true", help="every block and item")
     ap.add_argument("--states", action="store_true", help="every state of a block, not only one state per model (the least turned)")
     ap.add_argument("--no-dark", action="store_true", help="leave out the in-the-dark views")
@@ -820,9 +827,9 @@ def main(argv=None):
         return 2
     args.changed = None
     if not (args.names or args.textures or args.all) or args.since:
-        args.changed = changed_since(args.since)
+        args.changed, args.changed_since = changed_since(args.since)
         looks = [f for f in args.changed if re.search(r"/assets/[^/]+/(textures|models|blockstates)/", f)]
-        say(f"{len(looks)} changed texture, model or block state files since {args.since or 'main'}")
+        say(f"{len(looks)} changed texture, model or block state files since {args.changed_since}")
         if not looks and not (args.names or args.textures or args.all):
             say("nothing to draw: name blocks or items, or give --textures")
             return 1
@@ -840,7 +847,7 @@ def main(argv=None):
     for n, page in enumerate(pages):
         title = f"{ns}: {len(subjects)} looks" + (f", {len(flat)} textures no model uses" if flat else "") \
                 + (f", page {n + 1} of {len(pages)}" if len(pages) > 1 else "") \
-                + (f"  (changes since {args.since or 'main'})" if args.changed is not None else "")
+                + (f"  (changes since {args.changed_since})" if args.changed is not None else "")
         img = sheet(page, flat if n == len(pages) - 1 else [], textures, ns, args.scale, not args.no_dark, title)
         p = out if len(pages) == 1 else out.with_name(f"{out.stem}-{n + 1}{out.suffix}")
         img.save(p)

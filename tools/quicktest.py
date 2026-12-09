@@ -2,7 +2,8 @@
 """Quick test: runs only the unit tests a change touches, instead of the whole suite (over 20 minutes on Fizywig, an
 hour or more in the cloud).
 
-What it runs, for the files changed since main (committed, staged, unstaged and new):
+What it runs, for the files changed since this branch left dev (or main, for a fix to a release; committed, staged,
+unstaged and new):
   - every test class that ran code from a changed file the last time it ran (the test map, below),
   - every test class that names a changed class in its compiled code (or, before a compile, in its source),
   - every test class that reads a changed resource (its path, or a file name like it, in the test's strings),
@@ -27,7 +28,7 @@ names.
 Usage (from the repo root or anywhere):
   python3 tools/quicktest.py                 pick the tests the changes touch, run them, record what they ran
   python3 tools/quicktest.py --plan          only show the pick and why, with the time each took last
-  python3 tools/quicktest.py --since REF     changes since REF instead of since main's merge base
+  python3 tools/quicktest.py --since REF     changes since REF instead of since this branch left dev (or main)
   python3 tools/quicktest.py --files A B     as if A and B had changed (repo-relative paths)
   python3 tools/quicktest.py --area creature [--area world/lava]   every test class under those test packages
   python3 tools/quicktest.py --tests SkeinGaitTest 'Giant*'          these test classes (simple names, globs)
@@ -74,7 +75,7 @@ NOT_DEPS = ("com/explorationremix/testmap/",)       # the recorder itself
 TEST_ANNOTATIONS = re.compile(r"@(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b")
 SLOW_TAG = re.compile(r'@Tag\(\s*"slow"\s*\)')
 UNRECORDED_TAG = re.compile(r'@Tag\(\s*"unrecorded"\s*\)')   # too heavy under JaCoCo: run without the agent
-DEFAULT_BRANCH = ("origin/main", "main")
+BASE_BRANCHES = ("origin/dev", "dev", "origin/main", "main")   # work branches from dev, a fix to a release from main
 LONG_RUN = 600                                      # seconds: past this, the standing rule sends a run to Fizywig
 
 
@@ -95,14 +96,23 @@ def git(*args, check=True):
 
 
 def merge_base(ref=None):
-    """The commit the changes are counted from: REF itself if given, else where this branch left main."""
+    """The commit the changes are counted from, and what it is: REF itself if given, else where this branch left dev,
+    or main for a fix to a release: of the merge bases with those branches, the nearest (fewest commits behind HEAD;
+    on a tie dev's)."""
     if ref:
-        return git("rev-parse", "--verify", ref + "^{commit}").strip()
-    for b in DEFAULT_BRANCH:
+        return git("rev-parse", "--verify", ref + "^{commit}").strip(), ref
+    best = None
+    for b in BASE_BRANCHES:
         r = subprocess.run(["git", "merge-base", "HEAD", b], cwd=ROOT, capture_output=True, text=True)
-        if r.returncode == 0:
-            return r.stdout.strip()
-    raise RuntimeError("no main branch to compare with: give --since REF")
+        if r.returncode != 0:
+            continue
+        base = r.stdout.strip()
+        ahead = int(git("rev-list", "--count", base + "..HEAD").strip())
+        if best is None or ahead < best[0]:
+            best = (ahead, base, b.split("/")[-1])
+    if best is None:
+        raise RuntimeError("no dev or main branch to compare with: give --since REF")
+    return best[1], "where this branch left " + best[2]
 
 
 def changed_files(base):
@@ -691,7 +701,7 @@ def cmd_import(directory, sources, index, path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--plan", action="store_true", help="show the pick, run nothing")
-    ap.add_argument("--since", metavar="REF", help="count changes from REF (default: the merge base with main)")
+    ap.add_argument("--since", metavar="REF", help="count changes from REF (default: where this branch left dev or main)")
     ap.add_argument("--files", nargs="+", metavar="PATH", help="as if these files had changed")
     ap.add_argument("--area", action="append", metavar="PKG", help="every test class under this test package")
     ap.add_argument("--tests", nargs="+", metavar="NAME", help="these test classes (simple names, full names, globs)")
@@ -734,10 +744,9 @@ def main(argv=None):
     elif explicit and not args.since and not args.catch_up:
         changed, note = [], ""
     else:
-        base = merge_base(args.since)
+        base, since = merge_base(args.since)
         changed = changed_files(base)
-        note = f"{len(changed)} files changed since {git('rev-parse', '--short', base).strip()}" \
-               + (f" ({args.since})" if args.since else " (where this branch left main)") + ":"
+        note = f"{len(changed)} files changed since {git('rev-parse', '--short', base).strip()} ({since}):"
     pick, left_slow = pick_tests(args, sources, index, tmap, changed)
     show_plan(pick, left_slow, tmap, sources, changed, note)
     lone = untested(changed, tmap, index, sources)
