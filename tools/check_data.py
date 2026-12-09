@@ -149,10 +149,44 @@ def main():
             if b.startswith(MOD + ":") and b not in removed:
                 errors.append(f"immersive_weathering icy tag: {b} keeps Immersive Weathering's own icicle clusters")
     errors += bottom_layers(configured, placed)
+    errors += structures()
     errors += particle_sprites()
     errors += particle_types()
     errors += sound_files()
     return sorted(set(errors))
+
+
+def structures():
+    """0.38.7: every structure of the mod's must be of a type ERStructures.java registers, in a biome tag that is there, and
+    in a structure set; a structure set must name structures that are there. A structure whose type is unknown stops the
+    world from loading; one without a set never generates. The chests' loot its pieces name (RuinWriter) must be there."""
+    errors = []
+    src = open(os.path.join(ROOT, "src/main/java/com/explorationremix/registry/ERStructures.java")).read()
+    types = {f"{MOD}:{t}" for t in re.findall(r'TYPES\.register\(\s*"([a-z0-9_/]+)"', src)}
+    found = files(os.path.join(DATA, "worldgen", "structure"))
+    biome_tags = files(os.path.join(DATA, "tags", "worldgen", "biome"))
+    in_sets = set()
+    for name, path in files(os.path.join(DATA, "worldgen", "structure_set")).items():
+        for e in load(path)["structures"]:
+            st = e["structure"]
+            in_sets.add(st)
+            if st.startswith(MOD + ":") and st.split(":", 1)[1] not in found:
+                errors.append(f"structure_set/{name}: no structure {st}")
+    for name, path in found.items():
+        st = load(path)
+        if st["type"].startswith(MOD + ":") and st["type"] not in types:
+            errors.append(f"structure/{name}: type {st['type']} is not registered in ERStructures")
+        b = st.get("biomes")
+        if isinstance(b, str) and b.startswith(f"#{MOD}:") and b[len(MOD) + 2:] not in biome_tags:
+            errors.append(f"structure/{name}: no biome tag {b}")
+        if f"{MOD}:{name}" not in in_sets:
+            errors.append(f"structure/{name}: in no structure set, so it never generates")
+    for java in ("world/structure/RuinWriter.java",):
+        text = open(os.path.join(ROOT, "src/main/java/com/explorationremix", java)).read()
+        for table in re.findall(r'new ResourceLocation\(ExplorationRemix\.MOD_ID, "(chests/[a-z0-9_/]+)"\)', text):
+            if not os.path.exists(os.path.join(DATA, "loot_tables", table + ".json")):
+                errors.append(f"{java}: no loot table {MOD}:{table}")
+    return errors
 
 
 def particle_sprites():

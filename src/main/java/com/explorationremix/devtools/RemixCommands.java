@@ -156,6 +156,7 @@ public final class RemixCommands {
                 // 0.28.7: Native Gold and the gold quartz above the first band (GoldCommands)
                 .then(com.explorationremix.world.feature.GoldCommands.command())
                 .then(com.explorationremix.world.feature.StoneChestCommands.command())   // stone chests in structures (0.34.8)
+                .then(com.explorationremix.world.structure.RuinCommands.command())       // the surface ruins' pockets (0.38.7)
                 // 0.33.3: the Nether's quartz veins (NetherCommands)
                 .then(com.explorationremix.world.nether.NetherCommands.command())
                 .then(Commands.literal("entrances").executes(c -> entrances(c, 8))

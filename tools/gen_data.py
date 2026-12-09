@@ -13,6 +13,7 @@ import plants_vent
 from plants_fern import HANGING_SIZES
 import rune_stones
 import stone_chest
+import surface_ruins
 import worldgen
 import sounds
 import creatures
@@ -347,7 +348,9 @@ BLOCK_TAGS = {
                                         "waterfall_ice",
                                         # 0.30.0: the stone chest, as the deepslate it is carved from; 0.34.8: the
                                         # blackstone, nether brick, purpur and sandstone chests, as their stones
-                                        *stone_chest.CHESTS],
+                                        *stone_chest.CHESTS,
+                                        # 0.38.7: the surface ruins' glyph stones, as their stones
+                                        *surface_ruins.GLYPHS_IDS],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap"],
@@ -1608,6 +1611,9 @@ def main():
     # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py); 0.34.8: the blackstone,
     # nether brick, purpur and sandstone chests of the bastions, fortresses, end cities, desert pyramids and warm ruins
     names.update(stone_chest.write_all(RES, write))
+    # 0.38.7: the surface ruins' pockets: their structure, structure set and biomes, their chests' loot and the glyph
+    # stones (surface_ruins.py)
+    names.update(surface_ruins.write_all(RES, write, tag))
     # 0.12.0: the timed swords' blade light and swing sweep (textures/misc)
     swings.write_all(ASSETS)
     names.update(worldgen.write_all(DATA, RES, write))

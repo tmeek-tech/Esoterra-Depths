@@ -55,6 +55,8 @@ public final class ERConfig {
             eruptionVentNearBias, eruptionVentBurn, eruptionEjecta, eruptionRange, eruptionHeardRange, eruptionFarRange;
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
+    /** 0.38.7: the surface ruins, pockets of a fallen civilization (world.terrain.SurfaceRuins). */
+    public final ForgeConfigSpec.BooleanValue surfaceRuins;
     // 0.33.9: Create's layered stone bands out of the Nether (nether.createBands), read when a server starts. 0.36.2: the
     // quartz veins and their keys (quartzVeins, quartzScatter) moved to Esoterra: Core, which draws them.
     public final ForgeConfigSpec.BooleanValue netherCreateBands;
@@ -410,6 +412,13 @@ public final class ERConfig {
                 "right click clears it. Off: it goes in a puff after a few seconds, as a mob's does.").define("emptyStays", true);
         bodyWearsGear = b.comment("A body wears its armour and holds what was in its hands until those are taken out of it. Off: it lies",
                 "bare, everything inside.").define("wearsGear", true);
+        b.pop();
+
+        b.comment("The surface. Changes apply to newly generated chunks.").push("surface");
+        surfaceRuins = b.comment("Ruins of a fallen civilization on the surface, in pockets of eight to fourteen about 900 blocks apart: worn",
+                        "foundations, broken walls and column stumps, a low centrepiece, now and then a stair down to a buried room;",
+                        "about one ruin in ten has a chest. Off: no new pockets (the ones already built stay).")
+                .define("ruins", true);
         b.pop();
 
         b.comment("Fixes where other mods meet. Changes apply to newly generated chunks.").push("compat");

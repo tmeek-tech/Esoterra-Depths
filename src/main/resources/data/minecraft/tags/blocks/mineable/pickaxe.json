@@ -27,6 +27,9 @@
     "esoterra_depths:nether_brick_chest",
     "esoterra_depths:purpur_chest",
     "esoterra_depths:sandstone_chest",
-    "esoterra_depths:mossy_stone_brick_chest"
+    "esoterra_depths:mossy_stone_brick_chest",
+    "esoterra_depths:glyph_stone",
+    "esoterra_depths:glyph_sandstone",
+    "esoterra_depths:glyph_red_sandstone"
   ]
 }
