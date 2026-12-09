@@ -15,6 +15,7 @@
     "accessor.ServerGamePacketListenerAccessor",
     "accessor.BlockAccessor",
     "MinecraftServerMixin",
+    "MinecraftServerDevSpawnMixin",
     "NoiseBasedChunkGeneratorMixin",
     "ChunkGeneratorMixin",
     "BiomeSourceMixin",
