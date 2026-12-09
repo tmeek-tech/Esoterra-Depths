@@ -33,6 +33,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * ({@link NoiseVox}) over boxes of 1536 x 1536 columns, counted on the inner 1112 x 1112 (the spec's 212-block margin).
  * Bars sit about a point under the worst box measured here (spec 10.1), so they hold the field to what it does.
  */
+// Too heavy for the test map: under JaCoCo's agent it took 17 minutes on Fizywig against 139 s plain (9 Dec 2026),
+// so -PtestMap runs leave it out and tools/quicktest.py runs it without the agent.
+@Tag("unrecorded")
 class GalleriesFieldTest {
     /** Seed and lowest corner of the measured boxes (spec 9.1). */
     static final long[][] BOXES = {{8675309, -512, -512}, {-42, -5000, 6000}};

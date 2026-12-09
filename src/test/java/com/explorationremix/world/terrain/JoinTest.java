@@ -1,5 +1,6 @@
 package com.explorationremix.world.terrain;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -18,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * one walk both ways: down and back up through the craters and ramps of the holes the Galleries open with a ramp. Blocks
  * are made as the game makes them ({@link NoiseVox}). The wiring itself is {@link NoiseLayersTest#joinIsOneDensity}.
  */
+// Too heavy for the test map: under JaCoCo's agent it took 6.4 minutes on Fizywig against 61 s plain (9 Dec 2026),
+// so -PtestMap runs leave it out and tools/quicktest.py runs it without the agent.
+@Tag("unrecorded")
 class JoinTest {
     /**
      * Seeds and centres of the boxes (the Wasteland's measured boxes), 384 x 384 columns, rows -672..-612 round the join

@@ -18,6 +18,11 @@ The map is shared by every cloud thread in project files (QUICKTEST_MAP sets ano
 fresher. A test class the map has never seen is still picked by the classes it names. --catch-up also picks the test
 classes whose recorded files changed since they last ran (other threads' merges): use it before handing over a build.
 A whole map comes from one full recording run (--all, or the same Gradle line on Fizywig and --import).
+A test class tagged unrecorded (@Tag("unrecorded"): the big world-generation tests, which JaCoCo's agent makes 3 to
+25 times slower, GalleriesFieldTest 139 s plain and 17 minutes recorded) is left out of recording runs by the build
+and runs in a Gradle run of its own without the agent. The map keeps what it ran when a recording last caught it
+(--record-all records them too, minutes each), hashed again at each run; with none it is picked by the classes it
+names.
 
 Usage (from the repo root or anywhere):
   python3 tools/quicktest.py                 pick the tests the changes touch, run them, record what they ran
@@ -30,9 +35,10 @@ Usage (from the repo root or anywhere):
   python3 tools/quicktest.py --all           the whole suite (slow tests left out), recording all of it
   python3 tools/quicktest.py --status        how much of the suite the map knows, and how fresh it is
   python3 tools/quicktest.py --import DIR    merge a recording made elsewhere (DIR holds classes/ and test-results/)
-Options: --slow (include slow-tagged tests), --heap 4g (test JVM heap; default 4g when 9 GB are free, else 2g),
-  --no-record (run without JaCoCo), --warm (keep a Gradle daemon for the next run; ./gradlew --stop ends it),
-  --rerun (run even what Gradle has up to date), --compile (compile before picking), --gradle-arg ARG (repeatable).
+Options: --slow (include slow-tagged tests), --record-all (record the tests tagged unrecorded too), --heap 4g (test
+  JVM heap; default 4g when 9 GB are free, else 2g), --no-record (run without JaCoCo), --warm (keep a Gradle daemon
+  for the next run; ./gradlew --stop ends it), --rerun (run even what Gradle has up to date), --compile (compile before
+  picking), --gradle-arg ARG (repeatable).
 Exit: 0 all picked tests passed (or nothing to run), 1 a test or a guard failed, 2 the tool or the build failed.
 """
 import argparse
@@ -67,6 +73,7 @@ GUARD_JAVA = "com.explorationremix.CommonClassesTest"   # bytecode check that co
 NOT_DEPS = ("com/explorationremix/testmap/",)       # the recorder itself
 TEST_ANNOTATIONS = re.compile(r"@(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b")
 SLOW_TAG = re.compile(r'@Tag\(\s*"slow"\s*\)')
+UNRECORDED_TAG = re.compile(r'@Tag\(\s*"unrecorded"\s*\)')   # too heavy under JaCoCo: run without the agent
 DEFAULT_BRANCH = ("origin/main", "main")
 LONG_RUN = 600                                      # seconds: past this, the standing rule sends a run to Fizywig
 
@@ -131,6 +138,7 @@ class Source:
         class_slow = bool(SLOW_TAG.search(head_[-400:]))
         method_slow = len(SLOW_TAG.findall(body))
         self.slow_only = self.tests > 0 and (class_slow or method_slow >= self.tests)
+        self.unrecorded = bool(UNRECORDED_TAG.search(head_[-400:]))
         self.words = set(re.findall(r"\b[A-Z][A-Za-z0-9_]*\b", code))
         self.strings = re.findall(r'"((?:[^"\\\n]|\\.)*)"', self.text)
 
@@ -458,7 +466,7 @@ INTERESTING = re.compile(r"^(> Task :(compileJava|compileTestJava|test)\b|.* FAI
                          r"error:|.*\.java:\d+: error|Execution failed|Could not|> There were failing tests)")
 
 
-def run_gradle(fqns, args, record):
+def run_gradle(fqns, args, record, append=False):
     cmd = gradle_cmd() + ["--console=plain", "test"]
     for f in fqns:
         cmd += ["--tests", f]
@@ -466,6 +474,8 @@ def run_gradle(fqns, args, record):
         cmd.append("-PtestMap")
     if args.slow:
         cmd.append("-PslowTests")
+    if record and args.record_all:
+        cmd.append("-PrecordAll")
     heap = args.heap or default_heap()
     if heap:
         cmd.append(f"-PtestHeap={heap}")
@@ -478,7 +488,7 @@ def run_gradle(fqns, args, record):
     say(f"\n$ {' '.join(Path(c).name if i == 0 else c for i, c in enumerate(cmd[:4]))} ... ({len(fqns)} classes"
         f"{', heap ' + heap if heap else ''}{', recording' if record else ''}); full log {rel(RUN_LOG)}")
     t0 = time.time()
-    with open(RUN_LOG, "w", encoding="utf-8") as log:
+    with open(RUN_LOG, "a" if append else "w", encoding="utf-8") as log:
         p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         tail = []
         for line in p.stdout:
@@ -526,7 +536,24 @@ def record(fqns, results, sources, index, since, rec_dir=RECORDS, commit=None):
             if f:
                 deps.add(f)
         tests, failed, skipped, secs, _ = results[fqn]
-        updates[fqn] = {"when": now(), "commit": commit or head(), "seconds": round(secs, 2),
+        updates[fqn] = {"when": now(), "commit": commit or head(), "seconds": None if secs is None else round(secs, 2),
+                        "result": "unknown" if secs is None else
+                        "failed" if failed else ("skipped" if tests == skipped else "passed"),
+                        "deps": {f: file_hash(f) for f in sorted(deps)}}
+    return updates
+
+
+def record_plain(fqns, results, sources, known):
+    """Map entries for test classes run without the agent (tagged unrecorded): their time and result, and what they
+    ran as a recording once found it (a recording run with -PrecordAll), hashed again now that they passed or failed on
+    this code; with none, their own source, and the pick finds them by the classes they name."""
+    updates = {}
+    for fqn in fqns:
+        if fqn not in results:
+            continue
+        tests, failed, skipped, secs, _ = results[fqn]
+        deps = set(known.get(fqn, {}).get("deps", ())) or ({sources[fqn].path} if fqn in sources else set())
+        updates[fqn] = {"when": now(), "commit": head(), "seconds": round(secs, 2), "unrecorded": True,
                         "result": "failed" if failed else ("skipped" if tests == skipped else "passed"),
                         "deps": {f: file_hash(f) for f in sorted(deps)}}
     return updates
@@ -562,7 +589,8 @@ def show_plan(pick, left_slow, tmap, sources, changed, base_note):
         else:
             total += secs
         short = fqn.replace("com.explorationremix.", "")
-        rows.append((short, "   ?  " if secs is None else f"{secs:5.0f} s", "; ".join(pick.why[fqn])))
+        why = "; ".join(pick.why[fqn]) + ("; runs without JaCoCo (tagged unrecorded)" if sources[fqn].unrecorded else "")
+        rows.append((short, "   ?  " if secs is None else f"{secs:5.0f} s", why))
     if rows:
         width = max(len(r[0]) for r in rows)
         say(f"\nTest classes to run ({len(rows)}, about {fmt_secs(total)} by their last runs"
@@ -590,20 +618,33 @@ def fmt_secs(s):
 def cmd_status(tmap, sources, path):
     tests = {f: s for f, s in sources.items() if s.tests}
     rec = tmap["tests"]
-    known = [f for f in tests if f in rec]
+    plain = sorted(f for f in tests if tests[f].unrecorded)
+    known = [f for f in tests if f in rec and not tests[f].unrecorded]
     stale = [f for f in known if any(file_hash(d) != h for d, h in rec[f]["deps"].items())]
     say(f"test map: {path}" + ("" if path.exists() else " (none yet)"))
     say(f"  {len(known)} of {len(tests)} test classes recorded, {len(stale)} with code changed since their last run")
     if known:
         whens = sorted(rec[f]["when"] for f in known)
         say(f"  recorded {whens[0]} to {whens[-1]}; their last runs add up to "
-            f"{fmt_secs(sum(rec[f].get('seconds', 0) for f in known))}")
+            f"{fmt_secs(sum(rec[f].get('seconds') or 0 for f in known))}"
+            + (f" ({sum(1 for f in known if rec[f].get('seconds') is None)} not timed)"
+               if any(rec[f].get('seconds') is None for f in known) else ""))
         failed = [f for f in known if rec[f].get("result") == "failed"]
         if failed:
             say("  failed when last run: " + ", ".join(f.rsplit(".", 1)[-1] for f in failed))
-        slowest = sorted(known, key=lambda f: -rec[f].get("seconds", 0))[:6]
-        say("  slowest: " + ", ".join(f"{f.rsplit('.', 1)[-1]} {fmt_secs(rec[f].get('seconds', 0))}" for f in slowest))
-    never = sorted(f.rsplit(".", 1)[-1] for f in tests if f not in rec and not tests[f].slow_only)
+        slowest = sorted(known, key=lambda f: -(rec[f].get("seconds") or 0))[:6]
+        say("  slowest: " + ", ".join(f"{f.rsplit('.', 1)[-1]} {fmt_secs(rec[f].get('seconds') or 0)}" for f in slowest))
+    if plain:
+        def plain_note(f):
+            e = rec.get(f)
+            if not e:
+                return f.rsplit(".", 1)[-1] + " (not run here yet)"
+            ran = "what it ran recorded" if len(e["deps"]) > 1 else "nothing recorded"
+            last = f", {fmt_secs(e['seconds'])} when last run" if e.get("seconds") is not None else ""
+            return f"{f.rsplit('.', 1)[-1]} ({ran}{last})"
+        say(f"  run without the agent ({len(plain)}, tagged unrecorded): " + ", ".join(plain_note(f) for f in plain))
+    never = sorted(f.rsplit(".", 1)[-1] for f in tests
+                   if f not in rec and not tests[f].slow_only and not tests[f].unrecorded)
     if never:
         say(f"  never recorded ({len(never)}): " + ", ".join(never[:30]) + (" ..." if len(never) > 30 else ""))
 
@@ -615,11 +656,35 @@ def cmd_import(directory, sources, index, path):
     global RESULTS
     RESULTS = res_dir
     fqns = sorted(p.name[:-len(".classes")] for p in rec_dir.glob("*.classes"))
-    results = read_results(fqns, 0)
+    have = load_map(path)["tests"]
+    keep = [f for f in fqns if f in have]                # recorded here since: newer than what comes in
+    fqns = [f for f in fqns if f not in have]
+    # A run stopped before its end leaves no XML of its own (Gradle writes them when the test task ends): an XML older
+    # than the record is another run's. Then the time is the gap since the record before it (the classes run one at a
+    # time and each record is written as its class ends; the first has no gap), and the result is unknown; for a class
+    # tagged unrecorded, which quick runs run without the agent, the other run's time if it was one without it.
+    mtime = {f: (rec_dir / f"{f}.classes").stat().st_mtime for f in fqns}
+    order = sorted(fqns, key=lambda f: mtime[f])
+    gap = {f: mtime[f] - mtime[order[i - 1]] for i, f in enumerate(order) if i > 0}
+    xml = read_results(fqns, 0)
+    results = {}
+    for f in fqns:
+        x = xml.get(f)
+        if x and (RESULTS / f"TEST-{f}.xml").stat().st_mtime >= mtime[f] - 60:
+            results[f] = x
+        elif f in sources and sources[f].unrecorded:
+            results[f] = (0, 0, 0, x[3] if x else None, [])
+        else:
+            results[f] = (0, 0, 0, gap.get(f), [])
     updates = record(fqns, results, sources, index, 0, rec_dir)
+    for f, e in updates.items():                         # a time from the gaps or another run: the result is unknown
+        if results[f][0] == 0:
+            e["result"] = "unknown"
     save_map(path, updates)
-    say(f"imported {len(updates)} test classes into {path} (hashed against this checkout, {head()}: "
-        "import on the commit the recording ran on)")
+    timed = sum(1 for f in updates if updates[f]["result"] != "unknown")
+    say(f"imported {len(updates)} test classes into {path} ({timed} with the recording's own results; hashed "
+        f"against this checkout, {head()}: import on the commit the recording ran on)"
+        + (f"; kept {len(keep)} recorded here since: {', '.join(f.rsplit('.', 1)[-1] for f in keep)}" if keep else ""))
     return 0
 
 
@@ -637,6 +702,8 @@ def main(argv=None):
     ap.add_argument("--slow", action="store_true", help="include slow-tagged tests (-PslowTests)")
     ap.add_argument("--heap", metavar="SIZE", help="test JVM heap, e.g. 4g")
     ap.add_argument("--no-record", action="store_true", help="run without JaCoCo; the map is not updated")
+    ap.add_argument("--record-all", action="store_true",
+                    help="record the test classes tagged unrecorded too (-PrecordAll: minutes each under JaCoCo)")
     ap.add_argument("--warm", action="store_true", help="use (and keep) a Gradle daemon")
     ap.add_argument("--compile", action="store_true", help="compile first, so the pick reads up-to-date classes")
     ap.add_argument("--rerun", action="store_true", help="run the picked tests even if Gradle has them up to date")
@@ -703,9 +770,23 @@ def main(argv=None):
 
     fqns = sorted(pick.why)
     rec_on = not args.no_record
+    # a class tagged unrecorded runs in a Gradle run of its own without JaCoCo (the build leaves it out of -PtestMap)
+    plain = [f for f in fqns if rec_on and sources[f].unrecorded and not args.record_all]
     start = time.time() - 1
-    code, secs, tail = run_gradle(fqns, args, rec_on)
-    results = read_results(fqns, start)
+    code, secs, tail, results = 0, 0.0, [], {}
+    for group, rec in (([f for f in fqns if f not in plain], rec_on), (plain, False)):
+        if not group:
+            continue
+        if group is plain:
+            say("\nWithout JaCoCo (tagged unrecorded): " + ", ".join(f.rsplit(".", 1)[-1] for f in plain))
+        t0 = time.time() - 1
+        c, t_secs, t_tail = run_gradle(group, args, rec, append=bool(tail))
+        results.update(read_results(group, t0))          # now: the next run's test task deletes these XMLs
+        secs += t_secs
+        if c != 0 and code == 0:
+            code, tail = c, t_tail
+        elif code == 0:
+            tail = t_tail
     if not results and any(l.strip() == "> Task :test UP-TO-DATE" for l in tail):
         say("\nGradle has these tests up to date: they passed with this same code last time (--rerun runs them anyway).")
         return 1 if guard_failed else 0
@@ -721,7 +802,8 @@ def main(argv=None):
         for l in tail[-25:]:
             say("  " + l)
     if rec_on:
-        updates = record(fqns, results, sources, ClassIndex(), start)
+        updates = record([f for f in fqns if f not in plain], results, sources, ClassIndex(), start)
+        updates.update(record_plain(plain, results, sources, load_map(path)["tests"]))
         if updates:
             save_map(path, updates)
             say(f"test map: {len(updates)} classes recorded in {path}")

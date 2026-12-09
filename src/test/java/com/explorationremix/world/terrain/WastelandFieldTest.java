@@ -24,6 +24,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * The bars leave room over the values the spec measured (section 9). The Blue Reaches and the Deep Gardens stay as they
  * were ({@link NoiseLayersTest#blueAndGardensUnchanged}, the spec's 11.4); the join's own checks are {@link JoinTest}.
  */
+// Too heavy for the test map: under JaCoCo's agent it took over 21 minutes on Fizywig against 133 s plain (9 Dec 2026),
+// so -PtestMap runs leave it out and tools/quicktest.py runs it without the agent.
+@Tag("unrecorded")
 class WastelandFieldTest {
     /** The measured boxes: seed and centre (spec 9). */
     static final long[][] BOXES = {{1, 300, 300}, {2, -900, 1400}, {8004, 2000, -1500}};

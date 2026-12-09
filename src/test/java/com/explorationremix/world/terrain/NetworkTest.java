@@ -28,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Blue Reaches have plans ({@link Terrain#planned}): the Deep Gardens (the vent field since 0.19.1), the Wasteland and
  * the Basalt Galleries are noise fields, tested with their fields.
  */
+// Too heavy for the test map: under JaCoCo's agent it took 3.3 minutes on Fizywig against 36 s plain (9 Dec 2026),
+// so -PtestMap runs leave it out and tools/quicktest.py runs it without the agent.
+@Tag("unrecorded")
 class NetworkTest {
     static final long[] SEEDS = {8675309L, 12345L, -42L};
     static final int[][] CELLS = {{0, 0}, {-1, 0}, {3, -2}};

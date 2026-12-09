@@ -699,7 +699,11 @@ the guards: `CommonClassesTest` after any Java change and, after a change to `to
 scratch copy) that `tools/gen_data.py` still writes exactly the data in the repo, then `tools/check_data.py`. What each
 test class ran comes from the test map, which every quick run keeps fresh: Gradle's `-PtestMap` runs the tests under
 JaCoCo's agent and writes, for each test class, the classes it ran (`build/test-map/`). `--all` records the whole
-suite. Run the whole suite before a release, as before.
+suite. The big world-generation tests are tagged `unrecorded` (`@Tag("unrecorded")`): JaCoCo makes them 3 to 25 times
+slower (GalleriesFieldTest 139 s plain, 17 minutes recorded), so a `-PtestMap` run leaves them out and the quick test
+runs them in a Gradle run of its own without the agent, keeping what a recording last found them to run; `--record-all`
+(`-PrecordAll`) records them too. Tag a test the same way when the agent makes it minutes slower. Run the whole suite
+before a release, as before.
 
 ```
 python3 tools/look_preview.py                         # every block and item whose texture, model or block state changed

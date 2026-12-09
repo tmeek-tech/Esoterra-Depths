@@ -1,5 +1,6 @@
 package com.explorationremix.world.terrain;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * join's rows are one density, and the fields answer the same on any thread. (The fields' own statistics are their
  * own tests'.)
  */
+// Too heavy for the test map: under JaCoCo's agent it took 4 minutes on Fizywig against 10 s plain (9 Dec 2026),
+// so -PtestMap runs leave it out and tools/quicktest.py runs it without the agent.
+@Tag("unrecorded")
 class NoiseLayersTest {
     /**
      * The Deep Gardens and the bands: per seed, a hash of every block from band 3's bottom to band 1's top (-496..-65

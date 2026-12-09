@@ -131,6 +131,9 @@ test {
     // The slow sweep over 120 cell-layers runs only with -PslowTests.
     useJUnitPlatform {
         if (!project.hasProperty('slowTests')) excludeTags 'slow'
+        // tests too heavy to run under JaCoCo's agent (the big world-generation tests): a -PtestMap run leaves them out
+        // unless -PrecordAll, and tools/quicktest.py runs them in a run of their own without it
+        if (project.hasProperty('testMap') && !project.hasProperty('recordAll')) excludeTags 'unrecorded'
     }
     // -PtestHeap=4g for a run that holds big world-generation tests (NoiseLayersTest needs more than 2 GB after others)
     maxHeapSize = project.findProperty('testHeap') ?: '2g'
