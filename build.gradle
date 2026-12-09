@@ -69,7 +69,8 @@ dependencies {
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.56.0.205")
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // the launcher's API: TestMapListener (tools/quicktest.py's record of which code each test class runs) hooks into it
+    testImplementation 'org.junit.platform:junit-platform-launcher'
 }
 
 mixin {
@@ -131,7 +132,8 @@ test {
     useJUnitPlatform {
         if (!project.hasProperty('slowTests')) excludeTags 'slow'
     }
-    maxHeapSize = '2g'
+    // -PtestHeap=4g for a run that holds big world-generation tests (NoiseLayersTest needs more than 2 GB after others)
+    maxHeapSize = project.findProperty('testHeap') ?: '2g'
     // A question to the cave plans about a noise layer (no plan) throws under the tests; the game gets an empty answer.
     systemProperty 'esoterra_depths.strictPlans', 'true'
     // the Mossback's motion clips (MossbackClips, a slow test): where to write them, which ones, how many frames a second
@@ -157,3 +159,22 @@ test {
     // and their attacks (SwingClips, 0.36.5): where, which scenes, frames a second, how many times slower
     ['swings.clips', 'swings.only', 'swings.fps', 'swings.slow'].each { k -> if (System.getProperty(k) != null) systemProperty k, System.getProperty(k) }
 }
+
+// tools/quicktest.py runs only the tests a change touches, and learns which those are from -PtestMap runs: the tests run
+// under JaCoCo's agent (the mod's own classes only) and TestMapListener writes, as each test class finishes, every class
+// of the mod it ran to build/test-map/classes/<test class>.classes. A filter that matches no test (a class whose tests
+// are all slow) is no failure there: the tool picks classes, not tests.
+if (project.hasProperty('testMap')) {
+    apply plugin: 'jacoco'
+    jacoco { toolVersion = '0.8.12' }
+    def mapDir = layout.buildDirectory.dir('test-map/classes')
+    test {
+        jacoco {
+            includes = ['com.explorationremix.*']
+            excludes = ['com.explorationremix.testmap.*']
+        }
+        systemProperty 'testmap.dir', mapDir.get().asFile.absolutePath
+        filter { failOnNoMatchingTests = false }
+    }
+}
+
