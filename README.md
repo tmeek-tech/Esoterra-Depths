@@ -319,9 +319,10 @@ Settings from Exploration Remix, this mod's old name, carry over on the first st
 layer, its gate, the nearest deep vent or a biome, the lava cycle and the creatures. Every system's numbers, every
 setting and every command are in the **[full reference](docs/REFERENCE.md)**.
 
-**Building from source.** `./gradlew build` puts the jar in `build/libs`. The data, models, textures and language
-files are generated: `python3 tools/gen_data.py` writes them all from `tools/*.py`, so edit the Python, not the JSON;
-the `tools/synth_*.py` scripts make the sounds.
+**Building from source.** The `main` branch is the version last released, and `dev` holds what comes next.
+`./gradlew build` puts the jar in `build/libs`. The data, models, textures and language files are generated:
+`python3 tools/gen_data.py` writes them all from `tools/*.py`, so edit the Python, not the JSON; the
+`tools/synth_*.py` scripts make the sounds.
 
 ## License
 

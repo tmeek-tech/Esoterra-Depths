@@ -723,6 +723,24 @@ python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' w
 set pieces and the stack of layers without Minecraft. The generated folders are owned by
 `tools/gen_data.py`: edit the Python, not the JSON.
 
+### Branches and releases
+
+`main` is the version players have: it moves only on a release, and each release is tagged `v<version>`. Work lands
+on `dev` first.
+
+- New work branches from `dev`, and its pull request merges into `dev`. A build takes the version one above the last
+  build's (`mod_version` in `gradle.properties`); a change to only tools, tests or docs takes none.
+- A release moves `main` forward to the `dev` commit the published jar was built from, and tags it. Run the whole
+  test suite on that build first. `python3 tools/release.py 0.39.0` shows what releasing 0.39.0 would do and lists
+  the pull requests since the last release, for the release notes; `--go` does it. It takes the newest `dev` commit at
+  that version (docs merged after the build go with it), only ever fast-forwards `main`, and stops, changing nothing,
+  when the version is already tagged or not above the last release's.
+- A fix that can't wait for the next release branches from `main` and merges into `main`, with a fourth number on the
+  version it fixes (0.39.0 fixed is 0.39.0.1). `python3 tools/release.py 0.39.0.1 --go` tags it; then `main` is
+  merged into `dev`, keeping `dev`'s own `mod_version`, so `dev` has the fix and the next release fast-forwards again.
+- `tools/quicktest.py` and `tools/look_preview.py` count a branch's changes from where it left `dev`, or `main` for a
+  fix.
+
 ### Testing only what a change touches
 
 The whole test suite takes over 20 minutes on a fast desktop and an hour or more on a small cloud machine. For a change
@@ -736,17 +754,17 @@ python3 tools/quicktest.py --catch-up # also the tests whose code other merges c
 python3 tools/quicktest.py --status   # how much of the suite the test map knows, and how fresh it is
 ```
 
-For the files changed since main (committed or not) it picks every test class that ran code from a changed file when
-it last ran, every test class that names a changed class or reads a changed resource, a changed test class itself, and
-the guards: `CommonClassesTest` after any Java change and, after a change to `tools/` or the data, a check (in a
-scratch copy) that `tools/gen_data.py` still writes exactly the data in the repo, then `tools/check_data.py`. What each
-test class ran comes from the test map, which every quick run keeps fresh: Gradle's `-PtestMap` runs the tests under
-JaCoCo's agent and writes, for each test class, the classes it ran (`build/test-map/`). `--all` records the whole
-suite. The big world-generation tests are tagged `unrecorded` (`@Tag("unrecorded")`): JaCoCo makes them 3 to 25 times
-slower (GalleriesFieldTest 139 s plain, 17 minutes recorded), so a `-PtestMap` run leaves them out and the quick test
-runs them in a Gradle run of its own without the agent, keeping what a recording last found them to run; `--record-all`
-(`-PrecordAll`) records them too. Tag a test the same way when the agent makes it minutes slower. Run the whole suite
-before a release, as before.
+For the files changed since the branch left `dev` (or `main`, for a fix to a release), committed or not, it picks every
+test class that ran code from a changed file when it last ran, every test class that names a changed class or reads a
+changed resource, a changed test class itself, and the guards: `CommonClassesTest` after any Java change and, after a
+change to `tools/` or the data, a check (in a scratch copy) that `tools/gen_data.py` still writes exactly the data in
+the repo, then `tools/check_data.py`. What each test class ran comes from the test map, which every quick run keeps
+fresh: Gradle's `-PtestMap` runs the tests under JaCoCo's agent and writes, for each test class, the classes it ran
+(`build/test-map/`). `--all` records the whole suite. The big world-generation tests are tagged `unrecorded`
+(`@Tag("unrecorded")`): JaCoCo makes them 3 to 25 times slower (GalleriesFieldTest 139 s plain, 17 minutes recorded), so
+a `-PtestMap` run leaves them out and the quick test runs them in a Gradle run of its own without the agent, keeping
+what a recording last found them to run; `--record-all` (`-PrecordAll`) records them too. Tag a test the same way when
+the agent makes it minutes slower. Run the whole suite before a release, as before.
 
 ```
 python3 tools/look_preview.py                         # every block and item whose texture, model or block state changed
