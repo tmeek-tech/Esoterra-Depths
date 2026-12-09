@@ -1,5 +1,6 @@
 package com.explorationremix.world.terrain;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -20,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * there, where nothing else opens; pools and lakes keep their water; the open space hangs together; every shape turns
  * up, about as often as planned.
  */
+// Too heavy for the test map: under JaCoCo's agent it took 2 minutes on Fizywig against 36 s plain (9 Dec 2026),
+// so -PtestMap runs leave it out and tools/quicktest.py runs it without the agent.
+@Tag("unrecorded")
 class UpperShapesTest {
     private static final long[] SEEDS = {8675309L, 12345L};
     private static final int PACK_FLOOR = -64;

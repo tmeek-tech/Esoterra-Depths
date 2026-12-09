@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -37,6 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 0 and 1 and of the upper caves exactly as 0.5.0 made it (but where the Blue Reaches' ways moved, where main's den
  * gates brought their landings and moved the rift for them, and where band 1's band stone came back in 0.27.4).
  */
+// Too heavy for the test map: under JaCoCo's agent it took 12 minutes on Fizywig against 52 s plain (9 Dec 2026),
+// so -PtestMap runs leave it out and tools/quicktest.py runs it without the agent.
+@Tag("unrecorded")
 class PaletteLooksTest {
     private static final long SEED = 8675309L;
     private static Terrain terrain;
