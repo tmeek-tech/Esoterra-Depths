@@ -378,11 +378,13 @@ def berry_vines(lo, hi, berries):
         "layers": [{"height": uniform(lo, hi), "provider": pick("minecraft:cave_vines_plant")}, {"height": 1, "provider": tip}]}}
 
 
-def attach(provider, faces, tries, on, radius=6, height=6, in_water=False, patch=False):
+def attach(provider, faces, tries, on, radius=6, height=6, in_water=False, patch=False, on_snow=False):
     """A sheet over the rock round a spot. patch: in one round patch, every face inside it covered, instead of a
-    splatter of tries (SurfaceAttachFeature)."""
+    splatter of tries (SurfaceAttachFeature). on_snow: hoarfrost grows into the few layers of snow lying there too,
+    keeping them (0.38.8)."""
     c = {"state": provider, "faces": faces, "tries": tries, "radius": radius, "height": height, "on": on, "in_water": in_water}
     if patch: c["patch"] = True
+    if on_snow: c["on_snow"] = True
     return {"type": f"{MOD}:surface_attach", "config": c}
 
 
@@ -979,13 +981,16 @@ def build_features():
     # inside one covered, instead of a splatter (Taran, 0.14.0). Since 0.20.1 the frozen Root Vaults are snowed in all
     # through (Taran: "Make the Rootvaults more snowy"), their hoarfrost and frozen pools too, and deep inside, where they
     # thaw, their plants grow in small frost moss patches like the grotto's (placed before the snow, which keeps off them).
-    feature("frozen_rootvaults/hoarfrost", "underground_decoration", fz,
-            attach(simple(f"{MOD}:hoarfrost"), "walls_ceiling", 96, frost_rock, radius=6, height=4, patch=True),
-            [count(4), SQUARE, layer(up), BIOME])
+    # Since 0.38.8 the snow comes before the hoarfrost, which grows into the snow at a wall's foot and keeps it (Taran:
+    # "let it be in the same block as snow"; before, the frost took those blocks first and the floor along every frosty
+    # wall was bare).
     feature("frozen_rootvaults/moss_patches", "underground_decoration", fz, frost_moss_patch("floor", patch_plants, 0.6, uniform(2, 3)),
             [count(8), SQUARE, layer(up)] + floor() + [thawed(), BIOME])
     feature("frozen_rootvaults/snow", "underground_decoration", fz, snow_patch(DEEP_SNOW, tries=64, xz=7, y=3),
             [count(32), SQUARE, layer(up)] + floor() + [BIOME])
+    feature("frozen_rootvaults/hoarfrost", "underground_decoration", fz,
+            attach(simple(f"{MOD}:hoarfrost"), "walls_ceiling", 96, frost_rock, radius=6, height=4, patch=True, on_snow=True),
+            [count(4), SQUARE, layer(up), BIOME])
     feature("sinkhole/moss", "underground_decoration", sk, "minecraft:moss_patch",
             [count(6), SQUARE, layer(up)] + floor() + [looks(SINKHOLE, cold=False), BIOME])
     # 0.18.6: about half the sinkholes are hung thick with Immersive Weathering's ivy down their walls and the rest keep
@@ -993,11 +998,12 @@ def build_features():
     feature("sinkhole/ivy", "underground_decoration", sk,
             attach(simple("immersive_weathering:ivy"), "walls", 64, f"#{MOD}:cave_rock", radius=7, height=7),
             [count(14), SQUARE, pit_trait("ivy", hi=0.5), layer(up), looks(SINKHOLE, cold=False), BIOME])
-    feature("sinkhole/hoarfrost", "underground_decoration", sk,
-            attach(simple(f"{MOD}:hoarfrost"), "walls_ceiling", 96, frost_rock, radius=6, height=4, patch=True),
-            [count(2), SQUARE, layer(up), looks(SINKHOLE, cold=True), BIOME])
+    # the cold pits' snow, then their hoarfrost, which grows into it (0.38.8, as the frozen Root Vaults')
     feature("sinkhole/snow", "underground_decoration", sk, snow,
             [count(16), SQUARE, layer(up)] + floor() + [looks(SINKHOLE, cold=True), BIOME])
+    feature("sinkhole/hoarfrost", "underground_decoration", sk,
+            attach(simple(f"{MOD}:hoarfrost"), "walls_ceiling", 96, frost_rock, radius=6, height=4, patch=True, on_snow=True),
+            [count(2), SQUARE, layer(up), looks(SINKHOLE, cold=True), BIOME])
     # The Frost Fern Grotto (frost_fern_grotto.png, the picture Taran gave), since 0.20.1 sparser and icier the deeper
     # it lies (Taran: "less plant life ... small patches of frost moss with ferns and flowers ... without the blue
     # glowberry vines ... the deeper caves more icy"): small frost moss patches crowded with frosty ferns, asters and
@@ -1308,15 +1314,19 @@ DEEP_DARK_FEATURES = [
 # open into, after the plants; the pack's blind cave ends are joined to other caves first of all, in every overworld
 # chunk.
 # Taran's ask for 0.4.1: Immersive Weathering's frost on the surface of the snowy biomes (#immersive_weathering:icy) is
-# swapped for the mod's hoarfrost in bigger patches: a biome modifier (gen_data.py) takes its frost_patch away, and these
-# patches go on the cliffs, banks and overhangs round the surface instead (walls and ceilings only, as its frost did),
-# on #esoterra_depths:surface_frost_rock (below).
+# swapped for the mod's hoarfrost: a biome modifier (gen_data.py) takes its frost_patch away. Since 0.38.8 (Taran: "Have
+# hoarfrost on the surface only generate on leaves and let it be in the same block as snow") the frost grows on the
+# trees' leaves alone, their sides and undersides, in frosty stands a noise picks (LeafFrostFeature), once a chunk after
+# its trees and snow; before, it lay in patches over the cliffs, banks and overhangs round the surface. About a third of
+# the snowy forest stands frosted (the noise passes 0.15 over 35% of the land), every face frosted over three fifths of
+# a stand, fading out over its rim of a tree or two (0.16 of noise, about 9 blocks).
 UPPER_MODIFIER_FEATURES = [
     ("upper/veridium_spread", {"type": f"{MOD}:veridium_spread", "config": {}}, [{"type": f"{MOD}:junctions", "tropical": True}],
      ["minecraft:lush_caves"], "top_layer_modification"),
     ("upper/join_dead_ends", {"type": f"{MOD}:join_dead_ends", "config": {}}, [], "#minecraft:is_overworld", "raw_generation"),
-    ("upper/surface_hoarfrost", attach(simple(f"{MOD}:hoarfrost"), "walls_ceiling", 96, f"#{MOD}:surface_frost_rock", radius=6, height=4, patch=True),
-     [count(1), SQUARE, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, BIOME], "#immersive_weathering:icy", "top_layer_modification"),
+    ("upper/surface_hoarfrost", {"type": f"{MOD}:leaf_frost", "config": {"biomes": "#immersive_weathering:icy", "on": "#minecraft:leaves",
+                                                                         "scale": 48, "threshold": 0.15, "rim": 0.16, "faces": 1.0}},
+     [], "#immersive_weathering:icy", "top_layer_modification"),
     # 0.18.6: grass trails and roots over the lip of the plains' sinkholes, and ivy spilling over it in the pits hung with
     # ivy (SinkholeRimFeature): the top of the shaft lies in the surface's biome, out of the sinkhole biome's reach.
     ("upper/sinkhole_rim", {"type": f"{MOD}:sinkhole_rim", "config": {}}, [], f"#{MOD}:upper/plains", "top_layer_modification"),
@@ -1430,10 +1440,7 @@ BLOCK_TAGS = {
     # 0.20.1: the rock the deep grotto's ice crusts over (IceCrustFeature): the pack's stone and the grotto's deepslate
     # patches, not its ores, which show through the ice.
     "ice_crust_rock": ["#minecraft:base_stone_overworld", "minecraft:cobbled_deepslate", "minecraft:dripstone_block", "minecraft:calcite"],
-    # 0.4.1: the surface rock, soil and ice of the snowy biomes, where the surface hoarfrost patches grow. Not snow
-    # blocks: white frost on white snow did not show (half the patches on the jagged peaks were on snow).
-    "surface_frost_rock": ["#minecraft:base_stone_overworld", "#minecraft:dirt", "minecraft:packed_ice", "minecraft:ice",
-                           "minecraft:blue_ice", "minecraft:gravel", "minecraft:calcite", "minecraft:cobblestone", "minecraft:mossy_cobblestone"],
+    # (0.4.1's surface_frost_rock, the rock the surface hoarfrost grew on, went in 0.38.8: it grows on leaves now.)
     # The Wasteland's and the Galleries' rock: lava falls pour out of it, lichen and shards grow on it. Since 0.5 with the
     # Galleries' ember crust (brown terracotta stands in for scoria without Create); since 0.5.1 natural stone only (no
     # polished basalt or blackstone), since 0.8.0 without Create's layered scoria and scorchia; since 0.22.9 with the

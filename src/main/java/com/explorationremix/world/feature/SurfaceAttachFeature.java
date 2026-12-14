@@ -1,6 +1,7 @@
 package com.explorationremix.world.feature;
 
 import com.explorationremix.block.HangingFernBlock;
+import com.explorationremix.block.HoarfrostBlock;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -30,11 +31,13 @@ import java.util.List;
  * property points away from the face it grows on; a sheet (a MultifaceBlock) covers every allowed face it touches.
  * Either is waterlogged when it grows in water. Vanilla's multiface_growth only looks at the blocks next to its origin; this scatters its tries over a
  * radius by height box. With {@code patch} it instead covers every face in an ellipsoid of that box (a size of its own
- * each time, thinning out at the rim), so frost and the like lie in solid patches rather than splatters.
+ * each time, thinning out at the rim), so frost and the like lie in solid patches rather than splatters. With
+ * {@code on_snow} (0.38.8, hoarfrost) it also grows into a few layers of snow lying there already, keeping them
+ * (HoarfrostBlock), so frost on a wall comes down to the snow at its foot.
  */
 public final class SurfaceAttachFeature extends Feature<SurfaceAttachFeature.Config> {
     public record Config(BlockStateProvider state, String faces, int tries, int radius, int height, HolderSet<Block> on,
-                         boolean inWater, boolean patch) implements FeatureConfiguration {
+                         boolean inWater, boolean patch, boolean onSnow) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockStateProvider.CODEC.fieldOf("state").forGetter(Config::state),
                 Codec.STRING.optionalFieldOf("faces", "any").forGetter(Config::faces),
@@ -43,7 +46,8 @@ public final class SurfaceAttachFeature extends Feature<SurfaceAttachFeature.Con
                 Codec.intRange(0, 32).optionalFieldOf("height", 6).forGetter(Config::height),
                 RegistryCodecs.homogeneousList(Registries.BLOCK).fieldOf("on").forGetter(Config::on),
                 Codec.BOOL.optionalFieldOf("in_water", false).forGetter(Config::inWater),
-                Codec.BOOL.optionalFieldOf("patch", false).forGetter(Config::patch)
+                Codec.BOOL.optionalFieldOf("patch", false).forGetter(Config::patch),
+                Codec.BOOL.optionalFieldOf("on_snow", false).forGetter(Config::onSnow)
         ).apply(i, Config::new));
     }
 
@@ -79,16 +83,20 @@ public final class SurfaceAttachFeature extends Feature<SurfaceAttachFeature.Con
         return any;
     }
 
-    /** Puts one block at {@code pos} if it is open and rock of the kind wanted lies beside it on an allowed face. */
+    /**
+     * Puts one block at {@code pos} if it is open (or, with on_snow, holds a few layers of snow) and rock of the kind
+     * wanted lies beside it on an allowed face.
+     */
     private static boolean attach(WorldGenLevel level, RandomSource random, Config c, BlockPos.MutableBlockPos pos, List<Direction> supports) {
         BlockState here = level.getBlockState(pos);
         boolean water = here.is(net.minecraft.world.level.block.Blocks.WATER) && here.getFluidState().isSource();
-        if (!here.isAir() && !(water && c.inWater())) return false;
+        int snow = c.onSnow() && here.is(net.minecraft.world.level.block.Blocks.SNOW) ? HoarfrostBlock.snowIn(here) : 0;
+        if (!here.isAir() && !(water && c.inWater()) && snow <= 0) return false;
         // a hanging plant's fronds reach below its block: only where they hang free
         if (c.faces().equals("walls_hanging") && !level.getBlockState(pos.below()).isAir()) return false;
         supports.clear();
         for (Direction d : Direction.values()) {
-            if (!allowed(c.faces(), d)) continue;
+            if (!allowed(c.faces(), d) || snow > 0 && d == Direction.DOWN) continue;
             BlockPos sp = pos.relative(d);
             BlockState s = level.getBlockState(sp);
             if (s.is(c.on()) && s.isFaceSturdy(level, sp, d.getOpposite())) supports.add(d);
@@ -105,6 +113,11 @@ public final class SurfaceAttachFeature extends Feature<SurfaceAttachFeature.Con
             place = place.setValue(BlockStateProperties.HORIZONTAL_FACING, support.getOpposite());
             // a hanging fern as big as its room allows, up to the size it was given
             if (place.getBlock() instanceof HangingFernBlock && (place = HangingFernBlock.fit(level, pos, place)) == null) return false;
+        }
+        // in the snow there, sharing its block (only frost can)
+        if (snow > 0) {
+            if (!(place.getBlock() instanceof HoarfrostBlock)) return false;
+            place = HoarfrostBlock.withSnow(place, snow);
         }
         // Waterlogged when it grows in water; seagrass and the like are water themselves and grow only there.
         if (place.hasProperty(BlockStateProperties.WATERLOGGED)) place = place.setValue(BlockStateProperties.WATERLOGGED, water);

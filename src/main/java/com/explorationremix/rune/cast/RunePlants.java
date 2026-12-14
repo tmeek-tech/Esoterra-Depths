@@ -170,11 +170,15 @@ public final class RunePlants {
         }
     }
 
-    /** Whether the plant can answer now: a bell not resting, a fern not unrolled, a vine not resting. */
+    /**
+     * Whether the plant can answer now: a bell not resting, a fern not unrolled (or saved unrolled by a world older than
+     * 0.38.8 with no fronds down), a vine not resting.
+     */
     private static boolean ready(ServerLevel l, BlockPos pos, BlockState s, int k) {
         return switch (k) {
             case BELL -> !s.getValue(GlowbellBlock.RESTING);
-            case FERN -> s.getBlock() instanceof HangingFernBlock ? !s.getValue(HangingFernBlock.UNROLLED) && curtainAt(l, pos) == null
+            case FERN -> s.getBlock() instanceof HangingFernBlock ? (!s.getValue(HangingFernBlock.UNROLLED) || !HangingFernBlock.hasFronds(l, pos))
+                    && curtainAt(l, pos) == null
                     : curtainAt(l, frondTip(l, pos)) == null;
             case BERRY -> BERRY_RESTS.getOrDefault(vineTop(l, pos).asLong(), Long.MIN_VALUE) <= l.getGameTime();
             default -> false;

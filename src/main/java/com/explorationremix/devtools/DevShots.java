@@ -565,6 +565,8 @@ public final class DevShots {
             }
             // "! bats": what this client holds of the Cave Bats colonies near, and how often they were drawn, to the log
             case "bats" -> com.explorationremix.client.render.BatColonyRenderer.devLog(mc);
+            // "! crickets": the biome the tester stands in, the land over it, and how loud the crickets are there, to the log
+            case "crickets" -> com.explorationremix.client.UpperCaveSounds.devLog(mc);
             case "aura" -> {
                 if (s.length < 4) return false;
                 String value = s[3];

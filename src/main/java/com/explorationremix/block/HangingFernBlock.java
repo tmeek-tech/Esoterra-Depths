@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,11 +20,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * smallest size being the size that there is now"). Each hangs from {@link #TOP} pixels up its block, as wide as
  * {@link #WIDTH} and as long as {@link #LENGTH}, centred on its block: the small one a block wide and a block and a half
  * long, the medium a block and a half by two, the large two blocks by nearly three. Its outline stays in its own block.
- * Placed by hand it is the small one; world generation picks the size and {@link #fit} shrinks it to the room it has.
+ * World generation picks the size and {@link #fit} shrinks it to the room it has. Placed by hand it is as long as the
+ * room under it allows (0.38.8, Taran: "Have silver ferns extend to the maximum unobstructed length when placed by
+ * hand onto the side of a block"; before, always the small one): see {@link #getStateForPlacement}.
  *
  * <p>Struck by a rune it unrolls (0.18.7, RunePlants): its fronds run down the rock below it to the floor as a curtain
  * you can climb, and while they are down ({@code unrolled}) the fern itself is climbed too, so the curtain has no gap.
- * RunePlants rolls it up again; if that is lost (the server stopped), a tick it set rolls it up on its own.
+ * RunePlants rolls it up again; if that is lost (the server stopped), a tick it set rolls it up on its own. Until 0.38.8
+ * every fern began unrolled (a boolean property's first value is true, and nothing set it false): grown ferns were
+ * climbable with no fronds down and never answered a rune, and placed ones for their first minute. Ferns saved so in
+ * older worlds count as rolled up while no fronds hang from them ({@link #hasFronds}).
  */
 public class HangingFernBlock extends ShelfFungusBlock {
     public static final IntegerProperty SIZE = IntegerProperty.create("size", 0, 2);
@@ -36,6 +42,7 @@ public class HangingFernBlock extends ShelfFungusBlock {
 
     public HangingFernBlock(Properties properties, VoxelShape north) {
         super(properties, north);
+        registerDefaultState(defaultBlockState().setValue(UNROLLED, false));
     }
 
     @Override
@@ -44,9 +51,29 @@ public class HangingFernBlock extends ShelfFungusBlock {
         builder.add(SIZE, UNROLLED);
     }
 
+    /**
+     * Placed by hand on the side of a block: the biggest size whose fronds hang free in the air under it and lie over no
+     * other hanging fern's on the same rock ({@link #fit}), which in the open is the large one; where not even the
+     * small one has that room, the small one, as before 0.38.8. Sneaking places the small one wherever it goes.
+     */
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        BlockState small = super.getStateForPlacement(ctx);
+        if (small == null || ctx.getPlayer() != null && ctx.getPlayer().isSecondaryUseActive()) return small;
+        BlockState longest = fit(ctx.getLevel(), ctx.getClickedPos(), small.setValue(SIZE, LENGTH.length - 1));
+        return longest != null ? longest : small;
+    }
+
     /** Unrolled, it is part of its curtain of fronds, and climbed like it. */
     @Override
-    public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) { return state.getValue(UNROLLED); }
+    public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+        return state.getValue(UNROLLED) && hasFronds(level, pos);
+    }
+
+    /** Whether a struck fern's fronds hang from the fern at {@code pos} (below it, or beside it from the block above). */
+    public static boolean hasFronds(LevelReader level, BlockPos pos) {
+        return level.getBlockState(pos.below()).getBlock() instanceof FrondBlock || level.getBlockState(pos.above()).getBlock() instanceof FrondBlock;
+    }
 
     @Override
     public void onPlace(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState old, boolean moving) {
@@ -58,7 +85,7 @@ public class HangingFernBlock extends ShelfFungusBlock {
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(UNROLLED)) return;
         // struck again since, its first timer still set: it waits while its fronds still hang from it
-        if (level.getBlockState(pos.below()).getBlock() instanceof FrondBlock || level.getBlockState(pos.above()).getBlock() instanceof FrondBlock) {
+        if (hasFronds(level, pos)) {
             level.scheduleTick(pos, this, 100);
             return;
         }

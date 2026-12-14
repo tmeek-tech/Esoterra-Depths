@@ -115,9 +115,11 @@ public class BatColonyRenderer extends EntityRenderer<BatColony> {
      */
     public static void devLog(net.minecraft.client.Minecraft mc) {
         if (mc.level == null || mc.player == null) return;
-        ExplorationRemix.LOGGER.info("[shots] bats: drawn {} times ({} bats) since the last look", devDrawn, devBats);
+        ExplorationRemix.LOGGER.info("[shots] bats: drawn {} times ({} bats), {} chitters from the air since the last look", devDrawn, devBats,
+                BatColony.devAirChitters);
         devDrawn = 0;
         devBats = 0;
+        BatColony.devAirChitters = 0;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
             if (!(e instanceof BatColony c) || c.distanceTo(mc.player) > 48.0F) continue;
             BatFlock f = c.flock();

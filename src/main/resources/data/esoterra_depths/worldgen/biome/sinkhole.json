@@ -130,8 +130,8 @@
       "esoterra_depths:rootvaults/glow_lichen",
       "esoterra_depths:sinkhole/moss",
       "esoterra_depths:sinkhole/ivy",
-      "esoterra_depths:sinkhole/hoarfrost",
-      "esoterra_depths:sinkhole/snow"
+      "esoterra_depths:sinkhole/snow",
+      "esoterra_depths:sinkhole/hoarfrost"
     ],
     [
       "minecraft:spring_water",

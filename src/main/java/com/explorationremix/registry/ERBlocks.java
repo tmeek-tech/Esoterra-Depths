@@ -10,6 +10,7 @@ import com.explorationremix.block.HangingFernBlock;
 import com.explorationremix.block.HangingVinesBlock;
 import com.explorationremix.block.HangingVinesPlantBlock;
 import com.explorationremix.block.HeapBlock;
+import com.explorationremix.block.HoarfrostBlock;
 import com.explorationremix.block.JellyfishCapBlock;
 import com.explorationremix.block.NetherGravelBlock;
 import com.explorationremix.block.NetherGravelSlabBlock;
@@ -375,9 +376,12 @@ public final class ERBlocks {
             () -> new HangingVinesBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.CAVE_VINES, 12), ERBlocks.FROSTBERRY_VINE_PLANT_REF));
     public static final RegistryObject<Block> FROSTBERRY_VINE_PLANT = BLOCKS.register("frostberry_vine_plant",
             () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.CAVE_VINES, 8), ERBlocks.FROSTBERRY_VINE_REF));
-    /** Frost feathers over the rock near the cold mouths. No light. */
+    /**
+     * Frost feathers over the rock near the cold mouths and, since 0.38.8, over the snowy forests' leaves. No light.
+     * Shares its block with a few layers of snow (HoarfrostBlock), never solid, as vanilla's snow layers are not.
+     */
     public static final RegistryObject<Block> HOARFROST = block("hoarfrost",
-            () -> new GlowLichenBlock(lichen(MapColor.SNOW, SoundType.POWDER_SNOW, 0)));
+            () -> new HoarfrostBlock(lichen(MapColor.SNOW, SoundType.POWDER_SNOW, 0).forceSolidOff()));
     // (0.20.1's glow ice left the game in 0.20.7, Taran: "Remove glow ice"; ERRemaps turns old worlds' into packed ice.)
     /**
      * The clear ice of the cold caves' frozen falls (0.27.7): as slippery as vanilla's ice, but it never melts and
