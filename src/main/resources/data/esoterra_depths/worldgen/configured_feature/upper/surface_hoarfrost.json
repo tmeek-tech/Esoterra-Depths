@@ -1,18 +1,11 @@
 {
-  "type": "esoterra_depths:surface_attach",
+  "type": "esoterra_depths:leaf_frost",
   "config": {
-    "state": {
-      "type": "minecraft:simple_state_provider",
-      "state": {
-        "Name": "esoterra_depths:hoarfrost"
-      }
-    },
-    "faces": "walls_ceiling",
-    "tries": 96,
-    "radius": 6,
-    "height": 4,
-    "on": "#esoterra_depths:surface_frost_rock",
-    "in_water": false,
-    "patch": true
+    "biomes": "#immersive_weathering:icy",
+    "on": "#minecraft:leaves",
+    "scale": 48,
+    "threshold": 0.15,
+    "rim": 0.16,
+    "faces": 1.0
   }
 }

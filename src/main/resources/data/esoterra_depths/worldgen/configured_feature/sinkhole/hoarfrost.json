@@ -13,6 +13,7 @@
     "height": 4,
     "on": "#esoterra_depths:frost_rock",
     "in_water": false,
-    "patch": true
+    "patch": true,
+    "on_snow": true
   }
 }

@@ -171,6 +171,28 @@ class UpperCaveSoundsTest {
         assertEquals(-28.6, db(UpperCaveSounds.carry(20)), 1.5);
     }
 
+    /** 0.38.8: into a cold cave they carry less far, so the ice caves by a cricket cave are still. */
+    @Test
+    void intoAColdCaveTheyCarryLessFar() {
+        assertEquals(1, UpperCaveSounds.carry(0, UpperCaveSounds.COLD_CARRY), 1e-6);
+        float last = 1;
+        for (double d = 0.5; d < UpperCaveSounds.COLD_CARRY; d += 0.5) {
+            float c = UpperCaveSounds.carry(d, UpperCaveSounds.COLD_CARRY);
+            assertTrue(c < last && c > 0 && c < UpperCaveSounds.carry(d), "softer with every step, and sooner than elsewhere: " + d);
+            last = c;
+        }
+        assertEquals(0, UpperCaveSounds.carry(UpperCaveSounds.COLD_CARRY, UpperCaveSounds.COLD_CARRY));
+        // about 10 dB down 4 blocks in, and gone to the ear (30 dB down) about 8 in
+        assertEquals(-10.6, db(UpperCaveSounds.carry(4, UpperCaveSounds.COLD_CARRY)), 1);
+        assertEquals(-28.6, db(UpperCaveSounds.carry(8, UpperCaveSounds.COLD_CARRY)), 1.5);
+        // the trail carries as far as it is told, from the same loudest spot
+        UpperCaveSounds.Trail trail = new UpperCaveSounds.Trail();
+        trail.tick(0, 40, 0, 1);
+        assertEquals(UpperCaveSounds.carry(6, UpperCaveSounds.COLD_CARRY), trail.tick(6, 40, 0, 0, UpperCaveSounds.COLD_CARRY), 1e-6);
+        assertEquals(UpperCaveSounds.carry(6), trail.tick(6, 40, 0, 0), 1e-6);
+        assertEquals(0, trail.tick(13, 40, 0, 0, UpperCaveSounds.COLD_CARRY));
+    }
+
     @Test
     void walkingOutOfACaveTheyFadeOverAFewSeconds() {
         float[] levels = walk(200, walkingOff(400, WALK));

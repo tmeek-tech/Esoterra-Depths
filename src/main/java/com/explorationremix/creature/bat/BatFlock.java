@@ -210,6 +210,57 @@ public final class BatFlock {
         return n;
     }
 
+    /**
+     * A bat in the air within {@code reach} of (x, y, z), for the colony's chitter in flight: one of those near enough,
+     * picked by {@code roll} (0 to 1), or -1 when none is. Hanging bats and those being pulled into a Mossback's jaws
+     * are not in the air.
+     */
+    public int inTheAirNear(double x, double y, double z, double reach, double roll) {
+        int n = 0;
+        for (int i = 0; i < size; i++) if (inTheAirNear(i, x, y, z, reach)) n++;
+        if (n == 0) return -1;
+        int pick = Math.min(n - 1, (int) Math.floor(Math.max(0.0, roll) * n));
+        for (int i = 0; i < size; i++) if (inTheAirNear(i, x, y, z, reach) && pick-- == 0) return i;
+        return -1;
+    }
+
+    private boolean inTheAirNear(int i, double px, double py, double pz, double reach) {
+        if (mode[i] == HANG || mode[i] == SNATCHED) return false;
+        double dx = x[i] - px, dy = y[i] - py, dz = z[i] - pz;
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
+    }
+
+    /**
+     * How often its bats chitter in the air (0.38.8, Taran: "Have bats chitter while flying"), ticks between one chitter
+     * and the next by formation: busiest streaming away from a fright, then pouring out to the sky or home at dusk and
+     * dawn, then circling; calmest flying on its way (CRUISE), as are a bat or two out on a loop from a hanging colony.
+     */
+    public static final int CHITTER_STREAM_MIN = 8, CHITTER_STREAM_MAX = 20, CHITTER_EMERGE_MIN = 14, CHITTER_EMERGE_MAX = 32,
+            CHITTER_MILL_MIN = 20, CHITTER_MILL_MAX = 44, CHITTER_CALM_MIN = 40, CHITTER_CALM_MAX = 100;
+
+    /** Ticks till its bats in the air chitter again, flying in {@code formation} ({@code roll} 0 to 1 picks in its range). */
+    public static int chitterGap(byte formation, double roll) {
+        int lo, hi;
+        switch (formation) {
+            case STREAM -> { lo = CHITTER_STREAM_MIN; hi = CHITTER_STREAM_MAX; }
+            case EMERGE -> { lo = CHITTER_EMERGE_MIN; hi = CHITTER_EMERGE_MAX; }
+            case MILL -> { lo = CHITTER_MILL_MIN; hi = CHITTER_MILL_MAX; }
+            default -> { lo = CHITTER_CALM_MIN; hi = CHITTER_CALM_MAX; }
+        }
+        return lo + Math.min(hi - lo, (int) Math.floor(Math.max(0.0, roll) * (hi - lo + 1)));
+    }
+
+    /** Whether every bat in the air is only out on a loop from the roost (the colony itself hangs). */
+    public boolean onlyLoops() {
+        boolean any = false;
+        for (int i = 0; i < size; i++) {
+            if (mode[i] == HANG || mode[i] == SNATCHED) continue;
+            if (mode[i] != SORTIE) return false;
+            any = true;
+        }
+        return any;
+    }
+
     /** How many bats are being pulled into a Mossback's jaws (still drawn, soon gone). */
     public int snatched() {
         int n = 0;

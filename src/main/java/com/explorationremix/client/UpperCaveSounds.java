@@ -4,6 +4,7 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERClientConfig;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.SurfaceOracle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -12,6 +13,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
@@ -49,15 +51,20 @@ import java.util.Set;
  *     {@code cricketCaves = EVERY_UPPER_CAVE} also in
  *     the pack's caves above the first band once the player is well underground (no sky light at the eyes, the surface 6
  *     to 14 blocks or more above them). Never in the cold (crickets fall silent there: the frozen caves have their own
- *     draft and ice), in the deep dark, under water or below the first band. It fades in over two seconds as the player
+ *     draft and ice), nor, since 0.38.8, in a sinkhole or other entrance under cold ground (snowy plains have
+ *     sinkholes in snow with their pools frozen over, in the same biome as the warm ones, and Taran heard crickets in
+ *     them: "Fix some cold caves playing cricket sounds"), in the deep dark, under water or below the first band.
+ *     It fades in over two seconds as the player
  *     steps into a cricket cave, as the biomes' loops do, and is softer in tight tunnels than in big caves: one ray a tick
  *     round the player measures how open the cave is.</li>
  *     <li><b>Leaving</b> (0.37.0, Taran: "Make cricket noises quieter before they cut out completely when you leave lush
  *     caves"): before, the chorus stopped over two seconds at the cave's edge and the crickets close by within a fifth
  *     of a second. Now the crickets carry from where the player last heard them at their loudest ({@link Trail}),
  *     softer with every block walked away ({@link #carry}): about 10 dB down 10 blocks out, gone about 20 blocks out,
- *     so they fade over a few seconds' walk, and a step back in brings them up again. Under water, on dying or in another
- *     dimension they still go at once, though evenly to the ear ({@link #follow}).</li>
+ *     so they fade over a few seconds' walk, and a step back in brings them up again. Into a cold cave they carry
+ *     less far (0.38.8, {@link #COLD_CARRY}: gone to the ear about 8 blocks in), so the ice caves next to a cricket cave
+ *     are still. Under water, on dying or in another dimension they still go at once, though evenly to the ear
+ *     ({@link #follow}).</li>
  *     <li><b>Crickets close by</b> ({@code ambient.upper.cricket}, mono, so the game places it): while the chorus plays,
  *     a single cricket (two in a big cave) sings from a spot on the rock of the cricket cave 7 to 20 blocks off that the
  *     player can see, a short bout of slow chirps, a long rest, another bout, so it stays an accent on the chorus Taran
@@ -75,6 +82,14 @@ public final class UpperCaveSounds {
 
     /** The mod's own upper caves where crickets sing, by their ids: all but the frozen ones. */
     private static final Set<String> WARM = Set.of("rootvaults", "silver_fern_rift", "ivory_root_cavern", "sinkhole", "oasis_hollow");
+    /**
+     * Those of them that take the look of the land over them, the entrances (0.38.8): under cold ground they lie in snow,
+     * their pools frozen over, and are cold caves, though only the Root Vaults have a frozen biome of their own (a
+     * sinkhole under snowy plains is a sinkhole). Cold ground as the server finds it for them ({@link #coldLand}).
+     */
+    private static final Set<String> UNDER_THE_LAND = Set.of("rootvaults", "sinkhole", "oasis_hollow");
+    /** The mod's frozen caves, by their ids. */
+    private static final Set<String> FROZEN = Set.of("frozen_rootvaults", "frost_fern_grotto");
     /** The chorus's fade in, a share of full volume per tick: two seconds end to end, like the biomes' loops. */
     static final float FADE_IN = 1 / 40F;
     /**
@@ -85,6 +100,11 @@ public final class UpperCaveSounds {
     static final float FALL = 0.917F, FALL_STEP = 0.002F;
     /** How far the crickets carry from where the player last heard them at their loudest, in blocks: none from here on. */
     static final double CARRY = 30;
+    /**
+     * How far they carry into a cold cave (0.38.8), in blocks: about 10 dB down 4 blocks in and gone to the ear about 8
+     * in, where elsewhere that takes 10 and 20 ({@link #carry}).
+     */
+    static final double COLD_CARRY = 12;
     /** How far a ray looks for rock, in blocks. */
     private static final double REACH = 24;
     private static final double HUSH = 6.5, SING_AGAIN = 10, LET_GO = 28, NEAREST = 7, FARTHEST = 20;
@@ -94,6 +114,9 @@ public final class UpperCaveSounds {
     @Nullable private static Chorus chorus;
     /** The chorus's volume, 0 to 1, as it fades toward the target. */
     private static float level;
+    /** For the shot driver's "! crickets" ({@link #devLog}): the last tick's crickets here and whether it was a cold cave. */
+    private static float devHere;
+    private static boolean devCold;
     /** How open the cave round the player is: a running mean of the rays' lengths over REACH. */
     private static float open = 0.4F;
     private static final List<Singer> SINGERS = new ArrayList<>();
@@ -145,7 +168,10 @@ public final class UpperCaveSounds {
         boolean audible = mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0 && mc.options.getSoundSourceVolume(SoundSource.AMBIENT) > 0;
         // how loud the crickets are where the player stands, and what carries to them from where they were loudest
         float here = here(world, mode, player.position(), BlockPos.containing(eye));
-        float carried = TRAIL.tick(eye.x, eye.y, eye.z, here);
+        boolean cold = here <= 0 && coldCave(world, mode, player.position(), BlockPos.containing(eye));
+        float carried = TRAIL.tick(eye.x, eye.y, eye.z, here, cold ? COLD_CARRY : CARRY);
+        devHere = here;
+        devCold = cold;
         boolean silenced = !audible || silenced(player, mode);
         float target = silenced ? 0 : carried;
         level = audible ? follow(level, target) : 0;
@@ -179,10 +205,58 @@ public final class UpperCaveSounds {
         if (at.getY() < DeepWorld.packFloor()) return 0;
         Holder<Biome> biome = world.getBiomeManager().getNoiseBiomeAtPosition(biomeAt.x, biomeAt.y, biomeAt.z);
         ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
-        if (key != null && key.location().getNamespace().equals(ExplorationRemix.MOD_ID)) return WARM.contains(key.location().getPath()) ? 1 : 0;
+        if (key != null && key.location().getNamespace().equals(ExplorationRemix.MOD_ID)) {
+            String id = key.location().getPath();
+            if (!WARM.contains(id)) return 0;
+            return UNDER_THE_LAND.contains(id) && coldLand(world, biomeAt.x, biomeAt.z) ? 0 : 1;
+        }
         if (mode != ERClientConfig.Crickets.EVERY_UPPER_CAVE) return 0;
         if (biome.is(Biomes.DEEP_DARK) || !biome.value().warmEnoughToRain(at)) return 0;
         return underground(world.getBrightness(LightLayer.SKY, at), world.getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - at.getY());
+    }
+
+    /**
+     * Whether a spot is in a cold cave, where crickets carry less far ({@link #COLD_CARRY}): one of the mod's frozen caves,
+     * an entrance under cold ground ({@link #coldLand}), or with crickets in every upper cave one of the pack's caves
+     * under it (too cold to rain), in the overworld above the old floor.
+     */
+    private static boolean coldCave(ClientLevel world, ERClientConfig.Crickets mode, Vec3 biomeAt, BlockPos at) {
+        if (mode == ERClientConfig.Crickets.OFF || world.dimension() != Level.OVERWORLD || at.getY() < DeepWorld.packFloor()) return false;
+        Holder<Biome> biome = world.getBiomeManager().getNoiseBiomeAtPosition(biomeAt.x, biomeAt.y, biomeAt.z);
+        ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
+        if (key != null && key.location().getNamespace().equals(ExplorationRemix.MOD_ID)) {
+            String id = key.location().getPath();
+            return FROZEN.contains(id) || UNDER_THE_LAND.contains(id) && coldLand(world, biomeAt.x, biomeAt.z);
+        }
+        return mode == ERClientConfig.Crickets.EVERY_UPPER_CAVE && !biome.is(Biomes.DEEP_DARK) && !biome.value().warmEnoughToRain(at);
+    }
+
+    /**
+     * Whether the land over a column is cold, as the server finds it for the caves it makes under it (SurfaceOracle,
+     * whose caves under cold ground are snowed in): a biome snow falls on wherever it lies, or one cold enough to snow on
+     * the ground here. The land's biome is the column's at the top of the world, high over every cave (there the game
+     * gives a column its surface biome), as the entrances' own biomes reach up to under the ground and a sinkhole's
+     * open pit holds its biome far below the land round it.
+     */
+    static boolean coldLand(ClientLevel world, double x, double z) {
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        Holder<Biome> land = world.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(world.getMaxBuildHeight() - 1), QuartPos.fromBlock(bz));
+        if (SurfaceOracle.snowy(land)) return true;
+        return land.value().coldEnoughToSnow(new BlockPos(bx, world.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz), bz));
+    }
+
+    /** Dev (the shot driver's "! crickets"): the biome at the player's feet, the land over them, and the crickets there. */
+    public static void devLog(Minecraft mc) {
+        ClientLevel world = mc.level;
+        LocalPlayer player = mc.player;
+        if (world == null || player == null) return;
+        Vec3 at = player.position();
+        String biome = world.getBiomeManager().getNoiseBiomeAtPosition(at.x, at.y, at.z).unwrapKey().map(k -> k.location().toString()).orElse("?");
+        String land = world.getNoiseBiome(QuartPos.fromBlock(Mth.floor(at.x)), QuartPos.fromBlock(world.getMaxBuildHeight() - 1),
+                QuartPos.fromBlock(Mth.floor(at.z))).unwrapKey().map(k -> k.location().toString()).orElse("?");
+        ExplorationRemix.LOGGER.info(String.format(java.util.Locale.ROOT,
+                "[shots] crickets: at %.1f %.1f %.1f in %s under %s (cold land %s): here %.2f, cold cave %s, playing %.3f",
+                at.x, at.y, at.z, biome, land, coldLand(world, at.x, at.z), devHere, devCold, level));
     }
 
     /** Whether the crickets go quiet wherever the player is: switched off, the player dead, or their head under water. */
@@ -196,9 +270,12 @@ public final class UpperCaveSounds {
      * all of it there, then softer with every block, more steeply the farther off (about 5 dB down 5 blocks out, 11 at 10,
      * 18 at 15, 29 at 20), and none from {@link #CARRY} on. Walking out of a cave that is a fade over four or five seconds.
      */
-    static float carry(double d) {
-        if (!(d < CARRY)) return 0;
-        float x = (float) Math.max(0, 1 - d / CARRY);
+    static float carry(double d) { return carry(d, CARRY); }
+
+    /** As {@link #carry(double)}, gone from {@code reach} blocks on (less far into a cold cave, {@link #COLD_CARRY}). */
+    static float carry(double d, double reach) {
+        if (!(d < reach)) return 0;
+        float x = (float) Math.max(0, 1 - d / reach);
         return x * x * x;
     }
 
@@ -224,11 +301,14 @@ public final class UpperCaveSounds {
         private float loudest;
 
         /** How loud the crickets are at the player's spot, 0 to 1, given how loud they are there alone ({@code here}). */
-        float tick(double px, double py, double pz, float here) {
+        float tick(double px, double py, double pz, float here) { return tick(px, py, pz, here, CARRY); }
+
+        /** As {@link #tick(double, double, double, float)}, the crickets carrying {@code reach} blocks to the player's spot. */
+        float tick(double px, double py, double pz, float here, double reach) {
             float carried = 0;
             if (set) {
                 double dx = px - x, dy = py - y, dz = pz - z;
-                carried = loudest * carry(Math.sqrt(dx * dx + dy * dy + dz * dz));
+                carried = loudest * carry(Math.sqrt(dx * dx + dy * dy + dz * dz), reach);
             }
             if (here > 0 && here >= carried) {
                 set = true;

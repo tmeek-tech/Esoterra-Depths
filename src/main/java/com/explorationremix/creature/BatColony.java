@@ -195,6 +195,14 @@ public class BatColony extends Entity {
     static final double CHITTER_NEAR = 12.0;
     /** The chitter every so often (ticks), and the stream's rush of wings every so often while it flees. */
     static final int CHITTER_MIN = 120, CHITTER_MAX = 400, FLIGHT_MIN = 16, FLIGHT_MAX = 26;
+    /**
+     * In the air its bats chitter as they go (0.38.8, Taran: "Have bats chitter while flying"): every so often (ticks,
+     * by BatFlock.chitterGap) one of them within {@link #CHITTER_NEAR} of the listener gives the roost's chitter, from
+     * where it flies, so a stream pouring past chatters along its length; streaming away from a fright, higher, at
+     * {@link #ALARM_PITCH}. With none near enough it looks again {@link #AIR_LOOK_AGAIN} ticks later.
+     */
+    static final int AIR_LOOK_AGAIN = 6;
+    static final float CHITTER_VOLUME = 0.5F, CHITTER_PITCH = 0.95F, ALARM_PITCH = 1.05F, PITCH_SPREAD = 0.12F;
     /** Hanging, the bats still in the air circle this far under the roost. */
     static final double MILL_UNDER = 1.4;
     /** Bodies further than this beyond the colony's reach are not looked at by its bats. */
@@ -340,6 +348,10 @@ public class BatColony extends Entity {
     private int lerpSteps;
     private int seenSnaps, disperseTicks;
     private boolean dispersing, wasOut;
+    /** Ticks till one of its bats in the air chitters (see {@link #airChitter}). */
+    private int airChitterIn = AIR_LOOK_AGAIN;
+    /** For the shot driver's "! bats" (BatColonyRenderer.devLog): chitters from the air since the last look, all colonies. */
+    public static int devAirChitters;
     private final double[] flockBox = new double[6];
     /** The flock {@link #flockBox} was last worked out for, and the tick: once a tick, not each time it is drawn. */
     @Nullable private BatFlock boxedFlock;
@@ -838,8 +850,8 @@ public class BatColony extends Entity {
         Vec3 c = centre();
         Player p = level().getNearestPlayer(c.x, c.y, c.z, CHITTER_NEAR, EntitySelector.ENTITY_STILL_ALIVE);
         if (p == null) return;
-        level().playSound(null, c.x, c.y, c.z, ERSounds.BAT_CHITTER.get(), SoundSource.NEUTRAL, 0.5F,
-                0.95F + random.nextFloat() * 0.12F);
+        level().playSound(null, c.x, c.y, c.z, ERSounds.BAT_CHITTER.get(), SoundSource.NEUTRAL, CHITTER_VOLUME,
+                CHITTER_PITCH + random.nextFloat() * PITCH_SPREAD);
     }
 
     /** Off the roost calmly (its ceiling went, or it goes home): its bats let go one after another. */
@@ -2301,6 +2313,33 @@ public class BatColony extends Entity {
         Level level = level();
         // hanging, those in the air (flying up to hang, or out on a loop) circle a little under the roost, not in its rock
         f.step(c.x, c.y - (landed ? MILL_UNDER : 0.0), c.z, (x, y, z) -> open(level, BlockPos.containing(x, y, z)));
+        airChitter(f, landed);
+    }
+
+    /**
+     * Client: now and then one of its bats in the air near the listener chitters, from where it flies (BatFlock.chitterGap;
+     * the server knows only the centre, so each client picks from its own bats). Hanging, the roost's own chitter is the
+     * server's ({@link #chitter}), and only a bat out on a loop chitters here.
+     */
+    private void airChitter(BatFlock f, boolean landed) {
+        if (--airChitterIn > 0) return;
+        boolean loops = landed && f.onlyLoops();
+        if (landed && !loops) {
+            airChitterIn = AIR_LOOK_AGAIN;
+            return;
+        }
+        FarSight.Eye eye = FarSight.eye;
+        Vec3 ear = eye == null ? null : eye.at();
+        int i = ear == null ? -1 : f.inTheAirNear(ear.x, ear.y, ear.z, CHITTER_NEAR, random.nextDouble());
+        if (i < 0) {
+            airChitterIn = AIR_LOOK_AGAIN;
+            return;
+        }
+        byte how = loops ? BatFlock.CRUISE : flight();
+        airChitterIn = BatFlock.chitterGap(how, random.nextDouble());
+        float pitch = (how == BatFlock.STREAM ? ALARM_PITCH : CHITTER_PITCH) + random.nextFloat() * PITCH_SPREAD;
+        level().playLocalSound(f.x(i), f.y(i), f.z(i), ERSounds.BAT_CHITTER.get(), SoundSource.NEUTRAL, CHITTER_VOLUME, pitch, false);
+        devAirChitters++;
     }
 
     /**

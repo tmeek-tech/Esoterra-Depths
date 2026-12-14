@@ -352,7 +352,15 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
                 : b.is(PLAINS) ? Cover.PLAINS : Cover.OTHER;
         Rock host = null;
         for (int i = 0; i < HOSTS.length && host == null; i++) if (b.is(HOST_TAGS[i])) host = HOSTS[i];
-        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, b.value().getBaseTemperature() <= SNOW_LINE || b.is(SNOWY), host, b.is(HOST_NONE));
+        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, snowy(b), host, b.is(HOST_NONE));
+    }
+
+    /**
+     * Whether snow falls on a surface biome wherever it lies (taigas, groves, snowy and frozen biomes): the caves under it
+     * are cold. (Higher up the land is colder still: see {@link #compute}.) The client's crickets ask it too (0.38.8).
+     */
+    public static boolean snowy(Holder<Biome> b) {
+        return b.value().getBaseTemperature() <= SNOW_LINE || b.is(SNOWY);
     }
 
     /** The kind of trees a biome grows, by the {@code esoterra_depths:rootvaults/<kind>} biome tags. */

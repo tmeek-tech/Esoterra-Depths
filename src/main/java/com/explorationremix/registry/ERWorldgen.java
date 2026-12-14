@@ -49,6 +49,7 @@ import com.explorationremix.world.feature.StiltMantisesFeature;
 import com.explorationremix.world.feature.ChimneyLurkersFeature;
 import com.explorationremix.world.feature.FirefliesFeature;
 import com.explorationremix.world.feature.OutOfSightFilter;
+import com.explorationremix.world.feature.LeafFrostFeature;
 import com.explorationremix.world.feature.SurfaceAttachFeature;
 import com.explorationremix.world.feature.TerracePoolsFeature;
 import com.explorationremix.world.feature.UnderTreesPlacement;
@@ -79,6 +80,8 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> POND_SPILLS = FEATURES.register("pond_spills", () -> new PondSpillFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CATTAIL_BEDS = FEATURES.register("cattail_beds", () -> new CattailBedsFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<SurfaceAttachFeature.Config>> SURFACE_ATTACH = FEATURES.register("surface_attach", () -> new SurfaceAttachFeature(SurfaceAttachFeature.Config.CODEC));
+    /** 0.38.8: hoarfrost over the snowy forests' leaves, in stands a noise picks, seamless over chunk edges. */
+    public static final RegistryObject<Feature<LeafFrostFeature.Config>> LEAF_FROST = FEATURES.register("leaf_frost", () -> new LeafFrostFeature(LeafFrostFeature.Config.CODEC));
     /** 0.27.6: crystals on every open face of a chunk's budding sapphire, as a grown amethyst geode has them. */
     public static final RegistryObject<Feature<BuddingCrystalsFeature.Config>> BUDDING_CRYSTALS = FEATURES.register("budding_crystals", () -> new BuddingCrystalsFeature(BuddingCrystalsFeature.Config.CODEC));
     public static final RegistryObject<Feature<GiantSpikeFeature.Config>> GIANT_SPIKE = FEATURES.register("giant_spike", () -> new GiantSpikeFeature(GiantSpikeFeature.Config.CODEC));

@@ -12,6 +12,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.feature.SnowAndFreezeFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -32,12 +33,23 @@ import java.util.List;
  * <p>Not the surface's blobs of plain rock and soil (granite, diorite, andesite, tuff, dirt, gravel) in or within a
  * blob's reach of the Ivory Root Caverns (0.33.6): their walls are layered limestone and calcite, and a blob of granite
  * cut across the layers as a red patch.
+ *
+ * <p>And vanilla's snow and ice pass (freeze_top_layer, 0.38.8): it has no height of its own, so the game places it
+ * once a chunk at the chunk's foot and checks the biome there. Every vanilla overworld biome lists it, the caves'
+ * too, so without the deep world it runs in every chunk; in the deepened overworld the foot is the deep floor, whose
+ * biomes do not list it, and so the snowy biomes were made bare and their lakes, rivers and seas unfrozen (from the
+ * first deep world to 0.38.7). It lays snow and ice only where the surface is cold, column by column, so it is
+ * checked against the land's biome there instead.
  */
 @Mixin(BiomeFilter.class)
 public abstract class BiomeFilterMixin {
     @Inject(method = "shouldPlace", at = @At("RETURN"), cancellable = true)
     private void er$surfaceOres(PlacementContext ctx, RandomSource random, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-        if (!DeepWorld.installed() || ctx.getMinGenY() != DeepWorld.floorY() || pos.getY() < DeepWorld.packFloor()) return;
+        if (!DeepWorld.installed() || ctx.getMinGenY() != DeepWorld.floorY()) return;
+        if (pos.getY() < DeepWorld.packFloor()) {
+            if (!cir.getReturnValueZ() && er$landFreezes(ctx, pos)) cir.setReturnValue(true);
+            return;
+        }
         if (cir.getReturnValueZ()) {
             // a blob of rock from the rock round an Ivory Root Cavern would reach into its walls
             PlacedFeature g = ctx.topFeature().orElse(null);
@@ -61,6 +73,20 @@ public abstract class BiomeFilterMixin {
                 return;
             }
         }
+    }
+
+    /**
+     * True for vanilla's snow and ice pass (or any placed through its feature) at a chunk's foot on the deep floor,
+     * when the land's biome over that column lists it: the oracle's surface biome, or without one the biome at the top
+     * of the world, high over every cave.
+     */
+    private static boolean er$landFreezes(PlacementContext ctx, BlockPos pos) {
+        PlacedFeature f = ctx.topFeature().orElse(null);
+        if (f == null || !(f.feature().value().feature() instanceof SnowAndFreezeFeature)) return false;
+        SurfaceOracle oracle = DeepWorld.oracle();
+        Holder<Biome> land = oracle != null ? oracle.biome(pos.getX(), pos.getZ())
+                : ctx.getLevel().getBiome(pos.atY(ctx.getLevel().getMaxBuildHeight() - 1));
+        return ctx.generator().getBiomeGenerationSettings(land).hasFeature(f);
     }
 
     /** How far from an ore's start its blob may reach (vanilla's blobs of 64 blocks reach about this far). */

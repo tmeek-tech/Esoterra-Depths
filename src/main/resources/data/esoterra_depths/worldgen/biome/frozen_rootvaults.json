@@ -138,9 +138,9 @@
       "minecraft:disk_gravel"
     ],
     [
-      "esoterra_depths:frozen_rootvaults/hoarfrost",
       "esoterra_depths:frozen_rootvaults/moss_patches",
-      "esoterra_depths:frozen_rootvaults/snow"
+      "esoterra_depths:frozen_rootvaults/snow",
+      "esoterra_depths:frozen_rootvaults/hoarfrost"
     ],
     [
       "minecraft:spring_water",

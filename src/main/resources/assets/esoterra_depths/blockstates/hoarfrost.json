@@ -225,6 +225,30 @@
           "uvlock": true
         }
       ]
+    },
+    {
+      "when": {
+        "snow": "1"
+      },
+      "apply": {
+        "model": "esoterra_depths:block/hoarfrost_snow1"
+      }
+    },
+    {
+      "when": {
+        "snow": "2"
+      },
+      "apply": {
+        "model": "esoterra_depths:block/hoarfrost_snow2"
+      }
+    },
+    {
+      "when": {
+        "snow": "3"
+      },
+      "apply": {
+        "model": "esoterra_depths:block/hoarfrost_snow3"
+      }
     }
   ]
 }

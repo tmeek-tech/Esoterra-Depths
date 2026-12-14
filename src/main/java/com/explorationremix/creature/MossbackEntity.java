@@ -205,6 +205,11 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     public static final String BAT = "minecraft:bat";
 
     public static final TagKey<EntityType<?>> PREY = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(ExplorationRemix.MOD_ID, "mossback_prey"));
+    /**
+     * What it leaves be, whatever happens (0.38.8, Taran: "Have mossbacks ignore axolotls and creepers"): never prey, and
+     * not fought when it hurts the lizard either (a creeper's blast going off by it, an axolotl's bite).
+     */
+    public static final TagKey<EntityType<?>> IGNORES = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(ExplorationRemix.MOD_ID, "mossback_ignores"));
     private static final UUID HELD_SLOW = UUID.fromString("7d3c6b1e-2f4a-4c55-9a1b-6a0d7b1c9e21");
 
     // ------------------------------------------------------------------------------------------------ state
@@ -1259,7 +1264,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
         }
         // out on a foray a roamer takes any cave animal it sees, hungry or not: it is hunting for the den
         if (hunger <= 0 || (isRoamer() && !calledHome && !carrying())) {
-            List<LivingEntity> prey = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(16), e -> e.getType().is(PREY) && e.isAlive());
+            List<LivingEntity> prey = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(16), e -> e.getType().is(PREY) && !e.getType().is(IGNORES) && e.isAlive());
             LivingEntity near = null;
             double nb = Double.MAX_VALUE;
             for (LivingEntity e : prey) {
@@ -2038,8 +2043,8 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
             }
             // a plated player who strikes it is fought all the same, until it loses them (0.29.0)
             if (attacker instanceof Player p) grudge.struck(p.getUUID(), level().getGameTime());
-            if (attacker instanceof LivingEntity le && le != this && huntable(le) && !denMate(le) && state() != GRAB && getTarget() != le
-                    && (getTarget() == null || !(getTarget() instanceof Player))) {
+            if (attacker instanceof LivingEntity le && le != this && huntable(le) && !denMate(le) && !le.getType().is(IGNORES)
+                    && state() != GRAB && getTarget() != le && (getTarget() == null || !(getTarget() instanceof Player))) {
                 dropCatch();                       // hurt while it carries its catch home: it lets go and fights
                 setTarget(le);
                 lastSeen = le.position();

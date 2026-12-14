@@ -316,6 +316,77 @@ class BatFlockTest {
         assertTrue(len[1] > len[0] * 1.8, "the evening's ribbon: " + len[1] + " against " + len[0]);
     }
 
+    /** 0.38.8 (Taran: "Have bats chitter while flying"): a hanging roost has no bat in the air to chitter from. */
+    @Test
+    void aHangingRoostHasNoneInTheAirToChitter() {
+        BatFlock f = roosting(30, 41L);
+        assertEquals(-1, f.inTheAirNear(0.5, 4.0, 0.5, 12.0, 0.5));
+        assertFalse(f.onlyLoops(), "none out on a loop yet");
+    }
+
+    /** Streaming off from a fright, one of the bats near the listener chitters, from where it flies. */
+    @Test
+    void aBatInTheAirNearTheListenerChitters() {
+        BatFlock f = roosting(30, 42L);
+        f.flush(10.0, 1.0, 0.5);
+        f.formation(BatFlock.STREAM);
+        for (int t = 0; t < 30; t++) f.step(0.5 - 0.3 * t, 6.0, 0.5, OPEN_HALL);
+        double ex = f.x(0), ey = f.y(0) - 2.0, ez = f.z(0);
+        java.util.Set<Integer> picked = new java.util.HashSet<>();
+        for (double roll = 0.0; roll < 1.0; roll += 0.01) {
+            int i = f.inTheAirNear(ex, ey, ez, 12.0, roll);
+            assertTrue(i >= 0, "a bat in the air close by");
+            assertFalse(f.hanging(i), "not a hanging one");
+            assertTrue(Math.sqrt(sq(f.x(i) - ex) + sq(f.y(i) - ey) + sq(f.z(i) - ez)) <= 12.0, "within reach of the ear");
+            picked.add(i);
+        }
+        assertTrue(picked.size() > 5, "not always the same bat: " + picked.size());
+        assertEquals(f.inTheAirNear(ex, ey, ez, 12.0, 1.0), f.inTheAirNear(ex, ey, ez, 12.0, 0.9999), "a roll of 1 picks the last");
+        assertEquals(-1, f.inTheAirNear(ex + 200.0, ey, ez, 12.0, 0.5), "none from far off");
+        assertFalse(f.onlyLoops(), "streaming, not looping");
+    }
+
+    /** A hanging roost's few bats out on their loops, and only they, count as loops. */
+    @Test
+    void aRoostsLoopsAreOnlyLoops() {
+        BatFlock f = roosting(30, 43L);
+        int looping = 0;
+        for (int t = 0; t < 3000; t++) {
+            f.step(0.5, ROOSTING_Y, 0.5, HALL);
+            boolean out = false, other = false;
+            for (int i = 0; i < f.size(); i++) {
+                if (f.mode(i) == BatFlock.SORTIE) out = true;
+                else if (!f.hanging(i) && f.mode(i) != BatFlock.SNATCHED) other = true;
+            }
+            assertEquals(out && !other, f.onlyLoops(), "tick " + t);
+            if (f.onlyLoops()) looping++;
+        }
+        assertTrue(looping > 0, "now and then a bat goes out on a loop");
+    }
+
+    /** Fleeing, they chitter most; circling less; flying on their way, or out on loops, least. */
+    @Test
+    void theyChitterMostFleeingAFright() {
+        byte[] busiestFirst = {BatFlock.STREAM, BatFlock.EMERGE, BatFlock.MILL, BatFlock.CRUISE};
+        double last = 0;
+        for (byte way : busiestFirst) {
+            int lo = BatFlock.chitterGap(way, 0.0), hi = BatFlock.chitterGap(way, 0.999999);
+            assertTrue(lo > 0 && lo < hi, "a range of gaps: " + way);
+            assertEquals(hi, BatFlock.chitterGap(way, 1.0), "a roll of 1 is the longest gap");
+            double mean = 0;
+            for (int k = 0; k < 1000; k++) {
+                int g = BatFlock.chitterGap(way, k / 1000.0);
+                assertTrue(g >= lo && g <= hi);
+                mean += g / 1000.0;
+            }
+            assertTrue(mean > last, "calmer than the formation before it: " + way + " " + mean);
+            last = mean;
+        }
+        // a stream pours past chattering, under a second between chitters; a calm flight about every 3.5 seconds
+        assertTrue(BatFlock.chitterGap(BatFlock.STREAM, 0.5) <= 20 && BatFlock.chitterGap(BatFlock.CRUISE, 0.5) >= 60);
+        assertEquals(BatFlock.chitterGap(BatFlock.CRUISE, 0.5), BatFlock.chitterGap(BatFlock.DISPERSE, 0.5), "any other flight is calm");
+    }
+
     /** Pearson's correlation of two series. */
     static double correlation(double[] a, int[] b) {
         int n = a.length;

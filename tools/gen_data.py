@@ -215,7 +215,9 @@ BLOCKS = {
     "snowbell": ("Snowbell", "cross", {"variants": 2}),
     "frostberry_vine": ("Frostberry Vine", "vine", {"variants": 2}),
     "frostberry_vine_plant": ("Frostberry Vine", "vine_body:frostberry_vine", {"variants": 3}),
-    "hoarfrost": ("Hoarfrost", "lichen", {"variants": 2}),
+    # 0.38.8: shares its block with up to three layers of snow (HoarfrostBlock, option snow: the snow's parts in its
+    # blockstate) and drops nothing but that snow's drops (Taran: "It also should not drop anything when broken")
+    "hoarfrost": ("Hoarfrost", "lichen", {"variants": 2, "snow": 3, "drops": "snow"}),
     # the sinkholes and the oasis hollows
     "trailing_grass": ("Trailing Grass", "vine", {"variants": 2}),
     "trailing_grass_plant": ("Trailing Grass", "vine_body:trailing_grass", {"variants": 2}),
@@ -372,6 +374,9 @@ BLOCK_TAGS = {
     # 0.34.8: piglins guard every stone chest as they guard vanilla's chests (breaking one near them angers them; opening
     # one does already, as it is a chest), the bastions' blackstone chests above all
     ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
+    # 0.38.8: trees grow through hoarfrost as through glow lichen, so frost over one tree's leaves leaves no hole in the
+    # crown of a tree grown beside it later (LeafFrostFeature)
+    ("minecraft", "replaceable_by_trees"): ["hoarfrost"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).
@@ -899,6 +904,24 @@ def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
 SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"enchantments": [{"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}}
 
 
+def shared_snow_loot(bid, most):
+    """0.38.8: a block that drops nothing of its own (hoarfrost) but the snow sharing it, as vanilla's snow layers of
+    that depth drop: only to a shovel and someone breaking it (vanilla's snow needs its tool), a snowball a layer, or
+    with silk touch the layers themselves."""
+    def by_layers(item):
+        return [{"type": "minecraft:item", "name": item, "functions": [{"function": "minecraft:set_count", "count": n, "add": False}],
+                 "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"snow": str(n)}}]}
+                for n in range(1, most + 1)]
+    shovel = {"condition": "minecraft:any_of", "terms": [
+        {"condition": "minecraft:match_tool", "predicate": {"tag": t}} for t in ("minecraft:shovels", "forge:tools/shovels")]}
+    return {"type": "minecraft:block", "pools": [{
+        "rolls": 1, "bonus_rolls": 0,
+        "conditions": [{"condition": "minecraft:entity_properties", "entity": "this", "predicate": {}}, shovel],
+        "entries": [{"type": "minecraft:alternatives", "children": [
+            {"type": "minecraft:alternatives", "children": by_layers("minecraft:snow"), "conditions": [dict(SILK_TOUCH)]},
+            {"type": "minecraft:alternatives", "children": by_layers("minecraft:snowball")}]}]}]}
+
+
 def cluster_loot(bid, shard):
     """Vanilla's amethyst cluster's drops with our cluster and shard (0.27.2): the cluster itself to Silk Touch (a Gentle
     pickaxe), four shards to a pickaxe (#minecraft:cluster_max_harvestables) with Fortune's bonus (a Bounty pickaxe's),
@@ -1108,6 +1131,10 @@ def block_assets():
                 apply = pick([dict({"model": ref(t)}, **turn) for t in texs], weights)
                 parts.append({"when": {face: "true"}, "apply": apply})
                 parts.append({"when": {f: "false" for f in FACES}, "apply": apply})
+            # 0.38.8: the snow sharing a hoarfrost block, drawn as vanilla's layers of that depth (in the frost's cutout)
+            for n in range(1, opts.get("snow", 0) + 1):
+                models[f"{bid}_snow{n}"] = {"parent": f"minecraft:block/snow_height{2 * n}", "render_type": "minecraft:cutout"}
+                parts.append({"when": {"snow": str(n)}, "apply": {"model": ref(f"{bid}_snow{n}")}})
             states = {"multipart": parts}
         elif kind == "fern":
             fans = variant_names(bid + "_fan", len(texs))
@@ -1284,7 +1311,7 @@ def block_assets():
         if not opts.get("shader_glow", True):
             as_rock.add(bid)
         for mname, m in models.items():
-            for key, tex in m["textures"].items():
+            for key, tex in m.get("textures", {}).items():  # (a vanilla model's child, as the snow in hoarfrost, has its own)
                 if tex in RECOLOURED:  # 0.27.2: vanilla's amethyst (0.34.6: and gravel), recoloured by the game as it loads
                     if key.endswith("glow") and opts.get("shader_glow", True):
                         glowing.add(bid)
@@ -1317,6 +1344,8 @@ def block_assets():
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_loot(bid))
         elif opts.get("drops") == "gravel_slab":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_slab_loot(bid, opts["full"]))
+        elif opts.get("drops") == "snow":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), shared_snow_loot(bid, opts["snow"]))
         else:
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"),
                   loot(bid, drop, kind, opts.get("chance"), opts.get("neon", False), opts.get("shears", False),
@@ -1423,10 +1452,13 @@ def creature_data():
                   # kinds of collect rune (0.22.6: armor's sets want three of a kind)
                   runes.drop_pool(0.25, 0.05, [("upper_caves", None)]),
                   runes.drop_pool(0.5, 0.1, [("collect/upper_caves", None)])]})
-    # cave animals it catches when hungry (creepers live in the lush caves and Root Vaults)
-    tag(MOD, "entity_types", "mossback_prey", ["minecraft:bat", "minecraft:axolotl", "minecraft:glow_squid", "minecraft:creeper",
-                                               "minecraft:frog", "minecraft:rabbit", "minecraft:chicken", "minecraft:fox",
-                                               "minecraft:goat", "minecraft:sheep", "minecraft:pig", "minecraft:silverfish"])
+    # cave animals it catches when hungry. Not axolotls or creepers since 0.38.8 (Taran: "Have mossbacks ignore axolotls
+    # and creepers"): it leaves them be, and a creeper's blast or an axolotl's bite does not turn it on them either
+    # (mossback_ignores, MossbackEntity.IGNORES)
+    tag(MOD, "entity_types", "mossback_prey", ["minecraft:bat", "minecraft:glow_squid", "minecraft:frog", "minecraft:rabbit",
+                                               "minecraft:chicken", "minecraft:fox", "minecraft:goat", "minecraft:sheep",
+                                               "minecraft:pig", "minecraft:silverfish"])
+    tag(MOD, "entity_types", "mossback_ignores", ["minecraft:axolotl", "minecraft:creeper"])
     write(os.path.join(ASSETS, "models", "item", "mossback_hide.json"),
           {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/mossback_hide"}})
     # the Skein: a plate or two of its shell, and no rune (0.34.2, Taran: "Have the normal Skein not drop runes."; it
