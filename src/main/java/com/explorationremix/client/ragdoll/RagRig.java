@@ -1,6 +1,5 @@
 package com.explorationremix.client.ragdoll;
 
-import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -102,12 +101,14 @@ final class RagRig {
     static RagRig build(RagSpec spec0, ModelTree t, Snap s) {
         int n = t.size();
         Xform[] w = ModelTree.frames(n);
-        t.world(s.f, s.frame, s.young, w);
+        t.world(s.f, s.passes, s.frame, s.young, w);
         for (Xform x : w) if (!x.finite()) return null;
         boolean[] ev = new boolean[n];
         for (int i = 0; i < n; i++) ev[i] = s.vis[i] && (t.parent[i] < 0 || ev[t.parent[i]]);
         RagSpec spec = spec0.auto ? auto(t, s, w, ev) : spec0;
         if (spec == null) return null;
+        // a body made from the model itself still dies as its kind does (0.39.0: a fish of Alex's Mobs floats belly up)
+        if (spec != spec0) spec.carry(spec0);
         RagRig rig = new RagRig(spec);
         rig.scale = s.frame.s;
         s.frame.r.transform(rig.front.set(0, 0, -1));
@@ -832,9 +833,9 @@ final class RagRig {
 
     // ------------------------------------------------------------------------------------------------ putting it back
 
-    /** A part's fields as they were before the body posed them, to be put back once it is drawn. */
+    /** A part's fields as they were before the body posed them (part {@code i} of {@code t}), to be put back once it is drawn. */
     interface Saver {
-        void save(ModelPart p);
+        void save(ModelTree t, int i);
     }
 
     private final Map<ModelTree, Xform[]> scratch = new IdentityHashMap<>();
@@ -854,36 +855,53 @@ final class RagRig {
             x.s = 1.0;
         }
         Xform[] wn = scratch.computeIfAbsent(t, k -> ModelTree.frames(k.size()));
+        if (own.length < t.size()) own = new double[t.size()];
         Xform up = new Xform(), local = new Xform();
         Vector3d e = new Vector3d();
+        float[] f = fields;
+        ModelTree.PartIo io = t.io;
         for (int i = 0; i < t.size(); i++) {
             if (t.parent[i] < 0) t.top(i, frame, young, up);
-            else up.set(wn[t.parent[i]]);
-            ModelPart p = t.parts[i];
+            else {
+                int q = t.parent[i];
+                up.set(wn[q]);
+                // a part that draws its children at the size it was drawn in, not its own (Citadel's)
+                if (io != ModelTree.VANILLA && !io.passes(t.node[q])) up.s /= own[q];
+            }
+            Object p = t.node[i];
             Bind bd = binds.get(t.path[i]);
             if (bd != null) {
                 wn[i].mul(now[bd.body], bd.o);
                 local.invert(up).mul(local, wn[i]);
                 if (local.finite()) {
-                    saver.save(p);
+                    saver.save(t, i);
                     Xform.eulerZYX(local.r, e);
-                    p.x = (float) (local.t.x * 16.0);
-                    p.y = (float) (local.t.y * 16.0);
-                    p.z = (float) (local.t.z * 16.0);
-                    p.xRot = (float) e.x;
-                    p.yRot = (float) e.y;
-                    p.zRot = (float) e.z;
                     float sc = (float) local.s;
-                    p.xScale = sc;
-                    p.yScale = sc;
-                    p.zScale = sc;
+                    f[0] = (float) (local.t.x * 16.0);
+                    f[1] = (float) (local.t.y * 16.0);
+                    f[2] = (float) (local.t.z * 16.0);
+                    f[3] = (float) e.x;
+                    f[4] = (float) e.y;
+                    f[5] = (float) e.z;
+                    f[6] = sc;
+                    f[7] = sc;
+                    f[8] = sc;
+                    io.set(p, f, 0, true);
+                    own[i] = Math.abs(local.s) > 1.0E-4 ? local.s : 1.0E-4;
                     continue;
                 }
             }
-            local.part(p.x, p.y, p.z, p.xRot, p.yRot, p.zRot, p.xScale, p.yScale, p.zScale);
+            io.get(p, f, 0);
+            local.part(f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8]);
+            own[i] = ModelTree.ownScale(f, 0);
             wn[i].mul(up, local);
         }
     }
+
+    /** One part's fields, read or to be set, while posing. */
+    private final float[] fields = new float[ModelTree.FIELDS];
+    /** Each part's own size as posed (for children drawn at the size their parent was drawn in). */
+    private double[] own = new double[0];
 
     /** Where piece {@code b} is drawn now (origin-relative), into {@code out}. */
     Vector3d at(int b, float pt, Vector3d out) {
