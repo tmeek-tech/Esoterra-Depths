@@ -301,8 +301,8 @@ final class RagStage {
 
         /** The model posed where the body's pieces are ({@code pt} of the way through the tick). */
         void poseFromBody(float pt) {
-            rig.pose(tree, frame(), false, 0.0, 0.0, 0.0, pt, p -> {});
-            if (layerTree != null) rig.pose(layerTree, frame(), false, 0.0, 0.0, 0.0, pt, p -> {});
+            rig.pose(tree, frame(), false, 0.0, 0.0, 0.0, pt, (t, i) -> {});
+            if (layerTree != null) rig.pose(layerTree, frame(), false, 0.0, 0.0, 0.0, pt, (t, i) -> {});
         }
 
         /** The model drawn as posed now into {@code out} (world space), as its own draw does it (a rabbit drawn small). */

@@ -185,7 +185,9 @@ parries yours; one with an axe chops and heaves it overhead in both hands. In th
 zombified piglins and piglin brutes fight the same way.
 
 **Ragdolls.** Every mob falls as a ragdoll when it dies, thrown by the blow that killed it, and a skeleton falls apart
-into its bones.
+into its bones. Alex's Mobs' creatures fall too, its fish and other sea creatures floating up belly first; its long
+creatures made of segments (the centipede, the anaconda, the bone serpent, the void worm and the murmur) and the guster
+die their own way.
 
 ## Swords and axes
 
@@ -289,9 +291,11 @@ Without it, vanilla's ores stand in, the Seep Beds' pools stay dry and the Nethe
 | Create | 6.0 or later, optional but recommended: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla's stand in without it |
 | Esoterra: Core | optional, and made to be played with it |
 | Distant Horizons | 3.3.0 or later, optional: deep underground it draws the far side of the layer you are in, caves open, under the cave fog |
+| Alex's Mobs | optional (made against 1.22.9): its creatures fall as ragdolls when they die |
 
-**Works with** Tectonic, William Wythers' Overhauled Overworld, Lithostitched, Terrain Slabs and Sound Physics
-Remastered, which gives the frozen lakes their echoes. With Distant Horizons, the far land in the deep layers shows
+**Works with** Tectonic, William Wythers' Overhauled Overworld, Lithostitched, Terrain Slabs, Alex's Mobs and Sound
+Physics Remastered, which gives the frozen lakes their echoes. Alex's Mobs' cave creatures live in the caves above the
+layers; the deep layers keep to their own creatures. With Distant Horizons, the far land in the deep layers shows
 the layer you are in with its caves open (instead of solid rock), the cave fog stays and carries on into it, and the
 far land the fog hides is not drawn at all. It is tuned for vanilla lighting, with enough glowing things in
 every biome to see by, and looks its best with Complementary Reimagined on Oculus. **Not with** Better Combat: both

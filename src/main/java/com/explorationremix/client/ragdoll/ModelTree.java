@@ -34,17 +34,27 @@ import java.util.WeakHashMap;
  * (its path from the model's top, the same in a mob's own model and in the armour or layer models drawn over it), its
  * cubes, and how the model places its top parts (a baby's head and body are drawn at their own sizes; a rabbit is drawn
  * smaller than its parts). Reads a part's pose into numbers and works out where every part is in the world from them.
+ * <p>
+ * 0.39.0: a part is read and set through {@link PartIo}, so a model whose parts are not vanilla's can be taken apart
+ * too: Citadel's (Alex's Mobs' creatures), read by {@link CitadelModels}.
  */
 final class ModelTree {
-    /** A model drawn from one root, from a list of heads and bodies, from a list, or one that draws its own parts (llamas, rabbits). */
-    enum Kind { HIERARCHICAL, AGEABLE, LIST, CUSTOM }
+    /**
+     * A model drawn from one root, from a list of heads and bodies, from a list, one that draws its own parts (llamas,
+     * rabbits), or one drawn by Citadel (Alex's Mobs).
+     */
+    enum Kind { HIERARCHICAL, AGEABLE, LIST, CUSTOM, CITADEL }
 
     static final int GROUP_NONE = 0, GROUP_HEAD = 1, GROUP_BODY = 2;
     /** Fields kept for each part: x y z, xRot yRot zRot, xScale yScale zScale. */
     static final int FIELDS = 9;
 
     final Kind kind;
+    /** Vanilla's parts (none for a model whose parts are another mod's: {@link #node} holds those). */
     final ModelPart[] parts;
+    /** Every part, whatever kind it is, read and set through {@link #io}. */
+    final Object[] node;
+    final PartIo io;
     /** Each part's parent's index, or -1 for a top part. */
     final int[] parent;
     final String[] path;
@@ -61,9 +71,17 @@ final class ModelTree {
     private final double[][] grown, young;
 
     private ModelTree(Kind kind, List<ModelPart> parts, List<Integer> parent, List<String> path, List<Integer> group, double[][] grown, double[][] young) {
+        this(kind, VANILLA, new ArrayList<Object>(parts), parent, path, group, vanillaCubes(parts), grown, young);
+    }
+
+    private ModelTree(Kind kind, PartIo io, List<Object> nodes, List<Integer> parent, List<String> path, List<Integer> group, List<float[]> cubes,
+                      double[][] grown, double[][] young) {
         this.kind = kind;
-        int n = parts.size();
-        this.parts = parts.toArray(new ModelPart[0]);
+        this.io = io;
+        int n = nodes.size();
+        this.node = nodes.toArray();
+        this.parts = new ModelPart[io == VANILLA ? n : 0];
+        for (int i = 0; i < this.parts.length; i++) this.parts[i] = (ModelPart) this.node[i];
         this.parent = new int[n];
         this.path = path.toArray(new String[0]);
         this.group = new int[n];
@@ -72,7 +90,16 @@ final class ModelTree {
             this.parent[i] = parent.get(i);
             this.group[i] = group.get(i);
             index.putIfAbsent(this.path[i], i);
-            List<ModelPart.Cube> cs = cubes(this.parts[i]);
+            this.cubes[i] = cubes.get(i);
+        }
+        this.grown = grown;
+        this.young = young;
+    }
+
+    private static List<float[]> vanillaCubes(List<ModelPart> parts) {
+        List<float[]> out = new ArrayList<>(parts.size());
+        for (ModelPart p : parts) {
+            List<ModelPart.Cube> cs = cubes(p);
             float[] c = new float[cs.size() * 6];
             for (int k = 0; k < cs.size(); k++) {
                 ModelPart.Cube q = cs.get(k);
@@ -83,10 +110,20 @@ final class ModelTree {
                 c[k * 6 + 4] = q.maxY;
                 c[k * 6 + 5] = q.maxZ;
             }
-            this.cubes[i] = c;
+            out.add(c);
         }
-        this.grown = grown;
-        this.young = young;
+        return out;
+    }
+
+    /**
+     * A tree of another mod's parts (0.39.0, Citadel's): every parent before its children, each part's cubes as min x y z,
+     * max x y z (pixels). Its model's own draw places its top parts itself, in the pose stack the parts are drawn in, so
+     * they are taken as drawn (grown and young alike).
+     */
+    static ModelTree other(Kind kind, PartIo io, List<Object> nodes, List<Integer> parent, List<String> path, List<float[]> cubes) {
+        List<Integer> group = new ArrayList<>(nodes.size());
+        for (int i = 0; i < nodes.size(); i++) group.add(GROUP_NONE);
+        return new ModelTree(kind, io, nodes, parent, path, group, cubes, groups(SAME, SAME, SAME), groups(SAME, SAME, SAME));
     }
 
     private static final double[] SAME = {1.0, 0.0, 0.0, 0.0};
@@ -98,11 +135,17 @@ final class ModelTree {
 
     /** Whether this model's parts can be followed when it is drawn grown or young. */
     boolean follows(boolean isYoung) {
-        for (int i = 0; i < parts.length; i++) if (parent[i] < 0 && (isYoung ? young : grown)[group[i]] == null) return false;
+        for (int i = 0; i < node.length; i++) if (parent[i] < 0 && (isYoung ? young : grown)[group[i]] == null) return false;
         return true;
     }
 
-    int size() { return parts.length; }
+    int size() { return node.length; }
+
+    /** Whether {@code p} is one of this model's top parts (the draw of one is the model's draw). */
+    boolean isTop(Object p) {
+        for (int i = 0; i < node.length; i++) if (parent[i] < 0 && node[i] == p) return true;
+        return false;
+    }
 
     @Nullable
     Integer find(String p) { return index.get(p); }
@@ -188,6 +231,8 @@ final class ModelTree {
             for (int i = 0; i < top.length; i++) add(top[i], -1, names[i], GROUP_NONE, parts, parent, path, group);
             return new ModelTree(Kind.CUSTOM, parts, parent, path, group, groups(SAME, SAME, SAME), groups(null, null, null));
         }
+        // 0.39.0: Alex's Mobs' creatures (Citadel's models)
+        if (CitadelModels.is(m)) return CitadelModels.tree(m);
         return null;
     }
 
@@ -366,38 +411,23 @@ final class ModelTree {
 
     /** Every part's fields now into {@code f} (9 each), whether it is shown ({@code vis}) and whether its own cubes are drawn. */
     void read(float[] f, boolean[] vis, boolean[] draw) {
-        for (int i = 0; i < parts.length; i++) {
-            ModelPart p = parts[i];
-            int o = i * FIELDS;
-            f[o] = p.x;
-            f[o + 1] = p.y;
-            f[o + 2] = p.z;
-            f[o + 3] = p.xRot;
-            f[o + 4] = p.yRot;
-            f[o + 5] = p.zRot;
-            f[o + 6] = p.xScale;
-            f[o + 7] = p.yScale;
-            f[o + 8] = p.zScale;
-            vis[i] = p.visible;
-            draw[i] = !p.skipDraw;
+        read(f, vis, draw, null);
+    }
+
+    /** As {@link #read(float[], boolean[], boolean[])}, and whether each part's children are drawn at its size ({@code passes}, if given). */
+    void read(float[] f, boolean[] vis, boolean[] draw, @Nullable boolean[] passes) {
+        for (int i = 0; i < node.length; i++) {
+            Object p = node[i];
+            io.get(p, f, i * FIELDS);
+            vis[i] = io.visible(p);
+            draw[i] = io.drawn(p);
+            if (passes != null) passes[i] = io.passes(p);
         }
     }
 
     /** Every part's own rest pose (the model's layer as made, before any animation) into {@code f}. */
     void readRest(float[] f) {
-        for (int i = 0; i < parts.length; i++) {
-            PartPose p = parts[i].getInitialPose();
-            int o = i * FIELDS;
-            f[o] = p.x;
-            f[o + 1] = p.y;
-            f[o + 2] = p.z;
-            f[o + 3] = p.xRot;
-            f[o + 4] = p.yRot;
-            f[o + 5] = p.zRot;
-            f[o + 6] = 1.0F;
-            f[o + 7] = 1.0F;
-            f[o + 8] = 1.0F;
-        }
+        for (int i = 0; i < node.length; i++) io.rest(node[i], f, i * FIELDS);
     }
 
     /**
@@ -416,15 +446,120 @@ final class ModelTree {
 
     /** Every part's place in the world (in the frame {@code frame} is given in) from the fields {@code f}, into {@code out}. */
     void world(float[] f, Xform frame, boolean young, Xform[] out) {
+        world(f, null, frame, young, out);
+    }
+
+    /**
+     * As {@link #world(float[], Xform, boolean, Xform[])}, a part whose {@code passes} is false drawing its children at the
+     * size it was drawn in rather than its own (Citadel's parts; null: every part passes its size on, as vanilla's do).
+     */
+    void world(float[] f, @Nullable boolean[] passes, Xform frame, boolean young, Xform[] out) {
         Xform local = new Xform(), up = new Xform();
-        for (int i = 0; i < parts.length; i++) {
+        for (int i = 0; i < node.length; i++) {
             int o = i * FIELDS;
             local.part(f[o], f[o + 1], f[o + 2], f[o + 3], f[o + 4], f[o + 5], f[o + 6], f[o + 7], f[o + 8]);
             if (parent[i] < 0) top(i, frame, young, up);
-            else up.set(out[parent[i]]);
+            else {
+                int q = parent[i];
+                up.set(out[q]);
+                if (passes != null && !passes[q]) up.s /= ownScale(f, q);
+            }
             out[i].mul(up, local);
         }
     }
+
+    /** Part {@code i}'s own size in the fields {@code f}, as a uniform one (as {@link Xform#part} takes it). */
+    static double ownScale(float[] f, int i) {
+        int o = i * FIELDS;
+        double s = (f[o + 6] + f[o + 7] + f[o + 8]) / 3.0;
+        return Math.abs(s) > 1.0E-4 ? s : 1.0E-4;
+    }
+
+    // ------------------------------------------------------------------------------------------------ reading and setting parts
+
+    /** How a kind of part is read and set: vanilla's, or another mod's that draws its parts its own way (Citadel's). */
+    interface PartIo {
+        /** The part's fields (x y z in pixels, xRot yRot zRot, xScale yScale zScale) into {@code f} from {@code o}. */
+        void get(Object p, float[] f, int o);
+
+        /** The part's fields from {@code f} from {@code o}: its sizes too only if {@code scale}. */
+        void set(Object p, float[] f, int o, boolean scale);
+
+        boolean visible(Object p);
+
+        /** Whether its own cubes are drawn. */
+        boolean drawn(Object p);
+
+        /** Whether its children are drawn at its size too (vanilla's always are). */
+        boolean passes(Object p);
+
+        /** Its rest pose as made (sizes 1) into {@code f} from {@code o}. */
+        void rest(Object p, float[] f, int o);
+
+        /**
+         * Whether its sizes go back with the rest of its fields once its mob is drawn. Citadel's models set a baby's sizes
+         * just for their own draw and put them back after it, so those go back as soon as the part has been drawn instead
+         * (else the model's own putting back is undone).
+         */
+        boolean sizesAtEnd();
+    }
+
+    static final PartIo VANILLA = new PartIo() {
+        @Override
+        public void get(Object o, float[] f, int i) {
+            ModelPart p = (ModelPart) o;
+            f[i] = p.x;
+            f[i + 1] = p.y;
+            f[i + 2] = p.z;
+            f[i + 3] = p.xRot;
+            f[i + 4] = p.yRot;
+            f[i + 5] = p.zRot;
+            f[i + 6] = p.xScale;
+            f[i + 7] = p.yScale;
+            f[i + 8] = p.zScale;
+        }
+
+        @Override
+        public void set(Object o, float[] f, int i, boolean scale) {
+            ModelPart p = (ModelPart) o;
+            p.x = f[i];
+            p.y = f[i + 1];
+            p.z = f[i + 2];
+            p.xRot = f[i + 3];
+            p.yRot = f[i + 4];
+            p.zRot = f[i + 5];
+            if (!scale) return;
+            p.xScale = f[i + 6];
+            p.yScale = f[i + 7];
+            p.zScale = f[i + 8];
+        }
+
+        @Override
+        public boolean visible(Object o) { return ((ModelPart) o).visible; }
+
+        @Override
+        public boolean drawn(Object o) { return !((ModelPart) o).skipDraw; }
+
+        @Override
+        public boolean passes(Object o) { return true; }
+
+        @Override
+        public void rest(Object o, float[] f, int i) {
+            PartPose p = ((ModelPart) o).getInitialPose();
+            f[i] = p.x;
+            f[i + 1] = p.y;
+            f[i + 2] = p.z;
+            f[i + 3] = p.xRot;
+            f[i + 4] = p.yRot;
+            f[i + 5] = p.zRot;
+            f[i + 6] = 1.0F;
+            f[i + 7] = 1.0F;
+            f[i + 8] = 1.0F;
+        }
+
+        @Override
+        public boolean sizesAtEnd() { return true; }
+    };
 
     static Xform[] frames(int n) {
         Xform[] x = new Xform[n];

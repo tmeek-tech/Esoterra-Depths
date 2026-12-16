@@ -59,6 +59,7 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Ragdoll deaths for every mob (0.32.x, Taran's "Can you add ragdoll physics for when you kill a monster?", and then
@@ -121,6 +122,10 @@ public final class Ragdolls {
         boolean hitKnown, hitAtKnown;
         /** Arrows and the like that have already struck it. */
         final IntSet struckBy = new IntOpenHashSet();
+        /** One of this mod's own creatures (its body is made from its pose, not its model's parts). */
+        boolean own;
+        /** The tick it was first drawn as a body still to be made (-1: not yet). */
+        long firstDrawn = -1;
 
         Corpse(LivingEntity e, long born) {
             this(e, e.getId(), born);
@@ -177,6 +182,9 @@ public final class Ragdolls {
             if (id.getNamespace().equals(ExplorationRemix.MOD_ID)) return RagSpec.limp(id.getPath()) != null;
             // the dragon and the wither die their own ways; a shulker is a box on a wall
             if (t == EntityType.ENDER_DRAGON || t == EntityType.WITHER || t == EntityType.SHULKER) return false;
+            // 0.39.0: Alex's Mobs' creatures made of a string of mobs (a centipede, an anaconda, a bone serpent, a void worm,
+            // a murmur and its head) die as one, their segments tipping over with their head; and a guster is a whirlwind
+            if (id.getNamespace().equals(ALEXS_MOBS) && ALEXS_OWN_DEATHS.contains(id.getPath())) return false;
             return e instanceof Mob;
         });
         // a slime or a magma cube bigger than the smallest splits into smaller ones as it dies
@@ -186,6 +194,29 @@ public final class Ragdolls {
     private static boolean vanilla(EntityType<?> t) {
         ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(t);
         return id != null && id.getNamespace().equals("minecraft");
+    }
+
+    static final String ALEXS_MOBS = "alexsmobs";
+    /** Alex's Mobs' creatures left to die their own way (0.39.0). */
+    static final Set<String> ALEXS_OWN_DEATHS = Set.of("centipede_head", "centipede_body", "centipede_tail", "anaconda", "anaconda_part",
+            "bone_serpent", "bone_serpent_part", "void_worm", "void_worm_part", "murmur", "murmur_head", "guster");
+
+    private static final Map<EntityType<?>, Boolean> ALEXS = new IdentityHashMap<>();
+
+    /** Whether another mod's mob may be taken apart from its model, though no vanilla model draws it: Alex's Mobs' (0.39.0). */
+    private static boolean takenApart(EntityType<?> t, ModelTree tree) {
+        if (tree.kind != ModelTree.Kind.CITADEL) return false;
+        return ALEXS.computeIfAbsent(t, x -> {
+            ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(x);
+            return id != null && id.getNamespace().equals(ALEXS_MOBS);
+        });
+    }
+
+    /** The parts of a mob's Citadel model, if it is one this takes apart (Alex's Mobs'), else null. */
+    @Nullable
+    private static ModelTree citadelTree(EntityModel<?> main, LivingEntity e) {
+        ModelTree t = ModelTree.of(main);
+        return t != null && takenApart(e.getType(), t) ? t : null;
     }
 
     /** Whether this mob is a body this keeps (dead and falling, or lying, or gone and waiting for its removal). */
@@ -214,6 +245,8 @@ public final class Ragdolls {
         }
         Corpse k = new Corpse(e, ticks);
         k.onFire = e.isOnFire();
+        ResourceLocation type = ForgeRegistries.ENTITY_TYPES.getKey(e.getType());
+        k.own = type != null && type.getNamespace().equals(ExplorationRemix.MOD_ID);
         Minecraft mc = Minecraft.getInstance();
         if (lastHitId == e.getId() && ticks - lastHitTick <= 6) {
             k.hitDir.set(lastHitDir);
@@ -263,9 +296,10 @@ public final class Ragdolls {
         return (k != null && !k.failed) || PlayerBodies.hides(e);
     }
 
-    /** The death tilt vanilla draws (this keeps the body as it fell instead). */
+    /** The death tilt vanilla draws (this keeps the body as it fell instead; one that cannot be made tips over as vanilla's do). */
     public static int deathTime(LivingEntity e) {
-        return corpse(e) != null ? 0 : e.deathTime;
+        Corpse k = corpse(e);
+        return k != null && !k.failed ? 0 : e.deathTime;
     }
 
     /** The game is removing a mob: a body this keeps stays (in this game) until its puff. */
@@ -422,29 +456,28 @@ public final class Ragdolls {
         final Matrix4d headInv = new Matrix4d();
         double lx, ly, lz;
         int mark;
+        /** Its model's parts if Citadel draws it (Alex's Mobs): its draw is its top part's (null: a vanilla model's). */
+        @Nullable ModelTree citadel;
+        /** The top part being drawn now, and where the saved parts stood when it began. */
+        @Nullable Object drawing;
+        int drawMark;
     }
 
     private static final Ctx EMPTY = new Ctx();
     private static final ArrayDeque<Ctx> STACK = new ArrayDeque<>();
     private static final List<Ctx> POOL = new ArrayList<>();
-    /** Parts posed for a body, and their fields before (9 each), put back once it is drawn. */
-    private static final List<ModelPart> SAVED = new ArrayList<>();
+    /** Parts posed for a body (and how each is set), and their fields before (9 each), put back once it is drawn. */
+    private static final List<Object> SAVED = new ArrayList<>();
+    private static final List<ModelTree.PartIo> SAVED_IO = new ArrayList<>();
     private static float[] savedFields = new float[64 * ModelTree.FIELDS];
 
-    private static final RagRig.Saver SAVER = p -> {
+    private static final RagRig.Saver SAVER = (t, n) -> {
         int i = SAVED.size();
         if ((i + 1) * ModelTree.FIELDS > savedFields.length) savedFields = java.util.Arrays.copyOf(savedFields, savedFields.length * 2);
-        int o = i * ModelTree.FIELDS;
-        savedFields[o] = p.x;
-        savedFields[o + 1] = p.y;
-        savedFields[o + 2] = p.z;
-        savedFields[o + 3] = p.xRot;
-        savedFields[o + 4] = p.yRot;
-        savedFields[o + 5] = p.zRot;
-        savedFields[o + 6] = p.xScale;
-        savedFields[o + 7] = p.yScale;
-        savedFields[o + 8] = p.zScale;
+        Object p = t.node[n];
+        t.io.get(p, savedFields, i * ModelTree.FIELDS);
         SAVED.add(p);
+        SAVED_IO.add(t.io);
     };
 
     /** A living mob's draw begins ({@code poseStack} where the game has placed it, before its renderer turns it). */
@@ -455,6 +488,13 @@ public final class Ragdolls {
             STACK.push(EMPTY);
             return;
         }
+        boolean citadel = CitadelModels.is(main);
+        if (k != null && k.rig == null && !k.failed && !k.kept) {
+            if (k.firstDrawn < 0) k.firstDrawn = ticks;
+            // a model this cannot take apart (another mod's that is not vanilla's, or a Citadel one not Alex's Mobs'): it
+            // tips over as vanilla's do from the first frame, not stiffly after a wait (0.39.0)
+            if (!k.own && (citadel ? citadelTree(main, e) == null : ModelTree.of(main) == null)) k.failed = true;
+        }
         if (k != null && k.failed) {
             STACK.push(EMPTY);
             return;
@@ -464,6 +504,8 @@ public final class Ragdolls {
         c.main = main;
         c.pt = pt;
         c.corpse = k;
+        c.citadel = citadel ? citadelTree(main, e) : null;
+        c.drawing = null;
         c.headInv.set(poseStack.last().pose()).invertAffine();
         c.lx = Mth.lerp(pt, e.xOld, e.getX());
         c.ly = Mth.lerp(pt, e.yOld, e.getY());
@@ -478,22 +520,45 @@ public final class Ragdolls {
         Ctx c = STACK.pop();
         if (c == EMPTY) return;
         for (int i = SAVED.size() - 1; i >= c.mark; i--) {
-            ModelPart p = SAVED.remove(i);
-            int o = i * ModelTree.FIELDS;
-            p.x = savedFields[o];
-            p.y = savedFields[o + 1];
-            p.z = savedFields[o + 2];
-            p.xRot = savedFields[o + 3];
-            p.yRot = savedFields[o + 4];
-            p.zRot = savedFields[o + 5];
-            p.xScale = savedFields[o + 6];
-            p.yScale = savedFields[o + 7];
-            p.zScale = savedFields[o + 8];
+            Object p = SAVED.remove(i);
+            ModelTree.PartIo io = SAVED_IO.remove(i);
+            io.set(p, savedFields, i * ModelTree.FIELDS, io.sizesAtEnd());
         }
         c.e = null;
         c.main = null;
         c.corpse = null;
+        c.citadel = null;
+        c.drawing = null;
         POOL.add(c);
+    }
+
+    /**
+     * A part of a model Citadel draws is about to be drawn (0.39.0: Alex's Mobs' creatures, CitadelPartMixin): one of
+     * the drawn mob's own model's top parts begins that model's draw, {@code poseStack} its frame (a baby's sizes are
+     * already in it, set by the model's own draw).
+     */
+    public static void citadelPart(Object part, PoseStack poseStack) {
+        if (STACK.isEmpty()) return;
+        Ctx c = STACK.peek();
+        if (c == EMPTY || c.citadel == null || c.drawing != null || !c.citadel.isTop(part)) return;
+        c.drawing = part;
+        c.drawMark = SAVED.size();
+        model(c.main, poseStack);
+    }
+
+    /**
+     * That part has been drawn: the sizes the body set go back at once (the model puts back its own sizes, a baby's head,
+     * right after its draw); its place and turn stay as posed for the layers that follow its parts (a held item), and
+     * go back once the mob is drawn.
+     */
+    public static void citadelPartDone(Object part) {
+        if (STACK.isEmpty()) return;
+        Ctx c = STACK.peek();
+        if (c == EMPTY || c.drawing != part) return;
+        c.drawing = null;
+        for (int i = SAVED.size() - 1; i >= c.drawMark; i--) {
+            if (SAVED_IO.get(i) instanceof CitadelModels.Io io) io.setSizes(SAVED.get(i), savedFields, i * ModelTree.FIELDS);
+        }
     }
 
     /** A model is about to be drawn ({@code poseStack} its draw frame): kept as a pose, or posed as a body. */
@@ -532,8 +597,7 @@ public final class Ragdolls {
         if (k == null || k.rig == null || k.failed) return;
         ModelTree t = ModelTree.of(m);
         Integer i = t == null ? null : t.find(path);
-        if (i == null || t.parent[i] >= 0) return;
-        ModelPart p = t.parts[i];
+        if (i == null || t.parent[i] >= 0 || !(t.node[i] instanceof ModelPart p)) return;
         PartPose rest = p.getInitialPose();
         p.translateAndRotate(ps);
         ps.mulPose(new Quaternionf().rotationZYX(rest.zRot, rest.yRot, rest.xRot).conjugate());
@@ -597,8 +661,9 @@ public final class Ragdolls {
         ModelTree t = ModelTree.of(c.main);
         RagSpec spec = t == null ? null : RagSpec.of(c.main, k.entity);
         // a model this does not know, or one drawn young in a way its parts cannot follow (a young llama is squashed);
-        // and another mod's mob is taken apart only if it is drawn by one of vanilla's models
-        if (t == null || spec == null || !t.follows(c.main.young) || (spec.auto && !vanilla(k.entity.getType()))) {
+        // and another mod's mob is taken apart only if it is drawn by one of vanilla's models, or is Alex's Mobs' (0.39.0)
+        if (t == null || spec == null || !t.follows(c.main.young)
+                || (spec.auto && !vanilla(k.entity.getType()) && !takenApart(k.entity.getType(), t))) {
             k.failed = true;
             return;
         }
@@ -860,6 +925,9 @@ public final class Ragdolls {
             }
             if (k.rig == null) {
                 if (k.tossIn > 0) k.tossIn--;
+                // drawn twice over and still not made: its model is not one this can take apart, so vanilla's tilt plays
+                // from now rather than once the wait is over (0.39.0)
+                if (!k.kept && !k.failed && k.firstDrawn >= 0 && ticks - k.firstDrawn >= 2) k.failed = true;
                 if (k.failed || k.age > BUILD_WAIT) done.add(k);
                 continue;
             }

@@ -14,6 +14,7 @@ players' words, is the [README](../README.md). Esoterra: Depths was called Explo
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
 | Distant Horizons (mod id `distanthorizons`) | optional, client only, 3.3.0 or later (its API 7.1.0): (0.38.9) draws the deep layers far away as they are, under the cave fog (see **Distant Horizons** under the world below). Older versions are left to draw as they do |
+| Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures |
 | Esoterra: Core (mod id `esoterra_core`) | optional, and made to be played with it: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created, and the layers generate only in
@@ -533,6 +534,16 @@ limp on one leg, a lurch bent over its feet, a foot that drags or a steady walk,
 unevenly; skeletons stalk. The Nether's and the End's mobs and this mod's own creatures are untouched. The kinds, the damage and health, the wind-ups' length, the glint and how many
 strike at once are in `esoterra_depths-world.toml` (`[foes]`, read while the server runs; `enabled = false` brings
 vanilla's fights back; `archers` sets how many shoot at once, 0 for all at will), and the poses can be turned off in `esoterra_depths-client.toml` (`foePoses`).
+
+**Ragdolls** (0.32.x). Every mob falls as a ragdoll when it dies, thrown by the blow that killed it, its body taken apart
+from its model's parts as it was drawn the moment it died; a skeleton falls apart into its bones, and a dead fish floats
+up belly first. Another mod's mob is taken apart only if one of vanilla's models draws it, or (0.39.0) if it is Alex's
+Mobs': its creatures are drawn by Citadel's models, read part by part as Citadel draws them (a baby's big head included),
+and its sea creatures float up belly first as fish do. Its creatures made of a string of segments (the centipede, the
+anaconda, the bone serpent, the void worm, the murmur and its head) and the guster die their own way, the segments
+tipping over with their head. A mob whose body cannot be made from its model (another mod's, drawn its own way) tips
+over as vanilla's do from its first frame (0.39.0; before, it stood stiff a moment and then fell). Things a layer draws
+with a model of its own (an elephant's harness and chest, a sombrero) stay where the living mob would have them.
 
 ## Players
 

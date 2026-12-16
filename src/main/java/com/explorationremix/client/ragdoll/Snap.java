@@ -9,6 +9,8 @@ final class Snap {
     ModelTree tree;
     float[] f = new float[0];
     boolean[] vis = new boolean[0], draw = new boolean[0];
+    /** Whether each part's children were drawn at its size (vanilla's always are; Citadel's only when told). */
+    boolean[] passes = new boolean[0];
     /** The model's draw frame, from where the mob was drawn (blocks, the world's axes). */
     final Xform frame = new Xform();
     boolean young;
@@ -23,9 +25,10 @@ final class Snap {
             f = new float[n * ModelTree.FIELDS];
             vis = new boolean[n];
             draw = new boolean[n];
+            passes = new boolean[n];
         }
         tree = t;
-        t.read(f, vis, draw);
+        t.read(f, vis, draw, passes);
         this.frame.set(frame);
         this.young = young;
         this.x = x;

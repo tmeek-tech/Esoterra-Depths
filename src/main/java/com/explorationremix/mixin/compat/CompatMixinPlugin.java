@@ -27,6 +27,9 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".DhColumnsMixin")) {
             return installed("distanthorizons");
         }
+        if (mixinClassName.endsWith(".CitadelPartMixin")) {
+            return installed("citadel");
+        }
         return true;
     }
 

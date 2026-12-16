@@ -48,6 +48,8 @@ import net.minecraft.client.model.VillagerModel;
 import net.minecraft.client.model.WardenModel;
 import net.minecraft.client.model.WolfModel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 
 import javax.annotation.Nullable;
@@ -246,7 +248,27 @@ final class RagSpec {
         if (m instanceof WardenModel<?>) return warden();
         if (m instanceof AgeableListModel<?> || m instanceof net.minecraft.client.model.HierarchicalModel<?>
                 || m instanceof net.minecraft.client.model.ListModel<?>) return generic();
+        if (CitadelModels.is(m)) return citadel(e);
         return null;
+    }
+
+    /**
+     * A mob drawn by Citadel's model (0.39.0: Alex's Mobs' creatures): taken apart from its model as any other this does
+     * not know, a creature of the water floating up belly first as a fish does.
+     */
+    static RagSpec citadel(LivingEntity e) {
+        RagSpec s = generic();
+        if (e instanceof WaterAnimal || e.getMobType() == MobType.WATER) {
+            s.bellyUp = true;
+            s.floats = true;
+        }
+        return s;
+    }
+
+    /** What a body made from its model ({@link #auto}) keeps of the kind it was asked for: how it dies. */
+    void carry(RagSpec from) {
+        bellyUp |= from.bellyUp;
+        floats |= from.floats;
     }
 
     /**
