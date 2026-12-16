@@ -17,7 +17,7 @@ final class RuinSave {
         tag.putInt("Flags", site.flags);
         tag.putInt("Look", site.look);
         tag.putIntArray("At", new int[]{site.x0, site.z0, site.w, site.d, site.base, site.groundMin, site.groundMax});
-        if (site.kind == SurfaceRuins.Kind.PATH) tag.putIntArray("Path", new int[]{site.ax, site.az, site.bx, site.bz, site.width});
+        if (site.kind.way()) tag.putIntArray("Path", new int[]{site.ax, site.az, site.bx, site.bz, site.width});
     }
 
     static SurfaceRuins.Site read(CompoundTag tag) {

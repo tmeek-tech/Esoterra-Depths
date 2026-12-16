@@ -49,11 +49,12 @@ import java.util.UUID;
  * and only where its kind lives.
  *
  * <p>Once a second it looks round each player (staggered) at three kinds of place: the ground on a ring
- * {@link MobGroupRules#NEAR} to {@link MobGroupRules#SURFACE_FAR} blocks round the player, a cave floor round it, and the
- * surface water round it. Whatever home the place is (or none), a group of that home's kind comes out there when the
- * home has fewer than its groups round the player and the roll says so: the leader on the spot, the rest round it, each
- * by vanilla's own checks for a natural spawn (dark enough, something to stand on, room, not near a player or the
- * world's spawn). A lone enderman now and then, where the biome has endermen at all.
+ * {@link MobGroupRules#NEAR} to {@link MobGroupRules#SURFACE_FAR} blocks round the player (a dark oak forest's), a cave
+ * floor round it (a green cave's), and, at night, a spot of a ruin site round it ({@link RuinSites}, 0.39.1: the
+ * undead's only home), on its ground or in its water. Whatever home the place is (or none), a group of that home's kind
+ * comes out there when the home has fewer than its groups round the player and the roll says so: the leader on the
+ * spot, the rest round it, each by vanilla's own checks for a natural spawn (dark enough, something to stand on, room,
+ * not near a player or the world's spawn). A lone enderman now and then, where the biome has endermen at all.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID)
 public final class MobGroupSpawner {
@@ -71,10 +72,14 @@ public final class MobGroupSpawner {
     static final int COMMAND_TRIES = 300;
 
     /** The kinds of place looked at each time. */
-    enum Look { GROUND, CAVE, WATER }
+    enum Look { GROUND, CAVE, RUINS }
 
-    /** A place a group may come out, and its home. */
-    record Anchor(BlockPos pos, Home home) {}
+    /** A place a group may come out, its home, and the kind of group it takes where the place decides it (a ruin site's). */
+    record Anchor(BlockPos pos, Home home, @Nullable Kind kind) {
+        Anchor(BlockPos pos, Home home) { this(pos, home, null); }
+
+        Kind kindOr(Kind other) { return kind != null ? kind : other; }
+    }
 
     /** Why a spot did not take a mob. */
     enum Miss {
@@ -133,8 +138,6 @@ public final class MobGroupSpawner {
 
     static double endermanChance() { return ERConfig.INSTANCE.mobEndermanChance.get(); }
 
-    static double woodsCanopy() { return ERConfig.INSTANCE.mobWoodsCanopy.get(); }
-
     /** Whether monsters may come out at all: not peaceful, mob spawning on, and the server spawning monsters. */
     static boolean spawningOn(ServerLevel level) {
         return level.getDifficulty() != Difficulty.PEACEFUL && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
@@ -169,12 +172,13 @@ public final class MobGroupSpawner {
             if (counts == null) counts = MobGroups.groupsRound(level, p.position());
             if (!MobGroupRules.wantGroup(counts[a.home.ordinal()], kept, most, roll)) continue;
             wanted++;
-            Kind kind = MobGroupRules.kindFor(a.home, r.nextDouble());
+            Kind kind = a.kindOr(MobGroupRules.kindFor(a.home, r.nextDouble()));
             Mob leader = spawnGroup(level, a.pos, kind, p);
-            // a spot too light or too cramped: other places of the same home round the player
+            // a spot too light or too cramped: other places of the same home round the player (a ruin site's each
+            // with the kind its own spot takes)
             for (int t = 1; leader == null && t < MobGroupRules.GROUP_TRIES; t++) {
                 Anchor b = anchor(level, p, look);
-                if (b != null && b.home == a.home) leader = spawnGroup(level, b.pos, kind, p);
+                if (b != null && b.home == a.home) leader = spawnGroup(level, b.pos, b.kindOr(kind), p);
             }
             if (leader != null) counts[a.home.ordinal()]++;
         }
@@ -187,7 +191,7 @@ public final class MobGroupSpawner {
         return switch (look) {
             case GROUND -> groundAnchor(level, p);
             case CAVE -> caveAnchor(level, p);
-            case WATER -> waterAnchor(level, p);
+            case RUINS -> ruinAnchor(level, p, false);
         };
     }
 
@@ -195,7 +199,7 @@ public final class MobGroupSpawner {
     private static Anchor groundAnchor(ServerLevel level, ServerPlayer p) {
         BlockPos ground = groundOnRing(level, p);
         if (ground == null) return null;
-        Home h = MobHomes.surfaceHome(level, ground, woodsCanopy());
+        Home h = MobHomes.surfaceHome(level, ground);
         return h == null ? null : new Anchor(ground, h);
     }
 
@@ -206,8 +210,8 @@ public final class MobGroupSpawner {
         double a = r.nextDouble() * Math.PI * 2.0;
         double d = MobGroupRules.NEAR + r.nextDouble() * (MobGroupRules.SURFACE_FAR - MobGroupRules.NEAR);
         int x = Mth.floor(p.getX() + Math.cos(a) * d), z = Mth.floor(p.getZ() + Math.sin(a) * d);
-        // the canopy is looked at this far round, and the members come out within the spread
-        int m = Math.max(MobHomes.CANOPY_STEP * (MobHomes.CANOPY_SIDE / 2), MobGroupRules.SPREAD);
+        // the members come out within the spread
+        int m = MobGroupRules.SPREAD;
         if (!level.hasChunksAt(x - m, z - m, x + m, z + m)) return null;
         return surfaceGround(level, x, z);
     }
@@ -277,21 +281,29 @@ public final class MobGroupSpawner {
         return null;
     }
 
+    /**
+     * A spot of a ruin site round {@code p} (0.39.1), at night only unless {@code anyTime} (the commands): in its water
+     * where the water is two or more deep and open to the sky (drowned), else on its ground; with the kind of group the
+     * spot takes ({@link MobHomes#ruinKind}). Null where no site is in reach, by day, on a puddle or in a trunk.
+     */
     @Nullable
-    private static Anchor waterAnchor(ServerLevel level, ServerPlayer p) {
-        RandomSource r = level.random;
-        double a = r.nextDouble() * Math.PI * 2.0;
-        double d = MobGroupRules.NEAR + r.nextDouble() * (MobGroupRules.SURFACE_FAR - MobGroupRules.NEAR);
-        int x = Mth.floor(p.getX() + Math.cos(a) * d), z = Mth.floor(p.getZ() + Math.sin(a) * d), s = MobGroupRules.SPREAD;
+    static Anchor ruinAnchor(ServerLevel level, ServerPlayer p, boolean anyTime) {
+        if (!anyTime && !MobGroupRules.ruinsOpen(level.isNight())) return null;
+        RuinSites.Spot spot = RuinSites.spot(level, p, level.random);
+        if (spot == null) return null;
+        int x = spot.x(), z = spot.z(), s = MobGroupRules.SPREAD;
         if (!level.hasChunksAt(x - s, z - s, x + s, z + s)) return null;
         BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
-        if (!level.getFluidState(top).is(FluidTags.WATER) || !level.canSeeSky(top.above())) return null;
         int depth = 0;
-        while (depth < WATER_SCAN && level.getFluidState(top.below(depth)).is(FluidTags.WATER)) depth++;
-        Home h = MobHomes.waterHome(level, top, depth);
-        if (h == null) return null;
-        // somewhere down the water with water under it
-        return new Anchor(top.below(r.nextInt(Math.max(1, depth - 1))), h);
+        if (level.getFluidState(top).is(FluidTags.WATER) && level.canSeeSky(top.above()))
+            while (depth < WATER_SCAN && level.getFluidState(top.below(depth)).is(FluidTags.WATER)) depth++;
+        BlockPos at;
+        if (depth >= 2) at = top.below(level.random.nextInt(Math.max(1, depth - 1)));   // somewhere down the water, water under it
+        else if (depth == 1) return null;
+        else if ((at = surfaceGround(level, x, z)) == null) return null;
+        if (!spot.area().holds(at.getX(), at.getY(), at.getZ())) return null;
+        Kind kind = MobHomes.ruinKind(level, at, depth, level.random.nextDouble());
+        return new Anchor(at, Home.RUINS, kind);
     }
 
     private static boolean open(ServerLevel level, BlockPos q) {
@@ -516,7 +528,7 @@ public final class MobGroupSpawner {
     static Look lookFor(Home home) {
         return switch (home) {
             case GREEN_CAVES -> Look.CAVE;
-            case WATER -> Look.WATER;
+            case RUINS -> Look.RUINS;
             default -> Look.GROUND;
         };
     }
@@ -524,15 +536,18 @@ public final class MobGroupSpawner {
     /** What the spots of the last {@link #spawnFor} missed by. */
     static final long[] LAST_MISSES = new long[Miss.values().length];
 
-    /** A group of {@code kind} near {@code p}, at the first place of its home that takes it, whatever the counts; the leader or null. */
+    /**
+     * A group of {@code kind} near {@code p}, at the first place of its home that takes it, whatever the counts and (at
+     * a ruin site) the hour, on its ground or for drowned in its water; the leader or null.
+     */
     @Nullable
     static Mob spawnFor(ServerLevel level, ServerPlayer p, Kind kind) {
         Look look = lookFor(kind.home);
         long[] before = MISSES.clone();
         try {
             for (int t = 0; t < COMMAND_TRIES; t++) {
-                Anchor a = anchor(level, p, look);
-                if (a == null || a.home != kind.home) continue;
+                Anchor a = look == Look.RUINS ? ruinAnchor(level, p, true) : anchor(level, p, look);
+                if (a == null || a.home != kind.home || (a.kind == Kind.DROWNED) != (kind == Kind.DROWNED)) continue;
                 Mob leader = spawnGroup(level, a.pos, kind, p);
                 if (leader != null) return leader;
             }

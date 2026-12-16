@@ -1387,11 +1387,10 @@ NO_RAVINES = ["#minecraft:has_structure/" + s for s in (
     "village_plains", "village_desert", "village_savanna", "village_snowy", "village_taiga", "pillager_outpost", "woodland_mansion",
     "jungle_temple", "igloo", "trail_ruins", "swamp_hut")] + [
     {"id": "#forge:is_swamp", "required": False}, "#minecraft:is_river", "#minecraft:is_ocean", "#minecraft:is_beach"]
-# Where each kind of vanilla monster group lives (MobHomes, 0.18.0): woods and savannas (zombies and skeletons), dark
-# oak forests (spider packs and witch covens) and the green Upper Caves (creepers and slimes).
+# Where each kind of vanilla monster group lives (MobHomes, 0.18.0): dark oak forests (spider packs and witch covens)
+# and the green Upper Caves (creepers and slimes). The woods' zombies and skeletons went in 0.39.1: the undead live
+# only in ruin sites, found by their structures (creature.groups.RuinSites).
 MOB_HOMES = {
-    "woods": ["#minecraft:is_forest", "#minecraft:is_taiga", "#minecraft:is_jungle", "#minecraft:is_savanna", "minecraft:swamp",
-              "minecraft:mangrove_swamp", "minecraft:cherry_grove", "minecraft:wooded_badlands", "minecraft:windswept_forest"],
     "dark_oak": ["minecraft:dark_forest"],
     "green_caves": ["minecraft:lush_caves", f"{MOD}:rootvaults", f"{MOD}:frozen_rootvaults", f"{MOD}:silver_fern_rift",
                     f"{MOD}:frost_fern_grotto"],

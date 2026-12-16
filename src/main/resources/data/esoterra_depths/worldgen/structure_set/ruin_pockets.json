@@ -6,9 +6,9 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
-    "spacing": 48,
-    "separation": 20,
+    "type": "esoterra_depths:ruin_towns",
+    "spacing": 64,
+    "separation": 16,
     "salt": 1783920451,
     "exclusion_zone": {
       "other_set": "minecraft:villages",

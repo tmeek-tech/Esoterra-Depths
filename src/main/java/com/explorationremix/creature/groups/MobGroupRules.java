@@ -13,28 +13,37 @@ package com.explorationremix.creature.groups;
  * together and fight together.
  *
  * <p>Zombies and skeletons came out together, a skeleton leading, until Taran asked for them apart on 1 Dec 2026 ("Keep
- * zombies and skeletons in separate groups"): a woods group is now all zombies or all skeletons, about half each, in all
- * the woods (card answer), and the two kinds share the woods' two or three groups round a player.
+ * zombies and skeletons in separate groups"): a group is all zombies or all skeletons, about half each.
+ *
+ * <p>Since 0.39.1 the undead live only in ruin sites, at night (Taran, 16 Dec 2026: "have zombies, skeletons, strays,
+ * drowned, and husks spawn only there at night? Consider vanilla ruin structures as part of them, except for
+ * strongholds and abandoned mineshafts"): the towns of the surface ruins and now and then their roads, trail and ocean
+ * ruins, ruined portals, desert and jungle temples ({@link RuinSites}); not the pack's ruined villages (Taran: "I
+ * actually think village ruins shouldn't be considered part of ruin sites"). The kind goes by the spot (the kinds
+ * card's first option): drowned in water, husks or skeletons in deserts, strays or zombies on snowy land, zombies or
+ * skeletons elsewhere. They share one home's two groups round a player, a third now and then, and once out they roam
+ * where they like, as the woods' groups did (the leash card's second option). The woods, deserts, snowy land and the
+ * water away from the ruins hold none.
  */
 public final class MobGroupRules {
     private MobGroupRules() {}
 
-    /** Where a group lives. */
-    public enum Home { WOODS, DARK_OAK, GREEN_CAVES, DESERT, SNOW, WATER }
+    /** Where a group lives: ruin sites at night (the undead), dark oak forests, the green Upper Caves. */
+    public enum Home { RUINS, DARK_OAK, GREEN_CAVES }
 
     /** What a group is made of, and the home it lives in. */
     public enum Kind {
         /** Zombies, now and then a zombie villager among them, as the biome's own list weighs them. */
-        ZOMBIES(Home.WOODS),
+        ZOMBIES(Home.RUINS),
         /** Skeletons (each heads for shade by day, as vanilla's do). */
-        SKELETONS(Home.WOODS),
+        SKELETONS(Home.RUINS),
         SPIDERS(Home.DARK_OAK),
         WITCHES(Home.DARK_OAK),
         CREEPERS(Home.GREEN_CAVES),
         SLIMES(Home.GREEN_CAVES),
-        HUSKS(Home.DESERT),
-        STRAYS(Home.SNOW),
-        DROWNED(Home.WATER);
+        HUSKS(Home.RUINS),
+        STRAYS(Home.RUINS),
+        DROWNED(Home.RUINS);
 
         public final Home home;
 
@@ -105,7 +114,7 @@ public final class MobGroupRules {
     public static final double WITCH_SHARE = 0.25;
     /** One green cave group in this many is slimes; the rest are creepers. */
     public static final double SLIME_SHARE = 0.5;
-    /** One woods group in this many is skeletons; the rest are zombies (Taran: "both in all the woods", about half each). */
+    /** One ruin group in this many is skeletons; the rest are zombies (Taran, 1 Dec 2026: about half each). */
     public static final double SKELETON_SHARE = 0.5;
     /** A cave spider's share of a dark oak pack is its share of the biome's spider spawns times this. */
     public static final double CAVE_SPIDER_DAMPING = 0.5;
@@ -118,22 +127,24 @@ public final class MobGroupRules {
     public static final double ALERT = 24.0;
     /** Members come out this many blocks round the first across, and this far up or down. */
     public static final int SPREAD = 4, SPREAD_UP = 2, SPREAD_DOWN = 3;
-    /** Trees must cover at least this share of the ground round a spot for it to count as the woods. */
-    public static final double WOODS_CANOPY = 0.08;
+
+    // ------------------------------------------------------------------------------------------------ the ruins (0.39.1)
+
+    /** A road between a site's towns is picked for a group this much less than as much town (the spawn area card: "now and then the roads"). */
+    public static final double ROAD_SHARE = 0.25;
+    /** In a desert, one ruin group in this many is husks, the rest skeletons; on snowy land, one in this many strays, the rest zombies. */
+    public static final double HUSK_SHARE = 0.6, STRAY_SHARE = 0.5;
+    /** Ruin groups come out on a ring from {@link #NEAR} to this far round a player. */
+    public static final double RUINS_FAR = 96.0;
 
     // ------------------------------------------------------------------------------------------------ rules
 
     /**
      * The home of a spot on the surface (at the ground of its column, out from under any cave roof), or null when none
-     * of the groups lives there: dark oak forests first, then deserts, then the woods where trees cover enough of the
-     * ground round it ({@code canopy} of at least {@code canopyMin}), then snowy land with strays.
+     * of the groups lives there: only dark oak forests now (the ruins are found by their sites, not their land).
      */
-    public static Home surfaceHome(boolean darkOak, boolean husks, boolean woods, double canopy, double canopyMin, boolean strays) {
-        if (darkOak) return Home.DARK_OAK;
-        if (husks) return Home.DESERT;
-        if (woods && canopy >= canopyMin) return Home.WOODS;
-        if (strays) return Home.SNOW;
-        return null;
+    public static Home surfaceHome(boolean darkOak) {
+        return darkOak ? Home.DARK_OAK : null;
     }
 
     /** The home of a spot in a cave, or null. */
@@ -141,9 +152,21 @@ public final class MobGroupRules {
         return greenCave ? Home.GREEN_CAVES : null;
     }
 
-    /** The home of a spot in surface water (a river or the sea, open to the sky), or null. */
-    public static Home waterHome(boolean drowned, int depth) {
-        return drowned && depth >= 2 ? Home.WATER : null;
+    /** Whether a ruin site takes a group now: only at night, which a thunderstorm's dark makes of the day too (the day card's first option). */
+    public static boolean ruinsOpen(boolean night) {
+        return night;
+    }
+
+    /**
+     * The kind of group a spot of a ruin site gets ({@code roll} uniform in [0, 1)): drowned in water two or more deep;
+     * on land husks or skeletons where the biome has husks, strays or zombies where it has strays, else zombies or
+     * skeletons.
+     */
+    public static Kind ruinKind(int waterDepth, boolean husks, boolean strays, double roll) {
+        if (waterDepth >= 2) return Kind.DROWNED;
+        if (husks) return roll < HUSK_SHARE ? Kind.HUSKS : Kind.SKELETONS;
+        if (strays) return roll < STRAY_SHARE ? Kind.STRAYS : Kind.ZOMBIES;
+        return roll < SKELETON_SHARE ? Kind.SKELETONS : Kind.ZOMBIES;
     }
 
     /** Whether a home with {@code nearby} groups round a player gets a new one now ({@code roll} uniform in [0, 1)). */
@@ -157,15 +180,12 @@ public final class MobGroupRules {
         return nearby < ENDERMEN_MOST && roll < chance;
     }
 
-    /** Which kind of group a home gets ({@code roll} uniform in [0, 1)). */
+    /** Which kind of group a home gets ({@code roll} uniform in [0, 1)); a ruin site's goes by its spot, see {@link #ruinKind}. */
     public static Kind kindFor(Home home, double roll) {
         return switch (home) {
-            case WOODS -> roll < SKELETON_SHARE ? Kind.SKELETONS : Kind.ZOMBIES;
+            case RUINS -> roll < SKELETON_SHARE ? Kind.SKELETONS : Kind.ZOMBIES;
             case DARK_OAK -> roll < WITCH_SHARE ? Kind.WITCHES : Kind.SPIDERS;
             case GREEN_CAVES -> roll < SLIME_SHARE ? Kind.SLIMES : Kind.CREEPERS;
-            case DESERT -> Kind.HUSKS;
-            case SNOW -> Kind.STRAYS;
-            case WATER -> Kind.DROWNED;
         };
     }
 
@@ -236,11 +256,6 @@ public final class MobGroupRules {
      */
     public static boolean heldByLeader(boolean isLeader, double fromLeader, boolean leaderMayDespawn) {
         return !isLeader && leaderMayDespawn && fromLeader <= KEEP;
-    }
-
-    /** The share of sampled columns with leaves over the ground. */
-    public static double canopy(int covered, int sampled) {
-        return sampled <= 0 ? 0.0 : (double) covered / sampled;
     }
 
     /**

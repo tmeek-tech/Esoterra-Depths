@@ -30,8 +30,9 @@ import java.util.Locale;
  * <ul>
  *     <li>{@code /depths groups list [radius]}: the groups with a member within radius (96) of you, each with its leader
  *     and how far each member is from it</li>
- *     <li>{@code /depths groups here}: the home of the ground under you, of the cave you stand in and of the water you
- *     are in, the groups of each home round you, the endermen round you, and whether monsters may come out</li>
+ *     <li>{@code /depths groups here}: the home of the ground under you and of the cave you stand in, the ruin site you
+ *     are in (0.39.1) and the kinds a group there would be, the ruin sites loaded round you and whether it is night,
+ *     the groups of each home round you, the endermen round you, and whether monsters may come out</li>
  *     <li>{@code /depths groups spawn <kind>}: a group of that kind near you, at the first place of its home that takes
  *     it (dark enough, room, at least 24 blocks off), whatever the counts</li>
  *     <li>{@code /depths groups stats}: what the spawner has done since the server started (and, with Alex's Mobs, what
@@ -104,20 +105,33 @@ public final class MobGroupCommands {
         if (ground == null) say(c, "Ground here: none to stand on (water, a trunk, or no ground under the column's top at y " + top + ")");
         else {
             String groundBiome = level.getBiome(ground).unwrapKey().map(k -> k.location().toString()).orElse("?");
-            Home surface = MobHomes.surfaceHome(level, ground, MobGroupSpawner.woodsCanopy());
-            say(c, String.format(Locale.ROOT, "Ground here (y %d, %s): %s; trees cover %.0f%% round it (woods need %.0f%%)", ground.getY(), groundBiome,
-                    surface == null ? "no group's home" : surface.name().toLowerCase(Locale.ROOT), 100 * MobHomes.canopy(level, ground), 100 * MobGroupSpawner.woodsCanopy()));
+            Home surface = MobHomes.surfaceHome(level, ground);
+            say(c, String.format(Locale.ROOT, "Ground here (y %d, %s): %s", ground.getY(), groundBiome,
+                    surface == null ? "no group's home by its land" : surface.name().toLowerCase(Locale.ROOT)));
         }
         if (pos.getY() < top - 1 && !level.canSeeSky(pos)) {
             Home cave = MobHomes.caveHome(level, pos);
             say(c, "Cave here (" + biome + "): " + (cave == null ? "no group's home" : cave.name().toLowerCase(Locale.ROOT)));
         }
-        if (level.getFluidState(pos).is(FluidTags.WATER)) {
-            int depth = 0;
-            BlockPos waterTop = new BlockPos(pos.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) - 1, pos.getZ());
-            while (depth < MobGroupSpawner.WATER_SCAN && level.getFluidState(waterTop.below(depth)).is(FluidTags.WATER)) depth++;
-            Home water = MobHomes.waterHome(level, waterTop, depth);
-            say(c, "Water here (" + depth + " deep): " + (water == null ? "no group's home" : water.name().toLowerCase(Locale.ROOT)));
+        // the ruin sites (0.39.1): the undead's only home, at night
+        RuinSites.Area site = RuinSites.at(level, ground != null ? ground : pos);
+        int depth = 0;
+        BlockPos waterTop = new BlockPos(pos.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) - 1, pos.getZ());
+        while (depth < MobGroupSpawner.WATER_SCAN && level.getFluidState(waterTop.below(depth)).is(FluidTags.WATER)) depth++;
+        if (site == null) say(c, "Ruin site here: none");
+        else {
+            BlockPos at = ground != null ? ground : pos;
+            String one = MobHomes.ruinKind(level, at, depth, 0.0).id(), other = MobHomes.ruinKind(level, at, depth, 0.999).id();
+            say(c, "Ruin site here: " + site.sort().says + " (" + site.structure() + "); a group here would be "
+                    + (one.equals(other) ? one : one + " or " + other));
+        }
+        ServerPlayer player = c.getSource().getPlayer();
+        if (player != null) {
+            List<RuinSites.Area> areas = RuinSites.round(level, player);
+            java.util.Map<String, Integer> sorts = new java.util.TreeMap<>();
+            for (RuinSites.Area a : areas) sorts.merge(a.sort().says, 1, Integer::sum);
+            say(c, "Ruin site areas loaded round you: " + (areas.isEmpty() ? "none" : sorts.toString()) + "; "
+                    + (MobGroupRules.ruinsOpen(level.isNight()) ? "it is night, so they take groups" : "it is day, so they take none"));
         }
         int[] n = MobGroups.groupsRound(level, me);
         StringBuilder sb = new StringBuilder("Groups within " + (int) MobGroupRules.COUNT_RADIUS + " blocks:");
@@ -148,7 +162,8 @@ public final class MobGroupCommands {
         Mob leader = MobGroupSpawner.spawnFor(p.serverLevel(), p, kind);
         if (leader == null) {
             c.getSource().sendFailure(Component.literal("No place of " + kind.home.name().toLowerCase(Locale.ROOT) + " near you took a group of "
-                    + kind.id() + " (" + MobGroupSpawner.COMMAND_TRIES + " tries): it must be dark enough, with room, 24 to 128 blocks off. Spots missed: "
+                    + kind.id() + " (" + MobGroupSpawner.COMMAND_TRIES + " tries): it must be dark enough, with room, 24 to 128 blocks off"
+                    + (kind.home == Home.RUINS ? ", in a ruin site within 96 blocks (water for drowned)" : "") + ". Spots missed: "
                     + MobGroupSpawner.misses(MobGroupSpawner.LAST_MISSES)));
             return 0;
         }
