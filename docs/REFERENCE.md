@@ -13,7 +13,7 @@ players' words, is the [README](../README.md). Esoterra: Depths was called Explo
 | Java | 17 |
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
-| Distant Horizons (mod id `distanthorizons`) | optional, client only, 3.3.0 or later (its API 7.1.0): (0.38.9) draws the deep layers far away as they are, under the cave fog (see **Distant Horizons** under the world below). Older versions are left to draw as they do |
+| Distant Horizons (mod id `distanthorizons`) | optional, client only, 3.3.0 or later (its API 7.1.0): (0.38.9, working on 3.3.3 since 0.39.3) draws the deep layers far away as they are, caves open, under the cave fog (see **Distant Horizons** under the world below). Older versions are left to draw as they do |
 | Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures. (0.39.0) Its skreechers are kept few in the Deep Dark (see **Alex's Mobs' skreechers** under hostile mobs in groups) |
 | Esoterra: Core (mod id `esoterra_core`) | optional, and made to be played with it: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
 
@@ -366,6 +366,22 @@ creatures had the old mod id.
   `dhLayers` and `dhFog` (`[distantHorizons]` in `esoterra_depths-client.toml`) turn off each half. Its cave culling
   and its vanilla fog setting are set only through its API, never saved to its own settings, and handed back on the
   surface.
+
+  0.39.3 made it work on the Distant Horizons players have. On 3.3.3 the 0.38.9 build could not turn cave culling off
+  (its config entry's API setter takes two arguments there, one in 3.3.0, and the build called the old one), so every
+  far cave stayed filled and the far land showed as flat slabs through the near caves. Cave culling is now switched
+  through Distant Horizons' own API (`caveCullingEnabled()`, API 7.1 and later), with the config entry's setters of
+  3.3.0, 3.3.3 and 3.4 as a fallback. And with cave culling off a far column still has more points than slabs, so
+  Distant Horizons merged the smallest into their neighbours, the higher growing down over the lower: a lava pool on
+  the Wasteland's floor painted the Basalt Galleries' ceiling under it as a bright red wall, and a moss floor coloured
+  the cave walls under it. Now, while the camera is in a zone, each far column of it is fitted into the slabs before
+  Distant Horizons sees it (`client.dh.ColumnSimplifier`): each stretch of rock between two caves is one slab of its
+  main rock (the block that fills most of it, in any biome), a lake or lava pool on top keeps a slab of its own where
+  there is one to spare (then the floors of the biggest caves, then the ceilings), and only when there are more
+  caves than slabs are the smallest closed, so the big halls stay open. A column that fits is drawn as it is. While
+  deep its vertical quality is raised to `dhCaveDetail` (`[distantHorizons]`, `HIGH` by default: 12 to 16 slabs near, 8 far;
+  `VERY_HIGH`, `EXTREME`, or `YOURS` to keep Distant Horizons' own), never lowered from the player's own, and handed
+  back on the surface.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
@@ -790,6 +806,8 @@ python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' w
 
 The Distant Horizons API (`dh_api_version` in `gradle.properties`, 7.1.0) is compile only: the build takes
 `libs/DistantHorizonsApi-<version>.jar` when it is there and Modrinth's maven otherwise. Nothing of it goes in the jar.
+Since 0.39.3 the far-column mixin also compiles against Distant Horizons itself (`dh_version`, 3.3.0, the oldest the
+mod supports; `libs/DistantHorizons-<version>-fabric-forge.jar` or Modrinth's maven), compile only as well.
 
 `src/preview` holds an offline preview (`TerrainPreview`) that draws each deep layer's network, sections through its
 set pieces and the stack of layers without Minecraft. The generated folders are owned by

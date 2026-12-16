@@ -23,6 +23,8 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue dhLayers;
     /** With Distant Horizons: the cave fog reaches into its far land, and what the fog hides is not drawn (0.38.9). */
     public final ForgeConfigSpec.BooleanValue dhFog;
+    /** With Distant Horizons: how many slabs a far column gets while deep in a layer ({@code dhCaveDetail}, 0.39.3). */
+    public final ForgeConfigSpec.EnumValue<CaveDetail> dhCaveDetail;
     /**
      * The view shakes in the Basalt Galleries while the lava is about to rise and rising (client.LavaWarnings), in quakes
      * and tremors and when an eruption bursts nearby (0.9.0).
@@ -61,6 +63,21 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue plantRustle;
     /** How finely the busiest creatures are drawn far from the camera ({@code creatureDetail}, 0.38.2). */
     public final ForgeConfigSpec.EnumValue<CreatureDetail> creatureDetail;
+
+    /**
+     * Distant Horizons' vertical quality while the camera is deep in a layer (client.dh.DhLink, 0.39.3): each far column
+     * gets that many slabs (near the camera and far out) for the layer's caves. Never lower than the player's own.
+     */
+    public enum CaveDetail {
+        /** The player's own vertical quality (at Distant Horizons' default, MEDIUM: 6 slabs near, 4 far out). */
+        YOURS,
+        /** HIGH: 12 to 16 slabs near, 8 far out. */
+        HIGH,
+        /** VERY_HIGH: 12 to 32 near, 12 far out. */
+        VERY_HIGH,
+        /** EXTREME: 32 to 64 near, 16 far out. */
+        EXTREME
+    }
 
     /**
      * How finely the mod's busiest creatures are drawn far from the camera ({@code creatureDetail}, 0.38.2): from
@@ -136,6 +153,11 @@ public final class ERClientConfig {
         dhFog = b.comment("Carry the cave fog on into the far land, in the fog's colour, and leave undrawn the far land the fog hides",
                 "(all of it in thick fog). Needs caveFog on. Off, Distant Horizons keeps its own fog, which turns off the cave",
                 "fog everywhere while it is installed.").define("dhFog", true);
+        dhCaveDetail = b.comment("How many slabs each far column of the layer gets while you are deep in it (Distant Horizons' vertical",
+                "quality, set only there and never saved to its settings): more keeps more of a far cave's floors and ceilings",
+                "open, and costs some memory and drawing. YOURS: your own Distant Horizons setting (MEDIUM by default: 6 near,",
+                "4 far out). HIGH: 12 to 16 near, 8 far out. VERY_HIGH: 12 far out. EXTREME: 16 far out. Never lowers yours.")
+                .defineEnum("dhCaveDetail", CaveDetail.HIGH);
         b.pop();
         b.comment("How finely things are drawn. Lighter settings help a slower computer.").push("detail");
         creatureDetail = b.comment("How finely the busiest creatures are drawn far from you. FULL: every piece at every distance. BALANCED:",
