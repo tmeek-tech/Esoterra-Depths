@@ -95,6 +95,11 @@ public final class MossbackGroundsFeature extends Feature<NoneFeatureConfigurati
             (shunnedSeen[0] ? SHUNNED_ONLY : NO_FLOOR).incrementAndGet();
             return false;
         }
+        // Distant Horizons makes its far land's chunks in regions that can lack some of the eight round the chunk; a
+        // floor found in one of those is left (0.39.3: asking it for the difficulty there threw, and the throw lost the
+        // whole chunk's features from the far land; Distant Horizons keeps no creatures anyway)
+        if (!level.hasChunk(spot.getX() >> 4, spot.getZ() >> 4) || !level.hasChunk((spot.getX() + 1) >> 4, (spot.getZ() + 1) >> 4))
+            return false;
         MossbackEntity m = EREntities.MOSSBACK.get().create(level.getLevel());
         if (m == null) return false;
         RandomSource r = RandomSource.create(Hashing.mix(t.seed, SALT, g.x(), g.z()));

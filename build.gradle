@@ -77,6 +77,12 @@ dependencies {
     def dhApiJar = file("libs/DistantHorizonsApi-${dh_api_version}.jar")
     if (dhApiJar.exists()) compileOnly files(dhApiJar)
     else compileOnly "maven.modrinth:DistantHorizonsApi:${dh_api_version}"   // as Distant Horizons' own API example names it
+    // ...and Distant Horizons itself, compile only, for the two of its own classes the far columns' simplifier names
+    // (client.dh.DhBlocks, mixin.compat.DhColumnsMixin: its data source and block mapping, 0.39.3). Its API above comes
+    // first, so nothing newer than the API the link is written for is used by mistake.
+    def dhJar = file("libs/DistantHorizons-${dh_version}-fabric-forge.jar")
+    if (dhJar.exists()) compileOnly files(dhJar)
+    else compileOnly "maven.modrinth:distanthorizons:${dh_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     // the launcher's API: TestMapListener (tools/quicktest.py's record of which code each test class runs) hooks into it

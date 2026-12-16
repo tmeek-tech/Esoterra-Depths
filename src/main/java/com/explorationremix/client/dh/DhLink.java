@@ -7,6 +7,7 @@ import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.terrain.Shape;
 import com.seibel.distanthorizons.api.DhApi;
+import com.seibel.distanthorizons.api.enums.config.EDhApiVerticalQuality;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiFogFalloff;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiHeightFogMixMode;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue;
@@ -46,6 +47,8 @@ import java.util.List;
  * <ul>
  *   <li>only that layer's zone of height is drawn far away (DeepView.zones, DhColumns), with cave culling off, and the
  *   far land is redrawn when the camera moves into another zone;</li>
+ *   <li>(0.39.3) each far column is fitted into the slabs Distant Horizons has for it with its caves open and its rock
+ *   its own colour (ColumnSimplifier), and it gets more slabs (dhCaveDetail, its vertical quality, HIGH unless set);</li>
  *   <li>while the camera is in cave fog vanilla's fog is kept on, so the cave fog shows, and it carries on into the far
  *   land (DeepView.lodFog) in the fog's colour;</li>
  *   <li>far land wholly behind the fog is left undrawn: past the fog's end a section at a time, and all of it when the
@@ -62,11 +65,17 @@ public final class DhLink {
     private static boolean started;
     private static int zone = DeepView.SURFACE;
     private static int redrawIn;
-    private static boolean vanillaFog, cullingOff, warnedCulling, warnedSetting;
+    private static boolean vanillaFog, cullingOff, warnedCulling, warnedSetting, warnedQuality;
+    /** The vertical quality set while deep, or null while the player's own is used. */
+    private static EDhApiVerticalQuality raisedTo;
+    /** The vertical quality the slab counts were last worked out for. */
+    private static EDhApiVerticalQuality slicesFor;
     private static Shape shape, fallback;
     private static List<DeepView.Zone> zones = List.of();
     private static IDhApiConfigValue<Boolean> rendering, keepVanillaFog;
     private static IDhApiConfigValue<Integer> lodRadius;
+    private static IDhApiConfigValue<Boolean> caveCulling;
+    private static IDhApiConfigValue<EDhApiVerticalQuality> verticalQuality;
 
     private DhLink() {}
 
@@ -112,11 +121,15 @@ public final class DhLink {
             double y = camera.isInitialized() ? camera.getPosition().y : mc.player != null ? mc.player.getEyeY() : s.packFloor;
             want = DeepView.zoneAt(s, zones, y, zone);
         }
+        boolean reloads = false;
         if (want != zone) {
-            setZone(want, level);
-            redrawIn = level == null ? 0 : REDRAW_DELAY;
+            // Distant Horizons redraws by itself after a change to its settings: then this does not redraw it again
+            reloads = setZone(want, level);
+            redrawIn = level == null || reloads ? 0 : REDRAW_DELAY;
         }
+        if (!reloads && setQuality(DhColumns.trimming() ? wantedQuality() : null)) redrawIn = 0;
         if (redrawIn > 0 && --redrawIn == 0) redraw();
+        updateSlices();
 
         // vanilla's fog stays on (so the cave fog shows) from 1% cave fog, and goes off again under 0.5%
         float share = drawing && ERClientConfig.INSTANCE.dhFog.get() ? CaveAtmosphere.fogShare() : 0;
@@ -148,7 +161,8 @@ public final class DhLink {
         return s;
     }
 
-    private static void setZone(int z, ClientLevel level) {
+    /** @return whether Distant Horizons redraws the far land by itself (a setting of its own changed) */
+    private static boolean setZone(int z, ClientLevel level) {
         zone = z;
         if (z >= 0 && level != null && z < zones.size()) {
             DeepView.Zone k = zones.get(z);
@@ -157,11 +171,81 @@ public final class DhLink {
             DhColumns.keepAll();
         }
         // cave culling would fill the layer's caves in again; it goes off only while a zone is kept
-        boolean off = DhColumns.trimming();
+        boolean off = DhColumns.trimming(), reloads = false;
         if (off != cullingOff) {
             cullingOff = off;
-            setCaveCulling(off ? Boolean.FALSE : null);
+            reloads = setCaveCulling(off ? Boolean.FALSE : null);
         }
+        // more slabs for the layer's caves while deep, the player's own again above
+        if (setQuality(off ? wantedQuality() : null)) reloads = true;
+        return reloads;
+    }
+
+    /** The vertical quality wanted while deep (dhCaveDetail), or null for the player's own. */
+    private static EDhApiVerticalQuality wantedQuality() {
+        ERClientConfig.CaveDetail d = ERClientConfig.INSTANCE.dhCaveDetail.get();
+        if (d == ERClientConfig.CaveDetail.YOURS) return null;
+        try {
+            return EDhApiVerticalQuality.valueOf(d.name());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Sets Distant Horizons' vertical quality to {@code q} through its API (never saved to its settings), or hands it
+     * back to the player's own (null). Never lowers the player's own.
+     *
+     * @return whether it changed (Distant Horizons then redraws the far land by itself)
+     */
+    private static boolean setQuality(EDhApiVerticalQuality q) {
+        if (q == raisedTo) return false;
+        try {
+            if (verticalQuality == null) verticalQuality = DhApi.Delayed.configs.graphics().verticalQuality();
+            if (q == null) {
+                raisedTo = null;
+                verticalQuality.clearValue();
+                return true;
+            }
+            EDhApiVerticalQuality own = raisedTo == null ? verticalQuality.getValue() : verticalQuality.getTrueValue();
+            if (own != null && own.ordinal() >= q.ordinal()) {
+                // the player's own is as fine or finer: keep it
+                if (raisedTo == null) return false;
+                raisedTo = null;
+                verticalQuality.clearValue();
+                return true;
+            }
+            raisedTo = q;
+            apiSet(verticalQuality, q);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            raisedTo = q;
+            if (!warnedQuality) {
+                warnedQuality = true;
+                ExplorationRemix.LOGGER.warn("Could not set Distant Horizons' vertical quality for the deep layers", e);
+            }
+            return false;
+        }
+    }
+
+    /** Tells DhColumns how many slabs a column keeps at each detail level, when Distant Horizons' quality changes. */
+    private static void updateSlices() {
+        EDhApiVerticalQuality q;
+        try {
+            if (verticalQuality == null) verticalQuality = DhApi.Delayed.configs.graphics().verticalQuality();
+            q = verticalQuality.getValue();
+        } catch (RuntimeException | LinkageError e) {
+            q = null;
+        }
+        if (q == slicesFor) return;
+        slicesFor = q;
+        if (q == null) {
+            DhColumns.slices(null);
+            return;
+        }
+        int[] byDetail = new int[q.maxVerticalData.length];
+        for (int d = 0; d < byDetail.length; d++) byDetail[d] = q.calculateMaxNumberOfVerticalSlicesAtDetailLevel((byte) d);
+        DhColumns.slices(byDetail);
     }
 
     private static void redraw() {
@@ -236,23 +320,51 @@ public final class DhLink {
     }
 
     /**
-     * Distant Horizons' cave culling, which its API does not offer: set (false) or handed back to the player's own
-     * setting (null) through its config entry's API value, which it never saves. 3.4.0 and on set it without redrawing
-     * (this redraws itself, once); 3.3.0 redraws on its own a moment later.
+     * Distant Horizons' cave culling, set (false) or handed back to the player's own setting (null) through its API
+     * (graphics().caveCullingEnabled(), API 7.1 and on), which it never saves. Before 0.39.3 this went to its config
+     * entry's API value by reflection, as {@code setApiValue(Object)} (3.3.0) or {@code
+     * setApiValueWithoutFiringEvents(Object, String)} (3.4.0): Distant Horizons 3.3.3 has neither (it takes {@code
+     * setApiValue(Object, String)}), so cave culling stayed on and every far cave was filled in. That way stays as the
+     * fallback, with all three.
+     *
+     * @return whether Distant Horizons redraws the far land by itself for it
      */
-    private static void setCaveCulling(Boolean v) {
+    private static boolean setCaveCulling(Boolean v) {
+        RuntimeException apiFailure = null;
+        try {
+            if (caveCulling == null) caveCulling = DhApi.Delayed.configs.graphics().caveCullingEnabled();
+            if (v == null) caveCulling.clearValue();
+            else apiSet(caveCulling, v);
+            return true;
+        } catch (RuntimeException e) {
+            apiFailure = e;
+        } catch (LinkageError e) {
+            // older API: the config entry below
+        }
         try {
             Object entry = Class.forName(CULLING).getField("enableCaveCulling").get(null);
-            try {
-                entry.getClass().getMethod("setApiValueWithoutFiringEvents", Object.class, String.class).invoke(entry, v, NAME);
-            } catch (NoSuchMethodException e) {
-                entry.getClass().getMethod("setApiValue", Object.class).invoke(entry, v);
+            Class<?> c = entry.getClass();
+            for (Method m : c.getMethods()) {
+                if (m.getName().equals("setApiValueWithoutFiringEvents") && m.getParameterCount() == 2) {
+                    m.invoke(entry, v, NAME);
+                    return false;
+                }
             }
+            for (Method m : c.getMethods()) {
+                if (m.getName().equals("setApiValue") && m.getParameterCount() == 2) {
+                    m.invoke(entry, v, NAME);
+                    return true;
+                }
+            }
+            c.getMethod("setApiValue", Object.class).invoke(entry, v);
+            return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             if (!warnedCulling) {
                 warnedCulling = true;
+                if (apiFailure != null) e.addSuppressed(apiFailure);
                 ExplorationRemix.LOGGER.warn("Could not turn Distant Horizons' cave culling off in the deep layers; far caves may show filled in", e);
             }
+            return false;
         }
     }
 
