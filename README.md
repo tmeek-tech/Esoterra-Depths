@@ -288,9 +288,12 @@ Without it, vanilla's ores stand in, the Seep Beds' pools stay dry and the Nethe
 | Immersive Weathering | 1.20.1-2.0.5 or later, **required**: the cold caves grow its frosty ferns, frost and icicles |
 | Create | 6.0 or later, optional but recommended: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla's stand in without it |
 | Esoterra: Core | optional, and made to be played with it |
+| Distant Horizons | 3.3.0 or later, optional: deep underground it draws the far side of the layer you are in, caves open, under the cave fog |
 
 **Works with** Tectonic, William Wythers' Overhauled Overworld, Lithostitched, Terrain Slabs and Sound Physics
-Remastered, which gives the frozen lakes their echoes. It is tuned for vanilla lighting, with enough glowing things in
+Remastered, which gives the frozen lakes their echoes. With Distant Horizons, the far land in the deep layers shows
+the layer you are in with its caves open (instead of solid rock), the cave fog stays and carries on into it, and the
+far land the fog hides is not drawn at all. It is tuned for vanilla lighting, with enough glowing things in
 every biome to see by, and looks its best with Complementary Reimagined on Oculus. **Not with** Better Combat: both
 replace the same attack.
 
@@ -307,7 +310,8 @@ replace the same attack.
   quakes and eruptions, the monster groups and how monsters fight (each with a switch that brings vanilla's back),
   health coming back, players' bodies, the nether gravel and the ruins on the surface.
 - `config/esoterra_depths-client.toml`, for each player: fog and particles, the screen shake, the crickets, the
-  monsters' poses, the players' moves and how big they are, ragdolls and the death view, and blades through plants.
+  monsters' poses, the players' moves and how big they are, ragdolls and the death view, blades through plants, and
+  how the deep layers look far away with Distant Horizons.
 - `serverconfig/esoterra_depths-runes.toml`, in each world: the runes' limits, and whether runes can hurt other
   players.
 

@@ -75,3 +75,12 @@ mandatory = false
 versionRange = "*"
 ordering = "NONE"
 side = "BOTH"
+
+# Distant Horizons (3.3.0 and on): optional. With it, deep in a layer, its far land is drawn a layer at a time with the
+# caves open, and the cave fog carries on into it (client.dh.DhLink).
+[[dependencies.${mod_id}]]
+modId = "distanthorizons"
+mandatory = false
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"

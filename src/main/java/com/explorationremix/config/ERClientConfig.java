@@ -18,6 +18,12 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue caveParticles;
     public final ForgeConfigSpec.BooleanValue caveLight;
     /**
+     * With Distant Horizons: deep in a layer, its far land is drawn alone, caves and all (client.dh.DhLink, 0.38.9).
+     */
+    public final ForgeConfigSpec.BooleanValue dhLayers;
+    /** With Distant Horizons: the cave fog reaches into its far land, and what the fog hides is not drawn (0.38.9). */
+    public final ForgeConfigSpec.BooleanValue dhFog;
+    /**
      * The view shakes in the Basalt Galleries while the lava is about to rise and rising (client.LavaWarnings), in quakes
      * and tremors and when an eruption bursts nearby (0.9.0).
      */
@@ -121,6 +127,15 @@ public final class ERClientConfig {
                 "Turned off, an eruption's fountain stays (thinner) and the grit that warns of falling rock still shows.").define("caveParticles", true);
         caveLight = b.comment("Tint the light of glowing blocks with each deep biome's own colour: cold blue in the Blue Reaches, red in",
                 "the Rust Springs and the Basalt Galleries.").define("caveLight", true);
+        b.pop();
+        b.comment("How the deep layers look far away with Distant Horizons installed. Nothing here does anything without it.")
+                .push("distantHorizons");
+        dhLayers = b.comment("Deep in a layer, draw the far land of that layer alone, its caves open, instead of the whole height of the",
+                "world with every cave filled in with rock. The far land is redrawn when you go down or up into another layer.",
+                "Off, Distant Horizons draws the deep world as it would any other.").define("dhLayers", true);
+        dhFog = b.comment("Carry the cave fog on into the far land, in the fog's colour, and leave undrawn the far land the fog hides",
+                "(all of it in thick fog). Needs caveFog on. Off, Distant Horizons keeps its own fog, which turns off the cave",
+                "fog everywhere while it is installed.").define("dhFog", true);
         b.pop();
         b.comment("How finely things are drawn. Lighter settings help a slower computer.").push("detail");
         creatureDetail = b.comment("How finely the busiest creatures are drawn far from you. FULL: every piece at every distance. BALANCED:",

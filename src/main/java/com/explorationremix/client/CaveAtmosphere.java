@@ -1,6 +1,8 @@
 package com.explorationremix.client;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.client.dh.DeepView;
+import com.explorationremix.client.dh.LodFog;
 import com.explorationremix.config.ERClientConfig;
 import com.explorationremix.registry.ERParticles;
 import com.explorationremix.world.lava.LavaNet;
@@ -123,6 +125,11 @@ public final class CaveAtmosphere {
 
     private CaveAtmosphere() {}
 
+    /** How much of the camera's air is cave fog, 0 to 1: 0 with the cave fog turned off (client.dh.DhLink reads it). */
+    public static float fogShare() {
+        return ERClientConfig.INSTANCE.caveFog.get() ? weight : 0;
+    }
+
     // ============================================================================================== fog
 
     /** Updates the smoothed fog target from the biomes around the camera. Called once per frame from the colour event. */
@@ -221,14 +228,38 @@ public final class CaveAtmosphere {
         event.setRed(Mth.lerp(weight, event.getRed(), r));
         event.setGreen(Mth.lerp(weight, event.getGreen(), g));
         event.setBlue(Mth.lerp(weight, event.getBlue(), b));
+        // Distant Horizons' far land takes the same colour (client.dh.DhLink)
+        LodFog.red = event.getRed();
+        LodFog.green = event.getGreen();
+        LodFog.blue = event.getBlue();
     }
 
     @SubscribeEvent
     public static void fogDistance(ViewportEvent.RenderFog event) {
-        if (!ERClientConfig.INSTANCE.caveFog.get() || weight < 0.01F) return;
-        if (event.getMode() != FogRenderer.FogMode.FOG_TERRAIN || event.getType() != FogType.NONE) return;
+        if (event.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
+        boolean carryOn = LodFog.carryOn;
+        if (!ERClientConfig.INSTANCE.caveFog.get() || (weight < 0.01F && !carryOn) || event.getType() != FogType.NONE) {
+            LodFog.weight = 0;
+            return;
+        }
         float far = (float) (ERClientConfig.INSTANCE.fogDistance.get() * reach);
         float vanillaFar = event.getFarPlaneDistance(), vanillaNear = event.getNearPlaneDistance();
+        if (carryOn) {
+            // Distant Horizons draws on past the edge of the drawn world (client.dh.DhLink), so there is no edge to
+            // hand over to: the fog closes in from Distant Horizons' own fog distance as the camera goes into the cave,
+            // and the far land carries the same fog on (DhLink's fog, DeepView.lodFog).
+            float f = DeepView.blend(weight, LodFog.baseFar, far);
+            float n = DeepView.blend(weight, LodFog.baseNear, far * 0.3F);
+            event.setFarPlaneDistance(f);
+            event.setNearPlaneDistance(n);
+            event.setCanceled(true);
+            LodFog.near = n;
+            LodFog.far = f;
+            LodFog.edge = vanillaFar;
+            LodFog.weight = weight;
+            return;
+        }
+        LodFog.weight = 0;
         float near;
         if (far < vanillaFar) near = far * 0.3F;
         else {
