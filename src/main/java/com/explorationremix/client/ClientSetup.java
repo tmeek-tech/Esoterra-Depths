@@ -81,6 +81,31 @@ public final class ClientSetup {
     }
 
     /**
+     * 0.39.4: the mod's changes to vanilla's own assets (vanilla's lily pad's looks and item, tools/lily_pads.py) are a
+     * built-in resource pack, always on and fixed on top: in Taran's pack the mods' resources load under vanilla's, so
+     * the same files in the jar's assets/minecraft lost to vanilla's and the lily pads stayed vanilla's, grey.
+     */
+    @SubscribeEvent
+    public static void packs(net.minecraftforge.event.AddPackFindersEvent event) {
+        if (event.getPackType() != net.minecraft.server.packs.PackType.CLIENT_RESOURCES) return;
+        java.nio.file.Path root = net.minecraftforge.fml.ModList.get().getModFileById(ExplorationRemix.MOD_ID).getFile()
+                .findResource("resourcepacks", "looks");
+        String id = ExplorationRemix.MOD_ID + "_looks";
+        net.minecraft.server.packs.repository.Pack.ResourcesSupplier resources =
+                name -> new net.minecraft.server.packs.PathPackResources(name, root, true);
+        net.minecraft.server.packs.repository.Pack.Info info = net.minecraft.server.packs.repository.Pack.readPackInfo(id, resources);
+        if (info == null) {
+            ExplorationRemix.LOGGER.warn("Esoterra: Depths' looks pack is missing from the jar ({})", root);
+            return;
+        }
+        net.minecraft.server.packs.repository.Pack pack = net.minecraft.server.packs.repository.Pack.create(id,
+                net.minecraft.network.chat.Component.literal("Esoterra: Depths looks"), true, resources, info,
+                net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.server.packs.repository.Pack.Position.TOP, true,
+                net.minecraft.server.packs.repository.PackSource.BUILT_IN);
+        event.addRepositorySource(consumer -> consumer.accept(pack));
+    }
+
+    /**
      * 0.39.2: vanilla's lily pad is drawn in its own greens (tools/lily_pads.py) instead of a grey the game tints, so
      * neither its item nor its crumbs are tinted any more.
      */
