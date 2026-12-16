@@ -2,6 +2,7 @@ package com.explorationremix.registry;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.BandStoneBlock;
+import com.explorationremix.block.BigLilyPadBlock;
 import com.explorationremix.block.BuddingSapphireBlock;
 import com.explorationremix.block.CavePlantBlock;
 import com.explorationremix.block.DenLitterBlock;
@@ -38,6 +39,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.level.block.AmethystBlock;
 import net.minecraft.world.level.block.AmethystClusterBlock;
@@ -407,6 +409,14 @@ public final class ERBlocks {
     /** A pale lily by the oasis pools, its trumpet mouths glowing light blue. */
     public static final RegistryObject<Block> DUNE_LILY = block("dune_lily",
             () -> new CavePlantBlock(flower(MapColor.SAND, 9), Block.box(3, 0, 3, 13, 14, 13)));
+    /**
+     * 0.39.2: a lily pad over two by two blocks of water (BigLilyPadBlock), among the swamps' and the pools' lily
+     * pads; broken and placed like vanilla's lily pad, its item placed on water.
+     */
+    public static final RegistryObject<Block> BIG_LILY_PAD = BLOCKS.register("big_lily_pad", () -> new BigLilyPadBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).instabreak().sound(SoundType.LILY_PAD).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY)));
+    static { ITEMS.register("big_lily_pad", () -> new PlaceOnWaterBlockItem(BIG_LILY_PAD.get(), new Item.Properties())); }
 
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();

@@ -80,6 +80,20 @@ public final class ClientSetup {
         });
     }
 
+    /**
+     * 0.39.2: vanilla's lily pad is drawn in its own greens (tools/lily_pads.py) instead of a grey the game tints, so
+     * neither its item nor its crumbs are tinted any more.
+     */
+    @SubscribeEvent
+    public static void itemColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tint) -> -1, net.minecraft.world.item.Items.LILY_PAD);
+    }
+
+    @SubscribeEvent
+    public static void blockColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> -1, net.minecraft.world.level.block.Blocks.LILY_PAD);
+    }
+
     @SubscribeEvent
     public static void shaders(RegisterShadersEvent event) {
         // 0.26.1: the fireflies' light, added softly against the water without a shader pack

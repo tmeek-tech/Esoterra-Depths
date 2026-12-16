@@ -2,6 +2,7 @@ package com.explorationremix.registry;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.feature.BiomeAroundFilter;
+import com.explorationremix.world.feature.BigLilyPadsFeature;
 import com.explorationremix.world.feature.BuddingCrystalsFeature;
 import com.explorationremix.world.feature.CaveBatsFeature;
 import com.explorationremix.world.feature.CeilingRootsFeature;
@@ -89,6 +90,8 @@ public final class ERWorldgen {
     // 0.24.6: ground cover in noise-shaped patches split between two covers (the Ivory Root Caverns' moss, half of it limestone)
     public static final RegistryObject<Feature<SplitPatchFeature.Config>> SPLIT_PATCH = FEATURES.register("split_patch", () -> new SplitPatchFeature(SplitPatchFeature.Config.CODEC));
     // 0.20.7: the Frost Fern Grotto's ice columns grown from noise over each chunk (0.14.0's placed pillars are gone)
+    // 0.39.2: big lily pads on the water of the swamps and the sinkhole and oasis pools
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> BIG_LILY_PADS = FEATURES.register("big_lily_pads", () -> new BigLilyPadsFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ICE_COLUMNS = FEATURES.register("ice_columns", () -> new IceColumnsFeature(NoneFeatureConfiguration.CODEC));
     // 0.27.7: the cold caves' lakes and falls frozen, once everything else has grown in a chunk
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FROZEN_WATER = FEATURES.register("frozen_water", () -> new FrozenWaterFeature(NoneFeatureConfiguration.CODEC));
