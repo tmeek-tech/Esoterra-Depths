@@ -14,6 +14,7 @@ from plants_fern import HANGING_SIZES
 import rune_stones
 import stone_chest
 import surface_ruins
+import lily_pads
 import worldgen
 import sounds
 import creatures
@@ -45,6 +46,8 @@ OWNED = [
     # 0.27.2: the atlas source that recolours vanilla's amethyst into the mod's crystals (amethyst_looks.py), and the
     # sapphire block's recipe and the advancement that shows it in the recipe book
     os.path.join(RES, "assets", "minecraft", "atlases"), os.path.join(DATA, "recipes"), os.path.join(DATA, "advancements"),
+    # 0.39.2: vanilla's lily pad's looks and its item (lily_pads.py)
+    os.path.join(RES, "assets", "minecraft", "blockstates"), os.path.join(RES, "assets", "minecraft", "models"),
 ]
 
 
@@ -1646,6 +1649,8 @@ def main():
     # 0.38.7: the surface ruins' pockets: their structure, structure set and biomes, their chests' loot and the glyph
     # stones (surface_ruins.py)
     names.update(surface_ruins.write_all(RES, write, tag))
+    # 0.39.2: vanilla's lily pad drawn anew in four looks (small pads, a flowering pad) and the big lily pad (lily_pads.py)
+    names.update(lily_pads.write_all(RES, write, lambda n, img: img.save(os.path.join(ASSETS, "textures", "block", n + ".png"))))
     # 0.12.0: the timed swords' blade light and swing sweep (textures/misc)
     swings.write_all(ASSETS)
     names.update(worldgen.write_all(DATA, RES, write))

@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#forge:is_swamp",
+  "features": "esoterra_depths:upper/swamp_big_lily_pads",
+  "step": "vegetal_decoration"
+}

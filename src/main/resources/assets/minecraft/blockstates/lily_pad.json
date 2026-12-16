@@ -1,0 +1,82 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/lily_pad",
+        "weight": 2
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad",
+        "weight": 2,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_2",
+        "weight": 2
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_2",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_2",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_2",
+        "weight": 2,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_small",
+        "weight": 1
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_small",
+        "weight": 1,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_small",
+        "weight": 1,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_small",
+        "weight": 1,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_flowering",
+        "weight": 1
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_flowering",
+        "weight": 1,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_flowering",
+        "weight": 1,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/lily_pad_flowering",
+        "weight": 1,
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1064,6 +1064,9 @@ def build_features():
             [count(8), SQUARE, layer(up)] + ceiling() + [looks(SINKHOLE, cold=False), BIOME])
     feature("sinkhole/lily_pads", "vegetal_decoration", sk,
             patch(simple("minecraft:lily_pad"), state("minecraft:lily_pad"), tries=12, xz=4, y=1), lily_pads(4, [looks(SINKHOLE, cold=False)]))
+    # 0.39.2: big lily pads (BigLilyPadsFeature) among them, over two by two blocks of open water
+    feature("sinkhole/big_lily_pads", "vegetal_decoration", sk, {"type": f"{MOD}:big_lily_pads", "config": {}},
+            lily_pads(2, [looks(SINKHOLE, cold=False)]))
     feature("sinkhole/sugar_cane", "vegetal_decoration", sk,
             patch(simple("minecraft:sugar_cane"), state("minecraft:sugar_cane"), tries=24, xz=5, y=2),
             [count(4), SQUARE, layer(up)] + floor() + [looks(SINKHOLE, cold=False), BIOME])
@@ -1084,6 +1087,7 @@ def build_features():
             [count(6), SQUARE, layer(up)] + floor() + [BIOME])
     feature("oasis_hollow/lily_pads", "vegetal_decoration", oa,
             patch(simple("minecraft:lily_pad"), state("minecraft:lily_pad"), tries=10, xz=4, y=1), lily_pads(3, []))
+    feature("oasis_hollow/big_lily_pads", "vegetal_decoration", oa, {"type": f"{MOD}:big_lily_pads", "config": {}}, lily_pads(1, []))
     feature("oasis_hollow/trailing_grass", "vegetal_decoration", oa,
             hanging_patch(hanging_column(f"{MOD}:trailing_grass_plant", f"{MOD}:trailing_grass", 1, 5), tries=8, xz=4, y=2),
             [count(6), SQUARE, layer(up)] + ceiling() + [BIOME])
@@ -1342,6 +1346,13 @@ UPPER_MODIFIER_FEATURES = [
     # biome holds them in the same order (see the deep dark's add_features_first below).
     ("upper/no_gold_quartz", {"type": f"{MOD}:upper_no_gold_quartz", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
     ("upper/native_gold", {"type": f"{MOD}:native_gold", "config": {}}, [], "#minecraft:is_badlands", "top_layer_modification"),
+    # 0.39.2 (Taran: "Have some small ones, some big ones"): big lily pads (BigLilyPadsFeature) on the swamps' and
+    # mangrove swamps' water, after vanilla's lily pads, which they may float over: two tries a chunk, each a few pads'
+    # tries round a spot on the water's surface.
+    ("upper/swamp_big_lily_pads", {"type": f"{MOD}:big_lily_pads", "config": {}},
+     [{"type": "minecraft:count", "count": 2}, {"type": "minecraft:in_square"},
+      {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, {"type": "minecraft:biome"}],
+     "#forge:is_swamp", "vegetal_decoration"),
 ]
 
 # The Nether: no features of the mod's own. Its quartz veins in crimsite (0.33.3, Taran: "Can you have nether quartz
