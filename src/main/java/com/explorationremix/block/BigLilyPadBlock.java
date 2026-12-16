@@ -31,8 +31,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 0.39.2 (Taran: "Have some small ones, some big ones, and some with flowers on them"): one round lily pad over two by
  * two blocks of water, a block for each quarter ({@link Part}). It floats as vanilla's lily pad does, can be walked on,
- * breaks a boat that runs into it, and breaks whole: losing a quarter takes the other three with it, and only the
- * quarter broken drops the pad. FACING turns the whole pad (its four quarters' models, tools/lily_pads.py).
+ * breaks a boat that runs into it, and breaks whole: losing a quarter takes the other three with it, and the pad drops
+ * once (0.39.4: the north west quarter's loot; before, each quarter dropped one). FACING turns the whole pad (its four quarters' models, tools/lily_pads.py).
  */
 public class BigLilyPadBlock extends BushBlock {
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
@@ -90,8 +90,9 @@ public class BigLilyPadBlock extends BushBlock {
     }
 
     /**
-     * A quarter goes when the quarter next to it (on the side that changed) is no longer its pad's: its crumbs, no drop,
-     * as only the quarter broken drops the pad. One side at a time, so a pad can be built a quarter at a time (setblock).
+     * A quarter goes when the quarter next to it (on the side that changed) is no longer its pad's. The game breaks it
+     * as if mined (crumbs and its loot), so only the north west quarter's loot table drops the pad, once whichever
+     * quarter was broken. One side at a time, so a pad can be built a quarter at a time (setblock).
      */
     @Override
     public BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos from) {
@@ -101,7 +102,6 @@ public class BigLilyPadBlock extends BushBlock {
             if (nx >= 0 && nx <= 1 && nz >= 0 && nz <= 1) {
                 Part expected = Part.at(nx, nz);
                 if (!neighbour.is(this) || neighbour.getValue(PART) != expected || neighbour.getValue(FACING) != state.getValue(FACING)) {
-                    if (!level.isClientSide()) level.levelEvent(2001, pos, Block.getId(state));
                     return Blocks.AIR.defaultBlockState();
                 }
             }
@@ -176,5 +176,25 @@ public class BigLilyPadBlock extends BushBlock {
             }
             for (Part p : Part.values()) level.blockUpdated(a.offset(p.x, 0, p.z), this);
         }
+    }
+
+    /**
+     * In creative the other quarters go first and quietly (no shape updates, no drops), or the north west one would
+     * drop the pad as it went after the one broken.
+     */
+    @Override
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.player.Player player) {
+        if (!level.isClientSide && player.isCreative()) {
+            BlockPos a = anchor(pos, state.getValue(PART));
+            for (Part p : Part.values()) {
+                BlockPos at = a.offset(p.x, 0, p.z);
+                if (!at.equals(pos) && level.getBlockState(at).is(this)) {
+                    level.levelEvent(2001, at, Block.getId(level.getBlockState(at)));
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(),
+                            Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+                }
+            }
+        }
+        super.playerWillDestroy(level, pos, state, player);
     }
 }

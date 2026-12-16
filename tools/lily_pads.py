@@ -1,8 +1,8 @@
 """Lily pads (0.39.2, Taran 16 Dec 2026: "Can you make lilly pads pretty? Make them only a little darker than dripleaf.
 Give them a natural look. Have some small ones, some big ones, and some with flowers on them.").
 
-Vanilla's lily pad keeps its block, item and every place the world puts it, and gets new looks: the mod's
-assets/minecraft blockstate picks one of four by the pad's spot (two whole pads, a pair of small pads, a pad with a
+Vanilla's lily pad keeps its block, item and every place the world puts it, and gets new looks: a blockstate in the
+mod's built-in resource pack (LOOKS_PACK, over vanilla) picks one of four by the pad's spot (two whole pads, a pair of small pads, a pad with a
 white water lily on it), each turned four ways. The textures are drawn here instead of vanilla's grey one that the
 game tints, so the colours are exactly these: a little darker than the big dripleaf's top (vanilla's #98C440 to
 #42552D) and a touch greener. The big lily pad (esoterra_depths:big_lily_pad, BigLilyPadBlock) is one round pad over
@@ -17,6 +17,8 @@ import os
 from PIL import Image
 
 MOD = "esoterra_depths"
+# The built-in resource pack (under src/main/resources) that holds the mod's changes to vanilla's own assets.
+LOOKS_PACK = "resourcepacks/looks"
 
 # Pad greens, dark to light. The big dripleaf's top runs #42552D to #98C440 (mean #708E34); a pad's mean is about 8%
 # darker and leans a little more green.
@@ -277,7 +279,12 @@ def write_all(res, write, save_texture):
             if turn:
                 e["y"] = turn
             entries.append(e)
-    mc = os.path.join(res, "assets", "minecraft")
+    # Vanilla's own files: in a built-in resource pack the mod puts over vanilla (client.ClientSetup.packs). In Taran's
+    # pack the mod's own resources sit under vanilla's, so a copy in the jar's assets/minecraft never showed (0.39.2:
+    # grey vanilla lily pads, as the game no longer tinted them).
+    pack = os.path.join(res, LOOKS_PACK)
+    write(os.path.join(pack, "pack.mcmeta"), {"pack": {"pack_format": 15, "description": "Esoterra: Depths looks for vanilla blocks"}})
+    mc = os.path.join(pack, "assets", "minecraft")
     write(os.path.join(mc, "blockstates", "lily_pad.json"), {"variants": {"": entries}})
     write(os.path.join(mc, "models", "item", "lily_pad.json"),
           {"parent": "minecraft:item/generated", "textures": {"layer0": _ref("lily_pad")}})
@@ -296,7 +303,12 @@ def write_all(res, write, save_texture):
     write(os.path.join(res, "data", MOD, "loot_tables", "blocks", "big_lily_pad.json"), {
         "type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0,
                                               "entries": [{"type": "minecraft:item", "name": f"{MOD}:big_lily_pad"}],
-                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+                                              # only the north west quarter drops the pad: the rest go when it
+                                              # goes (BigLilyPadBlock), each as if broken, and would drop four
+                                              "conditions": [{"condition": "minecraft:survives_explosion"},
+                                                             {"condition": "minecraft:block_state_property",
+                                                              "block": f"{MOD}:big_lily_pad",
+                                                              "properties": {"part": "north_west"}}]}]})
     return {f"block.{MOD}.big_lily_pad": "Big Lily Pad"}
 
 

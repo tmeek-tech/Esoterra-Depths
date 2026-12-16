@@ -46,8 +46,8 @@ OWNED = [
     # 0.27.2: the atlas source that recolours vanilla's amethyst into the mod's crystals (amethyst_looks.py), and the
     # sapphire block's recipe and the advancement that shows it in the recipe book
     os.path.join(RES, "assets", "minecraft", "atlases"), os.path.join(DATA, "recipes"), os.path.join(DATA, "advancements"),
-    # 0.39.2: vanilla's lily pad's looks and its item (lily_pads.py)
-    os.path.join(RES, "assets", "minecraft", "blockstates"), os.path.join(RES, "assets", "minecraft", "models"),
+    # 0.39.4: the built-in resource pack over vanilla, with vanilla's lily pad's looks and its item (lily_pads.py)
+    os.path.join(RES, "resourcepacks", "looks"),
 ]
 
 

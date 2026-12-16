@@ -13,6 +13,13 @@
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "esoterra_depths:big_lily_pad",
+          "properties": {
+            "part": "north_west"
+          }
         }
       ]
     }
