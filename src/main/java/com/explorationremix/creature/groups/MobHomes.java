@@ -3,7 +3,6 @@ package com.explorationremix.creature.groups;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.creature.groups.MobGroupRules.Home;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -21,23 +20,18 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Where each kind of group lives, read from the world: the biome tags {@code esoterra_depths:mob_homes/woods},
- * {@code dark_oak} and {@code green_caves}, each biome's own monster list as the biome and the pack's biome modifiers
- * left it (husks for deserts, strays for snowy land, drowned for rivers and the sea, endermen for the lone enderman),
- * and the trees round a spot.
+ * Where each kind of group lives, read from the world: the biome tags {@code esoterra_depths:mob_homes/dark_oak} and
+ * {@code green_caves}, and each biome's own monster list as the biome and the pack's biome modifiers left it (husks
+ * for deserts and strays for snowy land, which pick a ruin group's kind there; endermen for the lone enderman). The
+ * undead's homes, the ruin sites, are found by {@link RuinSites} (0.39.1).
  */
 final class MobHomes {
     private MobHomes() {}
 
-    /** Woods and savannas: zombies and skeletons. */
-    static final TagKey<Biome> WOODS = tag("woods");
     /** Dark oak forests: spider packs and witch covens. */
     static final TagKey<Biome> DARK_OAK = tag("dark_oak");
     /** The green Upper Caves: creepers and slimes. */
     static final TagKey<Biome> GREEN_CAVES = tag("green_caves");
-
-    /** Canopy samples: a square of this many columns a side, this far apart, round the spot. */
-    static final int CANOPY_SIDE = 5, CANOPY_STEP = 4;
 
     private static TagKey<Biome> tag(String name) {
         return TagKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "mob_homes/" + name));
@@ -69,13 +63,8 @@ final class MobHomes {
      * The home of the ground at {@code ground} (the first open block over the column's ground, as the
      * {@link Heightmap.Types#MOTION_BLOCKING_NO_LEAVES} heightmap has it), or null.
      */
-    static Home surfaceHome(ServerLevel level, BlockPos ground, double canopyMin) {
-        Holder<Biome> b = level.getBiome(ground);
-        Weights w = weights(b.value());
-        boolean darkOak = b.is(DARK_OAK), husks = w.has(EntityType.HUSK), woods = b.is(WOODS);
-        // only looked at where it decides the home
-        double canopy = woods && !darkOak && !husks ? canopy(level, ground) : 0.0;
-        return MobGroupRules.surfaceHome(darkOak, husks, woods, canopy, canopyMin, w.has(EntityType.STRAY));
+    static Home surfaceHome(ServerLevel level, BlockPos ground) {
+        return MobGroupRules.surfaceHome(level.getBiome(ground).is(DARK_OAK));
     }
 
     /** The home of a spot in a cave, or null. */
@@ -83,9 +72,10 @@ final class MobHomes {
         return MobGroupRules.caveHome(level.getBiome(at).is(GREEN_CAVES));
     }
 
-    /** The home of a spot in surface water {@code depth} deep, or null. */
-    static Home waterHome(ServerLevel level, BlockPos at, int depth) {
-        return MobGroupRules.waterHome(weights(level.getBiome(at).value()).has(EntityType.DROWNED), depth);
+    /** The kind of group a spot of a ruin site gets: by the water there and the biome's husks and strays. */
+    static MobGroupRules.Kind ruinKind(ServerLevel level, BlockPos at, int waterDepth, double roll) {
+        Weights w = weights(level.getBiome(at).value());
+        return MobGroupRules.ruinKind(waterDepth, w.has(EntityType.HUSK), w.has(EntityType.STRAY), roll);
     }
 
     /** Whether a lone enderman may come out at {@code at}: where the biome's own list has endermen. */
@@ -93,16 +83,4 @@ final class MobHomes {
         return weights(level.getBiome(at).value()).has(EntityType.ENDERMAN);
     }
 
-    /** The share of the columns round {@code at} with leaves over the ground. */
-    static double canopy(ServerLevel level, BlockPos at) {
-        int covered = 0, sampled = 0, half = CANOPY_SIDE / 2;
-        for (int i = -half; i <= half; i++)
-            for (int j = -half; j <= half; j++) {
-                int x = at.getX() + i * CANOPY_STEP, z = at.getZ() + j * CANOPY_STEP;
-                if (!level.hasChunk(x >> 4, z >> 4)) continue;
-                sampled++;
-                if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)) covered++;
-            }
-        return MobGroupRules.canopy(covered, sampled);
-    }
 }

@@ -145,7 +145,7 @@ class SurfaceRuinsTest {
     @Test
     void everyDesignFitsItsCanvasAndHoldsWhatItShould() {
         for (SurfaceRuins.Kind k : SurfaceRuins.Kind.values()) {
-            if (k == SurfaceRuins.Kind.PATH) continue;
+            if (k.way()) continue;
             int tallest = 0;
             for (int i = 0; i < 300; i++) {
                 int flags = (i % 2 == 1 && k.holdsChest() ? SurfaceRuins.CHEST : 0) | (i % 3 == 1 && k.holdsCrypt() ? SurfaceRuins.CRYPT : 0)
@@ -202,7 +202,7 @@ class SurfaceRuinsTest {
     @Test
     void aTurnedDesignIsTheSameRuin() {
         for (SurfaceRuins.Kind k : SurfaceRuins.Kind.values()) {
-            if (k == SurfaceRuins.Kind.PATH) continue;
+            if (k.way()) continue;
             RuinShapes.Design a = RuinShapes.design(k, 77L, 0, SurfaceRuins.CHEST | SurfaceRuins.CRYPT, false);
             for (int t = 1; t < 4; t++) {
                 RuinShapes.Design b = RuinShapes.design(k, 77L, t, SurfaceRuins.CHEST | SurfaceRuins.CRYPT, false);

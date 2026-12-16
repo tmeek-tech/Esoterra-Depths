@@ -391,11 +391,29 @@ creatures had the old mod id.
 
 ## Ruins on the surface
 
-Since 0.38.7 the overworld's land holds **pockets of ruins**, all that is left of a fallen old people. A pocket is 8 to
-14 ruins round a heart, all within about 60 blocks of it, each 10 to 30 blocks from the next, so walking through one you
-keep coming on another. The pockets lie about 900 blocks apart where the land suits them (the structure set
-`esoterra_depths:ruin_pockets`: a start in about every 48 chunks square, at least 20 apart, none within 8 chunks of a
-village's start).
+Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
+**ruin sites** of three or four small towns joined by old roads (Taran, 16 Dec 2026: "Lay them out so that it's more
+like connected towns rather than one big city").
+
+* **Sites:** one to each cell of 64 by 64 chunks (the structure set `esoterra_depths:ruin_pockets`, placement
+  `esoterra_depths:ruin_towns`), so sites lie about 1,000 blocks apart, each town at least 8 chunks inside its cell. A
+  site is a **main town** and two or three **hamlets**, each hamlet 150 to 220 blocks from the town it hangs from and at
+  least 140 from every other town, joined to it by a road; now and then (35%) one more road closes a loop between two
+  hamlets. No town starts within 8 chunks of a village's start, and no road runs within 80 blocks of a town it does not
+  join. A town where no level, dry ground holds its heart (on water, on a steep slope) is left out, and the roads toward
+  it with it. `/locate structure esoterra_depths:ruin_pocket` finds the nearest main town.
+* **Towns:** the main town is 7 to 10 ruins within about 46 blocks of its heart, each 9 to 26 blocks from the next, round
+  a **tower** 12 to 18 blocks tall, the site's landmark; a hamlet is 4 to 7 ruins within about 32 blocks, 8 to 22 apart,
+  round a low centrepiece (a tower stump, a roofless hall or a ring of columns). Before 0.39.1 a lone pocket was 8 to
+  14 ruins within about 60 blocks, about 900 blocks from the next.
+* **Roads:** three blocks wide, from a ruin at a town's edge to the middle of the way to the next town, where the other
+  town's half meets it. Each road finds its way round hills (never more than a block up for each block along, and the gentlest
+  way where it can), water and the towns' ruins, then is straightened where the land lets it and sways a little to the side. Its stones (cobblestone, mossy cobblestone,
+  andesite and stone bricks, with gravel and coarse dirt where it is most worn; sandstone and sand in the deserts, red
+  sandstone in the badlands) lie in the ground's own dirt, sand, gravel or snow: worn away along its edges and in
+  stretches, and about one stretch in eight gone under the grass altogether. Every 34 to 58 blocks something stands
+  beside it: a **milestone** (four in ten; standing, fallen or broken, its carved head on top or lying beside it, now
+  and then a glyph stone), a fallen column, rubble, wall stumps, a broken wall line, a plinth or a well.
 
 * **Mostly easy to miss.** About six ruins in ten are low traces, a block or two over the ground: a room's outline,
   wall stumps, a fallen column, a heap of rubble, a patch of paving, steps up a slope, a well, a broken wall line, a
@@ -404,14 +422,14 @@ village's start).
   columns. Every pocket has one of these shells at its heart as its **centrepiece**, mostly under 8 blocks tall.
 * **Paths:** faint, broken paths of gravel, cobblestone and coarse dirt (sandstone bits in the deserts) join some of
   the ruins near each other, only over the ground's own dirt, sand and gravel.
-* **Buried rooms:** about half the pockets have one: a stair of four steps goes down beside a ruin (mostly the
+* **Buried rooms:** about half the main towns and a third of the hamlets have one: a stair of four steps goes down beside a ruin (mostly the
   centrepiece, else a roofless room or a shrine) to a small, low room under the ground, one corner of its ceiling
   fallen in on a heap of gravel, with cobwebs, an unlit candle and a carved block set in its far wall.
-* **Loot:** about one ruin in ten holds a chest, and some pockets none. Each is a stone chest of the ruin's stone (mossy
+* **Loot:** about one ruin in ten holds a chest, and some towns none. Each is a stone chest of the ruin's stone (mossy
   stone brick; sandstone in the deserts and badlands), set into the floor, or against the far wall of the buried room
-  when the pocket has one. It holds a few scraps (`esoterra_depths:chests/surface_ruin`): bones, iron and gold nuggets,
+  when the town has one. It holds a few scraps (`esoterra_depths:chests/surface_ruin`): bones, iron and gold nuggets,
   bread, wheat, string, flint, candles, paper, a worn stone tool, now and then a plain book or an emerald.
-* **Glyph stones:** the centrepiece, and in half the pockets one more of the arches, doorways, plinths, shrines and
+* **Glyph stones:** the centrepiece, and in half the towns one more of the arches, doorways, plinths, shrines and
   shells, has its carved blocks cut as glyph stones (Glyph Stone, Glyph Sandstone, Glyph Red Sandstone), each worn and
   cut with one of four signs, a ring, roots, the depths or a spiral, picked by where it stands. The other carved
   blocks are vanilla's chiseled stone bricks and chiseled sandstone. Glyph stones are decoration and drop themselves.
@@ -425,8 +443,11 @@ village's start).
   ground: none over water, a sinkhole or a cave mouth, and none on a tree. Low stones, rubble and paving lie along the
   ground as it goes; walls stand level, on at most three blocks of footing where the ground dips (a column that would
   need more is left out, as is one over water or a tree).
+* **The undead at night:** a site's towns, and now and then its roads, are where zombies and skeletons come out after
+  dark (see [Hostile mobs in groups](#hostile-mobs-in-groups)).
 * **Setting:** `ruins` under `[surface]` in `esoterra_depths-world.toml` (read when the server starts); `false` makes no
-  new pockets.
+  new towns. A data pack that sets the structure set's placement back to a random spread makes lone pockets as 0.38.7
+  did.
 
 ## The Nether
 
@@ -464,26 +485,35 @@ village's start).
 Vanilla's hostile mobs come out in groups of their own kind, each kind in its own home, in place of vanilla's scattered
 spawns in the overworld:
 
-* **Woods and savannas** (forests, taigas, jungles, swamps, savannas, cherry groves, wooded badlands; under trees, not
-  in their open patches): zombie groups and skeleton groups, about half each, never the two together. Each zombie
-  and each skeleton wears one of four looks of its own (see below).
+* **Ruin sites, at night** (0.39.1; Taran: "have zombies, skeletons, strays, drowned, and husks spawn only there at
+  night"): the towns of the [ruins on the surface](#ruins-on-the-surface) (their ruins and 12 blocks round them) and,
+  now and then, the roads between them (a stretch of road a quarter as likely to take a group as as much town); trail ruins, ocean ruins, ruined portals, desert pyramids and
+  jungle temples (their pieces and 24 blocks round them; the tag `#esoterra_depths:ruin_sites`). Not villages (the
+  pack's villages are ruins of Esoterra: Core's, which keeps its own few zombie villagers there), strongholds or
+  mineshafts. The kind goes by the spot: drowned where the water is two blocks deep or more, husks or skeletons in a
+  desert, strays or zombies on snowy land, zombie groups or skeleton groups elsewhere, about half each, never the two
+  together. They come out only at night (the sky dark: night, or a thunderstorm) and only where it is dark enough, 24
+  to 96 blocks from you, two groups round you and a third now and then, and once out they roam where they like; by
+  day they burn or seek shade as vanilla's do. Before 0.39.1 zombies and skeletons came out in the woods and savannas,
+  husks in deserts, strays on snowy land and drowned in rivers and the sea; none of those come out there now. Each
+  zombie and each skeleton wears one of four looks of its own (see below).
 * **Dark oak forests:** spider packs (a few cave spiders among them where the biome has them) and witch covens of two.
 * **The green Upper Caves** (lush caves, Rootvaults and frozen Rootvaults, Silver Fern Rifts, the Frost Fern Grotto):
   creepers and slimes, in groups of their own kind.
-* **Deserts:** husks. **Snowy land:** strays. **Rivers and the sea:** drowned.
-* **Everywhere else** (plains, meadows, peaks, ordinary caves, the deep layers): nothing but a lone enderman now and
+* **Everywhere else** (woods, plains, deserts, snowy land, the sea away from its ruins, ordinary caves, the deep
+  layers): nothing but a lone enderman now and
   then, at most one near you and often none. Biomes with no monsters at all (mushroom fields, the deep dark, the
   Basalt Galleries) stay empty, but for Alex's Mobs' skreechers in the deep dark (below).
 
-A group is 3 to 5 (a witch coven 2) and comes out 24 to 80 blocks from you, only where it is dark enough, as vanilla's
-monsters do; two groups of each home are kept round you and a third comes now and then. A group roams together (a
+A group is 3 to 5 (a witch coven 2) and comes out 24 to 80 blocks from you (96 at a ruin site), only where it is dark
+enough, as vanilla's monsters do; two groups of each home are kept round you and a third comes now and then. A group roams together (a
 member that strays more than 8 blocks from its leader walks back), fights together (when one turns on you, the others
 within 24 blocks come too) and despawns together. Grouped monsters never hurt or turn on one another (a skeleton's
 arrow does not hurt a zombie in its way), though a creeper's blast still hurts everything round it; a slime comes out
 no bigger than its spot has room for. Spawners, the structures' own spawns (witch huts, ocean monuments,
-pillager outposts), patrols, phantoms, village sieges, the Nether and the End are untouched. Sizes, counts, the
-enderman's chance and how wooded the woods must be are in `esoterra_depths-world.toml` (`[mobGroups]`, read while the
-server runs; `enabled = false` brings vanilla's own spawning back).
+pillager outposts), patrols, phantoms, village sieges, the Nether and the End are untouched. Sizes, counts and the
+enderman's chance are in `esoterra_depths-world.toml` (`[mobGroups]`, read while the server runs; `enabled = false`
+brings vanilla's own spawning back; `woodsCanopy` is gone with the woods' groups).
 
 **Alex's Mobs' skreechers** (0.39.0). With Alex's Mobs, skreechers come out on the Deep Dark's sculk, but no more than
 four within 128 blocks of you, none within 32 blocks of another, and a new one at most every 30 seconds round you.
@@ -700,9 +730,10 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
 | `/depths seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |
 | `/depths seas map <x> <z> [radius]` | a picture of the ground round (x, z) from above (200 blocks each way if not given, at most 512), a pixel a block, with the Root Vaults' tunnels over it: white where they run now and ran before, violet where they ran before and no longer do, green where they run only now (their bends); in `remix_seas/`. Both are slow on ground nobody has asked about yet, and the server stands still while they run (8 minutes for `find 600`) |
-| `/depths ruins` | the ruin pocket you stand in: its ruins and paths, numbered, each with its kind, where it stands, its size, what it holds (centrepiece, buried room, chest, glyph) and its look; works from the server console with `execute positioned` |
-| `/depths ruins tp <n>` | onto the middle of the pocket's n-th ruin or path |
-| `/depths ruins plan` | the pocket a start in your chunk would plan, without making anything: its ruins, or that none fits there; `/locate structure esoterra_depths:ruin_pocket` finds the nearest real one |
+| `/depths ruins` | the ruin town you stand in: its ruins and paths, numbered, each with its kind, where it stands, its size, what it holds (centrepiece, buried room, chest, glyph, by the road) and its look, and its roads' pieces and the remains beside them; works from the server console with `execute positioned` |
+| `/depths ruins tp <n>` | onto the middle of the town's n-th ruin or path |
+| `/depths ruins site` | the ruin site of the cell you stand in: its towns (the main town first), where each starts, how far off it is and whether it stands, and its roads; works from the server console with `execute positioned` |
+| `/depths ruins plan` | the town that starts in your chunk, or else the site's town nearest you, as it would be planned, without making anything: its ruins, paths and road pieces, or that none fits there; `/locate structure esoterra_depths:ruin_pocket` finds the nearest main town |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/depths census [radius]` | how overgrown and lit the caves around you are, per biome |
 | `/depths lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |
@@ -716,8 +747,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths nether [radius]` | in the Nether, the loaded chunks within that many chunks (6 if not given): the quartz veins' crimsite and quartz ore (vanilla's, and Esoterra: Core's crimsite nether quartz ore), any of Create's band stones, the nether gravel, its slabs and how many of them Terrain Slabs laid, any gravel left and Terrain Slabs' gravel slabs (none in new chunks), and what the gravel passes did since the server started; works from the server console with `execute in minecraft:the_nether positioned` |
 | `/depths nether tp veins [n]`, `/depths nether tp gravel [n]` | to a spot in the open looking at the stretch of quartz vein, or of nether gravel (a beach, a patch, a blob in a wall), within 8 chunks that shows the n-th most (1 if not given) |
 | `/depths groups list [radius]` | the groups of hostile mobs round you: each one's leader, members and how far they keep |
-| `/depths groups here` | the group home of the ground, cave or water where you are, the groups of each home round you, and any monsters round you in no group |
-| `/depths groups spawn <kind>` | a group of `zombies`, `skeletons`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it |
+| `/depths groups here` | the group home of the ground or cave where you are, the ruin site you stand in and the undead it would take, the ruin sites loaded round you, whether it is night, the groups of each home round you, and any monsters round you in no group |
+| `/depths groups spawn <kind>` | a group of `zombies`, `skeletons`, `spiders`, `witches`, `creepers`, `slimes`, `husks`, `strays` or `drowned` near you, at the first place of its home dark enough to take it (the undead at a ruin site round you, by day too; drowned only in its water) |
 | `/depths groups stats` | what the group spawner has done since the server started |
 | `/depths foes` | the reworked hostile mobs within 24 blocks of you: what each is doing, its health and what it is after; how many hold a turn at you and how many wait; how long since you were last hurt, and whether your health is coming back |
 | `/depths foes hold <targets> <move> <phase> <ticks> <at>` | holds mobs still `at` ticks into a phase of a move `ticks` long (`slam windup 10 5`), drawn so on every game that sees them, for pictures; give them `NoAI` first, or their own fight poses them otherwise |

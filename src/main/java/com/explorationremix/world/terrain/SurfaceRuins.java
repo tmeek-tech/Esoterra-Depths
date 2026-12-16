@@ -25,20 +25,41 @@ import java.util.Random;
  * about half the pockets a stair goes down from the centrepiece, or from a room or shrine, to a small half-fallen room
  * under the ground, which then holds the pocket's chest if it has one. The centrepiece's carving is a glyph stone, and
  * now and then one other ruin's.
+ *
+ * <p>Since 0.39.1 a pocket is one town of a ruin site ({@link RuinTowns}; Taran: "Lay them out so that it's more like
+ * connected towns rather than one big city"): a main town of 7 to 10 ruins round a tall broken tower, or a hamlet of 4
+ * to 7 round a low centrepiece, and its halves of the old roads to the towns it is joined to ({@link RuinRoads}): a road
+ * three blocks wide from the town's ruin nearest the next town to the road's middle, where the other town's half meets
+ * it, with a milestone, a fallen column or a heap of stones beside it now and then.
  */
 public final class SurfaceRuins {
     private SurfaceRuins() {}
 
-    /** A site's flags: the pocket's centrepiece, a chest, the buried room, a glyph stone for its carving. */
-    public static final int CENTRE = 1, CHEST = 2, CRYPT = 4, GLYPH = 8;
+    /**
+     * A site's flags: the pocket's centrepiece, a chest, the buried room, a glyph stone for its carving, a trace beside a
+     * road between towns (not one of a town's own ruins).
+     */
+    public static final int CENTRE = 1, CHEST = 2, CRYPT = 4, GLYPH = 8, WAYSIDE = 16;
     /** A site's look: its stone in the low two bits, then what the land round it does to it. */
     public static final int STONE = 0, SANDSTONE = 1, RED_SANDSTONE = 2, MATERIAL = 3, COLD = 4, LUSH = 8, DRY = 16;
 
     /** How far (in blocks, either way) a pocket's ruins may lie from the chunk it starts in: 7 chunks, inside the 8 the game allows. */
     public static final int REACH = 112;
+    /**
+     * How far its roads and the remains beside them may run: up to the last block the game lets a structure reach (eight
+     * chunks round its start chunk), a few blocks kept spare for a road's sway.
+     */
+    public static final int ROAD_REACH = 124;
+    /** A road's remains stand about this far apart along it (blocks), the first this far out of town. */
+    public static final int WAYSIDE_MIN = 34, WAYSIDE_MAX = 58, WAYSIDE_FIRST = 22;
+    /** The share of a road's pieces gone altogether, grassed over. */
+    public static final double ROAD_LOST = 0.12;
+    /** How far a road's pieces sway to the side of the straight line. */
+    public static final double ROAD_SWAY = 2.5;
 
     private static final int P_CHEST = 1, P_CRYPT = 2, P_CARVED = 4;
 
+    /** What a site is: a low trace, a broken wall, a taller shell, or a way (a path in a town, a road between towns). */
     public enum Tier { TRACE, WALL, SHELL, PATH }
 
     /** The kinds of ruin, each with its tier, how often it is picked within it, and what it can hold. */
@@ -50,7 +71,11 @@ public final class SurfaceRuins {
         ROOM(Tier.WALL, 2, P_CHEST | P_CRYPT), SHRINE(Tier.WALL, 1, P_CHEST | P_CRYPT | P_CARVED),
         TOWER(Tier.SHELL, 3, P_CHEST | P_CRYPT | P_CARVED), HALL(Tier.SHELL, 2, P_CHEST | P_CRYPT | P_CARVED),
         RING(Tier.SHELL, 2, P_CHEST | P_CRYPT | P_CARVED),
-        PATH(Tier.PATH, 0, 0);
+        /** A milestone by a road (0.39.1): never one of a town's own ruins. */
+        MILESTONE(Tier.TRACE, 0, P_CARVED),
+        PATH(Tier.PATH, 0, 0),
+        /** A piece of an old road between two towns (0.39.1). */
+        ROAD(Tier.PATH, 0, 0);
 
         public final Tier tier;
         final int weight, holds;
@@ -67,6 +92,9 @@ public final class SurfaceRuins {
 
         public boolean carved() { return (holds & P_CARVED) != 0; }
 
+        /** A way, not a ruin: a path in a town or a piece of a road. */
+        public boolean way() { return tier == Tier.PATH; }
+
         public String id() { return name().toLowerCase(Locale.ROOT); }
     }
 
@@ -81,8 +109,19 @@ public final class SurfaceRuins {
      */
     public record Settings(int minRuins, int maxRuins, int radius, int nearMin, int nearMax, double traceShare, double wallShare,
                            Centre centre, boolean paths, double cryptChance, double chestChance, double secondChestChance, boolean glyphs) {
+        /** A lone pocket, as 0.38.7 planned every one. */
         public static final Settings DEFAULT = new Settings(8, 14, 60, 10, 30, 0.6, 0.3, Centre.LOW, true, 0.5, 0.8, 0.25, true);
+        /** A site's main town (0.39.1, the layout card's first option): 7 to 10 ruins round a tall broken tower (the landmark card's). */
+        public static final Settings MAIN = new Settings(7, 10, 46, 9, 26, 0.6, 0.3, Centre.TALL, true, 0.55, 0.8, 0.25, true);
+        /** A site's hamlet: 4 to 7 ruins round a low centrepiece. */
+        public static final Settings HAMLET = new Settings(4, 7, 32, 8, 22, 0.6, 0.3, Centre.LOW, true, 0.3, 0.55, 0.1, true);
     }
+
+    /**
+     * A road leaving a town toward another, by the other town's middle and the road's seed (the same from both ends).
+     * The town plans its half: to the road's middle, halfway between the two towns' middles ({@link RuinTowns.Site#middle}).
+     */
+    public record RoadEnd(int toX, int toZ, long seed) {}
 
     /** What the planner asks of the land. Answers must not change between asks, and must be safe from any thread. */
     public interface Probe {
@@ -128,7 +167,7 @@ public final class SurfaceRuins {
         /** The ruin's blocks (null for a path). */
         public RuinShapes.Design design() {
             RuinShapes.Design dz = design;
-            if (dz == null && kind != Kind.PATH) design = dz = RuinShapes.design(kind, seed, turn, flags, tall);
+            if (dz == null && !kind.way()) design = dz = RuinShapes.design(kind, seed, turn, flags, tall);
             return dz;
         }
 
@@ -153,13 +192,14 @@ public final class SurfaceRuins {
 
         public String describe() {
             StringBuilder b = new StringBuilder(kind.id());
-            if (kind == Kind.PATH) return b.append(String.format(Locale.ROOT, " %d %d to %d %d", ax, az, bx, bz)).toString();
+            if (kind.way()) return b.append(String.format(Locale.ROOT, " %d %d to %d %d", ax, az, bx, bz)).toString();
             b.append(String.format(Locale.ROOT, " at %d %d %d (%dx%d)", cx(), base, cz(), w, d));
             if (has(CENTRE)) b.append(", centrepiece");
             if (tall) b.append(", tall");
             if (has(CRYPT)) b.append(", buried room");
             if (has(CHEST)) b.append(", chest");
             if (has(GLYPH)) b.append(", glyph");
+            if (has(WAYSIDE)) b.append(", by the road");
             b.append(", ").append(lookName(look));
             return b.toString();
         }
@@ -177,9 +217,15 @@ public final class SurfaceRuins {
         return b.toString();
     }
 
-    /** A planned pocket: its heart, and its ruins (the centrepiece first) and paths (last). */
+    /** A planned pocket: its heart, and its ruins (the centrepiece first), its paths, its roads and the remains by them. */
     public record Pocket(int x, int y, int z, List<Site> sites) {
-        public List<Site> ruins() { return sites.stream().filter(s -> s.kind != Kind.PATH).toList(); }
+        /** Its ruins, those by its roads among them. */
+        public List<Site> ruins() { return sites.stream().filter(s -> !s.kind.way()).toList(); }
+
+        /** The town's own ruins (none of those by the roads). */
+        public List<Site> town() { return sites.stream().filter(s -> !s.kind.way() && !s.has(WAYSIDE)).toList(); }
+
+        public List<Site> of(Kind kind) { return sites.stream().filter(s -> s.kind == kind).toList(); }
 
         public int count(Tier tier) { return (int) sites.stream().filter(s -> s.kind.tier == tier).count(); }
 
@@ -191,7 +237,24 @@ public final class SurfaceRuins {
      * near it, or room for fewer than half its ruins.
      */
     public static Pocket plan(long seed, int x, int z, Probe probe, Settings s) {
-        return new Planner(seed, x, z, probe, s).run();
+        return new Planner(seed, x, z, probe, s, List.of(), false).run();
+    }
+
+    /**
+     * Plans one town of a ruin site, as {@link #plan(long, int, int, Probe, Settings)}, and its halves of its roads. A
+     * town that {@link #stands} is planned however few of its ruins find room (null only when none does), since the
+     * towns it is joined to lay their halves of its roads toward it.
+     */
+    public static Pocket plan(long seed, int x, int z, Probe probe, Settings s, List<RoadEnd> roads) {
+        return new Planner(seed, x, z, probe, s, roads, true).run();
+    }
+
+    /**
+     * Whether a town of a ruin site stands at its start, as its plan finds it: level dry land near the start for its
+     * heart. Cheap (a few hundred asks of the land); the towns joined to it ask, to lay roads only toward towns that stand.
+     */
+    public static boolean stands(long seed, int x, int z, Probe probe) {
+        return new Planner(seed, x, z, probe, Settings.HAMLET, List.of(), true).heart();
     }
 
     // =================================================================================================== planning
@@ -202,22 +265,28 @@ public final class SurfaceRuins {
         final int sx, sz;
         final Probe probe;
         final Settings s;
+        final List<RoadEnd> roads;
+        /** A town of a site, planned however few ruins find room. */
+        final boolean town;
         final List<Site> sites = new ArrayList<>();
         int hx, hz, hy;
 
-        Planner(long seed, int sx, int sz, Probe probe, Settings s) {
+        Planner(long seed, int sx, int sz, Probe probe, Settings s, List<RoadEnd> roads, boolean town) {
             this.r = new Random(seed);
             this.seed = seed;
             this.sx = sx;
             this.sz = sz;
             this.probe = probe;
             this.s = s;
+            this.roads = roads;
+            this.town = town;
         }
 
         int between(int a, int b) { return a + r.nextInt(b - a + 1); }
 
         Pocket run() {
             if (!heart()) return null;
+            meets();
             int n = between(s.minRuins(), s.maxRuins());
             double shellShare = Math.max(0, 1 - s.traceShare() - s.wallShare());
             int shells = (int) Math.round(n * shellShare);
@@ -240,15 +309,18 @@ public final class SurfaceRuins {
             int index = 0;
             for (int i = 0; i < shells; i++) {
                 int flags = (i == 0 && s.centre() != Centre.NONE ? CENTRE : 0) | (i == 0 && cryptCentre ? CRYPT : 0);
-                place(pick(Tier.SHELL, List.of()), flags, index++, i == 0 && s.centre() == Centre.TALL);
+                // the tall landmark is a tower's
+                boolean tall = i == 0 && s.centre() == Centre.TALL;
+                place(tall ? Kind.TOWER : pick(Tier.SHELL, List.of()), flags, index++, tall);
             }
             for (int i = 0; i < walls; i++) place(wallKinds.get(i), i == cryptWall ? CRYPT : 0, index++, false);
             for (Kind k : traceKinds) place(k, 0, index++, false);
-            if (sites.size() < Math.max(4, n / 2)) return null;
+            if (town ? sites.isEmpty() : sites.size() < Math.max(4, n / 2)) return null;
 
             chests();
             glyphs();
             if (s.paths()) paths();
+            for (int i = 0; i < roads.size(); i++) road(i);
             return new Pocket(hx, hy, hz, List.copyOf(sites));
         }
 
@@ -376,6 +448,16 @@ public final class SurfaceRuins {
             if (site.x0 < sx - REACH || site.x1() > sx + REACH || site.z0 < sz - REACH || site.z1() > sz + REACH) return false;
             int gap = site.kind.tier == Tier.TRACE ? 2 : 3;
             for (Site o : sites) if (site.overlaps(o, gap)) return false;
+            if (!roads.isEmpty() && !clearOfRoads(site)) return false;
+            return groundFits(site, dz);
+        }
+
+        /**
+         * Whether the land under a ruin takes it: dry land of the ruins' biomes, level enough for its kind, over no cave
+         * open to the sky; with its buried room under level, solid ground. Sets its base, look and ground range where it does.
+         */
+        boolean groundFits(Site site, RuinShapes.Design dz) {
+            int cx = site.cx(), cz = site.cz();
             // the ground under it: nine points, a block in from its edges
             int[] xs = {site.x0 + 1, cx, site.x1() - 1}, zs = {site.z0 + 1, cz, site.z1() - 1};
             int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, sum = 0;
@@ -540,6 +622,232 @@ public final class SurfaceRuins {
             p.groundMin = Math.min(probe.ground(p.ax, p.az), probe.ground(p.bx, p.bz));
             p.groundMax = Math.max(probe.ground(p.ax, p.az), probe.ground(p.bx, p.bz));
             return p;
+        }
+
+        // ------------------------------------------------------------------------------------------- the roads
+
+        /** Each road's meeting point, where its two halves meet: found from the land alone, before any ruin is placed. */
+        final List<int[]> meets = new ArrayList<>();
+        /** Where a road may run, as the land answers it: kept, since routing asks the same points again and again. */
+        final java.util.Map<Long, Integer> lands = new java.util.HashMap<>();
+
+        /**
+         * The roads' meeting points: halfway between the two towns' middles, or the nearest dry land round it. Both towns
+         * of a road find the same one, since they ask the same land the same way.
+         */
+        void meets() {
+            for (RoadEnd e : roads) {
+                int mx = Math.floorDiv(sx + e.toX(), 2), mz = Math.floorDiv(sz + e.toZ(), 2);
+                meets.add(RuinRoads.meeting(mx, mz, e.seed(), this::land, sx, sz, e.toX(), e.toZ(), ROAD_REACH - 6));
+            }
+        }
+
+        /**
+         * Whether a ruin of the town keeps to its own side of its roads: 20 blocks clear of each meeting point and 16 short
+         * of the line halfway to the next town, so the next town's half of the road finds none of this town's ruins.
+         */
+        boolean clearOfRoads(Site site) {
+            double half = Math.max(site.w, site.d) * 0.5;
+            for (int i = 0; i < roads.size(); i++) {
+                RoadEnd e = roads.get(i);
+                int[] m = meets.get(i);
+                if (Math.hypot(site.cx() - m[0], site.cz() - m[1]) < 20 + half) return false;
+                double len = Math.hypot(e.toX() - sx, e.toZ() - sz);
+                if (len < 1) continue;
+                double t = ((site.cx() - sx) * (double) (e.toX() - sx) + (site.cz() - sz) * (double) (e.toZ() - sz)) / len;
+                if (t + half > len / 2 - 16) return false;
+            }
+            return true;
+        }
+
+        /** The ground where a road may run, from the land alone: dry land of the ruins' biomes over no cave open to the sky. */
+        int land(int x, int z) {
+            long k = (long) x << 32 | (z & 0xffffffffL);
+            Integer v = lands.get(k);
+            if (v != null) return v;
+            int g = dry(x, z);
+            if (g != Integer.MIN_VALUE && (!probe.solid(x, g - 1, z) || !probe.solid(x, g - 3, z))) g = Integer.MIN_VALUE;
+            lands.put(k, g);
+            return g;
+        }
+
+        /** The ground where this town's half of a road may run: as {@link #land}, inside the town's reach and clear of its ruins. */
+        int way(int x, int z) {
+            if (Math.abs(x - sx) > ROAD_REACH - 4 || Math.abs(z - sz) > ROAD_REACH - 4) return Integer.MIN_VALUE;
+            for (Site o : sites) if (!o.kind.way() && o.inside(x, z, 2)) return Integer.MIN_VALUE;
+            return land(x, z);
+        }
+
+        /**
+         * The town's half of a road: from just outside its ruin nearest the meeting point, the cheapest way over the land
+         * to the meeting point (or as near as it gets, where water or cliffs cut it), straightened and set swaying; cut
+         * into pieces about twelve blocks long, about one in eight of them gone, and remains beside it now and then.
+         */
+        void road(int i) {
+            RoadEnd e = roads.get(i);
+            int[] meet = meets.get(i);
+            Site gate = null;
+            for (Site o : sites)
+                if (!o.kind.way() && !o.has(WAYSIDE) && (gate == null || dist(o, meet) < dist(gate, meet))) gate = o;
+            if (gate == null) return;
+            int[] start = leave(gate, meet);
+            if (start == null) return;
+            int box = ROAD_REACH - 4;
+            List<int[]> pts = RuinRoads.route(start[0], start[1], meet[0], meet[1], this::way, sx - box, sz - box, sx + box, sz + box);
+            if (pts == null || pts.size() < 2) return;
+            int[] last = pts.get(pts.size() - 1);
+            boolean reached = last[0] == meet[0] && last[1] == meet[1];
+            pts = RuinRoads.straighten(pts, this::way, 40);
+            pts = RuinRoads.sway(pts, Hashing.mix(e.seed(), sx, sz, 0x53574159L), ROAD_SWAY, this::way);
+            if (RuinRoads.length(pts) < 16) return;
+            boolean lost = false;
+            for (int k = 0; k + 1 < pts.size(); k++) {
+                boolean end = k == 0 || k + 2 == pts.size();
+                if (!end && !lost && r.nextDouble() < ROAD_LOST) {
+                    lost = true;
+                    continue;
+                }
+                lost = false;
+                sites.add(roadPiece(pts.get(k), pts.get(k + 1), i, k));
+            }
+            wayside(pts, reached, i);
+        }
+
+        static double dist(Site s, int[] p) { return Math.hypot(s.cx() - p[0], s.cz() - p[1]); }
+
+        /** Where a road leaves a ruin toward a point: the first block a road may take 3 or more outside its footprint, turning aside where it must. */
+        int[] leave(Site gate, int[] to) {
+            double ox = gate.cx() + 0.5, oz = gate.cz() + 0.5;
+            double base = Math.atan2(to[1] - oz, to[0] - ox);
+            for (int k = 0; k < 9; k++) {
+                double a = base + ((k + 1) / 2) * (Math.PI / 9) * (k % 2 == 1 ? 1 : -1);
+                double dx = Math.cos(a), dz = Math.sin(a);
+                double t = 0;
+                while (t < 64 && gate.inside(ox + dx * t, oz + dz * t, 3)) t += 1;
+                for (int extra = 0; extra <= 6; extra += 2) {
+                    int x = (int) Math.floor(ox + dx * (t + extra)), z = (int) Math.floor(oz + dz * (t + extra));
+                    if (way(x, z) != Integer.MIN_VALUE) return new int[]{x, z};
+                }
+            }
+            return null;
+        }
+
+        /** One piece of a road, from a to b, three blocks wide; its ground range sampled along it. */
+        Site roadPiece(int[] a, int[] b, int road, int k) {
+            Site p = new Site(Kind.ROAD, Hashing.mix(seed, 0x524F4144L, road, k), 0, false);
+            p.ax = a[0];
+            p.az = a[1];
+            p.bx = b[0];
+            p.bz = b[1];
+            p.width = 3;
+            p.x0 = Math.min(a[0], b[0]) - 3;
+            p.z0 = Math.min(a[1], b[1]) - 3;
+            p.w = Math.abs(b[0] - a[0]) + 7;
+            p.d = Math.abs(b[1] - a[1]) + 7;
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+            int steps = Math.max(1, (int) Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+            for (int q = 0; q <= steps; q++) {
+                double t = q / (double) steps;
+                int g = probe.ground((int) Math.round(a[0] + (b[0] - a[0]) * t), (int) Math.round(a[1] + (b[1] - a[1]) * t));
+                lo = Math.min(lo, g);
+                hi = Math.max(hi, g);
+            }
+            int mx = Math.floorDiv(a[0] + b[0], 2), mz = Math.floorDiv(a[1] + b[1], 2);
+            p.look = Math.max(0, probe.land(mx, mz));
+            p.base = probe.ground(mx, mz);
+            p.groundMin = lo;
+            p.groundMax = hi;
+            return p;
+        }
+
+        /**
+         * The remains beside a road: one every 34 to 58 blocks along it from about 22 out of town, none in its last 16
+         * before the meeting point (the next town's half has its own). Each stands on whichever side of the road has room
+         * for it, the long ones lying along the road.
+         */
+        void wayside(List<int[]> pts, boolean reached, int road) {
+            double len = RuinRoads.length(pts), stop = len - (reached ? 16 : 6);
+            int index = 0;
+            for (double t = WAYSIDE_FIRST + r.nextInt(12); t <= stop; t += between(WAYSIDE_MIN, WAYSIDE_MAX)) {
+                Kind kind = waysideKind();
+                long sseed = Hashing.mix(seed, 0x57415953L, road, index++);
+                int flags = WAYSIDE | (kind == Kind.MILESTONE && r.nextDouble() < 0.25 ? GLYPH : 0);
+                int side = r.nextBoolean() ? 1 : -1;
+                for (int tries = 0; tries < 6; tries++) {
+                    double[] at = RuinRoads.along(pts, Math.min(stop, t + (tries / 2) * 4.0));
+                    int s = tries % 2 == 0 ? side : -side;
+                    // the long ones along the road three times in four, the rest any way
+                    boolean eastWest = Math.abs(at[2]) >= Math.abs(at[3]);
+                    int turn = r.nextInt(4);
+                    if (kind != Kind.MILESTONE && r.nextDouble() < 0.75) turn = (eastWest ? 0 : 1) + 2 * r.nextInt(2);
+                    RuinShapes.Design dz = RuinShapes.design(kind, sseed, turn, flags, false);
+                    double across = Math.abs(at[3]) * dz.w + Math.abs(at[2]) * dz.d;
+                    // a milestone right at the road's edge, the rest a block or a few off it
+                    double off = RuinRoads.HALF_WIDTH + across / 2 + (kind == Kind.MILESTONE ? 0 : 1 + r.nextInt(4));
+                    double px = at[0] + 0.5 - at[3] * off * s, pz = at[1] + 0.5 + at[2] * off * s;
+                    Site site = new Site(kind, sseed, turn, false);
+                    site.flags = flags;
+                    site.w = dz.w;
+                    site.d = dz.d;
+                    site.x0 = (int) Math.floor(px) - dz.w / 2;
+                    site.z0 = (int) Math.floor(pz) - dz.d / 2;
+                    if (waysideFits(site, dz, pts)) {
+                        sites.add(site);
+                        break;
+                    }
+                }
+            }
+        }
+
+        /** A wayside ruin: a milestone four times in ten, else a fallen column, a heap of stones, stumps, a wall's line, a plinth or a well. */
+        Kind waysideKind() {
+            double u = r.nextDouble();
+            return u < 0.4 ? Kind.MILESTONE : u < 0.55 ? Kind.FALLEN_COLUMN : u < 0.7 ? Kind.RUBBLE : u < 0.8 ? Kind.STUMPS
+                    : u < 0.9 ? Kind.WALL_LINE : u < 0.95 ? Kind.PLINTH : Kind.WELL;
+        }
+
+        /**
+         * Whether a wayside ruin fits: in the town's reach, clear of its ruins, off its roads and paths (a milestone right
+         * at the road's edge, the rest a block off it), on ground that takes it.
+         */
+        boolean waysideFits(Site site, RuinShapes.Design dz, List<int[]> pts) {
+            if (site.x0 < sx - ROAD_REACH || site.x1() > sx + ROAD_REACH || site.z0 < sz - ROAD_REACH || site.z1() > sz + ROAD_REACH) return false;
+            double gap = site.kind == Kind.MILESTONE ? 0 : 1;
+            double road = RuinRoads.HALF_WIDTH - 0.5 + gap, path = 1.05 + 1.2 - 0.5 + gap;
+            for (Site o : sites) {
+                if (o.kind.way()) {
+                    if (rectToSegment(site, o.ax + 0.5, o.az + 0.5, o.bx + 0.5, o.bz + 0.5) < (o.kind == Kind.ROAD ? road : path)) return false;
+                } else if (site.overlaps(o, 3)) return false;
+            }
+            // the road's lost pieces too: the remains stand by the road whether or not its stones are left
+            for (int k = 0; k + 1 < pts.size(); k++) {
+                int[] a = pts.get(k), b = pts.get(k + 1);
+                if (rectToSegment(site, a[0] + 0.5, a[1] + 0.5, b[0] + 0.5, b[1] + 0.5) < road) return false;
+            }
+            return groundFits(site, dz);
+        }
+
+        /** The distance from a ruin's footprint (its blocks as a rectangle) to a segment; 0 where they meet. */
+        static double rectToSegment(Site s, double ax, double az, double bx, double bz) {
+            double x0 = s.x0, z0 = s.z0, x1 = s.x1() + 1, z1 = s.z1() + 1;
+            if (in(ax, az, x0, z0, x1, z1) || in(bx, bz, x0, z0, x1, z1)) return 0;
+            double[][] corners = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
+            for (int i = 0; i < 4; i++) {
+                double[] p = corners[i], q = corners[(i + 1) % 4];
+                if (RuinTowns.cross(ax, az, bx, bz, p[0], p[1], q[0], q[1])) return 0;
+            }
+            double d = Math.min(toRect(ax, az, x0, z0, x1, z1), toRect(bx, bz, x0, z0, x1, z1));
+            for (double[] p : corners) d = Math.min(d, RuinTowns.toSegment(p[0], p[1], ax, az, bx, bz));
+            return d;
+        }
+
+        private static boolean in(double x, double z, double x0, double z0, double x1, double z1) {
+            return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+        }
+
+        private static double toRect(double x, double z, double x0, double z0, double x1, double z1) {
+            double dx = Math.max(Math.max(x0 - x, 0), x - x1), dz = Math.max(Math.max(z0 - z, 0), z - z1);
+            return Math.hypot(dx, dz);
         }
     }
 }

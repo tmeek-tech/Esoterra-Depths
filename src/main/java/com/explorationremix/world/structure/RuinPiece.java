@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 
 /**
- * One ruin of a surface ruins' pocket, or one path between two ({@link SurfaceRuins.Site}). It keeps only what planned it
+ * One ruin of a surface ruins' pocket, one path between two, or one piece of a road between towns ({@link SurfaceRuins.Site}). It keeps only what planned it
  * (its kind, seed, turn, flags, look, footprint and base); its blocks are drawn again from those
  * ({@link RuinShapes#design}) and laid by {@link RuinWriter}, a chunk at a time.
  */
@@ -38,7 +38,7 @@ public final class RuinPiece extends StructurePiece {
     /** Its footprint, from the lowest block it may set to the highest: its buried room and the ground under it to its tallest wall. */
     static BoundingBox box(SurfaceRuins.Site s) {
         int lo, hi;
-        if (s.kind == SurfaceRuins.Kind.PATH) {
+        if (s.kind.way()) {
             lo = s.groundMin - 4;
             hi = s.groundMax + 4;
         } else {

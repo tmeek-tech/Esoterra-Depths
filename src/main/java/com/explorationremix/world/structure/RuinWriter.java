@@ -3,7 +3,9 @@ package com.explorationremix.world.structure;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.terrain.Hashing;
+import com.explorationremix.world.terrain.RuinRoads;
 import com.explorationremix.world.terrain.RuinShapes;
+import com.explorationremix.world.terrain.RuinTowns;
 import com.explorationremix.world.terrain.SurfaceRuins;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,6 +55,10 @@ final class RuinWriter {
     static void write(WorldGenLevel level, BoundingBox box, SurfaceRuins.Site site) {
         if (site.kind == SurfaceRuins.Kind.PATH) {
             path(level, box, site);
+            return;
+        }
+        if (site.kind == SurfaceRuins.Kind.ROAD) {
+            road(level, box, site);
             return;
         }
         RuinShapes.Design d = site.design();
@@ -286,6 +292,51 @@ final class RuinWriter {
             }
     }
 
+    // ================================================================================================ the roads
+
+    /**
+     * A piece of an old road between two towns (0.39.1): three blocks wide, set flush into the ground, its ends rounded
+     * so the pieces run on as one road. Worn by a coarse noise over the world (so its gaps run across the pieces' joins):
+     * stretches of it gone to grass, single stones missing, more of them toward its edges. Only natural ground takes it
+     * (grass, dirt, sand, gravel, snow), never a ruin's own stones.
+     */
+    static void road(WorldGenLevel level, BoundingBox box, SurfaceRuins.Site s) {
+        int ax = Math.max(box.minX(), s.x0), bx = Math.min(box.maxX(), s.x1());
+        int az = Math.max(box.minZ(), s.z0), bz = Math.min(box.maxZ(), s.z1());
+        if (ax > bx || az > bz) return;
+        double sx = s.ax + 0.5, sz = s.az + 0.5, ex = s.bx + 0.5, ez = s.bz + 0.5;
+        Palette pal = new Palette(s.look, s.seed);
+        long world = Hashing.mix(level.getSeed(), 0x524F4144L, 0, 0);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = ax; x <= bx; x++)
+            for (int z = az; z <= bz; z++) {
+                double across = RuinTowns.toSegment(x + 0.5, z + 0.5, sx, sz, ex, ez);
+                if (across > RuinRoads.HALF_WIDTH) continue;
+                double edge = across / RuinRoads.HALF_WIDTH;
+                double worn = wear(world, x, z);
+                // gone to grass where the wear is deep, the edges first; single stones missing besides
+                if (worn < 0.2 + 0.14 * edge) continue;
+                if (Hashing.unit(Hashing.mix(world, x, 7, z)) < 0.1 + 0.22 * edge * edge) continue;
+                int g = ground(level, x, z);
+                if (g <= TREE) continue;
+                BlockState at = level.getBlockState(p.set(x, g, z));
+                if (!(at.is(BlockTags.DIRT) || at.is(BlockTags.SAND) || at.is(Blocks.GRAVEL) || at.is(Blocks.SNOW_BLOCK))) continue;
+                put(level, p, pal.roadStone(x, g, z, worn, edge));
+            }
+    }
+
+    /** The roads' wear: a value noise over about seven blocks, 0 to 1, the same for every piece. */
+    static double wear(long world, int x, int z) {
+        double fx = x / 7.0, fz = z / 7.0;
+        int ix = (int) Math.floor(fx), iz = (int) Math.floor(fz);
+        double tx = fx - ix, tz = fz - iz;
+        tx = tx * tx * (3 - 2 * tx);
+        tz = tz * tz * (3 - 2 * tz);
+        double v00 = Hashing.unit(Hashing.mix(world, ix, 0, iz)), v10 = Hashing.unit(Hashing.mix(world, ix + 1, 0, iz));
+        double v01 = Hashing.unit(Hashing.mix(world, ix, 0, iz + 1)), v11 = Hashing.unit(Hashing.mix(world, ix + 1, 0, iz + 1));
+        return (v00 * (1 - tx) + v10 * tx) * (1 - tz) + (v01 * (1 - tx) + v11 * tx) * tz;
+    }
+
     // ================================================================================================ the stone
 
     /**
@@ -450,6 +501,31 @@ final class RuinWriter {
             if (material == SurfaceRuins.STONE) return (h < moss * 1.3 ? Blocks.MOSSY_COBBLESTONE : h < 0.8 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS)
                     .defaultBlockState();
             return pick(Blocks.COBBLESTONE, Blocks.SANDSTONE, Blocks.RED_SANDSTONE);
+        }
+
+        /**
+         * A road's stone (0.39.1): the old paving's stone bricks and cobbles, cracked and mossy, mended with andesite, with
+         * gravel and bare dirt where it wore through (more where it is worn and toward its edges); cut and plain sandstone
+         * in the deserts, red in the badlands, with sand blown over it.
+         */
+        BlockState roadStone(int x, int y, int z, double worn, double edge) {
+            double h = unit(x, y, z, 19), tired = Math.max(0, 0.55 - worn) + edge * 0.25;
+            if (material == SurfaceRuins.STONE) {
+                if (h < tired * 0.5) return (unit(x, y, z, 20) < 0.6 ? Blocks.GRAVEL : Blocks.COARSE_DIRT).defaultBlockState();
+                h = unit(x, y, z, 21);
+                if (h < moss * 1.2) return Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+                if (h < 0.4) return Blocks.COBBLESTONE.defaultBlockState();
+                if (h < 0.5) return Blocks.ANDESITE.defaultBlockState();
+                if (h < 0.5 + moss) return Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
+                if (h < 0.72) return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+                return Blocks.STONE_BRICKS.defaultBlockState();
+            }
+            boolean red = material == SurfaceRuins.RED_SANDSTONE;
+            if (h < tired * 0.6) return sand();
+            h = unit(x, y, z, 21);
+            if (h < 0.4) return (red ? Blocks.RED_SANDSTONE : Blocks.SANDSTONE).defaultBlockState();
+            if (h < 0.7) return (red ? Blocks.CUT_RED_SANDSTONE : Blocks.CUT_SANDSTONE).defaultBlockState();
+            return (red ? Blocks.SMOOTH_RED_SANDSTONE : Blocks.SMOOTH_SANDSTONE).defaultBlockState();
         }
 
         /** A path's stone: gravel and cobbles in the green lands, sandstone bits in the deserts and badlands. */

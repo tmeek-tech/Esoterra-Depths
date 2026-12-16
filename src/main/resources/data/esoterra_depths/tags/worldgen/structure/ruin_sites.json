@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:ruin_pocket",
+    "minecraft:trail_ruins",
+    "#minecraft:ocean_ruin",
+    "#minecraft:ruined_portal",
+    "minecraft:desert_pyramid",
+    "minecraft:jungle_pyramid"
+  ]
+}

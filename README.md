@@ -168,10 +168,13 @@ in a furnace as long as a blaze rod.
 ## Monsters
 
 **In groups.** The overworld's monsters come out in groups of their own kind, each kind in its own home, in place of
-vanilla's scattered spawns: zombies or skeletons in the woods, spiders and witch covens in dark forests, creepers and
-slimes in the green caves, husks in the desert, strays in the snow and drowned in the water. Anywhere else, a lone
-enderman now and then. A group roams, fights and despawns together. Every zombie and skeleton wears one of four looks:
-the zombies are people the woods took (a woodcutter, a miner, a hunter, a farmer), the skeletons weathered by them.
+vanilla's scattered spawns. The undead come out only at night, and only at ruin sites: the towns of the
+[ruins on the surface](#ruins-on-the-surface) and now and then the roads between them, trail and ocean ruins, ruined
+portals, and desert and jungle temples. Zombies or skeletons there, husks or skeletons in the desert, strays or zombies
+in the snow, drowned in the water round a drowned ruin; once out, they wander where they like. Spiders and witch covens
+live in dark forests, creepers and slimes in the green caves. Anywhere else, a lone enderman now and then. A group
+roams, fights and despawns together. Every zombie and skeleton wears one of four looks: the zombies are people the
+woods took (a woodcutter, a miner, a hunter, a farmer), the skeletons weathered by them.
 
 **Fights you can read.** Monsters are tougher and hit harder, and every blow winds up first, with the mob's own voice,
 a rush of air, a glint at its eyes and a pose of its body, so it can be dodged, blocked, parried or stopped with a
@@ -242,15 +245,18 @@ healing from a full food bar is gone, so nothing heals you in the middle of a fi
 
 ## Ruins on the surface
 
-Here and there on the overworld's land lie the ruins of a people long gone, in **pockets**: eight to fourteen ruins
-within a short walk of each other, about 900 blocks from the next pocket. Most are easy to miss, the outline of a
-house's walls in the grass, a few wall stumps, a fallen column, a heap of rubble, steps up a slope. Some are broken
-walls, an arch, a doorway, a colonnade, a roofless room or a shrine, and at each pocket's heart stands its largest, a
-tower stump, a roofless hall or a ring of columns. Faint paths run between some of them, worn stones carved with
-strange glyphs stand in the bigger ones, and in about half the pockets a stair leads down to a small buried room, its
-corner fallen in. Little was left behind: about one ruin in ten holds a stone chest, with a few scraps in it. They are
-built of the land's stone, worn stone bricks in the green lands, sandstone in the deserts and red sandstone in the
-badlands, mossy and hung with vines in the wet woods.
+Here and there on the overworld's land lie the ruins of a people long gone, in **sites** of three or four small towns,
+each 150 to 220 blocks from the next and joined to it by an old road, with about 1,000 blocks between one site and
+the next. The main town holds seven to ten ruins round a broken tower up to eighteen blocks tall; each hamlet holds
+four to seven round a low centrepiece. Most ruins are easy to miss, the outline of a house's walls in the grass, a few
+wall stumps, a fallen column, a heap of rubble, steps up a slope. Some are broken walls, an arch, a doorway, a
+colonnade, a roofless room or a shrine, and at each town's heart stands its largest, a tower stump, a roofless hall or
+a ring of columns. Faint paths run between some of them, worn stones carved with strange glyphs stand in the bigger
+ones, and in some towns a stair leads down to a small buried room, its corner fallen in. The **roads** bend round hills
+and water, three blocks wide, their stones worn away in stretches and gone under the grass in others, with milestones,
+fallen columns and wall stumps beside them. Little was left behind: about one ruin in ten holds a stone chest, with a
+few scraps in it. They are built of the land's stone, worn stone bricks in the green lands, sandstone in the deserts
+and red sandstone in the badlands, mossy and hung with vines in the wet woods. At night the undead come out among them.
 
 ## Chests
 

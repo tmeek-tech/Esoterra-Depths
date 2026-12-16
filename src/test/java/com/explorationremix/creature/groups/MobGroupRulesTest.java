@@ -15,41 +15,54 @@ class MobGroupRulesTest {
 
     @Test
     void eachKindLivesInItsOwnHome() {
-        assertEquals(Home.WOODS, Kind.ZOMBIES.home);
-        assertEquals(Home.WOODS, Kind.SKELETONS.home);
+        // 0.39.1: the undead (Taran's "zombies, skeletons, strays, drowned, and husks") only in ruin sites
+        for (Kind k : new Kind[]{Kind.ZOMBIES, Kind.SKELETONS, Kind.HUSKS, Kind.STRAYS, Kind.DROWNED})
+            assertEquals(Home.RUINS, k.home, k + " lives in the ruins");
         assertEquals(Home.DARK_OAK, Kind.SPIDERS.home);
         assertEquals(Home.DARK_OAK, Kind.WITCHES.home);
         assertEquals(Home.GREEN_CAVES, Kind.CREEPERS.home);
         assertEquals(Home.GREEN_CAVES, Kind.SLIMES.home);
-        assertEquals(Home.DESERT, Kind.HUSKS.home);
-        assertEquals(Home.SNOW, Kind.STRAYS.home);
-        assertEquals(Home.WATER, Kind.DROWNED.home);
         // every home has a kind, and every kind it gets is its own
         for (Home h : Home.values())
             for (double roll = 0.0; roll < 1.0; roll += 0.05) assertEquals(h, kindFor(h, roll).home, h + " at " + roll);
     }
 
     @Test
-    void surfaceHomes() {
-        assertEquals(Home.DARK_OAK, surfaceHome(true, false, true, 0.9, WOODS_CANOPY, true), "a dark oak forest first, strays or not");
-        assertEquals(Home.DESERT, surfaceHome(false, true, false, 0.0, WOODS_CANOPY, false));
-        assertEquals(Home.WOODS, surfaceHome(false, false, true, 0.2, WOODS_CANOPY, false));
-        assertNull(surfaceHome(false, false, true, 0.0, WOODS_CANOPY, false), "an open patch of a forest biome is no woods");
-        assertEquals(Home.SNOW, surfaceHome(false, false, true, 0.0, WOODS_CANOPY, true), "an open patch of a snowy forest has strays");
-        assertEquals(Home.WOODS, surfaceHome(false, false, true, 0.5, WOODS_CANOPY, true), "under the trees of a snowy forest: the woods");
-        assertEquals(Home.SNOW, surfaceHome(false, false, false, 0.0, WOODS_CANOPY, true));
-        assertNull(surfaceHome(false, false, false, 1.0, WOODS_CANOPY, false), "plains, meadows and peaks: nothing, trees or not");
-        assertEquals(Home.WOODS, surfaceHome(false, false, true, 0.0, 0.0, false), "a canopy of 0 makes the whole biome the woods");
+    void surfaceAndCaveHomes() {
+        assertEquals(Home.DARK_OAK, surfaceHome(true));
+        assertNull(surfaceHome(false), "woods, deserts, snowy land, plains: no home by their land (the undead are at the ruins)");
+        assertEquals(Home.GREEN_CAVES, caveHome(true));
+        assertNull(caveHome(false), "ordinary caves, the caves under a forest, the Blue Reaches: nothing");
     }
 
     @Test
-    void caveAndWaterHomes() {
-        assertEquals(Home.GREEN_CAVES, caveHome(true));
-        assertNull(caveHome(false), "ordinary caves, the caves under a forest, the Blue Reaches: nothing");
-        assertEquals(Home.WATER, waterHome(true, 2));
-        assertEquals(Home.WATER, waterHome(true, 24));
-        assertNull(waterHome(true, 1), "a puddle");
-        assertNull(waterHome(false, 10), "a lake in plains has no drowned");
+    void ruinsTakeGroupsOnlyAtNight() {
+        assertTrue(ruinsOpen(true), "at night (a thunderstorm's dark counts, as the game's own night does)");
+        assertFalse(ruinsOpen(false), "by day, even in a ruin's shade (the day card's first option)");
+    }
+
+    @Test
+    void aRuinsKindGoesByItsSpot() {
+        for (double roll = 0.0; roll < 1.0; roll += 0.01) {
+            assertEquals(Kind.DROWNED, ruinKind(2, false, false, roll), "water two deep: drowned");
+            assertEquals(Kind.DROWNED, ruinKind(9, true, false, roll), "an ocean ruin's, a desert temple's pool");
+            Kind desert = ruinKind(0, true, false, roll);
+            assertTrue(desert == Kind.HUSKS || desert == Kind.SKELETONS, "a desert: husks or skeletons, not " + desert);
+            Kind snow = ruinKind(0, false, true, roll);
+            assertTrue(snow == Kind.STRAYS || snow == Kind.ZOMBIES, "snowy land: strays or zombies, not " + snow);
+            Kind green = ruinKind(1, false, false, roll);
+            assertTrue(green == Kind.ZOMBIES || green == Kind.SKELETONS, "elsewhere zombies or skeletons (a puddle is no water), not " + green);
+        }
+        int husks = 0, strays = 0, skeletons = 0;
+        for (int i = 0; i < 1000; i++) {
+            double roll = (i + 0.5) / 1000.0;
+            if (ruinKind(0, true, false, roll) == Kind.HUSKS) husks++;
+            if (ruinKind(0, false, true, roll) == Kind.STRAYS) strays++;
+            if (ruinKind(0, false, false, roll) == Kind.SKELETONS) skeletons++;
+        }
+        assertEquals(600, husks, "six desert groups in ten are husks");
+        assertEquals(500, strays, "half the snowy groups are strays");
+        assertEquals(500, skeletons, "half the rest are skeletons (Taran, 1 Dec: about half each)");
     }
 
     @Test
@@ -115,15 +128,15 @@ class MobGroupRulesTest {
     }
 
     @Test
-    void theWoodsHaveZombieGroupsAndSkeletonGroupsAboutHalfEach() {
+    void theRuinsHaveZombieGroupsAndSkeletonGroupsAboutHalfEach() {
         int skeletons = 0, zombies = 0;
         for (int i = 0; i < 1000; i++) {
-            Kind k = kindFor(Home.WOODS, (i + 0.5) / 1000.0);
+            Kind k = kindFor(Home.RUINS, (i + 0.5) / 1000.0);
             if (k == Kind.SKELETONS) skeletons++;
             else if (k == Kind.ZOMBIES) zombies++;
-            else fail("the woods brought " + k);
+            else fail("the ruins brought " + k);
         }
-        assertEquals(500, skeletons, "Taran's card: both in all the woods, about half each");
+        assertEquals(500, skeletons, "Taran's card: about half each");
         assertEquals(500, zombies);
         assertNotEquals(Kind.ZOMBIES.id(), Kind.SKELETONS.id(), "each kind is saved under its own name");
     }
@@ -194,15 +207,6 @@ class MobGroupRulesTest {
     }
 
     @Test
-    void canopy() {
-        assertEquals(0.0, MobGroupRules.canopy(0, 0));
-        assertEquals(0.0, MobGroupRules.canopy(0, 25));
-        assertEquals(0.08, MobGroupRules.canopy(2, 25), 1e-9, "two columns in 25: a tree or two near");
-        assertTrue(MobGroupRules.canopy(2, 25) >= WOODS_CANOPY);
-        assertFalse(MobGroupRules.canopy(1, 25) >= WOODS_CANOPY, "one leafy column is not the woods");
-    }
-
-    @Test
     void onlyVanillasOwnMonstersFromTheBiomesOwnList() {
         assertTrue(takenOff("minecraft", true, true));
         assertFalse(takenOff("minecraft", true, false), "a witch hut's witches, a monument's guardians, an outpost's pillagers stay");
@@ -215,6 +219,8 @@ class MobGroupRulesTest {
         assertTrue(NEAR < SURFACE_FAR && SURFACE_FAR + SPREAD < DESPAWN, "a surface group comes out where vanilla would keep it");
         assertTrue(CAVE_NEAR < CAVE_FAR && Math.hypot(CAVE_FAR, CAVE_HEIGHT) + SPREAD < DESPAWN);
         assertTrue(COUNT_RADIUS >= SURFACE_FAR, "a group counts round the player it came out for");
+        assertTrue(NEAR < RUINS_FAR && RUINS_FAR + SPREAD < DESPAWN && RUINS_FAR <= COUNT_RADIUS, "a ruin group comes out where vanilla keeps it, and counts");
+        assertTrue(ROAD_SHARE > 0 && ROAD_SHARE < 1, "the roads now and then");
         assertTrue(KEEP < DESPAWN);
     }
 }

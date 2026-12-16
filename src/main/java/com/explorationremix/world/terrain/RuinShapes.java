@@ -177,7 +177,8 @@ public final class RuinShapes {
             case TOWER -> p.tower();
             case HALL -> p.hall();
             case RING -> p.ring();
-            case PATH -> throw new IllegalArgumentException("a path has no design");
+            case MILESTONE -> p.milestone();
+            case PATH, ROAD -> throw new IllegalArgumentException("a way has no design");
         };
         return d.turn(turn);
     }
@@ -519,6 +520,43 @@ public final class RuinShapes {
             if (chance(0.5)) lie(2, 2, 2, SLAB);
             scatter(2, 2, 2, 2);
             if (chest) floorChest(chance(0.5) ? 1 : 3, 3, 1);
+            return c;
+        }
+
+        /**
+         * A milestone by an old road (0.39.1): a short post of dressed stone on its footing, its carved head on top (a
+         * glyph stone now and then); some broken off at the foot, the post lying in the grass beside it, a few only a
+         * stub with the head lying by it.
+         */
+        Design milestone() {
+            double q = r.nextDouble();
+            if (q < 0.6) {
+                c = new Design(3, 3, 0, 3);
+                lie(1, 0, 1, BRICK);
+                int h = between(1, 2);
+                for (int y = 1; y <= h; y++) lie(1, y, 1, chance(0.75) ? COLUMN : BRICK);
+                lie(1, h + 1, 1, carving());
+                if (chance(0.4)) lie(chance(0.5) ? 0 : 2, 1, chance(0.5) ? 0 : 2, RUBBLE);
+                return c;
+            }
+            if (q < 0.88) {
+                // fallen: the stub at one end, the post lying from it, its head at the far end, half sunk now and then
+                c = new Design(5, 3, 0, 2);
+                lie(0, 0, 1, BRICK);
+                lie(0, 1, 1, chance(0.5) ? COLUMN : SLAB);
+                lie(1, chance(0.3) ? 0 : 1, 1, COLUMN);
+                if (chance(0.75)) lie(2, chance(0.3) ? 0 : 1, 1, COLUMN);
+                lie(3, chance(0.4) ? 0 : 1, 1, carving());
+                if (chance(0.4)) lie(4, 1, chance(0.5) ? 0 : 2, RUBBLE);
+                return c;
+            }
+            // only a stub, its post gone, its head lying in the grass beside it
+            c = new Design(3, 3, 0, 2);
+            lie(1, 0, 1, BRICK);
+            lie(1, 1, 1, chance(0.5) ? COLUMN : SLAB);
+            int side = r.nextInt(4);
+            lie(side == 0 ? 2 : side == 2 ? 0 : 1, chance(0.5) ? 0 : 1, side == 1 ? 2 : side == 3 ? 0 : 1, carving());
+            scatter(1, 1, 1, 2);
             return c;
         }
 

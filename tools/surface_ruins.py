@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""The surface ruins (0.38.7): the data of the pockets of a fallen civilization (world.terrain.SurfaceRuins).
+"""The surface ruins (0.38.7): the data of the pockets of a fallen civilization (world.terrain.SurfaceRuins), since
+0.39.1 the towns of ruin sites joined by old roads (world.terrain.RuinTowns), and the ruin sites the undead keep to.
 
 Taran, 2026-12-09: "Can you add a bunch of atmospheric ruins that generate on the surface? They should generate
 relatively close to each other so that it feels like pockets of a fallen ancient civilization. Most ruins should be
 subtle or hard to notice and few should have any loot."
 
-Writes the structure and its structure set (a pocket in about every 48 chunks square, kept 8 chunks from villages), the
-biomes the ruins stand in, the chests' loot (modest scraps, the cards' first option), and the glyph stones: a dressed
-stone with a worn glyph cut into its face, in each of the ruins' three stones (stone bricks' greys, sandstone's,
-red sandstone's), four glyphs each, picked by the block's position. The glyphs are shapes of their own, not letters,
-and a tablet's face is painted here from its stone's few shades (vanilla's colours, listed below), so no vanilla
-picture is copied; its top and bottom are vanilla's own textures, named by the models. No glow, nothing like a rune
-stone's small carving: a glyph fills the face.
+Writes the structure and its structure set (a site of linked towns in every 64 chunks square, kept 8 chunks from
+villages), the structure tag of the ruin sites, the biomes the ruins stand in, the chests' loot (modest scraps, the
+cards' first option), and the glyph stones: a dressed stone with a worn glyph cut into its face, in each of the ruins'
+three stones (stone bricks' greys, sandstone's, red sandstone's), four glyphs each, picked by the block's position.
+The glyphs are shapes of their own, not letters, and a tablet's face is painted here from its stone's few shades
+(vanilla's colours, listed below), so no vanilla picture is copied; its top and bottom are vanilla's own textures,
+named by the models. No glow, nothing like a rune stone's small carving: a glyph fills the face.
 
 Called by gen_data.main.
 
@@ -38,10 +39,20 @@ BIOMES = ["#minecraft:is_forest", "#minecraft:is_taiga", "#minecraft:is_jungle",
           "minecraft:grove", "minecraft:desert", "minecraft:swamp", "minecraft:windswept_hills", "minecraft:windswept_gravelly_hills",
           "minecraft:windswept_forest", "minecraft:windswept_savanna", "minecraft:dark_forest",
           {"id": "#forge:is_plains", "required": False}]
-# A start in about every 48 chunks square (768 blocks), at least 20 apart; with the starts on water and steep land that
-# find no pocket, the pockets on land lie about 900 blocks apart (the pockets card's first option). None within 8
-# chunks of a village's start.
-SPACING, SEPARATION, SALT = 48, 20, 1783920451
+# Since 0.39.1 (Taran, 2026-12-16: "Can you make ruin sites wider ... Lay them out so that it's more like connected towns
+# rather than one big city") a start is one town of a ruin site, placed by the mod's own placement (RuinTownsPlacement,
+# world.terrain.RuinTowns): a site of three or four towns joined by old roads in every cell of 64 chunks square (1,024
+# blocks, the spacing card's first option), its towns kept 8 chunks inside the cell and out of the 8 chunks round a
+# village's start. The separation means nothing to the towns (a parent's field).
+SPACING, SEPARATION, SALT = 64, 16, 1783920451
+
+# The structures that count as ruin sites, where the undead come out at night (0.39.1, creature.groups.RuinSites):
+# the towns, and the vanilla ruins card's first option, trail and ocean ruins, ruined portals, desert and jungle temples
+# (Taran: "Consider vanilla ruin structures as part of them, except for strongholds and abandoned mineshafts"). Not the
+# pack's ruined villages (Esoterra: Core), Taran, 2026-12-16: "I actually think village ruins shouldn't be considered part
+# of ruin sites".
+RUIN_SITES = [f"{MOD}:{STRUCTURE}", "minecraft:trail_ruins", "#minecraft:ocean_ruin", "#minecraft:ruined_portal",
+              "minecraft:desert_pyramid", "minecraft:jungle_pyramid"]
 
 
 def structure():
@@ -51,7 +62,7 @@ def structure():
 
 def structure_set():
     return {"structures": [{"structure": f"{MOD}:{STRUCTURE}", "weight": 1}],
-            "placement": {"type": "minecraft:random_spread", "spacing": SPACING, "separation": SEPARATION, "salt": SALT,
+            "placement": {"type": f"{MOD}:ruin_towns", "spacing": SPACING, "separation": SEPARATION, "salt": SALT,
                           "exclusion_zone": {"other_set": "minecraft:villages", "chunk_count": 8}}}
 
 
@@ -222,6 +233,7 @@ def write_all(res, write, tag):
     write(os.path.join(data, "worldgen", "structure", STRUCTURE + ".json"), structure())
     write(os.path.join(data, "worldgen", "structure_set", STRUCTURE + "s.json"), structure_set())
     tag(MOD, "worldgen/biome", "has_structure/" + STRUCTURE, BIOMES)
+    tag(MOD, "worldgen/structure", "ruin_sites", RUIN_SITES)
     write(os.path.join(data, "loot_tables", "chests", "surface_ruin.json"), loot())
     names = {}
     tex = textures()

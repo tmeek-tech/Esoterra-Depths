@@ -196,6 +196,7 @@ public final class MobGroups {
         despawning = null;
         alerting = false;
         MobHomes.forget();
+        RuinSites.forget();
         MobGroupSpawner.resetCounts();
         VanillaMonsterFilter.OTHERS.clear();
     }
