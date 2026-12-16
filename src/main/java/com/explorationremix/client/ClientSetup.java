@@ -54,6 +54,11 @@ public final class ClientSetup {
             net.minecraft.client.Camera camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
             return camera.isInitialized() ? camera.getPosition() : null;
         };
+        // 0.38.9: with Distant Horizons the deep layers' far land is drawn a layer at a time, caves open, and the cave
+        // fog carries on into it (client.dh.DhLink); without it nothing of Distant Horizons is loaded
+        if (net.minecraftforge.fml.ModList.get().isLoaded("distanthorizons")) {
+            event.enqueueWork(com.explorationremix.client.dh.DhLink::start);
+        }
         event.enqueueWork(() -> {
             // its six rows of nine open as a big chest does
             net.minecraft.client.gui.screens.MenuScreens.<net.minecraft.world.inventory.ChestMenu, net.minecraft.client.gui.screens.inventory.ContainerScreen>register(

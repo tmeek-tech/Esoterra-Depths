@@ -13,6 +13,7 @@ players' words, is the [README](../README.md). Esoterra: Depths was called Explo
 | Java | 17 |
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
+| Distant Horizons (mod id `distanthorizons`) | optional, client only, 3.3.0 or later (its API 7.1.0): (0.38.9) draws the deep layers far away as they are, under the cave fog (see **Distant Horizons** under the world below). Older versions are left to draw as they do |
 | Esoterra: Core (mod id `esoterra_core`) | optional, and made to be played with it: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created, and the layers generate only in
@@ -347,6 +348,23 @@ creatures had the old mod id.
   embers over lava, and pollen in daylight shafts. Tuned for vanilla lighting without shaders: every biome carries
   enough glowing things to see by. While the camera is under the old world floor (y -64) the clouds are moved far
   above it, so no clouds (a shader pack's included) show past the edge of the drawn world in the deep caves.
+* **Distant Horizons** (0.38.9): left to itself, Distant Horizons draws the deep world badly. Its cave culling, on by
+  default, fills every far cave below y 60 with rock; with it off, a far column's few slabs (4 to 6 at its default
+  quality) are spread over the whole 1,104 blocks of height, so most of a layer's caves close up anyway. It turns
+  vanilla's fog off, which takes the cave fog with it, and it draws 256 chunks of far land, all behind the fog. With it
+  installed, in the overworld below y -64:
+  - far columns are drawn only over the camera's zone of height, with cave culling off: the Blue Reaches with the
+    bands above and below it, the Deep Gardens with theirs, and the Wasteland with the Basalt Galleries (no band
+    between them). Crossing a band the camera keeps its zone until it is in the next layer, and the far land is
+    redrawn a second after the zone changes. On the surface Distant Horizons draws as it always does;
+  - while the camera is in cave fog vanilla's fog stays on, and Distant Horizons' fog takes it on past the edge of the
+    drawn world, in the same colour and as thick at the edge as vanilla's is there; walking into a cave, the fog
+    closes in from Distant Horizons' own fog distance;
+  - wholly in fog, far land wholly past the fog's end (with 16 blocks to spare) is not drawn, and when the fog ends
+    inside the drawn world none of it is.
+  `dhLayers` and `dhFog` (`[distantHorizons]` in `esoterra_depths-client.toml`) turn off each half. Its cave culling
+  and its vanilla fog setting are set only through its API, never saved to its own settings, and handed back on the
+  surface.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
@@ -718,6 +736,9 @@ python3 tools/synth_layer_sounds.py  # regenerates each layer's own ambience (cr
 python3 tools/synth_lava_sounds.py  # regenerates the lava cycle's rumbles and surge
 python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' wind-up sounds
 ```
+
+The Distant Horizons API (`dh_api_version` in `gradle.properties`, 7.1.0) is compile only: the build takes
+`libs/DistantHorizonsApi-<version>.jar` when it is there and Modrinth's maven otherwise. Nothing of it goes in the jar.
 
 `src/preview` holds an offline preview (`TerrainPreview`) that draws each deep layer's network, sections through its
 set pieces and the stack of layers without Minecraft. The generated folders are owned by

@@ -5,7 +5,8 @@
   "plugin": "com.explorationremix.mixin.compat.CompatMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "OculusBlockIdsMixin"
+    "OculusBlockIdsMixin",
+    "DhColumnsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -22,9 +22,16 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".OculusBlockIdsMixin")) {
-            return LoadingModList.get() != null && LoadingModList.get().getModFileById("oculus") != null;
+            return installed("oculus");
+        }
+        if (mixinClassName.endsWith(".DhColumnsMixin")) {
+            return installed("distanthorizons");
         }
         return true;
+    }
+
+    private static boolean installed(String modId) {
+        return LoadingModList.get() != null && LoadingModList.get().getModFileById(modId) != null;
     }
 
     @Override

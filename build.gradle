@@ -59,6 +59,11 @@ repositories {
     maven { name = 'tterrag'; url = 'https://maven.tterrag.com/' }
     maven { name = 'BlameJared'; url = 'https://maven.blamejared.com/' }
     flatDir { dirs 'libs' }
+    // Distant Horizons' API (client.dh.DhLink) is published on Modrinth's maven, and nothing else is taken from it
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 dependencies {
@@ -67,6 +72,11 @@ dependencies {
     // JEI's API (the pack's JEI), compile only: client/jei/DepthsJeiPlugin takes the enchanted books out of JEI (0.37.2).
     // JEI finds the plugin itself when it is installed, and the mod runs without it.
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.56.0.205")
+    // Distant Horizons' API, compile only: client.dh.DhLink draws the deep layers' far land through it (0.38.9), and is
+    // loaded only when Distant Horizons is installed. It has no Minecraft classes, so it needs no deobf.
+    def dhApiJar = file("libs/DistantHorizonsApi-${dh_api_version}.jar")
+    if (dhApiJar.exists()) compileOnly files(dhApiJar)
+    else compileOnly "maven.modrinth:DistantHorizonsApi:${dh_api_version}"   // as Distant Horizons' own API example names it
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     // the launcher's API: TestMapListener (tools/quicktest.py's record of which code each test class runs) hooks into it
