@@ -271,6 +271,20 @@ class ConfigKeysTest {
         }
     }
 
+    /**
+     * 0.39.0, Alex's Mobs' skreechers turned down, not off (Taran: "turn down the spawn rates instead of disabling them"):
+     * on by default, four round a player, 32 blocks apart, one every 30 seconds; none at all is still a choice.
+     */
+    @Test
+    void theSkreechersAreTurnedDown() {
+        assertEquals(true, spec(WORLD, "alexsMobs.fewerSkreechers").getDefault());
+        assertEquals(4, spec(WORLD, "alexsMobs.skreechersNearPlayer").getDefault());
+        assertEquals(32, spec(WORLD, "alexsMobs.skreecherSpacing").getDefault());
+        assertEquals(30, spec(WORLD, "alexsMobs.skreecherSeconds").getDefault());
+        assertTrue(spec(WORLD, "alexsMobs.skreechersNearPlayer").test(0));
+        assertFalse(spec(WORLD, "alexsMobs.skreecherSeconds").test(-1));
+    }
+
     private static void collect(UnmodifiableConfig c, List<String> out) {
         for (Object o : c.valueMap().values()) {
             if (o instanceof UnmodifiableConfig sub) collect(sub, out);

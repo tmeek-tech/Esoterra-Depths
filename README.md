@@ -291,11 +291,13 @@ Without it, vanilla's ores stand in, the Seep Beds' pools stay dry and the Nethe
 | Create | 6.0 or later, optional but recommended: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla's stand in without it |
 | Esoterra: Core | optional, and made to be played with it |
 | Distant Horizons | 3.3.0 or later, optional: deep underground it draws the far side of the layer you are in, caves open, under the cave fog |
-| Alex's Mobs | optional (made against 1.22.9): its creatures fall as ragdolls when they die |
+| Alex's Mobs | optional (made against 1.22.9): its creatures fall as ragdolls when they die, and its skreechers are kept few in the Deep Dark |
 
 **Works with** Tectonic, William Wythers' Overhauled Overworld, Lithostitched, Terrain Slabs, Alex's Mobs and Sound
 Physics Remastered, which gives the frozen lakes their echoes. Alex's Mobs' cave creatures live in the caves above the
-layers; the deep layers keep to their own creatures. With Distant Horizons, the far land in the deep layers shows
+layers; the deep layers keep to their own creatures. Its skreechers are kept to a few round you in the Deep Dark
+(Alex's Mobs files them as creatures, so the game's limit on monsters never counted them and the Deep Dark filled with
+them); `[alexsMobs]` in `esoterra_depths-world.toml` sets how few. With Distant Horizons, the far land in the deep layers shows
 the layer you are in with its caves open (instead of solid rock), the cave fog stays and carries on into it, and the
 far land the fog hides is not drawn at all. It is tuned for vanilla lighting, with enough glowing things in
 every biome to see by, and looks its best with Complementary Reimagined on Oculus. **Not with** Better Combat: both

@@ -67,6 +67,9 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue mobGroupsEnabled;
     public final ForgeConfigSpec.IntValue mobGroupMin, mobGroupMax, mobGroupsKept, mobGroupsMost;
     public final ForgeConfigSpec.DoubleValue mobEndermanChance, mobWoodsCanopy;
+    /** 0.39.0: Alex's Mobs' skreechers kept few (creature.Skreechers), read while the server runs. */
+    public final ForgeConfigSpec.BooleanValue fewerSkreechers;
+    public final ForgeConfigSpec.IntValue skreechersNearPlayer, skreecherSpacing, skreecherSeconds;
     // 0.23.8: vanilla's hostile mobs fight the new way (combat.foes), and players heal after a while unhurt
     // (combat.recovery), read while the server runs.
     public final ForgeConfigSpec.BooleanValue foesEnabled, foesStrikeTogether, foesGlint, foesArmed, foesArmedGuard;
@@ -344,6 +347,16 @@ public final class ERConfig {
                 "the biome has endermen, and only where it is dark enough).").defineInRange("endermanChance", 0.02, 0.0, 1.0);
         mobWoodsCanopy = b.comment("Share of the ground round a spot in woods or savanna that trees must cover for zombies and skeletons to come",
                 "out there (0: anywhere in those biomes).").defineInRange("woodsCanopy", 0.08, 0.0, 1.0);
+        b.pop();
+
+        b.comment("Alex's Mobs' creatures in this world (0.39.0). Read while the server runs; does nothing without Alex's Mobs.").push("alexsMobs");
+        fewerSkreechers = b.comment("Keep Alex's Mobs' skreechers few in the Deep Dark. Alex's Mobs files them as creatures, so the game's limit",
+                "on monsters never counts them and the Deep Dark fills with them. Spawners, spawn eggs and commands are untouched. Off:",
+                "as Alex's Mobs spawns them.").define("fewerSkreechers", true);
+        skreechersNearPlayer = b.comment("Most skreechers within 128 blocks of a player (as far out as the game puts monsters) while more come",
+                "out by themselves (0: none do).").defineInRange("skreechersNearPlayer", 4, 0, 64);
+        skreecherSpacing = b.comment("No new one comes out within this many blocks of another.").defineInRange("skreecherSpacing", 32, 0, 128);
+        skreecherSeconds = b.comment("Seconds between new ones coming out round a player.").defineInRange("skreecherSeconds", 30, 0, 3600);
         b.pop();
 
         b.comment("Vanilla's hostile mobs fight the new way (0.23.8): every blow winds up first, about half a second you can read, with a glint",

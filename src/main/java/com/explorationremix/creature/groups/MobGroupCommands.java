@@ -34,7 +34,8 @@ import java.util.Locale;
  *     are in, the groups of each home round you, the endermen round you, and whether monsters may come out</li>
  *     <li>{@code /depths groups spawn <kind>}: a group of that kind near you, at the first place of its home that takes
  *     it (dark enough, room, at least 24 blocks off), whatever the counts</li>
- *     <li>{@code /depths groups stats}: what the spawner has done since the server started</li>
+ *     <li>{@code /depths groups stats}: what the spawner has done since the server started (and, with Alex's Mobs, what
+ *     {@link com.explorationremix.creature.Skreechers} let out)</li>
  * </ul>
  */
 public final class MobGroupCommands {
@@ -180,6 +181,12 @@ public final class MobGroupCommands {
                 + "; blows held back between grouped monsters " + MobGroups.spared);
         say(c, "Other natural monster spawns (structures' own, other mods'): "
                 + (VanillaMonsterFilter.OTHERS.isEmpty() ? "none" : VanillaMonsterFilter.OTHERS.toString()));
+        if (com.explorationremix.creature.Skreechers.skreecher() != null) {
+            StringBuilder judged = new StringBuilder();
+            for (com.explorationremix.creature.SkreecherRule.Verdict v : com.explorationremix.creature.SkreecherRule.Verdict.values())
+                judged.append(' ').append(v.key).append(' ').append(com.explorationremix.creature.Skreechers.JUDGED[v.ordinal()]);
+            say(c, "Alex's Mobs' skreechers: spots judged" + judged + "; came out " + com.explorationremix.creature.Skreechers.cameOut);
+        }
         return 1;
     }
 }

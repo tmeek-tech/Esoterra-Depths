@@ -14,7 +14,7 @@ players' words, is the [README](../README.md). Esoterra: Depths was called Explo
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
 | Distant Horizons (mod id `distanthorizons`) | optional, client only, 3.3.0 or later (its API 7.1.0): (0.38.9) draws the deep layers far away as they are, under the cave fog (see **Distant Horizons** under the world below). Older versions are left to draw as they do |
-| Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures |
+| Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures. (0.39.0) Its skreechers are kept few in the Deep Dark (see **Alex's Mobs' skreechers** under hostile mobs in groups) |
 | Esoterra: Core (mod id `esoterra_core`) | optional, and made to be played with it: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created, and the layers generate only in
@@ -473,7 +473,7 @@ spawns in the overworld:
 * **Deserts:** husks. **Snowy land:** strays. **Rivers and the sea:** drowned.
 * **Everywhere else** (plains, meadows, peaks, ordinary caves, the deep layers): nothing but a lone enderman now and
   then, at most one near you and often none. Biomes with no monsters at all (mushroom fields, the deep dark, the
-  Basalt Galleries) stay empty.
+  Basalt Galleries) stay empty, but for Alex's Mobs' skreechers in the deep dark (below).
 
 A group is 3 to 5 (a witch coven 2) and comes out 24 to 80 blocks from you, only where it is dark enough, as vanilla's
 monsters do; two groups of each home are kept round you and a third comes now and then. A group roams together (a
@@ -484,6 +484,15 @@ no bigger than its spot has room for. Spawners, the structures' own spawns (witc
 pillager outposts), patrols, phantoms, village sieges, the Nether and the End are untouched. Sizes, counts, the
 enderman's chance and how wooded the woods must be are in `esoterra_depths-world.toml` (`[mobGroups]`, read while the
 server runs; `enabled = false` brings vanilla's own spawning back).
+
+**Alex's Mobs' skreechers** (0.39.0). With Alex's Mobs, skreechers come out on the Deep Dark's sculk, but no more than
+four within 128 blocks of you, none within 32 blocks of another, and a new one at most every 30 seconds round you.
+Alex's Mobs puts them among the Deep Dark's monster spawns but files the creature itself as a creature, so the game's
+limit on monsters never counts one, and without this the spawner put out another on every dark sculk block it tried;
+their weight in Alex's Mobs' own settings changes nothing, since the Deep Dark lists no other monster. Spawners, spawn
+eggs and commands are untouched. The three numbers, and `fewerSkreechers = false` for Alex's Mobs' own spawning, are in
+`esoterra_depths-world.toml` (`[alexsMobs]`, read while the server runs); `/depths groups stats` counts the spots
+judged and the skreechers that came out.
 
 **Their looks.** Every zombie and every skeleton wears one of four looks of its own, picked by the mob (the same each
 time you meet it), so a group is a mix of them; vanilla's are retired. The zombies are people the woods took, in faded,
