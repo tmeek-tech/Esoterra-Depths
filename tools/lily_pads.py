@@ -179,9 +179,49 @@ def flower_textures():
     return {"lily_flower_side": side}
 
 
+# The roots hanging from a pad's heart into the water under it (17 Dec 2026, Taran: "Can you give them roots that hang
+# down into the water under them?"; Taran's card pick: dark brown): fine dark brown strands, a little lighter toward
+# their tips. A long bunch (the top left 8 by 11) under a whole pad and a short one (x 8 to 13,
+# y 0 to 6) under a small pad, each seen on two crossed planes.
+ROOT = {"K": "#33271D", "k": "#463427", "m": "#5B4532", "p": "#765D45", "P": "#8E7458"}
+ROOTS_LONG = [
+    "KKKKKKKK",
+    ".K.Kk.K.",
+    ".K.k.kK.",
+    "K..k.k.k",
+    "K..m.k.k",
+    ".k.m..km",
+    ".k.p..m.",
+    ".m....m.",
+    "..m...p.",
+    "..p.....",
+    "..P.....",
+]
+ROOTS_SHORT = [
+    "KKKKKK",
+    ".K.kK.",
+    ".k.k.k",
+    "k..m.m",
+    "m..p.p",
+    "p..P..",
+    "P.....",
+]
+
+
+def roots_texture():
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for ox, rows in ((0, ROOTS_LONG), (8, ROOTS_SHORT)):
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    px[ox + x, y] = _hex(ROOT[ch])
+    return img
+
+
 def textures():
     """name -> image, every lily pad texture (block/<name>.png)."""
-    out = {}
+    out = {"lily_roots": roots_texture()}
     for name, tones in looks().items():
         out[name] = image(tones, PAD)
         out[name + "_under"] = image(tones, UNDER)
@@ -216,10 +256,33 @@ def _pad_element(top="#top", under="#under"):
         "down": {"uv": [0, 16, 16, 0], "texture": under}, "up": {"uv": [0, 0, 16, 16], "texture": top}}}
 
 
+# Where each pad's roots hang from (its heart, x and z on the block, as on its drawing) and whether they are the short
+# bunch. The big pad's quarters have theirs a few pixels in from the corner where the four meet.
+ROOTS_AT = {"lily_pad": [(8, 8, False)], "lily_pad_2": [(8, 8, False)], "lily_pad_flowering": [(8, 8, False)],
+            "lily_pad_small": [(5.5, 6, True), (11.5, 11.5, True)],
+            "big_lily_pad_north_west": [(13, 13, False)], "big_lily_pad_north_east": [(3, 13, False)],
+            "big_lily_pad_south_west": [(13, 3, False)], "big_lily_pad_south_east": [(3, 3, False)]}
+
+
+def _roots(x, z, short):
+    """Two crossed planes of roots under the pad at (x, z), hanging into the water block below (seen from both
+    sides)."""
+    w, h, uv = (6, 7, [8, 0, 14, 7]) if short else (8, 11, [0, 0, 8, 11])
+    out = []
+    for angle in (45, -45):
+        out.append({"from": [x - w / 2, 0.25 - h, z], "to": [x + w / 2, 0.25, z], "shade": False,
+                    "rotation": {"origin": [x, 0, z], "axis": "y", "angle": angle},
+                    "faces": {"north": {"uv": uv, "texture": "#roots"}, "south": {"uv": uv, "texture": "#roots"}}})
+    return out
+
+
 def pad_model(tex):
+    elements = [_pad_element()]
+    for x, z, short in ROOTS_AT[tex]:
+        elements += _roots(x, z, short)
     return {"ambientocclusion": False, "render_type": "minecraft:cutout",
-            "textures": {"particle": _ref(tex), "top": _ref(tex), "under": _ref(tex + "_under")},
-            "elements": [_pad_element()]}
+            "textures": {"particle": _ref(tex), "top": _ref(tex), "under": _ref(tex + "_under"), "roots": _ref("lily_roots")},
+            "elements": elements}
 
 
 def flowering_model(tex):
