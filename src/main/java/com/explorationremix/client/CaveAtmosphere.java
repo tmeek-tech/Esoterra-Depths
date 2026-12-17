@@ -130,6 +130,20 @@ public final class CaveAtmosphere {
         return ERClientConfig.INSTANCE.caveFog.get() ? weight : 0;
     }
 
+    /**
+     * Whether the sky goes undrawn this frame (mixin.client.CaveSkyMixin). With the camera wholly in cave fog, what lies
+     * past the fog's end is left undrawn: Embeddium's fog occlusion skips those chunks, and with Distant Horizons so does
+     * the far land (client.dh.DhLink's FogReach and HideFar). Vanilla draws the sky first, so it showed through every
+     * such gap, in the biome's sky colour: in the Basalt Galleries and the Deep Gardens far brighter than their dimmed
+     * fog, holes that moved with the camera (0.39.5). With no sky the gaps keep the clear colour, which is the fog's own,
+     * as vanilla does in thick fog and under blindness, and Embeddium under water. A shader pack draws its own sky and
+     * fog, so it keeps its sky.
+     */
+    public static boolean hidesSky(Camera camera) {
+        return fogShare() >= LodFog.WHOLLY && camera.getFluidInCamera() == FogType.NONE
+                && !com.explorationremix.client.rune.aura.AuraDraw.Shaders.inUse();
+    }
+
     // ============================================================================================== fog
 
     /** Updates the smoothed fog target from the biomes around the camera. Called once per frame from the colour event. */

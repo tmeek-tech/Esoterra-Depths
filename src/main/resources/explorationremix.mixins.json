@@ -63,6 +63,7 @@
   "client": [
     "client.LightTextureMixin",
     "client.DimensionSpecialEffectsMixin",
+    "client.CaveSkyMixin",
     "client.RuneHandRendererMixin",
     "client.RenderBuffersMixin",
     "client.ItemInHandRendererMixin",
