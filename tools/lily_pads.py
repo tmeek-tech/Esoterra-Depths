@@ -153,46 +153,30 @@ def looks():
     }
 
 
-# The water lily (card: white with a pale lime heart). Seen from above: eight pointed petals round a lime heart, the
-# four between them shorter, each petal lit on its side toward the upper left. From the side (the upright cup in the
-# model): a ring of pointed petal tips over a shaded foot, drawn in the top left 7 by 4 of its tile.
-FLOWER_TOP = [
-    "................",
-    ".......W........",
-    "...W...WW...s...",
-    "...WW..Ww..ss...",
-    "....WWwWwwss....",
-    ".W...WWwwws...s.",
-    "..WWwwWYYwssss..",
-    "...wwWYYyywss...",
-    "..sswwYyyywsd...",
-    ".s...swyywsd..d.",
-    "....sswswsdd....",
-    "...ss..ss..dd...",
-    "...s...sd...d...",
-    "........d.......",
-    "................",
-    "................",
-]
-
-
+# The water lily (card: white with a pale lime heart), an upright cup of pointed petals round a lime heart (17 Dec
+# 2026, Taran: "Can you remove the texture named lily_flower_top?": the flat ring of open petals laid on the pad went).
+# The cup's side (a ring of pointed petal tips over a shaded foot) is drawn in the top left 7 by 4 of its tile, and the
+# heart seen from above at x 8 to 9, y 0 to 1 of the same tile.
 FLOWER_SIDE = [
     "W..W..W",
     "WwWwWsW",
     "wWwWwsw",
     "swswsds",
 ]
+HEART = ["Yy", "yg"]
 
 
 def flower_textures():
-    top = grid(FLOWER_TOP, FLOWER)
     side = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     spx = side.load()
     for y, row in enumerate(FLOWER_SIDE):
         for x, ch in enumerate(row):
             if ch != ".":
                 spx[x, y] = _hex(FLOWER[ch])
-    return {"lily_flower_top": top, "lily_flower_side": side}
+    for y, row in enumerate(HEART):
+        for x, ch in enumerate(row):
+            spx[8 + x, y] = _hex(FLOWER[ch])
+    return {"lily_flower_side": side}
 
 
 def textures():
@@ -239,19 +223,17 @@ def pad_model(tex):
 
 
 def flowering_model(tex):
-    """The pad with a water lily: its open petals laid on the pad, an upright cup of petals (two crossed planes, seen
-    from both sides) and the heart inside it."""
+    """The pad with a water lily: an upright cup of petals (two crossed planes, seen from both sides) and the heart
+    inside it."""
     m = pad_model(tex)
-    m["textures"].update({"petals": _ref("lily_flower_top"), "cup": _ref("lily_flower_side")})
-    m["elements"].append({"from": [0, 0.6, 0], "to": [16, 0.6, 16], "faces": {
-        "up": {"uv": [0, 0, 16, 16], "texture": "#petals"}}})
+    m["textures"].update({"cup": _ref("lily_flower_side")})
     for angle in (45, -45):
         m["elements"].append({"from": [4.5, 0.6, 8], "to": [11.5, 4.6, 8],
                               "rotation": {"origin": [8, 0.6, 8], "axis": "y", "angle": angle},
                               "faces": {"north": {"uv": [0, 0, 7, 4], "texture": "#cup"},
                                         "south": {"uv": [0, 0, 7, 4], "texture": "#cup"}}})
     m["elements"].append({"from": [7, 1.6, 7], "to": [9, 1.6, 9], "faces": {
-        "up": {"uv": [7, 7, 9, 9], "texture": "#petals"}}})
+        "up": {"uv": [8, 0, 10, 2], "texture": "#cup"}}})
     return m
 
 
@@ -314,7 +296,7 @@ def write_all(res, write, save_texture):
 
 def sheet(path, scale=10):
     tex = textures()
-    names = ["lily_pad", "lily_pad_2", "lily_pad_small", "lily_pad_flowering", "lily_flower_top", "lily_flower_side"]
+    names = ["lily_pad", "lily_pad_2", "lily_pad_small", "lily_pad_flowering", "lily_flower_side"]
     big = Image.new("RGBA", (32, 32))
     for part in PARTS:
         x, z = PART_OFFSET[part]
