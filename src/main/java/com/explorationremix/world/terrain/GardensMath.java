@@ -20,6 +20,21 @@ final class GardensMath {
 
     static float clipF(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
+    /**
+     * Exactly {@code Math.hypot(dx, dz) <= r}, without the hypot wherever the squares settle it: they do but within a
+     * billionth of r, far wider than either's rounding (hypot is within an ulp, the squares' sum within three). Most of
+     * the gates a column looks round lie far outside its reach, and hypot was a few percent of the Deep Gardens'
+     * planning (0.39.5).
+     */
+    static boolean within(double dx, double dz, double r) {
+        double d2 = dx * dx + dz * dz, r2 = r * r;
+        if (r >= 1e-100 && r <= 1e100) {
+            if (d2 <= r2 * (1 - 1e-9)) return true;
+            if (d2 >= r2 * (1 + 1e-9)) return false;
+        }
+        return Math.hypot(dx, dz) <= r;
+    }
+
     /** fields.pull: 1 near (cx, cz), 0 past r1, a smoothstep between (float64, rounded to float32 as numpy stores it). */
     static float pull(double x, double z, double cx, double cz, double r0, double r1) {
         double d = Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
@@ -39,11 +54,28 @@ final class GardensMath {
         int n = Math.max(nx, nz);
         double[] f = new double[n], d = new double[n], zz = new double[n + 1];
         int[] v = new int[n];
-        // along z for each x
+        // along z for each x: on a mask, the squared distance to the nearest false cell along the line (what the
+        // parabolas give on a line of zeros and INFs, exactly: whole numbers under 2^53), in two sweeps; a line with no
+        // false cell goes through the parabolas as before (0.39.5: this pass was a third of the transform)
         for (int i = 0; i < nx; i++) {
-            for (int j = 0; j < nz; j++) f[j] = mask[i * nz + j] ? INF : 0;
-            dt1(f, nz, d, v, zz);
-            for (int j = 0; j < nz; j++) g[i * nz + j] = d[j];
+            int b = i * nz, last = -1;
+            for (int j = 0; j < nz; j++) {
+                if (!mask[b + j]) last = j;
+                d[j] = last;
+            }
+            if (last < 0) {
+                for (int j = 0; j < nz; j++) f[j] = INF;
+                dt1(f, nz, d, v, zz);
+                for (int j = 0; j < nz; j++) g[b + j] = d[j];
+                continue;
+            }
+            int next = -1;
+            for (int j = nz - 1; j >= 0; j--) {
+                if (!mask[b + j]) next = j;
+                int before = (int) d[j];
+                int dist = before < 0 ? next - j : next < 0 ? j - before : Math.min(j - before, next - j);
+                g[b + j] = (double) dist * dist;
+            }
         }
         float[] out = new float[nx * nz];
         double cap2 = (double) cap * cap;

@@ -577,7 +577,14 @@ public final class Terrain {
      * per-block passes ({@link WastelandField#fine}, {@link GalleriesField#fine}, {@link Join#fine} where they meet).
      * {@code coarse} is the interpolated density on Minecraft's scale; so is the result.
      */
-    public double fine(int x, int y, int z, double coarse) {
+    public double fine(int x, int y, int z, double coarse) { return fine(x, y, z, coarse, false); }
+
+    /**
+     * {@link #fine(int, int, int, double)}; {@code query} for a column search that keeps no column
+     * (world.gen.ColumnQuery, 0.39.5): the Deep Gardens read as rock and no throat is carved, so the search works out
+     * none of their vent decisions or block tiles.
+     */
+    public double fine(int x, int y, int z, double coarse, boolean query) {
         int li = shape.layerAt(y);
         if (li < 0) {
             // band 1's den rifts keep their ledges and floors: every block of a rift is open and every other block is
@@ -587,15 +594,15 @@ public final class Terrain {
                 return d <= 0 ? Math.min(coarse, Math.max(-1, d / 8.0)) : Math.max(coarse, Math.min(1, d / 8.0));
             }
             // a deep vent's throat winds down through band 3 (the band under the Deep Gardens) to its exit
-            if (gardens != null && shape.bandAt(y) == GARDENS + 2 && gardens.throatUnder(x, y - shape.bottom(GARDENS), z)) return -1;
+            if (gardens != null && !query && shape.bandAt(y) == GARDENS + 2 && gardens.throatUnder(x, y - shape.bottom(GARDENS), z)) return -1;
             return coarse;
         }
-        if (li == GARDENS && gardens != null) return gardens.open(x, y - shape.bottom(GARDENS), z) ? -1 : 1;
+        if (li == GARDENS && gardens != null) return query || !gardens.open(x, y - shape.bottom(GARDENS), z) ? 1 : -1;
         if (join != null && join.inBand(y)) return join.fine(x, y, z, coarse);
         if (li == WASTELAND) {
             // the throats come out in the Wasteland's top tunnels: their last turn or outlet is carved into its rock
             double d = wasteland.fine(x, y, z, coarse);
-            return d > 0 && gardens != null && gardens.throatUnder(x, y - shape.bottom(GARDENS), z) ? -1 : d;
+            return d > 0 && gardens != null && !query && gardens.throatUnder(x, y - shape.bottom(GARDENS), z) ? -1 : d;
         }
         if (li == GALLERIES) return galleries.fine(x, y, z, coarse);
         double d = network.fine(li, x, y, z, coarse);

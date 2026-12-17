@@ -1,6 +1,7 @@
 package com.explorationremix.mixin;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.gen.DeepMaterials;
 import com.explorationremix.world.gen.GardensBlocks;
 import com.explorationremix.world.terrain.Entrances;
@@ -69,9 +70,10 @@ public abstract class NoiseBasedAquiferMixin {
             return;
         }
         this.shouldScheduleFluidUpdate = false;
-        // the Deep Gardens' vent field decides every block of its layer itself (its oil pools never tick)
+        // the Deep Gardens' vent field decides every block of its layer itself (its oil pools never tick); a column
+        // search that keeps no column reads the layer as its rock (ColumnQuery: it holds nothing such a search looks for)
         if (t.gardens != null && t.shape.layerAt(y) == Terrain.GARDENS) {
-            cir.setReturnValue(GardensBlocks.state(t, ctx.blockX(), y, ctx.blockZ()));
+            cir.setReturnValue(ColumnQuery.asking(ctx) ? GardensBlocks.rock() : GardensBlocks.state(t, ctx.blockX(), y, ctx.blockZ()));
             return;
         }
         if (density > 0.0) {

@@ -1,6 +1,7 @@
 package com.explorationremix.mixin;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.gen.DeepBiomeResolver;
 import com.explorationremix.world.nether.NetherGravel;
 import net.minecraft.core.Registry;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -25,6 +27,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -86,6 +89,31 @@ public abstract class NoiseBasedChunkGeneratorMixin {
     private OptionalInt iterateNoiseColumn(LevelHeightAccessor height, RandomState random, int x, int z,
                                            @Nullable MutableObject<NoiseColumn> column, @Nullable Predicate<BlockState> stop) {
         throw new AssertionError();
+    }
+
+    /**
+     * 0.39.5: a column search that keeps no column (another mod's search down whole columns, such as Alex's Mobs' for a
+     * pupfish pond, 40 far columns as a world starts: 65 s of the server's time in Taran's game) reads the Deep Gardens
+     * as plain rock where the block it looks for can be none of theirs, so it finds the same block without their vent
+     * decisions and block tiles round each column. See {@link ColumnQuery}.
+     */
+    @Inject(method = "iterateNoiseColumn", at = @At("HEAD"))
+    private void er$queryStarts(LevelHeightAccessor height, RandomState random, int x, int z, @Nullable MutableObject<NoiseColumn> column,
+                                @Nullable Predicate<BlockState> stop, CallbackInfoReturnable<OptionalInt> cir) {
+        ColumnQuery.begin(column == null && stop != null && DeepWorld.installed() && DeepWorld.isDeepGenerator(this)
+                && ColumnQuery.passes(stop, ((NoiseBasedChunkGenerator) (Object) this).generatorSettings().value().defaultBlock()));
+    }
+
+    @ModifyVariable(method = "iterateNoiseColumn", at = @At("STORE"), ordinal = 0)
+    private NoiseChunk er$queryChunk(NoiseChunk chunk) {
+        ColumnQuery.bind(chunk);
+        return chunk;
+    }
+
+    @Inject(method = "iterateNoiseColumn", at = @At("RETURN"))
+    private void er$queryEnds(LevelHeightAccessor height, RandomState random, int x, int z, @Nullable MutableObject<NoiseColumn> column,
+                              @Nullable Predicate<BlockState> stop, CallbackInfoReturnable<OptionalInt> cir) {
+        ColumnQuery.end();
     }
 
     /**

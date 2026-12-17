@@ -168,7 +168,16 @@ final class GardensPlan {
      * {@link #column(int, int, Col, int)}; {@code lean} leaves out what only the storeys' heights and the dressing read
      * (heat, mounds, the hall and bed height noises, the top's cap), for the footprint's inputs.
      */
-    void column(int wx, int wz, Col c, int mask, boolean lean) {
+    void column(int wx, int wz, Col c, int mask, boolean lean) { column(wx, wz, c, mask, lean, false); }
+
+    /**
+     * {@link #column(int, int, Col, int, boolean)}; {@code bitsOnly} (the tier-0 tiles', with {@code lean}) leaves
+     * out what cannot change the three bits they keep per storey (the room noise's sign, a tunnel, a bed sheet): the
+     * second tunnel's distance where the first is already inside the tunnel, the pillar and colonnade noise where the
+     * bed noise is not above zero, the colonnades where the pillars already make a sheet. Those fields are then stale
+     * (0.39.5: the tier-0 tiles are most of the planning).
+     */
+    void column(int wx, int wz, Col c, int mask, boolean lean, boolean bitsOnly) {
         double x = wx, z = wz;
         // shared warps
         double wa90 = n2(W, x / 90.0, z / 90.0), wb90 = n2(W, x / 90.0 + 41.0, z / 90.0 - 17.0);
@@ -231,9 +240,14 @@ final class GardensPlan {
         for (int k = 0; k < K; k++) {
             if ((mask >> k & 1) == 0) continue;
             float td1 = (float) (patch ? zld(PT1[k], TUN_SCALE, tx, tz) : zldA(PT1[k], TUN_SCALE, tx, tz, c.tmp));
-            float td2 = (float) (patch ? zld(PT2[k], TUN_SCALE * 92.0 / 70.0, tx, tz) : zldA(PT2[k], TUN_SCALE * 92.0 / 70.0, tx, tz, c.tmp));
-            c.td[k] = Math.min(td1, td2 + 0.5f);
             c.tw[k] = 2.4f * (1f + 0.35f * (float) n2(PTW[k], x / 24.0, z / 24.0));
+            if (bitsOnly && td1 < c.tw[k]) {
+                // a tunnel whatever the second distance is: min(td1, td2 + 0.5) <= td1 < tw
+                c.td[k] = td1;
+            } else {
+                float td2 = (float) (patch ? zld(PT2[k], TUN_SCALE * 92.0 / 70.0, tx, tz) : zldA(PT2[k], TUN_SCALE * 92.0 / 70.0, tx, tz, c.tmp));
+                c.td[k] = Math.min(td1, td2 + 0.5f);
+            }
             if (hallsHere(k, c.wh[k])) {
                 float m = (float) fbm2(PM0[k], (x + 16.0 * wa90) / 56.0, (z + 16.0 * wb90) / 56.0, 3);
                 c.m0[k] = m - 0.14f + 0.18f * c.big - 0.6f * (1f - c.wh[k]);
@@ -254,8 +268,15 @@ final class GardensPlan {
                     mbk = mbk - 0.6f * rampF(c.f[k] - BASES[K - 1], 0, 6);
                 }
                 c.mb[k] = mbk;
-                c.pil[k] = (float) fbm2(PPIL[k], x / 10.0, z / 10.0, 2);
-                c.col[k] = COLONNADES[k] ? rampF((float) fbm2(PCOL[k], x / 120.0, z / 120.0, 2), 0.22, 0.55) : 0f;
+                if (bitsOnly && !(mbk > 0f)) {
+                    // no sheet whatever the pillars and colonnades are
+                    c.pil[k] = 1f;
+                    c.col[k] = 0f;
+                } else {
+                    c.pil[k] = (float) fbm2(PPIL[k], x / 10.0, z / 10.0, 2);
+                    // with bitsOnly, pillars under 0.42 make the sheet whatever the colonnades are
+                    c.col[k] = COLONNADES[k] && !(bitsOnly && c.pil[k] < 0.42f) ? rampF((float) fbm2(PCOL[k], x / 120.0, z / 120.0, 2), 0.22, 0.55) : 0f;
+                }
                 if (!lean) c.hn[k] = 4.6f + 5.9f * rampF((float) fbm2(PHN[k], x / 50.0, z / 50.0, 2), -0.35, 0.45);
             } else {
                 c.mb[k] = -9f;

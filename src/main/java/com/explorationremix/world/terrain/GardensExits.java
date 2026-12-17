@@ -84,7 +84,8 @@ final class GardensExits implements GardensField.Exits {
         private final byte[] buf = new byte[SLAB];
 
         long[] col(int x, int z) {
-            long k = ((long) x << 32) | (z & 0xFFFFFFFFL);
+            // mixed: packed alone, neighbouring columns shared buckets (x ^ z) and the lookups walked trees (0.39.5)
+            long k = GardensPlan.mix64(((long) x << 32) | (z & 0xFFFFFFFFL));
             long[] c = cols.get(k);
             if (c == null) {
                 view.column(x, z, buf);

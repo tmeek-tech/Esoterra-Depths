@@ -249,7 +249,7 @@ public final class GardensField {
         for (int i = 0; i < T0; i++)
             for (int j = 0; j < T0; j++) {
                 int q = i * T0 + j;
-                plan.column(x0 + i, z0 + j, c, all, true);
+                plan.column(x0 + i, z0 + j, c, all, true, true);
                 int b = 0;
                 for (int k = 0; k < K; k++) {
                     if (c.m0[k] > 0f) b |= 1 << k;
