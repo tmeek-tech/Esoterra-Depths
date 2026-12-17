@@ -75,6 +75,9 @@ public final class ERWorldgen {
     private ERWorldgen() {}
 
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> OPEN_WAY = FEATURES.register("open_way", () -> new OpenWayFeature(NoneFeatureConfiguration.CODEC));
+    /** The biome overhaul's tree builder (0.39.8): trees that lean, bend and fork, with branches, crowns and roots. */
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.tree.TreeConfig>> TREE = FEATURES.register("tree",
+            () -> new com.explorationremix.world.surface.tree.TreeBuilderFeature(com.explorationremix.world.surface.tree.TreeConfig.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CLIMB_VINES = FEATURES.register("climb_vines", () -> new ClimbVinesFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SHELF_VINES = FEATURES.register("shelf_vines", () -> new ShelfVinesFeature(NoneFeatureConfiguration.CODEC));
     // 0.21.7: the Blue Reaches' spilling ponds' waterfalls, laid at once, and the silver cattail beds by the rifts' water
@@ -157,6 +160,9 @@ public final class ERWorldgen {
     public static final RegistryObject<BlockStateProviderType<FallbackStateProvider>> FALLBACK_PROVIDER = STATE_PROVIDERS.register("fallback", () -> new BlockStateProviderType<>(FallbackStateProvider.CODEC));
     public static final RegistryObject<BlockStateProviderType<MixStateProvider>> MIX_PROVIDER = STATE_PROVIDERS.register("mix", () -> new BlockStateProviderType<>(MixStateProvider.CODEC));
     public static final RegistryObject<PlacementModifierType<LayerRangePlacement>> LAYER_RANGE = PLACEMENT_TYPES.register("layer_range", () -> () -> LayerRangePlacement.CODEC);
+    /** The biome overhaul (0.39.8): a feature only in some of the land's height bands. */
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.HeightBandFilter>> HEIGHT_BAND =
+            PLACEMENT_TYPES.register("height_band", () -> () -> com.explorationremix.world.surface.HeightBandFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsLookFilter>> ROOTVAULTS_LOOK = PLACEMENT_TYPES.register("rootvaults_look", () -> () -> RootvaultsLookFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<PlannedUpperFilter>> PLANNED_UPPER = PLACEMENT_TYPES.register("planned_upper", () -> () -> PlannedUpperFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsOpeningsPlacement>> ROOTVAULTS_OPENINGS = PLACEMENT_TYPES.register("rootvaults_openings", () -> () -> RootvaultsOpeningsPlacement.CODEC);

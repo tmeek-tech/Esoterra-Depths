@@ -86,6 +86,8 @@ import java.util.Locale;
  *     dead_coral_tunnel look down at the n-th patch of the Ash Hollows' dead coral, in a hollow or in the tunnels past
  *     its edge (CoralCommands, 0.29.9).</li>
  *     <li>{@code /depths slice [x|z] [half width]}: a picture of the blocks under you, written to remix_slices/</li>
+ *     <li>{@code /depths land [census|map]}: the land as the biome overhaul's sub-biomes and height bands read it
+ *     (LandScan, 0.39.8)</li>
  *     <li>{@code /depths census [radius]}: how overgrown and lit the caves around you are, per biome (PlantCensus)</li>
  *     <li>{@code /depths lava ...}: the Basalt Galleries' lava cycle: where it is, and setting, holding or lengthening it
  *     (LavaCommands)</li>
@@ -130,6 +132,7 @@ public final class RemixCommands {
                 .then(SeamScan.command())
                 .then(RiverScan.command())
                 .then(SeaScan.command())
+                .then(LandScan.command())                                               // the biome overhaul's land (0.39.8)
                 .then(LavaCommands.command())
                 .then(com.explorationremix.world.quake.Quakes.command())
                 .then(com.explorationremix.world.eruption.Eruptions.command())

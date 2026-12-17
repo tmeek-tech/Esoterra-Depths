@@ -1,0 +1,82 @@
+package com.explorationremix.world.surface.tree;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
+import net.minecraft.world.level.material.Fluids;
+
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * {@code esoterra_depths:tree} (the biome overhaul's tree builder, 0.39.8): one tree of a {@link TreeConfig}'s kind,
+ * standing on the block under the feature's origin. Planned first ({@link TreePlan}); nothing is placed unless the
+ * ground holds it and its trunk has room. The ground under the trunk becomes dirt, as under vanilla's trees; logs lie
+ * along their trunk or branch; leaves carry their distance from the nearest log, so none decay; vanilla's tree
+ * decorators then run on it (bee nests, cocoa, vines, podzol).
+ */
+public final class TreeBuilderFeature extends Feature<TreeConfig> {
+    private static final int FLAGS = 19;
+
+    public TreeBuilderFeature(Codec<TreeConfig> codec) { super(codec); }
+
+    @Override
+    public boolean place(FeaturePlaceContext<TreeConfig> ctx) {
+        WorldGenLevel level = ctx.level();
+        TreeConfig c = ctx.config();
+        RandomSource r = ctx.random();
+        BlockPos o = ctx.origin();
+        if (o.getY() + c.height().getMaxValue() + c.crown().height().getMaxValue() + 2 >= level.getMaxBuildHeight()) return false;
+        TreePlan plan = TreePlan.build(c.form(), r, o, new TreePlan.Space() {
+            @Override
+            public boolean free(BlockPos p) { return !level.isOutsideBuildHeight(p) && TreeFeature.validTreePos(level, p); }
+
+            @Override
+            public boolean ground(BlockPos p) { return !level.isOutsideBuildHeight(p) && level.getBlockState(p).is(c.ground()); }
+        });
+        if (!plan.ok()) return false;
+        place(level, r, c, plan);
+        return true;
+    }
+
+    /** Places a plan that fits. */
+    static void place(WorldGenLevel level, RandomSource r, TreeConfig c, TreePlan plan) {
+        for (BlockPos g : plan.footprint) {
+            BlockState s = level.getBlockState(g);
+            if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.MYCELIUM) || s.is(Blocks.PODZOL) || s.is(Blocks.FARMLAND) || s.is(Blocks.DIRT_PATH))
+                level.setBlock(g, Blocks.DIRT.defaultBlockState(), FLAGS);
+        }
+        for (Map.Entry<BlockPos, Direction.Axis> e : plan.logs.entrySet()) {
+            BlockState s = (plan.trunk.contains(e.getKey()) ? c.trunk() : c.branchLogs()).getState(r, e.getKey());
+            if (s.hasProperty(RotatedPillarBlock.AXIS)) s = s.setValue(RotatedPillarBlock.AXIS, e.getValue());
+            level.setBlock(e.getKey(), s, FLAGS);
+        }
+        for (Map.Entry<BlockPos, Integer> e : plan.leaves.entrySet()) {
+            BlockState s = c.leaves().getState(r, e.getKey());
+            if (s.hasProperty(LeavesBlock.DISTANCE)) s = s.setValue(LeavesBlock.DISTANCE, Math.max(1, Math.min(7, e.getValue())));
+            if (s.hasProperty(LeavesBlock.PERSISTENT)) s = s.setValue(LeavesBlock.PERSISTENT, false);
+            if (s.hasProperty(BlockStateProperties.WATERLOGGED))
+                s = s.setValue(BlockStateProperties.WATERLOGGED, level.getFluidState(e.getKey()).isSourceOfType(Fluids.WATER));
+            level.setBlock(e.getKey(), s, FLAGS);
+        }
+        if (!c.decorators().isEmpty()) {
+            Set<BlockPos> logs = new LinkedHashSet<>(plan.logs.keySet());
+            logs.removeAll(plan.roots);
+            TreeDecorator.Context dc = new TreeDecorator.Context(level, (p, s) -> level.setBlock(p, s, FLAGS), r, logs,
+                    new LinkedHashSet<>(plan.leaves.keySet()), new LinkedHashSet<>(plan.roots));
+            for (TreeDecorator d : c.decorators()) d.place(dc);
+        }
+    }
+}

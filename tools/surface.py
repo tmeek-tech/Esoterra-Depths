@@ -1,0 +1,210 @@
+"""The biome overhaul's data (from 0.39.8, Phase 1 of six: the groundwork). Called from gen_data.py.
+
+The plan: Taran's "Esoterra's own biome overhaul" doc (https://claude.ai/artifact/PrDcu3b4jtSBQG9Rqtbawi) and its
+build notes (project files exploration-remix/biome-overhaul/). Esoterra builds its own overhaul inside Depths, family by
+family, to replace William Wythers' Overhauled Overworld (WWOO), which stays in the pack until the last phase.
+
+This module writes:
+  - the shared biome tags Depths and Esoterra: Core both read: each vanilla surface biome's family
+    (esoterra_depths:family/<family>) and the stone near the ground under it (esoterra_depths:rock/<rock>). Every
+    sub-biome joins the tags its parent is in when the server binds them (world.surface.SubBiomeTags), so a list that
+    names a vanilla biome or one of these tags reaches its sub-biomes too;
+  - the sub-biomes (none yet: the families' phases add them) in data/<namespace>/esoterra_depths/sub_biome/, and the
+    one biome modifier that gives each its parent's features, carvers and mob spawns (forge/biome_modifier/sub_biomes);
+  - vanilla's stone blobs and lava lakes taken out, as WWOO takes them out: the granite, diorite, andesite and dirt
+    blobs placed nowhere, the gravel blobs kept but never where they would show in a cave wall, no lava lakes, and
+    fewer lava springs, lower down. The numbers are WWOO 2.0.0's, so with WWOO in the pack nothing changes, and without
+    it the stone stays as it is now. Written as overrides of vanilla's own placed and configured features, never by
+    taking features out of biomes: every feature keeps its place in the game's order, so each keeps its random seed and
+    every tree, ore and flower stays where it was;
+  - the tree builder's first kinds (esoterra_depths:tree/<kind>), placed in no biome yet: samples to look at with
+    /place feature, for the families' phases to grow from.
+"""
+import os
+
+MOD = "esoterra_depths"
+
+# ----------------------------------------------------------------------------------------------- families
+# Every vanilla surface biome in exactly one family, the doc's six (its "wet and tropical" is wet, its "coasts and
+# water" coasts). The caves' biomes (dripstone caves, lush caves, the deep dark) are in none.
+FAMILIES = {
+    "temperate": ["plains", "sunflower_plains", "forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "dark_forest"],
+    "cold": ["taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga", "snowy_taiga", "snowy_plains", "ice_spikes", "grove"],
+    "mountains": ["meadow", "cherry_grove", "snowy_slopes", "frozen_peaks", "jagged_peaks", "stony_peaks", "windswept_hills",
+                  "windswept_gravelly_hills", "windswept_forest"],
+    "dry": ["desert", "savanna", "savanna_plateau", "windswept_savanna", "badlands", "eroded_badlands", "wooded_badlands"],
+    "wet": ["jungle", "sparse_jungle", "bamboo_jungle", "swamp", "mangrove_swamp", "mushroom_fields"],
+    "coasts": ["beach", "snowy_beach", "stony_shore", "river", "frozen_river", "ocean", "deep_ocean", "cold_ocean", "deep_cold_ocean",
+               "lukewarm_ocean", "deep_lukewarm_ocean", "warm_ocean", "frozen_ocean", "deep_frozen_ocean"],
+}
+# Every overworld surface biome of 1.20.1, for the check that each is in one family.
+VANILLA_SURFACE = sorted(b for bs in FAMILIES.values() for b in bs)
+VANILLA_CAVES = ["dripstone_caves", "lush_caves", "deep_dark"]
+
+# ----------------------------------------------------------------------------------------------- rock
+# The stone near the ground under each surface biome, where it is not plain stone: WWOO turns its stone into these
+# under them, and the host rock round the Upper Caves keeps it (SurfaceOracle, HostRock; 0.14 to 0.39.7 these were
+# esoterra_depths:upper/host/<rock>, from worldgen.HOST_ROCKS). "stone" keeps the caves under a biome in plain stone,
+# whatever its cover. Esoterra: Core's tin and pegmatite follow rock/granite. The families' phases move the stone with
+# their biomes; this tag is the one place that says where it lies.
+ROCKS = {
+    "granite": ["minecraft:birch_forest", "minecraft:old_growth_birch_forest", "minecraft:sunflower_plains"],
+    "diorite": ["minecraft:flower_forest"],
+    "andesite": ["minecraft:cherry_grove", "minecraft:meadow", "minecraft:jagged_peaks", "minecraft:frozen_peaks"],
+    "deepslate": ["minecraft:windswept_forest", "minecraft:windswept_gravelly_hills", "minecraft:mangrove_swamp"],
+    "blackstone": ["minecraft:stony_peaks", "minecraft:windswept_hills"],
+    "basalt": ["minecraft:mushroom_fields"],
+    "terracotta": ["minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands"],
+    "stone": ["minecraft:ice_spikes"],
+}
+
+# ----------------------------------------------------------------------------------------------- sub-biomes
+# Each: (name, fields). The biome is esoterra_depths:<name> (its own biome file, written by the family's phase);
+# fields as world.surface.SubBiome reads them: parent, kind (part, edge, hidden), weight, bands, edge_with, width,
+# spacing, size, within, not_tags, inherit. Phase 1 adds none: the stage is in place and every column keeps its biome.
+SUB_BIOMES = []
+
+# ----------------------------------------------------------------------------------------------- stone blobs
+STONE = {"predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld"}
+
+
+def ore(block, size, discard):
+    return {"type": "minecraft:ore", "config": {"discard_chance_on_air_exposure": discard, "size": size,
+                                                "targets": [{"state": {"Name": block}, "target": STONE}]}}
+
+
+def uniform_height(lo, hi):
+    return {"type": "minecraft:uniform", "min_inclusive": lo, "max_inclusive": hi}
+
+
+def counted(feature, count, *placement):
+    return {"feature": feature, "placement": [{"type": "minecraft:count", "count": count}, *placement]}
+
+
+IN_SQUARE, BIOME = {"type": "minecraft:in_square"}, {"type": "minecraft:biome"}
+
+# vanilla's configured blobs: the same blocks and sizes, but none left where it would meet the air of a cave
+CONFIGURED = {
+    "ore_granite": ore("minecraft:granite", 64, 1.0),
+    "ore_diorite": ore("minecraft:diorite", 64, 1.0),
+    "ore_andesite": ore("minecraft:andesite", 64, 1.0),
+    "ore_dirt": ore("minecraft:dirt", 33, 1.0),
+    "ore_gravel": ore("minecraft:gravel", 33, 1.0),
+}
+UPPER, LOWER = uniform_height({"absolute": 64}, {"absolute": 128}), uniform_height({"absolute": 0}, {"absolute": 60})
+SPRINGS = {"type": "minecraft:height_range", "height": {"type": "minecraft:very_biased_to_bottom", "min_inclusive": {"above_bottom": 0},
+                                                         "max_inclusive": {"below_top": 194}, "inner": 8}}
+# vanilla's placements: the blobs and lava lakes placed nowhere, the lava springs fewer and lower
+PLACED = {
+    **{f"ore_{rock}_{part}": counted(f"minecraft:ore_{rock}", 0, IN_SQUARE, {"type": "minecraft:height_range", "height": h}, BIOME)
+       for rock in ("granite", "diorite", "andesite") for part, h in (("upper", UPPER), ("lower", LOWER))},
+    "ore_dirt": counted("minecraft:ore_dirt", 0, IN_SQUARE,
+                        {"type": "minecraft:height_range", "height": uniform_height({"absolute": 0}, {"absolute": 160})}, BIOME),
+    "lake_lava_surface": counted("minecraft:lake_lava", 0, IN_SQUARE, {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}, BIOME),
+    "lake_lava_underground": counted("minecraft:lake_lava", 0, IN_SQUARE,
+                                     {"type": "minecraft:height_range", "height": uniform_height({"absolute": 0}, {"below_top": 0})}, BIOME),
+    "spring_lava": counted("minecraft:spring_lava_overworld", 8, IN_SQUARE, SPRINGS, BIOME),
+    "spring_lava_frozen": counted("minecraft:spring_lava_frozen", 8, IN_SQUARE, SPRINGS, BIOME),
+}
+# the vanilla files the data overrides (gen_data.py owns these two folders)
+OVERRIDE_DIRS = ("data/minecraft/worldgen/placed_feature", "data/minecraft/worldgen/configured_feature")
+
+# ----------------------------------------------------------------------------------------------- trees
+# The tree builder's first kinds (world.surface.tree), all of vanilla's woods: samples for the families' phases, placed
+# in no biome yet. /place feature esoterra_depths:tree/<kind> shows one.
+
+
+def state(block, **props):
+    s = {"Name": block}
+    if props: s["Properties"] = {k: str(v).lower() for k, v in props.items()}
+    return {"type": "minecraft:simple_state_provider", "state": s}
+
+
+def ints(lo, hi): return lo if lo == hi else {"type": "minecraft:uniform", "value": {"min_inclusive": lo, "max_inclusive": hi}}
+
+
+def floats(lo, hi): return lo if lo == hi else {"type": "minecraft:uniform", "value": {"min_inclusive": lo, "max_exclusive": hi}}
+
+
+def tree(wood, height, crown, width=1, lean=(0, 0), bend=0.0, fork=None, branches=None, roots=None, decorators=(), leaves=None):
+    c = {"trunk": state(f"minecraft:{wood}_log", axis="y"), "leaves": state(leaves or f"minecraft:{wood}_leaves"),
+         "height": ints(*height), "width": width, "lean": floats(*lean), "bend": bend, "crown": crown}
+    if fork: c["fork"] = fork
+    if branches: c["branches"] = branches
+    if roots: c["roots"] = roots
+    if decorators: c["decorators"] = list(decorators)
+    return {"type": f"{MOD}:tree", "config": c}
+
+
+TREES = {
+    # a broad old oak: a short thick trunk that forks into leaders, long climbing branches, round crowns, roots
+    "great_oak": tree("oak", (9, 13), {"shape": "round", "radius": ints(3, 4), "height": ints(4, 5), "gaps": 0.3, "tip_radius": 3},
+                      width=2, lean=(0.0, 0.08),
+                      fork={"chance": 0.6, "at": floats(0.45, 0.65), "leaders": ints(2, 3), "spread": 0.35},
+                      branches={"count": ints(4, 6), "from": 0.4, "length": ints(5, 7), "rise": 0.55, "droop": 0.15},
+                      roots={"count": ints(3, 5), "length": ints(2, 4)},
+                      decorators=[{"type": "minecraft:beehive", "probability": 0.02}]),
+    # a tall slender birch leaning a little, a narrow crown high up
+    "leaning_birch": tree("birch", (14, 19), {"shape": "round", "radius": ints(2, 3), "height": ints(5, 7), "gaps": 0.3, "tip_radius": 2},
+                          lean=(0.05, 0.2), bend=0.6,
+                          branches={"count": ints(2, 4), "from": 0.6, "length": ints(2, 3), "rise": 0.8, "droop": 0.0, "twigs": False}),
+    # a tall fir: a straight trunk under a tiered cone, short level branches inside it
+    "fir": tree("spruce", (20, 27), {"shape": "cone", "radius": ints(4, 5), "height": ints(15, 19), "gaps": 0.2, "tip_radius": 1, "tiers": 5},
+                branches={"count": ints(10, 14), "from": 0.3, "length": ints(3, 4), "rise": 0.05, "droop": 0.3, "twigs": False}),
+    # a pine bent by the wind: a trunk that leans and bends near its top, its crown flat pads all to one side
+    "windbent_pine": tree("spruce", (9, 13), {"shape": "flat", "radius": ints(3, 4), "height": 2, "gaps": 0.35, "tip_radius": 2},
+                          lean=(0.35, 0.5), bend=0.8,
+                          branches={"count": ints(3, 4), "from": 0.65, "length": ints(3, 4), "rise": 0.15, "droop": 0.0}),
+    # an old dark oak: a 2x2 trunk with buttresses, a wide low crown of many clusters
+    "old_dark_oak": tree("dark_oak", (8, 11), {"shape": "round", "radius": ints(4, 5), "height": ints(4, 5), "gaps": 0.25, "tip_radius": 3},
+                         width=2,
+                         fork={"chance": 0.35, "at": floats(0.6, 0.8), "leaders": 2, "spread": 0.3},
+                         branches={"count": ints(5, 7), "from": 0.45, "length": ints(4, 6), "rise": 0.35, "droop": 0.1},
+                         roots={"count": ints(4, 6), "length": ints(2, 3), "flare": True}),
+    # a weeping tree on oak: long sagging branches with strands of leaves hanging from them
+    "weeping_oak": tree("oak", (7, 10), {"shape": "weeping", "radius": 3, "height": ints(3, 4), "gaps": 0.25, "tip_radius": 2},
+                        lean=(0.0, 0.1),
+                        branches={"count": ints(5, 7), "from": 0.5, "length": ints(4, 5), "rise": 0.3, "droop": 0.6},
+                        decorators=[{"type": "minecraft:leave_vine", "probability": 0.15}]),
+    # a poplar: a tall narrow column of leaves
+    "poplar": tree("birch", (13, 17), {"shape": "column", "radius": 2, "height": ints(10, 13), "gaps": 0.2},
+                   branches={"count": ints(4, 6), "from": 0.35, "length": 1, "rise": 1.0, "droop": 0.0, "twigs": False}),
+}
+
+
+def check():
+    """Every vanilla surface biome in exactly one family; every rock land a known biome."""
+    seen = {}
+    for fam, bs in FAMILIES.items():
+        for b in bs:
+            assert b not in seen, f"{b} is in two families ({seen[b]} and {fam})"
+            seen[b] = fam
+    assert not set(seen) & set(VANILLA_CAVES), "a cave biome is in a family"
+    assert len(seen) == 53 - len(VANILLA_CAVES), f"{len(seen)} biomes in the families, 1.20.1 has {53 - len(VANILLA_CAVES)} on the surface"
+    for rock, bs in ROCKS.items():
+        for b in bs:
+            assert b.startswith("minecraft:") and b[10:] in seen, f"rock/{rock}: {b} is not a surface biome"
+    rocked = [b for bs in ROCKS.values() for b in bs]
+    assert len(rocked) == len(set(rocked)), "a biome lies on two rocks"
+    for name, fields in SUB_BIOMES:
+        assert "parent" in fields and "kind" in fields, name
+
+
+def write_all(res_dir, write, tag):
+    """res_dir: src/main/resources; write(path, obj) writes JSON; tag(ns, kind, name, values) writes a tag."""
+    check()
+    data = os.path.join(res_dir, "data")
+    for fam, bs in FAMILIES.items():
+        tag(MOD, "worldgen/biome", "family/" + fam, ["minecraft:" + b for b in bs])
+    for rock, bs in ROCKS.items():
+        tag(MOD, "worldgen/biome", "rock/" + rock, bs)
+    for name, fields in SUB_BIOMES:
+        write(os.path.join(data, MOD, MOD, "sub_biome", name + ".json"), {"biome": f"{MOD}:{name}", **fields})
+    # one modifier gives every sub-biome its parent's own settings (world.surface.SubBiomeModifier)
+    write(os.path.join(data, MOD, "forge", "biome_modifier", "sub_biomes.json"), {"type": f"{MOD}:sub_biomes"})
+    for name, cf in CONFIGURED.items():
+        write(os.path.join(data, "minecraft", "worldgen", "configured_feature", name + ".json"), cf)
+    for name, pf in PLACED.items():
+        write(os.path.join(data, "minecraft", "worldgen", "placed_feature", name + ".json"), pf)
+    for name, cf in TREES.items():
+        write(os.path.join(data, MOD, "worldgen", "configured_feature", "tree", name + ".json"), cf)

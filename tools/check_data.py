@@ -19,6 +19,8 @@ DATA = os.path.join(RES, "data", MOD)
 # Immersive Weathering 2.0.5's ids the mod uses (a required dependency since 0.4.1), from its jar.
 IW_BLOCKS = {"frosty_fern", "frosty_grass", "frost", "icicle", "ivy"}
 IW_FEATURES = {"icicle_cluster"}
+# Vanilla 1.20.1's tree decorators, which the tree builder's trees take (surface.py, 0.39.8).
+TREE_DECORATORS = {"minecraft:" + i for i in ("trunk_vine", "leave_vine", "cocoa", "beehive", "alter_ground", "attached_to_leaves")}
 
 
 def load(path):
@@ -58,7 +60,7 @@ def main():
                  | {"immersive_weathering:" + i for i in IW_BLOCKS},
     }
     ids["feature"] |= {"immersive_weathering:" + i for i in IW_FEATURES}
-    any_type = set().union(*(v for k, v in ids.items() if k != "block"))
+    any_type = set().union(*(v for k, v in ids.items() if k != "block")) | TREE_DECORATORS
     block_tags = {f"#{MOD}:{t}" for t in files(os.path.join(DATA, "tags", "blocks"))}
     configured = files(os.path.join(DATA, "worldgen", "configured_feature"))
     placed = files(os.path.join(DATA, "worldgen", "placed_feature"))
@@ -113,6 +115,17 @@ def main():
 
     for name, path in configured.items():
         walk(f"configured_feature/{name}", load(path))
+    # 0.39.8: vanilla's own features the mod overrides (its stone blobs and lava lakes, surface.py)
+    vanilla = os.path.join(RES, "data", "minecraft", "worldgen")
+    for name, path in files(os.path.join(vanilla, "configured_feature")).items():
+        walk(f"minecraft configured_feature/{name}", load(path))
+    for name, path in files(os.path.join(vanilla, "placed_feature")).items():
+        pf = load(path)
+        if not isinstance(pf.get("feature"), str) or not pf["feature"].startswith("minecraft:"):
+            errors.append(f"minecraft placed_feature/{name}: an override should place vanilla's own feature")
+        for p in pf["placement"]:
+            typed(f"minecraft placed_feature/{name}", p, "placement")
+        walk(f"minecraft placed_feature/{name}", pf["placement"])
     for name, path in placed.items():
         pf = load(path)
         where = f"placed_feature/{name}"

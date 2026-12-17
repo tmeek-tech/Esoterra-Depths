@@ -1,0 +1,189 @@
+package com.explorationremix.world.surface.tree;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The tree builder's plans ({@link TreePlan}, biome overhaul 0.39.8) for every kind tools/surface.py writes, read from
+ * the generated configured features: each fits flat open ground, stays under its log limit (Falling Trees fells a tree
+ * whole only up to it), within reach of its foot, all its logs joined to the trunk, every leaf within six steps of a log
+ * so none decay, and the same tree for the same seed. A tree with no ground under it, or no room for its trunk, is not
+ * planned at all.
+ */
+class TreePlanTest {
+    private static final Path TREES = Path.of("src/main/resources/data/esoterra_depths/worldgen/configured_feature/tree");
+    private static final BlockPos FOOT = new BlockPos(8, 64, 8);
+    /** Flat ground: everything at y 63 and under is ground, everything above is air. */
+    private static final TreePlan.Space OPEN = new TreePlan.Space() {
+        @Override public boolean free(BlockPos p) { return p.getY() >= 64 && p.getY() < 320; }
+        @Override public boolean ground(BlockPos p) { return p.getY() <= 63; }
+    };
+
+    static Map<String, TreeForm> kinds() throws IOException {
+        Map<String, TreeForm> out = new TreeMap<>();
+        try (Stream<Path> s = Files.list(TREES)) {
+            for (Path p : (Iterable<Path>) s::iterator) {
+                JsonObject cf = JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+                assertEquals("esoterra_depths:tree", cf.get("type").getAsString(), p.toString());
+                out.put(p.getFileName().toString().replace(".json", ""), form(cf.getAsJsonObject("config")));
+            }
+        }
+        assertFalse(out.isEmpty(), "no tree kinds in " + TREES.toAbsolutePath());
+        return out;
+    }
+
+    private static TreeForm.Draw ints(JsonElement e) {
+        if (e.isJsonPrimitive()) return TreeForm.fixed(e.getAsInt());
+        JsonObject v = e.getAsJsonObject().getAsJsonObject("value");
+        assertEquals("minecraft:uniform", e.getAsJsonObject().get("type").getAsString());
+        return TreeForm.between(v.get("min_inclusive").getAsInt(), v.get("max_inclusive").getAsInt());
+    }
+
+    private static TreeForm.DrawF floats(JsonElement e) {
+        if (e == null) return TreeForm.fixed(0F);
+        if (e.isJsonPrimitive()) return TreeForm.fixed(e.getAsFloat());
+        JsonObject v = e.getAsJsonObject().getAsJsonObject("value");
+        float lo = v.get("min_inclusive").getAsFloat(), hi = v.get("max_exclusive").getAsFloat();
+        return r -> lo + r.nextFloat() * (hi - lo);
+    }
+
+    private static float num(JsonObject o, String k, float def) { return o.has(k) ? o.get(k).getAsFloat() : def; }
+
+    /** The form as TreeConfig's codec reads it, its defaults included. */
+    private static TreeForm form(JsonObject c) {
+        JsonObject f = c.getAsJsonObject("fork"), b = c.getAsJsonObject("branches"), cr = c.getAsJsonObject("crown"), ro = c.getAsJsonObject("roots");
+        return new TreeForm(ints(c.get("height")), (int) num(c, "width", 1), floats(c.get("lean")), num(c, "bend", 0),
+                f == null ? null : new TreeForm.Fork(f.get("chance").getAsFloat(), floats(f.get("at")), ints(f.get("leaders")), num(f, "spread", 0.3F)),
+                b == null ? null : new TreeForm.Branches(ints(b.get("count")), b.get("from").getAsFloat(), ints(b.get("length")), num(b, "rise", 0.5F),
+                        num(b, "droop", 0), !b.has("twigs") || b.get("twigs").getAsBoolean()),
+                new TreeForm.Crown(TreeForm.Shape.valueOf(cr.get("shape").getAsString().toUpperCase(Locale.ROOT)), ints(cr.get("radius")),
+                        ints(cr.get("height")), num(cr, "gaps", 0.25F), (int) num(cr, "tip_radius", 0), (int) num(cr, "tiers", 0)),
+                ro == null ? null : new TreeForm.Roots(ints(ro.get("count")), ints(ro.get("length")), !ro.has("flare") || ro.get("flare").getAsBoolean()),
+                (int) num(c, "max_logs", 256));
+    }
+
+    @Test
+    void everyKindGrowsWholeOnOpenGround() throws IOException {
+        for (Map.Entry<String, TreeForm> k : kinds().entrySet()) {
+            TreeForm form = k.getValue();
+            long logs = 0, leaves = 0, leftOff = 0;
+            int tallest = 0;
+            for (long seed = 1; seed <= 150; seed++) {
+                TreePlan p = TreePlan.build(form, RandomSource.create(seed), FOOT, OPEN);
+                String what = k.getKey() + " seed " + seed;
+                assertTrue(p.ok(), what + ": " + p.failure);
+                assertTrue(p.logs.size() <= form.maxLogs(), what + ": " + p.logs.size() + " logs");
+                assertFalse(p.leaves.isEmpty(), what + ": no leaves");
+                for (BlockPos q : p.logs.keySet()) inReach(q, what);
+                for (BlockPos q : p.leaves.keySet()) {
+                    inReach(q, what);
+                    assertTrue(q.getY() >= FOOT.getY(), what + ": a leaf under the ground at " + q);
+                    assertFalse(p.logs.containsKey(q), what + ": a leaf in a log at " + q);
+                }
+                joined(p, what);
+                leavesHold(p, what);
+                logs += p.logs.size();
+                leaves += p.leaves.size();
+                leftOff += p.branchesLeftOff;
+                for (BlockPos q : p.leaves.keySet()) tallest = Math.max(tallest, q.getY() - FOOT.getY() + 1);
+            }
+            System.out.printf(Locale.ROOT, "%-14s %5.0f logs, %5.0f leaves, up to %d tall, %d branches left off for the log limit%n",
+                    k.getKey(), logs / 150.0, leaves / 150.0, tallest, leftOff);
+        }
+    }
+
+    private static void inReach(BlockPos q, String what) {
+        assertTrue(Math.abs(q.getX() - FOOT.getX()) <= TreePlan.REACH && Math.abs(q.getZ() - FOOT.getZ()) <= TreePlan.REACH,
+                what + ": out of reach at " + q);
+    }
+
+    /** Every log touches the trunk's foot through other logs (sideways, up, down or corner to corner). */
+    private static void joined(TreePlan p, String what) {
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<BlockPos> q = new ArrayDeque<>();
+        q.add(FOOT);
+        seen.add(FOOT);
+        while (!q.isEmpty()) {
+            BlockPos at = q.poll();
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                BlockPos n = at.offset(dx, dy, dz);
+                if (p.logs.containsKey(n) && seen.add(n)) q.add(n);
+            }
+        }
+        for (BlockPos l : p.logs.keySet()) assertTrue(seen.contains(l), what + ": a log on its own at " + l);
+    }
+
+    /** As the game counts it, through leaves from any log: no leaf further than six, so none decays. */
+    private static void leavesHold(TreePlan p, String what) {
+        Map<BlockPos, Integer> d = new HashMap<>();
+        ArrayDeque<BlockPos> q = new ArrayDeque<>();
+        for (BlockPos l : p.logs.keySet()) {
+            d.put(l, 0);
+            q.add(l);
+        }
+        while (!q.isEmpty()) {
+            BlockPos at = q.poll();
+            int k = d.get(at);
+            for (Direction dir : Direction.values()) {
+                BlockPos n = at.relative(dir);
+                if (p.leaves.containsKey(n) && !d.containsKey(n)) {
+                    d.put(n, k + 1);
+                    q.add(n);
+                }
+            }
+        }
+        for (Map.Entry<BlockPos, Integer> e : p.leaves.entrySet()) {
+            Integer real = d.get(e.getKey());
+            assertNotNull(real, what + ": a leaf cut off from the tree at " + e.getKey());
+            assertTrue(real <= TreePlan.MAX_DISTANCE, what + ": a leaf " + real + " from a log at " + e.getKey());
+            assertTrue(e.getValue() >= real && e.getValue() <= TreePlan.MAX_DISTANCE, what + ": distance " + e.getValue() + " set, " + real + " real");
+        }
+    }
+
+    @Test
+    void theSameSeedGrowsTheSameTree() throws IOException {
+        for (Map.Entry<String, TreeForm> k : kinds().entrySet()) {
+            for (long seed = 1; seed <= 20; seed++) {
+                TreePlan a = TreePlan.build(k.getValue(), RandomSource.create(seed), FOOT, OPEN);
+                TreePlan b = TreePlan.build(k.getValue(), RandomSource.create(seed), FOOT, OPEN);
+                assertEquals(a.logs, b.logs, k.getKey());
+                assertEquals(a.leaves, b.leaves, k.getKey());
+            }
+        }
+    }
+
+    @Test
+    void noTreeWithoutGroundOrRoomForItsTrunk() throws IOException {
+        TreePlan.Space air = new TreePlan.Space() {
+            @Override public boolean free(BlockPos p) { return true; }
+            @Override public boolean ground(BlockPos p) { return false; }
+        };
+        TreePlan.Space roofed = new TreePlan.Space() {
+            @Override public boolean free(BlockPos p) { return p.getY() >= 64 && !(p.getY() == 66 && p.getX() >= 7 && p.getX() <= 10 && p.getZ() >= 7 && p.getZ() <= 10); }
+            @Override public boolean ground(BlockPos p) { return p.getY() <= 63; }
+        };
+        for (Map.Entry<String, TreeForm> k : kinds().entrySet()) {
+            assertFalse(TreePlan.build(k.getValue(), RandomSource.create(5), FOOT, air).ok(), k.getKey() + " grew on nothing");
+            assertFalse(TreePlan.build(k.getValue(), RandomSource.create(5), FOOT, roofed).ok(), k.getKey() + " grew through a roof");
+        }
+    }
+}

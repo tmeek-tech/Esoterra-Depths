@@ -56,7 +56,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     /** 0.38.7: the surface ruins, pockets of a fallen civilization (world.terrain.SurfaceRuins). */
-    public final ForgeConfigSpec.BooleanValue surfaceRuins;
+    public final ForgeConfigSpec.BooleanValue surfaceRuins, surfaceSubBiomes;
     // 0.33.9: Create's layered stone bands out of the Nether (nether.createBands), read when a server starts. 0.36.2: the
     // quartz veins and their keys (quartzVeins, quartzScatter) moved to Esoterra: Core, which draws them.
     public final ForgeConfigSpec.BooleanValue netherCreateBands;
@@ -431,6 +431,11 @@ public final class ERConfig {
                         "foundations, broken walls and column stumps, a low centrepiece, now and then a stair down to a buried room;",
                         "about one ruin in ten has a chest. Off: no new pockets (the ones already built stay).")
                 .define("ruins", true);
+        surfaceSubBiomes = b.comment("The biome overhaul's sub-biomes (from 0.39.8): each vanilla biome's land split among its sub-biomes, edges",
+                        "and rare hidden landscapes, as the datapacks list them (esoterra_depths/sub_biome). Off: every column keeps the",
+                        "biome the pack gives it. Needs the deep world. Changes apply to newly generated chunks; chunks already made keep",
+                        "their biomes, so a border may show where old and new chunks meet.")
+                .define("subBiomes", true);
         b.pop();
 
         b.comment("Fixes where other mods meet. Changes apply to newly generated chunks.").push("compat");

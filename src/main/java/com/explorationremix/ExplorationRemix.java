@@ -77,6 +77,9 @@ public final class ExplorationRemix {
         ERWorldgen.STATE_PROVIDERS.register(modBus);
         ERWorldgen.HEIGHT_PROVIDERS.register(modBus);
         ERBiomeModifiers.SERIALIZERS.register(modBus);
+        // the biome overhaul's sub-biomes (0.39.8): data/<namespace>/esoterra_depths/sub_biome/<name>.json
+        modBus.addListener((net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry e) ->
+                e.dataPackRegistry(com.explorationremix.world.surface.SubBiomeCodec.REGISTRY, com.explorationremix.world.surface.SubBiomeCodec.CODEC));
         ERSounds.SOUNDS.register(modBus);
         ERParticles.PARTICLES.register(modBus);
         // 0.29.0: plating a piece of armor at a smithing table (plating.PlatingRecipe)

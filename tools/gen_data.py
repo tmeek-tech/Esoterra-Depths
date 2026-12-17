@@ -15,6 +15,7 @@ import rune_stones
 import stone_chest
 import surface_ruins
 import lily_pads
+import surface
 import worldgen
 import sounds
 import creatures
@@ -48,6 +49,9 @@ OWNED = [
     os.path.join(RES, "assets", "minecraft", "atlases"), os.path.join(DATA, "recipes"), os.path.join(DATA, "advancements"),
     # 0.39.4: the built-in resource pack over vanilla, with vanilla's lily pad's looks and its item (lily_pads.py)
     os.path.join(RES, "resourcepacks", "looks"),
+    # 0.39.8, the biome overhaul (surface.py): vanilla's stone blobs and lava lakes overridden, and the sub-biomes
+    # (data/minecraft/worldgen/structure and structure_set hold files kept by hand: only these two folders are owned)
+    *[os.path.join(RES, d) for d in surface.OVERRIDE_DIRS], os.path.join(DATA, MOD),
 ]
 
 
@@ -1654,6 +1658,9 @@ def main():
     # 0.12.0: the timed swords' blade light and swing sweep (textures/misc)
     swings.write_all(ASSETS)
     names.update(worldgen.write_all(DATA, RES, write))
+    # 0.39.8: the biome overhaul's groundwork: the shared family and rock tags, the sub-biomes, vanilla's stone blobs
+    # and lava lakes out as WWOO has them, and the tree builder's first kinds (surface.py)
+    surface.write_all(RES, write, tag)
     tags()
     biome_modifiers()
     names.update(sounds.write_all(ASSETS, write))

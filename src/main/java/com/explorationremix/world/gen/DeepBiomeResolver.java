@@ -81,7 +81,12 @@ public final class DeepBiomeResolver implements BiomeResolver {
         }
         Holder<Biome> b = inner.getNoiseBiome(qx, qy, qz, sampler);
         if (!replace) return b;
-        if (b.is(Biomes.DEEP_DARK)) b = DeepBiomes.withoutDeepDark(b, qx, qy, qz, sampler, x, z);
+        if (b.is(Biomes.DEEP_DARK)) {
+            b = DeepBiomes.withoutDeepDark(b, qx, qy, qz, sampler, x, z);
+            // what the pack would have put there, as the biome source puts it: its sub-biome where one takes its place
+            SurfaceOracle o = DeepWorld.subBiomeOracle();
+            if (o != null) b = o.resolve(b, x, z);
+        }
         return plants(b, x, y, z);
     }
 

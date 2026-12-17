@@ -1,0 +1,54 @@
+package com.explorationremix.world.surface;
+
+import com.explorationremix.ExplorationRemix;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.biome.Biome;
+
+import java.util.List;
+
+import com.explorationremix.world.surface.SubBiome.Inherit;
+import com.explorationremix.world.surface.SubBiome.Kind;
+import com.explorationremix.world.surface.SubBiome.Range;
+
+/**
+ * The datapack registry of {@link SubBiome}s, {@code esoterra_depths:sub_biome} (biome overhaul, 0.39.8), and how a
+ * file of it reads. Apart from the record, which tests build without the game's registries.
+ */
+public final class SubBiomeCodec {
+    private SubBiomeCodec() {}
+
+    public static final ResourceKey<Registry<SubBiome>> REGISTRY =
+            ResourceKey.createRegistryKey(new ResourceLocation(ExplorationRemix.MOD_ID, "sub_biome"));
+
+    public static final Codec<SubBiome> CODEC = RecordCodecBuilder.<SubBiome>create(i -> i.group(
+            Biome.CODEC.fieldOf("biome").forGetter(SubBiome::biome),
+            Biome.CODEC.fieldOf("parent").forGetter(SubBiome::parent),
+            Biome.LIST_CODEC.optionalFieldOf("within").forGetter(SubBiome::within),
+            Kind.CODEC.fieldOf("kind").forGetter(SubBiome::kind),
+            Codec.floatRange(0.0F, 1.0F).optionalFieldOf("weight", 0.0F).forGetter(SubBiome::weight),
+            HeightBands.Band.CODEC.listOf().optionalFieldOf("bands", List.of()).forGetter(SubBiome::bands),
+            Biome.LIST_CODEC.optionalFieldOf("edge_with").forGetter(SubBiome::edgeWith),
+            Range.CODEC.optionalFieldOf("width", Range.NONE).forGetter(SubBiome::width),
+            Codec.intRange(0, 1 << 16).optionalFieldOf("spacing", 0).forGetter(SubBiome::spacing),
+            Range.CODEC.optionalFieldOf("size", Range.NONE).forGetter(SubBiome::size),
+            Codec.STRING.listOf().optionalFieldOf("not_tags", List.of()).forGetter(SubBiome::notTags),
+            Inherit.CODEC.listOf().optionalFieldOf("inherit", Inherit.ALL).forGetter(SubBiome::inherit)
+    ).apply(i, SubBiome::new)).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
+
+    static DataResult<SubBiome> check(SubBiome s) {
+        if (s.biome().unwrapKey().isPresent() && s.biome().unwrapKey().equals(s.parent().unwrapKey()))
+            return DataResult.error(() -> "a sub-biome cannot be its own parent");
+        return switch (s.kind()) {
+            case PART -> s.weight() > 0 ? DataResult.success(s) : DataResult.error(() -> "a part needs a weight above 0");
+            case EDGE -> s.edgeWith().isPresent() && s.width().max() > 0 ? DataResult.success(s)
+                    : DataResult.error(() -> "an edge needs edge_with and a width");
+            case HIDDEN -> s.spacing() > 0 && s.size().max() > 0 && s.size().max() <= s.spacing() ? DataResult.success(s)
+                    : DataResult.error(() -> "a hidden landscape needs a spacing and a size no wider than its spacing");
+        };
+    }
+}

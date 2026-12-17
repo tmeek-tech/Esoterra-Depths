@@ -27,6 +27,10 @@ public final class DeepWorld {
     private static volatile PlantCaves plants;
     private static volatile UpperShapes shapes;
     private static volatile SurfaceOracle oracle;
+    /** The oracle, when the world's biome source gives sub-biomes (biome overhaul, 0.39.8); else null. */
+    private static volatile SurfaceOracle subOracle;
+    /** The land's height bands for this world's seed (biome overhaul, 0.39.8). */
+    private static volatile com.explorationremix.world.surface.HeightBands bands;
     private static volatile HostRock host;
     private static volatile boolean installed = false;
     private static final Set<BiomeSource> DEEP_SOURCES = Collections.newSetFromMap(new WeakHashMap<>());
@@ -75,6 +79,21 @@ public final class DeepWorld {
     @Nullable
     public static SurfaceOracle oracle() { return oracle; }
 
+    /**
+     * The surface oracle when the overworld's biome source gives sub-biomes in place of their parents (the deep world
+     * installed, sub-biomes in the datapacks and switched on), else null: the biome source's mixin asks it, so it must be
+     * cheap.
+     */
+    public static SurfaceOracle subBiomeOracle() { return subOracle; }
+
+    public static void setSubBiomeOracle(@Nullable SurfaceOracle o) { subOracle = o; }
+
+    /** The land's height bands, or null before the deep world is installed. */
+    @Nullable
+    public static com.explorationremix.world.surface.HeightBands bands() { return bands; }
+
+    public static void setBands(@Nullable com.explorationremix.world.surface.HeightBands b) { bands = b; }
+
     public static void setUpper(@Nullable Entrances e, @Nullable PlantCaves p, @Nullable SurfaceOracle o) {
         setUpper(e, null, p, o);
     }
@@ -120,6 +139,8 @@ public final class DeepWorld {
         shapes = null;
         plants = null;
         oracle = null;
+        subOracle = null;
+        bands = null;
         host = null;
     }
 }
