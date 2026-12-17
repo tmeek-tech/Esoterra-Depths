@@ -1,6 +1,7 @@
 package com.explorationremix.world.density;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -29,7 +30,7 @@ public final class DeepFineDensity implements DensityFunction {
         double c = coarse.compute(ctx);
         if (ctx instanceof SinglePointContext) return c;
         Terrain t = DeepWorld.terrain();
-        return t == null ? c : t.fine(ctx.blockX(), ctx.blockY(), ctx.blockZ(), c);
+        return t == null ? c : t.fine(ctx.blockX(), ctx.blockY(), ctx.blockZ(), c, ColumnQuery.asking(ctx));
     }
 
     @Override
@@ -37,9 +38,11 @@ public final class DeepFineDensity implements DensityFunction {
         coarse.fillArray(arr, provider);
         Terrain t = DeepWorld.terrain();
         if (t == null) return;
+        // a column search that keeps no column reads the Deep Gardens as rock (ColumnQuery); looked up once
+        Object query = ColumnQuery.current();
         for (int i = 0; i < arr.length; i++) {
             FunctionContext ctx = provider.forIndex(i);
-            arr[i] = t.fine(ctx.blockX(), ctx.blockY(), ctx.blockZ(), arr[i]);
+            arr[i] = t.fine(ctx.blockX(), ctx.blockY(), ctx.blockZ(), arr[i], query != null && ctx == query);
         }
     }
 

@@ -14,7 +14,7 @@ players' words, is the [README](../README.md). Esoterra: Depths was called Explo
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
 | Distant Horizons (mod id `distanthorizons`) | optional, client only, 3.3.0 or later (its API 7.1.0): (0.38.9, working on 3.3.3 since 0.39.3) draws the deep layers far away as they are, caves open, under the cave fog (see **Distant Horizons** under the world below). Older versions are left to draw as they do |
-| Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures. (0.39.0) Its skreechers are kept few in the Deep Dark (see **Alex's Mobs' skreechers** under hostile mobs in groups) |
+| Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures. (0.39.0) Its skreechers are kept few in the Deep Dark (see **Alex's Mobs' skreechers** under hostile mobs in groups). (0.39.5) Its search for a pupfish pond as a world starts, water down 40 far columns, reads the Deep Gardens as plain rock (they hold no water): the same pond, without a minute's hold-up of the server (see **Searches down a column** under the world below) |
 | Esoterra: Core (mod id `esoterra_core`) | optional, and made to be played with it: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created, and the layers generate only in
@@ -362,7 +362,11 @@ creatures had the old mod id.
     drawn world, in the same colour and as thick at the edge as vanilla's is there; walking into a cave, the fog
     closes in from Distant Horizons' own fog distance;
   - wholly in fog, far land wholly past the fog's end (with 16 blocks to spare) is not drawn, and when the fog ends
-    inside the drawn world none of it is.
+    inside the drawn world none of it is. Then (0.39.5) the sky is not drawn either, so a gap past the fog shows the
+    fog's colour, not the layer's sky (the Basalt Galleries' and the Deep Gardens' skies are lit, the Blue Reaches' is
+    dark), and while none of the far land is drawn Distant Horizons' fade of the vanilla world's farthest blocks into
+    it (its `vanillaFadeMode`) is skipped: it blended them into whatever it had last drawn, a patch of old sky or
+    purple at the edge of the drawn world that followed the camera.
   `dhLayers` and `dhFog` (`[distantHorizons]` in `esoterra_depths-client.toml`) turn off each half. Its cave culling
   and its vanilla fog setting are set only through its API, never saved to its own settings, and handed back on the
   surface.
@@ -382,6 +386,15 @@ creatures had the old mod id.
   deep its vertical quality is raised to `dhCaveDetail` (`[distantHorizons]`, `HIGH` by default: 12 to 16 slabs near, 8 far;
   `VERY_HIGH`, `EXTREME`, or `YOURS` to keep Distant Horizons' own), never lowered from the player's own, and handed
   back on the surface.
+* **Searches down a column** (0.39.5): a search from the top of a column for the first block of some kind, with
+  nothing kept (`NoiseBasedChunkGenerator.iterateNoiseColumn` with no column), reads the Deep Gardens as plain
+  deepslate and the vents' throats under them as the rock round them, when the block it looks for is none the noise
+  can put there either way (`world.gen.ColumnQuery`: the Gardens' own blocks, air, lava, each deep rock and the
+  generator's default block). It then finds the same block without the vent field's planning round the column, which
+  in ground not visited yet costs seconds a column. Alex's Mobs' water search is one; a heightmap's probe, which stops
+  at rock, is not, and reads the layer as it is (it seldom reaches it: probes read from the floor up first). Chunks
+  and base columns are untouched. `/depths columns [count]` checks it: that many far columns round you, searched as
+  the water search does and worked out whole, compared and timed.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
@@ -751,6 +764,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths ruins site` | the ruin site of the cell you stand in: its towns (the main town first), where each starts, how far off it is and whether it stands, and its roads; works from the server console with `execute positioned` |
 | `/depths ruins plan` | the town that starts in your chunk, or else the site's town nearest you, as it would be planned, without making anything: its ruins, paths and road pieces, or that none fits there; `/locate structure esoterra_depths:ruin_pocket` finds the nearest main town |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
+| `/depths columns [count]` | the search for water another mod makes down far columns (Alex's Mobs', for a pupfish pond), against each column worked out whole: `count` columns (8 if not given, at most 64) 640 blocks and more round you, each answer compared and both timed (see **Searches down a column**); holds the server while it runs |
 | `/depths census [radius]` | how overgrown and lit the caves around you are, per biome |
 | `/depths lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |
 | `/depths lava set <phase> [seconds]` | jumps the cycle to that far into `calm`, `warning` (the quakes' build-up), `rise`, `full` or `drain` |

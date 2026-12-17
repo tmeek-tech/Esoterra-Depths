@@ -34,8 +34,12 @@ public final class Plans {
 
     public int cellOf(double coord) { return (int) Math.floor(coord / cellSize); }
 
+    /**
+     * A cell's key in the maps below: packed, then mixed (a bijection) so the hash tables spread neighbouring cells
+     * evenly (packed alone, many cells shared a bucket and the gates' lookups walked trees; 0.39.5).
+     */
     private static long key(int kind, int cx, int cz) {
-        return ((long) (kind & 0xFF) << 56) | ((cx & 0xFFFFFFFL) << 28) | (cz & 0xFFFFFFFL);
+        return GardensPlan.mix64(((long) (kind & 0xFF) << 56) | ((cx & 0xFFFFFFFL) << 28) | (cz & 0xFFFFFFFL));
     }
 
     private double clampCell(double v, int cell, double margin) {

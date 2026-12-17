@@ -22,6 +22,11 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.DripstoneThickness;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 import static com.explorationremix.world.terrain.GardensField.*;
 
 /**
@@ -56,13 +61,18 @@ public final class GardensBlocks {
     private static final BlockState[][][] WALL_WORMS = new BlockState[4][2][4];
     private static final BlockState[][] SHROOMS = new BlockState[4][3];
     private static BlockState threadTip, threadBody, reed, reedLower, reedUpper;
+    /** Every block {@link #state} can give, once resolved (world.gen.ColumnQuery's test); empty before. */
+    private static volatile List<BlockState> palette = List.of();
 
     private GardensBlocks() {}
+
+    /** The layer's plain rock (what a column search that keeps no column reads there, world.gen.ColumnQuery). */
+    public static BlockState rock() { return deepslate != null ? deepslate : Blocks.DEEPSLATE.defaultBlockState(); }
 
     /** Looks the blocks up once the registries are ready (with {@link DeepMaterials#resolve}). */
     public static void resolve() {
         deepslate = Blocks.DEEPSLATE.defaultBlockState();
-        for (BlockState[] row : STATES) java.util.Arrays.fill(row, Blocks.CAVE_AIR.defaultBlockState());
+        for (BlockState[] row : STATES) Arrays.fill(row, Blocks.CAVE_AIR.defaultBlockState());
         plain(C_ROCK, deepslate);
         plain(C_SEALROCK, deepslate);
         plain(C_TALUS, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
@@ -118,9 +128,25 @@ public final class GardensBlocks {
         Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("esoterra_core", "crude_oil"));
         oil = b instanceof LiquidBlock ? b.defaultBlockState() : null;
         if (oil == null) ExplorationRemix.LOGGER.info("Esoterra: Core's crude oil is not installed: the Deep Gardens' seep pools stay dry");
+        Set<BlockState> all = new LinkedHashSet<>();
+        all.add(deepslate);
+        all.add(DeepMaterials.CAVE_AIR);
+        if (oil != null) all.add(oil);
+        for (BlockState[] row : STATES) all.addAll(Arrays.asList(row));
+        for (BlockState[] row : POINTED) all.addAll(Arrays.asList(row));
+        for (BlockState[] a : new BlockState[][] {TUFT, GRASS, TALL_LOWER, TALL_UPPER}) all.addAll(Arrays.asList(a));
+        for (BlockState[] row : WORMS) all.addAll(Arrays.asList(row));
+        for (BlockState[][] side : WALL_WORMS) for (BlockState[] row : side) all.addAll(Arrays.asList(row));
+        for (BlockState[] row : SHROOMS) all.addAll(Arrays.asList(row));
+        all.addAll(Arrays.asList(threadTip, threadBody, reed, reedLower, reedUpper));
+        all.remove(null);
+        palette = List.copyOf(all);
     }
 
-    private static void plain(int code, BlockState s) { java.util.Arrays.fill(STATES[code], s); }
+    /** Every block of the layer {@link #state} can give (empty until {@link #resolve}). */
+    public static List<BlockState> palette() { return palette; }
+
+    private static void plain(int code, BlockState s) { Arrays.fill(STATES[code], s); }
 
     private static void neon(int code, Block b) {
         for (Neon n : Neon.values()) STATES[code][n.ordinal()] = b.defaultBlockState().setValue(NeonBlock.NEON, n);

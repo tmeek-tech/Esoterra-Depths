@@ -140,6 +140,11 @@ public final class DeepMaterials {
     }
 
     @Nullable
+    /** Every rock the deep world's noise can place, one state per {@link Rock} (world.gen.ColumnQuery's test). */
+    public static void forEachRock(java.util.function.Consumer<BlockState> f) {
+        for (BlockState s : BY_ORDINAL) if (s != null) f.accept(s);
+    }
+
     public static BlockState state(@Nullable Rock r) {
         return r == null ? null : BY_ORDINAL[r.ordinal()];
     }

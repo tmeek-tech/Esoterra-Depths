@@ -37,8 +37,8 @@ import java.util.List;
 
 /**
  * Makes Distant Horizons draw the deep world as it is (0.38.9). Loaded only when Distant Horizons is installed
- * (client.ClientSetup), through its API (7.1.0 and on: Distant Horizons 3.3.0 and on), with one mixin into it
- * (mixin.compat.DhColumnsMixin) and two of its own settings set while deep, never saved to its file.
+ * (client.ClientSetup), through its API (7.1.0 and on: Distant Horizons 3.3.0 and on), with two mixins into it
+ * (mixin.compat.DhColumnsMixin, DhFadeMixin) and two of its own settings set while deep, never saved to its file.
  *
  * <p>Without it, deep underground, Distant Horizons fills every far cave in with rock (cave culling, on by default, below
  * y 60), spends its few slabs a column on the whole 1,104-block height when it does not, wipes out the cave fog (it
@@ -52,7 +52,8 @@ import java.util.List;
  *   <li>while the camera is in cave fog vanilla's fog is kept on, so the cave fog shows, and it carries on into the far
  *   land (DeepView.lodFog) in the fog's colour;</li>
  *   <li>far land wholly behind the fog is left undrawn: past the fog's end a section at a time, and all of it when the
- *   fog ends at the edge of the drawn world.</li>
+ *   fog ends at the edge of the drawn world; then (0.39.5) neither the sky (client.CaveAtmosphere#hidesSky) nor Distant
+ *   Horizons' fade of the farthest blocks into its far land (DhFadeMixin) is drawn either.</li>
  * </ul>
  * Anything that goes wrong with Distant Horizons' side is logged once and left as Distant Horizons has it.
  */

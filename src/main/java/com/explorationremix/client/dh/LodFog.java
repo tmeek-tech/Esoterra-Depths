@@ -20,6 +20,11 @@ public final class LodFog {
     public static volatile float weight;
     /** The fog's colour this frame, 0 to 1 a channel. */
     public static volatile float red, green, blue;
+    /**
+     * A {@link #weight} from which the camera counts as wholly in cave fog: the far land past the fog's end is then left
+     * undrawn ({@link #hidden()}, {@link #reach()}), and so is the sky (client.CaveAtmosphere#hidesSky).
+     */
+    public static final float WHOLLY = 0.99F;
 
     private LodFog() {}
 
@@ -30,11 +35,11 @@ public final class LodFog {
 
     /** The camera is wholly in cave fog and the far land, past the edge, would show as fog alone. */
     public static boolean hidden() {
-        return active() && weight >= 0.99F && DeepView.lodFog(near, far, edge) == null;
+        return active() && weight >= WHOLLY && DeepView.lodFog(near, far, edge) == null;
     }
 
     /** How far out the far land is drawn while the camera is wholly in cave fog, or a negative number for all of it. */
     public static double reach() {
-        return active() && weight >= 0.99F ? far : -1;
+        return active() && weight >= WHOLLY ? far : -1;
     }
 }

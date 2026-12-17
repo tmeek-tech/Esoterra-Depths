@@ -109,6 +109,8 @@ import java.util.Locale;
  *     and mobs held still in a move for pictures (FoeCommands)</li>
  *     <li>{@code /depths runestones ...}: the rune stones set as the world was made: how many, the ones round you, the
  *     places that hide them and standing by one (RuneStoneCommands)</li>
+ *     <li>{@code /depths columns [count]}: the water search Alex's Mobs makes down far columns, against each column
+ *     worked out whole, timed (0.39.5)</li>
  *     <li>{@code /depths shapes}: what the Upper Caves' noise shapes hold over your column and whether you stand in one</li>
  *     <li>{@code /depths shapes <kind> [n] [view]}: the n-th nearest place of a noise shape (warrens, chambers, mouth, frozen, rifts,
  *     halls, the halls' waterfalls hallfalls, sinkholes, hollows; see UpperShapes.find) round the command's position, with a wide view into it when
@@ -200,6 +202,8 @@ public final class RemixCommands {
                         .executes(c -> view(c, StringArgumentType.getString(c, "name"), -1))
                         .then(Commands.argument("n", IntegerArgumentType.integer(0, 8))
                                 .executes(c -> view(c, StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "n"))))))
+                .then(Commands.literal("columns").executes(c -> columns(c, 8))
+                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 64)).executes(c -> columns(c, IntegerArgumentType.getInteger(c, "count")))))
                 .then(Commands.literal("slice")
                         .executes(c -> slice(c, "x", 160))
                         .then(Commands.argument("axis", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"x", "z"}, b))
@@ -208,6 +212,60 @@ public final class RemixCommands {
                                         .executes(c -> slice(c, StringArgumentType.getString(c, "axis"), IntegerArgumentType.getInteger(c, "halfWidth")))))));
         // /remix, their name while the mod was Exploration Remix (until 0.36.6), still works: the test rig and its notes use it
         d.register(Commands.literal("remix").requires(s -> s.hasPermission(2)).redirect(root));
+    }
+
+    /**
+     * {@code /depths columns [count]} (0.39.5): the search another mod makes down whole columns, as Alex's Mobs looks for
+     * a pupfish pond's water down 40 far columns when a world starts: {@code count} columns 640 blocks apart round you,
+     * each searched from the top for water as that search does (the Deep Gardens read as rock, world.gen.ColumnQuery),
+     * then worked out whole, every row as the chunk would hold it, and the two answers compared. Both are timed: the
+     * whole column is what each such search cost before.
+     */
+    private static int columns(CommandContext<CommandSourceStack> c, int count) {
+        ServerLevel level = c.getSource().getLevel();
+        if (!(level.getChunkSource().getGenerator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator gen)) {
+            c.getSource().sendFailure(Component.literal("This level has no noise generator."));
+            return 0;
+        }
+        var acc = (com.explorationremix.mixin.accessor.NoiseBasedChunkGeneratorAccessor) gen;
+        var random = level.getChunkSource().randomState();
+        java.util.function.Predicate<BlockState> water = s -> s.is(Blocks.WATER);
+        Vec3 at = c.getSource().getPosition();
+        int agree = 0;
+        long searchNs = 0, wholeNs = 0;
+        for (int i = 0; i < count; i++) {
+            double a = i * 2.399963;
+            int x = (int) Math.floor(at.x + 640 * (1 + i / 8) * Math.cos(a)), z = (int) Math.floor(at.z + 640 * (1 + i / 8) * Math.sin(a));
+            long t0 = System.nanoTime();
+            java.util.OptionalInt found = acc.er$iterateNoiseColumn(level, random, x, z, null, water);
+            long t1 = System.nanoTime();
+            org.apache.commons.lang3.mutable.MutableObject<net.minecraft.world.level.NoiseColumn> col = new org.apache.commons.lang3.mutable.MutableObject<>();
+            acc.er$iterateNoiseColumn(level, random, x, z, col, null);
+            long t2 = System.nanoTime();
+            java.util.OptionalInt whole = java.util.OptionalInt.empty();
+            for (int y = level.getMaxBuildHeight() - 1; y >= level.getMinBuildHeight(); y--)
+                if (water.test(col.getValue().getBlock(y))) {
+                    whole = java.util.OptionalInt.of(y + 1);
+                    break;
+                }
+            boolean same = found.equals(whole);
+            if (same) agree++;
+            searchNs += t1 - t0;
+            wholeNs += t2 - t1;
+            String line = String.format(Locale.ROOT, "%d %d: water up to %s, whole column %s (%s), searched in %.0f ms, worked out whole in %.0f ms",
+                    x, z, found.isPresent() ? String.valueOf(found.getAsInt()) : "none", whole.isPresent() ? String.valueOf(whole.getAsInt()) : "none",
+                    same ? "same" : "DIFFERENT", (t1 - t0) / 1e6, (t2 - t1) / 1e6);
+            ExplorationRemix.LOGGER.info("[columns] {}", line);
+            c.getSource().sendSuccess(() -> Component.literal(line).withStyle(same ? ChatFormatting.GRAY : ChatFormatting.RED), false);
+        }
+        BlockState base = gen.generatorSettings().value().defaultBlock();
+        boolean rockWater = com.explorationremix.world.gen.ColumnQuery.passes(water, base);
+        boolean rockProbe = com.explorationremix.world.gen.ColumnQuery.passes(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG.isOpaque(), base);
+        String sum = String.format(Locale.ROOT, "%d of %d columns agree; the searches took %.1f s, the whole columns %.1f s (water searches read the Deep Gardens as rock: %s; heightmap probes: %s)",
+                agree, count, searchNs / 1e9, wholeNs / 1e9, rockWater ? "yes" : "no", rockProbe ? "yes" : "no");
+        ExplorationRemix.LOGGER.info("[columns] {}", sum);
+        c.getSource().sendSuccess(() -> Component.literal(sum), false);
+        return agree;
     }
 
     static String shortName(DeepBiome b) {
