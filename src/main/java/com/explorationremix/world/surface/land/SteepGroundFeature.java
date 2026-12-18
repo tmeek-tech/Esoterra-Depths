@@ -11,7 +11,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
@@ -57,10 +56,11 @@ public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config>
         Config c = ctx.config();
         Perlin fan = LandBlocks.noise(level.getSeed(), 5);
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
-        // the ground over the chunk and two blocks round it
+        // the ground over the chunk and two blocks round it (or the water on it: a deep lake's bank is no cliff), under
+        // the trees the chunks next door grew over it
         int[][] h = new int[20][20];
         for (int i = 0; i < 20; i++)
-            for (int j = 0; j < 20; j++) h[i][j] = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x0 + i - 2, z0 + j - 2) - 1;
+            for (int j = 0; j < 20; j++) h[i][j] = LandBlocks.ground(level, x0 + i - 2, z0 + j - 2).getY();
         boolean[][] steep = new boolean[20][20];
         for (int i = 2; i < 18; i++) {
             for (int j = 2; j < 18; j++) {

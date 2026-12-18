@@ -22,9 +22,11 @@ import java.util.Optional;
 /**
  * {@code esoterra_depths:root_knoll} (biome overhaul, Phase 2, 0.39.9): the Rootheave Wood's ground, heaved into a knoll
  * by a giant's roots (Taran's card: knolls with arching oak-wood roots). The soil swells {@code height} blocks over
- * {@code radius} (a ragged dome, grass on top), an old tree stands on its crown ({@code tree}), and its roots come out of
- * the knoll's sides, arch over the ground a block or three clear of it and dive back in {@code reach} blocks past the
- * knoll's foot, so a walk through the wood goes over and under them. Roots replace only air, plants and soil.
+ * {@code radius} (a ragged dome, grass on top), an old tree stands on its crown ({@code tree}), and its roots run out
+ * from under it down the knoll's flanks, then arch over the old ground past the knoll's foot (two or three blocks clear
+ * at the top) and dive back in {@code reach} blocks out, so a walk through the wood goes over and under them. Roots
+ * replace only air, plants and soil. (The first build laid the roots over the knoll's own top: they followed the risen
+ * ground, so the arches stood on the dome and hid it under wood.)
  */
 public final class RootKnollFeature extends Feature<RootKnollFeature.Config> {
     public record Config(BlockStateProvider top, BlockStateProvider soil, BlockStateProvider root, IntProvider radius, IntProvider height,
@@ -74,37 +76,53 @@ public final class RootKnollFeature extends Feature<RootKnollFeature.Config> {
             }
         }
         int topY = g0 + rise[radius][radius];
-        // the roots: out of the knoll's sides, over the ground in an arch, and down into it past the foot
+        // the old tree on the crown first, so the roots come out from under it and never cover its foot
+        c.tree().ifPresent(t -> t.value().place(level, ctx.chunkGenerator(), r, new BlockPos(o.getX(), topY + 1, o.getZ())));
+        // the roots: out from under the tree, down the knoll's flank a little proud of the soil, then clear of the old
+        // ground in an arch past the knoll's foot (high enough to walk under at its top), and down into it at the end
         int n = c.roots().sample(r);
         double turn = r.nextDouble() * 6.283;
         for (int k = 0; k < n; k++) {
             double a = turn + k * 6.283 / Math.max(1, n) + (r.nextDouble() - 0.5) * 0.8;
             double ca = Math.cos(a), sa = Math.sin(a);
-            double from = radius * 0.35, to = radius + c.reach().sample(r);
-            double arch = 1.5 + r.nextDouble() * 2.0;
-            int thick = r.nextInt(3) == 0 ? 2 : 1;
-            for (double s = from; s <= to; s += 0.35) {
-                double t = (s - from) / (to - from);
-                int x = o.getX() + (int) Math.floor(s * ca + 0.5), z = o.getZ() + (int) Math.floor(s * sa + 0.5);
-                int gy = LandBlocks.ground(level, x, z).getY();
-                // just under the knoll's skin at first, arching clear of the ground, then a block into it at the end
-                double over = -1.0 + (arch + 1.0) * Math.sin(Math.PI * Math.min(1, t * 1.15)) - (t > 0.85 ? (t - 0.85) * 12 : 0);
-                int y = gy + (int) Math.round(over);
-                for (int tx = 0; tx < thick; tx++) {
-                    for (int ty = 0; ty < thick; ty++) {
-                        BlockPos p = new BlockPos(x + (Math.abs(ca) < Math.abs(sa) ? tx : 0), y - ty, z + (Math.abs(ca) >= Math.abs(sa) ? tx : 0));
-                        BlockState here = level.getBlockState(p);
-                        if (!(LandBlocks.open(here) || LandBlocks.soil(here))) continue;
-                        BlockState log = c.root().getState(r, p);
-                        if (log.hasProperty(RotatedPillarBlock.AXIS))
-                            log = log.setValue(RotatedPillarBlock.AXIS, Math.abs(ca) >= Math.abs(sa) ? Direction.Axis.X : Direction.Axis.Z);
-                        level.setBlock(p, log, Block.UPDATE_CLIENTS);
-                    }
+            double rr = radius * (1 + 0.15 * Math.sin(3 * a + wob) + 0.08 * Math.sin(5 * a + wob2));
+            double from = 1.6, foot = Math.max(from + 1, rr), to = foot + c.reach().sample(r);
+            double arch = 2.6 + r.nextDouble() * 1.4;
+            boolean thick = r.nextInt(4) == 0;
+            int lastX = Integer.MIN_VALUE, lastZ = 0, lastY = 0;
+            for (double d = from; d <= to; d += 0.35) {
+                int dx = (int) Math.floor(d * ca + 0.5), dz = (int) Math.floor(d * sa + 0.5);
+                int x = o.getX() + dx, z = o.getZ() + dz;
+                int up = Math.abs(dx) <= radius && Math.abs(dz) <= radius ? rise[dx + radius][dz + radius] : 0;
+                int now = LandBlocks.ground(level, x, z).getY();
+                int y;
+                if (d < foot && up > 0) {
+                    // on the knoll: a ridge a block proud of the soil by the tree, sinking flush toward the foot
+                    y = now + (d < from + 0.45 * (foot - from) ? 1 : 0);
+                } else {
+                    double u = Math.min(1, (d - foot) / Math.max(1, to - foot));
+                    y = now - up + (int) Math.round(-0.6 + arch * Math.sin(Math.PI * Math.min(1, u * 1.1)));
                 }
+                if (x == lastX && z == lastZ && y == lastY) continue;
+                // no gaps: a step up or down from the last block fills the column between
+                int from0 = lastX == Integer.MIN_VALUE ? y : Math.min(y, lastY), to0 = lastX == Integer.MIN_VALUE ? y : Math.max(y, lastY);
+                for (int yy = from0; yy <= to0; yy++) root(level, r, c, new BlockPos(x, yy, z), ca, sa, yy != y);
+                if (thick) root(level, r, c, new BlockPos(x + (Math.abs(ca) < Math.abs(sa) ? 1 : 0), y, z + (Math.abs(ca) >= Math.abs(sa) ? 1 : 0)), ca, sa, false);
+                lastX = x;
+                lastZ = z;
+                lastY = y;
             }
         }
-        // the old tree on the crown
-        c.tree().ifPresent(t -> t.value().place(level, ctx.chunkGenerator(), r, new BlockPos(o.getX(), topY + 1, o.getZ())));
         return true;
+    }
+
+    /** One block of a root, along its run (or upright where it climbs or falls), on air, plants or soil only. */
+    private static void root(WorldGenLevel level, RandomSource r, Config c, BlockPos p, double ca, double sa, boolean upright) {
+        BlockState here = level.getBlockState(p);
+        if (!(LandBlocks.open(here) || LandBlocks.soil(here))) return;
+        BlockState log = c.root().getState(r, p);
+        if (log.hasProperty(RotatedPillarBlock.AXIS))
+            log = log.setValue(RotatedPillarBlock.AXIS, upright ? Direction.Axis.Y : Math.abs(ca) >= Math.abs(sa) ? Direction.Axis.X : Direction.Axis.Z);
+        level.setBlock(p, log, Block.UPDATE_CLIENTS);
     }
 }

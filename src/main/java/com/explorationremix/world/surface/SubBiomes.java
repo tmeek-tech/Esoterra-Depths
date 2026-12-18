@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -68,9 +69,14 @@ public final class SubBiomes {
     private final CaveFields caves;
     /** Each patch's share of a caves' field, by patch and field (see {@link #tellShare}). */
     private final java.util.concurrent.ConcurrentHashMap<Long, Double> tellShares = new java.util.concurrent.ConcurrentHashMap<>();
-    /** Each hidden site's middle over the caves, by site; {@link #NO_SITE} where the field is too weak. */
-    private final java.util.concurrent.ConcurrentHashMap<Long, long[]> snapped = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Each hidden site's middle, by site; {@link #NO_SITE} where no try found its land (see {@link #middle}). */
+    private final java.util.concurrent.ConcurrentHashMap<Long, long[]> middles = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long[] NO_SITE = new long[0];
+    /**
+     * A hidden site looks for its land: this many tries at a middle in each cell before the cell goes without (0.39.9;
+     * with one try a landscape of a rare land, a meadow's or a flower forest's, found none within 6,400 blocks).
+     */
+    static final int SITE_TRIES = 8;
 
     /** A parent land's sub-biomes, by kind, in the order they are tried. */
     private record Rules(Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsBand) {}
@@ -300,9 +306,8 @@ public final class SubBiomes {
     boolean inSite(Hidden h, int x, int z) { return site(h.s, h.salt, x, z) != null; }
 
     /**
-     * The middle of the site of a hidden landscape that covers a column, or null. Each spacing by spacing cell holds one
-     * candidate site, kept inside its cell, with a ragged rim; a site counts only where a land it grows in holds its
-     * middle.
+     * The middle of the site of a hidden landscape that covers a column, or null. Each spacing by spacing cell holds at
+     * most one site, kept inside its cell, with a ragged rim, its middle in a land it grows in (see {@link #middle}).
      */
     @Nullable
     int[] site(SubBiome s, long salt, int x, int z) {
@@ -310,36 +315,61 @@ public final class SubBiomes {
         int cx = Math.floorDiv(x, sp), cz = Math.floorDiv(z, sp);
         for (int i = cx - 1; i <= cx + 1; i++) {
             for (int j = cz - 1; j <= cz + 1; j++) {
-                long k = Hashing.mix(seed, salt, i, j);
-                double r = 0.5 * (s.size().min() + Hashing.unit(k ^ 0x51735L) * (s.size().max() - s.size().min()));
-                double room = Math.max(0, sp - 2 * r);
-                double mx = (double) i * sp + r + Hashing.unit(k) * room, mz = (double) j * sp + r + Hashing.unit(k * 0x9E3779B97F4A7C15L + 3) * room;
-                if (s.tell().isPresent()) {
-                    long[] at = snap(s, salt, i, j, mx, mz, room);
-                    if (at.length == 0) continue;
-                    mx = at[0];
-                    mz = at[1];
-                }
-                double dx = x - mx, dz = z - mz, d = Math.sqrt(dx * dx + dz * dz);
+                long[] m = middle(s, salt, i, j);
+                if (m.length == 0) continue;
+                double r = siteRadius(s, salt, i, j);
+                double dx = x - m[0], dz = z - m[1], d = Math.sqrt(dx * dx + dz * dz);
                 if (d > r * 1.3) continue;
                 double edge = r * (1.0 + 0.25 * rim.fbm2(x / 28.0 + salt % 97, z / 28.0, 2));
                 if (d >= edge) continue;
-                if (!s.grows(land.land((int) Math.floor(mx), (int) Math.floor(mz)))) continue;
-                return new int[]{(int) Math.floor(mx), (int) Math.floor(mz)};
+                return new int[]{(int) m[0], (int) m[1]};
             }
         }
         return null;
     }
 
+    /** A cell's hidden site's radius. */
+    private double siteRadius(SubBiome s, long salt, int i, int j) {
+        long k = Hashing.mix(seed, salt, i, j);
+        return 0.5 * (s.size().min() + Hashing.unit(k ^ 0x51735L) * (s.size().max() - s.size().min()));
+    }
+
     /**
-     * A hidden site's middle over the caves: the strongest point of its field within reach of the site's own middle
-     * (half the room its cell leaves it, at most 160 blocks, so the site stays in its cell), or none where the field
-     * there falls short of the tell's least. Worked out once a site.
+     * The middle of a cell's hidden site: the first of {@link #SITE_TRIES} tries, each a point that keeps the whole site
+     * inside the cell, whose land is one the landscape grows in, so a landscape of a rare land still finds it in most
+     * cells that hold a little of it. One over the caves moves each try to its field's strongest point near it first, and
+     * a try whose field there is too weak fails. {@link #NO_SITE} where every try fails. Worked out once a cell.
      */
-    long[] snap(SubBiome s, long salt, int i, int j, double mx, double mz, double room) {
-        long key = Hashing.mix(salt, 0x5A17, i, j);
-        long[] hit = snapped.get(key);
+    long[] middle(SubBiome s, long salt, int i, int j) {
+        long key = Hashing.mix(salt, 0x317E, i, j);
+        long[] hit = middles.get(key);
         if (hit != null) return hit;
+        int sp = s.spacing();
+        double r = siteRadius(s, salt, i, j), room = Math.max(0, sp - 2 * r);
+        long[] out = NO_SITE;
+        for (int t = 0; t < SITE_TRIES && out == NO_SITE; t++) {
+            // the first try is where the one try used to be, so a site whose land was right stays where it was
+            long k = t == 0 ? Hashing.mix(seed, salt, i, j) : Hashing.mix(seed, salt + t * 0x2545F4914F6CDD1DL, i, j);
+            double mx = (double) i * sp + r + Hashing.unit(k) * room, mz = (double) j * sp + r + Hashing.unit(k * 0x9E3779B97F4A7C15L + 3) * room;
+            if (s.tell().isPresent()) {
+                long[] at = snap(s, mx, mz, room);
+                if (at.length == 0) continue;
+                mx = at[0];
+                mz = at[1];
+            }
+            int ix = (int) Math.floor(mx), iz = (int) Math.floor(mz);
+            if (s.grows(land.land(ix, iz))) out = new long[]{ix, iz};
+        }
+        middles.put(key, out);
+        return out;
+    }
+
+    /**
+     * A hidden site's middle over the caves: the strongest point of its field within reach of a try at its middle (half
+     * the room its cell leaves it, at most 160 blocks, so the site stays in its cell), or none where the field there
+     * falls short of the tell's least.
+     */
+    long[] snap(SubBiome s, double mx, double mz, double room) {
         SubBiome.Tell t = s.tell().orElseThrow();
         double reach = Math.min(160, room / 2), best = -Double.MAX_VALUE;
         int bx = (int) mx, bz = (int) mz;
@@ -355,32 +385,35 @@ public final class SubBiomes {
                 }
             }
         }
-        long[] out = best >= t.min() ? new long[]{bx, bz} : NO_SITE;
-        snapped.put(key, out);
-        return out;
+        return best >= t.min() ? new long[]{bx, bz} : NO_SITE;
     }
 
     /**
-     * For checks and the land commands: where the nearest site of every hidden landscape lies within a few cells of a
-     * column (each site's middle, whether or not its land is right), as "id x z" lines.
+     * For checks and the land commands: the nearest site of every hidden landscape in the cells round a column (its
+     * cell and the eight about it), as "id x z (distance)" lines; the landscapes with none there are left out.
      */
     public List<String> sitesNear(int x, int z) {
         Set<String> out = new LinkedHashSet<>();
+        Set<SubBiome> seen = new HashSet<>();
         for (Rules r : byLand.values()) {
             for (Hidden h : r.hidden) {
+                if (!seen.add(h.s)) continue;
                 int sp = h.s.spacing();
                 int cx = Math.floorDiv(x, sp), cz = Math.floorDiv(z, sp);
-                long k = Hashing.mix(seed, h.salt, cx, cz);
-                double rr = 0.5 * (h.s.size().min() + Hashing.unit(k ^ 0x51735L) * (h.s.size().max() - h.s.size().min()));
-                double room = Math.max(0, sp - 2 * rr);
-                double mx = (double) cx * sp + rr + Hashing.unit(k) * room, mz = (double) cz * sp + rr + Hashing.unit(k * 0x9E3779B97F4A7C15L + 3) * room;
-                if (h.s.tell().isPresent()) {
-                    long[] at = snap(h.s, h.salt, cx, cz, mx, mz, room);
-                    if (at.length == 0) continue;
-                    mx = at[0];
-                    mz = at[1];
+                long[] best = null;
+                double bestD = Double.MAX_VALUE;
+                for (int i = cx - 1; i <= cx + 1; i++) {
+                    for (int j = cz - 1; j <= cz + 1; j++) {
+                        long[] m = middle(h.s, h.salt, i, j);
+                        if (m.length == 0) continue;
+                        double d = Math.hypot(m[0] - x, m[1] - z);
+                        if (d < bestD) {
+                            bestD = d;
+                            best = m;
+                        }
+                    }
                 }
-                out.add(key(h.s.biome()) + " " + (int) mx + " " + (int) mz);
+                if (best != null) out.add(key(h.s.biome()) + " " + best[0] + " " + best[1] + " (" + Math.round(bestD) + " blocks)");
             }
         }
         return new ArrayList<>(out);

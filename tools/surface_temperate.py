@@ -29,6 +29,8 @@ BIRCH_FORESTS = ["minecraft:birch_forest", "minecraft:old_growth_birch_forest"]
 # the open lands a forest edge lines (the pack's own biomes: the edges find their neighbours from the climate)
 OPEN_LANDS = ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:savanna", "minecraft:savanna_plateau",
               "minecraft:snowy_plains"]
+# the lighter woods a dark forest's edge lines as well
+LIGHT_WOODS = ["minecraft:forest", "minecraft:flower_forest", *BIRCH_FORESTS]
 ALL_BANDS = ["lowland", "foothills", "montane", "alpine", "snow"]
 LOW = ["lowland", "foothills"]
 UPLAND = ["lowland", "foothills", "montane"]
@@ -215,9 +217,11 @@ def bush(wood, leaves=None):
 
 
 def pick(default, *chances):
-    """A random selector: each (feature id, chance) in turn, else the default."""
+    """A random selector: each (configured feature id, chance) in turn, else the default. The selector takes placed
+    features, so each is given inline with no placement of its own (the tree ids name configured features only)."""
+    inline = lambda f: {"feature": f, "placement": []}
     return {"type": "minecraft:random_selector", "config": {
-        "features": [{"chance": ch, "feature": f} for f, ch in chances], "default": default}}
+        "features": [{"chance": ch, "feature": inline(f)} for f, ch in chances], "default": inline(default)}}
 
 
 T = lambda k: f"{MOD}:tree/{k}"
@@ -254,7 +258,8 @@ CONFIGURED = {
     "sunflowers": patch(simple("minecraft:sunflower"), tries=12, xz=6),
     "clover": patch(CLOVER, tries=40, xz=5, y=2, survive=f"{MOD}:clover"),
     "heath_shrubs": patch(weighted(("minecraft:azalea", 3), ("minecraft:flowering_azalea", 1)), tries=24, xz=6, survive="minecraft:azalea"),
-    "glowcaps": patch(simple(f"{MOD}:pale_glowcap"), tries=24, xz=6, y=2, survive=f"{MOD}:pale_glowcap"),
+    # small rings of glowcaps here and there (Taran's night glow card: a few places), not a carpet
+    "glowcaps": patch(simple(f"{MOD}:pale_glowcap"), tries=16, xz=3, y=2, survive=f"{MOD}:pale_glowcap"),
     "moss": {"type": "minecraft:disk", "config": {"state_provider": {"fallback": simple("minecraft:moss_block"), "rules": []},
                                                   "target": {"type": "minecraft:matching_blocks", "blocks": ["minecraft:grass_block", "minecraft:dirt", "minecraft:podzol"]},
                                                   "radius": ints(2, 4), "half_height": 1}},
@@ -291,7 +296,7 @@ CONFIGURED = {
     # Rootheave Wood: knolls heaved up by roots of oak wood arching out of them, an old oak on top (Taran's card)
     "root_knoll": {"type": f"{MOD}:root_knoll", "config": {"top": simple("minecraft:grass_block"), "soil": simple("minecraft:dirt"),
                                                            "root": simple("minecraft:oak_wood"), "radius": ints(5, 9), "height": ints(3, 5),
-                                                           "roots": ints(4, 7), "reach": ints(3, 5), "tree": T("old_oak")}},
+                                                           "roots": ints(3, 5), "reach": ints(4, 6), "tree": T("old_oak")}},
     # the hidden landscapes' ground
     "karst_pavement": {"type": f"{MOD}:karst_pavement", "config": {"biomes": f"{MOD}:karst_fields", "stone": LIMESTONE,
                                                                    "floor": simple("minecraft:coarse_dirt"),
@@ -350,7 +355,8 @@ place("granite_boulders", "local_modifications", L("granite_boulder"), [rarity(2
 place("small_granite_boulders", "local_modifications", L("small_granite_boulder"), [count(1), *FLOOR])
 place("rare_granite_boulders", "local_modifications", L("granite_boulder"), [rarity(24), *FLOOR])
 place("stone_boulders", "local_modifications", L("stone_boulder"), [rarity(6), *FLOOR])
-place("pale_stone", "local_modifications", L("pale_stone"), [count(2), *FLOOR])
+# (one a chunk: at two the heath looked strewn with snow)
+place("pale_stone", "local_modifications", L("pale_stone"), [count(1), *FLOOR])
 place("limestone_boulders", "local_modifications", L("limestone_boulder"), [rarity(2), *FLOOR])
 place("moss", "local_modifications", L("moss"), [rarity(2), IN_SQUARE, heightmap("OCEAN_FLOOR"), BIOME])
 place("much_moss", "local_modifications", L("moss"), [count(2), IN_SQUARE, heightmap("OCEAN_FLOOR"), BIOME])
@@ -408,8 +414,10 @@ for _what, _f, _n in (("grass", "grass", 3), ("grass_few", "grass", 1), ("meadow
                       ("meadow_flowers", "meadow_flowers", 2), ("meadow_flowers_few", "meadow_flowers", 1), ("forest_flowers", "forest_flowers", 1),
                       ("birch_flowers", "birch_flowers", 2), ("white_flowers", "white_flowers", 2),
                       ("flower_forest_flowers", "flower_forest_flowers", 3), ("tall_flowers", "tall_flowers", 1), ("sunflowers", "sunflowers", 2),
-                      ("clover", "clover", 1), ("clover_many", "clover", 3), ("heath_shrubs", "heath_shrubs", 4), ("glowcaps", "glowcaps", 3)):
-    place(_what, "vegetal_decoration", L(_f), [count(_n), IN_SQUARE, heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
+                      ("clover", "clover", 1), ("clover_many", "clover", 3), ("heath_shrubs", "heath_shrubs", 3), ("glowcaps", "glowcaps", "r2")):
+    # (glowcaps a patch in one chunk in two: at three a chunk they laid six on every hundred columns of the Deepwood)
+    place(_what, "vegetal_decoration", L(_f), [rarity(int(_n[1:])) if isinstance(_n, str) else count(_n), IN_SQUARE,
+                                               heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
 # (the biome is looked at on the ground: a feature's origin starts at the bottom of the world, under the caves' biomes)
 place("leaf_litter", "vegetal_decoration", L("leaf_litter"), [IN_SQUARE, heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
 place("deep_leaf_litter", "vegetal_decoration", L("deep_leaf_litter"), [IN_SQUARE, heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
@@ -444,7 +452,7 @@ LANDS = {
     "rootheave_wood": ["root_knolls", "old_oaks_rare", "tall_oaks", "oaks_few", "moss", "fallen_oaks", "ferns", "forest_grass", "deep_leaf_litter"],
     "birch_glades": ["birches_glades", "leaning_birches_few", "bushes_birch_rare", "grass", "birch_flowers", "clover_many", "leaf_litter"],
     "deepwood": ["tall_dark_oaks", "dark_oaks_old", "dark_oaks_few", "huge_mushrooms_brown", "much_moss", "fallen_dark_oaks", "dark_oak_snags",
-                 "ferns", "glowcaps", "deep_leaf_litter"],
+                 "ferns", "forest_grass", "glowcaps", "deep_leaf_litter"],
     "forest_edge": ["oaks_sparse", "bushes_oak_many", "tall_grass", "meadow_flowers_few", "leaf_litter"],
     "birch_forest_edge": ["granite_near_surface", "birches_sparse", "bushes_birch_many", "tall_grass", "birch_flowers", "leaf_litter"],
     "dark_forest_edge": ["dark_oaks_edge", "bushes_dark_oak_many", "tall_grass", "ferns", "leaf_litter"],
@@ -489,12 +497,15 @@ SUBS = {
     # through as heaved ground
     "rootheave_wood": ("Rootheave Wood", "forest", {"kind": "tell", "bands": LOW, "within": ["minecraft:forest", "minecraft:flower_forest"],
                                                     "tell": {"field": "mouths", "min": 0.42}}, (0x62AA54, 0x4C9A3B)),
-    # ---- edges where the woods meet open land: trees thin into shrubs and tall grass (Taran's card: this phase)
+    # ---- edges where the woods meet open land: trees thin into shrubs and tall grass (Taran's card: this phase), 16 to 48
+    # blocks deep (at 32 to 96 they took 41% of the forests on the test seed, more than the forest kept for itself)
     "forest_edge": ("Forest Edge", "forest", {"kind": "edge", "within": ["minecraft:forest", "minecraft:flower_forest"], "edge_with": OPEN_LANDS,
-                                              "width": [32, 96]}, (0x74BB59, 0x56A43C)),
+                                              "width": [16, 48]}, (0x74BB59, 0x56A43C)),
     "birch_forest_edge": ("Birch Forest Edge", "birch_forest", {"kind": "edge", "within": BIRCH_FORESTS, "edge_with": OPEN_LANDS,
-                                                                "width": [32, 96]}, (0x7CBF60, 0x5FA845)),
-    "dark_forest_edge": ("Dark Forest Edge", "dark_forest", {"kind": "edge", "edge_with": OPEN_LANDS, "width": [32, 80]}, (0x5A9C4E, 0x46893A)),
+                                                                "width": [16, 48]}, (0x7CBF60, 0x5FA845)),
+    # (a dark forest thins where it meets lighter woods too: most dark forests here sit inside forests, not on open land)
+    "dark_forest_edge": ("Dark Forest Edge", "dark_forest", {"kind": "edge", "edge_with": OPEN_LANDS + LIGHT_WOODS, "width": [16, 40]},
+                         (0x5A9C4E, 0x46893A)),
     # ---- hidden landscapes: rare, far apart
     "silverwood": ("Silverwood", "birch_forest", {"kind": "hidden", "within": BIRCH_FORESTS, "bands": LOW, "spacing": 2400, "size": [220, 360]},
                    (0xA3C29A, 0x9DB894)),
@@ -504,7 +515,7 @@ SUBS = {
     # over a sinkhole: the site moves to the strongest point of the sinkholes' own field near it (CaveFields.PITS), and
     # only where it peaks at 0.62 (the caves' T_TOP: a pit with a wide rim), so a big sinkhole opens near its middle
     "karst_fields": ("Karst Fields", "plains", {"kind": "hidden", "within": ["minecraft:plains", "minecraft:savanna"], "bands": UPLAND,
-                                                "spacing": 2200, "size": [240, 400], "tell": {"field": "pits", "min": 0.62}},
+                                                "spacing": 3000, "size": [240, 400], "tell": {"field": "pits", "min": 0.62}},
                      (0x8DBA6A, 0x66A347)),
 }
 # Their own rock where it differs from their parent's (esoterra_depths:rock/<rock>, read by surface.py's ROCKS)
@@ -545,9 +556,10 @@ STRIP_VANILLA = ["trees_plains", "flower_plains", "patch_grass_plain", "patch_ta
 
 LEAF_TINTS = {"birch": {"default": 0x80A755,
                         # the Silverwood's pale silver-green (Taran's card), the Pale Heath's silver-green
-                        "biomes": {f"{MOD}:silverwood": 0xC2D4B8, f"{MOD}:pale_heath": 0xA8BD98},
-                        # gold in one stand in five of the Birch Glades (Taran's card)
-                        "stands": {f"{MOD}:birch_glades": {"color": 0xE2B23C, "share": 0.2, "size": 40}}}}
+                        "biomes": {f"{MOD}:silverwood": 0xC2D4B8, f"{MOD}:pale_heath": 0xB4C9A2},
+                        # gold in one stand in five of the Birch Glades (Taran's card); bright, as the leaves' grey texture darkens
+                        # it (0xE2B23C read as ochre brown in the game)
+                        "stands": {f"{MOD}:birch_glades": {"color": 0xF4C842, "share": 0.2, "size": 40}}}}
 
 
 def land_id(name): return name if ":" in name else f"{MOD}:{name}"

@@ -14,8 +14,8 @@
     "minecraft:snowy_plains"
   ],
   "width": [
-    32,
-    96
+    16,
+    48
   ],
   "parent": "minecraft:birch_forest"
 }

@@ -36,15 +36,15 @@
     "roots": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 4,
-        "max_inclusive": 7
+        "min_inclusive": 3,
+        "max_inclusive": 5
       }
     },
     "reach": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 3,
-        "max_inclusive": 5
+        "min_inclusive": 4,
+        "max_inclusive": 6
       }
     },
     "tree": "esoterra_depths:tree/old_oak"

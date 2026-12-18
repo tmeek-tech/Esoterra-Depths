@@ -4,9 +4,15 @@
     "features": [
       {
         "chance": 0.25,
-        "feature": "esoterra_depths:tree/old_oak_white_wisteria"
+        "feature": {
+          "feature": "esoterra_depths:tree/old_oak_white_wisteria",
+          "placement": []
+        }
       }
     ],
-    "default": "esoterra_depths:tree/old_oak_wisteria"
+    "default": {
+      "feature": "esoterra_depths:tree/old_oak_wisteria",
+      "placement": []
+    }
   }
 }

@@ -2,6 +2,7 @@ package com.explorationremix.world.surface.land;
 
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
@@ -22,9 +23,27 @@ final class LandBlocks {
         return s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty();
     }
 
-    /** The top block of the ground at a column, leaves, logs' crowns and plants left out (vanilla's no-leaves heightmap). */
+    /**
+     * The top block of the ground at a column (or of the water on it): vanilla's no-leaves heightmap, then down through
+     * whatever trees left there, logs, leaves, huge mushrooms, bee nests and the plants and shelves on them. A tree a
+     * chunk next door grew over the column reaches the heightmap before this chunk's own features run, so the heightmap
+     * alone stands on its branches (0.39.9: the steep ground then took the ground round every such crown for a cliff).
+     */
     static BlockPos ground(LevelReader level, int x, int z) {
-        return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+        int bottom = level.getMinBuildHeight();
+        for (int k = 0; k < 64 && p.getY() > bottom; k++) {
+            BlockState s = level.getBlockState(p);
+            if (!s.getFluidState().isEmpty() || !growth(s) && s.isFaceSturdy(level, p, Direction.UP)) break;
+            p.move(Direction.DOWN);
+        }
+        return p.immutable();
+    }
+
+    /** What a tree leaves over the ground: logs and wood, leaves, huge mushrooms' blocks and bee nests. */
+    static boolean growth(BlockState s) {
+        return s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(BlockTags.BEEHIVES) || s.is(Blocks.MUSHROOM_STEM)
+                || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK);
     }
 
     private static volatile Perlin[] cache;
