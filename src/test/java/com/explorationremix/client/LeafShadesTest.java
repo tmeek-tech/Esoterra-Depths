@@ -64,12 +64,20 @@ class LeafShadesTest {
     void shadesChangeSoftlyBetweenNeighbours() {
         int green = 0x4E9E3A;
         int worst = 0;
+        long sum = 0;
+        int n = 0;
         for (int x = 0; x < 200; x++) {
             for (int z = 0; z < 200; z += 3) {
                 int a = blended(green, x, z), b = blended(green, x + 1, z);
-                worst = Math.max(worst, Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)));
+                int step = Math.abs(((a >> 8) & 255) - ((b >> 8) & 255));
+                worst = Math.max(worst, step);
+                sum += step;
+                n++;
             }
         }
-        assertTrue(worst <= 14, "a step of " + worst + " in green between neighbouring columns");
+        // where two crowns meet the shade ramps over several columns (no hard line), and most neighbours share a
+        // crown's shade: shades drawn column by column would step about 10 on average
+        assertTrue(worst <= 16, "a step of " + worst + " in green between neighbouring columns");
+        assertTrue((double) sum / n < 4, "steps of " + ((double) sum / n) + " on average between neighbouring columns");
     }
 }

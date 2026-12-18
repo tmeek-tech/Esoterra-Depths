@@ -114,6 +114,7 @@ public final class LeafTints implements ResourceManagerReloadListener {
         if (mc.level != null) {
             Optional<ResourceLocation> id = mc.level.registryAccess().registryOrThrow(Registries.BIOME).getResourceKey(biome).map(k -> k.location());
             v = id.isPresent() && sh.biomes().contains(id.get());
+            ExplorationRemix.LOGGER.debug("Esoterra: Depths' leaf shades in {}: {}", id.map(ResourceLocation::toString).orElse("?"), v);
         }
         synchronized (this) {
             if (shadedBiomes == m) {
@@ -157,6 +158,9 @@ public final class LeafTints implements ResourceManagerReloadListener {
         double k = 0.5 + 0.5 * Math.min(1.0, (d2 - d1) / 3.0);
         double u = lean(h1) * k + lean(h2) * (1 - k), w = pale(h1) * k + pale(h2) * (1 - k);
         u = Math.max(-1, Math.min(1, 0.7 * u + sh.stand() * smooth(x, z, size * 6)));
+        // Leans pushed out toward their ends, so that most crowns read clearly lighter or deeper and few sit in between:
+        // the even spread was too faint to see in the game once the biome blending had taken its share.
+        u = Math.copySign(Math.pow(Math.abs(u), 0.6), u);
         return tone(color, u, w, sh.strength());
     }
 
@@ -180,16 +184,17 @@ public final class LeafTints implements ResourceManagerReloadListener {
     private static double corner(int i, int j) { return unit(mix(i * 31 + 77, j * 17 + 231)) * 2 - 1; }
 
     /**
-     * A colour leaned {@code u} (-1 deeper, 1 lighter): brightness up to 22% either way (the game's biome blending, 5 by
+     * A colour leaned {@code u} (-1 deeper, 1 lighter): brightness up to 28% either way (the game's biome blending, 5 by
      * 5 columns by default, takes some of that off between crowns); the lighter fresher (more saturated, a touch
-     * yellower), the deeper bluer, up to a sixteenth of the colour wheel, which still reads green: brightness alone read
-     * as light and shadow in the game, unseen at 16% (the first pictures of 0.40.0). Saturation leans with {@code w}.
+     * yellower), the deeper bluer, up to about a fourteenth of the colour wheel, which still reads green: brightness
+     * alone read as light and shadow in the game, unseen at 16% and faint at 22% (the first pictures of 0.40.0).
+     * Saturation leans with {@code w}.
      */
     static int tone(int color, double u, double w, double strength) {
         float[] hsb = java.awt.Color.RGBtoHSB((color >> 16) & 255, (color >> 8) & 255, color & 255, null);
-        double hue = hsb[0] - (u > 0 ? 0.02 : 0.06) * u * strength;
-        double sat = hsb[1] * (1 + (0.08 * w + 0.10 * u) * strength);
-        double val = hsb[2] * (1 + 0.22 * u * strength);
+        double hue = hsb[0] - (u > 0 ? 0.02 : 0.07) * u * strength;
+        double sat = hsb[1] * (1 + (0.08 * w + 0.12 * u) * strength);
+        double val = hsb[2] * (1 + 0.28 * u * strength);
         return java.awt.Color.HSBtoRGB((float) hue, (float) Math.max(0, Math.min(1, sat)), (float) Math.max(0, Math.min(1, val))) & 0xFFFFFF;
     }
 
@@ -284,6 +289,7 @@ public final class LeafTints implements ResourceManagerReloadListener {
         }
         birch = t;
         shades = sh;
+        ExplorationRemix.LOGGER.info("Esoterra: Depths' leaf shades: {} lands, cells of {} blocks, strength {}", sh.biomes().size(), sh.size(), sh.strength());
         byBiome = new IdentityHashMap<>();
         shadedBiomes = new IdentityHashMap<>();
     }
