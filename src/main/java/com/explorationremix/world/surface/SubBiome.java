@@ -2,6 +2,7 @@ package com.explorationremix.world.surface;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.resources.ResourceLocation;
@@ -23,9 +24,13 @@ import java.util.Optional;
  *     <li>{@link Kind#HIDDEN}: a rare landscape, one candidate site in every {@code spacing} by {@code spacing} blocks,
  *     {@code size} blocks across, that appears only where the parent land holds the site's middle;</li>
  *     <li>{@link Kind#EDGE}: a band {@code width} blocks wide along the border with any of {@code edge_with};</li>
+ *     <li>{@link Kind#TELL} (0.39.9): the patches whose caves show through ({@code tell}): those over which the Upper
+ *     Caves' field it names is strongest, as Rootheave Wood lies over the Root Vaults' mouths;</li>
  *     <li>{@link Kind#PART}: a share ({@code weight}) of the parent's land, in patches a few hundred blocks across; the
  *     parent keeps the rest under its own name.</li>
  * </ul>
+ * A hidden landscape with a {@code tell} sits on the strongest point of that field near its site (the Karst Fields
+ * over a sinkhole), and only where the field there is strong enough.
  * Any of them only in the given height {@code bands} (all when none are named). Read by {@link SubBiomeCodec}.
  *
  * <p>A sub-biome takes its parent's tags (every mod's, see {@link SubBiomeTags}) but those named in {@code not_tags}
@@ -45,10 +50,24 @@ import java.util.Optional;
  * @param size     for a hidden landscape: how many blocks across, at least and at most
  * @param notTags  tags it does not take from its parent: ids, or prefixes ending in "/"
  * @param inherit  which of its parent's own settings it takes, ahead of its own (its own file's then follow)
+ * @param tell     for a tell, or a hidden landscape over the caves: the caves' field it goes by, and how strong
  */
 public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
                        List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
-                       List<String> notTags, List<Inherit> inherit) {
+                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell) {
+    /**
+     * The caves showing at the surface (0.39.9, the doc's "the land tells you what lies under it"; Taran's card: the
+     * lands placed over the caves as they are, the caves unchanged). {@code field}: which of the Upper Caves' own noise
+     * fields ({@link CaveFields}); {@code min}: for a tell, the share of a patch the field must cover; for a hidden
+     * landscape, the field's least value at the site's middle.
+     */
+    public record Tell(CaveFields.Field field, float min) {
+        public static final Codec<Tell> CODEC = RecordCodecBuilder.create(i -> i.group(
+                CaveFields.Field.CODEC.fieldOf("field").forGetter(Tell::field),
+                Codec.floatRange(-2, 2).fieldOf("min").forGetter(Tell::min)
+        ).apply(i, Tell::new));
+    }
+
     /** A pair of whole numbers, at least and at most, written as [min, max]. */
     public record Range(int min, int max) {
         public static final Codec<Range> CODEC = Codec.INT.listOf().comapFlatMap(
@@ -76,7 +95,7 @@ public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<Holde
     }
 
     public enum Kind implements StringRepresentable {
-        PART, EDGE, HIDDEN;
+        PART, EDGE, HIDDEN, TELL;
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 

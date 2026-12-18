@@ -76,6 +76,7 @@ public final class ExplorationRemix {
         ERWorldgen.PLACEMENT_TYPES.register(modBus);
         ERWorldgen.STATE_PROVIDERS.register(modBus);
         ERWorldgen.HEIGHT_PROVIDERS.register(modBus);
+        ERWorldgen.TREE_DECORATORS.register(modBus);
         ERBiomeModifiers.SERIALIZERS.register(modBus);
         // the biome overhaul's sub-biomes (0.39.8): data/<namespace>/esoterra_depths/sub_biome/<name>.json
         modBus.addListener((net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry e) ->

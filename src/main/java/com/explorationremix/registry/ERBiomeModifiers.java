@@ -36,4 +36,13 @@ public final class ERBiomeModifiers {
     /** The biome overhaul (0.39.8): every sub-biome takes its parent's features, carvers and mob spawns ahead of its own. */
     public static final RegistryObject<Codec<com.explorationremix.world.surface.SubBiomeModifier>> SUB_BIOMES =
             SERIALIZERS.register("sub_biomes", () -> com.explorationremix.world.surface.SubBiomeModifier.CODEC);
+    /** The biome overhaul, Phase 2 (0.39.9): WWOO's features and vanilla's plants out of a family's lands. */
+    public static final RegistryObject<Codec<com.explorationremix.world.surface.StripFeaturesModifier>> STRIP_FEATURES =
+            SERIALIZERS.register("strip_features", () -> com.explorationremix.world.surface.StripFeaturesModifier.CODEC);
+    /** The biome overhaul, Phase 2 (0.39.9): a family's colours on vanilla's biomes. */
+    public static final RegistryObject<Codec<com.explorationremix.world.surface.BiomeLooksModifier>> BIOME_LOOKS =
+            SERIALIZERS.register("biome_looks", () -> com.explorationremix.world.surface.BiomeLooksModifier.CODEC);
+    /** The biome overhaul, Phase 2 (0.39.9): each land's own features, from one file, in one order. */
+    public static final RegistryObject<Codec<com.explorationremix.world.surface.LandFeaturesModifier>> LAND_FEATURES =
+            SERIALIZERS.register("land_features", () -> com.explorationremix.world.surface.LandFeaturesModifier.CODEC);
 }

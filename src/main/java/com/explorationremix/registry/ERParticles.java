@@ -67,4 +67,10 @@ public final class ERParticles {
      * 1 each) rides in the speed's three numbers, as the spore's.
      */
     public static final RegistryObject<SimpleParticleType> CAP_SPORE = PARTICLES.register("cap_spore", () -> new SimpleParticleType(false));
+    /**
+     * 0.39.9 (biome overhaul, Phase 2): petals drifting down from wisteria's flowering leaves and blossoms as a cherry's
+     * do (client.WisteriaPetals, vanilla's cherry petal's flight), purple and white.
+     */
+    public static final RegistryObject<SimpleParticleType> WISTERIA_PETALS = PARTICLES.register("wisteria_petals", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> WHITE_WISTERIA_PETALS = PARTICLES.register("white_wisteria_petals", () -> new SimpleParticleType(false));
 }

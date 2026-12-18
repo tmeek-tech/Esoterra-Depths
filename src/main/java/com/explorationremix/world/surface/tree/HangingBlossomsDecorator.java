@@ -1,0 +1,71 @@
+package com.explorationremix.world.surface.tree;
+
+import com.explorationremix.registry.ERWorldgen;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType;
+
+/**
+ * {@code esoterra_depths:hanging_blossoms} (biome overhaul, Phase 2, 0.39.9): strands of blossoms hanging from a
+ * crown's underside, as wisteria's do, {@code length} blocks long (the doc: 2 to 5): the vine's body down to its tip,
+ * cut short where something is in the way. A share ({@code probability}) of the leaves with open air under them hang
+ * one; with {@code only} set, only the leaves of that kind (an old oak's wisteria, not its own leaves).
+ */
+public final class HangingBlossomsDecorator extends TreeDecorator {
+    public static final Codec<HangingBlossomsDecorator> CODEC = RecordCodecBuilder.create(i -> i.group(
+            BlockStateProvider.CODEC.fieldOf("body").forGetter(d -> d.body),
+            BlockStateProvider.CODEC.fieldOf("tip").forGetter(d -> d.tip),
+            Codec.floatRange(0, 1).fieldOf("probability").forGetter(d -> d.probability),
+            IntProvider.codec(1, 8).fieldOf("length").forGetter(d -> d.length),
+            BlockStateProvider.CODEC.optionalFieldOf("only").forGetter(d -> java.util.Optional.ofNullable(d.only))
+    ).apply(i, (b, t, p, l, o) -> new HangingBlossomsDecorator(b, t, p, l, o.orElse(null))));
+
+    private final BlockStateProvider body, tip, only;
+    private final float probability;
+    private final IntProvider length;
+
+    public HangingBlossomsDecorator(BlockStateProvider body, BlockStateProvider tip, float probability, IntProvider length, BlockStateProvider only) {
+        this.body = body;
+        this.tip = tip;
+        this.probability = probability;
+        this.length = length;
+        this.only = only;
+    }
+
+    @Override
+    protected TreeDecoratorType<?> type() { return ERWorldgen.HANGING_BLOSSOMS_DECORATOR.get(); }
+
+    @Override
+    public void place(Context ctx) {
+        RandomSource r = ctx.random();
+        LevelReader level = ctx.level() instanceof LevelReader lr ? lr : null;
+        for (BlockPos leaf : ctx.leaves()) {
+            if (r.nextFloat() >= probability || !ctx.isAir(leaf.below())) continue;
+            if (only != null && level != null && !level.getBlockState(leaf).is(only.getState(r, leaf).getBlock())) continue;
+            hang(ctx, r, leaf.below(), length.sample(r));
+        }
+    }
+
+    /** A strand from {@code top} down, at most {@code n} long, stopping above anything in the way. */
+    void hang(Context ctx, RandomSource r, BlockPos top, int n) {
+        int room = 0;
+        while (room < n && ctx.isAir(top.below(room)) && ctx.isAir(top.below(room + 1))) room++;
+        if (room == 0) return;
+        for (int k = 0; k < room; k++) {
+            BlockPos p = top.below(k);
+            BlockState s = (k == room - 1 ? tip : body).getState(r, p);
+            ctx.setBlock(p, s);
+        }
+    }
+
+    BlockStateProvider body() { return body; }
+
+    BlockStateProvider tip() { return tip; }
+}

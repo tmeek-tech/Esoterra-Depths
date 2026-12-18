@@ -29,17 +29,17 @@ class SubBiomesTest {
 
     private static SubBiome part(FakeBiome b, FakeBiome parent, float weight, HeightBands.Band... bands) {
         return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.PART, weight, List.of(bands), Optional.empty(),
-                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL);
+                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty());
     }
 
     private static SubBiome edge(FakeBiome b, FakeBiome parent, FakeBiome with, int min, int max) {
         return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.EDGE, 0, List.of(), Optional.of(HolderSet.direct(with)),
-                new SubBiome.Range(min, max), 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL);
+                new SubBiome.Range(min, max), 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty());
     }
 
     private static SubBiome hidden(FakeBiome b, FakeBiome parent, int spacing, int min, int max) {
         return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
-                SubBiome.Range.NONE, spacing, new SubBiome.Range(min, max), List.of(), SubBiome.Inherit.ALL);
+                SubBiome.Range.NONE, spacing, new SubBiome.Range(min, max), List.of(), SubBiome.Inherit.ALL, Optional.empty());
     }
 
     private static SubBiomes subs(long seed, SubBiomes.Land land, SubBiome... entries) {

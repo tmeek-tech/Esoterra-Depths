@@ -117,6 +117,26 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void blockColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> -1, net.minecraft.world.level.block.Blocks.LILY_PAD);
+        // 0.39.9 (biome overhaul, Phase 2): birch leaves coloured by place (LeafTints), and with them Immersive
+        // Weathering's birch leaf piles, which take the leaves' colour where they lie
+        event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.BIRCH)
+                : net.minecraft.world.level.FoliageColor.getBirchColor(), net.minecraft.world.level.block.Blocks.BIRCH_LEAVES);
+        // the clover's leaves in the grass's green, its white heads as drawn
+        event.register((state, level, pos, tint) -> tint != 0 ? -1 : level != null && pos != null
+                ? net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)
+                : net.minecraft.world.level.GrassColor.getDefaultColor(), ERBlocks.CLOVER.get());
+    }
+
+    /** 0.39.9: the colour resolver for birch leaves by place (LeafTints), blended across biomes as grass is. */
+    @SubscribeEvent
+    public static void colourResolvers(net.minecraftforge.client.event.RegisterColorHandlersEvent.ColorResolvers event) {
+        event.register(LeafTints.BIRCH);
+    }
+
+    /** 0.39.9: the leaf tints' colours (assets/esoterra_depths/leaf_tints.json), read with the other resources. */
+    @SubscribeEvent
+    public static void reloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(LeafTints.INSTANCE);
     }
 
     @SubscribeEvent
@@ -149,6 +169,9 @@ public final class ClientSetup {
         event.registerSpriteSet(ERParticles.SPORE.get(), CaveParticles.Spore.Provider::new);
         // 0.31.0: the spores drifting down from under the jellyfish caps
         event.registerSpriteSet(ERParticles.CAP_SPORE.get(), CaveParticles.CapSpore.Provider::new);
+        // 0.39.9: wisteria's petals, drifting as a cherry's do
+        event.registerSpriteSet(ERParticles.WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
+        event.registerSpriteSet(ERParticles.WHITE_WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
     }
 
     @SubscribeEvent
