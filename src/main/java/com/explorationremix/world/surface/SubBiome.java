@@ -1,0 +1,101 @@
+package com.explorationremix.world.surface;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.biome.Biome;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * One sub-biome of the biome overhaul (Phase 1, 17 Dec 2026): a real biome of its own that takes the place of a part of
+ * a parent biome on the land, as the datapack registry {@code esoterra_depths:sub_biome} lists them
+ * ({@code data/<namespace>/esoterra_depths/sub_biome/<name>.json}, written by tools/surface.py). Vanilla's biome map stays
+ * as the pack makes it; {@link SubBiomes} then splits each parent's land among its sub-biomes, column by column.
+ *
+ * <p>Three kinds, tried in this order wherever the parent lies:
+ * <ul>
+ *     <li>{@link Kind#HIDDEN}: a rare landscape, one candidate site in every {@code spacing} by {@code spacing} blocks,
+ *     {@code size} blocks across, that appears only where the parent land holds the site's middle;</li>
+ *     <li>{@link Kind#EDGE}: a band {@code width} blocks wide along the border with any of {@code edge_with};</li>
+ *     <li>{@link Kind#PART}: a share ({@code weight}) of the parent's land, in patches a few hundred blocks across; the
+ *     parent keeps the rest under its own name.</li>
+ * </ul>
+ * Any of them only in the given height {@code bands} (all when none are named). Read by {@link SubBiomeCodec}.
+ *
+ * <p>A sub-biome takes its parent's tags (every mod's, see {@link SubBiomeTags}) but those named in {@code not_tags}
+ * (an id, or a prefix ending in "/"), and what {@code inherit} names of its parent's own settings (its features, carvers
+ * and mob spawns unless told otherwise; see {@link SubBiomeModifier}), so that it counts as its parent everywhere it is
+ * not meant to differ: every mod's features and structures that go by its parent's tags reach it too.
+ *
+ * @param biome    the sub-biome
+ * @param parent   whose tags and settings it takes
+ * @param within   the parent lands it may take a part of (its parent alone when left out)
+ * @param kind     part, edge or hidden
+ * @param weight   for a part: its share of each parent land, 0 to 1
+ * @param bands    the height bands it may lie in, all when empty
+ * @param edgeWith for an edge: the neighbouring lands it lines
+ * @param width    for an edge: how far it reaches from the border, at least and at most (it wanders between)
+ * @param spacing  for a hidden landscape: one candidate site in every spacing by spacing blocks
+ * @param size     for a hidden landscape: how many blocks across, at least and at most
+ * @param notTags  tags it does not take from its parent: ids, or prefixes ending in "/"
+ * @param inherit  which of its parent's own settings it takes, ahead of its own (its own file's then follow)
+ */
+public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
+                       List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
+                       List<String> notTags, List<Inherit> inherit) {
+    /** A pair of whole numbers, at least and at most, written as [min, max]. */
+    public record Range(int min, int max) {
+        public static final Codec<Range> CODEC = Codec.INT.listOf().comapFlatMap(
+                l -> l.size() == 2 && l.get(0) <= l.get(1) && l.get(0) >= 0
+                        ? DataResult.success(new Range(l.get(0), l.get(1)))
+                        : DataResult.error(() -> "expected [min, max] with 0 <= min <= max, got " + l),
+                r -> List.of(r.min, r.max));
+        public static final Range NONE = new Range(0, 0);
+    }
+
+    /** What a sub-biome may take of its parent's own settings (as the parent's file has them, before any mod's changes). */
+    public enum Inherit implements StringRepresentable {
+        /** Its placed features, step by step, ahead of the sub-biome's own. */
+        FEATURES,
+        /** Its carvers. */
+        CARVERS,
+        /** Its mob spawns: the sub-biome's own entries for a mob replace the parent's for that mob. */
+        SPAWNS;
+
+        public static final Codec<Inherit> CODEC = StringRepresentable.fromEnum(Inherit::values);
+        public static final List<Inherit> ALL = List.of(values());
+
+        @Override
+        public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    public enum Kind implements StringRepresentable {
+        PART, EDGE, HIDDEN;
+
+        public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
+
+        @Override
+        public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    /** Whether it may lie in a height band. */
+    public boolean inBand(HeightBands.Band b) { return bands.isEmpty() || bands.contains(b); }
+
+    /** The parent lands it may lie in: {@code within}, or its parent alone. */
+    public boolean grows(Holder<Biome> land) { return within.map(w -> w.contains(land)).orElse(land == parent || land.equals(parent)); }
+
+    /** Whether it keeps out of the tag with this id (see {@code not_tags}). */
+    public boolean keepsOutOf(ResourceLocation tag) {
+        String id = tag.toString();
+        for (String t : notTags) {
+            if (t.endsWith("/") ? id.startsWith(t) : id.equals(t)) return true;
+        }
+        return false;
+    }
+}

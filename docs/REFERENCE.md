@@ -418,6 +418,41 @@ creatures had the old mod id.
   over water round you to make a lake. The sounds are dry and play on the blocks channel, set just over the ice, so
   Sound Physics gives a cave lake its echo and leaves one under the sky open.
 
+## The land's biomes (biome overhaul)
+
+Since 0.39.8 Esoterra: Depths is building its own biome overhaul, to replace William Wythers' Overhauled Overworld
+(WWOO) one family of biomes at a time (Taran, 17 Dec 2026: "Can you help me plan out Esoterra's own biome overhaul to
+replace William Wythers' Overhauled Overworld?"). Phase 1 is the groundwork: the world looks as it did, WWOO or not.
+
+* **Sub-biomes:** the datapack registry `esoterra_depths:sub_biome` (files
+  `data/<namespace>/esoterra_depths/sub_biome/<name>.json`) names a biome that takes part of a parent biome's land:
+  `{"biome": ..., "parent": ..., "kind": "part", "weight": 0.2}`. A `part` takes patches of the parent's land about 300
+  to 800 blocks across (`weight` is its share); an `edge` a strip `width` [min, max] blocks wide along the parent's
+  border with the biomes in `edge_with`; a `hidden` landscape is a rare ragged round place `size` [min, max] across,
+  about one to each `spacing` blocks. `bands` keeps any of them to height bands, `within` lets one grow on other lands
+  as well, `not_tags` keeps it out of some of the parent's biome tags (a tag, or a folder ending in `/`) and `inherit`
+  (`features`, `carvers`, `spawns`; all if not given) says which of the parent's lists it takes, before its own. A
+  sub-biome joins every biome tag its parent is in, so every mod's lists (structures, spawns, ores) follow it, and the
+  chunk's biomes, structures, `/locate biome` and Distant Horizons all see it. Sub-biomes need the deep world and the
+  setting `surface.subBiomes` (on; new chunks only). Phase 1 ships none.
+* **Height bands:** lowland, foothills, montane, alpine and snow, by the ground's height over the sea: edges at 40, 80,
+  130 and 175 blocks in a temperate climate, 40 blocks lower or higher per unit of the climate's temperature parameter
+  (about 20 lower in the snowy lands), each edge wandering 14 blocks up and down over about a hundred. Measured on
+  Tectonic's land (`HeightBands.EDGES` says how). Sub-biomes (`bands`) and placed features (the placement
+  `esoterra_depths:height_band` with `bands`) use them.
+* **Shared biome tags:** `#esoterra_depths:family/<temperate|cold|mountains|dry|wet|coasts>` hold every vanilla surface
+  biome in the family whose phase remakes it, and `#esoterra_depths:rock/<rock>` (granite, diorite, andesite,
+  deepslate, blackstone, basalt, terracotta, stone) the lands with that rock near the ground, which the Upper Caves'
+  walls take (`upper/host/<rock>` before 0.39.8); Esoterra: Core's tin and pegmatite follow `rock/granite`. Both are
+  written by `tools/surface.py`.
+* **No stone blobs or lava lakes:** vanilla's granite, diorite, andesite and dirt blobs, its lava lakes and its lava
+  springs are set as WWOO sets them (blobs and lakes off, lava springs 8 a chunk) from Depths' own files, so they stay
+  so without WWOO.
+* **Trees:** the feature `esoterra_depths:tree` grows a tree from a trunk (leaning, bending, 1 to 3 wide), an optional
+  fork, branches, a crown (round, cone, column, flat or weeping) and roots, with vanilla's tree decorators. Seven sample
+  kinds, placed nowhere yet: `/place feature esoterra_depths:tree/<kind>` with `great_oak`, `leaning_birch`, `fir`,
+  `windbent_pine`, `old_dark_oak`, `weeping_oak` or `poplar`.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
@@ -763,6 +798,9 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths ruins tp <n>` | onto the middle of the town's n-th ruin or path |
 | `/depths ruins site` | the ruin site of the cell you stand in: its towns (the main town first), where each starts, how far off it is and whether it stands, and its roads; works from the server console with `execute positioned` |
 | `/depths ruins plan` | the town that starts in your chunk, or else the site's town nearest you, as it would be planned, without making anything: its ruins, paths and road pieces, or that none fits there; `/locate structure esoterra_depths:ruin_pocket` finds the nearest main town |
+| `/depths land` | the land under you: the pack's biome and the sub-biome there, the ground's height over the sea, the temperature, the height band (its edges' wandering and shift there), the patch, and any hidden landscape near; works from the server console with `execute positioned` |
+| `/depths land census [radius] [step]` | the land round you (3000 blocks, a column every 16, if not given): each biome's ground heights over the sea (least, 5th to 95th percentile, most) and mean temperature, the heights in 10-block bins with their commonest biomes, the bands' shares and the sub-biomes' columns, in `remix_land/`; makes no chunk (about 15 s for 4000) |
+| `/depths land map [radius] [scale]` | a picture of the land round you from above (1500 blocks, a pixel every 4, if not given): the sea by its depth, the land by height band (lowland green, foothills olive, montane dark green, alpine grey, snow white), sub-biomes lighter, biome borders dark; in `remix_land/` |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/depths columns [count]` | the search for water another mod makes down far columns (Alex's Mobs', for a pupfish pond), against each column worked out whole: `count` columns (8 if not given, at most 64) 640 blocks and more round you, each answer compared and both timed (see **Searches down a column**); holds the server while it runs |
 | `/depths census [radius]` | how overgrown and lit the caves around you are, per biome |

@@ -1381,18 +1381,9 @@ UPPER_COVER = {
     "desert": ["minecraft:desert"],
     "badlands": ["#minecraft:is_badlands"],
 }
-# The surface biomes whose stone the pack (WWOO) turns into another near the ground: the host rock round the Upper
-# Caves under them stays that stone (SurfaceOracle, HostRock), or plain stone (none).
-HOST_ROCKS = {
-    "granite": ["minecraft:birch_forest", "minecraft:old_growth_birch_forest", "minecraft:sunflower_plains"],
-    "diorite": ["minecraft:flower_forest"],
-    "andesite": ["minecraft:cherry_grove", "minecraft:meadow", "minecraft:jagged_peaks", "minecraft:frozen_peaks"],
-    "deepslate": ["minecraft:windswept_forest", "minecraft:windswept_gravelly_hills", "minecraft:mangrove_swamp"],
-    "blackstone": ["minecraft:stony_peaks", "minecraft:windswept_hills"],
-    "basalt": ["minecraft:mushroom_fields"],
-    "terracotta": ["minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands"],
-    "none": ["minecraft:ice_spikes"],
-}
+# The surface biomes whose stone the pack (WWOO) turns into another near the ground (the host rock round the Upper Caves
+# under them, SurfaceOracle and HostRock): surface.ROCKS, the shared esoterra_depths:rock/<rock> tags (0.39.8; until
+# then upper/host/<rock> here).
 # Where a ravine may not open to the sky: biomes that grow villages and other surface structures, swamps, water.
 NO_RAVINES = ["#minecraft:has_structure/" + s for s in (
     "village_plains", "village_desert", "village_savanna", "village_snowy", "village_taiga", "pillager_outpost", "woodland_mansion",
@@ -1630,8 +1621,6 @@ def write_all(data_dir, res_dir, write):
     # The other entrances' ground (SurfaceOracle): grass without trees, sand, and the badlands' red sand.
     for kind, values in UPPER_COVER.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
-    for rock, values in HOST_ROCKS.items():
-        tag(MOD, "worldgen/biome", "upper/host/" + rock, values)
     # Where each kind of vanilla monster group lives (MobHomes, 0.18.0). They were written by hand at first, so this
     # script's next run took them away; they live here now with the rest.
     for home, values in MOB_HOMES.items():

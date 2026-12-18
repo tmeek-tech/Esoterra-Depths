@@ -2,6 +2,8 @@ package com.explorationremix.world.gen;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
+import com.explorationremix.world.surface.HeightBands;
+import com.explorationremix.world.surface.SubBiomes;
 import com.explorationremix.mixin.accessor.DimensionTypeAccessor;
 import com.explorationremix.mixin.accessor.NoiseBasedChunkGeneratorAccessor;
 import com.explorationremix.mixin.accessor.NoiseGeneratorSettingsAccessor;
@@ -73,6 +75,8 @@ public final class DeepWorldInstaller {
         } catch (RuntimeException e) {
             ExplorationRemix.LOGGER.error("Failed to install the deep world; the overworld is unchanged", e);
             DeepWorld.setInstalled(false);
+            DeepWorld.setSubBiomeOracle(null);
+            DeepBiomes.setSurfaceBiomes(Set.of());
         }
     }
 
@@ -139,6 +143,12 @@ public final class DeepWorldInstaller {
         SurfaceOracle oracle = new SurfaceOracle(packState, biomeSource, settings.seaLevel(), currentMin, currentMin + dimension.height(),
                 noise.getCellWidth(), noise.getCellHeight());
         terrain.surfaceProbe = oracle;
+        // The biome overhaul (0.39.8): the land's height bands, and the sub-biomes that split each surface biome's land,
+        // before anything asks the oracle about a column
+        DeepWorld.setBands(new HeightBands(seed));
+        SubBiomes subBiomes = SubBiomes.build(access, seed, oracle::land, ERConfig.INSTANCE.surfaceSubBiomes.get());
+        oracle.setSubBiomes(subBiomes);
+        DeepBiomes.setSurfaceBiomes(oracle.subBiomes() != null ? subBiomes.all() : Set.of());
         boolean upperOn = ERConfig.INSTANCE.replaceVanillaCaveBiomes.get();
         ERConfig cfg = ERConfig.INSTANCE;
         boolean merging = false;
@@ -204,6 +214,7 @@ public final class DeepWorldInstaller {
         DeepWorld.markDeepGenerator(generator);
         DeepWorld.markDeepBiomeSource(generator.getBiomeSource());
         DeepBiomes.resolve(access.registryOrThrow(Registries.BIOME));
+        DeepWorld.setSubBiomeOracle(oracle.subBiomes() != null ? oracle : null);
         DeepWorld.setInstalled(true);
         ExplorationRemix.LOGGER.info("Deep world installed: overworld now spans y {} to {} ({} blocks)", floorY, floorY + dimension.height() - 1, dimension.height());
     }

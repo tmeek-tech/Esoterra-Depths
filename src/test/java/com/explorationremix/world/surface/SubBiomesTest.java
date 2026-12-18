@@ -1,0 +1,195 @@
+package com.explorationremix.world.surface;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.world.level.biome.Biome;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The biome overhaul's sub-biome stage ({@link SubBiomes}, 0.39.8) on made-up land: parts take their share of their
+ * parent in patches a few hundred blocks across (the size card's 300 to 800), edges line only their own side of a
+ * border and as far out as told, hidden landscapes are rare, whole and only where their land holds their middle, the
+ * height bands keep each to its heights, and all of it is the same for a seed every time.
+ */
+class SubBiomesTest {
+    private static final long SEED = 8675309L;
+    private static final FakeBiome PLAINS = new FakeBiome("plains"), FOREST = new FakeBiome("forest"),
+            MEADOW = new FakeBiome("meadow"), HEATH = new FakeBiome("pale_heath"), DOWNS = new FakeBiome("boulder_downs"),
+            EDGE = new FakeBiome("forest_edge"), HIDDEN = new FakeBiome("hidden"), HIGH = new FakeBiome("high_part");
+    private static final List<Holder<Biome>> LANDS = List.of(PLAINS, FOREST, MEADOW);
+
+    private static SubBiome part(FakeBiome b, FakeBiome parent, float weight, HeightBands.Band... bands) {
+        return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.PART, weight, List.of(bands), Optional.empty(),
+                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL);
+    }
+
+    private static SubBiome edge(FakeBiome b, FakeBiome parent, FakeBiome with, int min, int max) {
+        return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.EDGE, 0, List.of(), Optional.of(HolderSet.direct(with)),
+                new SubBiome.Range(min, max), 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL);
+    }
+
+    private static SubBiome hidden(FakeBiome b, FakeBiome parent, int spacing, int min, int max) {
+        return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, spacing, new SubBiome.Range(min, max), List.of(), SubBiome.Inherit.ALL);
+    }
+
+    private static SubBiomes subs(long seed, SubBiomes.Land land, SubBiome... entries) {
+        return new SubBiomes(seed, land, List.of(entries), LANDS, true);
+    }
+
+    @Test
+    void withoutSubBiomesEveryColumnKeepsItsBiome() {
+        SubBiomes s = new SubBiomes(SEED, (x, z) -> PLAINS, List.of(), LANDS, true);
+        assertTrue(s.isEmpty());
+        assertTrue(s.all().isEmpty());
+        for (int x = -2000; x <= 2000; x += 97) assertSame(PLAINS, s.resolve(PLAINS, x, 13 * x, 30, 0.1));
+        SubBiomes off = new SubBiomes(SEED, (x, z) -> PLAINS, List.of(part(HEATH, PLAINS, 0.5F)), LANDS, false);
+        assertTrue(off.isEmpty(), "switched off: no parent is split");
+        assertSame(PLAINS, off.resolve(PLAINS, 100, 100, 30, 0.1));
+    }
+
+    @Test
+    void partsTakeTheirShareOfTheirParentOnly() {
+        SubBiomes s = subs(SEED, (x, z) -> PLAINS, part(HEATH, PLAINS, 0.2F), part(DOWNS, PLAINS, 0.15F));
+        assertEquals(Set.of(HEATH, DOWNS), s.all());
+        assertTrue(s.splits(PLAINS));
+        assertFalse(s.splits(FOREST));
+        Map<Holder<Biome>, Integer> count = new HashMap<>();
+        int n = 0;
+        for (int x = -6400; x <= 6400; x += 64) {
+            for (int z = -6400; z <= 6400; z += 64) {
+                count.merge(s.resolve(PLAINS, x, z, 20, 0), 1, Integer::sum);
+                n++;
+                assertSame(FOREST, s.resolve(FOREST, x, z, 20, 0), "a forest has no parts");
+            }
+        }
+        double heath = count.getOrDefault(HEATH, 0) / (double) n, downs = count.getOrDefault(DOWNS, 0) / (double) n;
+        System.out.printf("parts: pale heath %.3f (0.2), boulder downs %.3f (0.15), plains %.3f%n", heath, downs, count.get(PLAINS) / (double) n);
+        assertEquals(0.2, heath, 0.06);
+        assertEquals(0.15, downs, 0.06);
+    }
+
+    @Test
+    void patchesAreAFewHundredBlocksAcross() {
+        SubBiomes s = subs(SEED, (x, z) -> PLAINS, part(HEATH, PLAINS, 0.3F));
+        // the mean chord of a patch along lines through the land
+        long runs = 0, length = 0;
+        for (int z = -8000; z <= 8000; z += 1000) {
+            long cell = s.partCell(-20000, z);
+            int run = 0;
+            for (int x = -20000; x <= 20000; x += 4) {
+                long c = s.partCell(x, z);
+                if (c != cell) {
+                    if (run > 0) {
+                        runs++;
+                        length += run;
+                    }
+                    run = 0;
+                    cell = c;
+                }
+                run += 4;
+            }
+        }
+        double mean = length / (double) runs;
+        System.out.printf("patches: a mean chord of %.0f blocks over %d crossings%n", mean, runs);
+        assertTrue(mean > 250 && mean < 800, "patches " + mean + " blocks across");
+    }
+
+    @Test
+    void edgesLineTheirOwnSideOfABorderAsFarAsTold() {
+        SubBiomes.Land land = (x, z) -> x < 0 ? FOREST : PLAINS;
+        SubBiomes s = subs(SEED, land, edge(EDGE, FOREST, PLAINS, 16, 32));
+        for (int z = -3000; z <= 3000; z += 37) {
+            for (int x = -12; x <= -1; x++) assertSame(EDGE, s.resolve(FOREST, x, z, 20, 0), "the forest's rim at " + x + " " + z);
+            for (int x = -80; x <= -41; x += 3) assertSame(FOREST, s.resolve(FOREST, x, z, 20, 0), "deep in the forest at " + x + " " + z);
+            for (int x = 0; x <= 60; x += 5) assertSame(PLAINS, s.resolve(PLAINS, x, z, 20, 0), "the plains' side at " + x + " " + z);
+        }
+        // between its least and most width the edge wanders
+        Set<Integer> reach = new HashSet<>();
+        for (int z = -3000; z <= 3000; z += 8) {
+            int x = -1;
+            while (x > -60 && s.resolve(FOREST, x, z, 20, 0) == EDGE) x--;
+            reach.add(-x - 1);
+        }
+        System.out.println("edge reaches " + new java.util.TreeSet<>(reach));
+        assertTrue(reach.size() >= 4, "the edge's width hardly changes: " + reach);
+        assertTrue(reach.stream().mapToInt(Integer::intValue).max().getAsInt() >= 26, "the edge never reaches near its most: " + reach);
+        assertTrue(reach.stream().mapToInt(Integer::intValue).min().getAsInt() >= 14, "the edge falls short of its least: " + reach);
+    }
+
+    @Test
+    void hiddenLandscapesAreRareWholeAndOnlyWhereTheirLandHoldsTheirMiddle() {
+        SubBiomes.Land land = (x, z) -> Math.floorMod(Math.floorDiv(z, 3000), 2) == 0 ? PLAINS : FOREST;
+        SubBiomes s = subs(SEED, land, hidden(HIDDEN, PLAINS, 1024, 160, 240));
+        int covered = 0, plains = 0;
+        Set<Long> middles = new HashSet<>();
+        for (int x = -8192; x < 8192; x += 16) {
+            for (int z = -8192; z < 8192; z += 16) {
+                Holder<Biome> l = land.land(x, z);
+                if (l != PLAINS) continue;
+                plains++;
+                if (s.resolve(PLAINS, x, z, 20, 0) != HIDDEN) continue;
+                covered++;
+                int[] m = s.site(s.all().contains(HIDDEN) ? hidden(HIDDEN, PLAINS, 1024, 160, 240) : null, saltOf(s), x, z);
+                assertNotNull(m, "a covered column with no site at " + x + " " + z);
+                assertSame(PLAINS, land.land(m[0], m[1]), "a site's middle off its land at " + m[0] + " " + m[1]);
+                double d = Math.hypot(x - m[0], z - m[1]);
+                assertTrue(d <= 120 * 1.25 + 1, "a column " + d + " from its site's middle");
+                middles.add(((long) m[0] << 32) ^ (m[1] & 0xffffffffL));
+            }
+        }
+        double share = covered / (double) plains;
+        System.out.printf("hidden: %d sites, %.4f of the plains%n", middles.size(), share);
+        assertTrue(share > 0.005 && share < 0.08, "hidden share " + share);
+        // one site in each 1,024-block cell, half of them over the plains: about 128 in 16,384 blocks square
+        assertTrue(middles.size() >= 90 && middles.size() <= 170, middles.size() + " sites");
+    }
+
+    /** The salt SubBiomes gives a hidden landscape: worked out as it does, from the seed and the biome's id (none here). */
+    private static long saltOf(SubBiomes s) {
+        return com.explorationremix.world.terrain.Hashing.mix(SEED, 0x41D, 0, 0);
+    }
+
+    @Test
+    void heightBandsKeepAPartToItsHeights() {
+        SubBiomes s = subs(SEED, (x, z) -> MEADOW, part(HIGH, MEADOW, 1.0F, HeightBands.Band.MONTANE));
+        HeightBands b = s.bands();
+        int low = 0, high = 0;
+        for (int x = -3000; x <= 3000; x += 61) {
+            for (int z = -3000; z <= 3000; z += 61) {
+                if (b.band(x, z, 10, 0) == HeightBands.Band.LOWLAND) {
+                    assertSame(MEADOW, s.resolve(MEADOW, x, z, 10, 0));
+                    low++;
+                }
+                if (b.band(x, z, 125, 0) == HeightBands.Band.MONTANE) {
+                    assertSame(HIGH, s.resolve(MEADOW, x, z, 125, 0));
+                    high++;
+                }
+            }
+        }
+        assertTrue(low > 1000 && high > 1000, low + " lowland and " + high + " montane columns");
+    }
+
+    @Test
+    void theSameSeedGivesTheSameLandAndAnotherSeedOther() {
+        SubBiomes a = subs(SEED, (x, z) -> PLAINS, part(HEATH, PLAINS, 0.4F)), b = subs(SEED, (x, z) -> PLAINS, part(HEATH, PLAINS, 0.4F)),
+                c = subs(SEED + 1, (x, z) -> PLAINS, part(HEATH, PLAINS, 0.4F));
+        int differ = 0;
+        for (int x = -5000; x <= 5000; x += 113) {
+            for (int z = -5000; z <= 5000; z += 127) {
+                assertSame(a.resolve(PLAINS, x, z, 20, 0), b.resolve(PLAINS, x, z, 20, 0));
+                if (a.resolve(PLAINS, x, z, 20, 0) != c.resolve(PLAINS, x, z, 20, 0)) differ++;
+            }
+        }
+        assertTrue(differ > 500, "another seed changed only " + differ + " columns");
+    }
+}

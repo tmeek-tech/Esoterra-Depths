@@ -1,0 +1,299 @@
+package com.explorationremix.world.surface;
+
+import com.explorationremix.ExplorationRemix;
+import com.explorationremix.world.terrain.Hashing;
+import com.explorationremix.world.terrain.Perlin;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.Biome;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The biome overhaul's sub-biome stage (Phase 1, 17 Dec 2026): splits each parent biome's land among its sub-biomes
+ * ({@link SubBiome}), column by column, from the world's seed. Vanilla's biome map (as the pack, Tectonic included,
+ * places it) stays the base; a sub-biome only ever takes a parent's place, so every border between two parents stays
+ * where it was.
+ *
+ * <p>For a 4x4 column whose land is parent {@code P}, the first that fits wins:
+ * <ol>
+ *     <li>a hidden landscape of {@code P} whose site covers the column (a ragged disc, its middle in a land it grows in);</li>
+ *     <li>an edge of {@code P} reaching this far from the nearest land it lines (its width wanders between its least and
+ *     most);</li>
+ *     <li>the part of {@code P} that the column's patch drew: patches are the cells of a warped Voronoi field a few hundred
+ *     blocks across, and each cell draws one number that every parent splits by its parts' weights in the same order
+ *     (the parent keeps what its parts leave);</li>
+ * </ol>
+ * each only in its height bands, else the parent. With no sub-biomes in the datapacks (Phase 1 ships none) every column
+ * keeps its parent and nothing here runs but the height bands.
+ *
+ * <p>Deterministic and safe on any thread. It reads the land only through {@link Land} (the pack's climate at depth 0,
+ * as {@code SurfaceOracle} reads it), never through the biome source it changes.
+ */
+public final class SubBiomes {
+    /** The parent land over a column, from the pack's own climate (never a sub-biome), cached by the caller. */
+    public interface Land {
+        Holder<Biome> land(int x, int z);
+    }
+
+    /** The patches' mean size, in blocks: the cells of the parts' Voronoi field (the size card: 300 to 800 across). */
+    public static final int PART_SIZE = 520;
+    /** How far the field is pushed about before a column finds its cell, so no border runs straight. */
+    static final double PART_WARP = 150.0, PART_WARP_SCALE = 360.0;
+    /** The edge test's rings: every this many blocks out from the column, to the widest edge. */
+    static final int EDGE_STEP = 8;
+
+    private final long seed;
+    private final Land land;
+    private final HeightBands bands;
+    private final Map<Holder<Biome>, Rules> byLand = new IdentityHashMap<>();
+    private final Set<Holder<Biome>> subBiomes;
+    private final Perlin warpX, warpZ, edgeWander, rim;
+    private final boolean on;
+
+    /** A parent land's sub-biomes, by kind, in the order they are tried. */
+    private record Rules(Hidden[] hidden, Edge[] edges, Part[] parts, boolean needsBand) {}
+
+    private record Part(SubBiome s, double upTo) {}
+
+    private record Edge(SubBiome s, HolderSet<Biome> with) {}
+
+    private record Hidden(SubBiome s, long salt) {}
+
+    /**
+     * @param entries every sub-biome in the datapacks, in a fixed order (by id)
+     * @param on      false to keep every column its parent's (the height bands still answer)
+     */
+    public SubBiomes(long seed, Land land, List<SubBiome> entries, Iterable<Holder<Biome>> lands, boolean on) {
+        this.seed = seed;
+        this.land = land;
+        this.bands = new HeightBands(seed);
+        this.warpX = new Perlin(seed ^ 0x5B_B1_0E_01L);
+        this.warpZ = new Perlin(seed ^ 0x5B_B1_0E_02L);
+        this.edgeWander = new Perlin(seed ^ 0x5B_B1_0E_03L);
+        this.rim = new Perlin(seed ^ 0x5B_B1_0E_04L);
+        this.on = on;
+        Set<Holder<Biome>> subs = new LinkedHashSet<>();
+        if (on) {
+            for (Holder<Biome> l : lands) {
+                List<Hidden> hidden = new ArrayList<>();
+                List<Edge> edges = new ArrayList<>();
+                List<Part> parts = new ArrayList<>();
+                double sum = 0;
+                boolean needsBand = false;
+                for (SubBiome s : entries) {
+                    if (!s.grows(l) || s.biome() == l) continue;
+                    switch (s.kind()) {
+                        case HIDDEN -> hidden.add(new Hidden(s, Hashing.mix(seed, 0x41D, idHash(s), 0)));
+                        case EDGE -> edges.add(new Edge(s, s.edgeWith().orElseThrow()));
+                        case PART -> {
+                            sum += s.weight();
+                            parts.add(new Part(s, sum));
+                        }
+                    }
+                    needsBand |= !s.bands().isEmpty();
+                    subs.add(s.biome());
+                }
+                if (sum > 1.0) {
+                    ExplorationRemix.LOGGER.warn("The parts of {} weigh {} in all, more than its whole land; the last get less", key(l), sum);
+                }
+                if (!hidden.isEmpty() || !edges.isEmpty() || !parts.isEmpty())
+                    byLand.put(l, new Rules(hidden.toArray(Hidden[]::new), edges.toArray(Edge[]::new), parts.toArray(Part[]::new), needsBand));
+            }
+        }
+        this.subBiomes = Collections.unmodifiableSet(subs);
+    }
+
+    /** Built from the world's datapacks: every {@code esoterra_depths:sub_biome}, sorted by id. */
+    public static SubBiomes build(RegistryAccess access, long seed, Land land, boolean on) {
+        List<SubBiome> entries = new ArrayList<>();
+        Optional<Registry<SubBiome>> reg = access.registry(SubBiomeCodec.REGISTRY);
+        reg.ifPresent(r -> r.entrySet().stream().sorted(Comparator.comparing(e -> e.getKey().location()))
+                .forEach(e -> entries.add(e.getValue())));
+        Registry<Biome> biomes = access.registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        List<Holder<Biome>> lands = new ArrayList<>();
+        biomes.holders().sorted(Comparator.comparing(h -> h.key().location())).forEach(lands::add);
+        SubBiomes s = new SubBiomes(seed, land, entries, lands, on);
+        ExplorationRemix.LOGGER.info("Sub-biomes: {} in the datapacks, {} parent lands split{}", entries.size(), s.byLand.size(),
+                on ? "" : " (switched off: surface.subBiomes)");
+        return s;
+    }
+
+    private static long idHash(SubBiome s) { return s.biome().unwrapKey().map(k -> (long) k.location().hashCode()).orElse(0L); }
+
+    private static String key(Holder<Biome> h) { return h.unwrapKey().map(ResourceKey::location).map(Object::toString).orElse("?"); }
+
+    /** True when no parent has a sub-biome: every column keeps its parent. */
+    public boolean isEmpty() { return byLand.isEmpty(); }
+
+    /** Whether a land has sub-biomes to split it. */
+    public boolean splits(Holder<Biome> b) { return byLand.containsKey(b); }
+
+    /** Every sub-biome that may take a parent's place, in a fixed order. */
+    public Set<Holder<Biome>> all() { return subBiomes; }
+
+    public HeightBands bands() { return bands; }
+
+    /** The height band of a column (see {@link HeightBands#band}). */
+    public HeightBands.Band band(int x, int z, int above, double temperature) { return bands.band(x, z, above, temperature); }
+
+    /**
+     * The biome that takes a parent's place at a column: the parent itself or one of its sub-biomes.
+     *
+     * @param b           the parent the pack puts there
+     * @param above       the ground's height above sea level
+     * @param temperature the climate's temperature parameter there
+     */
+    public Holder<Biome> resolve(Holder<Biome> b, int x, int z, int above, double temperature) {
+        Rules r = byLand.get(b);
+        if (r == null) return b;
+        HeightBands.Band band = r.needsBand ? bands.band(x, z, above, temperature) : null;
+        for (Hidden h : r.hidden) {
+            if ((band == null || h.s.inBand(band)) && inSite(h, x, z)) return h.s.biome();
+        }
+        for (Edge e : r.edges) {
+            if (band != null && !e.s.inBand(band)) continue;
+            int reach = edgeWidth(e.s, x, z);
+            if (reach > 0 && nearest(b, e.with, x, z, reach) >= 0) return e.s.biome();
+        }
+        if (r.parts.length > 0) {
+            double u = partValue(x, z);
+            for (Part p : r.parts) {
+                if (u < p.upTo) return band == null || p.s.inBand(band) ? p.s.biome() : b;
+            }
+        }
+        return b;
+    }
+
+    // ---------------------------------------------------------------------------------------------------- parts
+
+    /** The number the column's patch drew, 0 to 1: the warped Voronoi cell's own. */
+    public double partValue(int x, int z) {
+        long cell = partCell(x, z);
+        return Hashing.unit(Hashing.mix(seed, 0x9A27, (int) (cell >> 32), (int) cell));
+    }
+
+    /** The column's patch: its Voronoi cell, as (cell x << 32) | cell z. */
+    public long partCell(int x, int z) {
+        double wx = x + PART_WARP * warpX.fbm2(x / PART_WARP_SCALE, z / PART_WARP_SCALE, 3);
+        double wz = z + PART_WARP * warpZ.fbm2(x / PART_WARP_SCALE, z / PART_WARP_SCALE, 3);
+        int cx = Math.floorDiv((int) Math.floor(wx), PART_SIZE), cz = Math.floorDiv((int) Math.floor(wz), PART_SIZE);
+        double best = Double.MAX_VALUE;
+        int bi = cx, bj = cz;
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            for (int j = cz - 1; j <= cz + 1; j++) {
+                long h = Hashing.mix(seed, 0x9A26, i, j);
+                double px = (i + 0.1 + 0.8 * Hashing.unit(h)) * PART_SIZE, pz = (j + 0.1 + 0.8 * Hashing.unit(h * 0x9E3779B97F4A7C15L + 7)) * PART_SIZE;
+                double d = (wx - px) * (wx - px) + (wz - pz) * (wz - pz);
+                if (d < best) {
+                    best = d;
+                    bi = i;
+                    bj = j;
+                }
+            }
+        }
+        return ((long) bi << 32) | (bj & 0xffffffffL);
+    }
+
+    // ---------------------------------------------------------------------------------------------------- edges
+
+    /** How far an edge reaches from its border at a column: between its least and most width, wandering. */
+    int edgeWidth(SubBiome s, int x, int z) {
+        double t = 0.5 + 0.5 * Math.max(-1.0, Math.min(1.0, edgeWander.fbm2(x / 64.0, z / 64.0, 2)));
+        return (int) Math.round(s.width().min() + t * (s.width().max() - s.width().min()));
+    }
+
+    /**
+     * How far the nearest land other than {@code b} that is one of {@code with} lies from the column, to within two
+     * blocks, or -1 when none lies within {@code reach}. Rings every {@link #EDGE_STEP} blocks out, in 8 directions to 48
+     * blocks and 16 beyond (along the axes first), so no land wider than a few blocks slips between two of them; where a
+     * ring meets such land, the border is sought back toward the column two blocks at a time.
+     */
+    public int nearest(Holder<Biome> b, HolderSet<Biome> with, int x, int z, int reach) {
+        for (int r = EDGE_STEP; r <= reach + EDGE_STEP - 1; r += EDGE_STEP) {
+            int n = r <= 48 ? 8 : 16;
+            for (int k = 0; k < n; k++) {
+                double a = k * (2 * Math.PI / n), cx = Math.cos(a), cz = Math.sin(a);
+                if (!lines(b, with, x + (int) Math.round(r * cx), z + (int) Math.round(r * cz))) continue;
+                int d = r;
+                for (int s = r - EDGE_STEP + 2; s < r; s += 2) {
+                    if (lines(b, with, x + (int) Math.round(s * cx), z + (int) Math.round(s * cz))) {
+                        d = s;
+                        break;
+                    }
+                }
+                if (d <= reach) return d;
+            }
+        }
+        return -1;
+    }
+
+    /** Whether the land at a column is one an edge of {@code b} lines: another land, one of {@code with}. */
+    private boolean lines(Holder<Biome> b, HolderSet<Biome> with, int x, int z) {
+        Holder<Biome> o = land.land(x, z);
+        return o != b && with.contains(o);
+    }
+
+    // ---------------------------------------------------------------------------------------------------- hidden
+
+    /** Whether a hidden landscape's site covers a column. */
+    boolean inSite(Hidden h, int x, int z) { return site(h.s, h.salt, x, z) != null; }
+
+    /**
+     * The middle of the site of a hidden landscape that covers a column, or null. Each spacing by spacing cell holds one
+     * candidate site, kept inside its cell, with a ragged rim; a site counts only where a land it grows in holds its
+     * middle.
+     */
+    @Nullable
+    int[] site(SubBiome s, long salt, int x, int z) {
+        int sp = s.spacing();
+        int cx = Math.floorDiv(x, sp), cz = Math.floorDiv(z, sp);
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            for (int j = cz - 1; j <= cz + 1; j++) {
+                long k = Hashing.mix(seed, salt, i, j);
+                double r = 0.5 * (s.size().min() + Hashing.unit(k ^ 0x51735L) * (s.size().max() - s.size().min()));
+                double room = Math.max(0, sp - 2 * r);
+                double mx = (double) i * sp + r + Hashing.unit(k) * room, mz = (double) j * sp + r + Hashing.unit(k * 0x9E3779B97F4A7C15L + 3) * room;
+                double dx = x - mx, dz = z - mz, d = Math.sqrt(dx * dx + dz * dz);
+                if (d > r * 1.3) continue;
+                double edge = r * (1.0 + 0.25 * rim.fbm2(x / 28.0 + salt % 97, z / 28.0, 2));
+                if (d >= edge) continue;
+                if (!s.grows(land.land((int) Math.floor(mx), (int) Math.floor(mz)))) continue;
+                return new int[]{(int) Math.floor(mx), (int) Math.floor(mz)};
+            }
+        }
+        return null;
+    }
+
+    /**
+     * For checks and the land commands: where the nearest site of every hidden landscape lies within a few cells of a
+     * column (each site's middle, whether or not its land is right), as "id x z" lines.
+     */
+    public List<String> sitesNear(int x, int z) {
+        Set<String> out = new LinkedHashSet<>();
+        for (Rules r : byLand.values()) {
+            for (Hidden h : r.hidden) {
+                int sp = h.s.spacing();
+                int cx = Math.floorDiv(x, sp), cz = Math.floorDiv(z, sp);
+                long k = Hashing.mix(seed, h.salt, cx, cz);
+                double rr = 0.5 * (h.s.size().min() + Hashing.unit(k ^ 0x51735L) * (h.s.size().max() - h.s.size().min()));
+                double room = Math.max(0, sp - 2 * rr);
+                out.add(key(h.s.biome()) + " " + (int) ((double) cx * sp + rr + Hashing.unit(k) * room) + " "
+                        + (int) ((double) cz * sp + rr + Hashing.unit(k * 0x9E3779B97F4A7C15L + 3) * room));
+            }
+        }
+        return new ArrayList<>(out);
+    }
+}

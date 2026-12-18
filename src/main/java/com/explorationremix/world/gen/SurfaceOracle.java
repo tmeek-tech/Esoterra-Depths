@@ -5,6 +5,8 @@ import com.explorationremix.world.terrain.Overhead;
 import com.explorationremix.world.terrain.Rock;
 import com.explorationremix.world.terrain.RootKind;
 import com.explorationremix.world.terrain.Upper;
+import com.explorationremix.world.surface.HeightBands;
+import com.explorationremix.world.surface.SubBiomes;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -49,6 +51,10 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * stay under the ground in every block column of a 4x4 column (the plant caves), {@link #low} takes the ground at the
  * column's noise-cell corners, where the world's terrain is exactly the density, with straight lines between the
  * grid heights as the world interpolates them.
+ *
+ * <p>From 0.39.8 (the biome overhaul) the surface biome is the sub-biome that takes the pack's biome's place there
+ * ({@link SubBiomes}), when the datapacks hold any: what the oracle tells the caves, ores and plants under a column is
+ * what the world puts on it. The pack's own biome stays at hand as the column's parent ({@link #parent}, {@link #land}).
  */
 public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     /**
@@ -60,15 +66,18 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private static final int CORNER_BITS = 16;
     /** Each flat cache's per-thread table: 4096 quart columns, 64 x 64 of them (256 blocks across). */
     private static final int FLAT_BITS = 12;
+    /** The parent lands' table, for the sub-biomes' edges and hidden sites (cheaper than a whole column: no ground). */
+    private static final int LAND_BITS = 16;
     private static final TagKey<Biome> NO_RAVINES = tag("rootvaults/no_ravines");
     private static final TagKey<Biome> PLAINS = tag("upper/plains"), DESERT = tag("upper/desert"), BADLANDS = tag("upper/badlands");
     /**
      * The surface biomes whose stone the pack (WWOO) turns into another near the ground: the host rock round the caves
-     * under them is that stone ({@code upper/host/<rock>}), or plain stone ({@code upper/host/none}).
+     * under them is that stone ({@code esoterra_depths:rock/<rock>}, the biome overhaul's shared tags, which Esoterra:
+     * Core reads too; {@code upper/host/<rock>} until 0.39.8), or plain stone ({@code rock/stone}).
      */
     private static final Rock[] HOSTS = {Rock.GRANITE, Rock.DIORITE, Rock.ANDESITE, Rock.DEEPSLATE, Rock.BLACKSTONE, Rock.BASALT, Rock.TERRACOTTA};
     private static final TagKey<Biome>[] HOST_TAGS = hostTags();
-    private static final TagKey<Biome> HOST_NONE = tag("upper/host/none");
+    private static final TagKey<Biome> HOST_NONE = tag("rock/stone");
     /** Snowy biomes by name (groves, snowy slopes and peaks), whatever temperature the pack gives them. */
     private static final TagKey<Biome> SNOWY = TagKey.create(Registries.BIOME, new ResourceLocation("forge", "is_snowy"));
     /** Snow falls on biomes this cold or colder (vanilla's line between rain and snow, before any height adjustment). */
@@ -92,8 +101,18 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private final AtomicReferenceArray<Entry> cache = new AtomicReferenceArray<>(SIZE);
     private final AtomicReferenceArray<Corner> corners = new AtomicReferenceArray<>(1 << CORNER_BITS);
     private final ConcurrentHashMap<Holder<Biome>, Info> infos = new ConcurrentHashMap<>();
+    private final AtomicReferenceArray<LandEntry> lands = new AtomicReferenceArray<>(1 << LAND_BITS);
+    /** The sub-biomes, once {@link #setSubBiomes} gave them; null before, and in worlds without them. */
+    @Nullable private volatile SubBiomes subs;
 
-    private record Entry(long key, Surface surface, int low, Holder<Biome> biome, @Nullable Rock host) {}
+    /**
+     * One 4x4 column: its ground, the biome on it ({@code biome}: the sub-biome when one takes the pack's biome's place,
+     * else the pack's) and the pack's biome ({@code parent}), and the climate's temperature parameter at y 0.
+     */
+    private record Entry(long key, Surface surface, int low, Holder<Biome> biome, Holder<Biome> parent, float temperature, @Nullable Rock host) {}
+
+    /** The pack's biome over one 4x4 column, from its climate alone. */
+    private record LandEntry(long key, Holder<Biome> land) {}
 
     /** The ground in one noise-cell corner column. */
     private record Corner(long key, int ground) {}
@@ -129,7 +148,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     @SuppressWarnings("unchecked")
     private static TagKey<Biome>[] hostTags() {
         TagKey<Biome>[] t = new TagKey[HOSTS.length];
-        for (int i = 0; i < HOSTS.length; i++) t[i] = tag("upper/host/" + HOSTS[i].name().toLowerCase(java.util.Locale.ROOT));
+        for (int i = 0; i < HOSTS.length; i++) t[i] = tag("rock/" + HOSTS[i].name().toLowerCase(java.util.Locale.ROOT));
         return t;
     }
 
@@ -166,8 +185,71 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     @Override
     public Rock host(int x, int z) { return entry(x >> 2, z >> 2).host; }
 
-    /** The pack's surface biome over a column. */
+    /** The surface biome over a column: the sub-biome that takes the pack's biome's place there, else the pack's biome. */
     public Holder<Biome> biome(int x, int z) { return entry(x >> 2, z >> 2).biome; }
+
+    /** The pack's own biome over a column (the parent of whatever sub-biome lies there). */
+    public Holder<Biome> parent(int x, int z) { return entry(x >> 2, z >> 2).parent; }
+
+    /** The climate's temperature parameter over a column at y 0, about -1 (frozen) to 1 (hot). */
+    public float temperature(int x, int z) { return entry(x >> 2, z >> 2).temperature; }
+
+    /**
+     * The pack's biome over a column from its climate alone, without working out the ground: the sub-biomes' edges and
+     * hidden sites ask it for many columns round each. Without a multi-noise biome source, the biome at sea level.
+     */
+    public Holder<Biome> land(int x, int z) {
+        int qx = x >> 2, qz = z >> 2;
+        long key = ((long) qx << 32) ^ (qz & 0xffffffffL);
+        int i = (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - LAND_BITS));
+        LandEntry e = lands.get(i);
+        if (e != null && e.key == key) return e.land;
+        Holder<Biome> b = multiNoise != null ? parentOf(sampler.sample(qx, 0, qz))
+                : source.getNoiseBiome(qx, QuartPos.fromBlock(seaLevel), qz, packSampler);
+        lands.set(i, new LandEntry(key, b));
+        return b;
+    }
+
+    /** The pack's biome for a climate sampled at y 0, asked at depth 0 as vanilla's spawn search asks it. */
+    private Holder<Biome> parentOf(Climate.TargetPoint t) {
+        return multiNoise.getNoiseBiome(new Climate.TargetPoint(t.temperature(), t.humidity(), t.continentalness(), t.erosion(), 0L, t.weirdness()));
+    }
+
+    /**
+     * Gives the oracle the world's sub-biomes (biome overhaul). Only with a multi-noise biome source, whose answers the
+     * sub-biomes change ({@code MultiNoiseBiomeSourceMixin}); before anything asks the oracle, as every column it worked
+     * out so far is forgotten.
+     */
+    public void setSubBiomes(@Nullable SubBiomes s) {
+        subs = multiNoise != null && s != null && !s.isEmpty() ? s : null;
+        for (int i = 0; i < SIZE; i++) cache.set(i, null);
+    }
+
+    /** The sub-biomes the oracle follows, or null when there are none. */
+    @Nullable
+    public SubBiomes subBiomes() { return subs; }
+
+    /** True when the oracle answers for this biome source (the overworld's). */
+    public boolean isSourceOf(Object biomeSource) { return biomeSource == source; }
+
+    /**
+     * The biome that takes {@code b}'s place at a column, where the biome source put {@code b} (at any height): the
+     * column's own sub-biome when {@code b} is the pack's biome on its ground, else the sub-biome of {@code b} that the
+     * column's place and height band draw. {@code b} itself without sub-biomes, or when {@code b} has none.
+     */
+    public Holder<Biome> resolve(Holder<Biome> b, int x, int z) {
+        SubBiomes s = subs;
+        if (s == null || !s.splits(b)) return b;
+        Entry e = entry(x >> 2, z >> 2);
+        if (b == e.parent) return e.biome;
+        return s.resolve(b, x, z, e.surface.y() - seaLevel, e.temperature);
+    }
+
+    /** The height band of a column, from its ground and climate (biome overhaul). */
+    public HeightBands.Band band(int x, int z, HeightBands bands) {
+        Entry e = entry(x >> 2, z >> 2);
+        return bands.band(x, z, e.surface.y() - seaLevel, e.temperature);
+    }
 
     /** For the upper set pieces: true over oceans, rivers and beaches. */
     @Override
@@ -195,9 +277,11 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
             y = scan(x, z);
             low = y;
         }
-        Holder<Biome> b = multiNoise != null
-                ? multiNoise.getNoiseBiome(new Climate.TargetPoint(t.temperature(), t.humidity(), t.continentalness(), t.erosion(), 0L, t.weirdness()))
-                : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
+        Holder<Biome> parent = multiNoise != null ? parentOf(t) : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
+        float temperature = (float) Climate.unquantizeCoord(t.temperature());
+        SubBiomes subs = this.subs;
+        // the sub-biome that takes the pack's biome's place here, if any: what lies on the ground, so what the caves follow
+        Holder<Biome> b = subs != null ? subs.resolve(parent, x, z, y - seaLevel, temperature) : parent;
         Info info = infos.computeIfAbsent(b, SurfaceOracle::classify);
         boolean ravineOk = !info.wet && !info.noRavine && y >= seaLevel + 4;
         // Snow lies where the biome is snowy or cold at the ground's height: groves and high taigas too, which the pack
@@ -205,7 +289,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         boolean cold = info.cold || b.value().coldEnoughToSnow(new BlockPos(x, y + 1, z));
         Surface surface = new Surface(y, info.kind, info.wet, ravineOk, info.cover, cold, info.sea);
         Rock host = info.noHost || info.wet ? null : info.host != null ? info.host : Overhead.hostOf(surface);
-        return new Entry(key, surface, Math.min(low, y), b, host);
+        return new Entry(key, surface, Math.min(low, y), b, parent, temperature, host);
     }
 
     /** Where the pack puts its ground for a climate: 128 times its depth at y 0, kept inside the world. */

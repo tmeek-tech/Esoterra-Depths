@@ -33,4 +33,7 @@ public final class ERBiomeModifiers {
      */
     public static final RegistryObject<Codec<NetherBandsModifier>> NETHER_BANDS =
             SERIALIZERS.register("nether_bands", () -> NetherBandsModifier.CODEC);
+    /** The biome overhaul (0.39.8): every sub-biome takes its parent's features, carvers and mob spawns ahead of its own. */
+    public static final RegistryObject<Codec<com.explorationremix.world.surface.SubBiomeModifier>> SUB_BIOMES =
+            SERIALIZERS.register("sub_biomes", () -> com.explorationremix.world.surface.SubBiomeModifier.CODEC);
 }

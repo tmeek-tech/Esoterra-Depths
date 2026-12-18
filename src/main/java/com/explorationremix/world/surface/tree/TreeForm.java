@@ -1,0 +1,57 @@
+package com.explorationremix.world.surface.tree;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
+
+import javax.annotation.Nullable;
+import java.util.Locale;
+
+/**
+ * A tree kind's shape as {@link TreePlan} reads it: its numbers, each drawn for every tree (from its config's providers,
+ * {@link TreeConfig#form()}, or given outright in tests, which build trees without the game's registries).
+ */
+public record TreeForm(Draw height, int width, DrawF lean, double bend, @Nullable Fork fork, @Nullable Branches branches, Crown crown,
+                       @Nullable Roots roots, int maxLogs) {
+    /** A whole number drawn for each tree. */
+    public interface Draw {
+        int draw(RandomSource r);
+    }
+
+    /** A number drawn for each tree. */
+    public interface DrawF {
+        float draw(RandomSource r);
+    }
+
+    public static Draw fixed(int v) { return r -> v; }
+
+    public static Draw between(int lo, int hi) { return r -> lo + r.nextInt(hi - lo + 1); }
+
+    public static DrawF fixed(float v) { return r -> v; }
+
+    public record Fork(float chance, DrawF at, Draw leaders, float spread) {}
+
+    public record Branches(Draw count, float from, Draw length, float rise, float droop, boolean twigs) {}
+
+    public record Crown(Shape shape, Draw radius, Draw height, float gaps, int tipRadius, int tiers) {}
+
+    public record Roots(Draw count, Draw length, boolean flare) {}
+
+    public enum Shape implements StringRepresentable {
+        /** Rounded clusters on the tops and branch tips (oaks, birches, most broadleaves). */
+        ROUND,
+        /** A cone round the trunk, widest at its foot, in tiers (spruces and firs). */
+        CONE,
+        /** A narrow column round the trunk (poplars, cypresses). */
+        COLUMN,
+        /** Flat pads on the tops and branch tips (acacias, umbrella pines, windbent crowns). */
+        FLAT,
+        /** Rounded clusters with strands hanging from their undersides (willow-like). */
+        WEEPING;
+
+        public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
+
+        @Override
+        public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
+    }
+}

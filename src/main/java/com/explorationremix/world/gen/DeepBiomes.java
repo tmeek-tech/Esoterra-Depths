@@ -43,6 +43,8 @@ public final class DeepBiomes {
     /** Placements of the surface biome's ores let into the Upper Caves' biomes since the world loaded (for checks). */
     public static final java.util.concurrent.atomic.AtomicLong SURFACE_ORES = new java.util.concurrent.atomic.AtomicLong();
     private static Set<Holder<Biome>> lastBase, lastUnion;
+    /** The sub-biomes that may take a surface biome's place (biome overhaul, 0.39.8), in a fixed order. */
+    private static Set<Holder<Biome>> surface = Set.of();
     @Nullable private static volatile Climate.ParameterList<Holder<Biome>> withoutDeepDark;
 
     private DeepBiomes() {}
@@ -84,9 +86,15 @@ public final class DeepBiomes {
         if (frostGrotto == null) ExplorationRemix.LOGGER.error("Biome {} is missing; lush caves stay under cold ground", FROST_FERN_GROTTO);
         else if (replaceCaveBiomes) set.add(frostGrotto);
         lushCaves = registry.getHolder(Biomes.LUSH_CAVES).orElse(null);
+        set.addAll(surface); // the sub-biomes, after the deep biomes: their features are placed too
         all = Collections.unmodifiableSet(set); // insertion order: see union()
         lastBase = null;
         lastUnion = null;
+    }
+
+    /** The sub-biomes the overworld's biome source may give, before {@link #resolve} (see {@code SubBiomes#all}). */
+    public static synchronized void setSurfaceBiomes(Set<Holder<Biome>> subBiomes) {
+        surface = Collections.unmodifiableSet(new LinkedHashSet<>(subBiomes));
     }
 
     public static Holder<Biome> holder(@Nullable DeepBiome b) {
@@ -167,6 +175,7 @@ public final class DeepBiomes {
         synchronized (DeepBiomes.class) {
             HOLDERS.clear();
             all = Set.of();
+            surface = Set.of();
             fallback = null;
             rootvaults = null;
             AREAS.clear();
