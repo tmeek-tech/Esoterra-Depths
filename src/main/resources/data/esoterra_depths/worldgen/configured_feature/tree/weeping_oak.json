@@ -19,8 +19,8 @@
     "height": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 7,
-        "max_inclusive": 10
+        "min_inclusive": 10,
+        "max_inclusive": 13
       }
     },
     "width": 1,
@@ -53,7 +53,7 @@
           "max_inclusive": 7
         }
       },
-      "from": 0.5,
+      "from": 0.6,
       "length": {
         "type": "minecraft:uniform",
         "value": {
@@ -61,8 +61,8 @@
           "max_inclusive": 5
         }
       },
-      "rise": 0.3,
-      "droop": 0.6
+      "rise": 0.4,
+      "droop": 0.35
     },
     "decorators": [
       {

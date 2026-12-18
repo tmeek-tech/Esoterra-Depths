@@ -157,6 +157,13 @@ public final class TreePlan {
                 // a lean that steps two blocks at once is joined by a log lying across
                 if (prev != null && (Math.abs(at.getX() - prev.getX()) > 1 || Math.abs(at.getZ() - prev.getZ()) > 1)) {
                     for (BlockPos q : line(prev, at.below())) addLog(p, q, axisOf(prev, at.below()), true);
+                } else if (prev != null && s.widthAt(i) == 1 && (at.getX() != prev.getX() || at.getZ() != prev.getZ())) {
+                    // a thin trunk's one-block step sideways gets a log lying across under the new column, so it never
+                    // shows a gap from the side (logs meeting only at an edge or a corner)
+                    int dx = at.getX() - prev.getX(), dz = at.getZ() - prev.getZ();
+                    BlockPos jx = prev.offset(dx, 0, 0), jz = prev.offset(dx, 0, dz);
+                    if (dx != 0 && (p.trunk.contains(jx) || space.free(jx))) addLog(p, jx, Direction.Axis.X, true);
+                    if (dz != 0 && (p.trunk.contains(jz) || space.free(jz))) addLog(p, jz, Direction.Axis.Z, true);
                 }
                 for (BlockPos q : row) addLog(p, q, Direction.Axis.Y, true);
                 prev = at;

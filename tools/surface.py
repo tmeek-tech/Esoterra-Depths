@@ -137,11 +137,11 @@ def tree(wood, height, crown, width=1, lean=(0, 0), bend=0.0, fork=None, branche
 
 
 TREES = {
-    # a broad old oak: a short thick trunk that forks into leaders, long climbing branches, round crowns, roots
-    "great_oak": tree("oak", (9, 13), {"shape": "round", "radius": ints(3, 4), "height": ints(4, 5), "gaps": 0.3, "tip_radius": 3},
+    # a broad old oak: a thick trunk that forks into leaders, long climbing branches, round crowns, roots
+    "great_oak": tree("oak", (11, 15), {"shape": "round", "radius": ints(3, 4), "height": ints(5, 6), "gaps": 0.3, "tip_radius": 3},
                       width=2, lean=(0.0, 0.08),
                       fork={"chance": 0.6, "at": floats(0.45, 0.65), "leaders": ints(2, 3), "spread": 0.35},
-                      branches={"count": ints(4, 6), "from": 0.4, "length": ints(5, 7), "rise": 0.55, "droop": 0.15},
+                      branches={"count": ints(5, 7), "from": 0.4, "length": ints(5, 7), "rise": 0.65, "droop": 0.15},
                       roots={"count": ints(3, 5), "length": ints(2, 4)},
                       decorators=[{"type": "minecraft:beehive", "probability": 0.02}]),
     # a tall slender birch leaning a little, a narrow crown high up
@@ -162,9 +162,9 @@ TREES = {
                          branches={"count": ints(5, 7), "from": 0.45, "length": ints(4, 6), "rise": 0.35, "droop": 0.1},
                          roots={"count": ints(4, 6), "length": ints(2, 3), "flare": True}),
     # a weeping tree on oak: long sagging branches with strands of leaves hanging from them
-    "weeping_oak": tree("oak", (7, 10), {"shape": "weeping", "radius": 3, "height": ints(3, 4), "gaps": 0.25, "tip_radius": 2},
+    "weeping_oak": tree("oak", (10, 13), {"shape": "weeping", "radius": 3, "height": ints(3, 4), "gaps": 0.25, "tip_radius": 2},
                         lean=(0.0, 0.1),
-                        branches={"count": ints(5, 7), "from": 0.5, "length": ints(4, 5), "rise": 0.3, "droop": 0.6},
+                        branches={"count": ints(5, 7), "from": 0.6, "length": ints(4, 5), "rise": 0.4, "droop": 0.35},
                         decorators=[{"type": "minecraft:leave_vine", "probability": 0.15}]),
     # a poplar: a tall narrow column of leaves
     "poplar": tree("birch", (13, 17), {"shape": "column", "radius": 2, "height": ints(10, 13), "gaps": 0.2},
