@@ -306,7 +306,7 @@ CONFIGURED = {
                                                                    "floor": simple("minecraft:coarse_dirt"),
                                                                    "plant": weighted(("minecraft:fern", 3), ("minecraft:grass", 1)),
                                                                    "plant_chance": 0.55, "cover": 0.7}},
-    "calcite_terraces": {"type": f"{MOD}:calcite_terraces", "config": {"stone": simple("minecraft:calcite"), "radius": ints(6, 12), "step": 1,
+    "calcite_terraces": {"type": f"{MOD}:calcite_terraces", "config": {"stone": simple("minecraft:calcite"), "radius": ints(6, 11), "step": 1,
                                                                        "least_fall": 3}},
     # bare rock on the steep slopes, scree at their feet, in each rock land's stone (WWOO's cliffs and scree, as Esoterra's)
     "steep_ground": {"type": f"{MOD}:steep_ground", "config": {
@@ -352,7 +352,8 @@ for _rock, _n in (("granite", 25), ("diorite", 50)):
 # local modifications: the ground's shape before anything grows on it
 place("steep_ground", "local_modifications", L("steep_ground"), [])
 place("karst_pavement", "local_modifications", L("karst_pavement"), [])
-place("calcite_terraces", "local_modifications", L("calcite_terraces"), [count(4), IN_SQUARE, heightmap("WORLD_SURFACE_WG"), BIOME])
+# two a chunk (at four the terraces covered every column, cut over each other into speckle: the walk's pictures)
+place("calcite_terraces", "local_modifications", L("calcite_terraces"), [count(2), IN_SQUARE, heightmap("WORLD_SURFACE_WG"), BIOME])
 # Rootheave Wood's knolls: round the Root Vaults' mouths, where the caves' field is high but not yet open (it opens at
 # 0.15), so the ravine mouths fall between them
 place("root_knolls", "local_modifications", L("root_knoll"), [count(2), IN_SQUARE, heightmap("WORLD_SURFACE_WG"), BIOME,

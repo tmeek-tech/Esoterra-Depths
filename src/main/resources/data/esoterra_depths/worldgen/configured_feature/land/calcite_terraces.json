@@ -11,7 +11,7 @@
       "type": "minecraft:uniform",
       "value": {
         "min_inclusive": 6,
-        "max_inclusive": 12
+        "max_inclusive": 11
       }
     },
     "step": 1,
