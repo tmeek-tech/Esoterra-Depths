@@ -18,6 +18,11 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue caveParticles;
     public final ForgeConfigSpec.BooleanValue caveLight;
     /**
+     * Oak, dark oak and birch leaves in the temperate lands in a mix of greens, crown by crown, not one green over the
+     * whole wood (client.LeafTints, 0.40.0).
+     */
+    public final ForgeConfigSpec.BooleanValue leafShades;
+    /**
      * With Distant Horizons: deep in a layer, its far land is drawn alone, caves and all (client.dh.DhLink, 0.38.9).
      */
     public final ForgeConfigSpec.BooleanValue dhLayers;
@@ -144,6 +149,11 @@ public final class ERClientConfig {
                 "Turned off, an eruption's fountain stays (thinner) and the grit that warns of falling rock still shows.").define("caveParticles", true);
         caveLight = b.comment("Tint the light of glowing blocks with each deep biome's own colour: cold blue in the Blue Reaches, red in",
                 "the Rust Springs and the Basalt Galleries.").define("caveLight", true);
+        b.pop();
+        b.comment("How the lands on the surface look.").push("lands");
+        leafShades = b.comment("Draw the leaves of the temperate woods (oak, dark oak and birch) in a mix of greens, crown by crown, some",
+                "a little lighter and yellower, some deeper. Off: one green over a whole wood, as vanilla. The woods already in view",
+                "change once their chunks are drawn again (F3+A).").define("leafShades", true);
         b.pop();
         b.comment("How the deep layers look far away with Distant Horizons installed. Nothing here does anything without it.")
                 .push("distantHorizons");

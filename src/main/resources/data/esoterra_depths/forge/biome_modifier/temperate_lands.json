@@ -9,12 +9,14 @@
           "esoterra_depths:land/rare_granite_boulders"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/oaks_rare",
+          "esoterra_depths:land/copse_oaks",
           "esoterra_depths:land/wisteria_riverside",
           "esoterra_depths:land/weeping_oaks_riverside",
-          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/bushes_copses",
           "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts",
           "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/stray_flowers",
           "esoterra_depths:land/clover"
         ]
       }
@@ -30,11 +32,13 @@
           "esoterra_depths:land/rare_granite_boulders"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/oaks_rare",
+          "esoterra_depths:land/copse_oaks",
           "esoterra_depths:land/weeping_oaks_riverside",
-          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/bushes_copses",
           "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts",
           "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/stray_flowers",
           "esoterra_depths:land/sunflowers",
           "esoterra_depths:land/clover"
         ]
@@ -48,14 +52,15 @@
           "esoterra_depths:land/stone_boulders"
         ],
         "vegetal_decoration": [
+          "esoterra_depths:land/birches_in_oaks",
           "esoterra_depths:land/tall_oaks",
           "esoterra_depths:land/oaks_forest",
-          "esoterra_depths:land/birches_few",
           "esoterra_depths:land/small_firs_foothills",
           "esoterra_depths:land/small_firs_montane",
+          "esoterra_depths:land/firs_in_woods",
           "esoterra_depths:land/firs_montane",
           "esoterra_depths:land/wisteria_riverside",
-          "esoterra_depths:land/bushes_oak",
+          "esoterra_depths:land/bushes_forest",
           "esoterra_depths:land/fallen_oaks",
           "esoterra_depths:land/oak_stumps",
           "esoterra_depths:land/forest_grass",
@@ -76,11 +81,11 @@
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/old_oaks_wisteria",
-          "esoterra_depths:land/oaks_few",
-          "esoterra_depths:land/birches_few",
+          "esoterra_depths:land/birches_in_flower_forest",
+          "esoterra_depths:land/oaks_flower_forest",
           "esoterra_depths:land/wisteria_forest",
           "esoterra_depths:land/small_firs_montane",
-          "esoterra_depths:land/bushes_oak",
+          "esoterra_depths:land/bushes_flower_forest",
           "esoterra_depths:land/grass",
           "esoterra_depths:land/flower_forest_flowers",
           "esoterra_depths:land/tall_flowers",
@@ -102,8 +107,9 @@
           "esoterra_depths:land/leaning_birches",
           "esoterra_depths:land/birches_forest",
           "esoterra_depths:land/small_firs_montane",
+          "esoterra_depths:land/firs_in_woods",
           "esoterra_depths:land/wisteria_riverside",
-          "esoterra_depths:land/bushes_birch",
+          "esoterra_depths:land/bushes_birch_forest",
           "esoterra_depths:land/fallen_birches",
           "esoterra_depths:land/grass",
           "esoterra_depths:land/birch_flowers",
@@ -123,9 +129,9 @@
         "vegetal_decoration": [
           "esoterra_depths:land/tall_birches",
           "esoterra_depths:land/leaning_birches",
-          "esoterra_depths:land/birches_few",
+          "esoterra_depths:land/birches_young",
           "esoterra_depths:land/small_firs_montane",
-          "esoterra_depths:land/bushes_birch",
+          "esoterra_depths:land/bushes_birch_old",
           "esoterra_depths:land/fallen_birches",
           "esoterra_depths:land/grass",
           "esoterra_depths:land/ferns",
@@ -138,8 +144,7 @@
       "biomes": "minecraft:dark_forest",
       "features": {
         "local_modifications": [
-          "esoterra_depths:land/steep_ground",
-          "esoterra_depths:land/moss"
+          "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/dark_oaks_old",
@@ -148,7 +153,7 @@
           "esoterra_depths:land/small_firs_montane",
           "esoterra_depths:land/huge_mushrooms_brown",
           "esoterra_depths:land/huge_mushrooms_red",
-          "esoterra_depths:land/bushes_dark_oak",
+          "esoterra_depths:land/bushes_dark_forest",
           "esoterra_depths:land/fallen_dark_oaks",
           "esoterra_depths:land/forest_grass",
           "esoterra_depths:land/ferns",
@@ -164,11 +169,13 @@
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/great_oaks_parkland",
-          "esoterra_depths:land/oaks_rare",
+          "esoterra_depths:land/oaks_parkland",
           "esoterra_depths:land/weeping_oaks_riverside",
-          "esoterra_depths:land/bushes_oak_many",
+          "esoterra_depths:land/bushes_parkland",
           "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts",
           "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/stray_flowers",
           "esoterra_depths:land/clover"
         ]
       }
@@ -185,7 +192,7 @@
           "esoterra_depths:land/small_granite_boulders"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/bushes_downs",
           "esoterra_depths:land/grass",
           "esoterra_depths:land/meadow_flowers_few"
         ]
@@ -202,10 +209,11 @@
           "esoterra_depths:land/pale_stone"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/birches_rare",
+          "esoterra_depths:land/birches_heath",
+          "esoterra_depths:land/bushes_heath",
           "esoterra_depths:land/grass_few",
-          "esoterra_depths:land/white_flowers",
-          "esoterra_depths:land/heath_shrubs"
+          "esoterra_depths:land/heath_flowers",
+          "esoterra_depths:land/heather"
         ]
       }
     },
@@ -213,14 +221,13 @@
       "biomes": "esoterra_depths:old_oakwood",
       "features": {
         "local_modifications": [
-          "esoterra_depths:land/steep_ground",
-          "esoterra_depths:land/moss"
+          "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/old_oaks",
-          "esoterra_depths:land/tall_oaks",
+          "esoterra_depths:land/tall_oaks_oakwood",
           "esoterra_depths:land/oaks_few",
-          "esoterra_depths:land/bushes_oak",
+          "esoterra_depths:land/bushes_oakwood",
           "esoterra_depths:land/fallen_oaks_many",
           "esoterra_depths:land/oak_snags",
           "esoterra_depths:land/oak_stumps",
@@ -236,12 +243,12 @@
       "features": {
         "local_modifications": [
           "esoterra_depths:land/steep_ground",
-          "esoterra_depths:land/much_moss"
+          "esoterra_depths:land/moss_beds"
         ],
         "vegetal_decoration": [
+          "esoterra_depths:land/birches_in_dells",
           "esoterra_depths:land/tall_oaks_dells",
           "esoterra_depths:land/oaks_few",
-          "esoterra_depths:land/birches_few",
           "esoterra_depths:land/fallen_oaks",
           "esoterra_depths:land/forest_grass",
           "esoterra_depths:land/ferns_many",
@@ -254,8 +261,7 @@
       "features": {
         "local_modifications": [
           "esoterra_depths:land/steep_ground",
-          "esoterra_depths:land/root_knolls",
-          "esoterra_depths:land/moss"
+          "esoterra_depths:land/root_knolls"
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/old_oaks_rare",
@@ -275,11 +281,11 @@
           "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/leaning_birches_few",
+          "esoterra_depths:land/leaning_birches_glades",
           "esoterra_depths:land/birches_glades",
-          "esoterra_depths:land/bushes_birch_rare",
+          "esoterra_depths:land/bushes_birch_glades",
           "esoterra_depths:land/grass",
-          "esoterra_depths:land/birch_flowers",
+          "esoterra_depths:land/glade_flowers",
           "esoterra_depths:land/clover_many",
           "esoterra_depths:land/leaf_litter"
         ]
@@ -289,14 +295,14 @@
       "biomes": "esoterra_depths:deepwood",
       "features": {
         "local_modifications": [
-          "esoterra_depths:land/steep_ground",
-          "esoterra_depths:land/much_moss"
+          "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/tall_dark_oaks",
           "esoterra_depths:land/dark_oaks_old",
           "esoterra_depths:land/dark_oaks_few",
           "esoterra_depths:land/huge_mushrooms_brown",
+          "esoterra_depths:land/bushes_dark_forest",
           "esoterra_depths:land/fallen_dark_oaks",
           "esoterra_depths:land/dark_oak_snags",
           "esoterra_depths:land/forest_grass",
@@ -313,8 +319,8 @@
           "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/oaks_sparse",
-          "esoterra_depths:land/bushes_oak_many",
+          "esoterra_depths:land/oaks_edge",
+          "esoterra_depths:land/bushes_edge",
           "esoterra_depths:land/tall_grass",
           "esoterra_depths:land/meadow_flowers_few",
           "esoterra_depths:land/leaf_litter"
@@ -331,8 +337,8 @@
           "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/birches_sparse",
-          "esoterra_depths:land/bushes_birch_many",
+          "esoterra_depths:land/birches_edge",
+          "esoterra_depths:land/bushes_birch_edge",
           "esoterra_depths:land/tall_grass",
           "esoterra_depths:land/birch_flowers",
           "esoterra_depths:land/leaf_litter"
@@ -347,7 +353,7 @@
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/dark_oaks_edge",
-          "esoterra_depths:land/bushes_dark_oak_many",
+          "esoterra_depths:land/bushes_dark_edge",
           "esoterra_depths:land/tall_grass",
           "esoterra_depths:land/ferns",
           "esoterra_depths:land/leaf_litter"
@@ -388,7 +394,7 @@
           "esoterra_depths:land/birches_rare",
           "esoterra_depths:land/wisteria_rare",
           "esoterra_depths:land/grass",
-          "esoterra_depths:land/flower_forest_flowers"
+          "esoterra_depths:land/terrace_flowers"
         ]
       }
     },
@@ -401,7 +407,7 @@
           "esoterra_depths:land/limestone_boulders"
         ],
         "vegetal_decoration": [
-          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/bushes_downs",
           "esoterra_depths:land/grass_few",
           "esoterra_depths:land/meadow_flowers_few"
         ]

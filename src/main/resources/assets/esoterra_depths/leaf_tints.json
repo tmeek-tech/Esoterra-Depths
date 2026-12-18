@@ -12,5 +12,33 @@
         "size": 40
       }
     }
+  },
+  "shades": {
+    "biomes": [
+      "esoterra_depths:birch_forest_edge",
+      "esoterra_depths:birch_glades",
+      "esoterra_depths:boulder_downs",
+      "esoterra_depths:calcite_terraces",
+      "esoterra_depths:dark_forest_edge",
+      "esoterra_depths:deepwood",
+      "esoterra_depths:fernwood_dells",
+      "esoterra_depths:forest_edge",
+      "esoterra_depths:karst_fields",
+      "esoterra_depths:oak_parkland",
+      "esoterra_depths:old_oakwood",
+      "esoterra_depths:pale_heath",
+      "esoterra_depths:rootheave_wood",
+      "esoterra_depths:silverwood",
+      "minecraft:birch_forest",
+      "minecraft:dark_forest",
+      "minecraft:flower_forest",
+      "minecraft:forest",
+      "minecraft:old_growth_birch_forest",
+      "minecraft:plains",
+      "minecraft:sunflower_plains"
+    ],
+    "size": 8,
+    "strength": 1.0,
+    "stand": 0.7
   }
 }

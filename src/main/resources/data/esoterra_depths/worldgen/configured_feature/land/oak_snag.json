@@ -21,7 +21,7 @@
         "Name": "minecraft:moss_carpet"
       }
     },
-    "moss": 0.4,
+    "moss": 0.3,
     "bracket": {
       "type": "minecraft:simple_state_provider",
       "state": {

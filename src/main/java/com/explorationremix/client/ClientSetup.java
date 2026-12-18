@@ -121,16 +121,25 @@ public final class ClientSetup {
         // Weathering's birch leaf piles, which take the leaves' colour where they lie
         event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.BIRCH)
                 : net.minecraft.world.level.FoliageColor.getBirchColor(), net.minecraft.world.level.block.Blocks.BIRCH_LEAVES);
+        // 0.40.0: oak and dark oak leaves in the biome's foliage colour as vanilla, shaded crown by crown in the temperate
+        // woods (LeafTints.FOLIAGE); their leaf piles follow them as the birch's do
+        event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.FOLIAGE)
+                : net.minecraft.world.level.FoliageColor.getDefaultColor(), net.minecraft.world.level.block.Blocks.OAK_LEAVES,
+                net.minecraft.world.level.block.Blocks.DARK_OAK_LEAVES);
         // the clover's leaves in the grass's green, its white heads as drawn
         event.register((state, level, pos, tint) -> tint != 0 ? -1 : level != null && pos != null
                 ? net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)
                 : net.minecraft.world.level.GrassColor.getDefaultColor(), ERBlocks.CLOVER.get());
     }
 
-    /** 0.39.9: the colour resolver for birch leaves by place (LeafTints), blended across biomes as grass is. */
+    /**
+     * 0.39.9: the colour resolver for birch leaves by place (LeafTints), blended across biomes as grass is; 0.40.0 the
+     * oak and dark oak leaves' (their shades crown by crown).
+     */
     @SubscribeEvent
     public static void colourResolvers(net.minecraftforge.client.event.RegisterColorHandlersEvent.ColorResolvers event) {
         event.register(LeafTints.BIRCH);
+        event.register(LeafTints.FOLIAGE);
     }
 
     /** 0.39.9: the leaf tints' colours (assets/esoterra_depths/leaf_tints.json), read with the other resources. */

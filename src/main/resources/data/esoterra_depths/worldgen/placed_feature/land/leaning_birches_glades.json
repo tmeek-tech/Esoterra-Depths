@@ -1,12 +1,19 @@
 {
-  "feature": "esoterra_depths:land/bush_dark_oak",
+  "feature": "esoterra_depths:tree/leaning_birch",
   "placement": [
     {
       "type": "minecraft:count",
-      "count": 3
+      "count": 2
     },
     {
       "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 44,
+      "low": -0.002,
+      "high": 0.071
     },
     {
       "type": "minecraft:surface_water_depth_filter",

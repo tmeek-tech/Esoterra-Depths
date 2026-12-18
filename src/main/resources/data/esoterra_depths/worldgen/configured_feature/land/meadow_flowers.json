@@ -1,65 +1,220 @@
 {
-  "type": "minecraft:flower",
+  "type": "minecraft:random_selector",
   "config": {
-    "tries": 64,
-    "xz_spread": 6,
-    "y_spread": 2,
-    "feature": {
+    "features": [
+      {
+        "chance": 0.2727,
+        "feature": {
+          "feature": {
+            "type": "minecraft:flower",
+            "config": {
+              "tries": 40,
+              "xz_spread": 4,
+              "y_spread": 2,
+              "feature": {
+                "feature": {
+                  "type": "minecraft:simple_block",
+                  "config": {
+                    "to_place": {
+                      "type": "minecraft:simple_state_provider",
+                      "state": {
+                        "Name": "minecraft:cornflower"
+                      }
+                    }
+                  }
+                },
+                "placement": [
+                  {
+                    "type": "minecraft:block_predicate_filter",
+                    "predicate": {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.375,
+        "feature": {
+          "feature": {
+            "type": "minecraft:flower",
+            "config": {
+              "tries": 40,
+              "xz_spread": 4,
+              "y_spread": 2,
+              "feature": {
+                "feature": {
+                  "type": "minecraft:simple_block",
+                  "config": {
+                    "to_place": {
+                      "type": "minecraft:simple_state_provider",
+                      "state": {
+                        "Name": "minecraft:oxeye_daisy"
+                      }
+                    }
+                  }
+                },
+                "placement": [
+                  {
+                    "type": "minecraft:block_predicate_filter",
+                    "predicate": {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.4,
+        "feature": {
+          "feature": {
+            "type": "minecraft:flower",
+            "config": {
+              "tries": 40,
+              "xz_spread": 4,
+              "y_spread": 2,
+              "feature": {
+                "feature": {
+                  "type": "minecraft:simple_block",
+                  "config": {
+                    "to_place": {
+                      "type": "minecraft:simple_state_provider",
+                      "state": {
+                        "Name": "minecraft:azure_bluet"
+                      }
+                    }
+                  }
+                },
+                "placement": [
+                  {
+                    "type": "minecraft:block_predicate_filter",
+                    "predicate": {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.3333,
+        "feature": {
+          "feature": {
+            "type": "minecraft:flower",
+            "config": {
+              "tries": 40,
+              "xz_spread": 4,
+              "y_spread": 2,
+              "feature": {
+                "feature": {
+                  "type": "minecraft:simple_block",
+                  "config": {
+                    "to_place": {
+                      "type": "minecraft:simple_state_provider",
+                      "state": {
+                        "Name": "minecraft:allium"
+                      }
+                    }
+                  }
+                },
+                "placement": [
+                  {
+                    "type": "minecraft:block_predicate_filter",
+                    "predicate": {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.5,
+        "feature": {
+          "feature": {
+            "type": "minecraft:flower",
+            "config": {
+              "tries": 40,
+              "xz_spread": 4,
+              "y_spread": 2,
+              "feature": {
+                "feature": {
+                  "type": "minecraft:simple_block",
+                  "config": {
+                    "to_place": {
+                      "type": "minecraft:simple_state_provider",
+                      "state": {
+                        "Name": "minecraft:dandelion"
+                      }
+                    }
+                  }
+                },
+                "placement": [
+                  {
+                    "type": "minecraft:block_predicate_filter",
+                    "predicate": {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "placement": []
+        }
+      }
+    ],
+    "default": {
       "feature": {
-        "type": "minecraft:simple_block",
+        "type": "minecraft:flower",
         "config": {
-          "to_place": {
-            "type": "minecraft:weighted_state_provider",
-            "entries": [
+          "tries": 40,
+          "xz_spread": 4,
+          "y_spread": 2,
+          "feature": {
+            "feature": {
+              "type": "minecraft:simple_block",
+              "config": {
+                "to_place": {
+                  "type": "minecraft:simple_state_provider",
+                  "state": {
+                    "Name": "minecraft:poppy"
+                  }
+                }
+              }
+            },
+            "placement": [
               {
-                "data": {
-                  "Name": "minecraft:cornflower"
-                },
-                "weight": 3
-              },
-              {
-                "data": {
-                  "Name": "minecraft:oxeye_daisy"
-                },
-                "weight": 3
-              },
-              {
-                "data": {
-                  "Name": "minecraft:azure_bluet"
-                },
-                "weight": 2
-              },
-              {
-                "data": {
-                  "Name": "minecraft:allium"
-                },
-                "weight": 1
-              },
-              {
-                "data": {
-                  "Name": "minecraft:dandelion"
-                },
-                "weight": 1
-              },
-              {
-                "data": {
-                  "Name": "minecraft:poppy"
-                },
-                "weight": 1
+                "type": "minecraft:block_predicate_filter",
+                "predicate": {
+                  "type": "minecraft:matching_blocks",
+                  "blocks": "minecraft:air"
+                }
               }
             ]
           }
         }
       },
-      "placement": [
-        {
-          "type": "minecraft:block_predicate_filter",
-          "predicate": {
-            "type": "minecraft:matching_blocks",
-            "blocks": "minecraft:air"
-          }
-        }
-      ]
+      "placement": []
     }
   }
 }

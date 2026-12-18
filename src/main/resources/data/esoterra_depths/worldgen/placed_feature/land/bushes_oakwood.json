@@ -1,12 +1,27 @@
 {
-  "feature": "esoterra_depths:tree/birch",
+  "feature": "esoterra_depths:land/bush_oak",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 2
+      "type": "minecraft:count",
+      "count": 2
     },
     {
       "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": -0.293,
+      "high": -0.1605
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": -0.0925,
+      "high": -0.002,
+      "invert": true
     },
     {
       "type": "minecraft:surface_water_depth_filter",

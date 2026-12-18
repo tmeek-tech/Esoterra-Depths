@@ -14,7 +14,7 @@
         "max_inclusive": 9
       }
     },
-    "moss": 0.6,
+    "moss": 0.35,
     "moss_block": {
       "type": "minecraft:simple_state_provider",
       "state": {

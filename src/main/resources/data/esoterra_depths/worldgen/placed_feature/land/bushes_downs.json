@@ -1,5 +1,5 @@
 {
-  "feature": "esoterra_depths:land/bush_dark_oak",
+  "feature": "esoterra_depths:land/bush_oak",
   "placement": [
     {
       "type": "minecraft:count",
@@ -7,6 +7,13 @@
     },
     {
       "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": 0.1605,
+      "high": 0.298
     },
     {
       "type": "minecraft:surface_water_depth_filter",
