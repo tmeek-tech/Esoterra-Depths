@@ -1,0 +1,35 @@
+{
+  "feature": "esoterra_depths:land/birch_flowers",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 4
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 44,
+      "low": -0.002,
+      "high": 0.058,
+      "invert": true
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 10,
+      "size": 32,
+      "low": -0.0315,
+      "high": 0.0905,
+      "floor": 0.05
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "MOTION_BLOCKING_NO_LEAVES"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

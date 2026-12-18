@@ -503,6 +503,26 @@ Plains, sunflower plains, forests, flower forests, birch forests (old growth too
 * **`/depths land find [radius] [step]`** (default 4000 and 16): each sub-biome's columns round you, its nearest column
   and the middles of the 128-block cells it fills most (teleport targets well inside a patch). In `remix_land/`.
 
+### The temperate lands' looks pass (0.40.0)
+
+Taran, after Phase 2: "It doesn't look as good as WWOO. I think it's because the flowers and trees are distributed
+uniformly and I'm used to seeing it with terrain slabs. Moss and azalea bushes look bad in a few places."
+
+* **Groves, glades and drifts:** a placement `esoterra_depths:grove` (`salt` 8 to 31, `size` in blocks, `low`, `high`,
+  optional `invert` and `floor`) keeps each try with a chance read off a world-seeded noise field: none below `low`,
+  all above `high`, smooth between (`floor` the least it ever keeps). Every temperate tree, bush, flower, grass, boulder
+  and moss placement reads one of five fields: the woods (56 blocks; the glades' 44), which kind of tree (96), the
+  flower meadows (32) and the lush ground (24). Trees stand in groves with glades between them, plains oaks in copses,
+  great oaks in loose groups, birches in patches among the oaks and firs in a few stands, bushes on the groves' fringes,
+  flowers in drifts of one kind each (a few strays between), tall grass in swathes, boulders in clusters.
+* **Bushes:** three kinds mixed (small round, wider mounds and crooked scrub trees) instead of one mound.
+* **Pale Heath:** heather (low pink petal mats) instead of azalea shrubs. **Moss:** moss beds (moss carpet with ferns
+  and grass, ragged edges) only in Fernwood Dells; no moss blocks on the other woods' floors, and less on fallen logs,
+  snags, stumps and boulders (none on granite).
+* **Leaf shades:** oak, dark oak and birch leaves in the temperate lands are drawn in a mix of greens, crown by crown
+  (`leaf_tints.json` `shades`: the lands, cells of 8 blocks, brightness up to 16% either way, the lighter a touch
+  yellower). Client setting `lands.leafShades` (on).
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

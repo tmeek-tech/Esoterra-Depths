@@ -20,6 +20,13 @@ This module writes, for the seven vanilla biomes of the temperate family (esoter
     Weathering's leaf piles), fallen logs, snags and stumps, boulders, root knolls, karst pavement, calcite terraces,
     bare rock on steep slopes with scree under it, and the rock lands' stone near the surface (WWOO's, as Esoterra's);
   - the birch leaves' colours by place (assets/esoterra_depths/leaf_tints.json, client.LeafTints).
+
+0.40.0, after Taran's "It doesn't look as good as WWOO. I think it's because the flowers and trees are distributed
+uniformly": every tree, bush, flower, grass, boulder and moss placement reads a noise field through the placement
+esoterra_depths:grove (world.surface.land.GroveFilter; the fields and their shares below), so the woods stand in groves
+with glades, plains oaks in copses, bushes on the groves' fringes and flowers in drifts of one kind each; bushes come in
+three kinds; heather mats replace the Pale Heath's azalea; moss only in Fernwood Dells' beds; and the woods' leaves are
+drawn in a mix of greens, crown by crown (leaf_tints.json "shades").
 """
 import os
 
@@ -82,6 +89,47 @@ def near_water(radius, above=6): return {"type": f"{MOD}:near_water", "radius": 
 
 
 def cave_field(field, lo, hi): return {"type": f"{MOD}:cave_field", "field": field, "min": lo, "max": hi}
+
+
+# Groves (0.40.0; Taran on 0.39.9: "It doesn't look as good as WWOO. I think it's because the flowers and trees are
+# distributed uniformly"): trees, bushes, flowers and grass read the lands' noise fields (esoterra_depths:grove,
+# world.surface.land.GroveFilter), so they gather into groves and drifts with glades and plain grass between: tall trees
+# in a grove's heart, the common ones through it, bushes on its fringe, flowers out in the glades. WWOO does the like
+# with vanilla's noise_based_count, a chunk at a time. A threshold is given as the share of the land under it; QUANTILES
+# turns it into the field's value (the fields' two-octave Perlin noise, measured over 4,000 blocks square).
+QUANTILES = [(0.0, -0.75), (0.05, -0.371), (0.10, -0.293), (0.20, -0.197), (0.30, -0.124), (0.40, -0.061), (0.50, -0.002),
+             (0.60, 0.058), (0.70, 0.123), (0.80, 0.198), (0.90, 0.298), (0.95, 0.377), (1.0, 0.75)]
+
+
+def share(s):
+    """The field's value with share s of the land under it."""
+    for (s0, v0), (s1, v1) in zip(QUANTILES, QUANTILES[1:]):
+        if s <= s1:
+            return round(v0 + (v1 - v0) * (s - s0) / (s1 - s0), 4)
+    return QUANTILES[-1][1]
+
+
+# the fields: (salt, blocks across a blob). WOOD and GLADES are one field read at two sizes (the glades' groves smaller).
+WOOD, GLADES, KIND, MEADOW, LUSH = (8, 56), (8, 44), (9, 96), (10, 32), (11, 24)
+
+
+def grove(lo, hi, field=WOOD, invert=False, floor=0.0):
+    """Kept from none where the field's share reads lo to all at hi (invert: the other way round), never under floor."""
+    g = {"type": f"{MOD}:grove", "salt": field[0], "size": field[1], "low": share(lo), "high": share(hi)}
+    if invert: g["invert"] = True
+    if floor: g["floor"] = floor
+    return g
+
+
+def dense(lo, hi, field=WOOD, floor=0.0): return [grove(lo, hi, field, floor=floor)]
+
+
+def sparse(lo, hi, field=WOOD, floor=0.0): return [grove(lo, hi, field, True, floor)]
+
+
+def fringe(a, b, c, d, field=WOOD):
+    """A band of the field: rising from a to b, falling from c to d (a grove's fringe, between its heart and the glade)."""
+    return [grove(a, b, field), grove(c, d, field, True)]
 
 
 AIR = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"}}
@@ -205,15 +253,45 @@ TREES = {
 }
 
 
-def bush(wood, leaves=None):
-    """A bush as vanilla's jungle bush: one log under a mound of leaves."""
+def bush(wood, leaves=None, radius=2):
+    """A bush as vanilla's jungle bush: one log under a mound of leaves, 5 blocks across at radius 2, 3 at radius 1."""
     return {"type": "minecraft:tree", "config": {
         "decorators": [], "dirt_provider": simple("minecraft:dirt"), "force_dirt": False, "ignore_vines": False,
-        "foliage_placer": {"type": "minecraft:bush_foliage_placer", "height": 2, "offset": 1, "radius": 2},
+        "foliage_placer": {"type": "minecraft:bush_foliage_placer", "height": 2, "offset": 1, "radius": radius},
         "foliage_provider": simple(leaves or f"minecraft:{wood}_leaves"),
         "minimum_size": {"type": "minecraft:two_layers_feature_size", "limit": 0, "lower_size": 0, "upper_size": 0},
         "trunk_placer": {"type": "minecraft:straight_trunk_placer", "base_height": 1, "height_rand_a": 0, "height_rand_b": 0},
         "trunk_provider": simple(f"minecraft:{wood}_log", axis="y")}}
+
+
+def one_of(entries):
+    """One of several features at each try, by weight: [(feature, weight)], a feature an inline configured feature or an
+    id (vanilla's random_selector, its chances made from the weights; the last is its default)."""
+    inline = lambda f: {"feature": f, "placement": []}
+    feats, left = [], sum(w for _, w in entries)
+    for f, w in entries[:-1]:
+        feats.append({"chance": round(w / left, 4), "feature": inline(f)})
+        left -= w
+    return {"type": "minecraft:random_selector", "config": {"features": feats, "default": inline(entries[-1][0])}}
+
+
+# scrub: a small, crooked tree among the bushes (0.40.0: the bushes were all one round mound, in rows of polka dots)
+SCRUB = {"oak": tree("oak", (3, 4), crown("round", ints(1, 2), ints(2, 3), 0.3, 1), lean=(0.05, 0.3), bend=0.4,
+                     branches=branches(ints(1, 2), 0.5, ints(1, 2), 0.4, 0.1)),
+         "birch": tree("birch", (3, 5), crown("round", 1, ints(2, 3), 0.3, 1), lean=(0.0, 0.2), bend=0.2),
+         "dark_oak": tree("dark_oak", (3, 4), crown("round", 2, 2, 0.25, 1), lean=(0.05, 0.25), bend=0.3,
+                          branches=branches(ints(1, 3), 0.5, ints(1, 2), 0.3, 0.1))}
+
+
+def bushes(wood):
+    """Bushes of three sizes: mostly small mounds, some broad ones, now and then a scrub tree."""
+    return one_of([(bush(wood, radius=1), 5), (bush(wood, radius=2), 3), (SCRUB[wood], 2)])
+
+
+def clumps(*pairs, tries=36, xz=4):
+    """Flowers in clumps of one kind each, the kind picked for each clump by weight (0.40.0: in 0.39.9 every patch
+    mixed every kind, a confetti of colours spread evenly over the land)."""
+    return one_of([(flowers(simple(b), tries, xz), w) for b, w in pairs])
 
 
 def pick(default, *chances):
@@ -234,10 +312,14 @@ L = lambda k: f"{MOD}:land/{k}"
 PILES = {f"minecraft:{w}_leaves": f"immersive_weathering:{w}_leaf_pile" for w in ("oak", "birch", "dark_oak", "spruce", "acacia")}
 MOSS = simple("minecraft:moss_carpet")
 CLOVER = weighted(*(((f"{MOD}:clover", {"facing": f, "flower_amount": n}), 1) for f in ("north", "east", "south", "west") for n in (1, 2, 3, 4)))
+# heather on the Pale Heath: vanilla's pink petals lying low in drifts (0.40.0, in place of 0.39.9's azalea shrubs,
+# which stood about the heath as small lime cubes)
+HEATHER = weighted(*((("minecraft:pink_petals", {"facing": f, "flower_amount": n}), 1) for f in ("north", "east", "south", "west")
+                     for n in (1, 2, 3, 4)))
 CONFIGURED = {
-    "bush_oak": bush("oak"),
-    "bush_birch": bush("birch"),
-    "bush_dark_oak": bush("dark_oak"),
+    "bush_oak": bushes("oak"),
+    "bush_birch": bushes("birch"),
+    "bush_dark_oak": bushes("dark_oak"),
     # wisteria, purple on most trees and white on about one in four (Taran's card)
     "wisteria": pick(T("wisteria"), (T("white_wisteria"), 0.25)),
     "old_oak_wisteria": pick(T("old_oak_wisteria"), (T("old_oak_white_wisteria"), 0.25)),
@@ -247,51 +329,59 @@ CONFIGURED = {
     "tall_grass": patch(weighted(("minecraft:tall_grass", 3), ("minecraft:large_fern", 1), ("minecraft:grass", 2)), tries=48),
     "forest_grass": patch(weighted(("minecraft:grass", 6), ("minecraft:fern", 2), ("minecraft:tall_grass", 1)), tries=40),
     "ferns": patch(weighted(("minecraft:fern", 4), ("minecraft:large_fern", 2), ("minecraft:grass", 1)), tries=48, xz=6),
-    # flowers: mostly cool colours, the warm ones (dandelions, poppies) bright spots among them (Taran's warm colours card)
-    "meadow_flowers": flowers(weighted(("minecraft:cornflower", 3), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 2),
-                                       ("minecraft:allium", 1), ("minecraft:dandelion", 1), ("minecraft:poppy", 1))),
-    "forest_flowers": flowers(weighted(("minecraft:lily_of_the_valley", 3), ("minecraft:allium", 1), ("minecraft:oxeye_daisy", 1),
-                                       ("minecraft:azure_bluet", 1)), tries=32),
-    "birch_flowers": flowers(weighted(("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 2), ("minecraft:lily_of_the_valley", 2),
-                                      ("minecraft:cornflower", 2), ("minecraft:dandelion", 1), ("minecraft:poppy", 1))),
-    "white_flowers": flowers(weighted(("minecraft:lily_of_the_valley", 3), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 2)), tries=40),
-    "flower_forest_flowers": flowers(weighted(("minecraft:allium", 3), ("minecraft:cornflower", 3), ("minecraft:lily_of_the_valley", 2),
-                                              ("minecraft:white_tulip", 2), ("minecraft:pink_tulip", 2), ("minecraft:oxeye_daisy", 2),
-                                              ("minecraft:azure_bluet", 2), ("minecraft:poppy", 1), ("minecraft:dandelion", 1)), tries=96, xz=7),
+    # flowers: mostly cool colours, the warm ones (dandelions, poppies) bright spots among them (Taran's warm colours card);
+    # since 0.40.0 in clumps of one kind, the clumps in drifts (MEADOW), and a few strays between them
+    "meadow_flowers": clumps(("minecraft:cornflower", 3), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 2),
+                             ("minecraft:allium", 1), ("minecraft:dandelion", 1), ("minecraft:poppy", 1), tries=40),
+    "stray_flowers": flowers(weighted(("minecraft:cornflower", 3), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 2),
+                                      ("minecraft:dandelion", 1), ("minecraft:poppy", 1)), tries=6, xz=7),
+    "forest_flowers": clumps(("minecraft:lily_of_the_valley", 3), ("minecraft:allium", 1), ("minecraft:oxeye_daisy", 1),
+                             ("minecraft:azure_bluet", 1), tries=28, xz=3),
+    "birch_flowers": clumps(("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 2), ("minecraft:lily_of_the_valley", 2),
+                            ("minecraft:cornflower", 2), ("minecraft:dandelion", 1), ("minecraft:poppy", 1)),
+    "white_flowers": clumps(("minecraft:lily_of_the_valley", 3), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 2), tries=32),
+    "flower_forest_flowers": clumps(("minecraft:allium", 3), ("minecraft:cornflower", 3), ("minecraft:lily_of_the_valley", 2),
+                                    ("minecraft:white_tulip", 2), ("minecraft:pink_tulip", 2), ("minecraft:oxeye_daisy", 2),
+                                    ("minecraft:azure_bluet", 2), ("minecraft:poppy", 1), ("minecraft:dandelion", 1), tries=56, xz=5),
     "tall_flowers": patch(weighted(("minecraft:lilac", 3), ("minecraft:peony", 2), ("minecraft:rose_bush", 1)), tries=16, xz=6),
     "sunflowers": patch(simple("minecraft:sunflower"), tries=12, xz=6),
     "clover": patch(CLOVER, tries=40, xz=5, y=2, survive=f"{MOD}:clover"),
-    "heath_shrubs": patch(weighted(("minecraft:azalea", 3), ("minecraft:flowering_azalea", 1)), tries=24, xz=6, survive="minecraft:azalea"),
+    "heather": patch(HEATHER, tries=48, xz=4, y=2, survive="minecraft:pink_petals"),
     # small rings of glowcaps here and there (Taran's night glow card: a few places), not a carpet
     "glowcaps": patch(simple(f"{MOD}:pale_glowcap"), tries=16, xz=3, y=2, survive=f"{MOD}:pale_glowcap"),
-    "moss": {"type": "minecraft:disk", "config": {"state_provider": {"fallback": simple("minecraft:moss_block"), "rules": []},
-                                                  "target": {"type": "minecraft:matching_blocks", "blocks": ["minecraft:grass_block", "minecraft:dirt", "minecraft:podzol"]},
-                                                  "radius": ints(2, 4), "half_height": 1}},
+    # moss beds by the Fernwood Dells' water (0.40.0: in 0.39.9 round discs of moss lay over every wood's floor, bright
+    # squares on the dark ground): ragged, with ferns and moss carpet on them
+    "moss_bed": {"type": "minecraft:vegetation_patch", "config": {
+        "replaceable": "#minecraft:moss_replaceable", "ground_state": simple("minecraft:moss_block"),
+        "vegetation_feature": {"feature": {"type": "minecraft:simple_block", "config": {"to_place": weighted(
+            ("minecraft:moss_carpet", 2), ("minecraft:fern", 3), ("minecraft:grass", 2))}}, "placement": []},
+        "surface": "floor", "depth": 1, "extra_bottom_block_chance": 0.0, "vertical_range": 3, "vegetation_chance": 0.45,
+        "xz_radius": ints(2, 3), "extra_edge_column_chance": 0.5}},
     # wood floors: leaf litter under the trees (Immersive Weathering's piles, which take the colour of the leaves above),
     # fallen logs, snags and stumps
     "leaf_litter": {"type": f"{MOD}:leaf_litter", "config": {"piles": PILES, "tries": 14, "reach": 20, "layers": ints(0, 1)}},
     "deep_leaf_litter": {"type": f"{MOD}:leaf_litter", "config": {"piles": PILES, "tries": 44, "reach": 24, "layers": ints(1, 4)}},
-    "fallen_oak": {"type": f"{MOD}:fallen_log", "config": {"log": simple("minecraft:oak_log"), "length": ints(4, 9), "moss": 0.6, "moss_block": MOSS,
+    "fallen_oak": {"type": f"{MOD}:fallen_log", "config": {"log": simple("minecraft:oak_log"), "length": ints(4, 9), "moss": 0.35, "moss_block": MOSS,
                                                            "top": weighted(("minecraft:brown_mushroom", 2), ("minecraft:red_mushroom", 1), ("minecraft:fern", 2)),
                                                            "top_chance": 0.12}},
-    "fallen_birch": {"type": f"{MOD}:fallen_log", "config": {"log": simple("minecraft:birch_log"), "length": ints(3, 7), "moss": 0.35, "moss_block": MOSS}},
-    "fallen_dark_oak": {"type": f"{MOD}:fallen_log", "config": {"log": simple("minecraft:dark_oak_log"), "length": ints(4, 8), "moss": 0.7, "moss_block": MOSS,
+    "fallen_birch": {"type": f"{MOD}:fallen_log", "config": {"log": simple("minecraft:birch_log"), "length": ints(3, 7), "moss": 0.2, "moss_block": MOSS}},
+    "fallen_dark_oak": {"type": f"{MOD}:fallen_log", "config": {"log": simple("minecraft:dark_oak_log"), "length": ints(4, 8), "moss": 0.4, "moss_block": MOSS,
                                                                 "top": weighted(("minecraft:brown_mushroom", 2), ("minecraft:red_mushroom", 1)), "top_chance": 0.2}},
     "oak_snag": {"type": f"{MOD}:dead_wood", "config": {"kind": "snag", "log": simple("minecraft:oak_log"), "height": ints(4, 8), "moss_block": MOSS,
-                                                        "moss": 0.4, "bracket": simple(f"{MOD}:bracket_fungus"), "bracket_chance": 0.5}},
+                                                        "moss": 0.3, "bracket": simple(f"{MOD}:bracket_fungus"), "bracket_chance": 0.5}},
     "oak_stump": {"type": f"{MOD}:dead_wood", "config": {"kind": "stump", "log": simple("minecraft:oak_log"), "height": ints(1, 2), "moss_block": MOSS,
-                                                         "moss": 0.8}},
+                                                         "moss": 0.5}},
     "dark_oak_snag": {"type": f"{MOD}:dead_wood", "config": {"kind": "snag", "log": simple("minecraft:dark_oak_log"), "height": ints(5, 9),
-                                                             "moss_block": MOSS, "moss": 0.5, "bracket": simple(f"{MOD}:bracket_fungus"),
+                                                             "moss_block": MOSS, "moss": 0.35, "bracket": simple(f"{MOD}:bracket_fungus"),
                                                              "bracket_chance": 0.6}},
     # stone
     "granite_boulder": {"type": f"{MOD}:boulder", "config": {"block": weighted(("minecraft:granite", 6), ("minecraft:andesite", 1)),
-                                                             "radius": ints(2, 4), "flatten": floats(0.55, 0.95), "sink": 0.35, "moss": 0.25,
+                                                             "radius": ints(2, 4), "flatten": floats(0.55, 0.95), "sink": 0.35, "moss": 0.0,
                                                              "moss_block": MOSS}},
     "small_granite_boulder": {"type": f"{MOD}:boulder", "config": {"block": simple("minecraft:granite"), "radius": ints(1, 2),
-                                                                   "flatten": floats(0.6, 1.0), "sink": 0.4, "moss": 0.2, "moss_block": MOSS}},
+                                                                   "flatten": floats(0.6, 1.0), "sink": 0.4, "moss": 0.0, "moss_block": MOSS}},
     "stone_boulder": {"type": f"{MOD}:boulder", "config": {"block": weighted(("minecraft:stone", 4), ("minecraft:andesite", 1)),
-                                                           "radius": ints(1, 2), "flatten": floats(0.6, 1.0), "sink": 0.4, "moss": 0.4,
+                                                           "radius": ints(1, 2), "flatten": floats(0.6, 1.0), "sink": 0.4, "moss": 0.25,
                                                            "moss_block": MOSS}},
     "pale_stone": {"type": f"{MOD}:boulder", "config": {"block": weighted(("minecraft:diorite", 4), ("minecraft:calcite", 1)), "radius": ints(1, 3),
                                                         "flatten": floats(0.4, 0.8), "sink": 0.6, "moss": 0.0, "moss_block": MOSS}},
@@ -331,10 +421,11 @@ SURFACE = [IN_SQUARE, NO_WATER, heightmap("OCEAN_FLOOR"), BIOME]
 FLOOR = [IN_SQUARE, heightmap("WORLD_SURFACE_WG"), BIOME]
 
 
-def trees(n, *more):
-    """n tries a chunk (or 1 in n chunks, given as a string 'r<n>'), then the bands and filters."""
+def trees(n, groves=(), *more):
+    """n tries a chunk (or 1 in n chunks, given as a string 'r<n>'), the groves they gather into, then the bands and
+    filters. The tries are a grove's own: the land as a whole holds fewer, as much as its groves cover."""
     head = [rarity(int(n[1:]))] if isinstance(n, str) else [count(n)]
-    return head + SURFACE + list(more)
+    return head + [IN_SQUARE, *groves, NO_WATER, heightmap("OCEAN_FLOOR"), BIOME] + list(more)
 
 
 PLACED = {}
@@ -345,6 +436,7 @@ def place(name, step, feature, placement):
     PLACED[name] = (step, feature, placement)
 
 
+G, S, F = dense, sparse, fringe
 # raw generation: the rock lands' stone near the ground (WWOO's numbers; granite at half of them, card: granite in patches)
 for _rock, _n in (("granite", 25), ("diorite", 50)):
     place(f"{_rock}_near_surface", "raw_generation", L(f"{_rock}_near_surface"),
@@ -358,72 +450,136 @@ place("calcite_terraces", "local_modifications", L("calcite_terraces"), [count(2
 # 0.15), so the ravine mouths fall between them
 place("root_knolls", "local_modifications", L("root_knoll"), [count(2), IN_SQUARE, heightmap("WORLD_SURFACE_WG"), BIOME,
                                                                cave_field("mouths", -0.12, 0.13)])
-place("granite_boulders", "local_modifications", L("granite_boulder"), [rarity(2), *FLOOR])
-place("small_granite_boulders", "local_modifications", L("small_granite_boulder"), [count(1), *FLOOR])
+# boulders in fields of them (KIND), the downs open between (0.40.0)
+place("granite_boulders", "local_modifications", L("granite_boulder"), [count(1), IN_SQUARE, *G(0.55, 0.75, KIND), heightmap("WORLD_SURFACE_WG"), BIOME])
+place("small_granite_boulders", "local_modifications", L("small_granite_boulder"),
+      [count(2), IN_SQUARE, *G(0.45, 0.7, KIND, floor=0.1), heightmap("WORLD_SURFACE_WG"), BIOME])
 place("rare_granite_boulders", "local_modifications", L("granite_boulder"), [rarity(24), *FLOOR])
 place("stone_boulders", "local_modifications", L("stone_boulder"), [rarity(6), *FLOOR])
-# (one a chunk: at two the heath looked strewn with snow)
-place("pale_stone", "local_modifications", L("pale_stone"), [count(1), *FLOOR])
+# (about one a chunk: at two the heath looked strewn with snow)
+place("pale_stone", "local_modifications", L("pale_stone"), [count(2), IN_SQUARE, *G(0.5, 0.75, KIND, floor=0.1), heightmap("WORLD_SURFACE_WG"), BIOME])
 place("limestone_boulders", "local_modifications", L("limestone_boulder"), [rarity(2), *FLOOR])
-place("moss", "local_modifications", L("moss"), [rarity(2), IN_SQUARE, heightmap("OCEAN_FLOOR"), BIOME])
-place("much_moss", "local_modifications", L("moss"), [count(2), IN_SQUARE, heightmap("OCEAN_FLOOR"), BIOME])
+# moss beds only in the Fernwood Dells, in their damp hollows (LUSH)
+place("moss_beds", "local_modifications", L("moss_bed"), [count(2), IN_SQUARE, *G(0.55, 0.8, LUSH), heightmap("WORLD_SURFACE_WG"), BIOME])
 # vegetation: the knolls' and big trees first, the small growth after, the litter last (under the trees grown)
 TREE_PLACINGS = {
-    # name: (feature, tries a chunk or "r<n>" for one in n chunks, bands)
-    "great_oaks_parkland": (T("great_oak"), "r3", LOW),
-    "old_oaks": (T("old_oak"), 2, LOW),
-    "old_oaks_wisteria": (L("old_oak_wisteria"), "r3", LOW),
-    "old_oaks_rare": (T("old_oak"), "r4", LOW),
-    "tall_dark_oaks": (T("tall_dark_oak"), 5, LOW),
-    "dark_oaks_old": (T("old_dark_oak"), 2, UPLAND),
-    "dark_oaks": (T("dark_oak"), 6, UPLAND),
-    "dark_oaks_few": (T("dark_oak"), 2, UPLAND),
-    "dark_oaks_edge": (T("dark_oak"), 1, UPLAND),
-    "tall_birches": (T("tall_birch"), 4, LOW),
-    "tall_birches_silverwood": (T("tall_birch"), 6, LOW),
-    "leaning_birches": (T("leaning_birch"), 2, UPLAND),
-    "leaning_birches_few": (T("leaning_birch"), 1, LOW),
-    "tall_oaks": (T("tall_oak"), 2, LOW),
-    "tall_oaks_dells": (T("tall_oak"), 3, LOW),
-    "oaks_forest": (T("oak"), 5, UPLAND),
-    "oaks_few": (T("oak"), 2, UPLAND),
-    "oaks_sparse": (T("oak"), "r2", UPLAND),
-    "oaks_rare": (T("oak"), "r8", UPLAND),
-    "birches_forest": (T("birch"), 5, UPLAND),
-    "birches_few": (T("birch"), 1, UPLAND),
-    "birches_glades": (T("birch"), 2, UPLAND),
-    "birches_sparse": (T("birch"), "r2", UPLAND),
-    "birches_rare": (T("birch"), "r6", UPLAND),
-    "wisteria_forest": (L("wisteria"), 2, LOW),
-    "wisteria_rare": (L("wisteria"), "r3", LOW),
-    "small_firs_foothills": (T("small_fir"), 1, ["foothills"]),
-    "small_firs_montane": (T("small_fir"), 4, ["montane"]),
-    "firs_montane": (T("fir"), 2, ["montane"]),
+    # name: (feature, tries a chunk or "r<n>" for one in n chunks, bands, groves)
+    # ---- plains: copses of a few oaks far apart; the oak parkland's great oaks in loose groups, younger oaks among them
+    "copse_oaks": (T("oak"), 2, UPLAND, G(0.9, 0.95)),
+    "great_oaks_parkland": (T("great_oak"), 1, LOW, G(0.62, 0.75)),
+    "oaks_parkland": (T("oak"), 1, UPLAND, G(0.55, 0.7, floor=0.02)),
+    # ---- old oaks: the Old Oakwood's, the flower forests' hung with wisteria, the knolls' (on the knolls themselves)
+    "old_oaks": (T("old_oak"), 3, LOW, G(0.3, 0.55, floor=0.02)),
+    "old_oaks_wisteria": (L("old_oak_wisteria"), 2, LOW, G(0.75, 0.88)),
+    "old_oaks_rare": (T("old_oak"), "r4", LOW, ()),
+    # ---- dark woods: a closed roof with a few small clearings, the oldest trees in the thickest of it
+    "tall_dark_oaks": (T("tall_dark_oak"), 7, LOW, G(0.1, 0.3, floor=0.08)),
+    "dark_oaks_old": (T("old_dark_oak"), 2, UPLAND, G(0.45, 0.75)),
+    "dark_oaks": (T("dark_oak"), 8, UPLAND, G(0.08, 0.25, floor=0.05)),
+    "dark_oaks_few": (T("dark_oak"), 3, UPLAND, G(0.15, 0.4)),
+    "dark_oaks_edge": (T("dark_oak"), 2, UPLAND, G(0.45, 0.65, floor=0.03)),
+    # ---- birches: stands with glades; the Birch Glades' in clumps out in the meadow; young ones in the old woods' gaps
+    "tall_birches": (T("tall_birch"), 6, LOW, G(0.1, 0.3, floor=0.02)),
+    "tall_birches_silverwood": (T("tall_birch"), 8, LOW, G(0.12, 0.3, floor=0.03)),
+    "leaning_birches": (T("leaning_birch"), 2, UPLAND, G(0.3, 0.5)),
+    "leaning_birches_glades": (T("leaning_birch"), 2, UPLAND, G(0.5, 0.62, GLADES)),
+    "leaning_birches_few": (T("leaning_birch"), 1, LOW, G(0.3, 0.5)),
+    "birches_forest": (T("birch"), 8, UPLAND, G(0.12, 0.35, floor=0.03)),
+    "birches_glades": (T("birch"), 6, UPLAND, G(0.55, 0.68, GLADES, floor=0.01)),
+    "birches_young": (T("birch"), 2, UPLAND, F(0.02, 0.1, 0.2, 0.35)),
+    "birches_edge": (T("birch"), 2, UPLAND, G(0.5, 0.7, floor=0.03)),
+    "birches_heath": (T("birch"), 1, UPLAND, G(0.85, 0.93)),
+    "birches_rare": (T("birch"), 1, UPLAND, G(0.75, 0.9)),
+    # in the oak woods, birches in patches of their own (KIND), the oaks thinner there
+    "birches_in_oaks": (T("birch"), 4, UPLAND, G(0.2, 0.45) + G(0.65, 0.8, KIND)),
+    "birches_in_dells": (T("birch"), 3, UPLAND, G(0.25, 0.5) + G(0.7, 0.85, KIND)),
+    "birches_in_flower_forest": (T("birch"), 2, UPLAND, G(0.35, 0.6) + G(0.6, 0.75, KIND)),
+    # ---- oaks: the forests' stands with glades, the tall ones in their hearts
+    "tall_oaks": (T("tall_oak"), 3, LOW, G(0.5, 0.75)),
+    "tall_oaks_dells": (T("tall_oak"), 4, LOW, G(0.25, 0.5, floor=0.03)),
+    "tall_oaks_oakwood": (T("tall_oak"), 2, LOW, G(0.45, 0.7)),
+    "oaks_forest": (T("oak"), 9, UPLAND, G(0.15, 0.4, floor=0.03) + S(0.7, 0.85, KIND, floor=0.35)),
+    "oaks_few": (T("oak"), 3, UPLAND, G(0.2, 0.45, floor=0.02)),
+    "oaks_flower_forest": (T("oak"), 3, UPLAND, G(0.35, 0.6, floor=0.02)),
+    "oaks_edge": (T("oak"), 2, UPLAND, G(0.5, 0.7, floor=0.03)),
+    "oaks_rare": (T("oak"), "r8", UPLAND, ()),
+    # ---- wisteria in clumps through the flower forests
+    "wisteria_forest": (L("wisteria"), 3, LOW, G(0.5, 0.7)),
+    "wisteria_rare": (L("wisteria"), 1, LOW, G(0.6, 0.8)),
+    # ---- the montane band's firs, in stands
+    "small_firs_foothills": (T("small_fir"), 1, ["foothills"], G(0.3, 0.6)),
+    "small_firs_montane": (T("small_fir"), 5, ["montane"], G(0.15, 0.4, floor=0.1)),
+    # 0.40.0: in the lowland oak and birch woods, a few stands of firs in the patches where KIND runs lowest (the birches
+    # take where it runs highest): spires over the round crowns, as WWOO's mixed woods have
+    "firs_in_woods": (T("small_fir"), 2, LOW, G(0.3, 0.55) + S(0.07, 0.15, KIND)),
+    "firs_montane": (T("fir"), 3, ["montane"], G(0.3, 0.55)),
 }
-for _name, (_f, _n, _bands) in TREE_PLACINGS.items():
-    place(_name, "vegetal_decoration", _f, trees(_n, bands(*_bands)))
+for _name, (_f, _n, _bands, _groves) in TREE_PLACINGS.items():
+    place(_name, "vegetal_decoration", _f, trees(_n, _groves, bands(*_bands)))
 # wisteria and weeping oaks along the temperate rivers and lakes (Taran's card: flower forests and riversides)
 place("wisteria_riverside", "vegetal_decoration", L("wisteria"), [rarity(3), *SURFACE, bands(*LOW), near_water(7)])
 place("weeping_oaks_riverside", "vegetal_decoration", T("weeping_oak"), [rarity(4), *SURFACE, bands(*LOW), near_water(6)])
-place("huge_mushrooms_brown", "vegetal_decoration", "minecraft:huge_brown_mushroom", [rarity(5), *SURFACE, bands(*UPLAND)])
-place("huge_mushrooms_red", "vegetal_decoration", "minecraft:huge_red_mushroom", [rarity(7), *SURFACE, bands(*UPLAND)])
-for _wood in ("oak", "birch", "dark_oak"):
-    place(f"bushes_{_wood}", "vegetal_decoration", L(f"bush_{_wood}"), trees(1, bands(*UPLAND)))
-    place(f"bushes_{_wood}_many", "vegetal_decoration", L(f"bush_{_wood}"), trees(3, bands(*UPLAND)))
-    place(f"bushes_{_wood}_rare", "vegetal_decoration", L(f"bush_{_wood}"), trees("r5", bands(*UPLAND)))
+# huge mushrooms in the dark woods' clearings
+place("huge_mushrooms_brown", "vegetal_decoration", "minecraft:huge_brown_mushroom", trees("r2", S(0.1, 0.3), bands(*UPLAND)))
+place("huge_mushrooms_red", "vegetal_decoration", "minecraft:huge_red_mushroom", trees("r3", S(0.1, 0.3), bands(*UPLAND)))
+# bushes on the groves' fringes, under their edges and a little out into the glades, not dotted over the open grass
+BUSH_PLACINGS = {
+    # name: (wood, tries a chunk, groves)
+    "bushes_forest": ("oak", 4, F(0.06, 0.2, 0.3, 0.45)),
+    "bushes_oakwood": ("oak", 2, F(0.1, 0.25, 0.35, 0.5)),
+    "bushes_flower_forest": ("oak", 3, F(0.25, 0.4, 0.5, 0.65)),
+    "bushes_parkland": ("oak", 4, F(0.45, 0.6, 0.8, 0.92)),
+    "bushes_copses": ("oak", 3, F(0.82, 0.9, 0.96, 0.995)),
+    "bushes_downs": ("oak", 1, G(0.75, 0.9)),
+    "bushes_edge": ("oak", 4, F(0.3, 0.45, 0.75, 0.9)),
+    "bushes_birch_forest": ("birch", 3, F(0.05, 0.15, 0.25, 0.4)),
+    "bushes_birch_old": ("birch", 2, F(0.02, 0.1, 0.2, 0.35)),
+    "bushes_birch_glades": ("birch", 3, F(0.42, 0.55, 0.65, 0.8, GLADES)),
+    "bushes_birch_edge": ("birch", 4, F(0.3, 0.45, 0.75, 0.9)),
+    "bushes_heath": ("birch", 2, F(0.7, 0.8, 0.93, 0.98)),
+    "bushes_dark_forest": ("dark_oak", 3, F(0.02, 0.1, 0.2, 0.32)),
+    "bushes_dark_edge": ("dark_oak", 4, F(0.3, 0.45, 0.7, 0.85)),
+}
+for _name, (_wood, _n, _groves) in BUSH_PLACINGS.items():
+    place(_name, "vegetal_decoration", L(f"bush_{_wood}"), trees(_n, _groves, bands(*UPLAND)))
+# fallen logs, snags and stumps where the trees stand thickest, fewer out in the glades
 for _what, _f, _n in (("fallen_oaks", "fallen_oak", "r3"), ("fallen_oaks_many", "fallen_oak", 1), ("fallen_birches", "fallen_birch", "r4"),
                       ("fallen_dark_oaks", "fallen_dark_oak", "r3"), ("oak_snags", "oak_snag", "r4"), ("oak_stumps", "oak_stump", "r3"),
                       ("dark_oak_snags", "dark_oak_snag", "r4")):
-    place(_what, "vegetal_decoration", L(_f), trees(_n))
-# the low growth: a count of patches a chunk
-for _what, _f, _n in (("grass", "grass", 3), ("grass_few", "grass", 1), ("meadow_grass", "meadow_grass", 4), ("tall_grass", "tall_grass", 3),
-                      ("forest_grass", "forest_grass", 2), ("ferns", "ferns", 2), ("ferns_many", "ferns", 6),
-                      ("meadow_flowers", "meadow_flowers", 2), ("meadow_flowers_few", "meadow_flowers", 1), ("forest_flowers", "forest_flowers", 1),
-                      ("birch_flowers", "birch_flowers", 2), ("white_flowers", "white_flowers", 2),
-                      ("flower_forest_flowers", "flower_forest_flowers", 3), ("tall_flowers", "tall_flowers", 1), ("sunflowers", "sunflowers", 2),
-                      ("clover", "clover", 1), ("clover_many", "clover", 3), ("heath_shrubs", "heath_shrubs", 3), ("glowcaps", "glowcaps", "r2")):
+    place(_what, "vegetal_decoration", L(_f), trees(_n, G(0.1, 0.3, floor=0.25)))
+# the low growth: patches a chunk (or one in n chunks) and the drifts they gather into. Grass and ferns lusher in some
+# places than others (LUSH); flowers in drifts of clumps (MEADOW), in the woods only out in the glades (WOOD, sparse);
+# clover where the flowers are not
+LOW_GROWTH = {
+    # name: (configured, patches, groves)
+    "grass": ("grass", 5, G(0.2, 0.6, LUSH, floor=0.4)),
+    "grass_few": ("grass", 3, G(0.3, 0.7, LUSH, floor=0.3)),
+    "meadow_grass": ("meadow_grass", 4, ()),
+    "tall_grass": ("tall_grass", 3, G(0.4, 0.7, LUSH, floor=0.15)),
+    "tall_grass_drifts": ("tall_grass", 2, G(0.55, 0.8, LUSH)),
+    "forest_grass": ("forest_grass", 5, G(0.2, 0.5, LUSH, floor=0.35)),
+    "ferns": ("ferns", 3, G(0.45, 0.7, LUSH, floor=0.1)),
+    "ferns_many": ("ferns", 7, G(0.3, 0.6, LUSH, floor=0.25)),
+    "meadow_flowers": ("meadow_flowers", 4, G(0.55, 0.75, MEADOW, floor=0.03)),
+    "meadow_flowers_few": ("meadow_flowers", 2, G(0.65, 0.85, MEADOW)),
+    "stray_flowers": ("stray_flowers", 1, ()),
+    "forest_flowers": ("forest_flowers", 3, S(0.1, 0.25) + G(0.3, 0.5, MEADOW)),
+    "birch_flowers": ("birch_flowers", 3, S(0.05, 0.2) + G(0.35, 0.55, MEADOW)),
+    "glade_flowers": ("birch_flowers", 4, S(0.5, 0.6, GLADES) + G(0.45, 0.65, MEADOW, floor=0.05)),
+    "white_flowers": ("white_flowers", 3, S(0.1, 0.3) + G(0.45, 0.65, MEADOW)),
+    "heath_flowers": ("white_flowers", 3, G(0.45, 0.65, MEADOW)),
+    "flower_forest_flowers": ("flower_forest_flowers", 6, S(0.5, 0.65) + G(0.25, 0.45, MEADOW, floor=0.1)),
+    "terrace_flowers": ("flower_forest_flowers", 3, G(0.4, 0.6, MEADOW)),
+    "tall_flowers": ("tall_flowers", 2, G(0.6, 0.8, MEADOW)),
+    "sunflowers": ("sunflowers", 4, G(0.55, 0.75, KIND)),
+    "clover": ("clover", 2, S(0.35, 0.55, MEADOW) + G(0.5, 0.7, LUSH)),
+    "clover_many": ("clover", 4, S(0.35, 0.55, MEADOW)),
+    "heather": ("heather", 3, G(0.4, 0.7, MEADOW, floor=0.05)),
     # (glowcaps a patch in one chunk in two: at three a chunk they laid six on every hundred columns of the Deepwood)
-    place(_what, "vegetal_decoration", L(_f), [rarity(int(_n[1:])) if isinstance(_n, str) else count(_n), IN_SQUARE,
+    "glowcaps": ("glowcaps", "r2", ()),
+}
+for _what, (_f, _n, _groves) in LOW_GROWTH.items():
+    place(_what, "vegetal_decoration", L(_f), [rarity(int(_n[1:])) if isinstance(_n, str) else count(_n), IN_SQUARE, *_groves,
                                                heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
 # (the biome is looked at on the ground: a feature's origin starts at the bottom of the world, under the caves' biomes)
 place("leaf_litter", "vegetal_decoration", L("leaf_litter"), [IN_SQUARE, heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
@@ -435,38 +591,39 @@ MASTER = list(PLACED)
 FOREST_FLOOR = ["leaf_litter", "forest_grass", "forest_flowers", "fallen_oaks", "oak_stumps"]
 LANDS = {
     # ---- the vanilla biomes, restyled
-    "minecraft:plains": ["oaks_rare", "bushes_oak_rare", "weeping_oaks_riverside", "wisteria_riverside", "rare_granite_boulders", "meadow_grass",
-                         "meadow_flowers", "clover"],
-    "minecraft:sunflower_plains": ["granite_near_surface", "oaks_rare", "bushes_oak_rare", "weeping_oaks_riverside", "rare_granite_boulders",
-                                   "meadow_grass", "meadow_flowers", "sunflowers", "clover"],
-    "minecraft:forest": ["oaks_forest", "tall_oaks", "birches_few", "bushes_oak", "small_firs_foothills", "small_firs_montane", "firs_montane",
+    "minecraft:plains": ["copse_oaks", "bushes_copses", "weeping_oaks_riverside", "wisteria_riverside", "rare_granite_boulders", "meadow_grass",
+                         "tall_grass_drifts", "meadow_flowers", "stray_flowers", "clover"],
+    "minecraft:sunflower_plains": ["granite_near_surface", "copse_oaks", "bushes_copses", "weeping_oaks_riverside", "rare_granite_boulders",
+                                   "meadow_grass", "tall_grass_drifts", "meadow_flowers", "stray_flowers", "sunflowers", "clover"],
+    "minecraft:forest": ["oaks_forest", "tall_oaks", "birches_in_oaks", "firs_in_woods", "bushes_forest", "small_firs_foothills", "small_firs_montane", "firs_montane",
                          "wisteria_riverside", "stone_boulders", *FOREST_FLOOR, "ferns"],
-    "minecraft:flower_forest": ["diorite_near_surface", "wisteria_forest", "old_oaks_wisteria", "oaks_few", "birches_few", "bushes_oak",
-                                "small_firs_montane", "flower_forest_flowers", "tall_flowers", "grass", "clover", "leaf_litter"],
-    "minecraft:birch_forest": ["granite_near_surface", "birches_forest", "leaning_birches", "bushes_birch", "small_firs_montane",
+    "minecraft:flower_forest": ["diorite_near_surface", "wisteria_forest", "old_oaks_wisteria", "oaks_flower_forest", "birches_in_flower_forest",
+                                "bushes_flower_forest", "small_firs_montane", "flower_forest_flowers", "tall_flowers", "grass", "clover", "leaf_litter"],
+    "minecraft:birch_forest": ["granite_near_surface", "birches_forest", "leaning_birches", "firs_in_woods", "bushes_birch_forest", "small_firs_montane",
                                "wisteria_riverside", "fallen_birches", "grass", "birch_flowers", "leaf_litter"],
-    "minecraft:old_growth_birch_forest": ["granite_near_surface", "tall_birches", "leaning_birches", "birches_few", "bushes_birch",
+    "minecraft:old_growth_birch_forest": ["granite_near_surface", "tall_birches", "leaning_birches", "birches_young", "bushes_birch_old",
                                           "small_firs_montane", "fallen_birches", "ferns", "grass", "white_flowers", "leaf_litter"],
-    "minecraft:dark_forest": ["dark_oaks", "dark_oaks_old", "oaks_rare", "huge_mushrooms_brown", "huge_mushrooms_red", "bushes_dark_oak",
-                              "small_firs_montane", "fallen_dark_oaks", "moss", "ferns", "forest_grass", "leaf_litter"],
+    "minecraft:dark_forest": ["dark_oaks", "dark_oaks_old", "oaks_rare", "huge_mushrooms_brown", "huge_mushrooms_red", "bushes_dark_forest",
+                              "small_firs_montane", "fallen_dark_oaks", "ferns", "forest_grass", "leaf_litter"],
     # ---- the sub-biomes
-    "oak_parkland": ["great_oaks_parkland", "oaks_rare", "bushes_oak_many", "weeping_oaks_riverside", "meadow_grass", "meadow_flowers", "clover"],
-    "boulder_downs": ["granite_near_surface", "granite_boulders", "small_granite_boulders", "bushes_oak_rare", "grass", "meadow_flowers_few"],
-    "pale_heath": ["diorite_near_surface", "pale_stone", "birches_rare", "heath_shrubs", "grass_few", "white_flowers"],
-    "old_oakwood": ["old_oaks", "oaks_few", "tall_oaks", "bushes_oak", "moss", "fallen_oaks_many", "oak_snags", "oak_stumps", "ferns",
+    "oak_parkland": ["great_oaks_parkland", "oaks_parkland", "bushes_parkland", "weeping_oaks_riverside", "meadow_grass", "tall_grass_drifts",
+                     "meadow_flowers", "stray_flowers", "clover"],
+    "boulder_downs": ["granite_near_surface", "granite_boulders", "small_granite_boulders", "bushes_downs", "grass", "meadow_flowers_few"],
+    "pale_heath": ["diorite_near_surface", "pale_stone", "birches_heath", "bushes_heath", "heather", "grass_few", "heath_flowers"],
+    "old_oakwood": ["old_oaks", "oaks_few", "tall_oaks_oakwood", "bushes_oakwood", "fallen_oaks_many", "oak_snags", "oak_stumps", "ferns",
                     "forest_grass", "forest_flowers", "deep_leaf_litter"],
-    "fernwood_dells": ["tall_oaks_dells", "oaks_few", "birches_few", "much_moss", "fallen_oaks", "ferns_many", "forest_grass", "leaf_litter"],
-    "rootheave_wood": ["root_knolls", "old_oaks_rare", "tall_oaks", "oaks_few", "moss", "fallen_oaks", "ferns", "forest_grass", "deep_leaf_litter"],
-    "birch_glades": ["birches_glades", "leaning_birches_few", "bushes_birch_rare", "grass", "birch_flowers", "clover_many", "leaf_litter"],
-    "deepwood": ["tall_dark_oaks", "dark_oaks_old", "dark_oaks_few", "huge_mushrooms_brown", "much_moss", "fallen_dark_oaks", "dark_oak_snags",
-                 "ferns", "forest_grass", "glowcaps", "deep_leaf_litter"],
-    "forest_edge": ["oaks_sparse", "bushes_oak_many", "tall_grass", "meadow_flowers_few", "leaf_litter"],
-    "birch_forest_edge": ["granite_near_surface", "birches_sparse", "bushes_birch_many", "tall_grass", "birch_flowers", "leaf_litter"],
-    "dark_forest_edge": ["dark_oaks_edge", "bushes_dark_oak_many", "tall_grass", "ferns", "leaf_litter"],
+    "fernwood_dells": ["tall_oaks_dells", "oaks_few", "birches_in_dells", "moss_beds", "fallen_oaks", "ferns_many", "forest_grass", "leaf_litter"],
+    "rootheave_wood": ["root_knolls", "old_oaks_rare", "tall_oaks", "oaks_few", "fallen_oaks", "ferns", "forest_grass", "deep_leaf_litter"],
+    "birch_glades": ["birches_glades", "leaning_birches_glades", "bushes_birch_glades", "grass", "glade_flowers", "clover_many", "leaf_litter"],
+    "deepwood": ["tall_dark_oaks", "dark_oaks_old", "dark_oaks_few", "huge_mushrooms_brown", "bushes_dark_forest", "fallen_dark_oaks",
+                 "dark_oak_snags", "ferns", "forest_grass", "glowcaps", "deep_leaf_litter"],
+    "forest_edge": ["oaks_edge", "bushes_edge", "tall_grass", "meadow_flowers_few", "leaf_litter"],
+    "birch_forest_edge": ["granite_near_surface", "birches_edge", "bushes_birch_edge", "tall_grass", "birch_flowers", "leaf_litter"],
+    "dark_forest_edge": ["dark_oaks_edge", "bushes_dark_edge", "tall_grass", "ferns", "leaf_litter"],
     "silverwood": ["granite_near_surface", "tall_birches_silverwood", "leaning_birches_few", "fallen_birches", "ferns", "white_flowers",
                    "grass_few", "leaf_litter"],
-    "calcite_terraces": ["diorite_near_surface", "calcite_terraces", "wisteria_rare", "birches_rare", "grass", "flower_forest_flowers"],
-    "karst_fields": ["karst_pavement", "limestone_boulders", "bushes_oak_rare", "grass_few", "meadow_flowers_few"],
+    "calcite_terraces": ["diorite_near_surface", "calcite_terraces", "wisteria_rare", "birches_rare", "grass", "terrace_flowers"],
+    "karst_fields": ["karst_pavement", "limestone_boulders", "bushes_downs", "grass_few", "meadow_flowers_few"],
 }
 # every land's ground: bare rock on its steep slopes (one feature that looks at the whole chunk)
 for _land in LANDS.values():
@@ -570,6 +727,11 @@ LEAF_TINTS = {"birch": {"default": 0x80A755,
 
 
 def land_id(name): return name if ":" in name else f"{MOD}:{name}"
+
+
+# 0.40.0: the temperate woods' oak, dark oak and birch leaves in a mix of greens, crown by crown, not one green over a
+# whole wood (WWOO's woods mix trees of several colours); client.LeafTints, client setting lands.leafShades
+LEAF_TINTS["shades"] = {"biomes": sorted(land_id(n) for n in LANDS), "size": 8, "strength": 1.0}
 
 
 def check():

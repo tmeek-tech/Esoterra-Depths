@@ -33,7 +33,7 @@
       }
     },
     "sink": 0.35,
-    "moss": 0.25,
+    "moss": 0.0,
     "moss_block": {
       "type": "minecraft:simple_state_provider",
       "state": {

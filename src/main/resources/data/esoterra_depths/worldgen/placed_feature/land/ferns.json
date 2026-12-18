@@ -3,10 +3,18 @@
   "placement": [
     {
       "type": "minecraft:count",
-      "count": 2
+      "count": 3
     },
     {
       "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 11,
+      "size": 24,
+      "low": -0.0315,
+      "high": 0.123,
+      "floor": 0.1
     },
     {
       "type": "minecraft:heightmap",
