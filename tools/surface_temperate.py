@@ -224,6 +224,10 @@ def pick(default, *chances):
         "features": [{"chance": ch, "feature": inline(f)} for f, ch in chances], "default": inline(default)}}
 
 
+# grey stone with granite in patches some 20 blocks across, about a third of it (vanilla's noise_threshold_provider)
+GRANITE_PATCHES = {"type": "minecraft:noise_threshold_provider", "seed": 4417, "noise": {"firstOctave": 0, "amplitudes": [1.0]},
+                   "scale": 0.05, "threshold": 0.15, "high_chance": 1.0, "default_state": bs("minecraft:granite"),
+                   "low_states": [bs("minecraft:stone")], "high_states": [bs("minecraft:granite")]}
 T = lambda k: f"{MOD}:tree/{k}"
 L = lambda k: f"{MOD}:land/{k}"
 # configured features of the lands (configured_feature/land/<name>)
@@ -307,8 +311,10 @@ CONFIGURED = {
     # bare rock on the steep slopes, scree at their feet, in each rock land's stone (WWOO's cliffs and scree, as Esoterra's)
     "steep_ground": {"type": f"{MOD}:steep_ground", "config": {
         "biomes": f"#{MOD}:family/temperate",
-        "rocks": [{"biomes": f"#{MOD}:rock/granite", "rock": simple("minecraft:granite"),
-                   "scree": weighted(("minecraft:gravel", 3), ("minecraft:granite", 1))},
+        # granite lands: grey stone with granite in patches, about a third (card: whole hillsides of granite read as WWOO's
+        # brown); a noise of the block's place picks granite over 0.15
+        "rocks": [{"biomes": f"#{MOD}:rock/granite", "rock": GRANITE_PATCHES,
+                   "scree": weighted(("minecraft:gravel", 4), ("minecraft:granite", 1), ("minecraft:stone", 1))},
                   {"biomes": f"#{MOD}:rock/diorite", "rock": simple("minecraft:diorite"),
                    "scree": weighted(("minecraft:gravel", 3), ("minecraft:diorite", 1))}],
         "rock": simple("minecraft:stone"), "scree": weighted(("minecraft:gravel", 3), ("minecraft:stone", 1)), "slope": 5, "scree_cover": 0.55}},
@@ -339,10 +345,10 @@ def place(name, step, feature, placement):
     PLACED[name] = (step, feature, placement)
 
 
-# raw generation: the rock lands' stone near the ground (WWOO's numbers)
-for _rock in ("granite", "diorite"):
+# raw generation: the rock lands' stone near the ground (WWOO's numbers; granite at half of them, card: granite in patches)
+for _rock, _n in (("granite", 25), ("diorite", 50)):
     place(f"{_rock}_near_surface", "raw_generation", L(f"{_rock}_near_surface"),
-          [count(50), IN_SQUARE, heightmap("OCEAN_FLOOR"), {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -5}, BIOME])
+          [count(_n), IN_SQUARE, heightmap("OCEAN_FLOOR"), {"type": "minecraft:random_offset", "xz_spread": 0, "y_spread": -5}, BIOME])
 # local modifications: the ground's shape before anything grows on it
 place("steep_ground", "local_modifications", L("steep_ground"), [])
 place("karst_pavement", "local_modifications", L("karst_pavement"), [])

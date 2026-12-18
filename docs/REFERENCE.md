@@ -470,9 +470,10 @@ Plains, sunflower plains, forests, flower forests, birch forests (old growth too
   lands to the same kind of single file). New features: `leaf_litter` (Immersive Weathering's leaf piles under the
   crowns), `fallen_log`, `dead_wood` (snags and stumps, mossy, with bracket fungus), `boulder`, `root_knoll` (a low
   mound under an old oak with roots arching out of it), `karst_pavement`, `calcite_terraces` and `steep_ground` (bare
-  stone and scree on steep slopes, granite or diorite in the rock lands); placements `near_water` (rivers, lakes) and
-  `cave_field` (where the caves under it are). Granite and diorite near the ground in their rock lands as WWOO had
-  them; no stone swaps anywhere else.
+  stone and scree on steep slopes: diorite in the diorite lands, and in the granite lands grey stone with granite in
+  patches some 20 blocks across, about a third of it); placements `near_water` (rivers, lakes) and `cave_field` (where
+  the caves under it are). Diorite near the ground in its lands as WWOO had it, granite at half WWOO's count; no stone
+  swaps anywhere else.
 * **Trees** (`esoterra_depths:tree/<kind>`): oak, tall and great oaks (3 wide), old oaks with bracket fungus, with or
   without wisteria climbing them, birch and tall birch, dark and tall dark oaks, wisteria trees (purple, one in four
   white), small firs on the hills, and bushes. Tree decorators `bracket_fungus`, `hanging_blossoms` and
