@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.25,
+        "feature": "esoterra_depths:tree/old_oak_white_wisteria"
+      }
+    ],
+    "default": "esoterra_depths:tree/old_oak_wisteria"
+  }
+}

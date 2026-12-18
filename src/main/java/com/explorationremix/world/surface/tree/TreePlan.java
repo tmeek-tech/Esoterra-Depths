@@ -64,7 +64,8 @@ public final class TreePlan {
     public boolean ok() { return failure == null; }
 
     /** A stem: the trunk below a fork, or one leader above it. */
-    private record Stem(double baseX, double baseZ, int baseY, int height, double angle, double lean, double bend, int width, boolean main) {
+    private record Stem(double baseX, double baseZ, int baseY, int height, double angle, double lean, double bend, int width, boolean main,
+                        int taper) {
         double offset(int i) {
             double t = height <= 1 ? 1 : (double) i / (height - 1);
             double f = (1 - bend) * t + bend * Math.pow(t, 2.5);
@@ -75,8 +76,12 @@ public final class TreePlan {
 
         double cz(int i) { return baseZ + offset(i) * Math.sin(angle); }
 
-        /** The width at step i: a block narrower in the top third of a wide trunk. */
-        int widthAt(int i) { return width >= 2 && i >= height * 2 / 3 ? width - 1 : width; }
+        /**
+         * The width at step i: a block narrower from step taper up (0.39.9: the top quarter of a wide trunk that never
+         * forks, the top third of a wide leader; a trunk that forks keeps its width up to the fork, so its leaders
+         * spring from a thick trunk and never thin twice, which read as a staircase from the side).
+         */
+        int widthAt(int i) { return width >= 2 && i >= taper ? width - 1 : width; }
     }
 
     /** A stretch of logs laid as one (a branch with its twig, or a root), and the places its leaves gather. */
@@ -114,7 +119,7 @@ public final class TreePlan {
             forkAt = Math.max(3, Math.min(h - 3, Math.round(h * fork.at().draw(r))));
             leaders = fork.leaders().draw(r);
             if (forkAt >= h - 2) leaders = 0;
-            else stems.add(new Stem(0, 0, 0, forkAt, angle, lean * forkAt / h, c.bend(), w, true));
+            else stems.add(new Stem(0, 0, 0, forkAt, angle, lean * forkAt / h, c.bend(), w, true, forkAt));
             if (leaders > 0) {
                 Stem trunk = stems.get(0);
                 double bx = trunk.cx(forkAt - 1), bz = trunk.cz(forkAt - 1);
@@ -122,11 +127,11 @@ public final class TreePlan {
                 for (int k = 0; k < leaders; k++) {
                     int lh = Math.max(3, h - forkAt + r.nextInt(5) - 2);
                     double la = start + k * 2 * Math.PI / leaders + (r.nextDouble() - 0.5) * 0.8;
-                    stems.add(new Stem(bx, bz, forkAt, lh, la, fork.spread() * lh, 0.0, Math.max(1, w - 1), false));
+                    stems.add(new Stem(bx, bz, forkAt, lh, la, fork.spread() * lh, 0.0, Math.max(1, w - 1), false, lh * 2 / 3));
                 }
             }
         }
-        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true));
+        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, h * 3 / 4));
 
         // lay the stems; the trunk's lower two thirds must have room, a leader stops where it meets something
         Map<Integer, List<double[]>> centres = new HashMap<>();

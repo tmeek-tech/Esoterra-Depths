@@ -17,10 +17,15 @@ DATA = os.path.join(RES, "data", MOD)
 
 
 # Immersive Weathering 2.0.5's ids the mod uses (a required dependency since 0.4.1), from its jar.
-IW_BLOCKS = {"frosty_fern", "frosty_grass", "frost", "icicle", "ivy"}
+IW_BLOCKS = {"frosty_fern", "frosty_grass", "frost", "icicle", "ivy",
+             # 0.39.9: the leaf piles the temperate lands' litter lays
+             *(f"{w}_leaf_pile" for w in ("oak", "birch", "dark_oak", "spruce", "acacia"))}
 IW_FEATURES = {"icicle_cluster"}
 # Vanilla 1.20.1's tree decorators, which the tree builder's trees take (surface.py, 0.39.8).
 TREE_DECORATORS = {"minecraft:" + i for i in ("trunk_vine", "leave_vine", "cocoa", "beehive", "alter_ground", "attached_to_leaves")}
+# 0.39.9: vanilla's tree parts that the temperate lands' bushes take (vanilla's jungle bush's: one log, a mound of
+# leaves), and the mod's own tree decorators (ERWorldgen.TREE_DECORATORS)
+TREE_PARTS = {"minecraft:" + i for i in ("bush_foliage_placer", "straight_trunk_placer", "two_layers_feature_size")}
 
 
 def load(path):
@@ -60,7 +65,8 @@ def main():
                  | {"immersive_weathering:" + i for i in IW_BLOCKS},
     }
     ids["feature"] |= {"immersive_weathering:" + i for i in IW_FEATURES}
-    any_type = set().union(*(v for k, v in ids.items() if k != "block")) | TREE_DECORATORS
+    any_type = set().union(*(v for k, v in ids.items() if k != "block")) | TREE_DECORATORS | TREE_PARTS \
+        | {f"{MOD}:{i}" for i in registered("TREE_DECORATORS")}
     block_tags = {f"#{MOD}:{t}" for t in files(os.path.join(DATA, "tags", "blocks"))}
     configured = files(os.path.join(DATA, "worldgen", "configured_feature"))
     placed = files(os.path.join(DATA, "worldgen", "placed_feature"))

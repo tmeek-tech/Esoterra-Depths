@@ -18,7 +18,9 @@ This module writes:
     taking features out of biomes: every feature keeps its place in the game's order, so each keeps its random seed and
     every tree, ore and flower stays where it was;
   - the tree builder's first kinds (esoterra_depths:tree/<kind>), placed in no biome yet: samples to look at with
-    /place feature, for the families' phases to grow from.
+    /place feature, for the families' phases to grow from;
+  - from Phase 2 (0.39.9), the temperate lands, written by surface_temperate.py: their sub-biomes, trees and plants,
+    WWOO taken out of them, their colours, and the birch leaves' colours by place.
 """
 import os
 
@@ -60,9 +62,13 @@ ROCKS = {
 
 # ----------------------------------------------------------------------------------------------- sub-biomes
 # Each: (name, fields). The biome is esoterra_depths:<name> (its own biome file, written by the family's phase);
-# fields as world.surface.SubBiome reads them: parent, kind (part, edge, hidden), weight, bands, edge_with, width,
-# spacing, size, within, not_tags, inherit. Phase 1 adds none: the stage is in place and every column keeps its biome.
-SUB_BIOMES = []
+# fields as world.surface.SubBiome reads them: parent, kind (part, edge, tell, hidden), weight, bands, edge_with, width,
+# spacing, size, within, not_tags, inherit, tell. Phase 1 added none; Phase 2 the temperate lands' (surface_temperate.py).
+import surface_temperate  # noqa: E402
+SUB_BIOMES = surface_temperate.sub_biome_entries()
+# a sub-biome on a rock of its own (the Boulder Downs' granite, the Pale Heath's diorite)
+for _rock, _subs in surface_temperate.SUB_ROCKS.items():
+    ROCKS[_rock] = ROCKS[_rock] + _subs
 
 # ----------------------------------------------------------------------------------------------- stone blobs
 STONE = {"predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld"}
@@ -137,13 +143,7 @@ def tree(wood, height, crown, width=1, lean=(0, 0), bend=0.0, fork=None, branche
 
 
 TREES = {
-    # a broad old oak: a thick trunk that forks into leaders, long climbing branches, round crowns, roots
-    "great_oak": tree("oak", (11, 15), {"shape": "round", "radius": ints(3, 4), "height": ints(5, 6), "gaps": 0.3, "tip_radius": 3},
-                      width=2, lean=(0.0, 0.08),
-                      fork={"chance": 0.6, "at": floats(0.45, 0.65), "leaders": ints(2, 3), "spread": 0.35},
-                      branches={"count": ints(5, 7), "from": 0.4, "length": ints(5, 7), "rise": 0.65, "droop": 0.15},
-                      roots={"count": ints(3, 5), "length": ints(2, 4)},
-                      decorators=[{"type": "minecraft:beehive", "probability": 0.02}]),
+    # (0.39.9: the great oak is the temperate lands' own now, three wide, in surface_temperate.TREES)
     # a tall slender birch leaning a little, a narrow crown high up
     "leaning_birch": tree("birch", (14, 19), {"shape": "round", "radius": ints(2, 3), "height": ints(5, 7), "gaps": 0.3, "tip_radius": 2},
                           lean=(0.05, 0.2), bend=0.6,
@@ -172,6 +172,9 @@ TREES = {
 }
 
 
+TREES.update(surface_temperate.TREES)
+
+
 def check():
     """Every vanilla surface biome in exactly one family; every rock land a known biome."""
     seen = {}
@@ -181,9 +184,10 @@ def check():
             seen[b] = fam
     assert not set(seen) & set(VANILLA_CAVES), "a cave biome is in a family"
     assert len(seen) == 53 - len(VANILLA_CAVES), f"{len(seen)} biomes in the families, 1.20.1 has {53 - len(VANILLA_CAVES)} on the surface"
+    subs = {f"{MOD}:{name}" for name, _ in SUB_BIOMES}
     for rock, bs in ROCKS.items():
         for b in bs:
-            assert b.startswith("minecraft:") and b[10:] in seen, f"rock/{rock}: {b} is not a surface biome"
+            assert (b.startswith("minecraft:") and b[10:] in seen) or b in subs, f"rock/{rock}: {b} is not a surface biome or a sub-biome"
     rocked = [b for bs in ROCKS.values() for b in bs]
     assert len(rocked) == len(set(rocked)), "a biome lies on two rocks"
     for name, fields in SUB_BIOMES:
@@ -208,3 +212,5 @@ def write_all(res_dir, write, tag):
         write(os.path.join(data, "minecraft", "worldgen", "placed_feature", name + ".json"), pf)
     for name, cf in TREES.items():
         write(os.path.join(data, MOD, "worldgen", "configured_feature", "tree", name + ".json"), cf)
+    # Phase 2: the temperate lands (surface_temperate.py), their names for the lang file
+    return surface_temperate.write_all(res_dir, write)

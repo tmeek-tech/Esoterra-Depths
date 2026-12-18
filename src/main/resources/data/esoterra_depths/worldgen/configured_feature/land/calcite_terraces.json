@@ -1,0 +1,20 @@
+{
+  "type": "esoterra_depths:calcite_terraces",
+  "config": {
+    "stone": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:calcite"
+      }
+    },
+    "radius": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 6,
+        "max_inclusive": 12
+      }
+    },
+    "step": 1,
+    "least_fall": 3
+  }
+}

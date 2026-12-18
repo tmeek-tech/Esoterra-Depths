@@ -288,7 +288,10 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         // (WWOO) makes a little warmer than vanilla.
         boolean cold = info.cold || b.value().coldEnoughToSnow(new BlockPos(x, y + 1, z));
         Surface surface = new Surface(y, info.kind, info.wet, ravineOk, info.cover, cold, info.sea);
-        Rock host = info.noHost || info.wet ? null : info.host != null ? info.host : Overhead.hostOf(surface);
+        // a sub-biome with no rock of its own keeps the rock of the land it lies in (0.39.9: Rootheave Wood in a flower
+        // forest keeps the diorite under it), so the caves under the new lands keep their stone
+        Info rock = info.host == null && !info.noHost && b != parent ? infos.computeIfAbsent(parent, SurfaceOracle::classify) : info;
+        Rock host = rock.noHost || info.wet ? null : rock.host != null ? rock.host : Overhead.hostOf(surface);
         return new Entry(key, surface, Math.min(low, y), b, parent, temperature, host);
     }
 

@@ -1,0 +1,21 @@
+{
+  "biome": "esoterra_depths:birch_forest_edge",
+  "kind": "edge",
+  "within": [
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest"
+  ],
+  "edge_with": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_plains"
+  ],
+  "width": [
+    32,
+    96
+  ],
+  "parent": "minecraft:birch_forest"
+}

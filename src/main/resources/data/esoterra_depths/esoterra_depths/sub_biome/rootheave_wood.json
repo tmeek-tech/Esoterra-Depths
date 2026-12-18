@@ -1,0 +1,17 @@
+{
+  "biome": "esoterra_depths:rootheave_wood",
+  "kind": "tell",
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "within": [
+    "minecraft:forest",
+    "minecraft:flower_forest"
+  ],
+  "tell": {
+    "field": "mouths",
+    "min": 0.42
+  },
+  "parent": "minecraft:forest"
+}

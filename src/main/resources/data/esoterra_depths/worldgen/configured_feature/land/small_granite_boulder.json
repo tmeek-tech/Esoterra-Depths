@@ -1,0 +1,33 @@
+{
+  "type": "esoterra_depths:boulder",
+  "config": {
+    "block": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:granite"
+      }
+    },
+    "radius": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 1,
+        "max_inclusive": 2
+      }
+    },
+    "flatten": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 0.6,
+        "max_exclusive": 1.0
+      }
+    },
+    "sink": 0.4,
+    "moss": 0.2,
+    "moss_block": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:moss_carpet"
+      }
+    }
+  }
+}

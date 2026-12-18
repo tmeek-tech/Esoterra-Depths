@@ -1,0 +1,127 @@
+{
+  "type": "esoterra_depths:tree",
+  "config": {
+    "trunk": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:oak_log",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
+    "leaves": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:oak_leaves"
+      }
+    },
+    "height": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 12,
+        "max_inclusive": 16
+      }
+    },
+    "width": 3,
+    "lean": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 0.0,
+        "max_exclusive": 0.06
+      }
+    },
+    "bend": 0.0,
+    "crown": {
+      "shape": "round",
+      "radius": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 4
+        }
+      },
+      "height": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 5
+        }
+      },
+      "gaps": 0.3,
+      "tip_radius": 3
+    },
+    "fork": {
+      "chance": 0.75,
+      "at": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 0.45,
+          "max_exclusive": 0.6
+        }
+      },
+      "leaders": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 2,
+          "max_inclusive": 3
+        }
+      },
+      "spread": 0.4
+    },
+    "branches": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 5,
+          "max_inclusive": 7
+        }
+      },
+      "from": 0.4,
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 5,
+          "max_inclusive": 7
+        }
+      },
+      "rise": 0.55,
+      "droop": 0.2
+    },
+    "roots": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 6
+        }
+      },
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 2,
+          "max_inclusive": 4
+        }
+      }
+    },
+    "decorators": [
+      {
+        "type": "minecraft:beehive",
+        "probability": 0.01
+      },
+      {
+        "type": "esoterra_depths:bracket_fungus",
+        "block": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "esoterra_depths:bracket_fungus"
+          }
+        },
+        "probability": 0.55,
+        "most": 5,
+        "low": 1,
+        "high": 9
+      }
+    ]
+  }
+}

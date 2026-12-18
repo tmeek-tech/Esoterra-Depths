@@ -205,15 +205,22 @@ public final class SubBiomes {
     }
 
     /**
-     * How much of a patch a caves' field covers ({@link CaveFields#share}), round its Voronoi cell's seed point out to
-     * nearly half the patches' size; worked out once a patch.
+     * How far round a patch's heart a tell looks at the caves' field (0.39.9). The Root Vaults' mouths cover about a third
+     * of any ground taken as a whole, so a patch's whole share hardly differs from the next one's; round its heart, 128
+     * blocks across, it differs enough that a fifth of the forests' patches stand out (CaveFieldsTest).
+     */
+    public static final double TELL_RADIUS = 64;
+
+    /**
+     * How much of a patch's heart a caves' field covers ({@link CaveFields#share}), within {@link #TELL_RADIUS} of its
+     * Voronoi cell's seed point; worked out once a patch.
      */
     public double tellShare(long cell, CaveFields.Field field) {
         long key = cell * 31 + field.ordinal();
         Double v = tellShares.get(key);
         if (v != null) return v;
         double[] c = cellCentre((int) (cell >> 32), (int) cell);
-        double share = caves.share(field, c[0], c[1], PART_SIZE * 0.45);
+        double share = caves.share(field, c[0], c[1], TELL_RADIUS);
         tellShares.put(key, share);
         return share;
     }

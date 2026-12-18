@@ -1,0 +1,85 @@
+{
+  "type": "esoterra_depths:steep_ground",
+  "config": {
+    "biomes": "#esoterra_depths:family/temperate",
+    "rocks": [
+      {
+        "biomes": "#esoterra_depths:rock/granite",
+        "rock": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "minecraft:granite"
+          }
+        },
+        "scree": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:gravel"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:granite"
+              },
+              "weight": 1
+            }
+          ]
+        }
+      },
+      {
+        "biomes": "#esoterra_depths:rock/diorite",
+        "rock": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "minecraft:diorite"
+          }
+        },
+        "scree": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:gravel"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:diorite"
+              },
+              "weight": 1
+            }
+          ]
+        }
+      }
+    ],
+    "rock": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:stone"
+      }
+    },
+    "scree": {
+      "type": "minecraft:weighted_state_provider",
+      "entries": [
+        {
+          "data": {
+            "Name": "minecraft:gravel"
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "Name": "minecraft:stone"
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "slope": 5,
+    "scree_cover": 0.55
+  }
+}

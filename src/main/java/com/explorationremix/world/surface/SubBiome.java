@@ -85,7 +85,12 @@ public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<Holde
         /** Its carvers. */
         CARVERS,
         /** Its mob spawns: the sub-biome's own entries for a mob replace the parent's for that mob. */
-        SPAWNS;
+        SPAWNS,
+        /**
+         * 0.39.9: its climate (temperature, downfall, rain or snow), in place of the sub-biome's own, so snow and rain
+         * stop at no sub-biome's border and the land keeps the parent's climate whatever overhaul sets it.
+         */
+        CLIMATE;
 
         public static final Codec<Inherit> CODEC = StringRepresentable.fromEnum(Inherit::values);
         public static final List<Inherit> ALL = List.of(values());

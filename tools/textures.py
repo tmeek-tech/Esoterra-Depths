@@ -92,6 +92,7 @@ import amethyst_looks  # noqa: E402  (0.27.2: the palettes that recolour vanilla
 import den_looks  # noqa: E402  (0.28.6: the Mossback dens' nest and the frost den; 0.32.4 took out its stalks, marks, skins and bone heap)
 import jellyfish_caps  # noqa: E402  (0.31.0: the Ivory Root Cavern's jellyfish caps)
 import nether_gravel  # noqa: E402  (0.34.6: the palettes that recolour vanilla's gravel into nether gravel)
+import plants_temperate  # noqa: E402  (0.39.9: the temperate lands' wisteria, bracket fungus, glowcaps and clover)
 PAINTERS.update(plants.PAINTERS)
 PAINTERS.update(plants_upper.PAINTERS)
 PAINTERS.update(plants_fern.PAINTERS)
@@ -108,6 +109,7 @@ PAINTERS.update(amethyst_looks.PAINTERS)
 PAINTERS.update(den_looks.PAINTERS)
 PAINTERS.update(jellyfish_caps.PAINTERS)
 PAINTERS.update(nether_gravel.PAINTERS)
+PAINTERS.update(plants_temperate.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add

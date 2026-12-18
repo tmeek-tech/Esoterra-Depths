@@ -1,0 +1,410 @@
+{
+  "type": "esoterra_depths:land_features",
+  "lands": [
+    {
+      "biomes": "minecraft:plains",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/rare_granite_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/oaks_rare",
+          "esoterra_depths:land/wisteria_riverside",
+          "esoterra_depths:land/weeping_oaks_riverside",
+          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/clover"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:sunflower_plains",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/granite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/rare_granite_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/oaks_rare",
+          "esoterra_depths:land/weeping_oaks_riverside",
+          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/sunflowers",
+          "esoterra_depths:land/clover"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:forest",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/tall_oaks",
+          "esoterra_depths:land/oaks_forest",
+          "esoterra_depths:land/birches_few",
+          "esoterra_depths:land/small_firs_foothills",
+          "esoterra_depths:land/small_firs_montane",
+          "esoterra_depths:land/firs_montane",
+          "esoterra_depths:land/wisteria_riverside",
+          "esoterra_depths:land/bushes_oak",
+          "esoterra_depths:land/fallen_oaks",
+          "esoterra_depths:land/oak_stumps",
+          "esoterra_depths:land/forest_grass",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/forest_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:flower_forest",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/diorite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/old_oaks_wisteria",
+          "esoterra_depths:land/oaks_few",
+          "esoterra_depths:land/birches_few",
+          "esoterra_depths:land/wisteria_forest",
+          "esoterra_depths:land/small_firs_montane",
+          "esoterra_depths:land/bushes_oak",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/flower_forest_flowers",
+          "esoterra_depths:land/tall_flowers",
+          "esoterra_depths:land/clover",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:birch_forest",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/granite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/leaning_birches",
+          "esoterra_depths:land/birches_forest",
+          "esoterra_depths:land/small_firs_montane",
+          "esoterra_depths:land/wisteria_riverside",
+          "esoterra_depths:land/bushes_birch",
+          "esoterra_depths:land/fallen_birches",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/birch_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:old_growth_birch_forest",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/granite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/tall_birches",
+          "esoterra_depths:land/leaning_birches",
+          "esoterra_depths:land/birches_few",
+          "esoterra_depths:land/small_firs_montane",
+          "esoterra_depths:land/bushes_birch",
+          "esoterra_depths:land/fallen_birches",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/white_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:dark_forest",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/moss"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/dark_oaks_old",
+          "esoterra_depths:land/dark_oaks",
+          "esoterra_depths:land/oaks_rare",
+          "esoterra_depths:land/small_firs_montane",
+          "esoterra_depths:land/huge_mushrooms_brown",
+          "esoterra_depths:land/huge_mushrooms_red",
+          "esoterra_depths:land/bushes_dark_oak",
+          "esoterra_depths:land/fallen_dark_oaks",
+          "esoterra_depths:land/forest_grass",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:oak_parkland",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/great_oaks_parkland",
+          "esoterra_depths:land/oaks_rare",
+          "esoterra_depths:land/weeping_oaks_riverside",
+          "esoterra_depths:land/bushes_oak_many",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/clover"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:boulder_downs",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/granite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/granite_boulders",
+          "esoterra_depths:land/small_granite_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/meadow_flowers_few"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:pale_heath",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/diorite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/pale_stone"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/birches_rare",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/white_flowers",
+          "esoterra_depths:land/heath_shrubs"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:old_oakwood",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/moss"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/old_oaks",
+          "esoterra_depths:land/tall_oaks",
+          "esoterra_depths:land/oaks_few",
+          "esoterra_depths:land/bushes_oak",
+          "esoterra_depths:land/fallen_oaks_many",
+          "esoterra_depths:land/oak_snags",
+          "esoterra_depths:land/oak_stumps",
+          "esoterra_depths:land/forest_grass",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/forest_flowers",
+          "esoterra_depths:land/deep_leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:fernwood_dells",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/much_moss"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/tall_oaks_dells",
+          "esoterra_depths:land/oaks_few",
+          "esoterra_depths:land/birches_few",
+          "esoterra_depths:land/fallen_oaks",
+          "esoterra_depths:land/forest_grass",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:rootheave_wood",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/root_knolls",
+          "esoterra_depths:land/moss"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/old_oaks_rare",
+          "esoterra_depths:land/tall_oaks",
+          "esoterra_depths:land/oaks_few",
+          "esoterra_depths:land/fallen_oaks",
+          "esoterra_depths:land/forest_grass",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/deep_leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:birch_glades",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/leaning_birches_few",
+          "esoterra_depths:land/birches_glades",
+          "esoterra_depths:land/bushes_birch_rare",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/birch_flowers",
+          "esoterra_depths:land/clover_many",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:deepwood",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/much_moss"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/tall_dark_oaks",
+          "esoterra_depths:land/dark_oaks_old",
+          "esoterra_depths:land/dark_oaks_few",
+          "esoterra_depths:land/huge_mushrooms_brown",
+          "esoterra_depths:land/fallen_dark_oaks",
+          "esoterra_depths:land/dark_oak_snags",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/glowcaps",
+          "esoterra_depths:land/deep_leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:forest_edge",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/oaks_sparse",
+          "esoterra_depths:land/bushes_oak_many",
+          "esoterra_depths:land/tall_grass",
+          "esoterra_depths:land/meadow_flowers_few",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:birch_forest_edge",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/granite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/birches_sparse",
+          "esoterra_depths:land/bushes_birch_many",
+          "esoterra_depths:land/tall_grass",
+          "esoterra_depths:land/birch_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:dark_forest_edge",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/dark_oaks_edge",
+          "esoterra_depths:land/bushes_dark_oak_many",
+          "esoterra_depths:land/tall_grass",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:silverwood",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/granite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/tall_birches_silverwood",
+          "esoterra_depths:land/leaning_birches_few",
+          "esoterra_depths:land/fallen_birches",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/white_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:calcite_terraces",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/diorite_near_surface"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/calcite_terraces"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/birches_rare",
+          "esoterra_depths:land/wisteria_rare",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/flower_forest_flowers"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:karst_fields",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/steep_ground",
+          "esoterra_depths:land/karst_pavement",
+          "esoterra_depths:land/limestone_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/bushes_oak_rare",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/meadow_flowers_few"
+        ]
+      }
+    }
+  ]
+}

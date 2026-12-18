@@ -1,0 +1,11 @@
+{
+  "biome": "esoterra_depths:boulder_downs",
+  "kind": "part",
+  "weight": 0.18,
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "parent": "minecraft:plains"
+}
