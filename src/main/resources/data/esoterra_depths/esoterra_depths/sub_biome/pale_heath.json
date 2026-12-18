@@ -1,0 +1,16 @@
+{
+  "biome": "esoterra_depths:pale_heath",
+  "kind": "part",
+  "weight": 0.15,
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "within": [
+    "minecraft:plains",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest"
+  ],
+  "parent": "minecraft:plains"
+}

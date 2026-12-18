@@ -1,0 +1,23 @@
+{
+  "biome": "esoterra_depths:karst_fields",
+  "kind": "hidden",
+  "within": [
+    "minecraft:plains",
+    "minecraft:savanna"
+  ],
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "spacing": 3000,
+  "size": [
+    240,
+    400
+  ],
+  "tell": {
+    "field": "pits",
+    "min": 0.62
+  },
+  "parent": "minecraft:plains"
+}

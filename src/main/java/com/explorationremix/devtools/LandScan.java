@@ -41,6 +41,8 @@ import java.util.stream.IntStream;
  *     percentiles and the most), a histogram of the land's heights, and how much of the land each band covers. For
  *     measuring where the bands should change, on whatever terrain the pack makes (Tectonic's or vanilla's). Written
  *     under the server's folder, in remix_land/;</li>
+ *     <li>{@code /depths land find [radius] [step]} (default 4000 and 16, 0.39.9): where each sub-biome lies round you,
+ *     its nearest column and the middles of the cells it fills most, to walk them with the rig. In remix_land/;</li>
  *     <li>{@code /depths land map [radius] [scale]} (default 1500 and 4): a picture of the land round you from above, a
  *     pixel every scale blocks, north up: the sea blue, rivers and beaches paler, the land by height band (lowland
  *     green, foothills olive, montane dark green, alpine grey, snow white), lighter where a sub-biome takes its parent's
@@ -57,6 +59,11 @@ public final class LandScan {
                                 .executes(c -> census(c, IntegerArgumentType.getInteger(c, "radius"), 16))
                                 .then(Commands.argument("step", IntegerArgumentType.integer(4, 256))
                                         .executes(c -> census(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "step"))))))
+                .then(Commands.literal("find").executes(c -> find(c, 4000, 16))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(64, 20000))
+                                .executes(c -> find(c, IntegerArgumentType.getInteger(c, "radius"), 16))
+                                .then(Commands.argument("step", IntegerArgumentType.integer(4, 256))
+                                        .executes(c -> find(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "step"))))))
                 .then(Commands.literal("map").executes(c -> map(c, 1500, 4))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(64, 12000))
                                 .executes(c -> map(c, IntegerArgumentType.getInteger(c, "radius"), 4))
@@ -197,6 +204,87 @@ public final class LandScan {
             sum.append(String.format(Locale.ROOT, " %s %.1f%%", b.getSerializedName(), 100.0 * bandCount[b.ordinal()] / Math.max(1, land.size())));
         c.getSource().sendSuccess(() -> Component.literal(sum.toString()).withStyle(ChatFormatting.GRAY), false);
         return total;
+    }
+
+    /** The find survey's cells: a patch is counted in cells this many blocks across. */
+    private static final int FIND_CELL = 128;
+
+    /**
+     * {@code /depths land find}: where each sub-biome lies round you. Every step-th column within the radius, counted by
+     * the biome that takes the pack's biome's place, in 128-block cells; for each sub-biome the nearest column, the cells
+     * it fills most (the middle of its columns there, so a spot well inside a patch, not on its rim) and how many columns
+     * it has. For walking every sub-biome with the rig: the spots are teleport targets. In remix_land/.
+     */
+    private static int find(CommandContext<CommandSourceStack> c, int radius, int step) {
+        SurfaceOracle o = oracle(c);
+        if (o == null) return 0;
+        Vec3 at = c.getSource().getPosition();
+        int px = (int) Math.floor(at.x), pz = (int) Math.floor(at.z);
+        long start = System.nanoTime();
+        int n = 2 * (radius / step) + 1;
+        String[] grid = new String[n * n];
+        IntStream.range(0, n).parallel().forEach(i -> {
+            for (int j = 0; j < n; j++) {
+                int dx = (i - n / 2) * step, dz = (j - n / 2) * step;
+                if ((long) dx * dx + (long) dz * dz > (long) radius * radius) continue;
+                int x = px + dx, z = pz + dz;
+                Holder<Biome> parent = o.parent(x, z), biome = o.biome(x, z);
+                if (biome != parent) grid[i * n + j] = id(biome);
+            }
+        });
+        // biome -> cell -> {columns, sum x, sum z}; biome -> nearest column {distance squared, x, z}
+        Map<String, Map<Long, long[]>> cells = new TreeMap<>();
+        Map<String, long[]> nearest = new HashMap<>();
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+            String b = grid[i * n + j];
+            if (b == null) continue;
+            int x = px + (i - n / 2) * step, z = pz + (j - n / 2) * step;
+            long key = ((long) Math.floorDiv(x, FIND_CELL) << 32) ^ (Math.floorDiv(z, FIND_CELL) & 0xFFFFFFFFL);
+            long[] cell = cells.computeIfAbsent(b, k -> new HashMap<>()).computeIfAbsent(key, k -> new long[3]);
+            cell[0]++;
+            cell[1] += x;
+            cell[2] += z;
+            long d2 = (long) (x - px) * (x - px) + (long) (z - pz) * (z - pz);
+            long[] near = nearest.get(b);
+            if (near == null || d2 < near[0]) nearest.put(b, new long[] {d2, x, z});
+        }
+        double secs = (System.nanoTime() - start) / 1e9;
+        int full = (FIND_CELL / step) * (FIND_CELL / step);
+        StringBuilder r = new StringBuilder(String.format(Locale.ROOT,
+                "Sub-biomes round %d %d, radius %d, a column every %d blocks (%.1f s). For each: its columns, the nearest one, and the\n"
+                        + "middles of the %d-block cells it fills most (columns of the cell's %d), nearest first: x z, distance, fill%n%n",
+                px, pz, radius, step, secs, FIND_CELL, full));
+        StringBuilder sum = new StringBuilder(String.format(Locale.ROOT, "Wrote the sub-biomes' spots (%.1f s):", secs));
+        if (cells.isEmpty()) r.append("No sub-biome within the radius.\n");
+        for (Map.Entry<String, Map<Long, long[]>> e : cells.entrySet()) {
+            long total = e.getValue().values().stream().mapToLong(v -> v[0]).sum();
+            long[] near = nearest.get(e.getKey());
+            long most = e.getValue().values().stream().mapToLong(v -> v[0]).max().orElse(0);
+            // the fullest cells (at least three quarters of the fullest), nearest first
+            List<long[]> best = new ArrayList<>();
+            for (long[] v : e.getValue().values())
+                if (v[0] * 4 >= most * 3) best.add(new long[] {v[1] / v[0], v[2] / v[0], v[0]});
+            best.sort((a, b) -> Long.compare((a[0] - px) * (a[0] - px) + (a[1] - pz) * (a[1] - pz), (b[0] - px) * (b[0] - px) + (b[1] - pz) * (b[1] - pz)));
+            r.append(String.format(Locale.ROOT, "%s: %d columns, nearest %d %d (%d blocks)%n", e.getKey(), total, near[1], near[2],
+                    Math.round(Math.sqrt(near[0]))));
+            for (int k = 0; k < Math.min(6, best.size()); k++) {
+                long[] b = best.get(k);
+                r.append(String.format(Locale.ROOT, "    %d %d, %d blocks, %d/%d%n", b[0], b[1],
+                        Math.round(Math.hypot(b[0] - px, b[1] - pz)), b[2], full));
+            }
+            if (!best.isEmpty())
+                sum.append(String.format(Locale.ROOT, " %s %d %d;", e.getKey().replace("esoterra_depths:", ""), best.get(0)[0], best.get(0)[1]));
+        }
+        File file = new File(c.getSource().getServer().getServerDirectory(), "remix_land/find_" + px + "_" + pz + "_" + radius + "_" + step + ".txt");
+        try {
+            file.getParentFile().mkdirs();
+            Files.writeString(file.toPath(), r.toString(), StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            c.getSource().sendFailure(Component.literal("Could not write " + file + ": " + ex.getMessage()));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(sum + " in " + file.getPath()).withStyle(ChatFormatting.GRAY), false);
+        return cells.size();
     }
 
     private static int median(List<Sample> l) {

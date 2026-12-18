@@ -1,0 +1,34 @@
+{
+  "type": "esoterra_depths:boulder",
+  "config": {
+    "block": {
+      "type": "esoterra_depths:fallback",
+      "blocks": [
+        "create:limestone",
+        "minecraft:calcite"
+      ]
+    },
+    "radius": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 1,
+        "max_inclusive": 2
+      }
+    },
+    "flatten": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 0.5,
+        "max_exclusive": 0.9
+      }
+    },
+    "sink": 0.5,
+    "moss": 0.15,
+    "moss_block": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:moss_carpet"
+      }
+    }
+  }
+}

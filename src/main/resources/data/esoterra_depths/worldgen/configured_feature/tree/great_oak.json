@@ -19,16 +19,16 @@
     "height": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 11,
-        "max_inclusive": 15
+        "min_inclusive": 12,
+        "max_inclusive": 16
       }
     },
-    "width": 2,
+    "width": 3,
     "lean": {
       "type": "minecraft:uniform",
       "value": {
         "min_inclusive": 0.0,
-        "max_exclusive": 0.08
+        "max_exclusive": 0.06
       }
     },
     "bend": 0.0,
@@ -44,20 +44,20 @@
       "height": {
         "type": "minecraft:uniform",
         "value": {
-          "min_inclusive": 5,
-          "max_inclusive": 6
+          "min_inclusive": 4,
+          "max_inclusive": 5
         }
       },
       "gaps": 0.3,
       "tip_radius": 3
     },
     "fork": {
-      "chance": 0.6,
+      "chance": 0.75,
       "at": {
         "type": "minecraft:uniform",
         "value": {
           "min_inclusive": 0.45,
-          "max_exclusive": 0.65
+          "max_exclusive": 0.6
         }
       },
       "leaders": {
@@ -67,7 +67,7 @@
           "max_inclusive": 3
         }
       },
-      "spread": 0.35
+      "spread": 0.4
     },
     "branches": {
       "count": {
@@ -85,15 +85,15 @@
           "max_inclusive": 7
         }
       },
-      "rise": 0.65,
-      "droop": 0.15
+      "rise": 0.55,
+      "droop": 0.2
     },
     "roots": {
       "count": {
         "type": "minecraft:uniform",
         "value": {
-          "min_inclusive": 3,
-          "max_inclusive": 5
+          "min_inclusive": 4,
+          "max_inclusive": 6
         }
       },
       "length": {

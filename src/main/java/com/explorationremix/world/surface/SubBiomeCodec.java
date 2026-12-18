@@ -37,7 +37,8 @@ public final class SubBiomeCodec {
             Codec.intRange(0, 1 << 16).optionalFieldOf("spacing", 0).forGetter(SubBiome::spacing),
             Range.CODEC.optionalFieldOf("size", Range.NONE).forGetter(SubBiome::size),
             Codec.STRING.listOf().optionalFieldOf("not_tags", List.of()).forGetter(SubBiome::notTags),
-            Inherit.CODEC.listOf().optionalFieldOf("inherit", Inherit.ALL).forGetter(SubBiome::inherit)
+            Inherit.CODEC.listOf().optionalFieldOf("inherit", Inherit.ALL).forGetter(SubBiome::inherit),
+            SubBiome.Tell.CODEC.optionalFieldOf("tell").forGetter(SubBiome::tell)
     ).apply(i, SubBiome::new)).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
 
     static DataResult<SubBiome> check(SubBiome s) {
@@ -49,6 +50,7 @@ public final class SubBiomeCodec {
                     : DataResult.error(() -> "an edge needs edge_with and a width");
             case HIDDEN -> s.spacing() > 0 && s.size().max() > 0 && s.size().max() <= s.spacing() ? DataResult.success(s)
                     : DataResult.error(() -> "a hidden landscape needs a spacing and a size no wider than its spacing");
+            case TELL -> s.tell().isPresent() ? DataResult.success(s) : DataResult.error(() -> "a tell needs a tell: the caves' field and how strong");
         };
     }
 }

@@ -316,6 +316,21 @@ BLOCKS = {
     # (block.NetherGravelSlabBlock). Laid, it drops as Terrain Slabs' gravel slab does (option drops "gravel_slab").
     "nether_gravel_slab": ("Nether Gravel Slab", "slab", {"texture": nether_gravel.SPRITE, "full": "nether_gravel",
                                                           "drops": "gravel_slab"}),
+    # ---- the temperate lands (biome overhaul, Phase 2, 0.39.9; textures in tools/plants_temperate.py)
+    # wisteria: flowering leaves on a tree of vanilla acacia wood (no new wood: Taran's card), purple on most trees and
+    # white on about one in four, and the blossoms hanging from them 2 to 5 blocks, which drop petals as cherry leaves do
+    "wisteria_leaves": ("Wisteria Leaves", "leaves"),
+    "white_wisteria_leaves": ("White Wisteria Leaves", "leaves"),
+    "wisteria_blossoms": ("Wisteria Blossoms", "vine"),
+    "wisteria_blossoms_plant": ("Wisteria Blossoms", "vine_body:wisteria_blossoms", {"variants": 2}),
+    "white_wisteria_blossoms": ("White Wisteria Blossoms", "vine"),
+    "white_wisteria_blossoms_plant": ("White Wisteria Blossoms", "vine_body:white_wisteria_blossoms", {"variants": 2}),
+    # shelves of bracket fungus on the trunks of old oaks and dark oaks (Taran's card: pale cream under a grey-brown top)
+    "bracket_fungus": ("Bracket Fungus", "shelf", {"variants": 2}),
+    # pale glowcaps on the darkest wood floors, lit a soft light blue only at night (block.NightGlowcapBlock, option lit)
+    "pale_glowcap": ("Pale Glowcap", "cross", {"lit": True}),
+    # clover lying low like vanilla's pink petals, its leaves the grass's colour, white heads over them
+    "clover": ("Clover", "clover"),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -333,6 +348,8 @@ NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "sapp
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
     ("minecraft", "climbable"): ["blue_glow_vines", "blue_glow_vines_plant",
+                                 # 0.39.9: wisteria's hanging blossoms
+                                 "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms", "white_wisteria_blossoms_plant",
                                  # vegetation rework, part A: the new vines
                                  "weeping_ivy", "weeping_ivy_plant", "silver_frond",
                                  "silver_frond_plant", "gold_threads", "gold_threads_plant",
@@ -345,7 +362,9 @@ BLOCK_TAGS = {
     ("minecraft", "dirt"): ["frost_moss"],
     ("minecraft", "mineable/hoe"): ["frost_moss", "frost_moss_carpet",
                                     # 0.28.6: a den's heaped moss, as vanilla's moss
-                                    "moss_heap", "frost_moss_heap"],
+                                    "moss_heap", "frost_moss_heap",
+                                    # 0.39.9: wisteria's leaves and clover, as vanilla's leaves and pink petals
+                                    "wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "mineable/pickaxe"): ["sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
@@ -362,7 +381,9 @@ BLOCK_TAGS = {
                                         *surface_ruins.GLYPHS_IDS],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
-                                    "pale_stem", "glow_cap"],
+                                    "pale_stem", "glow_cap",
+                                    # 0.39.9: the temperate woods' bracket fungus, as the Ivory Bracket
+                                    "bracket_fungus"],
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
@@ -383,7 +404,16 @@ BLOCK_TAGS = {
     ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
     # 0.38.8: trees grow through hoarfrost as through glow lichen, so frost over one tree's leaves leaves no hole in the
     # crown of a tree grown beside it later (LeafFrostFeature)
-    ("minecraft", "replaceable_by_trees"): ["hoarfrost"],
+    ("minecraft", "replaceable_by_trees"): ["hoarfrost",
+                                            # 0.39.9: the temperate lands' low growth, as vanilla's vines and grass
+                                            "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
+                                            "white_wisteria_blossoms_plant", "clover", "pale_glowcap"],
+    # 0.39.9: wisteria's leaves are leaves (decay, hoes, swords, the blossoms hang from them) and, as cherry leaves, flowers
+    # bees visit; clover is a flower bed as pink petals are; the blossoms are climbed as weeping vines are
+    ("minecraft", "leaves"): ["wisteria_leaves", "white_wisteria_leaves"],
+    ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
+    ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
+                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).
@@ -839,6 +869,30 @@ def pick(entries, weights=None):
 CATTAIL_PARTS = ("short_bottom", "short_top", "bottom", "middle", "top")
 
 
+# Clover's four patches, as vanilla's flowerbed_1 to _4 lay them: each a quarter of the block, drawn with that quarter of
+# the textures (from, to, uv), and turned by the block's facing.
+CLOVER_PATCHES = [((0, 0), (8, 8), [0, 0, 8, 8]), ((0, 8), (8, 16), [0, 8, 8, 16]), ((8, 8), (16, 16), [8, 8, 16, 16]),
+                  ((8, 0), (16, 8), [8, 0, 16, 8])]
+
+
+def clover_model(n, leaves, flowers, stem):
+    """Patch n of a clover block: its leaves lying a pixel above the ground (tint 0, the grass's colour), the white heads
+    a pixel over them on two short stalks (tinted too)."""
+    (x0, z0), (x1, z1), uv = CLOVER_PATCHES[n - 1]
+    flat = lambda y, tex, tint: {"from": [x0, y, z0], "to": [x1, y, z1], "faces": {
+        "up": dict({"uv": uv, "texture": tex}, **({"tintindex": 0} if tint else {})),
+        "down": dict({"uv": [uv[0], uv[3], uv[2], uv[1]], "texture": tex}, **({"tintindex": 0} if tint else {}))}}
+    stalks = []
+    for sx, sz in ((x0 + 2.5, z0 + 1.5), (x0 + 5.5, z0 + 5.5)):
+        for axis, faces in (("x", ("north", "south")), ("z", ("east", "west"))):
+            stalks.append({"from": [sx - 0.5, 1, sz] if axis == "x" else [sx, 1, sz - 0.5],
+                           "to": [sx + 0.5, 2, sz] if axis == "x" else [sx, 2, sz + 0.5],
+                           "faces": {f: {"uv": [0, 4, 1, 5], "texture": "#stem", "tintindex": 0} for f in faces}})
+    return {"ambientocclusion": False, "render_type": "minecraft:cutout",
+            "textures": {"particle": leaves, "leaves": leaves, "flowers": flowers, "stem": stem},
+            "elements": [flat(1, "#leaves", True), flat(2, "#flowers", False), *stalks]}
+
+
 def plane_model(tex, plain_parent, template, key):
     """A cross, carpet or lichen model, drawn with the glow overlay when its texture has one."""
     t = {key: ref(tex)}
@@ -909,6 +963,34 @@ def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
 
 
 SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"enchantments": [{"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}}
+
+
+SHEARS_OR_SILK = {"condition": "minecraft:any_of", "terms": [{"condition": "forge:can_tool_perform_action", "action": "shears_dig"},
+                                                             dict(SILK_TOUCH)]}
+
+
+def leaves_loot(bid):
+    """Vanilla's cherry leaves' drops with no sapling (0.39.9, wisteria): itself to shears or Silk Touch, otherwise a stick
+    or two now and then (Fortune raises it)."""
+    return {"type": "minecraft:block", "pools": [
+        {"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{bid}", "conditions": [dict(SHEARS_OR_SILK)]}]},
+        {"rolls": 1, "bonus_rolls": 0, "conditions": [{"condition": "minecraft:inverted", "term": dict(SHEARS_OR_SILK)}],
+         "entries": [{"type": "minecraft:item", "name": "minecraft:stick",
+                      "conditions": [{"condition": "minecraft:table_bonus", "enchantment": "minecraft:fortune",
+                                      "chances": [0.02, 0.022222223, 0.025, 0.033333335, 0.1]}],
+                      "functions": [{"function": "minecraft:set_count", "add": False, "count": {"type": "minecraft:uniform", "min": 1, "max": 2}},
+                                    {"function": "minecraft:explosion_decay"}]}]}],
+        "random_sequence": f"{MOD}:blocks/{bid}"}
+
+
+def petals_loot(bid):
+    """Vanilla's pink petals' drops (0.39.9, clover): one for each patch the block holds."""
+    return {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{bid}", "functions": [
+        *({"function": "minecraft:set_count", "add": False, "count": n,
+           "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"flower_amount": str(n)}}]}
+          for n in range(1, 5)),
+        {"function": "minecraft:explosion_decay"}]}]}],
+        "random_sequence": f"{MOD}:blocks/{bid}"}
 
 
 def shared_snow_loot(bid, most):
@@ -993,7 +1075,21 @@ def block_assets():
         item = {"parent": "minecraft:item/generated", "textures": {"layer0": ref(bid)}}
         extra_items = {}
         drop = bid
-        if kind == "cube":
+        if kind == "leaves":
+            # vanilla's cherry leaves' model, mipmapped cutout as vanilla draws its leaves, and their drops
+            models[bid] = {"parent": "minecraft:block/cube_all", "render_type": "minecraft:cutout_mipped", "textures": {"all": ref(bid)}}
+            states = {"variants": {"": {"model": ref(bid)}}}
+            item = {"parent": ref(bid)}
+        elif kind == "clover":
+            # four patches as vanilla's pink petals (property flower_amount, turned by facing), the leaves tinted by the
+            # grass (tint 0) and white heads a pixel above them, untinted
+            for n, (lo, hi, uv) in enumerate(CLOVER_PATCHES, 1):
+                models[f"{bid}_{n}"] = clover_model(n, ref(bid), ref(bid + "_flowers"), ref(bid + "_stem"))
+            states = {"multipart": [{"apply": dict({"model": ref(f"{bid}_{n}")}, **({"y": r} if r else {})),
+                                     "when": {"facing": f, "flower_amount": "|".join(str(k) for k in range(n, 5))}}
+                                    for n in range(1, 5) for f, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270))]}
+            item = {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{bid}"}}
+        elif kind == "cube":
             models[bid] = {"parent": "minecraft:block/cube_all", "textures": {"all": opts.get("texture", ref(bid))}}
             if "render_type" in opts:
                 models[bid]["render_type"] = opts["render_type"]
@@ -1078,6 +1174,13 @@ def block_assets():
                 models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
             if kind == "crystal":
                 states = {"variants": {f"facing={f}": pick([dict({"model": ref(t)}, **turn) for t in texs], weights) for f, turn in FACE6.items()}}
+            elif opts.get("lit"):
+                # NightGlowcapBlock: lit at night, drawn with <look>_lit (its glow overlay) while it is
+                lits = [t + "_lit" for t in texs]
+                for t in lits:
+                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
+                states = {"variants": {"lit=false": pick([{"model": ref(t)} for t in texs], weights),
+                                       "lit=true": pick([{"model": ref(t)} for t in lits], weights)}}
             elif opts.get("resting"):
                 # GlowbellBlock: rung by a rune it rests a while, its glow sunk to an ember (<look>_resting). The lists
                 # are the same length and order, so a bell keeps its look as it dims.
@@ -1351,6 +1454,10 @@ def block_assets():
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_loot(bid))
         elif opts.get("drops") == "gravel_slab":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_slab_loot(bid, opts["full"]))
+        elif kind == "leaves":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), leaves_loot(bid))
+        elif kind == "clover":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), petals_loot(bid))
         elif opts.get("drops") == "snow":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), shared_snow_loot(bid, opts["snow"]))
         else:
@@ -1594,6 +1701,10 @@ PARTICLES = {
     "spore": [f"{MOD}:spore_{i}" for i in range(2)],
     # 0.31.0: the motes drifting down from under the jellyfish caps, the spores' sprites (CaveParticles.CapSpore)
     "cap_spore": [f"{MOD}:spore_{i}" for i in range(2)],
+    # 0.39.9: the petals drifting down from wisteria, as a cherry tree's (client.WisteriaPetals), painted by
+    # tools/plants_temperate.py
+    "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],
+    "white_wisteria_petals": [f"{MOD}:white_wisteria_petal_{i}" for i in range(8)],
 }
 
 
@@ -1660,7 +1771,7 @@ def main():
     names.update(worldgen.write_all(DATA, RES, write))
     # 0.39.8: the biome overhaul's groundwork: the shared family and rock tags, the sub-biomes, vanilla's stone blobs
     # and lava lakes out as WWOO has them, and the tree builder's first kinds (surface.py)
-    surface.write_all(RES, write, tag)
+    names.update(surface.write_all(RES, write, tag))
     tags()
     biome_modifiers()
     names.update(sounds.write_all(ASSETS, write))

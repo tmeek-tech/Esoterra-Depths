@@ -56,7 +56,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     /** 0.38.7: the surface ruins, pockets of a fallen civilization (world.terrain.SurfaceRuins). */
-    public final ForgeConfigSpec.BooleanValue surfaceRuins, surfaceSubBiomes;
+    public final ForgeConfigSpec.BooleanValue surfaceRuins, surfaceSubBiomes, surfaceLands;
     // 0.33.9: Create's layered stone bands out of the Nether (nether.createBands), read when a server starts. 0.36.2: the
     // quartz veins and their keys (quartzVeins, quartzScatter) moved to Esoterra: Core, which draws them.
     public final ForgeConfigSpec.BooleanValue netherCreateBands;
@@ -436,6 +436,11 @@ public final class ERConfig {
                         "biome the pack gives it. Needs the deep world. Changes apply to newly generated chunks; chunks already made keep",
                         "their biomes, so a border may show where old and new chunks meet.")
                 .define("subBiomes", true);
+        surfaceLands = b.comment("The biome overhaul's lands (from 0.39.9): in each family done so far (the temperate lands: plains, forests,",
+                        "birch and dark forests) WWOO's features and vanilla's trees, flowers and grass come out and Esoterra's own go",
+                        "in, with its own colours. Off: those biomes keep what the pack gives them. Read when a server starts; changes",
+                        "apply to newly generated chunks.")
+                .define("lands", true);
         b.pop();
 
         b.comment("Fixes where other mods meet. Changes apply to newly generated chunks.").push("compat");

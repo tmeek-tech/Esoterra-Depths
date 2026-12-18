@@ -1,0 +1,16 @@
+{
+  "birch": {
+    "default": 8431445,
+    "biomes": {
+      "esoterra_depths:silverwood": 12768440,
+      "esoterra_depths:pale_heath": 11848098
+    },
+    "stands": {
+      "esoterra_depths:birch_glades": {
+        "color": 16042050,
+        "share": 0.2,
+        "size": 40
+      }
+    }
+  }
+}

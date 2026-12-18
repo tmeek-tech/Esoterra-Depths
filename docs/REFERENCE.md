@@ -434,7 +434,7 @@ replace William Wythers' Overhauled Overworld?"). Phase 1 is the groundwork: the
   (`features`, `carvers`, `spawns`; all if not given) says which of the parent's lists it takes, before its own. A
   sub-biome joins every biome tag its parent is in, so every mod's lists (structures, spawns, ores) follow it, and the
   chunk's biomes, structures, `/locate biome` and Distant Horizons all see it. Sub-biomes need the deep world and the
-  setting `surface.subBiomes` (on; new chunks only). Phase 1 ships none.
+  setting `surface.subBiomes` (on; new chunks only). Phase 1 shipped none; Phase 2 the temperate lands' 14 (below).
 * **Height bands:** lowland, foothills, montane, alpine and snow, by the ground's height over the sea: edges at 40, 80,
   130 and 175 blocks in a temperate climate, 40 blocks lower or higher per unit of the climate's temperature parameter
   (about 20 lower in the snowy lands), each edge wandering 14 blocks up and down over about a hundred. Measured on
@@ -452,6 +452,56 @@ replace William Wythers' Overhauled Overworld?"). Phase 1 is the groundwork: the
   fork, branches, a crown (round, cone, column, flat or weeping) and roots, with vanilla's tree decorators. Seven sample
   kinds, placed nowhere yet: `/place feature esoterra_depths:tree/<kind>` with `great_oak`, `leaning_birch`, `fir`,
   `windbent_pine`, `old_dark_oak`, `weeping_oak` or `poplar`.
+
+### Phase 2: the temperate lands (0.39.9)
+
+Plains, sunflower plains, forests, flower forests, birch forests (old growth too) and dark forests
+(`#esoterra_depths:family/temperate`) are Esoterra's own now, WWOO or not. With the setting `surface.lands` (on):
+
+* **WWOO stripped:** the biome modifier `esoterra_depths:strip_features` (file `temperate_strip.json`) takes every
+  feature of the namespace `wythers` out of the family (its trees, bushes, flower patches, farms, roads, rock swaps,
+  dripstone and the dark forest's underground trees) and vanilla's own trees, grass and flowers that the new lands
+  replace. Ores, springs, geodes, mushrooms, sugar cane and pumpkins stay.
+* **Looks:** `esoterra_depths:biome_looks` (files `temperate_looks*.json`) sets fresh cool greens for grass and leaves,
+  vanilla's sky and fog, clear blue water (WWOO gave flower forests cyan water and dark forests murky green water and a
+  grey sky) and, with `vanilla_sounds`, vanilla's quiet in place of WWOO's grey basalt-delta loop in dark forests.
+* **Plants:** `esoterra_depths:land_features` (file `temperate_lands.json`) gives every land and sub-biome its own
+  features in one list, each step in one master order (so the game's feature order never loops: a later phase adds its
+  lands to the same kind of single file). New features: `leaf_litter` (Immersive Weathering's leaf piles under the
+  crowns), `fallen_log`, `dead_wood` (snags and stumps, mossy, with bracket fungus), `boulder`, `root_knoll` (a low
+  mound under an old oak with roots arching out of it), `karst_pavement`, `calcite_terraces` and `steep_ground` (bare
+  stone and scree on steep slopes: diorite in the diorite lands, and in the granite lands grey stone with granite in
+  patches some 20 blocks across, about a third of it); placements `near_water` (rivers, lakes) and `cave_field` (where
+  the caves under it are). Diorite near the ground in its lands as WWOO had it, granite at half WWOO's count; no stone
+  swaps anywhere else.
+* **Trees** (`esoterra_depths:tree/<kind>`): oak, tall and great oaks (3 wide), old oaks with bracket fungus, with or
+  without wisteria climbing them, birch and tall birch, dark and tall dark oaks, wisteria trees (purple, one in four
+  white), small firs on the hills, and bushes. Tree decorators `bracket_fungus`, `hanging_blossoms` and
+  `climbing_wisteria`.
+* **New blocks:** wisteria leaves (purple and white, petals drifting down), wisteria blossoms (hang from wisteria
+  leaves, climbable, like vines), bracket fungus (pale cream shelves on old trunks), pale glowcaps (soft light
+  blue glow at night only, on the Deepwood's floor), clover (low patches like pink petals, white flower heads).
+* **Birch leaves coloured by place:** `assets/esoterra_depths/leaf_tints.json` gives birch leaves a colour by biome
+  (silver-green in Silverwood, pale in Pale Heath) and gold stands in Birch Glades (about one stand in five, ragged
+  round patches about 30 blocks across).
+* **Sub-biomes** (14): Oak Parkland (plains with great oaks), Boulder Downs (granite boulders), Pale Heath (diorite,
+  azalea shrubs, white flowers), Old Oakwood (old oaks, fallen logs, snags, deep leaf litter), Fernwood Dells (ferns,
+  moss, tall oaks), Birch Glades (open birch woods with clover and gold stands), Deepwood (tall dark oaks, glowcaps,
+  huge brown mushrooms), Forest Edge, Birch Forest Edge and Dark Forest Edge (16 to 48 blocks where the woods meet open
+  land or lighter woods: trees thin into bushes and tall grass), and three hidden landscapes: Silverwood (tall pale
+  birches), Calcite Terraces (stepped calcite pools in meadows and flower forests) and Karst Fields (limestone pavement
+  in plains and savannas).
+* **Tells over the caves:** a sub-biome `kind: "tell"` with `tell: {"field": "mouths"|"pits", "min": ...}` takes the
+  patches whose ground lies most over the caves' own field: Rootheave Wood grows where a patch's heart has the most Root
+  Vault mouths under it (`min` 0.42 within 64 blocks: about one forest patch in five), and a hidden landscape with a
+  tell moves its site to the strongest point of the field near it (Karst Fields sit on a sinkhole, `min` 0.62).
+* **Hidden sites look for their land:** each cell tries up to eight spots for its site's middle (the first is where
+  the one try was before), so a landscape of a rare land (meadows, flower forests) is found in most cells that hold a
+  little of it.
+* **Sub-biomes take their parent's climate** (`inherit` gains `climate`, in "all"), so rain and snow stop at no
+  border; and a sub-biome with no rock of its own keeps its parent's for the caves' walls under it.
+* **`/depths land find [radius] [step]`** (default 4000 and 16): each sub-biome's columns round you, its nearest column
+  and the middles of the 128-block cells it fills most (teleport targets well inside a patch). In `remix_land/`.
 
 ## Ruins on the surface
 

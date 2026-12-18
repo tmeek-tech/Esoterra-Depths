@@ -29,17 +29,17 @@ class SubBiomesTest {
 
     private static SubBiome part(FakeBiome b, FakeBiome parent, float weight, HeightBands.Band... bands) {
         return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.PART, weight, List.of(bands), Optional.empty(),
-                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL);
+                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty());
     }
 
     private static SubBiome edge(FakeBiome b, FakeBiome parent, FakeBiome with, int min, int max) {
         return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.EDGE, 0, List.of(), Optional.of(HolderSet.direct(with)),
-                new SubBiome.Range(min, max), 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL);
+                new SubBiome.Range(min, max), 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty());
     }
 
     private static SubBiome hidden(FakeBiome b, FakeBiome parent, int spacing, int min, int max) {
         return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
-                SubBiome.Range.NONE, spacing, new SubBiome.Range(min, max), List.of(), SubBiome.Inherit.ALL);
+                SubBiome.Range.NONE, spacing, new SubBiome.Range(min, max), List.of(), SubBiome.Inherit.ALL, Optional.empty());
     }
 
     private static SubBiomes subs(long seed, SubBiomes.Land land, SubBiome... entries) {
@@ -150,8 +150,31 @@ class SubBiomesTest {
         double share = covered / (double) plains;
         System.out.printf("hidden: %d sites, %.4f of the plains%n", middles.size(), share);
         assertTrue(share > 0.005 && share < 0.08, "hidden share " + share);
-        // one site in each 1,024-block cell, half of them over the plains: about 128 in 16,384 blocks square
-        assertTrue(middles.size() >= 90 && middles.size() <= 170, middles.size() + " sites");
+        // one site in each 1,024-block cell that holds plains where a try lands: 256 cells, half of them over the plains
+        // and a third of them across a border (0.39.9: a site tries a few spots for its land), so about 128 to 210
+        assertTrue(middles.size() >= 110 && middles.size() <= 220, middles.size() + " sites");
+    }
+
+    @Test
+    void aHiddenLandscapeOfARareLandStillFindsItInMostCells() {
+        // meadows in 220-block squares every 700 blocks: a tenth of the land, as rare as the pack's meadows
+        SubBiomes.Land land = (x, z) -> Math.floorMod(x, 700) < 220 && Math.floorMod(z, 700) < 220 ? MEADOW : PLAINS;
+        SubBiome entry = hidden(HIDDEN, MEADOW, 2000, 140, 240);
+        SubBiomes s = new SubBiomes(SEED, land, List.of(entry), LANDS, true);
+        long salt = saltOf(s);
+        int cells = 0, sites = 0;
+        for (int i = -10; i < 10; i++) {
+            for (int j = -10; j < 10; j++) {
+                cells++;
+                long[] m = s.middle(entry, salt, i, j);
+                if (m.length == 0) continue;
+                sites++;
+                assertSame(MEADOW, land.land((int) m[0], (int) m[1]), "a site's middle off its land");
+            }
+        }
+        System.out.printf("rare land: %d sites in %d cells%n", sites, cells);
+        // one try finds a meadow in a tenth of the cells; eight in more than half
+        assertTrue(sites >= cells * 0.4, sites + " sites in " + cells + " cells");
     }
 
     /** The salt SubBiomes gives a hidden landscape: worked out as it does, from the seed and the biome's id (none here). */

@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:fernwood_dells",
+  "kind": "part",
+  "weight": 0.2,
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "parent": "minecraft:forest"
+}

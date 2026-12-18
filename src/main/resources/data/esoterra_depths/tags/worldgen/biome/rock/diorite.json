@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "minecraft:flower_forest"
+    "minecraft:flower_forest",
+    "esoterra_depths:pale_heath"
   ]
 }

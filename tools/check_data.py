@@ -17,10 +17,15 @@ DATA = os.path.join(RES, "data", MOD)
 
 
 # Immersive Weathering 2.0.5's ids the mod uses (a required dependency since 0.4.1), from its jar.
-IW_BLOCKS = {"frosty_fern", "frosty_grass", "frost", "icicle", "ivy"}
+IW_BLOCKS = {"frosty_fern", "frosty_grass", "frost", "icicle", "ivy",
+             # 0.39.9: the leaf piles the temperate lands' litter lays
+             *(f"{w}_leaf_pile" for w in ("oak", "birch", "dark_oak", "spruce", "acacia"))}
 IW_FEATURES = {"icicle_cluster"}
 # Vanilla 1.20.1's tree decorators, which the tree builder's trees take (surface.py, 0.39.8).
 TREE_DECORATORS = {"minecraft:" + i for i in ("trunk_vine", "leave_vine", "cocoa", "beehive", "alter_ground", "attached_to_leaves")}
+# 0.39.9: vanilla's tree parts that the temperate lands' bushes take (vanilla's jungle bush's: one log, a mound of
+# leaves), and the mod's own tree decorators (ERWorldgen.TREE_DECORATORS)
+TREE_PARTS = {"minecraft:" + i for i in ("bush_foliage_placer", "straight_trunk_placer", "two_layers_feature_size")}
 
 
 def load(path):
@@ -60,7 +65,8 @@ def main():
                  | {"immersive_weathering:" + i for i in IW_BLOCKS},
     }
     ids["feature"] |= {"immersive_weathering:" + i for i in IW_FEATURES}
-    any_type = set().union(*(v for k, v in ids.items() if k != "block")) | TREE_DECORATORS
+    any_type = set().union(*(v for k, v in ids.items() if k != "block")) | TREE_DECORATORS | TREE_PARTS \
+        | {f"{MOD}:{i}" for i in registered("TREE_DECORATORS")}
     block_tags = {f"#{MOD}:{t}" for t in files(os.path.join(DATA, "tags", "blocks"))}
     configured = files(os.path.join(DATA, "worldgen", "configured_feature"))
     placed = files(os.path.join(DATA, "worldgen", "placed_feature"))
@@ -99,6 +105,19 @@ def main():
                     ref(where, obj["feature"])
                 for p in obj["placement"]:
                     typed(where, p, "placement")
+            # 0.39.9: the selectors take placed features (an id names a placed feature; a configured feature's id there
+            # stops the world from loading with "Unbound values in registry ... placed_feature")
+            cfg = obj.get("config") if isinstance(obj.get("config"), dict) else {}
+            if t == "minecraft:random_selector":
+                for f in [e.get("feature") for e in cfg.get("features", [])] + [cfg.get("default")]:
+                    placed_ref(where, f)
+            elif t == "minecraft:simple_random_selector":
+                fs = cfg.get("features")
+                for f in fs if isinstance(fs, list) else [fs]:
+                    placed_ref(where, f)
+            elif t == "minecraft:random_boolean_selector":
+                placed_ref(where, cfg.get("feature_true"))
+                placed_ref(where, cfg.get("feature_false"))
             for v in obj.values():
                 walk(where, v)
         elif isinstance(obj, list):
@@ -112,6 +131,10 @@ def main():
         ns, _, path = feature.partition(":")
         if ns == MOD and path not in configured:
             errors.append(f"{where}: no configured feature {feature}")
+
+    def placed_ref(where, feature):
+        if isinstance(feature, str) and feature.partition(":")[0] == MOD and feature.partition(":")[2] not in placed:
+            errors.append(f"{where}: no placed feature {feature}")
 
     for name, path in configured.items():
         walk(f"configured_feature/{name}", load(path))
@@ -142,6 +165,16 @@ def main():
                 ns, _, p = f.partition(":")
                 if ns == MOD and p not in placed:
                     errors.append(f"biome/{name}: no placed feature {f}")
+    for name, path in files(os.path.join(DATA, "forge", "biome_modifier")).items():
+        m = load(path)
+        if m.get("type") == "forge:add_features":
+            fs = m.get("features")
+            for f in fs if isinstance(fs, list) else [fs]:
+                placed_ref(f"biome_modifier/{name}", f)
+        for land in m.get("lands", []) if m.get("type") == f"{MOD}:land_features" else []:
+            for fs in land.get("features", {}).values():
+                for f in fs:
+                    placed_ref(f"biome_modifier/{name}", f)
     for name, path in files(os.path.join(DATA, "tags", "blocks")).items():
         for v in load(path)["values"]:
             block(f"tags/blocks/{name}", v["id"] if isinstance(v, dict) else v)

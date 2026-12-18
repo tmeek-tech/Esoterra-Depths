@@ -1,0 +1,18 @@
+{
+  "biome": "esoterra_depths:silverwood",
+  "kind": "hidden",
+  "within": [
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest"
+  ],
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "spacing": 2400,
+  "size": [
+    220,
+    360
+  ],
+  "parent": "minecraft:birch_forest"
+}

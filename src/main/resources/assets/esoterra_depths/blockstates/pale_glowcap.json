@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "esoterra_depths:block/pale_glowcap"
+    },
+    "lit=true": {
+      "model": "esoterra_depths:block/pale_glowcap_lit"
+    }
+  }
+}

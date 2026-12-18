@@ -1,0 +1,19 @@
+{
+  "biome": "esoterra_depths:calcite_terraces",
+  "kind": "hidden",
+  "within": [
+    "minecraft:flower_forest",
+    "minecraft:meadow"
+  ],
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "spacing": 2000,
+  "size": [
+    140,
+    240
+  ],
+  "parent": "minecraft:flower_forest"
+}

@@ -167,7 +167,7 @@ public final class UpperShapes {
     public static final int PIECE_RIFT = 1, PIECE_HALL = 2, PIECE_COLD_HALL = 3;
 
     /** Scale Java's noise to the spread of the round-1 previews' noise (values 2D and 3D). */
-    static final double K2 = 1.381, K3 = 1.143;
+    public static final double K2 = 1.381, K3 = 1.143;
     /**
      * Where each warren sheet lies under the ground (its middle), and how far it rolls up and down. The top sheet keeps
      * close under the soil (0.14, Taran: the Root Vaults sit just under the dirt and rooted dirt), so most of its roofs
@@ -181,7 +181,7 @@ public final class UpperShapes {
      */
     static final int FLOOR_CLEARANCE = 56;
     /** The sinkholes' field's scale: about 45 pits a square kilometre over plains and deserts, one every 150 blocks or so. */
-    static final double PIT_SCALE = 72;
+    public static final double PIT_SCALE = 72;
     /**
      * The roots of the trees overhead through the Root Vaults (0.18.6): strands of their wood wind over the warrens'
      * ceilings and walls ({@link #strand}) as thick as they come down to {@link #STRAND_FULL} under the ground, thinning
@@ -374,6 +374,13 @@ public final class UpperShapes {
     }
 
     private static Perlin noise(long s, int i) { return new Perlin(Hashing.mix(s, i, 0, 0)); }
+
+    /**
+     * One of the shapes' noise fields for a world's seed, as the shapes themselves read it (0.39.9): the biome overhaul's
+     * tells read the mouths' field (40) and the sinkholes' slow field (70) through it ({@code world.surface.CaveFields}),
+     * so the lands over the caves follow the caves without ever asking the shapes, which ask the land.
+     */
+    public static Perlin field(long seed, int i) { return noise(seed ^ 0x2545F4914F6CDD1DL, i); }
 
     // ================================================================================================ columns
 

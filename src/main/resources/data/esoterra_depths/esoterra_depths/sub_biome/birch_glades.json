@@ -1,0 +1,14 @@
+{
+  "biome": "esoterra_depths:birch_glades",
+  "kind": "part",
+  "weight": 0.35,
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "within": [
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest"
+  ],
+  "parent": "minecraft:birch_forest"
+}

@@ -1,0 +1,25 @@
+{
+  "feature": "esoterra_depths:land/root_knoll",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 2
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:biome"
+    },
+    {
+      "type": "esoterra_depths:cave_field",
+      "field": "mouths",
+      "min": -0.12,
+      "max": 0.13
+    }
+  ]
+}

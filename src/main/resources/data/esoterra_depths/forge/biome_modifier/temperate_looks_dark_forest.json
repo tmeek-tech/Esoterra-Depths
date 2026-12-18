@@ -1,0 +1,8 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:dark_forest",
+  "grass_color": 5017670,
+  "foliage_color": 4031027,
+  "sky_color": 7972607,
+  "grass_color_modifier": "none"
+}

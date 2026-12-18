@@ -30,8 +30,8 @@ import java.util.Set;
 /**
  * {@code esoterra_depths:sub_biomes} (biome overhaul, Phase 1): each sub-biome in the datapacks ({@link SubBiome}) takes
  * what its {@code inherit} names of its parent's own settings, as the parent's file has them, ahead of its own: the
- * parent's features step by step and then the sub-biome's that the parent lacks, the parent's carvers, and the parent's
- * mob spawns (the sub-biome's own entry for a mob replaces the parent's). Run first, before every mod's biome modifiers,
+ * parent's features step by step and then the sub-biome's that the parent lacks, the parent's carvers, the parent's
+ * mob spawns (the sub-biome's own entry for a mob replaces the parent's) and, from 0.39.9, the parent's climate. Run first, before every mod's biome modifiers,
  * which then reach the sub-biome by the tags it shares with its parent ({@link SubBiomeTags}): so a sub-biome ends up
  * with what its parent has, plus what it adds. One file switches it on for every sub-biome:
  * {@code data/esoterra_depths/forge/biome_modifier/sub_biomes.json}.
@@ -58,6 +58,15 @@ public record SubBiomeModifier() implements BiomeModifier {
         if (s.inherit().contains(SubBiome.Inherit.FEATURES)) features(parent.generationSettings(), builder);
         if (s.inherit().contains(SubBiome.Inherit.CARVERS)) carvers(parent.generationSettings(), builder);
         if (s.inherit().contains(SubBiome.Inherit.SPAWNS)) spawns(parent.mobSpawnSettings(), builder);
+        if (s.inherit().contains(SubBiome.Inherit.CLIMATE)) climate(parent.climateSettings(), builder);
+    }
+
+    private static void climate(Biome.ClimateSettings from, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+        var c = builder.getClimateSettings();
+        c.setHasPrecipitation(from.hasPrecipitation());
+        c.setTemperature(from.temperature());
+        c.setTemperatureModifier(from.temperatureModifier());
+        c.setDownfall(from.downfall());
     }
 
     private static void features(BiomeGenerationSettings from, ModifiableBiomeInfo.BiomeInfo.Builder builder) {

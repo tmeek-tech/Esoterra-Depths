@@ -71,6 +71,9 @@ public final class ERWorldgen {
     public static final DeferredRegister<PlacementModifierType<?>> PLACEMENT_TYPES = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, ExplorationRemix.MOD_ID);
     public static final DeferredRegister<BlockStateProviderType<?>> STATE_PROVIDERS = DeferredRegister.create(Registries.BLOCK_STATE_PROVIDER_TYPE, ExplorationRemix.MOD_ID);
     public static final DeferredRegister<HeightProviderType<?>> HEIGHT_PROVIDERS = DeferredRegister.create(Registries.HEIGHT_PROVIDER_TYPE, ExplorationRemix.MOD_ID);
+    /** 0.39.9 (biome overhaul, Phase 2): what grows on the tree builder's trees. */
+    public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>> TREE_DECORATORS =
+            DeferredRegister.create(Registries.TREE_DECORATOR_TYPE, ExplorationRemix.MOD_ID);
 
     private ERWorldgen() {}
 
@@ -78,6 +81,32 @@ public final class ERWorldgen {
     /** The biome overhaul's tree builder (0.39.8): trees that lean, bend and fork, with branches, crowns and roots. */
     public static final RegistryObject<Feature<com.explorationremix.world.surface.tree.TreeConfig>> TREE = FEATURES.register("tree",
             () -> new com.explorationremix.world.surface.tree.TreeBuilderFeature(com.explorationremix.world.surface.tree.TreeConfig.CODEC));
+    // 0.39.9 (biome overhaul, Phase 2): the temperate lands' ground and trees (world.surface.land, world.surface.tree)
+    public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.BracketFungusDecorator>>
+            BRACKET_FUNGUS_DECORATOR = TREE_DECORATORS.register("bracket_fungus",
+            () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(com.explorationremix.world.surface.tree.BracketFungusDecorator.CODEC));
+    public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.HangingBlossomsDecorator>>
+            HANGING_BLOSSOMS_DECORATOR = TREE_DECORATORS.register("hanging_blossoms",
+            () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(com.explorationremix.world.surface.tree.HangingBlossomsDecorator.CODEC));
+    public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.ClimbingWisteriaDecorator>>
+            CLIMBING_WISTERIA_DECORATOR = TREE_DECORATORS.register("climbing_wisteria",
+            () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(com.explorationremix.world.surface.tree.ClimbingWisteriaDecorator.CODEC));
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.LeafLitterFeature.Config>> LEAF_LITTER = FEATURES.register("leaf_litter",
+            () -> new com.explorationremix.world.surface.land.LeafLitterFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.FallenLogFeature.Config>> FALLEN_LOG = FEATURES.register("fallen_log",
+            () -> new com.explorationremix.world.surface.land.FallenLogFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.DeadWoodFeature.Config>> DEAD_WOOD = FEATURES.register("dead_wood",
+            () -> new com.explorationremix.world.surface.land.DeadWoodFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.BoulderFeature.Config>> BOULDER = FEATURES.register("boulder",
+            () -> new com.explorationremix.world.surface.land.BoulderFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.RootKnollFeature.Config>> ROOT_KNOLL = FEATURES.register("root_knoll",
+            () -> new com.explorationremix.world.surface.land.RootKnollFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.KarstPavementFeature.Config>> KARST_PAVEMENT = FEATURES.register("karst_pavement",
+            () -> new com.explorationremix.world.surface.land.KarstPavementFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CalciteTerracesFeature.Config>> CALCITE_TERRACES = FEATURES.register("calcite_terraces",
+            () -> new com.explorationremix.world.surface.land.CalciteTerracesFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.SteepGroundFeature.Config>> STEEP_GROUND = FEATURES.register("steep_ground",
+            () -> new com.explorationremix.world.surface.land.SteepGroundFeature());
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CLIMB_VINES = FEATURES.register("climb_vines", () -> new ClimbVinesFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SHELF_VINES = FEATURES.register("shelf_vines", () -> new ShelfVinesFeature(NoneFeatureConfiguration.CODEC));
     // 0.21.7: the Blue Reaches' spilling ponds' waterfalls, laid at once, and the silver cattail beds by the rifts' water
@@ -163,6 +192,12 @@ public final class ERWorldgen {
     /** The biome overhaul (0.39.8): a feature only in some of the land's height bands. */
     public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.HeightBandFilter>> HEIGHT_BAND =
             PLACEMENT_TYPES.register("height_band", () -> () -> com.explorationremix.world.surface.HeightBandFilter.CODEC);
+    /** 0.39.9: near water at the surface (wisteria on temperate riversides). */
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.NearWaterFilter>> NEAR_WATER =
+            PLACEMENT_TYPES.register("near_water", () -> () -> com.explorationremix.world.surface.land.NearWaterFilter.CODEC);
+    /** 0.39.9: near the Root Vaults' mouths (the Rootheave Wood's knolls between them). */
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.CaveFieldFilter>> CAVE_FIELD =
+            PLACEMENT_TYPES.register("cave_field", () -> () -> com.explorationremix.world.surface.land.CaveFieldFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsLookFilter>> ROOTVAULTS_LOOK = PLACEMENT_TYPES.register("rootvaults_look", () -> () -> RootvaultsLookFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<PlannedUpperFilter>> PLANNED_UPPER = PLACEMENT_TYPES.register("planned_upper", () -> () -> PlannedUpperFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsOpeningsPlacement>> ROOTVAULTS_OPENINGS = PLACEMENT_TYPES.register("rootvaults_openings", () -> () -> RootvaultsOpeningsPlacement.CODEC);

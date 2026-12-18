@@ -1,0 +1,42 @@
+{
+  "variants": {
+    "facing=north": [
+      {
+        "model": "esoterra_depths:block/bracket_fungus"
+      },
+      {
+        "model": "esoterra_depths:block/bracket_fungus_2"
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "esoterra_depths:block/bracket_fungus",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/bracket_fungus_2",
+        "y": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "esoterra_depths:block/bracket_fungus",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/bracket_fungus_2",
+        "y": 180
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "esoterra_depths:block/bracket_fungus",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/bracket_fungus_2",
+        "y": 270
+      }
+    ]
+  }
+}

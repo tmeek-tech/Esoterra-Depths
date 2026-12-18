@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:oak_parkland",
+  "kind": "part",
+  "weight": 0.22,
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "parent": "minecraft:plains"
+}

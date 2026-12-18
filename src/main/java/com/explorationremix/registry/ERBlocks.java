@@ -418,6 +418,49 @@ public final class ERBlocks {
                     .pushReaction(PushReaction.DESTROY)));
     static { ITEMS.register("big_lily_pad", () -> new PlaceOnWaterBlockItem(BIG_LILY_PAD.get(), new Item.Properties())); }
 
+    // ------------------------------------------------------------------------------------------- the temperate lands
+    // The biome overhaul, Phase 2 (0.39.9): the doc's real blocks of the temperate lands, none of them a new wood.
+    /**
+     * Wisteria's flowering leaves, purple (about three trees in four) and white, on acacia logs in the flower forests
+     * and on temperate riversides, and here and there in an old oak's crown; petals drift from under them.
+     */
+    public static final RegistryObject<Block> WISTERIA_LEAVES = block("wisteria_leaves",
+            () -> new com.explorationremix.block.WisteriaLeavesBlock(leaves(MapColor.COLOR_PURPLE), ERParticles.WISTERIA_PETALS));
+    public static final RegistryObject<Block> WHITE_WISTERIA_LEAVES = block("white_wisteria_leaves",
+            () -> new com.explorationremix.block.WisteriaLeavesBlock(leaves(MapColor.SNOW), ERParticles.WHITE_WISTERIA_PETALS));
+    /** Wisteria's blossoms, hanging two to five blocks from its crown: a vine, tip and body. */
+    public static final RegistryObject<Block> WISTERIA_BLOSSOMS = BLOCKS.register("wisteria_blossoms",
+            () -> new com.explorationremix.block.WisteriaBlossomsBlock(plant(MapColor.COLOR_PURPLE, SoundType.FLOWERING_AZALEA, 0).ignitedByLava(),
+                    ERBlocks.WISTERIA_BLOSSOMS_PLANT_REF, ERParticles.WISTERIA_PETALS));
+    public static final RegistryObject<Block> WISTERIA_BLOSSOMS_PLANT = BLOCKS.register("wisteria_blossoms_plant",
+            () -> new com.explorationremix.block.WisteriaBlossomsBlock.Plant(plant(MapColor.COLOR_PURPLE, SoundType.FLOWERING_AZALEA, 0).ignitedByLava(),
+                    ERBlocks.WISTERIA_BLOSSOMS_REF, ERParticles.WISTERIA_PETALS));
+    public static final RegistryObject<Block> WHITE_WISTERIA_BLOSSOMS = BLOCKS.register("white_wisteria_blossoms",
+            () -> new com.explorationremix.block.WisteriaBlossomsBlock(plant(MapColor.SNOW, SoundType.FLOWERING_AZALEA, 0).ignitedByLava(),
+                    ERBlocks.WHITE_WISTERIA_BLOSSOMS_PLANT_REF, ERParticles.WHITE_WISTERIA_PETALS));
+    public static final RegistryObject<Block> WHITE_WISTERIA_BLOSSOMS_PLANT = BLOCKS.register("white_wisteria_blossoms_plant",
+            () -> new com.explorationremix.block.WisteriaBlossomsBlock.Plant(plant(MapColor.SNOW, SoundType.FLOWERING_AZALEA, 0).ignitedByLava(),
+                    ERBlocks.WHITE_WISTERIA_BLOSSOMS_REF, ERParticles.WHITE_WISTERIA_PETALS));
+    static {
+        item("wisteria_blossoms", WISTERIA_BLOSSOMS);
+        item("white_wisteria_blossoms", WHITE_WISTERIA_BLOSSOMS);
+    }
+    /**
+     * Bracket fungus on old trunks in the dark and old-growth woods (Taran's card: pale cream under, grey-brown on top),
+     * shelves you can stand on as the Ivory Root Cavern's are, without their glow.
+     */
+    public static final RegistryObject<Block> BRACKET_FUNGUS = block("bracket_fungus", () -> new ShelfFungusBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F).noOcclusion().sound(SoundType.FUNGUS)
+                    .pushReaction(PushReaction.DESTROY).isValidSpawn((s, l, p, e) -> false).ignitedByLava()));
+    /** Pale glowcaps in the darkest woods, lit a soft light blue at night only (Taran's card). */
+    public static final RegistryObject<Block> PALE_GLOWCAP = block("pale_glowcap",
+            () -> new com.explorationremix.block.NightGlowcapBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.FUNGUS, 0)
+                    .offsetType(BlockBehaviour.OffsetType.XZ), Block.box(3, 0, 3, 13, 8, 13)));
+    /** Low patches of clover like vanilla's pink petals, in the Birch Glades and the lowland grass (Taran's card). */
+    public static final RegistryObject<Block> CLOVER = block("clover", () -> new com.explorationremix.block.CloverBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().sound(SoundType.PINK_PETALS).pushReaction(PushReaction.DESTROY)
+                    .ignitedByLava()));
+
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();
     private static final Supplier<Block> BLUE_GLOW_VINES_PLANT_REF = () -> BLUE_GLOW_VINES_PLANT.get();
@@ -438,6 +481,11 @@ public final class ERBlocks {
     private static final Supplier<Block> LANTERN_ROOTS_PLANT_REF = () -> LANTERN_ROOTS_PLANT.get();
     private static final Supplier<Block> JELLYFISH_STRANDS_REF = () -> JELLYFISH_STRANDS.get();
     private static final Supplier<Block> JELLYFISH_STRANDS_PLANT_REF = () -> JELLYFISH_STRANDS_PLANT.get();
+    // 0.39.9: wisteria's blossoms
+    private static final Supplier<Block> WISTERIA_BLOSSOMS_REF = () -> WISTERIA_BLOSSOMS.get();
+    private static final Supplier<Block> WISTERIA_BLOSSOMS_PLANT_REF = () -> WISTERIA_BLOSSOMS_PLANT.get();
+    private static final Supplier<Block> WHITE_WISTERIA_BLOSSOMS_REF = () -> WHITE_WISTERIA_BLOSSOMS.get();
+    private static final Supplier<Block> WHITE_WISTERIA_BLOSSOMS_PLANT_REF = () -> WHITE_WISTERIA_BLOSSOMS_PLANT.get();
 
     // Only the vine tips have items, like vanilla's weeping vines.
     static {
@@ -628,6 +676,14 @@ public final class ERBlocks {
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of().mapColor(color).noCollission().instabreak().sound(sound)
                 .pushReaction(PushReaction.DESTROY);
         return light > 0 ? p.lightLevel(s -> light) : p;
+    }
+
+    /** Leaves as vanilla's (its Blocks.leaves): they decay, let light through, hold no mob but an ocelot or a parrot. */
+    private static BlockBehaviour.Properties leaves(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(0.2F).randomTicks().sound(SoundType.CHERRY_LEAVES).noOcclusion()
+                .isValidSpawn((s, l, p, e) -> e == net.minecraft.world.entity.EntityType.OCELOT || e == net.minecraft.world.entity.EntityType.PARROT)
+                .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false).ignitedByLava()
+                .pushReaction(PushReaction.DESTROY).isRedstoneConductor((s, l, p) -> false);
     }
 
     /** A flower: a plant set a little off the block's centre, like vanilla's, that burns. */

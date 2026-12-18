@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:deepwood",
+  "kind": "part",
+  "weight": 0.4,
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "parent": "minecraft:dark_forest"
+}
