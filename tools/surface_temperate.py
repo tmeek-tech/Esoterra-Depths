@@ -457,7 +457,9 @@ place("small_granite_boulders", "local_modifications", L("small_granite_boulder"
 place("rare_granite_boulders", "local_modifications", L("granite_boulder"), [rarity(24), *FLOOR])
 place("stone_boulders", "local_modifications", L("stone_boulder"), [rarity(6), *FLOOR])
 # (about one a chunk: at two the heath looked strewn with snow)
-place("pale_stone", "local_modifications", L("pale_stone"), [count(2), IN_SQUARE, *G(0.5, 0.75, KIND, floor=0.1), heightmap("WORLD_SURFACE_WG"), BIOME])
+# (0.40.0: the heath's pale stone in outcrop fields with open heath between, not dotted over all of it)
+place("pale_stone", "local_modifications", L("pale_stone"), [count(3), IN_SQUARE, *G(0.72, 0.88, KIND, floor=0.02), heightmap("WORLD_SURFACE_WG"),
+                                                              BIOME])
 place("limestone_boulders", "local_modifications", L("limestone_boulder"), [rarity(2), *FLOOR])
 # moss beds only in the Fernwood Dells, in their damp hollows (LUSH)
 place("moss_beds", "local_modifications", L("moss_bed"), [count(2), IN_SQUARE, *G(0.55, 0.8, LUSH), heightmap("WORLD_SURFACE_WG"), BIOME])
@@ -552,12 +554,14 @@ for _what, _f, _n in (("fallen_oaks", "fallen_oak", "r3"), ("fallen_oaks_many", 
 # clover where the flowers are not
 LOW_GROWTH = {
     # name: (configured, patches, groves)
-    "grass": ("grass", 5, G(0.2, 0.6, LUSH, floor=0.4)),
-    "grass_few": ("grass", 3, G(0.3, 0.7, LUSH, floor=0.3)),
-    "meadow_grass": ("meadow_grass", 4, ()),
+    # 0.40.0: grass on most of the ground where it is lush, as WWOO's (twenty vanilla patches a chunk in its woods): at
+    # 0.39.9's five a chunk the woods' floors and the glades read as bare grass blocks
+    "grass": ("grass", 10, G(0.2, 0.6, LUSH, floor=0.4)),
+    "grass_few": ("grass", 5, G(0.3, 0.7, LUSH, floor=0.3)),
+    "meadow_grass": ("meadow_grass", 7, G(0.15, 0.5, LUSH, floor=0.5)),
     "tall_grass": ("tall_grass", 3, G(0.4, 0.7, LUSH, floor=0.15)),
     "tall_grass_drifts": ("tall_grass", 2, G(0.55, 0.8, LUSH)),
-    "forest_grass": ("forest_grass", 5, G(0.2, 0.5, LUSH, floor=0.35)),
+    "forest_grass": ("forest_grass", 9, G(0.2, 0.5, LUSH, floor=0.35)),
     "ferns": ("ferns", 3, G(0.45, 0.7, LUSH, floor=0.1)),
     "ferns_many": ("ferns", 7, G(0.3, 0.6, LUSH, floor=0.25)),
     "meadow_flowers": ("meadow_flowers", 4, G(0.55, 0.75, MEADOW, floor=0.03)),
@@ -731,7 +735,7 @@ def land_id(name): return name if ":" in name else f"{MOD}:{name}"
 
 # 0.40.0: the temperate woods' oak, dark oak and birch leaves in a mix of greens, crown by crown, not one green over a
 # whole wood (WWOO's woods mix trees of several colours); client.LeafTints, client setting lands.leafShades
-LEAF_TINTS["shades"] = {"biomes": sorted(land_id(n) for n in LANDS), "size": 8, "strength": 1.0}
+LEAF_TINTS["shades"] = {"biomes": sorted(land_id(n) for n in LANDS), "size": 8, "strength": 1.0, "stand": 0.7}
 
 
 def check():

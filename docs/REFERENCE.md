@@ -520,8 +520,12 @@ uniformly and I'm used to seeing it with terrain slabs. Moss and azalea bushes l
   and grass, ragged edges) only in Fernwood Dells; no moss blocks on the other woods' floors, and less on fallen logs,
   snags, stumps and boulders (none on granite).
 * **Leaf shades:** oak, dark oak and birch leaves in the temperate lands are drawn in a mix of greens, crown by crown
-  (`leaf_tints.json` `shades`: the lands, cells of 8 blocks, brightness up to 16% either way, the lighter a touch
-  yellower). Client setting `lands.leafShades` (on).
+  (`leaf_tints.json` `shades`: the lands, `size` 8-block cells round jittered middles, `stand` 0.7 for whole stands
+  leaning together over about 48 blocks, brightness up to 22% either way, the lighter fresher and the deeper bluer, up
+  to a sixteenth of the colour wheel). Client setting `lands.leafShades` (on).
+* **Grass:** about twice 0.39.9's grass patches (ten a chunk in the open lands, nine on the woods' floors), thinner where
+  the lush field runs low; WWOO's woods have some twenty vanilla patches a chunk.
+* **Pale Heath's stones** in outcrop fields with open heath between (three a chunk where the kind field runs highest).
 
 ## Ruins on the surface
 

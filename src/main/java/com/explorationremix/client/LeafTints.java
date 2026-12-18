@@ -40,11 +40,12 @@ import java.util.Set;
  * <p>
  * 0.40.0: in the lands listed under {@code shades} the oak, dark oak and birch leaves are drawn in a mix of greens,
  * crown by crown (Taran, 18 Dec 2026: "It doesn't look as good as WWOO", whose woods mix trees of several colours):
- * the ground is cut into cells about {@code size} blocks across round jittered middles, each a little lighter and
- * yellower or deeper and cooler than the land's green, fading into its neighbours over a few blocks. The client setting
+ * the ground is cut into cells about {@code size} blocks across round jittered middles, each lighter and yellower or
+ * deeper and cooler than the land's green, fading into its neighbours over a few blocks, and whole stands lean one way
+ * or the other ({@code stand}). The client setting
  * {@code lands.leafShades} turns it off.
  * <pre>
- * "shades": {"biomes": ["minecraft:forest", ...], "size": 7, "strength": 1.0}
+ * "shades": {"biomes": ["minecraft:forest", ...], "size": 8, "strength": 1.0, "stand": 0.7}
  * </pre>
  */
 public final class LeafTints implements ResourceManagerReloadListener {
@@ -59,9 +60,12 @@ public final class LeafTints implements ResourceManagerReloadListener {
     /** Stands of another colour in a land: {@code share} of the cells of a {@code size}-block grid hold one. */
     record Stands(int color, double share, int size) {}
 
-    /** The lands whose leaves are drawn in a mix of shades, the cells' size and how far a shade strays (1: the full range). */
-    record Shades(Set<ResourceLocation> biomes, int size, double strength) {
-        static final Shades NONE = new Shades(Set.of(), 7, 0);
+    /**
+     * The lands whose leaves are drawn in a mix of shades, the crowns' cells' size, how far a shade strays (1: the full
+     * range) and how much whole stands lean together.
+     */
+    record Shades(Set<ResourceLocation> biomes, int size, double strength, double stand) {
+        static final Shades NONE = new Shades(Set.of(), 8, 0, 0);
     }
 
     private volatile Tints birch = Tints.NONE;
@@ -124,9 +128,10 @@ public final class LeafTints implements ResourceManagerReloadListener {
     private volatile Object shadedLevel;
 
     /**
-     * A leaf colour shaded by its crown's cell: the nearest of the jittered middles round the column picks the shade, and
-     * near the line between two cells the two shades meet over about three blocks (the game's own biome blending softens
-     * it further). Lighter shades lean a touch yellow and deeper ones a touch blue-green, never as far as cyan or brown.
+     * A leaf colour shaded by its crown's cell and its stand: the nearest of the jittered middles round the column picks
+     * the crown's shade, and near the line between two cells the two meet over about three blocks; a smooth field six
+     * cells across leans whole stands lighter or deeper on top (the game's own biome blending softens it all further).
+     * Lighter shades lean a touch yellow and deeper ones a touch blue-green, never as far as cyan or brown.
      */
     static int shade(int color, int x, int z, Shades sh) {
         int size = Math.max(4, sh.size());
@@ -149,22 +154,42 @@ public final class LeafTints implements ResourceManagerReloadListener {
                 }
             }
         }
-        int a = tone(color, h1, sh.strength());
-        double t = Math.min(1.0, (d2 - d1) / 3.0);
-        if (t >= 1.0) return a;
-        return blend(tone(color, h2, sh.strength()), a, 0.5 + 0.5 * t);
+        double k = 0.5 + 0.5 * Math.min(1.0, (d2 - d1) / 3.0);
+        double u = lean(h1) * k + lean(h2) * (1 - k), w = pale(h1) * k + pale(h2) * (1 - k);
+        u = Math.max(-1, Math.min(1, 0.7 * u + sh.stand() * smooth(x, z, size * 6)));
+        return tone(color, u, w, sh.strength());
     }
 
+    /** A crown's lean, -1 (deeper) to 1 (lighter), and its saturation's own lean. */
+    private static double lean(long h) { return unit(h * 0x5851F42D4C957F2DL + 11) * 2 - 1; }
+
+    private static double pale(long h) { return unit(h * 0x2545F4914F6CDD1DL + 17) * 2 - 1; }
+
+    /** Smooth value noise, -1 to 1, in cells {@code size} blocks across: whole stands leaning one way. */
+    static double smooth(int x, int z, int size) {
+        double fx = (double) x / size, fz = (double) z / size;
+        int ix = (int) Math.floor(fx), iz = (int) Math.floor(fz);
+        double tx = fx - ix, tz = fz - iz;
+        tx = tx * tx * (3 - 2 * tx);
+        tz = tz * tz * (3 - 2 * tz);
+        double a = corner(ix, iz), b = corner(ix + 1, iz), c = corner(ix, iz + 1), d = corner(ix + 1, iz + 1);
+        double top = a + (b - a) * tx, bottom = c + (d - c) * tx;
+        return top + (bottom - top) * tz;
+    }
+
+    private static double corner(int i, int j) { return unit(mix(i * 31 + 77, j * 17 + 231)) * 2 - 1; }
+
     /**
-     * One cell's shade of a colour: brightness up to 16% either way (the game's biome blending, 5 by 5 columns by default,
-     * takes about a third of that off between crowns), the lighter a touch yellower and the deeper a touch bluer.
+     * A colour leaned {@code u} (-1 deeper, 1 lighter): brightness up to 22% either way (the game's biome blending, 5 by
+     * 5 columns by default, takes some of that off between crowns); the lighter fresher (more saturated, a touch
+     * yellower), the deeper bluer, up to a sixteenth of the colour wheel, which still reads green: brightness alone read
+     * as light and shadow in the game, unseen at 16% (the first pictures of 0.40.0). Saturation leans with {@code w}.
      */
-    static int tone(int color, long h, double strength) {
-        double u = unit(h * 0x5851F42D4C957F2DL + 11) * 2 - 1, w = unit(h * 0x2545F4914F6CDD1DL + 17) * 2 - 1;
+    static int tone(int color, double u, double w, double strength) {
         float[] hsb = java.awt.Color.RGBtoHSB((color >> 16) & 255, (color >> 8) & 255, color & 255, null);
-        double hue = hsb[0] - 0.02 * u * strength;
-        double sat = hsb[1] * (1 + (0.08 * w + 0.05 * u) * strength);
-        double val = hsb[2] * (1 + 0.16 * u * strength);
+        double hue = hsb[0] - (u > 0 ? 0.02 : 0.06) * u * strength;
+        double sat = hsb[1] * (1 + (0.08 * w + 0.10 * u) * strength);
+        double val = hsb[2] * (1 + 0.22 * u * strength);
         return java.awt.Color.HSBtoRGB((float) hue, (float) Math.max(0, Math.min(1, sat)), (float) Math.max(0, Math.min(1, val))) & 0xFFFFFF;
     }
 
@@ -266,9 +291,10 @@ public final class LeafTints implements ResourceManagerReloadListener {
     static Shades readShades(JsonObject o) {
         Set<ResourceLocation> biomes = new HashSet<>();
         if (o.has("biomes")) for (JsonElement e : o.getAsJsonArray("biomes")) biomes.add(new ResourceLocation(e.getAsString()));
-        int size = o.has("size") ? o.get("size").getAsInt() : 7;
+        int size = o.has("size") ? o.get("size").getAsInt() : 8;
         double strength = o.has("strength") ? o.get("strength").getAsDouble() : 1.0;
-        return new Shades(Set.copyOf(biomes), size, Math.max(0, Math.min(2, strength)));
+        double stand = o.has("stand") ? o.get("stand").getAsDouble() : 0.7;
+        return new Shades(Set.copyOf(biomes), size, Math.max(0, Math.min(2, strength)), Math.max(0, Math.min(1, stand)));
     }
 
     static Tints read(JsonObject o) {
