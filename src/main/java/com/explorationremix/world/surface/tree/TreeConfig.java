@@ -25,6 +25,7 @@ import java.util.Optional;
  * @param trunk      the trunk's logs (its axis is set where the block has one)
  * @param leaves     the leaves (their distance is set where the block has one, so none decay)
  * @param branch     the branches' and roots' logs, the trunk's when left out
+ * @param bark       all-sided wood for exposed log ends on living trees, optional
  * @param height     the trunk's height in blocks
  * @param width      1, 2 (2x2) or 3 (a plus shape, squared off at the foot); the top third is a block narrower
  * @param lean       how far the top drifts sideways, as a share of the height
@@ -38,7 +39,8 @@ import java.util.Optional;
  *                   pack), so trees stay under it; branches that would pass it are left off, the lowest kept first
  * @param decorators vanilla's tree decorators (bee nests, cocoa, vines, podzol), run on the finished tree
  */
-public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Optional<BlockStateProvider> branch, IntProvider height,
+public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Optional<BlockStateProvider> branch,
+                         Optional<BlockStateProvider> bark, IntProvider height,
                          int width, FloatProvider lean, float bend, Optional<Fork> fork, Optional<Branches> branches, Crown crown,
                          Optional<Roots> roots, TagKey<Block> ground, int maxLogs, List<TreeDecorator> decorators) implements FeatureConfiguration {
 
@@ -112,6 +114,7 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
             BlockStateProvider.CODEC.fieldOf("trunk").forGetter(TreeConfig::trunk),
             BlockStateProvider.CODEC.fieldOf("leaves").forGetter(TreeConfig::leaves),
             BlockStateProvider.CODEC.optionalFieldOf("branch").forGetter(TreeConfig::branch),
+            BlockStateProvider.CODEC.optionalFieldOf("bark").forGetter(TreeConfig::bark),
             IntProvider.codec(3, 48).fieldOf("height").forGetter(TreeConfig::height),
             Codec.intRange(1, 3).optionalFieldOf("width", 1).forGetter(TreeConfig::width),
             FloatProvider.codec(0, 1).optionalFieldOf("lean", ConstantFloat.of(0)).forGetter(TreeConfig::lean),

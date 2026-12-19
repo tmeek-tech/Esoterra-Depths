@@ -44,7 +44,7 @@
               "trunk_provider": {
                 "type": "minecraft:simple_state_provider",
                 "state": {
-                  "Name": "minecraft:dark_oak_log",
+                  "Name": "minecraft:dark_oak_wood",
                   "Properties": {
                     "axis": "y"
                   }
@@ -52,7 +52,26 @@
               }
             }
           },
-          "placement": []
+          "placement": [
+            {
+              "type": "minecraft:block_predicate_filter",
+              "predicate": {
+                "type": "minecraft:all_of",
+                "predicates": [
+                  {
+                    "type": "minecraft:matching_blocks",
+                    "blocks": "minecraft:air"
+                  },
+                  {
+                    "type": "minecraft:would_survive",
+                    "state": {
+                      "Name": "minecraft:dark_oak_sapling"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       },
       {
@@ -97,7 +116,7 @@
               "trunk_provider": {
                 "type": "minecraft:simple_state_provider",
                 "state": {
-                  "Name": "minecraft:dark_oak_log",
+                  "Name": "minecraft:dark_oak_wood",
                   "Properties": {
                     "axis": "y"
                   }
@@ -105,7 +124,26 @@
               }
             }
           },
-          "placement": []
+          "placement": [
+            {
+              "type": "minecraft:block_predicate_filter",
+              "predicate": {
+                "type": "minecraft:all_of",
+                "predicates": [
+                  {
+                    "type": "minecraft:matching_blocks",
+                    "blocks": "minecraft:air"
+                  },
+                  {
+                    "type": "minecraft:would_survive",
+                    "state": {
+                      "Name": "minecraft:dark_oak_sapling"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       }
     ],
@@ -126,6 +164,15 @@
             "type": "minecraft:simple_state_provider",
             "state": {
               "Name": "minecraft:dark_oak_leaves"
+            }
+          },
+          "bark": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:dark_oak_wood",
+              "Properties": {
+                "axis": "y"
+              }
             }
           },
           "height": {
@@ -172,7 +219,26 @@
           }
         }
       },
-      "placement": []
+      "placement": [
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:all_of",
+            "predicates": [
+              {
+                "type": "minecraft:matching_blocks",
+                "blocks": "minecraft:air"
+              },
+              {
+                "type": "minecraft:would_survive",
+                "state": {
+                  "Name": "minecraft:dark_oak_sapling"
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   }
 }

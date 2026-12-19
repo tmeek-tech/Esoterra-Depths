@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.TreeFeature;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.material.Fluids;
 
@@ -59,7 +60,9 @@ public final class TreeBuilderFeature extends Feature<TreeConfig> {
                 level.setBlock(g, Blocks.DIRT.defaultBlockState(), FLAGS);
         }
         for (Map.Entry<BlockPos, Direction.Axis> e : plan.logs.entrySet()) {
-            BlockState s = (plan.trunk.contains(e.getKey()) ? c.trunk() : c.branchLogs()).getState(r, e.getKey());
+            BlockStateProvider wood = plan.trunk.contains(e.getKey()) ? c.trunk() : c.branchLogs();
+            if (c.bark().isPresent() && plan.exposedEnd(e.getKey(), e.getValue())) wood = c.bark().get();
+            BlockState s = wood.getState(r, e.getKey());
             if (s.hasProperty(RotatedPillarBlock.AXIS)) s = s.setValue(RotatedPillarBlock.AXIS, e.getValue());
             level.setBlock(e.getKey(), s, FLAGS);
         }

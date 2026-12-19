@@ -116,7 +116,7 @@ class TreePlanTest {
                 what + ": out of reach at " + q);
     }
 
-    /** Every log touches the trunk's foot through other logs (sideways, up, down or corner to corner). */
+    /** Trunk and branches meet face to face. Only the roots may touch at a corner. */
     private static void joined(TreePlan p, String what) {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> q = new ArrayDeque<>();
@@ -124,12 +124,88 @@ class TreePlanTest {
         seen.add(FOOT);
         while (!q.isEmpty()) {
             BlockPos at = q.poll();
-            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
-                BlockPos n = at.offset(dx, dy, dz);
-                if (p.logs.containsKey(n) && seen.add(n)) q.add(n);
+            for (Direction dir : Direction.values()) {
+                BlockPos n = at.relative(dir);
+                if (p.logs.containsKey(n) && !p.roots.contains(n) && seen.add(n)) q.add(n);
             }
         }
-        for (BlockPos l : p.logs.keySet()) assertTrue(seen.contains(l), what + ": a log on its own at " + l);
+        assertEquals(p.logs.size() - p.roots.size(), seen.size(), what + ": a gap in the wood");
+        if (p.roots.isEmpty()) return;
+        q.addAll(seen);
+        while (!q.isEmpty()) {
+            BlockPos at = q.poll();
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                BlockPos n = at.offset(dx, dy, dz);
+                if (p.roots.contains(n) && seen.add(n)) q.add(n);
+            }
+        }
+        assertTrue(seen.containsAll(p.roots), what + ": a root on its own");
+    }
+
+    @Test
+    void barkCoversTheTurnButStraightLogsKeepTheirNormalWood() {
+        TreeForm tree = new TreeForm(TreeForm.fixed(12), 1, TreeForm.fixed(0.25F), 0, null, null,
+                new TreeForm.Crown(TreeForm.Shape.ROUND, TreeForm.fixed(2), TreeForm.fixed(3), 0, 1, 0), null, 256);
+        TreePlan plan = TreePlan.build(tree, RandomSource.create(1), FOOT, OPEN);
+        assertTrue(plan.ok());
+        assertFalse(plan.exposedEnd(FOOT, Direction.Axis.Y));
+        int turns = 0;
+        for (BlockPos pos : plan.trunk) {
+            Direction.Axis axis = plan.logs.get(pos);
+            if (axis == Direction.Axis.Y) continue;
+            assertTrue(plan.exposedEnd(pos, axis), "sawn end on the bend at " + pos);
+            turns++;
+        }
+        assertTrue(turns > 0);
+    }
+
+    @Test
+    void aTrunkStoppedJustBelowItsForkCannotLeaveFloatingLeaders() {
+        TreeForm tree = new TreeForm(TreeForm.fixed(20), 1, TreeForm.fixed(0F), 0,
+                new TreeForm.Fork(1, TreeForm.fixed(0.75F), TreeForm.fixed(2), 0.3F), null,
+                new TreeForm.Crown(TreeForm.Shape.ROUND, TreeForm.fixed(3), TreeForm.fixed(4), 0.25F, 2, 0), null, 256);
+        TreePlan.Space roof = new TreePlan.Space() {
+            @Override public boolean free(BlockPos p) { return OPEN.free(p) && p.getY() != FOOT.getY() + 13; }
+            @Override public boolean ground(BlockPos p) { return OPEN.ground(p); }
+        };
+        assertTrue(TreePlan.build(tree, RandomSource.create(1), FOOT, OPEN).ok());
+        TreePlan blocked = TreePlan.build(tree, RandomSource.create(1), FOOT, roof);
+        assertFalse(blocked.ok());
+        assertTrue(blocked.logs.keySet().stream().allMatch(p -> p.getY() < FOOT.getY() + 13));
+    }
+
+    @Test
+    void aBranchCutShortCannotGrowATwigOnTheOtherSideOfAWall() {
+        TreeForm tree = new TreeForm(TreeForm.fixed(10), 1, TreeForm.fixed(0F), 0, null,
+                new TreeForm.Branches(TreeForm.fixed(8), 0.4F, TreeForm.fixed(9), 0.3F, 0, true),
+                new TreeForm.Crown(TreeForm.Shape.ROUND, TreeForm.fixed(3), TreeForm.fixed(4), 0.25F, 2, 0), null, 256);
+        TreePlan.Space wall = new TreePlan.Space() {
+            @Override public boolean free(BlockPos p) { return OPEN.free(p) && radius(p) != 2; }
+            @Override public boolean ground(BlockPos p) { return OPEN.ground(p); }
+        };
+        for (long seed = 1; seed <= 20; seed++) {
+            TreePlan plan = TreePlan.build(tree, RandomSource.create(seed), FOOT, wall);
+            assertTrue(plan.ok(), plan.failure);
+            assertTrue(plan.logs.size() > plan.trunk.size());
+            assertTrue(plan.logs.keySet().stream().allMatch(q -> radius(q) < 2));
+            assertTrue(plan.leaves.keySet().stream().allMatch(q -> radius(q) < 2));
+            joined(plan, "wall, seed " + seed);
+        }
+    }
+
+    private static int radius(BlockPos p) {
+        return Math.max(Math.abs(p.getX() - FOOT.getX()), Math.abs(p.getZ() - FOOT.getZ()));
+    }
+
+    @Test
+    void aFirsLowestTierAlwaysOpensToItsFullWidth() {
+        for (int depth = 9; depth <= 12; depth++) {
+            TreeForm fir = new TreeForm(TreeForm.fixed(14), 1, TreeForm.fixed(0F), 0, null, null,
+                    new TreeForm.Crown(TreeForm.Shape.CONE, TreeForm.fixed(3), TreeForm.fixed(depth), 0, 1, 4), null, 256);
+            TreePlan plan = TreePlan.build(fir, RandomSource.create(1), FOOT, OPEN);
+            BlockPos base = FOOT.above(14 - depth);
+            for (Direction d : Direction.Plane.HORIZONTAL) assertTrue(plan.leaves.containsKey(base.relative(d, 3)), "depth " + depth);
+        }
     }
 
     /** As the game counts it, through leaves from any log: no leaf further than six, so none decays. */

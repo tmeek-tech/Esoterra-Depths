@@ -65,6 +65,7 @@ ROCKS = {
 # fields as world.surface.SubBiome reads them: parent, kind (part, edge, tell, hidden), weight, bands, edge_with, width,
 # spacing, size, within, not_tags, inherit, tell. Phase 1 added none; Phase 2 the temperate lands' (surface_temperate.py).
 import surface_temperate  # noqa: E402
+from surface_temperate import floats, ints, tree  # noqa: E402
 SUB_BIOMES = surface_temperate.sub_biome_entries()
 # a sub-biome on a rock of its own (the Boulder Downs' granite, the Pale Heath's diorite)
 for _rock, _subs in surface_temperate.SUB_ROCKS.items():
@@ -116,32 +117,8 @@ PLACED = {
 OVERRIDE_DIRS = ("data/minecraft/worldgen/placed_feature", "data/minecraft/worldgen/configured_feature")
 
 # ----------------------------------------------------------------------------------------------- trees
-# The tree builder's first kinds (world.surface.tree), all of vanilla's woods: samples for the families' phases, placed
-# in no biome yet. /place feature esoterra_depths:tree/<kind> shows one.
-
-
-def state(block, **props):
-    s = {"Name": block}
-    if props: s["Properties"] = {k: str(v).lower() for k, v in props.items()}
-    return {"type": "minecraft:simple_state_provider", "state": s}
-
-
-def ints(lo, hi): return lo if lo == hi else {"type": "minecraft:uniform", "value": {"min_inclusive": lo, "max_inclusive": hi}}
-
-
-def floats(lo, hi): return lo if lo == hi else {"type": "minecraft:uniform", "value": {"min_inclusive": lo, "max_exclusive": hi}}
-
-
-def tree(wood, height, crown, width=1, lean=(0, 0), bend=0.0, fork=None, branches=None, roots=None, decorators=(), leaves=None):
-    c = {"trunk": state(f"minecraft:{wood}_log", axis="y"), "leaves": state(leaves or f"minecraft:{wood}_leaves"),
-         "height": ints(*height), "width": width, "lean": floats(*lean), "bend": bend, "crown": crown}
-    if fork: c["fork"] = fork
-    if branches: c["branches"] = branches
-    if roots: c["roots"] = roots
-    if decorators: c["decorators"] = list(decorators)
-    return {"type": f"{MOD}:tree", "config": c}
-
-
+# Phase 1's samples share the temperate trees' log, bark and leaf providers.
+# /place feature esoterra_depths:tree/<kind> shows one.
 TREES = {
     # (0.39.9: the great oak is the temperate lands' own now, three wide, in surface_temperate.TREES)
     # a tall slender birch leaning a little, a narrow crown high up

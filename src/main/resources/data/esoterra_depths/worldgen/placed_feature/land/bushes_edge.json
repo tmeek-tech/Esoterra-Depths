@@ -41,6 +41,20 @@
         "foothills",
         "montane"
       ]
+    },
+    {
+      "type": "esoterra_depths:edge_depth",
+      "low": 0,
+      "high": 0.35,
+      "invert": false,
+      "floor": 0.15
+    },
+    {
+      "type": "esoterra_depths:edge_depth",
+      "low": 0.6,
+      "high": 1,
+      "invert": true,
+      "floor": 0.2
     }
   ]
 }

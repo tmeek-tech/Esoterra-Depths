@@ -528,6 +528,33 @@ uniformly and I'm used to seeing it with terrain slabs. Moss and azalea bushes l
   the lush field runs low; WWOO's woods have some twenty vanilla patches a chunk.
 * **Pale Heath's stones** in outcrop fields with open heath between (three a chunk where the kind field runs highest).
 
+### Tree shapes and woodland edges (0.40.1)
+
+* **Living wood.** A branch turns one block at a time so its logs meet face to face. Twigs can only grow from a
+  joint the branch reached. A trunk blocked below its fork gives up before any logs are placed. The optional
+  `bark` provider uses vanilla all-sided wood where a bend or a root would show a cut end. The straight runs still
+  give ordinary logs. Fallen logs and stumps keep their cut ends. Bushes check that a sapling could grow at their
+  foot before they place dirt, so a shrub cannot take root on another tree's crown.
+* **Crowns.** Branches turn by the golden angle and grow out from the side of a fork facing the light. Leaves fan
+  out along the branch, rising on birches and spreading in shallow layers on wisteria. Firs carry needles over the
+  lower branches and finish each skirt at full width. In 150 flat-ground plans for each of the 19 earlier tree
+  kinds, the average tree used 70 logs and 469 leaves, up from 58 logs and down from 524 leaves in 0.40.0.
+* **Elder oaks.** Oak Parkland and Old Oakwood can grow a three-block-wide oak about 42 to 44 blocks tall on level
+  ground. One main stem leaves room for five boughs within the 256-log limit. Roots take the remaining space.
+  `esoterra_depths:landmark` chooses one candidate chunk inside the middle half of each 16 by 16 chunk square.
+  Its single attempt still needs the right biome, lowland or foothill heights, and soil under the full 3 by 3 foot.
+  Try `/place feature esoterra_depths:tree/elder_oak` on open grass to see one.
+* **Forest edges.** `esoterra_depths:edge_depth` measures distance into each of the three edges as a fraction of
+  its local width. Tall grass favours the open end, shrubs the middle and trees the inner end. The grove fields
+  still break up the growth along the edge. The existing 16 to 48 block widths and the biome map stay the same.
+* **Flower drifts.** A patch picks a species once. `esoterra_depths:drift` places four to eight small clumps along a
+  loose curve, sampling the ground under each. A clump more than four blocks above or below the centre is skipped.
+  The inner vanilla flower feature still supplies individual plants for bone meal.
+
+To walk the changes, use fresh terrain. On test seed `52493` with Tectonic 3.0.17, the elder by the water in
+Old Oakwood stood at `2889 71 -1896`. The meadow meets Forest Edge near `-1088 896` (X Z), with Birch Glades near
+`-3712 -1280` and the flower forest near `5760 -1792`. Other biome packs and terrain settings can move these sites.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

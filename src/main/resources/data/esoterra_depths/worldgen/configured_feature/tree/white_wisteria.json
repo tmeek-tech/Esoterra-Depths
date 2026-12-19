@@ -16,6 +16,15 @@
         "Name": "esoterra_depths:white_wisteria_leaves"
       }
     },
+    "bark": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:acacia_wood",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
     "height": {
       "type": "minecraft:uniform",
       "value": {

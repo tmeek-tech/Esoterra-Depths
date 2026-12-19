@@ -21,9 +21,9 @@ import java.util.Set;
  * <p>The trunk is a column of logs (one, 2x2, or a plus shape, a block narrower in its top third) whose middle drifts
  * sideways as it climbs: a straight lean, or a bend near the top. Now and then it forks into two or three leaders,
  * each leaning out its own way. Branches leave it round its height at the golden angle, so no two line up, climbing or
- * sagging as told, the longer ones forking once more near their ends; logs on a branch lie along it. The crown is
- * leaves round the tops and the branch tips (or a tiered cone or a column round the trunk), with gaps in its outside,
- * and only where a chain of leaves reaches a log within six blocks, as vanilla's leaves count it, so nothing decays.
+ * sagging as told, the longer ones forking once more near their ends. Each branch is joined face to face, with leaves
+ * fanning out along its slope. The crown has leaves round the tops too (or a tiered cone or a column round the trunk),
+ * with gaps in its outside. Leaves only grow within six steps of a log through other leaves, so nothing decays.
  * Roots run out over the ground and then into it. Everything stays within {@link #REACH} blocks of the trunk's foot
  * sideways, where a feature may write.
  */
@@ -63,6 +63,16 @@ public final class TreePlan {
 
     public boolean ok() { return failure == null; }
 
+    /** Use bark where a bend, buttress or branch would otherwise show a sawn end to the air. */
+    boolean exposedEnd(BlockPos pos, Direction.Axis axis) {
+        Direction forward = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE);
+        return open(pos.relative(forward)) || open(pos.relative(forward.getOpposite()));
+    }
+
+    private boolean open(BlockPos pos) {
+        return pos.getY() >= origin.getY() && !logs.containsKey(pos) && !leaves.containsKey(pos);
+    }
+
     /** A stem: the trunk below a fork, or one leader above it. */
     private record Stem(double baseX, double baseZ, int baseY, int height, double angle, double lean, double bend, int width, boolean main,
                         int taper) {
@@ -84,7 +94,7 @@ public final class TreePlan {
         int widthAt(int i) { return width >= 2 && i >= taper ? width - 1 : width; }
     }
 
-    /** A stretch of logs laid as one (a branch with its twig, or a root), and the places its leaves gather. */
+    /** A branch and its twig, kept or left off as one, and the places their leaves gather. */
     private static final class Limb {
         final LinkedHashMap<BlockPos, Direction.Axis> logs = new LinkedHashMap<>();
         final List<BlockPos> tips = new ArrayList<>();
@@ -133,7 +143,7 @@ public final class TreePlan {
         }
         if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, h * 3 / 4));
 
-        // lay the stems; the trunk's lower two thirds must have room, a leader stops where it meets something
+        // The trunk must reach its fork, or at least two thirds of full height if unforked.
         Map<Integer, List<double[]>> centres = new HashMap<>();
         List<double[]> tops = new ArrayList<>();
         for (Stem s : stems) {
@@ -143,8 +153,15 @@ public final class TreePlan {
                 int y = s.baseY + i;
                 double cx = s.cx(i), cz = s.cz(i);
                 int bx = (int) Math.floor(cx + 0.5), bz = (int) Math.floor(cz + 0.5);
-                if (Math.abs(bx) > REACH - 1 || Math.abs(bz) > REACH - 1) break;
                 BlockPos at = o.offset(bx, y, bz);
+                boolean required = s.main && (leaders > 0 || i < Math.max(3, h * 2 / 3));
+                if (Math.abs(bx) > REACH - 1 || Math.abs(bz) > REACH - 1) {
+                    if (required) {
+                        p.failure = "trunk out of reach at " + at.toShortString();
+                        return p;
+                    }
+                    break;
+                }
                 boolean blocked = false;
                 List<BlockPos> row = new ArrayList<>();
                 for (int[] f : footprint(s.widthAt(i), i < 2)) {
@@ -152,23 +169,19 @@ public final class TreePlan {
                     if (!p.trunk.contains(q) && !space.free(q)) blocked = true;
                     row.add(q);
                 }
+                // A thin or sharply bending stem needs a bridge under the new column. Check it like the row itself.
+                List<BlockPos> bridge = prev != null && !p.trunk.contains(at.below()) ? line(prev, at.below()) : List.of();
+                for (BlockPos q : bridge) if (!p.trunk.contains(q) && !space.free(q)) blocked = true;
                 if (blocked) {
-                    if (s.main && i < Math.max(3, h * 2 / 3)) {
+                    if (required) {
                         p.failure = "no room for the trunk at " + at.toShortString();
                         return p;
                     }
                     break;
                 }
-                // a lean that steps two blocks at once is joined by a log lying across
-                if (prev != null && (Math.abs(at.getX() - prev.getX()) > 1 || Math.abs(at.getZ() - prev.getZ()) > 1)) {
-                    for (BlockPos q : line(prev, at.below())) addLog(p, q, axisOf(prev, at.below()), true);
-                } else if (prev != null && s.widthAt(i) == 1 && (at.getX() != prev.getX() || at.getZ() != prev.getZ())) {
-                    // a thin trunk's one-block step sideways gets a log lying across under the new column, so it never
-                    // shows a gap from the side (logs meeting only at an edge or a corner)
-                    int dx = at.getX() - prev.getX(), dz = at.getZ() - prev.getZ();
-                    BlockPos jx = prev.offset(dx, 0, 0), jz = prev.offset(dx, 0, dz);
-                    if (dx != 0 && (p.trunk.contains(jx) || space.free(jx))) addLog(p, jx, Direction.Axis.X, true);
-                    if (dz != 0 && (p.trunk.contains(jz) || space.free(jz))) addLog(p, jz, Direction.Axis.Z, true);
+                for (BlockPos q : bridge) {
+                    if (!p.trunk.contains(q)) addLog(p, q, axisOf(prev, q), true);
+                    prev = q;
                 }
                 for (BlockPos q : row) addLog(p, q, Direction.Axis.Y, true);
                 prev = at;
@@ -196,18 +209,21 @@ public final class TreePlan {
                 int y = lo + (int) Math.round(u * (hi - lo));
                 List<double[]> at = centres.get(y);
                 if (at == null || at.isEmpty()) continue;
-                double[] from = at.get(r.nextInt(at.size()));
-                double th = turn + k * GOLDEN * 2 + (r.nextDouble() - 0.5) * 0.6;
+                double th = turn + k * GOLDEN + (r.nextDouble() - 0.5) * 0.6;
+                // A fork's outermost leader in this direction has the light. Avoid growing through its siblings.
+                double[] from = at.get(0);
+                for (int j = 1; j < at.size(); j++) {
+                    double[] stem = at.get(j);
+                    if ((stem[0] - from[0]) * Math.cos(th) + (stem[2] - from[2]) * Math.sin(th) > 0) from = stem;
+                }
                 double scale = crown.shape() == TreeForm.Shape.CONE ? 1 - 0.8 * u : 0.7 + 0.3 * Math.sin(Math.PI * Math.min(1, u * 1.2));
                 int len = Math.max(1, (int) Math.round(b.length().draw(r) * scale));
                 Limb limb = new Limb();
-                branch(p, limb, from, th, len, b.rise(), b.droop(), space, o);
-                if (b.twigs() && len >= 5 && !limb.logs.isEmpty()) {
-                    int at2 = (int) Math.round(len * 0.55);
-                    double tx = from[0] + (from[3] / 2.0 + 0.5 + at2) * Math.cos(th), tz = from[2] + (from[3] / 2.0 + 0.5 + at2) * Math.sin(th);
-                    double ty = from[1] + b.rise() * at2 - b.droop() * at2 * at2 / (double) len;
+                BlockPos fork = branch(p, limb, from, th, len, b.rise(), b.droop(), space, o);
+                if (b.twigs() && len >= 5 && fork != null) {
+                    double[] joint = {fork.getX() - o.getX(), fork.getY() - o.getY(), fork.getZ() - o.getZ(), 1};
                     double side = (r.nextBoolean() ? 1 : -1) * (0.6 + 0.3 * r.nextDouble());
-                    branch(p, limb, new double[]{tx, ty, tz, 0}, th + side, Math.max(2, len / 3), b.rise() + 0.4, b.droop(), space, o);
+                    branch(p, limb, joint, th + side, Math.max(2, len / 3), b.rise() + 0.4, b.droop(), space, o);
                 }
                 limbs.add(limb);
             }
@@ -268,11 +284,15 @@ public final class TreePlan {
         switch (crown.shape()) {
             case ROUND, WEEPING -> {
                 for (double[] t : tops) {
-                    cluster(candidates, r, o, t[0], t[1] + Math.max(1, crownHeight / 2.0 - 1), t[2], radius, Math.max(1.5, crownHeight / 2.0), crown.gaps());
+                    cluster(candidates, r, o, t[0], t[1] + Math.max(1, crownHeight / 2.0 - 1), t[2],
+                            radius, Math.max(1.5, crownHeight / 2.0), crown.gaps(), angle, 0);
                 }
+                // Birch boughs climb in narrow fans. Level boughs, like wisteria's, carry broad shallow shelves.
+                double slope = c.branches() == null ? 0 : Math.max(-0.5, Math.min(0.8, c.branches().rise() - c.branches().droop()));
+                double depth = Math.max(1.25, tipRadius * (0.5 + 0.5 * Math.max(0, slope)));
                 for (BlockPos t : tips) {
-                    cluster(candidates, r, o, t.getX() - o.getX(), t.getY() - o.getY() + 1, t.getZ() - o.getZ(), tipRadius,
-                            Math.max(1.5, tipRadius * 0.75), crown.gaps());
+                    int x = t.getX() - o.getX(), z = t.getZ() - o.getZ();
+                    cluster(candidates, r, o, x, t.getY() - o.getY() + 1, z, tipRadius, depth, crown.gaps(), Math.atan2(z, x), slope);
                 }
                 if (crown.shape() == TreeForm.Shape.WEEPING) weep(candidates, r, o);
             }
@@ -287,14 +307,12 @@ public final class TreePlan {
                     // a tip over the top, then rows down the trunk
                     candidates.add(o.offset((int) Math.floor(t[0] + 0.5), ty + 1, (int) Math.floor(t[2] + 0.5)));
                     if (cone) candidates.add(o.offset((int) Math.floor(t[0] + 0.5), ty + 2, (int) Math.floor(t[2] + 0.5)));
-                    int tierLen = crown.tiers() > 0 ? Math.max(2, crownHeight / crown.tiers()) : 0;
-                    for (int k = 0; k <= crownHeight; k++) {
+                    int depth = Math.min(crownHeight, ty);
+                    for (int k = 0; k <= depth; k++) {
                         int y = ty - k + 1;
-                        if (y < 1) break;
                         double rk;
                         if (cone) {
-                            rk = radius * Math.pow((k + 1.0) / (crownHeight + 1.0), 0.85);
-                            if (tierLen > 0) rk *= 0.5 + 0.5 * ((k % tierLen) + 1.0) / tierLen;
+                            rk = coneRadius(k, depth, radius, crown.tiers());
                         } else {
                             rk = radius * Math.pow(Math.sin(Math.PI * (k + 1.0) / (crownHeight + 2.0)), 0.6);
                         }
@@ -302,8 +320,23 @@ public final class TreePlan {
                         disc(candidates, r, o, at[0], y, at[2], rk, crown.gaps());
                     }
                 }
-                // the branches' tips fill in under the tiers
-                for (BlockPos t : tips) cluster(candidates, r, o, t.getX() - o.getX(), t.getY() - o.getY(), t.getZ() - o.getZ(), tipRadius, 1.2, crown.gaps());
+                // A fir's limbs carry needles over the wood and to either side, with a fringe below the tip.
+                if (cone) {
+                    for (BlockPos q : p.logs.keySet()) {
+                        if (p.trunk.contains(q) || p.roots.contains(q)) continue;
+                        candidates.add(q.above());
+                        for (Direction d : Direction.Plane.HORIZONTAL) {
+                            if (r.nextFloat() >= crown.gaps()) candidates.add(q.relative(d));
+                        }
+                    }
+                }
+                for (BlockPos t : tips) {
+                    int x = t.getX() - o.getX(), y = t.getY() - o.getY(), z = t.getZ() - o.getZ();
+                    if (cone) {
+                        disc(candidates, r, o, x, y, z, tipRadius, crown.gaps());
+                        candidates.add(t.below());
+                    } else cluster(candidates, r, o, x, y, z, tipRadius, 1.2, crown.gaps(), 0, 0);
+                }
             }
         }
         // only where the tree may put them, within reach, and within six steps of a log
@@ -344,42 +377,48 @@ public final class TreePlan {
         }
     }
 
-    /** One branch from a stem point (x, y, z, width) out along angle th, as a run of logs lying along it. */
-    private static void branch(TreePlan p, Limb limb, double[] from, double th, int len, double rise, double droop, Space space, BlockPos o) {
+    /** Return a real joint for the twig. A limb cut short by another tree may never reach its fork. */
+    private static BlockPos branch(TreePlan p, Limb limb, double[] from, double th, int len, double rise, double droop, Space space, BlockPos o) {
         double reach0 = from[3] / 2.0 + 0.5;
         BlockPos prev = o.offset((int) Math.floor(from[0] + 0.5), (int) Math.floor(from[1] + 0.5), (int) Math.floor(from[2] + 0.5));
-        BlockPos tip = null;
+        BlockPos tip = null, fork = null;
+        int forkStep = (int) Math.round(len * 0.55);
         for (int s = 1; s <= len; s++) {
             double d = reach0 + s - 1;
             double x = from[0] + d * Math.cos(th), z = from[2] + d * Math.sin(th);
             double y = from[1] + rise * s - droop * s * s / (double) len;
             BlockPos q = o.offset((int) Math.floor(x + 0.5), (int) Math.floor(y + 0.5), (int) Math.floor(z + 0.5));
             if (Math.abs(q.getX() - o.getX()) > REACH - 1 || Math.abs(q.getZ() - o.getZ()) > REACH - 1 || q.getY() <= o.getY()) break;
+            // Use a log already in the trunk for a rising branch's first step.
+            if (q.getY() > prev.getY() && p.trunk.contains(prev.above())) prev = prev.above();
             boolean stop = false;
+            BlockPos last = prev;
             for (BlockPos m : line(prev, q)) {
-                if (m.equals(prev) || p.trunk.contains(m)) continue;
+                Direction.Axis axis = axisOf(last, m);
+                last = m;
+                if (p.trunk.contains(m)) continue;
                 if (!limb.logs.containsKey(m) && !p.logs.containsKey(m) && !space.free(m)) {
                     stop = true;
                     break;
                 }
-                limb.logs.putIfAbsent(m.immutable(), axisOf(prev, q));
+                limb.logs.putIfAbsent(m.immutable(), axis);
                 tip = m.immutable();
             }
             if (stop) break;
             prev = q;
+            if (s == forkStep) fork = q;
         }
         if (tip != null) limb.tips.add(tip);
+        return fork;
     }
 
-    /** The blocks on a straight line from a to b, both ends included, each touching the last (26-connected). */
-    static List<BlockPos> line(BlockPos a, BlockPos b) {
-        List<BlockPos> out = new ArrayList<>();
-        int dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), dz = b.getZ() - a.getZ();
-        int n = Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
-        for (int i = 0; i <= n; i++) {
-            double t = n == 0 ? 0 : (double) i / n;
-            BlockPos q = new BlockPos((int) Math.round(a.getX() + dx * t), (int) Math.round(a.getY() + dy * t), (int) Math.round(a.getZ() + dz * t));
-            if (out.isEmpty() || !out.get(out.size() - 1).equals(q)) out.add(q);
+    /** Steps from a to b, leaving out a. Rise after reaching across, so every log shares a face with its neighbour. */
+    private static List<BlockPos> line(BlockPos a, BlockPos b) {
+        List<BlockPos> out = new ArrayList<>(a.distManhattan(b));
+        while (!a.equals(b)) {
+            if (a.getX() != b.getX()) out.add(a = a.offset(Integer.signum(b.getX() - a.getX()), 0, 0));
+            if (a.getZ() != b.getZ()) out.add(a = a.offset(0, 0, Integer.signum(b.getZ() - a.getZ())));
+            if (a.getY() != b.getY()) out.add(a = a.offset(0, Integer.signum(b.getY() - a.getY()), 0));
         }
         return out;
     }
@@ -419,19 +458,37 @@ public final class TreePlan {
         return top;
     }
 
-    /** A rounded cluster of leaves, rx across and ry high, round (cx, cy, cz) from the foot, its outside gapped. */
-    private static void cluster(Set<BlockPos> out, RandomSource r, BlockPos o, double cx, double cy, double cz, double rx, double ry, float gaps) {
-        int ex = (int) Math.ceil(rx), ey = (int) Math.ceil(ry);
-        int bx = (int) Math.floor(cx + 0.5), by = (int) Math.floor(cy + 0.5), bz = (int) Math.floor(cz + 0.5);
-        for (int dy = -ey; dy <= ey; dy++) {
-            for (int dx = -ex; dx <= ex; dx++) {
-                for (int dz = -ex; dz <= ex; dz++) {
-                    double fx = bx + dx - cx, fy = by + dy - cy, fz = bz + dz - cz;
-                    double d = (fx * fx + fz * fz) / ((rx + 0.5) * (rx + 0.5)) + fy * fy / ((ry + 0.5) * (ry + 0.5));
-                    if (d > 1) continue;
-                    // the outside is ragged, the underside a little flatter
-                    if (d > 0.55 && r.nextFloat() < gaps * (fy < 0 ? 1.4F : 1F)) continue;
-                    out.add(o.offset(bx + dx, by + dy, bz + dz));
+    /** Count up from the skirt, giving every tier its full spread even when the rows do not divide evenly. */
+    private static double coneRadius(int k, int depth, int radius, int tiers) {
+        int rows = depth + 1;
+        double width = radius * Math.pow((k + 1.0) / rows, 0.75);
+        tiers = Math.min(tiers, rows / 2);
+        if (tiers == 0) return width;
+        int aboveSkirt = depth - k;
+        int tier = aboveSkirt * tiers / rows;
+        int start = (tier * rows + tiers - 1) / tiers;
+        double fraction = (double) (aboveSkirt - start) * tiers / rows;
+        return Math.max(k == 0 ? 0 : 0.8, width * (1 - 0.8 * fraction));
+    }
+
+    /** A tuft grows out along its branch. Vary its whole outline before taking out single leaves at the rim. */
+    private static void cluster(Set<BlockPos> out, RandomSource r, BlockPos o, double cx, double cy, double cz,
+                                double radius, double height, float gaps, double angle, double slope) {
+        double stretch = radius > 1 ? 0.06 + 0.16 * r.nextDouble() : 0;
+        double length = radius * (1 + stretch) + 0.5, width = radius * (1 - stretch) + 0.5;
+        double cos = Math.cos(angle), sin = Math.sin(angle);
+        double tilt = radius > 1 ? slope * 0.75 + (r.nextDouble() - 0.5) * 0.3 : 0;
+        for (int x = (int) Math.ceil(cx - length); x <= cx + length; x++) {
+            for (int z = (int) Math.ceil(cz - length); z <= cz + length; z++) {
+                double along = (x - cx) * cos + (z - cz) * sin, across = (z - cz) * cos - (x - cx) * sin;
+                double d = along * along / (length * length) + across * across / (width * width);
+                if (d > 1) continue;
+                double mid = cy + tilt * along;
+                double half = (height + 0.5) * Math.sqrt(1 - d);
+                for (int y = (int) Math.ceil(mid - half); y <= mid + half; y++) {
+                    double dy = (y - mid) / (height + 0.5);
+                    if (d + dy * dy > 0.55 && r.nextFloat() < gaps * (dy < 0 ? 1.4F : 1F)) continue;
+                    out.add(o.offset(x, y, z));
                 }
             }
         }

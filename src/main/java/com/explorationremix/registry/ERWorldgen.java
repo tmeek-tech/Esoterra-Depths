@@ -201,6 +201,12 @@ public final class ERWorldgen {
     /** 0.40.0: trees, bushes and flowers gathered into groves and drifts by a noise field, not scattered evenly. */
     public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.GroveFilter>> GROVE =
             PLACEMENT_TYPES.register("grove", () -> () -> com.explorationremix.world.surface.land.GroveFilter.CODEC);
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.EdgeDepthFilter>> EDGE_DEPTH =
+            PLACEMENT_TYPES.register("edge_depth", () -> () -> com.explorationremix.world.surface.EdgeDepthFilter.CODEC);
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.DriftPlacement>> DRIFT =
+            PLACEMENT_TYPES.register("drift", () -> () -> com.explorationremix.world.surface.land.DriftPlacement.CODEC);
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.LandmarkFilter>> LANDMARK =
+            PLACEMENT_TYPES.register("landmark", () -> () -> com.explorationremix.world.surface.land.LandmarkFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsLookFilter>> ROOTVAULTS_LOOK = PLACEMENT_TYPES.register("rootvaults_look", () -> () -> RootvaultsLookFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<PlannedUpperFilter>> PLANNED_UPPER = PLACEMENT_TYPES.register("planned_upper", () -> () -> PlannedUpperFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsOpeningsPlacement>> ROOTVAULTS_OPENINGS = PLACEMENT_TYPES.register("rootvaults_openings", () -> () -> RootvaultsOpeningsPlacement.CODEC);

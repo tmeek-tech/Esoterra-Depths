@@ -187,7 +187,7 @@ public final class SubBiomes {
         for (Edge e : r.edges) {
             if (band != null && !e.s.inBand(band)) continue;
             int reach = edgeWidth(e.s, x, z);
-            if (reach > 0 && nearest(b, e.with, x, z, reach) >= 0) return e.s.biome();
+            if (reach > 0 && nearest(b, e.with, x, z, reach, true) >= 0) return e.s.biome();
         }
         for (Tell t : r.tells) {
             if (band != null && !t.s.inBand(band)) continue;
@@ -270,14 +270,40 @@ public final class SubBiomes {
     }
 
     /**
+     * The fraction of an edge's local width from the land it lines to this column, or -1 off the edge. Take the
+     * oracle's resolved biome so a hidden landscape or a height restriction can still displace an edge. Use the same
+     * column centre as resolve, including when a forest edge grows in several parent biomes.
+     */
+    double edgeDepth(Holder<Biome> parent, Holder<Biome> resolved, int x, int z) {
+        if (parent == resolved) return -1;
+        Rules r = byLand.get(parent);
+        if (r == null) return -1;
+        for (Edge e : r.edges) {
+            if (e.s.biome() != resolved) continue;
+            int width = edgeWidth(e.s, x, z);
+            if (width <= 0) continue;
+            int d = nearest(parent, e.with, x, z, width);
+            if (d >= 0) return (double) d / width;
+        }
+        return -1;
+    }
+
+    /**
      * How far the nearest land other than {@code b} that is one of {@code with} lies from the column, to within two
      * blocks, or -1 when none lies within {@code reach}. Rings every {@link #EDGE_STEP} blocks out, in 8 directions to 48
      * blocks and 16 beyond (along the axes first), so no land wider than a few blocks slips between two of them; where a
      * ring meets such land, the border is sought back toward the column two blocks at a time.
      */
     public int nearest(Holder<Biome> b, HolderSet<Biome> with, int x, int z, int reach) {
+        return nearest(b, with, x, z, reach, false);
+    }
+
+    // Resolving a biome needs only a hit. For placement, check the rest of the first ring that hits: a diagonal
+    // can meet the border several blocks farther away than a straight ray in that same ring.
+    private int nearest(Holder<Biome> b, HolderSet<Biome> with, int x, int z, int reach, boolean anyHit) {
         for (int r = EDGE_STEP; r <= reach + EDGE_STEP - 1; r += EDGE_STEP) {
             int n = r <= 48 ? 8 : 16;
+            int best = -1;
             for (int k = 0; k < n; k++) {
                 double a = k * (2 * Math.PI / n), cx = Math.cos(a), cz = Math.sin(a);
                 if (!lines(b, with, x + (int) Math.round(r * cx), z + (int) Math.round(r * cz))) continue;
@@ -288,8 +314,11 @@ public final class SubBiomes {
                         break;
                     }
                 }
-                if (d <= reach) return d;
+                if (d > reach) continue;
+                if (anyHit || d == r - EDGE_STEP + 2) return d;
+                if (best < 0 || d < best) best = d;
             }
+            if (best >= 0) return best;
         }
         return -1;
     }

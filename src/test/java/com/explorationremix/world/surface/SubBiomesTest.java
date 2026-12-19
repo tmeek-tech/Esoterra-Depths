@@ -1,5 +1,7 @@
 package com.explorationremix.world.surface;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.world.level.biome.Biome;
@@ -124,6 +126,54 @@ class SubBiomesTest {
         assertTrue(reach.size() >= 4, "the edge's width hardly changes: " + reach);
         assertTrue(reach.stream().mapToInt(Integer::intValue).max().getAsInt() >= 26, "the edge never reaches near its most: " + reach);
         assertTrue(reach.stream().mapToInt(Integer::intValue).min().getAsInt() >= 14, "the edge falls short of its least: " + reach);
+    }
+
+    @Test
+    void edgeDepthFollowsTheNearestBorderInEitherDirection() {
+        SubBiome rule = edge(EDGE, FOREST, PLAINS, 32, 32);
+        // A 96-block strip of forest. On one side a diagonal ray meets the border before the nearer axial ray is tried.
+        SubBiomes s = subs(SEED, (x, z) -> Math.abs(x) < 48 ? FOREST : PLAINS, rule);
+        for (int d = 2; d <= 32; d += 2) {
+            for (int x : new int[]{-48 + d, 48 - d}) {
+                Holder<Biome> biome = s.resolve(FOREST, x, 0, 20, 0);
+                assertSame(EDGE, biome);
+                assertEquals(d / 32.0, s.edgeDepth(FOREST, biome, x, 0), 1e-9, "x " + x);
+            }
+        }
+        assertEquals(-1, s.edgeDepth(FOREST, FOREST, 0, 0));
+        assertEquals(-1, s.edgeDepth(FOREST, HIDDEN, 42, 0));
+        assertEquals(-1, s.edgeDepth(PLAINS, PLAINS, 54, 0));
+    }
+
+    @Test
+    void edgeDepthScalesWithTheWidthThatActuallyTookTheColumn() {
+        SubBiome rule = edge(EDGE, FOREST, PLAINS, 16, 48);
+        SubBiomes s = subs(SEED, (x, z) -> x < 0 ? FOREST : PLAINS, rule);
+        Set<Double> depths = new HashSet<>();
+        for (int z = -1000; z <= 1000; z += 20) {
+            Holder<Biome> biome = s.resolve(FOREST, -14, z, 20, 0);
+            double depth = s.edgeDepth(FOREST, biome, -14, z);
+            assertEquals(14.0 / s.edgeWidth(rule, -14, z), depth, 1e-9);
+            depths.add(depth);
+        }
+        assertTrue(depths.size() > 4, "the same distance should differ along a wandering edge");
+    }
+
+    @Test
+    void treesAndGrassTaperInOppositeDirectionsOnlyOnAnEdge() {
+        EdgeDepthFilter.Ramp trees = EdgeDepthFilter.Ramp.CODEC.codec().parse(JsonOps.INSTANCE,
+                JsonParser.parseString("{\"low\":0.25,\"high\":0.75}")).result().orElseThrow();
+        EdgeDepthFilter.Ramp grass = new EdgeDepthFilter.Ramp(0.25, 0.75, true, 0.2);
+        assertEquals(0, trees.keep(0.1));
+        assertEquals(0.15625, trees.keep(0.375)); // a quarter of the way through a smooth ramp
+        assertEquals(0.5, trees.keep(0.5));
+        assertEquals(1, trees.keep(0.9));
+        assertEquals(1, grass.keep(0.1));
+        assertEquals(0.6, grass.keep(0.5), 1e-9);
+        assertEquals(0.2, grass.keep(0.9));
+        assertEquals(0, grass.keep(-1));
+        assertTrue(EdgeDepthFilter.Ramp.CODEC.codec().parse(JsonOps.INSTANCE,
+                JsonParser.parseString("{\"low\":0.75,\"high\":0.25}")).error().isPresent());
     }
 
     @Test

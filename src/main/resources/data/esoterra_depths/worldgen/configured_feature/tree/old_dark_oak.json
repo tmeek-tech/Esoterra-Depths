@@ -16,6 +16,15 @@
         "Name": "minecraft:dark_oak_leaves"
       }
     },
+    "bark": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:dark_oak_wood",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
     "height": {
       "type": "minecraft:uniform",
       "value": {

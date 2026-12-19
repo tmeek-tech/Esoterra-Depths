@@ -168,6 +168,7 @@
           "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
+          "esoterra_depths:land/elder_oaks",
           "esoterra_depths:land/great_oaks_parkland",
           "esoterra_depths:land/oaks_parkland",
           "esoterra_depths:land/weeping_oaks_riverside",
@@ -224,6 +225,7 @@
           "esoterra_depths:land/steep_ground"
         ],
         "vegetal_decoration": [
+          "esoterra_depths:land/elder_oaks",
           "esoterra_depths:land/old_oaks",
           "esoterra_depths:land/tall_oaks_oakwood",
           "esoterra_depths:land/oaks_few",

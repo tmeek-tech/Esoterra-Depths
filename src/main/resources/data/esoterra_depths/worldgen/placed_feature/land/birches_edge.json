@@ -3,7 +3,7 @@
   "placement": [
     {
       "type": "minecraft:count",
-      "count": 2
+      "count": 6
     },
     {
       "type": "minecraft:in_square"
@@ -12,9 +12,9 @@
       "type": "esoterra_depths:grove",
       "salt": 8,
       "size": 56,
-      "low": -0.002,
-      "high": 0.123,
-      "floor": 0.03
+      "low": -0.1751,
+      "high": -0.0256,
+      "floor": 0.05
     },
     {
       "type": "minecraft:surface_water_depth_filter",
@@ -34,6 +34,13 @@
         "foothills",
         "montane"
       ]
+    },
+    {
+      "type": "esoterra_depths:edge_depth",
+      "low": 0.2,
+      "high": 0.95,
+      "invert": false,
+      "floor": 0.025
     }
   ]
 }

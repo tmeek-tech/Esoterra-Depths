@@ -8,9 +8,9 @@
           "feature": {
             "type": "minecraft:flower",
             "config": {
-              "tries": 28,
-              "xz_spread": 3,
-              "y_spread": 2,
+              "tries": 4,
+              "xz_spread": 2,
+              "y_spread": 0,
               "feature": {
                 "feature": {
                   "type": "minecraft:simple_block",
@@ -35,7 +35,13 @@
               }
             }
           },
-          "placement": []
+          "placement": [
+            {
+              "type": "esoterra_depths:drift",
+              "clumps": 4,
+              "reach": 4
+            }
+          ]
         }
       },
       {
@@ -44,9 +50,9 @@
           "feature": {
             "type": "minecraft:flower",
             "config": {
-              "tries": 28,
-              "xz_spread": 3,
-              "y_spread": 2,
+              "tries": 4,
+              "xz_spread": 2,
+              "y_spread": 0,
               "feature": {
                 "feature": {
                   "type": "minecraft:simple_block",
@@ -71,7 +77,13 @@
               }
             }
           },
-          "placement": []
+          "placement": [
+            {
+              "type": "esoterra_depths:drift",
+              "clumps": 4,
+              "reach": 4
+            }
+          ]
         }
       },
       {
@@ -80,9 +92,9 @@
           "feature": {
             "type": "minecraft:flower",
             "config": {
-              "tries": 28,
-              "xz_spread": 3,
-              "y_spread": 2,
+              "tries": 4,
+              "xz_spread": 2,
+              "y_spread": 0,
               "feature": {
                 "feature": {
                   "type": "minecraft:simple_block",
@@ -107,7 +119,13 @@
               }
             }
           },
-          "placement": []
+          "placement": [
+            {
+              "type": "esoterra_depths:drift",
+              "clumps": 4,
+              "reach": 4
+            }
+          ]
         }
       }
     ],
@@ -115,9 +133,9 @@
       "feature": {
         "type": "minecraft:flower",
         "config": {
-          "tries": 28,
-          "xz_spread": 3,
-          "y_spread": 2,
+          "tries": 4,
+          "xz_spread": 2,
+          "y_spread": 0,
           "feature": {
             "feature": {
               "type": "minecraft:simple_block",
@@ -142,7 +160,13 @@
           }
         }
       },
-      "placement": []
+      "placement": [
+        {
+          "type": "esoterra_depths:drift",
+          "clumps": 4,
+          "reach": 4
+        }
+      ]
     }
   }
 }
