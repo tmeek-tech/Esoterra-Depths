@@ -1,7 +1,7 @@
 {
-  "parent": "minecraft:block/cross",
+  "parent": "esoterra_depths:block/template/wisteria_blossoms",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "esoterra_depths:block/white_wisteria_blossoms"
+    "flowers": "esoterra_depths:block/white_wisteria_blossoms"
   }
 }

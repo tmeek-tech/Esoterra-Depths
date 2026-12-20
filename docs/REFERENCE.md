@@ -555,6 +555,18 @@ To walk the changes, use fresh terrain. On test seed `52493` with Tectonic 3.0.1
 Old Oakwood stood at `2889 71 -1896`. The meadow meets Forest Edge near `-1088 896` (X Z), with Birch Glades near
 `-3712 -1280` and the flower forest near `5760 -1792`. Other biome packs and terrain settings can move these sites.
 
+### Wisteria in bloom (0.40.2)
+
+* **Shape.** The `cascade` crown winds its main stem across the direction it leans. A long low arm reaches the
+  other way. Each bough carries its own domed cluster of leaves with a scalloped rim. The purple and white trees
+  use the same form and the same acacia wood. The existing colour mix, locations and chances for bees still apply.
+* **Flowers.** With `clustered` enabled, `hanging_blossoms` starts a spray at an exposed edge. Nearby leaves can
+  carry shorter strands. Each strand stops above obstacles. Wisteria climbing an old oak keeps its own placement
+  rules. It shares the new leaf and flower models, including the short sprays around the corners of the leaves.
+* **Existing worlds.** Existing trees get the new textures and models. The new shape grows in fresh chunks.
+  To try both on clear grass, use `/place feature esoterra_depths:tree/wisteria` and
+  `/place feature esoterra_depths:tree/white_wisteria` at separate sites.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

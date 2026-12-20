@@ -187,10 +187,10 @@ BEES = {"type": "minecraft:beehive", "probability": 0.02}
 BRACKETS = {"type": f"{MOD}:bracket_fungus", "block": simple(f"{MOD}:bracket_fungus"), "probability": 0.55, "most": 5, "low": 1, "high": 9}
 
 
-def blossoms(white=False, probability=0.4):
+def blossoms(white=False, probability=0.33):
     c = "white_" if white else ""
     return {"type": f"{MOD}:hanging_blossoms", "body": simple(f"{MOD}:{c}wisteria_blossoms_plant"), "tip": simple(f"{MOD}:{c}wisteria_blossoms"),
-            "probability": probability, "length": ints(2, 5)}
+            "probability": probability, "length": ints(2, 5), "clustered": True}
 
 
 def climbing(white=False):
@@ -210,12 +210,11 @@ def great_oak(*extra, bees=0.02):
 
 
 def wisteria(white=False):
-    """Wisteria (Taran, 17 Dec 2026): a twisting grey trunk of acacia logs, forking low, under a broad flat-topped
-    crown of flowering leaves hung with blossoms 2 to 5 blocks long; bees nest in it now and then."""
+    """A winding grey stem, one long low arm and shorter arches carrying separate cascades of flowers."""
     c = "white_" if white else ""
-    return tree("acacia", (6, 9), crown("round", ints(3, 4), ints(2, 3), 0.3, 3), lean=(0.15, 0.35), bend=0.5,
-                fork={"chance": 0.65, "at": floats(0.45, 0.65), "leaders": ints(2, 3), "spread": 0.55},
-                branches=branches(ints(3, 5), 0.5, ints(3, 5), 0.25, 0.25),
+    return tree("acacia", (8, 10), crown("cascade", 3, 3, 0.15, 2), lean=(0.22, 0.34), bend=0.45,
+                branches=branches(ints(4, 5), 0.29, ints(5, 6), 0.85, 0.6, False),
+                roots={"count": ints(2, 3), "length": 1},
                 decorators=[blossoms(white), {"type": "minecraft:beehive", "probability": 0.05}],
                 leaves=f"{MOD}:{c}wisteria_leaves")
 

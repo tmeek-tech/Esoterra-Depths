@@ -198,6 +198,22 @@ class TreePlanTest {
     }
 
     @Test
+    void bothWisteriasCarryFlowersAtDifferentHeightsAroundAnOpenTrunk() throws IOException {
+        Map<String, TreeForm> trees = kinds();
+        for (long seed = 1; seed <= 50; seed++) {
+            TreePlan purple = TreePlan.build(trees.get("wisteria"), RandomSource.create(seed), FOOT, OPEN);
+            TreePlan white = TreePlan.build(trees.get("white_wisteria"), RandomSource.create(seed), FOOT, OPEN);
+            assertEquals(purple.logs, white.logs);
+            assertEquals(purple.leaves, white.leaves);
+            assertTrue(purple.trunk.stream().anyMatch(p -> radius(p) >= 2), "straight stem, seed " + seed);
+            assertTrue(purple.leaves.keySet().stream().allMatch(p -> p.getY() >= FOOT.getY() + 2), "low leaves, seed " + seed);
+            assertTrue(purple.leaves.keySet().stream().anyMatch(p -> radius(p) >= 4 && p.getY() <= FOOT.getY() + 5),
+                    "missing low arm, seed " + seed);
+            assertTrue(purple.leaves.keySet().stream().anyMatch(p -> p.getY() >= FOOT.getY() + 10), "missing high crown, seed " + seed);
+        }
+    }
+
+    @Test
     void aFirsLowestTierAlwaysOpensToItsFullWidth() {
         for (int depth = 9; depth <= 12; depth++) {
             TreeForm fir = new TreeForm(TreeForm.fixed(14), 1, TreeForm.fixed(0F), 0, null, null,

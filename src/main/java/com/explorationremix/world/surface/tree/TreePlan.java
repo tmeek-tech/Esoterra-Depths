@@ -107,6 +107,7 @@ public final class TreePlan {
         double angle = r.nextDouble() * Math.PI * 2;
         double lean = c.lean().draw(r) * h;
         TreeForm.Crown crown = c.crown();
+        boolean cascade = crown.shape() == TreeForm.Shape.CASCADE;
         int radius = crown.radius().draw(r);
         int crownHeight = crown.height().draw(r);
 
@@ -152,6 +153,12 @@ public final class TreePlan {
             for (int i = 0; i < s.height; i++) {
                 int y = s.baseY + i;
                 double cx = s.cx(i), cz = s.cz(i);
+                if (cascade && s.main) {
+                    // Wind across the lean, returning to the normal centre at the foot and at the top.
+                    double turn = Math.sin(2 * Math.PI * Math.max(0, i - 1) / (s.height - 2));
+                    cx -= turn * Math.sin(s.angle);
+                    cz += turn * Math.cos(s.angle);
+                }
                 int bx = (int) Math.floor(cx + 0.5), bz = (int) Math.floor(cz + 0.5);
                 BlockPos at = o.offset(bx, y, bz);
                 boolean required = s.main && (leaders > 0 || i < Math.max(3, h * 2 / 3));
@@ -203,7 +210,8 @@ public final class TreePlan {
             TreeForm.Branches b = c.branches();
             int n = b.count().draw(r);
             int lo = Math.max(1, (int) Math.floor(b.from() * h)), hi = Math.max(lo, topY - 1);
-            double turn = r.nextDouble() * Math.PI * 2;
+            // A wisteria's low arm sweeps away from its high crown, opening a window under the arch.
+            double turn = cascade ? angle + Math.PI : r.nextDouble() * Math.PI * 2;
             for (int k = 0; k < n; k++) {
                 double u = n == 1 ? 0.5 : (k + 0.25 + 0.5 * r.nextDouble()) / n;
                 int y = lo + (int) Math.round(u * (hi - lo));
@@ -216,7 +224,11 @@ public final class TreePlan {
                     double[] stem = at.get(j);
                     if ((stem[0] - from[0]) * Math.cos(th) + (stem[2] - from[2]) * Math.sin(th) > 0) from = stem;
                 }
-                double scale = crown.shape() == TreeForm.Shape.CONE ? 1 - 0.8 * u : 0.7 + 0.3 * Math.sin(Math.PI * Math.min(1, u * 1.2));
+                double scale = switch (crown.shape()) {
+                    case CONE -> 1 - 0.8 * u;
+                    case CASCADE -> 1 - 0.22 * u;
+                    default -> 0.7 + 0.3 * Math.sin(Math.PI * Math.min(1, u * 1.2));
+                };
                 int len = Math.max(1, (int) Math.round(b.length().draw(r) * scale));
                 Limb limb = new Limb();
                 BlockPos fork = branch(p, limb, from, th, len, b.rise(), b.droop(), space, o);
@@ -282,12 +294,22 @@ public final class TreePlan {
         List<BlockPos> tips = new ArrayList<>();
         for (Limb limb : limbs) tips.addAll(limb.tips);
         switch (crown.shape()) {
+            case CASCADE -> {
+                for (double[] t : tops) {
+                    BlockPos top = o.offset((int) Math.round(t[0]), (int) t[1], (int) Math.round(t[2]));
+                    cascade(candidates, r, top, radius, crownHeight, crown.gaps(), angle);
+                }
+                for (BlockPos t : tips) {
+                    double th = Math.atan2(t.getZ() - o.getZ(), t.getX() - o.getX());
+                    cascade(candidates, r, t, tipRadius, Math.max(1, crownHeight - 1), crown.gaps(), th);
+                }
+            }
             case ROUND, WEEPING -> {
                 for (double[] t : tops) {
                     cluster(candidates, r, o, t[0], t[1] + Math.max(1, crownHeight / 2.0 - 1), t[2],
                             radius, Math.max(1.5, crownHeight / 2.0), crown.gaps(), angle, 0);
                 }
-                // Birch boughs climb in narrow fans. Level boughs, like wisteria's, carry broad shallow shelves.
+                // Birch boughs climb in narrow fans. Level boughs carry broad shallow shelves.
                 double slope = c.branches() == null ? 0 : Math.max(-0.5, Math.min(0.8, c.branches().rise() - c.branches().droop()));
                 double depth = Math.max(1.25, tipRadius * (0.5 + 0.5 * Math.max(0, slope)));
                 for (BlockPos t : tips) {
@@ -490,6 +512,25 @@ public final class TreePlan {
                     if (d + dy * dy > 0.55 && r.nextFloat() < gaps * (dy < 0 ? 1.4F : 1F)) continue;
                     out.add(o.offset(x, y, z));
                 }
+            }
+        }
+    }
+
+    /** Broad across the limb, cupped underneath. The scalloped rim hangs lower than the wood carrying it. */
+    private static void cascade(Set<BlockPos> out, RandomSource r, BlockPos tip, int radius, int height, float gaps, double angle) {
+        double cos = Math.cos(angle), sin = Math.sin(angle);
+        double phase = r.nextDouble() * 2 * Math.PI;
+        int extent = radius + 2;
+        for (int x = -extent; x <= extent; x++) {
+            for (int z = -extent; z <= extent; z++) {
+                double along = (x * cos + z * sin) / (radius + 0.2);
+                double across = (z * cos - x * sin) / (radius + 0.9);
+                double lobe = Math.cos(3 * Math.atan2(across, along) + phase);
+                double d = (along * along + across * across) / (1 + 0.23 * lobe);
+                if (d > 1 || (d > 0.76 && r.nextFloat() < gaps)) continue;
+                int top = (int) Math.round(height * Math.sqrt(1 - d) + 0.25 * lobe);
+                int bottom = (int) Math.round(1 - 2 * d - 0.35 * lobe);
+                for (int y = bottom; y <= top; y++) out.add(tip.offset(x, y, z));
             }
         }
     }

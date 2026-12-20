@@ -319,12 +319,12 @@ BLOCKS = {
     # ---- the temperate lands (biome overhaul, Phase 2, 0.39.9; textures in tools/plants_temperate.py)
     # wisteria: flowering leaves on a tree of vanilla acacia wood (no new wood: Taran's card), purple on most trees and
     # white on about one in four, and the blossoms hanging from them 2 to 5 blocks, which drop petals as cherry leaves do
-    "wisteria_leaves": ("Wisteria Leaves", "leaves"),
-    "white_wisteria_leaves": ("White Wisteria Leaves", "leaves"),
-    "wisteria_blossoms": ("Wisteria Blossoms", "vine"),
-    "wisteria_blossoms_plant": ("Wisteria Blossoms", "vine_body:wisteria_blossoms", {"variants": 2}),
-    "white_wisteria_blossoms": ("White Wisteria Blossoms", "vine"),
-    "white_wisteria_blossoms_plant": ("White Wisteria Blossoms", "vine_body:white_wisteria_blossoms", {"variants": 2}),
+    "wisteria_leaves": ("Wisteria Leaves", "leaves", {"variants": 3, "fringe": "wisteria_fringe"}),
+    "white_wisteria_leaves": ("White Wisteria Leaves", "leaves", {"variants": 3, "fringe": "white_wisteria_fringe"}),
+    "wisteria_blossoms": ("Wisteria Blossoms", "vine", {"variants": 2, "template": "wisteria_blossoms"}),
+    "wisteria_blossoms_plant": ("Wisteria Blossoms", "vine_body:wisteria_blossoms", {"variants": 2, "template": "wisteria_blossoms"}),
+    "white_wisteria_blossoms": ("White Wisteria Blossoms", "vine", {"variants": 2, "template": "wisteria_blossoms"}),
+    "white_wisteria_blossoms_plant": ("White Wisteria Blossoms", "vine_body:white_wisteria_blossoms", {"variants": 2, "template": "wisteria_blossoms"}),
     # shelves of bracket fungus on the trunks of old oaks and dark oaks (Taran's card: pale cream under a grey-brown top)
     "bracket_fungus": ("Bracket Fungus", "shelf", {"variants": 2}),
     # pale glowcaps on the darkest wood floors, lit a soft light blue only at night (block.NightGlowcapBlock, option lit)
@@ -549,6 +549,27 @@ def _plane(frm, to, key, rotation=None, uv=(0, 0, 16, 16), faces=None):
     return el
 
 
+def _wisteria_blossoms():
+    """Three separate flower clusters in a triangle. The stem and tip models share these pivots and UV bands."""
+    els = []
+    for x, z, turn, u1, u2 in ((4, 4, 22.5, 0, 5), (12, 7, -22.5, 5, 11), (6, 12.5, 45, 11, 16)):
+        hinge = {"origin": [x, 8, z], "axis": "y", "angle": turn}
+        half = (u2 - u1) * 0.6
+        uv = (u1, 0, u2, 16)
+        els.append(_plane((x - half, 0, z), (x + half, 16, z), "#flowers", hinge, uv))
+        els.append(_plane((x, 0, z - half), (x, 16, z + half), "#flowers", hinge, uv))
+    return {"ambientocclusion": False, "textures": {"particle": "#flowers"}, "elements": els}
+
+
+def _wisteria_leaves():
+    """A skirt of short sprays grows out from the leaf faces, breaking the straight edge above the long strands."""
+    els = _cube({f: "#all" for f in FACES}, {})
+    for x, z, angle in ((1.5, 1.5, 45), (14.5, 1.5, -45), (14.5, 14.5, 45), (1.5, 14.5, -45)):
+        els.append(_plane((x - 8, -6, z), (x + 8, 19, z), "#fringe",
+                          {"origin": [x, 8, z], "axis": "y", "angle": angle}))
+    return {"parent": "minecraft:block/block", "textures": {"particle": "#all"}, "elements": els}
+
+
 def _fern():
     """The small fern: the crossed planes of an upright clump (#fern), four planes hinged at the middle of the block
     leaning far out north and south (#fan_a) and east and west (#fan_b), and four between them and the middle, each
@@ -719,6 +740,8 @@ def _mushrooms(count):
 
 
 TEMPLATES = {
+    "wisteria_blossoms": _wisteria_blossoms(),
+    "wisteria_leaves": _wisteria_leaves(),
     "fern": _fern(),
     "tall_fern_lower": _tall_fern("lower"),
     "tall_fern_upper": _tall_fern("upper"),
@@ -1076,9 +1099,14 @@ def block_assets():
         extra_items = {}
         drop = bid
         if kind == "leaves":
-            # vanilla's cherry leaves' model, mipmapped cutout as vanilla draws its leaves, and their drops
-            models[bid] = {"parent": "minecraft:block/cube_all", "render_type": "minecraft:cutout_mipped", "textures": {"all": ref(bid)}}
-            states = {"variants": {"": {"model": ref(bid)}}}
+            # Mipmapped cutout as vanilla draws its leaves. Vary the short sprays with the underlying leaf tile.
+            fringes = variant_names(opts["fringe"], len(texs)) if "fringe" in opts else None
+            for i, t in enumerate(texs):
+                models[t] = {"parent": "minecraft:block/cube_all", "render_type": "minecraft:cutout_mipped", "textures": {"all": ref(t)}}
+                if fringes:
+                    models[t]["parent"] = f"{MOD}:block/template/wisteria_leaves"
+                    models[t]["textures"]["fringe"] = ref(fringes[i])
+            states = {"variants": {"": pick([{"model": ref(t)} for t in texs], weights)}}
             item = {"parent": ref(bid)}
         elif kind == "clover":
             # four patches as vanilla's pink petals (property flower_amount, turned by facing), the leaves tinted by the
@@ -1171,7 +1199,11 @@ def block_assets():
             item = {"parent": "minecraft:item/" + opts["amethyst"], "textures": {"layer0": amethyst_looks.sprite(tex, opts["look"])}}
         elif kind in ("cross", "vine", "crystal") or kind.startswith("vine_body:"):
             for t in texs:
-                models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
+                if "template" in opts:
+                    models[t] = {"parent": f"{MOD}:block/template/{opts['template']}", "render_type": "minecraft:cutout",
+                                 "textures": {"flowers": ref(t)}}
+                else:
+                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
             if kind == "crystal":
                 states = {"variants": {f"facing={f}": pick([dict({"model": ref(t)}, **turn) for t in texs], weights) for f, turn in FACE6.items()}}
             elif opts.get("lit"):

@@ -1,7 +1,12 @@
 {
   "variants": {
-    "": {
-      "model": "esoterra_depths:block/wisteria_blossoms"
-    }
+    "": [
+      {
+        "model": "esoterra_depths:block/wisteria_blossoms"
+      },
+      {
+        "model": "esoterra_depths:block/wisteria_blossoms_2"
+      }
+    ]
   }
 }

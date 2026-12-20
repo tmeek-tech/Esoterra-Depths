@@ -15,102 +15,152 @@ from plants import register, put, put_wrap, blank, grid, hexc
 PAINTERS = {}
 
 # ------------------------------------------------------------------------------------------------ wisteria
-# Leaves: a cool green under drooping clusters of florets, darkest where the cluster meets the twig, palest at the tips
-# of its lower florets. The white kind is the same tile in white, shaded lavender grey.
-LEAF_GREEN = ["#2F5429", "#3B6331", "#487239", "#558241"]
-PURPLE = ["#4E3580", "#6346A0", "#7A5BB9", "#9273CD", "#AD90DD", "#C9B2EC"]
-WHITE = ["#8F8CA6", "#AEABC2", "#C9C7D8", "#DEDDE9", "#EEEEF5", "#FBFBFE"]
-# the florets' stalks where they show
-STALK = "#5E6B3E"
+# Three leaf tiles. The scalloped sprays overlap, with a little blue-green foliage between them.
+# Keep the highlights close to lilac, even on the white tree's cool side.
+PURPLE = ["#47267C", "#6037AF", "#8048D1", "#995FE8", "#B481FB", "#D1AAFF", "#F1D9FF"]
+WHITE = ["#83789C", "#A69CC0", "#BEB9D9", "#DBD7F2", "#EEEAFB", "#FCF9FF", "#FFFEE8"]
+LEAF_GREEN = ["#26394A", "#305448", "#46714E", "#779150"]
+
+# Petals catch the light at the lip and curl into shadow. A small narrow spray breaks up the wider ones.
+SPRAYS = (
+    ("..54..", ".64353", "542231", "35442.", ".23341", ".4512.", "..323.", "..42..", "...1.."),
+    (".45..", "63443", "34421", ".5322", "4523.", ".242.", "..1.."),
+    (".43.", "5532", "324.", ".43.", ".12.", "..3."),
+)
+# x, y, spray. Stagger the rows so there is no straight band of colour across adjacent blocks.
+RACEMES = (
+    ((0, 1, 0), (6, -2, 1), (11, 2, 0), (4, 5, 2), (9, 7, 1), (-2, 10, 0), (4, 12, 1)),
+    ((-2, -2, 1), (4, 1, 0), (11, -1, 1), (0, 5, 2), (9, 6, 0), (4, 10, 1), (14, 11, 2)),
+    ((1, -3, 0), (8, 0, 1), (13, 3, 2), (0, 6, 1), (5, 5, 0), (11, 10, 0), (6, 12, 2)),
+)
 
 
-def _wisteria_leaves(shades, seed):
-    rng = random.Random(seed)
+def _wisteria_leaves(shades, v):
     img = blank()
     px = img.load()
-    # the green under it all, with holes as vanilla's leaves have
-    for y in range(16):
-        for x in range(16):
-            if rng.random() < 0.13:
-                continue
-            put(px, x, y, LEAF_GREEN[min(3, int(rng.random() ** 0.8 * 4))])
-    # florets in drooping clusters: each a tapering column, three to five rows, wrapping round the tile's edges
-    for _ in range(17):
-        cx, cy = rng.randrange(16), rng.randrange(16)
-        length = rng.randint(4, 6)
-        for k in range(length):
-            w = 3 if k < length - 2 else (2 if k < length - 1 else 1)
-            x0 = cx - w // 2 + (1 if k % 2 and w > 1 and rng.random() < 0.4 else 0)
-            for dx in range(w):
-                # dark where it hangs from, pale at the tip, and a light floret now and then
-                v = 1 + int(4 * k / max(1, length - 1)) + (1 if rng.random() < 0.25 else 0) - (1 if dx == 0 and w > 1 else 0)
-                put_wrap(px, x0 + dx, cy + k, shades[max(0, min(5, v))])
-        if rng.random() < 0.6:
-            put_wrap(px, cx, cy - 1, STALK)
+    rng = random.Random(3901 + v)
+    # Pairs of leaflets on the darker inside of the crown, with pinholes of daylight.
+    for _ in range(30):
+        x, y = rng.randrange(16), rng.randrange(16)
+        for dx, dy, shade in [(0, 0, 2), (1, 0, 3), (0, 1, 1), (-1, 1, 2), (-1, 2, 0), (1, 2, 1), (2, 2, 2), (1, 3, 0)]:
+            put_wrap(px, x + dx, y + dy, LEAF_GREEN[shade])
+    for i, (x, y, shape) in enumerate(RACEMES[v]):
+        # Some sprays sit a little further back. Draw their cool shadow first, then the florets.
+        value = -1 if (i + v) % 5 == 0 else 0
+        for shadow in (1, 0):
+            for dy, row in enumerate(SPRAYS[shape]):
+                for dx, key in enumerate(row if i % 2 else row[::-1]):
+                    if key != ".":
+                        shade = 0 if shadow else int(key) + value
+                        put_wrap(px, x + dx + shadow, y + dy + shadow, shades[shade])
     return img
 
 
-register(PAINTERS, "wisteria_leaves", lambda: _wisteria_leaves(PURPLE, 3901))
-register(PAINTERS, "white_wisteria_leaves", lambda: _wisteria_leaves(WHITE, 3901))
+# The fringe wraps the corners. Leave the skyline broken and let a few loose tips reach below the leaf block.
+FRINGE = (
+    ".....45.....3...", "...543235..54...", "..634425456245..", ".53225334533241.",
+    "4523532165242532", "243635443413342.", ".312343224526431", "452143452341231.",
+    "2343.232443.254.", ".452.56.223.452.", ".13..342.4...23.", "..4..24.35..34..",
+    ".....3...2...2..", "......4..43..4..", ".........1......", ".........4......",
+)
+FRINGE_SHORT = (
+    "................", "..5......45.....", ".643...453246...", ".5323.54123564..",
+    "425413423434325.", ".343543.2152612.", "642145.34442354.", ".23453.2523.421.",
+    "..153..43.345..2", ".352...21.542...", "..42...34..43...", "...3....3...254.",
+    "...4........34..", ".............2..", "................", "................",
+)
+FRINGE_LONG = (
+    "..........45....", "....54..65423...", "..523456442.34..", ".453245213553...",
+    "6321.4312534352.", ".423451.42325461", "355.22463241342.", ".23.45432.3541..",
+    ".452.1354.42.53.", "..34..42.343.12.", "554..341..25.34.", ".32...43..12..4.",
+    "..43......24....", "..2.......3.....", "..4........34...", "...........2....",
+)
 
-# Hanging blossoms: three strands of florets on the columns sway() gives (the same in every variant, so any body stacks
-# on any other, and the tip goes on from the body's row 0). The body is a raceme's upper part, full and dark near the
-# leaves; the tip tapers into small unopened buds.
-STRANDS = [(2, 0.5, 0.0), (7, 0.6, 2.1), (12, 0.5, 4.0)]
+# Each band of 5, 6 and 5 columns is one spray on the hanging model. Keep stalks at the same
+# columns on rows 0 and 15, so both stems and either taper can follow either stem.
+BLOOM_STEMS = (
+    (".342. .2352. ..31.",
+     ".5632 45231. .543.",
+     "5421. .34532 432..",
+     ".234. ..3254 .235.",
+     ".5432 .4622. .5421",
+     "..224 53241. 423..",
+     ".452. .3235. .532.",
+     "6342. ..541. .3463",
+     ".215. .343.. ..32.",
+     ".541. .25342 .4521",
+     "43232 .6432. 532..",
+     ".2254 3424.. .352.",
+     "..42. .2243. .341.",
+     ".532. .5621. ..452",
+     "3421. 43243. .233.",
+     ".234. .342.. .542."),
+    ("..31. .3421. .354.",
+     ".435. ..2643 4521.",
+     ".6521 .4522. .324.",
+     "342.. 6324.. .2532",
+     ".253. .1553. .541.",
+     ".342. ..3421 432..",
+     "..531 .453.. .563.",
+     ".342. 54321. .2423",
+     "4531. .3345. ..143",
+     ".246. ..32.. .452.",
+     "..32. .3521. 632..",
+     ".541. .42632 .325.",
+     "5324. ..432. .5432",
+     ".241. .6532. ..231",
+     ".3542 3424.. .453.",
+     ".132. .2234. .342."),
+)
+BLOOM_TIPS = (
+    (".253. .3421. .342.",
+     "45221 54263. ..452",
+     ".342. .2432. .321.",
+     "..531 ..3421 452..",
+     ".341. .452.. .231.",
+     "452.. 6324.. ..3..",
+     "..32. .2443. ..54.",
+     ".54.. ..351. ..1..",
+     "..2.. .542.. ...3.",
+     "..4.. 4324.. .....",
+     "..... ..32.. .....",
+     "..... .45... .....",
+     "..... ..3... .....",
+     "..... ..23.. .....",
+     "..... ..1... .....",
+     "..... ..4... ....."),
+    (".532. .243.. .425.",
+     "..261 .5342. .5632",
+     ".342. .3421. .242.",
+     "452.. ..53.. 452..",
+     ".241. .32... .243.",
+     ".532. ..45.. .3521",
+     "..24. ..2... .341.",
+     ".453. ..3... ..452",
+     ".32.. ...... .321.",
+     "..52. ...... .54..",
+     ".32.. ...... ..2..",
+     "..3.. ...... ..34.",
+     "..42. ...... ..1..",
+     "..2.. ...... .43..",
+     ".34.. ...... ..2..",
+     "..1.. ...... ....."),
+)
 
 
-def _strand_cols(x0, amp, phase):
-    return [x0 + int(round(amp * math.sin(2 * math.pi * y / 16 + phase))) for y in range(16)]
-
-
-def _floret(px, x, y, shades, rng, small=False):
-    """One floret, two by two (or one pixel when small): lit on its top left, dark on its lower right."""
-    if small:
-        put(px, x, y, shades[1 + (1 if rng.random() < 0.5 else 0)])
-        return
-    put(px, x, y, shades[4 + (1 if rng.random() < 0.3 else 0)])
-    put(px, x + 1, y, shades[3])
-    put(px, x, y + 1, shades[2 + (1 if rng.random() < 0.3 else 0)])
-    put(px, x + 1, y + 1, shades[1])
-
-
-def _blossom_body(shades, v):
-    """Florets in pairs of rows, to one side of the stalk and then the other, all down each strand."""
-    rng = random.Random(3950 + v)
-    img = blank()
-    px = img.load()
-    for n, (x0, amp, phase) in enumerate(STRANDS):
-        cols = _strand_cols(x0, amp, phase)
-        for y in range(0, 16, 2):
-            side = (y // 2 + n + v) % 2
-            _floret(px, cols[y] - side, y, shades, rng)
-            if rng.random() < 0.35:  # a floret on the far side too, now and then
-                put(px, cols[y] + (1 if side else -1) * 2 - (0 if side else 1) + side, y + 1, shades[2])
-    return img
-
-
-def _blossom_tip(shades):
-    """The strands' lower ends: florets as the body's, smaller and darker toward the end, the last ones closed buds."""
-    rng = random.Random(3990)
-    img = blank()
-    px = img.load()
-    for n, ((x0, amp, phase), end) in enumerate(zip(STRANDS, (11, 14, 9))):
-        cols = _strand_cols(x0, amp, phase)
-        for y in range(0, end + 1, 2):
-            side = (y // 2 + n + 1) % 2
-            if y < end - 3:
-                _floret(px, cols[y] - side, y, shades, rng)
-            else:
-                _floret(px, cols[y], y, shades, rng, small=True)
-                if y + 1 <= end:
-                    put(px, cols[y + 1], y + 1, shades[1])
-    return img
+def _flowers(shades, rows):
+    return grid([row.replace(" ", "") for row in rows], {str(i): shade for i, shade in enumerate(shades)})
 
 
 for _tint, _shades in (("", PURPLE), ("white_", WHITE)):
-    register(PAINTERS, f"{_tint}wisteria_blossoms", lambda s=_shades: _blossom_tip(s))
-    register(PAINTERS, f"{_tint}wisteria_blossoms_plant", lambda s=_shades: _blossom_body(s, 1))
-    register(PAINTERS, f"{_tint}wisteria_blossoms_plant_2", lambda s=_shades: _blossom_body(s, 2))
+    for _v, _fringe in enumerate((FRINGE, FRINGE_SHORT, FRINGE_LONG)):
+        _suffix = f"_{_v + 1}" if _v else ""
+        register(PAINTERS, f"{_tint}wisteria_fringe{_suffix}", lambda s=_shades, rows=_fringe: _flowers(s, rows))
+        register(PAINTERS, f"{_tint}wisteria_leaves{_suffix}", lambda s=_shades, v=_v: _wisteria_leaves(s, v))
+    for _part, _tiles in (("", BLOOM_TIPS), ("_plant", BLOOM_STEMS)):
+        for _v, _rows in enumerate(_tiles):
+            _suffix = f"_{_v + 1}" if _v else ""
+            register(PAINTERS, f"{_tint}wisteria_blossoms{_part}{_suffix}", lambda s=_shades, rows=_rows: _flowers(s, rows))
 
 # Falling petals, as a cherry tree's: three by three, a few shapes and shades.
 PETAL_SHAPES = [[".##", "###", "##."], ["##.", "###", ".##"], [".#.", "###", ".#."], ["##", "##"]]

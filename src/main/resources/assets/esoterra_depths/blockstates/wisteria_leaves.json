@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "esoterra_depths:block/wisteria_leaves"
-    }
+    "": [
+      {
+        "model": "esoterra_depths:block/wisteria_leaves"
+      },
+      {
+        "model": "esoterra_depths:block/wisteria_leaves_2"
+      },
+      {
+        "model": "esoterra_depths:block/wisteria_leaves_3"
+      }
+    ]
   }
 }

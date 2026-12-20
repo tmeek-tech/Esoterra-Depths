@@ -28,74 +28,55 @@
     "height": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 6,
-        "max_inclusive": 9
+        "min_inclusive": 8,
+        "max_inclusive": 10
       }
     },
     "width": 1,
     "lean": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 0.15,
-        "max_exclusive": 0.35
+        "min_inclusive": 0.22,
+        "max_exclusive": 0.34
       }
     },
-    "bend": 0.5,
+    "bend": 0.45,
     "crown": {
-      "shape": "round",
-      "radius": {
-        "type": "minecraft:uniform",
-        "value": {
-          "min_inclusive": 3,
-          "max_inclusive": 4
-        }
-      },
-      "height": {
-        "type": "minecraft:uniform",
-        "value": {
-          "min_inclusive": 2,
-          "max_inclusive": 3
-        }
-      },
-      "gaps": 0.3,
-      "tip_radius": 3
-    },
-    "fork": {
-      "chance": 0.65,
-      "at": {
-        "type": "minecraft:uniform",
-        "value": {
-          "min_inclusive": 0.45,
-          "max_exclusive": 0.65
-        }
-      },
-      "leaders": {
-        "type": "minecraft:uniform",
-        "value": {
-          "min_inclusive": 2,
-          "max_inclusive": 3
-        }
-      },
-      "spread": 0.55
+      "shape": "cascade",
+      "radius": 3,
+      "height": 3,
+      "gaps": 0.15,
+      "tip_radius": 2
     },
     "branches": {
       "count": {
         "type": "minecraft:uniform",
         "value": {
-          "min_inclusive": 3,
+          "min_inclusive": 4,
           "max_inclusive": 5
         }
       },
-      "from": 0.5,
+      "from": 0.29,
       "length": {
         "type": "minecraft:uniform",
         "value": {
-          "min_inclusive": 3,
-          "max_inclusive": 5
+          "min_inclusive": 5,
+          "max_inclusive": 6
         }
       },
-      "rise": 0.25,
-      "droop": 0.25
+      "rise": 0.85,
+      "droop": 0.6,
+      "twigs": false
+    },
+    "roots": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 2,
+          "max_inclusive": 3
+        }
+      },
+      "length": 1
     },
     "decorators": [
       {
@@ -112,14 +93,15 @@
             "Name": "esoterra_depths:white_wisteria_blossoms"
           }
         },
-        "probability": 0.4,
+        "probability": 0.33,
         "length": {
           "type": "minecraft:uniform",
           "value": {
             "min_inclusive": 2,
             "max_inclusive": 5
           }
-        }
+        },
+        "clustered": true
       },
       {
         "type": "minecraft:beehive",
