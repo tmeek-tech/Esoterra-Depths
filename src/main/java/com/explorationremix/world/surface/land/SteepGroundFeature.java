@@ -87,6 +87,7 @@ public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config>
                         if (!LandBlocks.soil(level.getBlockState(q))) break;
                         level.setBlock(q, (rock != null ? rock.rock() : c.rock()).getState(r, q), Block.UPDATE_CLIENTS);
                     }
+                    LandBlocks.checkPlants(level, top);
                     any = true;
                     continue;
                 }
@@ -102,6 +103,7 @@ public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config>
                 double v = 0.5 + 0.5 * fan.noise2(x / 6.0, z / 6.0);
                 if (v > c.screeCover()) continue;
                 level.setBlock(top, (rock != null ? rock.scree() : c.scree()).getState(r, top), Block.UPDATE_CLIENTS);
+                LandBlocks.checkPlants(level, top);
                 any = true;
             }
         }

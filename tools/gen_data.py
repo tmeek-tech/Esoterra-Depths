@@ -87,6 +87,7 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #               or "silk" (amethyst's buds: only to Silk Touch)
 #   coral_fan   a flat fan, like vanilla's coral fans
 #   shelf       bracket fungus on a wall, turned to face away from it
+#   night_caps  a cluster of three mushrooms with matching day and night models, turned by position
 #   tall        a two-block plant: textures <id>_bottom and <id>_top; drops from its lower half only
 #   cattails    a plant two or three blocks tall (block.SilverCattailsBlock): property part (short_bottom and short_top
 #               for two, bottom, middle and top for three) and waterlogged, textures <id>_<part>; every block of a
@@ -326,9 +327,9 @@ BLOCKS = {
     "white_wisteria_blossoms": ("White Wisteria Blossoms", "vine", {"variants": 2, "template": "wisteria_blossoms"}),
     "white_wisteria_blossoms_plant": ("White Wisteria Blossoms", "vine_body:white_wisteria_blossoms", {"variants": 2, "template": "wisteria_blossoms"}),
     # shelves of bracket fungus on the trunks of old oaks and dark oaks (Taran's card: pale cream under a grey-brown top)
-    "bracket_fungus": ("Bracket Fungus", "shelf", {"variants": 2}),
-    # pale glowcaps on the darkest wood floors, lit a soft light blue only at night (block.NightGlowcapBlock, option lit)
-    "pale_glowcap": ("Pale Glowcap", "cross", {"lit": True}),
+    "bracket_fungus": ("Bracket Fungus", "shelf", {"variants": 2, "fan": True}),
+    # Small domes on the darkest wood floors, lit a soft light blue only at night (block.NightGlowcapBlock).
+    "pale_glowcap": ("Pale Glowcap", "night_caps"),
     # clover lying low like vanilla's pink petals, its leaves the grass's colour, white heads over them
     "clover": ("Clover", "clover"),
 }
@@ -707,7 +708,7 @@ def worm_looks(wall):
     return out
 
 
-def _mushrooms(count):
+def _mushrooms(count, glow=True):
     """Small mushrooms (plants_vent.MUSHROOM_LOOKS[count]): each a pale stem under a cap two pixels thick with a dome a
     pixel high over it (caps 4 and 5), mapped from #mushrooms, the cap and dome drawn again with #glow at full block
     light; a leaning one is turned 22.5 degrees about its foot."""
@@ -719,6 +720,8 @@ def _mushrooms(count):
                   "faces": {f: {"uv": [a, 0, a + w, h], "texture": "#mushrooms"} for f in SIDES}}]
         lit = []
         for key, extra in (("#mushrooms", {}), ("#glow", dict(EMISSIVE, shade=False))):
+            if not glow and key == "#glow":
+                continue
             box = {"from": [x - cap / 2, h, z - cap / 2], "to": [x + cap / 2, h + 2, z + cap / 2],
                    "faces": dict({f: {"uv": list(pv.CAP_SIDE[cap]), "texture": key} for f in SIDES},
                                  up={"uv": list(pv.CAP_TOP[cap]), "texture": key},
@@ -740,6 +743,7 @@ def _mushrooms(count):
 
 
 TEMPLATES = {
+    "pale_glowcap": _mushrooms(3, glow=False),
     "wisteria_blossoms": _wisteria_blossoms(),
     "wisteria_leaves": _wisteria_leaves(),
     "fern": _fern(),
@@ -817,7 +821,7 @@ for _entry in BLOCKS.values():
             TEMPLATES[_name + turn_suffix(_mirror, _turn)] = overlay_turned(TEMPLATES[_name], _mirror, _turn)
 
 
-def shelf_model(tex, under, glow_under=False):
+def shelf_model(tex, under, glow_under=False, fan=False):
     m = {
         "parent": "minecraft:block/block",
         "render_type": "minecraft:cutout",
@@ -837,6 +841,16 @@ def shelf_model(tex, under, glow_under=False):
     }
     if glow_under:
         m["elements"][0]["faces"]["down"].update(EMISSIVE)
+    if fan:
+        # Three strips share one continuous set of growth rings. Keep the top at the same walkable height.
+        m["elements"] = []
+        for x, z, end, bottom in ((4, 6, 8, 6), (2, 8, 11, 5), (1, 11, 16, 5)):
+            faces = {"up": {"uv": [x, z - 6, 16 - x, end - 6], "texture": "#top"},
+                     "down": {"uv": [x, end - 6, 16 - x, z - 6], "texture": "#under"},
+                     "north": {"uv": [x, 12, 16 - x, 21 - bottom], "texture": "#top"}}
+            for side in ("east", "west"):
+                faces[side] = {"uv": [z - 6, 12, end - 6, 21 - bottom], "texture": "#top"}
+            m["elements"].append({"from": [x, bottom, z], "to": [16 - x, 9, end], "faces": faces})
     return m
 
 
@@ -1176,6 +1190,17 @@ def block_assets():
                 drop = "tube_worms"
             else:
                 item, extra_items = neon_items(bid, textures.NEONS, lambda c: {"parent": ref(f"{bid}_{c}_dense_0")})
+        elif kind == "night_caps":
+            # The same three caps and the same turn by day and night. Only the moonlit spots and rims shine.
+            variants = {}
+            for lit, template, tex in ((False, "pale_glowcap", bid + "_day"), (True, "neon_mushrooms_3", bid + "_lit")):
+                name_ = bid + "_lit" if lit else bid
+                skin = {"mushrooms": ref(tex)}
+                if lit:
+                    skin["glow"] = ref(tex + "_glow")
+                models[name_] = {"parent": f"{MOD}:block/template/{template}", "render_type": "minecraft:cutout", "textures": skin}
+                variants["lit=" + str(lit).lower()] = pick([dict({"model": ref(name_)}, **turn) for turn in FACE4.values()])
+            states = {"variants": variants}
         elif kind == "mushrooms":
             # a model per count (block.NeonMushroomsBlock.MUSHROOMS) and colour, turned four ways by position
             variants = {}
@@ -1206,13 +1231,6 @@ def block_assets():
                     models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
             if kind == "crystal":
                 states = {"variants": {f"facing={f}": pick([dict({"model": ref(t)}, **turn) for t in texs], weights) for f, turn in FACE6.items()}}
-            elif opts.get("lit"):
-                # NightGlowcapBlock: lit at night, drawn with <look>_lit (its glow overlay) while it is
-                lits = [t + "_lit" for t in texs]
-                for t in lits:
-                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
-                states = {"variants": {"lit=false": pick([{"model": ref(t)} for t in texs], weights),
-                                       "lit=true": pick([{"model": ref(t)} for t in lits], weights)}}
             elif opts.get("resting"):
                 # GlowbellBlock: rung by a rune it rests a while, its glow sunk to an ember (<look>_resting). The lists
                 # are the same length and order, so a bell keeps its look as it dims.
@@ -1329,7 +1347,7 @@ def block_assets():
             item = None
         elif kind == "shelf":
             for t in texs:
-                models[t] = shelf_model(ref(t), ref(bid + "_under"), opts.get("glow_under", False))
+                models[t] = shelf_model(ref(t), ref(bid + "_under"), opts.get("glow_under", False), opts.get("fan", False))
             states = {"variants": {f"facing={f}": pick([dict({"model": ref(t)}, **turn) for t in texs], weights) for f, turn in FACE4.items()}}
             item = {"parent": ref(bid)}
         elif kind == "glow_cube" and opts.get("turns") == "overlay":

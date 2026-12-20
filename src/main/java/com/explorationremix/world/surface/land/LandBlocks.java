@@ -5,7 +5,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -21,6 +24,19 @@ final class LandBlocks {
     /** Open to a feature: air, or a plant that gives way (grass, ferns, flowers, snow). */
     static boolean open(BlockState s) {
         return s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty();
+    }
+
+    /**
+     * A neighbouring chunk can already have grown flowers or tall grass here. Worldgen writes do not send
+     * neighbour updates, so check both halves when a feature has changed their support.
+     */
+    static void checkPlants(WorldGenLevel level, BlockPos support) {
+        BlockPos p = support.above();
+        for (int i = 0; i < 2; i++, p = p.above()) {
+            BlockState state = level.getBlockState(p);
+            if (!(state.getBlock() instanceof BushBlock) || state.canSurvive(level, p)) break;
+            level.setBlock(p, state.getFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS);
+        }
     }
 
     /**

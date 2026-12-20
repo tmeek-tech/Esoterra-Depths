@@ -451,7 +451,9 @@ public final class ERBlocks {
      */
     public static final RegistryObject<Block> BRACKET_FUNGUS = block("bracket_fungus", () -> new ShelfFungusBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F).noOcclusion().sound(SoundType.FUNGUS)
-                    .pushReaction(PushReaction.DESTROY).isValidSpawn((s, l, p, e) -> false).ignitedByLava()));
+                    .pushReaction(PushReaction.DESTROY).isValidSpawn((s, l, p, e) -> false).ignitedByLava(),
+            net.minecraft.world.phys.shapes.Shapes.or(Block.box(4, 6, 6, 12, 9, 8), Block.box(2, 5, 8, 14, 9, 11),
+                    Block.box(1, 5, 11, 15, 9, 16))));
     /** Pale glowcaps in the darkest woods, lit a soft light blue at night only (Taran's card). */
     public static final RegistryObject<Block> PALE_GLOWCAP = block("pale_glowcap",
             () -> new com.explorationremix.block.NightGlowcapBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.FUNGUS, 0)

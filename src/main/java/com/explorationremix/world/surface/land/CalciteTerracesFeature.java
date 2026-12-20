@@ -137,11 +137,12 @@ public final class CalciteTerracesFeature extends Feature<CalciteTerracesFeature
                 int surface = lip ? L : L - 1;
                 // calcite from the old ground (or the new surface, whichever is lower) to the surface, air over it
                 for (int y = Math.min(g[i][j], surface) - 2; y <= surface; y++) setStone(level, r, c, new BlockPos(x, y, z));
-                for (int y = surface + 1; y <= Math.max(g[i][j], L) + 1; y++) {
+                for (int y = surface + 1; y <= Math.max(g[i][j], L); y++) {
                     BlockPos p = new BlockPos(x, y, z);
                     if (!lip && y == L) level.setBlock(p, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
                     else if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
+                LandBlocks.checkPlants(level, new BlockPos(x, Math.max(g[i][j], L), z));
             }
         }
         return true;

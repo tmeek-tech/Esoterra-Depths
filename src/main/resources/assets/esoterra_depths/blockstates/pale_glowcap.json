@@ -1,10 +1,38 @@
 {
   "variants": {
-    "lit=false": {
-      "model": "esoterra_depths:block/pale_glowcap"
-    },
-    "lit=true": {
-      "model": "esoterra_depths:block/pale_glowcap_lit"
-    }
+    "lit=false": [
+      {
+        "model": "esoterra_depths:block/pale_glowcap"
+      },
+      {
+        "model": "esoterra_depths:block/pale_glowcap",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pale_glowcap",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pale_glowcap",
+        "y": 270
+      }
+    ],
+    "lit=true": [
+      {
+        "model": "esoterra_depths:block/pale_glowcap_lit"
+      },
+      {
+        "model": "esoterra_depths:block/pale_glowcap_lit",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pale_glowcap_lit",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pale_glowcap_lit",
+        "y": 270
+      }
+    ]
   }
 }

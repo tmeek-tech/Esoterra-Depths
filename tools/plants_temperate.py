@@ -201,10 +201,11 @@ def _bracket(v):
                 if y == 1:
                     row += "H"
                     continue
-                d = math.hypot((x - 7.5) * (0.7 if v == 1 else 0.85), (y - 12.5) * 1.2)
+                # Follow the curved edge of the shelf all the way back to the bark.
+                d = math.hypot((x - (7 if v == 1 else 8)) * 1.35, y - 10)
                 # rings: darker bands every so often, lighter toward the rim
-                band = int(d / 1.35)
-                row += "ABCBDCEDFEGG"[max(0, min(11, band))]
+                band = int(d + (0.4 if v == 2 else 0))
+                row += "ABDCEDGFGHII"[min(11, band)]
             elif y >= 12:
                 row += {12: "I", 13: "H", 14: "G", 15: "F"}[y]
             else:
@@ -272,8 +273,35 @@ def _glowcap(caps):
     return img
 
 
-register(PAINTERS, "pale_glowcap", lambda: _glowcap(CAP_DAY))
-register(PAINTERS, "pale_glowcap_lit", lambda: _glowcap(CAP_LIT), glow=CAP_LIT[1:])
+def _cap_skin(caps):
+    """Pale speckled domes, scalloped rims and shaded gills on the shared mushroom model."""
+    from plants_vent import CAP_TOP, CAP_SIDE, CAP_UNDER, MUSH_STEM
+    img = blank()
+    px = img.load()
+    for size, (x0, y0, x1, y1) in CAP_TOP.items():
+        for x in range(x0, x1):
+            for y in range(y0, y1):
+                i, j = x - x0, y - y0
+                spot = (i, j) in ((1, 1), (size - 2, size - 3))
+                put(px, x, y, caps[3 if spot else 2 if i + j < size - 1 else 1 if i + j < size + 1 else 0])
+        a, b, end, _ = CAP_SIDE[size]
+        for x in range(a, end):
+            put(px, x, b, caps[2 if x == a + 1 else 1])
+            put(px, x, b + 1, caps[3 if x % 2 else 2])
+        a, b, end, bottom = CAP_UNDER[size]
+        for x in range(a, end):
+            for y in range(b, bottom):
+                put(px, x, y, caps[0] if (x + y) % 2 else caps[1])
+    a, b, end, bottom = MUSH_STEM
+    for x in range(a, end):
+        for y in range(b, bottom):
+            put(px, x, y, "#82839B" if y == 0 else STEM[int(x == a and y < 4)])
+    return img
+
+
+register(PAINTERS, "pale_glowcap", lambda: _glowcap(CAP_DAY))  # inventory
+register(PAINTERS, "pale_glowcap_day", lambda: _cap_skin(CAP_DAY))
+register(PAINTERS, "pale_glowcap_lit", lambda: _cap_skin(CAP_LIT), glow=CAP_LIT[1:])
 
 # ------------------------------------------------------------------------------------------------ clover
 # Lies flat like vanilla's pink petals (flowerbed models: each quarter of the tile is one of its four patches). The

@@ -405,9 +405,9 @@ CONFIGURED = {
                                                            "roots": ints(3, 5), "reach": ints(4, 6), "tree": T("old_oak")}},
     # the hidden landscapes' ground
     "karst_pavement": {"type": f"{MOD}:karst_pavement", "config": {"biomes": f"{MOD}:karst_fields", "stone": LIMESTONE,
-                                                                   "floor": simple("minecraft:coarse_dirt"),
-                                                                   "plant": weighted(("minecraft:fern", 3), ("minecraft:grass", 1)),
-                                                                   "plant_chance": 0.55, "cover": 0.7}},
+                                                                   "floor": simple("minecraft:moss_block"),
+                                                                   "plant": weighted(("minecraft:fern", 4), ("minecraft:grass", 1)),
+                                                                   "plant_chance": 0.65, "cover": 0.59}},
     "calcite_terraces": {"type": f"{MOD}:calcite_terraces", "config": {"stone": simple("minecraft:calcite"), "radius": ints(6, 11), "step": 1,
                                                                        "least_fall": 3}},
     # bare rock on the steep slopes, scree at their feet, in each rock land's stone (WWOO's cliffs and scree, as Esoterra's)
@@ -415,7 +415,8 @@ CONFIGURED = {
         "biomes": f"#{MOD}:family/temperate",
         # granite lands: grey stone with granite in patches, about a third (card: whole hillsides of granite read as WWOO's
         # brown); a noise of the block's place picks granite over 0.15
-        "rocks": [{"biomes": f"#{MOD}:rock/granite", "rock": GRANITE_PATCHES,
+        "rocks": [{"biomes": f"{MOD}:karst_fields", "rock": LIMESTONE, "scree": LIMESTONE},
+                  {"biomes": f"#{MOD}:rock/granite", "rock": GRANITE_PATCHES,
                    "scree": weighted(("minecraft:gravel", 4), ("minecraft:granite", 1), ("minecraft:stone", 1))},
                   {"biomes": f"#{MOD}:rock/diorite", "rock": simple("minecraft:diorite"),
                    "scree": weighted(("minecraft:gravel", 3), ("minecraft:diorite", 1))}],

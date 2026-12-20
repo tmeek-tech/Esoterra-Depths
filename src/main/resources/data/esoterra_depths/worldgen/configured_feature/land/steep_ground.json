@@ -4,6 +4,23 @@
     "biomes": "#esoterra_depths:family/temperate",
     "rocks": [
       {
+        "biomes": "esoterra_depths:karst_fields",
+        "rock": {
+          "type": "esoterra_depths:fallback",
+          "blocks": [
+            "create:limestone",
+            "minecraft:calcite"
+          ]
+        },
+        "scree": {
+          "type": "esoterra_depths:fallback",
+          "blocks": [
+            "create:limestone",
+            "minecraft:calcite"
+          ]
+        }
+      },
+      {
         "biomes": "#esoterra_depths:rock/granite",
         "rock": {
           "type": "minecraft:noise_threshold_provider",

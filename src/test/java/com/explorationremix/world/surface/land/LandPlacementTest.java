@@ -19,6 +19,49 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LandPlacementTest {
     @Test
+    void aKnollLevelsOnlyTheOldOaksFooting() {
+        for (int slope = -2; slope <= 2; slope++) {
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+                assertEquals(4, slope + KnollShape.rise(i, j, 5, 4, slope));
+            }
+            int last = 4 - slope;
+            for (int x = 2; x <= 7; x++) {
+                int lift = KnollShape.rise(x, 0, 7, 4, slope);
+                assertTrue(lift >= 0 && lift <= last);
+                last = lift;
+            }
+            assertEquals(0, last);
+        }
+    }
+
+    @Test
+    void rootsReachTheirSoilInOnePieceWithoutFollowingACliff() {
+        BlockPos base = new BlockPos(-1344, 76, 1408);
+        assertTrue(KnollShape.root(base, 4, base.offset(10, -13, 0), 5, 3).isEmpty());
+        assertTrue(KnollShape.root(base, 4, base.offset(18, 0, 0), 5, 3).isEmpty());
+        for (int i = 0; i < 360; i++) {
+            double angle = Math.toRadians(i);
+            int dx = (int) Math.round(12 * Math.cos(angle)), dz = (int) Math.round(12 * Math.sin(angle));
+            for (int slope = -3; slope <= 3; slope++) {
+                BlockPos end = base.offset(dx, slope, dz);
+                List<BlockPos> path = KnollShape.root(base, 4, end, 5, 3);
+                assertEquals(base.above(5), path.get(0));
+                assertEquals(end, path.get(path.size() - 1));
+                for (int j = 1; j < path.size(); j++) {
+                    assertEquals(1, path.get(j).distManhattan(path.get(j - 1)));
+                }
+                for (BlockPos p : path) assertTrue(p.getY() >= base.getY() - 3 && p.getY() <= base.getY() + 6);
+            }
+        }
+        List<BlockPos> arch = KnollShape.root(base, 4, base.east(12), 5, 3);
+        assertTrue(arch.contains(base.east(7)));
+        for (int i = 9; i <= 10; i++) {
+            assertTrue(arch.contains(base.east(i).above(3)));
+            assertFalse(arch.contains(base.east(i).above(2)));
+        }
+    }
+
+    @Test
     void everyShrubChecksForSoilBeforeVanillaCanTurnACrownIntoDirt() throws IOException {
         Path land = Path.of("src/main/resources/data/esoterra_depths/worldgen/configured_feature/land");
         for (String wood : List.of("oak", "birch", "dark_oak")) {

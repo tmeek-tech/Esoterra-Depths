@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.EnumMap;
@@ -55,13 +56,15 @@ public class ShelfFungusBlock extends HorizontalDirectionalBlock {
 
     /** The outline facing north, and turned to face east, south and west, as the blockstate turns the model. */
     private static Map<Direction, VoxelShape> turned(VoxelShape north) {
-        AABB b = north.bounds();
-        double x0 = b.minX * 16, y0 = b.minY * 16, z0 = b.minZ * 16, x1 = b.maxX * 16, y1 = b.maxY * 16, z1 = b.maxZ * 16;
         Map<Direction, VoxelShape> m = new EnumMap<>(Direction.class);
-        m.put(Direction.NORTH, Block.box(x0, y0, z0, x1, y1, z1));
-        m.put(Direction.SOUTH, Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0));
-        m.put(Direction.EAST, Block.box(16 - z1, y0, x0, 16 - z0, y1, x1));
-        m.put(Direction.WEST, Block.box(z0, y0, 16 - x1, z1, y1, 16 - x0));
+        m.put(Direction.NORTH, north);
+        // Rotate each strip of a fan-shaped shelf, keeping its two front corners clear.
+        for (AABB b : north.toAabbs()) {
+            double x0 = b.minX * 16, y0 = b.minY * 16, z0 = b.minZ * 16, x1 = b.maxX * 16, y1 = b.maxY * 16, z1 = b.maxZ * 16;
+            m.merge(Direction.SOUTH, Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0), Shapes::or);
+            m.merge(Direction.EAST, Block.box(16 - z1, y0, x0, 16 - z0, y1, x1), Shapes::or);
+            m.merge(Direction.WEST, Block.box(z0, y0, 16 - x1, z1, y1, 16 - x0), Shapes::or);
+        }
         return m;
     }
 

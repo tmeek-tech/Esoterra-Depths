@@ -567,6 +567,54 @@ Old Oakwood stood at `2889 71 -1896`. The meadow meets Forest Edge near `-1088 8
   To try both on clear grass, use `/place feature esoterra_depths:tree/wisteria` and
   `/place feature esoterra_depths:tree/white_wisteria` at separate sites.
 
+### From the woods to the Upper Caves (0.40.3)
+
+* **Rootheave Wood.** A knoll checks the old oak's full 3 by 3 footing before raising the soil. The crest
+  levels out and the sides blend into the slope. Each root starts at the trunk, follows the mound and
+  arches to a patch of soil within three blocks of the original ground height. A blocked arch or one that
+  would end over water is skipped. A tree that fails to grow leaves a grassy hill.
+* **Karst Fields.** Broader green patches break up the limestone. The cliffs and scree use the same pale
+  stone as the pavement, with calcite where Create is absent. Ferns grow on moss at the foot of the cracks.
+  A crack stops where cutting it would break through a cave roof or displace water, ore or a structure.
+* **Plants on slopes.** Another chunk can grow a tall plant across the boundary before the local ground
+  features run. After changing the ground, the features check both halves and remove any unsupported plant.
+* **Old woods.** The cream-edged bracket fungus spreads in a fan, with a matching outline you can stand on.
+  In Deepwood, three small caps of different heights share a patch. They keep the same position and lean
+  as the pale blue spots and rims light up at night. The lighting level and the rate of growth are unchanged.
+
+In an existing world the new models apply immediately. Visit new chunks for terrain changes.
+
+#### A walk through the temperate lands
+
+These views use a fresh overworld on seed `52493` with Forge 1.20.1, Tectonic 3.0.17 and Immersive
+Weathering 2.0.5. The survey used vanilla lighting, without Terrain Slabs, WWOO or Create. Biome packs and
+terrain settings can move the sites. In spectator mode, put `/tp @s` before the five numbers to visit a
+view. Some cameras are high above the ground.
+
+| Place | X Y Z yaw pitch | What to look for |
+| --- | --- | --- |
+| Oak Parkland | `-526.5 98 633.5 90 -9` | An oak above low scrub and open grass |
+| Boulder Downs | `-2773.5 137 -2739.5 45 30` | Patches of granite across the grey crag |
+| Pale Heath | `-1436.5 88 1077.5 150 8` | Low pink heather and white flowers |
+| Old Oakwood | `2912.5 81 -1943.5 15 9` | Bracket fungus along the trunk by the river |
+| Fernwood Dells | `2688.5 70 192.5 148 4` | A fallen log and ferns beside the meadow |
+| Rootheave Wood | `-1364.5 85 1420.5 38 5` | The oak rooted into the bank |
+| Root Vaults | `-1363.5 66 1472.5 45 -11` | A shaft below the wood, with hanging berries |
+| Birch Glades | `-588.5 115 3847.5 -164 1` | Gold crowns among green ones |
+| Deepwood | `-3711.5 118 -1023.5 -23 3` | Shelves on the left, glowcaps ahead |
+| Silverwood | `4318.5 70 -670.5 150 -8` | Pale birches and sage grass |
+| Calcite Terraces | `-771.5 146 -5340.5 30 16` | Stepped pools framed by wisteria |
+| Karst Fields | `-1591.5 83 1231.5 120 37` | The pale lip of a sinkhole |
+| Sinkhole | `-1598.5 48 1222.5 45 -9` | The pool and vines below the same opening |
+| Forest Edge | `-1068.5 122 866.5 36 14` | Flowers and grass grading into woods |
+| Birch Forest Edge | `-511.5 128 3840.5 22 30` | Single birches along the skyline |
+| Dark Forest Edge | `-3647.5 140 -1023.5 22 30` | Open grass between dark oak and snowy spruce |
+
+For later landscapes, look across a valley first, then walk underneath the canopy. A group of gold
+birches is a landmark from the opposite slope. Up close, gaps between the wisteria sprays keep the view
+through to the pools. In the Karst Fields the old expanse of white hid the shape of the ground. Groups
+of grass blocks break up the white from a distance, while the ferns mark individual cracks at walking height.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

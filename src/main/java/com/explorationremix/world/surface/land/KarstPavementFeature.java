@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -65,17 +66,26 @@ public final class KarstPavementFeature extends Feature<KarstPavementFeature.Con
                 double a = Math.abs(crackA.noise2(x / 9.0, z / 9.0)), bb = Math.abs(crackB.noise2(x / 7.0 + 50, z / 7.0 + 50));
                 boolean grike = Math.min(a, bb) < 0.05 && p > cut + 0.05;
                 int depth = grike ? 2 + (int) Math.floor(2.0 * (0.5 + 0.5 * depthN.noise2(x / 5.0, z / 5.0))) : 0;
-                for (int k = 0; k < Math.max(soilDepth, depth + 2); k++) {
+                // A thin roof over water or a cave must stay intact. Do not line through ore, roots or structures.
+                int thickness = Math.max(soilDepth, depth + 2);
+                for (int k = soilDepth; k < thickness; k++) {
+                    if (!level.getBlockState(g.below(k)).is(BlockTags.BASE_STONE_OVERWORLD)) {
+                        thickness = k;
+                        break;
+                    }
+                }
+                if (thickness < depth + 2) {
+                    grike = false;
+                    depth = 0;
+                }
+                for (int k = 0; k < thickness; k++) {
                     BlockPos q = g.below(k);
-                    BlockState s = level.getBlockState(q);
                     if (k < depth) level.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                     else if (k == depth && grike) level.setBlock(q, c.floor().getState(r, q), Block.UPDATE_CLIENTS);
-                    else if (LandBlocks.soil(s) || k <= depth + 1) level.setBlock(q, c.stone().getState(r, q), Block.UPDATE_CLIENTS);
+                    else level.setBlock(q, c.stone().getState(r, q), Block.UPDATE_CLIENTS);
                 }
                 // what grew on the soil goes with it; ferns grow in the cracks
-                BlockPos over = g.above();
-                if (!level.getBlockState(over).isAir() && LandBlocks.open(level.getBlockState(over)))
-                    level.setBlock(over, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                LandBlocks.checkPlants(level, g);
                 if (grike && r.nextFloat() < c.plantChance()) {
                     BlockPos at = g.below(depth - 1);
                     BlockState plant = c.plant().getState(r, at);

@@ -66,7 +66,9 @@ public final class BoulderFeature extends Feature<BoulderFeature.Config> {
                     top = Math.max(top, p.getY());
                     any = true;
                 }
-                if (top != Integer.MIN_VALUE && r.nextFloat() < c.moss()) {
+                if (top == Integer.MIN_VALUE) continue;
+                LandBlocks.checkPlants(level, new BlockPos(o.getX() + dx, top, o.getZ() + dz));
+                if (r.nextFloat() < c.moss()) {
                     BlockPos up = new BlockPos(o.getX() + dx, top + 1, o.getZ() + dz);
                     if (level.getBlockState(up).isAir()) level.setBlock(up, c.mossBlock().getState(r, up), Block.UPDATE_CLIENTS);
                 }
