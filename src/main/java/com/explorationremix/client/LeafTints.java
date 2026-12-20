@@ -24,7 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Birch leaves coloured by place (biome overhaul, Phase 2, 0.39.9). Vanilla draws them one fixed colour everywhere
+ * Birch and spruce leaves coloured by place. Vanilla draws birch leaves one fixed colour everywhere
  * (FoliageColor.getBirchColor), whatever the biome; the doc colours them by land instead: pale silver in the Silverwood,
  * silver-green on the Pale Heath, and gold in one stand in five of the Birch Glades (Taran's card), where the rest keep
  * vanilla's colour. The colours come from {@code assets/esoterra_depths/leaf_tints.json} (tools/surface.py), read with
@@ -54,7 +54,16 @@ public final class LeafTints implements ResourceManagerReloadListener {
 
     /** One kind of leaves' colours. */
     record Tints(int fallback, Map<ResourceLocation, Integer> biomes, Map<ResourceLocation, Stands> stands) {
-        static final Tints NONE = new Tints(FoliageColor.getBirchColor(), Map.of(), Map.of());
+        static final Tints BIRCH = new Tints(FoliageColor.getBirchColor(), Map.of(), Map.of());
+        static final Tints SPRUCE = new Tints(FoliageColor.getEvergreenColor(), Map.of(), Map.of());
+
+        int at(@Nullable ResourceLocation id, int x, int z) {
+            if (id == null) return fallback;
+            Integer color = biomes.get(id);
+            if (color != null) return color;
+            Stands s = stands.get(id);
+            return s == null ? fallback : stand(s, fallback, x, z);
+        }
     }
 
     /** Stands of another colour in a land: {@code share} of the cells of a {@code size}-block grid hold one. */
@@ -68,65 +77,36 @@ public final class LeafTints implements ResourceManagerReloadListener {
         static final Shades NONE = new Shades(Set.of(), 8, 0, 0);
     }
 
-    private volatile Tints birch = Tints.NONE;
+    private volatile Tints birch = Tints.BIRCH;
+    private volatile Tints spruce = Tints.SPRUCE;
     private volatile Shades shades = Shades.NONE;
-    /** Whether a biome's leaves are shaded, by the Biome object the game passes, found once per world. */
-    private volatile Map<Biome, Boolean> shadedBiomes = new IdentityHashMap<>();
-    /** Each biome's own colour (or its stands) by the Biome object the game passes, found once per world. */
-    private volatile Map<Biome, Object> byBiome = new IdentityHashMap<>();
+    private volatile Shades needleShades = Shades.NONE;
+    // Cache only the registry key. A colour cached by biome alone would leak between birch and spruce.
+    private volatile Map<Biome, ResourceLocation> ids = new IdentityHashMap<>();
     private volatile Object level;
 
-    public static final ColorResolver BIRCH = INSTANCE::birch;
-    /** 0.40.0: oak and dark oak leaves, the biome's foliage colour shaded crown by crown where the land asks for it. */
+    public static final ColorResolver BIRCH = (biome, x, z) -> INSTANCE.leaves(INSTANCE.birch, INSTANCE.shades, biome, x, z);
+    public static final ColorResolver SPRUCE = (biome, x, z) -> INSTANCE.leaves(INSTANCE.spruce, INSTANCE.needleShades, biome, x, z);
     public static final ColorResolver FOLIAGE = INSTANCE::foliage;
 
     private LeafTints() {}
 
-    int birch(Biome biome, double x, double z) {
-        Tints t = birch;
-        Object found = lookup(biome, t);
-        int c = t.fallback;
-        if (found instanceof Integer i) c = i;
-        else if (found instanceof Stands s) c = stand(s, t.fallback, (int) Math.floor(x), (int) Math.floor(z));
-        return shaded(biome) ? shade(c, (int) Math.floor(x), (int) Math.floor(z), shades) : c;
+    private int leaves(Tints tints, Shades sh, Biome biome, double x, double z) {
+        ResourceLocation id = lookup(biome);
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        int c = tints.at(id, bx, bz);
+        return shaded(id, sh) ? shade(c, bx, bz, sh) : c;
     }
 
     int foliage(Biome biome, double x, double z) {
         int c = biome.getFoliageColor();
-        return shaded(biome) ? shade(c, (int) Math.floor(x), (int) Math.floor(z), shades) : c;
+        return shaded(lookup(biome), shades) ? shade(c, (int) Math.floor(x), (int) Math.floor(z), shades) : c;
     }
 
-    /** Whether the biome's leaves are drawn in a mix of shades (its land listed, and the client setting on). */
-    private boolean shaded(Biome biome) {
-        Shades sh = shades;
-        if (sh.strength() <= 0 || sh.biomes().isEmpty() || !com.explorationremix.config.ERClientConfig.INSTANCE.leafShades.get()) return false;
-        Minecraft mc = Minecraft.getInstance();
-        Object lvl = mc.level;
-        Map<Biome, Boolean> m = shadedBiomes;
-        if (lvl != shadedLevel) {
-            m = new IdentityHashMap<>();
-            shadedBiomes = m;
-            shadedLevel = lvl;
-        }
-        Boolean hit = m.get(biome);
-        if (hit != null) return hit;
-        boolean v = false;
-        if (mc.level != null) {
-            Optional<ResourceLocation> id = mc.level.registryAccess().registryOrThrow(Registries.BIOME).getResourceKey(biome).map(k -> k.location());
-            v = id.isPresent() && sh.biomes().contains(id.get());
-            ExplorationRemix.LOGGER.debug("Esoterra: Depths' leaf shades in {}: {}", id.map(ResourceLocation::toString).orElse("?"), v);
-        }
-        synchronized (this) {
-            if (shadedBiomes == m) {
-                Map<Biome, Boolean> copy = new IdentityHashMap<>(m);
-                copy.put(biome, v);
-                shadedBiomes = copy;
-            }
-        }
-        return v;
+    private static boolean shaded(@Nullable ResourceLocation id, Shades sh) {
+        return id != null && sh.strength() > 0 && sh.biomes().contains(id)
+                && com.explorationremix.config.ERClientConfig.INSTANCE.leafShades.get();
     }
-
-    private volatile Object shadedLevel;
 
     /**
      * A leaf colour shaded by its crown's cell and its stand: the nearest of the jittered middles round the column picks
@@ -198,35 +178,20 @@ public final class LeafTints implements ResourceManagerReloadListener {
         return java.awt.Color.HSBtoRGB((float) hue, (float) Math.max(0, Math.min(1, sat)), (float) Math.max(0, Math.min(1, val))) & 0xFFFFFF;
     }
 
-    /** The biome's own colour, its stands, or null for the leaves' usual colour. */
     @Nullable
-    private Object lookup(Biome biome, Tints t) {
-        Minecraft mc = Minecraft.getInstance();
-        Object lvl = mc.level;
-        Map<Biome, Object> m = byBiome;
-        if (lvl != level) {
-            m = new IdentityHashMap<>();
-            byBiome = m;
-            level = lvl;
-        }
-        Object hit = m.get(biome);
-        if (hit != null) return hit == Boolean.FALSE ? null : hit;
-        Object v = Boolean.FALSE;
-        if (mc.level != null) {
-            Optional<ResourceLocation> id = mc.level.registryAccess().registryOrThrow(Registries.BIOME).getResourceKey(biome).map(k -> k.location());
-            if (id.isPresent()) {
-                if (t.biomes.containsKey(id.get())) v = t.biomes.get(id.get());
-                else if (t.stands.containsKey(id.get())) v = t.stands.get(id.get());
-            }
-        }
+    private ResourceLocation lookup(Biome biome) {
+        var current = Minecraft.getInstance().level;
+        if (current == null) return null;
+        Map<Biome, ResourceLocation> known = ids;
+        if (level == current && known.containsKey(biome)) return known.get(biome);
+        ResourceLocation id = current.registryAccess().registryOrThrow(Registries.BIOME).getKey(biome);
         synchronized (this) {
-            if (byBiome == m) {
-                Map<Biome, Object> copy = new IdentityHashMap<>(m);
-                copy.put(biome, v);
-                byBiome = copy;
-            }
+            Map<Biome, ResourceLocation> copy = level == current ? new IdentityHashMap<>(ids) : new IdentityHashMap<>();
+            copy.put(biome, id);
+            ids = copy;
+            level = current;
         }
-        return v == Boolean.FALSE ? null : v;
+        return id;
     }
 
     /** The colour at a column of a land with stands: the stand's where one covers it, fading out over its rim. */
@@ -275,23 +240,33 @@ public final class LeafTints implements ResourceManagerReloadListener {
 
     @Override
     public void onResourceManagerReload(ResourceManager manager) {
-        Tints t = Tints.NONE;
+        Tints t = Tints.BIRCH, needles = Tints.SPRUCE;
         Shades sh = Shades.NONE;
         Optional<Resource> r = manager.getResource(FILE);
         if (r.isPresent()) {
             try (Reader in = r.get().openAsReader()) {
                 JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
-                if (root.has("birch")) t = read(root.getAsJsonObject("birch"));
+                if (root.has("birch")) t = read(root.getAsJsonObject("birch"), FoliageColor.getBirchColor());
+                if (root.has("spruce")) needles = read(root.getAsJsonObject("spruce"), FoliageColor.getEvergreenColor());
                 if (root.has("shades")) sh = readShades(root.getAsJsonObject("shades"));
             } catch (Exception e) {
                 ExplorationRemix.LOGGER.warn("Esoterra: Depths' leaf tints ({}) could not be read: {}", FILE, e.toString());
             }
         }
         birch = t;
+        spruce = needles;
         shades = sh;
+        needleShades = forNeedles(sh, needles);
         ExplorationRemix.LOGGER.info("Esoterra: Depths' leaf shades: {} lands, cells of {} blocks, strength {}", sh.biomes().size(), sh.size(), sh.strength());
-        byBiome = new IdentityHashMap<>();
-        shadedBiomes = new IdentityHashMap<>();
+        ids = new IdentityHashMap<>();
+    }
+
+    /** Keep vanilla spruce outside these woods. Restrict the hue shift of cool greens to avoid cyan. */
+    static Shades forNeedles(Shades sh, Tints needles) {
+        Set<ResourceLocation> lands = new HashSet<>(needles.biomes.keySet());
+        lands.addAll(needles.stands.keySet());
+        lands.retainAll(sh.biomes);
+        return new Shades(Set.copyOf(lands), sh.size, sh.strength * 0.5, sh.stand);
     }
 
     static Shades readShades(JsonObject o) {
@@ -303,8 +278,8 @@ public final class LeafTints implements ResourceManagerReloadListener {
         return new Shades(Set.copyOf(biomes), size, Math.max(0, Math.min(2, strength)), Math.max(0, Math.min(1, stand)));
     }
 
-    static Tints read(JsonObject o) {
-        int fallback = o.has("default") ? o.get("default").getAsInt() : FoliageColor.getBirchColor();
+    static Tints read(JsonObject o, int fallback) {
+        if (o.has("default")) fallback = o.get("default").getAsInt();
         Map<ResourceLocation, Integer> biomes = new HashMap<>();
         if (o.has("biomes")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("biomes").entrySet())
             biomes.put(new ResourceLocation(e.getKey()), e.getValue().getAsInt());

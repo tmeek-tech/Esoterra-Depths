@@ -1,0 +1,9 @@
+{
+  "biome": "esoterra_depths:windbent_pines",
+  "kind": "part",
+  "weight": 0.42,
+  "bands": [
+    "montane"
+  ],
+  "parent": "minecraft:meadow"
+}

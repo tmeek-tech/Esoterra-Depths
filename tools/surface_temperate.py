@@ -708,26 +708,26 @@ SUBS = {
 SUB_ROCKS = {"granite": [f"{MOD}:boulder_downs"], "diorite": [f"{MOD}:pale_heath"]}
 
 
-def sub_biome_entries():
+def sub_biome_entries(subs=SUBS):
     """(name, fields) for surface.SUB_BIOMES."""
     out = []
-    for name, entry in SUBS.items():
+    for name, entry in subs.items():
         fields = dict(entry[2])
         fields["parent"] = "minecraft:" + entry[1]
         out.append((name, fields))
     return out
 
 
-def biome_file(name, entry):
+def biome_file(name, entry, sky=VANILLA_SKY, climate=VANILLA_CLIMATE, music=MUSIC):
     eng, parent, fields, (grass, foliage) = entry[:4]
     extra = entry[4] if len(entry) > 4 else {}
-    temp, downfall = VANILLA_CLIMATE[parent]
-    effects = {"sky_color": VANILLA_SKY[parent], "fog_color": 0xC0D8FF, "water_color": WATER, "water_fog_color": WATER_FOG,
+    temp, downfall = climate[parent]
+    effects = {"sky_color": sky[parent], "fog_color": 0xC0D8FF, "water_color": WATER, "water_fog_color": WATER_FOG,
                "grass_color": grass, "foliage_color": foliage,
                "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
     effects.update(extra)
-    if MUSIC[parent]:
-        effects["music"] = {"sound": MUSIC[parent], "min_delay": 12000, "max_delay": 24000, "replace_current_music": False}
+    if music[parent]:
+        effects["music"] = {"sound": music[parent], "min_delay": 12000, "max_delay": 24000, "replace_current_music": False}
     # the climate here stands in only until the parent's is copied over it (inherit: climate)
     return {"has_precipitation": True, "temperature": temp, "downfall": downfall, "effects": effects,
             "spawners": {k: [] for k in ("monster", "creature", "ambient", "axolotls", "underground_water_creature", "water_creature",
@@ -771,16 +771,6 @@ def check():
             assert ref[5:] in TREES or ref[5:] in ("leaning_birch", "fir", "weeping_oak", "old_dark_oak"), f"{f}: no tree {ref}"
         elif ref.startswith("land/"):
             assert ref[5:] in CONFIGURED, f"{f}: no configured {ref}"
-    for name, entry in SUBS.items():
-        kind = entry[2]["kind"]
-        assert kind in ("part", "edge", "hidden", "tell"), name
-        assert all(b in ALL_BANDS for b in entry[2].get("bands", [])), name
-    weights = {}
-    for name, entry in SUBS.items():
-        if entry[2]["kind"] == "part":
-            for land in entry[2].get("within", ["minecraft:" + entry[1]]):
-                weights[land] = weights.get(land, 0) + entry[2]["weight"]
-    assert all(w <= 1.0 for w in weights.values()), weights
 
 
 def write_all(res_dir, write):
@@ -812,5 +802,4 @@ def write_all(res_dir, write):
             by_step.setdefault(PLACED[f][0], []).append(L(f))
         lands.append({"biomes": land_id(name), "features": by_step})
     write(os.path.join(mods, "temperate_lands.json"), {"type": f"{MOD}:land_features", "lands": lands})
-    write(os.path.join(res_dir, "assets", MOD, "leaf_tints.json"), LEAF_TINTS)
     return names

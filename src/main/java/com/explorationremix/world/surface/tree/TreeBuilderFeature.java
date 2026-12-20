@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.tree;
 
+import com.explorationremix.world.terrain.Hashing;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,6 +47,13 @@ public final class TreeBuilderFeature extends Feature<TreeConfig> {
 
             @Override
             public boolean ground(BlockPos p) { return !level.isOutsideBuildHeight(p) && level.getBlockState(p).is(c.ground()); }
+
+            @Override
+            public double wind() {
+                // A seeded prevailing direction turns gradually over a ridge, continuous across chunks.
+                double bearing = 2 * Math.PI * Hashing.unit(Hashing.mix(level.getSeed(), 0x57494E44L, 0, 0));
+                return bearing + 0.6 * Math.sin(o.getX() / 180.0) + 0.5 * Math.cos(o.getZ() / 160.0);
+            }
         });
         if (!plan.ok()) return false;
         place(level, r, c, plan);

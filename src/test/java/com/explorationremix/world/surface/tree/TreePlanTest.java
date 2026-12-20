@@ -82,6 +82,26 @@ class TreePlanTest {
     }
 
     @Test
+    void pinesOnOneRidgeLeanTogetherWithTheWind() throws IOException {
+        TreeForm pine = kinds().get("ridge_pine");
+        for (int i = 0; i < 16; i++) {
+            double angle = i * Math.PI / 8;
+            TreePlan.Space ridge = new TreePlan.Space() {
+                public boolean free(BlockPos p) { return OPEN.free(p); }
+                public boolean ground(BlockPos p) { return OPEN.ground(p); }
+                public double wind() { return angle; }
+            };
+            for (int seed = 0; seed < 16; seed++) {
+                TreePlan p = TreePlan.build(pine, RandomSource.create(seed), FOOT, ridge);
+                assertTrue(p.ok());
+                double downwind = p.leaves.keySet().stream().mapToDouble(q ->
+                        (q.getX() - FOOT.getX()) * Math.cos(angle) + (q.getZ() - FOOT.getZ()) * Math.sin(angle)).average().orElseThrow();
+                assertTrue(downwind > 1.5, "crown turned upwind at " + angle + ", seed " + seed);
+            }
+        }
+    }
+
+    @Test
     void everyKindGrowsWholeOnOpenGround() throws IOException {
         for (Map.Entry<String, TreeForm> k : kinds().entrySet()) {
             TreeForm form = k.getValue();

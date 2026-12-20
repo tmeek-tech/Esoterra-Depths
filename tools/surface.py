@@ -20,7 +20,8 @@ This module writes:
   - the tree builder's first kinds (esoterra_depths:tree/<kind>), placed in no biome yet: samples to look at with
     /place feature, for the families' phases to grow from;
   - from Phase 2 (0.39.9), the temperate lands, written by surface_temperate.py: their sub-biomes, trees and plants,
-    WWOO taken out of them, their colours, and the birch leaves' colours by place.
+    WWOO taken out of them, their colours, and the birch leaves' colours by place;
+  - from Phase 3 (0.41.0), the cold and mountain conifers and their needle colours (surface_cold.py).
 """
 import os
 
@@ -65,8 +66,10 @@ ROCKS = {
 # fields as world.surface.SubBiome reads them: parent, kind (part, edge, tell, hidden), weight, bands, edge_with, width,
 # spacing, size, within, not_tags, inherit, tell. Phase 1 added none; Phase 2 the temperate lands' (surface_temperate.py).
 import surface_temperate  # noqa: E402
+import surface_cold  # noqa: E402
 from surface_temperate import floats, ints, tree  # noqa: E402
 SUB_BIOMES = surface_temperate.sub_biome_entries()
+SUB_BIOMES += surface_temperate.sub_biome_entries(surface_cold.SUBS)
 # a sub-biome on a rock of its own (the Boulder Downs' granite, the Pale Heath's diorite)
 for _rock, _subs in surface_temperate.SUB_ROCKS.items():
     ROCKS[_rock] = ROCKS[_rock] + _subs
@@ -150,6 +153,7 @@ TREES = {
 
 
 TREES.update(surface_temperate.TREES)
+TREES.update(surface_cold.TREES)
 
 
 def check():
@@ -167,8 +171,20 @@ def check():
             assert (b.startswith("minecraft:") and b[10:] in seen) or b in subs, f"rock/{rock}: {b} is not a surface biome or a sub-biome"
     rocked = [b for bs in ROCKS.values() for b in bs]
     assert len(rocked) == len(set(rocked)), "a biome lies on two rocks"
+    # A patch is drawn against the sum for its parent, across all families (including "within").
+    assert len(subs) == len(SUB_BIOMES), "duplicate sub-biome id"
+    parents = {"minecraft:" + b for b in seen}
+    weights = {}
     for name, fields in SUB_BIOMES:
-        assert "parent" in fields and "kind" in fields, name
+        assert fields["parent"] in parents, name
+        assert fields["kind"] in ("part", "edge", "hidden", "tell"), name
+        assert all(b in surface_temperate.ALL_BANDS for b in fields.get("bands", [])), name
+        if fields["kind"] == "part":
+            assert 0 < fields["weight"] <= 1, name
+            for land in fields.get("within", [fields["parent"]]):
+                assert land in parents, name
+                weights[land] = weights.get(land, 0) + fields["weight"]
+    assert all(w <= 1.0 for w in weights.values()), weights
 
 
 def write_all(res_dir, write, tag):
@@ -189,5 +205,10 @@ def write_all(res_dir, write, tag):
         write(os.path.join(data, "minecraft", "worldgen", "placed_feature", name + ".json"), pf)
     for name, cf in TREES.items():
         write(os.path.join(data, MOD, "worldgen", "configured_feature", "tree", name + ".json"), cf)
-    # Phase 2: the temperate lands (surface_temperate.py), their names for the lang file
-    return surface_temperate.write_all(res_dir, write)
+    names = surface_temperate.write_all(res_dir, write)
+    names.update(surface_cold.write_all(res_dir, write, tag))
+    tints = surface_temperate.LEAF_TINTS
+    shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES))}
+    write(os.path.join(res_dir, "assets", MOD, "leaf_tints.json"),
+          {**tints, "shades": shades, "spruce": {"biomes": surface_cold.NEEDLES}})
+    return names

@@ -151,7 +151,7 @@ public final class ERClientConfig {
                 "the Rust Springs and the Basalt Galleries.").define("caveLight", true);
         b.pop();
         b.comment("How the lands on the surface look.").push("lands");
-        leafShades = b.comment("Draw the leaves of the temperate woods (oak, dark oak and birch) in a mix of greens, crown by crown, some",
+        leafShades = b.comment("Vary the greens of temperate woods and mountain conifers from crown to crown, some",
                 "a little lighter and yellower, some deeper. Off: one green over a whole wood, as vanilla. The woods already in view",
                 "change once their chunks are drawn again (F3+A).").define("leafShades", true);
         b.pop();

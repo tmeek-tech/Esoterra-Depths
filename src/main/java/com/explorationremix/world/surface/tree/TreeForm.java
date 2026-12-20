@@ -46,6 +46,8 @@ public record TreeForm(Draw height, int width, DrawF lean, double bend, @Nullabl
         COLUMN,
         /** Flat pads on the tops and branch tips (acacias, umbrella pines, windbent crowns). */
         FLAT,
+        /** The trunk and short shelves of needles all reach downwind at the tree line. */
+        SWEPT,
         /** A winding stem with separate, arching mounds of flowers at the ends of its boughs (wisteria). */
         CASCADE,
         /** Rounded clusters with strands hanging from their undersides (willow-like). */

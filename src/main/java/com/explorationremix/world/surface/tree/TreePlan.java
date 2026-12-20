@@ -41,6 +41,9 @@ public final class TreePlan {
 
         /** Whether this block is ground the tree may stand on, or a root run into. */
         boolean ground(BlockPos p);
+
+        /** Prevailing wind in radians. Flat test plots face east. */
+        default double wind() { return 0; }
     }
 
     public final BlockPos origin;
@@ -108,6 +111,8 @@ public final class TreePlan {
         double lean = c.lean().draw(r) * h;
         TreeForm.Crown crown = c.crown();
         boolean cascade = crown.shape() == TreeForm.Shape.CASCADE;
+        boolean swept = crown.shape() == TreeForm.Shape.SWEPT;
+        if (swept) angle = space.wind() + (angle - Math.PI) * 0.09;
         int radius = crown.radius().draw(r);
         int crownHeight = crown.height().draw(r);
 
@@ -218,6 +223,8 @@ public final class TreePlan {
                 List<double[]> at = centres.get(y);
                 if (at == null || at.isEmpty()) continue;
                 double th = turn + k * GOLDEN + (r.nextDouble() - 0.5) * 0.6;
+                // Alternate to either side of the lean, with the highest boughs closest to the wind.
+                if (swept) th = angle + (k % 2 == 0 ? 1 : -1) * (0.85 - 0.5 * u + 0.18 * Math.cos(th));
                 // A fork's outermost leader in this direction has the light. Avoid growing through its siblings.
                 double[] from = at.get(0);
                 for (int j = 1; j < at.size(); j++) {
@@ -318,9 +325,25 @@ public final class TreePlan {
                 }
                 if (crown.shape() == TreeForm.Shape.WEEPING) weep(candidates, r, o);
             }
-            case FLAT -> {
+            case FLAT, SWEPT -> {
                 for (double[] t : tops) pad(candidates, r, o, t[0], (int) t[1] + 1, t[2], radius, crown.gaps());
                 for (BlockPos t : tips) pad(candidates, r, o, t.getX() - o.getX(), t.getY() - o.getY() + 1, t.getZ() - o.getZ(), tipRadius, crown.gaps());
+                if (swept) {
+                    // Let needles curl around the exposed ends of the limbs. Follow the ragged edge of
+                    // the pad above, leaving open air between it and the trunk on the windward side.
+                    double dx = Math.cos(angle), dz = Math.sin(angle);
+                    for (BlockPos tip : tips) {
+                        candidates.add(tip.below());
+                        for (int x = -tipRadius; x <= tipRadius; x++) {
+                            for (int z = -tipRadius; z <= tipRadius; z++) {
+                                double along = x * dx + z * dz;
+                                if (along < -1 || x * x + z * z > 2 + 1.5 * along) continue;
+                                BlockPos q = tip.offset(x, 0, z);
+                                if (candidates.contains(q.above())) candidates.add(q);
+                            }
+                        }
+                    }
+                }
             }
             case CONE, COLUMN -> {
                 boolean cone = crown.shape() == TreeForm.Shape.CONE;

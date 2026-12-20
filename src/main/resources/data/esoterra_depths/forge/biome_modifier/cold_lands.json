@@ -1,0 +1,85 @@
+{
+  "type": "esoterra_depths:land_features",
+  "lands": [
+    {
+      "biomes": "esoterra_depths:fir_highlands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/highland_firs",
+          "esoterra_depths:land/young_spruces",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowy_fir_highlands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/highland_firs",
+          "esoterra_depths:land/young_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:ancient_spruce_stands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ancient_spruces",
+          "esoterra_depths:land/younger_firs",
+          "esoterra_depths:land/young_spruces",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/moss_beds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:ancient_pine_stands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ancient_spruces",
+          "esoterra_depths:land/younger_firs",
+          "esoterra_depths:land/young_spruces",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/moss_beds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:windbent_pines",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ridge_pines",
+          "esoterra_depths:land/grass_few"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowy_windbent_pines",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ridge_pines"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": [
+    "esoterra_depths:fir_highlands",
+    "esoterra_depths:snowy_fir_highlands",
+    "esoterra_depths:ancient_spruce_stands",
+    "esoterra_depths:ancient_pine_stands",
+    "esoterra_depths:windbent_pines",
+    "esoterra_depths:snowy_windbent_pines"
+  ],
+  "namespaces": [
+    "wythers"
+  ],
+  "features": [
+    "minecraft:trees_taiga",
+    "minecraft:trees_grove",
+    "minecraft:trees_old_growth_spruce_taiga",
+    "minecraft:trees_old_growth_pine_taiga",
+    "minecraft:trees_meadow",
+    "minecraft:patch_large_fern",
+    "minecraft:patch_grass_taiga",
+    "minecraft:patch_grass_taiga_2",
+    "minecraft:patch_dead_bush",
+    "minecraft:patch_grass_plain",
+    "minecraft:patch_tall_grass_2"
+  ]
+}

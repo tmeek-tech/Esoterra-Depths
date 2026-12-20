@@ -615,6 +615,43 @@ birches is a landmark from the opposite slope. Up close, gaps between the wister
 through to the pools. In the Karst Fields the old expanse of white hid the shape of the ground. Groups
 of grass blocks break up the white from a distance, while the ferns mark individual cracks at walking height.
 
+### Phase 3 begins with the high woods (0.41.0)
+
+The first three landscapes each have two entries in the sub-biome registry. Each takes the climate,
+tags, music and wildlife of the land where it grows. Only the six entries in `cold_strip.json` change
+their vegetation. The parent biomes and the other cold and mountain lands keep their current features.
+See `tools/surface_cold.py` for the trees, densities and height bands.
+
+* **Fir Highlands** grow on taiga and grove slopes in the foothills and montane band. Narrow, six-tiered
+  firs grow in stands, with shorter spruce along the fringes. The grove keeps its snow. Spruce needles
+  take a blue-green tint here. The `spruce` entry in `leaf_tints.json` colours them by biome, with half
+  the usual variation between crowns. Unlisted biomes keep vanilla spruce green.
+* **Ancient Spruce Stands** grow in both old-growth taigas up to the montane band. The oldest trees have
+  two-by-two trunks, flared roots and long, drooping boughs. Young spruce, moss beds and ferns break up
+  the open floor. On level test ground the giants reached 40 blocks, with a mean of 203 logs in 150 trees.
+* **Windbent Pines** grow in the montane band of meadows and snowy slopes. The `swept` crown turns with
+  a prevailing wind set by the world seed. The direction changes smoothly across a ridge. Each trunk
+  bends towards the top and its branches fan out on the downwind side. Solid snow can hold a tree's
+  foot, but powder snow cannot.
+
+In fresh terrain on snowy seed `-7882295043318416185` with Tectonic 3.0.17, use these spectator positions
+with a field of view of 66°. Each pair shows the same woodland design in two different settings.
+
+| Woodland | Parent | Spectator command |
+| --- | --- | --- |
+| Fir Highlands | Grove | `/tp @s -63.5 185 -703.5 -117 25` |
+| Fir Highlands | Taiga | `/tp @s 1408.5 155 -1727.5 -27 25` |
+| Windbent Pines | Snowy slopes | `/tp @s -255.5 121 -127.5 135 -4` |
+| Windbent Pines | Meadow | `/tp @s -2303.5 151 640.5 135 -4` |
+| Ancient Spruce Stands | Old growth spruce taiga | `/tp @s -1087.5 151 -1087.5 166 -16` |
+| Ancient Spruce Stands | Old growth pine taiga | `/tp @s -1279.5 115 -959.5 -177 25` |
+
+Check the tree line twice, from above and then from the ground. From above, staggered fir tips keep
+the skyline uneven. From the clearing at `/tp @s -10.5 150 -683.5 112 -13` (59°), the gaps beneath the
+branches let you see into the grove. Low pines need a different treatment. With all the needles on
+top, a long horizontal branch looked like a beam at eye level. A short fringe around the downwind
+end softens the outline while leaving the bend of the trunk exposed.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

@@ -1,0 +1,11 @@
+{
+  "biome": "esoterra_depths:ancient_spruce_stands",
+  "kind": "part",
+  "weight": 0.38,
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "parent": "minecraft:old_growth_spruce_taiga"
+}

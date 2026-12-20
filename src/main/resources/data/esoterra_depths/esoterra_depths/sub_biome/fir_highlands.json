@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:fir_highlands",
+  "kind": "part",
+  "weight": 0.4,
+  "bands": [
+    "foothills",
+    "montane"
+  ],
+  "parent": "minecraft:taiga"
+}

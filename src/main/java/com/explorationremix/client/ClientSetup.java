@@ -121,6 +121,8 @@ public final class ClientSetup {
         // Weathering's birch leaf piles, which take the leaves' colour where they lie
         event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.BIRCH)
                 : net.minecraft.world.level.FoliageColor.getBirchColor(), net.minecraft.world.level.block.Blocks.BIRCH_LEAVES);
+        event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.SPRUCE)
+                : net.minecraft.world.level.FoliageColor.getEvergreenColor(), net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES);
         // 0.40.0: oak and dark oak leaves in the biome's foliage colour as vanilla, shaded crown by crown in the temperate
         // woods (LeafTints.FOLIAGE); their leaf piles follow them as the birch's do
         event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.FOLIAGE)
@@ -139,6 +141,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void colourResolvers(net.minecraftforge.client.event.RegisterColorHandlersEvent.ColorResolvers event) {
         event.register(LeafTints.BIRCH);
+        event.register(LeafTints.SPRUCE);
         event.register(LeafTints.FOLIAGE);
     }
 

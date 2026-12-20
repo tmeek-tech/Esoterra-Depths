@@ -1,0 +1,9 @@
+{
+  "biome": "esoterra_depths:snowy_windbent_pines",
+  "kind": "part",
+  "weight": 0.42,
+  "bands": [
+    "montane"
+  ],
+  "parent": "minecraft:snowy_slopes"
+}

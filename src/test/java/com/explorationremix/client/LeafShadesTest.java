@@ -1,10 +1,18 @@
 package com.explorationremix.client;
 
+import com.google.gson.JsonParser;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.FoliageColor;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -15,6 +23,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class LeafShadesTest {
     private static final LeafTints.Shades SHADES = new LeafTints.Shades(Set.of(), 8, 1.0, 0.7);
+
+    @Test
+    void silverBirchesAndHighlandSpruceKeepSeparatePalettes() throws IOException {
+        var root = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/esoterra_depths/leaf_tints.json"))).getAsJsonObject();
+        var birch = LeafTints.read(root.getAsJsonObject("birch"), FoliageColor.getBirchColor());
+        var spruce = LeafTints.read(root.getAsJsonObject("spruce"), FoliageColor.getEvergreenColor());
+        var sh = LeafTints.forNeedles(LeafTints.readShades(root.getAsJsonObject("shades")), spruce);
+        ResourceLocation silver = new ResourceLocation("esoterra_depths:silverwood");
+        ResourceLocation fir = new ResourceLocation("esoterra_depths:fir_highlands");
+        assertEquals(0xC2D4B8, birch.at(silver, 0, 0));
+        assertEquals(FoliageColor.getEvergreenColor(), spruce.at(silver, 0, 0));
+        assertEquals(FoliageColor.getBirchColor(), birch.at(fir, 0, 0));
+        assertFalse(sh.biomes().contains(silver));
+        assertTrue(sh.biomes().contains(fir));
+        for (int i = -256; i <= 256; i++) {
+            int c = LeafTints.shade(spruce.at(fir, i, 0), i, 0, sh);
+            int r = c >> 16, g = c >> 8 & 255, b = c & 255;
+            assertTrue(g > b && b > r, "lost blue-green at " + i);
+        }
+    }
 
     private static float[] hsb(int c) {
         return Color.RGBtoHSB((c >> 16) & 255, (c >> 8) & 255, c & 255, null);
