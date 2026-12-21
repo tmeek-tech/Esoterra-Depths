@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * The dry lands' shapes (biome overhaul, Phase 4, 0.42.0), which every chunk works out for its own columns from the
  * seed alone: the Dune Sea's dunes ({@link DuneField}) rise and fall without a step a chunk border could show, stand
  * tall in places and low in others, and lie the same way for a seed every time; a Lone Monolith ({@link MonolithShape})
- * is one sloping rock with no level top, stands whole inside its own landscape, shrinks to fit a small one and is left
- * out where there is no room for it.
+ * is one sloping rock with no level top, stands whole inside its own landscape on the most level ground its site has,
+ * shrinks to fit a small one and is left out where there is no room for it or no ground level enough.
  */
 class DryShapesTest {
     @Test
@@ -78,11 +78,15 @@ class DryShapesTest {
     void aMonolithIsOneSlopingRockWithNoLevelTop() {
         for (long seed = 1; seed <= 40; seed++) {
             double radius = 75 + (seed * 37 % 60);
-            MonolithShape m = new MonolithShape(seed, 1000, -2000, radius, FLAT, EVERYWHERE);
+            MonolithShape.Land site = (x, z) -> Math.hypot(x - 1000, z + 2000) <= radius;
+            MonolithShape m = new MonolithShape(seed, 1000, -2000, radius, FLAT, site);
             assertTrue(m.standing);
             assertEquals(70, m.base);
+            // on level ground it stands at its site's middle, at its full size
+            assertEquals(1000, m.midX);
+            assertEquals(-2000, m.midZ);
             int reach = (int) Math.ceil(m.reach()), columns = 0, highest = Integer.MIN_VALUE, atTop = 0;
-            assertTrue(reach < radius * 0.75, "seed " + seed + ": a rock reaching " + reach + " in a site of radius " + radius);
+            assertTrue(reach <= radius + 6, "seed " + seed + ": a rock reaching " + reach + " in a site of radius " + radius);
             for (int x = 1000 - reach - 8; x <= 1000 + reach + 8; x++) {
                 for (int z = -2000 - reach - 8; z <= -2000 + reach + 8; z++) {
                     int top = m.top(x, z);
@@ -99,13 +103,44 @@ class DryShapesTest {
                     if (top == highest) atTop++;
                 }
             }
-            assertTrue(highest >= m.base + 13, "seed " + seed + ": a rock only " + (highest - m.base) + " high");
-            assertTrue(columns > 400, "seed " + seed + ": " + columns + " columns of rock");
+            // a great rock: the smallest stands well over a tree, and covers more ground than a house
+            assertTrue(highest >= m.base + 14, "seed " + seed + ": a rock only " + (highest - m.base) + " high");
+            assertTrue(columns > 1200, "seed " + seed + ": " + columns + " columns of rock");
             // a domed top: its highest level is a small part of it, never a flat table
             assertTrue(atTop < columns / 6, "seed " + seed + ": a level top of " + atTop + " columns out of " + columns);
             assertEquals(Integer.MIN_VALUE, m.top(1000 + reach + 30, -2000));
             assertTrue(m.outside(1000 + reach + 30, -2000) > 10);
         }
+    }
+
+    @Test
+    void aMonolithStandsOnLevelGroundAndAHillsideIsLeftBare() {
+        int stood = 0, moved = 0;
+        for (long seed = 1; seed <= 40; seed++) {
+            double radius = 95 + (seed * 37 % 40);
+            MonolithShape.Land site = (x, z) -> Math.hypot(x, z) <= radius;
+            // a hillside all the way across: a rock on it stood over the low side as a tower
+            assertFalse(new MonolithShape(seed, 0, 0, radius, (x, z) -> 90 + x, site).standing, "seed " + seed + ": a rock on a hillside");
+            // level ground east of the site's middle, a hillside west of it
+            MonolithShape.Ground half = (x, z) -> x >= 0 ? 70 : 70 - x / 2;
+            MonolithShape m = new MonolithShape(seed, 0, 0, radius, half, site);
+            if (!m.standing) continue;
+            stood++;
+            if (m.midX != 0 || m.midZ != 0) moved++;
+            assertTrue(m.base >= 70 && m.base <= 70 + MonolithShape.LEVEL, "seed " + seed + ": base " + m.base);
+            int reach = (int) Math.ceil(m.reach());
+            for (int x = m.midX - reach; x <= m.midX + reach; x++) {
+                for (int z = m.midZ - reach; z <= m.midZ + reach; z++) {
+                    if (m.top(x, z) == Integer.MIN_VALUE) continue;
+                    // its ribs and skin wander a little past the points whose ground was asked
+                    assertTrue(half.at(x, z) <= m.base + MonolithShape.LEVEL + 3, "seed " + seed + ": rock over the hillside at " + x + " " + z);
+                    assertTrue(site.holds(x, z) || Math.hypot(x, z) <= radius + 6, "seed " + seed + ": rock outside its site at " + x + " " + z);
+                }
+            }
+        }
+        System.out.printf("monoliths beside a hillside: %d of 40 stand, %d of them moved off the site's middle%n", stood, moved);
+        assertTrue(stood >= 28, "only " + stood + " of 40 sites found level ground beside a hillside");
+        assertTrue(moved >= stood / 2, "only " + moved + " of " + stood + " rocks moved to the level ground");
     }
 
     @Test

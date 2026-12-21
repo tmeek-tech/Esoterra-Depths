@@ -2,6 +2,7 @@ package com.explorationremix.world.surface.land;
 
 import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.registry.ERBlocks;
+import com.explorationremix.world.compat.TerrainSlabsCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -37,15 +38,28 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos origin = ctx.origin();
         int ox = origin.getX(), oz = origin.getZ();
         long seed = level.getSeed();
-        // wet patches some 90 blocks across with dry grass between them: the widest pools in a patch's heart
+        // wet patches some 90 blocks across with dry grass between them: the widest pools in a patch's heart, and small
+        // ones among them and out to its edge, so no two neighbours are a match
         double wet = LandBlocks.noise(seed, 28).noise2(ox / 44.0, oz / 44.0);
         if (wet < -0.06) return false;
         int radius = Math.max(3, Math.min(9, 3 + (int) Math.round((wet + 0.06) * 15) + r.nextInt(3) - 1));
+        if (r.nextFloat() < 0.35F) radius = 3 + r.nextInt(2);
         // a village's houses are set down after this: no pool where one will stand, or at its door
         for (net.minecraft.world.level.levelgen.structure.BoundingBox box : DryGroundFeature.structures(level, ox & ~15, oz & ~15)) {
             if (box.maxY() < origin.getY() - 12) continue;
             if (ox >= box.minX() - 20 && ox <= box.maxX() + 20 && oz >= box.minZ() - 20 && oz <= box.maxZ() + 20) return false;
         }
+        // where the ground is too uneven for a wide pool a small one may still fit
+        return dig(level, r, origin, radius) || radius > 4 && dig(level, r, origin, 3);
+    }
+
+    /** What gives way to a pool and its banks: air, whatever grows, and a slab Terrain Slabs laid on a step of the ground. */
+    private static boolean gives(BlockState s) { return LandBlocks.open(s) || TerrainSlabsCompat.washable(s); }
+
+    /** Digs one pool of a size if the ground can hold it; nothing is changed where it cannot. */
+    private static boolean dig(WorldGenLevel level, RandomSource r, BlockPos origin, int radius) {
+        int ox = origin.getX(), oz = origin.getZ();
+        long seed = level.getSeed();
         BasinShape shape = new BasinShape(radius, 0.6 + r.nextDouble() * 0.36, r.nextDouble() * Math.PI,
                 r.nextDouble() * 6.28, LandBlocks.noise(seed, 16), ox, oz);
         int[][] top = new int[W][W];
@@ -58,7 +72,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                 BlockPos p = LandBlocks.ground(level, ox + i - R, oz + j - R);
                 top[i][j] = p.getY();
                 if (d > 1.6) continue;
-                if (!DryGroundFeature.ground(level.getBlockState(p)) || !LandBlocks.open(level.getBlockState(p.above()))) return false;
+                if (!DryGroundFeature.ground(level.getBlockState(p)) || !gives(level.getBlockState(p.above()))) return false;
                 low = Math.min(low, p.getY());
                 high = Math.max(high, p.getY());
             }
@@ -77,7 +91,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                 if (dist[i][j] >= 0 && !bank[i][j]) continue;
                 int x = ox + i - R, z = oz + j - R;
                 if (dist[i][j] > 3.5 || top[i][j] < water || top[i][j] > high
-                        || !LandBlocks.open(level.getBlockState(new BlockPos(x, top[i][j] + 1, z)))) return false;
+                        || !gives(level.getBlockState(new BlockPos(x, top[i][j] + 1, z)))) return false;
                 for (int y = water - SOLID; y <= top[i][j]; y++)
                     if (!DryGroundFeature.ground(level.getBlockState(new BlockPos(x, y, z)))) return false;
             }
@@ -89,7 +103,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                 int x = ox + i - R, z = oz + j - R, ground = top[i][j];
                 BlockPos old = new BlockPos(x, ground, z);
                 BlockState was = level.getBlockState(old);
-                if (!DryGroundFeature.ground(was) || !LandBlocks.open(level.getBlockState(old.above()))) continue;
+                if (!DryGroundFeature.ground(was) || !gives(level.getBlockState(old.above()))) continue;
                 double ripple = LandBlocks.noise(seed, 17).noise2(x / 6.0, z / 6.0);
                 if (d < 0) {
                     int depth = shape.depth(d, 2), bed = water - depth;

@@ -36,7 +36,7 @@
     "lean": 0,
     "bend": 0.0,
     "crown": {
-      "shape": "round",
+      "shape": "flat",
       "radius": {
         "type": "minecraft:uniform",
         "value": {
@@ -45,7 +45,7 @@
         }
       },
       "height": 2,
-      "gaps": 0.35,
+      "gaps": 0.3,
       "tip_radius": 2
     },
     "branches": {
@@ -64,7 +64,7 @@
           "max_inclusive": 5
         }
       },
-      "rise": 0.6,
+      "rise": 0.45,
       "droop": 0.0
     },
     "roots": {

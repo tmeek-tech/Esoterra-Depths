@@ -342,13 +342,16 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             double plate = wide2.noise2(x / 34.0, z / 34.0) + 0.3 * narrow.noise2(x / 8.0 + 50, z / 8.0);
             // open sand between the plates
             if (lift <= 0 && plate < -0.08) return false;
-            double joint = Math.abs(narrow2.noise2(x / 12.0, z / 12.0));
+            // a slice of the 3D field: the 2D field is zero along whole edges of its lattice, which drew joints ruler straight
+            double joint = Math.abs(narrow2.noise3(x / 12.0, 0, z / 12.0));
             if (lift <= 0 && joint < 0.05) return false;
             if (lift > 0) top = top.above(raise(top, lift, Blocks.SANDSTONE.defaultBlockState()));
             BlockState surface;
-            // whole patches of each stone with edges a little ragged, not a speckle of single blocks; grit in small nests
-            double tone = wide.noise2(x / 19.0 + 200, z / 19.0) + 0.12 * (pick - 0.5);
-            if (lift <= 0 && narrow2.noise2(x / 4.0 + 310, z / 4.0) > 0.5) surface = Blocks.GRAVEL.defaultBlockState();
+            // whole patches of each stone with edges a little ragged, not a speckle of single blocks. The pale stone is the
+            // harder: it caps the benches more than it lies on the level ground. Grit gathers along some plates' rims, where
+            // the open sand begins.
+            double tone = wide.noise2(x / 19.0 + 200, z / 19.0) + 0.12 * (pick - 0.5) + 0.5 * Math.max(-0.3, Math.min(0.5, bench - 0.16));
+            if (lift <= 0 && plate < 0.0 && narrow2.noise2(x / 9.0 + 310, z / 9.0) > 0.12) surface = Blocks.GRAVEL.defaultBlockState();
             else if (tone > 0.12) surface = config.pale().getState(random, top);
             else if (tone < -0.3) surface = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
             else surface = Blocks.SANDSTONE.defaultBlockState();
@@ -496,7 +499,8 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             // pressure ridges: the crust heaved up a block along the seams of plates some thirty blocks across, well
             // away from the pools, so the flat is no bare sheet
             if (flat && surface == ERBlocks.SALT_CRUST.get() && pool < POOL - 0.26 && level.isEmptyBlock(at.above())) {
-                double seam = Math.min(Math.abs(wide.noise2(x / 31.0 + 150, z / 31.0)), Math.abs(wide2.noise2(x / 27.0 - 150, z / 27.0)));
+                // slices of the 3D fields, whose zero lines wander: the 2D fields' run straight along their lattices
+                double seam = Math.min(Math.abs(wide.noise3(x / 31.0 + 150, 0, z / 31.0)), Math.abs(wide2.noise3(x / 27.0 - 150, 0, z / 27.0)));
                 if (seam < 0.026 + 0.012 * narrow.noise2(x / 9.0 + 150, z / 9.0))
                     level.setBlock(at.above(), ERBlocks.SALT_CRUST.get().defaultBlockState(), Block.UPDATE_CLIENTS);
             }
@@ -566,7 +570,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                         if (ROCKS.size() > 48) ROCKS.clear();
                         MonolithShape shape = ROCKS.computeIfAbsent(key, k -> new MonolithShape(seed, site.x(), site.z(), site.radius(),
                                 (gx, gz) -> oracle.at(gx, gz).y(), (lx, lz) -> region.biomes().contains(oracle.biome(lx, lz))));
-                        if (shape.standing && Math.hypot(site.x() - x0 - 8, site.z() - z0 - 8) <= shape.reach() + 24) out.add(shape);
+                        if (shape.standing && Math.hypot(shape.midX - x0 - 8, shape.midZ - z0 - 8) <= shape.reach() + 24) out.add(shape);
                     }
                 }
             }

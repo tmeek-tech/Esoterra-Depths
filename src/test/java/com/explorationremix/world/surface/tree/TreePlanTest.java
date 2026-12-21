@@ -283,6 +283,55 @@ class TreePlanTest {
         }
     }
 
+    /** Ground whose top lies at a height given for each column, everything over it open. */
+    private static TreePlan.Space hill(java.util.function.IntBinaryOperator top) {
+        return new TreePlan.Space() {
+            @Override public boolean free(BlockPos p) { return p.getY() > top.applyAsInt(p.getX(), p.getZ()) && p.getY() < 320; }
+            @Override public boolean ground(BlockPos p) { return p.getY() <= top.applyAsInt(p.getX(), p.getZ()); }
+        };
+    }
+
+    @Test
+    void aBaobabStandsOnAHillsideButNotOverACliff() throws IOException {
+        // 0.42.0: its broad trunk asked for sixteen level columns, and on the savanna's real hills almost none grew
+        for (String kind : new String[]{"baobab", "giant_baobab"}) {
+            TreeForm form = kinds().get(kind);
+            assertTrue(form.width() >= 4, kind);
+            // a slope of one block in two, and one of a block in each block: the foot's own column is level with the tree
+            for (int steep = 1; steep <= 2; steep++) {
+                int run = 3 - steep;
+                java.util.function.IntBinaryOperator top = (x, z) -> 63 + Math.floorDiv(x - FOOT.getX(), run);
+                TreePlan.Space slope = hill(top);
+                int grown = 0;
+                for (long seed = 1; seed <= 40; seed++) {
+                    TreePlan p = TreePlan.build(form, RandomSource.create(seed), FOOT, slope);
+                    String what = kind + " seed " + seed + " on a slope of 1 in " + run;
+                    // the giant's trunk and the wood under it can pass its log limit on the steeper slope: then none grows
+                    if (!p.ok()) { assertTrue(kind.equals("giant_baobab"), what + ": " + p.failure); continue; }
+                    grown++;
+                    Map<Long, Integer> lowest = new HashMap<>();
+                    for (BlockPos q : p.trunk) {
+                        assertTrue(slope.free(q), what + ": wood inside the hill at " + q);
+                        lowest.merge(BlockPos.asLong(q.getX(), 0, q.getZ()), q.getY(), Math::min);
+                    }
+                    for (BlockPos g : p.footprint) {
+                        assertEquals(top.applyAsInt(g.getX(), g.getZ()), g.getY(), what + ": the foot's ground at " + g);
+                        Integer low = lowest.get(BlockPos.asLong(g.getX(), 0, g.getZ()));
+                        assertNotNull(low, what + ": no trunk over " + g);
+                        assertEquals(g.getY() + 1, low, what + ": the trunk hangs over the ground at " + g);
+                    }
+                    joined(p, what);
+                    leavesHold(p, what);
+                    assertTrue(p.logs.size() <= form.maxLogs(), what + ": " + p.logs.size() + " logs");
+                }
+                assertTrue(grown >= (kind.equals("baobab") ? 40 : 1), kind + ": " + grown + " of 40 grew on a slope of 1 in " + run);
+            }
+            TreePlan.Space cliff = hill((x, z) -> x > FOOT.getX() ? 69 : 63), drop = hill((x, z) -> x < FOOT.getX() ? 58 : 63);
+            assertFalse(TreePlan.build(form, RandomSource.create(3), FOOT, cliff).ok(), kind + " grew into a cliff");
+            assertFalse(TreePlan.build(form, RandomSource.create(3), FOOT, drop).ok(), kind + " grew over a drop");
+        }
+    }
+
     @Test
     void noTreeWithoutGroundOrRoomForItsTrunk() throws IOException {
         TreePlan.Space air = new TreePlan.Space() {

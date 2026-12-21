@@ -4,7 +4,7 @@ The plan: Taran's "Esoterra's own biome overhaul" doc (https://claude.ai/artifac
 five sub-biomes (the Dune Sea and the Rocky Desert in the deserts, the Baobab Woodland and the Savanna Wetland in the
 savannas, the High Steppe on the savanna plateaus) and three hidden landscapes (the Oasis over an oasis hollow and the
 Salt Flats in the deserts, the Lone Monoliths in the badlands). Built on the first option of each card until Taran
-answers: dunes up to about 19 blocks high; date palms of jungle wood with pods under their crowns; baobabs of acacia
+answers: dunes up to about 17 blocks high; date palms of jungle wood with pods under their crowns; baobabs of acacia
 wood, one giant now and then; the Salt Flats' pools ringed yellow and then orange in some places; loose flint on the
 badlands' ground and none in the deserts; a few termite mounds on the savannas.
 
@@ -89,9 +89,9 @@ def on(soil, feature):
 
 
 def palm(height, frond, lean):
-    """A date palm of jungle wood: a bare stem with a slight lean and a head of fronds like a star from above, each a
-    single file of leaves that runs out from the top and hangs at its end, the sky showing between them (the tree
-    builder's palm crown). Pods hang under the head on most."""
+    """A date palm of jungle wood: a bare stem with a slight lean and a head of fronds like a star from above, in two
+    whorls: long ones out from the top of the wood that run level and then hang, short ones from the leaf over it that
+    tip down between them, the sky showing between (the tree builder's palm crown). Pods hang under the head on most."""
     return on(PALM_SOIL, tree("jungle", height, crown("palm", frond, ints(2, 3), 0.72), lean=lean, bend=0.5, decorators=[PODS]))
 
 
@@ -104,9 +104,9 @@ def acacia(height, radius, tip, lean=(0.08, 0.32), chance=0.7):
 
 def baobab(height, width, boughs, length, logs=256):
     """A baobab of acacia wood, grey all round: a bottle trunk four or five blocks through, kept wide to its top, and a
-    crown of short stout boughs with small pads of leaves at their ends."""
-    b = tree("acacia", height, crown("round", ints(2, 3), 2, 0.35, 2), width=width,
-             branches=branches(boughs, 0.84, length, 0.6, 0.0), roots={"count": ints(3, 5), "length": ints(2, 3), "flare": True})
+    crown of short stout boughs that splay out bare under thin flat pads of leaves, so the wood shows from the ground."""
+    b = tree("acacia", height, crown("flat", ints(2, 3), 2, 0.3, 2), width=width,
+             branches=branches(boughs, 0.84, length, 0.45, 0.0), roots={"count": ints(3, 5), "length": ints(2, 3), "flare": True})
     b["config"]["trunk"] = simple("minecraft:acacia_wood", axis="y")
     b["config"]["max_logs"] = logs
     return b
@@ -142,7 +142,7 @@ GROVES = {
     "savanna_tall_acacias": ("tall_umbrella_acacia", trees(1, dense(0.72, 0.9))),
     "plateau_acacias": ("umbrella_acacia", trees(1, dense(0.55, 0.8, floor=0.03))),
     # the Baobab Woodland: baobabs well apart over the grass, a few acacias where they stand thinnest
-    "woodland_baobabs": ("baobab", trees(1, dense(0.42, 0.68, floor=0.04))),
+    "woodland_baobabs": ("baobab", trees("r2", dense(0.3, 0.6, floor=0.1))),
     "woodland_acacias": ("umbrella_acacia", trees(1, dense(0.7, 0.88, KIND))),
     "wetland_acacias": ("umbrella_acacia", trees(1, dense(0.68, 0.88))),
     "steppe_acacias": ("windbent_acacia", trees("r3", dense(0.6, 0.85, floor=0.03))),
@@ -337,6 +337,11 @@ def write_all(res_dir, write, tag):
     write(os.path.join(mods, "dry_wild_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land_id("oasis"), land_id("salt_flats")],
                                                      "features": ["minecraft:desert_well", "immersive_weathering:dry_lakebed",
                                                                   "immersive_weathering:dry_lakebed_large"]})
+    # the savannas' own lands are grass: Immersive Weathering lays earthen clay and sandy dirt over every savanna in
+    # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's silver grass in scraps
+    write(os.path.join(mods, "dry_grass_strip.json"), {"type": f"{MOD}:strip_features",
+                                                      "biomes": [land_id("baobab_woodland"), land_id("savanna_wetland"), land_id("high_steppe")],
+                                                      "features": ["immersive_weathering:earthen_clay", "immersive_weathering:sandy_dirt"]})
     for key, (grass, foliage) in LOOKS.items():
         write(os.path.join(mods, "dry_looks_" + key + ".json"),
               {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass, "foliage_color": foliage,

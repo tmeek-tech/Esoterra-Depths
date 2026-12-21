@@ -19,7 +19,7 @@ public final class DuneField {
     public static final double MAX = 24.0;
     /** From one crest to the next, and the share of it the windward back takes. */
     static final double WAVELENGTH = 64.0, RISE = 0.7;
-    private static final double MAIN = 17.0, SWELL = 6.0, SMALL = 1.8;
+    private static final double MAIN = 17.0, SWELL = 6.0, SMALL = 2.2;
 
     private final Perlin warp, build, crest, swell;
     private final double windX, windZ;
@@ -50,11 +50,13 @@ public final class DuneField {
         double grown = smooth(0.5 + 0.8 * build.noise2(x / 230.0, z / 230.0));
         double main = MAIN * (0.3 + 0.7 * grown) * (0.4 + 0.6 * clamp(along)) * shape;
         double base = SWELL * grown * clamp(0.5 + 0.5 * swell.noise2(x / 190.0, z / 190.0));
-        // small dunes cross the troughs at an angle to the great ones, lying the same way round
-        double p2 = (u * 0.82 + v * 0.57 + 0.6 * w) / 21.0;
+        // small dunes cross the troughs at an angle to the great ones, lying the same way round. A stretch of them
+        // stands whole or not at all, with rounded crests: a small dune that faded out slowly ended in a tail one block
+        // wide, a scratch across the sand.
+        double p2 = (u * 0.82 + v * 0.57 + 0.6 * w) / 24.0;
         double t2 = p2 - Math.floor(p2);
-        double small = SMALL * (1 - 0.7 * shape) * (t2 < RISE ? t2 / RISE : (1 - t2) / (1 - RISE))
-                * clamp(0.5 + 0.5 * swell.noise2(x / 45.0 + 91.0, z / 45.0));
+        double small = SMALL * (1 - 0.7 * shape) * smooth(t2 < RISE ? t2 / RISE : (1 - t2) / (1 - RISE))
+                * smooth((swell.noise2(x / 45.0 + 91.0, z / 45.0) + 0.05) / 0.12);
         return Math.min(MAX, Math.max(0, base + main + small));
     }
 
