@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/sedge"
+      },
+      {
+        "model": "esoterra_depths:block/sedge_2"
+      },
+      {
+        "model": "esoterra_depths:block/sedge_3"
+      }
+    ]
+  }
+}

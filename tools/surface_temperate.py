@@ -263,14 +263,20 @@ TREES = {
 
 
 def bush(wood, leaves=None, radius=2):
-    """A bush as vanilla's jungle bush: one log under a mound of leaves, 5 blocks across at radius 2, 3 at radius 1."""
+    """A bush as vanilla's jungle bush: one log under a mound of leaves, 5 blocks across at radius 2, 3 at radius 1.
+
+    The small one is leaves all through (0.42.0). Vanilla's bush leaves out the corners of each row half the time, and
+    at radius 1 the row over the log is that one leaf: half the small bushes showed a bare stump in a ring of leaves.
+    With no log to hold them, its leaves are set to stay."""
+    leaf = leaves or f"minecraft:{wood}_leaves"
+    small = radius < 2
     return {"type": "minecraft:tree", "config": {
         "decorators": [], "dirt_provider": simple("minecraft:dirt"), "force_dirt": False, "ignore_vines": False,
         "foliage_placer": {"type": "minecraft:bush_foliage_placer", "height": 2, "offset": 1, "radius": radius},
-        "foliage_provider": simple(leaves or f"minecraft:{wood}_leaves"),
+        "foliage_provider": simple(leaf, persistent="true") if small else simple(leaf),
         "minimum_size": {"type": "minecraft:two_layers_feature_size", "limit": 0, "lower_size": 0, "upper_size": 0},
         "trunk_placer": {"type": "minecraft:straight_trunk_placer", "base_height": 1, "height_rand_a": 0, "height_rand_b": 0},
-        "trunk_provider": simple(f"minecraft:{wood}_wood", axis="y")}}
+        "trunk_provider": simple(leaf, persistent="true") if small else simple(f"minecraft:{wood}_wood", axis="y")}}
 
 
 def one_of(entries, placement=()):

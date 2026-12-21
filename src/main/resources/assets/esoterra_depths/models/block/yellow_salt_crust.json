@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "esoterra_depths:block/yellow_salt_crust",
+    "side": "esoterra_depths:block/yellow_salt_crust_side",
+    "bottom": "esoterra_depths:block/yellow_salt_crust"
+  }
+}

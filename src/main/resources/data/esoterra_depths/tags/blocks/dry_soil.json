@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:dirt",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:smooth_sandstone",
+    "minecraft:smooth_red_sandstone",
+    "minecraft:gravel",
+    "minecraft:calcite",
+    "esoterra_depths:salt_crust",
+    "esoterra_depths:salt_pan",
+    "esoterra_depths:yellow_salt_crust",
+    "esoterra_depths:orange_salt_crust",
+    {
+      "id": "create:limestone",
+      "required": false
+    }
+  ]
+}

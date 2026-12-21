@@ -27,7 +27,8 @@ import java.util.Optional;
  * @param branch     the branches' and roots' logs, the trunk's when left out
  * @param bark       all-sided wood for exposed log ends on living trees, optional
  * @param height     the trunk's height in blocks
- * @param width      1, 2 (2x2) or 3 (a plus shape, squared off at the foot); the top third is a block narrower
+ * @param width      1, 2 (2x2), 3 (a plus shape, squared off at the foot), or 4 and 5 (rounded squares, 0.42.0: the
+ *                   baobabs' bottle trunks); the top third of a trunk up to 3 wide is a block narrower
  * @param lean       how far the top drifts sideways, as a share of the height
  * @param bend       0 for a straight lean from the foot, 1 for a trunk that rises straight and bends near the top
  * @param fork       the trunk splitting into two or three leaders, now and then
@@ -116,7 +117,7 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
             BlockStateProvider.CODEC.optionalFieldOf("branch").forGetter(TreeConfig::branch),
             BlockStateProvider.CODEC.optionalFieldOf("bark").forGetter(TreeConfig::bark),
             IntProvider.codec(3, 48).fieldOf("height").forGetter(TreeConfig::height),
-            Codec.intRange(1, 3).optionalFieldOf("width", 1).forGetter(TreeConfig::width),
+            Codec.intRange(1, 5).optionalFieldOf("width", 1).forGetter(TreeConfig::width),
             FloatProvider.codec(0, 1).optionalFieldOf("lean", ConstantFloat.of(0)).forGetter(TreeConfig::lean),
             Codec.floatRange(0, 1).optionalFieldOf("bend", 0F).forGetter(TreeConfig::bend),
             Fork.CODEC.optionalFieldOf("fork").forGetter(TreeConfig::fork),

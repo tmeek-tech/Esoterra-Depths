@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/reed_mat",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "texture": "esoterra_depths:block/floating_reed_mat_2"
+  }
+}

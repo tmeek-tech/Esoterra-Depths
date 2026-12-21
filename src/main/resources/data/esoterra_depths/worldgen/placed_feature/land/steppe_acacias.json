@@ -1,0 +1,31 @@
+{
+  "feature": "esoterra_depths:tree/windbent_acacia",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 3
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": 0.058,
+      "high": 0.248,
+      "floor": 0.03
+    },
+    {
+      "type": "minecraft:surface_water_depth_filter",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

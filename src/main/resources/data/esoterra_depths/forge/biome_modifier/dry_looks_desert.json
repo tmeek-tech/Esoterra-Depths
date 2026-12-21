@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:desert",
+  "grass_color": 11845240,
+  "foliage_color": 9414236,
+  "sky_color": 7254527,
+  "fog_color": 12638463,
+  "water_color": 4159204,
+  "water_fog_color": 329011,
+  "vanilla_sounds": true
+}

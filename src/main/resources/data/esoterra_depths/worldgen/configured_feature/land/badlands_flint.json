@@ -1,0 +1,15 @@
+{
+  "type": "esoterra_depths:surface_flint",
+  "config": {
+    "block": "esoterra_core:loose_flint",
+    "pieces": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 1,
+        "max_inclusive": 3
+      }
+    },
+    "spread": 3,
+    "ground": "esoterra_depths:flint_ground"
+  }
+}

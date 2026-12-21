@@ -1,0 +1,13 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": [
+    "esoterra_depths:baobab_woodland",
+    "esoterra_depths:savanna_wetland",
+    "esoterra_depths:high_steppe"
+  ],
+  "features": [
+    "immersive_weathering:earthen_clay",
+    "immersive_weathering:sandy_dirt",
+    "immersive_weathering:dune_grass_patch"
+  ]
+}

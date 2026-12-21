@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:savanna_wetland",
+  "kind": "part",
+  "weight": 0.2,
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "parent": "minecraft:savanna"
+}

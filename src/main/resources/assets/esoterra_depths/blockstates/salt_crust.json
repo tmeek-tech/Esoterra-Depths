@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/salt_crust",
+        "y": 0
+      },
+      {
+        "model": "esoterra_depths:block/salt_crust",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/salt_crust",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/salt_crust",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/salt_crust_2",
+        "y": 0
+      },
+      {
+        "model": "esoterra_depths:block/salt_crust_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/salt_crust_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/salt_crust_2",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -21,7 +21,8 @@ This module writes:
     /place feature, for the families' phases to grow from;
   - from Phase 2 (0.39.9), the temperate lands, written by surface_temperate.py: their sub-biomes, trees and plants,
     WWOO taken out of them, their colours, and the birch leaves' colours by place;
-  - from Phase 3 (0.41.0–0.41.1), the cold lands, mountains, conifers and snow line (surface_cold.py).
+  - from Phase 3 (0.41.0–0.41.1), the cold lands, mountains, conifers and snow line (surface_cold.py);
+  - from Phase 4 (0.42.0), the dry lands: deserts, badlands and savannas (surface_dry.py).
 """
 import os
 
@@ -67,9 +68,11 @@ ROCKS = {
 # spacing, size, within, not_tags, inherit, tell. Phase 1 added none; Phase 2 the temperate lands' (surface_temperate.py).
 import surface_temperate  # noqa: E402
 import surface_cold  # noqa: E402
+import surface_dry  # noqa: E402
 from surface_temperate import floats, ints, tree  # noqa: E402
 SUB_BIOMES = surface_temperate.sub_biome_entries()
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_cold.SUBS)
+SUB_BIOMES += surface_temperate.sub_biome_entries(surface_dry.SUBS)
 # a sub-biome on a rock of its own (the Boulder Downs' granite, the Pale Heath's diorite)
 for _rock, _subs in surface_temperate.SUB_ROCKS.items():
     ROCKS[_rock] = ROCKS[_rock] + _subs
@@ -156,6 +159,8 @@ TREES = {
 
 TREES.update(surface_temperate.TREES)
 TREES.update(surface_cold.TREES)
+assert not TREES.keys() & surface_dry.TREES.keys()
+TREES.update(surface_dry.TREES)
 
 
 def check():
@@ -188,6 +193,7 @@ def check():
                 weights[land] = weights.get(land, 0) + fields["weight"]
     assert all(w <= 1.0 for w in weights.values()), weights
     assert set(surface_cold.LOOKS) == set(FAMILIES["cold"] + FAMILIES["mountains"])
+    assert set(surface_dry.LOOKS) == set(FAMILIES["dry"])
 
 
 def write_all(res_dir, write, tag):
@@ -211,10 +217,12 @@ def write_all(res_dir, write, tag):
     names, temperate = surface_temperate.write_all(res_dir, write)
     cold_names, cold = surface_cold.write_all(res_dir, write, tag)
     names.update(cold_names)
+    dry_names, dry = surface_dry.write_all(res_dir, write, tag)
+    names.update(dry_names)
     # All families share plants. A modifier that adds a feature in between two families
     # would put that feature on opposite sides of the same plant and prevent world creation.
     write(os.path.join(data, MOD, "forge", "biome_modifier", "temperate_lands.json"),
-          {"type": f"{MOD}:land_features", "lands": temperate + cold})
+          {"type": f"{MOD}:land_features", "lands": temperate + cold + dry})
     tints = surface_temperate.LEAF_TINTS
     shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES))}
     write(os.path.join(res_dir, "assets", MOD, "leaf_tints.json"),

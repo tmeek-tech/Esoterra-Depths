@@ -1,0 +1,248 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.5,
+        "feature": {
+          "feature": {
+            "type": "minecraft:tree",
+            "config": {
+              "decorators": [],
+              "dirt_provider": {
+                "type": "minecraft:simple_state_provider",
+                "state": {
+                  "Name": "minecraft:dirt"
+                }
+              },
+              "force_dirt": false,
+              "ignore_vines": false,
+              "foliage_placer": {
+                "type": "minecraft:bush_foliage_placer",
+                "height": 2,
+                "offset": 1,
+                "radius": 1
+              },
+              "foliage_provider": {
+                "type": "minecraft:simple_state_provider",
+                "state": {
+                  "Name": "minecraft:acacia_leaves",
+                  "Properties": {
+                    "persistent": "true"
+                  }
+                }
+              },
+              "minimum_size": {
+                "type": "minecraft:two_layers_feature_size",
+                "limit": 0,
+                "lower_size": 0,
+                "upper_size": 0
+              },
+              "trunk_placer": {
+                "type": "minecraft:straight_trunk_placer",
+                "base_height": 1,
+                "height_rand_a": 0,
+                "height_rand_b": 0
+              },
+              "trunk_provider": {
+                "type": "minecraft:simple_state_provider",
+                "state": {
+                  "Name": "minecraft:acacia_leaves",
+                  "Properties": {
+                    "persistent": "true"
+                  }
+                }
+              }
+            }
+          },
+          "placement": [
+            {
+              "type": "minecraft:block_predicate_filter",
+              "predicate": {
+                "type": "minecraft:all_of",
+                "predicates": [
+                  {
+                    "type": "minecraft:matching_blocks",
+                    "blocks": "minecraft:air"
+                  },
+                  {
+                    "type": "minecraft:would_survive",
+                    "state": {
+                      "Name": "minecraft:acacia_sapling"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "chance": 0.4,
+        "feature": {
+          "feature": {
+            "type": "minecraft:tree",
+            "config": {
+              "decorators": [],
+              "dirt_provider": {
+                "type": "minecraft:simple_state_provider",
+                "state": {
+                  "Name": "minecraft:dirt"
+                }
+              },
+              "force_dirt": false,
+              "ignore_vines": false,
+              "foliage_placer": {
+                "type": "minecraft:bush_foliage_placer",
+                "height": 2,
+                "offset": 1,
+                "radius": 2
+              },
+              "foliage_provider": {
+                "type": "minecraft:simple_state_provider",
+                "state": {
+                  "Name": "minecraft:acacia_leaves"
+                }
+              },
+              "minimum_size": {
+                "type": "minecraft:two_layers_feature_size",
+                "limit": 0,
+                "lower_size": 0,
+                "upper_size": 0
+              },
+              "trunk_placer": {
+                "type": "minecraft:straight_trunk_placer",
+                "base_height": 1,
+                "height_rand_a": 0,
+                "height_rand_b": 0
+              },
+              "trunk_provider": {
+                "type": "minecraft:simple_state_provider",
+                "state": {
+                  "Name": "minecraft:acacia_wood",
+                  "Properties": {
+                    "axis": "y"
+                  }
+                }
+              }
+            }
+          },
+          "placement": [
+            {
+              "type": "minecraft:block_predicate_filter",
+              "predicate": {
+                "type": "minecraft:all_of",
+                "predicates": [
+                  {
+                    "type": "minecraft:matching_blocks",
+                    "blocks": "minecraft:air"
+                  },
+                  {
+                    "type": "minecraft:would_survive",
+                    "state": {
+                      "Name": "minecraft:acacia_sapling"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "default": {
+      "feature": {
+        "type": "esoterra_depths:tree",
+        "config": {
+          "trunk": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:acacia_log",
+              "Properties": {
+                "axis": "y"
+              }
+            }
+          },
+          "leaves": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:acacia_leaves"
+            }
+          },
+          "bark": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:acacia_wood",
+              "Properties": {
+                "axis": "y"
+              }
+            }
+          },
+          "height": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 3,
+              "max_inclusive": 4
+            }
+          },
+          "width": 1,
+          "lean": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.1,
+              "max_exclusive": 0.4
+            }
+          },
+          "bend": 0.4,
+          "crown": {
+            "shape": "flat",
+            "radius": 2,
+            "height": 1,
+            "gaps": 0.3,
+            "tip_radius": 1
+          },
+          "branches": {
+            "count": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              }
+            },
+            "from": 0.5,
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              }
+            },
+            "rise": 0.4,
+            "droop": 0.0,
+            "twigs": false
+          }
+        }
+      },
+      "placement": [
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:all_of",
+            "predicates": [
+              {
+                "type": "minecraft:matching_blocks",
+                "blocks": "minecraft:air"
+              },
+              {
+                "type": "minecraft:would_survive",
+                "state": {
+                  "Name": "minecraft:acacia_sapling"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

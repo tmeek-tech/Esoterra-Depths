@@ -1,0 +1,28 @@
+{
+  "feature": "esoterra_depths:tree/date_palm",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 5
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:surface_water_depth_filter",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "minecraft:biome"
+    },
+    {
+      "type": "esoterra_depths:near_water",
+      "radius": 7,
+      "above": 64
+    }
+  ]
+}

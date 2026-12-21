@@ -52,10 +52,13 @@ import java.util.Optional;
  * @param notTags  tags it does not take from its parent: ids, or prefixes ending in "/"
  * @param inherit  which of its parent's own settings it takes, ahead of its own (its own file's then follow)
  * @param tell     for a tell, or a hidden landscape over the caves: the caves' field it goes by, and how strong
+ * @param parentGround 0.42.0: true where the pack's surface rules lay its ground as they lay its parent's (sand in a
+ *                 desert, banded terracotta in the badlands). The rules name biomes one by one, so to them a sub-biome
+ *                 is unknown land and gets their default, grass on dirt: right for the grasslands, wrong for the dry lands
  */
 public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
                        List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
-                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell) {
+                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround) {
     /**
      * The caves showing at the surface (0.39.9, the doc's "the land tells you what lies under it"; Taran's card: the
      * lands placed over the caves as they are, the caves unchanged). {@code field}: which of the Upper Caves' own noise

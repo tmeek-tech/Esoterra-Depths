@@ -1,0 +1,6 @@
+{
+  "biome": "esoterra_depths:high_steppe",
+  "kind": "part",
+  "weight": 0.6,
+  "parent": "minecraft:savanna_plateau"
+}

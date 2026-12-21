@@ -23,15 +23,22 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvi
  */
 public final class BoulderFeature extends Feature<BoulderFeature.Config> {
     public record Config(BlockStateProvider block, IntProvider radius, FloatProvider flatten, float sink, float moss,
-                         BlockStateProvider mossBlock) implements FeatureConfiguration {
+                         BlockStateProvider mossBlock, java.util.Optional<net.minecraft.tags.TagKey<Block>> ground) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockStateProvider.CODEC.fieldOf("block").forGetter(Config::block),
                 IntProvider.codec(1, 6).fieldOf("radius").forGetter(Config::radius),
                 FloatProvider.codec(0.2F, 1.5F).fieldOf("flatten").forGetter(Config::flatten),
                 Codec.floatRange(0, 0.9F).optionalFieldOf("sink", 0.35F).forGetter(Config::sink),
                 Codec.floatRange(0, 1).optionalFieldOf("moss", 0.3F).forGetter(Config::moss),
-                BlockStateProvider.CODEC.fieldOf("moss_block").forGetter(Config::mossBlock)
+                BlockStateProvider.CODEC.fieldOf("moss_block").forGetter(Config::mossBlock),
+                // 0.42.0: more ground a boulder may lie on and in (the dry lands' sand, sandstone and terracotta)
+                net.minecraft.tags.TagKey.codec(net.minecraft.core.registries.Registries.BLOCK).optionalFieldOf("ground").forGetter(Config::ground)
         ).apply(i, Config::new));
+
+        /** Ground a boulder may rest on and sink into: soil and stone, and the land's own where it names more. */
+        boolean holds(BlockState s) {
+            return LandBlocks.soil(s) || s.is(BlockTags.BASE_STONE_OVERWORLD) || ground.isPresent() && s.is(ground.get());
+        }
     }
 
     public BoulderFeature() { super(Config.CODEC); }
@@ -42,7 +49,7 @@ public final class BoulderFeature extends Feature<BoulderFeature.Config> {
         RandomSource r = ctx.random();
         Config c = ctx.config();
         BlockPos o = ctx.origin();
-        if (!LandBlocks.soil(level.getBlockState(o.below())) && !level.getBlockState(o.below()).is(BlockTags.BASE_STONE_OVERWORLD)) return false;
+        if (!c.holds(level.getBlockState(o.below()))) return false;
         double rad = c.radius().sample(r) + r.nextDouble() * 0.6;
         double rx = rad * (0.8 + 0.4 * r.nextDouble()), rz = rad * (0.8 + 0.4 * r.nextDouble()), ry = Math.max(0.8, rad * c.flatten().sample(r));
         double cy = o.getY() - 0.5 + ry * (1 - 2 * c.sink());
@@ -61,7 +68,7 @@ public final class BoulderFeature extends Feature<BoulderFeature.Config> {
                     if (d > 1.0 - 0.22 * wobble) continue;
                     BlockPos p = o.offset(dx, dy, dz);
                     BlockState s = level.getBlockState(p);
-                    if (!(LandBlocks.open(s) || LandBlocks.soil(s) || s.is(BlockTags.BASE_STONE_OVERWORLD))) continue;
+                    if (!(LandBlocks.open(s) || c.holds(s))) continue;
                     level.setBlock(p, c.block().getState(r, p), Block.UPDATE_CLIENTS);
                     top = Math.max(top, p.getY());
                     any = true;

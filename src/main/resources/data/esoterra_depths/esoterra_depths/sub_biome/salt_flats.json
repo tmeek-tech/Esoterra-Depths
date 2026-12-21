@@ -1,0 +1,15 @@
+{
+  "biome": "esoterra_depths:salt_flats",
+  "kind": "hidden",
+  "spacing": 1300,
+  "size": [
+    170,
+    300
+  ],
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
+  ],
+  "parent_ground": true,
+  "parent": "minecraft:desert"
+}

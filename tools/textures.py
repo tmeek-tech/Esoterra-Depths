@@ -112,6 +112,8 @@ PAINTERS.update(nether_gravel.PAINTERS)
 PAINTERS.update(plants_temperate.PAINTERS)
 import spring_tiles  # noqa: E402
 PAINTERS.update(spring_tiles.PAINTERS)
+import dry_tiles  # noqa: E402  (0.42.0: the dry lands' salt, reeds, sedge and reed mats)
+PAINTERS.update(dry_tiles.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add

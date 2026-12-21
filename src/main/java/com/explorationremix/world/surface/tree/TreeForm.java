@@ -51,7 +51,13 @@ public record TreeForm(Draw height, int width, DrawF lean, double bend, @Nullabl
         /** A winding stem with separate, arching mounds of flowers at the ends of its boughs (wisteria). */
         CASCADE,
         /** Rounded clusters with strands hanging from their undersides (willow-like). */
-        WEEPING;
+        WEEPING,
+        /**
+         * Fronds arching out from the top and down again, each a single file of leaves with a hanging tip (0.42.0, the
+         * dry lands' date palms): {@code radius} is a frond's length and {@code height} how far its tip droops. Short
+         * boughs at the top (the config's branches) make the boss the fronds spring from.
+         */
+        PALM;
 
         public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
 

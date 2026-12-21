@@ -1,0 +1,19 @@
+{
+  "biome": "esoterra_depths:oasis",
+  "kind": "hidden",
+  "spacing": 900,
+  "size": [
+    64,
+    104
+  ],
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
+  ],
+  "tell": {
+    "field": "pits",
+    "min": 0.62
+  },
+  "parent_ground": true,
+  "parent": "minecraft:desert"
+}
