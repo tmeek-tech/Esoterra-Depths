@@ -40,7 +40,9 @@ for _key in ("badlands", "eroded_badlands", "wooded_badlands"):
 LOOKS = {"desert": (0xB4BE78, 0x8FA65C), "savanna": (0xA6BA6E, 0x7C9F52), "savanna_plateau": (0x9FB673, 0x789B55),
          "windswept_savanna": (0x9AB274, 0x759858), "badlands": (0xA3A86A, 0x8A9B58), "eroded_badlands": (0xA3A86A, 0x8A9B58),
          "wooded_badlands": (0x9CAB66, 0x7D9A52)}
-WILD = ["minecraft:has_structure/"]
+# The hidden landscapes stay wild (the plan): no village or temple, and none of Esoterra's own ruin towns either. A ruin
+# planned from the pack's ground would stand buried in a monolith or hang over a levelled salt flat.
+WILD = ["minecraft:has_structure/", f"{MOD}:has_structure/"]
 
 
 def part(title, parent, weight, colours, water=None, heights=None, sand=False):

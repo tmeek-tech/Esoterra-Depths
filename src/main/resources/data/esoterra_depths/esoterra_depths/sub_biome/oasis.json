@@ -7,7 +7,8 @@
     104
   ],
   "not_tags": [
-    "minecraft:has_structure/"
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
   ],
   "tell": {
     "field": "pits",

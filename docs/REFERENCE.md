@@ -813,6 +813,10 @@ pad is). The palms are jungle wood and the baobabs acacia wood: no new wood.
 
 A few more things worth knowing:
 
+* The three hidden landscapes stay wild. Their `not_tags` name `minecraft:has_structure/` and
+  `esoterra_depths:has_structure/`, so no village, temple or ruin town starts inside one. A ruin is planned from the
+  pack's ground, before the ground is shaped: it would stand buried in a monolith or hang over a levelled salt flat.
+  (The temperate and cold hidden landscapes keep only vanilla's structures out.)
 * A biome's border is fuzzy block by block in all three directions, so the top of a raised dune can read as the biome
   next door: check a column's foot.
 * Immersive Weathering's dry lake beds turn a desert's water into earthen clay, so they are stripped from the Oasis
@@ -829,11 +833,11 @@ A few more things worth knowing:
   (`noise3(x, 0, z)`), which has no such lines.
 * The pack's deserts are nearly flat, and their one-block steps run straight for a long way. With Terrain Slabs on
   them they read as drawn lines from above. They are the pack's ground, not the pavement's.
-* The pack's savannas are hillsides more often than plains. Of seven Savanna Wetlands looked at on the test seed one
-  lies on gentle ground, and the others fall a block in every three to five. A sub-biome is chosen by its parent and
-  its height band, never by how level the ground is, so whatever is made for level ground has to stand on a slope as
-  well: a pool takes the level bench of its footprint, and a broad trunk stands each column of its foot on its own
-  ground.
+* The pack's savannas are hillsides as often as plains. Of seven Savanna Wetlands looked at on the test seed three
+  lie on gentle ground (a block of fall in eight or less), three on hillsides that fall a block in every three to
+  five, and one mostly under shallow sea. A sub-biome is chosen by its parent and its height band, never by how level
+  the ground is, so whatever is made for level ground has to stand on a slope as well: a pool takes the level bench
+  of its footprint, and a broad trunk stands each column of its foot on its own ground.
 
 #### Camera route
 
