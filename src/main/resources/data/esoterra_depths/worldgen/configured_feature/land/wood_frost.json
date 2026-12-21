@@ -1,0 +1,9 @@
+{
+  "type": "esoterra_depths:leaf_frost",
+  "config": {
+    "biomes": "esoterra_depths:frost_woods",
+    "on": "#minecraft:leaves",
+    "threshold": -2.0,
+    "full_canopy": true
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "type": "esoterra_depths:cold_ground",
+  "config": {
+    "regions": [
+      {
+        "land": "tundra",
+        "biomes": [
+          "esoterra_depths:pale_tundra",
+          "esoterra_depths:tundra_edge"
+        ]
+      },
+      {
+        "land": "scree",
+        "biomes": [
+          "esoterra_depths:scree_slopes",
+          "esoterra_depths:stony_scree",
+          "esoterra_depths:frozen_scree",
+          "esoterra_depths:jagged_scree"
+        ]
+      },
+      {
+        "land": "andesite",
+        "biomes": [
+          "esoterra_depths:andesite_highlands",
+          "esoterra_depths:jagged_highlands"
+        ]
+      },
+      {
+        "land": "basalt",
+        "biomes": [
+          "esoterra_depths:basalt_columns",
+          "esoterra_depths:peak_columns"
+        ]
+      },
+      {
+        "land": "snow",
+        "biomes": [
+          "esoterra_depths:snowcap_taiga",
+          "esoterra_depths:snowcap_grove",
+          "esoterra_depths:snowcap_old_growth_spruce_taiga",
+          "esoterra_depths:snowcap_old_growth_pine_taiga",
+          "esoterra_depths:snowcap_meadow",
+          "esoterra_depths:snowcap_snowy_slopes",
+          "esoterra_depths:snowcap_snowy_taiga",
+          "esoterra_depths:snowcap_snowy_plains",
+          "esoterra_depths:snowcap_ice_spikes",
+          "esoterra_depths:snowcap_cherry_grove",
+          "esoterra_depths:snowcap_frozen_peaks",
+          "esoterra_depths:snowcap_jagged_peaks",
+          "esoterra_depths:snowcap_stony_peaks",
+          "esoterra_depths:snowcap_windswept_hills",
+          "esoterra_depths:snowcap_windswept_gravelly_hills",
+          "esoterra_depths:snowcap_windswept_forest"
+        ]
+      }
+    ],
+    "snow": true
+  }
+}

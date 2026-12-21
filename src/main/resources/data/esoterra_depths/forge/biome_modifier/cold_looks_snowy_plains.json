@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:snowy_plains",
+  "grass_color": 10862229,
+  "foliage_color": 7575155,
+  "sky_color": 8364543,
+  "fog_color": 12638463,
+  "water_color": 5344743,
+  "water_fog_color": 1124953,
+  "vanilla_sounds": true
+}

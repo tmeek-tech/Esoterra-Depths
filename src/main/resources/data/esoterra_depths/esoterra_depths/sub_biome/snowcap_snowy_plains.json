@@ -1,0 +1,13 @@
+{
+  "biome": "esoterra_depths:snowcap_snowy_plains",
+  "kind": "band",
+  "bands": [
+    "snow"
+  ],
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:snowy_plains"
+}

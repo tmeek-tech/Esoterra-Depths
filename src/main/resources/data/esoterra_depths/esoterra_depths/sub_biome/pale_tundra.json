@@ -1,0 +1,11 @@
+{
+  "biome": "esoterra_depths:pale_tundra",
+  "kind": "part",
+  "weight": 0.42,
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "parent": "minecraft:snowy_plains"
+}

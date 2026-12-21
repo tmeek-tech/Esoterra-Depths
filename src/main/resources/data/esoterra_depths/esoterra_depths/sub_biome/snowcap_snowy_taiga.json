@@ -1,0 +1,13 @@
+{
+  "biome": "esoterra_depths:snowcap_snowy_taiga",
+  "kind": "band",
+  "bands": [
+    "snow"
+  ],
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:snowy_taiga"
+}

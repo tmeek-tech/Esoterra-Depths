@@ -332,6 +332,9 @@ BLOCKS = {
     "pale_glowcap": ("Pale Glowcap", "night_caps"),
     # clover lying low like vanilla's pink petals, its leaves the grass's colour, white heads over them
     "clover": ("Clover", "clover"),
+    "steam_vent": ("Steam Vent", "vent"),
+    "golden_spring_mat": ("Golden Spring Mat", "cube"),
+    "amber_spring_mat": ("Amber Spring Mat", "cube"),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -343,7 +346,8 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of esoterra_depths:plants: rock-like ground, which /depths census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
+NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat",
+                        "frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
                         "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS
 
 # Blocks in vanilla tags: vines climb like weeping vines.
@@ -361,12 +365,12 @@ BLOCK_TAGS = {
     # Frost moss is ground, as vanilla's moss is: ferns, flowers and saplings grow on it (Immersive Weathering's frosty
     # ferns only grow on #minecraft:dirt), and moss patches may spread over it.
     ("minecraft", "dirt"): ["frost_moss"],
-    ("minecraft", "mineable/hoe"): ["frost_moss", "frost_moss_carpet",
+    ("minecraft", "mineable/hoe"): ["golden_spring_mat", "amber_spring_mat", "frost_moss", "frost_moss_carpet",
                                     # 0.28.6: a den's heaped moss, as vanilla's moss
                                     "moss_heap", "frost_moss_heap",
                                     # 0.39.9: wisteria's leaves and clover, as vanilla's leaves and pink petals
                                     "wisteria_leaves", "white_wisteria_leaves", "clover"],
-    ("minecraft", "mineable/pickaxe"): ["sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
+    ("minecraft", "mineable/pickaxe"): ["steam_vent", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
@@ -1131,6 +1135,11 @@ def block_assets():
                                      "when": {"facing": f, "flower_amount": "|".join(str(k) for k in range(n, 5))}}
                                     for n in range(1, 5) for f, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270))]}
             item = {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{bid}"}}
+        elif kind == "vent":
+            models[bid] = {"parent": "minecraft:block/cube_bottom_top",
+                           "textures": {"top": ref(bid), "side": ref(bid + "_side"), "bottom": ref(bid + "_side")}}
+            states = {"variants": {"": [{"model": ref(bid), "y": a} for a in (0, 90, 180, 270)]}}
+            item = {"parent": ref(bid)}
         elif kind == "cube":
             models[bid] = {"parent": "minecraft:block/cube_all", "textures": {"all": opts.get("texture", ref(bid))}}
             if "render_type" in opts:

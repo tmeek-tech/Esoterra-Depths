@@ -1,0 +1,17 @@
+{
+  "biome": "esoterra_depths:frostglass_fields",
+  "kind": "hidden",
+  "spacing": 2400,
+  "size": [
+    150,
+    268
+  ],
+  "not_tags": [
+    "minecraft:has_structure/"
+  ],
+  "tell": {
+    "field": "halls",
+    "min": 0.18
+  },
+  "parent": "minecraft:snowy_plains"
+}

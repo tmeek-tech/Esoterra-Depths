@@ -30,6 +30,7 @@ import java.util.Set;
  *
  * <p>For a 4x4 column whose land is parent {@code P}, the first that fits wins:
  * <ol>
+ *     <li>a height band of {@code P} that covers the entire belt, such as the snow cap above the tree line,</li>
  *     <li>a hidden landscape of {@code P} whose site covers the column (a ragged disc, its middle in a land it grows in;
  *     one over the caves sits on the strongest point of their field near the site, or nowhere if it is too weak);</li>
  *     <li>an edge of {@code P} reaching this far from the nearest land it lines (its width wanders between its least and
@@ -79,7 +80,7 @@ public final class SubBiomes {
     static final int SITE_TRIES = 8;
 
     /** A parent land's sub-biomes, by kind, in the order they are tried. */
-    private record Rules(Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsBand) {}
+    private record Rules(SubBiome[] belts, Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsBand) {}
 
     private record Tell(SubBiome s, SubBiome.Tell tell) {}
 
@@ -106,6 +107,7 @@ public final class SubBiomes {
         Set<Holder<Biome>> subs = new LinkedHashSet<>();
         if (on) {
             for (Holder<Biome> l : lands) {
+                List<SubBiome> belts = new ArrayList<>();
                 List<Hidden> hidden = new ArrayList<>();
                 List<Edge> edges = new ArrayList<>();
                 List<Tell> tells = new ArrayList<>();
@@ -115,6 +117,7 @@ public final class SubBiomes {
                 for (SubBiome s : entries) {
                     if (!s.grows(l) || s.biome() == l) continue;
                     switch (s.kind()) {
+                        case BAND -> belts.add(s);
                         case HIDDEN -> hidden.add(new Hidden(s, Hashing.mix(seed, 0x41D, idHash(s), 0)));
                         case EDGE -> edges.add(new Edge(s, s.edgeWith().orElseThrow()));
                         case TELL -> tells.add(new Tell(s, s.tell().orElseThrow()));
@@ -129,8 +132,8 @@ public final class SubBiomes {
                 if (sum > 1.0) {
                     ExplorationRemix.LOGGER.warn("The parts of {} weigh {} in all, more than its whole land; the last get less", key(l), sum);
                 }
-                if (!hidden.isEmpty() || !edges.isEmpty() || !tells.isEmpty() || !parts.isEmpty())
-                    byLand.put(l, new Rules(hidden.toArray(Hidden[]::new), edges.toArray(Edge[]::new), tells.toArray(Tell[]::new),
+                if (!belts.isEmpty() || !hidden.isEmpty() || !edges.isEmpty() || !tells.isEmpty() || !parts.isEmpty())
+                    byLand.put(l, new Rules(belts.toArray(SubBiome[]::new), hidden.toArray(Hidden[]::new), edges.toArray(Edge[]::new), tells.toArray(Tell[]::new),
                             parts.toArray(Part[]::new), needsBand));
             }
         }
@@ -181,6 +184,7 @@ public final class SubBiomes {
         Rules r = byLand.get(b);
         if (r == null) return b;
         HeightBands.Band band = r.needsBand ? bands.band(x, z, above, temperature) : null;
+        for (SubBiome belt : r.belts) if (belt.inBand(band)) return belt.biome();
         for (Hidden h : r.hidden) {
             if ((band == null || h.s.inBand(band)) && inSite(h, x, z)) return h.s.biome();
         }

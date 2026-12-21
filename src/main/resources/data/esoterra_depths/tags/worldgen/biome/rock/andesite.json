@@ -4,6 +4,12 @@
     "minecraft:cherry_grove",
     "minecraft:meadow",
     "minecraft:jagged_peaks",
-    "minecraft:frozen_peaks"
+    "minecraft:frozen_peaks",
+    "esoterra_depths:scree_slopes",
+    "esoterra_depths:frozen_scree",
+    "esoterra_depths:jagged_scree",
+    "esoterra_depths:stony_scree",
+    "esoterra_depths:andesite_highlands",
+    "esoterra_depths:jagged_highlands"
   ]
 }

@@ -21,7 +21,7 @@ This module writes:
     /place feature, for the families' phases to grow from;
   - from Phase 2 (0.39.9), the temperate lands, written by surface_temperate.py: their sub-biomes, trees and plants,
     WWOO taken out of them, their colours, and the birch leaves' colours by place;
-  - from Phase 3 (0.41.0), the cold and mountain conifers and their needle colours (surface_cold.py).
+  - from Phase 3 (0.41.0–0.41.1), the cold lands, mountains, conifers and snow line (surface_cold.py).
 """
 import os
 
@@ -63,7 +63,7 @@ ROCKS = {
 
 # ----------------------------------------------------------------------------------------------- sub-biomes
 # Each: (name, fields). The biome is esoterra_depths:<name> (its own biome file, written by the family's phase);
-# fields as world.surface.SubBiome reads them: parent, kind (part, edge, tell, hidden), weight, bands, edge_with, width,
+# fields as world.surface.SubBiome reads them: parent, kind (part, edge, tell, hidden, band), weight, bands, edge_with, width,
 # spacing, size, within, not_tags, inherit, tell. Phase 1 added none; Phase 2 the temperate lands' (surface_temperate.py).
 import surface_temperate  # noqa: E402
 import surface_cold  # noqa: E402
@@ -72,6 +72,8 @@ SUB_BIOMES = surface_temperate.sub_biome_entries()
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_cold.SUBS)
 # a sub-biome on a rock of its own (the Boulder Downs' granite, the Pale Heath's diorite)
 for _rock, _subs in surface_temperate.SUB_ROCKS.items():
+    ROCKS[_rock] = ROCKS[_rock] + _subs
+for _rock, _subs in surface_cold.SUB_ROCKS.items():
     ROCKS[_rock] = ROCKS[_rock] + _subs
 
 # ----------------------------------------------------------------------------------------------- stone blobs
@@ -177,7 +179,7 @@ def check():
     weights = {}
     for name, fields in SUB_BIOMES:
         assert fields["parent"] in parents, name
-        assert fields["kind"] in ("part", "edge", "hidden", "tell"), name
+        assert fields["kind"] in ("part", "edge", "hidden", "tell", "band"), name
         assert all(b in surface_temperate.ALL_BANDS for b in fields.get("bands", [])), name
         if fields["kind"] == "part":
             assert 0 < fields["weight"] <= 1, name
@@ -185,6 +187,7 @@ def check():
                 assert land in parents, name
                 weights[land] = weights.get(land, 0) + fields["weight"]
     assert all(w <= 1.0 for w in weights.values()), weights
+    assert set(surface_cold.LOOKS) == set(FAMILIES["cold"] + FAMILIES["mountains"])
 
 
 def write_all(res_dir, write, tag):
@@ -205,8 +208,13 @@ def write_all(res_dir, write, tag):
         write(os.path.join(data, "minecraft", "worldgen", "placed_feature", name + ".json"), pf)
     for name, cf in TREES.items():
         write(os.path.join(data, MOD, "worldgen", "configured_feature", "tree", name + ".json"), cf)
-    names = surface_temperate.write_all(res_dir, write)
-    names.update(surface_cold.write_all(res_dir, write, tag))
+    names, temperate = surface_temperate.write_all(res_dir, write)
+    cold_names, cold = surface_cold.write_all(res_dir, write, tag)
+    names.update(cold_names)
+    # All families share plants. A modifier that adds a feature in between two families
+    # would put that feature on opposite sides of the same plant and prevent world creation.
+    write(os.path.join(data, MOD, "forge", "biome_modifier", "temperate_lands.json"),
+          {"type": f"{MOD}:land_features", "lands": temperate + cold})
     tints = surface_temperate.LEAF_TINTS
     shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES))}
     write(os.path.join(res_dir, "assets", MOD, "leaf_tints.json"),

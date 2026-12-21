@@ -436,10 +436,9 @@ public final class ERConfig {
                         "biome the pack gives it. Needs the deep world. Changes apply to newly generated chunks; chunks already made keep",
                         "their biomes, so a border may show where old and new chunks meet.")
                 .define("subBiomes", true);
-        surfaceLands = b.comment("The biome overhaul's lands (from 0.39.9): in each family done so far (the temperate lands: plains, forests,",
-                        "birch and dark forests) WWOO's features and vanilla's trees, flowers and grass come out and Esoterra's own go",
-                        "in, with its own colours. Off: those biomes keep what the pack gives them. Read when a server starts; changes",
-                        "apply to newly generated chunks.")
+        surfaceLands = b.comment("Use Esoterra's colours, ground, rocks, pools and vegetation in temperate lands, cold lands",
+                        "and mountains. These replace WWOO features and selected vanilla vegetation in those families.",
+                        "Turn this off to keep the pack's features. Read on server start. Changes affect new chunks.")
                 .define("lands", true);
         b.pop();
 

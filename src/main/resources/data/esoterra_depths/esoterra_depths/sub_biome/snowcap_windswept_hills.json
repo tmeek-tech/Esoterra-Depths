@@ -1,0 +1,13 @@
+{
+  "biome": "esoterra_depths:snowcap_windswept_hills",
+  "kind": "band",
+  "bands": [
+    "snow"
+  ],
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:windswept_hills"
+}

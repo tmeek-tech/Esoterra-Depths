@@ -49,6 +49,26 @@ class SubBiomesTest {
     }
 
     @Test
+    void snowLineFollowsTheSeedAndTemperatureEvenInsideAHiddenSite() {
+        SubBiome cap = new SubBiome(HIGH, MEADOW, Optional.empty(), SubBiome.Kind.BAND, 0,
+                List.of(HeightBands.Band.SNOW), Optional.empty(), SubBiome.Range.NONE, 0, SubBiome.Range.NONE,
+                List.of(), List.of(SubBiome.Inherit.FEATURES, SubBiome.Inherit.CARVERS, SubBiome.Inherit.SPAWNS), Optional.empty());
+        SubBiomes s = subs(SEED, (x, z) -> MEADOW, hidden(HIDDEN, MEADOW, 900, 170, 240), cap);
+        int hidden = 0;
+        for (int x = -2800; x < 2800; x += 23) for (int z = -1900; z < 1900; z += 31) {
+            for (double temp : new double[]{-0.7, 0.0, 0.48}) {
+                int line = (int) Math.ceil(s.bands().floorOf(HeightBands.Band.SNOW, x, z, temp));
+                Holder<Biome> below = s.resolve(MEADOW, x, z, line - 1, temp);
+                if (below == HIDDEN) hidden++;
+                assertNotSame(HIGH, below);
+                assertSame(HIGH, s.resolve(MEADOW, x, z, line, temp));
+                assertSame(FOREST, s.resolve(FOREST, x, z, line + 1, temp));
+            }
+        }
+        assertTrue(hidden > 0);
+    }
+
+    @Test
     void withoutSubBiomesEveryColumnKeepsItsBiome() {
         SubBiomes s = new SubBiomes(SEED, (x, z) -> PLAINS, List.of(), LANDS, true);
         assertTrue(s.isEmpty());

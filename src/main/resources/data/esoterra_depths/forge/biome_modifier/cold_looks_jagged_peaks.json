@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:jagged_peaks",
+  "grass_color": 10205328,
+  "foliage_color": 7904114,
+  "sky_color": 8560639,
+  "fog_color": 12638463,
+  "water_color": 5344743,
+  "water_fog_color": 1124953,
+  "vanilla_sounds": true
+}

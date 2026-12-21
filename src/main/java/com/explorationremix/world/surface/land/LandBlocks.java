@@ -21,6 +21,13 @@ final class LandBlocks {
         return s.is(BlockTags.DIRT) && !s.is(Blocks.MUD) && !s.is(Blocks.MUDDY_MANGROVE_ROOTS);
     }
 
+    /** Natural ground that can take a cliff face or a pool. Keep ores, trunks, powder snow,
+     * liquids and blocks of structures out of the cut. */
+    static boolean earth(BlockState s) {
+        return soil(s) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL)
+                || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.CALCITE) || s.is(Blocks.TUFF);
+    }
+
     /** Open to a feature: air, or a plant that gives way (grass, ferns, flowers, snow). */
     static boolean open(BlockState s) {
         return s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty();

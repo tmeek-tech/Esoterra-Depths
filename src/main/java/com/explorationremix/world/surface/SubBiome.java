@@ -19,8 +19,9 @@ import java.util.Optional;
  * ({@code data/<namespace>/esoterra_depths/sub_biome/<name>.json}, written by tools/surface.py). Vanilla's biome map stays
  * as the pack makes it; {@link SubBiomes} then splits each parent's land among its sub-biomes, column by column.
  *
- * <p>Three kinds, tried in this order wherever the parent lies:
+ * <p>Five kinds, tried in this order wherever the parent lies:
  * <ul>
+ *     <li>{@link Kind#BAND}: an entire height band, for example a summit with its own freezing climate;</li>
  *     <li>{@link Kind#HIDDEN}: a rare landscape, one candidate site in every {@code spacing} by {@code spacing} blocks,
  *     {@code size} blocks across, that appears only where the parent land holds the site's middle;</li>
  *     <li>{@link Kind#EDGE}: a band {@code width} blocks wide along the border with any of {@code edge_with};</li>
@@ -41,7 +42,7 @@ import java.util.Optional;
  * @param biome    the sub-biome
  * @param parent   whose tags and settings it takes
  * @param within   the parent lands it may take a part of (its parent alone when left out)
- * @param kind     part, edge or hidden
+ * @param kind     band, hidden, edge, tell or part
  * @param weight   for a part: its share of each parent land, 0 to 1
  * @param bands    the height bands it may lie in, all when empty
  * @param edgeWith for an edge: the neighbouring lands it lines
@@ -100,7 +101,7 @@ public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<Holde
     }
 
     public enum Kind implements StringRepresentable {
-        PART, EDGE, HIDDEN, TELL;
+        PART, EDGE, HIDDEN, TELL, BAND;
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 

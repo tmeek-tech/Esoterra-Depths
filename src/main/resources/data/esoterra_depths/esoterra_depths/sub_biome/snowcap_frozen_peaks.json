@@ -1,0 +1,13 @@
+{
+  "biome": "esoterra_depths:snowcap_frozen_peaks",
+  "kind": "band",
+  "bands": [
+    "snow"
+  ],
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:frozen_peaks"
+}

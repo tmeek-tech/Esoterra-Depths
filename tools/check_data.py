@@ -9,6 +9,7 @@ features, placements and state providers from ERWorldgen.java, its block tags fr
 Ids of other namespaces (forge tags and the like) are not checked.
 """
 import json, os, re, sys
+from graphlib import CycleError, TopologicalSorter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src/main/resources")
@@ -165,6 +166,9 @@ def main():
                 ns, _, p = f.partition(":")
                 if ns == MOD and p not in placed:
                     errors.append(f"biome/{name}: no placed feature {f}")
+    # Shared plants must be inserted by the same modifier, in a consistent order. Otherwise
+    # Forge can insert a third mod's vegetation between two families and create a cycle.
+    land_owner, order = {}, TopologicalSorter()
     for name, path in files(os.path.join(DATA, "forge", "biome_modifier")).items():
         m = load(path)
         if m.get("type") == "forge:add_features":
@@ -172,9 +176,18 @@ def main():
             for f in fs if isinstance(fs, list) else [fs]:
                 placed_ref(f"biome_modifier/{name}", f)
         for land in m.get("lands", []) if m.get("type") == f"{MOD}:land_features" else []:
-            for fs in land.get("features", {}).values():
+            for step, fs in land.get("features", {}).items():
                 for f in fs:
                     placed_ref(f"biome_modifier/{name}", f)
+                    owner = land_owner.setdefault((step, f), name)
+                    if owner != name:
+                        errors.append(f"land feature {f} is shared across modifiers {owner} and {name}")
+                for first, second in zip(fs, fs[1:]):
+                    order.add((step, second), (step, first))
+    try:
+        order.prepare()
+    except CycleError as cycle:
+        errors.append(f"land feature order cycle: {cycle.args[1]}")
     for name, path in files(os.path.join(DATA, "tags", "blocks")).items():
         for v in load(path)["values"]:
             block(f"tags/blocks/{name}", v["id"] if isinstance(v, dict) else v)

@@ -1,0 +1,125 @@
+{
+  "type": "esoterra_depths:cold_ground",
+  "config": {
+    "regions": [
+      {
+        "land": "wood",
+        "biomes": [
+          "minecraft:taiga",
+          "minecraft:snowy_taiga",
+          "minecraft:grove",
+          "minecraft:old_growth_spruce_taiga",
+          "minecraft:old_growth_pine_taiga",
+          "minecraft:snowy_plains",
+          "minecraft:ice_spikes",
+          "minecraft:snowy_slopes",
+          "minecraft:frozen_peaks",
+          "minecraft:jagged_peaks",
+          "minecraft:windswept_hills",
+          "minecraft:windswept_gravelly_hills",
+          "minecraft:windswept_forest",
+          "esoterra_depths:fir_highlands",
+          "esoterra_depths:snowy_fir_highlands",
+          "esoterra_depths:ancient_spruce_stands",
+          "esoterra_depths:ancient_pine_stands",
+          "esoterra_depths:snowy_windbent_pines",
+          "esoterra_depths:frost_woods",
+          "esoterra_depths:frostglass_fields",
+          "esoterra_depths:spiked_frostglass",
+          "esoterra_depths:steam_springs",
+          "esoterra_depths:winter_springs",
+          "esoterra_depths:old_pine_springs",
+          "esoterra_depths:old_spruce_springs",
+          "esoterra_depths:snowy_springs",
+          "esoterra_depths:cherry_springs"
+        ]
+      },
+      {
+        "land": "meadow",
+        "biomes": [
+          "minecraft:meadow",
+          "minecraft:cherry_grove",
+          "minecraft:stony_peaks",
+          "esoterra_depths:windbent_pines",
+          "esoterra_depths:tarn_basins"
+        ]
+      },
+      {
+        "land": "bog",
+        "biomes": [
+          "esoterra_depths:spruce_bogs"
+        ]
+      },
+      {
+        "land": "tundra",
+        "biomes": [
+          "esoterra_depths:pale_tundra",
+          "esoterra_depths:tundra_edge"
+        ]
+      },
+      {
+        "land": "scree",
+        "biomes": [
+          "esoterra_depths:scree_slopes",
+          "esoterra_depths:stony_scree",
+          "esoterra_depths:frozen_scree",
+          "esoterra_depths:jagged_scree"
+        ]
+      },
+      {
+        "land": "granite",
+        "biomes": [
+          "esoterra_depths:granite_uplands"
+        ]
+      },
+      {
+        "land": "andesite",
+        "biomes": [
+          "esoterra_depths:andesite_highlands",
+          "esoterra_depths:jagged_highlands"
+        ]
+      },
+      {
+        "land": "deepslate",
+        "biomes": [
+          "esoterra_depths:deepslate_crags",
+          "esoterra_depths:gravelly_crags"
+        ]
+      },
+      {
+        "land": "basalt",
+        "biomes": [
+          "esoterra_depths:basalt_columns",
+          "esoterra_depths:peak_columns"
+        ]
+      },
+      {
+        "land": "forest",
+        "biomes": [
+          "esoterra_depths:stone_forest"
+        ]
+      },
+      {
+        "land": "snow",
+        "biomes": [
+          "esoterra_depths:snowcap_taiga",
+          "esoterra_depths:snowcap_grove",
+          "esoterra_depths:snowcap_old_growth_spruce_taiga",
+          "esoterra_depths:snowcap_old_growth_pine_taiga",
+          "esoterra_depths:snowcap_meadow",
+          "esoterra_depths:snowcap_snowy_slopes",
+          "esoterra_depths:snowcap_snowy_taiga",
+          "esoterra_depths:snowcap_snowy_plains",
+          "esoterra_depths:snowcap_ice_spikes",
+          "esoterra_depths:snowcap_cherry_grove",
+          "esoterra_depths:snowcap_frozen_peaks",
+          "esoterra_depths:snowcap_jagged_peaks",
+          "esoterra_depths:snowcap_stony_peaks",
+          "esoterra_depths:snowcap_windswept_hills",
+          "esoterra_depths:snowcap_windswept_gravelly_hills",
+          "esoterra_depths:snowcap_windswept_forest"
+        ]
+      }
+    ]
+  }
+}

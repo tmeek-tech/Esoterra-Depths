@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "esoterra_depths:block/steam_vent",
+    "side": "esoterra_depths:block/steam_vent_side",
+    "bottom": "esoterra_depths:block/steam_vent_side"
+  }
+}

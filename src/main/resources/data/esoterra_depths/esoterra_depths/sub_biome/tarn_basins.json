@@ -1,0 +1,11 @@
+{
+  "biome": "esoterra_depths:tarn_basins",
+  "kind": "part",
+  "weight": 0.36,
+  "bands": [
+    "foothills",
+    "montane",
+    "alpine"
+  ],
+  "parent": "minecraft:meadow"
+}

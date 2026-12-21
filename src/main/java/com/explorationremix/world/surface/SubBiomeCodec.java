@@ -45,6 +45,7 @@ public final class SubBiomeCodec {
         if (s.biome().unwrapKey().isPresent() && s.biome().unwrapKey().equals(s.parent().unwrapKey()))
             return DataResult.error(() -> "a sub-biome cannot be its own parent");
         return switch (s.kind()) {
+            case BAND -> !s.bands().isEmpty() ? DataResult.success(s) : DataResult.error(() -> "a band needs height bands");
             case PART -> s.weight() > 0 ? DataResult.success(s) : DataResult.error(() -> "a part needs a weight above 0");
             case EDGE -> s.edgeWith().isPresent() && s.width().max() > 0 ? DataResult.success(s)
                     : DataResult.error(() -> "an edge needs edge_with and a width");

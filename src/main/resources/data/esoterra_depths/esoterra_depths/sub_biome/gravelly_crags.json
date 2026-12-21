@@ -1,0 +1,9 @@
+{
+  "biome": "esoterra_depths:gravelly_crags",
+  "kind": "part",
+  "weight": 0.46,
+  "not_tags": [
+    "esoterra_depths:rock/"
+  ],
+  "parent": "minecraft:windswept_gravelly_hills"
+}

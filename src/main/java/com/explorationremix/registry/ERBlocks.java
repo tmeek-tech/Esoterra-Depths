@@ -463,6 +463,13 @@ public final class ERBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().sound(SoundType.PINK_PETALS).pushReaction(PushReaction.DESTROY)
                     .ignitedByLava()));
 
+    public static final RegistryObject<Block> STEAM_VENT = block("steam_vent", () -> new com.explorationremix.block.SteamVentBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(1.5F, 6).sound(SoundType.BASALT).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> GOLDEN_SPRING_MAT = block("golden_spring_mat",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.4F).sound(SoundType.MOSS)));
+    public static final RegistryObject<Block> AMBER_SPRING_MAT = block("amber_spring_mat",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.4F).sound(SoundType.MOSS)));
+
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();
     private static final Supplier<Block> BLUE_GLOW_VINES_PLANT_REF = () -> BLUE_GLOW_VINES_PLANT.get();

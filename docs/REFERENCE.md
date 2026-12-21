@@ -434,7 +434,9 @@ replace William Wythers' Overhauled Overworld?"). Phase 1 is the groundwork: the
   (`features`, `carvers`, `spawns`; all if not given) says which of the parent's lists it takes, before its own. A
   sub-biome joins every biome tag its parent is in, so every mod's lists (structures, spawns, ores) follow it, and the
   chunk's biomes, structures, `/locate biome` and Distant Horizons all see it. Sub-biomes need the deep world and the
-  setting `surface.subBiomes` (on; new chunks only). Phase 1 shipped none; Phase 2 the temperate lands' 14 (below).
+  setting `surface.subBiomes` (on by default in new chunks). Phase 2 adds 14 temperate entries and Phase 3
+  adds 47 cold and mountain entries. A `band` rule selects an entire height band before hidden sites,
+  edges, cave fields and ordinary patches are considered.
 * **Height bands:** lowland, foothills, montane, alpine and snow, by the ground's height over the sea: edges at 40, 80,
   130 and 175 blocks in a temperate climate, 40 blocks lower or higher per unit of the climate's temperature parameter
   (about 20 lower in the snowy lands), each edge wandering 14 blocks up and down over about a hundred. Measured on
@@ -491,7 +493,7 @@ Plains, sunflower plains, forests, flower forests, birch forests (old growth too
   land or lighter woods: trees thin into bushes and tall grass), and three hidden landscapes: Silverwood (tall pale
   birches), Calcite Terraces (stepped calcite pools in meadows and flower forests) and Karst Fields (limestone pavement
   in plains and savannas).
-* **Tells over the caves:** a sub-biome `kind: "tell"` with `tell: {"field": "mouths"|"pits", "min": ...}` takes the
+* **Tells over the caves** use `kind: "tell"` with `tell: {"field": "mouths"|"pits"|"halls", "min": ...}` to select the
   patches whose ground lies most over the caves' own field: Rootheave Wood grows where a patch's heart has the most Root
   Vault mouths under it (`min` 0.42 within 64 blocks: about one forest patch in five), and a hidden landscape with a
   tell moves its site to the strongest point of the field near it (Karst Fields sit on a sinkhole, `min` 0.62).
@@ -615,12 +617,21 @@ birches is a landmark from the opposite slope. Up close, gaps between the wister
 through to the pools. In the Karst Fields the old expanse of white hid the shape of the ground. Groups
 of grass blocks break up the white from a distance, while the ferns mark individual cracks at walking height.
 
-### Phase 3 begins with the high woods (0.41.0)
+### Phase 3 · Cold lands and mountains (0.41.0–0.41.1)
 
-The first three landscapes each have two entries in the sub-biome registry. Each takes the climate,
-tags, music and wildlife of the land where it grows. Only the six entries in `cold_strip.json` change
-their vegetation. The parent biomes and the other cold and mountain lands keep their current features.
-See `tools/surface_cold.py` for the trees, densities and height bands.
+The cold and mountain families cover 16 parent biomes. Phase 3 adds 11 landscape designs, four
+hidden landscapes, a tundra edge and a snow line. The registry has 47 entries for these families
+because several designs occur in more than one parent. Each entry can keep the right wildlife,
+music, ore tags and weather for that parent. The snow caps supply their own freezing climate.
+
+`surface.subBiomes` controls subdivision of the land. `surface.lands` controls the replacement
+features and colours. Generate fresh chunks to see the changes. The old and new terrain can meet
+at a visible seam. The definitions live in `tools/surface_cold.py`. The file named
+`temperate_lands.json` now holds the ordered features for all three families. Adding shared vegetation
+through separate Forge modifiers can put the same plants on opposite sides of another mod’s
+features and prevent the world from loading. `tools/check_data.py` checks both ordering and ownership.
+
+#### Trees and open ground
 
 * **Fir Highlands** grow on taiga and grove slopes in the foothills and montane band. Narrow, six-tiered
   firs grow in stands, with shorter spruce along the fringes. The grove keeps its snow. Spruce needles
@@ -633,24 +644,84 @@ See `tools/surface_cold.py` for the trees, densities and height bands.
   a prevailing wind set by the world seed. The direction changes smoothly across a ridge. Each trunk
   bends towards the top and its branches fan out on the downwind side. Solid snow can hold a tree's
   foot, but powder snow cannot.
+* **Spruce Bogs** occupy lower taiga. Short spruce and fern beds grow around shallow clay and mud
+  pools, with moss concentrated along the waterline.
+* **Pale Tundra** opens snowy plains into drifts, sage grass, low spruce and small lichen-covered
+  boulders. **Tundra Edge** lets scattered trees return over the last 24 to 56 blocks near woodland.
+* **Frost Woods** grow in snowy taiga where the underground hall field is strong. Hoarfrost coats
+  exposed leaf sides and undersides right out to the tips. Snow stays on top of the crowns.
 
-In fresh terrain on snowy seed `-7882295043318416185` with Tectonic 3.0.17, use these spectator positions
-with a field of view of 66°. Each pair shows the same woodland design in two different settings.
+#### Above the woods
 
-| Woodland | Parent | Spectator command |
+* **Tarn Basins** break mountain meadows into flowered shelves and clear alpine pools. The wettest
+  patches have the largest basins. A pool checks its entire bed and banks before cutting the ground.
+* **Scree Slopes** occur on snowy slopes and the three peak types. The local fall line guides the
+  patches of loose gravel and cobble. Grass survives on quieter ground between them.
+* **Granite Uplands** bring warm tors and boulders into windswept hills. **Andesite Highlands** on
+  jagged and stony peaks keep grey ridges with small meadows in the hollows. **Deepslate Crags**
+  in windswept forests and gravelly hills have broken dark fins and pockets of windbent pine.
+* The upper snow band takes precedence over other landscapes. Its boundary follows the ground,
+  local temperature and seed. The tree line is lower, at the top of the montane band. Exposed
+  slopes carry rock and packed ice beneath the snow, with thicker drifts on the summits.
+
+#### Four hidden landscapes
+
+| Landscape | Where to look | What to look for |
 | --- | --- | --- |
-| Fir Highlands | Grove | `/tp @s -63.5 185 -703.5 -117 25` |
-| Fir Highlands | Taiga | `/tp @s 1408.5 155 -1727.5 -27 25` |
-| Windbent Pines | Snowy slopes | `/tp @s -255.5 121 -127.5 135 -4` |
-| Windbent Pines | Meadow | `/tp @s -2303.5 151 640.5 135 -4` |
-| Ancient Spruce Stands | Old growth spruce taiga | `/tp @s -1087.5 151 -1087.5 166 -16` |
-| Ancient Spruce Stands | Old growth pine taiga | `/tp @s -1279.5 115 -959.5 -177 25` |
+| Steam Springs | Taigas, snowy slopes and cherry groves | Blue pools with living gold and amber mats, white calcite rims and steam vents. Water stays liquid over a mat up to four blocks below it. |
+| Frostglass Fields | Snowy plains and ice spikes | Frozen ponds, broken blue ice rims and a strong underground hall field. |
+| Basalt Columns | Windswept hills and stony peaks | Groups of dark pillars over cooled flows. Steam rises through cracks in the solid rock. |
+| Stone Forest | Windswept forests | Tall grey spires with moss and ferns on their ledges and spruce between them. |
 
-Check the tree line twice, from above and then from the ground. From above, staggered fir tips keep
-the skyline uneven. From the clearing at `/tp @s -10.5 150 -683.5 112 -13` (59°), the gaps beneath the
-branches let you see into the grove. Low pines need a different treatment. With all the needles on
-top, a long horizontal branch looked like a beam at eye level. A short fringe around the downwind
-end softens the outline while leaving the bend of the trunk exposed.
+Frost Woods and Frostglass Fields are clues to the Frost Fern Grotto. They use the same field
+as the cave generator, so a search below them is more promising than a random dig. Cave depth,
+river clearance and den entrances can still rule out a particular spot. Cold rifts also use the
+grotto climate and decoration. Their ledges and channel follow the original rift shape.
+
+#### Camera route
+
+Use a fresh overworld with seed `-7882295043318416185`, Minecraft 1.20.1, Tectonic 3.0.17 and
+Immersive Weathering 2.0.5. These are spectator positions with a 64° field of view unless marked.
+The survey used vanilla lighting, without shaders, WWOO or Terrain Slabs. Use night vision for the
+underground views. Changing the terrain pack or exploring previously generated chunks can move the sites.
+
+| View | Spectator command |
+| --- | --- |
+| Snowy Fir Highlands from the scree (59°) | `/tp @s -10.5 150 -683.5 112 -13` |
+| Ancient Spruce Stands | `/tp @s -1087.5 151 -1087.5 166 -16` |
+| Windbent Pines | `/tp @s -431.5 151 -239.5 138 10` |
+| Spruce Bogs | `/tp @s -287.5 124 -1103.5 -45 31` |
+| Pale Tundra and Tundra Edge | `/tp @s -287.5 134 0.5 62 17` |
+| Frost Woods | `/tp @s 1056.5 124 -7247.5 5 21` |
+| Tarn Basins | `/tp @s -2207.5 158 816.5 -139 28` |
+| Scree Slopes | `/tp @s -287.5 153 -287.5 110 26` |
+| Granite Uplands | `/tp @s -3359.5 96 2496.5 -95 11` |
+| Andesite Highlands | `/tp @s -479.5 203 -479.5 -121 20` |
+| Deepslate Crags | `/tp @s -47.5 99 -2543.5 -76 2` |
+| Snowbound summit | `/tp @s -383.5 232 -575.5 -132 -4` |
+| Steam Springs | `/tp @s -723.5 137 -1490.5 -113 34` |
+| Warm spring bank | `/tp @s -707.5 120 -1500.5 -125 8` |
+| Frostglass Fields | `/tp @s -431.5 102 -2255.5 15 30` |
+| Basalt Columns | `/tp @s 5692.5 199 -7489.5 -48 16` |
+| Stone Forest | `/tp @s 20802.5 170 2387.5 -81 25` |
+| At the foot of the spires | `/tp @s 20802.5 145 2387.5 -118 -14` |
+| Frost Fern Grotto under Frostglass Fields | `/tp @s -451.5 -25 -2195.5 -46 0` |
+| Cold rift under Pale Tundra | `/tp @s -247.5 -50 -63.5 -115 3` |
+
+#### Design checks for later families
+
+* **Read the silhouette twice.** Look at a ridge from above, then walk beneath it. Flat tops made
+  the early crags look like towers. A common slope with a broken shoulder connected them to the hill.
+  The straight joints make a useful contrast in the basalt fields.
+* **Keep open space between features.** A single white blanket hid the alpine hollows. Patches of
+  snow and exposed rock bring the contours back. A similar gap between frozen ponds leaves a route
+  through the spires. In the old spruce stands, open ground beneath the boughs shows the trunk height.
+* **Use colour to locate something.** Continuous yellow-green moss made the first bogs look flat.
+  Concentrating moss at the pools points to the water. In a spring, the amber band marks the shallow
+  rim. In a rift, a ribbon of blue ice leads into the dark stone.
+* **Check physical joins close up.** A thin summit coating left brown strips visible in steep cuts.
+  Follow the stone down the face, and check a pool from its lower bank for exposed water.
+  Keep the seed, viewpoint and lens fixed while judging each change.
 
 ## Ruins on the surface
 

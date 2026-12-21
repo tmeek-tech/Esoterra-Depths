@@ -28,6 +28,7 @@
     "AboveBottomAnchorMixin",
     "SpringFeatureMixin",
     "SnowLayerBlockMixin",
+    "SpringClimateMixin",
     "OreFeatureMixin",
     "LakeFeatureMixin",
     "MonsterRoomFeatureMixin",

@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "esoterra_depths:golden_spring_mat",
+    "esoterra_depths:amber_spring_mat",
     "esoterra_depths:frost_moss",
     "esoterra_depths:frost_moss_carpet",
     "esoterra_depths:moss_heap",

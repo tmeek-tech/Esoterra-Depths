@@ -1,0 +1,9 @@
+{
+  "biome": "esoterra_depths:jagged_highlands",
+  "kind": "part",
+  "weight": 0.42,
+  "not_tags": [
+    "esoterra_depths:rock/"
+  ],
+  "parent": "minecraft:jagged_peaks"
+}

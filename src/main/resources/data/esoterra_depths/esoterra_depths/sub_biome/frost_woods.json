@@ -1,0 +1,14 @@
+{
+  "biome": "esoterra_depths:frost_woods",
+  "kind": "tell",
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "tell": {
+    "field": "halls",
+    "min": 0.28
+  },
+  "parent": "minecraft:snowy_taiga"
+}

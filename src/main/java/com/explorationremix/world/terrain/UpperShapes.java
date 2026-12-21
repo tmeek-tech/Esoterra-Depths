@@ -1920,7 +1920,11 @@ public final class UpperShapes {
     }
 
     /** -1 where the region leans to rifts, 1 to halls. */
-    private double lean(int x, int z) { return clamp(1.2 * K2 * leanN.noise2(x / 600.0, z / 600.0), -1, 1); }
+    private double lean(int x, int z) { return hallLean(leanN, x, z); }
+
+    public static double hallLean(Perlin field, int x, int z) {
+        return clamp(1.2 * K2 * field.noise2(x / 600.0, z / 600.0), -1, 1);
+    }
 
     // ------------------------------------------------------------------------------------------------ den links
 
@@ -2378,10 +2382,15 @@ public final class UpperShapes {
      */
     static final double HALL_TALL = 1.3;
 
+    /** Also read by the surface, without asking the caves for the ground they depend on. */
+    public static double hallField(Perlin broad, Perlin fine, double x, double z, double lean) {
+        return K2 * (broad.noise2(x / 110.0, z / 110.0) + 0.25 * fine.noise2(x / 30.0, z / 30.0)) - 0.30 + 0.15 * lean;
+    }
+
     private boolean hallColumn(Col c) {
         double x = c.x, z = c.z;
         // more halls where the region leans to them
-        double m = K2 * (hA.noise2(x / 110.0, z / 110.0) + 0.25 * hB.noise2(x / 30.0, z / 30.0)) - 0.30 + 0.15 * c.lean;
+        double m = hallField(hA, hB, x, z, c.lean);
         if (m <= 0) return false;
         double H = HALL_TALL * (16 + 8 * K2 * hC.noise2(x / 60.0, z / 60.0)) * smooth(m / 0.10);
         double cy = c.gC - 72 + 12 * K2 * hC.noise2(x / 150.0 + 40, z / 150.0 + 40);

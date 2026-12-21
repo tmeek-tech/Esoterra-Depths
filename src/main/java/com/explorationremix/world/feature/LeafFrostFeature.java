@@ -42,9 +42,11 @@ public final class LeafFrostFeature extends Feature<LeafFrostFeature.Config> {
     /**
      * biomes: the surface biomes it frosts (by the biome over a column's canopy); on: the leaves; scale: the stands'
      * noise scale (blocks); threshold: the noise value a stand starts at; rim: how far past it (in noise) every face is
-     * frosted; faces: the share of faces frosted inside a stand.
+     * frosted; faces: the share of faces frosted inside a stand. full_canopy also searches the
+     * outer faces of the crown and the skirts that hang below the top of a trunk.
      */
-    public record Config(HolderSet<Biome> biomes, HolderSet<Block> on, int scale, double threshold, double rim, double faces)
+    public record Config(HolderSet<Biome> biomes, HolderSet<Block> on, int scale, double threshold, double rim,
+                         double faces, boolean fullCanopy)
             implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
                 RegistryCodecs.homogeneousList(Registries.BIOME).fieldOf("biomes").forGetter(Config::biomes),
@@ -52,7 +54,8 @@ public final class LeafFrostFeature extends Feature<LeafFrostFeature.Config> {
                 Codec.intRange(4, 1024).optionalFieldOf("scale", 48).forGetter(Config::scale),
                 Codec.doubleRange(-2, 2).optionalFieldOf("threshold", 0.0).forGetter(Config::threshold),
                 Codec.doubleRange(0.001, 4).optionalFieldOf("rim", 0.1).forGetter(Config::rim),
-                Codec.doubleRange(0, 1).optionalFieldOf("faces", 1.0).forGetter(Config::faces)
+                Codec.doubleRange(0, 1).optionalFieldOf("faces", 1.0).forGetter(Config::faces),
+                Codec.BOOL.optionalFieldOf("full_canopy", false).forGetter(Config::fullCanopy)
         ).apply(i, Config::new));
     }
 
@@ -87,6 +90,13 @@ public final class LeafFrostFeature extends Feature<LeafFrostFeature.Config> {
                 // from the ground (or the trunk's top) up to the block over the canopy
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                // In a fully frosted wood even the bare column next to the last leaf can hold
+                // frost. Search to the neighbouring crown, including the underside of its skirt.
+                if (c.fullCanopy()) {
+                    for (Direction d : Direction.Plane.HORIZONTAL)
+                        top = Math.max(top, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + d.getStepX(), z + d.getStepZ()));
+                    ground = Math.max(level.getMinBuildHeight(), ground - 12);
+                }
                 if (top <= ground || !c.biomes().contains(level.getBiome(pos.set(x, top, z)))) continue;
                 for (int y = ground; y <= top; y++) {
                     pos.set(x, y, z);

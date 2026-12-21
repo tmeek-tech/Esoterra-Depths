@@ -1,0 +1,39 @@
+{
+  "feature": "esoterra_depths:tree/young_spruce",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 4
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": -0.1114,
+      "high": 0.11,
+      "floor": 0.14
+    },
+    {
+      "type": "minecraft:surface_water_depth_filter",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "minecraft:biome"
+    },
+    {
+      "type": "esoterra_depths:height_band",
+      "bands": [
+        "lowland",
+        "foothills",
+        "montane"
+      ]
+    }
+  ]
+}

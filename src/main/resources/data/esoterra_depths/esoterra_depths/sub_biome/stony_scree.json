@@ -1,0 +1,14 @@
+{
+  "biome": "esoterra_depths:stony_scree",
+  "kind": "part",
+  "weight": 0.37,
+  "bands": [
+    "foothills",
+    "montane",
+    "alpine"
+  ],
+  "not_tags": [
+    "esoterra_depths:rock/"
+  ],
+  "parent": "minecraft:stony_peaks"
+}

@@ -25,7 +25,8 @@ public final class CaveFields {
          * The sinkholes' slow field: the pits open round its peaks over dry plains, deserts and badlands, where it
          * passes about 0.25 and its fast part carries it over 0.5 (UpperShapes.regionPeaks and pitScore).
          */
-        PITS;
+        PITS,
+        HALLS;
 
         public static final Codec<Field> CODEC = StringRepresentable.fromEnum(Field::values);
 
@@ -36,17 +37,21 @@ public final class CaveFields {
     /** Where the mouths' field opens a mouth (UpperShapes.mouthRamp). */
     public static final double MOUTH_OPEN = 0.15;
 
-    private final Perlin mouths, pits;
+    private final Perlin mouths, pits, broad, fine, lean;
 
     public CaveFields(long seed) {
         this.mouths = UpperShapes.field(seed, 40);
         this.pits = UpperShapes.field(seed, 70);
+        this.broad = UpperShapes.field(seed, 60);
+        this.fine = UpperShapes.field(seed, 61);
+        this.lean = UpperShapes.field(seed, 80);
     }
 
     public double value(Field f, int x, int z) {
         return switch (f) {
             case MOUTHS -> mouths(x, z);
             case PITS -> pits(x, z);
+            case HALLS -> UpperShapes.hallField(broad, fine, x, z, UpperShapes.hallLean(lean, x, z));
         };
     }
 
@@ -63,7 +68,11 @@ public final class CaveFields {
     public double share(Field f, double cx, double cz, double radius) {
         int n = 0, hit = 0;
         double step = Math.max(8, radius / 9);
-        double limit = f == Field.MOUTHS ? MOUTH_OPEN : 0.25;
+        double limit = switch (f) {
+            case MOUTHS -> MOUTH_OPEN;
+            case PITS -> 0.25;
+            case HALLS -> 0.10; // a hall at its full height, clear of its tapering edges
+        };
         for (double dx = -radius; dx <= radius; dx += step) {
             for (double dz = -radius; dz <= radius; dz += step) {
                 if (dx * dx + dz * dz > radius * radius) continue;

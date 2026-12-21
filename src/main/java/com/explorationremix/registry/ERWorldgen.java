@@ -105,6 +105,12 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.KarstPavementFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CalciteTerracesFeature.Config>> CALCITE_TERRACES = FEATURES.register("calcite_terraces",
             () -> new com.explorationremix.world.surface.land.CalciteTerracesFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.ColdGroundFeature.Config>> COLD_GROUND = FEATURES.register("cold_ground",
+            () -> new com.explorationremix.world.surface.land.ColdGroundFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.MountainPoolFeature.Config>> MOUNTAIN_POOL = FEATURES.register("mountain_pool",
+            () -> new com.explorationremix.world.surface.land.MountainPoolFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.MountainRockFeature.Config>> MOUNTAIN_ROCK = FEATURES.register("mountain_rock",
+            () -> new com.explorationremix.world.surface.land.MountainRockFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.SteepGroundFeature.Config>> STEEP_GROUND = FEATURES.register("steep_ground",
             () -> new com.explorationremix.world.surface.land.SteepGroundFeature());
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CLIMB_VINES = FEATURES.register("climb_vines", () -> new ClimbVinesFeature(NoneFeatureConfiguration.CODEC));

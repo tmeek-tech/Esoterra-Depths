@@ -1,0 +1,13 @@
+{
+  "biome": "esoterra_depths:snowcap_old_growth_spruce_taiga",
+  "kind": "band",
+  "bands": [
+    "snow"
+  ],
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:old_growth_spruce_taiga"
+}

@@ -1,0 +1,19 @@
+{
+  "biome": "esoterra_depths:tundra_edge",
+  "kind": "edge",
+  "width": [
+    24,
+    56
+  ],
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "edge_with": [
+    "minecraft:taiga",
+    "minecraft:snowy_taiga",
+    "minecraft:grove"
+  ],
+  "parent": "minecraft:snowy_plains"
+}

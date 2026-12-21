@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:spruce_bogs",
+  "kind": "part",
+  "weight": 0.33,
+  "bands": [
+    "lowland",
+    "foothills"
+  ],
+  "parent": "minecraft:taiga"
+}

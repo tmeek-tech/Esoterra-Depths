@@ -1,0 +1,13 @@
+{
+  "biome": "esoterra_depths:snowcap_cherry_grove",
+  "kind": "band",
+  "bands": [
+    "snow"
+  ],
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:cherry_grove"
+}

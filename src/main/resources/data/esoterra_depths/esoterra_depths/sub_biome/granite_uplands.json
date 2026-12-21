@@ -1,0 +1,9 @@
+{
+  "biome": "esoterra_depths:granite_uplands",
+  "kind": "part",
+  "weight": 0.48,
+  "not_tags": [
+    "esoterra_depths:rock/"
+  ],
+  "parent": "minecraft:windswept_hills"
+}

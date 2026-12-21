@@ -1,12 +1,10 @@
-"""Cold lands and mountains, Phase 3. The first three woods each straddle two parent biomes.
-
-Give each parent its own registry entry. A grove's firs keep its snow, tags, music and spawns, and the
-same trees on a taiga slope keep the taiga's. Leave the parent biomes alone until their own pass.
+"""Cold woods, tablelands and mountains. Parent-specific entries keep local wildlife, tags and music.
+The snowy summits have a freezing climate on both the server and client, including in a warm range.
 """
 import os
 
-from surface_temperate import (MOD, L, T, MASTER, PLACED, UPLAND, bands, biome_file, branches, crown, dense,
-                               fringe, ints, tree, trees)
+from surface_temperate import (MOD, L, T, MASTER, PLACED, LOW, UPLAND, bands, biome_file, branches, crown, dense,
+                               fringe, ints, tree, trees, land_id, bush, FLOOR, count, rarity)
 
 SKY = {"taiga": 0x7DA3FF, "grove": 0x81A0FF, "old_growth_spruce_taiga": 0x7DA3FF,
        "old_growth_pine_taiga": 0x7CA3FF, "meadow": 0x7BA4FF, "snowy_slopes": 0x829FFF}
@@ -37,8 +35,89 @@ SUBS = {
     "windbent_pines": wood("Windbent Pines", "meadow", 0.42, RIDGE, PINE),
     "snowy_windbent_pines": wood("Snowy Windbent Pines", "snowy_slopes", 0.42, RIDGE, PINE),
 }
-NEEDLES = {f"{MOD}:{name}": entry[3][1] for name, entry in SUBS.items()}
 
+# The rest of the cold and mountain families. Temperature, rain, sky, grass and foliage.
+CLIMATES = {
+    "snowy_taiga": (-0.5, 0.4, 0x809FFF, 0x92BA94, 0x659474),
+    "snowy_plains": (0, 0.5, 0x7FA1FF, 0xA5BE95, 0x739673),
+    "ice_spikes": (0, 0.5, 0x7FA1FF, 0xA5BF9F, 0x779E7A),
+    "cherry_grove": (0.5, 0.8, 0x7BA4FF, 0x8DC675, 0x64A356),
+    "frozen_peaks": (-0.7, 0.9, 0x829FFF, 0xA3BC99, 0x72987C),
+    "jagged_peaks": (-0.7, 0.9, 0x829FFF, 0x9BB890, 0x789B72),
+    "stony_peaks": (1, 0.3, 0x75ABFF, 0x99BC7B, 0x6FA05C),
+    "windswept_hills": (0.2, 0.3, 0x7DA3FF, 0x91BA79, 0x699A5F),
+    "windswept_gravelly_hills": (0.2, 0.3, 0x7DA3FF, 0x98BA82, 0x749F64),
+    "windswept_forest": (0.2, 0.3, 0x7DA3FF, 0x81B37D, 0x5D925F),
+}
+LOOKS = {"taiga": (0x79B27D, 0x51895F), "grove": FIR, "meadow": (0x8DC56E, 0x69A555),
+         "old_growth_spruce_taiga": ANCIENT, "old_growth_pine_taiga": (0x7DAE69, 0x649050), "snowy_slopes": PINE}
+for key, (temp, rain, sky, grass, foliage) in CLIMATES.items():
+    CLIMATE[key], SKY[key], LOOKS[key] = (temp, rain), sky, (grass, foliage)
+    MUSIC[key] = "minecraft:music.overworld." + key if key.endswith("_peaks") or key == "cherry_grove" else None
+
+HIGH = ["foothills", "montane", "alpine"]
+ICE = (0xACCAB5, 0x86AFA3)
+SAGE = (0xA9BF8F, 0x799771)
+ROCK = (0x94B67A, 0x69965A)
+OWN_CLIMATE = ["features", "carvers", "spawns"]
+
+
+def landscape(title, parent, rule, colours, water=0x508EE6, rock=None):
+    if rock:
+        # Exclude the parent's host material, then add the new one directly in its rock tag.
+        rule = {**rule, "not_tags": [*rule.get("not_tags", []), f"{MOD}:rock/"]}
+    return (title, parent, rule, colours, {"water_color": water, "water_fog_color": 0x102B58}, rock)
+
+
+def hidden(title, parent, spacing, colours, **kw):
+    rule = {"kind": "hidden", "spacing": spacing, "size": [150, 268], "not_tags": ["minecraft:has_structure/"]}
+    if "tell" in kw:
+        rule["tell"] = kw.pop("tell")
+    return landscape(title, parent, rule, colours, **kw)
+
+
+SUBS.update({
+    "spruce_bogs": landscape("Spruce Bogs", "taiga", {"kind": "part", "weight": 0.33, "bands": LOW},
+                             (0x71AB65, 0x487F51), water=0x356CB4),
+    "pale_tundra": wood("Pale Tundra", "snowy_plains", 0.42, UPLAND, SAGE),
+    "tundra_edge": landscape("Tundra Edge", "snowy_plains", {"kind": "edge", "width": [24, 56], "bands": UPLAND,
+                               "edge_with": ["minecraft:taiga", "minecraft:snowy_taiga", "minecraft:grove"]}, SAGE),
+    "frost_woods": landscape("Frost Woods", "snowy_taiga", {"kind": "tell", "bands": UPLAND,
+                              "tell": {"field": "halls", "min": 0.28}}, ICE),
+    "tarn_basins": landscape("Tarn Basins", "meadow", {"kind": "part", "weight": 0.36, "bands": HIGH},
+                              (0x90C371, 0x649F52), water=0x377DE6),
+    "granite_uplands": landscape("Granite Uplands", "windswept_hills", {"kind": "part", "weight": 0.48},
+                                  (0x92BF72, 0x689759), rock="granite"),
+    "stone_forest": hidden("Stone Forest", "windswept_forest", 1850, (0x78AF6A, 0x498455), rock="stone"),
+})
+for key, parent in [("scree_slopes", "snowy_slopes"), ("frozen_scree", "frozen_peaks"),
+                    ("jagged_scree", "jagged_peaks"), ("stony_scree", "stony_peaks")]:
+    SUBS[key] = landscape("Scree Slopes", parent, {"kind": "part", "weight": 0.37, "bands": HIGH}, SAGE, rock="andesite")
+for key, parent in [("andesite_highlands", "stony_peaks"), ("jagged_highlands", "jagged_peaks")]:
+    SUBS[key] = landscape("Andesite Highlands", parent, {"kind": "part", "weight": 0.42}, ROCK, rock="andesite")
+for key, parent in [("deepslate_crags", "windswept_forest"), ("gravelly_crags", "windswept_gravelly_hills")]:
+    SUBS[key] = landscape("Deepslate Crags", parent, {"kind": "part", "weight": 0.46}, PINE, rock="deepslate")
+for key, parent in [("frostglass_fields", "snowy_plains"), ("spiked_frostglass", "ice_spikes")]:
+    SUBS[key] = hidden("Frostglass Fields", parent, 2400, ICE, water=0x649BF3, tell={"field": "halls", "min": 0.18})
+for key, parent in [("steam_springs", "taiga"), ("snowy_springs", "snowy_slopes"), ("cherry_springs", "cherry_grove"),
+                    ("old_pine_springs", "old_growth_pine_taiga"), ("old_spruce_springs", "old_growth_spruce_taiga"),
+                    ("winter_springs", "snowy_taiga")]:
+    SUBS[key] = hidden("Steam Springs", parent, 2850, FIR, water=0x265FDF)
+for key, parent in [("basalt_columns", "windswept_hills"), ("peak_columns", "stony_peaks")]:
+    SUBS[key] = hidden("Basalt Columns", parent, 2350, SAGE, rock="basalt")
+
+# A dedicated climate for each parent's summit keeps precipitation, snow cover, cave climate
+# and the F3 biome in agreement. The border uses the seeded height bands of the actual terrain.
+for key in CLIMATE:
+    SUBS["snowcap_" + key] = landscape("Snowbound " + key.replace("_", " ").title(), key,
+                                       {"kind": "band", "bands": ["snow"], "inherit": OWN_CLIMATE}, ICE)
+
+SUB_ROCKS = {}
+for key, entry in SUBS.items():
+    if len(entry) > 5 and entry[5]:
+        SUB_ROCKS.setdefault(entry[5], []).append(land_id(key))
+NEEDLES = {land_id(name): entry[3][1] for name, entry in SUBS.items()}
+NEEDLES.update({"minecraft:" + name: pair[1] for name, pair in LOOKS.items()})
 
 def conifer(*args, **kwargs):
     feature = tree("spruce", *args, **kwargs)
@@ -59,6 +138,9 @@ TREES = {
                            branches=branches(ints(3, 4), 0.40, ints(3, 4), 0.22, 0.08, False)),
 }
 
+TREES["bog_spruce"] = conifer((4, 7), crown("cone", 2, ints(4, 6), 0.23, 1, 2), lean=(0.04, 0.24), bend=0.5,
+                              branches=branches(ints(3, 5), 0.3, 2, 0.18, 0.23, False))
+
 # Preserve the same ordering of shared features as the temperate lands. The trees precede all undergrowth.
 GROVES = {
     "ancient_spruces": ("ancient_spruce", trees(6, dense(0.30, 0.62, floor=0.08), bands(*UPLAND))),
@@ -67,43 +149,137 @@ GROVES = {
     "young_spruces": ("young_spruce", trees(5, fringe(0.15, 0.34, 0.55, 0.77), bands(*UPLAND))),
     "ridge_pines": ("ridge_pine", trees(4, dense(0.43, 0.68, floor=0.05), bands(*RIDGE))),
 }
+GROVES.update({
+    "taiga_firs": ("highland_fir", trees(4, dense(0.26, 0.58, floor=0.08), bands(*UPLAND))),
+    "taiga_spruces": ("young_spruce", trees(9, dense(0.12, 0.42, floor=0.08), bands(*UPLAND))),
+    "bog_spruces": ("bog_spruce", trees(7, dense(0.27, 0.53, floor=0.1), bands(*UPLAND))),
+    "edge_spruces": ("bog_spruce", trees(3, dense(0.36, 0.65), bands(*UPLAND))),
+    "cliff_pines": ("ridge_pine", trees(5, dense(0.27, 0.62, floor=0.12), bands(*UPLAND))),
+    "solitary_spruce": ("young_spruce", trees("r4", dense(0.32, 0.68, floor=0.14), bands(*UPLAND))),
+})
 FIRS = ["highland_firs", "young_spruces"]
 OLD = ["ancient_spruces", "younger_firs", "young_spruces", "moss_beds", "ferns_many", "leaf_litter"]
-LANDS = {
-    "fir_highlands": FIRS + ["stone_boulders", "ferns", "grass_few", "leaf_litter"],
-    "snowy_fir_highlands": FIRS + ["stone_boulders"],
-    "ancient_spruce_stands": OLD,
-    "ancient_pine_stands": OLD,
-    "windbent_pines": ["ridge_pines", "stone_boulders", "grass_few"],
-    "snowy_windbent_pines": ["ridge_pines", "stone_boulders"],
-}
+TAIGA = ["taiga_firs", "taiga_spruces", "edge_spruces", "stone_boulders"]
+FLOWERS = ["meadow_grass", "meadow_flowers", "stray_flowers", "clover"]
+LANDS = {}
+REGIONS = {}
+
+
+def land(names, ground, features):
+    for name in names.split():
+        assert name not in LANDS, name
+        LANDS[name] = list(features)
+        REGIONS.setdefault(ground, []).append(land_id(name))
+
+
+# Leave the parent's berries, mushrooms, sparse vanilla flowers, cherry trees and ice spikes in place.
+land("minecraft:taiga", "wood", TAIGA + ["ferns_many", "leaf_litter", "grass_few"])
+land("minecraft:snowy_taiga minecraft:grove", "wood", TAIGA)
+land("minecraft:old_growth_spruce_taiga minecraft:old_growth_pine_taiga", "wood",
+     TAIGA + ["old_giants", "moss_beds", "ferns_many", "leaf_litter"])
+land("minecraft:snowy_plains", "wood", ["solitary_spruce", "lichen_rocks"])
+land("minecraft:ice_spikes", "wood", [])
+land("minecraft:meadow", "meadow", FLOWERS + ["stone_boulders", "solitary_spruce"])
+land("minecraft:cherry_grove", "meadow", ["ferns", "white_flowers", "clover"])
+land("minecraft:snowy_slopes", "wood", ["edge_spruces", "stone_boulders"])
+land("minecraft:frozen_peaks minecraft:jagged_peaks", "wood", ["stone_boulders"])
+land("minecraft:stony_peaks", "meadow", ["stone_boulders", "grass_few"])
+land("minecraft:windswept_hills minecraft:windswept_gravelly_hills", "wood",
+     ["stone_boulders", "edge_spruces", "solitary_spruce", "grass_few", "meadow_flowers_few"])
+land("minecraft:windswept_forest", "wood", TAIGA + ["ferns", "grass_few", "leaf_litter"])
+land("fir_highlands", "wood", FIRS + ["stone_boulders", "ferns", "grass_few", "leaf_litter"])
+land("snowy_fir_highlands", "wood", FIRS + ["stone_boulders"])
+land("ancient_spruce_stands ancient_pine_stands", "wood", OLD)
+land("windbent_pines", "meadow", ["ridge_pines", "stone_boulders", "grass_few", "meadow_flowers"])
+land("snowy_windbent_pines", "wood", ["ridge_pines", "stone_boulders"])
+land("spruce_bogs", "bog", ["peat_pools", "bog_spruces", "ferns_many", "leaf_litter", "low_spruce"])
+land("pale_tundra", "tundra", ["lichen_rocks", "low_spruce", "heather", "tundra_drifts"])
+land("tundra_edge", "tundra", ["edge_spruces", "lichen_rocks", "low_spruce", "tundra_drifts"])
+land("frost_woods", "wood", TAIGA + ["wood_frost"])
+land("tarn_basins", "meadow", ["high_tarns", "stone_boulders", "terrace_flowers"] + FLOWERS)
+land("scree_slopes stony_scree frozen_scree jagged_scree", "scree", ["stone_boulders", "grass_few", "tundra_drifts"])
+land("granite_uplands", "granite", ["upland_tors", "small_granite_boulders", "grass_few", "meadow_flowers_few"])
+land("andesite_highlands jagged_highlands", "andesite", ["stone_ridges", "grass_few", "heath_flowers", "tundra_drifts"])
+land("deepslate_crags gravelly_crags", "deepslate", ["dark_crags", "cliff_pines", "ferns", "grass_few"])
+land("frostglass_fields spiked_frostglass", "wood", ["glacial_pools"])
+land("steam_springs winter_springs old_pine_springs old_spruce_springs", "wood", ["hot_pools", "edge_spruces"])
+land("snowy_springs cherry_springs", "wood", ["hot_pools"])
+land("basalt_columns peak_columns", "basalt", ["column_groups", "tundra_drifts"])
+land("stone_forest", "forest", ["grey_spires", "taiga_spruces", "ferns_many", "leaf_litter"])
+for key in CLIMATE:
+    land("snowcap_" + key, "snow", ["tundra_drifts"])
+GROVES["old_giants"] = ("ancient_spruce", trees("r2", dense(0.4, 0.67), bands(*UPLAND)))
+
 REPLACED = ["trees_taiga", "trees_grove", "trees_old_growth_spruce_taiga", "trees_old_growth_pine_taiga",
-            "trees_meadow", "patch_large_fern", "patch_grass_taiga", "patch_grass_taiga_2", "patch_dead_bush",
-            "patch_grass_plain", "patch_tall_grass_2"]
+            "trees_meadow", "trees_snowy", "trees_windswept_hills", "trees_windswept_forest", "trees_windswept_gravelly_hills",
+            "patch_large_fern", "patch_grass_taiga", "patch_grass_taiga_2", "patch_dead_bush", "patch_grass_plain",
+            "patch_tall_grass_2", "flower_meadow", "patch_grass_meadow", "patch_grass_normal", "patch_tall_grass"]
+LOCAL, PLANTS, TOP = "local_modifications", "vegetal_decoration", "top_layer_modification"
+EXTRA = {}
+
+
+def feature(name, step, kind, config, placement):
+    EXTRA[name] = (step, {"type": f"{MOD}:{kind}", "config": config}, placement)
+
+
+def terrain(names):
+    return [{"land": key, "biomes": bs} for key, bs in REGIONS.items() if key in names]
+
+
+feature("cold_ground", LOCAL, "cold_ground", {"regions": terrain(REGIONS)}, [])
+feature("tundra_drifts", TOP, "cold_ground", {"regions": terrain(["tundra", "scree", "andesite", "basalt", "snow"]), "snow": True}, [])
+feature("wood_frost", TOP, "leaf_frost", {"biomes": land_id("frost_woods"), "on": "#minecraft:leaves",
+                                         "threshold": -2.0, "full_canopy": True}, [])
+for key, kind, tries in [("high_tarns", "tarn", 2), ("peat_pools", "bog", 2), ("hot_pools", "spring", 2), ("glacial_pools", "ice", 2)]:
+    feature(key, LOCAL, "mountain_pool", {"kind": kind}, [count(tries), *FLOOR])
+for key, kind, head in [("grey_spires", "forest", count(1)), ("column_groups", "basalt", count(2)),
+                        ("upland_tors", "tor", rarity(3)), ("stone_ridges", "ridge", rarity(3)),
+                        ("dark_crags", "crag", rarity(2)), ("lichen_rocks", "lichen", count(1))]:
+    feature(key, LOCAL, "mountain_rock", {"kind": kind}, [head, *FLOOR])
+EXTRA["low_spruce"] = (PLANTS, bush("spruce", radius=1), trees(4, dense(0.43, 0.64, floor=0.04), bands(*UPLAND)))
 
 
 def write_all(res_dir, write, tag):
     data = os.path.join(res_dir, "data", MOD)
     tag(MOD, "blocks", "conifer_soil", ["#minecraft:dirt", "minecraft:snow_block"])
-    assert SUBS.keys() == LANDS.keys()
-    assert not GROVES.keys() & PLACED.keys()
+    assert set(LANDS) == set(SUBS) | {"minecraft:" + key for key in LOOKS}
+    assert not EXTRA.keys() & GROVES.keys() and not (EXTRA.keys() | GROVES.keys()) & PLACED.keys()
+    order = [*GROVES, *EXTRA, *MASTER]
+    steps = {key: value[0] for key, value in PLACED.items()}
     for key, (kind, placement) in GROVES.items():
         assert kind in TREES
+        steps[key] = PLANTS
         write(os.path.join(data, "worldgen", "placed_feature", "land", key + ".json"),
               {"feature": T(kind), "placement": placement})
+    for key, (step, configured, placement) in EXTRA.items():
+        steps[key] = step
+        write(os.path.join(data, "worldgen", "configured_feature", "land", key + ".json"), configured)
+        write(os.path.join(data, "worldgen", "placed_feature", "land", key + ".json"),
+              {"feature": L(key), "placement": placement})
     names, lands = {}, []
-    order = [*GROVES, *MASTER]
     for name, entry in SUBS.items():
-        assert len(LANDS[name]) == len(set(LANDS[name])), f"{name} lists a feature twice"
-        write(os.path.join(data, "worldgen", "biome", name + ".json"), biome_file(name, entry, SKY, CLIMATE, MUSIC))
+        contents = biome_file(name, entry, SKY, CLIMATE, MUSIC)
+        if name.startswith("snowcap_"):
+            contents.update(temperature=-0.7, downfall=0.9)
+        write(os.path.join(data, "worldgen", "biome", name + ".json"), contents)
         names[f"biome.{MOD}.{name}"] = entry[0]
-        steps = {}
-        for key in sorted(LANDS[name], key=order.index):
-            step = "vegetal_decoration" if key in GROVES else PLACED[key][0]
-            steps.setdefault(step, []).append(L(key))
-        lands.append({"biomes": f"{MOD}:{name}", "features": steps})
+    for name, features in LANDS.items():
+        assert len(features) == len(set(features)), f"{name} lists a feature twice"
+        by_step = {}
+        for key in sorted(["cold_ground", *features], key=order.index):
+            by_step.setdefault(steps[key], []).append(L(key))
+        lands.append({"biomes": land_id(name), "features": by_step})
     mods = os.path.join(data, "forge", "biome_modifier")
     write(os.path.join(mods, "cold_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land["biomes"] for land in lands],
                                                  "namespaces": ["wythers"], "features": ["minecraft:" + f for f in REPLACED]})
-    write(os.path.join(mods, "cold_lands.json"), {"type": f"{MOD}:land_features", "lands": lands})
-    return names
+    # Keep the native ice spires and flowering cherries outside the hidden pools and the snow line.
+    write(os.path.join(mods, "cold_pool_strip.json"), {"type": f"{MOD}:strip_features",
+                                                      "biomes": [land_id("spiked_frostglass"), land_id("cherry_springs"),
+                                                                 land_id("snowcap_cherry_grove"), land_id("snowcap_ice_spikes")],
+                                                      "features": ["minecraft:ice_spike", "minecraft:ice_patch", "minecraft:trees_cherry"]})
+    for key, (grass, foliage) in LOOKS.items():
+        write(os.path.join(mods, "cold_looks_" + key + ".json"),
+              {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass,
+               "foliage_color": foliage, "sky_color": SKY[key], "fog_color": 0xC0D8FF, "water_color": 0x518DE7,
+               "water_fog_color": 0x112A59, "vanilla_sounds": True})
+    return names, lands

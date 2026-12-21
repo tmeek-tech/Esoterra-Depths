@@ -70,7 +70,10 @@ public final class DeepBiomeResolver implements BiomeResolver {
             // The noise shapes: a rift takes the Silver Fern Rift's biome, a hall the Ivory Root Cavern's (the Frost Fern
             // Grotto's under cold ground); the warrens and sinkholes their entrance's, by what covers the ground.
             int p = shapes.piece(x, y, z);
-            if (p == UpperShapes.PIECE_RIFT) return DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT);
+            // The rift keeps its ledges and stream. In the cold the grotto biome gives it its shell,
+            // frozen water, frost moss and icicles. The den routes above take precedence as before.
+            if (p == UpperShapes.PIECE_RIFT)
+                return frost != null && shapes.cold(x, z) ? frost : DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT);
             if (p == UpperShapes.PIECE_HALL) return DeepBiomes.holder(DeepBiome.IVORY_ROOT_CAVERN);
             if (p == UpperShapes.PIECE_COLD_HALL && frost != null) return frost;
             Entrances.Area a = shapes.areaAt(x, y, z);

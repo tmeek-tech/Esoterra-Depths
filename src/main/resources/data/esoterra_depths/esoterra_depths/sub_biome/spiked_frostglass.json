@@ -1,0 +1,17 @@
+{
+  "biome": "esoterra_depths:spiked_frostglass",
+  "kind": "hidden",
+  "spacing": 2400,
+  "size": [
+    150,
+    268
+  ],
+  "not_tags": [
+    "minecraft:has_structure/"
+  ],
+  "tell": {
+    "field": "halls",
+    "min": 0.18
+  },
+  "parent": "minecraft:ice_spikes"
+}

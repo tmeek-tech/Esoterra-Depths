@@ -414,6 +414,825 @@
           "esoterra_depths:land/meadow_flowers_few"
         ]
       }
+    },
+    {
+      "biomes": "minecraft:taiga",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_firs",
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/edge_spruces",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:snowy_taiga",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_firs",
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:grove",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_firs",
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:old_growth_spruce_taiga",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_firs",
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/edge_spruces",
+          "esoterra_depths:land/old_giants",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders",
+          "esoterra_depths:land/moss_beds"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:old_growth_pine_taiga",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_firs",
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/edge_spruces",
+          "esoterra_depths:land/old_giants",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders",
+          "esoterra_depths:land/moss_beds"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:snowy_plains",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/solitary_spruce"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/lichen_rocks"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:ice_spikes",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:meadow",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/solitary_spruce",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/stray_flowers",
+          "esoterra_depths:land/clover"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:cherry_grove",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/white_flowers",
+          "esoterra_depths:land/clover"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:snowy_slopes",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:frozen_peaks",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:jagged_peaks",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:stony_peaks",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:windswept_hills",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces",
+          "esoterra_depths:land/solitary_spruce",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/meadow_flowers_few"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:windswept_gravelly_hills",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces",
+          "esoterra_depths:land/solitary_spruce",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/meadow_flowers_few"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:windswept_forest",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_firs",
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/edge_spruces",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:fir_highlands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/highland_firs",
+          "esoterra_depths:land/young_spruces",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/ferns",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowy_fir_highlands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/highland_firs",
+          "esoterra_depths:land/young_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:ancient_spruce_stands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ancient_spruces",
+          "esoterra_depths:land/younger_firs",
+          "esoterra_depths:land/young_spruces",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/moss_beds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:ancient_pine_stands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ancient_spruces",
+          "esoterra_depths:land/younger_firs",
+          "esoterra_depths:land/young_spruces",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/moss_beds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:windbent_pines",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ridge_pines",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/meadow_flowers"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowy_windbent_pines",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/ridge_pines"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:spruce_bogs",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/bog_spruces",
+          "esoterra_depths:land/low_spruce",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/peat_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:pale_tundra",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/lichen_rocks"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/low_spruce",
+          "esoterra_depths:land/heather"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:tundra_edge",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces",
+          "esoterra_depths:land/low_spruce"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/lichen_rocks"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:frost_woods",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_firs",
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/wood_frost"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:tarn_basins",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/high_tarns",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/meadow_flowers",
+          "esoterra_depths:land/stray_flowers",
+          "esoterra_depths:land/terrace_flowers",
+          "esoterra_depths:land/clover"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:scree_slopes",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:stony_scree",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:frozen_scree",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:jagged_scree",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_boulders"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:granite_uplands",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/upland_tors",
+          "esoterra_depths:land/small_granite_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/meadow_flowers_few"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:andesite_highlands",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_ridges"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/heath_flowers"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:jagged_highlands",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/stone_ridges"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/heath_flowers"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:deepslate_crags",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/cliff_pines",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/ferns"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/dark_crags"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:gravelly_crags",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/cliff_pines",
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/ferns"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/dark_crags"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:frostglass_fields",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/glacial_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:spiked_frostglass",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/glacial_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:steam_springs",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/hot_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:winter_springs",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/hot_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:old_pine_springs",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/hot_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:old_spruce_springs",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/edge_spruces"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/hot_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowy_springs",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/hot_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:cherry_springs",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/hot_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:basalt_columns",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/column_groups"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:peak_columns",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/column_groups"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:stone_forest",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/taiga_spruces",
+          "esoterra_depths:land/ferns_many",
+          "esoterra_depths:land/leaf_litter"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground",
+          "esoterra_depths:land/grey_spires"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_taiga",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_grove",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_old_growth_spruce_taiga",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_old_growth_pine_taiga",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_meadow",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_snowy_slopes",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_snowy_taiga",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_snowy_plains",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_ice_spikes",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_cherry_grove",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_frozen_peaks",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_jagged_peaks",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_stony_peaks",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_windswept_hills",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_windswept_gravelly_hills",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:snowcap_windswept_forest",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/cold_ground"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/tundra_drifts"
+        ]
+      }
     }
   ]
 }

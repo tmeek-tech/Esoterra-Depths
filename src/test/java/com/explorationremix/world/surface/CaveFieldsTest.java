@@ -19,6 +19,26 @@ class CaveFieldsTest {
     private static final double ROOTHEAVE_MIN = 0.42, KARST_MIN = 0.62;
 
     @Test
+    void frostWoodsPreferRegionsWithFullHeightHalls() {
+        for (long seed : SEEDS) {
+            CaveFields f = new CaveFields(seed);
+            int sites = 0;
+            double selected = 0, rest = 0;
+            for (int i = -10; i <= 10; i++) for (int j = -10; j <= 10; j++) {
+                double share = f.share(CaveFields.Field.HALLS, i * 520, j * 520, SubBiomes.TELL_RADIUS);
+                if (share >= 0.28) {
+                    sites++;
+                    selected += share;
+                } else rest += share;
+            }
+            assertTrue(sites >= 10 && sites < 220, "Frost Woods occupy " + sites + " of 441 cells");
+            assertTrue(selected / sites > 2 * rest / (441 - sites));
+        }
+        // Surveyed grotto in the snowy seed. The surface reads the hall field without recursing into worldgen.
+        assertTrue(new CaveFields(SEEDS[1]).value(CaveFields.Field.HALLS, -431, -2254) >= 0.18);
+    }
+
+    @Test
     void rootheavePatchesAreAFewOfTheForests() {
         for (long seed : SEEDS) {
             CaveFields f = new CaveFields(seed);

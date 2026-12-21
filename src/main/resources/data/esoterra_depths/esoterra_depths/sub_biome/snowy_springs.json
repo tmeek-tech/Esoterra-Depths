@@ -1,0 +1,13 @@
+{
+  "biome": "esoterra_depths:snowy_springs",
+  "kind": "hidden",
+  "spacing": 2850,
+  "size": [
+    150,
+    268
+  ],
+  "not_tags": [
+    "minecraft:has_structure/"
+  ],
+  "parent": "minecraft:snowy_slopes"
+}

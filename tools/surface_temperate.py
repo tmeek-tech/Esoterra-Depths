@@ -774,7 +774,7 @@ def check():
 
 
 def write_all(res_dir, write):
-    """Writes the temperate lands; returns their English names for the lang file."""
+    """Write the temperate assets and return their English names and ordered land features."""
     check()
     data = os.path.join(res_dir, "data")
     names = {}
@@ -801,5 +801,4 @@ def write_all(res_dir, write):
         for f in sorted(feats, key=MASTER.index):
             by_step.setdefault(PLACED[f][0], []).append(L(f))
         lands.append({"biomes": land_id(name), "features": by_step})
-    write(os.path.join(mods, "temperate_lands.json"), {"type": f"{MOD}:land_features", "lands": lands})
-    return names
+    return names, lands

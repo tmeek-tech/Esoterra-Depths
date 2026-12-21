@@ -1,0 +1,14 @@
+{
+  "biome": "esoterra_depths:peak_columns",
+  "kind": "hidden",
+  "spacing": 2350,
+  "size": [
+    150,
+    268
+  ],
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:rock/"
+  ],
+  "parent": "minecraft:stony_peaks"
+}
