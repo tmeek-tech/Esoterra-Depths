@@ -776,10 +776,13 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   no footing on a slope.
 * **Savanna Wetland** (savanna, lowland and foothills). Wet patches some 90 blocks across with dry grass between.
   `esoterra_depths:waterhole` digs shallow pools on mud and clay, wide in a patch's heart and small toward its edge,
-  each flush with the lowest ground of its footprint. A small pool needs ground that falls no more than three blocks
-  across it and a wide one may take five, its far bank cut into the slope a step at a time. A pool that finds no room
-  takes a small one's instead, and a terrain slab on a step does not stop one. Reeds stand in the shallows and on the
-  banks, sedge and tall sedge round them, and rafts of dead reed float on the water.
+  each flush with the ground on its low side. Much savanna lies on hillsides, so a pool takes the level part of its
+  footprint (`ContourPool`): the bench that lies within a block or two of one height. Its high side is dug that far
+  into the hill and cut back a step at a time, and its low edge follows the ground's own contour, so a hillside holds
+  pools one above another like the steps of a terrace. No column of water has lower ground beside it, not even at a
+  corner, so nothing spills. A pool that finds too little room takes a small one's instead, and a terrain slab on a
+  step does not stop one. Reeds stand in the shallows and on the banks, sedge and tall sedge round them and under a
+  pool's lip, and rafts of dead reed float on the water.
 * **High Steppe** (savanna plateau). Short grass over all of it in a pale silver green, windbent acacias bent
   downwind with their pads all to one side, and small flowers in a few drifts.
 * The parents keep their names. Savanna: umbrella acacias in loose groves with wide grass between, scrub on the
@@ -826,10 +829,40 @@ A few more things worth knowing:
   (`noise3(x, 0, z)`), which has no such lines.
 * The pack's deserts are nearly flat, and their one-block steps run straight for a long way. With Terrain Slabs on
   them they read as drawn lines from above. They are the pack's ground, not the pavement's.
+* The pack's savannas are hillsides more often than plains. Of seven Savanna Wetlands looked at on the test seed one
+  lies on gentle ground, and the others fall a block in every three to five. A sub-biome is chosen by its parent and
+  its height band, never by how level the ground is, so whatever is made for level ground has to stand on a slope as
+  well: a pool takes the level bench of its footprint, and a broad trunk stands each column of its foot on its own
+  ground.
 
 #### Camera route
 
-CAMERA_ROUTE_PLACEHOLDER
+Seed `8675309` with the pack (Tectonic, Terrain Slabs, WWOO), shaders off. The far places take a few minutes to load.
+
+| View | Spectator command |
+|---|---|
+| Dune Sea by the beach | `/tp @s -570.5 115 -1000.5 180 32` |
+| On the dunes | `/tp @s -570.5 84 -1035.5 180 12` |
+| A wide Dune Sea | `/tp @s -2912.5 175 4340.5 180 38` |
+| Rocky Desert | `/tp @s -520.5 104 -1140.5 180 38` |
+| On the pavement | `/tp @s -520.5 70 -1170.5 180 6` |
+| Oasis pool | `/tp @s -420.5 80 -1280.5 -131 28` |
+| Under the Oasis palms | `/tp @s -398.5 67 -1272.5 180 4` |
+| A second Oasis | `/tp @s -2771.5 100 3983.5 180 32` |
+| Salt Flats | `/tp @s -2722.5 115 4340.5 180 35` |
+| Lone Monolith from above | `/tp @s 6449.5 215 -2740.5 180 35` |
+| Lone Monolith from the east | `/tp @s 6560.5 190 -2838.5 90 28` |
+| At the Monolith's foot | `/tp @s 6449.5 134.5 -2780.5 180 -28` |
+| Baobab Woodland, a giant among the baobabs | `/tp @s -2785.5 137 2078.5 180 -8` |
+| Through the woodland | `/tp @s -2812.5 141 2064.5 -116 0` |
+| A baobab and a termite mound | `/tp @s -2890.5 141 2044.5 152 0` |
+| Baobabs on a hillside | `/tp @s 190.5 170 -1740.5 -90 24` |
+| Savanna Wetland on a plateau | `/tp @s -2825.5 180 2030.5 180 38` |
+| At a reed pool | `/tp @s -2826.5 147 1998.5 180 8` |
+| Wetland pools by the sea | `/tp @s 436.5 112 -1440.5 180 32` |
+| Pools on a hillside's benches | `/tp @s 438.5 76 -1546.5 90 12` |
+| High Steppe from above | `/tp @s 41.5 168 -1440.5 180 26` |
+| In the steppe's grass | `/tp @s 41.5 138 -1497.5 180 4` |
 
 ## Ruins on the surface
 

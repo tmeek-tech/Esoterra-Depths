@@ -6,10 +6,12 @@ import com.explorationremix.world.compat.TerrainSlabsCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -20,9 +22,10 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * on the dry grass between the patches. Reeds stand in the shallows and on the banks, sedge and tall sedge round them,
  * rafts of dead reed and a few lily pads float on the water.
  *
- * <p>A pool lies flush with the lowest ground of its footprint, so no bank is built up to hold it, and it is only dug
- * where every column of its bed and its banks is whole ground some way down: never over a cave's roof or into another
- * pool. (The Oasis's own pool is part of its ground: {@link DryGroundFeature}.)
+ * <p>A pool lies flush with the ground on its low side, so no bank is built up to hold it; on a slope it takes the
+ * level part of its footprint and its low edge follows the contour ({@link ContourPool}). It is only dug where every
+ * column of its bed and its banks is whole ground some way down: never over a cave's roof or into another pool. (The
+ * Oasis's own pool is part of its ground: {@link DryGroundFeature}.)
  */
 public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
     public WaterholeFeature() { super(NoneFeatureConfiguration.CODEC); }
@@ -31,11 +34,33 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
     /** Whole ground this far under the water before a pool is dug: its deepest bed and three blocks under it. */
     private static final int SOLID = 6;
 
+    /**
+     * Places tried in a chunk for one pool. On a hillside level ground is the rare thing: a wetland that tried each
+     * place once held a pool in one chunk in six.
+     */
+    private static final int SPOTS = 3;
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         RandomSource r = ctx.random();
         BlockPos origin = ctx.origin();
+        Biome land = level.getBiome(origin).value();
+        int cx = origin.getX() & ~15, cz = origin.getZ() & ~15;
+        for (int spot = 0; spot < SPOTS; spot++) {
+            BlockPos at = origin;
+            if (spot > 0) {
+                int x = cx + r.nextInt(16), z = cz + r.nextInt(16);
+                at = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z);
+                if (level.getBiome(at).value() != land) continue;
+            }
+            if (pool(level, r, at)) return true;
+        }
+        return false;
+    }
+
+    /** One pool at a place, of the size its wet patch gives it there, or a small one where the ground has no room for that. */
+    private static boolean pool(WorldGenLevel level, RandomSource r, BlockPos origin) {
         int ox = origin.getX(), oz = origin.getZ();
         long seed = level.getSeed();
         // wet patches some 90 blocks across with dry grass between them: the widest pools in a patch's heart, and small
@@ -56,32 +81,44 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
     /** What gives way to a pool and its banks: air, whatever grows, and a slab Terrain Slabs laid on a step of the ground. */
     private static boolean gives(BlockState s) { return LandBlocks.open(s) || TerrainSlabsCompat.washable(s); }
 
-    /** Digs one pool of a size if the ground can hold it; nothing is changed where it cannot. */
+    /** How far past a footprint's edge the ground is read: the shore's reach and the banks of a pool cut short by a slope. */
+    private static final double READ = 5.8;
+
+    /**
+     * Digs one pool of a size if the ground can hold it; nothing is changed where it cannot. On a slope the pool takes
+     * the level part of its footprint ({@link ContourPool}): a wetland on a hillside held only puddles while a pool
+     * needed its whole footprint level.
+     */
     private static boolean dig(WorldGenLevel level, RandomSource r, BlockPos origin, int radius) {
         int ox = origin.getX(), oz = origin.getZ();
         long seed = level.getSeed();
         BasinShape shape = new BasinShape(radius, 0.6 + r.nextDouble() * 0.36, r.nextDouble() * Math.PI,
                 r.nextDouble() * 6.28, LandBlocks.noise(seed, 16), ox, oz);
         int[][] top = new int[W][W];
-        double[][] dist = new double[W][W];
-        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        boolean[][] firm = new boolean[W][W], inside = new boolean[W][W];
+        int footprint = 0;
         for (int i = 0; i < W; i++) {
             for (int j = 0; j < W; j++) {
-                double d = dist[i][j] = shape.distance(i - R, j - R);
-                if (d > 3.5) continue;
+                double d = shape.distance(i - R, j - R);
+                top[i][j] = ContourPool.NONE;
+                if (d > READ) continue;
                 BlockPos p = LandBlocks.ground(level, ox + i - R, oz + j - R);
+                BlockState at = level.getBlockState(p);
+                // never into another pool, a river or the sea, nor onto their banks
+                if (d <= 1.6 && !at.getFluidState().isEmpty()) return false;
                 top[i][j] = p.getY();
-                if (d > 1.6) continue;
-                if (!DryGroundFeature.ground(level.getBlockState(p)) || !gives(level.getBlockState(p.above()))) return false;
-                low = Math.min(low, p.getY());
-                high = Math.max(high, p.getY());
+                firm[i][j] = DryGroundFeature.ground(at) && gives(level.getBlockState(p.above()));
+                if (d < 0) {
+                    inside[i][j] = true;
+                    footprint++;
+                }
             }
         }
-        // A wide pool may lie on ground that falls further across it than a small one: its far bank is cut into the
-        // slope a step at a time. With three blocks for every size, a wetland on a gentle hillside held only puddles.
-        int fall = Math.min(5, 2 + radius / 2);
-        if (low == Integer.MAX_VALUE || high - low > fall || low < level.getSeaLevel() || high + 8 >= level.getMaxBuildHeight()) return false;
-        int water = low;
+        // a wide pool is dug two blocks into a slope at its high side, a small one a single block
+        ContourPool pool = ContourPool.fit(top, firm, inside, radius >= 5 ? 2 : 1, Math.max(10, footprint / 3));
+        if (pool == null || pool.water < level.getSeaLevel() || pool.water + 12 >= level.getMaxBuildHeight()) return false;
+        int water = pool.water;
+        double[][] dist = pool.distance;
         boolean[][] bank = new boolean[W][W];
         for (int i = 1; i < W - 1; i++) {
             for (int j = 1; j < W - 1; j++) {
@@ -89,12 +126,11 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                 bank[i][j] = dist[i - 1][j] < 0 || dist[i + 1][j] < 0 || dist[i][j - 1] < 0 || dist[i][j + 1] < 0;
             }
         }
+        // whole ground under the bed and behind the banks: never over a cave's roof
         for (int i = 0; i < W; i++) {
             for (int j = 0; j < W; j++) {
                 if (dist[i][j] >= 0 && !bank[i][j]) continue;
                 int x = ox + i - R, z = oz + j - R;
-                if (dist[i][j] > 3.5 || top[i][j] < water || top[i][j] > high
-                        || !gives(level.getBlockState(new BlockPos(x, top[i][j] + 1, z)))) return false;
                 for (int y = water - SOLID; y <= top[i][j]; y++)
                     if (!DryGroundFeature.ground(level.getBlockState(new BlockPos(x, y, z)))) return false;
             }
@@ -102,11 +138,10 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < W; i++) {
             for (int j = 0; j < W; j++) {
                 double d = dist[i][j];
-                if (d > 3.5) continue;
+                if (d > 3.5 || !firm[i][j]) continue;
                 int x = ox + i - R, z = oz + j - R, ground = top[i][j];
                 BlockPos old = new BlockPos(x, ground, z);
                 BlockState was = level.getBlockState(old);
-                if (!DryGroundFeature.ground(was) || !gives(level.getBlockState(old.above()))) continue;
                 double ripple = LandBlocks.noise(seed, 17).noise2(x / 6.0, z / 6.0);
                 if (d < 0) {
                     int depth = shape.depth(d, 2), bed = water - depth;
@@ -126,7 +161,12 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                     }
                     continue;
                 }
-                if (!bank[i][j] && (d > 2.6 + ripple || ground < water || ground > water + 6)) continue;
+                if (!bank[i][j] && (d > 2.6 + ripple || ground > water + 6)) continue;
+                if (ground < water) {
+                    // under the lip of a pool on a slope the ground is left as it lies, and wet enough for sedge
+                    if (ground >= water - 2) grow(level, old, r, d + 1, ripple);
+                    continue;
+                }
                 if (!bank[i][j] && !whole(level, old, water)) continue;
                 // the bank lies flush with the water, the ground behind it a step up at a time
                 int h = bank[i][j] ? water : Math.max(water, Math.min(ground, water + 1 + (int) d));
