@@ -10,6 +10,10 @@
     "minecraft:smooth_red_sandstone",
     "minecraft:gravel",
     "minecraft:calcite",
+    "esoterra_depths:salt_crust",
+    "esoterra_depths:salt_pan",
+    "esoterra_depths:yellow_salt_crust",
+    "esoterra_depths:orange_salt_crust",
     {
       "id": "create:limestone",
       "required": false

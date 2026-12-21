@@ -26,7 +26,10 @@
               "foliage_provider": {
                 "type": "minecraft:simple_state_provider",
                 "state": {
-                  "Name": "minecraft:birch_leaves"
+                  "Name": "minecraft:birch_leaves",
+                  "Properties": {
+                    "persistent": "true"
+                  }
                 }
               },
               "minimum_size": {
@@ -44,9 +47,9 @@
               "trunk_provider": {
                 "type": "minecraft:simple_state_provider",
                 "state": {
-                  "Name": "minecraft:birch_wood",
+                  "Name": "minecraft:birch_leaves",
                   "Properties": {
-                    "axis": "y"
+                    "persistent": "true"
                   }
                 }
               }

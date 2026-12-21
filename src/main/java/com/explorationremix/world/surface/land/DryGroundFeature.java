@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.ExplorationRemix;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
@@ -9,10 +10,15 @@ import com.explorationremix.world.terrain.Perlin;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
@@ -51,7 +57,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *     benches, open sand between the plates;</li>
  *     <li>{@link Land#SALT}, the Salt Flats: the site's floor made level, white crust over it, smooth pans in its lows,
  *     shallow pools flush with the crust, some of them ringed with yellow and then orange crust;</li>
- *     <li>{@link Land#OASIS}: turf round the hollow's mouth, thinning out into the sand;</li>
+ *     <li>{@link Land#OASIS}: a shallow basin at the site's heart with a pool in it, reeds in its shallows and on its
+ *     banks, and turf round it that thins out into the sand;</li>
  *     <li>{@link Land#MONOLITH}, the Lone Monoliths: the rock itself ({@link MonolithShape}) and red sand at its foot.</li>
  * </ul>
  * Every shape is worked out from the world's seed and a column's own place, never from what a neighbouring chunk has
@@ -101,6 +108,32 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
     static final int FLATTEN = 7, FADE = 22;
     /** The pools' field: water over this, the crusts and pans round it under it. */
     static final double POOL = 0.28;
+    /** An Oasis: level ground to this share of its radius from its middle, eased into the desert over FADE_SHARE more; its pool's share. */
+    static final double BASIN_SHARE = 0.5, FADE_SHARE = 0.3, POOL_SHARE = 0.3;
+
+    /** The lands whose sand no feature turns to plain stone while the world is made: the Dune Sea. */
+    private static final TagKey<Biome> KEEPS_SAND = TagKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "keeps_sand"));
+
+    /**
+     * Whether a block written while the world is made should be refused: plain stone in place of the Dune Sea's sand.
+     * WWOO's beach cliffs (wythers:terrain/extended/beach_cliffs, in its beaches and stony shores) turn sand that
+     * stands over a drop into stone, in every chunk within a chunk of a beach, whatever land the sand lies in. A dune
+     * at a chunk's border stands over such a drop for as long as the chunk next door has not raised its own, so a Dune
+     * Sea by the coast got a wall of stone along its chunk borders. Nothing in a Dune Sea means to pave it with stone.
+     */
+    public static boolean keepsSand(WorldGenRegion level, BlockPos pos, BlockState state) {
+        if (!state.is(Blocks.STONE) || !level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) return false;
+        BlockState old = level.getBlockState(pos);
+        if (!old.is(BlockTags.SAND) && !old.is(Blocks.SANDSTONE)) return false;
+        // a biome's border wanders block by block, up and down as well as sideways, and a dune is raised by the land
+        // at its foot: its sand is the Dune Sea's all the way up
+        int foot = Math.max(level.getMinBuildHeight(), pos.getY() - (int) DuneField.MAX);
+        BlockPos.MutableBlockPos p = pos.mutable();
+        for (int y = pos.getY(); y >= foot; y--) {
+            if (level.getBiome(p.setY(y)).is(KEEPS_SAND)) return true;
+        }
+        return false;
+    }
 
     private static volatile DuneField dunes;
     private static volatile long dunesSeed;
@@ -138,8 +171,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
         final Perlin wide, narrow, wide2, narrow2;
         List<BoundingBox> built;
         boolean rough;
-        int[][] saltLevel;
-        double[][] saltIn;
+        Flat salt, basin;
 
         Work(FeaturePlaceContext<Config> ctx, SurfaceOracle oracle) {
             level = ctx.level();
@@ -198,7 +230,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                         case DUNES -> changed |= dune(top, state, i, j);
                         case PAVEMENT -> changed |= pavement(top, state, i, j, pick);
                         case SALT -> changed |= salt(top, i, j, pick);
-                        case OASIS -> changed |= oasis(top, state, pick);
+                        case OASIS -> changed |= oasis(top, state, i, j, pick);
                         case MONOLITH -> { }
                     }
                 }
@@ -314,9 +346,10 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             if (lift <= 0 && joint < 0.05) return false;
             if (lift > 0) top = top.above(raise(top, lift, Blocks.SANDSTONE.defaultBlockState()));
             BlockState surface;
-            double tone = wide.noise2(x / 19.0 + 200, z / 19.0) + 0.5 * (pick - 0.5);
-            if (pick < 0.03 && lift <= 0) surface = Blocks.GRAVEL.defaultBlockState();
-            else if (tone > 0.3) surface = config.pale().getState(random, top);
+            // whole patches of each stone with edges a little ragged, not a speckle of single blocks; grit in small nests
+            double tone = wide.noise2(x / 19.0 + 200, z / 19.0) + 0.12 * (pick - 0.5);
+            if (lift <= 0 && narrow2.noise2(x / 4.0 + 310, z / 4.0) > 0.5) surface = Blocks.GRAVEL.defaultBlockState();
+            else if (tone > 0.12) surface = config.pale().getState(random, top);
             else if (tone < -0.3) surface = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
             else surface = Blocks.SANDSTONE.defaultBlockState();
             level.setBlock(top, surface, Block.UPDATE_CLIENTS);
@@ -329,97 +362,194 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             return true;
         }
 
-        // ------------------------------------------------------------------------------------------ the Salt Flats
+        // ------------------------------------------------------------------------------------------ level ground
 
-        /** Each column round the chunk: the level its site's floor lies at where the column is flat salt ground, and how far inside the rim. */
-        void prepareSalt() {
-            saltLevel = new int[W][W];
-            saltIn = new double[W][W];
-            Map<Long, Integer> floors = new HashMap<>();
-            for (int a = 0; a < W; a++) {
-                for (int b = 0; b < W; b++) {
-                    int x = x0 + a - M, z = z0 + b - M;
-                    saltLevel[a][b] = Integer.MIN_VALUE;
-                    SubBiomes.Site site = site(Land.SALT, x, z);
-                    if (site == null) continue;
-                    int floor = floors.computeIfAbsent(((long) site.x() << 32) ^ (site.z() & 0xffffffffL), k -> floor(site));
-                    saltIn[a][b] = site.inside();
-                    BlockState s = level.getBlockState(new BlockPos(x, h[a][b], z));
-                    // a pool a chunk next door has already filled lies level too
-                    boolean brine = wet[a][b] && h[a][b] == floor && s.getFluidState().is(FluidTags.WATER);
-                    if (brine || !wet[a][b] && Math.abs(h[a][b] - floor) <= FLATTEN && ground(s)) saltLevel[a][b] = floor;
+        /** A kind of site's level ground, for every column round the chunk. */
+        final class Flat {
+            /** The height its site's floor lies at where a column is level ground or will be made so, else Integer.MIN_VALUE. */
+            final int[][] floor = new int[W][W];
+            /** How level a column is made: 0 at the site's rim, where the ground keeps its own height, 1 where it lies at the floor. */
+            final double[][] share = new double[W][W];
+
+            Flat(Land land) {
+                Map<Long, Integer> floors = new HashMap<>();
+                for (int a = 0; a < W; a++) {
+                    for (int b = 0; b < W; b++) {
+                        int x = x0 + a - M, z = z0 + b - M;
+                        floor[a][b] = Integer.MIN_VALUE;
+                        SubBiomes.Site site = site(land, x, z);
+                        if (site == null) continue;
+                        // the Salt Flats lie level to their ragged rim, an Oasis only at its heart
+                        double in = land == Land.SALT ? site.inside() / FADE
+                                : ((BASIN_SHARE + FADE_SHARE) * site.radius() - Math.hypot(x - site.x(), z - site.z())) / (FADE_SHARE * site.radius());
+                        if (in <= 0) continue;
+                        share[a][b] = DuneField.smooth(in);
+                        int f = floors.computeIfAbsent(((long) site.x() << 32) ^ (site.z() & 0xffffffffL), k -> floorOf(site, land));
+                        BlockState s = level.getBlockState(new BlockPos(x, h[a][b], z));
+                        // a pool a chunk next door has already filled lies level too
+                        boolean pool = wet[a][b] && h[a][b] == f && s.getFluidState().is(FluidTags.WATER);
+                        if (pool || !wet[a][b] && Math.abs(h[a][b] - f) <= FLATTEN && ground(s)) floor[a][b] = f;
+                    }
                 }
+            }
+
+            boolean level(int a, int b, int f) { return floor[a][b] == f && share[a][b] >= 1; }
+
+            /** Level ground on all four sides: water here spills nowhere. */
+            boolean held(int a, int b, int f) {
+                return level(a, b, f) && level(a - 1, b, f) && level(a + 1, b, f) && level(a, b - 1, f) && level(a, b + 1, f);
             }
         }
 
-        /** A site's floor: the middle height of the pack's own ground at its heart. */
-        int floor(SubBiomes.Site site) {
+        /**
+         * A site's floor: the middle height of the pack's own ground at its heart; an Oasis lies a block lower, in a
+         * hollow. Never under the sea's own level: a flat on the coast stands a block clear of the water beside it.
+         */
+        int floorOf(SubBiomes.Site site, Land land) {
             int[] ys = new int[5];
             int[][] at = {{0, 0}, {14, 0}, {-14, 0}, {0, 14}, {0, -14}};
             for (int k = 0; k < 5; k++) ys[k] = oracle.at(site.x() + at[k][0], site.z() + at[k][1]).y();
             java.util.Arrays.sort(ys);
-            return ys[2];
+            return Math.max(level.getSeaLevel(), land == Land.OASIS ? ys[2] - 1 : ys[2]);
         }
 
-        boolean level(int a, int b, int floor) { return saltLevel[a][b] == floor && saltIn[a][b] >= FADE; }
+        /** Brings a column's ground to its share of the way to the floor, and returns its new top. */
+        BlockPos ease(BlockPos top, int floor, double share) {
+            int y = top.getY(), t = (int) Math.round(floor + (y - floor) * (1 - share));
+            if (t < y) {
+                // what grew on the old ground goes with it
+                for (int k = 1; k <= 4; k++) {
+                    BlockPos p = top.above(k);
+                    if (!plant(level.getBlockState(p))) break;
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                for (int yy = y; yy > t; yy--) level.setBlock(top.atY(yy), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                // the desert's sand lies a few blocks deep: where the cut goes through it, sand again and not a bare
+                // patch of the rock underneath
+                BlockPos at = top.atY(t);
+                BlockState under = level.getBlockState(at);
+                if (!sandy(under) && ground(under)) level.setBlock(at, Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+            } else if (t > y) raise(top, t - y, Blocks.SAND.defaultBlockState());
+            return top.atY(t);
+        }
+
+        /**
+         * Water flush with level ground: up to {@code depth} blocks of it from a column's top down, on a bed. Only as
+         * deep as the ground under it is whole and no side opens on a cave. Returns how deep it lies, 0 for none.
+         */
+        int fill(BlockPos at, int depth, BlockState bed) {
+            int done = 0;
+            for (; done < depth; done++) {
+                BlockPos p = at.below(done);
+                if (!ground(level.getBlockState(p.below()))) break;
+                if (done > 0 && !closed(p)) break;
+            }
+            if (done == 0) return 0;
+            for (int k = 0; k < done; k++) level.setBlock(at.below(k), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(at.below(done), bed, Block.UPDATE_CLIENTS);
+            // what grew on the ground here has nothing under it now
+            LandBlocks.checkPlants(level, at);
+            clearPlants(at);
+            return done;
+        }
+
+        /** Ground or water on all four sides of a block. */
+        boolean closed(BlockPos p) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockState s = level.getBlockState(p.relative(d));
+                if (!ground(s) && !s.getFluidState().is(FluidTags.WATER)) return false;
+            }
+            return true;
+        }
+
+        // ------------------------------------------------------------------------------------------ the Salt Flats
 
         boolean salt(BlockPos top, int i, int j, double pick) {
-            if (saltLevel == null) prepareSalt();
-            int a = i + M, b = j + M, floor = saltLevel[a][b];
+            if (salt == null) salt = new Flat(Land.SALT);
+            int a = i + M, b = j + M, floor = salt.floor[a][b];
             if (floor == Integer.MIN_VALUE) return false;
             int x = top.getX(), z = top.getZ(), y = top.getY();
             if (shelter(x, y, z) < 1) return false;
-            double w = DuneField.smooth(saltIn[a][b] / FADE);
-            int t = (int) Math.round(floor + (y - floor) * (1 - w));
-            for (int yy = y; yy > t; yy--) level.setBlock(top.atY(yy), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            if (t > y) raise(top, t - y, Blocks.SAND.defaultBlockState());
-            BlockPos at = top.atY(t);
-            if (t < y) clearPlants(at);
+            double w = salt.share[a][b];
+            BlockPos at = ease(top, floor, w);
+            int t = at.getY();
             double pool = 0.8 * wide.noise2(x / 30.0 + 400, z / 30.0) + 0.3 * narrow.noise2(x / 8.0 + 400, z / 8.0)
                     + 0.3 * wide2.noise2(x / 77.0 + 300, z / 77.0);
-            boolean flat = w >= 1 && level(a - 1, b, floor) && level(a + 1, b, floor) && level(a, b - 1, floor) && level(a, b + 1, floor);
-            if (pool > POOL && flat) {
-                // brine, flush with the crust, on a bed of smooth salt
-                int deep = pool > POOL + 0.2 ? 2 : 1;
-                for (int k = 0; k < deep; k++) level.setBlock(at.below(k), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
-                level.setBlock(at.below(deep), ERBlocks.SALT_PAN.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-                LandBlocks.checkPlants(level, at.below());
-                clearPlants(at.below());
-                return true;
-            }
-            // toward the rim the crust breaks up into the sand
-            if (pick > w * 1.2) {
+            boolean flat = salt.held(a, b, floor);
+            // brine, flush with the crust, on a bed of smooth salt
+            if (pool > POOL && flat && fill(at, pool > POOL + 0.2 ? 2 : 1, ERBlocks.SALT_PAN.get().defaultBlockState()) > 0) return true;
+            // toward the rim the crust breaks up into the sand, in patches
+            if (pick > w * 1.25 + 0.3 * narrow2.noise2(x / 6.0 + 30, z / 6.0)) {
                 if (t != y) level.setBlock(at, Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
                 return t != y;
             }
             Block surface = ERBlocks.SALT_CRUST.get();
+            // the rings' edges wander a little, block by block, but as one line
+            double edge = 0.022 * narrow.noise2(x / 3.3 + 77, z / 3.3);
             boolean ringed = wide2.noise2(x / 120.0 + 700, z / 120.0) > 0.04;
-            if (flat && pool > POOL - 0.07 + 0.03 * (pick - 0.5)) surface = ringed ? ERBlocks.YELLOW_SALT_CRUST.get() : ERBlocks.SALT_PAN.get();
-            else if (flat && pool > POOL - 0.13 + 0.04 * (pick - 0.5)) surface = ringed ? ERBlocks.ORANGE_SALT_CRUST.get() : ERBlocks.SALT_PAN.get();
+            if (flat && pool > POOL - 0.045 + edge) surface = ringed ? ERBlocks.YELLOW_SALT_CRUST.get() : ERBlocks.SALT_PAN.get();
+            else if (flat && pool > POOL - 0.085 + edge) surface = ringed ? ERBlocks.ORANGE_SALT_CRUST.get() : ERBlocks.SALT_PAN.get();
             else if (pool > POOL - 0.2 || narrow2.noise2(x / 21.0 + 900, z / 21.0) > 0.33) surface = ERBlocks.SALT_PAN.get();
             level.setBlock(at, surface.defaultBlockState(), Block.UPDATE_CLIENTS);
             if (w > 0.5 && level.getBlockState(at.below()).is(BlockTags.SAND))
                 level.setBlock(at.below(), ERBlocks.SALT_PAN.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            // pressure ridges: the crust heaved up a block along the seams of plates some thirty blocks across, well
+            // away from the pools, so the flat is no bare sheet
+            if (flat && surface == ERBlocks.SALT_CRUST.get() && pool < POOL - 0.26 && level.isEmptyBlock(at.above())) {
+                double seam = Math.min(Math.abs(wide.noise2(x / 31.0 + 150, z / 31.0)), Math.abs(wide2.noise2(x / 27.0 - 150, z / 27.0)));
+                if (seam < 0.026 + 0.012 * narrow.noise2(x / 9.0 + 150, z / 9.0))
+                    level.setBlock(at.above(), ERBlocks.SALT_CRUST.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
             LandBlocks.checkPlants(level, at);
             return true;
         }
 
         // ------------------------------------------------------------------------------------------ the Oasis
 
-        boolean oasis(BlockPos top, BlockState state, double pick) {
-            if (!sandy(state)) return false;
+        boolean oasis(BlockPos top, BlockState state, int i, int j, double pick) {
             int x = top.getX(), z = top.getZ();
             SubBiomes.Site site = site(Land.OASIS, x, z);
             if (site == null) return false;
+            if (basin == null) basin = new Flat(Land.OASIS);
+            int a = i + M, b = j + M, floor = basin.floor[a][b];
             double d = Math.hypot(x - site.x(), z - site.z());
+            BlockPos at = top;
+            boolean changed = false;
+            if (floor != Integer.MIN_VALUE) {
+                at = ease(top, floor, basin.share[a][b]);
+                if (at.getY() != top.getY()) {
+                    changed = true;
+                    state = level.getBlockState(at);
+                }
+            }
+            // the pool at the basin's heart, its shore wandering in and out
+            double pool = 1 - d / (POOL_SHARE * site.radius()) + 0.34 * wide.noise2(x / 15.0 + 900, z / 15.0)
+                    + 0.1 * narrow.noise2(x / 5.0 + 900, z / 5.0);
+            double clump = narrow2.noise2(x / 7.0 + 500, z / 7.0);
+            if (pool > 0 && floor != Integer.MIN_VALUE && basin.held(a, b, floor)) {
+                BlockState bed = (clump > 0.2 ? Blocks.CLAY : Blocks.SAND).defaultBlockState();
+                int deep = fill(at, pool > 0.5 ? 3 : pool > 0.2 ? 2 : 1, bed);
+                if (deep > 0) {
+                    float f = random.nextFloat();
+                    // reeds stand in the shallows in clumps, lily pads lie on the deeper water
+                    if (deep == 1 && clump > -0.15 && f < 0.36F) WaterholeFeature.reed(level, at, random, true);
+                    else if (deep > 1 && clump < -0.1 && f < 0.08F && level.isEmptyBlock(at.above()))
+                        level.setBlock(at.above(), Blocks.LILY_PAD.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    return true;
+                }
+            }
+            if (!sandy(state)) return changed;
             // turf to about three quarters of the way out, ragged, then tufts of it in the sand
             double lush = 1 - d / (0.78 * site.radius()) + 0.3 * wide.noise2(x / 17.0 + 600, z / 17.0) + 0.12 * narrow.noise2(x / 5.0, z / 5.0);
-            if (lush < 0.04 || lush < 0.24 && pick > (lush - 0.04) / 0.2) return false;
-            level.setBlock(top, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (lush < 0.04 || lush < 0.24 && pick > (lush - 0.04) / 0.2) return changed;
+            level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             for (int k = 1; k <= 2; k++) {
-                BlockPos q = top.below(k);
+                BlockPos q = at.below(k);
                 if (level.getBlockState(q).is(BlockTags.SAND)) level.setBlock(q, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
+            // reeds on the bank too, a step or two from the water
+            if (pool > -0.16 && clump > -0.05 && random.nextFloat() < 0.3F && level.isEmptyBlock(at.above()))
+                WaterholeFeature.reed(level, at.above(), random, false);
             return true;
         }
 

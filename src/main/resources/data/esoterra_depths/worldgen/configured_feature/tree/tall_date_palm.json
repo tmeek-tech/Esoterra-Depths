@@ -36,14 +36,20 @@
     "lean": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 0.06,
-        "max_exclusive": 0.24
+        "min_inclusive": 0.02,
+        "max_exclusive": 0.18
       }
     },
-    "bend": 0.65,
+    "bend": 0.5,
     "crown": {
       "shape": "palm",
-      "radius": 5,
+      "radius": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 5
+        }
+      },
       "height": {
         "type": "minecraft:uniform",
         "value": {
@@ -51,27 +57,7 @@
           "max_inclusive": 3
         }
       },
-      "gaps": 0.1
-    },
-    "branches": {
-      "count": {
-        "type": "minecraft:uniform",
-        "value": {
-          "min_inclusive": 4,
-          "max_inclusive": 6
-        }
-      },
-      "from": 0.97,
-      "length": {
-        "type": "minecraft:uniform",
-        "value": {
-          "min_inclusive": 1,
-          "max_inclusive": 2
-        }
-      },
-      "rise": 0.75,
-      "droop": 0.0,
-      "twigs": false
+      "gaps": 0.72
     },
     "decorators": [
       {

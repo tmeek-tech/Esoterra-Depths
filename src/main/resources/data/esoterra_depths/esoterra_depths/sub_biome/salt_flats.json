@@ -9,5 +9,6 @@
   "not_tags": [
     "minecraft:has_structure/"
   ],
+  "parent_ground": true,
   "parent": "minecraft:desert"
 }

@@ -43,10 +43,13 @@ LOOKS = {"desert": (0xB4BE78, 0x8FA65C), "savanna": (0xA6BA6E, 0x7C9F52), "savan
 WILD = ["minecraft:has_structure/"]
 
 
-def part(title, parent, weight, colours, water=None, heights=None):
+def part(title, parent, weight, colours, water=None, heights=None, sand=False):
     rule = {"kind": "part", "weight": weight}
     if heights:
         rule["bands"] = heights
+    if sand:
+        # the pack's surface rules lay its ground as its parent's: sand, not the grass an unknown biome gets
+        rule["parent_ground"] = True
     return (title, parent, rule, colours, water or {})
 
 
@@ -57,21 +60,21 @@ def hidden(title, parent, spacing, size, colours, water=None, **more):
 
 SUBS = {
     # ---- the deserts: Tectonic lays them nearly level, so the dunes are Esoterra's own (world.surface.land.DuneField)
-    "dune_sea": part("Dune Sea", "desert", 0.34, (0xB9C07E, 0x93A860)),
-    "rocky_desert": part("Rocky Desert", "desert", 0.26, (0xAEB877, 0x8EA262)),
+    "dune_sea": part("Dune Sea", "desert", 0.34, (0xB9C07E, 0x93A860), sand=True),
+    "rocky_desert": part("Rocky Desert", "desert", 0.26, (0xAEB877, 0x8EA262), sand=True),
     # over an oasis hollow: the site moves to the strongest point of the pits' own field near it, as the Karst Fields do
     "oasis": hidden("Oasis", "desert", 900, (64, 104), (0x71BD52, 0x4FA53C),
-                    {"water_color": 0x3E8CE6, "water_fog_color": 0x0A2A5C}, tell={"field": "pits", "min": 0.62}),
+                    {"water_color": 0x3E8CE6, "water_fog_color": 0x0A2A5C}, tell={"field": "pits", "min": 0.62}, parent_ground=True),
     # pale blue brine (hue 211: blue, not WWOO's cyan)
     "salt_flats": hidden("Salt Flats", "desert", 1300, (170, 300), (0xB7C3A2, 0x9BAE8C),
-                         {"water_color": 0x8DBDF2, "water_fog_color": 0x3A6FB5}),
+                         {"water_color": 0x8DBDF2, "water_fog_color": 0x3A6FB5}, parent_ground=True),
     # ---- the savannas
     "baobab_woodland": part("Baobab Woodland", "savanna", 0.28, (0xAEC074, 0x84A656), heights=UPLAND),
     "savanna_wetland": part("Savanna Wetland", "savanna", 0.20, (0x82BB5C, 0x5FA443),
                             {"water_color": 0x4A8BE0, "water_fog_color": 0x0C2C5A}, heights=["lowland", "foothills"]),
     "high_steppe": part("High Steppe", "savanna_plateau", 0.6, (0xA8B9A0, 0x8AA487)),
     # ---- the badlands (their red rock stays: Taran's card)
-    "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0xA3A86A, 0x8A9B58), within=BADLANDS),
+    "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0xA3A86A, 0x8A9B58), within=BADLANDS, parent_ground=True),
 }
 SUB_ROCKS = {}
 
@@ -86,10 +89,10 @@ def on(soil, feature):
 
 
 def palm(height, frond, lean):
-    """A date palm of jungle wood: a bare leaning stem, a boss of short boughs at its top and fronds arching out of it
-    (the tree builder's palm crown), pods hanging under the fronds on most."""
-    return on(PALM_SOIL, tree("jungle", height, crown("palm", frond, ints(2, 3), 0.1), lean=lean, bend=0.65,
-                              branches=branches(ints(4, 6), 0.97, ints(1, 2), 0.75, 0.0, False), decorators=[PODS]))
+    """A date palm of jungle wood: a bare stem with a slight lean and a head of fronds like a star from above, each a
+    single file of leaves that runs out from the top and hangs at its end, the sky showing between them (the tree
+    builder's palm crown). Pods hang under the head on most."""
+    return on(PALM_SOIL, tree("jungle", height, crown("palm", frond, ints(2, 3), 0.72), lean=lean, bend=0.5, decorators=[PODS]))
 
 
 def acacia(height, radius, tip, lean=(0.08, 0.32), chance=0.7):
@@ -110,8 +113,8 @@ def baobab(height, width, boughs, length, logs=256):
 
 
 TREES = {
-    "date_palm": palm((7, 10), ints(4, 5), (0.1, 0.34)),
-    "tall_date_palm": palm((11, 14), 5, (0.06, 0.24)),
+    "date_palm": palm((7, 10), ints(3, 4), (0.04, 0.26)),
+    "tall_date_palm": palm((11, 14), ints(4, 5), (0.02, 0.18)),
     "umbrella_acacia": acacia((6, 8), ints(3, 4), 3),
     "tall_umbrella_acacia": acacia((9, 12), ints(4, 5), 3, chance=0.85),
     "baobab": baobab((8, 11), 4, ints(6, 9), ints(3, 5)),
@@ -130,9 +133,10 @@ TREES = {
 
 # name: (tree kind, placement). Trees stand where the groves' field is high and the land is open between.
 GROVES = {
-    # the Oasis: palms in clumps over its turf, the tall ones in the clumps' hearts
-    "oasis_palms": ("date_palm", trees(4, dense(0.3, 0.6, LUSH, floor=0.05))),
-    "oasis_tall_palms": ("tall_date_palm", trees(2, dense(0.55, 0.8, LUSH))),
+    # the Oasis: palms round its pool, the tall ones nearest the water, and one here and there out on the turf
+    "oasis_palms": ("date_palm", trees(5, (), near_water(7, 64))),
+    "oasis_tall_palms": ("tall_date_palm", trees(2, (), near_water(5, 64))),
+    "oasis_stray_palms": ("date_palm", trees("r3", dense(0.55, 0.8, LUSH))),
     # the savanna: loose groves a few trees wide, wide grass between, a lone tree here and there
     "savanna_acacias": ("umbrella_acacia", trees(2, dense(0.6, 0.82, floor=0.035))),
     "savanna_tall_acacias": ("tall_umbrella_acacia", trees(1, dense(0.72, 0.9))),
@@ -194,14 +198,16 @@ feature("dry_steep_ground", LOCAL, own("steep_ground", {
                "scree": weighted(("minecraft:red_sand", 3), ("minecraft:terracotta", 1))}],
     "rock": weighted(("minecraft:stone", 5), ("minecraft:andesite", 2)),
     "scree": weighted(("minecraft:gravel", 3), ("minecraft:stone", 1), ("minecraft:coarse_dirt", 1)), "slope": 5, "scree_cover": 0.5}), [])
-feature("oasis_pools", LOCAL, own("waterhole", {"kind": "oasis"}), [count(3), *FLOOR])
-feature("wetland_pools", LOCAL, own("waterhole", {"kind": "wetland"}), [count(3), *FLOOR])
+feature("wetland_pools", LOCAL, own("waterhole", {}), [count(3), *FLOOR])
 # stone lying about in fields of it, the land open between
 feature("sandstone_boulders", LOCAL, boulder(weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), ints(1, 3), (0.5, 0.9), 0.45),
         [count(1), IN_SQUARE, *dense(0.62, 0.82, KIND), heightmap("WORLD_SURFACE_WG"), BIOME])
 feature("red_boulders", LOCAL, boulder(weighted(("minecraft:red_sandstone", 3), ("minecraft:smooth_red_sandstone", 2), ("minecraft:terracotta", 1)),
                                        ints(1, 3), (0.5, 0.95), 0.4),
         [rarity(2), IN_SQUARE, *dense(0.6, 0.82, KIND), heightmap("WORLD_SURFACE_WG"), BIOME])
+# dark rock standing out of the Salt Flats' crust here and there, a few together
+feature("salt_rocks", LOCAL, boulder(weighted(("minecraft:andesite", 3), ("minecraft:tuff", 2), ("minecraft:stone", 1)), ints(1, 3), (0.5, 0.9), 0.4),
+        [rarity(2), IN_SQUARE, *dense(0.8, 0.93, KIND), heightmap("WORLD_SURFACE_WG"), BIOME])
 feature("dry_boulders", LOCAL, boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1)), ints(1, 2), (0.6, 1.0), 0.4), [rarity(5), *FLOOR])
 # a few termite mounds: narrow cones of packed mud taller than they are wide (a card: keep them or not)
 feature("termite_mounds", LOCAL, boulder(simple("minecraft:packed_mud"), 1, (1.3, 1.5), 0.2),
@@ -252,8 +258,8 @@ def land(names, features):
 land("minecraft:desert", ["cacti", "dead_bushes", "desert_scrub_few", "desert_cane"])
 land("dune_sea", [])
 land("rocky_desert", ["sandstone_boulders", "cacti", "dead_bushes_many", "desert_scrub", "desert_cane"])
-land("oasis", ["oasis_pools", "oasis_palms", "oasis_tall_palms", "oasis_fan_palms", "oasis_tufts", "oasis_lilies", "oasis_cane", "grass"])
-land("salt_flats", [])
+land("oasis", ["oasis_palms", "oasis_tall_palms", "oasis_stray_palms", "oasis_fan_palms", "oasis_tufts", "oasis_lilies", "oasis_cane", "grass"])
+land("salt_flats", ["salt_rocks"])
 land("minecraft:savanna", ["savanna_acacias", "savanna_tall_acacias", "acacia_scrub", "dry_boulders", "termite_mounds", "meadow_grass",
                            "tall_grass_drifts", "stray_flowers"])
 land("baobab_woodland", ["giant_baobabs", "woodland_baobabs", "woodland_acacias", "termite_mounds", "grass", "tall_grass_drifts"])
@@ -283,7 +289,14 @@ def write_all(res_dir, write, tag):
     tag(MOD, "blocks", "palm_soil", ["#minecraft:dirt", "#minecraft:sand"])
     tag(MOD, "blocks", "dry_soil", ["#minecraft:sand", "#minecraft:terracotta", "#minecraft:dirt", "minecraft:sandstone", "minecraft:red_sandstone",
                                     "minecraft:smooth_sandstone", "minecraft:smooth_red_sandstone", "minecraft:gravel", "minecraft:calcite",
+                                    f"{MOD}:salt_crust", f"{MOD}:salt_pan", f"{MOD}:yellow_salt_crust", f"{MOD}:orange_salt_crust",
                                     {"id": "create:limestone", "required": False}])
+    # WWOO's beach cliffs turn sand over a drop into stone in every chunk near a beach: not the Dune Sea's
+    # (world.surface.land.DryGroundFeature.keepsSand)
+    tag(MOD, "worldgen/biome", "keeps_sand", [land_id("dune_sea")])
+    # WWOO's riverside trees, beach cliffs and desert edges have no biome filter, so they grow wherever their chunk
+    # reaches: these lands take only what they list themselves (world.surface.land.OwnLands)
+    tag(MOD, "worldgen/biome", "keeps_to_itself", [land_id("dune_sea"), land_id("salt_flats"), land_id("oasis")])
     tag(MOD, "blocks", "flint_ground", ["#minecraft:terracotta", "#minecraft:base_stone_overworld", "minecraft:red_sand",
                                         "minecraft:red_sandstone", "minecraft:coarse_dirt", "minecraft:gravel"])
     assert set(LANDS) == set(SUBS) | {"minecraft:" + key for key in LOOKS}
@@ -319,9 +332,11 @@ def write_all(res_dir, write, tag):
                                                 "namespaces": ["wythers"], "features": ["minecraft:" + f for f in REPLACED]})
     write(os.path.join(mods, "dry_bare_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land_id("dune_sea"), land_id("salt_flats")],
                                                      "namespaces": ["immersive_weathering"], "features": ["minecraft:" + f for f in BARE]})
-    # the hidden desert landscapes stay wild: no well in them
+    # the hidden desert landscapes stay wild: no well in them. And no dry lake bed: Immersive Weathering turns a desert's
+    # water into blobs of earthen clay, which left dark red islands all over the Oasis's pool
     write(os.path.join(mods, "dry_wild_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land_id("oasis"), land_id("salt_flats")],
-                                                     "features": ["minecraft:desert_well"]})
+                                                     "features": ["minecraft:desert_well", "immersive_weathering:dry_lakebed",
+                                                                  "immersive_weathering:dry_lakebed_large"]})
     for key, (grass, foliage) in LOOKS.items():
         write(os.path.join(mods, "dry_looks_" + key + ".json"),
               {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass, "foliage_color": foliage,

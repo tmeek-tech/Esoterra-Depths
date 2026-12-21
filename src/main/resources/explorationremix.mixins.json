@@ -37,6 +37,8 @@
     "BiomeFilterMixin",
     "LevelChunkMixin",
     "WorldGenRegionMixin",
+    "SurfaceSystemMixin",
+    "PlacedFeatureMixin",
     "accessor.LivingEntityAccessor",
     "accessor.SlimeMoveControlAccessor",
     "rune.ItemStackRuneMixin",

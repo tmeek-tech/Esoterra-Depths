@@ -117,7 +117,7 @@ public final class ERWorldgen {
     // Monoliths), their pools, loose flint on the badlands, and the pods under a palm's crown
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.DryGroundFeature.Config>> DRY_GROUND = FEATURES.register("dry_ground",
             () -> new com.explorationremix.world.surface.land.DryGroundFeature());
-    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.WaterholeFeature.Config>> WATERHOLE = FEATURES.register("waterhole",
+    public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration>> WATERHOLE = FEATURES.register("waterhole",
             () -> new com.explorationremix.world.surface.land.WaterholeFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.SurfaceFlintFeature.Config>> SURFACE_FLINT = FEATURES.register("surface_flint",
             () -> new com.explorationremix.world.surface.land.SurfaceFlintFeature());

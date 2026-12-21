@@ -1277,6 +1277,7 @@
         "vegetal_decoration": [
           "esoterra_depths:land/oasis_palms",
           "esoterra_depths:land/oasis_tall_palms",
+          "esoterra_depths:land/oasis_stray_palms",
           "esoterra_depths:land/oasis_cane",
           "esoterra_depths:land/oasis_tufts",
           "esoterra_depths:land/oasis_fan_palms",
@@ -1284,8 +1285,7 @@
           "esoterra_depths:land/grass"
         ],
         "local_modifications": [
-          "esoterra_depths:land/dry_ground",
-          "esoterra_depths:land/oasis_pools"
+          "esoterra_depths:land/dry_ground"
         ]
       }
     },
@@ -1293,7 +1293,8 @@
       "biomes": "esoterra_depths:salt_flats",
       "features": {
         "local_modifications": [
-          "esoterra_depths:land/dry_ground"
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/salt_rocks"
         ]
       }
     },

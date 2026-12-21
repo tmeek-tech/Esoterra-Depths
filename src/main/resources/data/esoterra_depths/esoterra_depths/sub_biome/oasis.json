@@ -13,5 +13,6 @@
     "field": "pits",
     "min": 0.62
   },
+  "parent_ground": true,
   "parent": "minecraft:desert"
 }

@@ -38,7 +38,8 @@ public final class SubBiomeCodec {
             Range.CODEC.optionalFieldOf("size", Range.NONE).forGetter(SubBiome::size),
             Codec.STRING.listOf().optionalFieldOf("not_tags", List.of()).forGetter(SubBiome::notTags),
             Inherit.CODEC.listOf().optionalFieldOf("inherit", Inherit.ALL).forGetter(SubBiome::inherit),
-            SubBiome.Tell.CODEC.optionalFieldOf("tell").forGetter(SubBiome::tell)
+            SubBiome.Tell.CODEC.optionalFieldOf("tell").forGetter(SubBiome::tell),
+            Codec.BOOL.optionalFieldOf("parent_ground", false).forGetter(SubBiome::parentGround)
     ).apply(i, SubBiome::new)).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
 
     static DataResult<SubBiome> check(SubBiome s) {

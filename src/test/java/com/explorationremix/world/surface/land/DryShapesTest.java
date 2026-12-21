@@ -41,7 +41,7 @@ class DryShapesTest {
     @Test
     void dunesLieAcrossTheWindAndFaceDownwind() {
         DuneField dunes = new DuneField(42L);
-        double wx = Math.cos(dunes.wind()), wz = Math.sin(dunes.wind());
+        double wx = dunes.wind()[0], wz = dunes.wind()[1];
         // going downwind the sand climbs slowly and drops fast: more columns climb than fall, and the falls are steeper
         int up = 0, down = 0;
         double steepestUp = 0, steepestDown = 0;

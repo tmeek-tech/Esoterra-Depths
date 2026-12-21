@@ -14,5 +14,6 @@
     "minecraft:eroded_badlands",
     "minecraft:wooded_badlands"
   ],
+  "parent_ground": true,
   "parent": "minecraft:badlands"
 }

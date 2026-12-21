@@ -347,23 +347,24 @@ public final class TreePlan {
                 }
             }
             case PALM -> {
-                // Fronds spring from the boss: the top itself and the short boughs round it. Each arches out and
-                // down; whatever lies more than six steps from the wood is dropped below, as any leaf is.
+                // A head of fronds, a star seen from above: one out each way of the compass and most of the
+                // diagonals between, each a single file of leaves that runs out from the leaf over the top and then
+                // hangs. The sky shows between them, and no two heads are quite alike. Whatever lies more than six
+                // steps from the wood is dropped below, as any leaf is, which trims the longest.
                 for (double[] t : tops) {
-                    BlockPos top = o.offset((int) Math.floor(t[0] + 0.5), (int) t[1], (int) Math.floor(t[2] + 0.5));
-                    candidates.add(top.above());
-                    int n = tips.isEmpty() ? 7 + r.nextInt(3) : 3 + r.nextInt(2);
-                    double start = r.nextDouble() * Math.PI * 2;
-                    for (int k = 0; k < n; k++) {
-                        double th = start + k * 2 * Math.PI / n + (r.nextDouble() - 0.5) * 0.5;
-                        frond(candidates, r, top.above(), th, Math.max(2, radius - (tips.isEmpty() ? 0 : 1)), crownHeight, crown.gaps());
+                    BlockPos head = o.offset((int) Math.floor(t[0] + 0.5), (int) t[1] + 1, (int) Math.floor(t[2] + 0.5));
+                    candidates.add(head);
+                    for (int k = 0; k < 8; k++) {
+                        boolean diagonal = (k & 1) == 1;
+                        if (diagonal && r.nextFloat() < crown.gaps() * 0.4F) continue;
+                        int length = Math.max(2, radius - r.nextInt(2) - (diagonal ? 1 : 0));
+                        frond(candidates, r, head, COMPASS[k][0], COMPASS[k][1], length, crownHeight);
                     }
                 }
                 for (BlockPos t : tips) {
                     candidates.add(t.above());
-                    double th = Math.atan2(t.getZ() - o.getZ(), t.getX() - o.getX());
-                    frond(candidates, r, t, th, radius, crownHeight, crown.gaps());
-                    if (r.nextFloat() >= crown.gaps()) frond(candidates, r, t, th + (r.nextBoolean() ? 0.9 : -0.9), Math.max(2, radius - 2), crownHeight, crown.gaps());
+                    int dx = Integer.signum(t.getX() - o.getX()), dz = Integer.signum(t.getZ() - o.getZ());
+                    if (dx != 0 || dz != 0) frond(candidates, r, t.above(), dx, dz, Math.max(2, tipRadius), crownHeight);
                 }
             }
             case CONE, COLUMN -> {
@@ -593,27 +594,22 @@ public final class TreePlan {
         }
     }
 
+    private static final int[][] COMPASS = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+
     /**
-     * One palm frond: a single file of leaves that climbs a little as it leaves the boss and then falls {@code droop}
-     * blocks by its end, with leaflets to either side of its middle and a tip hanging one block more. Its blocks join
-     * face to face, so each counts its steps from the wood as the game does.
+     * A palm's frond: a single file of leaves out from the head one way of the compass, level for its first stretch
+     * (one in three lifts a block first) and then a block down for each block out, {@code droop} in all, with a last
+     * leaf hanging from its tip. Each leaf touches the one before face to face, so none is cut off from the wood.
      */
-    private static void frond(Set<BlockPos> out, RandomSource r, BlockPos from, double angle, int length, int droop, float gaps) {
-        double cos = Math.cos(angle), sin = Math.sin(angle);
-        double a = 0.45 + 0.25 * r.nextDouble(), b = (a * length + droop) / (double) (length * length);
+    private static void frond(Set<BlockPos> out, RandomSource r, BlockPos from, int dx, int dz, int length, int droop) {
+        int level = Math.max(1, length - droop + r.nextInt(2)), lift = r.nextInt(3) == 0 ? 1 : 0;
         BlockPos prev = from;
         for (int s = 1; s <= length; s++) {
-            int y = (int) Math.round(a * s - b * s * s);
-            BlockPos q = from.offset((int) Math.round(s * cos), y, (int) Math.round(s * sin));
-            if (q.equals(prev)) continue;
+            BlockPos q = from.offset(s * dx, s <= level ? lift : lift - (s - level), s * dz);
             out.addAll(line(prev, q));
-            if (s > 1 && s < length && r.nextFloat() >= gaps) {
-                int side = r.nextBoolean() ? 1 : -1;
-                out.add(q.offset((int) Math.round(-sin * side), 0, (int) Math.round(cos * side)));
-            }
             prev = q;
         }
-        if (prev != from) out.add(prev.below());
+        out.add(prev.below());
     }
 
     /** A flat pad of leaves: a ragged disc, and a smaller one over it. */

@@ -67,6 +67,8 @@ public final class SubBiomes {
     private final Set<Holder<Biome>> subBiomes;
     /** Each hidden landscape's rule by its biome (0.42.0): the features that shape a whole site ask for it. */
     private final Map<Holder<Biome>, Hidden> hiddenBy = new IdentityHashMap<>();
+    /** The sub-biomes whose ground the surface rules lay as their parent's ({@code parent_ground}), each with its parent. */
+    private final Map<Holder<Biome>, Holder<Biome>> grounds = new IdentityHashMap<>();
     private final Perlin warpX, warpZ, edgeWander, rim;
     private final boolean on;
     private final CaveFields caves;
@@ -108,6 +110,7 @@ public final class SubBiomes {
         this.caves = new CaveFields(seed);
         Set<Holder<Biome>> subs = new LinkedHashSet<>();
         if (on) {
+            for (SubBiome s : entries) if (s.parentGround()) grounds.put(s.biome(), s.parent());
             for (Holder<Biome> l : lands) {
                 List<SubBiome> belts = new ArrayList<>();
                 List<Hidden> hidden = new ArrayList<>();
@@ -144,6 +147,18 @@ public final class SubBiomes {
             }
         }
         this.subBiomes = Collections.unmodifiableSet(subs);
+    }
+
+    /** Whether any sub-biome takes its parent's ground: none, and the surface rules are left as they are. */
+    public boolean sharesGround() { return !grounds.isEmpty(); }
+
+    /**
+     * The biome the surface rules should lay a column's ground for (0.42.0): a sub-biome's parent where its file says
+     * {@code parent_ground}, else the biome itself. The Dune Sea is desert sand to them, the Lone Monoliths badlands.
+     */
+    public Holder<Biome> ground(Holder<Biome> b) {
+        Holder<Biome> parent = grounds.get(b);
+        return parent != null ? parent : b;
     }
 
     /** Built from the world's datapacks: every {@code esoterra_depths:sub_biome}, sorted by id. */

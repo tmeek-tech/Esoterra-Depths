@@ -16,10 +16,10 @@ import com.explorationremix.world.terrain.Perlin;
  */
 public final class DuneField {
     /** The tallest a dune stands over the floor. */
-    public static final double MAX = 19.0;
+    public static final double MAX = 24.0;
     /** From one crest to the next, and the share of it the windward back takes. */
-    static final double WAVELENGTH = 54.0, RISE = 0.7;
-    private static final double MAIN = 12.5, SWELL = 4.5, SMALL = 1.6;
+    static final double WAVELENGTH = 64.0, RISE = 0.7;
+    private static final double MAIN = 17.0, SWELL = 6.0, SMALL = 1.8;
 
     private final Perlin warp, build, crest, swell;
     private final double windX, windZ;

@@ -723,6 +723,87 @@ underground views. Changing the terrain pack or exploring previously generated c
   Follow the stone down the face, and check a pool from its lower bank for exposed water.
   Keep the seed, viewpoint and lens fixed while judging each change.
 
+### Phase 4 · Dry lands (0.42.0)
+
+The dry family is seven parent biomes: the desert, the savanna, the savanna plateau, the windswept savanna and the
+three badlands. Phase 4 adds five sub-biomes and three hidden landscapes, and gives the parents themselves groves and
+drifts in place of WWOO's and vanilla's even scatter. `surface.subBiomes` and `surface.lands` switch them, as for the
+other families. The definitions live in `tools/surface_dry.py`; the ordered features of all four families are still
+the one file `temperate_lands.json`.
+
+#### The ground comes first
+
+A dry land is mostly its ground, so one feature shapes it before anything grows: `esoterra_depths:dry_ground`
+(`DryGroundFeature`), one run a chunk at the local modifications step. Every shape is worked out from the world's seed
+and the column alone, so it runs on over chunk borders whichever chunk is made first.
+
+* **Dune Sea** (desert). Tectonic has no dunes, so they are sand raised on the desert's own floor (`DuneField`): long
+  winding crests about 64 blocks apart lying across the world's wind, the same wind the windbent trees lean with. Each
+  has a long gentle back and a short steep slip face. Crests rise and fall along their length, typically 10 blocks and
+  up to about 17 on this pack (24 at the very most). They fade out over the last blocks before the Dune Sea's border,
+  stand back from pits and water so nothing spills in, and lie low round a village or temple. Nothing grows on them.
+* **Rocky Desert** (desert). Plates of stone lie flush in the sand: sandstone, smooth sandstone and pale patches of
+  limestone (Create's, or calcite without Create), with joints of open sand between them and gravel in small nests.
+  Benches of sandstone stand one to four blocks over the plain. Scrub, cacti in stands and dead bushes in drifts.
+* **Salt Flats** (hidden, desert). The site is made level at the middle height of its own ground, never under the
+  sea's level. White salt crust lies over it, heaved up a block along the seams of plates some thirty blocks across.
+  Shallow pools of pale blue brine lie flush with the crust on beds of smooth salt pan, in many sizes. Some pools, in
+  some parts of a flat only, are ringed yellow and then orange. Toward the rim the crust breaks up into the sand. A
+  few dark rocks stand out of it. Only ground within 7 blocks of the floor is levelled: on a hillside a flat is small.
+* **Oasis** (hidden, desert). A basin a block lower than the desert round it, with a pool at its heart up to three
+  blocks deep on clay and sand, reeds in its shallows, lily pads on the deeper water, turf out to about three quarters
+  of the site and tufts of oasis grass beyond. Date palms stand within a few blocks of the water, the tall ones
+  nearest it. Its site follows the pits' own field, so an oasis hollow lies below it.
+* **Lone Monoliths** (hidden, badlands). One whaleback of red sandstone 16 to 44 blocks high (`MonolithShape`): a
+  blunt head, a long tail, one flank broader than the other, a domed top that is nowhere level, ribs and gullies down
+  its flanks and tilted strata banding its faces. Up to three smaller domes stand beside it, and red sand lies blown
+  against its foot. It shrinks until its whole foot lies inside its own landscape, and a site with no room has none.
+
+#### The savannas
+
+* **Baobab Woodland** (savanna, foothills and up). Baobabs of grey acacia wood stand well apart over the grass: a
+  bottle trunk four or five blocks through, kept wide to its top, with short stout boughs and small pads of leaves.
+  One giant stands to about every 190 blocks of woodland. A few umbrella acacias grow where the baobabs thin out.
+* **Savanna Wetland** (savanna, lowland and foothills). Wet patches some 90 blocks across with dry grass between.
+  `esoterra_depths:waterhole` digs shallow pools on mud and clay, wide in a patch's heart and small toward its edge,
+  each flush with the lowest ground of its footprint. Reeds stand in the shallows and on the banks, sedge and tall
+  sedge round them, and rafts of dead reed float on the water.
+* **High Steppe** (savanna plateau). Short grass over all of it in a pale silver green, windbent acacias bent
+  downwind with their pads all to one side, and small flowers in a few drifts.
+* The parents keep their names. Savanna: umbrella acacias in loose groves with wide grass between, scrub on the
+  fringes, a few termite mounds of packed mud. Badlands: red boulders in fields, cacti in stands, loose flint on the
+  ground (Esoterra: Core's block, the flint card's first option). Wooded badlands: short crooked oaks.
+
+#### New blocks
+
+Salt crust, salt pan, yellow salt crust and orange salt crust (brittle as calcite, dug by hand or pickaxe); reeds (two
+or three blocks tall, foot in water or out of it); sedge and tall sedge; the floating reed mat (set on water, as a lily
+pad is). The palms are jungle wood and the baobabs acacia wood: no new wood.
+
+#### Three rules for a pack's own features
+
+* `parent_ground` in a sub-biome's file. A pack's surface rules name biomes one by one, so a sub-biome is unknown land
+  to them and gets grass on dirt. With `"parent_ground": true` the rules are handed the parent instead
+  (`SurfaceSystemMixin`): the Dune Sea is desert sand, the Lone Monoliths badlands terracotta. The temperate and cold
+  sub-biomes leave it off.
+* The biome tag `esoterra_depths:keeps_to_itself` (the Dune Sea, the Salt Flats, the Oasis). The game runs a feature
+  in every chunk that has its biome within a chunk, and only a feature's own biome filter keeps it inside. WWOO leaves
+  the filter off where it wants a biome to spill over: its riverside oaks grow on any grass near a river, and stood all
+  over an Oasis beside one. In a tagged land every feature is held to the rule its filter would have given it
+  (`OwnLands`, `PlacedFeatureMixin`). Only the spot a feature starts from is checked.
+* The biome tag `esoterra_depths:keeps_sand` (the Dune Sea). WWOO's beach cliffs turn sand that stands over a drop
+  into stone in every chunk near a beach. A dune at a chunk's border stands over such a drop until the chunk next door
+  has raised its own, so walls of stone ran along chunk borders. No feature may put plain stone in place of the Dune
+  Sea's sand (`DryGroundFeature.keepsSand`).
+
+Two more things worth knowing. A biome's border is fuzzy block by block in all three directions, so the top of a
+raised dune can read as the biome next door: check a column's foot. And Immersive Weathering's dry lake beds turn a
+desert's water into earthen clay, so they are stripped from the Oasis and the Salt Flats (`dry_wild_strip.json`).
+
+#### Camera route
+
+CAMERA_ROUTE_PLACEHOLDER
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

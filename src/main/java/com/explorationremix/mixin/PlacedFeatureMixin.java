@@ -1,0 +1,26 @@
+package com.explorationremix.mixin;
+
+import com.explorationremix.world.surface.land.OwnLands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementContext;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+import java.util.stream.Stream;
+
+/**
+ * Every feature's spots, once its own placement has picked them and before it is placed at each: a land that keeps to
+ * itself takes only the features it lists ({@link OwnLands}, 0.42.0), whether or not the feature has a biome filter of
+ * its own.
+ */
+@Mixin(PlacedFeature.class)
+public abstract class PlacedFeatureMixin {
+    // the spots are final once the feature itself is looked up, just ahead of the loop that places it at each
+    @ModifyVariable(method = "placeWithContext", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/Holder;value()Ljava/lang/Object;"), ordinal = 0)
+    private Stream<BlockPos> er$ownLands(Stream<BlockPos> spots, PlacementContext ctx, RandomSource random, BlockPos origin) {
+        return OwnLands.listed(spots, ctx);
+    }
+}
