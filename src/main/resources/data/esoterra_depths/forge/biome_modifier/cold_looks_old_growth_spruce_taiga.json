@@ -1,8 +1,8 @@
 {
   "type": "esoterra_depths:biome_looks",
   "biomes": "minecraft:old_growth_spruce_taiga",
-  "grass_color": 7448424,
-  "foliage_color": 5541466,
+  "grass_color": 7324244,
+  "foliage_color": 5284421,
   "sky_color": 8233983,
   "fog_color": 12638463,
   "water_color": 5344743,

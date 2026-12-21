@@ -3,7 +3,7 @@
   "placement": [
     {
       "type": "minecraft:rarity_filter",
-      "chance": 3
+      "chance": 2
     },
     {
       "type": "minecraft:in_square"
@@ -12,9 +12,9 @@
       "type": "esoterra_depths:grove",
       "salt": 8,
       "size": 56,
-      "low": 0.058,
-      "high": 0.248,
-      "floor": 0.03
+      "low": 0.046,
+      "high": 0.238,
+      "floor": 0.04
     },
     {
       "type": "minecraft:surface_water_depth_filter",

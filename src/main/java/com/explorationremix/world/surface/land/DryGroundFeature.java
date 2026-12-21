@@ -352,7 +352,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             // the open sand begins.
             double tone = wide.noise2(x / 19.0 + 200, z / 19.0) + 0.12 * (pick - 0.5) + 0.5 * Math.max(-0.3, Math.min(0.5, bench - 0.16));
             if (lift <= 0 && plate < 0.0 && narrow2.noise2(x / 9.0 + 310, z / 9.0) > 0.12) surface = Blocks.GRAVEL.defaultBlockState();
-            else if (tone > 0.12) surface = config.pale().getState(random, top);
+            else if (tone > (lift > 0 ? 0.16 : 0.29)) surface = config.pale().getState(random, top);
             else if (tone < -0.3) surface = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
             else surface = Blocks.SANDSTONE.defaultBlockState();
             level.setBlock(top, surface, Block.UPDATE_CLIENTS);
@@ -527,16 +527,18 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                 }
             }
             // the pool at the basin's heart, its shore wandering in and out
-            double pool = 1 - d / (POOL_SHARE * site.radius()) + 0.34 * wide.noise2(x / 15.0 + 900, z / 15.0)
+            double pool = 1 - d / (POOL_SHARE * site.radius()) + 0.50 * wide.noise3(x / 16.0 + 900, 0, z / 16.0)
                     + 0.1 * narrow.noise2(x / 5.0 + 900, z / 5.0);
-            double clump = narrow2.noise2(x / 7.0 + 500, z / 7.0);
+            double clump = narrow2.noise3(x / 7.0 + 500, 0, z / 7.0);
+            // Broad sandy breaks continue into the shallows. Keep those approaches clear of reeds.
+            double cove = wide2.noise3(x / 15.0 + 400, 0, z / 15.0) + 0.24 * clump;
             if (pool > 0 && floor != Integer.MIN_VALUE && basin.held(a, b, floor)) {
                 BlockState bed = (clump > 0.2 ? Blocks.CLAY : Blocks.SAND).defaultBlockState();
                 int deep = fill(at, pool > 0.5 ? 3 : pool > 0.2 ? 2 : 1, bed);
                 if (deep > 0) {
                     float f = random.nextFloat();
                     // reeds stand in the shallows in clumps, lily pads lie on the deeper water
-                    if (deep == 1 && clump > -0.15 && f < 0.36F) WaterholeFeature.reed(level, at, random, true);
+                    if (deep == 1 && cove > -0.1 && clump > -0.06 && f < 0.42F) WaterholeFeature.reed(level, at, random, true);
                     else if (deep > 1 && clump < -0.1 && f < 0.08F && level.isEmptyBlock(at.above()))
                         level.setBlock(at.above(), Blocks.LILY_PAD.defaultBlockState(), Block.UPDATE_CLIENTS);
                     return true;
@@ -544,7 +546,8 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             }
             if (!sandy(state)) return changed;
             // turf to about three quarters of the way out, ragged, then tufts of it in the sand
-            double lush = 1 - d / (0.78 * site.radius()) + 0.3 * wide.noise2(x / 17.0 + 600, z / 17.0) + 0.12 * narrow.noise2(x / 5.0, z / 5.0);
+            if (pool > -0.32 && cove < -0.14 - 0.65 * Math.abs(pool)) return changed;
+            double lush = 1 - d / (0.74 * site.radius()) + 0.48 * cove + 0.20 * narrow.noise2(x / 6.0, z / 6.0);
             if (lush < 0.04 || lush < 0.24 && pick > (lush - 0.04) / 0.2) return changed;
             level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             for (int k = 1; k <= 2; k++) {
@@ -552,7 +555,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                 if (level.getBlockState(q).is(BlockTags.SAND)) level.setBlock(q, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
             // reeds on the bank too, a step or two from the water
-            if (pool > -0.16 && clump > -0.05 && random.nextFloat() < 0.3F && level.isEmptyBlock(at.above()))
+            if (pool > -0.16 && cove > -0.1 && clump > -0.06 && random.nextFloat() < 0.3F && level.isEmptyBlock(at.above()))
                 WaterholeFeature.reed(level, at.above(), random, false);
             return true;
         }
@@ -609,6 +612,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             case BANDED -> Blocks.RED_SANDSTONE;
             case RED -> Blocks.RED_TERRACOTTA;
             case ORANGE -> Blocks.ORANGE_TERRACOTTA;
+            case OCHRE -> Blocks.YELLOW_TERRACOTTA;
         }).defaultBlockState();
     }
 

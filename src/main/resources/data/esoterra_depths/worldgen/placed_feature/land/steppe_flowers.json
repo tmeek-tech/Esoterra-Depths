@@ -12,8 +12,9 @@
       "type": "esoterra_depths:grove",
       "salt": 10,
       "size": 32,
-      "low": 0.138,
-      "high": 0.298
+      "low": 0.046,
+      "high": 0.218,
+      "floor": 0.04
     },
     {
       "type": "minecraft:heightmap",

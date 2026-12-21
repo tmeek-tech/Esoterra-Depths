@@ -102,7 +102,11 @@ public final class TreePlan {
          * forks, the top third of a wide leader; a trunk that forks keeps its width up to the fork, so its leaders
          * spring from a thick trunk and never thin twice, which read as a staircase from the side).
          */
-        int widthAt(int i) { return width >= 2 && i >= taper ? width - 1 : width; }
+        int widthAt(int i) {
+            if (i < taper || width < 2) return width;
+            // A bottle trunk draws in one block on each side. Keep the neck centred on the foot.
+            return width >= 4 ? width - 2 : width - 1;
+        }
     }
 
     /** A branch and its twig, kept or left off as one, and the places their leaves gather. */
@@ -171,8 +175,7 @@ public final class TreePlan {
                 }
             }
         }
-        // (0.42.0: a trunk four or five wide keeps its width to its top, as a baobab's does)
-        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, w >= 4 ? h : h * 3 / 4));
+        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, h * 3 / 4));
 
         // The trunk must reach its fork, or at least two thirds of full height if unforked.
         Map<Integer, List<double[]>> centres = new HashMap<>();
@@ -201,7 +204,8 @@ public final class TreePlan {
                 }
                 boolean blocked = false;
                 List<BlockPos> row = new ArrayList<>();
-                for (int[] f : footprint(s.widthAt(i), i < 2)) {
+                // The giant's neck is a full three by three so its boughs still have a stout joint.
+                for (int[] f : footprint(s.widthAt(i), i < 2 || s.width == 5)) {
                     BlockPos q = at.offset(f[0], 0, f[1]);
                     // the hill itself where it stands against a broad trunk's uphill side
                     Integer hill = earth.get(BlockPos.asLong(q.getX(), 0, q.getZ()));
@@ -375,19 +379,29 @@ public final class TreePlan {
                 }
             }
             case PALM -> {
-                // A head of fronds, a star seen from above, in two whorls so it is no flat plate. The long fronds leave
-                // the top of the wood one each way of the compass, run out level and then hang. Over them a leaf caps
-                // the wood, and short fronds leave it along most of the diagonals between and tip down at once. Each is
-                // a single file of leaves with the sky between, and no two heads are quite alike. Whatever lies more than
-                // six steps from the wood is dropped below, as any leaf is, which trims the longest.
+                // New leaves point up in the centre. The long blades arch away from them, with shorter
+                // diagonal fans between. Alternate high and low pairs so the sky shows through in profile.
                 for (double[] t : tops) {
                     BlockPos wood = o.offset((int) Math.floor(t[0] + 0.5), (int) t[1], (int) Math.floor(t[2] + 0.5)), head = wood.above();
                     candidates.add(head);
+                    candidates.add(head.above());
+                    int high = r.nextInt(2);
+                    int[] spear = COMPASS[2 * r.nextInt(4)];
+                    candidates.add(head.above().offset(spear[0], 0, spear[1]));
                     for (int k = 0; k < 8; k++) {
+                        int dx = COMPASS[k][0], dz = COMPASS[k][1];
                         boolean diagonal = (k & 1) == 1;
-                        if (diagonal && r.nextFloat() < crown.gaps() * 0.4F) continue;
-                        if (diagonal) frond(candidates, r, head, COMPASS[k][0], COMPASS[k][1], Math.max(1, Math.min(2, radius - 1 - r.nextInt(2))), crownHeight, 0);
-                        else frond(candidates, r, wood, COMPASS[k][0], COMPASS[k][1], Math.max(3, radius - r.nextInt(2)), crownHeight, r.nextInt(4) == 0 ? 1 : 0);
+                        if (diagonal) {
+                            if (r.nextFloat() < crown.gaps() * 0.3F) continue;
+                            frond(candidates, r, r.nextBoolean() ? head : wood, dx, dz, 2, 1, 0);
+                        } else {
+                            int lift = (k / 2) % 2 == high ? 1 : 0;
+                            int length = Math.max(3, radius - r.nextInt(2));
+                            frond(candidates, r, wood, dx, dz, length, crownHeight, lift);
+                            // One side leaflet at the bend, leaving a narrow, hanging tip.
+                            int side = r.nextBoolean() ? 1 : -1;
+                            candidates.add(wood.offset(2 * dx - side * dz, lift, 2 * dz + side * dx));
+                        }
                     }
                 }
                 for (BlockPos t : tips) {
@@ -631,7 +645,8 @@ public final class TreePlan {
      * last leaf hanging from its tip. Each leaf touches the one before face to face, so none is cut off from the wood.
      */
     private static void frond(Set<BlockPos> out, RandomSource r, BlockPos from, int dx, int dz, int length, int droop, int lift) {
-        int level = Math.max(1, length - droop + r.nextInt(2));
+        int spread = length >= 3 ? 2 : 1;
+        int level = Math.max(spread, length - droop + r.nextInt(2));
         BlockPos prev = from;
         for (int s = 1; s <= length; s++) {
             BlockPos q = from.offset(s * dx, s <= level ? lift : lift - (s - level), s * dz);

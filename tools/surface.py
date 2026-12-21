@@ -224,7 +224,11 @@ def write_all(res_dir, write, tag):
     write(os.path.join(data, MOD, "forge", "biome_modifier", "temperate_lands.json"),
           {"type": f"{MOD}:land_features", "lands": temperate + cold + dry})
     tints = surface_temperate.LEAF_TINTS
-    shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES))}
+    shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES)
+                                                 + ["minecraft:wooded_badlands"])}
+    # Wide acacia crowns need broader patches and a gentler shift than the temperate woods.
+    dry = {"biomes": sorted(surface_dry.land_id(n) for n in surface_dry.LANDS),
+           "size": 12, "strength": 0.65, "stand": 0.5}
     write(os.path.join(res_dir, "assets", MOD, "leaf_tints.json"),
-          {**tints, "shades": shades, "spruce": {"biomes": surface_cold.NEEDLES}})
+          {**tints, "shades": shades, "dry": dry, "spruce": {"biomes": surface_cold.NEEDLES}})
     return names

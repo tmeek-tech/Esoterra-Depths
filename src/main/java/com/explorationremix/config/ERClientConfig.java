@@ -18,8 +18,7 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue caveParticles;
     public final ForgeConfigSpec.BooleanValue caveLight;
     /**
-     * Oak, dark oak and birch leaves in the temperate lands in a mix of greens, crown by crown, not one green over the
-     * whole wood (client.LeafTints, 0.40.0).
+     * Vary the green of neighbouring crowns in woodland, mountain and dry biomes (client.LeafTints).
      */
     public final ForgeConfigSpec.BooleanValue leafShades;
     /**
@@ -151,9 +150,8 @@ public final class ERClientConfig {
                 "the Rust Springs and the Basalt Galleries.").define("caveLight", true);
         b.pop();
         b.comment("How the lands on the surface look.").push("lands");
-        leafShades = b.comment("Vary the greens of temperate woods and mountain conifers from crown to crown, some",
-                "a little lighter and yellower, some deeper. Off: one green over a whole wood, as vanilla. The woods already in view",
-                "change once their chunks are drawn again (F3+A).").define("leafShades", true);
+        leafShades = b.comment("Vary the greens of neighbouring crowns in temperate woods, mountain conifers, acacias and palms.",
+                "Turn off to use the same shade across a biome. Reload chunks (F3+A) to update trees already in view.").define("leafShades", true);
         b.pop();
         b.comment("How the deep layers look far away with Distant Horizons installed. Nothing here does anything without it.")
                 .push("distantHorizons");

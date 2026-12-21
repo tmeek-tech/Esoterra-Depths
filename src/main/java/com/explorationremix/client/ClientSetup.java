@@ -128,6 +128,10 @@ public final class ClientSetup {
         event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.FOLIAGE)
                 : net.minecraft.world.level.FoliageColor.getDefaultColor(), net.minecraft.world.level.block.Blocks.OAK_LEAVES,
                 net.minecraft.world.level.block.Blocks.DARK_OAK_LEAVES);
+        // Date palms use jungle leaves. Keep the normal biome colour outside dry lands.
+        event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.DRY)
+                : net.minecraft.world.level.FoliageColor.getDefaultColor(), net.minecraft.world.level.block.Blocks.ACACIA_LEAVES,
+                net.minecraft.world.level.block.Blocks.JUNGLE_LEAVES);
         // the clover's leaves in the grass's green, its white heads as drawn
         event.register((state, level, pos, tint) -> tint != 0 ? -1 : level != null && pos != null
                 ? net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)
@@ -143,6 +147,7 @@ public final class ClientSetup {
         event.register(LeafTints.BIRCH);
         event.register(LeafTints.SPRUCE);
         event.register(LeafTints.FOLIAGE);
+        event.register(LeafTints.DRY);
     }
 
     /** 0.39.9: the leaf tints' colours (assets/esoterra_depths/leaf_tints.json), read with the other resources. */

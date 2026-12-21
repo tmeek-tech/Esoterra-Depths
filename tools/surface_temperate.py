@@ -669,46 +669,46 @@ MUSIC = {"plains": None, "sunflower_plains": None, "forest": FOREST_MUSIC, "flow
          "dark_forest": FOREST_MUSIC, "birch_forest": FOREST_MUSIC, "old_growth_birch_forest": FOREST_MUSIC}
 WATER, WATER_FOG = 0x3F76E4, 0x050533
 # the vanilla biomes' own colours (grass, foliage), over WWOO's
-LOOKS = {"plains": (0x7CC05A, 0x5DAA3C), "sunflower_plains": (0x80C25B, 0x62B03C), "forest": (0x63B356, 0x4E9E3A),
-         "flower_forest": (0x6DBA59, 0x57A63E), "birch_forest": (0x77BD64, 0x5FA845), "old_growth_birch_forest": (0x6FB862, 0x5BA342),
-         "dark_forest": (0x4C9046, 0x3D8233)}
+LOOKS = {"plains": (0x7FCF50, 0x60B737), "sunflower_plains": (0x85CE4C, 0x67BB38), "forest": (0x64C64D, 0x50AD35),
+         "flower_forest": (0x70CE4E, 0x5BB639), "birch_forest": (0x7BCD57, 0x61B73F), "old_growth_birch_forest": (0x72C955, 0x5FB13C),
+         "dark_forest": (0x51A642, 0x40982F)}
 
 SUBS = {
     # ---- parts: a share of each parent land, in patches a few hundred blocks across
-    "oak_parkland": ("Oak Parkland", "plains", {"kind": "part", "weight": 0.22, "bands": LOW}, (0x84C25E, 0x5DAA3C)),
-    "boulder_downs": ("Boulder Downs", "plains", {"kind": "part", "weight": 0.18, "bands": UPLAND}, (0x7DB85E, 0x5CA43F)),
+    "oak_parkland": ("Oak Parkland", "plains", {"kind": "part", "weight": 0.22, "bands": LOW}, (0x88D354, 0x60B737)),
+    "boulder_downs": ("Boulder Downs", "plains", {"kind": "part", "weight": 0.18, "bands": UPLAND}, (0x80CA50, 0x5CB53B)),
     "pale_heath": ("Pale Heath", "plains", {"kind": "part", "weight": 0.15, "bands": UPLAND,
-                                            "within": ["minecraft:plains", *BIRCH_FORESTS]}, (0x9DBB86, 0x86A877)),
-    "old_oakwood": ("Old Oakwood", "forest", {"kind": "part", "weight": 0.28, "bands": LOW}, (0x5FA851, 0x4A963A)),
-    "fernwood_dells": ("Fernwood Dells", "forest", {"kind": "part", "weight": 0.2, "bands": LOW}, (0x56A452, 0x43913A)),
+                                            "within": ["minecraft:plains", *BIRCH_FORESTS]}, (0x8CD36A, 0x72BD51)),
+    "old_oakwood": ("Old Oakwood", "forest", {"kind": "part", "weight": 0.28, "bands": LOW}, (0x5FBC48, 0x4CAA33)),
+    "fernwood_dells": ("Fernwood Dells", "forest", {"kind": "part", "weight": 0.2, "bands": LOW}, (0x58BC49, 0x46A537)),
     "birch_glades": ("Birch Glades", "birch_forest", {"kind": "part", "weight": 0.35, "bands": LOW, "within": BIRCH_FORESTS},
-                     (0x82C266, 0x63AC47)),
-    "deepwood": ("Deepwood", "dark_forest", {"kind": "part", "weight": 0.4, "bands": LOW}, (0x417F3E, 0x33702C)),
+                     (0x85D05A, 0x64B840)),
+    "deepwood": ("Deepwood", "dark_forest", {"kind": "part", "weight": 0.4, "bands": LOW}, (0x47963D, 0x38842B)),
     # ---- a tell: the patches whose heart lies over the most Root Vault mouths (the caves' own field, CaveFields.MOUTHS,
     # over 42% of the ground within 64 blocks: about one forest patch in five), the vaults under the forests showing
     # through as heaved ground
     "rootheave_wood": ("Rootheave Wood", "forest", {"kind": "tell", "bands": LOW, "within": ["minecraft:forest", "minecraft:flower_forest"],
-                                                    "tell": {"field": "mouths", "min": 0.42}}, (0x62AA54, 0x4C9A3B)),
+                                                    "tell": {"field": "mouths", "min": 0.42}}, (0x63BF49, 0x4EAC36)),
     # ---- edges where the woods meet open land: trees thin into shrubs and tall grass (Taran's card: this phase), 16 to 48
     # blocks deep (at 32 to 96 they took 41% of the forests on the test seed, more than the forest kept for itself)
     "forest_edge": ("Forest Edge", "forest", {"kind": "edge", "within": ["minecraft:forest", "minecraft:flower_forest"], "edge_with": OPEN_LANDS,
-                                              "width": [16, 48]}, (0x74BB59, 0x56A43C)),
+                                              "width": [16, 48]}, (0x75CD50, 0x5BB239)),
     "birch_forest_edge": ("Birch Forest Edge", "birch_forest", {"kind": "edge", "within": BIRCH_FORESTS, "edge_with": OPEN_LANDS,
-                                                                "width": [16, 48]}, (0x7CBF60, 0x5FA845)),
+                                                                "width": [16, 48]}, (0x7FCC54, 0x61B73F)),
     # (a dark forest thins where it meets lighter woods too: most dark forests here sit inside forests, not on open land)
     "dark_forest_edge": ("Dark Forest Edge", "dark_forest", {"kind": "edge", "edge_with": OPEN_LANDS + LIGHT_WOODS, "width": [16, 40]},
-                         (0x5A9C4E, 0x46893A)),
+                         (0x5DB246, 0x479F36)),
     # ---- hidden landscapes: rare, far apart
     "silverwood": ("Silverwood", "birch_forest", {"kind": "hidden", "within": BIRCH_FORESTS, "bands": LOW, "spacing": 2400, "size": [220, 360]},
-                   (0xA3C29A, 0x9DB894)),
+                   (0x92D478, 0x83C671)),
     "calcite_terraces": ("Calcite Terraces", "flower_forest", {"kind": "hidden", "within": ["minecraft:flower_forest", "minecraft:meadow"],
                                                                "bands": UPLAND, "spacing": 2000, "size": [140, 240]},
-                         (0x78C060, 0x5AA944), {"water_color": 0x3F8EE8, "water_fog_color": 0x0A2A5C}),
+                         (0x7DD356, 0x5DB83E), {"water_color": 0x3F8EE8, "water_fog_color": 0x0A2A5C}),
     # over a sinkhole: the site moves to the strongest point of the sinkholes' own field near it (CaveFields.PITS), and
     # only where it peaks at 0.62 (the caves' T_TOP: a pit with a wide rim), so a big sinkhole opens near its middle
     "karst_fields": ("Karst Fields", "plains", {"kind": "hidden", "within": ["minecraft:plains", "minecraft:savanna"], "bands": UPLAND,
                                                 "spacing": 3000, "size": [240, 400], "tell": {"field": "pits", "min": 0.62}},
-                     (0x8DBA6A, 0x66A347)),
+                     (0x86CC55, 0x68B741)),
 }
 # Their own rock where it differs from their parent's (esoterra_depths:rock/<rock>, read by surface.py's ROCKS)
 SUB_ROCKS = {"granite": [f"{MOD}:boulder_downs"], "diorite": [f"{MOD}:pale_heath"]}
@@ -748,7 +748,7 @@ STRIP_VANILLA = ["trees_plains", "flower_plains", "patch_grass_plain", "patch_ta
 
 LEAF_TINTS = {"birch": {"default": 0x80A755,
                         # the Silverwood's pale silver-green (Taran's card), the Pale Heath's silver-green
-                        "biomes": {f"{MOD}:silverwood": 0xC2D4B8, f"{MOD}:pale_heath": 0xB4C9A2},
+                        "biomes": {f"{MOD}:silverwood": 0xBAE2A0, f"{MOD}:pale_heath": 0xA8DA81},
                         # gold in one stand in five of the Birch Glades (Taran's card); bright, as the leaves' grey texture darkens
                         # it (0xE2B23C read as ochre brown in the game)
                         "stands": {f"{MOD}:birch_glades": {"color": 0xF4C842, "share": 0.2, "size": 40}}}}

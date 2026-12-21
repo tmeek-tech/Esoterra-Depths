@@ -36,10 +36,10 @@ MUSIC["desert"] = "minecraft:music.overworld.desert"
 for _key in ("badlands", "eroded_badlands", "wooded_badlands"):
     MUSIC[_key] = "minecraft:music.overworld.badlands"
 
-# The vanilla biomes' colours (grass, foliage): dry greens that lean cool, never WWOO's yellow or vanilla's brown.
-LOOKS = {"desert": (0xB4BE78, 0x8FA65C), "savanna": (0xA6BA6E, 0x7C9F52), "savanna_plateau": (0x9FB673, 0x789B55),
-         "windswept_savanna": (0x9AB274, 0x759858), "badlands": (0xA3A86A, 0x8A9B58), "eroded_badlands": (0xA3A86A, 0x8A9B58),
-         "wooded_badlands": (0x9CAB66, 0x7D9A52)}
+# Sunlit grass and cooler leaves on the dry ground.
+LOOKS = {"desert": (0xB2CF61, 0x89BB42), "savanna": (0x9ED74C, 0x76B936), "savanna_plateau": (0x96D356, 0x6DB53F),
+         "windswept_savanna": (0x8FCC59, 0x68B345), "badlands": (0x9AC354, 0x81B73D), "eroded_badlands": (0x9AC354, 0x81B73D),
+         "wooded_badlands": (0x91CE4E, 0x76B73C)}
 # The hidden landscapes stay wild (the plan): no village or temple, and none of Esoterra's own ruin towns either. A ruin
 # planned from the pack's ground would stand buried in a monolith or hang over a levelled salt flat.
 WILD = ["minecraft:has_structure/", f"{MOD}:has_structure/"]
@@ -62,22 +62,22 @@ def hidden(title, parent, spacing, size, colours, water=None, **more):
 
 SUBS = {
     # ---- the deserts: Tectonic lays them nearly level, so the dunes are Esoterra's own (world.surface.land.DuneField)
-    "dune_sea": part("Dune Sea", "desert", 0.34, (0xB9C07E, 0x93A860), sand=True),
-    "rocky_desert": part("Rocky Desert", "desert", 0.26, (0xAEB877, 0x8EA262), sand=True),
+    "dune_sea": part("Dune Sea", "desert", 0.34, (0xAFCD64, 0x88B546), sand=True),
+    "rocky_desert": part("Rocky Desert", "desert", 0.26, (0xA4C759, 0x84B542), sand=True),
     # over an oasis hollow: the site moves to the strongest point of the pits' own field near it, as the Karst Fields do
-    "oasis": hidden("Oasis", "desert", 900, (64, 104), (0x71BD52, 0x4FA53C),
+    "oasis": hidden("Oasis", "desert", 900, (64, 104), (0x72D744, 0x4EBB35),
                     {"water_color": 0x3E8CE6, "water_fog_color": 0x0A2A5C}, tell={"field": "pits", "min": 0.62}, parent_ground=True),
     # pale blue brine (hue 211: blue, not WWOO's cyan)
-    "salt_flats": hidden("Salt Flats", "desert", 1300, (170, 300), (0xB7C3A2, 0x9BAE8C),
+    "salt_flats": hidden("Salt Flats", "desert", 1300, (170, 300), (0xA8D57B, 0x84BD5B),
                          {"water_color": 0x8DBDF2, "water_fog_color": 0x3A6FB5}, parent_ground=True),
     # ---- the savannas
-    "baobab_woodland": part("Baobab Woodland", "savanna", 0.28, (0xAEC074, 0x84A656), heights=UPLAND),
-    "savanna_wetland": part("Savanna Wetland", "savanna", 0.20, (0x82BB5C, 0x5FA443),
+    "baobab_woodland": part("Baobab Woodland", "savanna", 0.28, (0xA6D951, 0x7AC137), heights=UPLAND),
+    "savanna_wetland": part("Savanna Wetland", "savanna", 0.20, (0x73D749, 0x57BB36),
                             {"water_color": 0x4A8BE0, "water_fog_color": 0x0C2C5A}, heights=["lowland", "foothills"]),
-    # a silver green: with less green in it the plateau read as grey stone from above
-    "high_steppe": part("High Steppe", "savanna_plateau", 0.6, (0xAEC49C, 0x8CAA84)),
+    # Lighter and cooler than the woodland. Extra saturation keeps the grassy steps green in shadow.
+    "high_steppe": part("High Steppe", "savanna_plateau", 0.6, (0x94D960, 0x6EBA46)),
     # ---- the badlands (their red rock stays: Taran's card)
-    "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0xA3A86A, 0x8A9B58), within=BADLANDS, parent_ground=True),
+    "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0x9AC354, 0x81B73D), within=BADLANDS, parent_ground=True),
 }
 SUB_ROCKS = {}
 
@@ -92,10 +92,9 @@ def on(soil, feature):
 
 
 def palm(height, frond, lean):
-    """A date palm of jungle wood: a bare stem with a slight lean and a head of fronds like a star from above, in two
-    whorls: long ones out from the top of the wood that run level and then hang, short ones from the leaf over it that
-    tip down between them, the sky showing between (the tree builder's palm crown). Pods hang under the head on most."""
-    return on(PALM_SOIL, tree("jungle", height, crown("palm", frond, ints(2, 3), 0.72), lean=lean, bend=0.5, decorators=[PODS]))
+    """A date palm of jungle wood. Long blades arch out around upright new growth with shorter fans between them.
+    Pods hang below the head on most palms."""
+    return on(PALM_SOIL, tree("jungle", height, crown("palm", frond, ints(2, 3), 0.56), lean=lean, bend=0.65, decorators=[PODS]))
 
 
 def acacia(height, radius, tip, lean=(0.08, 0.32), chance=0.7):
@@ -106,23 +105,23 @@ def acacia(height, radius, tip, lean=(0.08, 0.32), chance=0.7):
 
 
 def baobab(height, width, boughs, length, logs=256):
-    """A baobab of acacia wood, grey all round: a bottle trunk four or five blocks through, kept wide to its top, and a
+    """A baobab of acacia wood, grey all round: a bottle trunk four or five blocks through, narrow at its shoulders, and a
     crown of short stout boughs that splay out bare under thin flat pads of leaves, so the wood shows from the ground."""
     b = tree("acacia", height, crown("flat", ints(2, 3), 2, 0.3, 2), width=width,
-             branches=branches(boughs, 0.84, length, 0.45, 0.0), roots={"count": ints(3, 5), "length": ints(2, 3), "flare": True})
+             branches=branches(boughs, 0.76, length, 0.68, 0.0), roots={"count": ints(3, 5), "length": ints(2, 3), "flare": True})
     b["config"]["trunk"] = simple("minecraft:acacia_wood", axis="y")
     b["config"]["max_logs"] = logs
     return b
 
 
 TREES = {
-    "date_palm": palm((7, 10), ints(3, 4), (0.04, 0.26)),
-    "tall_date_palm": palm((11, 14), ints(4, 5), (0.02, 0.18)),
+    "date_palm": palm((7, 11), ints(3, 4), (0.10, 0.32)),
+    "tall_date_palm": palm((12, 15), ints(4, 5), (0.05, 0.24)),
     "umbrella_acacia": acacia((6, 8), ints(3, 4), 3),
     "tall_umbrella_acacia": acacia((9, 12), ints(4, 5), 3, chance=0.85),
-    "baobab": baobab((8, 11), 4, ints(6, 9), ints(3, 5)),
+    "baobab": baobab((8, 11), 4, ints(6, 9), ints(3, 6)),
     # One in a wide stretch of woodland. Its trunk alone is some 200 logs, inside Falling Trees' 256 with its boughs.
-    "giant_baobab": baobab((9, 10), 5, ints(7, 9), ints(4, 5)),
+    "giant_baobab": baobab((9, 10), 5, ints(7, 9), ints(4, 6)),
     # the steppe's and the windswept savanna's acacias: low, bent downwind, their pads all to one side
     "windbent_acacia": tree("acacia", (5, 8), crown("swept", ints(2, 3), 2, 0.25, 2), lean=(0.34, 0.55), bend=0.7,
                             branches=branches(ints(2, 3), 0.5, ints(2, 4), 0.3, 0.05, False)),
@@ -137,7 +136,7 @@ TREES = {
 # name: (tree kind, placement). Trees stand where the groves' field is high and the land is open between.
 GROVES = {
     # the Oasis: palms round its pool, the tall ones nearest the water, and one here and there out on the turf
-    "oasis_palms": ("date_palm", trees(5, (), near_water(7, 64))),
+    "oasis_palms": ("date_palm", trees(4, (), near_water(8, 64))),
     "oasis_tall_palms": ("tall_date_palm", trees(2, (), near_water(5, 64))),
     "oasis_stray_palms": ("date_palm", trees("r3", dense(0.55, 0.8, LUSH))),
     # the savanna: loose groves a few trees wide, wide grass between, a lone tree here and there
@@ -148,7 +147,7 @@ GROVES = {
     "woodland_baobabs": ("baobab", trees("r2", dense(0.3, 0.6, floor=0.1))),
     "woodland_acacias": ("umbrella_acacia", trees(1, dense(0.7, 0.88, KIND))),
     "wetland_acacias": ("umbrella_acacia", trees(1, dense(0.68, 0.88))),
-    "steppe_acacias": ("windbent_acacia", trees("r3", dense(0.6, 0.85, floor=0.03))),
+    "steppe_acacias": ("windbent_acacia", trees("r2", dense(0.58, 0.84, floor=0.04))),
     "windswept_acacias": ("windbent_acacia", trees(2, dense(0.45, 0.75, floor=0.05))),
     "badlands_oaks": ("badlands_oak", trees(3, dense(0.35, 0.65, floor=0.04))),
 }
@@ -233,17 +232,18 @@ feature("oasis_cane", PLANTS, "minecraft:patch_sugar_cane", spots(3, (), "MOTION
 # a few dune lilies by the water
 feature("oasis_tufts", PLANTS, patch(simple(f"{MOD}:oasis_grass"), tries=28, xz=5, y=2, survive=f"{MOD}:oasis_grass"), spots(3))
 feature("oasis_fan_palms", PLANTS, patch(simple(f"{MOD}:fan_palm"), tries=7, xz=4, y=2, survive=f"{MOD}:fan_palm"),
-        spots(1, dense(0.35, 0.65, LUSH)))
-feature("oasis_lilies", PLANTS, patch(simple(f"{MOD}:dune_lily"), tries=5, xz=3, y=1, survive=f"{MOD}:dune_lily"),
-        spots("r2") + [near_water(4)])
+        spots(2, dense(0.3, 0.62, LUSH, floor=0.12)))
+feature("oasis_lilies", PLANTS, patch(simple(f"{MOD}:dune_lily"), tries=8, xz=3, y=1, survive=f"{MOD}:dune_lily"),
+        spots(2) + [near_water(5)])
 # the Savanna Wetland: sedge in beds on the damp ground between its pools
 feature("sedge_beds", PLANTS, patch(weighted((f"{MOD}:sedge", 5), (f"{MOD}:tall_sedge", 2), ("minecraft:grass", 2)), tries=44, xz=6, y=2,
                                     survive="minecraft:grass"), spots(4, dense(0.45, 0.75, LUSH, floor=0.06)))
 feature("wetland_grass", PLANTS, patch(weighted(("minecraft:tall_grass", 3), ("minecraft:grass", 3)), tries=56), spots(6, dense(0.2, 0.55, LUSH, floor=0.35)))
 # the High Steppe: short grass over all of it, small flowers in a few drifts
 feature("steppe_grass", PLANTS, patch(simple("minecraft:grass"), tries=64), spots(8, dense(0.1, 0.4, LUSH, floor=0.55)))
-feature("steppe_flowers", PLANTS, clumps(("minecraft:azure_bluet", 3), ("minecraft:oxeye_daisy", 2), ("minecraft:allium", 1), groups=5, reach=6),
-        spots(1, dense(0.72, 0.9, MEADOW)))
+feature("steppe_flowers", PLANTS, clumps(("minecraft:azure_bluet", 3), ("minecraft:oxeye_daisy", 2), ("minecraft:allium", 1),
+                                         ("minecraft:cornflower", 2), groups=6, reach=7),
+        spots(1, dense(0.58, 0.82, MEADOW, floor=0.04)))
 # loose flint on the badlands' ground (the flint card's first option), in Esoterra: Core's own block
 feature("badlands_flint", TOP, own("surface_flint", {"block": "esoterra_core:loose_flint", "pieces": ints(1, 3), "spread": 3,
                                                      "ground": f"{MOD}:flint_ground"}), spots("r2"))
@@ -341,7 +341,7 @@ def write_all(res_dir, write, tag):
                                                      "features": ["minecraft:desert_well", "immersive_weathering:dry_lakebed",
                                                                   "immersive_weathering:dry_lakebed_large"]})
     # the savannas' own lands are grass: Immersive Weathering lays earthen clay and sandy dirt over every savanna in
-    # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's silver grass in scraps, and
+    # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's grass in scraps, and
     # its dune grass patches are rounds of yellow sand with dead bushes
     write(os.path.join(mods, "dry_grass_strip.json"), {"type": f"{MOD}:strip_features",
                                                       "biomes": [land_id("baobab_woodland"), land_id("savanna_wetland"), land_id("high_steppe")],

@@ -303,6 +303,41 @@ class TreePlanTest {
     }
 
     @Test
+    void palmFrondsArchAroundAnUprightCentre() throws IOException {
+        var forms = kinds();
+        for (String kind : new String[]{"date_palm", "tall_date_palm"}) {
+            for (int seed = 0; seed < 48; seed++) {
+                TreePlan p = TreePlan.build(forms.get(kind), RandomSource.create(seed), FOOT, OPEN);
+                assertTrue(p.ok(), p.failure);
+                int y = p.trunk.stream().mapToInt(BlockPos::getY).max().orElseThrow();
+                BlockPos head = p.trunk.stream().filter(q -> q.getY() == y && p.leaves.containsKey(q.above(2))).findFirst().orElseThrow();
+                assertTrue(p.leaves.containsKey(head.above()));
+                for (Direction dir : Direction.Plane.HORIZONTAL) {
+                    BlockPos mid = head.relative(dir, 2);
+                    assertTrue(p.leaves.containsKey(mid) || p.leaves.containsKey(mid.above()));
+                }
+                assertTrue(p.leaves.keySet().stream().anyMatch(q -> q.getY() < y && q.distManhattan(head) >= 4));
+            }
+        }
+    }
+
+    @Test
+    void baobabsKeepBroadFeetAndDrawInAtTheShoulders() throws IOException {
+        var forms = kinds();
+        for (String kind : new String[]{"baobab", "giant_baobab"}) {
+            TreeForm form = forms.get(kind);
+            for (int seed = 0; seed < 32; seed++) {
+                TreePlan p = TreePlan.build(form, RandomSource.create(seed), FOOT, OPEN);
+                assertTrue(p.ok(), p.failure);
+                int top = p.trunk.stream().mapToInt(BlockPos::getY).max().orElseThrow();
+                assertEquals(TreePlan.footprint(form.width(), true).length,
+                        p.trunk.stream().filter(q -> q.getY() == FOOT.getY()).count());
+                assertEquals(form.width() == 4 ? 4 : 9, p.trunk.stream().filter(q -> q.getY() == top).count());
+            }
+        }
+    }
+
+    @Test
     void aBaobabStandsOnAHillsideButNotOverACliff() throws IOException {
         // 0.42.0: its broad trunk asked for sixteen level columns, and on the savanna's real hills almost none grew
         for (String kind : new String[]{"baobab", "giant_baobab"}) {

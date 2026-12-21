@@ -2,8 +2,8 @@
   "feature": "esoterra_depths:land/oasis_lilies",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 2
+      "type": "minecraft:count",
+      "count": 2
     },
     {
       "type": "minecraft:in_square"
@@ -17,7 +17,7 @@
     },
     {
       "type": "esoterra_depths:near_water",
-      "radius": 4,
+      "radius": 5,
       "above": 6
     }
   ]

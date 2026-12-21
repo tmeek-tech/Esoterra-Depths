@@ -29,18 +29,18 @@
       "type": "minecraft:uniform",
       "value": {
         "min_inclusive": 7,
-        "max_inclusive": 10
+        "max_inclusive": 11
       }
     },
     "width": 1,
     "lean": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 0.04,
-        "max_exclusive": 0.26
+        "min_inclusive": 0.1,
+        "max_exclusive": 0.32
       }
     },
-    "bend": 0.5,
+    "bend": 0.65,
     "crown": {
       "shape": "palm",
       "radius": {
@@ -57,7 +57,7 @@
           "max_inclusive": 3
         }
       },
-      "gaps": 0.72
+      "gaps": 0.56
     },
     "decorators": [
       {

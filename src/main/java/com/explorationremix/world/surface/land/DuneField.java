@@ -53,7 +53,10 @@ public final class DuneField {
         // small dunes cross the troughs at an angle to the great ones, lying the same way round. A stretch of them
         // stands whole or not at all, with rounded crests: a small dune that faded out slowly ended in a tail one block
         // wide, a scratch across the sand.
-        double p2 = (u * 0.82 + v * 0.57 + 0.6 * w) / 24.0;
+        // Bend the small crests around the toes of the big ones. Moving their phase along
+        // the ridge keeps the sand smooth, including at the joins between chunks.
+        double curl = 5.0 * warp.noise3(v / 42.0, 0, u / 36.0);
+        double p2 = (u * 0.82 + v * 0.57 + 0.6 * w + curl) / 24.0;
         double t2 = p2 - Math.floor(p2);
         double small = SMALL * (1 - 0.7 * shape) * smooth(t2 < RISE ? t2 / RISE : (1 - t2) / (1 - RISE))
                 * smooth((swell.noise2(x / 45.0 + 91.0, z / 45.0) + 0.05) / 0.12);

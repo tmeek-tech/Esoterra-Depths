@@ -17,9 +17,9 @@ MUSIC = {"taiga": None, "grove": "minecraft:music.overworld.grove", "old_growth_
 
 SLOPE = ["foothills", "montane"]
 RIDGE = ["montane"]
-FIR = (0x87B797, 0x609978)
-ANCIENT = (0x71A768, 0x548E5A)
-PINE = (0xA2BF91, 0x78A36D)
+FIR = (0x70CA74, 0x51AB5F)
+ANCIENT = (0x6FC254, 0x50A245)
+PINE = (0x92CF65, 0x68B64D)
 
 
 def wood(title, parent, weight, heights, colours):
@@ -38,27 +38,27 @@ SUBS = {
 
 # The rest of the cold and mountain families. Temperature, rain, sky, grass and foliage.
 CLIMATES = {
-    "snowy_taiga": (-0.5, 0.4, 0x809FFF, 0x92BA94, 0x659474),
-    "snowy_plains": (0, 0.5, 0x7FA1FF, 0xA5BE95, 0x739673),
-    "ice_spikes": (0, 0.5, 0x7FA1FF, 0xA5BF9F, 0x779E7A),
-    "cherry_grove": (0.5, 0.8, 0x7BA4FF, 0x8DC675, 0x64A356),
-    "frozen_peaks": (-0.7, 0.9, 0x829FFF, 0xA3BC99, 0x72987C),
-    "jagged_peaks": (-0.7, 0.9, 0x829FFF, 0x9BB890, 0x789B72),
-    "stony_peaks": (1, 0.3, 0x75ABFF, 0x99BC7B, 0x6FA05C),
-    "windswept_hills": (0.2, 0.3, 0x7DA3FF, 0x91BA79, 0x699A5F),
-    "windswept_gravelly_hills": (0.2, 0.3, 0x7DA3FF, 0x98BA82, 0x749F64),
-    "windswept_forest": (0.2, 0.3, 0x7DA3FF, 0x81B37D, 0x5D925F),
+    "snowy_taiga": (-0.5, 0.4, 0x809FFF, 0x83CC75, 0x5AAC59),
+    "snowy_plains": (0, 0.5, 0x7FA1FF, 0x94CF71, 0x66B054),
+    "ice_spikes": (0, 0.5, 0x7FA1FF, 0x99CF81, 0x6CB55D),
+    "cherry_grove": (0.5, 0.8, 0x7BA4FF, 0x8DD864, 0x62B945),
+    "frozen_peaks": (-0.7, 0.9, 0x829FFF, 0x91CC77, 0x67AC60),
+    "jagged_peaks": (-0.7, 0.9, 0x829FFF, 0x87C96A, 0x6EB354),
+    "stony_peaks": (1, 0.3, 0x75ABFF, 0x8ECE61, 0x6AB448),
+    "windswept_hills": (0.2, 0.3, 0x7DA3FF, 0x82D15D, 0x5EB248),
+    "windswept_gravelly_hills": (0.2, 0.3, 0x7DA3FF, 0x88CE65, 0x67B64E),
+    "windswept_forest": (0.2, 0.3, 0x7DA3FF, 0x72C95F, 0x55AA4B),
 }
-LOOKS = {"taiga": (0x79B27D, 0x51895F), "grove": FIR, "meadow": (0x8DC56E, 0x69A555),
-         "old_growth_spruce_taiga": ANCIENT, "old_growth_pine_taiga": (0x7DAE69, 0x649050), "snowy_slopes": PINE}
+LOOKS = {"taiga": (0x69C860, 0x49A34E), "grove": FIR, "meadow": (0x86DA54, 0x65BD46),
+         "old_growth_spruce_taiga": ANCIENT, "old_growth_pine_taiga": (0x79C657, 0x5FA83F), "snowy_slopes": PINE}
 for key, (temp, rain, sky, grass, foliage) in CLIMATES.items():
     CLIMATE[key], SKY[key], LOOKS[key] = (temp, rain), sky, (grass, foliage)
     MUSIC[key] = "minecraft:music.overworld." + key if key.endswith("_peaks") or key == "cherry_grove" else None
 
 HIGH = ["foothills", "montane", "alpine"]
-ICE = (0xACCAB5, 0x86AFA3)
-SAGE = (0xA9BF8F, 0x799771)
-ROCK = (0x94B67A, 0x69965A)
+ICE = (0xA4D794, 0x78BD7A)
+SAGE = (0x9BD56A, 0x6BB052)
+ROCK = (0x86CE5A, 0x60B147)
 OWN_CLIMATE = ["features", "carvers", "spawns"]
 
 
@@ -78,17 +78,17 @@ def hidden(title, parent, spacing, colours, **kw):
 
 SUBS.update({
     "spruce_bogs": landscape("Spruce Bogs", "taiga", {"kind": "part", "weight": 0.33, "bands": LOW},
-                             (0x71AB65, 0x487F51), water=0x356CB4),
+                             (0x68C94D, 0x419E41), water=0x356CB4),
     "pale_tundra": wood("Pale Tundra", "snowy_plains", 0.42, UPLAND, SAGE),
     "tundra_edge": landscape("Tundra Edge", "snowy_plains", {"kind": "edge", "width": [24, 56], "bands": UPLAND,
                                "edge_with": ["minecraft:taiga", "minecraft:snowy_taiga", "minecraft:grove"]}, SAGE),
     "frost_woods": landscape("Frost Woods", "snowy_taiga", {"kind": "tell", "bands": UPLAND,
                               "tell": {"field": "halls", "min": 0.28}}, ICE),
     "tarn_basins": landscape("Tarn Basins", "meadow", {"kind": "part", "weight": 0.36, "bands": HIGH},
-                              (0x90C371, 0x649F52), water=0x377DE6),
+                              (0x86D754, 0x62B63D), water=0x377DE6),
     "granite_uplands": landscape("Granite Uplands", "windswept_hills", {"kind": "part", "weight": 0.48},
-                                  (0x92BF72, 0x689759), rock="granite"),
-    "stone_forest": hidden("Stone Forest", "windswept_forest", 1850, (0x78AF6A, 0x498455), rock="stone"),
+                                  (0x85D254, 0x61B344), rock="granite"),
+    "stone_forest": hidden("Stone Forest", "windswept_forest", 1850, (0x6ACC55, 0x41A047), rock="stone"),
 })
 for key, parent in [("scree_slopes", "snowy_slopes"), ("frozen_scree", "frozen_peaks"),
                     ("jagged_scree", "jagged_peaks"), ("stony_scree", "stony_peaks")]:

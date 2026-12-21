@@ -1,5 +1,7 @@
 package com.explorationremix.world.surface.land;
 
+import java.util.function.IntPredicate;
+
 /**
  * The part of a pool's footprint that can hold level water (biome overhaul, Phase 4, 0.42.0). On level ground that is
  * the whole footprint. On a slope it is the bench of the footprint that lies within a block or two of one height: the
@@ -72,6 +74,16 @@ final class ContourPool {
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++) distance[i][j] = best[i][j] ? 0.5 - toLand[i][j] : toWater[i][j] - 1.0;
         return new ContourPool(water, size, distance);
+    }
+
+    /**
+     * Step the bank back into a slope. A lower pool's outer steps can reach the bank of a higher pool
+     * outside its footprint. Stop cutting at the highest neighbouring fluid, including waterlogged reeds.
+     */
+    static int bankHeight(int ground, int water, double distance, boolean bank, IntPredicate besideFluid) {
+        int target = bank ? water : Math.min(ground, water + 1 + (int) distance);
+        for (int y = ground; y > target; y--) if (besideFluid.test(y)) return y;
+        return target;
     }
 
     /** The columns that can hold water at a height: ground at it or up to {@code cut} over it, and none lower round them. */

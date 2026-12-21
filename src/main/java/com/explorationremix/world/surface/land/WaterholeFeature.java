@@ -142,7 +142,9 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                 int x = ox + i - R, z = oz + j - R, ground = top[i][j];
                 BlockPos old = new BlockPos(x, ground, z);
                 BlockState was = level.getBlockState(old);
-                double ripple = LandBlocks.noise(seed, 17).noise2(x / 6.0, z / 6.0);
+                // One field across both sides of the waterline. Dense stands give way to a
+                // low bank with a clear view of the water, even round the smallest pools.
+                double ripple = LandBlocks.noise(seed, 17).noise3(x / 6.0, 0, z / 6.0);
                 if (d < 0) {
                     int depth = shape.depth(d, 2), bed = water - depth;
                     clear(level, old, water);
@@ -154,7 +156,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                     }
                     BlockPos surface = new BlockPos(x, water, z);
                     float f = r.nextFloat();
-                    if (depth == 1 && ripple > -0.08 && f < 0.42F) reed(level, surface, r, true);
+                    if (depth == 1 && ripple > 0.07 && f < 0.51F) reed(level, surface, r, true);
                     else if (d < -1.3 && level.isEmptyBlock(surface.above())) {
                         if (ripple < 0.05 && f < 0.09) put(level, surface.above(), ERBlocks.FLOATING_REED_MAT.get());
                         else if (ripple > 0.12 && f < 0.1) put(level, surface.above(), Blocks.LILY_PAD);
@@ -169,7 +171,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 if (!bank[i][j] && !whole(level, old, water)) continue;
                 // the bank lies flush with the water, the ground behind it a step up at a time
-                int h = bank[i][j] ? water : Math.max(water, Math.min(ground, water + 1 + (int) d));
+                int h = ContourPool.bankHeight(ground, water, d, bank[i][j], y -> besideFluid(level, x, y, z));
                 clear(level, old, h);
                 BlockPos at = new BlockPos(x, h, z);
                 boolean turf = LandBlocks.soil(was);
@@ -185,6 +187,16 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
+    private static boolean besideFluid(WorldGenLevel level, int x, int y, int z) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && !level.getFluidState(pos.set(x + dx, y, z + dz)).isEmpty()) return true;
+            }
+        }
+        return false;
+    }
+
     /** A pool's bed: mud, with clay and a little bare earth in it. */
     private static Block bed(double ripple, RandomSource r) {
         return ripple > 0.15 ? Blocks.CLAY : ripple < -0.2 && r.nextBoolean() ? Blocks.DIRT : Blocks.MUD;
@@ -196,10 +208,15 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         if (!level.isEmptyBlock(p) || !level.getBlockState(ground).isFaceSturdy(level, ground, net.minecraft.core.Direction.UP)) return;
         float f = r.nextFloat();
         boolean near = d < 1.3;
-        if (near && ripple > -0.12 && f < 0.34F) reed(level, p, r, false);
-        else if (f < (near ? 0.5F : 0.2F)) tall(level, p, ERBlocks.TALL_SEDGE.get());
-        else if (f < (near ? 0.8F : 0.5F)) level.setBlock(p, ERBlocks.SEDGE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        else if (!near && f < 0.7F) level.setBlock(p, Blocks.GRASS.defaultBlockState(), Block.UPDATE_CLIENTS);
+        if (near && ripple > 0.07 && f < 0.43F) reed(level, p, r, false);
+        else if (ripple > -0.04 && f < (near ? 0.56F : 0.18F)) tall(level, p, ERBlocks.TALL_SEDGE.get());
+        else if (ripple < -0.16 && f < 0.22F && level.getBlockState(ground).is(Blocks.GRASS_BLOCK)) {
+            // A few flowers on the grassy lip, in small single-colour patches. Never on mud.
+            Block flower = LandBlocks.noise(level.getSeed(), 29).noise2(p.getX() / 12.0, p.getZ() / 12.0) > 0
+                    ? Blocks.BLUE_ORCHID : Blocks.AZURE_BLUET;
+            put(level, p, flower);
+        } else if (f < (near ? 0.8F : 0.5F)) level.setBlock(p, ERBlocks.SEDGE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        else if (!near && f < 0.7F && Blocks.GRASS.defaultBlockState().canSurvive(level, p)) put(level, p, Blocks.GRASS);
     }
 
     /** A reed two or three blocks tall, its foot in the water or on the bank. */

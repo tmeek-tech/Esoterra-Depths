@@ -3,7 +3,7 @@
   "placement": [
     {
       "type": "minecraft:count",
-      "count": 5
+      "count": 4
     },
     {
       "type": "minecraft:in_square"
@@ -21,7 +21,7 @@
     },
     {
       "type": "esoterra_depths:near_water",
-      "radius": 7,
+      "radius": 8,
       "above": 64
     }
   ]

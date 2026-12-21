@@ -723,7 +723,7 @@ underground views. Changing the terrain pack or exploring previously generated c
   Follow the stone down the face, and check a pool from its lower bank for exposed water.
   Keep the seed, viewpoint and lens fixed while judging each change.
 
-### Phase 4 · Dry lands (0.42.0)
+### Phase 4 · Dry lands (0.42.0, revised in 0.42.1)
 
 The dry family is seven parent biomes: the desert, the savanna, the savanna plateau, the windswept savanna and the
 three badlands. Phase 4 adds five sub-biomes and three hidden landscapes, and gives the parents themselves groves and
@@ -754,12 +754,14 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   few dark rocks stand out of it. Only ground within 7 blocks of the floor is levelled: on a hillside a flat is small.
 * **Oasis** (hidden, desert). A basin a block lower than the desert round it, with a pool at its heart up to three
   blocks deep on clay and sand, reeds in its shallows, lily pads on the deeper water, turf out to about three quarters
-  of the site and tufts of oasis grass beyond. Date palms stand within a few blocks of the water, the tall ones
-  nearest it. Its site follows the pits' own field, so an oasis hollow lies below it.
+  of the site and tufts of oasis grass beyond. Sandy inlets interrupt the turf and the reeds. Low fan palms and
+  dune lilies grow among the taller date palms. Their crowns have an upright centre, arching blades and smaller
+  fans between them. The site follows the pits' own field, so an oasis hollow lies below it.
 * **Lone Monoliths** (hidden, badlands). One whaleback of red sandstone (`MonolithShape`), 60 to 140 blocks long,
   25 to 75 wide and 16 to 46 high: a blunt head, a long tail, one flank broader than the other, steep flanks under a
   broad back that swells and sags and is nowhere level, ribs and gullies down its flanks and tilted strata banding
-  its faces. Up to three smaller domes stand beside it, and red sand lies blown against its foot. A site is chosen by
+  its faces. Thin ochre seams follow the top of some red beds and fade along the face. Up to three smaller domes
+  stand beside it, and red sand lies blown against its foot. A site is chosen by
   its land alone and badlands are seldom level, so the rock looks for ground that rises and falls no more than 9
   blocks under its foot: at the site's middle, then on three rings of places out to half the site's radius. It takes
   the largest of three sizes that fits there with its whole foot inside its own landscape. A site that is all
@@ -768,7 +770,7 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
 #### The savannas
 
 * **Baobab Woodland** (savanna, foothills and up). Baobabs of grey acacia wood stand well apart over the grass: a
-  bottle trunk four or five blocks through, kept wide to its top, with short stout boughs that splay out bare under
+  bottle trunk four or five blocks through that draws in at the shoulders, with rising boughs that splay out under
   thin flat pads of leaves. One giant stands to about every 190 blocks of woodland. A few umbrella acacias grow where
   the baobabs thin out. Much savanna lies on hillsides, so a broad trunk takes root on uneven ground: each column of
   its foot stands on its own ground, up to three blocks under the trunk's foot and two over it, and takes the place of
@@ -780,11 +782,12 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   footprint (`ContourPool`): the bench that lies within a block or two of one height. Its high side is dug that far
   into the hill and cut back a step at a time, and its low edge follows the ground's own contour, so a hillside holds
   pools one above another like the steps of a terrace. No column of water has lower ground beside it, not even at a
-  corner, so nothing spills. A pool that finds too little room takes a small one's instead, and a terrain slab on a
-  step does not stop one. Reeds stand in the shallows and on the banks, sedge and tall sedge round them and under a
-  pool's lip, and rafts of dead reed float on the water.
-* **High Steppe** (savanna plateau). Short grass over all of it in a pale silver green, windbent acacias bent
-  downwind with their pads all to one side, and small flowers in a few drifts.
+  corner. A lower pool stops cutting its outer steps at the waterline of any higher pool beside it, including
+  waterlogged reed beds. A smaller pool can fit where a wide one fails, even with terrain slabs on the steps.
+  Tall reeds stand in groups across the waterline. Low sedge, white flowers and blue
+  orchids leave gaps along the banks. Rafts of dead reed float on the water.
+* **High Steppe** (savanna plateau). Short spring-green grass, windbent acacias with their pads all to one side
+  and small drifts of bluets, daisies, alliums and cornflowers.
 * The parents keep their names. Savanna: umbrella acacias in loose groves with wide grass between, scrub on the
   fringes, a few termite mounds of packed mud. Badlands: red boulders in fields, cacti in stands, loose flint on the
   ground (Esoterra: Core's block, the flint card's first option). Wooded badlands: short crooked oaks.
@@ -794,6 +797,17 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
 Salt crust, salt pan, yellow salt crust and orange salt crust (brittle as calcite, dug by hand or pickaxe); reeds (two
 or three blocks tall, foot in water or out of it); sedge and tall sedge; the floating reed mat (set on water, as a lily
 pad is). The palms are jungle wood and the baobabs acacia wood: no new wood.
+
+#### Surface colour (0.42.1)
+
+The same grass texture darkens each biome's tint. Muted greens lost much of their colour on the shaded sides of
+hills. The revised palettes use stronger greens in grass and leaves, from the warmer savannas to the cooler high
+woods. The golden birch stands, snow, sky, water and fog keep their previous colours.
+
+The `dry` section in `assets/esoterra_depths/leaf_tints.json` varies acacia and jungle leaves in dry biomes. Its
+12-block patches and lower strength keep the wide crowns together. The `shades` section now includes the oaks of
+the wooded badlands. Both follow the client setting `lands.leafShades`. The tint changes apply to existing terrain
+when a world is reopened. New tree shapes, planting and ground features appear in newly generated chunks.
 
 #### Three rules for a pack's own features
 
@@ -867,6 +881,20 @@ Seed `8675309` with the pack (Tectonic, Terrain Slabs, WWOO), shaders off. The f
 | Pools on a hillside's benches | `/tp @s 438.5 76 -1546.5 90 12` |
 | High Steppe from above | `/tp @s 41.5 168 -1440.5 180 26` |
 | In the steppe's grass | `/tp @s 41.5 138 -1497.5 180 4` |
+
+#### Visual checks for 0.42.1
+
+Use the same seed at noon and FOV 64. These checks used fresh terrain with Tectonic 3.0.17 and Immersive
+Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
+
+| Spectator command | What to look for |
+|---|---|
+| `/tp @s 41.5 138 -1497.5 180 4` | Grass stays distinct from the grey boulder, even in the shade of the steps. |
+| `/tp @s 576.5 165 768.5 53 24` | The pale birches and pink flowers stand out from the green heath. |
+| `/tp @s 201.5 138 -1740.5 51 5` | The baobab's broad foot sits on the slope. The trunk narrows just under the fork. |
+| `/tp @s -2777.5 71 3965.5 -167 8` | Sand runs between the palms to the water. Tufts of oasis grass cross the edge of the turf. |
+| `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the reeds, low flowers and a clear waterline between each pair of terraces. |
+| `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
 ## Ruins on the surface
 

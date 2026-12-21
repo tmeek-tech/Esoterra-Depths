@@ -32,7 +32,7 @@ class LeafShadesTest {
         var sh = LeafTints.forNeedles(LeafTints.readShades(root.getAsJsonObject("shades")), spruce);
         ResourceLocation silver = new ResourceLocation("esoterra_depths:silverwood");
         ResourceLocation fir = new ResourceLocation("esoterra_depths:fir_highlands");
-        assertEquals(0xC2D4B8, birch.at(silver, 0, 0));
+        assertEquals(0xBAE2A0, birch.at(silver, 0, 0));
         assertEquals(FoliageColor.getEvergreenColor(), spruce.at(silver, 0, 0));
         assertEquals(FoliageColor.getBirchColor(), birch.at(fir, 0, 0));
         assertFalse(sh.biomes().contains(silver));
@@ -42,6 +42,21 @@ class LeafShadesTest {
             int r = c >> 16, g = c >> 8 & 255, b = c & 255;
             assertTrue(g > b && b > r, "lost blue-green at " + i);
         }
+    }
+
+    @Test
+    void palmAndAcaciaShadingStaysInTheDryLands() throws IOException {
+        var root = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/esoterra_depths/leaf_tints.json"))).getAsJsonObject();
+        var dry = LeafTints.readShades(root.getAsJsonObject("dry"));
+        var woods = LeafTints.readShades(root.getAsJsonObject("shades"));
+        for (String biome : new String[]{"esoterra_depths:oasis", "esoterra_depths:baobab_woodland",
+                "esoterra_depths:high_steppe", "minecraft:savanna"}) {
+            assertTrue(dry.biomes().contains(new ResourceLocation(biome)));
+        }
+        assertFalse(dry.biomes().contains(new ResourceLocation("minecraft:jungle")));
+        assertFalse(dry.biomes().contains(new ResourceLocation("minecraft:forest")));
+        assertTrue(dry.size() > woods.size());
+        assertTrue(dry.strength() > 0 && dry.strength() < woods.strength());
     }
 
     private static float[] hsb(int c) {

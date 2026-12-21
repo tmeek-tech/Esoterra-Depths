@@ -176,17 +176,22 @@ class DryShapesTest {
     @Test
     void aMonolithsStrataRunSlantingAcrossItsFaces() {
         MonolithShape m = new MonolithShape(11, 0, 0, 120, FLAT, EVERYWHERE);
-        int smooth = 0, other = 0, slanted = 0;
+        int smooth = 0, other = 0, slanted = 0, ochre = 0;
         for (int y = 71; y < 100; y++) {
             for (int x = -30; x <= 30; x += 3) {
                 MonolithShape.Rock here = m.rock(x, y, 0);
                 if (here == MonolithShape.Rock.SMOOTH) smooth++;
                 else other++;
+                if (here == MonolithShape.Rock.OCHRE) {
+                    assertEquals(MonolithShape.Rock.RED, m.rock(x, y - 1, 0));
+                    ochre++;
+                }
                 if (here != m.rock(x + 12, y, 12)) slanted++;
             }
         }
         // mostly smooth red sandstone, broken by bands; a band does not stay at one height across the rock
         assertTrue(smooth > other * 1.5 && other > smooth / 8, smooth + " smooth, " + other + " banded");
         assertTrue(slanted > 30, "level strata: " + slanted);
+        assertTrue(ochre > 0 && ochre < other / 4, "ochre should be an accent: " + ochre);
     }
 }

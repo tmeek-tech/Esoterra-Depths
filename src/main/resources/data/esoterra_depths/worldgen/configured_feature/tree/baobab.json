@@ -56,15 +56,15 @@
           "max_inclusive": 9
         }
       },
-      "from": 0.84,
+      "from": 0.76,
       "length": {
         "type": "minecraft:uniform",
         "value": {
           "min_inclusive": 3,
-          "max_inclusive": 5
+          "max_inclusive": 6
         }
       },
-      "rise": 0.45,
+      "rise": 0.68,
       "droop": 0.0
     },
     "roots": {

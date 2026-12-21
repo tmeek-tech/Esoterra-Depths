@@ -30,8 +30,8 @@ import java.util.Set;
  * vanilla's colour. The colours come from {@code assets/esoterra_depths/leaf_tints.json} (tools/surface.py), read with
  * the other resources:
  * <pre>
- * {"birch": {"default": 8431445, "biomes": {"esoterra_depths:silverwood": 12900271},
- *            "stands": {"esoterra_depths:birch_glades": {"color": 14856764, "share": 0.2, "size": 40}}}}
+ * {"birch": {"default": 8431445, "biomes": {"esoterra_depths:silverwood": 12247712},
+ *            "stands": {"esoterra_depths:birch_glades": {"color": 16042050, "share": 0.2, "size": 40}}}}
  * </pre>
  * A stand is a ragged patch {@code size} blocks across in a grid of that size; {@code share} of the grid's cells hold
  * one. Drawn through a colour resolver of its own ({@link #BIRCH}), which the game blends across the biomes round a
@@ -47,6 +47,8 @@ import java.util.Set;
  * <pre>
  * "shades": {"biomes": ["minecraft:forest", ...], "size": 8, "strength": 1.0, "stand": 0.7}
  * </pre>
+ * The optional {@code dry} section uses the same format. Acacia and jungle leaves use it for broader,
+ * softer patches in the dry lands. Outside those biomes they keep the ordinary foliage colour.
  */
 public final class LeafTints implements ResourceManagerReloadListener {
     public static final LeafTints INSTANCE = new LeafTints();
@@ -81,13 +83,15 @@ public final class LeafTints implements ResourceManagerReloadListener {
     private volatile Tints spruce = Tints.SPRUCE;
     private volatile Shades shades = Shades.NONE;
     private volatile Shades needleShades = Shades.NONE;
+    private volatile Shades dryShades = Shades.NONE;
     // Cache only the registry key. A colour cached by biome alone would leak between birch and spruce.
     private volatile Map<Biome, ResourceLocation> ids = new IdentityHashMap<>();
     private volatile Object level;
 
     public static final ColorResolver BIRCH = (biome, x, z) -> INSTANCE.leaves(INSTANCE.birch, INSTANCE.shades, biome, x, z);
     public static final ColorResolver SPRUCE = (biome, x, z) -> INSTANCE.leaves(INSTANCE.spruce, INSTANCE.needleShades, biome, x, z);
-    public static final ColorResolver FOLIAGE = INSTANCE::foliage;
+    public static final ColorResolver FOLIAGE = (biome, x, z) -> INSTANCE.foliage(INSTANCE.shades, biome, x, z);
+    public static final ColorResolver DRY = (biome, x, z) -> INSTANCE.foliage(INSTANCE.dryShades, biome, x, z);
 
     private LeafTints() {}
 
@@ -98,9 +102,9 @@ public final class LeafTints implements ResourceManagerReloadListener {
         return shaded(id, sh) ? shade(c, bx, bz, sh) : c;
     }
 
-    int foliage(Biome biome, double x, double z) {
+    private int foliage(Shades sh, Biome biome, double x, double z) {
         int c = biome.getFoliageColor();
-        return shaded(lookup(biome), shades) ? shade(c, (int) Math.floor(x), (int) Math.floor(z), shades) : c;
+        return shaded(lookup(biome), sh) ? shade(c, (int) Math.floor(x), (int) Math.floor(z), sh) : c;
     }
 
     private static boolean shaded(@Nullable ResourceLocation id, Shades sh) {
@@ -241,7 +245,7 @@ public final class LeafTints implements ResourceManagerReloadListener {
     @Override
     public void onResourceManagerReload(ResourceManager manager) {
         Tints t = Tints.BIRCH, needles = Tints.SPRUCE;
-        Shades sh = Shades.NONE;
+        Shades sh = Shades.NONE, dry = Shades.NONE;
         Optional<Resource> r = manager.getResource(FILE);
         if (r.isPresent()) {
             try (Reader in = r.get().openAsReader()) {
@@ -249,6 +253,7 @@ public final class LeafTints implements ResourceManagerReloadListener {
                 if (root.has("birch")) t = read(root.getAsJsonObject("birch"), FoliageColor.getBirchColor());
                 if (root.has("spruce")) needles = read(root.getAsJsonObject("spruce"), FoliageColor.getEvergreenColor());
                 if (root.has("shades")) sh = readShades(root.getAsJsonObject("shades"));
+                if (root.has("dry")) dry = readShades(root.getAsJsonObject("dry"));
             } catch (Exception e) {
                 ExplorationRemix.LOGGER.warn("Esoterra: Depths' leaf tints ({}) could not be read: {}", FILE, e.toString());
             }
@@ -257,7 +262,9 @@ public final class LeafTints implements ResourceManagerReloadListener {
         spruce = needles;
         shades = sh;
         needleShades = forNeedles(sh, needles);
-        ExplorationRemix.LOGGER.info("Esoterra: Depths' leaf shades: {} lands, cells of {} blocks, strength {}", sh.biomes().size(), sh.size(), sh.strength());
+        dryShades = dry;
+        ExplorationRemix.LOGGER.info("Esoterra: Depths' leaf shades: {} lands, cells of {} blocks, strength {}. Dry palette in {} lands",
+                sh.biomes().size(), sh.size(), sh.strength(), dry.biomes().size());
         ids = new IdentityHashMap<>();
     }
 

@@ -16,7 +16,7 @@ import com.explorationremix.world.terrain.Perlin;
  */
 public final class MonolithShape {
     /** The stone a block of the rock is. */
-    public enum Rock { SMOOTH, BANDED, RED, ORANGE }
+    public enum Rock { SMOOTH, BANDED, RED, ORANGE, OCHRE }
 
     /** The ground's height at a column before anything stood on it. */
     public interface Ground {
@@ -24,7 +24,7 @@ public final class MonolithShape {
     }
 
     private static final Rock[] STRATA = {Rock.SMOOTH, Rock.SMOOTH, Rock.BANDED, Rock.SMOOTH, Rock.SMOOTH, Rock.SMOOTH, Rock.ORANGE,
-            Rock.SMOOTH, Rock.SMOOTH, Rock.BANDED, Rock.SMOOTH, Rock.RED, Rock.SMOOTH, Rock.SMOOTH, Rock.SMOOTH, Rock.BANDED, Rock.SMOOTH,
+            Rock.SMOOTH, Rock.SMOOTH, Rock.BANDED, Rock.SMOOTH, Rock.RED, Rock.OCHRE, Rock.SMOOTH, Rock.SMOOTH, Rock.BANDED, Rock.SMOOTH,
             Rock.SMOOTH, Rock.RED};
 
     /** Whether a column is the rock's own landscape: it never stands over another land's ground. */
@@ -204,6 +204,11 @@ public final class MonolithShape {
     /** The stone at a block: tilted strata, most of them smooth red sandstone. */
     public Rock rock(int x, int y, int z) {
         double s = y + 0.2 * ((x - midX) * cos + (z - midZ) * sin) + 2.4 * field(x / 37.0, z / 37.0);
-        return STRATA[Math.floorMod((int) Math.floor(s), STRATA.length)];
+        int layer = Math.floorMod((int) Math.floor(s), STRATA.length);
+        // Occasional ochre above a red bed. The seam pinches out along the face, leaving
+        // stretches of plain sandstone between outcrops. The red beds thicken locally.
+        if (STRATA[layer] == Rock.OCHRE && field(x / 23.0 + 70, z / 23.0) <= -0.03) return Rock.SMOOTH;
+        if (STRATA[(layer + 1) % STRATA.length] == Rock.RED && field(x / 19.0, z / 19.0 + 50) > 0.19) return Rock.RED;
+        return STRATA[layer];
     }
 }

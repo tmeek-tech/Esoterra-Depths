@@ -15,6 +15,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ContourPoolTest {
     private static final int N = 31, MID = N / 2;
 
+    @Test
+    void theOuterStepsOfALowerPoolKeepTheUpperPoolsBank() {
+        // Two pools at y=70 and y=74 on the same hillside. The lower one's second step would cut a spillway.
+        assertEquals(72, ContourPool.bankHeight(75, 70, 1.4, false, y -> false));
+        assertEquals(74, ContourPool.bankHeight(75, 70, 1.4, false, y -> y == 74 || y == 73));
+        assertEquals(74, ContourPool.bankHeight(74, 70, 0, true, y -> y == 74));
+        assertEquals(70, ContourPool.bankHeight(74, 70, 0, true, y -> y <= 70));
+    }
+
     private record Ground(int[][] top, boolean[][] firm, boolean[][] inside, int footprint) {}
 
     /** A round footprint of a radius on ground of a shape. */
