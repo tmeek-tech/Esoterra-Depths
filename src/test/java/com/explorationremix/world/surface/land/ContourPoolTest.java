@@ -38,8 +38,9 @@ class ContourPoolTest {
         return new Ground(top, firm, inside, footprint);
     }
 
+    /** As WaterholeFeature asks: a pool must take a third of its footprint, and 10 columns at least. */
     private static ContourPool fit(Ground g, int cut) {
-        return ContourPool.fit(g.top, g.firm, g.inside, cut, Math.max(10, g.footprint * 2 / 5));
+        return ContourPool.fit(g.top, g.firm, g.inside, cut, Math.max(10, g.footprint / 3));
     }
 
     /** Every column of water has ground at the water's height or over it all round, and is dug no deeper than allowed. */
