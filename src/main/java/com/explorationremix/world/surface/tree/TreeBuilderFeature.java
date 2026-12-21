@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.tree;
 
+import com.explorationremix.world.compat.TerrainSlabsCompat;
 import com.explorationremix.world.terrain.Hashing;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,11 @@ public final class TreeBuilderFeature extends Feature<TreeConfig> {
 
             @Override
             public boolean ground(BlockPos p) { return !level.isOutsideBuildHeight(p) && level.getBlockState(p).is(c.ground()); }
+
+            @Override
+            public boolean gives(BlockPos p) {
+                return free(p) || !level.isOutsideBuildHeight(p) && TerrainSlabsCompat.washable(level.getBlockState(p));
+            }
 
             @Override
             public double wind() {

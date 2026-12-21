@@ -284,10 +284,21 @@ class TreePlanTest {
     }
 
     /** Ground whose top lies at a height given for each column, everything over it open. */
-    private static TreePlan.Space hill(java.util.function.IntBinaryOperator top) {
+    private static TreePlan.Space hill(java.util.function.IntBinaryOperator top) { return hill(top, false); }
+
+    /** A hillside, with or without a slab on the low side of each of its steps, as Terrain Slabs lays them. */
+    private static TreePlan.Space hill(java.util.function.IntBinaryOperator top, boolean slabs) {
         return new TreePlan.Space() {
-            @Override public boolean free(BlockPos p) { return p.getY() > top.applyAsInt(p.getX(), p.getZ()) && p.getY() < 320; }
+            boolean slab(BlockPos p) {
+                int here = top.applyAsInt(p.getX(), p.getZ());
+                if (!slabs || p.getY() != here + 1) return false;
+                return top.applyAsInt(p.getX() + 1, p.getZ()) > here || top.applyAsInt(p.getX() - 1, p.getZ()) > here
+                        || top.applyAsInt(p.getX(), p.getZ() + 1) > here || top.applyAsInt(p.getX(), p.getZ() - 1) > here;
+            }
+
+            @Override public boolean free(BlockPos p) { return p.getY() > top.applyAsInt(p.getX(), p.getZ()) && p.getY() < 320 && !slab(p); }
             @Override public boolean ground(BlockPos p) { return p.getY() <= top.applyAsInt(p.getX(), p.getZ()); }
+            @Override public boolean gives(BlockPos p) { return free(p) || slab(p); }
         };
     }
 
@@ -298,20 +309,22 @@ class TreePlanTest {
             TreeForm form = kinds().get(kind);
             assertTrue(form.width() >= 4, kind);
             // a slope of one block in two, and one of a block in each block: the foot's own column is level with the tree
-            for (int steep = 1; steep <= 2; steep++) {
-                int run = 3 - steep;
+            // with and without Terrain Slabs' slab on every step: a slab is no ground, and stopped all but a quarter
+            for (int steep = 1; steep <= 4; steep++) {
+                int run = steep <= 2 ? 3 - steep : 5 - steep;
+                boolean slabs = steep > 2;
                 java.util.function.IntBinaryOperator top = (x, z) -> 63 + Math.floorDiv(x - FOOT.getX(), run);
-                TreePlan.Space slope = hill(top);
+                TreePlan.Space slope = hill(top, slabs);
                 int grown = 0;
                 for (long seed = 1; seed <= 40; seed++) {
                     TreePlan p = TreePlan.build(form, RandomSource.create(seed), FOOT, slope);
-                    String what = kind + " seed " + seed + " on a slope of 1 in " + run;
+                    String what = kind + " seed " + seed + " on a slope of 1 in " + run + (slabs ? " with slabs" : "");
                     // the giant's trunk and the wood under it can pass its log limit on the steeper slope: then none grows
                     if (!p.ok()) { assertTrue(kind.equals("giant_baobab"), what + ": " + p.failure); continue; }
                     grown++;
                     Map<Long, Integer> lowest = new HashMap<>();
                     for (BlockPos q : p.trunk) {
-                        assertTrue(slope.free(q), what + ": wood inside the hill at " + q);
+                        assertTrue(slope.gives(q), what + ": wood inside the hill at " + q);
                         lowest.merge(BlockPos.asLong(q.getX(), 0, q.getZ()), q.getY(), Math::min);
                     }
                     for (BlockPos g : p.footprint) {
@@ -324,7 +337,7 @@ class TreePlanTest {
                     leavesHold(p, what);
                     assertTrue(p.logs.size() <= form.maxLogs(), what + ": " + p.logs.size() + " logs");
                 }
-                assertTrue(grown >= (kind.equals("baobab") ? 40 : 1), kind + ": " + grown + " of 40 grew on a slope of 1 in " + run);
+                assertTrue(grown >= (kind.equals("baobab") ? 40 : 1), kind + ": " + grown + " of 40 grew on a slope of 1 in " + run + (slabs ? " with slabs" : ""));
             }
             TreePlan.Space cliff = hill((x, z) -> x > FOOT.getX() ? 69 : 63), drop = hill((x, z) -> x < FOOT.getX() ? 58 : 63);
             assertFalse(TreePlan.build(form, RandomSource.create(3), FOOT, cliff).ok(), kind + " grew into a cliff");

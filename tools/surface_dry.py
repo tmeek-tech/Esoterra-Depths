@@ -72,7 +72,8 @@ SUBS = {
     "baobab_woodland": part("Baobab Woodland", "savanna", 0.28, (0xAEC074, 0x84A656), heights=UPLAND),
     "savanna_wetland": part("Savanna Wetland", "savanna", 0.20, (0x82BB5C, 0x5FA443),
                             {"water_color": 0x4A8BE0, "water_fog_color": 0x0C2C5A}, heights=["lowland", "foothills"]),
-    "high_steppe": part("High Steppe", "savanna_plateau", 0.6, (0xA8B9A0, 0x8AA487)),
+    # a silver green: with less green in it the plateau read as grey stone from above
+    "high_steppe": part("High Steppe", "savanna_plateau", 0.6, (0xAEC49C, 0x8CAA84)),
     # ---- the badlands (their red rock stays: Taran's card)
     "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0xA3A86A, 0x8A9B58), within=BADLANDS, parent_ground=True),
 }
@@ -338,10 +339,12 @@ def write_all(res_dir, write, tag):
                                                      "features": ["minecraft:desert_well", "immersive_weathering:dry_lakebed",
                                                                   "immersive_weathering:dry_lakebed_large"]})
     # the savannas' own lands are grass: Immersive Weathering lays earthen clay and sandy dirt over every savanna in
-    # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's silver grass in scraps
+    # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's silver grass in scraps, and
+    # its dune grass patches are rounds of yellow sand with dead bushes
     write(os.path.join(mods, "dry_grass_strip.json"), {"type": f"{MOD}:strip_features",
                                                       "biomes": [land_id("baobab_woodland"), land_id("savanna_wetland"), land_id("high_steppe")],
-                                                      "features": ["immersive_weathering:earthen_clay", "immersive_weathering:sandy_dirt"]})
+                                                      "features": ["immersive_weathering:earthen_clay", "immersive_weathering:sandy_dirt",
+                                                                   "immersive_weathering:dune_grass_patch"]})
     for key, (grass, foliage) in LOOKS.items():
         write(os.path.join(mods, "dry_looks_" + key + ".json"),
               {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass, "foliage_color": foliage,

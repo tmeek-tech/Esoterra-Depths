@@ -7,6 +7,7 @@
   ],
   "features": [
     "immersive_weathering:earthen_clay",
-    "immersive_weathering:sandy_dirt"
+    "immersive_weathering:sandy_dirt",
+    "immersive_weathering:dune_grass_patch"
   ]
 }

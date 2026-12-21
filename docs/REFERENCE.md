@@ -740,11 +740,13 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
 * **Dune Sea** (desert). Tectonic has no dunes, so they are sand raised on the desert's own floor (`DuneField`): long
   winding crests about 64 blocks apart lying across the world's wind, the same wind the windbent trees lean with. Each
   has a long gentle back and a short steep slip face. Crests rise and fall along their length, typically 10 blocks and
-  up to about 17 on this pack (24 at the very most). They fade out over the last blocks before the Dune Sea's border,
-  stand back from pits and water so nothing spills in, and lie low round a village or temple. Nothing grows on them.
+  up to about 17 on this pack (24 at the very most). Small dunes a block or two high cross the troughs in stretches.
+  The dunes fade out over the last blocks before the Dune Sea's border, stand back from pits and water so nothing
+  spills in, and lie low round a village or temple. Nothing grows on them.
 * **Rocky Desert** (desert). Plates of stone lie flush in the sand: sandstone, smooth sandstone and pale patches of
-  limestone (Create's, or calcite without Create), with joints of open sand between them and gravel in small nests.
-  Benches of sandstone stand one to four blocks over the plain. Scrub, cacti in stands and dead bushes in drifts.
+  limestone (Create's, or calcite without Create), with joints of open sand between them and a little grit along some
+  plates' rims. Benches of sandstone stand one to four blocks over the plain, capped with the pale stone more often
+  than the level ground is. Low olive scrub, cacti in stands and dead bushes in drifts.
 * **Salt Flats** (hidden, desert). The site is made level at the middle height of its own ground, never under the
   sea's level. White salt crust lies over it, heaved up a block along the seams of plates some thirty blocks across.
   Shallow pools of pale blue brine lie flush with the crust on beds of smooth salt pan, in many sizes. Some pools, in
@@ -754,20 +756,30 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   blocks deep on clay and sand, reeds in its shallows, lily pads on the deeper water, turf out to about three quarters
   of the site and tufts of oasis grass beyond. Date palms stand within a few blocks of the water, the tall ones
   nearest it. Its site follows the pits' own field, so an oasis hollow lies below it.
-* **Lone Monoliths** (hidden, badlands). One whaleback of red sandstone 16 to 44 blocks high (`MonolithShape`): a
-  blunt head, a long tail, one flank broader than the other, a domed top that is nowhere level, ribs and gullies down
-  its flanks and tilted strata banding its faces. Up to three smaller domes stand beside it, and red sand lies blown
-  against its foot. It shrinks until its whole foot lies inside its own landscape, and a site with no room has none.
+* **Lone Monoliths** (hidden, badlands). One whaleback of red sandstone (`MonolithShape`), 60 to 140 blocks long,
+  25 to 75 wide and 16 to 46 high: a blunt head, a long tail, one flank broader than the other, steep flanks under a
+  broad back that swells and sags and is nowhere level, ribs and gullies down its flanks and tilted strata banding
+  its faces. Up to three smaller domes stand beside it, and red sand lies blown against its foot. A site is chosen by
+  its land alone and badlands are seldom level, so the rock looks for ground that rises and falls no more than 9
+  blocks under its foot: at the site's middle, then on three rings of places out to half the site's radius. It takes
+  the largest of three sizes that fits there with its whole foot inside its own landscape. A site that is all
+  hillside, or too small, has no rock: on a slope it stood over the low side as a tower.
 
 #### The savannas
 
 * **Baobab Woodland** (savanna, foothills and up). Baobabs of grey acacia wood stand well apart over the grass: a
-  bottle trunk four or five blocks through, kept wide to its top, with short stout boughs and small pads of leaves.
-  One giant stands to about every 190 blocks of woodland. A few umbrella acacias grow where the baobabs thin out.
+  bottle trunk four or five blocks through, kept wide to its top, with short stout boughs that splay out bare under
+  thin flat pads of leaves. One giant stands to about every 190 blocks of woodland. A few umbrella acacias grow where
+  the baobabs thin out. Much savanna lies on hillsides, so a broad trunk takes root on uneven ground: each column of
+  its foot stands on its own ground, up to three blocks under the trunk's foot and two over it, and takes the place of
+  any slab Terrain Slabs laid on a step there (`TreePlan`, `Space.gives`). Without that, three baobabs in four found
+  no footing on a slope.
 * **Savanna Wetland** (savanna, lowland and foothills). Wet patches some 90 blocks across with dry grass between.
   `esoterra_depths:waterhole` digs shallow pools on mud and clay, wide in a patch's heart and small toward its edge,
-  each flush with the lowest ground of its footprint. Reeds stand in the shallows and on the banks, sedge and tall
-  sedge round them, and rafts of dead reed float on the water.
+  each flush with the lowest ground of its footprint. A small pool needs ground that falls no more than three blocks
+  across it and a wide one may take five, its far bank cut into the slope a step at a time. A pool that finds no room
+  takes a small one's instead, and a terrain slab on a step does not stop one. Reeds stand in the shallows and on the
+  banks, sedge and tall sedge round them, and rafts of dead reed float on the water.
 * **High Steppe** (savanna plateau). Short grass over all of it in a pale silver green, windbent acacias bent
   downwind with their pads all to one side, and small flowers in a few drifts.
 * The parents keep their names. Savanna: umbrella acacias in loose groves with wide grass between, scrub on the
@@ -796,9 +808,24 @@ pad is). The palms are jungle wood and the baobabs acacia wood: no new wood.
   has raised its own, so walls of stone ran along chunk borders. No feature may put plain stone in place of the Dune
   Sea's sand (`DryGroundFeature.keepsSand`).
 
-Two more things worth knowing. A biome's border is fuzzy block by block in all three directions, so the top of a
-raised dune can read as the biome next door: check a column's foot. And Immersive Weathering's dry lake beds turn a
-desert's water into earthen clay, so they are stripped from the Oasis and the Salt Flats (`dry_wild_strip.json`).
+A few more things worth knowing:
+
+* A biome's border is fuzzy block by block in all three directions, so the top of a raised dune can read as the biome
+  next door: check a column's foot.
+* Immersive Weathering's dry lake beds turn a desert's water into earthen clay, so they are stripped from the Oasis
+  and the Salt Flats (`dry_wild_strip.json`). Its sheets of earthen clay and sandy dirt replace a savanna's grass over
+  wide stretches, and its dune grass patches are rounds of yellow sand with dead bushes. All three are stripped from
+  the Baobab Woodland, the Savanna Wetland and the High Steppe (`dry_grass_strip.json`) and left in the plain
+  savannas.
+* Terrain Slabs lays a slab on the low side of every step of a slope, about a fifth of a hillside's columns. A slab is
+  neither air nor ground, so a feature that needs ground over several columns fails on it unless it treats a laid
+  slab as open (`TerrainSlabsCompat.washable`).
+* `Perlin.noise2` is exactly zero along whole edges of its lattice, because its gradients include the four that lie
+  along the axes. A shape drawn where the field is near zero (a joint, a seam, a crack) then runs ruler straight
+  along x or z for a whole cell. The pavement's joints and the salt ridges use a slice of the 3D field instead
+  (`noise3(x, 0, z)`), which has no such lines.
+* The pack's deserts are nearly flat, and their one-block steps run straight for a long way. With Terrain Slabs on
+  them they read as drawn lines from above. They are the pack's ground, not the pavement's.
 
 #### Camera route
 

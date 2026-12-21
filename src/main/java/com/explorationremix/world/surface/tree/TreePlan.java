@@ -44,6 +44,12 @@ public final class TreePlan {
         /** Whether this block is ground the tree may stand on, or a root run into. */
         boolean ground(BlockPos p);
 
+        /**
+         * Whether a broad trunk's foot may take this block's place: free space, and in a world a slab laid on a step of
+         * the ground (Terrain Slabs). A foot twelve or more columns wide on a hillside always holds such a slab.
+         */
+        default boolean gives(BlockPos p) { return free(p); }
+
         /** Prevailing wind in radians. Flat test plots face east. */
         default double wind() { return 0; }
     }
@@ -122,13 +128,14 @@ public final class TreePlan {
         // (0.42.0) A trunk four or five wide seldom finds a level foot: on real hills almost no baobab took root. It
         // stands on uneven ground instead. Each of its columns reaches down to its own ground, up to SINK blocks under
         // the foot, and where the hill rises against it the earth stands in for its wood, up to BURY blocks over the
-        // foot. Rock, water and a drop deeper than that still refuse it.
+        // foot. Rock, water and a drop deeper than that still refuse it. A slab laid on a step of the ground is no
+        // ground of its own: the foot takes its place.
         Map<Long, Integer> earth = new HashMap<>();
         for (int[] f : footprint(w, true)) {
             BlockPos g = o.offset(f[0], -1, f[1]);
             if (w >= 4) {
                 int rise = BURY + 1;
-                while (rise >= -SINK && space.free(g.above(rise))) rise--;
+                while (rise >= -SINK && space.gives(g.above(rise))) rise--;
                 g = g.above(rise);
                 if (rise > BURY || rise < -SINK || !space.ground(g)) {
                     p.failure = "no ground for a broad trunk at " + g.toShortString();
@@ -199,7 +206,8 @@ public final class TreePlan {
                     // the hill itself where it stands against a broad trunk's uphill side
                     Integer hill = earth.get(BlockPos.asLong(q.getX(), 0, q.getZ()));
                     if (hill != null && q.getY() <= hill) continue;
-                    if (!p.trunk.contains(q) && !space.free(q)) blocked = true;
+                    boolean open = s.main && w >= 4 && i <= BURY + 1 ? space.gives(q) : space.free(q);
+                    if (!p.trunk.contains(q) && !open) blocked = true;
                     row.add(q);
                 }
                 // A thin or sharply bending stem needs a bridge under the new column. Check it like the row itself.

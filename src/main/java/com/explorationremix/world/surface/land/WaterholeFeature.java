@@ -77,7 +77,10 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                 high = Math.max(high, p.getY());
             }
         }
-        if (low == Integer.MAX_VALUE || high - low > 3 || low < level.getSeaLevel() || high + 8 >= level.getMaxBuildHeight()) return false;
+        // A wide pool may lie on ground that falls further across it than a small one: its far bank is cut into the
+        // slope a step at a time. With three blocks for every size, a wetland on a gentle hillside held only puddles.
+        int fall = Math.min(5, 2 + radius / 2);
+        if (low == Integer.MAX_VALUE || high - low > fall || low < level.getSeaLevel() || high + 8 >= level.getMaxBuildHeight()) return false;
         int water = low;
         boolean[][] bank = new boolean[W][W];
         for (int i = 1; i < W - 1; i++) {
@@ -123,7 +126,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                     }
                     continue;
                 }
-                if (!bank[i][j] && (d > 2.6 + ripple || ground < water || ground > water + 4)) continue;
+                if (!bank[i][j] && (d > 2.6 + ripple || ground < water || ground > water + 6)) continue;
                 if (!bank[i][j] && !whole(level, old, water)) continue;
                 // the bank lies flush with the water, the ground behind it a step up at a time
                 int h = bank[i][j] ? water : Math.max(water, Math.min(ground, water + 1 + (int) d));
