@@ -1,0 +1,28 @@
+{
+  "type": "esoterra_depths:boulder",
+  "config": {
+    "block": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:packed_mud"
+      }
+    },
+    "radius": 1,
+    "flatten": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 1.3,
+        "max_exclusive": 1.5
+      }
+    },
+    "sink": 0.2,
+    "moss": 0.0,
+    "moss_block": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:moss_carpet"
+      }
+    },
+    "ground": "esoterra_depths:dry_soil"
+  }
+}

@@ -113,6 +113,17 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.MountainRockFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.SteepGroundFeature.Config>> STEEP_GROUND = FEATURES.register("steep_ground",
             () -> new com.explorationremix.world.surface.land.SteepGroundFeature());
+    // 0.42.0 (biome overhaul, Phase 4): the dry lands' ground (dunes, rocky pavement, salt flats, oasis turf, the Lone
+    // Monoliths), their pools, loose flint on the badlands, and the pods under a palm's crown
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.DryGroundFeature.Config>> DRY_GROUND = FEATURES.register("dry_ground",
+            () -> new com.explorationremix.world.surface.land.DryGroundFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.WaterholeFeature.Config>> WATERHOLE = FEATURES.register("waterhole",
+            () -> new com.explorationremix.world.surface.land.WaterholeFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.SurfaceFlintFeature.Config>> SURFACE_FLINT = FEATURES.register("surface_flint",
+            () -> new com.explorationremix.world.surface.land.SurfaceFlintFeature());
+    public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.CrownPodsDecorator>>
+            CROWN_PODS_DECORATOR = TREE_DECORATORS.register("crown_pods",
+            () -> new net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<>(com.explorationremix.world.surface.tree.CrownPodsDecorator.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CLIMB_VINES = FEATURES.register("climb_vines", () -> new ClimbVinesFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SHELF_VINES = FEATURES.register("shelf_vines", () -> new ShelfVinesFeature(NoneFeatureConfiguration.CODEC));
     // 0.21.7: the Blue Reaches' spilling ponds' waterfalls, laid at once, and the silver cattail beds by the rifts' water

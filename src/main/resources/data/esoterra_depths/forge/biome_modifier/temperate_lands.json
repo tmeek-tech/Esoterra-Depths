@@ -1233,6 +1233,231 @@
           "esoterra_depths:land/tundra_drifts"
         ]
       }
+    },
+    {
+      "biomes": "minecraft:desert",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/desert_scrub_few",
+          "esoterra_depths:land/cacti",
+          "esoterra_depths:land/dead_bushes",
+          "esoterra_depths:land/desert_cane"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:dune_sea",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:rocky_desert",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/sandstone_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/desert_scrub",
+          "esoterra_depths:land/cacti",
+          "esoterra_depths:land/dead_bushes_many",
+          "esoterra_depths:land/desert_cane"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:oasis",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/oasis_palms",
+          "esoterra_depths:land/oasis_tall_palms",
+          "esoterra_depths:land/oasis_cane",
+          "esoterra_depths:land/oasis_tufts",
+          "esoterra_depths:land/oasis_fan_palms",
+          "esoterra_depths:land/oasis_lilies",
+          "esoterra_depths:land/grass"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/oasis_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:salt_flats",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:savanna",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/savanna_acacias",
+          "esoterra_depths:land/savanna_tall_acacias",
+          "esoterra_depths:land/acacia_scrub",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts",
+          "esoterra_depths:land/stray_flowers"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/dry_boulders",
+          "esoterra_depths:land/termite_mounds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:baobab_woodland",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/woodland_baobabs",
+          "esoterra_depths:land/woodland_acacias",
+          "esoterra_depths:land/giant_baobabs",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/tall_grass_drifts"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/termite_mounds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:savanna_wetland",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/wetland_acacias",
+          "esoterra_depths:land/sedge_beds",
+          "esoterra_depths:land/wetland_grass",
+          "esoterra_depths:land/stray_flowers"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/wetland_pools"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:savanna_plateau",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/plateau_acacias",
+          "esoterra_depths:land/acacia_scrub",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/dry_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:high_steppe",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/steppe_acacias",
+          "esoterra_depths:land/steppe_grass",
+          "esoterra_depths:land/steppe_flowers"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/dry_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:windswept_savanna",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/windswept_acacias",
+          "esoterra_depths:land/grass",
+          "esoterra_depths:land/tall_grass_drifts"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/dry_boulders"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:badlands",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/red_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/cacti",
+          "esoterra_depths:land/dead_bushes"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/badlands_flint"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:eroded_badlands",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/dead_bushes"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/badlands_flint"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:wooded_badlands",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/badlands_oaks",
+          "esoterra_depths:land/cacti",
+          "esoterra_depths:land/dead_bushes",
+          "esoterra_depths:land/grass_few"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/red_boulders"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/badlands_flint"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:lone_monoliths",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/red_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/dead_bushes"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/badlands_flint"
+        ]
+      }
     }
   ]
 }

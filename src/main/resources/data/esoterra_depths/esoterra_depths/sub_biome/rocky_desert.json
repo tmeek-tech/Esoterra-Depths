@@ -1,0 +1,6 @@
+{
+  "biome": "esoterra_depths:rocky_desert",
+  "kind": "part",
+  "weight": 0.26,
+  "parent": "minecraft:desert"
+}

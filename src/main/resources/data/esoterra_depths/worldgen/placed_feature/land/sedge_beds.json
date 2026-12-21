@@ -1,0 +1,27 @@
+{
+  "feature": "esoterra_depths:land/sedge_beds",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 4
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 11,
+      "size": 24,
+      "low": -0.0315,
+      "high": 0.1605,
+      "floor": 0.06
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "MOTION_BLOCKING_NO_LEAVES"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

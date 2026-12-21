@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "esoterra_depths:steam_vent",
+    "esoterra_depths:salt_crust",
+    "esoterra_depths:salt_pan",
+    "esoterra_depths:yellow_salt_crust",
+    "esoterra_depths:orange_salt_crust",
     "esoterra_depths:sapphire_block",
     "esoterra_depths:budding_sapphire",
     "esoterra_depths:small_sapphire_bud",

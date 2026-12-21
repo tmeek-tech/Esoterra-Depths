@@ -1,0 +1,6 @@
+{
+  "biome": "esoterra_depths:dune_sea",
+  "kind": "part",
+  "weight": 0.34,
+  "parent": "minecraft:desert"
+}

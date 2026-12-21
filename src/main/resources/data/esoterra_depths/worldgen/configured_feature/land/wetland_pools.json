@@ -1,0 +1,6 @@
+{
+  "type": "esoterra_depths:waterhole",
+  "config": {
+    "kind": "wetland"
+  }
+}

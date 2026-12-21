@@ -1,0 +1,34 @@
+{
+  "type": "esoterra_depths:dry_ground",
+  "config": {
+    "regions": [
+      {
+        "biomes": "esoterra_depths:dune_sea",
+        "land": "dunes"
+      },
+      {
+        "biomes": "esoterra_depths:rocky_desert",
+        "land": "pavement"
+      },
+      {
+        "biomes": "esoterra_depths:salt_flats",
+        "land": "salt"
+      },
+      {
+        "biomes": "esoterra_depths:oasis",
+        "land": "oasis"
+      },
+      {
+        "biomes": "esoterra_depths:lone_monoliths",
+        "land": "monolith"
+      }
+    ],
+    "pale": {
+      "type": "esoterra_depths:fallback",
+      "blocks": [
+        "create:limestone",
+        "minecraft:calcite"
+      ]
+    }
+  }
+}

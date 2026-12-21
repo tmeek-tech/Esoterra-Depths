@@ -1,0 +1,18 @@
+{
+  "biome": "esoterra_depths:lone_monoliths",
+  "kind": "hidden",
+  "spacing": 1100,
+  "size": [
+    150,
+    268
+  ],
+  "not_tags": [
+    "minecraft:has_structure/"
+  ],
+  "within": [
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands"
+  ],
+  "parent": "minecraft:badlands"
+}

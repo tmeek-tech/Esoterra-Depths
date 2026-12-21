@@ -1,0 +1,11 @@
+{
+  "biome": "esoterra_depths:baobab_woodland",
+  "kind": "part",
+  "weight": 0.28,
+  "bands": [
+    "lowland",
+    "foothills",
+    "montane"
+  ],
+  "parent": "minecraft:savanna"
+}

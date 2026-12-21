@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:dirt",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:smooth_sandstone",
+    "minecraft:smooth_red_sandstone",
+    "minecraft:gravel",
+    "minecraft:calcite",
+    {
+      "id": "create:limestone",
+      "required": false
+    }
+  ]
+}

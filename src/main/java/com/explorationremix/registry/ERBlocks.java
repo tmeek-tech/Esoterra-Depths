@@ -470,6 +470,32 @@ public final class ERBlocks {
     public static final RegistryObject<Block> AMBER_SPRING_MAT = block("amber_spring_mat",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.4F).sound(SoundType.MOSS)));
 
+    // =========================================================================================== the dry lands (biome overhaul, Phase 4, 0.42.0)
+    /** The Salt Flats' white crust, cracked into polygons by its ridges. */
+    public static final RegistryObject<Block> SALT_CRUST = block("salt_crust", () -> new Block(salt(MapColor.QUARTZ)));
+    /** The smooth salt the brine leaves in the flats' lows and under their pools. */
+    public static final RegistryObject<Block> SALT_PAN = block("salt_pan", () -> new Block(salt(MapColor.SNOW)));
+    /** The crusts that ring some of the Salt Flats' pools: yellow next to the brine, orange outside it. */
+    public static final RegistryObject<Block> YELLOW_SALT_CRUST = block("yellow_salt_crust", () -> new Block(salt(MapColor.COLOR_YELLOW)));
+    public static final RegistryObject<Block> ORANGE_SALT_CRUST = block("orange_salt_crust", () -> new Block(salt(MapColor.COLOR_ORANGE)));
+    /**
+     * Reeds two or three blocks tall round the Savanna Wetland's pools and the Oasis's, in the shallows and on the banks
+     * (the cattails' block: one plant of several blocks, its foot in water or out of it).
+     */
+    public static final RegistryObject<Block> REEDS = block("reeds",
+            () -> new SilverCattailsBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava()));
+    public static final RegistryObject<Block> SEDGE = block("sedge",
+            () -> new CavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
+                    .ignitedByLava(), Block.box(2, 0, 2, 14, 12, 14)));
+    public static final RegistryObject<Block> TALL_SEDGE = tallBlock("tall_sedge",
+            () -> new TallCavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava(),
+                    Block.box(2, 0, 2, 14, 16, 14), Block.box(2, 0, 2, 14, 13, 14)));
+    /** A raft of dead reeds floating on the wetland's pools (its item is set on water, as a lily pad's is). */
+    public static final RegistryObject<Block> FLOATING_REED_MAT = BLOCKS.register("floating_reed_mat",
+            () -> new com.explorationremix.block.ReedMatBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instabreak()
+                    .sound(SoundType.GRASS).noOcclusion().pushReaction(PushReaction.DESTROY).ignitedByLava()));
+    static { ITEMS.register("floating_reed_mat", () -> new PlaceOnWaterBlockItem(FLOATING_REED_MAT.get(), new Item.Properties())); }
+
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();
     private static final Supplier<Block> BLUE_GLOW_VINES_PLANT_REF = () -> BLUE_GLOW_VINES_PLANT.get();
@@ -678,6 +704,11 @@ public final class ERBlocks {
     private static BlockBehaviour.Properties worms() {
         return BlockBehaviour.Properties.of().mapColor(ERBlocks::neonMap).noCollission().instabreak().sound(SoundType.WET_GRASS)
                 .pushReaction(PushReaction.DESTROY);
+    }
+
+    /** Salt: brittle as calcite, dug with a pickaxe or by hand. */
+    private static BlockBehaviour.Properties salt(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(0.8F).sound(SoundType.CALCITE);
     }
 
     /** A small plant you walk through and break with a punch. */

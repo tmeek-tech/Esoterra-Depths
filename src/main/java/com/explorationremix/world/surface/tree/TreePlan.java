@@ -147,7 +147,8 @@ public final class TreePlan {
                 }
             }
         }
-        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, h * 3 / 4));
+        // (0.42.0: a trunk four or five wide keeps its width to its top, as a baobab's does)
+        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, w >= 4 ? h : h * 3 / 4));
 
         // The trunk must reach its fork, or at least two thirds of full height if unforked.
         Map<Integer, List<double[]>> centres = new HashMap<>();
@@ -197,7 +198,7 @@ public final class TreePlan {
                 }
                 for (BlockPos q : row) addLog(p, q, Direction.Axis.Y, true);
                 prev = at;
-                double off = s.widthAt(i) == 2 ? 0.5 : 0;
+                double off = (s.widthAt(i) & 1) == 0 ? 0.5 : 0;
                 last = new double[]{cx + off, y, cz + off, s.widthAt(i)};
                 centres.computeIfAbsent(y, k -> new ArrayList<>()).add(last);
             }
@@ -261,7 +262,7 @@ public final class TreePlan {
             TreeForm.Roots rc = c.roots();
             int n = rc.count().draw(r);
             double start = r.nextDouble() * Math.PI * 2;
-            double ox = w == 2 ? 0.5 : 0, oz = ox;
+            double ox = (w & 1) == 0 ? 0.5 : 0, oz = ox;
             for (int k = 0; k < n; k++) {
                 double th = start + k * 2 * Math.PI / Math.max(1, n) + (r.nextDouble() - 0.5) * 0.7;
                 int len = rc.length().draw(r);
@@ -343,6 +344,26 @@ public final class TreePlan {
                             }
                         }
                     }
+                }
+            }
+            case PALM -> {
+                // Fronds spring from the boss: the top itself and the short boughs round it. Each arches out and
+                // down; whatever lies more than six steps from the wood is dropped below, as any leaf is.
+                for (double[] t : tops) {
+                    BlockPos top = o.offset((int) Math.floor(t[0] + 0.5), (int) t[1], (int) Math.floor(t[2] + 0.5));
+                    candidates.add(top.above());
+                    int n = tips.isEmpty() ? 7 + r.nextInt(3) : 3 + r.nextInt(2);
+                    double start = r.nextDouble() * Math.PI * 2;
+                    for (int k = 0; k < n; k++) {
+                        double th = start + k * 2 * Math.PI / n + (r.nextDouble() - 0.5) * 0.5;
+                        frond(candidates, r, top.above(), th, Math.max(2, radius - (tips.isEmpty() ? 0 : 1)), crownHeight, crown.gaps());
+                    }
+                }
+                for (BlockPos t : tips) {
+                    candidates.add(t.above());
+                    double th = Math.atan2(t.getZ() - o.getZ(), t.getX() - o.getX());
+                    frond(candidates, r, t, th, radius, crownHeight, crown.gaps());
+                    if (r.nextFloat() >= crown.gaps()) frond(candidates, r, t, th + (r.nextBoolean() ? 0.9 : -0.9), Math.max(2, radius - 2), crownHeight, crown.gaps());
                 }
             }
             case CONE, COLUMN -> {
@@ -475,8 +496,22 @@ public final class TreePlan {
         return dx >= dz ? Direction.Axis.X : Direction.Axis.Z;
     }
 
-    /** A trunk's cross-section: one block, 2x2, or a plus (squared off at the foot when {@code foot}). */
+    /**
+     * A trunk's cross-section: one block, 2x2, a plus (squared off at the foot when {@code foot}), or a square four or
+     * five wide with its corners off (0.42.0).
+     */
     static int[][] footprint(int w, boolean foot) {
+        if (w >= 4) {
+            int lo = w == 4 ? -1 : -2, hi = 2;
+            List<int[]> cells = new ArrayList<>();
+            for (int x = lo; x <= hi; x++) {
+                for (int z = lo; z <= hi; z++) {
+                    if ((x == lo || x == hi) && (z == lo || z == hi)) continue;
+                    cells.add(new int[]{x, z});
+                }
+            }
+            return cells.toArray(int[][]::new);
+        }
         return switch (w) {
             case 2 -> new int[][]{{0, 0}, {1, 0}, {0, 1}, {1, 1}};
             case 3 -> foot ? new int[][]{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}
@@ -556,6 +591,29 @@ public final class TreePlan {
                 for (int y = bottom; y <= top; y++) out.add(tip.offset(x, y, z));
             }
         }
+    }
+
+    /**
+     * One palm frond: a single file of leaves that climbs a little as it leaves the boss and then falls {@code droop}
+     * blocks by its end, with leaflets to either side of its middle and a tip hanging one block more. Its blocks join
+     * face to face, so each counts its steps from the wood as the game does.
+     */
+    private static void frond(Set<BlockPos> out, RandomSource r, BlockPos from, double angle, int length, int droop, float gaps) {
+        double cos = Math.cos(angle), sin = Math.sin(angle);
+        double a = 0.45 + 0.25 * r.nextDouble(), b = (a * length + droop) / (double) (length * length);
+        BlockPos prev = from;
+        for (int s = 1; s <= length; s++) {
+            int y = (int) Math.round(a * s - b * s * s);
+            BlockPos q = from.offset((int) Math.round(s * cos), y, (int) Math.round(s * sin));
+            if (q.equals(prev)) continue;
+            out.addAll(line(prev, q));
+            if (s > 1 && s < length && r.nextFloat() >= gaps) {
+                int side = r.nextBoolean() ? 1 : -1;
+                out.add(q.offset((int) Math.round(-sin * side), 0, (int) Math.round(cos * side)));
+            }
+            prev = q;
+        }
+        if (prev != from) out.add(prev.below());
     }
 
     /** A flat pad of leaves: a ragged disc, and a smaller one over it. */

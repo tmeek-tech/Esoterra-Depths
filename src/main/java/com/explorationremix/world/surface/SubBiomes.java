@@ -65,6 +65,8 @@ public final class SubBiomes {
     private final HeightBands bands;
     private final Map<Holder<Biome>, Rules> byLand = new IdentityHashMap<>();
     private final Set<Holder<Biome>> subBiomes;
+    /** Each hidden landscape's rule by its biome (0.42.0): the features that shape a whole site ask for it. */
+    private final Map<Holder<Biome>, Hidden> hiddenBy = new IdentityHashMap<>();
     private final Perlin warpX, warpZ, edgeWander, rim;
     private final boolean on;
     private final CaveFields caves;
@@ -118,7 +120,11 @@ public final class SubBiomes {
                     if (!s.grows(l) || s.biome() == l) continue;
                     switch (s.kind()) {
                         case BAND -> belts.add(s);
-                        case HIDDEN -> hidden.add(new Hidden(s, Hashing.mix(seed, 0x41D, idHash(s), 0)));
+                        case HIDDEN -> {
+                            Hidden h = new Hidden(s, Hashing.mix(seed, 0x41D, idHash(s), 0));
+                            hidden.add(h);
+                            hiddenBy.putIfAbsent(s.biome(), h);
+                        }
                         case EDGE -> edges.add(new Edge(s, s.edgeWith().orElseThrow()));
                         case TELL -> tells.add(new Tell(s, s.tell().orElseThrow()));
                         case PART -> {
@@ -339,11 +345,28 @@ public final class SubBiomes {
     boolean inSite(Hidden h, int x, int z) { return site(h.s, h.salt, x, z) != null; }
 
     /**
+     * A hidden landscape's site (0.42.0, for the features that shape a site as a whole: the Salt Flats' level floor, an
+     * Oasis round its hollow's mouth, a Lone Monolith).
+     *
+     * @param x      its middle
+     * @param z      its middle
+     * @param radius its radius before the rim's raggedness
+     * @param inside how far a column lies inside the ragged rim, in blocks (0 for a site looked up by its middle)
+     */
+    public record Site(int x, int z, double radius, double inside) {}
+
+    /**
      * The middle of the site of a hidden landscape that covers a column, or null. Each spacing by spacing cell holds at
      * most one site, kept inside its cell, with a ragged rim, its middle in a land it grows in (see {@link #middle}).
      */
     @Nullable
     int[] site(SubBiome s, long salt, int x, int z) {
+        Site at = find(s, salt, x, z);
+        return at == null ? null : new int[]{at.x, at.z};
+    }
+
+    @Nullable
+    private Site find(SubBiome s, long salt, int x, int z) {
         int sp = s.spacing();
         int cx = Math.floorDiv(x, sp), cz = Math.floorDiv(z, sp);
         for (int i = cx - 1; i <= cx + 1; i++) {
@@ -355,10 +378,37 @@ public final class SubBiomes {
                 if (d > r * 1.3) continue;
                 double edge = r * (1.0 + 0.25 * rim.fbm2(x / 28.0 + salt % 97, z / 28.0, 2));
                 if (d >= edge) continue;
-                return new int[]{(int) m[0], (int) m[1]};
+                return new Site((int) m[0], (int) m[1], r, edge - d);
             }
         }
         return null;
+    }
+
+    /**
+     * The site of the hidden landscape {@code landscape} whose disc covers a column, whatever land or height band the
+     * column itself lies in (so a column just outside the landscape's own biome, over a river through it, still
+     * answers), or null where none does or the biome is no hidden landscape.
+     */
+    @Nullable
+    public Site siteOf(Holder<Biome> landscape, int x, int z) {
+        Hidden h = hiddenBy.get(landscape);
+        return h == null ? null : find(h.s, h.salt, x, z);
+    }
+
+    /** Every site of a hidden landscape whose middle lies within {@code reach} blocks of a column. */
+    public List<Site> sitesWithin(Holder<Biome> landscape, int x, int z, double reach) {
+        Hidden h = hiddenBy.get(landscape);
+        if (h == null) return List.of();
+        int sp = h.s.spacing();
+        List<Site> out = new ArrayList<>();
+        for (int i = Math.floorDiv((int) Math.floor(x - reach), sp); i <= Math.floorDiv((int) Math.ceil(x + reach), sp); i++) {
+            for (int j = Math.floorDiv((int) Math.floor(z - reach), sp); j <= Math.floorDiv((int) Math.ceil(z + reach), sp); j++) {
+                long[] m = middle(h.s, h.salt, i, j);
+                if (m.length == 0 || Math.hypot(m[0] - x, m[1] - z) > reach) continue;
+                out.add(new Site((int) m[0], (int) m[1], siteRadius(h.s, h.salt, i, j), 0));
+            }
+        }
+        return out;
     }
 
     /** A cell's hidden site's radius. */

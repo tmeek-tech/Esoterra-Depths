@@ -15,6 +15,7 @@ import rune_stones
 import stone_chest
 import surface_ruins
 import lily_pads
+import dry_tiles
 import surface
 import worldgen
 import sounds
@@ -335,6 +336,18 @@ BLOCKS = {
     "steam_vent": ("Steam Vent", "vent"),
     "golden_spring_mat": ("Golden Spring Mat", "cube"),
     "amber_spring_mat": ("Amber Spring Mat", "cube"),
+    # 0.42.0 (biome overhaul, Phase 4), the dry lands. The Salt Flats: white crust cracked into polygons, smooth pans in
+    # the lows and under the pools, yellow and then orange crust ringing some pools (the plan's bright spots of warm colour)
+    "salt_crust": ("Salt Crust", "crust", {"variants": 2}),
+    "salt_pan": ("Salt Pan", "cube"),
+    "yellow_salt_crust": ("Yellow Salt Crust", "crust", {"variants": 2}),
+    "orange_salt_crust": ("Orange Salt Crust", "crust", {"variants": 2}),
+    # the Savanna Wetland's and the Oasis's water plants: reeds two or three blocks tall (the glow sedge's block), sedge
+    # and tall sedge on the banks, rafts of dead reed floating on the pools
+    "reeds": ("Reeds", "cattails", {"variants": 2}),
+    "sedge": ("Sedge", "cross", {"variants": 3}),
+    "tall_sedge": ("Tall Sedge", "tall", {"variants": 2}),
+    "floating_reed_mat": ("Floating Reed Mat", "reed_mat", {"variants": 2}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -347,6 +360,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
 # Blocks left out of esoterra_depths:plants: rock-like ground, which /depths census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
 NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat",
+                        "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust",
                         "frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
                         "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS
 
@@ -370,7 +384,7 @@ BLOCK_TAGS = {
                                     "moss_heap", "frost_moss_heap",
                                     # 0.39.9: wisteria's leaves and clover, as vanilla's leaves and pink petals
                                     "wisteria_leaves", "white_wisteria_leaves", "clover"],
-    ("minecraft", "mineable/pickaxe"): ["steam_vent", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
+    ("minecraft", "mineable/pickaxe"): ["steam_vent", "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
@@ -412,13 +426,15 @@ BLOCK_TAGS = {
     ("minecraft", "replaceable_by_trees"): ["hoarfrost",
                                             # 0.39.9: the temperate lands' low growth, as vanilla's vines and grass
                                             "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
-                                            "white_wisteria_blossoms_plant", "clover", "pale_glowcap"],
+                                            "white_wisteria_blossoms_plant", "clover", "pale_glowcap",
+                                            # 0.42.0: the wetland's sedge, as vanilla's grass
+                                            "sedge", "tall_sedge"],
     # 0.39.9: wisteria's leaves are leaves (decay, hoes, swords, the blossoms hang from them) and, as cherry leaves, flowers
     # bees visit; clover is a flower bed as pink petals are; the blossoms are climbed as weeping vines are
     ("minecraft", "leaves"): ["wisteria_leaves", "white_wisteria_leaves"],
     ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
-                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap"],
+                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "reeds", "sedge", "tall_sedge"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).
@@ -759,6 +775,14 @@ TEMPLATES = {
     "cross_glow": {"ambientocclusion": False, "textures": {"particle": "#cross"},
                    "elements": _cross_planes("#cross", {}) + _cross_planes("#glow", EMISSIVE)},
     "carpet": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _flat("#texture", {})},
+    "reed_mat": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _flat("#texture", {}) + [
+        {"from": [xa, 0.25, za], "to": [xb, 1.25, zb], "faces": {
+            "up": {"uv": [xa, za, xb, zb], "texture": "#texture"},
+            "north": {"uv": [xa, za, xb, za + 1], "texture": "#texture"},
+            "south": {"uv": [xa, zb - 1, xb, zb], "texture": "#texture"},
+            "west": {"uv": [xa, za, xa + 2, za + 1], "texture": "#texture"},
+            "east": {"uv": [xb - 2, za, xb, za + 1], "texture": "#texture"}}}
+        for (xa, xb), (za, zb) in dry_tiles.BUNDLES]},
     # 0.20.2: the tube worms, out (plumes up) and in, and the small mushrooms by count; 0.20.6: the worms dense (a
     # clump's middle) and sparse (its edge), on floors and on walls
     **{f"tube_worms_{d}_{k}{o}": _tube_worms(look, o == "") for d, ls in worm_looks(False).items() for k, look in ls for o in ("", "_in")},
@@ -1284,6 +1308,18 @@ def block_assets():
         elif kind == "carpet":
             for t in texs:
                 models[t] = plane_model(t, f"{MOD}:block/template/carpet", "carpet", "texture")
+            states = {"variants": {"": pick([{"model": ref(t), "y": r} for t in texs for r in (0, 90, 180, 270)])}}
+        elif kind == "crust":
+            # a crust over the ground (0.42.0): its cracked top in several looks, each turned four ways, one side for all
+            for t in texs:
+                models[t] = {"parent": "minecraft:block/cube_bottom_top",
+                             "textures": {"top": ref(t), "side": ref(bid + "_side"), "bottom": ref(t)}}
+            states = {"variants": {"": pick([{"model": ref(t), "y": r} for t in texs for r in (0, 90, 180, 270)])}}
+            item = {"parent": ref(bid)}
+        elif kind == "reed_mat":
+            # a raft lying on the water as a lily pad does, two bundles of stalks a pixel proud of it (0.42.0)
+            for t in texs:
+                models[t] = plane_model(t, f"{MOD}:block/template/reed_mat", "reed_mat", "texture")
             states = {"variants": {"": pick([{"model": ref(t), "y": r} for t in texs for r in (0, 90, 180, 270)])}}
         elif kind == "litter":
             for t in texs:
