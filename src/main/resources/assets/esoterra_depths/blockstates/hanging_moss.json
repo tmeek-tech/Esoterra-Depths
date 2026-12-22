@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/hanging_moss"
+      },
+      {
+        "model": "esoterra_depths:block/hanging_moss_2"
+      }
+    ]
+  }
+}

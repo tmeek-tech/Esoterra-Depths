@@ -114,6 +114,8 @@ import spring_tiles  # noqa: E402
 PAINTERS.update(spring_tiles.PAINTERS)
 import dry_tiles  # noqa: E402  (0.42.0: the dry lands' salt, reeds, sedge and reed mats)
 PAINTERS.update(dry_tiles.PAINTERS)
+import wet_tiles  # noqa: E402  (0.43.0, swamp plants)
+PAINTERS.update(wet_tiles.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add

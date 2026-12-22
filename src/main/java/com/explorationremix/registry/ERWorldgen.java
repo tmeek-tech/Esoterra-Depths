@@ -119,6 +119,8 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.DryGroundFeature());
     public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration>> WATERHOLE = FEATURES.register("waterhole",
             () -> new com.explorationremix.world.surface.land.WaterholeFeature());
+    public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration>> MARSH_EDGE = FEATURES.register("marsh_edge",
+            () -> new com.explorationremix.world.surface.land.MarshEdgeFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.SurfaceFlintFeature.Config>> SURFACE_FLINT = FEATURES.register("surface_flint",
             () -> new com.explorationremix.world.surface.land.SurfaceFlintFeature());
     public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.CrownPodsDecorator>>

@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/duckweed",
+        "y": 0
+      },
+      {
+        "model": "esoterra_depths:block/duckweed",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/duckweed",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/duckweed",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_2",
+        "y": 0
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_3",
+        "y": 0
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/duckweed_3",
+        "y": 270
+      }
+    ]
+  }
+}

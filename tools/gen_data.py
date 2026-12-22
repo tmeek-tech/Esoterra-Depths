@@ -348,6 +348,11 @@ BLOCKS = {
     "sedge": ("Sedge", "cross", {"variants": 3}),
     "tall_sedge": ("Tall Sedge", "tall", {"variants": 2}),
     "floating_reed_mat": ("Floating Reed Mat", "reed_mat", {"variants": 2}),
+    # Phase 5. The low fronds use the flat, rotated carpet plane, with no raised bundles.
+    "duckweed": ("Duckweed", "carpet", {"variants": 3}),
+    "cattails": ("Cattails", "cattails", {"variants": 3}),
+    "hanging_moss": ("Hanging Moss", "vine", {"variants": 2}),
+    "hanging_moss_plant": ("Hanging Moss", "vine_body:hanging_moss", {"variants": 2}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -370,7 +375,7 @@ BLOCK_TAGS = {
                                  # 0.39.9: wisteria's hanging blossoms
                                  "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms", "white_wisteria_blossoms_plant",
                                  # vegetation rework, part A: the new vines
-                                 "weeping_ivy", "weeping_ivy_plant", "silver_frond",
+                                 "weeping_ivy", "weeping_ivy_plant", "silver_frond", "hanging_moss", "hanging_moss_plant",
                                  "silver_frond_plant", "gold_threads", "gold_threads_plant",
                                  # Upper Caves rework
                                  "frostberry_vine", "frostberry_vine_plant", "trailing_grass", "trailing_grass_plant",
@@ -428,13 +433,14 @@ BLOCK_TAGS = {
                                             "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
                                             "white_wisteria_blossoms_plant", "clover", "pale_glowcap",
                                             # 0.42.0: the wetland's sedge, as vanilla's grass
-                                            "sedge", "tall_sedge"],
+                                            "sedge", "tall_sedge", "hanging_moss", "hanging_moss_plant"],
     # 0.39.9: wisteria's leaves are leaves (decay, hoes, swords, the blossoms hang from them) and, as cherry leaves, flowers
     # bees visit; clover is a flower bed as pink petals are; the blossoms are climbed as weeping vines are
     ("minecraft", "leaves"): ["wisteria_leaves", "white_wisteria_leaves"],
     ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
-                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "reeds", "sedge", "tall_sedge"],
+                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "reeds", "sedge", "tall_sedge",
+                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).

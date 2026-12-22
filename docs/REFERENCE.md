@@ -896,6 +896,55 @@ Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
 | `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the reeds, low flowers and a clear waterline between each pair of terraces. |
 | `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
+### Phase 5 · Wet and tropical lands, first pass (0.43.0)
+
+Cypress Swamp and Reed Marsh are the first two landscapes in this family. Both keep the swamp's climate,
+music, spawning and carving. The tree and shoreline features work in newly generated chunks. The ordinary
+swamp and mangrove swamp keep their existing trees and ground cover, with occasional cattails and duckweed.
+
+| Landscape | Where to look | What changes |
+|---|---|---|
+| Cypress Swamp | `esoterra_depths:cypress_swamp` in swamp | Blue water, bright grass and stands of tall trees with flared roots and hanging moss. |
+| Reed Marsh | `esoterra_depths:reed_marsh` in swamp or mangrove swamp | Open reed beds, clear channels and pools following the ground up a slope. The marsh itself grows no trees. |
+
+In `tools/surface_wet.py`, the part weights give cypress 0.33 of the swamp draw and marsh 0.23 of the
+draw in either parent. The remaining parts keep their parent. A single roll covers a patch of land, so
+the view around any one point can be mostly one landscape.
+
+#### Trees and water
+
+The cypress uses spruce logs and all-sided wood with oak leaves. Slender trees carry a narrow crown above
+ascending branches. The older trees have a two-wide foot and broader, rounder crowns. Both can root on
+the bed under up to three blocks of water. Hanging moss grows in groups on the lower rim, up to five blocks
+long with space below. Its tip and body share the wisteria rule for attaching to leaves.
+
+On higher ground, Reed Marsh reuses the Savanna Wetland's pool shapes and checks for sound ground.
+It fills more of the dry shelves. A single planting pass covers both the new pools and existing water.
+The patch of stems on a bank can continue into the shallows and across a chunk boundary. A separate
+pattern places the small floating plants. Keeping these patterns independent leaves stretches of open water
+along otherwise dense banks.
+
+| Block | In play |
+|---|---|
+| `esoterra_depths:duckweed` | Place on still water. The fronds float over seagrass, have no collision and break when they lose their water. Three textures rotate four ways. |
+| `esoterra_depths:cattails` | Brown seed heads on two or three blocks of blades. They grow on firm banks and in one-block shallows. The waterlogged foot leaves water behind when broken. The plant drops once from its foot. |
+| `esoterra_depths:hanging_moss` | Plant the tip underneath leaves or a solid support. Bone meal lengthens the strand. |
+
+#### Visual checks
+
+Use a fresh world with seed `8675309`, noon light, spectator mode and FOV 64. The checks used Tectonic
+3.0.17 and Immersive Weathering 2.0.5 without shaders, Terrain Slabs, WWOO, Create or Esoterra Core.
+
+| Spectator command | What to look for |
+|---|---|
+| `/tp @s -1931.5 89 7798.5 -147 32` | Look through the cypress crowns to the water. A third small-tree attempt per chunk closed too much of this view. Two preserve the gaps between the larger trees. |
+| `/tp @s -1905.5 65 7775.5 172 12` | The warm brown cattails stand out against the shaded woodland. The pale reed plumes give the neighbouring beds a different outline. |
+| `/tp @s -2699.5 89 7894.5 -147 32` | The pools follow the terraces. A dry path through the middle keeps the marsh easy to cross. |
+| `/tp @s -2681.5 68 7897.5 -41 19` | Tiny paired leaves make irregular floating patches, with blue water showing between them. |
+
+Cloud Forest, Fern Gullies, Veridium Crags, Mistfens, Glowcap Isles and the lush underground variants
+remain for later Phase 5 work.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

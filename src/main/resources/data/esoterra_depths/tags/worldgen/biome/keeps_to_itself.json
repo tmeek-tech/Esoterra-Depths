@@ -3,6 +3,8 @@
   "values": [
     "esoterra_depths:dune_sea",
     "esoterra_depths:salt_flats",
-    "esoterra_depths:oasis"
+    "esoterra_depths:oasis",
+    "esoterra_depths:cypress_swamp",
+    "esoterra_depths:reed_marsh"
   ]
 }

@@ -1,0 +1,7 @@
+{
+  "biome": "esoterra_depths:cypress_swamp",
+  "kind": "part",
+  "weight": 0.33,
+  "parent_ground": true,
+  "parent": "minecraft:swamp"
+}

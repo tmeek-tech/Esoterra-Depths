@@ -1,0 +1,20 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": [
+    "esoterra_depths:cypress_swamp",
+    "esoterra_depths:reed_marsh"
+  ],
+  "namespaces": [
+    "wythers"
+  ],
+  "features": [
+    "minecraft:trees_swamp",
+    "minecraft:trees_mangrove",
+    "minecraft:flower_swamp",
+    "minecraft:patch_grass_normal",
+    "minecraft:patch_dead_bush",
+    "minecraft:patch_waterlily",
+    "minecraft:patch_sugar_cane_swamp",
+    "minecraft:patch_pumpkin"
+  ]
+}

@@ -4,8 +4,10 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.BandStoneBlock;
 import com.explorationremix.block.BigLilyPadBlock;
 import com.explorationremix.block.BuddingSapphireBlock;
+import com.explorationremix.block.CanopyVineBlock;
 import com.explorationremix.block.CavePlantBlock;
 import com.explorationremix.block.DenLitterBlock;
+import com.explorationremix.block.DuckweedBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
 import com.explorationremix.block.HangingVinesBlock;
@@ -496,10 +498,23 @@ public final class ERBlocks {
                     .sound(SoundType.GRASS).noOcclusion().pushReaction(PushReaction.DESTROY).ignitedByLava()));
     static { ITEMS.register("floating_reed_mat", () -> new PlaceOnWaterBlockItem(FLOATING_REED_MAT.get(), new Item.Properties())); }
 
+    // The wet lands. A boat glides over duckweed, and the whole stand of cattails drops from its foot.
+    public static final RegistryObject<Block> DUCKWEED = BLOCKS.register("duckweed",
+            () -> new DuckweedBlock(plant(MapColor.PLANT, SoundType.GRASS, 0)));
+    static { ITEMS.register("duckweed", () -> new PlaceOnWaterBlockItem(DUCKWEED.get(), new Item.Properties())); }
+    public static final RegistryObject<Block> CATTAILS = block("cattails",
+            () -> new SilverCattailsBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava()));
+    public static final RegistryObject<Block> HANGING_MOSS = BLOCKS.register("hanging_moss",
+            () -> new CanopyVineBlock(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0), ERBlocks.HANGING_MOSS_PLANT_REF));
+    public static final RegistryObject<Block> HANGING_MOSS_PLANT = BLOCKS.register("hanging_moss_plant",
+            () -> new CanopyVineBlock.Plant(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0), ERBlocks.HANGING_MOSS_REF));
+
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();
     private static final Supplier<Block> BLUE_GLOW_VINES_PLANT_REF = () -> BLUE_GLOW_VINES_PLANT.get();
     // vegetation rework, part A
+    private static final Supplier<Block> HANGING_MOSS_REF = () -> HANGING_MOSS.get();
+    private static final Supplier<Block> HANGING_MOSS_PLANT_REF = () -> HANGING_MOSS_PLANT.get();
     private static final Supplier<Block> WEEPING_IVY_REF = () -> WEEPING_IVY.get();
     private static final Supplier<Block> WEEPING_IVY_PLANT_REF = () -> WEEPING_IVY_PLANT.get();
     private static final Supplier<Block> SILVER_FROND_REF = () -> SILVER_FROND.get();
@@ -527,6 +542,7 @@ public final class ERBlocks {
         item("blue_glow_vines", BLUE_GLOW_VINES);
         // vegetation rework, part A
         item("weeping_ivy", WEEPING_IVY);
+        item("hanging_moss", HANGING_MOSS);
         item("silver_frond", SILVER_FROND);
         item("gold_threads", GOLD_THREADS);
         // Upper Caves rework
