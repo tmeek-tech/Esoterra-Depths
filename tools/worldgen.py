@@ -212,7 +212,6 @@ LIMESTONE = fallback("create:limestone", "minecraft:calcite")
 SAPPHIRE_MIX_WALLS = mix((simple(f"{MOD}:sapphire_cluster"), 3), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
 SAPPHIRE_MIX_FLOOR = mix((simple(f"{MOD}:sapphire_cluster"), 2), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1),
                          (simple(f"{MOD}:small_sapphire_bud"), 1))
-SAPPHIRE_MIX_RIFT = mix((simple(f"{MOD}:sapphire_cluster"), 1), (simple(f"{MOD}:large_sapphire_bud"), 1), (simple(f"{MOD}:medium_sapphire_bud"), 1))
 # 0.27.6: the crystals on the budding sapphire's open faces, mostly big (half clusters, a third large buds, the rest
 # medium and small), so the beds read from across a hall; the small ones grow on as the budding sapphire ticks.
 SAPPHIRE_MIX_BUDDING = mix((simple(f"{MOD}:sapphire_cluster"), 6), (simple(f"{MOD}:large_sapphire_bud"), 4),
@@ -595,13 +594,8 @@ def build_features():
             [count(50), SQUARE, layer(up), BIOME])
     feature("rootvaults/moss_ceiling", "underground_decoration", rv, "minecraft:moss_patch_ceiling",
             [count(16), SQUARE, layer(up)] + ceiling() + [looks(1, 2), BIOME])
-    # The rift's crystals grow out of the blue asurine of its walls and ledges, not its floors (deep_blue_rift.jpg).
-    # Sapphire since 0.27.2 (Taran, 2026-11-30: "Can you make the asurine geode sapphire instead and have all the
-    # crystals in this mod look like recolored amethyst?"), in amethyst's four sizes: the rift's mix of one crystal to
-    # two buds as a cluster, a large and a medium bud.
-    feature("deep_blue_rift/crystals", "underground_decoration", ["deep_blue_rift"],
-            attach(SAPPHIRE_MIX_RIFT, "walls_ceiling", 56, f"#{MOD}:asurine_lining", radius=7, height=7),
-            [count(14), SQUARE, layer("blue_reaches", above_water=True), BIOME])
+    # 0.43.2: the rift's own sapphires, which grew on every wall and ledge, grow only at the water's edge now (Taran,
+    # 2026-12-22: "Have sapphire only generate near water or in its geodes."): deep_blue_rift/glow_gardens, with its plants.
     # The geodes' crystals in tidy clusters (0.21.7, Taran's card: "Neat bands, tidy crystals": fewer, bigger clusters
     # and much less crust): a few broad clusters jutting from the walls, some hanging from the vault and a few standing
     # on the floor, with the smooth lining bare between them; none scattered singly any more (asurine_geodes.jpg).
@@ -672,12 +666,9 @@ def build_features():
     feature("ivory_root_cavern/jellyfish_caps", "underground_decoration", ["ivory_root_cavern"],
             jelly_caps("wall", tries=24, min_drop=5, replaceable=[f"{MOD}:ivory_bracket"]),
             [count(8), SQUARE, layer(up), BIOME])
-    # The rift's blue walls are its asurine, near black under a shader: lichen threads turn them blue in patches, and
-    # leave the dark rock bare. 0.28.5 (Taran's pick on the crust card, 30 Nov 2026: "Remove the crust": "No crust
-    # anywhere; the lichen and crystals carry the rift's blue"): the sugary sapphire crust beside them is gone.
-    feature("deep_blue_rift/lichen", "underground_decoration", ["deep_blue_rift"],
-            attach(simple(f"{MOD}:blue_lichen"), "walls_ceiling", 48, f"#{MOD}:asurine_lining", radius=6, height=6),
-            [count(128), SQUARE, layer("blue_reaches", above_water=True), BIOME])
+    # 0.43.2: the lichen of the Deep Blue Rift's walls grows round its gardens (deep_blue_rift/glow_gardens, below); it had
+    # been strewn over every wall alike. (The sugary sapphire crust beside it went in 0.28.5, Taran's pick on the crust
+    # card: "Remove the crust".)
 
     # ---- vegetation rework, part B: amber crystals in the rock, a smouldering crust on the Wasteland's walls
     # 0.29.9: first the Ash Hollows' dead coral thinning out into the tunnels past each hollow (Taran's card, 2026-11-30:
@@ -816,21 +807,13 @@ def build_features():
     # from the Skeins (CattailBedsFeature; Taran's cards: "By water in the rifts", two to three blocks tall, mixed),
     # before the floor plants take the banks; every chunk, and the feature finds the water from the plan.
     feature("deep_blue_rift/cattail_beds", "vegetal_decoration", ["deep_blue_rift"], {"type": f"{MOD}:cattail_beds", "config": {}}, [])
-    # The rift's strands hang in groups, with dark gaps between them (deep_blue_rift.jpg). Since 0.33.5 not under its
-    # bridges, where they had hung in long curtains under every one (Taran: "Can you make the bridges in Deep Blue Rifts
-    # look more natural and less messy?"); there a few short strands hang instead, 1 to 4 blocks (the card: "A few
-    # short strands"), about a third as many as hung there.
-    feature("deep_blue_rift/glow_vines", "vegetal_decoration", ["deep_blue_rift"],
-            hanging_patch(hanging_column("esoterra_depths:blue_glow_vines_plant", "esoterra_depths:blue_glow_vines", 2, 10), tries=6, xz=3, y=2,
-                          keep=[rift_bridge(False)]),
-            [count(32), SQUARE, layer("blue_reaches")] + ceiling() + [BIOME])
+    # Under the rift's bridges a few short strands hang, 1 to 4 blocks (0.33.5; Taran: "Can you make the bridges in Deep
+    # Blue Rifts look more natural and less messy?"; the card: "A few short strands"). Everywhere else in the rift its
+    # vines hang where glow_gardens plans them (0.43.2), never under a bridge.
     feature("deep_blue_rift/bridge_vines", "vegetal_decoration", ["deep_blue_rift"],
             hanging_patch(hanging_column("esoterra_depths:blue_glow_vines_plant", "esoterra_depths:blue_glow_vines", 0, 3), tries=2, xz=2, y=1,
                           keep=[rift_bridge(True)]),
             [count(32), SQUARE, layer("blue_reaches")] + ceiling() + [BIOME, rift_bridge(True)])
-    feature("deep_blue_rift/mushrooms", "vegetal_decoration", ["deep_blue_rift"],
-            patch(simple("esoterra_depths:blue_glow_mushroom"), state("esoterra_depths:blue_glow_mushroom"), tries=10, xz=3, y=2),
-            [count(40), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
 
     # ---- vegetation rework, part A: vines in clusters, floor plants. The new vines hang in patches (hanging_patch), so
     # their light comes in pockets with dim gaps between them.
@@ -850,19 +833,12 @@ def build_features():
     feature("ivory_root_cavern/gold_threads", "vegetal_decoration", ["ivory_root_cavern"],
             hanging_patch(hanging_column(f"{MOD}:gold_threads_plant", f"{MOD}:gold_threads", 2, 7), tries=3, xz=4, y=2),
             [count(1), SQUARE, layer(up)] + ceiling() + [BIOME])
-    feature("deep_blue_rift/glowbells", "vegetal_decoration", ["deep_blue_rift"],
-            patch(simple(f"{MOD}:glowbell"), state(f"{MOD}:glowbell"), tries=12, xz=3, y=2),
-            [count(18), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
-    feature("deep_blue_rift/pagodas", "vegetal_decoration", ["deep_blue_rift"],
-            patch(simple(f"{MOD}:pagoda_fungus"), state(f"{MOD}:pagoda_fungus"), tries=8, xz=4, y=2),
-            [count(20), SQUARE, layer("blue_reaches", above_water=True)] + floor() + [BIOME])
     # The stream at the bottom of the rift glows blue from its bed (deep_blue_rift.jpg); under a shader water is dark
     # unless something glows in it. Each try starts just above the layer's water table, looks down through the water
-    # for the bed, and keeps only spots in the water.
+    # for the bed, and keeps only spots in the water. Lichen only since 0.43.2, as much as before; the sapphires that shared
+    # the bed with it grow in clusters in the shallows and on the banks instead (glow_gardens).
     feature("deep_blue_rift/stream_glow", "vegetal_decoration", ["deep_blue_rift"],
-            attach(mix((simple(f"{MOD}:blue_lichen"), 4), (simple(f"{MOD}:medium_sapphire_bud"), 2), (simple(f"{MOD}:small_sapphire_bud"), 1),
-                       (simple(f"{MOD}:sapphire_cluster"), 1)),
-                   "floor", 40, f"#{MOD}:blue_rift_walls", radius=5, height=2, in_water=True),
+            attach(simple(f"{MOD}:blue_lichen"), "floor", 20, f"#{MOD}:blue_rift_walls", radius=5, height=2, in_water=True),
             [count(16), SQUARE,
              {"type": "minecraft:height_range", "height": {"type": f"{MOD}:layer_height", "layer": "blue_reaches", "above_fluid": 0, "fallback": -258}}]
             + floor(steps=8, through=AIR_OR_WATER) + [IN_WATER, BIOME])
@@ -1234,6 +1210,13 @@ def build_features():
     feature("climb_vines", "top_layer_modification", network, {"type": f"{MOD}:climb_vines", "config": {}}, [])
     feature("shelf_vines", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:shelf_vines", "config": {}}, [])
     feature("open_way", "top_layer_modification", network, {"type": f"{MOD}:open_way", "config": {}}, [])
+    # The Deep Blue Rift's glow gardens (GlowGardensFeature, GlowGardens; 0.43.2; Taran, 2026-12-22: "Place patches of the
+    # glowing plants in places where they complement the terrain", "Have sapphire only generate near water or in its
+    # geodes"): its mushrooms, glowbells and pagodas in gardens round the ponds, along the streams, at the foot of the
+    # walls and on the ledges' lips, lichen on the walls round them, vines from the edges over them and sapphire at the
+    # water's edge. In place of six features that strewed each of them over the rift at random. Once per chunk, right after
+    # the ways are opened, so it plants on the ground the chunk ends up with; it reads the rock round it, so no placement.
+    feature("deep_blue_rift/glow_gardens", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:glow_gardens", "config": {}}, [])
     # The Mossback lairs on the den gates' upper landings (DenLairFeature): each den, and the bones and scraps within 30
     # blocks of it, once the ways are open. Band 1 is the Deep Blue Rift under every column, so this reaches every
     # chunk, and the feature works out from the plan which chunks hold a lair.
@@ -1421,7 +1404,8 @@ BLOCK_TAGS = {
                  + [{"id": "#forge:ores", "required": False}]
                  # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
                  + [f"#{MOD}:sapphire_lining"],
-    "asurine_lining": ["minecraft:deepslate_tiles"] + optional(["create:asurine"]),
+    # (asurine_lining, the rift's blue walls, what its lichen and crystals grew on, went with those features in 0.43.2:
+    # its gardens grow on any of the rift's rock, blue_rift_walls.)
     # 0.27.2: the Sapphire Geodes' lining (Palette), which their crystals grow on
     "sapphire_lining": [f"{MOD}:sapphire_block", f"{MOD}:budding_sapphire"],
     # (fern_rift_lichen_rock, what the Fern Rift's blue lichen grew on from 0.27.4, went with the lichen in 0.37.6.)

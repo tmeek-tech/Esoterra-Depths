@@ -3,6 +3,7 @@ package com.explorationremix.world.compat;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.registry.ERBlocks;
+import com.explorationremix.world.feature.Footing;
 import com.explorationremix.world.nether.NetherGravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.GrowingPlantBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -274,7 +276,8 @@ public final class TerrainSlabsCompat {
     /**
      * After a block was written during world generation: a slab Terrain Slabs laid on top of it (a bottom slab) or
      * under it (a top slab) becomes that block's slab, if it has one; a snow layer also covers the laid bottom slabs
-     * beside it; and a bottom slab Terrain Slabs has just laid takes the snow already lying beside it.
+     * beside it; a bottom slab Terrain Slabs has just laid takes the snow already lying beside it; and what grew on a
+     * ceiling's block it has just made a top slab hangs from that slab or goes.
      *
      * @param writeRadius how many chunks from its centre the region may write to
      */
@@ -284,10 +287,12 @@ public final class TerrainSlabsCompat {
         if (busy[0]) return;
         Block block = state.getBlock();
         if (block instanceof SlabBlock) {
-            if (state.getValue(SlabBlock.TYPE) != SlabType.BOTTOM || !laid(state)) return;
+            Direction on = laidOn(state);
+            if (on == null) return;
             busy[0] = true;
             try {
-                snowFromBeside(region, pos, state);
+                if (on == Direction.DOWN) snowFromBeside(region, pos, state);
+                else hangingUnder(region, pos);
             } finally {
                 busy[0] = false;
             }
@@ -308,6 +313,23 @@ public final class TerrainSlabsCompat {
             if (snow) snowBeside(region, pos, state.getValue(SnowLayerBlock.LAYERS), writeRadius);
         } finally {
             busy[0] = false;
+        }
+    }
+
+    /**
+     * 0.43.2 (Taran: "Fix the floating plants and blue lichen."): Terrain Slabs has just put a top slab in place of the
+     * lowest block of a ceiling's step, and what a chunk next door had already grown on that block hangs half a block
+     * under it (features reach a few blocks over their chunk's edge, and each chunk's slabs are laid as it is made). The
+     * lichen that lay on the block goes ({@link Footing}); a vine is set again from its top down, and Terrain Slabs raises
+     * each block of it to meet the slab, as it does for those that grow after its slabs.
+     */
+    private static void hangingUnder(WorldGenRegion region, BlockPos slab) {
+        Footing.settle(region, slab);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos().setWithOffset(slab, Direction.DOWN);
+        for (; !region.isOutsideBuildHeight(at); at.move(Direction.DOWN)) {
+            BlockState s = region.getBlockState(at);
+            if (!(s.getBlock() instanceof GrowingPlantBlock)) return;
+            region.setBlock(at, s, 2);
         }
     }
 
@@ -400,6 +422,20 @@ public final class TerrainSlabsCompat {
     public static boolean washable(BlockState s) {
         return s.getBlock() instanceof SlabBlock && s.getValue(SlabBlock.TYPE) == SlabType.BOTTOM
                 && !(s.hasProperty(BlockStateProperties.WATERLOGGED) && s.getValue(BlockStateProperties.WATERLOGGED)) && laid(s);
+    }
+
+    /**
+     * Where the block lies that a slab Terrain Slabs laid was laid on: under a bottom slab ({@link Direction#DOWN}), over a
+     * top slab ({@link Direction#UP}). Null for any other block, for a slab a player placed, and without Terrain Slabs.
+     */
+    @Nullable
+    public static Direction laidOn(BlockState s) {
+        if (!(s.getBlock() instanceof SlabBlock) || !laid(s)) return null;
+        return switch (s.getValue(SlabBlock.TYPE)) {
+            case BOTTOM -> Direction.DOWN;
+            case TOP -> Direction.UP;
+            case DOUBLE -> null;
+        };
     }
 
     /** A slab Terrain Slabs laid while generating the world (its own "generated" mark). */

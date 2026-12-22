@@ -66,18 +66,21 @@ SHEET = [
         ("Deep Blue Rift", [("blue_glow_mushroom", "Blue glow mushroom", 10), ("blue_glow_mushroom_2", "Blue glow mushroom 2", 10),
                             ("blue_glow_mushroom_3", "Blue glow mushroom 3", 10),
                             ("blue_glow_vines_plant", "Blue glow vines", 6), ("blue_glow_vines_plant_2", "Blue glow vines 2", 6),
-                            ("blue_glow_vines", "Blue glow vines, tip", 10),
+                            ("blue_glow_vines_plant_3", "Blue glow vines 3", 6), ("blue_glow_vines_plant_4", "Blue glow vines 4", 6),
+                            ("blue_glow_vines_plant_5", "Blue glow vines 5", 6),
+                            ("blue_glow_vines", "Blue glow vines, tip", 10), ("blue_glow_vines_2", "Blue glow vines, tip 2", 10),
                             ("glowbell", "Glowbell", 9), ("glowbell_2", "Glowbell 2", 9),
                             ("pagoda_fungus_top", "Pagoda fungus, top", 7), ("pagoda_fungus_bottom", "Pagoda fungus, bottom", 7),
                             ("pagoda_fungus_top_2", "Pagoda fungus 2, top", 7), ("pagoda_fungus_bottom_2", "Pagoda fungus 2, bottom", 7),
-                            ("blue_lichen", "Blue lichen", 4), ("blue_lichen_2", "Blue lichen 2", 4), ("blue_lichen_3", "Blue lichen 3", 4)]),
+                            ("blue_lichen", "Blue lichen", 4), ("blue_lichen_2", "Blue lichen 2", 4), ("blue_lichen_3", "Blue lichen 3", 4),
+                            ("blue_lichen_4", "Blue lichen 4", 4), ("blue_lichen_5", "Blue lichen 5", 4)]),
         # The crystals (sapphire, and the Wasteland's amber) are vanilla's amethyst recoloured as the game loads, so
         # not painted here: python3 tools/amethyst_looks.py --sheet OUT.png CLIENT_JAR draws them (0.27.2).
     ]),
 ]
 
 # Vines: (tip, number of body variants). Tall plants: (id, number of variants).
-VINES = [("weeping_ivy", 3), ("silver_frond", 2), ("gold_threads", 2), ("lantern_roots", 2), ("blue_glow_vines", 2)]
+VINES = [("weeping_ivy", 3), ("silver_frond", 2), ("gold_threads", 2), ("lantern_roots", 2), ("blue_glow_vines", 5)]
 TALL = [("tall_silver_fern", 2), ("pagoda_fungus", 2)]
 
 

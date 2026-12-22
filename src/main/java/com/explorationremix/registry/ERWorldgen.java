@@ -20,6 +20,7 @@ import com.explorationremix.world.feature.GalleriesRuinsFeature;
 import com.explorationremix.world.feature.FluidFallFeature;
 import com.explorationremix.world.feature.FrozenWaterFeature;
 import com.explorationremix.world.feature.GiantSpikeFeature;
+import com.explorationremix.world.feature.GlowGardensFeature;
 import com.explorationremix.world.feature.GrottoIceFilter;
 import com.explorationremix.world.feature.IceColumnsFeature;
 import com.explorationremix.world.feature.IceCrustFeature;
@@ -131,6 +132,8 @@ public final class ERWorldgen {
     // 0.21.7: the Blue Reaches' spilling ponds' waterfalls, laid at once, and the silver cattail beds by the rifts' water
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> POND_SPILLS = FEATURES.register("pond_spills", () -> new PondSpillFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CATTAIL_BEDS = FEATURES.register("cattail_beds", () -> new CattailBedsFeature(NoneFeatureConfiguration.CODEC));
+    /** 0.43.2: the Blue Reaches' glowing plants, lichen, vines and sapphires, planned from the shape of the rock. */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> GLOW_GARDENS = FEATURES.register("glow_gardens", () -> new GlowGardensFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<SurfaceAttachFeature.Config>> SURFACE_ATTACH = FEATURES.register("surface_attach", () -> new SurfaceAttachFeature(SurfaceAttachFeature.Config.CODEC));
     /** 0.38.8: hoarfrost over the snowy forests' leaves, in stands a noise picks, seamless over chunk edges. */
     public static final RegistryObject<Feature<LeafFrostFeature.Config>> LEAF_FROST = FEATURES.register("leaf_frost", () -> new LeafFrostFeature(LeafFrostFeature.Config.CODEC));

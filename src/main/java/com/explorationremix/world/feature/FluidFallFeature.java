@@ -257,6 +257,7 @@ public final class FluidFallFeature extends Feature<FluidFallFeature.Config> {
         void place(WorldGenLevel level, FlowingFluid fluid) {
             BlockState falling = fluid.getFlowing(8, true).createLegacyBlock();
             level.setBlock(src, fluid.getSource(false).createLegacyBlock(), 2);
+            Footing.settle(level, src);   // 0.43.2: the lichen and crystals that grew on the rock it was set in
             // Out of a wall the fluid spills one block forward before it falls; out of a vault it falls from the start.
             level.setBlock(front, ceiling ? falling : fluid.getFlowing(7, false).createLegacyBlock(), 2);
             BlockPos.MutableBlockPos q = front.mutable();

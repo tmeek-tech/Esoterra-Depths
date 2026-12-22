@@ -335,62 +335,138 @@ def blue_glow_mushroom():
     ], {"w": "#A8D0FF", "B": "#6AA6F6", "b": "#4486EE", "d": "#2650B4", "s": "#6F86B8", "S": "#4C6496"})
 
 
-def _beaded_vines(seed, tip, vine, vine_dark, leaf, bead, bead_bright, bead_dim, look=1):
-    """Hanging vines with glowing beads along them: the body tiles top to bottom, the tip ends in a bead. Look 2 hangs
-    its beads on other rows and the other side of the strands, some of them single points, and only on rows 2 to 11."""
-    rng = random.Random(seed)
-    img = blank()
-    px = img.load()
-    for i, x0 in enumerate((2, 6, 10, 13)):
-        end = 16 if not tip else rng.randrange(8, 15)
-        x = x0
-        for y in range(end):
-            if y % 4 == 3 and rng.random() < 0.5:
-                x = max(1, min(14, x + rng.choice((-1, 1))))
-            px[x, y] = hexc(vine if (y + i) % 3 else vine_dark)
-            if rng.random() < 0.22:
-                side = x + rng.choice((-1, 1))
-                if 0 <= side < 16:
-                    px[side, y] = hexc(leaf)
-            if look == 1 and (y + i * 3) % 5 == 2:
-                bx = x + (1 if (y // 5 + i) % 2 else -1)
-                if 0 <= bx < 16:
-                    px[bx, y] = hexc(bead_bright)
-                    if y + 1 < 16:
-                        px[bx, y + 1] = hexc(bead)
-                    if y + 2 < 16 and 0 <= bx < 16:
-                        px[bx, y + 2] = hexc(bead_dim)
-            elif look == 2 and (y + i * 3) % 5 == 0 and 2 <= y <= 11:
-                bx = x + (-1 if (y // 5 + i) % 2 else 1)
-                if 0 <= bx < 16:
-                    px[bx, y] = hexc(bead_bright)
-                    if (y + i) % 3:
-                        px[bx, y + 1] = hexc(bead)
-                        px[bx, y + 2] = hexc(bead_dim)
-        if tip:
-            px[x, min(15, end)] = hexc(bead_bright)
-            if end + 1 < 16:
-                px[x, end + 1] = hexc(bead_dim)
-    return img
-
-
-# The blue vines (deep_blue_rift.jpg): pale slate strands and leaves (vine, vine_dark, leaf) carrying saturated blue
-# beads (bead, bead_bright, bead_dim). Under a shader the beads glow blue instead of clipping to white, and the strands
-# show as lines between them.
-BLUE_VINE = ("#56607E", "#454D68", "#5E6A90", "#3F7FE8", "#8CC0FF", "#2A58C4")
-
-
-def blue_glow_vines_plant():
-    return _beaded_vines(5303, False, *BLUE_VINE)
-
-
-def blue_glow_vines_plant_2():
-    """A second body: the strands sway on other rows (another seed) and carry their beads differently."""
-    return _beaded_vines(5311, False, *BLUE_VINE, look=2)
-
-
-def blue_glow_vines():
-    return _beaded_vines(5303, True, *BLUE_VINE)
+# The blue glow vines (0.43.2; Taran, 2026-12-22: "Try a different texture for blue glow vines. It might look better if the
+# stems were a darker grey."), typed pixel by pixel. One stem up the middle in dark greys, so the two crossed planes of a
+# vine read as a single strand from every side (before, each plane drew six thin pale strands of its own, which a few
+# blocks away looked like noise), with a few dark blue leaves and round glowing buds, a pixel of stalk off the stem,
+# bigger and further apart than the old beads. Two of the five bodies carry one small bud or none, so the lights of a long
+# row hang at uneven heights. The tip ends in the biggest bud. The stem keeps to columns 7 and 8 on the
+# first and last row, so any body stacks on any other and on either tip.
+BLUE_VINE = {"k": "#191B1F", "s": "#26282E", "g": "#383B43",                    # the stem: shade, dark, lit
+             "f": "#1E2A4A", "F": "#2C4274",                                    # the leaves
+             "d": "#2350B8", "b": "#3F7FE8", "B": "#8CC0FF", "w": "#C6E0FF"}    # the buds: their dark side, then what glows
+BLUE_VINE_GLOW = [BLUE_VINE[k] for k in "bBw"]
+BLUE_VINE_BODIES = ([
+    ".......gs.......",
+    ".......gs.......",
+    ".......gsg......",
+    ".......ks.g.....",
+    "......gs..db....",
+    "......gs..bBb...",
+    ".....fgs..bwB...",
+    "...FFfsk..dbb...",
+    "..FFf.gs........",
+    "..f...gs........",
+    ".......gs.......",
+    ".......gsf......",
+    ".......gsFFf....",
+    ".......ks.fFF...",
+    ".......gs...f...",
+    ".......gs.......",
+], [
+    ".......gs.......",
+    ".......gsf......",
+    ".......gsFF.....",
+    "......gks.fF....",
+    ".....g.gs..f....",
+    "....bd..gs......",
+    "...bBb..gs......",
+    "...Bwb..ks......",
+    "...bbd.gs.......",
+    ".......gs.......",
+    ".......gs.......",
+    ".....f.sk.......",
+    "...fFFfgs.......",
+    "...F...gs.......",
+    ".......gs.......",
+    ".......gs.......",
+], [
+    ".......gs.......",
+    ".......gs.......",
+    ".....f.gs.......",
+    "...fFFfks.......",
+    "..FF...gs.......",
+    "..f....gs.......",
+    ".......gs.......",
+    ".......gsf......",
+    "........gsFF....",
+    "........ks.fF...",
+    "........gs..f...",
+    "......bgs.......",
+    ".....Bb.gs......",
+    ".....b.gs.......",
+    ".......sk.......",
+    ".......gs.......",
+], [
+    ".......gs.......",
+    ".......gs.......",
+    ".......gsf......",
+    ".......gsFFf....",
+    "......gks.fFF...",
+    "......gs....f...",
+    "......gs........",
+    ".....fgs........",
+    "...FFfsk........",
+    "..FFf..gs.......",
+    "..f....gs.......",
+    ".......gs.......",
+    ".......ks.......",
+    ".......gsg......",
+    ".......gs.g.....",
+    ".......gs.......",
+], [
+    ".......gs.......",
+    ".......gs.......",
+    ".....f.gs.......",
+    "...fFFfks.......",
+    "...F...gs.......",
+    ".......gs.......",
+    ".......gsg......",
+    ".......gs.g.....",
+    ".......ks.bB....",
+    ".......gs.bwb...",
+    ".......gs..d....",
+    ".......gs.......",
+    ".......gsf......",
+    ".......gsFFf....",
+    ".......ks..F....",
+    ".......gs.......",
+])
+BLUE_VINE_TIPS = ([
+    ".......gs.......",
+    ".......gs.......",
+    ".....f.gs.......",
+    "...fFFfgsg......",
+    "...F...ks.db....",
+    ".......gs.bBb...",
+    ".......gs.Bwb...",
+    ".....g.gs.dbb...",
+    "....db.gs.......",
+    "....bBbks.......",
+    "....bwb.s.......",
+    "....dbb.s.......",
+    ".......dbb......",
+    ".......bBwb.....",
+    ".......bBBb.....",
+    "........bb......",
+], [
+    ".......gs.......",
+    ".......gsf......",
+    ".......gsFFf....",
+    "......gks..F....",
+    ".....g..gs......",
+    "....bd..gs......",
+    "...bBb..gs......",
+    "...bwB.gs.......",
+    "...bbd.gs.......",
+    ".......gs.......",
+    ".......dbb......",
+    "......bBwB......",
+    "......bBBb......",
+    ".......bb.......",
+    "................",
+    "................",
+])
 
 
 def _line(x0, y0, x1, y1):
@@ -414,10 +490,11 @@ PAINTERS = {
     "block/white_glow_flower": white_glow_flower,
     "block/lantern_fungus": lantern_fungus,
     "block/blue_glow_mushroom": blue_glow_mushroom,
-    "block/blue_glow_vines": blue_glow_vines,
-    "block/blue_glow_vines_plant": blue_glow_vines_plant,
-    "block/blue_glow_vines_plant_2": blue_glow_vines_plant_2,
 }
+for _name, _looks in (("blue_glow_vines_plant", BLUE_VINE_BODIES), ("blue_glow_vines", BLUE_VINE_TIPS)):
+    for _i, _rows in enumerate(_looks):
+        register(PAINTERS, _name + (f"_{_i + 1}" if _i else ""), lambda rows=_rows: grid(rows, BLUE_VINE),
+                 glow=BLUE_VINE_GLOW if set("bBw") & set("".join(_rows)) else None)
 register(PAINTERS, "lantern_roots", lambda: _lantern_roots(1, True), glow=ROOT_GLOW)
 register(PAINTERS, "lantern_roots_plant", lambda: _lantern_roots(1, False), glow=ROOT_GLOW)
 register(PAINTERS, "lantern_roots_plant_2", lambda: _lantern_roots(2, False), glow=ROOT_GLOW)
