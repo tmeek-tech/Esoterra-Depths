@@ -2,48 +2,13 @@
   "type": "esoterra_depths:surface_attach",
   "config": {
     "state": {
-      "type": "esoterra_depths:mix",
-      "entries": [
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "esoterra_depths:blue_lichen"
-            }
-          },
-          "weight": 4
-        },
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "esoterra_depths:medium_sapphire_bud"
-            }
-          },
-          "weight": 2
-        },
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "esoterra_depths:small_sapphire_bud"
-            }
-          },
-          "weight": 1
-        },
-        {
-          "data": {
-            "type": "minecraft:simple_state_provider",
-            "state": {
-              "Name": "esoterra_depths:sapphire_cluster"
-            }
-          },
-          "weight": 1
-        }
-      ]
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "esoterra_depths:blue_lichen"
+      }
     },
     "faces": "floor",
-    "tries": 40,
+    "tries": 20,
     "radius": 5,
     "height": 2,
     "on": "#esoterra_depths:blue_rift_walls",

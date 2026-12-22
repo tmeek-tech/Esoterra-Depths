@@ -1,6 +1,7 @@
 package com.explorationremix.world.feature;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.compat.TerrainSlabsCompat;
 import com.explorationremix.world.terrain.Net;
 import com.explorationremix.world.terrain.Network;
 import com.explorationremix.world.terrain.Plans;
@@ -9,6 +10,7 @@ import com.explorationremix.world.terrain.Shape;
 import com.explorationremix.world.terrain.Terrain;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -27,6 +29,11 @@ import java.util.List;
  * gate's, or the walking path along its rift's floor), every den gate's ramp up into the pack's caves, a walking corridor along every way of the network (section
  * 12.3), and the open core of every climb. Only blocks you would bump into are removed, so plants, vines and lichen on
  * the path stay; climbable blocks (the climbs' vines) and the rims round the climbs' mouths are never touched.
+ *
+ * <p>0.43.2 (Taran: "Fix the floating plants and blue lichen."): what grew on a block it takes out goes with it
+ * ({@link Footing}); it had stayed in the air over the way. And a slab Terrain Slabs laid at the foot of a step stays on
+ * the way, as everywhere else in the caves: it is half a step up, not something to bump into. Taking it left the plants
+ * that stood on it half a block up in the air.
  */
 public final class OpenWayFeature extends Feature<NoneFeatureConfiguration> {
     public OpenWayFeature(Codec<NoneFeatureConfiguration> codec) { super(codec); }
@@ -179,7 +186,10 @@ public final class OpenWayFeature extends Feature<NoneFeatureConfiguration> {
         BlockState st = level.getBlockState(pos);
         if (st.isAir() || !st.getFluidState().isEmpty() || st.is(Blocks.BEDROCK) || st.is(BlockTags.CLIMBABLE)) return false;
         if (st.getCollisionShape(level, pos).isEmpty()) return false;
+        // a slab laid on the floor at the foot of a step stays (one whose rock was just cleared has gone with it)
+        if (TerrainSlabsCompat.laidOn(st) == Direction.DOWN) return false;
         level.setBlock(pos, Blocks.CAVE_AIR.defaultBlockState(), 2);
+        Footing.settle(level, pos);
         return true;
     }
 }

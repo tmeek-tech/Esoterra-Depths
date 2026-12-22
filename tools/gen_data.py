@@ -167,8 +167,8 @@ BLOCKS = {
     "large_sapphire_bud": ("Large Sapphire Bud", "crystal", {"amethyst": "large_amethyst_bud", "look": "sapphire", "drops": "silk"}),
     "sapphire_cluster": ("Sapphire Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "sapphire", "drops": "cluster"}),
     "blue_glow_mushroom": ("Blue Glow Mushroom", "cross", {"variants": 3}),
-    "blue_glow_vines": ("Blue Glow Vines", "vine"),
-    "blue_glow_vines_plant": ("Blue Glow Vines", "vine_body:blue_glow_vines", {"variants": 2}),
+    "blue_glow_vines": ("Blue Glow Vines", "vine", {"variants": 2}),
+    "blue_glow_vines_plant": ("Blue Glow Vines", "vine_body:blue_glow_vines", {"variants": 3}),
     # 0.28.9, Taran's pick for the giant Skein's spine ("Rift trophy": "A spine mounts on your wall with its tip glowing
     # pale blue, one for each rift you have cleared"): the spine set in a piece of its shell on a wall, two blocks tall
     # (kind trophy). The spine's item places it; it drops the spine, once (the loot of kind tall).
@@ -199,9 +199,9 @@ BLOCKS = {
     "gold_threads_plant": ("Gold Threads", "vine_body:gold_threads", {"variants": 2}),
     "glowbell": ("Glowbell", "cross", {"variants": 2, "resting": True}),
     "pagoda_fungus": ("Pagoda Fungus", "tall", {"variants": 2}),
-    "blue_lichen": ("Blue Lichen", "lichen", {"variants": 3}),
+    "blue_lichen": ("Blue Lichen", "lichen", {"variants": 5}),
     # 0.21.7: the streaks down the noise rifts' walls, climbable like vines (Taran's card: "Climbable lichen streaks")
-    "thick_blue_lichen": ("Thick Blue Lichen", "lichen", {"variants": 2}),
+    "thick_blue_lichen": ("Thick Blue Lichen", "lichen", {"variants": 4}),
     # (0.28.5: the glittering sapphire crust over the Deep Blue Rift's asurine left, Taran's pick on the crust card:
     # "Remove the crust". ERRemaps lets old worlds' go quietly, and the asurine crust before it.)
     # ---- vegetation rework, part B: Deep Gardens (no green) and Basalt Galleries. Of its Deep Gardens plants only the pool

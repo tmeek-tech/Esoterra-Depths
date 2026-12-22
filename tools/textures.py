@@ -124,9 +124,6 @@ GLOW = {
     "block/white_glow_flower": {"#F6F0DE", "#F4CF6A"},
     "block/lantern_fungus": {"#FFE29A", "#FFF3CC", "#FFDD86", "#F1B84F"},
     "block/blue_glow_mushroom": {"#A8D0FF", "#6AA6F6"},
-    "block/blue_glow_vines": {"#8CC0FF", "#3F7FE8"},
-    "block/blue_glow_vines_plant": {"#8CC0FF", "#3F7FE8"},
-    "block/blue_glow_vines_plant_2": {"#8CC0FF", "#3F7FE8"},
 }
 GLOW.update(plants.GLOW)
 GLOW.update(giant_skein.GLOW)  # 0.28.9: the Rift Trophy's lit tip

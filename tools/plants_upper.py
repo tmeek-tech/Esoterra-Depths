@@ -472,83 +472,66 @@ register(PAINTERS, "pagoda_fungus_bottom", lambda: _pagoda(PAGODA_1).crop((0, 16
 register(PAINTERS, "pagoda_fungus_top_2", lambda: _pagoda(PAGODA_2).crop((0, 0, 16, 16)), glow=PAGODA_GLOW)
 register(PAINTERS, "pagoda_fungus_bottom_2", lambda: _pagoda(PAGODA_2).crop((0, 16, 16, 32)), glow=PAGODA_GLOW)
 
-# Blue lichen (0.22.8; Taran's pick on the look card, 25 Nov 2026: "Strands", in place of 0.21.7's rosettes): thin
-# branching threads of silver blue over the rifts' walls, two tufts to a face, each spreading from a knot and ending in
-# glowing knots, the closest of the looks to vanilla's glow lichen. The thick lichen of the streaks down the rifts'
-# walls (climbable like vines) is the same threads grown into a mat over the whole face, wrapping round its edges so a
-# streak runs on unbroken from block to block.
-S_COL = ("#3A5294", "#5A7CC6", "#8CB8FA")                  # thread dark, thread, the glowing knots
-S_FELT = "#283A70"                                         # the old dark threads under a thick mat
+# Blue lichen (0.43.2; Taran, 2026-12-22: "I thought the unused spores option for glow mats might look good for blue lichen
+# instead"): the glow mats' Spores look (glow_mat_looks.py, look D, in their light blue), in place of 0.22.8's threads:
+# round glowing dots of mixed sizes, packed densest in each cluster's middle and thinning out to single spores. Its dots
+# are round and few where the threads were thin and tangled, so a wall of it reads as points of light from afar and as a
+# growth up close. A sheet of the thin lichen has one to three clusters and some strays, with its big dots a pixel off
+# the block's edges, in five looks, so a patch shows no grid; the thick lichen of the streaks down the rifts' walls
+# (climbable like vines) is the mat's own top, whose clusters run on over the edges, so a streak is unbroken.
+SPORE_GLOW = ("#5A7EB8", "#7DAFFF", "#BED7FF")   # light blue's mid, neon and hot (textures.neon_shades)
+# a thin sheet: its seed, its clusters' radii and biggest dots, and how many single spores stray round them. Each seed is
+# the one of 40 that spreads the sheet's glow most evenly (glow_mat_looks.stripe_score).
+SPORES = ((9428, (4.6, 3.2), (4, 3), 5), (9408, (5.2,), (4,), 7), (9413, (3.0, 2.8, 2.6), (3, 2, 2), 3),
+          (9413, (3.4,), (3,), 10), (9409, (3.8, 3.8), (3, 3), 4))
+THICK_SPORES = (9534, 9500, 9510, 9555)
 
 
-def _dot(px, x, y, c, wrap):
-    x, y = int(math.floor(x)), int(math.floor(y))
-    (put_wrap if wrap else put)(px, x, y, c)
-
-
-def _thread(px, rng, x, y, a, n, depth, wrap, end=S_COL[2], branch_end=S_COL[2]):
-    """A thread n pixels long from (x, y) heading a, wandering, branching now and then (up to depth deep), ending in a
-    knot of colour end, its branches in knots of branch_end."""
-    for i in range(n):
-        x += math.cos(a) * 0.9
-        y += math.sin(a) * 0.9
-        a += rng.uniform(-0.45, 0.45)
-        if not wrap and not (0.5 < x < 15.5 and 0.5 < y < 15.5):
-            return
-        _dot(px, x, y, S_COL[1] if i % 3 else S_COL[0], wrap)
-        if depth and rng.random() < 0.2:
-            _thread(px, rng, x, y, a + rng.choice((-1, 1)) * 0.9, max(2, n - i - 2), depth - 1, wrap, branch_end, branch_end)
-    _dot(px, x, y, end, wrap)
-
-
-def _tuft(px, rng, x, y, arms, reach, wrap, depth=2, branch_end=S_COL[2]):
-    """arms threads spreading from a knot at (x, y), each reach[0] to reach[1] pixels long."""
-    for k in range(arms):
-        _thread(px, rng, x, y, k * 6.3 / arms + rng.random(), rng.randint(*reach), depth, wrap, S_COL[2], branch_end)
-    for ox, oy in ((0, 0), (1, 0), (0, 1), (1, 1)):   # the knot, lit on its upper left
-        _dot(px, x + ox - 0.5, y + oy - 0.5, S_COL[2] if ox + oy < 2 else S_COL[1], wrap)
-
-
-def _lichen_strands(seed):
-    """Two tufts of threads on a face (blue lichen)."""
-    rng = random.Random(seed)
+def _spores(g):
+    """A pattern of the glow mats' shades as a picture, in their light blue."""
+    import glow_mat_looks as mats, textures   # here, not above: textures imports this file
+    shades = textures.neon_shades("light_blue")
+    assert tuple(textures._hex(shades[k]) for k in textures.GLOWING) == SPORE_GLOW
     img = blank()
-    px = img.load()
-    for _ in range(2):
-        _tuft(px, rng, rng.uniform(4, 12), rng.uniform(4, 12), 3, (4, 7), False)
+    for y in range(16):
+        for x in range(16):
+            if g[y][x] != mats.BARE:
+                img.putpixel((x, y), tuple(shades[mats.SHADES[g[y][x]]]) + (255,))
     return img
 
 
-def _thick_strands(seed):
-    """Threads grown into a mat over the whole face, wrapping round its edges (thick blue lichen): a felt of old dark
-    threads, and over it three tufts of live ones, longer and less branched than the thin lichen's, whose own ends glow
-    (their branches' do not, so a streak glows about as much as a face of the thin lichen while it covers half the
-    face)."""
-    rng = random.Random(seed)
-    img = blank()
-    px = img.load()
-    for _ in range(10):   # the old growth, dark
-        x, y, a = rng.uniform(0, 16), rng.uniform(0, 16), rng.uniform(0, 6.3)
-        for _ in range(rng.randint(3, 6)):
-            x, y, a = x + math.cos(a) * 0.9, y + math.sin(a) * 0.9, a + rng.uniform(-0.6, 0.6)
-            _dot(px, x, y, S_FELT, True)
-    knots = []
-    for _ in range(2000):
-        if len(knots) >= 3:
+def _thin_spores(seed, radii, hearts, strays):
+    """A sheet of the thin lichen: see SPORES."""
+    import glow_mat_looks as mats
+    g, rng, taken = mats.grid(), random.Random(seed), set()
+    many = len(radii) > 1
+    points = mats.even_points(rng, len(radii), box=(3.5, 3.5, 12.5, 12.5) if many else (6, 6, 10, 10), wrap_y=False, strata=many)
+    clusters = [(x, y, r) for (x, y), r in zip(points, radii)]
+    for (x, y, r), heart in zip(clusters, hearts):
+        mats._cluster(g, rng, x, y, r, taken, heart, inset=True, wrap_y=False)
+    for _ in range(300):
+        if strays <= 0:
             break
-        x, y = rng.uniform(0, 16), rng.uniform(0, 16)
-        if all(min(abs(x - a), 16 - abs(x - a)) ** 2 + min(abs(y - b), 16 - abs(y - b)) ** 2 >= 7 ** 2 for a, b in knots):
-            knots.append((x, y))
-    for x, y in knots:
-        _tuft(px, rng, x, y, 4, (5, 8), True, depth=1, branch_end=S_COL[1])
-    return img
+        x, y = rng.randrange(16), rng.randrange(16)
+        if {(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)} & taken:
+            continue
+        taken.add((x, y))
+        mats._dot(g, x, y, 1, wrap_y=False, faint=rng.random() < 0.6)
+        strays -= 1
+    mats._bed(g, clusters, wrap_y=False)
+    return _spores(g)
 
 
-register(PAINTERS, "blue_lichen", lambda: _lichen_strands(9311), glow=[S_COL[2]])
-register(PAINTERS, "blue_lichen_2", lambda: _lichen_strands(9312), glow=[S_COL[2]])
-register(PAINTERS, "blue_lichen_3", lambda: _lichen_strands(9316), glow=[S_COL[2]])
-register(PAINTERS, "thick_blue_lichen", lambda: _thick_strands(9325), glow=[S_COL[2]])
-register(PAINTERS, "thick_blue_lichen_2", lambda: _thick_strands(9328), glow=[S_COL[2]])
+def _thick_spores(seed):
+    """A sheet of the thick lichen: the mat's top."""
+    import glow_mat_looks as mats
+    return _spores(mats._d_top(seed))
+
+
+for _i, _look in enumerate(SPORES):
+    register(PAINTERS, "blue_lichen" + (f"_{_i + 1}" if _i else ""), lambda look=_look: _thin_spores(*look), glow=SPORE_GLOW)
+for _i, _seed in enumerate(THICK_SPORES):
+    register(PAINTERS, "thick_blue_lichen" + (f"_{_i + 1}" if _i else ""), lambda seed=_seed: _thick_spores(seed), glow=SPORE_GLOW)
 
 # (0.28.5: the sapphire crust and its "Sugar" painter left with the crust: Taran's pick on the crust card,
 # "Remove the crust".)
