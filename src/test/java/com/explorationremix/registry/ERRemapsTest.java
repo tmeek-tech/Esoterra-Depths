@@ -10,6 +10,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** What worlds from older versions hold that the mod no longer has turns into. */
 class ERRemapsTest {
     @Test
+    void surfaceReedsBecomeCattailsInWorldsAndInventories() {
+        assertEquals("esoterra_depths:cattails", ERRemaps.blockTo("reeds"));
+        assertEquals("esoterra_depths:cattails", ERRemaps.itemTo("reeds"));
+        for (String id : new String[]{"cattails", "silver_cattails", "seep_reeds", "tall_seep_reeds", "floating_reed_mat"}) {
+            assertNull(ERRemaps.blockTo(id));
+            assertNull(ERRemaps.itemTo(id));
+        }
+    }
+
+    @Test
     void aBarrierRuneBecomesACleaveRuneAndItsGlassGoesQuietly() {
         // 0.27.0 (Taran: "get rid of the barrier rune")
         assertEquals("esoterra_depths:rune_cleave", ERRemaps.itemTo("rune_barrier"));

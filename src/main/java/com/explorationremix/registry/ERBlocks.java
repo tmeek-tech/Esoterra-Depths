@@ -480,12 +480,6 @@ public final class ERBlocks {
     /** The crusts that ring some of the Salt Flats' pools: yellow next to the brine, orange outside it. */
     public static final RegistryObject<Block> YELLOW_SALT_CRUST = block("yellow_salt_crust", () -> new Block(salt(MapColor.COLOR_YELLOW)));
     public static final RegistryObject<Block> ORANGE_SALT_CRUST = block("orange_salt_crust", () -> new Block(salt(MapColor.COLOR_ORANGE)));
-    /**
-     * Reeds two or three blocks tall round the Savanna Wetland's pools and the Oasis's, in the shallows and on the banks
-     * (the cattails' block: one plant of several blocks, its foot in water or out of it).
-     */
-    public static final RegistryObject<Block> REEDS = block("reeds",
-            () -> new SilverCattailsBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava()));
     public static final RegistryObject<Block> SEDGE = block("sedge",
             () -> new CavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
                     .ignitedByLava(), Block.box(2, 0, 2, 14, 12, 14)));

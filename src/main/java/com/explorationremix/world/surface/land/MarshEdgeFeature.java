@@ -1,7 +1,6 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.ExplorationRemix;
-import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.surface.land.MarshPlants.Land;
 import com.explorationremix.world.surface.land.MarshPlants.Plant;
@@ -15,7 +14,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,7 +53,6 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
                 Land land;
                 if (biome.is(REED_MARSH)) land = Land.MARSH;
                 else if (biome.is(CYPRESS_SWAMP)) land = Land.CYPRESS;
-                else if (biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP)) land = Land.PARENT;
                 else continue;
                 Site site;
                 if (water) {
@@ -80,7 +77,7 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean shore(WorldGenLevel level, BlockPos p) {
         for (Direction d : Direction.Plane.HORIZONTAL) {
             BlockPos side = p.relative(d);
-            // A reed already placed in the shallows still counts as water for the neighbouring bank.
+            // A cattail already placed in the shallows still counts as water for the neighbouring bank.
             if (level.getFluidState(side).isSourceOfType(Fluids.WATER)
                     || !level.getBlockState(side).isFaceSturdy(level, side, Direction.UP)
                     && level.getFluidState(side.below()).isSourceOfType(Fluids.WATER)) return true;
@@ -90,9 +87,11 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
 
     private static boolean grow(WorldGenLevel level, BlockPos ground, RandomSource r, Site site, Plant plant) {
         if (plant == Plant.NONE) return false;
+        if (plant == Plant.CATTAILS) {
+            boolean wet = site == Site.SHALLOWS;
+            return WaterholeFeature.cattails(level, wet ? ground : ground.above(), r, wet);
+        }
         Block block = switch (plant) {
-            case CATTAILS -> ERBlocks.CATTAILS.get();
-            case REEDS -> ERBlocks.REEDS.get();
             case DUCKWEED -> ERBlocks.DUCKWEED.get();
             case SEDGE -> ERBlocks.SEDGE.get();
             case LILY -> Blocks.LILY_PAD;
@@ -103,10 +102,6 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
             default -> throw new IllegalArgumentException(plant.name());
         };
         BlockPos p = ground.above();
-        if (block instanceof SilverCattailsBlock stalk) {
-            boolean wet = site == Site.SHALLOWS;
-            return WaterholeFeature.reed(level, wet ? ground : p, r, wet, stalk);
-        }
         BlockState state = block.defaultBlockState();
         return state.canSurvive(level, p) && level.setBlock(p, state, Block.UPDATE_CLIENTS);
     }

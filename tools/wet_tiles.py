@@ -1,5 +1,4 @@
-"""Wet lands, Phase 5. Original cutout sprites at one pixel per sixteenth of a block."""
-import math
+"""The wetland plants of Phases 4 and 5. Original cutout sprites at 16 pixels per block."""
 import random
 
 from PIL import Image
@@ -31,71 +30,163 @@ def duckweed(look):
     return img
 
 
-def cattails(look, blocks):
-    """Paint the whole stand so each blade crosses the joins. Seed heads sit well above the arching leaves."""
+# Draw in whole stems, with y measured upward from the bed. The blade's lit edge tapers
+# to one pixel, and the darker side ends early. Keep the brightest greens off the seed heads.
+SEDGE = ("#294A2C", "#365F2D", "#427332", "#518635", "#63993E", "#80AE50")
+OLIVE = ("#334D29", "#465F2F", "#597536", "#6B8941", "#819D4C", "#98AE61")
+RUSH = ("#244932", "#315D34", "#407337", "#51873D", "#659B47", "#83AF5A")
+
+
+def stroke(px, h, colours, start, bend, tip, light=0, broad=True):
+    """A curved blade or a single stem, with a dark folded base and a finer, lighter tip."""
+    x, y = start
+    bx, by = bend
+    tx, ty = tip
+    side = 1 if tx <= x else -1
+    steps = 3 * max(by - y, ty - y, abs(tx - x))
+    for i in range(steps + 1):
+        t = i / steps
+        u = 1 - t
+        a = round(x * u * u + 2 * bx * u * t + tx * t * t)
+        b = h - 1 - round(y * u * u + 2 * by * u * t + ty * t * t)
+        k = max(0, min(5, int(t * 3.8) + light + 1))
+        if broad and t < .62 and 0 <= a + side < 16:
+            px[a + side, b] = hexc(colours[max(0, k - 1)])
+        px[a, b] = hexc(colours[k])
+
+
+def sedge(look, blocks):
+    """Fans of arching grass. Outer blades turn down, leaving air between the taller inner ones."""
     h = blocks * 16
     img = Image.new("RGBA", (16, h))
     px = img.load()
-    r = random.Random(853 * look + blocks)
-    greens = ("#285536", "#357739", "#5F983A", "#8AB840", "#B5D758")
-    cob = ("#5B311E", "#89411F", "#B65E27", "#DD8E43")
-    # Two staggered, sunlit spikes. The thin ochre lines on top are the spent male flowers.
-    for x, y in (((4, 3), (10, 7)), ((3, 8), (9, 2)), ((6, 2), (12, 6)))[look - 1]:
-        length = r.randint(5, 7)
-        for row in range(y + length, h):
-            t = row / h
-            px[round(x + (8 - x) * t * t * .7), row] = hexc(greens[3 if t < .58 else 2])
-        for i in (1, 2):
-            px[x, y - i] = hexc("#DCAD57")
-        for row in range(length):
-            px[x, y + row] = hexc(cob[3 if row == 0 else 1 if row == length - 1 else 2])
-            px[x + 1, y + row] = hexc(cob[0 if row == length - 1 else 1])
-    for i in range(13):
-        root = r.uniform(4, 11)
-        side = (-1 if i % 2 else 1)
-        reach = side * r.uniform(1.2, 6.8)
-        length = r.randint(h // 3, h - 10)
-        dark = r.randint(0, 1)
-        for j in range(length):
-            t = j / length
-            x = round(root + reach * t ** 2)
-            y = h - 1 - j
-            tone = min(4, int(t * 3.3) + dark)
-            if 0 <= x < 16:
-                px[x, y] = hexc(greens[tone])
-            if t < .52 and 0 <= x - side < 16:
-                px[x - side, y] = hexc(greens[max(0, tone - 1)])
+    # Each blade gives its foot, bend, tip and distance from the lit side.
+    blades = (
+        ((6, 4, 12, 1, 8, -1), (9, 13, 11, 15, 8, -1), (9, 11, 12, 13, 12, 0),
+         (7, 6, 11, 4, 12, 0), (8, 8, 8, 9, 10, -1), (6, 4, 8, 0, 5, 0),
+         (9, 13, 7, 14, 4, 1), (7, 8, 6, 11, 7, 0), (7, 6, 6, 4, 5, 1)),
+        ((9, 8, 11, 11, 13, -1), (6, 3, 9, 0, 6, -1), (7, 6, 9, 3, 11, 0),
+         (10, 13, 11, 15, 8, 0), (6, 3, 8, 1, 4, 0), (9, 9, 7, 12, 10, 0),
+         (8, 8, 8, 6, 9, 1), (9, 10, 6, 14, 4, 1), (6, 5, 5, 3, 5, 0)),
+        ((6, 3, 8, 1, 7, -1), (9, 10, 8, 13, 10, -1), (7, 7, 9, 5, 11, 0),
+         (8, 10, 8, 9, 10, -1), (6, 5, 7, 2, 4, 1), (9, 13, 7, 15, 5, 0),
+         (8, 8, 6, 5, 7, 0), (9, 10, 4, 12, 5, 1)),
+    )[look - 1]
+    for x, bx, by, tx, ty, light in blades:
+        stroke(px, h, SEDGE, (x, 0), (bx, by * blocks), (tx, ty * blocks), light)
     return img
+
+
+# (x, top, length, palette) for each spike. The head stays cylindrical as it
+# ripens from green to chestnut and finally splits to show the lighter down.
+CHESTNUT = ("#412D22", "#573827", "#70472E", "#885D3B", "#A17B4B")
+RUSSET = ("#482D22", "#5F3925", "#7B472B", "#965E37", "#A77B49")
+DOWN = ("#59412A", "#785A37", "#906D47", "#A88858", "#BEA373")
+BUD = ("#45512B", "#59642C", "#737839", "#898946", "#A09957")
+SPIKES = (
+    ((5, 3, 6, CHESTNUT),),
+    ((10, 4, 7, RUSSET),),
+    ((4, 6, 5, RUSSET), (10, 2, 7, CHESTNUT)),
+    ((7, 3, 6, DOWN),),
+    ((4, 2, 6, CHESTNUT), (11, 8, 4, BUD)),
+)
+
+
+def cattails(look, blocks):
+    """Five silhouettes of one plant. The older, opening head has a few loose tufts of down."""
+    h = blocks * 16
+    img = Image.new("RGBA", (16, h))
+    px = img.load()
+    leaves = OLIVE if look == 4 else RUSH
+    for x, y, length, browns in SPIKES[look - 1]:
+        root = 7 if x < 7 else 9
+        stroke(px, h, leaves, (root, 0), (x, h // 2), (x, h - y - length), 0, False)
+        px[x, y - 1] = hexc(browns[4])
+        for j in range(length):
+            px[x, y + j] = hexc(browns[4 if j == 0 else 3 if j < length - 2 else 2])
+            px[x + 1, y + j] = hexc(browns[2 if j == 0 else 0 if j == length - 1 else 1])
+        if browns == DOWN:
+            for i, j in ((-1, 1), (1, 2), (2, 3), (0, 4)):
+                px[x + i, y + j] = hexc(DOWN[4])
+    for x, bx, tx, reach, light in (
+            (6, 5, 1, .55, -1), (9, 12, 14, .60, -1), (8, 8, 6, .68, -1),
+            (6, 3, 2, .69, 0), (9, 10, 12, .72, 0), (8, 8, 9, .53, 0),
+            (6, 5, 0, .34, 0), (9, 10, 15, .39, 0), (8, 8, 4, .46, 1),
+            (9, 11, 13, .24, 1), (7, 7, 6, .26, 0)):
+        if look in (2, 5):
+            x, bx, tx = 15 - x, 15 - bx, 15 - tx
+        if look == 4:
+            # A slender fan with tips bowing out from the dry stalk.
+            tip = round((h - 5) * reach)
+            bend = round(tip * 1.12)
+        else:
+            tip = round((h - look) * reach)
+            bend = round(tip * .80)
+        stroke(px, h, leaves, (x, 0), (bx, bend), (tx, tip), light)
+    return img
+
+
+# The same nine-pixel tuft and seven-pixel wisp wrap two staggered crosses.
+# Every body and tip shares the core of each tuft at a block boundary.
+SAGE = ("#284434", "#375441", "#4A694E", "#5D805E", "#789472", "#95AC85", "#B6C99D")
+MOSS_BODY = (
+    ("..43123....3214.", ".341023...431.2.", ".42.1343..53.12.", "32.23143..42132.",
+     "4.342.24...3124.", "..541..3...43.34", ".35412.....532.4", ".442031...243.2.",
+     ".3.2134..143214.", "...31245..3312..", "..1423.4..4.22..", "..23.32....132..",
+     ".343.23.....343.", ".42..43....1243.", "..321542..232.4.", "..43123...4312.."),
+    ("..13243....4213.", "..243145..34123.", ".34..215..42.34.", ".4...143..3.1245",
+     "....234.....14..", "...342.3...32.4.", "..24.1.4...3..3.", ".24..12...4..2..",
+     ".3...23......14.", "....352.....3..4", "...23.4....41...", "..231..4..42.12.",
+     "..43.123..3.342.", ".34..143....435.", ".432.342...2324.", "..32143....3213."),
+    ("..43213...24312.", "..34123...34.23.", "...32143..4.134.", "...1324....12454",
+     "..232.45...232.4", ".343..3...143...", ".42.124...34.2..", "34..232...4.232.",
+     "4.1343......342.", "..24321....2354.", "..33134...143.45", ".342..45..32..3.",
+     ".45..245..4213..", ".3..143...4.143.", "...21432...1243.", "..43123....3214."),
+)
+MOSS_TIP = (
+    ("..43123....3214.", ".3410235..431.3.", ".42.1344..53.23.", "32.232.4..42.345",
+     "4..341.3...234.5", "...5412...143..4", "..45323...353...", "..34.24...4.4...",
+     ".34..454....3...", ".4..25.3....5...", "....34.4........", "...24..5........",
+     "...34...........", "...5............", "...4............", "...6............"),
+    ("..13243....4213.", "..243145..34123.", ".343.215..42.34.", ".52..133..3.1245",
+     ".4..234.....23.4", "....454....143..", "...34.5...2435..", "...4..3...34.4..",
+     "...5..4...5.13..", "...4..4..4..34..", ".......5.5..45..", "...........34...",
+     "...........5....", "...........4....", "............5...", "............6..."),
+    ("..43213...24312.", "..34123...34.23.", "...32143..4.134.", "...1324....12454",
+     "..232.45...242.4", ".343..3...34.3..", ".45.124...4..25.", ".4..232......4..",
+     "...1343......5..", "...3454.....4...", "...4..4.....6...", "...3..5.........",
+     "..4...4.........", "..5...3.........", "......4.........", "................"),
+)
 
 
 def moss(look, tip):
-    """Sage green skeins. Full strands meet at the same columns on every body and tip."""
     img = blank()
     px = img.load()
-    r = random.Random(991 * look + int(tip))
-    shades = ("#314F31", "#486C3D", "#608948", "#87A85B", "#AEC877")
-    for i, x in enumerate((2, 5, 9, 13)):
-        end = ((8, 15, 12, 6) if look == 1 else (11, 6, 15, 10))[i] if tip else 16
-        phase = r.choice((-1, 1))
-        for y in range(end):
-            a = x + round(phase * math.sin(y * math.pi / 7.5))
-            tone = r.choice((1, 2, 2, 3)) if i % 2 else r.choice((0, 1, 2))
-            put(px, a, y, shades[tone])
-            if r.random() < .66 and y < end - 2:
-                put(px, a + 1, y, shades[tone + 1])
-                put(px, a + 1, y + 1, shades[tone])
-            if r.random() < .23:
-                put(px, a - 1, y, shades[tone + 1])
+    for y, row in enumerate((MOSS_TIP if tip else MOSS_BODY)[look - 1]):
+        assert len(row) == 16
+        for x, tone in enumerate(row):
+            if tone != ".":
+                # Recess the narrower wisp into the shadow of the fuller tuft.
+                shade = int(tone) - (1 if x >= 9 and tone != "0" else 0)
+                px[x, y] = hexc(SAGE[shade])
     return img
 
+
+def stand(name, painter, variants, parts):
+    """Slice one plant top to bottom. All its blocks use the same model index from its foot."""
+    for v in range(1, variants + 1):
+        for i, part in enumerate(parts):
+            key = name + part + ("" if v == 1 else f"_{v}")
+            register(PAINTERS, key, lambda look=v, y=i * 16: painter(look, len(parts)).crop((0, y, 16, y + 16)))
+
+
+for _parts in (("_short_top", "_short_bottom"), ("_top", "_middle", "_bottom")):
+    stand("cattails", cattails, len(SPIKES), _parts)
+stand("sedge", sedge, 3, ("",))
+stand("tall_sedge", sedge, 2, ("_top", "_bottom"))
 
 for _v in (1, 2, 3):
     _suffix = "" if _v == 1 else f"_{_v}"
     register(PAINTERS, "duckweed" + _suffix, lambda v=_v: duckweed(v))
-    if _v <= 2:
-        register(PAINTERS, "hanging_moss" + _suffix, lambda v=_v: moss(v, True))
-        register(PAINTERS, "hanging_moss_plant" + _suffix, lambda v=_v: moss(v, False))
-    for _n, _parts in ((2, ("short_top", "short_bottom")), (3, ("top", "middle", "bottom"))):
-        for _i, _part in enumerate(_parts):
-            register(PAINTERS, "cattails_" + _part + _suffix,
-                     lambda v=_v, n=_n, y=_i * 16: cattails(v, n).crop((0, y, 16, y + 16)))
+    register(PAINTERS, "hanging_moss" + _suffix, lambda v=_v: moss(v, True))
+    register(PAINTERS, "hanging_moss_plant" + _suffix, lambda v=_v: moss(v, False))

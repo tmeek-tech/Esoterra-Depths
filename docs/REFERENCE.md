@@ -753,8 +753,8 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   some parts of a flat only, are ringed yellow and then orange. Toward the rim the crust breaks up into the sand. A
   few dark rocks stand out of it. Only ground within 7 blocks of the floor is levelled: on a hillside a flat is small.
 * **Oasis** (hidden, desert). A basin a block lower than the desert round it, with a pool at its heart up to three
-  blocks deep on clay and sand, reeds in its shallows, lily pads on the deeper water, turf out to about three quarters
-  of the site and tufts of oasis grass beyond. Sandy inlets interrupt the turf and the reeds. Low fan palms and
+  blocks deep on clay and sand, cattails in its shallows, lily pads on the deeper water, turf out to about three quarters
+  of the site and tufts of oasis grass beyond. Sandy inlets interrupt the turf and the cattails. Low fan palms and
   dune lilies grow among the taller date palms. Their crowns have an upright centre, arching blades and smaller
   fans between them. The site follows the pits' own field, so an oasis hollow lies below it.
 * **Lone Monoliths** (hidden, badlands). One whaleback of red sandstone (`MonolithShape`), 60 to 140 blocks long,
@@ -783,8 +783,8 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   into the hill and cut back a step at a time, and its low edge follows the ground's own contour, so a hillside holds
   pools one above another like the steps of a terrace. No column of water has lower ground beside it, not even at a
   corner. A lower pool stops cutting its outer steps at the waterline of any higher pool beside it, including
-  waterlogged reed beds. A smaller pool can fit where a wide one fails, even with terrain slabs on the steps.
-  Tall reeds stand in groups across the waterline. Low sedge, white flowers and blue
+  waterlogged cattail beds. A smaller pool can fit where a wide one fails, even with terrain slabs on the steps.
+  Tall cattails stand in groups across the waterline. Low sedge, white flowers and blue
   orchids leave gaps along the banks. Rafts of dead reed float on the water.
 * **High Steppe** (savanna plateau). Short spring-green grass, windbent acacias with their pads all to one side
   and small drifts of bluets, daisies, alliums and cornflowers.
@@ -794,9 +794,9 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
 
 #### New blocks
 
-Salt crust, salt pan, yellow salt crust and orange salt crust (brittle as calcite, dug by hand or pickaxe); reeds (two
-or three blocks tall, foot in water or out of it); sedge and tall sedge; the floating reed mat (set on water, as a lily
-pad is). The palms are jungle wood and the baobabs acacia wood: no new wood.
+Salt crust, salt pan, yellow salt crust and orange salt crust are brittle as calcite and can be dug by hand or
+pickaxe. The pools have sedge, tall sedge, cattails and floating reed mats. The palms use jungle wood and
+the baobabs use acacia.
 
 #### Surface colour (0.42.1)
 
@@ -876,7 +876,7 @@ Seed `8675309` with the pack (Tectonic, Terrain Slabs, WWOO), shaders off. The f
 | A baobab and a termite mound | `/tp @s -2890.5 141 2044.5 152 0` |
 | Baobabs on a hillside | `/tp @s 190.5 170 -1740.5 -90 24` |
 | Savanna Wetland on a plateau | `/tp @s -2825.5 180 2030.5 180 38` |
-| At a reed pool | `/tp @s -2826.5 147 1998.5 180 8` |
+| At a cattail pool | `/tp @s -2826.5 147 1998.5 180 8` |
 | Wetland pools by the sea | `/tp @s 436.5 112 -1440.5 180 32` |
 | Pools on a hillside's benches | `/tp @s 438.5 76 -1546.5 90 12` |
 | High Steppe from above | `/tp @s 41.5 168 -1440.5 180 26` |
@@ -893,23 +893,50 @@ Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
 | `/tp @s 576.5 165 768.5 53 24` | The pale birches and pink flowers stand out from the green heath. |
 | `/tp @s 201.5 138 -1740.5 51 5` | The baobab's broad foot sits on the slope. The trunk narrows just under the fork. |
 | `/tp @s -2777.5 71 3965.5 -167 8` | Sand runs between the palms to the water. Tufts of oasis grass cross the edge of the turf. |
-| `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the reeds, low flowers and a clear waterline between each pair of terraces. |
+| `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the cattails, low flowers and a clear waterline between each pair of terraces. |
 | `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
-### Phase 5 · Wet and tropical lands, first pass (0.43.0)
+### Phase 5 · Wet and tropical lands (0.43.0–0.43.1)
 
-Cypress Swamp and Reed Marsh are the first two landscapes in this family. Both keep the swamp's climate,
-music, spawning and carving. The tree and shoreline features work in newly generated chunks. The ordinary
-swamp and mangrove swamp keep their existing trees and ground cover, with occasional cattails and duckweed.
+Cypress Swamp and Reed Marsh are the first two new landscapes in this family. Both keep the swamp's climate,
+music, spawning and carving. The changes to terrain and vegetation apply to new chunks. The plant artwork
+also updates in existing worlds.
 
 | Landscape | Where to look | What changes |
 |---|---|---|
+| Mangrove Swamp | `minecraft:mangrove_swamp` | Raised root arches, tall groves and a lower fringe around blue channels. The original biome ID stays in place. |
 | Cypress Swamp | `esoterra_depths:cypress_swamp` in swamp | Blue water, bright grass and stands of tall trees with flared roots and hanging moss. |
-| Reed Marsh | `esoterra_depths:reed_marsh` in swamp or mangrove swamp | Open reed beds, clear channels and pools following the ground up a slope. The marsh itself grows no trees. |
+| Reed Marsh | `esoterra_depths:reed_marsh` in swamp | Open cattail beds, clear channels and pools following the ground up a slope. The marsh itself grows no trees. |
 
-In `tools/surface_wet.py`, the part weights give cypress 0.33 of the swamp draw and marsh 0.23 of the
-draw in either parent. The remaining parts keep their parent. A single roll covers a patch of land, so
-the view around any one point can be mostly one landscape.
+In `tools/surface_wet.py`, one roll gives Cypress Swamp 0.33 of the ordinary swamp draw and Reed Marsh
+0.23. The remainder keeps the parent swamp's vegetation. The planting pass checks each column so that
+a bed of cattails in a mixed chunk stops at the biome boundary.
+
+#### Mangroves and WWOO (0.43.1)
+
+The first pass replaced entire patches of mangroves with marsh. The new generator reserves mangrove country
+for rooted trees. Its tallest trees have trunks starting five to eight blocks above the bed. Lower crowns fill
+the gaps. The two taller forms start in up to four blocks of water and the short fringe in up to two, leaving
+the deeper channels open. The trees use Minecraft's mangrove roots, logs, leaves, hanging propagules and vines.
+
+`mangrove_strip` removes Wythers features and the ordinary mangrove tree and dead bush placements.
+The land modifier supplies three tree placements. The biome keeps its mud, aquatic plants, lily pads,
+spawns and climate. `keeps_to_itself` guards against trees spilling in from adjacent biomes through
+unfiltered placement. No mangrove placement or color depends on WWOO. Other biome families still have
+work left before a pack-wide switch.
+
+#### Plant silhouettes (0.43.1)
+
+Repeated bright tips stood out twice on the crossed plant models. Short and tall sedge now form low
+curved fans. Each hanging moss block has a wide tuft and a thinner wisp offset behind it. The two clumps
+taper independently, with lighter sage edges around the shaded folds. All three body textures connect
+to any of the three tips, so a strand stays continuous as it grows.
+
+The swamps, savanna pools and oases share one tall shoreline plant, `esoterra_depths:cattails`. Each height
+has five looks, including paired chestnut heads, a green bud and a tawny head opening into down. Every
+part of a plant draws the same variant from the position of its foot. Older worlds map the former
+`esoterra_depths:reeds` block and item to cattails. The floating reed mat and the underground seep reeds
+keep their own identities.
 
 #### Trees and water
 
@@ -937,8 +964,11 @@ Use a fresh world with seed `8675309`, noon light, spectator mode and FOV 64. Th
 
 | Spectator command | What to look for |
 |---|---|
+| `/tp @s -1109.5 68 8460.5 74 4` | Look across the lagoon. The canopy should close over each bank while the deeper channel stays open. |
+| `/tp @s -1124.5 65 8532.5 150 0` | Stand in open water and check the gaps between roots, the mud line and the hanging greenery. |
 | `/tp @s -1931.5 89 7798.5 -147 32` | Look through the cypress crowns to the water. A third small-tree attempt per chunk closed too much of this view. Two preserve the gaps between the larger trees. |
-| `/tp @s -1905.5 65 7775.5 172 12` | The warm brown cattails stand out against the shaded woodland. The pale reed plumes give the neighbouring beds a different outline. |
+| `/tp @s -1918.5 67 7772.5 135 -10` | Look for feathery, tapered ends on the hanging moss and darker wisps behind the pale green tufts. |
+| `/tp @s -1919.5 66 7776.5 123 6` | Look for cattail heads at different heights and water visible between groups below the moss. |
 | `/tp @s -2699.5 89 7894.5 -147 32` | The pools follow the terraces. A dry path through the middle keeps the marsh easy to cross. |
 | `/tp @s -2681.5 68 7897.5 -41 19` | Tiny paired leaves make irregular floating patches, with blue water showing between them. |
 

@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 
 /**
  * Lands that keep to themselves (biome overhaul, Phase 4, 0.42.0; biome tag {@code esoterra_depths:keeps_to_itself}:
- * the Dune Sea, the Salt Flats, the Oasis, Cypress Swamp and Reed Marsh). Each takes what it lists itself or
+ * the Dune Sea, the Salt Flats, the Oasis, Cypress Swamp, Reed Marsh and Mangrove Swamp). Each takes what it lists itself or
  * inherits from its parent.
  *
  * <p>The game runs a feature in every chunk that has its biome within a chunk, and only a feature's own biome filter

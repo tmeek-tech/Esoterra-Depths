@@ -61,7 +61,10 @@ public final class ERRemaps {
     private static final String BEADS = ExplorationRemix.MOD_ID + ":vent_beads";
     private static final String SAPPHIRE_CLUSTER = ExplorationRemix.MOD_ID + ":sapphire_cluster";
     private static final String SMALL_SAPPHIRE_BUD = ExplorationRemix.MOD_ID + ":small_sapphire_bud";
+    // Surface reeds used the same parts and waterlogged property as cattails. Keep both on upgrade.
+    private static final String CATTAILS = ExplorationRemix.MOD_ID + ":cattails";
     private static final Map<String, String> BLOCKS = Map.ofEntries(
+            Map.entry("reeds", CATTAILS),
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", ""), Map.entry("icicle", ""),
             Map.entry("icicle_plant", ""),
             Map.entry("vent_rock", "minecraft:blackstone"), Map.entry("live_vent_rock", "minecraft:blackstone"),
@@ -72,6 +75,7 @@ public final class ERRemaps {
             Map.entry("asurine_crust", ""), Map.entry("sapphire_crust", ""),
             Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""));
     private static final Map<String, String> ITEMS = Map.ofEntries(
+            Map.entry("reeds", CATTAILS),
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", IW + "frosty_fern"),
             Map.entry("icicle", IW + "icicle"), Map.entry("silver_wall_fern", ExplorationRemix.MOD_ID + ":silver_fern"),
             Map.entry("vent_rock", "minecraft:blackstone"), Map.entry("live_vent_rock", "minecraft:blackstone"),

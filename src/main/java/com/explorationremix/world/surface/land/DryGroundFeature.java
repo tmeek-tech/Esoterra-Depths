@@ -57,7 +57,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *     benches, open sand between the plates;</li>
  *     <li>{@link Land#SALT}, the Salt Flats: the site's floor made level, white crust over it, smooth pans in its lows,
  *     shallow pools flush with the crust, some of them ringed with yellow and then orange crust;</li>
- *     <li>{@link Land#OASIS}: a shallow basin at the site's heart with a pool in it, reeds in its shallows and on its
+ *     <li>{@link Land#OASIS}: a shallow basin at the site's heart with a pool in it, cattails in its shallows and on its
  *     banks, and turf round it that thins out into the sand;</li>
  *     <li>{@link Land#MONOLITH}, the Lone Monoliths: the rock itself ({@link MonolithShape}) and red sand at its foot.</li>
  * </ul>
@@ -530,15 +530,15 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             double pool = 1 - d / (POOL_SHARE * site.radius()) + 0.50 * wide.noise3(x / 16.0 + 900, 0, z / 16.0)
                     + 0.1 * narrow.noise2(x / 5.0 + 900, z / 5.0);
             double clump = narrow2.noise3(x / 7.0 + 500, 0, z / 7.0);
-            // Broad sandy breaks continue into the shallows. Keep those approaches clear of reeds.
+            // Broad sandy breaks continue into the shallows. Keep those approaches clear of cattails.
             double cove = wide2.noise3(x / 15.0 + 400, 0, z / 15.0) + 0.24 * clump;
             if (pool > 0 && floor != Integer.MIN_VALUE && basin.held(a, b, floor)) {
                 BlockState bed = (clump > 0.2 ? Blocks.CLAY : Blocks.SAND).defaultBlockState();
                 int deep = fill(at, pool > 0.5 ? 3 : pool > 0.2 ? 2 : 1, bed);
                 if (deep > 0) {
                     float f = random.nextFloat();
-                    // reeds stand in the shallows in clumps, lily pads lie on the deeper water
-                    if (deep == 1 && cove > -0.1 && clump > -0.06 && f < 0.42F) WaterholeFeature.reed(level, at, random, true);
+                    // cattails stand in the shallows in clumps, lily pads lie on the deeper water
+                    if (deep == 1 && cove > -0.1 && clump > -0.06 && f < 0.42F) WaterholeFeature.cattails(level, at, random, true);
                     else if (deep > 1 && clump < -0.1 && f < 0.08F && level.isEmptyBlock(at.above()))
                         level.setBlock(at.above(), Blocks.LILY_PAD.defaultBlockState(), Block.UPDATE_CLIENTS);
                     return true;
@@ -554,9 +554,9 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                 BlockPos q = at.below(k);
                 if (level.getBlockState(q).is(BlockTags.SAND)) level.setBlock(q, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
-            // reeds on the bank too, a step or two from the water
+            // cattails on the bank too, a step or two from the water
             if (pool > -0.16 && cove > -0.1 && clump > -0.06 && random.nextFloat() < 0.3F && level.isEmptyBlock(at.above()))
-                WaterholeFeature.reed(level, at.above(), random, false);
+                WaterholeFeature.cattails(level, at.above(), random, false);
             return true;
         }
 

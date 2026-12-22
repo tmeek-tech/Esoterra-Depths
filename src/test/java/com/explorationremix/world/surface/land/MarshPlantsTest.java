@@ -3,8 +3,15 @@ package com.explorationremix.world.surface.land;
 import com.explorationremix.world.surface.land.MarshPlants.Land;
 import com.explorationremix.world.surface.land.MarshPlants.Plant;
 import com.explorationremix.world.surface.land.MarshPlants.Site;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.Random;
 
@@ -26,7 +33,6 @@ class MarshPlantsTest {
             assertEquals(floating, sample.contains(Plant.DUCKWEED), site.name());
             assertEquals(floating, sample.contains(Plant.LILY), site.name());
             assertEquals(rooted, sample.contains(Plant.CATTAILS), site.name());
-            assertEquals(rooted, sample.contains(Plant.REEDS), site.name());
             if (site == Site.DEEP) assertEquals(EnumSet.of(Plant.NONE, Plant.DUCKWEED, Plant.LILY), sample);
         }
     }
@@ -54,18 +60,92 @@ class MarshPlantsTest {
     }
 
     @Test
-    void parentSwampsKeepTheirGroundCoverAndGetFewerShorePlants() {
+    void reedMarshHasMoreShorePlantsThanCypress() {
         Random r = new Random(SEED);
-        int parent = 0, cypress = 0, marsh = 0;
+        int cypress = 0, marsh = 0;
         for (int x = 0; x < 128; x++) for (int z = 0; z < 128; z++) {
             float draw = r.nextFloat();
-            assertEquals(Plant.NONE, beds.pick(x, z, Site.TURF, Land.PARENT, draw));
-            Plant at = beds.pick(x, z, Site.SHALLOWS, Land.PARENT, draw);
-            assertTrue(at == Plant.NONE || at == Plant.DUCKWEED || at == Plant.CATTAILS);
-            if (at != Plant.NONE) parent++;
             if (beds.pick(x, z, Site.SHALLOWS, Land.CYPRESS, draw) != Plant.NONE) cypress++;
             if (beds.pick(x, z, Site.SHALLOWS, Land.MARSH, draw) != Plant.NONE) marsh++;
         }
-        assertTrue(parent > 100 && parent * 2 < cypress && cypress < marsh);
+        assertTrue(cypress > 0 && cypress < marsh);
+    }
+
+    @Test
+    void bothHeightsUseTheSameFiveCattailLooksFromFootToTip() throws IOException {
+        Path assets = Path.of("src/main/resources/assets/esoterra_depths");
+        String json = Files.readString(assets.resolve("blockstates/cattails.json"));
+        var variants = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("variants");
+        // SilverCattailsBlock seeds every part from the foot, so variant order must also match.
+        for (String part : new String[]{"short_bottom", "short_top", "bottom", "middle", "top"}) {
+            String key = "part=" + part + ",waterlogged=";
+            var choices = variants.getAsJsonArray(key + "false");
+            assertEquals(choices, variants.getAsJsonArray(key + "true"));
+            assertEquals(5, choices.size());
+            for (int i = 0; i < choices.size(); i++) {
+                String sprite = "block/cattails_" + part + (i == 0 ? "" : "_" + (i + 1));
+                assertEquals("esoterra_depths:" + sprite, choices.get(i).getAsJsonObject().get("model").getAsString());
+                assertTrue(Files.isRegularFile(assets.resolve("textures/" + sprite + ".png")), sprite);
+            }
+        }
+        assertFalse(Files.exists(assets.resolve("blockstates/reeds.json")));
+    }
+
+    @Test
+    void mossClumpsJoinEvenWhenTheNextBlockPicksAnotherVariant() throws IOException {
+        Path assets = Path.of("src/main/resources/assets/esoterra_depths");
+        for (String block : new String[]{"hanging_moss", "hanging_moss_plant"}) {
+            String states = Files.readString(assets.resolve("blockstates/" + block + ".json"));
+            var choices = JsonParser.parseString(states).getAsJsonObject().getAsJsonObject("variants").getAsJsonArray("");
+            assertEquals(3, choices.size());
+            for (var choice : choices) {
+                String model = choice.getAsJsonObject().get("model").getAsString().split(":")[1];
+                String json = Files.readString(assets.resolve("models/" + model + ".json"));
+                var definition = JsonParser.parseString(json).getAsJsonObject();
+                assertEquals("esoterra_depths:block/template/hanging_moss", definition.get("parent").getAsString());
+                String texture = definition.getAsJsonObject("textures").get("flowers").getAsString().split(":")[1];
+                var image = ImageIO.read(assets.resolve("textures/" + texture + ".png").toFile());
+                // The two crosses sample columns 0–8 and 9–15. Their centers must meet above and below.
+                for (int x : new int[]{4, 12}) {
+                    assertEquals(255, image.getRGB(x, 0) >>> 24, texture);
+                    if (block.endsWith("_plant")) assertEquals(255, image.getRGB(x, 15) >>> 24, texture);
+                }
+            }
+        }
+    }
+
+    private static JsonObject data(String path) throws IOException {
+        Path base = Path.of("src/main/resources/data/esoterra_depths");
+        return JsonParser.parseString(Files.readString(base.resolve(path + ".json"))).getAsJsonObject();
+    }
+
+    @Test
+    void mangrovesKeepTheirOwnRootedTreesAndStayOutsideTheMarshDraw() throws IOException {
+        JsonObject part = data("esoterra_depths/sub_biome/reed_marsh");
+        assertEquals("minecraft:swamp", part.get("parent").getAsString());
+        assertFalse(part.has("within"));
+        String biome = "minecraft:mangrove_swamp";
+        JsonObject strip = data("forge/biome_modifier/mangrove_strip");
+        assertEquals(biome, strip.get("biomes").getAsString());
+        assertTrue(strip.getAsJsonArray("namespaces").contains(new JsonPrimitive("wythers")));
+        assertTrue(strip.getAsJsonArray("features").contains(new JsonPrimitive("minecraft:trees_mangrove")));
+        var lands = data("forge/biome_modifier/temperate_lands").getAsJsonArray("lands");
+        int found = 0;
+        for (var item : lands) {
+            JsonObject land = item.getAsJsonObject();
+            if (!new JsonPrimitive(biome).equals(land.get("biomes"))) continue;
+            found++;
+            var trees = land.getAsJsonObject("features").getAsJsonArray("vegetal_decoration");
+            assertTrue(trees.contains(new JsonPrimitive("esoterra_depths:land/arch_mangrove")));
+            assertFalse(trees.contains(new JsonPrimitive("esoterra_depths:land/marsh_edge")));
+            for (var tree : trees) {
+                String path = tree.getAsString().split(":")[1];
+                JsonObject placed = data("worldgen/placed_feature/" + path);
+                assertFalse(placed.get("feature").getAsString().startsWith("wythers:"));
+            }
+        }
+        assertEquals(1, found);
+        JsonObject config = data("worldgen/configured_feature/land/arch_mangrove").getAsJsonObject("config");
+        assertEquals("minecraft:mangrove_root_placer", config.getAsJsonObject("root_placer").get("type").getAsString());
     }
 }

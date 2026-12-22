@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * {@code esoterra_depths:waterhole} (biome overhaul, Phase 4, 0.42.0): the Savanna Wetland's pools, each with what
  * grows at its water. Shallow pools on mud and clay, wide in the heart of a wet patch and small toward its edge, none
- * on the dry grass between the patches. Reeds stand in the shallows and on the banks, sedge and tall sedge round them,
+ * on the dry grass between the patches. Cattails stand in the shallows and on the banks, sedge and tall sedge round them,
  * rafts of dead reed and a few lily pads float on the water.
  *
  * <p>A pool lies flush with the ground on its low side, so no bank is built up to hold it; on a slope it takes the
@@ -160,7 +160,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
                     if (marsh) continue;
                     BlockPos surface = new BlockPos(x, water, z);
                     float f = r.nextFloat();
-                    if (depth == 1 && ripple > 0.07 && f < 0.51F) reed(level, surface, r, true);
+                    if (depth == 1 && ripple > 0.07 && f < 0.51F) cattails(level, surface, r, true);
                     else if (d < -1.3 && level.isEmptyBlock(surface.above())) {
                         if (ripple < 0.05 && f < 0.09) put(level, surface.above(), ERBlocks.FLOATING_REED_MAT.get());
                         else if (ripple > 0.12 && f < 0.1) put(level, surface.above(), Blocks.LILY_PAD);
@@ -212,7 +212,7 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         if (!level.isEmptyBlock(p) || !level.getBlockState(ground).isFaceSturdy(level, ground, net.minecraft.core.Direction.UP)) return;
         float f = r.nextFloat();
         boolean near = d < 1.3;
-        if (near && ripple > 0.07 && f < 0.43F) reed(level, p, r, false);
+        if (near && ripple > 0.07 && f < 0.43F) cattails(level, p, r, false);
         else if (ripple > -0.04 && f < (near ? 0.56F : 0.18F)) tall(level, p, ERBlocks.TALL_SEDGE.get());
         else if (ripple < -0.16 && f < 0.22F && level.getBlockState(ground).is(Blocks.GRASS_BLOCK)) {
             // A few flowers on the grassy lip, in small single-colour patches. Never on mud.
@@ -223,16 +223,13 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         else if (!near && f < 0.7F && Blocks.GRASS.defaultBlockState().canSurvive(level, p)) put(level, p, Blocks.GRASS);
     }
 
-    /** A reed two or three blocks tall, its foot in the water or on the bank. */
-    static void reed(WorldGenLevel level, BlockPos foot, RandomSource r, boolean wet) {
-        reed(level, foot, r, wet, (SilverCattailsBlock) ERBlocks.REEDS.get());
-    }
-
-    static boolean reed(WorldGenLevel level, BlockPos foot, RandomSource r, boolean wet, SilverCattailsBlock reeds) {
+    /** Place a whole stand at once. All parts share the height and appearance selected at the foot. */
+    static boolean cattails(WorldGenLevel level, BlockPos foot, RandomSource r, boolean wet) {
+        SilverCattailsBlock plant = (SilverCattailsBlock) ERBlocks.CATTAILS.get();
         int height = r.nextInt(5) < 2 ? 3 : 2;
         for (int k = 1; k < height; k++) if (!level.isEmptyBlock(foot.above(k))) return false;
         if (!wet && !level.isEmptyBlock(foot)) return false;
-        for (int k = 0; k < height; k++) level.setBlock(foot.above(k), reeds.state(height, k, wet && k == 0), Block.UPDATE_CLIENTS);
+        for (int k = 0; k < height; k++) level.setBlock(foot.above(k), plant.state(height, k, wet && k == 0), Block.UPDATE_CLIENTS);
         return true;
     }
 

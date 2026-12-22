@@ -9,7 +9,6 @@
   ],
   "features": [
     "minecraft:trees_swamp",
-    "minecraft:trees_mangrove",
     "minecraft:flower_swamp",
     "minecraft:patch_grass_normal",
     "minecraft:patch_dead_bush",

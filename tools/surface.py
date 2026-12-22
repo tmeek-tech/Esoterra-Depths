@@ -228,7 +228,7 @@ def write_all(res_dir, write, tag):
     names.update(wet_names)
     # Exclude WWOO's unfiltered riverside trees, beach cliffs and desert edges (world.surface.land.OwnLands).
     tag(MOD, "worldgen/biome", "keeps_to_itself",
-        [f"{MOD}:{k}" for k in ("dune_sea", "salt_flats", "oasis", "cypress_swamp", "reed_marsh")])
+        [f"{MOD}:{k}" for k in ("dune_sea", "salt_flats", "oasis", "cypress_swamp", "reed_marsh")] + [surface_wet.MANGROVE])
     # All families share plants. A modifier that adds a feature in between two families
     # would put that feature on opposite sides of the same plant and prevent world creation.
     write(os.path.join(data, MOD, "forge", "biome_modifier", "temperate_lands.json"),

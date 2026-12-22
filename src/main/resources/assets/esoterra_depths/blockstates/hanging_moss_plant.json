@@ -6,6 +6,9 @@
       },
       {
         "model": "esoterra_depths:block/hanging_moss_plant_2"
+      },
+      {
+        "model": "esoterra_depths:block/hanging_moss_plant_3"
       }
     ]
   }

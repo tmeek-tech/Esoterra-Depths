@@ -5,6 +5,7 @@
     "esoterra_depths:salt_flats",
     "esoterra_depths:oasis",
     "esoterra_depths:cypress_swamp",
-    "esoterra_depths:reed_marsh"
+    "esoterra_depths:reed_marsh",
+    "minecraft:mangrove_swamp"
   ]
 }
