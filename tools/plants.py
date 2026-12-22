@@ -339,7 +339,8 @@ def blue_glow_mushroom():
 # stems were a darker grey."), typed pixel by pixel. One stem up the middle in dark greys, so the two crossed planes of a
 # vine read as a single strand from every side (before, each plane drew six thin pale strands of its own, which a few
 # blocks away looked like noise), with a few dark blue leaves and round glowing buds, a pixel of stalk off the stem,
-# bigger and further apart than the old beads. The tip ends in the biggest bud. The stem keeps to columns 7 and 8 on the
+# bigger and further apart than the old beads. Two of the five bodies carry one small bud or none, so the lights of a long
+# row hang at uneven heights. The tip ends in the biggest bud. The stem keeps to columns 7 and 8 on the
 # first and last row, so any body stacks on any other and on either tip.
 BLUE_VINE = {"k": "#191B1F", "s": "#26282E", "g": "#383B43",                    # the stem: shade, dark, lit
              "f": "#1E2A4A", "F": "#2C4274",                                    # the leaves
@@ -395,6 +396,40 @@ BLUE_VINE_BODIES = ([
     ".....Bb.gs......",
     ".....b.gs.......",
     ".......sk.......",
+    ".......gs.......",
+], [
+    ".......gs.......",
+    ".......gs.......",
+    ".......gsf......",
+    ".......gsFFf....",
+    "......gks.fFF...",
+    "......gs....f...",
+    "......gs........",
+    ".....fgs........",
+    "...FFfsk........",
+    "..FFf..gs.......",
+    "..f....gs.......",
+    ".......gs.......",
+    ".......ks.......",
+    ".......gsg......",
+    ".......gs.g.....",
+    ".......gs.......",
+], [
+    ".......gs.......",
+    ".......gs.......",
+    ".....f.gs.......",
+    "...fFFfks.......",
+    "...F...gs.......",
+    ".......gs.......",
+    ".......gsg......",
+    ".......gs.g.....",
+    ".......ks.bB....",
+    ".......gs.bwb...",
+    ".......gs..d....",
+    ".......gs.......",
+    ".......gsf......",
+    ".......gsFFf....",
+    ".......ks..F....",
     ".......gs.......",
 ])
 BLUE_VINE_TIPS = ([
@@ -458,7 +493,8 @@ PAINTERS = {
 }
 for _name, _looks in (("blue_glow_vines_plant", BLUE_VINE_BODIES), ("blue_glow_vines", BLUE_VINE_TIPS)):
     for _i, _rows in enumerate(_looks):
-        register(PAINTERS, _name + (f"_{_i + 1}" if _i else ""), lambda rows=_rows: grid(rows, BLUE_VINE), glow=BLUE_VINE_GLOW)
+        register(PAINTERS, _name + (f"_{_i + 1}" if _i else ""), lambda rows=_rows: grid(rows, BLUE_VINE),
+                 glow=BLUE_VINE_GLOW if set("bBw") & set("".join(_rows)) else None)
 register(PAINTERS, "lantern_roots", lambda: _lantern_roots(1, True), glow=ROOT_GLOW)
 register(PAINTERS, "lantern_roots_plant", lambda: _lantern_roots(1, False), glow=ROOT_GLOW)
 register(PAINTERS, "lantern_roots_plant_2", lambda: _lantern_roots(2, False), glow=ROOT_GLOW)

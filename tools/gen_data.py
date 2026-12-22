@@ -168,7 +168,7 @@ BLOCKS = {
     "sapphire_cluster": ("Sapphire Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "sapphire", "drops": "cluster"}),
     "blue_glow_mushroom": ("Blue Glow Mushroom", "cross", {"variants": 3}),
     "blue_glow_vines": ("Blue Glow Vines", "vine", {"variants": 2}),
-    "blue_glow_vines_plant": ("Blue Glow Vines", "vine_body:blue_glow_vines", {"variants": 3}),
+    "blue_glow_vines_plant": ("Blue Glow Vines", "vine_body:blue_glow_vines", {"variants": 5}),
     # 0.28.9, Taran's pick for the giant Skein's spine ("Rift trophy": "A spine mounts on your wall with its tip glowing
     # pale blue, one for each rift you have cleared"): the spine set in a piece of its shell on a wall, two blocks tall
     # (kind trophy). The spine's item places it; it drops the spine, once (the loot of kind tall).

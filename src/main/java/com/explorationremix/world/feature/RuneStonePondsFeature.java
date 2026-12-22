@@ -13,6 +13,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.AmethystClusterBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -58,6 +60,9 @@ public final class RuneStonePondsFeature extends Feature<NoneFeatureConfiguratio
             RuneStoneHost host = RuneStoneHost.of(level.getBlockState(at));
             if (host == null) continue;
             level.setBlock(at, RuneStoneKind.BLUE_REACHES.state(host), 2);
+            // 0.43.2: a sapphire the gardens grew on that block of the bed makes way, so the stone shows through the water
+            BlockPos over = at.above();
+            if (level.getBlockState(over).getBlock() instanceof AmethystClusterBlock) level.setBlock(over, Blocks.WATER.defaultBlockState(), 2);
             SET.incrementAndGet();
             RuneStones.placed(RuneStoneKind.BLUE_REACHES);
             any = true;

@@ -155,6 +155,14 @@ creatures had the old mod id.
   deep dark's caverns on two tiers, with an ancient city in about one cell in seven. The network's rooms and tunnels
   join them.
   The long views stay open: nothing stands in the deep dark's caverns or in the rift only to cut them.
+  The rift's glowing plants grow in gardens that follow the rock (0.43.2): glowbells round its ponds, along its streams
+  and on its ledges' lips, pagoda fungi against the walls with blue glow mushrooms in front of them, blue lichen on the
+  rock round them and beside falling water, and groups of blue glow vines from the edges of what hangs over them, with
+  dark rock between one garden and the next. (Until then each plant was strewn over every ledge and floor alike.)
+  Sapphire grows in clusters in the shallows and on the banks, at most 3 blocks from water, and in the Sapphire Geodes,
+  and nowhere else. The gardens are planted once the walking ways are dug, and whatever still loses its block to a later
+  pass goes with it, so no plant or lichen hangs in the air. Worlds keep the plants they were made with; new chunks get
+  the gardens.
 * **Stone chests** (0.30.0): every chest of an ancient city (its ice box's and the golden apple's in its heart too) and
   of the Galleries' ruins is a stone chest, carved from polished deepslate with a small arch on its front, holding the
   loot it always held. Its heavy lid slides back over the box as it opens, slower than a wooden lid (16 ticks to its

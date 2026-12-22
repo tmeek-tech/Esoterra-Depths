@@ -86,10 +86,11 @@ them and new places carved in:
 ### The Blue Reaches
 
 The **Deep Blue Rift** splits the layer: a chasm up to 160 blocks deep with a ledge path down one side, natural stone
-arches across it, shelf ponds spilling down its walls and a stream at the bottom. Beside it lie the **Sapphire
-Geodes**, lined with sapphire that grows its clusters as amethyst does. Round it, the **deep dark** and its ancient
-cities, moved down here from above. The long views stay open: nothing stands in the rift or the caverns only to cut
-them.
+arches across it, shelf ponds spilling down its walls and a stream at the bottom. Gardens of glowing plants ring the
+ponds, line the ledges and fill the feet of the walls, and sapphire grows in clusters at the water's edge. Beside it lie
+the **Sapphire Geodes**, lined with sapphire that grows its clusters as amethyst does. Round it, the **deep dark** and
+its ancient cities, moved down here from above. The long views stay open: nothing stands in the rift or the caverns only
+to cut them.
 
 ### The Deep Gardens
 

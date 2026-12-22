@@ -9,6 +9,12 @@
       },
       {
         "model": "esoterra_depths:block/blue_glow_vines_plant_3"
+      },
+      {
+        "model": "esoterra_depths:block/blue_glow_vines_plant_4"
+      },
+      {
+        "model": "esoterra_depths:block/blue_glow_vines_plant_5"
       }
     ]
   }
