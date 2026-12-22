@@ -1,0 +1,31 @@
+{
+  "feature": "esoterra_depths:tree/old_cypress",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 1
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": -0.0736,
+      "high": 0.228,
+      "floor": 0.06
+    },
+    {
+      "type": "minecraft:surface_water_depth_filter",
+      "max_water_depth": 3
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "biome": "esoterra_depths:reed_marsh",
+  "kind": "part",
+  "weight": 0.23,
+  "parent_ground": true,
+  "parent": "minecraft:swamp"
+}

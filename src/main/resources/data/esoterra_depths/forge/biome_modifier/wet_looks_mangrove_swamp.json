@@ -1,0 +1,12 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:mangrove_swamp",
+  "grass_color": 6602056,
+  "grass_color_modifier": "none",
+  "foliage_color": 5614143,
+  "water_color": 3169693,
+  "water_fog_color": 729936,
+  "sky_color": 7907327,
+  "fog_color": 12638463,
+  "vanilla_sounds": true
+}

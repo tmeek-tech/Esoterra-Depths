@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,7 +45,13 @@ public final class TreeBuilderFeature extends Feature<TreeConfig> {
         if (o.getY() + c.height().getMaxValue() + c.crown().height().getMaxValue() + 2 >= level.getMaxBuildHeight()) return false;
         TreePlan plan = TreePlan.build(c.form(), r, o, new TreePlan.Space() {
             @Override
-            public boolean free(BlockPos p) { return !level.isOutsideBuildHeight(p) && TreeFeature.validTreePos(level, p); }
+            public boolean free(BlockPos p) {
+                if (level.isOutsideBuildHeight(p) || !TreeFeature.validTreePos(level, p)) return false;
+                // Vanilla lets trees replace water. A surface root reaching into the next chunk must also
+                // leave the water under duckweed or lily pads intact, since worldgen sends no neighbour updates.
+                return p.getY() > o.getY() || !level.getFluidState(p).isSourceOfType(Fluids.WATER)
+                        || !(level.getBlockState(p.above()).getBlock() instanceof BushBlock);
+            }
 
             @Override
             public boolean ground(BlockPos p) { return !level.isOutsideBuildHeight(p) && level.getBlockState(p).is(c.ground()); }

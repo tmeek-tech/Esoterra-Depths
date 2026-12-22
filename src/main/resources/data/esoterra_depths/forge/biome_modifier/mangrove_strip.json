@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": "minecraft:mangrove_swamp",
+  "namespaces": [
+    "wythers"
+  ],
+  "features": [
+    "minecraft:trees_mangrove",
+    "minecraft:patch_dead_bush"
+  ]
+}

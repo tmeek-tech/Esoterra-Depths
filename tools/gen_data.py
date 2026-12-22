@@ -342,12 +342,15 @@ BLOCKS = {
     "salt_pan": ("Salt Pan", "cube"),
     "yellow_salt_crust": ("Yellow Salt Crust", "crust", {"variants": 2}),
     "orange_salt_crust": ("Orange Salt Crust", "crust", {"variants": 2}),
-    # the Savanna Wetland's and the Oasis's water plants: reeds two or three blocks tall (the glow sedge's block), sedge
-    # and tall sedge on the banks, rafts of dead reed floating on the pools
-    "reeds": ("Reeds", "cattails", {"variants": 2}),
+    # Wetland plants shared by the swamps, savanna pools and oases.
     "sedge": ("Sedge", "cross", {"variants": 3}),
     "tall_sedge": ("Tall Sedge", "tall", {"variants": 2}),
     "floating_reed_mat": ("Floating Reed Mat", "reed_mat", {"variants": 2}),
+    # Phase 5. The low fronds use the flat, rotated carpet plane, with no raised bundles.
+    "duckweed": ("Duckweed", "carpet", {"variants": 3}),
+    "cattails": ("Cattails", "cattails", {"variants": 5}),
+    "hanging_moss": ("Hanging Moss", "vine", {"variants": 3, "template": "hanging_moss"}),
+    "hanging_moss_plant": ("Hanging Moss", "vine_body:hanging_moss", {"variants": 3, "template": "hanging_moss"}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -370,7 +373,7 @@ BLOCK_TAGS = {
                                  # 0.39.9: wisteria's hanging blossoms
                                  "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms", "white_wisteria_blossoms_plant",
                                  # vegetation rework, part A: the new vines
-                                 "weeping_ivy", "weeping_ivy_plant", "silver_frond",
+                                 "weeping_ivy", "weeping_ivy_plant", "silver_frond", "hanging_moss", "hanging_moss_plant",
                                  "silver_frond_plant", "gold_threads", "gold_threads_plant",
                                  # Upper Caves rework
                                  "frostberry_vine", "frostberry_vine_plant", "trailing_grass", "trailing_grass_plant",
@@ -428,13 +431,14 @@ BLOCK_TAGS = {
                                             "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
                                             "white_wisteria_blossoms_plant", "clover", "pale_glowcap",
                                             # 0.42.0: the wetland's sedge, as vanilla's grass
-                                            "sedge", "tall_sedge"],
+                                            "sedge", "tall_sedge", "hanging_moss", "hanging_moss_plant"],
     # 0.39.9: wisteria's leaves are leaves (decay, hoes, swords, the blossoms hang from them) and, as cherry leaves, flowers
     # bees visit; clover is a flower bed as pink petals are; the blossoms are climbed as weeping vines are
     ("minecraft", "leaves"): ["wisteria_leaves", "white_wisteria_leaves"],
     ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
-                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "reeds", "sedge", "tall_sedge"],
+                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "sedge", "tall_sedge",
+                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).
@@ -570,10 +574,10 @@ def _plane(frm, to, key, rotation=None, uv=(0, 0, 16, 16), faces=None):
     return el
 
 
-def _wisteria_blossoms():
-    """Three separate flower clusters in a triangle. The stem and tip models share these pivots and UV bands."""
+def _hanging_clusters(bands):
+    """Give each clump its own crossed planes. Body and tip share pivots and texture bands."""
     els = []
-    for x, z, turn, u1, u2 in ((4, 4, 22.5, 0, 5), (12, 7, -22.5, 5, 11), (6, 12.5, 45, 11, 16)):
+    for x, z, turn, u1, u2 in bands:
         hinge = {"origin": [x, 8, z], "axis": "y", "angle": turn}
         half = (u2 - u1) * 0.6
         uv = (u1, 0, u2, 16)
@@ -764,7 +768,8 @@ def _mushrooms(count, glow=True):
 
 TEMPLATES = {
     "pale_glowcap": _mushrooms(3, glow=False),
-    "wisteria_blossoms": _wisteria_blossoms(),
+    "wisteria_blossoms": _hanging_clusters(((4, 4, 22.5, 0, 5), (12, 7, -22.5, 5, 11), (6, 12.5, 45, 11, 16))),
+    "hanging_moss": _hanging_clusters(((6.5, 5, 22.5, 0, 9), (9.5, 11.5, -22.5, 9, 16))),
     "wisteria_leaves": _wisteria_leaves(),
     "fern": _fern(),
     "tall_fern_lower": _tall_fern("lower"),

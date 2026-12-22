@@ -24,9 +24,9 @@ IW_BLOCKS = {"frosty_fern", "frosty_grass", "frost", "icicle", "ivy",
 IW_FEATURES = {"icicle_cluster"}
 # Vanilla 1.20.1's tree decorators, which the tree builder's trees take (surface.py, 0.39.8).
 TREE_DECORATORS = {"minecraft:" + i for i in ("trunk_vine", "leave_vine", "cocoa", "beehive", "alter_ground", "attached_to_leaves")}
-# 0.39.9: vanilla's tree parts that the temperate lands' bushes take (vanilla's jungle bush's: one log, a mound of
-# leaves), and the mod's own tree decorators (ERWorldgen.TREE_DECORATORS)
-TREE_PARTS = {"minecraft:" + i for i in ("bush_foliage_placer", "straight_trunk_placer", "two_layers_feature_size")}
+# Vanilla tree parts used by the temperate bushes and the raised mangroves.
+TREE_PARTS = {"minecraft:" + i for i in ("bush_foliage_placer", "straight_trunk_placer", "two_layers_feature_size",
+                                            "mangrove_root_placer", "upwards_branching_trunk_placer", "random_spread_foliage_placer")}
 
 
 def load(path):

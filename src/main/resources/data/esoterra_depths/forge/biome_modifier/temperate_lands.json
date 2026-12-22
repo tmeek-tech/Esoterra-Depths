@@ -1459,6 +1459,37 @@
           "esoterra_depths:land/badlands_flint"
         ]
       }
+    },
+    {
+      "biomes": "minecraft:mangrove_swamp",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/arch_mangrove",
+          "esoterra_depths:land/canopy_mangrove",
+          "esoterra_depths:land/fringe_mangrove"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:cypress_swamp",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/old_cypress",
+          "esoterra_depths:land/cypress",
+          "esoterra_depths:land/marsh_edge"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:reed_marsh",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/wetland_pools"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/marsh_edge"
+        ]
+      }
     }
   ]
 }

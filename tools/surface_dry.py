@@ -297,9 +297,6 @@ def write_all(res_dir, write, tag):
     # WWOO's beach cliffs turn sand over a drop into stone in every chunk near a beach: not the Dune Sea's
     # (world.surface.land.DryGroundFeature.keepsSand)
     tag(MOD, "worldgen/biome", "keeps_sand", [land_id("dune_sea")])
-    # WWOO's riverside trees, beach cliffs and desert edges have no biome filter, so they grow wherever their chunk
-    # reaches: these lands take only what they list themselves (world.surface.land.OwnLands)
-    tag(MOD, "worldgen/biome", "keeps_to_itself", [land_id("dune_sea"), land_id("salt_flats"), land_id("oasis")])
     tag(MOD, "blocks", "flint_ground", ["#minecraft:terracotta", "#minecraft:base_stone_overworld", "minecraft:red_sand",
                                         "minecraft:red_sandstone", "minecraft:coarse_dirt", "minecraft:gravel"])
     assert set(LANDS) == set(SUBS) | {"minecraft:" + key for key in LOOKS}

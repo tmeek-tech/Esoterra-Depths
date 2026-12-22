@@ -1,0 +1,174 @@
+{
+  "variants": {
+    "part=short_bottom,waterlogged=false": [
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_5"
+      }
+    ],
+    "part=short_bottom,waterlogged=true": [
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_bottom_5"
+      }
+    ],
+    "part=short_top,waterlogged=false": [
+      {
+        "model": "esoterra_depths:block/cattails_short_top"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_5"
+      }
+    ],
+    "part=short_top,waterlogged=true": [
+      {
+        "model": "esoterra_depths:block/cattails_short_top"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_short_top_5"
+      }
+    ],
+    "part=bottom,waterlogged=false": [
+      {
+        "model": "esoterra_depths:block/cattails_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_5"
+      }
+    ],
+    "part=bottom,waterlogged=true": [
+      {
+        "model": "esoterra_depths:block/cattails_bottom"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_bottom_5"
+      }
+    ],
+    "part=middle,waterlogged=false": [
+      {
+        "model": "esoterra_depths:block/cattails_middle"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_5"
+      }
+    ],
+    "part=middle,waterlogged=true": [
+      {
+        "model": "esoterra_depths:block/cattails_middle"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_middle_5"
+      }
+    ],
+    "part=top,waterlogged=false": [
+      {
+        "model": "esoterra_depths:block/cattails_top"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_5"
+      }
+    ],
+    "part=top,waterlogged=true": [
+      {
+        "model": "esoterra_depths:block/cattails_top"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_2"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_3"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_4"
+      },
+      {
+        "model": "esoterra_depths:block/cattails_top_5"
+      }
+    ]
+  }
+}
