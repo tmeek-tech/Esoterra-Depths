@@ -510,8 +510,8 @@ Plains, sunflower plains, forests, flower forests, birch forests (old growth too
   little of it.
 * **Sub-biomes take their parent's climate** (`inherit` gains `climate`, in "all"), so rain and snow stop at no
   border; and a sub-biome with no rock of its own keeps its parent's for the caves' walls under it.
-* **`/depths land find [radius] [step]`** (default 4000 and 16): each sub-biome's columns round you, its nearest column
-  and the middles of the 128-block cells it fills most (teleport targets well inside a patch). In `remix_land/`.
+* **`/depths land find [radius] [step]`** (default 4000 and 16): each land's columns round you (sub-biomes and, since
+  0.44.0, the plain biomes left between them), its nearest column and the middles of the 128-block cells it fills most (teleport targets well inside a patch). In `remix_land/`.
 
 ### The temperate lands' looks pass (0.40.0)
 

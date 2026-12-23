@@ -13,6 +13,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 
@@ -210,8 +211,8 @@ public final class LandScan {
     private static final int FIND_CELL = 128;
 
     /**
-     * {@code /depths land find}: where each sub-biome lies round you. Every step-th column within the radius, counted by
-     * the biome that takes the pack's biome's place, in 128-block cells; for each sub-biome the nearest column, the cells
+     * {@code /depths land find}: where each land lies round you, sub-biomes and (0.44.0) the plain biomes left between them.
+     * Every step-th column within the radius, counted by its biome in 128-block cells; for each the nearest column, the cells
      * it fills most (the middle of its columns there, so a spot well inside a patch, not on its rim) and how many columns
      * it has. For walking every sub-biome with the rig: the spots are teleport targets. In remix_land/.
      */
@@ -229,7 +230,8 @@ public final class LandScan {
                 if ((long) dx * dx + (long) dz * dz > (long) radius * radius) continue;
                 int x = px + dx, z = pz + dz;
                 Holder<Biome> parent = o.parent(x, z), biome = o.biome(x, z);
-                if (biome != parent) grid[i * n + j] = id(biome);
+                if (biome != parent || !parent.is(BiomeTags.IS_OCEAN) && !parent.is(BiomeTags.IS_RIVER) && !parent.is(BiomeTags.IS_BEACH))
+                    grid[i * n + j] = id(biome);
             }
         });
         // biome -> cell -> {columns, sum x, sum z}; biome -> nearest column {distance squared, x, z}
@@ -251,11 +253,11 @@ public final class LandScan {
         double secs = (System.nanoTime() - start) / 1e9;
         int full = (FIND_CELL / step) * (FIND_CELL / step);
         StringBuilder r = new StringBuilder(String.format(Locale.ROOT,
-                "Sub-biomes round %d %d, radius %d, a column every %d blocks (%.1f s). For each: its columns, the nearest one, and the\n"
+                "Lands round %d %d, radius %d, a column every %d blocks (%.1f s). For each: its columns, the nearest one, and the\n"
                         + "middles of the %d-block cells it fills most (columns of the cell's %d), nearest first: x z, distance, fill%n%n",
                 px, pz, radius, step, secs, FIND_CELL, full));
-        StringBuilder sum = new StringBuilder(String.format(Locale.ROOT, "Wrote the sub-biomes' spots (%.1f s):", secs));
-        if (cells.isEmpty()) r.append("No sub-biome within the radius.\n");
+        StringBuilder sum = new StringBuilder(String.format(Locale.ROOT, "Wrote the lands' spots (%.1f s):", secs));
+        if (cells.isEmpty()) r.append("No land within the radius.\n");
         for (Map.Entry<String, Map<Long, long[]>> e : cells.entrySet()) {
             long total = e.getValue().values().stream().mapToLong(v -> v[0]).sum();
             long[] near = nearest.get(e.getKey());
