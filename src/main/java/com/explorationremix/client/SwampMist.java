@@ -46,11 +46,14 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>0.44.0: clouds drifting among the Cloud Forest's trees, larger and fainter and at any height from the ground to the
  * crowns, and a little mist over the Fern Gullies' streams.
+ *
+ * <p>0.44.1: the Mistfens lie under it all day: the same low banks, and over them veils, wide and faint and taller than a
+ * walker, out to {@value #FAR} blocks, so that the fen pales away with the distance.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class SwampMist {
     private static final ResourceKey<Biome> CYPRESS_SWAMP = land("cypress_swamp"), CLOUD_FOREST = land("cloud_forest"),
-            FERN_GULLIES = land("fern_gullies");
+            FERN_GULLIES = land("fern_gullies"), MISTFENS = land("mistfens");
 
     private static ResourceKey<Biome> land(String name) {
         return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, name));
@@ -65,6 +68,10 @@ public final class SwampMist {
     static final int RISE = 4;
     /** How far over and under the eye the ground of the hills is looked for, and how high over it a cloud may hang. */
     static final int UP = 16, DOWN = 34, HANG = 11;
+    /** How far out the fens' veils form, and one tick in how many a place is looked for. */
+    static final int FAR = 88, VEIL = 5;
+    /** The three looks a particle comes in, told apart by the first number of its speed. */
+    static final int LOW = 0, CLOUD = 1, VEILED = 2;
 
     private SwampMist() {}
 
@@ -83,19 +90,26 @@ public final class SwampMist {
             double a = r.nextDouble() * Math.PI * 2, d = REACH * Math.sqrt(r.nextDouble());
             int x = Mth.floor(eye.x + d * Math.cos(a)), z = Mth.floor(eye.z + d * Math.sin(a));
             Holder<Biome> land = level.getBiome(p.set(x, Math.max(sea, Mth.floor(eye.y)), z));
-            if (land.is(CYPRESS_SWAMP)) {
-                if (Math.abs(eye.y - sea) > 2 * REACH || r.nextFloat() >= share * thick) continue;
+            boolean fen = land.is(MISTFENS);
+            if (fen || land.is(CYPRESS_SWAMP)) {
+                if (Math.abs(eye.y - sea) > 2 * REACH || r.nextFloat() >= share * (fen ? Math.max(thick, 0.7F) : thick)) continue;
                 BlockPos over = surface(level, x, z, sea);
-                if (over == null || !water(level, over) && r.nextFloat() >= ASHORE || !level.getBiome(over).is(CYPRESS_SWAMP)) continue;
-                level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY(), z + r.nextDouble(), 0, 0, 0);
+                if (over == null || !water(level, over) && r.nextFloat() >= ASHORE || !level.getBiome(over).is(fen ? MISTFENS : CYPRESS_SWAMP)) continue;
+                level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY(), z + r.nextDouble(), LOW, 0, 0);
             } else if (land.is(CLOUD_FOREST) || land.is(FERN_GULLIES)) {
                 boolean cloud = land.is(CLOUD_FOREST);
                 if (r.nextFloat() >= share * (cloud ? 0.5F + 0.5F * thick : thick)) continue;
                 BlockPos over = floor(level, x, z, Mth.floor(eye.y));
                 if (over == null || !cloud && !water(level, over)) continue;
                 double high = cloud ? HANG * r.nextDouble() * r.nextDouble() : 0;
-                level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY() + high, z + r.nextDouble(), cloud ? 1 : 0, 0, 0);
+                level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY() + high, z + r.nextDouble(), cloud ? CLOUD : LOW, 0, 0);
             }
+        }
+        if (r.nextInt(VEIL) == 0 && Math.abs(eye.y - sea) < FAR && r.nextFloat() < share * Math.max(thick, 0.7F)) {
+            double a = r.nextDouble() * Math.PI * 2, d = FAR * Math.sqrt(r.nextDouble());
+            int x = Mth.floor(eye.x + d * Math.cos(a)), z = Mth.floor(eye.z + d * Math.sin(a));
+            BlockPos over = level.getBiome(p.set(x, sea, z)).is(MISTFENS) ? surface(level, x, z, sea) : null;
+            if (over != null) level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY(), z + r.nextDouble(), VEILED, 0, 0);
         }
     }
 
@@ -134,18 +148,20 @@ public final class SwampMist {
     public static final class Bank extends TextureSheetParticle {
         /** Ticks to form and to thin away. */
         private static final float FORM = 90, THIN = 140;
-        private final float half, tall, most, phase;
+        private final float half, tall, most, phase, reach;
         private final double low;
 
-        /** @param cloud one of the Cloud Forest's: longer, taller and fainter than a bank on the water */
-        Bank(ClientLevel level, double x, double y, double z, boolean cloud, SpriteSet sprites) {
+        /** @param look {@link #CLOUD} longer, taller and fainter than a bank on the water, {@link #VEILED} more so */
+        Bank(ClientLevel level, double x, double y, double z, int look, SpriteSet sprites) {
             super(level, x, y, z);
             hasPhysics = false;
             gravity = 0;
             lifetime = 420 + random.nextInt(420);
-            half = cloud ? 4 + 4 * random.nextFloat() : 2.6F + 2.2F * random.nextFloat();
-            tall = half * (cloud ? 0.42F + 0.2F * random.nextFloat() : 0.34F + 0.16F * random.nextFloat());
-            most = (cloud ? 0.2F : 0.26F) + 0.2F * random.nextFloat();
+            boolean cloud = look == CLOUD, veil = look == VEILED;
+            half = veil ? 8 + 6 * random.nextFloat() : cloud ? 4 + 4 * random.nextFloat() : 2.6F + 2.2F * random.nextFloat();
+            tall = half * (veil ? 0.32F + 0.18F * random.nextFloat() : cloud ? 0.42F + 0.2F * random.nextFloat() : 0.34F + 0.16F * random.nextFloat());
+            most = veil ? 0.14F + 0.12F * random.nextFloat() : (cloud ? 0.2F : 0.26F) + 0.2F * random.nextFloat();
+            reach = veil ? FAR : REACH;
             phase = random.nextFloat() * Mth.TWO_PI;
             low = y - 0.08 - 0.1 * random.nextFloat();
             // One slow wind for the whole swamp, turning over the hours, and each bank a little its own way.
@@ -154,10 +170,12 @@ public final class SwampMist {
             yd = 0;
             zd = speed * Math.sin(bearing);
             float g = 0.86F + 0.1F * random.nextFloat();
-            setColor(g * 0.96F, g, g * 0.97F);
+            // the fens' is a shade bluer
+            if (veil) setColor(g * 0.93F, g * 0.98F, g * 1.02F);
+            else setColor(g * 0.96F, g, g * 0.97F);
             alpha = 0;
             // the particle's sprites: four banks, then four clouds
-            setSprite(sprites.get(random.nextInt(4) + (cloud ? 4 : 0), 7));
+            setSprite(sprites.get(random.nextInt(4) + (look == LOW ? 0 : 4), 7));
             setSize(2 * half, tall);
             setPos(x, low, z);
         }
@@ -182,7 +200,7 @@ public final class SwampMist {
                     dz = (float) (Mth.lerp(partial, zo, z) - eye.z);
             float d = Mth.sqrt(dx * dx + dz * dz);
             // Never a sheet across the eyes, and none that starts or ends at the edge of the reach.
-            float a = alpha * Mth.clamp((d - 2.5F) / 5, 0, 1) * Mth.clamp((REACH + 6 - d) / 12, 0, 1);
+            float a = alpha * Mth.clamp((d - 2.5F) / (reach == FAR ? 12 : 5), 0, 1) * Mth.clamp((reach + 6 - d) / 12, 0, 1);
             if (a < 0.02F) return;
             float sx = -dz / d * half, sz = dx / d * half;
             int light = getLightColor(partial);
@@ -226,7 +244,7 @@ public final class SwampMist {
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
-            return new Bank(level, x, y, z, dx > 0.5, sprites);
+            return new Bank(level, x, y, z, (int) Math.round(dx), sprites);
         }
     }
 }

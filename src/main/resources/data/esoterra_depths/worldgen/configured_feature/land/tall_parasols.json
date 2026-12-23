@@ -1,0 +1,28 @@
+{
+  "type": "esoterra_depths:giant_mushroom",
+  "config": {
+    "kind": "brown",
+    "shape": "parasol",
+    "height": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 9,
+        "max_inclusive": 15
+      }
+    },
+    "radius": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 6,
+        "max_inclusive": 8
+      }
+    },
+    "lean": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 0,
+        "max_exclusive": 0.1
+      }
+    }
+  }
+}

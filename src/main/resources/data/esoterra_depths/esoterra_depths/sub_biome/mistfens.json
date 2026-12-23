@@ -1,0 +1,20 @@
+{
+  "biome": "esoterra_depths:mistfens",
+  "kind": "hidden",
+  "within": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp"
+  ],
+  "spacing": 900,
+  "size": [
+    190,
+    330
+  ],
+  "warp": 60,
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
+  ],
+  "parent_ground": true,
+  "parent": "minecraft:swamp"
+}

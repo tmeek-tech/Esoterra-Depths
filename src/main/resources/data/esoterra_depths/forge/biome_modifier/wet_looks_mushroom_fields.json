@@ -1,0 +1,9 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:mushroom_fields",
+  "water_color": 3828936,
+  "water_fog_color": 532300,
+  "sky_color": 7842047,
+  "fog_color": 12638463,
+  "vanilla_sounds": true
+}

@@ -477,8 +477,9 @@ for i, seed in enumerate(MIST_SEEDS):
     PAINTERS[f"particle/swamp_mist_{i}"] = (lambda s=seed: _mist(s))
 
 
-# The clouds among the Cloud Forest's trees (0.44.0): round soft puffs heaped into a long low cloud, billowing on top and
-# level underneath. The banks above, drawn as large and as faint as these are, read as thin streaks.
+# The clouds among the Cloud Forest's trees and the veils over the Mistfens (0.44.1): round soft puffs heaped into a long
+# low cloud, billowing on top and level underneath. The banks above, drawn as large and as faint as these are, read as
+# thin streaks.
 CLOUD_SEEDS = [6621, 6622, 6623, 6624]
 CLOUD_W, CLOUD_H = 64, 32
 
@@ -519,3 +520,22 @@ def _cloud(seed):
 
 for i, seed in enumerate(CLOUD_SEEDS):
     PAINTERS[f"particle/cloud_bank_{i}"] = (lambda s=seed: _cloud(s))
+
+
+# ------------------------------------------------------------------------------------------------ fireflies (0.44.1)
+def _fen_firefly():
+    """The Mistfens' firefly: a white-blue heart in a soft light blue glow, in a few hard rings as the other motes are."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5)
+            for reach, colour, alpha in ((1.3, (244, 250, 255), 255), (2.3, (200, 226, 255), 225), (3.6, (150, 196, 252), 130),
+                                         (5.4, (124, 176, 246), 62), (7.4, (108, 160, 238), 24)):
+                if d <= reach:
+                    px[x, y] = colour + (alpha,)
+                    break
+    return img
+
+
+PAINTERS["particle/fen_firefly"] = _fen_firefly

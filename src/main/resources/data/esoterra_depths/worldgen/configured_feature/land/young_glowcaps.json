@@ -1,0 +1,88 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.4286,
+        "feature": {
+          "feature": {
+            "type": "esoterra_depths:giant_mushroom",
+            "config": {
+              "kind": "glowcap",
+              "shape": "dome",
+              "height": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 2,
+                  "max_inclusive": 4
+                }
+              },
+              "radius": 2,
+              "lean": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 0,
+                  "max_exclusive": 0.3
+                }
+              }
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.5,
+        "feature": {
+          "feature": {
+            "type": "esoterra_depths:giant_mushroom",
+            "config": {
+              "kind": "glowcap",
+              "shape": "button",
+              "height": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 1,
+                  "max_inclusive": 2
+                }
+              },
+              "radius": 2,
+              "lean": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 0,
+                  "max_exclusive": 0.12
+                }
+              }
+            }
+          },
+          "placement": []
+        }
+      }
+    ],
+    "default": {
+      "feature": {
+        "type": "esoterra_depths:giant_mushroom",
+        "config": {
+          "kind": "glowcap",
+          "shape": "parasol",
+          "height": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 2,
+              "max_inclusive": 3
+            }
+          },
+          "radius": 2,
+          "lean": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0,
+              "max_exclusive": 0.3
+            }
+          }
+        }
+      },
+      "placement": []
+    }
+  }
+}

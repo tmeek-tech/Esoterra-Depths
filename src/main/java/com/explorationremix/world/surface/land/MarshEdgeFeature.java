@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -28,7 +29,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 /** One pass over the chunk after trees. Each column checks its own biome, support and headroom. */
 public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
     static final ResourceKey<Biome> REED_MARSH = key("reed_marsh");
-    private static final ResourceKey<Biome> CYPRESS_SWAMP = key("cypress_swamp");
+    private static final ResourceKey<Biome> CYPRESS_SWAMP = key("cypress_swamp"), MISTFENS = key("mistfens");
 
     private static final ResourceLocation MOSS = new ResourceLocation("immersive_weathering", "moss");
 
@@ -58,6 +59,8 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
                 Land land;
                 if (biome.is(REED_MARSH)) land = Land.MARSH;
                 else if (biome.is(CYPRESS_SWAMP)) land = Land.CYPRESS;
+                else if (biome.is(MISTFENS)) land = Land.FEN;
+                else if (biome.is(Biomes.SWAMP)) land = Land.SWAMP;
                 else continue;
                 Site site;
                 if (water) {
@@ -105,10 +108,10 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
             return WaterholeFeature.cattails(level, wet ? ground : ground.above(), r, wet);
         }
         BlockPos p = ground.above();
-        if (plant == Plant.LARGE_FERN) {
-            BlockState fern = Blocks.LARGE_FERN.defaultBlockState();
-            if (!fern.canSurvive(level, p) || !level.isEmptyBlock(p.above())) return false;
-            DoublePlantBlock.placeAt(level, fern, p, Block.UPDATE_CLIENTS);
+        if (plant == Plant.LARGE_FERN || plant == Plant.TALL_SEDGE) {
+            BlockState tall = (plant == Plant.LARGE_FERN ? Blocks.LARGE_FERN : ERBlocks.TALL_SEDGE.get()).defaultBlockState();
+            if (!tall.canSurvive(level, p) || !level.isEmptyBlock(p.above())) return false;
+            DoublePlantBlock.placeAt(level, tall, p, Block.UPDATE_CLIENTS);
             return true;
         }
         if (plant == Plant.MOSS) {
@@ -119,6 +122,7 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
             case DUCKWEED -> ERBlocks.DUCKWEED.get();
             case SEDGE -> ERBlocks.SEDGE.get();
             case LILY -> Blocks.LILY_PAD;
+            case COTTONGRASS -> ERBlocks.COTTONGRASS.get();
             case ORCHID -> Blocks.BLUE_ORCHID;
             case BLUET -> Blocks.AZURE_BLUET;
             case GRASS -> Blocks.GRASS;

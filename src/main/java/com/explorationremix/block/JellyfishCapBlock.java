@@ -100,6 +100,11 @@ public class JellyfishCapBlock extends Block {
             super.updateEntityAfterFallOn(level, entity);
             return;
         }
+        bounce(entity);
+    }
+
+    /** Sends whatever fell back up, as a slime block does. */
+    static void bounce(Entity entity) {
         Vec3 v = entity.getDeltaMovement();
         if (v.y < 0) entity.setDeltaMovement(v.x, -v.y * (entity instanceof LivingEntity ? 1.0 : 0.8), v.z);
     }

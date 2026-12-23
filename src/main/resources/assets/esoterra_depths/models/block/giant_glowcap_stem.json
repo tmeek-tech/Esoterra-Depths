@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "esoterra_depths:block/giant_glowcap_stem_top",
+    "side": "esoterra_depths:block/giant_glowcap_stem"
+  }
+}

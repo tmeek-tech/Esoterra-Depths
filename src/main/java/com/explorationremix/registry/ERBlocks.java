@@ -9,6 +9,7 @@ import com.explorationremix.block.CavePlantBlock;
 import com.explorationremix.block.CypressKneeBlock;
 import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.DuckweedBlock;
+import com.explorationremix.block.GiantGlowcapBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
 import com.explorationremix.block.HangingMossPlantBlock;
@@ -52,6 +53,7 @@ import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.GlowLichenBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -521,6 +523,17 @@ public final class ERBlocks {
     /** The ferns hanging down the wet ravines' walls (0.44.0), green, and an item of their own, unlike the rifts' silver ones. */
     public static final RegistryObject<Block> WALL_FERN = block("wall_fern",
             () -> new HangingFernBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).ignitedByLava(), Block.box(1, 0, 8, 15, 14, 16)));
+
+    /** The Glowcap Isles' giant glowcaps (0.44.1): their caps, lit a soft light blue at night only and bouncy, and their stems. */
+    public static final RegistryObject<Block> GIANT_GLOWCAP = block("giant_glowcap", () -> new GiantGlowcapBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.4F).sound(SoundType.SLIME_BLOCK).ignitedByLava()
+                    .isValidSpawn((s, l, p, e) -> false)));
+    public static final RegistryObject<Block> GIANT_GLOWCAP_STEM = block("giant_glowcap_stem", () -> new RotatedPillarBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(0.4F).sound(SoundType.STEM).ignitedByLava()));
+    /** The fens' cottongrass (0.44.1). */
+    public static final RegistryObject<Block> COTTONGRASS = block("cottongrass",
+            () -> new CavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
+                    .ignitedByLava(), Block.box(2, 0, 2, 14, 14, 14)));
 
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();

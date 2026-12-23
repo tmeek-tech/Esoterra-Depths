@@ -127,6 +127,11 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.FernGullyFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.VeridiumCragFeature.Config>> VERIDIUM_CRAGS = FEATURES.register("veridium_crags",
             () -> new com.explorationremix.world.surface.land.VeridiumCragFeature());
+    // 0.44.1: the ground of the fens, the open swamp and the Glowcap Isles, and the giant mushrooms
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.WetLandFeature.Config>> WET_LAND = FEATURES.register("wet_land",
+            () -> new com.explorationremix.world.surface.land.WetLandFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.GiantMushroomFeature.Config>> GIANT_MUSHROOM = FEATURES.register("giant_mushroom",
+            () -> new com.explorationremix.world.surface.land.GiantMushroomFeature());
     /** 0.43.3: moss grown over a cypress's trunk and along its limbs. */
     public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.MossCoverDecorator>>
             MOSS_COVER_DECORATOR = TREE_DECORATORS.register("moss_cover",

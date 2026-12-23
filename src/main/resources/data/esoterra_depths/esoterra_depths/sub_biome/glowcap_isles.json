@@ -1,0 +1,16 @@
+{
+  "biome": "esoterra_depths:glowcap_isles",
+  "kind": "hidden",
+  "spacing": 520,
+  "size": [
+    180,
+    290
+  ],
+  "warp": 40,
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
+  ],
+  "parent_ground": true,
+  "parent": "minecraft:mushroom_fields"
+}

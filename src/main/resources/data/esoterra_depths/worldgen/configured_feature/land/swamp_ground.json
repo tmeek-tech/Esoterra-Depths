@@ -1,0 +1,7 @@
+{
+  "type": "esoterra_depths:wet_land",
+  "config": {
+    "biomes": "minecraft:swamp",
+    "pattern": "islets"
+  }
+}

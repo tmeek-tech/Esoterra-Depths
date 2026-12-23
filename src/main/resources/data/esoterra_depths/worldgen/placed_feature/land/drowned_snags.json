@@ -1,0 +1,28 @@
+{
+  "feature": "esoterra_depths:tree/drowned_snag",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 1
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 9,
+      "size": 96,
+      "low": -0.0925,
+      "high": 0.1605,
+      "invert": true,
+      "floor": 0.2
+    },
+    {
+      "type": "esoterra_depths:wet_ground",
+      "max_water_depth": 3
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

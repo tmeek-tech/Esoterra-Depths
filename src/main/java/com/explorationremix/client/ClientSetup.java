@@ -209,6 +209,7 @@ public final class ClientSetup {
         event.registerSpriteSet(ERParticles.WHITE_WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
         // 0.43.3: the mist over the cypress swamps' water
         event.registerSpriteSet(ERParticles.SWAMP_MIST.get(), SwampMist.Provider::new);
+        event.registerSpriteSet(ERParticles.FEN_FIREFLY.get(), FenFireflies.Provider::new);
     }
 
     @SubscribeEvent

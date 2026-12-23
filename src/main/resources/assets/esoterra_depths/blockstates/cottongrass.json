@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/cottongrass"
+      },
+      {
+        "model": "esoterra_depths:block/cottongrass_2"
+      },
+      {
+        "model": "esoterra_depths:block/cottongrass_3"
+      }
+    ]
+  }
+}

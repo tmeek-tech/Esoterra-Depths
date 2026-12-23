@@ -12,6 +12,10 @@
     "minecraft:bamboo_jungle",
     "esoterra_depths:cloud_forest",
     "esoterra_depths:fern_gullies",
-    "esoterra_depths:veridium_crags"
+    "esoterra_depths:veridium_crags",
+    "esoterra_depths:mistfens",
+    "minecraft:swamp",
+    "minecraft:mushroom_fields",
+    "esoterra_depths:glowcap_isles"
   ]
 }

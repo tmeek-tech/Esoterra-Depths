@@ -75,4 +75,6 @@ public final class ERParticles {
     public static final RegistryObject<SimpleParticleType> WHITE_WISTERIA_PETALS = PARTICLES.register("white_wisteria_petals", () -> new SimpleParticleType(false));
     /** 0.43.3: a bank of mist lying over the cypress swamps' water (client.SwampMist, which counts and thins them itself). */
     public static final RegistryObject<SimpleParticleType> SWAMP_MIST = PARTICLES.register("swamp_mist", () -> new SimpleParticleType(true));
+    /** 0.44.1: a firefly over the Mistfens at night (client.FenFireflies). */
+    public static final RegistryObject<SimpleParticleType> FEN_FIREFLY = PARTICLES.register("fen_firefly", () -> new SimpleParticleType(true));
 }

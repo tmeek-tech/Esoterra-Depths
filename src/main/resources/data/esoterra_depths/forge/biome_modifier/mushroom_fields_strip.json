@@ -1,0 +1,17 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": [
+    "minecraft:mushroom_fields",
+    "esoterra_depths:glowcap_isles"
+  ],
+  "namespaces": [
+    "wythers"
+  ],
+  "features": [
+    "minecraft:mushroom_island_vegetation",
+    "minecraft:brown_mushroom_taiga",
+    "minecraft:red_mushroom_taiga",
+    "minecraft:patch_sugar_cane",
+    "minecraft:patch_pumpkin"
+  ]
+}

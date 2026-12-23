@@ -132,10 +132,12 @@
     "biomes": [
       "esoterra_depths:cloud_forest",
       "esoterra_depths:fern_gullies",
+      "esoterra_depths:mistfens",
       "esoterra_depths:veridium_crags",
       "minecraft:bamboo_jungle",
       "minecraft:jungle",
-      "minecraft:sparse_jungle"
+      "minecraft:sparse_jungle",
+      "minecraft:swamp"
     ],
     "size": 10,
     "strength": 0.8,

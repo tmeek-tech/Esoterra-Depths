@@ -1,0 +1,21 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": [
+    "minecraft:swamp",
+    "esoterra_depths:mistfens"
+  ],
+  "namespaces": [
+    "wythers"
+  ],
+  "features": [
+    "minecraft:trees_swamp",
+    "minecraft:flower_swamp",
+    "minecraft:patch_grass_normal",
+    "minecraft:patch_dead_bush",
+    "minecraft:patch_waterlily",
+    "minecraft:patch_sugar_cane_swamp",
+    "minecraft:patch_pumpkin",
+    "minecraft:brown_mushroom_swamp",
+    "minecraft:red_mushroom_swamp"
+  ]
+}

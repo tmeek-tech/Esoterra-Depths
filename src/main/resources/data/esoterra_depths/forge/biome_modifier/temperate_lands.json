@@ -1620,6 +1620,64 @@
           "esoterra_depths:land/leaf_litter"
         ]
       }
+    },
+    {
+      "biomes": "esoterra_depths:mistfens",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/mistfen_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/old_fen_willows",
+          "esoterra_depths:land/fen_willows",
+          "esoterra_depths:land/drowned_snags",
+          "esoterra_depths:land/fen_logs",
+          "esoterra_depths:land/marsh_edge",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:swamp",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/swamp_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/old_swamp_oaks",
+          "esoterra_depths:land/swamp_oaks",
+          "esoterra_depths:land/swamp_shrubs",
+          "esoterra_depths:land/fen_logs",
+          "esoterra_depths:land/marsh_edge",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:mushroom_fields",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/tall_parasols",
+          "esoterra_depths:land/brown_parasols",
+          "esoterra_depths:land/red_domes",
+          "esoterra_depths:land/brown_mushroom_drifts",
+          "esoterra_depths:land/red_mushroom_drifts"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:glowcap_isles",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/glowcap_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/tall_glowcaps",
+          "esoterra_depths:land/giant_glowcaps",
+          "esoterra_depths:land/young_glowcaps",
+          "esoterra_depths:land/glowcap_drifts"
+        ]
+      }
     }
   ]
 }
