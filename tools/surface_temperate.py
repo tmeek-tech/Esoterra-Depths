@@ -327,7 +327,7 @@ GRANITE_PATCHES = {"type": "minecraft:noise_threshold_provider", "seed": 4417, "
 T = lambda k: f"{MOD}:tree/{k}"
 L = lambda k: f"{MOD}:land/{k}"
 # configured features of the lands (configured_feature/land/<name>)
-PILES = {f"minecraft:{w}_leaves": f"immersive_weathering:{w}_leaf_pile" for w in ("oak", "birch", "dark_oak", "spruce", "acacia")}
+PILES = {f"minecraft:{w}_leaves": f"immersive_weathering:{w}_leaf_pile" for w in ("oak", "birch", "dark_oak", "spruce", "acacia", "jungle")}
 MOSS = simple("minecraft:moss_carpet")
 CLOVER = weighted(*(((f"{MOD}:clover", {"facing": f, "flower_amount": n}), 1) for f in ("north", "east", "south", "west") for n in (1, 2, 3, 4)))
 # heather on the Pale Heath: vanilla's pink petals lying low in drifts (0.40.0, in place of 0.39.9's azalea shrubs,

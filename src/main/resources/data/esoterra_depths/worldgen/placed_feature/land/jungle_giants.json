@@ -1,0 +1,19 @@
+{
+  "feature": "esoterra_depths:tree/kapok",
+  "placement": [
+    {
+      "type": "esoterra_depths:landmark",
+      "spacing": 4
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:wet_ground",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

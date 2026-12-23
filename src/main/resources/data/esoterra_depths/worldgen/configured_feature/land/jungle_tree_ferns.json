@@ -1,0 +1,214 @@
+{
+  "type": "minecraft:random_patch",
+  "config": {
+    "tries": 6,
+    "xz_spread": 4,
+    "y_spread": 3,
+    "feature": {
+      "feature": {
+        "type": "minecraft:random_selector",
+        "config": {
+          "features": [
+            {
+              "chance": 0.3333,
+              "feature": {
+                "feature": {
+                  "type": "minecraft:block_column",
+                  "config": {
+                    "direction": "up",
+                    "allowed_placement": {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    },
+                    "prioritize_tip": true,
+                    "layers": [
+                      {
+                        "height": 1,
+                        "provider": {
+                          "type": "minecraft:simple_state_provider",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern_stem",
+                            "Properties": {
+                              "foot": "true"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "height": {
+                          "type": "minecraft:uniform",
+                          "value": {
+                            "min_inclusive": 1,
+                            "max_inclusive": 2
+                          }
+                        },
+                        "provider": {
+                          "type": "minecraft:simple_state_provider",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern_stem",
+                            "Properties": {
+                              "foot": "false"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "height": 1,
+                        "provider": {
+                          "type": "minecraft:simple_state_provider",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern",
+                            "Properties": {
+                              "raised": "true"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "placement": [
+                  {
+                    "type": "minecraft:block_predicate_filter",
+                    "predicate": {
+                      "type": "minecraft:all_of",
+                      "predicates": [
+                        {
+                          "type": "minecraft:matching_blocks",
+                          "blocks": "minecraft:air"
+                        },
+                        {
+                          "type": "minecraft:would_survive",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "chance": 0.6667,
+              "feature": {
+                "feature": {
+                  "type": "minecraft:block_column",
+                  "config": {
+                    "direction": "up",
+                    "allowed_placement": {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    },
+                    "prioritize_tip": true,
+                    "layers": [
+                      {
+                        "height": 1,
+                        "provider": {
+                          "type": "minecraft:simple_state_provider",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern_stem",
+                            "Properties": {
+                              "foot": "true"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "height": {
+                          "type": "minecraft:uniform",
+                          "value": {
+                            "min_inclusive": 3,
+                            "max_inclusive": 5
+                          }
+                        },
+                        "provider": {
+                          "type": "minecraft:simple_state_provider",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern_stem",
+                            "Properties": {
+                              "foot": "false"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "height": 1,
+                        "provider": {
+                          "type": "minecraft:simple_state_provider",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern",
+                            "Properties": {
+                              "raised": "true"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "placement": [
+                  {
+                    "type": "minecraft:block_predicate_filter",
+                    "predicate": {
+                      "type": "minecraft:all_of",
+                      "predicates": [
+                        {
+                          "type": "minecraft:matching_blocks",
+                          "blocks": "minecraft:air"
+                        },
+                        {
+                          "type": "minecraft:would_survive",
+                          "state": {
+                            "Name": "esoterra_depths:tree_fern"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "default": {
+            "feature": {
+              "type": "minecraft:simple_block",
+              "config": {
+                "to_place": {
+                  "type": "minecraft:simple_state_provider",
+                  "state": {
+                    "Name": "esoterra_depths:tree_fern",
+                    "Properties": {
+                      "raised": "false"
+                    }
+                  }
+                }
+              }
+            },
+            "placement": [
+              {
+                "type": "minecraft:block_predicate_filter",
+                "predicate": {
+                  "type": "minecraft:all_of",
+                  "predicates": [
+                    {
+                      "type": "minecraft:matching_blocks",
+                      "blocks": "minecraft:air"
+                    },
+                    {
+                      "type": "minecraft:would_survive",
+                      "state": {
+                        "Name": "esoterra_depths:tree_fern"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "placement": []
+    }
+  }
+}

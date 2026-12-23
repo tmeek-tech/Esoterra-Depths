@@ -1,0 +1,23 @@
+{
+  "feature": "esoterra_depths:land/jungle_shrubs",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 5
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:gully",
+      "from": 7
+    },
+    {
+      "type": "esoterra_depths:wet_ground",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

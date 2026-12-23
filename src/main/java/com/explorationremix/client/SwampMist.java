@@ -20,13 +20,16 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -40,11 +43,18 @@ import net.minecraftforge.fml.common.Mod;
  * and the low ground beside it, drift a few blocks and thin away. Some by day under the trees, twice as much by night and
  * in rain. Particles rather than fog, so the far land and its horizon stay as they are. Client setting
  * {@code lands.swampMist}, and thinned by the game's own Particles option.
+ *
+ * <p>0.44.0: clouds drifting among the Cloud Forest's trees, larger and fainter and at any height from the ground to the
+ * crowns, and a little mist over the Fern Gullies' streams.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class SwampMist {
-    private static final ResourceKey<Biome> CYPRESS_SWAMP =
-            ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "cypress_swamp"));
+    private static final ResourceKey<Biome> CYPRESS_SWAMP = land("cypress_swamp"), CLOUD_FOREST = land("cloud_forest"),
+            FERN_GULLIES = land("fern_gullies");
+
+    private static ResourceKey<Biome> land(String name) {
+        return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, name));
+    }
 
     /** Banks form this near the camera, in blocks, and are gone from sight a little farther out. */
     static final int REACH = 38;
@@ -53,6 +63,8 @@ public final class SwampMist {
     /** The share of the places on dry ground that hold one, and how far over the sea the mist still lies. */
     static final float ASHORE = 0.4F;
     static final int RISE = 4;
+    /** How far over and under the eye the ground of the hills is looked for, and how high over it a cloud may hang. */
+    static final int UP = 16, DOWN = 34, HANG = 11;
 
     private SwampMist() {}
 
@@ -64,17 +76,41 @@ public final class SwampMist {
         if (level == null || mc.player == null || mc.isPaused()) return;
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         int sea = level.getSeaLevel();
-        if (Math.abs(eye.y - sea) > 2 * REACH) return;
         RandomSource r = level.random;
-        float share = SmokeBudget.nearShare() * thickness(level);
+        float share = SmokeBudget.nearShare(), thick = thickness(level);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = 0; i < TRIES; i++) {
-            if (r.nextFloat() >= share) continue;
             double a = r.nextDouble() * Math.PI * 2, d = REACH * Math.sqrt(r.nextDouble());
-            BlockPos over = surface(level, Mth.floor(eye.x + d * Math.cos(a)), Mth.floor(eye.z + d * Math.sin(a)), sea);
-            if (over == null || !level.getFluidState(over.below()).is(FluidTags.WATER) && r.nextFloat() >= ASHORE) continue;
-            if (!level.getBiome(over).is(CYPRESS_SWAMP)) continue;
-            level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, over.getX() + r.nextDouble(), over.getY(), over.getZ() + r.nextDouble(), 0, 0, 0);
+            int x = Mth.floor(eye.x + d * Math.cos(a)), z = Mth.floor(eye.z + d * Math.sin(a));
+            Holder<Biome> land = level.getBiome(p.set(x, Math.max(sea, Mth.floor(eye.y)), z));
+            if (land.is(CYPRESS_SWAMP)) {
+                if (Math.abs(eye.y - sea) > 2 * REACH || r.nextFloat() >= share * thick) continue;
+                BlockPos over = surface(level, x, z, sea);
+                if (over == null || !water(level, over) && r.nextFloat() >= ASHORE || !level.getBiome(over).is(CYPRESS_SWAMP)) continue;
+                level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY(), z + r.nextDouble(), 0, 0, 0);
+            } else if (land.is(CLOUD_FOREST) || land.is(FERN_GULLIES)) {
+                boolean cloud = land.is(CLOUD_FOREST);
+                if (r.nextFloat() >= share * (cloud ? 0.5F + 0.5F * thick : thick)) continue;
+                BlockPos over = floor(level, x, z, Mth.floor(eye.y));
+                if (over == null || !cloud && !water(level, over)) continue;
+                double high = cloud ? HANG * r.nextDouble() * r.nextDouble() : 0;
+                level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY() + high, z + r.nextDouble(), cloud ? 1 : 0, 0, 0);
+            }
         }
+    }
+
+    private static boolean water(ClientLevel level, BlockPos over) { return level.getFluidState(over.below()).is(FluidTags.WATER); }
+
+    /** The open block over the ground of a hill's column, looked for under the crowns round the eye's height; null in a cave. */
+    private static BlockPos floor(ClientLevel level, int x, int z, int eye) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = eye + UP; y >= eye - DOWN; y--) {
+            BlockState s = level.getBlockState(p.set(x, y, z));
+            if (s.getFluidState().isEmpty() && (!s.blocksMotion() || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS))) continue;
+            BlockPos over = p.above().immutable();
+            return y == eye + UP || level.getBrightness(LightLayer.SKY, over) < 4 ? null : over;
+        }
+        return null;
     }
 
     /** How much mist there is, half at noon under a clear sky to all of it at night or in rain. */
@@ -101,14 +137,15 @@ public final class SwampMist {
         private final float half, tall, most, phase;
         private final double low;
 
-        Bank(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+        /** @param cloud one of the Cloud Forest's: longer, taller and fainter than a bank on the water */
+        Bank(ClientLevel level, double x, double y, double z, boolean cloud, SpriteSet sprites) {
             super(level, x, y, z);
             hasPhysics = false;
             gravity = 0;
             lifetime = 420 + random.nextInt(420);
-            half = 2.6F + 2.2F * random.nextFloat();
-            tall = half * (0.34F + 0.16F * random.nextFloat());
-            most = 0.26F + 0.2F * random.nextFloat();
+            half = cloud ? 4 + 4 * random.nextFloat() : 2.6F + 2.2F * random.nextFloat();
+            tall = half * (cloud ? 0.42F + 0.2F * random.nextFloat() : 0.34F + 0.16F * random.nextFloat());
+            most = (cloud ? 0.2F : 0.26F) + 0.2F * random.nextFloat();
             phase = random.nextFloat() * Mth.TWO_PI;
             low = y - 0.08 - 0.1 * random.nextFloat();
             // One slow wind for the whole swamp, turning over the hours, and each bank a little its own way.
@@ -188,7 +225,7 @@ public final class SwampMist {
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
-            return new Bank(level, x, y, z, sprites);
+            return new Bank(level, x, y, z, dx > 0.5, sprites);
         }
     }
 }

@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:sparse_jungle",
+  "grass_color": 7192388,
+  "foliage_color": 5156400,
+  "sky_color": 7842047,
+  "fog_color": 12638463,
+  "water_color": 4159204,
+  "water_fog_color": 329011,
+  "vanilla_sounds": true
+}

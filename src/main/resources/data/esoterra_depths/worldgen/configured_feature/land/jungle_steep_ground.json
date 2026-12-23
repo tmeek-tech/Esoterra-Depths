@@ -1,0 +1,111 @@
+{
+  "type": "esoterra_depths:steep_ground",
+  "config": {
+    "biomes": [
+      "minecraft:jungle",
+      "minecraft:bamboo_jungle",
+      "minecraft:sparse_jungle",
+      "esoterra_depths:cloud_forest",
+      "esoterra_depths:fern_gullies",
+      "esoterra_depths:veridium_crags"
+    ],
+    "rocks": [
+      {
+        "biomes": "#esoterra_depths:rock/veridium",
+        "rock": {
+          "type": "esoterra_depths:fallback",
+          "blocks": [
+            "create:veridium",
+            "minecraft:mossy_cobblestone"
+          ]
+        },
+        "scree": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:mossy_cobblestone"
+              },
+              "weight": 2
+            }
+          ]
+        }
+      }
+    ],
+    "rock": {
+      "type": "minecraft:noise_threshold_provider",
+      "seed": 7121,
+      "noise": {
+        "firstOctave": 0,
+        "amplitudes": [
+          1.0
+        ]
+      },
+      "scale": 0.1,
+      "threshold": -0.02,
+      "high_chance": 1.0,
+      "default_state": {
+        "Name": "minecraft:mossy_cobblestone"
+      },
+      "low_states": [
+        {
+          "Name": "minecraft:stone"
+        },
+        {
+          "Name": "minecraft:stone"
+        },
+        {
+          "Name": "minecraft:andesite"
+        }
+      ],
+      "high_states": [
+        {
+          "Name": "minecraft:moss_block"
+        },
+        {
+          "Name": "minecraft:moss_block"
+        },
+        {
+          "Name": "minecraft:mossy_cobblestone"
+        }
+      ]
+    },
+    "scree": {
+      "type": "minecraft:weighted_state_provider",
+      "entries": [
+        {
+          "data": {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "Name": "minecraft:gravel"
+          },
+          "weight": 2
+        },
+        {
+          "data": {
+            "Name": "minecraft:moss_block"
+          },
+          "weight": 2
+        },
+        {
+          "data": {
+            "Name": "minecraft:stone"
+          },
+          "weight": 1
+        }
+      ]
+    },
+    "slope": 4,
+    "scree_cover": 0.42
+  }
+}

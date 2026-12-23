@@ -6,7 +6,8 @@
       "minecraft:birch_leaves": "immersive_weathering:birch_leaf_pile",
       "minecraft:dark_oak_leaves": "immersive_weathering:dark_oak_leaf_pile",
       "minecraft:spruce_leaves": "immersive_weathering:spruce_leaf_pile",
-      "minecraft:acacia_leaves": "immersive_weathering:acacia_leaf_pile"
+      "minecraft:acacia_leaves": "immersive_weathering:acacia_leaf_pile",
+      "minecraft:jungle_leaves": "immersive_weathering:jungle_leaf_pile"
     },
     "tries": 44,
     "reach": 24,

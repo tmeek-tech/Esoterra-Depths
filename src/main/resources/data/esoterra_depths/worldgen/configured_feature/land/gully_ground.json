@@ -1,0 +1,7 @@
+{
+  "type": "esoterra_depths:fern_gullies",
+  "config": {
+    "biomes": "esoterra_depths:fern_gullies",
+    "stage": "ground"
+  }
+}

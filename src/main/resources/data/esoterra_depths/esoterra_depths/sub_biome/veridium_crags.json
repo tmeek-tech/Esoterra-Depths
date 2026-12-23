@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:veridium_crags",
+  "kind": "part",
+  "weight": 0.24,
+  "within": [
+    "minecraft:jungle",
+    "minecraft:sparse_jungle"
+  ],
+  "parent": "minecraft:jungle"
+}

@@ -1,0 +1,27 @@
+{
+  "feature": "esoterra_depths:land/moss_bed",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 4
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 11,
+      "size": 24,
+      "low": -0.197,
+      "high": -0.002,
+      "floor": 0.2
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

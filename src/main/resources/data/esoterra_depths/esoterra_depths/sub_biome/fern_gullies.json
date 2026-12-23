@@ -1,0 +1,6 @@
+{
+  "biome": "esoterra_depths:fern_gullies",
+  "kind": "part",
+  "weight": 0.27,
+  "parent": "minecraft:jungle"
+}

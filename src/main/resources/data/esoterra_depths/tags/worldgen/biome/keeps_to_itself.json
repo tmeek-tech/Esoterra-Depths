@@ -6,6 +6,12 @@
     "esoterra_depths:oasis",
     "esoterra_depths:cypress_swamp",
     "esoterra_depths:reed_marsh",
-    "minecraft:mangrove_swamp"
+    "minecraft:mangrove_swamp",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle",
+    "esoterra_depths:cloud_forest",
+    "esoterra_depths:fern_gullies",
+    "esoterra_depths:veridium_crags"
   ]
 }
