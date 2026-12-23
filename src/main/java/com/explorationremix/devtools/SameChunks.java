@@ -1,10 +1,13 @@
 package com.explorationremix.devtools;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.client.dh.DeepView;
+import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.density.CellSpans;
 import com.explorationremix.world.density.RouterTemplate;
 import com.explorationremix.world.gen.FarLand;
 import com.explorationremix.world.gen.FarRows;
+import com.explorationremix.world.terrain.Shape;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import it.unimi.dsi.fastutil.shorts.ShortList;
@@ -35,6 +38,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -45,7 +49,7 @@ import java.util.function.Predicate;
  * own way and with this mod's short cuts, in rising rings round you and outside the world, and compares them block for
  * block, with their biomes, heights and the fluids they leave to flow; and tells how long each way took. They are made as
  * Distant Horizons' far land, from the pack's floor up; with {@code whole} (slow: each must plan its deep layers) every
- * row, and the far land against those too. No structures stand in them.
+ * row, and the far land seen from the surface and from each deep layer against those too. No structures stand in them.
  */
 final class SameChunks {
     private SameChunks() {}
@@ -80,8 +84,17 @@ final class SameChunks {
             source.sendFailure(Component.literal("Only in a deep overworld."));
             return 0;
         }
-        List<Way> ways = whole ? List.of(new Way("whole, the game's own way", false, null), new Way("whole, with short cuts", true, null), new Way("far land, with short cuts", true, rows))
-                : List.of(new Way("far land, the game's own way", false, rows), new Way("far land, with short cuts", true, rows));
+        List<Way> ways = new ArrayList<>();
+        ways.add(whole ? new Way("whole, the game's own way", false, null) : new Way("far land, the game's own way", false, rows));
+        if (whole) {
+            ways.add(new Way("whole, with short cuts", true, null));
+            Shape s = DeepWorld.shape();
+            for (DeepView.Zone z : DeepView.zones(s)) {
+                int from = DeepView.madeFrom(s, z);
+                if (from > s.floorY) ways.add(new Way("far land from " + from + " up, with short cuts", true, FarLand.from(from)));
+            }
+        }
+        ways.add(new Way("far land, with short cuts", true, rows));
         ChunkPos at = new ChunkPos(BlockPos.containing(source.getPosition()));
         long[][] took = new long[ways.size()][3];
         int same = 0;
