@@ -66,10 +66,11 @@ SUBS = {
     "rocky_desert": part("Rocky Desert", "desert", 0.26, (0xA4C759, 0x84B542), sand=True),
     # over an oasis hollow: the site moves to the strongest point of the pits' own field near it, as the Karst Fields do
     "oasis": hidden("Oasis", "desert", 900, (64, 104), (0x72D744, 0x4EBB35),
-                    {"water_color": 0x3E8CE6, "water_fog_color": 0x0A2A5C}, tell={"field": "pits", "min": 0.62}, parent_ground=True),
+                    {"water_color": 0x3E8CE6, "water_fog_color": 0x0A2A5C}, tell={"field": "pits", "min": 0.62}, parent_ground=True,
+                    seat={"level": 9}),
     # pale blue brine (hue 211: blue, not WWOO's cyan)
     "salt_flats": hidden("Salt Flats", "desert", 1300, (170, 300), (0xA8D57B, 0x84BD5B),
-                         {"water_color": 0x8DBDF2, "water_fog_color": 0x3A6FB5}, parent_ground=True),
+                         {"water_color": 0x8DBDF2, "water_fog_color": 0x3A6FB5}, parent_ground=True, seat={"level": 15}),
     # ---- the savannas
     "baobab_woodland": part("Baobab Woodland", "savanna", 0.28, (0xA6D951, 0x7AC137), heights=UPLAND),
     "savanna_wetland": part("Savanna Wetland", "savanna", 0.20, (0x73D749, 0x57BB36),
@@ -192,7 +193,7 @@ STANDS_ON_DRY = {"type": "minecraft:block_predicate_filter", "predicate": {"type
 feature("dry_ground", LOCAL, own("dry_ground", {"regions": [
     {"biomes": land_id("dune_sea"), "land": "dunes"}, {"biomes": land_id("rocky_desert"), "land": "pavement"},
     {"biomes": land_id("salt_flats"), "land": "salt"}, {"biomes": land_id("oasis"), "land": "oasis"},
-    {"biomes": land_id("lone_monoliths"), "land": "monolith"}], "pale": LIMESTONE}), [])
+    {"biomes": land_id("lone_monoliths"), "land": "monolith"}, {"biomes": "minecraft:wooded_badlands", "land": "wooded"}], "pale": LIMESTONE}), [])
 # bare rock on the savannas' steep slopes, and on the wooded badlands' where soil lies on them
 feature("dry_steep_ground", LOCAL, own("steep_ground", {
     "biomes": f"#{MOD}:family/dry",

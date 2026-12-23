@@ -408,7 +408,7 @@ class SubBiomesTest {
             double dx = Math.floorMod(x, 400) - 200, dz = Math.floorMod(z, 1400) - 350;
             return dx * dx + dz * dz < 45 * 45 ? PLAINS : FOREST;
         };
-        SubBiome.Seat seat = new SubBiome.Seat(Optional.empty(), Optional.empty(), 0, -SubBiome.Seat.ANY, SubBiome.Seat.ANY, 120);
+        SubBiome.Seat seat = new SubBiome.Seat(Optional.empty(), Optional.empty(), 0, -SubBiome.Seat.ANY, SubBiome.Seat.ANY, 120, 0);
         SubBiome atoll = new SubBiome(HIDDEN, FOREST, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
                 SubBiome.Range.NONE, 1200, new SubBiome.Range(300, 360), List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, 0, 0, Optional.of(seat));
         SubBiomes s = subs(SEED, isles, atoll);
@@ -427,5 +427,66 @@ class SubBiomesTest {
             }
         }
         assertTrue(middles.size() > 40, "only " + middles.size() + " atolls in 18,000 blocks square");
+    }
+
+    @Test
+    void aLandscapeThatWantsLevelGroundKeepsOffSlopes() {
+        // hills 60 blocks high that rise and fall over 700 blocks, with a plain 300 wide between every two of them
+        SubBiomes.Land hills = new SubBiomes.Land() {
+            @Override public Holder<Biome> land(int x, int z) { return PLAINS; }
+            @Override public int ground(int x, int z) {
+                int in = Math.floorMod(x, 1000);
+                return in < 300 ? 5 : 5 + (int) Math.round(60 * Math.sin(Math.PI * (in - 300) / 700.0));
+            }
+        };
+        SubBiome.Seat seat = new SubBiome.Seat(Optional.empty(), Optional.empty(), 0, -SubBiome.Seat.ANY, SubBiome.Seat.ANY, 0, 8);
+        SubBiome flats = new SubBiome(HIDDEN, PLAINS, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 1300, new SubBiome.Range(170, 220), List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, 0, 0, Optional.of(seat));
+        SubBiomes s = subs(SEED, hills, flats);
+        Set<String> middles = new HashSet<>();
+        for (int x = -9000; x < 9000; x += 80) {
+            for (int z = -9000; z < 9000; z += 80) {
+                SubBiomes.Site site = s.siteOf(HIDDEN, x, z);
+                if (site == null || !middles.add(site.x() + " " + site.z())) continue;
+                int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+                for (int dx = (int) -site.radius(); dx <= site.radius(); dx++) {
+                    int y = hills.ground(site.x() + dx, site.z());
+                    low = Math.min(low, y);
+                    high = Math.max(high, y);
+                }
+                assertTrue(high - low <= 10, high - low + " blocks between the lowest and highest ground of the site at " + site.x() + " " + site.z());
+            }
+        }
+        assertTrue(middles.size() > 60, "only " + middles.size() + " sites on level ground in 18,000 blocks square");
+    }
+
+    @Test
+    void aLandscapeOverTheCavesTakesTheNextStrongPlaceWhereTheStrongestDoesNotFit() {
+        // plains 200 wide between hills: most strong pits lie under a slope, and few cells have their strongest on a plain
+        SubBiomes.Land hills = new SubBiomes.Land() {
+            @Override public Holder<Biome> land(int x, int z) { return PLAINS; }
+            @Override public int ground(int x, int z) {
+                int in = Math.floorMod(x, 600);
+                return in < 200 ? 5 : 5 + (int) Math.round(50 * Math.sin(Math.PI * (in - 200) / 400.0));
+            }
+        };
+        SubBiome.Seat seat = new SubBiome.Seat(Optional.empty(), Optional.empty(), 0, -SubBiome.Seat.ANY, SubBiome.Seat.ANY, 0, 9);
+        SubBiome oasis = new SubBiome(HIDDEN, PLAINS, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 900, new SubBiome.Range(64, 104), List.of(), SubBiome.Inherit.ALL,
+                Optional.of(new SubBiome.Tell(CaveFields.Field.PITS, 0.62F)), true, 0, 0, Optional.of(seat));
+        SubBiomes s = subs(SEED, hills, oasis);
+        CaveFields caves = new CaveFields(SEED);
+        int found = 0, cells = 0;
+        for (int i = -10; i < 10; i++) {
+            for (int j = -10; j < 10; j++, cells++) {
+                long[] m = s.middle(oasis, 0, i, j);
+                if (m.length == 0) continue;
+                found++;
+                int x = (int) m[0], z = (int) m[1];
+                assertTrue(caves.value(CaveFields.Field.PITS, x, z) >= 0.62, "no strong pit under the site at " + x + " " + z);
+                assertTrue(Math.abs(hills.ground(x - 32, z) - hills.ground(x + 32, z)) <= 9, "a slope under the site at " + x + " " + z);
+            }
+        }
+        assertTrue(found > 0.9 * cells, "only " + found + " of " + cells + " cells found a strong pit under level ground");
     }
 }

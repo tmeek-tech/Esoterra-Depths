@@ -21,6 +21,10 @@
       {
         "biomes": "esoterra_depths:lone_monoliths",
         "land": "monolith"
+      },
+      {
+        "biomes": "minecraft:wooded_badlands",
+        "land": "wooded"
       }
     ],
     "pale": {

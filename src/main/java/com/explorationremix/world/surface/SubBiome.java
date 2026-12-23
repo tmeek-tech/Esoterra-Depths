@@ -97,12 +97,15 @@ public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<Holde
      * @param high   its greatest
      * @param room   0.45.1: how far round the middle only the lands it takes may lie, 0 for anywhere: an atoll's ring wants
      *               open water all the way round it, or an island cuts half of it off
+     * @param level  0.45.4: how many blocks the pack's ground may lie apart across the whole site, from its lowest to its
+     *               highest, 0 for any: the Salt Flats and an Oasis bring the ground under them to one height, which on a
+     *               slope cut tall walls of sand or left the site standing up as a block
      */
-    public record Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high, int room) {
+    public record Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high, int room, int level) {
         static final int ANY = 4096;
 
-        /** With any land round it. */
-        public Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high) { this(lands, beside, reach, low, high, 0); }
+        /** With any land round it, on any slope. */
+        public Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high) { this(lands, beside, reach, low, high, 0, 0); }
 
         /** Whether it asks for the ground's height: worked out only then, for it costs more than the land's name. */
         boolean measures() { return low > -ANY || high < ANY; }

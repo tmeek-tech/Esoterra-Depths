@@ -11,5 +11,8 @@
     "esoterra_depths:has_structure/"
   ],
   "parent_ground": true,
+  "seat": {
+    "level": 15
+  },
   "parent": "minecraft:desert"
 }

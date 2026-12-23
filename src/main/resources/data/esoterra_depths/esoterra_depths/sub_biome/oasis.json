@@ -15,5 +15,8 @@
     "min": 0.62
   },
   "parent_ground": true,
+  "seat": {
+    "level": 9
+  },
   "parent": "minecraft:desert"
 }
