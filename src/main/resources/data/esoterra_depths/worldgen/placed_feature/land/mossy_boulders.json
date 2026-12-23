@@ -1,0 +1,27 @@
+{
+  "feature": "esoterra_depths:land/mossy_boulders",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 2
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 9,
+      "size": 96,
+      "low": -0.061,
+      "high": 0.123,
+      "floor": 0.15
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -46,9 +46,9 @@ public record TreeForm(Draw height, int width, DrawF lean, double bend, double t
 
     public record Crown(Shape shape, Draw radius, Draw height, float gaps, int tipRadius, int tiers) {}
 
-    /** Flutes and knees are null on a tree that has none, and then draw nothing from its random source. */
-    public record Roots(Draw count, Draw length, boolean flare, @Nullable Draw flutes, @Nullable Draw knees) {
-        public Roots(Draw count, Draw length, boolean flare) { this(count, length, flare, null, null); }
+    /** Flutes, knees and buttresses are null on a tree that has none, and then draw nothing from its random source. */
+    public record Roots(Draw count, Draw length, boolean flare, @Nullable Draw flutes, @Nullable Draw knees, @Nullable Draw buttress, boolean grip) {
+        public Roots(Draw count, Draw length, boolean flare) { this(count, length, flare, null, null, null, false); }
     }
 
     public enum Shape implements StringRepresentable {

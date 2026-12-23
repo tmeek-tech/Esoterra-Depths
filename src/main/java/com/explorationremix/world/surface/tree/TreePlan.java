@@ -28,8 +28,9 @@ import java.util.Set;
  * sideways, where a feature may write.
  *
  * <p>0.43.3, for the cypress swamps: a trunk and its limbs may wind round their own lines ({@link Wind}), a swollen foot
- * rises in flutes, and knees stand up out of the water round it. None of it draws anything from the random source of a
- * tree without it, so every other kind grows as it did.
+ * rises in flutes, and knees stand up out of the water round it. 0.44.0, for the jungles: roots that stand as thin
+ * buttresses against the trunk. None of it draws anything from the random source of a tree without it, so every other
+ * kind grows as it did.
  */
 public final class TreePlan {
     /** How far from the foot a tree may reach sideways: a feature may write in the chunks round its own, 16 blocks. */
@@ -165,10 +166,12 @@ public final class TreePlan {
         // the foot, and where the hill rises against it the earth stands in for its wood, up to BURY blocks over the
         // foot. Rock, water and a drop deeper than that still refuse it. A slab laid on a step of the ground is no
         // ground of its own: the foot takes its place.
+        // (0.44.0) So do the jungles' and cloud forests' old trees, two blocks wide, whose hills are steeper still.
+        boolean broad = w >= 4 || w >= 2 && c.roots() != null && c.roots().grip();
         Map<Long, Integer> earth = new HashMap<>();
         for (int[] f : footprint(w, true)) {
             BlockPos g = o.offset(f[0], -1, f[1]);
-            if (w >= 4) {
+            if (broad) {
                 int rise = BURY + 1;
                 while (rise >= -SINK && space.gives(g.above(rise))) rise--;
                 g = g.above(rise);
@@ -242,7 +245,7 @@ public final class TreePlan {
                     // the hill itself where it stands against a broad trunk's uphill side
                     Integer hill = earth.get(BlockPos.asLong(q.getX(), 0, q.getZ()));
                     if (hill != null && q.getY() <= hill) continue;
-                    boolean open = s.main && w >= 4 && i <= BURY + 1 ? space.gives(q) : space.free(q);
+                    boolean open = s.main && broad && i <= BURY + 1 ? space.gives(q) : space.free(q);
                     if (!p.trunk.contains(q) && !open) blocked = true;
                     row.add(q);
                 }
@@ -344,6 +347,10 @@ public final class TreePlan {
             for (int k = 0; k < n; k++) {
                 double th = start + k * 2 * Math.PI / Math.max(1, n) + (r.nextDouble() - 0.5) * 0.7;
                 int len = rc.length().draw(r);
+                if (rc.buttress() != null) {
+                    buttress(p, c, o, space, th, len, rc.buttress().draw(r));
+                    continue;
+                }
                 LinkedHashMap<BlockPos, Direction.Axis> root = new LinkedHashMap<>();
                 double reach0 = w / 2.0 + 0.5;
                 for (int s = 0; s < len; s++) {
@@ -552,6 +559,26 @@ public final class TreePlan {
                 if (up < 1 || !upright(p, c, space, o.offset(x, 0, z), up)) continue;
                 if (up >= 3) upright(p, c, space, o.offset(x + d.getStepX(), 0, z + d.getStepZ()), 1 + r.nextInt(up - 1));
             }
+        }
+    }
+
+    /**
+     * A buttress (0.44.0): a fin of wood one block thick, {@code high} blocks up the trunk where it leaves it, sweeping
+     * down to the ground {@code len} blocks out along {@code th}.
+     */
+    private static void buttress(TreePlan p, TreeForm c, BlockPos o, Space space, double th, int len, int high) {
+        double mid = (c.width() & 1) == 0 ? 0.5 : 0, foot = c.width() / 2.0;
+        BlockPos prev = o.offset((int) Math.floor(mid + (foot - 0.5) * Math.cos(th) + 0.5), 0, (int) Math.floor(mid + (foot - 0.5) * Math.sin(th) + 0.5));
+        for (int s = 0; s < len; s++) {
+            double d = foot + 0.5 + s;
+            BlockPos at = o.offset((int) Math.floor(mid + d * Math.cos(th) + 0.5), 0, (int) Math.floor(mid + d * Math.sin(th) + 0.5));
+            int up = Math.max(1, (int) Math.round(high * Math.pow(1 - (s + 0.4) / len, 1.3)));
+            // a step across a corner takes the block between too, so the fin never breaks into loose columns
+            for (BlockPos q : line(prev, at)) {
+                if (p.trunk.contains(q)) continue;
+                if (!upright(p, c, space, q, up)) return;
+            }
+            prev = at;
         }
     }
 

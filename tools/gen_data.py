@@ -17,6 +17,7 @@ import surface_ruins
 import lily_pads
 import dry_tiles
 import wet_tiles
+import plants_jungle
 import surface
 import worldgen
 import sounds
@@ -138,6 +139,7 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #               all over (<id>_dome_side). The underside's parts take the tops <id>_top and <id>_top_2, the dome's the
 #               deeper <id>_crown and <id>_crown_2, the underside <id>_under and <id>_under_2; each part in both looks,
 #               turned four ways at random, so a cap's top and underside show no tiles. Its item places the body.
+#   tree_fern, tree_fern_stem  0.44.0: the jungles' tree fern, its rings of fronds and its stem (tools/plants_jungle.py)
 # Options: variants (how many textures: <id>, <id>_2, <id>_3; the game picks one per block from its position, so it
 # never changes), weights (one per variant), drop (hanging_fern, litter: the item it drops), chance (litter: how often
 # it drops it), resting (cross: a GlowbellBlock, drawn with <look>_resting while it rests), glow_under (shelf: the
@@ -357,6 +359,13 @@ BLOCKS = {
     "cypress_knee": ("Cypress Knee", "knee"),
     "hanging_moss": ("Hanging Moss", "vine", {"variants": 3, "template": "hanging_moss"}),
     "hanging_moss_plant": ("Hanging Moss", "vine_body:hanging_moss", {"variants": 3, "template": "hanging_moss", "above": wet_tiles.MOSS_LENGTHS}),
+    # 0.44.0, the jungles: a tree fern's crown (block.TreeFernBlock, by itself on the ground a young fern) and its stem, a
+    # block at a time like bamboo; models and textures in tools/plants_jungle.py. The stem has no item: it is lifted by
+    # bone meal, and drops a stick now and then.
+    "tree_fern": ("Tree Fern", "tree_fern"),
+    "tree_fern_stem": ("Tree Fern Stem", "tree_fern_stem", {"no_item": True, "drop": "minecraft:stick", "chance": 0.4}),
+    # 0.44.0: the ferns down the wet ravines' walls, the Silver Fern Rifts' hanging fern in the tree ferns' deep greens
+    "wall_fern": ("Hanging Fern", "hanging_fern", {"variants": 2}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -413,7 +422,9 @@ BLOCK_TAGS = {
                                     # 0.39.9: the temperate woods' bracket fungus, as the Ivory Bracket
                                     "bracket_fungus",
                                     # 0.43.3: wood of the trees they stand round
-                                    "cypress_knee"],
+                                    "cypress_knee",
+                                    # 0.44.0: a tree fern's fibrous stem
+                                    "tree_fern_stem"],
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
@@ -439,14 +450,16 @@ BLOCK_TAGS = {
                                             "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
                                             "white_wisteria_blossoms_plant", "clover", "pale_glowcap",
                                             # 0.42.0: the wetland's sedge, as vanilla's grass
-                                            "sedge", "tall_sedge", "hanging_moss", "hanging_moss_plant"],
+                                            "sedge", "tall_sedge", "hanging_moss", "hanging_moss_plant",
+                                            # 0.44.0: a young tree fern gives way to a tree, and so does a grown one's crown
+                                            "tree_fern"],
     # 0.39.9: wisteria's leaves are leaves (decay, hoes, swords, the blossoms hang from them) and, as cherry leaves, flowers
     # bees visit; clover is a flower bed as pink petals are; the blossoms are climbed as weeping vines are
     ("minecraft", "leaves"): ["wisteria_leaves", "white_wisteria_leaves"],
     ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
                                        "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "sedge", "tall_sedge",
-                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant"],
+                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant", "tree_fern", "wall_fern"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).
@@ -778,6 +791,7 @@ def _mushrooms(count, glow=True):
 
 
 TEMPLATES = {
+    **plants_jungle.TEMPLATES,
     "pale_glowcap": _mushrooms(3, glow=False),
     "wisteria_blossoms": _hanging_clusters(((4, 4, 22.5, 0, 5), (12, 7, -22.5, 5, 11), (6, 12.5, 45, 11, 16))),
     "hanging_moss": _hanging_clusters(((6.5, 5, 22.5, 0, 9), (9.5, 11.5, -22.5, 9, 16))),
@@ -1438,8 +1452,9 @@ def block_assets():
                     for unrolled in ("false", "true"):
                         variants[f"facing={f},size={k_size},unrolled={unrolled}"] = pick([dict({"model": ref(t)}, **turn) for t in hangs], weights)
             states = {"variants": variants}
-            item = None
-            drop = opts["drop"]
+            # with no item of its own it is another's, hung on a wall; else the item is painted as item/<id>
+            item = None if "drop" in opts else {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{bid}"}}
+            drop = opts.get("drop", bid)
         elif kind == "wall_plant":
             for t in texs:
                 models[t] = {"parent": "minecraft:block/coral_wall_fan", "render_type": "minecraft:cutout", "textures": {"fan": ref(t)}}
@@ -1461,6 +1476,11 @@ def block_assets():
                 variants[f"part={part}"] = pick([dict({"model": ref(n)}, **({"y": r} if r else {})) for n in names for r in (0, 90, 180, 270)])
             states = {"variants": variants}
             item = {"parent": ref(f"{bid}_alone")}
+        elif kind in ("tree_fern", "tree_fern_stem"):
+            assets = plants_jungle.crown_assets if kind == "tree_fern" else plants_jungle.stem_assets
+            models, states = assets(bid, ref, lambda name: f"{MOD}:block/template/{name}")
+            item = {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/tree_fern"}}
+            drop = opts.get("drop", bid)
         elif kind == "shelf":
             for t in texs:
                 models[t] = shelf_model(ref(t), ref(bid + "_under"), opts.get("glow_under", False), opts.get("fan", False))
@@ -1872,7 +1892,8 @@ PARTICLES = {
     "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],
     "white_wisteria_petals": [f"{MOD}:white_wisteria_petal_{i}" for i in range(8)],
     # 0.43.3: the mist over the cypress swamps' water
-    "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)],
+    # the banks on the water, then the Cloud Forest's clouds (client/SwampMist picks by that order)
+    "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)] + [f"{MOD}:cloud_bank_{i}" for i in range(4)],
 }
 
 

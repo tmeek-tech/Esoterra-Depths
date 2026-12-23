@@ -75,7 +75,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      * under them is that stone ({@code esoterra_depths:rock/<rock>}, the biome overhaul's shared tags, which Esoterra:
      * Core reads too; {@code upper/host/<rock>} until 0.39.8), or plain stone ({@code rock/stone}).
      */
-    private static final Rock[] HOSTS = {Rock.GRANITE, Rock.DIORITE, Rock.ANDESITE, Rock.DEEPSLATE, Rock.BLACKSTONE, Rock.BASALT, Rock.TERRACOTTA};
+    private static final Rock[] HOSTS = {Rock.GRANITE, Rock.DIORITE, Rock.ANDESITE, Rock.DEEPSLATE, Rock.BLACKSTONE, Rock.BASALT, Rock.TERRACOTTA,
+            Rock.VERIDIUM};
     private static final TagKey<Biome>[] HOST_TAGS = hostTags();
     private static final TagKey<Biome> HOST_NONE = tag("rock/stone");
     /** Snowy biomes by name (groves, snowy slopes and peaks), whatever temperature the pack gives them. */

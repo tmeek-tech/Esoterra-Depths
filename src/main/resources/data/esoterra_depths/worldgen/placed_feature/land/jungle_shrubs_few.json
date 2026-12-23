@@ -1,0 +1,34 @@
+{
+  "feature": "esoterra_depths:land/jungle_shrubs",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 2
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": -0.0925,
+      "high": 0.028
+    },
+    {
+      "type": "esoterra_depths:grove",
+      "salt": 8,
+      "size": 56,
+      "low": 0.198,
+      "high": 0.377,
+      "invert": true
+    },
+    {
+      "type": "esoterra_depths:wet_ground",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

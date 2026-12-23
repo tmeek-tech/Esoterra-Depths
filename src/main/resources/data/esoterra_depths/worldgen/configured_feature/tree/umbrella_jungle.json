@@ -1,0 +1,83 @@
+{
+  "type": "esoterra_depths:tree",
+  "config": {
+    "trunk": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:jungle_log",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
+    "leaves": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:jungle_leaves"
+      }
+    },
+    "bark": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:jungle_wood",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
+    "height": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 12,
+        "max_inclusive": 16
+      }
+    },
+    "width": 1,
+    "lean": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 0.02,
+        "max_exclusive": 0.14
+      }
+    },
+    "bend": 0.5,
+    "crown": {
+      "shape": "flat",
+      "radius": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 5
+        }
+      },
+      "height": 2,
+      "gaps": 0.22,
+      "tip_radius": 3
+    },
+    "branches": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 5
+        }
+      },
+      "from": 0.62,
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 5
+        }
+      },
+      "rise": 0.7,
+      "droop": 0.0
+    },
+    "decorators": [
+      {
+        "type": "minecraft:leave_vine",
+        "probability": 0.12
+      }
+    ]
+  }
+}

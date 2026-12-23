@@ -475,3 +475,47 @@ def _mist(seed):
 
 for i, seed in enumerate(MIST_SEEDS):
     PAINTERS[f"particle/swamp_mist_{i}"] = (lambda s=seed: _mist(s))
+
+
+# The clouds among the Cloud Forest's trees (0.44.0): round soft puffs heaped into a long low cloud, billowing on top and
+# level underneath. The banks above, drawn as large and as faint as these are, read as thin streaks.
+CLOUD_SEEDS = [6621, 6622, 6623, 6624]
+CLOUD_W, CLOUD_H = 64, 32
+
+
+def _cloud(seed):
+    rng = random.Random(seed)
+    puffs = []
+    # a level foot, thinning out to both ends
+    for k in range(12):
+        t = rng.uniform(-0.8, 0.8)
+        puffs.append((CLOUD_W / 2 + t * (CLOUD_W / 2 - 8), CLOUD_H - rng.uniform(8, 11), rng.uniform(8, 14), rng.uniform(4, 7),
+                      rng.uniform(0.14, 0.3) * (1 - 0.6 * abs(t))))
+    # and heads of all sizes heaped on it, two or three high ones
+    peaks = [(rng.uniform(-0.55, 0.55), rng.uniform(6, 13)) for _ in range(rng.randint(2, 3))]
+    for k in range(30):
+        t = rng.uniform(-0.95, 0.95)
+        high = max(h * max(0.0, 1 - ((t - at) / 0.42) ** 2) for at, h in peaks)
+        r = rng.uniform(2.5, 6.5)
+        puffs.append((CLOUD_W / 2 + t * (CLOUD_W / 2 - 9), CLOUD_H - 9 - high * rng.random() ** 0.8, r * rng.uniform(1.2, 1.9), r,
+                      rng.uniform(0.1, 0.3) * (1 - 0.55 * abs(t))))
+    img = Image.new("RGBA", (CLOUD_W, CLOUD_H), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(CLOUD_H):
+        for x in range(CLOUD_W):
+            clear = 1.0
+            for sx, sy, wide, tall, thick in puffs:
+                d = ((x + 0.5 - sx) / wide) ** 2 + ((y + 0.5 - sy) / tall) ** 2
+                if d < 1:
+                    clear *= 1 - thick * (1 - d) ** 1.5
+            rim = min(1.0, (x + 0.5) / 9, (CLOUD_W - x - 0.5) / 9, (y + 0.5) / 5, (CLOUD_H - y - 0.5) / 6)
+            a = (1 - clear) * max(0.0, rim) ** 0.8
+            step = int(a * 16 + 0.5)
+            if step:
+                v = min(255, 228 + 2 * step)
+                px[x, y] = (v - 4, v, v - 1, min(255, step * 16))
+    return img
+
+
+for i, seed in enumerate(CLOUD_SEEDS):
+    PAINTERS[f"particle/cloud_bank_{i}"] = (lambda s=seed: _cloud(s))

@@ -116,6 +116,8 @@ import dry_tiles  # noqa: E402  (0.42.0, the dry lands' salt and reed mats)
 PAINTERS.update(dry_tiles.PAINTERS)
 import wet_tiles  # noqa: E402  (0.43.1, plants shared by the swamps and savanna wetlands)
 PAINTERS.update(wet_tiles.PAINTERS)
+import plants_jungle  # noqa: E402  (0.44.0, the jungles' tree ferns)
+PAINTERS.update(plants_jungle.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add

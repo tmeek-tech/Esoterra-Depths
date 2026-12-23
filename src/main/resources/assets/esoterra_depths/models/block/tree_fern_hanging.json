@@ -1,0 +1,8 @@
+{
+  "render_type": "minecraft:cutout",
+  "parent": "esoterra_depths:block/template/tree_fern_hanging",
+  "textures": {
+    "frond0": "esoterra_depths:block/tree_fern_dead",
+    "frond1": "esoterra_depths:block/tree_fern_dead"
+  }
+}

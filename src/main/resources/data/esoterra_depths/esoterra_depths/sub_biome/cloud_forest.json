@@ -1,0 +1,17 @@
+{
+  "biome": "esoterra_depths:cloud_forest",
+  "kind": "band",
+  "within": [
+    "minecraft:jungle",
+    "minecraft:bamboo_jungle",
+    "minecraft:sparse_jungle"
+  ],
+  "bands": [
+    "foothills",
+    "montane",
+    "alpine",
+    "snow"
+  ],
+  "from": 55,
+  "parent": "minecraft:jungle"
+}

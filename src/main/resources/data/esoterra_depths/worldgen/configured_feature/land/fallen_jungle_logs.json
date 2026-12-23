@@ -1,0 +1,46 @@
+{
+  "type": "esoterra_depths:fallen_log",
+  "config": {
+    "log": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:jungle_log"
+      }
+    },
+    "length": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 4,
+        "max_inclusive": 10
+      }
+    },
+    "moss": 0.6,
+    "moss_block": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "immersive_weathering:moss",
+        "Properties": {
+          "down": "true"
+        }
+      }
+    },
+    "top": {
+      "type": "minecraft:weighted_state_provider",
+      "entries": [
+        {
+          "data": {
+            "Name": "minecraft:brown_mushroom"
+          },
+          "weight": 2
+        },
+        {
+          "data": {
+            "Name": "minecraft:fern"
+          },
+          "weight": 3
+        }
+      ]
+    },
+    "top_chance": 0.15
+  }
+}

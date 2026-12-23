@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:base_stone_overworld",
+    "minecraft:mossy_cobblestone",
+    "minecraft:cobblestone",
+    "#minecraft:jungle_logs",
+    {
+      "id": "create:veridium",
+      "required": false
+    }
+  ]
+}

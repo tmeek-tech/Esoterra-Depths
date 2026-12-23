@@ -1,0 +1,98 @@
+{
+  "variants": {
+    "foot=true": [
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot"
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_2"
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_3"
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_foot_3",
+        "y": 270
+      }
+    ],
+    "foot=false": [
+      {
+        "model": "esoterra_depths:block/tree_fern_stem"
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_2"
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_3"
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tree_fern_stem_3",
+        "y": 270
+      }
+    ]
+  }
+}

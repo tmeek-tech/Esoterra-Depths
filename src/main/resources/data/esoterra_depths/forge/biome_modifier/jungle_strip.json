@@ -1,0 +1,24 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": [
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle",
+    "esoterra_depths:cloud_forest",
+    "esoterra_depths:fern_gullies",
+    "esoterra_depths:veridium_crags"
+  ],
+  "namespaces": [
+    "wythers"
+  ],
+  "features": [
+    "minecraft:trees_jungle",
+    "minecraft:trees_sparse_jungle",
+    "minecraft:bamboo_vegetation",
+    "minecraft:bamboo",
+    "minecraft:bamboo_light",
+    "minecraft:flower_warm",
+    "minecraft:patch_grass_jungle",
+    "immersive_weathering:loam"
+  ]
+}

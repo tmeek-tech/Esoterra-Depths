@@ -72,15 +72,21 @@ final class LandBlocks {
     private static volatile Perlin[] cache;
     private static volatile long cacheSeed;
 
-    /** A noise field of the world's seed (salt 0 to 31: 0 to 7 the land features', 8 on the groves'), made once a world. */
+    /** How many noise fields a world has. */
+    private static final int FIELDS = 48;
+
+    /**
+     * A noise field of the world's seed, made once a world: salt 0 to 7 the land features', 8 to 31 the groves' and more of
+     * the land features', 32 on the jungles' ravines and crags (0.44.0).
+     */
     static Perlin noise(long seed, int salt) {
         Perlin[] c = cache;
         if (c == null || cacheSeed != seed) {
-            c = new Perlin[32];
-            for (int i = 0; i < 32; i++) c[i] = new Perlin(seed ^ (0x1A4D_5EEDL * (i + 1)) ^ 0x7E3A11L);
+            c = new Perlin[FIELDS];
+            for (int i = 0; i < FIELDS; i++) c[i] = new Perlin(seed ^ (0x1A4D_5EEDL * (i + 1)) ^ 0x7E3A11L);
             cacheSeed = seed;
             cache = c;
         }
-        return c[salt & 31];
+        return c[salt];
     }
 }

@@ -110,16 +110,22 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
      * @param flutes how high the ridges round a swollen foot climb the trunk, in blocks (0.43.3, a swamp cypress's)
      * @param knees  how many knees stand up out of the water and mud round the tree, apart from it (0.43.3)
      * @param knee   what the knees are made of, the tree's bark when left out
+     * @param buttress how high each root stands against the trunk as a thin fin of wood, in blocks, falling away to the
+     *               ground at its end (0.44.0, the jungle's giants); low roots when left out
+     * @param grip   whether a trunk two or three blocks wide holds on uneven ground too, as the broader ones do (0.44.0):
+     *               each of its columns reaches down to its own ground
      */
     public record Roots(IntProvider count, IntProvider length, boolean flare, Optional<IntProvider> flutes, Optional<IntProvider> knees,
-                        Optional<BlockStateProvider> knee) {
+                        Optional<BlockStateProvider> knee, Optional<IntProvider> buttress, boolean grip) {
         public static final Codec<Roots> CODEC = RecordCodecBuilder.create(i -> i.group(
                 IntProvider.codec(0, 12).fieldOf("count").forGetter(Roots::count),
                 IntProvider.codec(1, 8).fieldOf("length").forGetter(Roots::length),
                 Codec.BOOL.optionalFieldOf("flare", true).forGetter(Roots::flare),
                 IntProvider.codec(0, 8).optionalFieldOf("flutes").forGetter(Roots::flutes),
                 IntProvider.codec(0, 12).optionalFieldOf("knees").forGetter(Roots::knees),
-                BlockStateProvider.CODEC.optionalFieldOf("knee").forGetter(Roots::knee)
+                BlockStateProvider.CODEC.optionalFieldOf("knee").forGetter(Roots::knee),
+                IntProvider.codec(1, 16).optionalFieldOf("buttress").forGetter(Roots::buttress),
+                Codec.BOOL.optionalFieldOf("grip", false).forGetter(Roots::grip)
         ).apply(i, Roots::new));
     }
 
@@ -158,7 +164,8 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
                 branches.map(b -> new TreeForm.Branches(b.count()::sample, b.from(), b.length()::sample, b.rise(), b.droop(), b.twigs(),
                         b.twist())).orElse(null),
                 new TreeForm.Crown(crown.shape(), crown.radius()::sample, crown.height()::sample, crown.gaps(), crown.tipRadius(), crown.tiers()),
-                roots.map(x -> new TreeForm.Roots(x.count()::sample, x.length()::sample, x.flare(), draw(x.flutes()), draw(x.knees()))).orElse(null),
+                roots.map(x -> new TreeForm.Roots(x.count()::sample, x.length()::sample, x.flare(), draw(x.flutes()), draw(x.knees()),
+                        draw(x.buttress()), x.grip())).orElse(null),
                 maxLogs);
     }
 

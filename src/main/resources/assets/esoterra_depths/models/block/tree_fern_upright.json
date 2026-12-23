@@ -1,0 +1,10 @@
+{
+  "render_type": "minecraft:cutout",
+  "parent": "esoterra_depths:block/template/tree_fern_upright",
+  "textures": {
+    "frond0": "esoterra_depths:block/tree_fern_frond",
+    "frond1": "esoterra_depths:block/tree_fern_frond_2",
+    "frond2": "esoterra_depths:block/tree_fern_frond_3",
+    "frond3": "esoterra_depths:block/tree_fern_frond_4"
+  }
+}

@@ -1495,6 +1495,131 @@
           "esoterra_depths:land/marsh_edge"
         ]
       }
+    },
+    {
+      "biomes": "minecraft:jungle",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/jungle_steep_ground",
+          "esoterra_depths:land/mossy_boulders"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/jungle_giants",
+          "esoterra_depths:land/jungle_canopy",
+          "esoterra_depths:land/jungle_shade_trees",
+          "esoterra_depths:land/jungle_palms",
+          "esoterra_depths:land/jungle_tree_ferns",
+          "esoterra_depths:land/bamboo_stands",
+          "esoterra_depths:land/jungle_shrubs",
+          "esoterra_depths:land/fallen_jungle_logs",
+          "esoterra_depths:land/jungle_fan_palms",
+          "esoterra_depths:land/jungle_floor",
+          "esoterra_depths:land/jungle_flowers",
+          "esoterra_depths:land/deep_leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:sparse_jungle",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/jungle_steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/sparse_giants",
+          "esoterra_depths:land/sparse_umbrellas",
+          "esoterra_depths:land/sparse_palms",
+          "esoterra_depths:land/jungle_tree_ferns",
+          "esoterra_depths:land/bamboo_stands",
+          "esoterra_depths:land/jungle_shrubs_few",
+          "esoterra_depths:land/jungle_fan_palms",
+          "esoterra_depths:land/sparse_grass",
+          "esoterra_depths:land/jungle_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:bamboo_jungle",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/jungle_steep_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/sparse_giants",
+          "esoterra_depths:land/jungle_canopy_few",
+          "esoterra_depths:land/jungle_palms",
+          "esoterra_depths:land/jungle_tree_ferns",
+          "esoterra_depths:land/bamboo_groves",
+          "esoterra_depths:land/jungle_shrubs_few",
+          "esoterra_depths:land/jungle_floor",
+          "esoterra_depths:land/jungle_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:cloud_forest",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/jungle_steep_ground",
+          "esoterra_depths:land/cloud_moss_beds"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/cloud_old_trees",
+          "esoterra_depths:land/cloud_trees",
+          "esoterra_depths:land/cloud_tree_ferns",
+          "esoterra_depths:land/wall_ferns_few",
+          "esoterra_depths:land/fallen_jungle_logs",
+          "esoterra_depths:land/jungle_floor",
+          "esoterra_depths:land/cloud_carpets",
+          "esoterra_depths:land/deep_leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:fern_gullies",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/jungle_steep_ground",
+          "esoterra_depths:land/gully_ground"
+        ],
+        "fluid_springs": [
+          "esoterra_depths:land/gully_water"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/gully_canopy",
+          "esoterra_depths:land/gully_shade_trees",
+          "esoterra_depths:land/gully_tree_ferns",
+          "esoterra_depths:land/gully_shrubs",
+          "esoterra_depths:land/gully_wall_ferns",
+          "esoterra_depths:land/fallen_jungle_logs",
+          "esoterra_depths:land/jungle_floor",
+          "esoterra_depths:land/gully_ferns",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:veridium_crags",
+      "features": {
+        "local_modifications": [
+          "esoterra_depths:land/jungle_steep_ground",
+          "esoterra_depths:land/veridium_crags"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/jungle_canopy_few",
+          "esoterra_depths:land/crag_shade_trees",
+          "esoterra_depths:land/jungle_palms",
+          "esoterra_depths:land/crag_tree_ferns",
+          "esoterra_depths:land/jungle_shrubs",
+          "esoterra_depths:land/wall_ferns_few",
+          "esoterra_depths:land/jungle_fan_palms",
+          "esoterra_depths:land/jungle_floor",
+          "esoterra_depths:land/jungle_flowers",
+          "esoterra_depths:land/leaf_litter"
+        ]
+      }
     }
   ]
 }
