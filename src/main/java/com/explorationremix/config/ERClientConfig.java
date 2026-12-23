@@ -33,7 +33,7 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue dhFog;
     /** With Distant Horizons: how many slabs a far column gets while deep in a layer ({@code dhCaveDetail}, 0.39.3). */
     public final ForgeConfigSpec.EnumValue<CaveDetail> dhCaveDetail;
-    /** With Distant Horizons: new far land is made only in the layers it can be seen from (client.dh.FarCaves, 0.45.3). */
+    /** With Distant Horizons: new far land is made only in the layers it can be seen from (client.dh.FarCaves, 0.45.5). */
     public final ForgeConfigSpec.BooleanValue dhOnlySeenLayers;
     /**
      * The view shakes in the Basalt Galleries while the lava is about to rise and rising (client.LavaWarnings), in quakes

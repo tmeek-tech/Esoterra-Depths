@@ -168,10 +168,15 @@ final class GardensSites {
     final int ox, oz;
     /** Why candidates fell (vents.sites' Counter), for the checks. */
     final Map<String, Integer> why = new HashMap<>();
+    /** Each cluster's fitted members, shared by all who read the same fields, or null: then they are fitted when asked. */
+    private final GardensField.Lru<List<Site>> kept;
 
-    GardensSites(GardensPlan plan, Fields st) {
+    GardensSites(GardensPlan plan, Fields st) { this(plan, st, null); }
+
+    GardensSites(GardensPlan plan, Fields st, GardensField.Lru<List<Site>> kept) {
         this.plan = plan;
         this.st = st;
+        this.kept = kept;
         ox = plan.patch ? plan.px0 : 0;
         oz = plan.patch ? plan.pz0 : 0;
     }
@@ -351,6 +356,36 @@ final class GardensSites {
     }
 
     /**
+     * A cluster before any of its members is fitted: what the hashes alone tell of it. Its anchor stands at x, z or not at
+     * all, and its satellites within {@link #MEMBER_REACH} of there; Rs are the first build's radii, each member's at most.
+     */
+    record Cluster(int form, int k, double x, double z, double[] Rs, double[] centre, FitArgs fa, Live lf, int i, int kk, int ns,
+                   long group, long sub) {
+        int n() { return Rs.length; }
+
+        /** The same cluster with its anchor somewhere else. */
+        Cluster at(double x, double z) { return new Cluster(form, k, x, z, Rs, centre, fa, lf, i, kk, ns, group, sub); }
+    }
+
+    /**
+     * How far from its anchor a satellite can stand: (R0 + R) + 2 at most, for a beehive of the widest girth (9 and 0.65 of
+     * it, times GIRTH), which its spacing of walls stays under.
+     */
+    static final double MEMBER_REACH = GIRTH * 9 * 1.65 + 2.5;
+    /** The widest vent the clusters hold (a beehive's anchor). */
+    private static final double R_MAX = GIRTH * 9;
+
+    /** A cluster's members, each fitted (kept for whoever reads the same fields next). */
+    List<Site> members(Cluster c) {
+        if (kept == null) return place(c);
+        return kept.get(GardensPlan.mix64(GardensPlan.cellKey(c.k, c.i, c.kk) + c.ns), key -> place(c));
+    }
+
+    private List<Site> place(Cluster c) {
+        return placeCluster(c.form, c.k, c.x, c.z, c.n(), c.Rs, c.centre, c.fa, c.lf, c.i, c.kk, c.ns, c.group, c.sub);
+    }
+
+    /**
      * vents.place_cluster: a cluster's members, each fitted; satellites are spaced round the anchor. Rs and the fit
      * radii are the first build's: each member is fitted at GIRTH times them, then a step slimmer while it is too big
      * for its room ({@link #GIRTH_STEPS}).
@@ -455,11 +490,11 @@ final class GardensSites {
         return v > (float) (0.30 - off);
     }
 
-    /** Beehives round dome d of storey k (bottom band): the bigger domes, two-level clusters. */
-    List<Site> beehives(int k, GardensPlan.Dome d) {
-        if (d.deep() || d.r() < 14) return List.of();
+    /** Beehives round dome d of storey k (bottom band): the bigger domes, two-level clusters. Null for none. */
+    Cluster beehives(int k, GardensPlan.Dome d) {
+        if (d.deep() || d.r() < 14) return null;
         int i = d.i(), kk = d.kk();
-        if (hv(4, 0, k, 0, i, kk) > 0.85) return List.of();
+        if (hv(4, 0, k, 0, i, kk) > 0.85) return null;
         double r = d.r(), cx = d.x() - ox, cz = d.z() - oz;
         int n = Math.min(3, 1 + (int) (hv(4, 1, k, 0, i, kk) * (1.0 + r / 14.0)));
         double a = 2 * Math.PI * hv(4, 2, k, 0, i, kk);
@@ -473,12 +508,12 @@ final class GardensSites {
             float hcol = st.domeH(k, ix(sx), iz(sz));
             return new double[]{1.45 * R, TALL * (0.75f * hcol), RNG, j == 0 ? 10 : 8, 6, 5, 1};
         };
-        return placeCluster(2, k, cx + off * Math.cos(a), cz + off * Math.sin(a), n, Rs, new double[]{cx, cz}, fa,
+        return new Cluster(2, k, cx + off * Math.cos(a), cz + off * Math.sin(a), Rs, new double[]{cx, cz}, fa,
                 (ix, iz, y) -> liveAt(ix, iz, y, 0, 0f), i, kk, 4, 0, 0);
     }
 
     /** A vent hall's stack (middle band): up to three chimneys round the hall's lift. */
-    List<Site> stacks(GardensPlan.VHall vh) {
+    Cluster stacks(GardensPlan.VHall vh) {
         int k = vh.k(), i = vh.i(), kk = vh.kk();
         double u = vh.u();
         int n = Math.min(3, 1 + (int) (hv(1, 4, k, 0, i, kk) * (2.5 + 1.5 * u)));
@@ -499,13 +534,13 @@ final class GardensSites {
      * A cluster of stacks (form 1) from their wanted heights before TALL: each a radius of 2.8 + 0.12 of that height
      * and a fit radius over its foot's flare (both the first build's, the girth is placeCluster's); the height times TALL.
      */
-    List<Site> stackCluster(int k, double siteX, double siteZ, double[] Hws, double[] centre, MinH minH, Live lf, int i,
-                            int kk, int ns, long group, long sub) {
+    Cluster stackCluster(int k, double siteX, double siteZ, double[] Hws, double[] centre, MinH minH, Live lf, int i,
+                         int kk, int ns, long group, long sub) {
         int n = Hws.length;
         double[] Rs = new double[n];
         for (int j = 0; j < n; j++) Rs[j] = 2.8 + 0.12 * Hws[j];
         FitArgs fa = (j, sx, sz, R) -> new double[]{1.15 * R + 1.5 + 0.08 * Hws[j], TALL * Hws[j], RNG, minH.of(j), 6, 5, 1};
-        return placeCluster(1, k, siteX, siteZ, n, Rs, centre, fa, lf, i, kk, ns, group, sub);
+        return new Cluster(1, k, siteX, siteZ, Rs, centre, fa, lf, i, kk, ns, group, sub);
     }
 
     /**
@@ -523,17 +558,28 @@ final class GardensSites {
 
     static final double OUT_G = 46, STUMP_G = 44;
 
-    /** An outlier cell's stack (middle band): slid to the hall noise's peak among the hall rooms. */
-    List<Site> outliers(int k, int i, int kk) {
-        if (hv(2, 0, k, 0, i, kk) > 0.45) return List.of();
+    /** How far an outlier cell's stack slides from the cell's own point, along each axis. */
+    static final double SLIDE = 20;
+
+    /** An outlier cell's stack (middle band) at the cell's own point, from which it slides ({@link #slid}), or null for none. */
+    private Cluster outlierCell(int k, int i, int kk) {
+        if (hv(2, 0, k, 0, i, kk) > 0.45) return null;
         double G = OUT_G, sx0 = 13.0 * k, sz0 = -19.0 * k;
         double u1 = hv(2, 1, k, 0, i, kk), u2 = hv(2, 2, k, 0, i, kk);
-        double cx0 = sx0 + (i + 0.15 + 0.7 * u1) * G - ox, cz0 = sz0 + (kk + 0.15 + 0.7 * u2) * G - oz;
+        double[] Hws = new double[1 + (int) (2.0 * hv(2, 4, k, 0, i, kk))];
+        for (int j = 0; j < Hws.length; j++) Hws[j] = 10 + 8 * hv(2, 7, k, j, i, kk);
+        return stackCluster(k, sx0 + (i + 0.15 + 0.7 * u1) * G - ox, sz0 + (kk + 0.15 + 0.7 * u2) * G - oz, Hws, null, j -> 10,
+                (ix, iz, y) -> liveAt(ix, iz, y, 0, 0f), i, kk, 2, 1, 1);
+    }
+
+    /** An outlier cell's stack slid to the hall noise's peak among the hall rooms, or null where there are none. */
+    private Cluster slid(Cluster c) {
+        int k = c.k;
         float best = -9f;
         double cx = Double.NaN, cz = Double.NaN;
         for (int a = -4; a <= 4; a++)
             for (int b = -4; b <= 4; b++) {
-                double x = cx0 + 5 * a, z = cz0 + 5 * b;
+                double x = c.x + 5 * a, z = c.z + 5 * b;
                 if (!inside(x, z)) continue;
                 int jx = cx(x), jz = cz(z);
                 if (st.hall(k, jx, jz) && st.m0(k, jx, jz) > best) {
@@ -544,18 +590,24 @@ final class GardensSites {
             }
         if (Double.isNaN(cx)) {
             count("1-noroom");
-            return List.of();
+            return null;
         }
-        if (st.wh(k, cx(cx), cz(cz)) < 0.5f) return List.of();
-        int n = 1 + (int) (2.0 * hv(2, 4, k, 0, i, kk));
-        double[] Hws = new double[n];
-        for (int j = 0; j < n; j++) Hws[j] = 10 + 8 * hv(2, 7, k, j, i, kk);
-        return stackCluster(k, cx, cz, Hws, null, j -> 10, (ix, iz, y) -> liveAt(ix, iz, y, 0, 0f), i, kk, 2, 1, 1);
+        return c.at(cx, cz);
+    }
+
+    /** Whether the halls hold an outlier cell's stack where it slid to. */
+    private boolean hallHolds(Cluster c) { return !(st.wh(c.k, cx(c.x), cz(c.z)) < 0.5f); }
+
+    /** An outlier cell's stack where it stands, or null. */
+    Cluster outliers(int k, int i, int kk) {
+        Cluster c = outlierCell(k, i, kk);
+        if (c != null) c = slid(c);
+        return c != null && hallHolds(c) ? c : null;
     }
 
     /** A stump cell's cluster (top band): slid to the bed noise's peak on the seep beds. */
-    List<Site> stumps(int k, int i, int kk) {
-        if (hv(3, 0, k, 0, i, kk) > 0.7) return List.of();
+    Cluster stumps(int k, int i, int kk) {
+        if (hv(3, 0, k, 0, i, kk) > 0.7) return null;
         double G = STUMP_G, sx0 = 17.0 * k, sz0 = -31.0 * k;
         double u1 = hv(3, 1, k, 0, i, kk), u2 = hv(3, 2, k, 0, i, kk);
         double cx0 = sx0 + (i + 0.15 + 0.7 * u1) * G - ox, cz0 = sz0 + (kk + 0.15 + 0.7 * u2) * G - oz;
@@ -574,9 +626,9 @@ final class GardensSites {
             }
         if (Double.isNaN(cx)) {
             count("0-noroom");
-            return List.of();
+            return null;
         }
-        if (st.wb(k, cx(cx), cz(cz)) < 0.5f) return List.of();
+        if (st.wb(k, cx(cx), cz(cz)) < 0.5f) return null;
         int n = 1 + (int) (2.2 * hv(3, 4, k, 0, i, kk));
         double[] Rs = new double[n];
         for (int j = 0; j < n; j++) Rs[j] = 3.4 + 1.4 * hv(3, 9, k, j, i, kk);
@@ -584,7 +636,7 @@ final class GardensSites {
             float hb = h(k, ix(sx), iz(sz));
             return new double[]{1.3 * R, TALL * (hb < 16f ? 9.0 : 16.0), 6, 4, 2.5, 2.5, 2};
         };
-        return placeCluster(0, k, cx, cz, n, Rs, null, fa, (ix, iz, y) -> liveAt(ix, iz, y, TOP_OFF, 0f), i, kk, 3, 2, 0);
+        return new Cluster(0, k, cx, cz, Rs, null, fa, (ix, iz, y) -> liveAt(ix, iz, y, TOP_OFF, 0f), i, kk, 3, 2, 0);
     }
 
     /** The final rule between clusters (vents.sites' tail): lower key wins, none near a deep axis, every vent a crack. */
@@ -610,20 +662,105 @@ final class GardensSites {
                 count("deepclear");
                 continue;
             }
-            double[] a0 = new double[1];
-            double[] angs = crackAngles(v.form, v.key24, v.R, v.girth, a0);
-            boolean[] ok = cracksOk(v.k, v.x, v.z, v.Rf, angs, angs.length);
-            boolean any = false;
-            for (boolean o : ok) any |= o;
-            if (!any) {
+            if (!cracked(v)) {
                 count("nocrack");
                 continue;
             }
-            v.ncr = angs.length;
-            for (int c = 0; c < angs.length; c++) v.cracks[c] = ok[c] ? angs[c] : Double.NaN;
-            v.a0 = a0[0];
             out.add(v);
         }
+        return out;
+    }
+
+    /** Opens the cracks of v that lead onto its storey's floor, and tells whether any does. */
+    private boolean cracked(Site v) {
+        double[] a0 = new double[1];
+        double[] angs = crackAngles(v.form, v.key24, v.R, v.girth, a0);
+        boolean[] ok = cracksOk(v.k, v.x, v.z, v.Rf, angs, angs.length);
+        boolean any = false;
+        for (boolean o : ok) any |= o;
+        if (!any) return false;
+        v.ncr = angs.length;
+        for (int c = 0; c < angs.length; c++) v.cracks[c] = ok[c] ? angs[c] : Double.NaN;
+        v.a0 = a0[0];
+        return true;
+    }
+
+    // ============================================================================================ the rule, as far as it is asked
+
+    /** Whether a cluster matters to what is being decided, its anchor standing up to {@code slide} blocks off along each axis. */
+    private interface Matters {
+        boolean test(Cluster c, double slide);
+    }
+
+    /**
+     * What {@link #resolve} makes of {@link #candidates} in a box (0.45.5), without working out every cluster round it:
+     * where a cluster's anchor stands, how big its members can be and which of two is the stronger are known from the
+     * hashes alone, so only those that could have a member in the box are fitted, and round each such vent only those that
+     * could beat it. The storeys are read at far fewer columns, which is most of what the vents cost.
+     */
+    List<Site> standing(double minX, double minZ, double maxX, double maxZ, List<GardensPlan.DeepSite> deeps) {
+        double lx = minX - ox, lz = minZ - oz, hx = maxX - ox, hz = maxZ - oz;
+        Matters inBox = (c, slide) -> {
+            double r = slide + (c.n() > 1 ? MEMBER_REACH : 0);
+            return c.x >= lx - r && c.x < hx + r && c.z >= lz - r && c.z < hz + r;
+        };
+        List<Site> out = new ArrayList<>();
+        for (int k = 0; k < GardensPlan.K; k++)
+            for (Cluster c : clusters(k, minX - MEMBER_REACH, minZ - MEMBER_REACH, maxX + MEMBER_REACH, maxZ + MEMBER_REACH, inBox))
+                for (Site v : members(c))
+                    if (v.x >= lx && v.x < hx && v.z >= lz && v.z < hz && (v = stand(v, deeps)) != null) out.add(v);
+        out.sort(Site::compareTo);
+        return out;
+    }
+
+    /** Whether any member of a vent hall's own stack stands (as {@link #standing} decides). */
+    boolean stackStands(GardensPlan.VHall vh, List<GardensPlan.DeepSite> deeps) {
+        for (Site v : members(stacks(vh))) if (stand(v, deeps) != null) return true;
+        return false;
+    }
+
+    /** A fitted member with its cracks open, if it stands: no deep axis near, a crack onto floor and no stronger rival; else null. */
+    private Site stand(Site v, List<GardensPlan.DeepSite> deeps) {
+        for (GardensPlan.DeepSite d : deeps) if (Math.hypot(v.x - (d.x() - ox), v.z - (d.z() - oz)) < DEEP_CLEAR) return null;
+        Site s = v.copy();
+        return cracked(s) && !beaten(v) ? s : null;
+    }
+
+    /** Whether a member of another cluster on v's storey stands too near it with a lower key. */
+    private boolean beaten(Site v) {
+        Matters rival = (c, slide) -> {
+            if (c.ns == v.ns && c.i == v.i && c.kk == v.kk) return false;
+            double d = Math.hypot(v.x - c.x, v.z - c.z) - 1.4143 * slide;
+            for (int j = 0; j < c.n(); j++)
+                if (d - (j > 0 ? MEMBER_REACH : 0) < 1.15 * (v.R + GIRTH * c.Rs[j]) + 4 && hv(5, c.ns, c.k, j, c.i, c.kk) < v.key) return true;
+            return false;
+        };
+        double r = 1.15 * (v.R + R_MAX) + 4 + MEMBER_REACH, x = v.x + ox, z = v.z + oz;
+        for (Cluster c : clusters(v.k, x - r, z - r, x + r, z + r, rival))
+            for (Site q : members(c)) if (Math.hypot(v.x - q.x, v.z - q.z) < 1.15 * (v.R + q.R) + 4 && q.key < v.key) return true;
+        return false;
+    }
+
+    /** Every cluster of storey k that matters whose anchor could stand in the box. */
+    private List<Cluster> clusters(int k, double minX, double minZ, double maxX, double maxZ, Matters m) {
+        List<Cluster> out = new ArrayList<>();
+        // a dome's cluster stands well inside its reach, a vent hall's stack within 3 of its centre
+        for (GardensPlan.Dome d : st.domes(k, minX, minZ, maxX, maxZ)) {
+            Cluster c = beehives(k, d);
+            if (c != null && m.test(c, 0)) out.add(c);
+        }
+        for (GardensPlan.VHall vh : st.vhalls(k, minX - 4, minZ - 4, maxX + 4, maxZ + 4)) {
+            Cluster c = stacks(vh);
+            if (m.test(c, 0)) out.add(c);
+        }
+        double sx0 = 13.0 * k, sz0 = -19.0 * k;
+        for (int i = (int) Math.floor((minX - sx0) / OUT_G) - 1; i <= (int) Math.floor((maxX - sx0) / OUT_G) + 1; i++)
+            for (int kk = (int) Math.floor((minZ - sz0) / OUT_G) - 1; kk <= (int) Math.floor((maxZ - sz0) / OUT_G) + 1; kk++) {
+                Cluster c = outlierCell(k, i, kk);
+                if (c == null || !m.test(c, SLIDE)) continue;
+                c = slid(c);
+                if (c != null && m.test(c, 0) && hallHolds(c)) out.add(c);
+            }
         return out;
     }
 
@@ -640,16 +777,16 @@ final class GardensSites {
         List<Site> cands = new ArrayList<>();
         for (int k = 0; k < GardensPlan.K; k++) {
             if (only >= 0 && k != only) continue;
-            for (GardensPlan.Dome d : st.domes(k, minX, minZ, maxX, maxZ)) cands.addAll(beehives(k, d));
+            for (GardensPlan.Dome d : st.domes(k, minX, minZ, maxX, maxZ)) add(cands, beehives(k, d));
         }
         for (int k = 0; k < GardensPlan.K; k++) {
             if (only >= 0 && k != only) continue;
-            for (GardensPlan.VHall vh : st.vhalls(k, minX, minZ, maxX, maxZ)) cands.addAll(stacks(vh));
+            for (GardensPlan.VHall vh : st.vhalls(k, minX, minZ, maxX, maxZ)) add(cands, stacks(vh));
             if (plan.patch && !plan.halls[k]) continue;
             double sx0 = 13.0 * k, sz0 = -19.0 * k;
             for (int i = (int) Math.floor((minX - sx0) / OUT_G) - 1; i <= (int) Math.floor((maxX - sx0) / OUT_G) + 1; i++)
                 for (int kk = (int) Math.floor((minZ - sz0) / OUT_G) - 1; kk <= (int) Math.floor((maxZ - sz0) / OUT_G) + 1; kk++)
-                    cands.addAll(outliers(k, i, kk));
+                    add(cands, outliers(k, i, kk));
         }
         for (int k = 0; k < GardensPlan.K && STUMPS; k++) {
             if (plan.patch && !plan.beds[k]) continue;
@@ -657,10 +794,14 @@ final class GardensSites {
             double sx0 = 17.0 * k, sz0 = -31.0 * k;
             for (int i = (int) Math.floor((minX - sx0) / STUMP_G) - 1; i <= (int) Math.floor((maxX - sx0) / STUMP_G) + 1; i++)
                 for (int kk = (int) Math.floor((minZ - sz0) / STUMP_G) - 1; kk <= (int) Math.floor((maxZ - sz0) / STUMP_G) + 1; kk++)
-                    cands.addAll(stumps(k, i, kk));
+                    add(cands, stumps(k, i, kk));
         }
         cands.sort(Site::compareTo);
         return cands;
+    }
+
+    private void add(List<Site> cands, Cluster c) {
+        if (c != null) cands.addAll(members(c));
     }
 
     /** One window of storeys as the fields the sites read (the vent halls and domes are the window's own lists). */

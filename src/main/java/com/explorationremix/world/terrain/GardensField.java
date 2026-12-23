@@ -303,6 +303,8 @@ public final class GardensField {
         private final Lru<java.util.concurrent.atomic.AtomicReferenceArray<PCol>> cols =
                 new Lru<>(Integer.getInteger("gardens.colCap", 1024));
         private final Map<GardensStoreys.GateWays, java.util.Set<Long>> plugs = new ConcurrentHashMap<>();
+        /** The vents' clusters fitted on this pass's storeys ({@link GardensSites#members}). */
+        final Lru<List<GardensSites.Site>> clusters = new Lru<>(4096);
 
         Pass(Predicate<GardensPlan.VHall> use, boolean second) {
             this.use = use;
@@ -627,11 +629,9 @@ public final class GardensField {
     private boolean workOutHeld(GardensPlan.VHall v) {
         long ts = System.nanoTime();
         Memo m = new Memo(passA);
-        GardensSites sa = new GardensSites(plan, fields(m));
         double x0 = v.x() - 32, z0 = v.z() - 32, x1 = v.x() + 32, z1 = v.z() + 32;
-        List<GardensSites.Site> cands = sa.candidates(x0 - CAND_PAD, z0 - CAND_PAD, x1 + CAND_PAD, z1 + CAND_PAD, v.k());
         List<GardensPlan.DeepSite> deeps = plan.deepSitesNear(x0 - DEEP_PAD, z0 - DEEP_PAD, x1 + DEEP_PAD, z1 + DEEP_PAD, 0);
-        boolean h = !sa.resolve(cands, deeps, s -> s.family == 1 && s.k == v.k() && s.i == v.i() && s.kk == v.kk()).isEmpty();
+        boolean h = new GardensSites(plan, fields(m), passA.clusters).stackStands(v, deeps);
         stat(S_HELD, ts);
         Boolean prev = held.putIfAbsent(v.key(), h);
         return prev != null ? prev : h;
@@ -656,10 +656,9 @@ public final class GardensField {
         long ts = System.nanoTime();
         double x0 = sx * (double) TS, z0 = sz * (double) TS, x1 = x0 + TS, z1 = z0 + TS;
         Memo m = new Memo(passB);
-        GardensSites sb = new GardensSites(plan, fields(m));
-        List<GardensSites.Site> cands = sb.candidates(x0 - CAND_PAD, z0 - CAND_PAD, x1 + CAND_PAD, z1 + CAND_PAD, -1);
+        GardensSites sb = new GardensSites(plan, fields(m), passB.clusters);
         List<GardensPlan.DeepSite> deeps = plan.deepSitesNear(x0 - DEEP_PAD, z0 - DEEP_PAD, x1 + DEEP_PAD, z1 + DEEP_PAD, 0);
-        List<GardensSites.Site> out = sb.resolve(cands, deeps, s -> s.x >= x0 && s.x < x1 && s.z >= z0 && s.z < z1);
+        List<GardensSites.Site> out = sb.standing(x0, z0, x1, z1, deeps);
         for (GardensPlan.DeepSite d : deeps) {
             if (d.x() < x0 || d.x() >= x1 || d.z() < z0 || d.z() >= z1) continue;
             GardensSites.Site v = sb.deepVent(d);

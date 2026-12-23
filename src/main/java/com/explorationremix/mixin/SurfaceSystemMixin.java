@@ -45,7 +45,7 @@ public abstract class SurfaceSystemMixin {
         return er$grounds(biomes);
     }
 
-    /** 0.45.3: the biomes round the chunk are asked for once, not for every block ({@link ChunkBiomes}). */
+    /** 0.45.5: the biomes round the chunk are asked for once, not for every block ({@link ChunkBiomes}). */
     @ModifyVariable(method = "buildSurface", at = @At("HEAD"), argsOnly = true)
     private BiomeManager er$askOnce(BiomeManager biomes, RandomState random, BiomeManager same, Registry<Biome> registry, boolean legacy,
                                     WorldGenerationContext context, ChunkAccess chunk, NoiseChunk noise, SurfaceRules.RuleSource rules) {
@@ -53,7 +53,7 @@ public abstract class SurfaceSystemMixin {
     }
 
     /**
-     * 0.45.3: a chunk of far land is dressed down to the lowest row it holds ({@link FarRows}), not on through the empty
+     * 0.45.5: a chunk of far land is dressed down to the lowest row it holds ({@link FarRows}), not on through the empty
      * rows below. Optional: without it those rows are read as air, one by one.
      */
     @Redirect(method = "buildSurface", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccess;getMinBuildHeight()I"), require = 0)

@@ -37,10 +37,10 @@ public abstract class NoiseBasedAquiferMixin implements FarRows.Fluids, CellSpan
     @Shadow @Final protected int minGridX;
     @Shadow @Final protected int minGridY;
     @Shadow @Final protected int minGridZ;
-    /** A chunk of far land's: the deepened overworld's, though its grid starts at the lowest row it holds (0.45.3). */
+    /** A chunk of far land's: the deepened overworld's, though its grid starts at the lowest row it holds (0.45.5). */
     @Unique private boolean er$far;
 
-    /** The height from which whatever is not rock is air, once asked ({@link CellSpans}, 0.45.3). */
+    /** The height from which whatever is not rock is air, once asked ({@link CellSpans}, 0.45.5). */
     @Unique private int er$skyline;
     @Unique private boolean er$skylineAsked;
 

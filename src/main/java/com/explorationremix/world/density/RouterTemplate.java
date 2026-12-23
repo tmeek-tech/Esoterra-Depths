@@ -16,7 +16,7 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * A world's terrain noise, sorted once so that every chunk can set up its own copy cheaply (0.45.3).
+ * A world's terrain noise, sorted once so that every chunk can set up its own copy cheaply (0.45.5).
  *
  * <p>Each chunk gets its own copy of the world's density functions, in which the parts marked {@code interpolated},
  * {@code flat_cache} and so on are tables of that chunk's. The game makes the copy by walking the whole tree and looking

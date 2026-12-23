@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Tells this mod when Distant Horizons makes chunks of its own for its far land, so they are made only in the rows that
- * will be seen (world.gen.FarLand, FarRows; 0.45.3). The method makes the event's chunks from start to end on the one
+ * will be seen (world.gen.FarLand, FarRows; 0.45.5). The method makes the event's chunks from start to end on the one
  * thread, in Distant Horizons 3.3.0 to 3.3.3 (the class is named with "_forge" in its jar for both loaders). Optional:
  * applied only when Distant Horizons is installed (CompatMixinPlugin); if the method changes, its chunks stay whole.
  */

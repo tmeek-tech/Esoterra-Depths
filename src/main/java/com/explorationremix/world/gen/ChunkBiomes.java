@@ -7,7 +7,7 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 /**
- * The biomes in and right around one chunk, each asked for once (0.45.3). The game finds the biome of a block it dresses
+ * The biomes in and right around one chunk, each asked for once (0.45.5). The game finds the biome of a block it dresses
  * by the nearest of the eight stored places round it, and for the blocks along a chunk's edge some of those lie in the
  * next chunk. Distant Horizons makes its chunks in squares of 4 by 4, with nothing around them to read: there the biome
  * was worked out from the climate's noise again for every block, a twelfth of all the work of a far chunk.

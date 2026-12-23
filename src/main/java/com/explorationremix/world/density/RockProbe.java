@@ -6,7 +6,7 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
 
 /**
  * A world's final density for whoever only asks whether it is over 0, rock or not, at single places, one column after
- * another (0.45.3): Distant Horizons looks for the ground of its first rough far land so, eight blocks at a time from the
+ * another (0.45.5): Distant Horizons looks for the ground of its first rough far land so, eight blocks at a time from the
  * top of the world down, over a thousand columns a section. It asks the calling thread's own copy of the world's noise
  * ({@link RouterTemplate#alone}), and only for as much of it as settles the answer.
  */

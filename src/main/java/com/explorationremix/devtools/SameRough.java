@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import java.util.Locale;
 
 /**
- * {@code /depths samerough [columns]} (0.45.3): finds the ground and the biome of columns in a square round you as Distant
+ * {@code /depths samerough [columns]} (0.45.5): finds the ground and the biome of columns in a square round you as Distant
  * Horizons does for its first rough far land, asking the world's noise itself and then this mod's quicker copies of it
  * ({@link RockProbe}, {@link RouterTemplate#alone}), and tells whether they agree and how long each took.
  */

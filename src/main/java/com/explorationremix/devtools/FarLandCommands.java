@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
 import java.util.function.Function;
 
 /**
- * {@code /depths farland whole|surface|from <y>|auto} (0.45.3): has Distant Horizons make its far chunks whole, or only
+ * {@code /depths farland whole|surface|from <y>|auto} (0.45.5): has Distant Horizons make its far chunks whole, or only
  * from a height up, for a test on a server; {@code auto} hands that back to the player's own game (world.gen.FarLand).
  */
 final class FarLandCommands {

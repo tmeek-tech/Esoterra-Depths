@@ -55,7 +55,7 @@ import java.util.List;
  *   fog ends at the edge of the drawn world; then (0.39.5) neither the sky (client.CaveAtmosphere#hidesSky) nor Distant
  *   Horizons' fade of the farthest blocks into its far land (DhFadeMixin) is drawn either.</li>
  * </ul>
- * And (0.45.3) new far land is only made in the layers it can be seen from (FarCaves), which is most of its work saved.
+ * And (0.45.5) new far land is only made in the layers it can be seen from (FarCaves), which is most of its work saved.
  * Anything that goes wrong with Distant Horizons' side is logged once and left as Distant Horizons has it.
  */
 public final class DhLink {

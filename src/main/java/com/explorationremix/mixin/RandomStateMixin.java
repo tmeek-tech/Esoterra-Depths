@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import javax.annotation.Nullable;
 
 /**
- * 0.45.3: a world's terrain noise, sorted once for all its chunks ({@link RouterTemplate}); and its climate, asked place by
+ * 0.45.5: a world's terrain noise, sorted once for all its chunks ({@link RouterTemplate}); and its climate, asked place by
  * place wherever no chunk holds the biomes yet, keeps what only depends on the column.
  */
 @Mixin(RandomState.class)
