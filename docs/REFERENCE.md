@@ -687,7 +687,7 @@ features and prevent the world from loading. `tools/check_data.py` checks both o
 
 | Landscape | Where to look | What to look for |
 | --- | --- | --- |
-| Steam Springs | Taigas, snowy slopes and cherry groves | Blue pools with living gold and amber mats, white calcite rims and steam vents. Water stays liquid over a mat up to four blocks below it. |
+| Steam Springs | Taigas, snowy slopes and cherry groves | Blue pools with living gold and amber mats, white calcite rims and steam vents. Water stays liquid over a mat up to four blocks below it. On a hillside, where no wide pool finds its footing, the pools are small (0.45.6). In a cherry grove a few cherries stand between them (0.45.6, `land/pool_cherries`). |
 | Frostglass Fields | Snowy plains and ice spikes | Frozen ponds, broken blue ice rims and a strong underground hall field. |
 | Basalt Columns | Windswept hills and stony peaks | Groups of dark pillars over cooled flows. Steam rises through cracks in the solid rock. |
 | Stone Forest | Windswept forests | Tall grey spires with moss and ferns on their ledges and spruce between them. |
@@ -1308,7 +1308,8 @@ still loads after it (`mods.toml`). With `surface.lands` off its features come b
 **The survey without it** (23 Dec 2026): all 120 lands of the surface, sub-biomes and Minecraft's own together, were made
 new on seed `8675309` with Tectonic, Terrain Slabs, Create and Immersive Weathering but no WWOO, counted (ground, trees,
 plants, water, rock that hangs loose) and looked at in pictures. They hold up on their own. What it turned up is fixed in
-0.45.6: the loam on the Dark Forest Edge, the clay rafts on the dry lands' water, and Calcite Terraces on level ground.
+0.45.6: the loam on the Dark Forest Edge, the clay rafts on the dry lands' water, Calcite Terraces on level ground, hot
+springs on a hillside with no pool, and the springs of cherry groves with no cherry tree.
 What it does not cover: worlds that WWOO made in part, where old and new chunks meet in a straight seam, and the pack's
 other mods.
 

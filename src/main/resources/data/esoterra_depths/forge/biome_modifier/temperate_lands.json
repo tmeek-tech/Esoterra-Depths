@@ -1020,6 +1020,9 @@
     {
       "biomes": "esoterra_depths:cherry_springs",
       "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/pool_cherries"
+        ],
         "local_modifications": [
           "esoterra_depths:land/cold_ground",
           "esoterra_depths:land/hot_pools"
