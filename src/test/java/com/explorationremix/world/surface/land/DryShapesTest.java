@@ -9,7 +9,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * seed alone: the Dune Sea's dunes ({@link DuneField}) rise and fall without a step a chunk border could show, stand
  * tall in places and low in others, and lie the same way for a seed every time; a Lone Monolith ({@link MonolithShape})
  * is one sloping rock with no level top, stands whole inside its own landscape on the most level ground its site has,
- * shrinks to fit a small one and is left out where there is no room for it or no ground level enough.
+ * shrinks to fit a small one and is left out where there is no room for it or no ground level enough. The ground a Salt
+ * Flat or an Oasis makes level ({@link LevelGround}) ends in a slope, never in a wall.
  */
 class DryShapesTest {
     @Test
@@ -193,5 +194,28 @@ class DryShapesTest {
         assertTrue(smooth > other * 1.5 && other > smooth / 8, smooth + " smooth, " + other + " banded");
         assertTrue(slanted > 30, "level strata: " + slanted);
         assertTrue(ochre > 0 && ochre < other / 4, "ochre should be an accent: " + ochre);
+    }
+
+    @Test
+    void aFlatEndsInASlopeWhereTheLandClimbs() {
+        int floor = 70;
+        for (int y = 40; y <= 100; y++) {
+            int t = LevelGround.settled(y, floor, 1);
+            if (Math.abs(y - floor) <= LevelGround.NEAR) assertEquals(floor, t, "not level at " + y);
+            if (Math.abs(y - floor) >= LevelGround.FAR) assertEquals(y, t, "moved at " + y);
+            assertTrue(t >= Math.min(y, floor) && t <= Math.max(y, floor), "from " + y + " to " + t);
+            // ground that climbs a block climbs at most two here: no wall
+            int step = LevelGround.settled(y + 1, floor, 1) - t;
+            assertTrue(step >= 0 && step <= 2, "a step of " + step + " at " + y);
+            assertEquals(y, LevelGround.settled(y, floor, 0), "moved outside the site at " + y);
+        }
+        // out to the rim of a site on a slope of one in two: its levelling fades over 22 blocks, and still no wall
+        int before = Integer.MIN_VALUE;
+        for (int x = 0; x < 60; x++) {
+            double share = DuneField.smooth((60 - x) / 22.0);
+            int t = LevelGround.settled(floor + x / 2, floor, share);
+            if (before != Integer.MIN_VALUE) assertTrue(Math.abs(t - before) <= 2, "a step of " + (t - before) + " at " + x);
+            before = t;
+        }
     }
 }

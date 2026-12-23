@@ -989,9 +989,13 @@ public final class RemixCommands {
             extra = String.format(Locale.ROOT, ", descent's end %d %d %d, %d veridium blocks within 16 of it", around.getX(), around.getY(), around.getZ(),
                     countBlocks(level, around, 16, DeepMaterials.state(Rock.VERIDIUM).getBlock()));
         }
+        // Each place makes the ground round it first, some seconds where nobody has been yet: with a view in hand the search
+        // ends there after SEARCH_NANOS (six places in unmade ground held the server's thread for minutes)
+        long until = System.nanoTime() + SEARCH_NANOS;
         if (v == null) for (BlockPos at : tries != null ? tries : java.util.List.of(around)) {
             ViewFinder.View w = ViewFinder.find(level, at, in, radius, 14);
             if (w != null && (v == null || w.score() > v.score())) v = w;
+            if (v != null && System.nanoTime() > until) break;
         }
         if (v == null) {
             BlockPos stand = findStandNear(level, around, STAND_ACROSS, STAND_UPDOWN);

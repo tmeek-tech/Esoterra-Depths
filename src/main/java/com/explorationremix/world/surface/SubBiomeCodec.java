@@ -35,7 +35,8 @@ public final class SubBiomeCodec {
             Codec.intRange(0, 256).optionalFieldOf("reach", 0).forGetter(Seat::reach),
             Codec.intRange(-Seat.ANY, Seat.ANY).optionalFieldOf("low", -Seat.ANY).forGetter(Seat::low),
             Codec.intRange(-Seat.ANY, Seat.ANY).optionalFieldOf("high", Seat.ANY).forGetter(Seat::high),
-            Codec.intRange(0, 256).optionalFieldOf("room", 0).forGetter(Seat::room)
+            Codec.intRange(0, 256).optionalFieldOf("room", 0).forGetter(Seat::room),
+            Codec.intRange(0, 256).optionalFieldOf("level", 0).forGetter(Seat::level)
     ).apply(i, Seat::new));
 
     /** The last of a file's fields, read together: a record's codec takes sixteen and a sub-biome has more (0.45.0). */

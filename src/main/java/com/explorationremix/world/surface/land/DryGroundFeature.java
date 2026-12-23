@@ -54,7 +54,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *     shallow pools flush with the crust, some of them ringed with yellow and then orange crust;</li>
  *     <li>{@link Land#OASIS}: a shallow basin at the site's heart with a pool in it, cattails in its shallows and on its
  *     banks, and turf round it that thins out into the sand;</li>
- *     <li>{@link Land#MONOLITH}, the Lone Monoliths: the rock itself ({@link MonolithShape}) and red sand at its foot.</li>
+ *     <li>{@link Land#MONOLITH}, the Lone Monoliths: the rock itself ({@link MonolithShape}) and red sand at its foot;</li>
+ *     <li>{@link Land#WOODED} (0.45.4), the wooded badlands where they lie low: soil under their groves of oaks.</li>
  * </ul>
  * Every shape is worked out from the world's seed and a column's own place, never from what a neighbouring chunk has
  * built, so the dunes, the flats and the rock run on over chunk borders whichever chunk is made first. Ground is only
@@ -63,7 +64,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
     public enum Land implements StringRepresentable {
-        DUNES, PAVEMENT, SALT, OASIS, MONOLITH;
+        DUNES, PAVEMENT, SALT, OASIS, MONOLITH, WOODED;
 
         @Override
         public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
@@ -99,8 +100,8 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
     private static final int M = 8, W = 16 + 2 * M;
     /** The lattice the lands' shares are read on: every 8 blocks, three points out from the chunk on every side. */
     private static final int STEP = 8, OUT = 3, LAT = 2 + 2 * OUT + 1;
-    /** The Salt Flats level ground within this many blocks of their floor, and reach full within this far of their rim. */
-    static final int FLATTEN = 7, FADE = 22;
+    /** The Salt Flats are level this far in from their rim. */
+    static final int FADE = 22;
     /** The pools' field: water over this, the crusts and pans round it under it. */
     static final double POOL = 0.28;
     /** An Oasis: level ground to this share of its radius from its middle, eased into the desert over FADE_SHARE more; its pool's share. */
@@ -202,6 +203,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                         case PAVEMENT -> changed |= pavement(top, state, i, j, pick);
                         case SALT -> changed |= salt(top, i, j, pick);
                         case OASIS -> changed |= oasis(top, state, i, j, pick);
+                        case WOODED -> changed |= wooded(top, state, pick);
                         case MONOLITH -> { }
                     }
                 }
@@ -352,12 +354,20 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                         BlockState s = level.getBlockState(new BlockPos(x, h[a][b], z));
                         // a pool a chunk next door has already filled lies level too
                         boolean pool = wet[a][b] && h[a][b] == f && s.getFluidState().is(FluidTags.WATER);
-                        if (pool || !wet[a][b] && Math.abs(h[a][b] - f) <= FLATTEN && ground(s)) floor[a][b] = f;
+                        if (pool || !wet[a][b] && Math.abs(h[a][b] - f) < LevelGround.FAR && ground(s)) floor[a][b] = f;
                     }
                 }
             }
 
-            boolean level(int a, int b, int f) { return floor[a][b] == f && share[a][b] >= 1; }
+            /**
+             * Whether a column lies at the floor once its chunk is done. A chunk next door may be done already and its
+             * ground moved, so for its columns the pack's own ground tells: the same answer whichever chunk came first.
+             */
+            boolean level(int a, int b, int f) {
+                if (floor[a][b] != f || share[a][b] < 1) return false;
+                boolean ours = a >= M && a < M + 16 && b >= M && b < M + 16;
+                return Math.abs((ours ? h[a][b] : oracle.at(x0 + a - M, z0 + b - M).y()) - f) <= LevelGround.NEAR;
+            }
 
             /** Level ground on all four sides: water here spills nowhere. */
             boolean held(int a, int b, int f) {
@@ -379,7 +389,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
 
         /** Brings a column's ground to its share of the way to the floor, and returns its new top. */
         BlockPos ease(BlockPos top, int floor, double share) {
-            int y = top.getY(), t = (int) Math.round(floor + (y - floor) * (1 - share));
+            int y = top.getY(), t = LevelGround.settled(y, floor, share);
             if (t < y) {
                 // what grew on the old ground goes with it
                 for (int k = 1; k <= 4; k++) {
@@ -434,9 +444,10 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             if (floor == Integer.MIN_VALUE) return false;
             int x = top.getX(), z = top.getZ(), y = top.getY();
             if (shelter(x, y, z) < 1) return false;
-            double w = salt.share[a][b];
-            BlockPos at = ease(top, floor, w);
+            BlockPos at = ease(top, floor, salt.share[a][b]);
             int t = at.getY();
+            // the crust thins out where the ground climbs away from the flat, as it does toward the rim
+            double w = salt.share[a][b] * (1 - LevelGround.climb(y - floor));
             double pool = 0.8 * wide.noise2(x / 30.0 + 400, z / 30.0) + 0.3 * narrow.noise2(x / 8.0 + 400, z / 8.0)
                     + 0.3 * wide2.noise2(x / 77.0 + 300, z / 77.0);
             boolean flat = salt.held(a, b, floor);
@@ -518,6 +529,28 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             // cattails on the bank too, a step or two from the water
             if (pool > -0.16 && cove > -0.1 && clump > -0.06 && random.nextFloat() < 0.3F && level.isEmptyBlock(at.above()))
                 WaterholeFeature.cattails(level, at.above(), random, false);
+            return true;
+        }
+
+        // ------------------------------------------------------------------------------------------ the wooded badlands
+
+        /**
+         * Soil on the red sand where the oaks' groves stand (their placement's own field, {@link GroveFilter}), grass with
+         * coarse dirt along its edge. The surface rules lay soil in these lands over y 97 only, and in the pack four tenths
+         * of them lie lower: red sand, on which no oak grew.
+         */
+        boolean wooded(BlockPos top, BlockState state, double pick) {
+            if (!state.is(BlockTags.SAND)) return false;
+            int x = top.getX(), z = top.getZ();
+            double grove = LandBlocks.noise(seed, 8).fbm2(x / 56.0, z / 56.0, 2) + 0.09 * narrow.noise3(x / 7.0 + 60, 0, z / 7.0);
+            if (grove < 0) return false;
+            Block soil = grove + 0.05 * (pick - 0.5) > 0.05 ? Blocks.GRASS_BLOCK : Blocks.COARSE_DIRT;
+            level.setBlock(top, soil.defaultBlockState(), Block.UPDATE_CLIENTS);
+            for (int k = 1; k <= 2; k++) {
+                BlockPos q = top.below(k);
+                if (level.getBlockState(q).is(BlockTags.SAND)) level.setBlock(q, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            LandBlocks.checkPlants(level, top);
             return true;
         }
 
