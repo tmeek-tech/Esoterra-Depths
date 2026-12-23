@@ -36,8 +36,8 @@ import java.util.concurrent.TimeUnit;
  * Which rows of height Distant Horizons makes new far land in, in the player's own game, and filling in what that leaves
  * out where it can be seen (0.45.5).
  *
- * <p>Nine tenths of the work of a deep world's chunk lies in the layers below the pack's floor, and nobody up on the
- * surface sees those far away. So new far land is made from the pack's floor up, about ten times as fast
+ * <p>Three quarters of the work of a deep world's chunk lies in the layers below the pack's floor, and nobody up on the
+ * surface sees those far away. So new far land is made from the pack's floor up, about four times as fast
  * ({@link FarLand}). Only while the camera is deep in a layer, and the cave fog does not hide all far land there, is the
  * far land near enough to be seen made down to that layer's floor; and what was made without the layer before is made
  * again, nearest first. Far land made of the world's own chunks (where the player has been) holds every row anyway.

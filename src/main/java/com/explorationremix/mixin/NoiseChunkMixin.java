@@ -37,7 +37,8 @@ import java.util.function.Consumer;
  * 0.45.5: a chunk's noise is set up from its world's template ({@link RouterTemplate}) instead of from scratch, and the
  * fill passes over the cells that are all open sky and does not work out the ones that are all rock ({@link CellSpans}).
  * And the noise of a chunk made for far land covers the rows it holds ({@link FarRows}), as the fill that reads it does,
- * and its fluids are told they belong to the deep world.
+ * and its fluids are told they belong to the deep world. The short cuts are all optional: where another mod takes over
+ * one of the calls they stand in, chunks are only slower.
  */
 @Mixin(NoiseChunk.class)
 public abstract class NoiseChunkMixin implements CellSpans.Noise {
@@ -88,6 +89,8 @@ public abstract class NoiseChunkMixin implements CellSpans.Noise {
     @Unique private boolean er$spansAsked, er$open, er$rock;
     /** What the game fills a cell's densities from. */
     @Unique private DensityFunction er$cellDensity;
+    /** Whether blocks are asked for by way of {@link #er$airInSky}, seen once one was: cells of sky count on it. */
+    @Unique private static boolean er$asks;
 
     @Override
     public int er$width() { return cellCountXZ * cellWidth; }
@@ -101,7 +104,7 @@ public abstract class NoiseChunkMixin implements CellSpans.Noise {
         }
         if (er$spans == null) return;
         CellSpans.Kind kind = er$spans.kind(y, z);
-        er$open = kind == CellSpans.Kind.SKY;
+        er$open = kind == CellSpans.Kind.SKY && er$asks;
         er$rock = kind == CellSpans.Kind.ROCK;
         if (!er$open) return;
         // what the game remembers of the last block asked must not pass for the next cell's
@@ -109,22 +112,25 @@ public abstract class NoiseChunkMixin implements CellSpans.Noise {
         ci.cancel();
     }
 
-    @Redirect(method = "selectCellYZ", at = @At(value = "INVOKE",
+    @Redirect(method = "selectCellYZ", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/DensityFunction;fillArray([DLnet/minecraft/world/level/levelgen/DensityFunction$ContextProvider;)V"))
     private void er$fillCell(DensityFunction density, double[] values, DensityFunction.ContextProvider blocks) {
         if (er$rock && density == er$cellDensity) Arrays.fill(values, 1);
         else density.fillArray(values, blocks);
     }
 
-    @Redirect(method = {"updateForY", "updateForX", "updateForZ"}, at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V"))
+    @Redirect(method = {"updateForY", "updateForX", "updateForZ"}, require = 0,
+            at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V"))
     private void er$stepInCell(List<NoiseChunk.NoiseInterpolator> interpolators, Consumer<NoiseChunk.NoiseInterpolator> step) {
         if (!er$open) interpolators.forEach(step);
     }
 
-    @Redirect(method = "getInterpolatedState", at = @At(value = "INVOKE",
+    @Redirect(method = "getInterpolatedState", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/NoiseChunk$BlockStateFiller;calculate(Lnet/minecraft/world/level/levelgen/DensityFunction$FunctionContext;)Lnet/minecraft/world/level/block/state/BlockState;"))
     private BlockState er$airInSky(NoiseChunk.BlockStateFiller rule, DensityFunction.FunctionContext at) {
-        return er$open ? DeepMaterials.AIR : rule.calculate(at);
+        if (er$open) return DeepMaterials.AIR;
+        if (!er$asks) er$asks = true;
+        return rule.calculate(at);
     }
 
     @ModifyArg(method = "forChunk", at = @At(value = "INVOKE",

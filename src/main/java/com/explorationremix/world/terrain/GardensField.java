@@ -48,18 +48,15 @@ public final class GardensField {
      * <li>VENT_REACH, round a block window for the standing vents: every vent whose bound could reach it, so at
      * least the largest bound (it was 48 for bounds up to about 37); the dressing's vent weights reach Rf + 7 +
      * 1.35 t46 (56 at most), under the window's margin and this;
-     * <li>CAND_PAD, round a site tile for the clusters: the rule between clusters reads every rival within
-     * 1.15 (Rv + Rq) + 4 of a vent (35 for two of R 13.5), and a member lies up to about 24 from its cluster's
-     * anchor, which lies up to 0.45 r from its dome's centre (a dome is found when its disc of 1.2 r reaches the
-     * box) or 3 from its vent hall's, so at least 35 + 24 + 3 and some (it was 60 when that came to about 45);
      * <li>DOOR_PAD, round a site tile for the door tests: a vent's door boxes reach t32 + 10 from its centre (36 for a
      * deep vent) and another vent's walls its routMax (t47, at most 42), so at least 78, and the vents the test lists
      * are those whose bound comes within t32 + 16 (101 at most); under the 128 of the site tiles round it;
      * <li>DEEP_PAD, round a box for the deep sites whose clearing (GardensSites.DEEP_CLEAR, 54) could reach it.
      * </ul>
-     * Too small a margin makes tiles disagree at their seams; GardensFieldTest builds a tile from two windows.
+     * Too small a margin makes tiles disagree at their seams; GardensFieldTest builds a tile from two windows. (The rule
+     * between clusters needs no margin of its own: {@link GardensSites#standing} looks as far as a rival can stand.)
      */
-    static final double VENT_REACH = 64, CAND_PAD = 80, DOOR_PAD = 112, DEEP_PAD = GardensSites.DEEP_CLEAR + 4;
+    static final double VENT_REACH = 64, DOOR_PAD = 112, DEEP_PAD = GardensSites.DEEP_CLEAR + 4;
 
     final GardensPlan plan;
     final GardensVents gv;
@@ -926,7 +923,7 @@ public final class GardensField {
                 fd.oil[k] = oilFoot[k];
                 fd.foot[k] = st.foot[k];
             }
-            GardensDress dr = new GardensDress(plan, gv, vf.grid, vf.vents, vf.doorOk, fd, gates);
+            GardensDress dr = new GardensDress(plan, gv, vf.grid, vf.vents, vf.doorOk, fd, gates, cx0, cz0, TB);
             dr.run();
             byte[] mat = vf.grid.mat, col = dr.colour;
             int di = cx0 - x0, dj = cz0 - z0;

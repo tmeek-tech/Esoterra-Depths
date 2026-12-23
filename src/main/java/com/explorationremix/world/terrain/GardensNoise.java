@@ -78,14 +78,24 @@ public final class GardensNoise {
 
     private static double fade(double t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
 
+    /**
+     * The x, y and z of each hash's gradient (each has two of them, plus or minus 1, and a 0). Read from tables, as
+     * which gradient comes next can't be guessed and a wrongly guessed branch costs more than the noise's arithmetic; a
+     * 0 times a part of the offset adds nothing, so the sums are bit for bit those of picking the two parts.
+     */
+    private static final double[] GX = new double[16], GY = new double[16], GZ = new double[16];
+
+    static {
+        double[][] g = {GX, GY, GZ};
+        for (int h = 0; h < 16; h++) {
+            g[h < 8 ? 0 : 1][h] = (h & 1) == 0 ? 1.0 : -1.0;
+            g[h < 4 ? 1 : (h == 12 || h == 14 ? 0 : 2)][h] = (h & 2) == 0 ? 1.0 : -1.0;
+        }
+    }
+
     private static double grad(int h, double x, double y, double z) {
         h &= 15;
-        double u = h < 8 ? x : y;
-        double v;
-        if (h < 4) v = y;
-        else if (h == 12 || h == 14) v = x;
-        else v = z;
-        return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
+        return GX[h] * x + GY[h] * y + GZ[h] * z;
     }
 
     /** Ken Perlin's improved noise, about -1..1 (noise.n3). */
@@ -111,13 +121,6 @@ public final class GardensNoise {
     /** fade's derivative. */
     private static double dfade(double t) { return 30.0 * t * t * (t * (t - 2.0) + 1.0); }
 
-    /** Component c (0 x, 1 y, 2 z) of the gradient vector grad picks for hash h. */
-    private static double gradC(int h, int c) {
-        h &= 15;
-        int ua = h < 8 ? 0 : 1, va = h < 4 ? 1 : (h == 12 || h == 14 ? 0 : 2);
-        return (ua == c ? ((h & 1) == 0 ? 1.0 : -1.0) : 0.0) + (va == c ? ((h & 2) == 0 ? 1.0 : -1.0) : 0.0);
-    }
-
     /**
      * {@link #n3} and its slope along x and z: out[0] the value (worked out exactly as n3 does), out[1] d/dx, out[2]
      * d/dz. One evaluation in place of the four extra a central difference takes.
@@ -131,7 +134,8 @@ public final class GardensNoise {
         double u = fade(x), v = fade(y), w = fade(z), du = dfade(x), dw = dfade(z);
         int A = p[X] + Y, AA = p[A] + Z, AB = p[A + 1] + Z;
         int B = p[X + 1] + Y, BA = p[B] + Z, BB = p[B + 1] + Z;
-        int h1 = p[AA], h2 = p[BA], h3 = p[AB], h4 = p[BB], h5 = p[AA + 1], h6 = p[BA + 1], h7 = p[AB + 1], h8 = p[BB + 1];
+        int h1 = p[AA] & 15, h2 = p[BA] & 15, h3 = p[AB] & 15, h4 = p[BB] & 15;
+        int h5 = p[AA + 1] & 15, h6 = p[BA + 1] & 15, h7 = p[AB + 1] & 15, h8 = p[BB + 1] & 15;
         double g1 = grad(h1, x, y, z), g2 = grad(h2, x - 1, y, z);
         double g3 = grad(h3, x, y - 1, z), g4 = grad(h4, x - 1, y - 1, z);
         double g5 = grad(h5, x, y, z - 1), g6 = grad(h6, x - 1, y, z - 1);
@@ -139,20 +143,20 @@ public final class GardensNoise {
         double l1 = g1 + u * (g2 - g1), l2 = g3 + u * (g4 - g3);
         double l3 = g5 + u * (g6 - g5), l4 = g7 + u * (g8 - g7);
         double m1 = l1 + v * (l2 - l1), m2 = l3 + v * (l4 - l3);
-        out[0] = m1 + w * (m2 - m1);
         // d/dx
-        double a1 = gradC(h1, 0) + u * (gradC(h2, 0) - gradC(h1, 0)) + du * (g2 - g1);
-        double a2 = gradC(h3, 0) + u * (gradC(h4, 0) - gradC(h3, 0)) + du * (g4 - g3);
-        double a3 = gradC(h5, 0) + u * (gradC(h6, 0) - gradC(h5, 0)) + du * (g6 - g5);
-        double a4 = gradC(h7, 0) + u * (gradC(h8, 0) - gradC(h7, 0)) + du * (g8 - g7);
+        double a1 = GX[h1] + u * (GX[h2] - GX[h1]) + du * (g2 - g1);
+        double a2 = GX[h3] + u * (GX[h4] - GX[h3]) + du * (g4 - g3);
+        double a3 = GX[h5] + u * (GX[h6] - GX[h5]) + du * (g6 - g5);
+        double a4 = GX[h7] + u * (GX[h8] - GX[h7]) + du * (g8 - g7);
         double b1 = a1 + v * (a2 - a1), b2 = a3 + v * (a4 - a3);
-        out[1] = b1 + w * (b2 - b1);
         // d/dz
-        double c1 = gradC(h1, 2) + u * (gradC(h2, 2) - gradC(h1, 2));
-        double c2 = gradC(h3, 2) + u * (gradC(h4, 2) - gradC(h3, 2));
-        double c3 = gradC(h5, 2) + u * (gradC(h6, 2) - gradC(h5, 2));
-        double c4 = gradC(h7, 2) + u * (gradC(h8, 2) - gradC(h7, 2));
+        double c1 = GZ[h1] + u * (GZ[h2] - GZ[h1]);
+        double c2 = GZ[h3] + u * (GZ[h4] - GZ[h3]);
+        double c3 = GZ[h5] + u * (GZ[h6] - GZ[h5]);
+        double c4 = GZ[h7] + u * (GZ[h8] - GZ[h7]);
         double e1 = c1 + v * (c2 - c1), e2 = c3 + v * (c4 - c3);
+        out[0] = m1 + w * (m2 - m1);
+        out[1] = b1 + w * (b2 - b1);
         out[2] = e1 + w * (e2 - e1) + dw * (m2 - m1);
     }
 

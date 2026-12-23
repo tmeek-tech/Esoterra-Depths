@@ -766,7 +766,8 @@ final class GardensSites {
 
     /**
      * vents.sites' candidates: every cluster member that fits, from the clusters whose cells lie over the box (the
-     * caller pads it by what the final rule reads), in the canonical order.
+     * caller pads it by what the final rule reads), in the canonical order. With {@link #resolve} this is the previews'
+     * whole rule, which {@link #standing} is checked against.
      */
     List<Site> candidates(double minX, double minZ, double maxX, double maxZ) {
         return candidates(minX, minZ, maxX, maxZ, -1);

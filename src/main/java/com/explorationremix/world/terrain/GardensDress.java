@@ -125,6 +125,8 @@ final class GardensDress {
     final Fields f;
     final GardensRock.Gates gates;
     final int x0, z0, nx, nz, sx;
+    /** Where the wanted tile stands in the window: its first column and how many it spans, along x and z. */
+    private final int ti, tj, tnx, tnz;
     final byte[] mat, vpart;
     final int[] vid;
     /** The neon colour of every glowing block (MAGENTA, VIOLET, LIME, LIGHTBLUE). */
@@ -153,8 +155,12 @@ final class GardensDress {
         t0 = t;
     }
 
+    /**
+     * The dressing of window {@code w} for the tile of {@code tn} by {@code tn} columns at ({@code tx}, {@code tz}):
+     * only the tile's own blocks have to come out right, so the last steps, which nothing far away reads, keep near it.
+     */
     GardensDress(GardensPlan plan, GardensVents gv, Grid w, List<Vent> vents, int[][] doorOk, Fields f,
-                 GardensRock.Gates gates) {
+                 GardensRock.Gates gates, int tx, int tz, int tn) {
         this.plan = plan;
         this.gv = gv;
         this.w = w;
@@ -167,6 +173,11 @@ final class GardensDress {
         nx = w.nx;
         nz = w.nz;
         sx = nz * SY;
+        // the preview's patch has no margin: it is the tile
+        ti = plan.patch ? 0 : tx - x0;
+        tj = plan.patch ? 0 : tz - z0;
+        tnx = plan.patch ? nx : tn;
+        tnz = plan.patch ? nz : tn;
         mat = w.mat;
         vpart = w.vpart;
         vid = w.vid;
@@ -174,14 +185,34 @@ final class GardensDress {
         vcol = new byte[vents.size()];
     }
 
+    // The columns within {@code reach} of the tile, at least {@code edge} in from the window's own edge.
+
+    private int iFrom(int reach, int edge) { return Math.max(edge, ti - reach); }
+
+    private int iTo(int reach, int edge) { return Math.min(nx - edge, ti + tnx + reach); }
+
+    private int jFrom(int reach, int edge) { return Math.max(edge, tj - reach); }
+
+    private int jTo(int reach, int edge) { return Math.min(nz - edge, tj + tnz + reach); }
+
+    /**
+     * How far round the tile the last steps have to be right for what the later ones read: the small mushrooms (the tube
+     * worms' air, five columns out, and once more for the worms of a vent beside another), the pointed dripstone
+     * (nothing grows into it), the vents' feet (they spread {@link #FEET_REACH} columns through plain rock, which the
+     * skin and the seep's glow stop), the skin and the seep. The grass, the reeds and the threads are read by nothing.
+     */
+    private static final int NEAR_SHROOMS = 12, NEAR_POINTED = NEAR_SHROOMS + 5, NEAR_SKIN = NEAR_POINTED, NEAR_SEEP = NEAR_SKIN + 1;
+
     /** dress3: every step in order. */
     void run() {
         int N = mat.length;
+        // the loose blocks' and the kinds' counts, for the offline checks alone
+        boolean counting = TIMING || PROBE != null || plan.patch;
         lap("start");
-        byte[] before = mat.clone();
+        byte[] before = counting ? mat.clone() : null;
         counts.put("loose before dressing", keepMain());
         lap("keepMain0");
-        counts.put("loose vent blocks before dressing", changedVent(before));
+        if (counting) counts.put("loose vent blocks before dressing", changedVent(before));
         // porches: the door boxes run on out to rout + 6 and down 5 rows, kept clear of spires and caps and never
         // crumbled by the scarp, so a walkable skirt still climbs to every sill
         boolean[] doors = gv.doorMask(w, vents, doorOk);
@@ -205,14 +236,14 @@ final class GardensDress {
         lap("spires");
         counts.put("loose spire", keepMain());
         lap("keepMain1");
-        boolean[] keep = gateKeep();
+        boolean[] keep = gk.clone();
         for (int b = 0; b < N; b++) keep[b] |= (vpart[b] != 0 && vpart[b] != VP_SKIRT) || porch[b];
         counts.put("scarp cut", scarp(3, 6, keep, 3, 16));
         lap("scarp");
-        before = mat.clone();
+        if (counting) before = mat.clone();
         counts.put("loose after scarp", keepMain());
         lap("keepMain2");
-        counts.put("loose vent blocks after scarp", changedVent(before));
+        if (counting) counts.put("loose vent blocks after scarp", changedVent(before));
         for (int b = 0; b < N; b++) if (mat[b] == AIR && vpart[b] == VP_SKIRT) vpart[b] = 0;
         tips();
         lap("tips");
@@ -226,9 +257,10 @@ final class GardensDress {
         counts.put("rivulet", gc[5]);
         counts.put("rivulet faces", gc[6]);
         columnDist(down, up);
-        boolean[] dripKeep = porch.clone();
-        for (int b = 0; b < N; b++) dripKeep[b] |= gk[b];
-        drip(down, up, dripKeep, ps[5], ps[6]);
+        // from here on the porches and the gates' rooms are kept clear alike
+        boolean[] clear = porch.clone();
+        for (int b = 0; b < N; b++) clear[b] |= gk[b];
+        drip(down, up, clear, ps[5], ps[6]);
         lap("colDist+drip");
         float[] heat = heat();
         lap("heat");
@@ -243,24 +275,20 @@ final class GardensDress {
         lap("colDist+mushrooms");
         counts.put("oil", oil());
         lap("oil");
-        before = mat.clone();
-        boolean[] wk = gateKeep();
-        for (int b = 0; b < N; b++) wk[b] |= porch[b];
-        counts.put("wells filled", fillWells(wk, 10));
+        if (counting) before = mat.clone();
+        counts.put("wells filled", fillWells(clear, 10));
         lap("wells");
         counts.put("loose final", keepMain());
         lap("keepMain3");
         counts.put("oil left open, back to rock", oilHeld());
-        counts.put("loose vent blocks final", changedVent(before));
+        if (counting) counts.put("loose vent blocks final", changedVent(before));
         counts.put("seep glow", seep(ps[11]));
         lap("seep");
         // round 3: the dripstone skin, the pointed dripstone, the vents' blackstone feet (rock for rock: nothing
         // walkable changes but the short stalagmites, which stand clear of every way through)
-        boolean[] sk = gateKeep();
-        for (int b = 0; b < N; b++) sk[b] |= porch[b];
-        counts.put("dripstone skin", skin(sk, pr[4], pr[5], pr[6], ps[5], ps[6]));
+        counts.put("dripstone skin", skin(clear, pr[4], pr[5], pr[6], ps[5], ps[6]));
         lap("skin");
-        columnDist(down, up);
+        columnDist(down, up, NEAR_POINTED);
         int[] pc = pointed(down, keepSp);
         counts.put("pointed hanging", pc[0]);
         counts.put("pointed standing", pc[1]);
@@ -268,7 +296,7 @@ final class GardensDress {
         counts.put("vent foot blackstone", ventFeet(pr[7]));
         lap("ventFeet");
         // 0.20.2: the plant life, last, on the finished rock (plants are air to every step before)
-        columnDist(down, up);
+        columnDist(down, up, 0);
         int[] pl = plants(heat, down);
         counts.put("small mushrooms", pl[0]);
         counts.put("tube worms", pl[1]);
@@ -277,6 +305,7 @@ final class GardensDress {
         counts.put("grass", pl[4]);
         counts.put("tall grass", pl[5]);
         lap("plants");
+        if (!counting) return;
         int[] by = new int[32];
         for (byte m : mat) by[m]++;
         counts.put("dead spire", by[DEAD]);
@@ -320,22 +349,26 @@ final class GardensDress {
     int ic(double c) { return plan.patch ? (int) c : (int) Math.floor(c); }
 
     /** common.column_dist over mat != AIR: rows down to the floor (0 on it) and up to the ceiling (0 under it). */
-    void columnDist(short[] down, short[] up) {
-        Arrays.fill(down, (short) 0);
-        Arrays.fill(up, (short) 0);
-        for (int q = 0; q < nx * nz; q++) {
-            int base = q * SY;
-            int c = -1;
-            for (int y = 0; y < SY; y++) {
-                if (mat[base + y] != AIR) c = -1;
-                else down[base + y] = (short) ++c;
+    void columnDist(short[] down, short[] up) { columnDist(down, up, Math.max(nx, nz)); }
+
+    /** {@link #columnDist(short[], short[])} for the columns within {@code reach} of the tile, the others left as they are. */
+    private void columnDist(short[] down, short[] up, int reach) {
+        for (int i = iFrom(reach, 0); i < iTo(reach, 0); i++)
+            for (int j = jFrom(reach, 0); j < jTo(reach, 0); j++) {
+                int base = (i * nz + j) * SY;
+                int c = 0;
+                for (int y = 0; y < SY; y++) {
+                    if (mat[base + y] != AIR) c = 0;
+                    else c++;
+                    down[base + y] = (short) Math.max(0, c - 1);
+                }
+                c = 0;
+                for (int y = SY - 1; y >= 0; y--) {
+                    if (mat[base + y] != AIR) c = 0;
+                    else c++;
+                    up[base + y] = (short) Math.max(0, c - 1);
+                }
             }
-            c = -1;
-            for (int y = SY - 1; y >= 0; y--) {
-                if (mat[base + y] != AIR) c = -1;
-                else up[base + y] = (short) ++c;
-            }
-        }
     }
 
     /** Within 2 (a 13-cell disc, same row) of a vent's wall, not the wall itself. */
@@ -885,16 +918,12 @@ final class GardensDress {
             byte m = mat[b];
             a[b] = (m == TIP || m == LIVE || m == CROWN) ? 10 : (m == STREAK ? 3 : 0);
         }
-        boxSum(a, t, 0, REACH_XZ);
-        boxSum(t, a, 1, REACH_Y);
-        boxSum(a, t, 2, REACH_XZ);
+        boxSum(a, t, REACH_XZ, REACH_Y);
         float[] h = new float[N];
         float div = bx * by * bx * 10f;
         for (int b = 0; b < N; b++) h[b] = t[b] / div;
         // the mats' softer light, still exact integers (at most 10 x 19 x 11 x 19 x 9 x 5 x 9, about 16 million)
-        boxSum(t, a, 0, MAT_SOFT);
-        boxSum(a, t, 1, MAT_SOFT_Y);
-        boxSum(t, a, 2, MAT_SOFT);
+        boxSum(t, a, MAT_SOFT, MAT_SOFT_Y);
         softI = a;
         softDiv = div * (2 * MAT_SOFT + 1) * (2 * MAT_SOFT_Y + 1) * (2 * MAT_SOFT + 1);
         return h;
@@ -943,14 +972,35 @@ final class GardensDress {
         }
     }
 
-    /** Integer box sums of half-width r along an axis (zero outside the window). */
-    void boxSum(int[] src, int[] dst, int axis, int r) {
-        int len = lineLen(axis), st = lineStride(axis);
-        int[] pre = new int[len + 1];
-        for (int s0 : lineStarts(axis)) {
-            for (int t = 0; t < len; t++) pre[t + 1] = pre[t] + src[s0 + t * st];
-            for (int t = 0; t < len; t++) dst[s0 + t * st] = pre[Math.min(len, t + r + 1)] - pre[Math.max(0, t - r)];
+    /**
+     * Integer sums over boxes of half-width {@code r} along x and z and {@code ry} along y (zero outside the window). A
+     * slice across x at a time: the slices' running sum along x, then its sums along y and z, which stay in the cache.
+     */
+    void boxSum(int[] src, int[] dst, int r, int ry) {
+        int[] slice = new int[sx], rows = new int[sx], pre = new int[SY + 1], sum = new int[SY];
+        for (int i = -r; i < nx; i++) {
+            if (i + r < nx) add(slice, src, (i + r) * sx, sx);
+            if (i - r - 1 >= 0) take(slice, src, (i - r - 1) * sx, sx);
+            if (i < 0) continue;
+            for (int s0 = 0; s0 < sx; s0 += SY) {
+                for (int y = 0; y < SY; y++) pre[y + 1] = pre[y] + slice[s0 + y];
+                for (int y = 0; y < SY; y++) rows[s0 + y] = pre[Math.min(SY, y + ry + 1)] - pre[Math.max(0, y - ry)];
+            }
+            Arrays.fill(sum, 0);
+            for (int j = -r; j < nz; j++) {
+                if (j + r < nz) add(sum, rows, (j + r) * SY, SY);
+                if (j - r - 1 >= 0) take(sum, rows, (j - r - 1) * SY, SY);
+                if (j >= 0) System.arraycopy(sum, 0, dst, i * sx + j * SY, SY);
+            }
         }
+    }
+
+    private static void add(int[] to, int[] from, int start, int n) {
+        for (int c = 0; c < n; c++) to[c] += from[start + c];
+    }
+
+    private static void take(int[] to, int[] from, int start, int n) {
+        for (int c = 0; c < n; c++) to[c] -= from[start + c];
     }
 
     /** dress3._halo: near each live vent the life leans to one side, heat *= 1 - w + w * m(theta). */
@@ -1136,13 +1186,12 @@ final class GardensDress {
      */
     int skin(boolean[] keep, int[] pa, int[] pb, int[] pw, int[] pd, int[] pd2) {
         long hs = plan.seed + 5201;
-        double[] sCol = new double[nx * nz];
-        for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) sCol[i * nz + j] = dripField(pd, pd2, x0 + i, z0 + j);
         boolean[] strong = new boolean[mat.length];
         int n = 0;
-        for (int i = 1; i < nx - 1; i++)
-            for (int j = 1; j < nz - 1; j++) {
+        for (int i = iFrom(NEAR_SKIN + 1, 1); i < iTo(NEAR_SKIN + 1, 1); i++)
+            for (int j = jFrom(NEAR_SKIN + 1, 1); j < jTo(NEAR_SKIN + 1, 1); j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
+                double sq = dripField(pd, pd2, wx, wz);
                 for (int y = 1; y < SY - 1; y++) {
                     int b = base + y;
                     if (mat[b] != ROCK || vpart[b] != 0 || keep[b]) continue;
@@ -1150,7 +1199,7 @@ final class GardensDress {
                     boolean side = open(mat[b + sx]) || open(mat[b - sx]) || open(mat[b + SY]) || open(mat[b - SY]);
                     if (!below && !above && !side) continue;
                     double pt = 0.65 * n3(pa, wx / 13.0, y / 9.0, wz / 13.0) + 0.35 * n3(pb, wx / 5.0, y / 5.0, wz / 5.0);
-                    double sc = -9.0, sq = sCol[q];
+                    double sc = -9.0;
                     if (below) sc = pt + 0.6 * Math.max(0.0, sq - 0.12);
                     if (above) sc = Math.max(sc, pt + 0.4 * Math.max(0.0, sq - 0.18));
                     if (side) sc = Math.max(sc, 0.55 * pt + 0.45 * n3(pw, wx / 4.0, y / 15.0, wz / 4.0));
@@ -1163,8 +1212,8 @@ final class GardensDress {
                 }
             }
         int[] six = {sx, -sx, SY, -SY, 1, -1};
-        for (int i = 1; i < nx - 1; i++)
-            for (int j = 1; j < nz - 1; j++) {
+        for (int i = iFrom(NEAR_SKIN, 1); i < iTo(NEAR_SKIN, 1); i++)
+            for (int j = jFrom(NEAR_SKIN, 1); j < jTo(NEAR_SKIN, 1); j++) {
                 int base = (i * nz + j) * SY;
                 for (int y = 1; y < SY - 1; y++) {
                     int b = base + y;
@@ -1193,8 +1242,8 @@ final class GardensDress {
         long hs = plan.seed + 5211;
         int[] cnt = new int[2];
         int[][] four = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int i = 1; i < nx - 1; i++)
-            for (int j = 1; j < nz - 1; j++) {
+        for (int i = iFrom(NEAR_POINTED, 1); i < iTo(NEAR_POINTED, 1); i++)
+            for (int j = jFrom(NEAR_POINTED, 1); j < jTo(NEAR_POINTED, 1); j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
                 for (int y = SEAL + 4; y < SY - 1; y++) {
                     int b = base + y;
@@ -1246,6 +1295,9 @@ final class GardensDress {
         return cnt;
     }
 
+    /** How many blocks the vents' blackstone spreads into the rock at most. */
+    static final int FEET_REACH = 7;
+
     /**
      * Blackstone dithered into the rock round each vent (Taran, 2026-11-19: "have them blend more seamlessly into the
      * ground under them"): plain rock and the vent's skirt turn to blackstone near the vent's own walls (its body, flare,
@@ -1253,18 +1305,21 @@ final class GardensDress {
      * block), so the vent's blackstone frays out into the deepslate instead of meeting it at a line. Returns blocks.
      */
     int ventFeet(int[] pv) {
-        final int DMAX = 7;
         long hs = plan.seed + 5221;
         int N = mat.length;
         byte[] dist = new byte[N];                                 // the distance + 1 through the skirt, 0 not reached
         IntList cur = new IntList(), nxt = new IntList();
-        for (int b = 0; b < N; b++) {
-            if (open(mat[b]) || !GardensVentField.isWallPart(vpart[b])) continue;
-            dist[b] = 1;
-            cur.add(b);
-        }
+        for (int i = iFrom(FEET_REACH, 0); i < iTo(FEET_REACH, 0); i++)
+            for (int j = jFrom(FEET_REACH, 0); j < jTo(FEET_REACH, 0); j++) {
+                int base = (i * nz + j) * SY;
+                for (int b = base; b < base + SY; b++) {
+                    if (open(mat[b]) || !GardensVentField.isWallPart(vpart[b])) continue;
+                    dist[b] = 1;
+                    cur.add(b);
+                }
+            }
         int n = 0;
-        for (int d = 1; d <= DMAX && cur.n > 0; d++) {
+        for (int d = 1; d <= FEET_REACH && cur.n > 0; d++) {
             nxt.n = 0;
             for (int c = 0; c < cur.n; c++) {
                 int b = cur.a[c], q = b / SY, y = b - q * SY, i = q / nz, j = q - i * nz;
@@ -1344,8 +1399,8 @@ final class GardensDress {
         long hs = plan.seed + 5311;
         Map<Integer, double[]> best = new java.util.HashMap<>();       // floor block -> (chance, colour, crowded)
         int r = (int) Math.ceil(SHROOM_R);
-        for (int i = r; i < nx - r; i++)
-            for (int j = r; j < nz - r; j++) {
+        for (int i = iFrom(NEAR_SHROOMS + r, r); i < iTo(NEAR_SHROOMS + r, r); i++)
+            for (int j = jFrom(NEAR_SHROOMS + r, r); j < jTo(NEAR_SHROOMS + r, r); j++) {
                 int base = (i * nz + j) * SY;
                 for (int y = SEAL + 2; y < SY - 3; y++) {
                     int b = base + y;
@@ -1537,8 +1592,8 @@ final class GardensDress {
     int reeds(int[] pr) {
         long hs = plan.seed + 5331;
         int n = 0;
-        for (int i = 2; i < nx - 2; i++)
-            for (int j = 2; j < nz - 2; j++) {
+        for (int i = iFrom(0, 2); i < iTo(0, 2); i++)
+            for (int j = jFrom(0, 2); j < jTo(0, 2); j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
                 double stand = -1;
                 for (int y = SEAL + 2; y < SY - 4; y++) {
@@ -1578,8 +1633,8 @@ final class GardensDress {
     int threads(float[] heat, short[] down, int[] pt) {
         long hs = plan.seed + 5341;
         int n = 0;
-        for (int i = 1; i < nx - 1; i++)
-            for (int j = 1; j < nz - 1; j++) {
+        for (int i = iFrom(0, 1); i < iTo(0, 1); i++)
+            for (int j = jFrom(0, 1); j < jTo(0, 1); j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
                 double drift = -9;
                 for (int y = SY - SEAL - 1; y > SEAL + THREAD_ROOM + 2; y--) {
@@ -1620,8 +1675,8 @@ final class GardensDress {
         // the columns with any mat, summed, so a block with no mat near is passed over at once
         int W = nx + 1;
         int[] sum = new int[W * (nz + 1)];
-        for (int i = 0; i < nx; i++)
-            for (int j = 0; j < nz; j++) {
+        for (int i = iFrom(COVER_R, 0); i < iTo(COVER_R, 0); i++)
+            for (int j = jFrom(COVER_R, 0); j < jTo(COVER_R, 0); j++) {
                 int base = (i * nz + j) * SY, has = 0;
                 for (int y = 0; y < SY; y++) if (mat[base + y] == MAT || mat[base + y] == MATE) { has = 1; break; }
                 sum[(i + 1) * (nz + 1) + j + 1] = has + sum[i * (nz + 1) + j + 1] + sum[(i + 1) * (nz + 1) + j] - sum[i * (nz + 1) + j];
@@ -1630,8 +1685,8 @@ final class GardensDress {
         for (Vent v : vents) if (v.form() == 3 && v.live()) limes.add(new double[]{v.cx + gv.ox, v.cz + gv.oz, v.site.ys, v.site.H});
         int R = COVER_R, area = (2 * R + 1) * (2 * R + 1), grass = 0, tall = 0;
         double[] votes = new double[4];
-        for (int i = R; i < nx - R; i++)
-            for (int j = R; j < nz - R; j++) {
+        for (int i = iFrom(0, R); i < iTo(0, R); i++)
+            for (int j = jFrom(0, R); j < jTo(0, R); j++) {
                 int nb = sum[(i + R + 1) * (nz + 1) + j + R + 1] - sum[(i - R) * (nz + 1) + j + R + 1] - sum[(i + R + 1) * (nz + 1) + j - R]
                         + sum[(i - R) * (nz + 1) + j - R];
                 if (nb == 0) continue;
@@ -1848,8 +1903,8 @@ final class GardensDress {
      */
     int seep(int[] p) {
         int n = 0;
-        for (int i = 1; i < nx - 1; i++)
-            for (int j = 1; j < nz - 1; j++) {
+        for (int i = iFrom(NEAR_SEEP, 1); i < iTo(NEAR_SEEP, 1); i++)
+            for (int j = jFrom(NEAR_SEEP, 1); j < jTo(NEAR_SEEP, 1); j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
                 if (n2(p, wx / SEEP_L, wz / SEEP_L) < SEEP_KEEP) continue;
                 for (int y = SEAL + 1; y < SY - SEAL; y++) {

@@ -96,9 +96,17 @@ final class GardensRock {
     }
 
     /**
+     * {@link GardensNoise#n3} stays within this either way: a corner's part is at most the sum of its offsets along the
+     * three axes, and the corners' weights take each offset's mean to at most a half.
+     */
+    static final double N3_MAX = 1.5;
+
+    /**
      * One column's carve (gen3.carve, layer.seal, the gate rooms) into {@code solid[base .. base + SY)}, which must come
      * in all rock: each storey open from its floor to its ceiling with rough walls, the seal rows, the gates' rooms.
-     * {@code rough} is each storey's wall roughness (read only where the storey is at least a block high).
+     * {@code rough} is each storey's wall roughness (read only where the storey is at least a block high). The noise is
+     * only asked where it could decide: a row further from the floor and the ceiling than it can move them is open or
+     * rock whatever it says.
      */
     static void carveColumn(int[] p1, int[] p2, float[] floor, float[] ceil, float[] rough, int wx, int wz, Gates gates,
                             boolean[] solid, int base) {
@@ -106,10 +114,23 @@ final class GardensRock {
             float f = floor[k], c = ceil[k];
             if (c - f < 1f) continue;
             double rg = rough[k];
+            // the most the floor can move (0.2 r2) and the ceiling (r and r2), a hair over for the rounding
+            double most = N3_MAX * Math.abs(rg) + 1e-6, atFloor = 0.1 * most, r2Most = 0.5 * most;
             int ya = Math.max(4, (int) f - 3), yb = Math.min(SY - 4, (int) c + 6);
             for (int y = ya; y < yb; y++) {
                 if (!solid[base + y]) continue;
+                if (y < f - atFloor || y > c + most + r2Most) continue;
+                boolean overFloor = y > f + atFloor;
+                if (overFloor && y < c - most - r2Most) {
+                    solid[base + y] = false;
+                    continue;
+                }
                 double r = rg * GardensNoise.n3(p1, wx / 10.0, y / 8.0, wz / 10.0);
+                if (y > c + r + r2Most) continue;
+                if (overFloor && y < c + r - r2Most) {
+                    solid[base + y] = false;
+                    continue;
+                }
                 double r2 = 0.5 * rg * GardensNoise.n3(p2, wx / 4.5, y / 4.5, wz / 4.5);
                 if (y > f + 0.2 * r2 && y < c + r + r2) solid[base + y] = false;
             }

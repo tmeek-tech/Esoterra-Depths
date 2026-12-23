@@ -307,8 +307,10 @@ layers; the deep layers keep to their own creatures. Its skreechers are kept to 
 (Alex's Mobs files them as creatures, so the game's limit on monsters never counted them and the Deep Dark filled with
 them); `[alexsMobs]` in `esoterra_depths-world.toml` sets how few. With Distant Horizons, the far land in the deep layers shows
 the layer you are in with its caves open (instead of solid rock) and each rock its own colour (a lava pool stays a
-pool, not a red wall), the cave fog stays and carries on into it, and the far land the fog hides is not drawn at all. It is tuned for vanilla lighting, with enough glowing things in
-every biome to see by, and looks its best with Complementary Reimagined on Oculus. **Not with** Better Combat: both
+pool, not a red wall), the cave fog stays and carries on into it, and the far land the fog hides is not drawn at all. In
+your own worlds new far land is made only in the layers you can see it from, so it comes in several times sooner. The mod
+is tuned for vanilla lighting, with enough glowing things in every biome to see by, and looks its best with Complementary
+Reimagined on Oculus. **Not with** Better Combat: both
 replace the same attack.
 
 ## Installing

@@ -9,13 +9,14 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.dimension.DimensionType;
 
 import javax.annotation.Nullable;
 
 /**
  * The rows of height a chunk made only to be seen from far away is built in (0.45.5). Distant Horizons makes its far land
  * out of chunks of its own: generated on its threads by the world's generator, turned into its columns and thrown away,
- * never handed to the world. A deep world's chunk is 1,104 rows, and well over half of its work lies in the layers below
+ * never handed to the world. A deep world's chunk is 1,104 rows, and three quarters of its work lies in the layers below
  * the pack's floor, which nobody on the surface sees. So while Distant Horizons makes such chunks its thread names the
  * rows it wants ({@link #begin}, from mixin.compat.DhFarChunksMixin), and every new chunk made on that thread for the
  * deep overworld (mixin.ProtoChunkMixin) is generated, dressed and decorated in those rows alone. The rest stays empty.
@@ -35,6 +36,9 @@ public final class FarRows implements LevelHeightAccessor {
     public interface Fluids {
         void er$farRows();
     }
+
+    /** Over the top of any world the game allows: rows up to here end where their world does. */
+    public static final int TOP = DimensionType.MAX_Y + 1;
 
     private static final ThreadLocal<FarRows> CURRENT = new ThreadLocal<>();
 
@@ -70,7 +74,9 @@ public final class FarRows implements LevelHeightAccessor {
         FarRows r = CURRENT.get();
         if (r == null || !DeepWorld.installed()) return null;
         if (!(level instanceof ServerLevel s) || s.dimension() != Level.OVERWORLD || s.getMinBuildHeight() != DeepWorld.floorY()) return null;
-        return r.min <= s.getMinBuildHeight() && r.max >= s.getMaxBuildHeight() ? null : r;
+        int top = s.getMaxBuildHeight();
+        if (r.min <= s.getMinBuildHeight() && r.max >= top) return null;
+        return r.max > top ? new FarRows(r.min, top) : r;
     }
 
     /** The rows {@code chunk} was made with, or null if it holds them all. */

@@ -48,5 +48,5 @@ public final class FarLand {
     }
 
     /** Every row from the section that holds {@code y} up. */
-    public static FarRows from(int y) { return new FarRows(Math.floorDiv(y, 16) * 16, 320); }
+    public static FarRows from(int y) { return new FarRows(Math.floorDiv(y, 16) * 16, FarRows.TOP); }
 }
