@@ -175,10 +175,16 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
 
         /** The chunk's cliffs, worked out over its columns and one more all round. */
         final class Cliffs {
-            private static final int W = 18;
+            /** The chunk's own columns run from E on, sixteen of them; LO to HI are always worked out, the rest only where a loose piece leads. */
+            private static final int E = 4, W = 16 + 2 * E, LO = E - 1, HI = E + 16;
+            /** The most blocks in a piece that is taken away for hanging loose. */
+            private static final int LOOSE = 500;
+            /** The same for a crumb of the pack's own. */
+            private static final int CRUMB = 12;
             final PackRock rock = new PackRock(land, x0, z0);
             final int low = sea - 30, high = sea + 64, tall = high - low + 1;
             final boolean[][][] now = new boolean[W][W][tall], was = new boolean[W][W][tall];
+            private final boolean[][] seen = new boolean[W][W];
             final double[][] in = new double[W][W], shore = new double[W][W], safe = new double[W][W];
             final List<SeaStacks> greyFrom = new ArrayList<>(), whiteFrom = new ArrayList<>();
             final List<SeaStacks.Stack> grey = stacks(Land.STACKS, greyFrom), white = stacks(Land.CHALK, whiteFrom);
@@ -197,19 +203,20 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                         if (b != null && Math.max(Math.max(coast.near(Land.SHORE, b.x(), b.z()), coast.near(Land.STACKS, b.x(), b.z())), coast.near(Land.CHALK, b.x(), b.z())) > 0.5) fallen.add(b);
                     }
                 }
-                for (int i = 0; i < W; i++) for (int j = 0; j < W; j++) any |= shape(i, j);
+                for (int i = LO; i <= HI; i++) for (int j = LO; j <= HI; j++) any |= shape(i, j);
                 if (!any) return;
                 clean();
-                for (int i = 1; i <= 16; i++) for (int j = 1; j <= 16; j++) if (safe[i][j] > 0) build(i, j);
-                for (int i = 1; i <= 16; i++) for (int j = 1; j <= 16; j++) if (safe[i][j] > 0) dress(i, j);
+                for (int i = E; i < HI; i++) for (int j = E; j < HI; j++) if (safe[i][j] > 0) build(i, j);
+                for (int i = E; i < HI; i++) for (int j = E; j < HI; j++) if (safe[i][j] > 0) dress(i, j);
+                crumbs();
             }
 
             /** Takes away crumbs hanging by a corner and fills one-block pits, both by the shape as it was before either. */
             void clean() {
                 boolean[][][] is = new boolean[W][W][];
-                for (int i = 0; i < W; i++) for (int j = 0; j < W; j++) is[i][j] = now[i][j].clone();
-                for (int i = 1; i <= 16; i++) {
-                    for (int j = 1; j <= 16; j++) {
+                for (int i = LO; i <= HI; i++) for (int j = LO; j <= HI; j++) is[i][j] = now[i][j].clone();
+                for (int i = E; i < HI; i++) {
+                    for (int j = E; j < HI; j++) {
                         for (int k = 1; k < tall - 1; k++) {
                             boolean rock = is[i][j][k];
                             if (rock && is[i][j][k - 1] || rock == was[i][j][k]) continue;
@@ -223,41 +230,127 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             }
 
             /**
-             * Takes away what hangs free: small pieces cut off from the rock round them. A piece that reaches the edge of what this
-             * chunk sees may be held next door, so it stays, and both chunks say so.
+             * Takes away what hangs free: small pieces cut off from the rock round them. One that lies over the chunk's border is
+             * followed out past it, and goes only where both chunks see the whole of it, so that both say the same.
              */
             void drop() {
-                boolean[] held = new boolean[W * W * tall];
+                byte[] held = new byte[W * W * tall];
                 int[] todo = new int[W * W * tall];
                 int n = 0;
-                for (int i = 0; i < W; i++) {
-                    for (int j = 0; j < W; j++) {
-                        boolean edge = i == 0 || j == 0 || i == W - 1 || j == W - 1;
-                        for (int k = 0; k < (edge ? tall : 1); k++) {
-                            if (!now[i][j][k]) continue;
-                            int c = (i * W + j) * tall + k;
-                            held[c] = true;
-                            todo[n++] = c;
-                        }
+                for (int i = LO; i <= HI; i++) {
+                    for (int j = LO; j <= HI; j++) {
+                        if (!now[i][j][0]) continue;
+                        held[(i * W + j) * tall] = 1;
+                        todo[n++] = (i * W + j) * tall;
                     }
                 }
                 while (n > 0) {
                     int c = todo[--n], k = c % tall, j = c / tall % W, i = c / tall / W;
                     for (Direction d : Direction.values()) {
                         int a = i + d.getStepX(), b = j + d.getStepZ(), e = k + d.getStepY();
-                        if (a < 0 || b < 0 || e < 0 || a >= W || b >= W || e >= tall || !now[a][b][e]) continue;
+                        if (a < LO || b < LO || e < 0 || a > HI || b > HI || e >= tall || !now[a][b][e]) continue;
                         int f = (a * W + b) * tall + e;
-                        if (held[f]) continue;
-                        held[f] = true;
+                        if (held[f] != 0) continue;
+                        held[f] = 1;
                         todo[n++] = f;
                     }
                 }
-                for (int i = 1; i <= 16; i++) for (int j = 1; j <= 16; j++) for (int k = 0; k < tall; k++) if (now[i][j][k] && !held[(i * W + j) * tall + k]) now[i][j][k] = false;
+                for (int i = E; i < HI; i++) for (int j = E; j < HI; j++) for (int k = 0; k < tall; k++) if (now[i][j][k] && held[(i * W + j) * tall + k] == 0) piece(i, j, k, held, todo);
+            }
+
+            /** Follows one piece that the ground in sight does not hold, and takes it away unless something out of sight does. */
+            void piece(int i0, int j0, int k0, byte[] held, int[] found) {
+                int n = 0, done = 0, west = W, east = 0, north = W, south = 0;
+                boolean stays = false;
+                held[found[n++] = (i0 * W + j0) * tall + k0] = 2;
+                while (done < n) {
+                    int c = found[done++], k = c % tall, j = c / tall % W, i = c / tall / W;
+                    west = Math.min(west, i);
+                    east = Math.max(east, i);
+                    north = Math.min(north, j);
+                    south = Math.max(south, j);
+                    // it stands on the lowest layer, runs on out of sight, or is no small piece
+                    if (k == 0 || i == 0 || j == 0 || i == W - 1 || j == W - 1 || n > LOOSE) {
+                        stays = true;
+                        break;
+                    }
+                    for (Direction d : Direction.values()) {
+                        int a = i + d.getStepX(), b = j + d.getStepZ(), e = k + d.getStepY();
+                        if (e >= tall) continue;
+                        if (!seen[a][b]) shape(a, b);
+                        if (!now[a][b][e]) continue;
+                        int f = (a * W + b) * tall + e;
+                        stays |= held[f] == 1;
+                        if (held[f] != 0) continue;
+                        held[f] = 2;
+                        found[n++] = f;
+                    }
+                }
+                // over a border the chunk next door must see this side of it whole as well
+                stays |= west < E && east > 2 * E - 2 || east >= HI && west < HI - E + 1 || north < E && south > 2 * E - 2 || south >= HI && north < HI - E + 1;
+                for (int q = 0; q < n; q++) {
+                    int c = found[q], j = c / tall % W, i = c / tall / W;
+                    held[c] = 1;
+                    if (!stays && i >= E && j >= E && i < HI && j < HI) now[i][j][c % tall] = false;
+                }
+            }
+
+            /**
+             * Takes away crumbs that hang in the world itself: the pack's thinnest caves are cut block by block, finer than its rock
+             * is read here, and leave some where a face now lies open.
+             */
+            void crumbs() {
+                byte[] held = new byte[W * W * tall];
+                int[] found = new int[CRUMB + 6];
+                for (int i = E; i < HI; i++) {
+                    for (int j = E; j < HI; j++) {
+                        if (safe[i][j] <= 0) continue;
+                        boolean under = false;
+                        for (int k = 0; k < tall; k++) {
+                            BlockState s = get(x0 + i - E, low + k, z0 + j - E);
+                            // only the lowest block of a piece has nothing under it
+                            if (under && natural(s) && held[(i * W + j) * tall + k] == 0) crumb(i, j, k, held, found);
+                            under = gives(s);
+                        }
+                    }
+                }
+            }
+
+            void crumb(int i0, int j0, int k0, byte[] held, int[] found) {
+                int n = 0, done = 0;
+                boolean stays = false;
+                held[found[n++] = (i0 * W + j0) * tall + k0] = 2;
+                while (done < n && !stays) {
+                    int c = found[done++], k = c % tall, j = c / tall % W, i = c / tall / W;
+                    for (Direction d : Direction.values()) {
+                        int a = i + d.getStepX(), b = j + d.getStepZ(), e = k + d.getStepY();
+                        if (a < 0 || b < 0 || a >= W || b >= W || e < 0 || e >= tall) {
+                            stays = true;
+                            break;
+                        }
+                        int f = (a * W + b) * tall + e;
+                        if (held[f] == 2 || gives(get(x0 + a - E, low + e, z0 + b - E))) continue;
+                        if (n >= CRUMB || held[f] == 1) {
+                            stays = true;
+                            break;
+                        }
+                        held[f] = 2;
+                        found[n++] = f;
+                    }
+                }
+                for (int q = 0; q < n; q++) {
+                    int c = found[q], k = c % tall, j = c / tall % W, i = c / tall / W, x = x0 + i - E, z = z0 + j - E;
+                    held[c] = 1;
+                    if (stays || i < E || j < E || i >= HI || j >= HI || !natural(get(x, low + k, z))) continue;
+                    clear(x, low + k, z);
+                    LandBlocks.checkPlants(level, new BlockPos(x, low + k, z));
+                }
             }
 
             /** Works out which of a column's blocks are rock; false where none of its cliffs' shapes reach it. */
             boolean shape(int i, int j) {
-                int x = x0 + i - 1, z = z0 + j - 1;
+                seen[i][j] = true;
+                int x = x0 + i - E, z = z0 + j - E;
                 double s = Math.max(coast.near(Land.SHORE, x, z), coast.near(Land.STACKS, x, z)), c = coast.near(Land.CHALK, x, z);
                 shore[i][j] = Math.max(s, c);
                 boolean pillar = !grey.isEmpty() || !white.isEmpty();
@@ -319,7 +412,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
 
             /** Puts the column's rock where it belongs and takes away what does not. */
             void build(int i, int j) {
-                int x = x0 + i - 1, z = z0 + j - 1;
+                int x = x0 + i - E, z = z0 + j - E;
                 boolean[] a = was[i][j], b = now[i][j];
                 for (int k = tall - 1; k >= 0; k--) {
                     if (a[k] == b[k] && !left(i, j, k)) continue;
@@ -345,10 +438,10 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             }
 
             Block stone(int x, int y, int z, double inside) {
-                double under = heap[x - x0 + 1][z - z0 + 1] - (y - sea), grit = skin.noise3(x / 7.0 + 25, y / 7.0, z / 7.0);
+                double under = heap[x - x0 + E][z - z0 + E] - (y - sea), grit = skin.noise3(x / 7.0 + 25, y / 7.0, z / 7.0);
                 if (inside > 0 && cliffs.white(x, y - sea, z, inside) || whitePillar(x, y, z)) {
                     // shingle lies on top of what has come down, never in a face
-                    boolean lies = under > -1 && under < 2.2 && (open(x - x0 + 1, z - z0 + 1, y - low + 1) || open(x - x0 + 1, z - z0 + 1, y - low + 2));
+                    boolean lies = under > -1 && under < 2.2 && (open(x - x0 + E, z - z0 + E, y - low + 1) || open(x - x0 + E, z - z0 + E, y - low + 2));
                     return lies && grit > -0.2 && y - sea < 3 ? ERBlocks.SHINGLE.get() : cliffs.chalk(x, y - sea, z);
                 }
                 for (CliffShape.Boulder f : fallen) if (f.holds(x, y - sea, z)) return y - sea < 1 ? cliffs.stone(x, y - sea, z) : f.rock();
@@ -369,11 +462,11 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                 return open(i - 1, j, k) || open(i + 1, j, k) || open(i, j - 1, k) || open(i, j + 1, k) || open(i, j, k - 1);
             }
 
-            boolean open(int i, int j, int k) { return k >= tall || i >= 0 && j >= 0 && i < W && j < W && k >= 0 && !now[i][j][k]; }
+            boolean open(int i, int j, int k) { return k >= tall || i >= LO && j >= LO && i <= HI && j <= HI && k >= 0 && !now[i][j][k]; }
 
             /** Lays a column's faces in their rock, and turf on its tops. */
             void dress(int i, int j) {
-                int x = x0 + i - 1, z = z0 + j - 1;
+                int x = x0 + i - E, z = z0 + j - E;
                 double own = shore[i][j], inside = in[i][j];
                 boolean pillar = false;
                 for (SeaStacks.Stack s : grey) pillar |= Math.hypot(x - s.x(), z - s.z()) < s.reach();
@@ -414,7 +507,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             int fall(int i, int j) {
                 int t = top(i, j), most = 0, rise = 0;
                 for (int[] d : ROUND) {
-                    int a = Math.max(0, Math.min(W - 1, i + d[0])), b = Math.max(0, Math.min(W - 1, j + d[1])), other = top(a, b);
+                    int a = Math.max(LO, Math.min(HI, i + d[0])), b = Math.max(LO, Math.min(HI, j + d[1])), other = top(a, b);
                     most = Math.max(most, t - other);
                     rise = Math.max(rise, other - t);
                 }
