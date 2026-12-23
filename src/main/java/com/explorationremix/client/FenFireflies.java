@@ -37,7 +37,7 @@ public final class FenFireflies {
     static final int REACH = 44;
     static final float HIGH = 4.5F;
     /** The chance each tick of one more, where all the land round is fen: about this many times 400 fly at once. */
-    static final float RATE = 0.34F;
+    static final float RATE = 0.5F;
     /** Past this far off they look no smaller: a light in the dark stays a point of light. */
     static final float POINT = 11;
 
