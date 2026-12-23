@@ -1,0 +1,7 @@
+{
+  "biome": "esoterra_depths:reed_banks",
+  "kind": "part",
+  "weight": 0.36,
+  "parent_ground": true,
+  "parent": "minecraft:river"
+}

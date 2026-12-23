@@ -1220,6 +1220,49 @@ Views, on seed `8675309` with Tectonic, Terrain Slabs, Create and Immersive Weat
 | `/tp @s 1235 74 -100 60 12` | Dune Shore: gaps blown through the dunes, grass thickest on their crests. |
 | `/tp @s 2800 72 1800 -120 8` | Shingle Beach: banks one over the other, sand showing between, driftwood along the tide line. |
 
+#### The rivers and oceans (0.45.1)
+
+The pack cuts a river as one trough, seven to ten blocks deep from bank to bank, and its seabeds are smooth slopes of one
+gravel or one sand. `water_ground` (`WaterGroundFeature`) shapes both straight after the coasts, and `water_plants`
+(`WaterPlantsFeature`) grows everything in them in one run a chunk, in stands with open bed between:
+
+| Water | What it is |
+|---|---|
+| River, Frozen River | Bars of shingle and sand along a third of it, awash at the bank and sloping out under the water, with boulders stranded on them. Between them the bed is sand, shingle and clay in patches. Grass in the stream here and there. |
+| Reed Banks (`reed_banks`) | 36% of rivers, in patches. The shallows have silted up one block deep in shelves and islets that fall away softly into the stream. Cattails stand in them close together, with lanes of open water between, sedge behind them on the bank, and torn mats of reed, duckweed and lilies on the still water before them. |
+| Ocean, Cold Ocean and their deeps | Fields of sand, shingle and clay that run into each other. Reefs of bare rock stand up to ten blocks out of them, cut by gullies, with forests of kelp over them. Sea grass in meadows on the sand. |
+| Frozen Ocean | The same bed, darker, with little kelp. |
+| Lukewarm and Warm Ocean | Reefs of living coral, five kinds in stands of one colour each about a dozen blocks across, with vanilla's coral trees, claws and tables on them, and meadows of sea grass on white sand between. A warm sea has more of them. |
+| Atoll (`atoll`, hidden) | One site at most in every 3000 by 3000 blocks of the warm seas, over a bed 12 to 38 blocks deep with no land within 130 blocks. |
+
+**The atoll.** `AtollShape` builds a ring of coral up from the bed to the surface, about 160 blocks across, and drops it away
+steeply outside, where grooves with sand in them run down the reef. Islets of sand stand on it in a broken string, with
+beach grass, low scrub and date palms. Two or three passes lead through it into a shallow lagoon, with heads of coral and sea
+grass on its white floor. Turtles come ashore there.
+
+**Reaching the bank.** A river's own biome is only its deep middle, and the shallows along it belong to the land beside it. The
+bars and the reeds' silt therefore go by `CoastChunk`'s distance from the water's edge and by how near a river is, not by
+the biome of the column. A bank of rock keeps its foot, and nothing is shaped where the water stands above the sea's level.
+
+**Room.** An island cut the first atoll in half. A `seat` can now name the `room` round a landscape's middle in which only the
+lands it takes may lie, looked at on three rings.
+
+Vanilla's own kelp, sea grass, pickles and coral, its lone river oaks and scattered dandelions go from all 14 biomes, with
+WWOO's plants. Sugar cane and vanilla's disks of clay and sand stay. The two passes together took about 3 ms a chunk in the
+offline preview.
+
+| Spectator command, same seed | What to look for |
+|---|---|
+| `/tp @s -1343 230 1190 180 58` | An atoll whole: the ring, its islets, the pale lagoon, the passes. |
+| `/tp @s -1343 68 992 60 4` | Its lagoon from inside. |
+| `/tp @s 262 72 30 180 14` | Reed Banks: close stands with lanes between, the shelf sloping into the stream. |
+| `/tp @s 776 100 -376 180 40` | A river's bars from above, one after another along its bends. |
+| `/tp @s -2160 66 -1310 -45 22` | A coral reef in a warm sea, each colour in its own stand. |
+| `/tp @s 3360 92 1480 180 46` | Kelp forests over the reefs of a cold sea. |
+
+**Two lands mended for packs with WWOO.** Since 0.41.0 a Cherry Grove had no cherry trees there and Ice Spikes no spikes:
+Esoterra took WWOO's out and WWOO's files leave vanilla's out. Both lands now ask for vanilla's by name, and get them once.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

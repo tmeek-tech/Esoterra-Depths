@@ -1,0 +1,57 @@
+{
+  "type": "esoterra_depths:water_plants",
+  "config": {
+    "regions": [
+      {
+        "biomes": "minecraft:river",
+        "water": "river"
+      },
+      {
+        "biomes": "minecraft:frozen_river",
+        "water": "frozen_river"
+      },
+      {
+        "biomes": "esoterra_depths:reed_banks",
+        "water": "reeds"
+      },
+      {
+        "biomes": [
+          "minecraft:ocean",
+          "minecraft:deep_ocean",
+          "esoterra_depths:chalk_cliffs",
+          "esoterra_depths:sea_stacks"
+        ],
+        "water": "mild_sea"
+      },
+      {
+        "biomes": [
+          "minecraft:cold_ocean",
+          "minecraft:deep_cold_ocean"
+        ],
+        "water": "cold_sea"
+      },
+      {
+        "biomes": [
+          "minecraft:frozen_ocean",
+          "minecraft:deep_frozen_ocean"
+        ],
+        "water": "frozen_sea"
+      },
+      {
+        "biomes": [
+          "minecraft:lukewarm_ocean",
+          "minecraft:deep_lukewarm_ocean"
+        ],
+        "water": "lukewarm_sea"
+      },
+      {
+        "biomes": "minecraft:warm_ocean",
+        "water": "warm_sea"
+      },
+      {
+        "biomes": "esoterra_depths:atoll",
+        "water": "atoll"
+      }
+    ]
+  }
+}

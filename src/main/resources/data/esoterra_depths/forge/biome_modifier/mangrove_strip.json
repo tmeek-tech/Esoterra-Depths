@@ -6,6 +6,7 @@
   ],
   "features": [
     "minecraft:trees_mangrove",
-    "minecraft:patch_dead_bush"
+    "minecraft:patch_dead_bush",
+    "minecraft:patch_grass_normal"
   ]
 }

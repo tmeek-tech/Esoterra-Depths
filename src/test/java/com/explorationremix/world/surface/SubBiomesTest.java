@@ -399,4 +399,33 @@ class SubBiomesTest {
         }
         assertTrue(middles.size() > 40, "only " + middles.size() + " of the seated landscape in 18,000 blocks square");
     }
+
+    @Test
+    void anAtollsMiddleHasOpenWaterAllRoundIt() {
+        // a sea 700 blocks wide, by turns with land as wide, and an island 90 blocks across in every 400 of it
+        SubBiomes.Land isles = (x, z) -> {
+            if (Math.floorMod(z, 1400) >= 700) return PLAINS;
+            double dx = Math.floorMod(x, 400) - 200, dz = Math.floorMod(z, 1400) - 350;
+            return dx * dx + dz * dz < 45 * 45 ? PLAINS : FOREST;
+        };
+        SubBiome.Seat seat = new SubBiome.Seat(Optional.empty(), Optional.empty(), 0, -SubBiome.Seat.ANY, SubBiome.Seat.ANY, 120);
+        SubBiome atoll = new SubBiome(HIDDEN, FOREST, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 1200, new SubBiome.Range(300, 360), List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, 0, 0, Optional.of(seat));
+        SubBiomes s = subs(SEED, isles, atoll);
+        Set<String> middles = new HashSet<>();
+        for (int x = -9000; x < 9000; x += 80) {
+            for (int z = -9000; z < 9000; z += 80) {
+                SubBiomes.Site site = s.siteOf(HIDDEN, x, z);
+                if (site == null || !middles.add(site.x() + " " + site.z())) continue;
+                int dry = 0;
+                for (int dx = -110; dx <= 110; dx += 5) {
+                    for (int dz = -110; dz <= 110; dz += 5) {
+                        if (dx * dx + dz * dz <= 110 * 110 && isles.land(site.x() + dx, site.z() + dz) != FOREST) dry++;
+                    }
+                }
+                assertTrue(dry < 20, dry + " of 1500 columns of land in the ring at " + site.x() + " " + site.z());
+            }
+        }
+        assertTrue(middles.size() > 40, "only " + middles.size() + " atolls in 18,000 blocks square");
+    }
 }

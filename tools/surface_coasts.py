@@ -16,7 +16,7 @@ brown (the doc).
 """
 import os
 
-from surface_temperate import (MOD, TEMPERATE, L, T, MASTER, PLACED, KIND, GLADES, SCRUB, biome_file, bush, dense, ints, land_id, near_water, one_of, simple,
+from surface_temperate import (BIOME, IN_SQUARE, MOD, TEMPERATE, L, T, MASTER, PLACED, KIND, GLADES, SCRUB, biome_file, bush, count, dense, heightmap, ints, land_id, near_water, one_of, simple,
                                survives)
 from surface_dry import WILD, spots
 
@@ -79,6 +79,15 @@ SUBS = {
         "warp": 20, "not_tags": WILD, "parent_ground": True,
         "seat": {"lands": "minecraft:stony_shore", "beside": "#minecraft:is_ocean", "reach": 24, "low": 14}},
                    TURF, {"water_color": CLEAR[0], "water_fog_color": CLEAR[1]}),
+    # 0.45.1, the waters. A river's own biome is only its deep middle; the shallows along it are the land's beside it, and the
+    # reeds' ground reaches over the border into them (WaterGroundFeature).
+    "reed_banks": ("Reed Banks", "river", {"kind": "part", "weight": 0.36, "parent_ground": True}, (0x7CC85A, 0x60B347),
+                   {"water_color": 0x4C86DE, "water_fog_color": 0x10305C}),
+    # A ring of coral needs a bed that is not too deep to build up from, and room round it.
+    "atoll": ("Atoll", "warm_ocean", {
+        "kind": "hidden", "within": mc("warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean"), "spacing": 3000, "size": [340, 400], "not_tags": WILD,
+        "parent_ground": True, "seat": {"low": -38, "high": -12, "room": 130}},
+              (0x7CCB52, 0x5DB33E), {"water_color": 0x4FA9F4, "water_fog_color": 0x124C88}),
 }
 
 TREES = {}
@@ -90,7 +99,7 @@ def swims(kind, weight, least, most): return {"type": "minecraft:" + kind, "weig
 # What lives in the water of the landscapes that take a reach of sea: a stony shore, whose spawns they have, has none.
 SEA_LIFE = {"water_ambient": [swims("cod", 12, 3, 6), swims("salmon", 8, 1, 5)], "water_creature": [swims("squid", 2, 1, 4), swims("dolphin", 1, 1, 2)]}
 OPEN_SEA = ["chalk_cliffs", "sea_stacks"]
-SPAWNS = {name: SEA_LIFE for name in OPEN_SEA}
+SPAWNS = {**{name: SEA_LIFE for name in OPEN_SEA}, "atoll": {"creature": [swims("turtle", 5, 2, 5)]}}
 
 # ----------------------------------------------------------------------------------------------- features
 GROUND, LOCAL, PLANTS, TOP = "raw_generation", "local_modifications", "vegetal_decoration", "top_layer_modification"
@@ -138,15 +147,34 @@ feature("coast_plants", PLANTS, own("coast_plants", {"regions": REGIONS}), [])
 feature("shingle_flint", TOP, own("surface_flint", {"block": "esoterra_core:loose_flint", "pieces": ints(2, 4), "spread": 4,
                                                     "ground": f"{MOD}:flint_ground"}), spots(1))
 
+# ---- the waters (0.45.1)
+WATERS = [{"biomes": biomes, "water": water} for biomes, water in (
+    ("minecraft:river", "river"), ("minecraft:frozen_river", "frozen_river"), (land_id("reed_banks"), "reeds"),
+    ([*mc("ocean", "deep_ocean"), *(land_id(n) for n in OPEN_SEA)], "mild_sea"), (mc("cold_ocean", "deep_cold_ocean"), "cold_sea"),
+    (mc("frozen_ocean", "deep_frozen_ocean"), "frozen_sea"), (mc("lukewarm_ocean", "deep_lukewarm_ocean"), "lukewarm_sea"),
+    ("minecraft:warm_ocean", "warm_sea"), (land_id("atoll"), "atoll"))]
+feature("water_ground", GROUND, own("water_ground", {"regions": WATERS}), [])
+SEABED = [IN_SQUARE, heightmap("OCEAN_FLOOR")]
+# vanilla's coral trees, claws and tables, on the reefs only
+feature("coral_gardens", PLANTS, "minecraft:warm_ocean_vegetation", [count(5), *SEABED, {"type": f"{MOD}:reef", "least": 0.45}, BIOME])
+# date palms on an atoll's islets, with low shrubs under them
+feature("islet_palms", PLANTS, T("date_palm"), spots(3, dense(0.42, 0.7, KIND)))
+feature("islet_scrub", PLANTS, one_of([(sand_bush(1), 3), (sand_bush(2), 1)], [survives(f"{MOD}:beach_grass")]), spots(2, dense(0.5, 0.8, GLADES)))
+feature("water_plants", PLANTS, own("water_plants", {"regions": WATERS}), [])
+
 # ----------------------------------------------------------------------------------------------- the lands
 COAST = ["coast_ground", "coast_plants"]
-LANDS = {**{"minecraft:" + k: ["coast_ground"] for k in VANILLA},
+WATER = ["water_ground", "water_plants"]
+LANDS = {**{"minecraft:" + k: ["coast_ground", *WATER] for k in (*RIVERS, *SHALLOW, *DEEP)},
+         "minecraft:warm_ocean": ["coast_ground", *WATER, "coral_gardens"], "reed_banks": ["coast_ground", *WATER],
+         "atoll": [*WATER, "coral_gardens", "islet_palms", "islet_scrub"],
          "minecraft:beach": [*COAST, "driftwood_few", "beach_palms"], "minecraft:snowy_beach": [*COAST, "driftwood_few"], "minecraft:stony_shore": COAST,
          "shingle_beach": [*COAST, "driftwood", "shingle_flint"], "dune_shore": [*COAST, "driftwood_few", "beach_palms", "dune_scrub"],
-         "chalk_cliffs": [*COAST, "downs_scrub"], "sea_stacks": COAST}
+         "chalk_cliffs": [*COAST, *WATER, "downs_scrub"], "sea_stacks": [*COAST, *WATER]}
 
 # Vanilla's vegetation that Esoterra's replaces. WWOO's whole set goes too.
-REPLACED = ["flower_default", "patch_grass_badlands"]
+REPLACED = ["flower_default", "patch_grass_badlands", "seagrass_river", "seagrass_normal", "seagrass_cold", "seagrass_warm", "seagrass_deep",
+            "seagrass_deep_cold", "seagrass_deep_warm", "kelp_cold", "kelp_warm", "sea_pickle", "warm_ocean_vegetation", "trees_water"]
 
 
 def write_all(res_dir, write, tag):

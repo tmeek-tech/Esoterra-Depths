@@ -172,15 +172,19 @@ def land(names, ground, features):
         REGIONS.setdefault(ground, []).append(land_id(name))
 
 
-# Leave the parent's berries, mushrooms, sparse vanilla flowers, cherry trees and ice spikes in place.
+# Leave the parent's berries, mushrooms, sparse vanilla flowers, cherry trees and ice spikes in place. WWOO's own files for
+# these two lands have its trees and spikes instead of vanilla's, and cold_strip takes WWOO's out, so vanilla's are named
+# here too (0.45.1); a land that still has them does not get them twice.
+VANILLA = {"cherry_grove": ("vegetal_decoration", ["minecraft:flower_cherry", "minecraft:trees_cherry"]),
+           "ice_spikes": ("surface_structures", ["minecraft:ice_spike", "minecraft:ice_patch"])}
 land("minecraft:taiga", "wood", TAIGA + ["ferns_many", "leaf_litter", "grass_few"])
 land("minecraft:snowy_taiga minecraft:grove", "wood", TAIGA)
 land("minecraft:old_growth_spruce_taiga minecraft:old_growth_pine_taiga", "wood",
      TAIGA + ["old_giants", "moss_beds", "ferns_many", "leaf_litter"])
 land("minecraft:snowy_plains", "wood", ["solitary_spruce", "lichen_rocks"])
-land("minecraft:ice_spikes", "wood", [])
+land("minecraft:ice_spikes", "wood", VANILLA["ice_spikes"][1])
 land("minecraft:meadow", "meadow", FLOWERS + ["stone_boulders", "solitary_spruce"])
-land("minecraft:cherry_grove", "meadow", ["ferns", "white_flowers", "clover"])
+land("minecraft:cherry_grove", "meadow", VANILLA["cherry_grove"][1] + ["ferns", "white_flowers", "clover"])
 land("minecraft:snowy_slopes", "wood", ["edge_spruces", "stone_boulders"])
 land("minecraft:frozen_peaks minecraft:jagged_peaks", "wood", ["stone_boulders"])
 land("minecraft:stony_peaks", "meadow", ["stone_boulders", "grass_few"])
@@ -213,7 +217,9 @@ GROVES["old_giants"] = ("ancient_spruce", trees("r2", dense(0.4, 0.67), bands(*U
 REPLACED = ["trees_taiga", "trees_grove", "trees_old_growth_spruce_taiga", "trees_old_growth_pine_taiga",
             "trees_meadow", "trees_snowy", "trees_windswept_hills", "trees_windswept_forest", "trees_windswept_gravelly_hills",
             "patch_large_fern", "patch_grass_taiga", "patch_grass_taiga_2", "patch_dead_bush", "patch_grass_plain",
-            "patch_tall_grass_2", "flower_meadow", "patch_grass_meadow", "patch_grass_normal", "patch_tall_grass"]
+            "patch_tall_grass_2", "flower_meadow", "patch_grass_meadow", "patch_grass_normal", "patch_tall_grass",
+            # vanilla's dandelions and single tufts, which WWOO's files leave out: they came back where it is not installed
+            "flower_default", "patch_grass_badlands"]
 LOCAL, PLANTS, TOP = "local_modifications", "vegetal_decoration", "top_layer_modification"
 EXTRA = {}
 
@@ -244,8 +250,9 @@ def write_all(res_dir, write, tag):
     tag(MOD, "blocks", "conifer_soil", ["#minecraft:dirt", "minecraft:snow_block"])
     assert set(LANDS) == set(SUBS) | {"minecraft:" + key for key in LOOKS}
     assert not EXTRA.keys() & GROVES.keys() and not (EXTRA.keys() | GROVES.keys()) & PLACED.keys()
-    order = [*GROVES, *EXTRA, *MASTER]
-    steps = {key: value[0] for key, value in PLACED.items()}
+    kept = {key: step for step, keys in VANILLA.values() for key in keys}
+    order = [*kept, *GROVES, *EXTRA, *MASTER]
+    steps = {**{key: value[0] for key, value in PLACED.items()}, **kept}
     for key, (kind, placement) in GROVES.items():
         assert kind in TREES
         steps[key] = PLANTS
@@ -267,7 +274,7 @@ def write_all(res_dir, write, tag):
         assert len(features) == len(set(features)), f"{name} lists a feature twice"
         by_step = {}
         for key in sorted(["cold_ground", *features], key=order.index):
-            by_step.setdefault(steps[key], []).append(L(key))
+            by_step.setdefault(steps[key], []).append(key if key in kept else L(key))
         lands.append({"biomes": land_id(name), "features": by_step})
     mods = os.path.join(data, "forge", "biome_modifier")
     write(os.path.join(mods, "cold_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land["biomes"] for land in lands],

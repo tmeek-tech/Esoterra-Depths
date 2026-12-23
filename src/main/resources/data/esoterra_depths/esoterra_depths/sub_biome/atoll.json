@@ -1,0 +1,25 @@
+{
+  "biome": "esoterra_depths:atoll",
+  "kind": "hidden",
+  "within": [
+    "minecraft:warm_ocean",
+    "minecraft:lukewarm_ocean",
+    "minecraft:deep_lukewarm_ocean"
+  ],
+  "spacing": 3000,
+  "size": [
+    340,
+    400
+  ],
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
+  ],
+  "parent_ground": true,
+  "seat": {
+    "low": -38,
+    "high": -12,
+    "room": 130
+  },
+  "parent": "minecraft:warm_ocean"
+}

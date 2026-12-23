@@ -87,6 +87,8 @@
     "minecraft:flower_meadow",
     "minecraft:patch_grass_meadow",
     "minecraft:patch_grass_normal",
-    "minecraft:patch_tall_grass"
+    "minecraft:patch_tall_grass",
+    "minecraft:flower_default",
+    "minecraft:patch_grass_badlands"
   ]
 }

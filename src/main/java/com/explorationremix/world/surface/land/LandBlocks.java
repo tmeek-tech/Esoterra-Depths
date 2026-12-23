@@ -79,8 +79,8 @@ final class LandBlocks {
 
     /**
      * A noise field of the world's seed, made once a world: salt 0 to 7 the land features', 8 to 31 the groves' and more of
-     * the land features', 32 on the jungles' ravines and crags (0.44.0), 48 on the coasts', 60 on the rivers' and
-     * the seas' (0.45.0).
+     * the land features', 32 on the jungles' ravines and crags (0.44.0), 48 on the coasts' (0.45.0), 60 on the rivers'
+     * and the seas' (0.45.1).
      */
     static Perlin noise(long seed, int salt) {
         Perlin[] c = cache;
