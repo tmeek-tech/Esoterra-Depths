@@ -211,6 +211,7 @@ def main():
                 errors.append(f"immersive_weathering icy tag: {b} keeps Immersive Weathering's own icicle clusters")
     errors += bottom_layers(configured, placed)
     errors += structures()
+    errors += model_boxes()
     errors += particle_sprites()
     errors += particle_types()
     errors += sound_files()
@@ -247,6 +248,23 @@ def structures():
         for table in re.findall(r'new ResourceLocation\(ExplorationRemix\.MOD_ID, "(chests/[a-z0-9_/]+)"\)', text):
             if not os.path.exists(os.path.join(DATA, "loot_tables", table + ".json")):
                 errors.append(f"{java}: no loot table {MOD}:{table}")
+    return errors
+
+
+def model_boxes():
+    """The game throws away a whole model, and every model made from it, where one box reaches out of -16 to 32 or turns by
+    anything but steps of 22.5 degrees up to 45: it then draws the missing texture (0.44.0, the tree ferns' dead fronds)."""
+    errors = []
+    for name, path in files(os.path.join(RES, "assets", MOD, "models")).items():
+        model = load(path)
+        for box in model.get("elements", []):
+            if any(not -16 <= c <= 32 for c in box["from"] + box["to"]):
+                errors.append(f"models/{name}: a box from {box['from']} to {box['to']} reaches out of -16 to 32")
+            if box.get("rotation", {}).get("angle", 0) not in (0, 22.5, 45, -22.5, -45):
+                errors.append(f"models/{name}: a box turned by {box['rotation']['angle']} degrees")
+        parent = model.get("parent", "")
+        if parent.startswith(MOD + ":") and not os.path.exists(os.path.join(RES, "assets", MOD, "models", parent.split(":", 1)[1] + ".json")):
+            errors.append(f"models/{name}: its parent {parent} is not there")
     return errors
 
 

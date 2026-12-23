@@ -238,7 +238,7 @@ def _turned(el, toward):
 UPRIGHT = ((8.8, 9), ((7, 67.5), (9, 45), (8, 22.5), (9, -22.5), (9, -45)))
 ARCHING = ((9.5, 8.5), ((8, 45), (9, 22.5), (12, -22.5), (14, -45)))
 DROOPING = ((10, 7.5), ((9, 22.5), (12, -22.5), (17, -45)))
-HANGING = ((10, 6), ((4, -45), (20, -67.5)))
+HANGING = ((10, 6), ((4, -45), (18, -67.5)))
 RINGS = {"upright": (UPRIGHT, 0), "arching": (ARCHING, 45), "between": (ARCHING, 67.5), "drooping": (DROOPING, 22.5)}
 SIDES = ("east", "south", "west", "north")
 
