@@ -19,7 +19,7 @@ import net.minecraft.world.level.biome.Climate;
 
 /**
  * Below the pack's floor the biome comes from the terrain. Above it: the Silver Fern Rift and the Ivory Root Cavern
- * take the spaces carved for them, and the entrances theirs (the Root Vaults, frozen near their mouths under snowy
+ * take the spaces carved for them (the Lush Fern Rift and the Lush Root Cavern under jungles), and the entrances theirs (the Root Vaults, frozen near their mouths under snowy
  * forests, the sinkholes and the oasis hollows). Elsewhere the pack's own choice stands, with three changes: where it
  * would put the deep dark (which moved down into the Blue Reaches) it gets what the pack would have chosen without the
  * deep dark; lush caves under cold ground become the Frost Fern Grotto; and the pack's ordinary caves (its surface
@@ -38,7 +38,7 @@ public final class DeepBiomeResolver implements BiomeResolver {
     private final UpperShapes shapes;
     private final Overhead overhead;
     private final PlantCaves plants;
-    private final Holder<Biome> frost, lush;
+    private final Holder<Biome> frost, lush, lushRift, lushCavern;
     private final boolean replace;
 
     public DeepBiomeResolver(BiomeResolver inner, Terrain terrain) {
@@ -50,6 +50,8 @@ public final class DeepBiomeResolver implements BiomeResolver {
         this.plants = DeepWorld.plants();
         this.frost = DeepBiomes.frostGrotto();
         this.lush = DeepBiomes.lushCaves();
+        this.lushRift = DeepBiomes.lushRift();
+        this.lushCavern = DeepBiomes.lushCavern();
         this.replace = DeepBiomes.rootvaults() != null;
     }
 
@@ -68,13 +70,17 @@ public final class DeepBiomeResolver implements BiomeResolver {
         }
         if (shapes != null && replace) {
             // The noise shapes: a rift takes the Silver Fern Rift's biome, a hall the Ivory Root Cavern's (the Frost Fern
-            // Grotto's under cold ground); the warrens and sinkholes their entrance's, by what covers the ground.
+            // Grotto's under cold ground, their lush kin under jungles, 0.44.2); the warrens and sinkholes their
+            // entrance's, by what covers the ground.
             int p = shapes.piece(x, y, z);
             // The rift keeps its ledges and stream. In the cold the grotto biome gives it its shell,
             // frozen water, frost moss and icicles. The den routes above take precedence as before.
-            if (p == UpperShapes.PIECE_RIFT)
-                return frost != null && shapes.cold(x, z) ? frost : DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT);
-            if (p == UpperShapes.PIECE_HALL) return DeepBiomes.holder(DeepBiome.IVORY_ROOT_CAVERN);
+            if (p == UpperShapes.PIECE_RIFT) {
+                if (frost != null && shapes.cold(x, z)) return frost;
+                return lushRift != null && shapes.underJungle(x, z) ? lushRift : DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT);
+            }
+            if (p == UpperShapes.PIECE_HALL)
+                return lushCavern != null && shapes.underJungle(x, z) ? lushCavern : DeepBiomes.holder(DeepBiome.IVORY_ROOT_CAVERN);
             if (p == UpperShapes.PIECE_COLD_HALL && frost != null) return frost;
             Entrances.Area a = shapes.areaAt(x, y, z);
             if (a != null) {

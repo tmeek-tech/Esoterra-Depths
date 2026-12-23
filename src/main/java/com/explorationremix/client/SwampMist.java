@@ -37,6 +37,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
 
 /**
  * Mist lying over the cypress swamps' still water (0.43.3): long low banks, knee to head high, that form over the water
@@ -49,6 +50,9 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>0.44.1: the Mistfens lie under it all day: the same low banks, and over them veils, wide and faint and taller than a
  * walker, out to {@value #FAR} blocks, so that the fen pales away with the distance.
+ *
+ * <p>0.44.2: the clouds are round and face the screen. As long sheets turned only about the upright they ran to a point
+ * across the view, like the streaks of a thing in motion.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class SwampMist {
@@ -98,7 +102,7 @@ public final class SwampMist {
                 level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY(), z + r.nextDouble(), LOW, 0, 0);
             } else if (land.is(CLOUD_FOREST) || land.is(FERN_GULLIES)) {
                 boolean cloud = land.is(CLOUD_FOREST);
-                if (r.nextFloat() >= share * (cloud ? 0.5F + 0.5F * thick : thick)) continue;
+                if (r.nextFloat() >= share * (cloud ? 0.25F + 0.25F * thick : thick)) continue;
                 BlockPos over = floor(level, x, z, Mth.floor(eye.y));
                 if (over == null || !cloud && !water(level, over)) continue;
                 double high = cloud ? HANG * r.nextDouble() * r.nextDouble() : 0;
@@ -144,23 +148,25 @@ public final class SwampMist {
         return null;
     }
 
-    /** One bank of mist, turned to face the camera about the upright only, so it lies level from wherever it is seen. */
+    /** One bank of mist, turned to face the camera about the upright only, so it lies level from wherever it is seen; or one round cloud. */
     public static final class Bank extends TextureSheetParticle {
         /** Ticks to form and to thin away. */
         private static final float FORM = 90, THIN = 140;
         private final float half, tall, most, phase, reach;
         private final double low;
+        private final boolean cloud;
 
-        /** @param look {@link #CLOUD} longer, taller and fainter than a bank on the water, {@link #VEILED} more so */
+        /** @param look {@link #CLOUD} as tall as it is wide to each side, the larger the fainter; {@link #VEILED} longer, taller and fainter than a bank on the water */
         Bank(ClientLevel level, double x, double y, double z, int look, SpriteSet sprites) {
             super(level, x, y, z);
             hasPhysics = false;
             gravity = 0;
             lifetime = 420 + random.nextInt(420);
-            boolean cloud = look == CLOUD, veil = look == VEILED;
-            half = veil ? 8 + 6 * random.nextFloat() : cloud ? 4 + 4 * random.nextFloat() : 2.6F + 2.2F * random.nextFloat();
-            tall = half * (veil ? 0.32F + 0.18F * random.nextFloat() : cloud ? 0.42F + 0.2F * random.nextFloat() : 0.34F + 0.16F * random.nextFloat());
-            most = veil ? 0.14F + 0.12F * random.nextFloat() : (cloud ? 0.2F : 0.26F) + 0.2F * random.nextFloat();
+            cloud = look == CLOUD;
+            boolean veil = look == VEILED;
+            half = veil ? 8 + 6 * random.nextFloat() : cloud ? 3 + 5 * random.nextFloat() : 2.6F + 2.2F * random.nextFloat();
+            tall = half * (veil ? 0.32F + 0.18F * random.nextFloat() : cloud ? 0.9F + 0.2F * random.nextFloat() : 0.34F + 0.16F * random.nextFloat());
+            most = veil ? 0.14F + 0.12F * random.nextFloat() : cloud ? 0.44F - 0.03F * half + 0.06F * random.nextFloat() : 0.26F + 0.2F * random.nextFloat();
             reach = veil ? FAR : REACH;
             phase = random.nextFloat() * Mth.TWO_PI;
             low = y - 0.08 - 0.1 * random.nextFloat();
@@ -200,10 +206,23 @@ public final class SwampMist {
                     dz = (float) (Mth.lerp(partial, zo, z) - eye.z);
             float d = Mth.sqrt(dx * dx + dz * dz);
             // Never a sheet across the eyes, and none that starts or ends at the edge of the reach.
-            float a = alpha * Mth.clamp((d - 2.5F) / (reach == FAR ? 12 : 5), 0, 1) * Mth.clamp((reach + 6 - d) / 12, 0, 1);
+            float a = alpha * Mth.clamp((reach + 6 - d) / 12, 0, 1);
+            int light = getLightColor(partial);
+            if (cloud) {
+                Vector3f left = camera.getLeftVector(), up = camera.getUpVector(), look = camera.getLookVector();
+                // by how far it is ahead and not how far away: a wide one right beside the eyes would fill the screen
+                a *= Mth.clamp((dx * look.x() + (dy + tall / 2) * look.y() + dz * look.z() - 2) / 6, 0, 1);
+                if (a < 0.02F) return;
+                float lx = left.x() * half, ly = left.y() * half, lz = left.z() * half, ux = up.x() * tall, uy = up.y() * tall, uz = up.z() * tall;
+                corner(buffer, dx - lx, dy - ly, dz - lz, getU1(), getV1(), a, light);
+                corner(buffer, dx - lx + ux, dy - ly + uy, dz - lz + uz, getU1(), getV0(), a, light);
+                corner(buffer, dx + lx + ux, dy + ly + uy, dz + lz + uz, getU0(), getV0(), a, light);
+                corner(buffer, dx + lx, dy + ly, dz + lz, getU0(), getV1(), a, light);
+                return;
+            }
+            a *= Mth.clamp((d - 2.5F) / (reach == FAR ? 12 : 5), 0, 1);
             if (a < 0.02F) return;
             float sx = -dz / d * half, sz = dx / d * half;
-            int light = getLightColor(partial);
             corner(buffer, dx - sx, dy, dz - sz, getU1(), getV1(), a, light);
             corner(buffer, dx - sx, dy + tall, dz - sz, getU1(), getV0(), a, light);
             corner(buffer, dx + sx, dy + tall, dz + sz, getU0(), getV0(), a, light);

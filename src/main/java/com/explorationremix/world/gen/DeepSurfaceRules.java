@@ -140,6 +140,7 @@ public final class DeepSurfaceRules {
             Entrances ent = DeepWorld.entrances();
             UpperShapes sh = DeepWorld.shapes();
             Holder<Biome> fernRift = DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT), rootCavern = DeepBiomes.holder(DeepBiome.IVORY_ROOT_CAVERN);
+            Holder<Biome> lushRift = DeepBiomes.lushRift(), lushCavern = DeepBiomes.lushCavern();
             ChunkAccess chunk = a.er$chunk();
             int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
             // Per column: the entrance's look and site under it. (The rule is made per chunk and asked block by block,
@@ -198,9 +199,13 @@ public final class DeepSurfaceRules {
                     }
                     // the Ivory Root Cavern's own cells keep its rock to their edge (0.33.6): read off the edge, the
                     // ground's granite blobs under a birch forest showed in its walls as red patches
-                    if (b == rootCavern || chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)) == rootCavern)
-                        return DeepMaterials.state(t.palette.ivory(x, y, z, above, below, wet, sh.hallLake(x, z),
-                                above <= 2 && !wet && sh.hallLip(x, z)));
+                    Holder<Biome> own = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
+                    Holder<Biome> hall = b == rootCavern || lushCavern != null && b == lushCavern ? b : own;
+                    if (hall == rootCavern || lushCavern != null && hall == lushCavern) {
+                        boolean lip = above <= 2 && !wet && sh.hallLip(x, z);
+                        return DeepMaterials.state(hall == rootCavern ? t.palette.ivory(x, y, z, above, below, wet, sh.hallLake(x, z), lip)
+                                : t.palette.lushIvory(x, y, z, above, below, wet, sh.hallLake(x, z), lip));
+                    }
                 }
                 // The grotto's rock only under a roof: never on the top three blocks of a column (its open ground), should
                 // a grotto cell reach it next to a shaft of our own. Icier the deeper under the ground it lies (0.20.1).
@@ -211,6 +216,7 @@ public final class DeepSurfaceRules {
                         return DeepMaterials.state(t.palette.frostGrotto(x, y, z, above, below, wet, t.palette.grottoIce(x, y, z, ground)));
                     }
                 }
+                if (lushRift != null && b == lushRift) return DeepMaterials.state(t.palette.lushRift(x, y, z, above, below, wet));
                 if (b == fernRift || b == rootCavern) {
                     DeepBiome db = b == fernRift ? DeepBiome.SILVER_FERN_RIFT : DeepBiome.IVORY_ROOT_CAVERN;
                     return DeepMaterials.state(t.palette.upperShell(db, x, y, z, above, below, wet));

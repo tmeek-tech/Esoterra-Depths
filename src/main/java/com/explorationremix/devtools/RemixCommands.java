@@ -76,7 +76,7 @@ import java.util.Locale;
  *     <li>{@code /depths tp biome <name>}: a deep biome's nearest place (Terrain.places: the networks' chambers of the
  *     nine cells round you, set pieces first, or the noise layers' sampled floors), standing on its floor in open air;
  *     or the Silver Fern Rift, the Ivory Root Cavern, an entrance (rootvaults, tropical_rootvaults, frozen_rootvaults,
- *     sinkhole, oasis_hollow) or the Frost Fern Grotto</li>
+ *     sinkhole, oasis_hollow), the Frost Fern Grotto or a cave under a jungle (lush_fern_rift, lush_root_cavern)</li>
  *     <li>{@code /depths view <name> [n]}: a spot in that biome with a wide view into it, facing the view (for
  *     screenshots); n picks the Root Vaults' look (0 root halls, 1 teal grottos, 2 ravines; rootvaults outside the
  *     tropics, tropical_rootvaults under jungles and mangrove swamps), the frozen Root Vaults' snowy zone (0) or
@@ -668,7 +668,7 @@ public final class RemixCommands {
         Terrain t = terrain(c);
         if (t == null) return 0;
         if (entrance(name) != null) return tpEntrance(c, entrance(name), -1);
-        if (name.equalsIgnoreCase(FROST_GROTTO)) return tpFrostGrotto(c);
+        if (caveBiome(name) != null) return tpUpperBiome(c, name.toLowerCase(Locale.ROOT), caveBiome(name));
         DeepBiome target = null;
         for (DeepBiome b : DeepBiome.values()) if (shortName(b).equalsIgnoreCase(name)) target = b;
         if (target == null) {
@@ -754,14 +754,23 @@ public final class RemixCommands {
         return 1;
     }
 
-    /** The Upper Caves' places the commands know besides the deep biomes: the entrances and the Frost Fern Grotto. */
+    /** The Upper Caves' places the commands know besides the deep biomes: the entrances, the Frost Fern Grotto and the lush caves. */
     private static final String[] UPPER_PLACES = {"rootvaults", "tropical_rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow",
-            "frost_fern_grotto", "lush_veridium", "rootvaults_mouth"};
+            "frost_fern_grotto", "lush_fern_rift", "lush_root_cavern", "lush_veridium", "rootvaults_mouth"};
     /** How many of {@link #UPPER_PLACES}, from the first, are entrances. */
     private static final int ENTRANCES = 5;
     /** The view where a tropical Root Vault's descent opens into a lush cave, whose veridium runs on into it. */
     private static final String LUSH_VERIDIUM = "lush_veridium";
-    private static final String FROST_GROTTO = "frost_fern_grotto";
+    /** The biome of a place found by its biome alone (the Frost Fern Grotto, the lush caves under jungles), or null for any other name. */
+    @javax.annotation.Nullable
+    private static net.minecraft.resources.ResourceLocation caveBiome(String name) {
+        return switch (name.toLowerCase(Locale.ROOT)) {
+            case "frost_fern_grotto" -> com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO;
+            case "lush_fern_rift" -> com.explorationremix.world.gen.DeepBiomes.LUSH_FERN_RIFT;
+            case "lush_root_cavern" -> com.explorationremix.world.gen.DeepBiomes.LUSH_ROOT_CAVERN;
+            default -> null;
+        };
+    }
     /** How many of the Frost Fern Grotto's nearest caves its view tries. */
     private static final int GROTTO_TRIES = 6;
     /** The longest an Upper Caves biome search may hold the server's thread (it then stops where it got to). */
@@ -803,11 +812,6 @@ public final class RemixCommands {
         say(c, String.format(Locale.ROOT, "%s (%s, ground %d to %d) at %d %d %d", g.site().describe(), g.lookName(), g.groundMin, g.groundMax,
                 at.getX(), at.getY(), at.getZ()));
         return 1;
-    }
-
-    /** The nearest Frost Fern Grotto (found by its biome, within 640 blocks): onto its floor. */
-    private static int tpFrostGrotto(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        return tpUpperBiome(c, FROST_GROTTO, com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO);
     }
 
     /** The nearest cave of an Upper Caves biome (found by its biome, within 640 blocks): onto its floor. */
@@ -943,13 +947,12 @@ public final class RemixCommands {
                 return 0;
             }
             radius = 20;
-        } else if (name.equalsIgnoreCase(FROST_GROTTO)) {
-            key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO);
-            // The grotto's nearest caves, well apart: the widest view among them wins (the nearest is often a narrow tunnel).
-            tries = findBiomes(level, BlockPos.containing(c.getSource().getPosition()), com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO,
-                    GROTTO_TRIES, 40);
+        } else if (caveBiome(name) != null) {
+            key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, caveBiome(name));
+            // The biome's nearest caves, well apart: the widest view among them wins (the nearest is often a narrow tunnel).
+            tries = findBiomes(level, BlockPos.containing(c.getSource().getPosition()), caveBiome(name), GROTTO_TRIES, 40);
             if (tries.isEmpty()) {
-                c.getSource().sendFailure(Component.literal("No Frost Fern Grotto within 640 blocks (or as far as 15 seconds of looking reached)."));
+                c.getSource().sendFailure(Component.literal("No " + name + " within 640 blocks (or as far as 15 seconds of looking reached)."));
                 return 0;
             }
             around = tries.get(0);

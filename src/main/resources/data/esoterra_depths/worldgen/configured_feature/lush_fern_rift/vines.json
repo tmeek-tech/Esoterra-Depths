@@ -1,0 +1,132 @@
+{
+  "type": "minecraft:random_patch",
+  "config": {
+    "tries": 11,
+    "xz_spread": 3,
+    "y_spread": 3,
+    "feature": {
+      "feature": {
+        "type": "minecraft:block_column",
+        "config": {
+          "direction": "down",
+          "allowed_placement": {
+            "type": "minecraft:matching_blocks",
+            "blocks": [
+              "minecraft:air",
+              "minecraft:cave_air"
+            ]
+          },
+          "prioritize_tip": true,
+          "layers": [
+            {
+              "height": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 2,
+                  "max_inclusive": 14
+                }
+              },
+              "provider": {
+                "type": "minecraft:weighted_state_provider",
+                "entries": [
+                  {
+                    "data": {
+                      "Name": "minecraft:cave_vines_plant",
+                      "Properties": {
+                        "berries": "false"
+                      }
+                    },
+                    "weight": 16
+                  },
+                  {
+                    "data": {
+                      "Name": "minecraft:cave_vines_plant",
+                      "Properties": {
+                        "berries": "true"
+                      }
+                    },
+                    "weight": 4
+                  }
+                ]
+              }
+            },
+            {
+              "height": 1,
+              "provider": {
+                "type": "minecraft:randomized_int_state_provider",
+                "property": "age",
+                "values": {
+                  "type": "minecraft:uniform",
+                  "value": {
+                    "min_inclusive": 23,
+                    "max_inclusive": 25
+                  }
+                },
+                "source": {
+                  "type": "minecraft:weighted_state_provider",
+                  "entries": [
+                    {
+                      "data": {
+                        "Name": "minecraft:cave_vines",
+                        "Properties": {
+                          "berries": "false",
+                          "age": "0"
+                        }
+                      },
+                      "weight": 16
+                    },
+                    {
+                      "data": {
+                        "Name": "minecraft:cave_vines",
+                        "Properties": {
+                          "berries": "true",
+                          "age": "0"
+                        }
+                      },
+                      "weight": 4
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "placement": [
+        {
+          "type": "minecraft:environment_scan",
+          "direction_of_search": "up",
+          "target_condition": {
+            "type": "minecraft:has_sturdy_face",
+            "direction": "down"
+          },
+          "allowed_search_condition": {
+            "type": "minecraft:matching_blocks",
+            "blocks": [
+              "minecraft:air",
+              "minecraft:cave_air"
+            ]
+          },
+          "max_steps": 8
+        },
+        {
+          "type": "minecraft:random_offset",
+          "xz_spread": 0,
+          "y_spread": -1
+        },
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:matching_block_tag",
+            "offset": [
+              0,
+              1,
+              0
+            ],
+            "tag": "esoterra_depths:cave_rock"
+          }
+        }
+      ]
+    }
+  }
+}

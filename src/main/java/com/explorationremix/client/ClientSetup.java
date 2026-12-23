@@ -145,8 +145,15 @@ public final class ClientSetup {
                 ? dimmed(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), 150) : -1,
                 ERBlocks.DUCKWEED.get(), ERBlocks.CATTAILS.get(), ERBlocks.SEDGE.get(), ERBlocks.TALL_SEDGE.get(), ERBlocks.TREE_FERN.get());
         // 0.44.1: the fan palm, drawn in the oases' silvery green, takes the green of the jungles it grows in too
-        event.register((state, level, pos, tint) -> level != null && pos != null
-                ? greened(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)) : -1, ERBlocks.FAN_PALM.get());
+        event.register((state, level, pos, tint) -> {
+            if (level == null || pos == null) return -1;
+            int land = net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos);
+            return greened(land, 0.18F, 0.32F, 0.88F, land);
+        }, ERBlocks.FAN_PALM.get());
+        // 0.44.2: the olive weeping ivy hangs a deep green in the lush caves under the jungles, olive in the Root Vaults
+        event.register((state, level, pos, tint) -> level == null || pos == null ? -1
+                : greened(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), 0.26F, 0.31F, 1, 0x86FFD8),
+                ERBlocks.WEEPING_IVY.get(), ERBlocks.WEEPING_IVY_PLANT.get());
     }
 
     /**
@@ -159,11 +166,16 @@ public final class ClientSetup {
         return 0xFF000000 | grey << 16 | grey << 8 | grey;
     }
 
-    /** What to tint a pale plant with: nothing over dry land's grass, the grass's own green, lightened, where that is a jungle's. */
-    static int greened(int land) {
+    /**
+     * What to tint a plant with that is greener where the land is: nothing (white) over grass as dry as {@code from}, and
+     * {@code share} of the way to {@code green} over grass as green as {@code to} (how far its green stands over its red
+     * and blue: the deserts' under 0, the Root Vaults' .25, the lush caves' .32, the jungles' .39).
+     */
+    static int greened(int land, float from, float to, float share, int green) {
         int r = land >> 16 & 255, g = land >> 8 & 255, b = land & 255;
-        float lush = Math.max(0, Math.min(1, ((g - Math.max(r, b)) / 255F - 0.18F) / 0.14F)) * 0.88F;
-        return 0xFF000000 | (int) (255 - (255 - r) * lush) << 16 | (int) (255 - (255 - g) * lush) << 8 | (int) (255 - (255 - b) * lush);
+        float t = Math.max(0, Math.min(1, ((g - Math.max(r, b)) / 255F - from) / (to - from))) * share;
+        return 0xFF000000 | (int) (255 - (255 - (green >> 16 & 255)) * t) << 16 | (int) (255 - (255 - (green >> 8 & 255)) * t) << 8
+                | (int) (255 - (255 - (green & 255)) * t);
     }
 
     /**

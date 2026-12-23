@@ -185,8 +185,8 @@ BLOCKS = {
     # the silver fern's item stands it on a floor or hangs it on a wall (silver_wall_fern), like a torch
     "silver_fern": ("Silver Fern", "fern", {"variants": 3}),
     # ---- vegetation rework, part A: Upper Caves and Blue Reaches
-    "weeping_ivy": ("Weeping Ivy", "vine", {"variants": 2}),
-    "weeping_ivy_plant": ("Weeping Ivy", "vine_body:weeping_ivy", {"variants": 3}),
+    "weeping_ivy": ("Weeping Ivy", "vine", {"variants": 2, "dimmed": True}),   # greener in the lush caves (client/ClientSetup.greened)
+    "weeping_ivy_plant": ("Weeping Ivy", "vine_body:weeping_ivy", {"variants": 3, "dimmed": True}),
     # (0.28.8: grotto ivy and the sage bush left the game, Taran: "Can you delete sage bushes, grotto ivy, and anything
     # else that's not used anymore?" Neither has grown since 0.14.0; ERRemaps turns old worlds' grotto ivy into Immersive
     # Weathering's ivy and lets their sage bushes go quietly.)

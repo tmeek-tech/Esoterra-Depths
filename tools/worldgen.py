@@ -16,7 +16,9 @@ MOD = "esoterra_depths"
 UPPER = ["rootvaults", "silver_fern_rift", "ivory_root_cavern",
          # Upper Caves rework: the frozen mouths of the Root Vaults under snowy forests, the plains' sinkholes, the
          # deserts' and badlands' oasis hollows, and the cold plant caves
-         "frozen_rootvaults", "sinkhole", "oasis_hollow", "frost_fern_grotto"]
+         "frozen_rootvaults", "sinkhole", "oasis_hollow", "frost_fern_grotto",
+         # 0.44.2: the rift and the cavern under jungles (caves_lush.py)
+         "lush_fern_rift", "lush_root_cavern"]
 # The entrances' biomes, whose features aim at their chambers (layer_range's grottos focus).
 ENTRANCE_BIOMES = {"rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow"}
 # Since 0.5 the old bottom layer is the Wasteland (its look: basalt columns, ash ferns and cinder blooms) over a band and
@@ -34,6 +36,7 @@ OURS = UPPER + DEEP
 NAMES = {
     "rootvaults": "Root Vaults", "silver_fern_rift": "Silver Fern Rift", "ivory_root_cavern": "Ivory Root Cavern",
     "frozen_rootvaults": "Frozen Root Vaults", "sinkhole": "Sinkhole", "oasis_hollow": "Oasis Hollow", "frost_fern_grotto": "Frost Fern Grotto",
+    "lush_fern_rift": "Lush Fern Rift", "lush_root_cavern": "Lush Root Cavern",
     "lantern_lake": "Lantern Lake", "ember_gardens": "Ember Gardens", "rust_springs": "Rust Springs",
     "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Sapphire Geodes",   # 0.27.2: sapphire (id kept)
     "basalt_galleries": "Basalt Galleries", "obsidian_tubes": "Obsidian Tubes",
@@ -43,6 +46,7 @@ NAMES = {
 }
 LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern": "upper",
          "frozen_rootvaults": "upper", "sinkhole": "upper", "oasis_hollow": "upper", "frost_fern_grotto": "upper",
+         "lush_fern_rift": "upper", "lush_root_cavern": "upper",
          "lantern_lake": "deep_gardens", "ember_gardens": "deep_gardens", "rust_springs": "deep_gardens",
          "deep_blue_rift": "blue_reaches", "asurine_geodes": "blue_reaches",
          "basalt_galleries": "basalt_galleries", "obsidian_tubes": "basalt_galleries",
@@ -58,6 +62,10 @@ LOOKS = {
     # 0.33.6 (Taran: "make them look pretty"; light blue, never cyan or warm): clear light blue pools over the white
     # beds, a deep blue under water, and a cool pale grey haze in place of the old khaki.
     "ivory_root_cavern": ("#bcc5cc", "#6aaee8", "#1a4f80", "#8fae5a", "#7d9e4a"),
+    # 0.44.2: under jungles both stand in damp green air, with the jungle's own greens on their leaves; the water keeps to
+    # light blue
+    "lush_fern_rift":    ("#7f9f80", "#4a9ad8", "#123f5e", "#55a840", "#479b34"),
+    "lush_root_cavern":  ("#b2c4b3", "#66a9e6", "#194d78", "#5aab45", "#4b9d37"),
     # The entrances open to the sky in places: their fog is near the sky's. The cold ones' grass colour is a frosted
     # blue-grey, which tints Immersive Weathering's frosty ferns (0.4.0's snowy-taiga greens looked too lush).
     "frozen_rootvaults": ("#c4d6e8", "#3d57d6", "#0a1440", "#8fb3c4", "#7a9fb3"),
@@ -133,6 +141,8 @@ SOUNDS = {
     "rootvaults": UPPER_QUIET,
     "silver_fern_rift": UPPER_QUIET,
     "ivory_root_cavern": UPPER_QUIET,
+    "lush_fern_rift": UPPER_QUIET,
+    "lush_root_cavern": UPPER_QUIET,
     "frozen_rootvaults": FROZEN,
     "sinkhole": UPPER_QUIET,
     "oasis_hollow": UPPER_QUIET,
@@ -480,7 +490,7 @@ def ref(cf): return cf  # a vanilla configured feature, by id
 FEATURES = []
 
 
-SET_PIECES = {"silver_fern_rift", "ivory_root_cavern"}
+SET_PIECES = {"silver_fern_rift", "ivory_root_cavern", "lush_fern_rift", "lush_root_cavern"}
 
 
 def dead_coral(**extra):
@@ -516,6 +526,9 @@ def feature(name, step, biomes, configured, placement):
 def build_features():
     FEATURES.clear()
     rv = ["rootvaults"]
+    # the caves under jungles (0.44.2) share the lights, caps and falls of the caves they are kin to; the rest of what
+    # grows in them is caves_lush.py's
+    RIFTS, HALLS = ["silver_fern_rift", "lush_fern_rift"], ["ivory_root_cavern", "lush_root_cavern"]
     up = "upper"
     PLANT_FLOORS = ["minecraft:moss_block", "minecraft:grass_block", "minecraft:rooted_dirt", "minecraft:dirt", "minecraft:moss_carpet"]
 
@@ -532,7 +545,7 @@ def build_features():
             [PLANNED, count(2), SQUARE, layer(up)] + floor() + [looks(0, 1), BIOME])
     # A pale bed of calcite and limestone under the lake, as in its picture: the biome's cells end at the water, so the
     # rock under it was often the pack's deepslate.
-    feature("ivory_root_cavern/lake_bed", "local_modifications", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/lake_bed", "local_modifications", HALLS,
             {"type": "minecraft:disk", "config": {
                 "state_provider": {"fallback": mix((simple("minecraft:calcite"), 3), (LIMESTONE, 2)), "rules": []},
                 "target": {"type": "minecraft:matching_blocks", "blocks": [
@@ -541,7 +554,7 @@ def build_features():
                 "radius": uniform(3, 6), "half_height": 2}},
             [count(24), SQUARE, layer(up)] + floor(through=AIR_OR_WATER) + [IN_WATER, BIOME])
     # Calcite to the tip: Taran asked for no dripstone in the halls (0.14.0).
-    feature("ivory_root_cavern/stalactites", "local_modifications", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/stalactites", "local_modifications", HALLS,
             spike(mix((LIMESTONE, 3), (simple("minecraft:calcite"), 2)), simple("minecraft:calcite"), (5, 14), (1.4, 3.2), 0.35),
             [PLANNED, count(3), SQUARE, layer(up)] + ceiling(offset=0) + [BIOME])
     # (0.28.8: the old Deep Gardens' three biomes, Lantern Lake, the Ember Gardens and the Rust Springs, lost their
@@ -584,7 +597,7 @@ def build_features():
     # ---- underground decoration: moss, wall growth, crystals, machines
     feature("rootvaults/moss_floor", "underground_decoration", rv, "minecraft:moss_patch",
             [count(16), SQUARE, layer(up)] + floor() + [looks(0, 1, 2), BIOME])
-    feature("rootvaults/glow_lichen", "underground_decoration", rv + ["silver_fern_rift", "sinkhole"],
+    feature("rootvaults/glow_lichen", "underground_decoration", rv + RIFTS + ["sinkhole"],
             {"type": "minecraft:multiface_growth", "config": {
                 "block": "minecraft:glow_lichen", "search_range": 20, "can_place_on_floor": True, "can_place_on_ceiling": True,
                 "can_place_on_wall": True, "chance_of_spreading": 0.6,
@@ -648,7 +661,7 @@ def build_features():
     # (No blue lichen low down since 0.37.6, Taran's ask: "Remove the blue lichen from Silver Fern Rifts", nor asurine
     # buds since 0.20.8: the lichen and the crystals stay the Blue Reaches' own, and the patches of glowbells and
     # mushrooms by the floor carry the blue band's light.)
-    feature("ivory_root_cavern/brackets", "underground_decoration", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/brackets", "underground_decoration", HALLS,
             attach(simple(f"{MOD}:ivory_bracket"), "walls", 64, f"#{MOD}:cave_rock", radius=7, height=8),
             [count(3), SQUARE, layer(up), BIOME])
     # 0.31.0: the giant lantern fungi (mushroom stem caps over shroomlight) are jellyfish caps on stems, as many and where
@@ -656,14 +669,14 @@ def build_features():
     # before the caps on the walls, which then fill the walls round them, and kept only about 9 blocks from other caps
     # (spacing 9: no cap block within 6 of a stemmed cap's middle), so they still find room between the walls' caps that
     # a chunk beside them set first.
-    feature("ivory_root_cavern/stemmed_jellyfish_caps", "underground_decoration", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/stemmed_jellyfish_caps", "underground_decoration", HALLS,
             jelly_caps("stem", stem=state("minecraft:mushroom_stem"), stem_height=uniform(3, 6), spacing=9),
             [count(2), SQUARE, layer(up)] + floor() + [BIOME])
     # 0.31.0: the jellyfish caps on the halls' walls (Taran's card: "Walls, and on stems on ledges"; the brackets stay, as
     # the card picked, but a cap grows over the few in its way): up to eight a chunk, each the widest cap that 24 tries
     # round a spot in the hall's open air find room for, and none within about 12 blocks of another (spacing), so the
     # walls fill to about one cap every 12 blocks (Taran's card). Before the hanging plants, which then grow round them.
-    feature("ivory_root_cavern/jellyfish_caps", "underground_decoration", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/jellyfish_caps", "underground_decoration", HALLS,
             jelly_caps("wall", tries=24, min_drop=5, replaceable=[f"{MOD}:ivory_bracket"]),
             [count(8), SQUARE, layer(up), BIOME])
     # 0.43.2: the lichen of the Deep Blue Rift's walls grows round its gardens (deep_blue_rift/glow_gardens, below); it had
@@ -687,9 +700,9 @@ def build_features():
     # ---- fluid springs: waterfalls and lava falls
     feature("rootvaults/waterfalls", "fluid_springs", rv + ["frozen_rootvaults", "sinkhole", "oasis_hollow"], fall("minecraft:water", 6, (1, 3)),
             [PLANNED, count(10), SQUARE, layer(up), BIOME])
-    feature("silver_fern_rift/waterfalls", "fluid_springs", ["silver_fern_rift"], fall("minecraft:water", 8, (1, 3)),
+    feature("silver_fern_rift/waterfalls", "fluid_springs", RIFTS, fall("minecraft:water", 8, (1, 3)),
             [PLANNED, count(8), SQUARE, layer(up), BIOME])
-    feature("ivory_root_cavern/waterfalls", "fluid_springs", ["ivory_root_cavern"], fall("minecraft:water", 10, (2, 3)),
+    feature("ivory_root_cavern/waterfalls", "fluid_springs", HALLS, fall("minecraft:water", 10, (2, 3)),
             [PLANNED, count(3), SQUARE, layer(up), BIOME])
     feature("deep_blue_rift/waterfalls", "fluid_springs", ["deep_blue_rift"], fall("minecraft:water", 16, (1, 3)),
             [count(8), SQUARE, layer("blue_reaches", above_water=True), BIOME])
@@ -754,7 +767,7 @@ def build_features():
     # mingling. GLOW_PATCHES a chunk, most of whose spots miss the blue band's floor: in the test world (seed 8675309)
     # the nearest other patch lay a median 29 blocks off (15 to 84), a pool of light at a time along the rift's floor.
     glow = clumps(state(f"{MOD}:blue_glow_mushroom"), state(f"{MOD}:glowbell"), GLOW_CLUMPS, seed=361)
-    feature("silver_fern_rift/glow_patches", "vegetal_decoration", ["silver_fern_rift"],
+    feature("silver_fern_rift/glow_patches", "vegetal_decoration", RIFTS,
             floor_patch(glow, state(f"{MOD}:glowbell"), tries=GLOW_TRIES, xz=3, y=2),
             [count(GLOW_PATCHES), SQUARE, layer(up)] + floor() + [band("blue"), BIOME, LIFT])
     # 0.37.8 (Taran, 2026-12-04: "Can you also scatter a few stragglers between the clumps?"): a few lone glowbells and
@@ -763,13 +776,13 @@ def build_features():
     # (the patches' own clumps noise), so a straggler near a mushroom patch is most likely a mushroom. In the test world
     # (seed 8675309) GLOW_STRAGGLERS 3 put 58 lone plants by the 13 patches of 4 or more (8 before): a median 12 blocks
     # from the nearest patch plant, 14 within 6 blocks of one, 26 at 6 to 15, 26 farther along the floor.
-    feature("silver_fern_rift/glow_stragglers", "vegetal_decoration", ["silver_fern_rift"],
+    feature("silver_fern_rift/glow_stragglers", "vegetal_decoration", RIFTS,
             {"type": "minecraft:simple_block", "config": {"to_place": glow}},
             [count(GLOW_STRAGGLERS), SQUARE, layer(up)] + floor() + [band("blue"), BIOME, {
                 "type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:all_of", "predicates": [
                     AIR, {"type": "minecraft:would_survive", "state": state(f"{MOD}:glowbell")}]}}])
     # (0.31.0: never on a jellyfish cap's top, where a try's scan for the floor may stop)
-    feature("ivory_root_cavern/lantern_fungi", "vegetal_decoration", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/lantern_fungi", "vegetal_decoration", HALLS,
             patch(simple("esoterra_depths:lantern_fungus"), state("esoterra_depths:lantern_fungus"), tries=12, xz=5, y=3,
                   not_on=[f"{MOD}:jellyfish_cap"]),
             [count(5), SQUARE, layer(up)] + floor() + [BIOME])
@@ -778,13 +791,13 @@ def build_features():
             [count(3), SQUARE, layer(up)] + ceiling() + [BIOME])
     # Glow lichen on the lake bed lights the Ivory Root Cavern's lake from below, as in its picture; with a shader the
     # water's surface otherwise mirrors the dark cave.
-    feature("ivory_root_cavern/lake_lichen", "vegetal_decoration", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/lake_lichen", "vegetal_decoration", HALLS,
             {"type": "minecraft:multiface_growth", "config": {
                 "block": "minecraft:glow_lichen", "search_range": 4, "can_place_on_floor": True, "can_place_on_ceiling": False,
                 "can_place_on_wall": True, "chance_of_spreading": 0.8, "can_be_placed_on": f"#{MOD}:cave_rock"}},
             [count(64), SQUARE, layer(up)] + floor(through=AIR_OR_WATER) + [IN_WATER, BIOME])
     # The lichen alone left the lake dark under the shader; pool pearls over its bed turn it turquoise from below.
-    feature("ivory_root_cavern/pool_pearls", "vegetal_decoration", ["ivory_root_cavern"],
+    feature("ivory_root_cavern/pool_pearls", "vegetal_decoration", HALLS,
             attach(simple(f"{MOD}:pool_pearls"), "floor", 64, f"#{MOD}:cave_rock", radius=6, height=2, in_water=True),
             [count(32), SQUARE, layer(up)] + floor(through=AIR_OR_WATER) + [IN_WATER, BIOME])
     # Pool pearls light the root halls' and teal grottos' streams and pools turquoise, as in their pictures.
@@ -1286,6 +1299,8 @@ def build_features():
     feature("basalt_galleries/no_gold", "top_layer_modification", GALLERIES, {"type": f"{MOD}:galleries_no_gold", "config": {}}, [])
     # (The Galleries' invisible lava glow, HallGlowFeature, left in 0.22.4, Taran: "remove the invisible light sources":
     # every light in the layer now has a source you can see.)
+    import caves_lush
+    caves_lush.build_features()
 
 
 # The vanilla deep dark, moved down into the Blue Reaches: its sculk, which vanilla only places relative to the old
@@ -1378,7 +1393,7 @@ NO_RAVINES = ["#minecraft:has_structure/" + s for s in (
 MOB_HOMES = {
     "dark_oak": ["minecraft:dark_forest"],
     "green_caves": ["minecraft:lush_caves", f"{MOD}:rootvaults", f"{MOD}:frozen_rootvaults", f"{MOD}:silver_fern_rift",
-                    f"{MOD}:frost_fern_grotto"],
+                    f"{MOD}:frost_fern_grotto", f"{MOD}:lush_fern_rift", f"{MOD}:lush_root_cavern"],
 }
 
 # ----------------------------------------------------------------------------------------------- block tags
@@ -1494,7 +1509,7 @@ def spawners(name):
         return {group: [] for group in s}
     if name not in DRY:
         s["underground_water_creature"] = [{"type": "minecraft:glow_squid", "weight": 10, "minCount": 4, "maxCount": 6}]
-    if name == "rootvaults":
+    if name in ("rootvaults", "lush_fern_rift", "lush_root_cavern"):
         s["axolotls"] = [{"type": "minecraft:axolotl", "weight": 10, "minCount": 4, "maxCount": 6}]
     return s
 

@@ -88,7 +88,9 @@ public enum Rock {
     KIMBERLITE_DIAMOND(0x51625f),
     // ---- 0.27.2: the Sapphire Geodes' lining, the mod's sapphire blocks, budding in patches
     SAPPHIRE(0x2440a0),
-    BUDDING_SAPPHIRE(0x1f358e);
+    BUDDING_SAPPHIRE(0x1f358e),
+    // ---- 0.44.2: Esoterra: Core's copper in the lush caves' veridium
+    VERIDIUM_CHALCOPYRITE(0x567a60);
 
     public final int color;
 

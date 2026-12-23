@@ -1,0 +1,43 @@
+{
+  "type": "esoterra_depths:surface_attach",
+  "config": {
+    "state": {
+      "type": "minecraft:weighted_state_provider",
+      "entries": [
+        {
+          "data": {
+            "Name": "esoterra_depths:wall_fern",
+            "Properties": {
+              "size": "0"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "Name": "esoterra_depths:wall_fern",
+            "Properties": {
+              "size": "1"
+            }
+          },
+          "weight": 4
+        },
+        {
+          "data": {
+            "Name": "esoterra_depths:wall_fern",
+            "Properties": {
+              "size": "2"
+            }
+          },
+          "weight": 4
+        }
+      ]
+    },
+    "faces": "walls_hanging",
+    "tries": 96,
+    "radius": 6,
+    "height": 5,
+    "on": "#esoterra_depths:damp_wall",
+    "in_water": false
+  }
+}

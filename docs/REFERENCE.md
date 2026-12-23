@@ -35,7 +35,7 @@ creatures had the old mod id.
 
 | Layer | Y range | Refuge | Main biome | Hunting ground |
 |---|---|---|---|---|
-| Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Silver Fern Rift, Ivory Root Cavern | | |
+| Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Silver Fern Rift, Ivory Root Cavern, and under jungles the Lush Fern Rift and the Lush Root Cavern | | |
 | Band 1 | -65 to -80 | | | |
 | Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
@@ -296,6 +296,9 @@ creatures had the old mod id.
     keeps the pack's lush cave rock, clay or vines). The floors have patches of moss on them; about half of each
     patch is bare Create limestone in rounded pieces a few blocks across (0.24.6), and moss carpets grow only on the
     moss.
+  * **Under jungles and mangrove swamps** (0.44.2) both are overgrown: the **Lush Fern Rift** and the **Lush Root Cavern**
+    keep their shapes, their glowbell patches, lakes and jellyfish caps, and take veridium into their walls, moss over
+    their ledges and the jungle's greens on everything that grows. See "The caves under the jungles" below.
   * Jellyfish caps (0.31.0) grow out of the halls' walls and on pale stems over their ledges: ivory caps 3 to 7 blocks
     across, domed on top and thin at the rim, glowing white-gold underneath, with fine glowing strands (Jellyfish
     Strands: threads with droplets of light) 2 to 8 blocks long hanging from them, longest in the middle, never down to
@@ -904,7 +907,7 @@ Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
 | `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the cattails, low flowers and a clear waterline between each pair of terraces. |
 | `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
-### Phase 5 · Wet and tropical lands (0.43.0–0.44.1)
+### Phase 5 · Wet and tropical lands (0.43.0–0.44.2)
 
 Cypress Swamp and Reed Marsh are the first two new landscapes in this family, and the
 [jungle lands](#the-jungle-lands-0440) add three more, and the
@@ -1062,7 +1065,8 @@ The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`).
 a dark forest's, which dulled its green until 0.44.1 turned that off. The clouds between the Cloud Forest's
 trees and the mist on the Fern Gullies' streams are the swamp mist's particle and go with its setting,
 `lands.swampMist`. The clouds have four sprites of their own (`cloud_bank_0` to `_3`), round and soft where the
-swamp's banks are level streaks.
+swamp's banks are level streaks. Since 0.44.2 they are as tall as they are wide to each side and face the screen, the
+large ones fainter than the small. The long upright sheets they were before ran to a point across the view.
 
 | Block | In play |
 |---|---|
@@ -1112,12 +1116,29 @@ only seen: the caves' blue fireflies are creatures, these are not.
 | `esoterra_depths:cottongrass` | A plant with white, woolly heads, on soil and mud. |
 | `esoterra_depths:pale_glowcap` | Bone meal grows it into a giant glowcap, two tries in five, where there is room for one. |
 
+#### The caves under the jungles (0.44.2)
+
+A Silver Fern Rift or an Ivory Root Cavern that lies under a jungle or a mangrove swamp is its lush kin instead.
+`UpperShapes.underJungle` asks nine spots round each corner of a 32-block lattice whether the ground there is tropical
+and draws the line where half of them say so. Rivers do not count, so a river through a jungle does not cut the rift
+under it in two. The shapes are the same on both sides of the line; only the biome, the rock and the plants change.
+
+| Cave | The rock (`Palette.lushRift`, `Palette.lushIvory`) | What grows (`tools/caves_lush.py`) |
+|---|---|---|
+| Lush Fern Rift (`lush_fern_rift`) | Moss over nearly every ledge, veridium with its chalcopyrite in the walls above, asurine by the floor as before | Hanging ferns down the walls, tree ferns on the ledges, curtains of weeping ivy, glow berries here and there, spore blossoms, mossy banks along the water |
+| Lush Root Cavern (`lush_root_cavern`) | Seams of veridium between the layers of limestone and calcite, moss on most of the terraces and under the vault | The same, without Immersive Weathering's ivy, and clay pools with dripleaves flush in the terraces |
+
+The glow berries are the one warm colour here and hang in few places, close together, so the long views stay open
+between them. The weeping ivy, olive in the Root Vaults, hangs a deep green where the grass is as green as a jungle's
+(`ClientSetup.greened`). Axolotls live in the pools, and the green caves' monsters come here as they do next door.
+
 #### Visual checks
 
 Use a fresh world with seed `8675309`, noon light, spectator mode and FOV 64. The checks used Tectonic
 3.0.17 and Immersive Weathering 2.0.5 without shaders, Terrain Slabs, WWOO, Create or Esoterra Core.
-The five cypress and marsh views are from 0.43.3, the jungles' from 0.44.0 and the fens', the open swamp's and the
-mushroom lands' from 0.44.1, at FOV 70, with Terrain Slabs 4.0.3-beta, WWOO 2.0.0 and Create 6.0.8 installed too.
+The five cypress and marsh views are from 0.43.3, the jungles' from 0.44.0, the fens', the open swamp's and the
+mushroom lands' from 0.44.1 and the caves' from 0.44.2, at FOV 70, with Terrain Slabs 4.0.3-beta, WWOO 2.0.0 and
+Create 6.0.8 installed too.
 
 | Spectator command | What to look for |
 |---|---|
@@ -1142,8 +1163,9 @@ mushroom lands' from 0.44.1, at FOV 70, with Terrain Slabs 4.0.3-beta, WWOO 2.0.
 | `/tp @s -2118.5 64 7640.5 150 -6` | The open swamp: green isles, wide oaks, blue sky. |
 | `/tp @s -1885.5 72 -56.5 -30 -6` | Red domes and bells in a stand of their own, brown parasols behind them. |
 | `/tp @s -1841.5 78 107.5 30 6` | Isles in the lagoon under light blue caps. At night, let a minute pass with the default random tick speed and they light up one after another. |
+| `/tp @s -520.5 -38 -1743.5 210 -12` | The lush rift: water falls past walls hung with ferns, ivy and a few glow berries onto mossy banks, and the rift stays open to its far end. |
+| `/tp @s -548.5 39 -2057.5 30 -12` | The lush cavern: green ivy between the columns, seams of veridium in the white walls, dripleaves in the clay pools. Nothing hangs from the jellyfish caps. |
 
-The lush underground variants remain for the next build of Phase 5.
 
 ## Ruins on the surface
 
@@ -1254,7 +1276,8 @@ spawns in the overworld:
   husks in deserts, strays on snowy land and drowned in rivers and the sea; none of those come out there now. Each
   zombie and each skeleton wears one of four looks of its own (see below).
 * **Dark oak forests:** spider packs (a few cave spiders among them where the biome has them) and witch covens of two.
-* **The green Upper Caves** (lush caves, Rootvaults and frozen Rootvaults, Silver Fern Rifts, the Frost Fern Grotto):
+* **The green Upper Caves** (lush caves, Rootvaults and frozen Rootvaults, Silver and Lush Fern Rifts, Lush Root
+  Caverns, the Frost Fern Grotto):
   creepers and slimes, in groups of their own kind.
 * **Everywhere else** (woods, plains, deserts, snowy land, the sea away from its ruins, ordinary caves, the deep
   layers): nothing but a lone enderman now and
@@ -1481,7 +1504,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths tp bedrock` | the bedrock landing of the last layer's network in this cell |
 | `/depths dengates` | the Mossback dens' gates in the nine cells round you, nearest first, with the top of each ramp and where each den's crack meets a Silver Fern Rift; works from the server console |
 | `/depths tp denlink [along]` | onto the floor of the nearest den's crack to the rifts, `along` blocks from the den's middle (20 if not given; negative: that far short of the rift), facing on to the rift; `/depths dengates link [along]` says the spot without moving you |
-| `/depths tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow` and `frost_fern_grotto` |
+| `/depths tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow`, `frost_fern_grotto`, `lush_fern_rift` and `lush_root_cavern` (the last two under jungles only) |
 | `/depths view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
 | `/depths entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
 | `/depths seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |
