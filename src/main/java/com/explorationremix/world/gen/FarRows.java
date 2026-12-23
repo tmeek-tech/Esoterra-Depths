@@ -14,7 +14,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import javax.annotation.Nullable;
 
 /**
- * The rows of height a chunk made only to be seen from far away is built in (0.45.5). Distant Horizons makes its far land
+ * The rows of height a chunk made only to be seen from far away is built in (0.45.7). Distant Horizons makes its far land
  * out of chunks of its own: generated on its threads by the world's generator, turned into its columns and thrown away,
  * never handed to the world. A deep world's chunk is 1,104 rows, and three quarters of its work lies in the layers below
  * the pack's floor, which nobody on the surface sees. So while Distant Horizons makes such chunks its thread names the

@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 0.45.5: features that go on every floor of a column (Immersive Weathering's moss, frost and icicles) look for those
+ * 0.45.7: features that go on every floor of a column (Immersive Weathering's moss, frost and icicles) look for those
  * floors block by block from the ground to the bottom of the world, once for each floor there is and again to find that
  * there are no more: thousands of rows a try in a deep world. The same search, passing over the sections that hold only
  * rock or only open space.

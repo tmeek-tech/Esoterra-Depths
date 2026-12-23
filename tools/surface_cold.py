@@ -157,6 +157,11 @@ GROVES.update({
     "cliff_pines": ("ridge_pine", trees(5, dense(0.27, 0.62, floor=0.12), bands(*UPLAND))),
     "solitary_spruce": ("young_spruce", trees("r4", dense(0.32, 0.68, floor=0.14), bands(*UPLAND))),
 })
+# The springs of a cherry grove have cherries beside the pools, as the other springs have spruces (0.45.6). They are vanilla's
+# trees, a few to a grove in place of its ten a chunk (cold_pool_strip takes those out), so the pools stay in the open.
+GROVES["pool_cherries"] = ("minecraft:cherry_bees_005", trees(2, dense(0.34, 0.62), bands(*UPLAND), {
+    "type": "minecraft:block_predicate_filter",
+    "predicate": {"type": "minecraft:would_survive", "state": {"Name": "minecraft:cherry_sapling"}}}))
 FIRS = ["highland_firs", "young_spruces"]
 OLD = ["ancient_spruces", "younger_firs", "young_spruces", "moss_beds", "ferns_many", "leaf_litter"]
 TAIGA = ["taiga_firs", "taiga_spruces", "edge_spruces", "stone_boulders"]
@@ -207,7 +212,8 @@ land("andesite_highlands jagged_highlands", "andesite", ["stone_ridges", "grass_
 land("deepslate_crags gravelly_crags", "deepslate", ["dark_crags", "cliff_pines", "ferns", "grass_few"])
 land("frostglass_fields spiked_frostglass", "wood", ["glacial_pools"])
 land("steam_springs winter_springs old_pine_springs old_spruce_springs", "wood", ["hot_pools", "edge_spruces"])
-land("snowy_springs cherry_springs", "wood", ["hot_pools"])
+land("snowy_springs", "wood", ["hot_pools"])
+land("cherry_springs", "wood", ["hot_pools", "pool_cherries"])
 land("basalt_columns peak_columns", "basalt", ["column_groups", "tundra_drifts"])
 land("stone_forest", "forest", ["grey_spires", "taiga_spruces", "ferns_many", "leaf_litter"])
 for key in CLIMATE:
@@ -254,10 +260,10 @@ def write_all(res_dir, write, tag):
     order = [*kept, *GROVES, *EXTRA, *MASTER]
     steps = {**{key: value[0] for key, value in PLACED.items()}, **kept}
     for key, (kind, placement) in GROVES.items():
-        assert kind in TREES
+        assert kind in TREES or kind.startswith("minecraft:")
         steps[key] = PLANTS
         write(os.path.join(data, "worldgen", "placed_feature", "land", key + ".json"),
-              {"feature": T(kind), "placement": placement})
+              {"feature": T(kind) if kind in TREES else kind, "placement": placement})
     for key, (step, configured, placement) in EXTRA.items():
         steps[key] = step
         write(os.path.join(data, "worldgen", "configured_feature", "land", key + ".json"), configured)

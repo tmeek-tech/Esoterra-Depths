@@ -693,7 +693,7 @@ final class GardensSites {
     }
 
     /**
-     * What {@link #resolve} makes of {@link #candidates} in a box (0.45.5), without working out every cluster round it:
+     * What {@link #resolve} makes of {@link #candidates} in a box (0.45.7), without working out every cluster round it:
      * where a cluster's anchor stands, how big its members can be and which of two is the stronger are known from the
      * hashes alone, so only those that could have a member in the box are fitted, and round each such vent only those that
      * could beat it. The storeys are read at far fewer columns, which is most of what the vents cost.

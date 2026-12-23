@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 
 /**
  * Finds the cells of a chunk (4 by 8 by 4 blocks) that are nothing but open sky or nothing but rock, so that the fill can
- * pass over the one and need not work the other out (0.45.5). The game works a chunk out block by block up to the top of
+ * pass over the one and need not work the other out (0.45.7). The game works a chunk out block by block up to the top of
  * the world: over half of the rows from the pack's floor up lie over the ground, and most below it hold no cave, yet
  * each block costs the whole of the terrain noise, and each block of air a search of twelve water tables.
  *

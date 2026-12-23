@@ -701,8 +701,9 @@ SUBS = {
     # ---- hidden landscapes: rare, far apart
     "silverwood": ("Silverwood", "birch_forest", {"kind": "hidden", "within": BIRCH_FORESTS, "bands": LOW, "spacing": 2400, "size": [220, 360]},
                    (0x92D478, 0x83C671)),
+    # the terraces are cut into a slope, so a site needs one
     "calcite_terraces": ("Calcite Terraces", "flower_forest", {"kind": "hidden", "within": ["minecraft:flower_forest", "minecraft:meadow"],
-                                                               "bands": UPLAND, "spacing": 2000, "size": [140, 240]},
+                                                               "bands": UPLAND, "spacing": 2000, "size": [140, 240], "seat": {"rise": 8}},
                          (0x7DD356, 0x5DB83E), {"water_color": 0x3F8EE8, "water_fog_color": 0x0A2A5C}),
     # over a sinkhole: the site moves to the strongest point of the sinkholes' own field near it (CaveFields.PITS), and
     # only where it peaks at 0.62 (the caves' T_TOP: a pit with a wide rim), so a big sinkhole opens near its middle
@@ -794,6 +795,10 @@ def write_all(res_dir, write):
     mods = os.path.join(data, MOD, "forge", "biome_modifier")
     write(os.path.join(mods, "temperate_strip.json"), {"type": f"{MOD}:strip_features", "biomes": f"#{MOD}:family/temperate",
                                                        "namespaces": ["wythers"], "features": ["minecraft:" + f for f in STRIP_VANILLA]})
+    # Immersive Weathering lays its dark loam in half of every dark forest: soil under the closed crowns, but bare brown
+    # ground on the forest's open edge
+    write(os.path.join(mods, "dark_edge_strip.json"), {"type": f"{MOD}:strip_features", "biomes": f"{MOD}:dark_forest_edge",
+                                                       "namespaces": [], "features": ["immersive_weathering:loam"]})
     write(os.path.join(mods, "temperate_looks.json"), {"type": f"{MOD}:biome_looks", "biomes": ["minecraft:" + b for b in TEMPERATE],
                                                        "fog_color": 0xC0D8FF, "water_color": WATER, "water_fog_color": WATER_FOG,
                                                        "vanilla_sounds": True})

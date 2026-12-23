@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import javax.annotation.Nullable;
 
 /**
- * 0.45.5: a chunk Distant Horizons makes for its far land holds only the rows that can be seen ({@link FarRows}): it is
+ * 0.45.7: a chunk Distant Horizons makes for its far land holds only the rows that can be seen ({@link FarRows}): it is
  * generated in them alone, and nothing is written outside them. The world's own chunks never have rows of their own.
  */
 @Mixin(ProtoChunk.class)

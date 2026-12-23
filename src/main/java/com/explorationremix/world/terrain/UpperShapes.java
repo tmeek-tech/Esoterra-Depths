@@ -4145,7 +4145,7 @@ public final class UpperShapes {
     }
 
     /**
-     * The highest block of a column that the shapes have a say in (0.45.5): over it {@link #carve} finds no open space,
+     * The highest block of a column that the shapes have a say in (0.45.7): over it {@link #carve} finds no open space,
      * {@link #seals}, {@link #rim} and {@link #pitSeal} no rock to keep, and {@link #fluid} nothing to fill.
      */
     public int top(int x, int z) {

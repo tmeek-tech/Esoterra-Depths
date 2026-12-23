@@ -15,5 +15,8 @@
     140,
     240
   ],
+  "seat": {
+    "rise": 8
+  },
   "parent": "minecraft:flower_forest"
 }

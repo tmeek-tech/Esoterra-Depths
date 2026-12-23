@@ -114,11 +114,11 @@ import java.util.Locale;
  *     <li>{@code /depths columns [count]}: the water search Alex's Mobs makes down far columns, against each column
  *     worked out whole, timed (0.39.5)</li>
  *     <li>{@code /depths samechunks [count] [whole]}: chunks made with this mod's short cuts against the game's own way,
- *     block for block, timed (SameChunks, 0.45.5)</li>
+ *     block for block, timed (SameChunks, 0.45.7)</li>
  *     <li>{@code /depths samerough [columns]}: the ground and biomes of Distant Horizons' first rough far land found both
- *     ways, timed (SameRough, 0.45.5)</li>
+ *     ways, timed (SameRough, 0.45.7)</li>
  *     <li>{@code /depths farland whole|surface|from <y>|auto}: the rows Distant Horizons' far chunks are made in, for tests
- *     (FarLandCommands, 0.45.5)</li>
+ *     (FarLandCommands, 0.45.7)</li>
  *     <li>{@code /depths shapes}: what the Upper Caves' noise shapes hold over your column and whether you stand in one</li>
  *     <li>{@code /depths shapes <kind> [n] [view]}: the n-th nearest place of a noise shape (warrens, chambers, mouth, frozen, rifts,
  *     halls, the halls' waterfalls hallfalls, sinkholes, hollows; see UpperShapes.find) round the command's position, with a wide view into it when

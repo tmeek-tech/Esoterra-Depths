@@ -45,7 +45,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * {@code /depths samechunks [count] [whole]} (0.45.5): makes {@code count} chunks' biomes, rock and ground both the game's
+ * {@code /depths samechunks [count] [whole]} (0.45.7): makes {@code count} chunks' biomes, rock and ground both the game's
  * own way and with this mod's short cuts, in rising rings round you and outside the world, and compares them block for
  * block, with their biomes, heights and the fluids they leave to flow; and tells how long each way took. They are made as
  * Distant Horizons' far land, from the pack's floor up; with {@code whole} (slow: each must plan its deep layers) every

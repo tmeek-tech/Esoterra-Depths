@@ -8,7 +8,7 @@ import javax.annotation.Nullable;
 import java.util.function.Function;
 
 /**
- * Which rows of the deep world Distant Horizons' far chunks are made in (0.45.5, {@link FarRows}): all of them unless the
+ * Which rows of the deep world Distant Horizons' far chunks are made in (0.45.7, {@link FarRows}): all of them unless the
  * player's own game says otherwise (client.dh.FarCaves), since only there does one player's height say what far land will
  * be seen from.
  */

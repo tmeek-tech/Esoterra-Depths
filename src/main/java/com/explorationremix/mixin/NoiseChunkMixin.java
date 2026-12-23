@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * 0.45.5: a chunk's noise is set up from its world's template ({@link RouterTemplate}) instead of from scratch, and the
+ * 0.45.7: a chunk's noise is set up from its world's template ({@link RouterTemplate}) instead of from scratch, and the
  * fill passes over the cells that are all open sky and does not work out the ones that are all rock ({@link CellSpans}).
  * And the noise of a chunk made for far land covers the rows it holds ({@link FarRows}), as the fill that reads it does,
  * and its fluids are told they belong to the deep world. The short cuts are all optional: where another mod takes over

@@ -36,6 +36,8 @@
     "minecraft:patch_dead_bush_badlands",
     "minecraft:patch_cactus_desert",
     "minecraft:patch_cactus_decorated",
-    "minecraft:patch_sugar_cane_desert"
+    "minecraft:patch_sugar_cane_desert",
+    "immersive_weathering:dry_lakebed",
+    "immersive_weathering:dry_lakebed_large"
   ]
 }

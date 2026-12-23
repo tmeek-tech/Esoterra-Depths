@@ -743,7 +743,7 @@ class GardensFieldTest {
     }
 
     /**
-     * The vents asked only as far as they matter (0.45.5, {@link GardensSites#standing}) are the whole rule's: over boxes
+     * The vents asked only as far as they matter (0.45.7, {@link GardensSites#standing}) are the whole rule's: over boxes
      * of the vents' tiles, each vent that stands and all it carries, and for each vent hall round them whether its own
      * stack stands. The whole rule works out every cluster within 80 blocks first: a rival within 1.15 (Rv + Rq) + 4 of a
      * vent (35 for two of R 13.5) lies up to about 24 from its cluster's anchor, and that up to 3 from its vent hall.
@@ -789,7 +789,7 @@ class GardensFieldTest {
     }
 
     /**
-     * The carve asks its noise only where it could decide (0.45.5, {@link GardensRock#carveColumn}): columns of storeys
+     * The carve asks its noise only where it could decide (0.45.7, {@link GardensRock#carveColumn}): columns of storeys
      * made up at random come out as the plain rule makes them, which asks both noises at every row; and the noise keeps
      * well within the bound that rests on.
      */
