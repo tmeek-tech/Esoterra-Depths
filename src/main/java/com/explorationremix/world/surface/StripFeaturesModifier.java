@@ -19,8 +19,9 @@ import java.util.Set;
 
 /**
  * {@code esoterra_depths:strip_features} (biome overhaul, Phase 2, 18 Dec 2026): takes features out of a family's
- * biomes, every feature of the mods named in {@code namespaces} (WWOO's {@code wythers}) and the features named in
- * {@code features} (vanilla's trees, flowers and grass), so the family's own plants (tools/surface.py) take their place.
+ * biomes, every feature of the mods named in {@code namespaces} ({@code wythers}: WWOO's, where that is installed) and the
+ * features named in {@code features} (vanilla's trees, flowers and grass), so the family's own plants (tools/surface.py)
+ * take their place.
  * By id, so a pack without the mod that adds one loads as well. Aimed at the family's tag, which every sub-biome joins,
  * since a sub-biome takes its parent's features (WWOO's among them) before any modifier runs ({@link SubBiomeModifier}).
  * Off with the surface's {@code lands} setting.

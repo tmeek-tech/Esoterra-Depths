@@ -23,7 +23,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * {@code esoterra_depths:surface_flint} (biome overhaul, Phase 4, 0.42.0): loose flint lying on open ground, a few
  * pieces near each other. William Wythers' Overhauled Overworld scattered stone buttons over its badlands and deserts,
- * which Esoterra: Core turns into its loose flint; this lays that flint itself where the overhaul takes WWOO's place
+ * which Esoterra: Core turned into its loose flint until its 0.157.0; this lays that flint itself, as WWOO is gone
  * (the plan's flint card: on the badlands, none in the deserts). The block is another mod's, looked up by its id: where
  * it is missing nothing is laid.
  *

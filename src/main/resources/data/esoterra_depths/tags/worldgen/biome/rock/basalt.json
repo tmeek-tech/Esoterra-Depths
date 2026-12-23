@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "minecraft:mushroom_fields",
     "esoterra_depths:basalt_columns",
     "esoterra_depths:peak_columns"
   ]

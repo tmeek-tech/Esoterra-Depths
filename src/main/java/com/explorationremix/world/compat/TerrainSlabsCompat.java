@@ -41,18 +41,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * lowest block of each step of a ceiling, each made of the block it rests on or hangs from. Four things go wrong in the
  * pack:
  * <ul>
- *     <li>Features that run after it change that block and leave the slab in the old rock. In WWOO's stony peaks the
- *     "volcanic flows" (at strongholds) turn the stone of whole mountains, caves and all, into smooth basalt, so the
- *     caves' dark floors are outlined with light stone steps. Terrain Slabs puts this right only for ores and disks.
+ *     <li>Features that run after it change that block and leave the slab in the old rock, a light stone step round a
+ *     dark floor (WWOO's basalt flows did so to whole mountains). Terrain Slabs puts this right only for ores and disks.
  *     Here, whenever any later feature or structure sets the block a laid slab rests on (or hangs from) to a block that
  *     has a slab, the slab becomes that slab, keeping its half and its water.</li>
- *     <li>In WWOO's snowy plains and snowy taiga each step's edge is a bare line of grass, gravel or stone through the
- *     snow. Those biomes are cold enough for vanilla's snowfall only in places (their temperature is "frozen", which
- *     leaves warm patches); vanilla's snowfall does cover slabs (Terrain Slabs lowers the snow half a block onto them),
- *     but WWOO lays the rest of their snow in patches of its own that lie only on full blocks. Here a laid bottom slab
- *     with a snow layer beside it, at its height or one block up, takes a snow layer too (lowered onto it, and a grass
- *     slab under it turns snowy), whichever of the two was laid first. That snow spreads no further, so bare ground
- *     stays bare.</li>
+ *     <li>Vanilla's snowfall covers slabs (Terrain Slabs lowers the snow half a block onto them), but a feature that lays
+ *     snow in patches of its own lays it only on full blocks, so each step's edge is a bare line of grass or stone
+ *     through the snow. Here a laid bottom slab with a snow layer beside it, at its height or one block up, takes a snow
+ *     layer too (lowered onto it, and a grass slab under it turns snowy), whichever of the two was laid first. That snow
+ *     spreads no further, so bare ground stays bare.</li>
  *     <li>It takes powder snow for open air (powder snow has no collision box), so on snowy slopes, groves and peaks
  *     it lays rock slabs inside the powder snow the surface put down, and the snow over them is left floating half a
  *     block up. Here it lays no slab in place of powder snow, which keeps the snow whole.</li>

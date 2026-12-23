@@ -300,8 +300,9 @@ Without it, vanilla's ores stand in, the Seep Beds' pools stay dry and the Nethe
 | Distant Horizons | 3.3.0 or later, optional: deep underground it draws the far side of the layer you are in, caves open, under the cave fog |
 | Alex's Mobs | optional (made against 1.22.9): its creatures fall as ragdolls when they die, and its skreechers are kept few in the Deep Dark |
 
-**Works with** Tectonic, William Wythers' Overhauled Overworld, Lithostitched, Terrain Slabs, Alex's Mobs and Sound
-Physics Remastered, which gives the frozen lakes their echoes. Alex's Mobs' cave creatures live in the caves above the
+**Works with** Tectonic, Lithostitched, Terrain Slabs, Alex's Mobs and Sound Physics Remastered, which gives the frozen
+lakes their echoes. William Wythers' Overhauled Overworld is not needed: Depths lays the whole surface itself since
+0.45.2, and takes that mod's features out where it is installed. Alex's Mobs' cave creatures live in the caves above the
 layers; the deep layers keep to their own creatures. Its skreechers are kept to a few round you in the Deep Dark
 (Alex's Mobs files them as creatures, so the game's limit on monsters never counted them and the Deep Dark filled with
 them); `[alexsMobs]` in `esoterra_depths-world.toml` sets how few. With Distant Horizons, the far land in the deep layers shows

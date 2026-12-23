@@ -71,9 +71,9 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private static final TagKey<Biome> NO_RAVINES = tag("rootvaults/no_ravines");
     private static final TagKey<Biome> PLAINS = tag("upper/plains"), DESERT = tag("upper/desert"), BADLANDS = tag("upper/badlands");
     /**
-     * The surface biomes whose stone the pack (WWOO) turns into another near the ground: the host rock round the caves
-     * under them is that stone ({@code esoterra_depths:rock/<rock>}, the biome overhaul's shared tags, which Esoterra:
-     * Core reads too; {@code upper/host/<rock>} until 0.39.8), or plain stone ({@code rock/stone}).
+     * The rock lands: the surface biomes whose stone is another near the ground. The host rock round the caves under them
+     * is that stone ({@code esoterra_depths:rock/<rock>}, the biome overhaul's shared tags, which Esoterra: Core reads
+     * too; {@code upper/host/<rock>} until 0.39.8), or plain stone ({@code rock/stone}).
      */
     private static final Rock[] HOSTS = {Rock.GRANITE, Rock.DIORITE, Rock.ANDESITE, Rock.DEEPSLATE, Rock.BLACKSTONE, Rock.BASALT, Rock.TERRACOTTA,
             Rock.VERIDIUM};
@@ -293,8 +293,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         Holder<Biome> b = subs != null ? subs.resolve(parent, x, z, y - seaLevel, temperature) : parent;
         Info info = infos.computeIfAbsent(b, SurfaceOracle::classify);
         boolean ravineOk = !info.wet && !info.noRavine && y >= seaLevel + 4;
-        // Snow lies where the biome is snowy or cold at the ground's height: groves and high taigas too, which the pack
-        // (WWOO) makes a little warmer than vanilla.
+        // Snow lies where the biome is snowy or cold at the ground's height: groves and high taigas too, whatever
+        // temperature a pack gives them.
         boolean cold = info.cold || b.value().coldEnoughToSnow(new BlockPos(x, y + 1, z));
         Surface surface = new Surface(y, info.kind, info.wet, ravineOk, info.cover, cold, info.sea);
         // a sub-biome with no rock of its own keeps the rock of the land it lies in (0.39.9: Rootheave Wood in a flower

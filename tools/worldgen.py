@@ -171,7 +171,7 @@ DRY = {"wasteland", "ash_hollows"} | set(GALLERIES)
 TEMPERATURE = {"frozen_rootvaults": -0.5, "frost_fern_grotto": -0.3, "oasis_hollow": 2.0, "sinkhole": 0.8}
 PRECIPITATION = {"frozen_rootvaults", "sinkhole"}
 
-# The pack's dripstone caves list these (WWOO's copy, which matches vanilla). The Rootvaults keep their ores and
+# Vanilla's dripstone caves list these. The Rootvaults keep their ores and
 # water springs in the same order, but not the lava lakes or lava springs: the caves above the first band are safe.
 # Ordinary copper rather than dripstone's large copper: the surface biome's copper also goes into these biomes' rock
 # (BiomeFilterMixin), and the two together would triple it.
@@ -1362,7 +1362,7 @@ UPPER_MODIFIER_FEATURES = [
 # ----------------------------------------------------------------------------------------------- Rootvaults tags
 # The Rootvaults grow under trees. Each tag names the surface biomes whose trees send down roots of one wood; the
 # mod checks them in the order mangrove, cherry, dark oak, birch, jungle, spruce, oak (the first match wins), and a
-# biome in none of them grows no Rootvaults. WWOO keeps vanilla's biome ids, so these cover the pack.
+# biome in none of them grows no Rootvaults.
 ROOT_KINDS = {
     "mangrove": ["minecraft:mangrove_swamp"],
     "cherry": ["minecraft:cherry_grove"],
@@ -1379,8 +1379,8 @@ UPPER_COVER = {
     "desert": ["minecraft:desert"],
     "badlands": ["#minecraft:is_badlands"],
 }
-# The surface biomes whose stone the pack (WWOO) turns into another near the ground (the host rock round the Upper Caves
-# under them, SurfaceOracle and HostRock): surface.ROCKS, the shared esoterra_depths:rock/<rock> tags (0.39.8; until
+# The rock lands, whose stone is another near the ground (the host rock round the Upper Caves under them, SurfaceOracle
+# and HostRock): surface.ROCKS, the shared esoterra_depths:rock/<rock> tags (0.39.8; until
 # then upper/host/<rock> here).
 # Where a ravine may not open to the sky: biomes that grow villages and other surface structures, swamps, water.
 NO_RAVINES = ["#minecraft:has_structure/" + s for s in (

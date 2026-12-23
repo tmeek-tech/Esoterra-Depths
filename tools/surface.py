@@ -2,7 +2,8 @@
 
 The plan: Taran's "Esoterra's own biome overhaul" doc (https://claude.ai/artifact/PrDcu3b4jtSBQG9Rqtbawi) and its
 build notes (project files exploration-remix/biome-overhaul/). Esoterra builds its own overhaul inside Depths, family by
-family, to replace William Wythers' Overhauled Overworld (WWOO), which stays in the pack until the last phase.
+family, in place of William Wythers' Overhauled Overworld (WWOO). Since the last phase (0.45.2) nothing here needs WWOO, and
+where it is installed all the same, its features come out of every biome.
 
 This module writes:
   - the shared biome tags Depths and Esoterra: Core both read: each vanilla surface biome's family
@@ -13,10 +14,10 @@ This module writes:
     one biome modifier that gives each its parent's features, carvers and mob spawns (forge/biome_modifier/sub_biomes);
   - vanilla's stone blobs and lava lakes taken out, as WWOO takes them out: the granite, diorite, andesite and dirt
     blobs placed nowhere, the gravel blobs kept but never where they would show in a cave wall, no lava lakes, and
-    fewer lava springs, lower down. The numbers are WWOO 2.0.0's, so with WWOO in the pack nothing changes, and without
-    it the stone stays as it is now. Written as overrides of vanilla's own placed and configured features, never by
-    taking features out of biomes: every feature keeps its place in the game's order, so each keeps its random seed and
-    every tree, ore and flower stays where it was;
+    fewer lava springs, lower down. The numbers are WWOO 2.0.0's, so the stone is the same with it and without it.
+    Written as overrides of vanilla's own placed and configured features, never by taking features out of biomes: every
+    feature keeps its place in the game's order, so each keeps its random seed and every tree, ore and flower stays
+    where it was;
   - the tree builder's first kinds (esoterra_depths:tree/<kind>), placed in no biome yet: samples to look at with
     /place feature, for the families' phases to grow from;
   - from Phase 2 (0.39.9), the temperate lands, written by surface_temperate.py: their sub-biomes, trees and plants,
@@ -49,21 +50,23 @@ VANILLA_SURFACE = sorted(b for bs in FAMILIES.values() for b in bs)
 VANILLA_CAVES = ["dripstone_caves", "lush_caves", "deep_dark"]
 
 # ----------------------------------------------------------------------------------------------- rock
-# The stone near the ground under each surface biome, where it is not plain stone: WWOO turns its stone into these
-# under them, and the host rock round the Upper Caves keeps it (SurfaceOracle, HostRock; 0.14 to 0.39.7 these were
-# esoterra_depths:upper/host/<rock>, from worldgen.HOST_ROCKS). "stone" keeps the caves under a biome in plain stone,
-# whatever its cover. Esoterra: Core's tin and pegmatite follow rock/granite. The families' phases move the stone with
-# their biomes; this tag is the one place that says where it lies.
+# The rock lands: the stone near the ground under each surface biome, where it is not plain stone, which the host rock
+# round the Upper Caves is of too (SurfaceOracle, HostRock; 0.14 to 0.39.7 these were esoterra_depths:upper/host/<rock>,
+# from worldgen.HOST_ROCKS). "stone" keeps the caves under a biome in plain stone, whatever its cover. Esoterra: Core's tin
+# and pegmatite follow rock/granite. This tag is the one place that says where each rock lies.
+# 0.45.2: four lands had the rock WWOO turned their stone into and nothing shows there now. The stony peaks have the andesite
+# that cold_ground gives their faces; the windswept hills and mushroom fields limestone, and the mangrove swamps veridium, as
+# their cover suggests (Overhead.hostOf).
 ROCKS = {
     "granite": ["minecraft:birch_forest", "minecraft:old_growth_birch_forest", "minecraft:sunflower_plains"],
     "diorite": ["minecraft:flower_forest"],
-    "andesite": ["minecraft:cherry_grove", "minecraft:meadow", "minecraft:jagged_peaks", "minecraft:frozen_peaks"],
-    "deepslate": ["minecraft:windswept_forest", "minecraft:windswept_gravelly_hills", "minecraft:mangrove_swamp"],
-    "blackstone": ["minecraft:stony_peaks", "minecraft:windswept_hills"],
-    "basalt": ["minecraft:mushroom_fields"],
+    "andesite": ["minecraft:cherry_grove", "minecraft:meadow", "minecraft:jagged_peaks", "minecraft:frozen_peaks", "minecraft:stony_peaks"],
+    "deepslate": ["minecraft:windswept_forest", "minecraft:windswept_gravelly_hills"],
+    "blackstone": [],
+    "basalt": [],
     "terracotta": ["minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands"],
     "stone": ["minecraft:ice_spikes"],
-    # 0.44.0: Create's green stone under the jungles' crags; WWOO never lays any
+    # 0.44.0: Create's green stone under the jungles' crags
     "veridium": [],
 }
 
@@ -251,7 +254,7 @@ def write_all(res_dir, write, tag):
     names.update(fen_names)
     coast_names, coasts = surface_coasts.write_all(res_dir, write, tag)
     names.update(coast_names)
-    # Exclude WWOO's unfiltered riverside trees, beach cliffs and desert edges (world.surface.land.OwnLands).
+    # Features of other mods that have no biome filter stay out of these (world.surface.land.OwnLands).
     tag(MOD, "worldgen/biome", "keeps_to_itself",
         [f"{MOD}:{k}" for k in ("dune_sea", "salt_flats", "oasis", "cypress_swamp", "reed_marsh")] + [surface_wet.MANGROVE]
         + [land_id(k) for k in (*surface_jungle.LANDS, *surface_fens.LANDS, *surface_coasts.LANDS)])

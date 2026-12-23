@@ -433,7 +433,9 @@ creatures had the old mod id.
 
 Since 0.39.8 Esoterra: Depths is building its own biome overhaul, to replace William Wythers' Overhauled Overworld
 (WWOO) one family of biomes at a time (Taran, 17 Dec 2026: "Can you help me plan out Esoterra's own biome overhaul to
-replace William Wythers' Overhauled Overworld?"). Phase 1 is the groundwork: the world looks as it did, WWOO or not.
+replace William Wythers' Overhauled Overworld?"). The last family, the coasts and the water, was finished in 0.45.1, and
+since 0.45.2 nothing in Depths needs WWOO ([WWOO leaves](#wwoo-leaves-0452)). Phase 1 was the groundwork: the world looked
+as it did, WWOO or not.
 
 * **Sub-biomes:** the datapack registry `esoterra_depths:sub_biome` (files
   `data/<namespace>/esoterra_depths/sub_biome/<name>.json`) names a biome that takes part of a parent biome's land:
@@ -459,8 +461,7 @@ replace William Wythers' Overhauled Overworld?"). Phase 1 is the groundwork: the
   walls take (`upper/host/<rock>` before 0.39.8); Esoterra: Core's tin and pegmatite follow `rock/granite`. Both are
   written by `tools/surface.py`.
 * **No stone blobs or lava lakes:** vanilla's granite, diorite, andesite and dirt blobs, its lava lakes and its lava
-  springs are set as WWOO sets them (blobs and lakes off, lava springs 8 a chunk) from Depths' own files, so they stay
-  so without WWOO.
+  springs are set as WWOO set them (blobs and lakes off, lava springs 8 a chunk) from Depths' own files.
 * **Trees:** the feature `esoterra_depths:tree` grows a tree from a trunk (leaning, bending, 1 to 3 wide), an optional
   fork, branches, a crown (round, cone, column, flat or weeping) and roots, with vanilla's tree decorators. Seven sample
   kinds, placed nowhere yet: `/place feature esoterra_depths:tree/<kind>` with `great_oak`, `leaning_birch`, `fir`,
@@ -820,21 +821,18 @@ The `dry` section in `assets/esoterra_depths/leaf_tints.json` varies acacia and 
 the wooded badlands. Both follow the client setting `lands.leafShades`. The tint changes apply to existing terrain
 when a world is reopened. New tree shapes, planting and ground features appear in newly generated chunks.
 
-#### Three rules for a pack's own features
+#### Two rules for a pack's own features
 
 * `parent_ground` in a sub-biome's file. A pack's surface rules name biomes one by one, so a sub-biome is unknown land
   to them and gets grass on dirt. With `"parent_ground": true` the rules are handed the parent instead
   (`SurfaceSystemMixin`): the Dune Sea is desert sand, the Lone Monoliths badlands terracotta. The temperate and cold
   sub-biomes leave it off.
-* The biome tag `esoterra_depths:keeps_to_itself` (the Dune Sea, the Salt Flats, the Oasis). The game runs a feature
-  in every chunk that has its biome within a chunk, and only a feature's own biome filter keeps it inside. WWOO leaves
-  the filter off where it wants a biome to spill over: its riverside oaks grow on any grass near a river, and stood all
-  over an Oasis beside one. In a tagged land every feature is held to the rule its filter would have given it
-  (`OwnLands`, `PlacedFeatureMixin`). Only the spot a feature starts from is checked.
-* The biome tag `esoterra_depths:keeps_sand` (the Dune Sea). WWOO's beach cliffs turn sand that stands over a drop
-  into stone in every chunk near a beach. A dune at a chunk's border stands over such a drop until the chunk next door
-  has raised its own, so walls of stone ran along chunk borders. No feature may put plain stone in place of the Dune
-  Sea's sand (`DryGroundFeature.keepsSand`).
+* The biome tag `esoterra_depths:keeps_to_itself` (the Dune Sea, the Salt Flats, the Oasis, and since then the wet
+  lands, the jungles and the coasts). The game runs a feature in every chunk that has its biome within a chunk, and only a
+  feature's own biome filter keeps it inside. Some mods leave the filter off where they want a biome to spill over, as
+  WWOO did with its riverside oaks, which stood all over an Oasis beside a river. In a tagged land every feature is held
+  to the rule its filter would have given it (`OwnLands`, `PlacedFeatureMixin`). Only the spot a feature starts from is
+  checked.
 
 A few more things worth knowing:
 
@@ -1262,6 +1260,32 @@ offline preview.
 
 **Two lands mended for packs with WWOO.** Since 0.41.0 a Cherry Grove had no cherry trees there and Ice Spikes no spikes:
 Esoterra took WWOO's out and WWOO's files leave vanilla's out. Both lands now ask for vanilla's by name, and get them once.
+
+#### WWOO leaves (0.45.2)
+
+Every surface biome is Esoterra's own now, so William Wythers' Overhauled Overworld can come out of the pack. Take its jar
+out of the mods folder and start the game; saved worlds open as before, since WWOO adds no biomes or blocks of its own.
+Chunks already made keep what stands in them. What changes in new ones:
+
+| | With WWOO 2.0.0 beside Depths | Without it |
+|---|---|---|
+| Plants and ground | None of WWOO's features grow since 0.45.0. Its biome files also leave out sugar cane, pumpkins, melons, sweet berries, rooted azaleas and emerald ore in many lands. | All of those are back where vanilla has them. |
+| Weather | Snowy lands have warm patches where it rains and no snow lies. | Snow lies everywhere in a snowy land, and frozen rivers freeze over. |
+| Animals and monsters | Ravagers, vexes, vindicators and hoglins spawn in some lands. Dark forests have no sheep, cows or pigs, and frogs have their colours the wrong way round. | Vanilla's spawns. |
+| Sound and air | Nether music in windswept hills, ash in the air over them and over the frozen peaks. | Vanilla's music and clear air. |
+| Caves | Olive water in dripstone caves. | Blue. |
+| Piglins | Piglins and hoglins stay as they are in the overworld (`piglin_safe`). | They turn into their zombie kinds, as in vanilla. |
+
+What Depths did only because of WWOO is gone:
+
+* `remove_upper_lava`, which took the blobs of lava out of WWOO's volcanic hills. The lands' `strip_features` take all of
+  WWOO's features out of every biome, that one too.
+* `keeps_sand`, which stopped WWOO's beach cliffs from paving the Dune Sea's edge with stone.
+* The caves' rock under four lands, which was the stone WWOO turned them into. The stony peaks have andesite under them now, as
+  on their faces, the mangrove swamps veridium like the jungles, and the windswept hills and mushroom fields limestone.
+
+Whoever installs WWOO all the same gets Esoterra's lands: the `strip_features` files keep naming its namespace, and Depths
+still loads after it (`mods.toml`). With `surface.lands` off its features come back, volcanic lava included.
 
 ## Ruins on the surface
 

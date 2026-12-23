@@ -294,9 +294,6 @@ def write_all(res_dir, write, tag):
                                     "minecraft:smooth_sandstone", "minecraft:smooth_red_sandstone", "minecraft:gravel", "minecraft:calcite",
                                     f"{MOD}:salt_crust", f"{MOD}:salt_pan", f"{MOD}:yellow_salt_crust", f"{MOD}:orange_salt_crust",
                                     {"id": "create:limestone", "required": False}])
-    # WWOO's beach cliffs turn sand over a drop into stone in every chunk near a beach: not the Dune Sea's
-    # (world.surface.land.DryGroundFeature.keepsSand)
-    tag(MOD, "worldgen/biome", "keeps_sand", [land_id("dune_sea")])
     tag(MOD, "blocks", "flint_ground", ["#minecraft:terracotta", "#minecraft:base_stone_overworld", "minecraft:red_sand",
                                         "minecraft:red_sandstone", "minecraft:coarse_dirt", "minecraft:gravel"])
     assert set(LANDS) == set(SUBS) | {"minecraft:" + key for key in LOOKS}

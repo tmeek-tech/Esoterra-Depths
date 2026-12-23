@@ -1,6 +1,5 @@
 package com.explorationremix.world.surface.land;
 
-import com.explorationremix.ExplorationRemix;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
@@ -13,12 +12,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
@@ -110,30 +105,6 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
     static final double POOL = 0.28;
     /** An Oasis: level ground to this share of its radius from its middle, eased into the desert over FADE_SHARE more; its pool's share. */
     static final double BASIN_SHARE = 0.5, FADE_SHARE = 0.3, POOL_SHARE = 0.3;
-
-    /** The lands whose sand no feature turns to plain stone while the world is made: the Dune Sea. */
-    private static final TagKey<Biome> KEEPS_SAND = TagKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "keeps_sand"));
-
-    /**
-     * Whether a block written while the world is made should be refused: plain stone in place of the Dune Sea's sand.
-     * WWOO's beach cliffs (wythers:terrain/extended/beach_cliffs, in its beaches and stony shores) turn sand that
-     * stands over a drop into stone, in every chunk within a chunk of a beach, whatever land the sand lies in. A dune
-     * at a chunk's border stands over such a drop for as long as the chunk next door has not raised its own, so a Dune
-     * Sea by the coast got a wall of stone along its chunk borders. Nothing in a Dune Sea means to pave it with stone.
-     */
-    public static boolean keepsSand(WorldGenRegion level, BlockPos pos, BlockState state) {
-        if (!state.is(Blocks.STONE) || !level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) return false;
-        BlockState old = level.getBlockState(pos);
-        if (!old.is(BlockTags.SAND) && !old.is(Blocks.SANDSTONE)) return false;
-        // a biome's border wanders block by block, up and down as well as sideways, and a dune is raised by the land
-        // at its foot: its sand is the Dune Sea's all the way up
-        int foot = Math.max(level.getMinBuildHeight(), pos.getY() - (int) DuneField.MAX);
-        BlockPos.MutableBlockPos p = pos.mutable();
-        for (int y = pos.getY(); y >= foot; y--) {
-            if (level.getBiome(p.setY(y)).is(KEEPS_SAND)) return true;
-        }
-        return false;
-    }
 
     private static volatile DuneField dunes;
     private static volatile long dunesSeed;

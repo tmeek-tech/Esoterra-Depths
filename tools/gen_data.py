@@ -1796,7 +1796,6 @@ def biome_modifiers():
     # nether_veins.json, which also took vanilla's scattered quartz out for the mod's quartz veins; Esoterra: Core
     # draws the veins and takes it out now.
     write(os.path.join(DATA, "forge", "biome_modifier", "nether_bands.json"), {"type": f"{MOD}:nether_bands"})
-    write(os.path.join(DATA, "forge", "biome_modifier", "remove_upper_lava.json"), {"type": f"{MOD}:remove_upper_lava"})
     # Immersive Weathering's surface frost gives way to the mod's hoarfrost (worldgen.UPPER_MODIFIER_FEATURES). Forge
     # removes features after every mod has added its own, whatever the load order.
     write(os.path.join(DATA, "forge", "biome_modifier", "remove_iw_surface_frost.json"), {
@@ -1809,7 +1808,7 @@ def biome_modifiers():
         "type": "forge:remove_features", "biomes": [f"{MOD}:frozen_rootvaults", f"{MOD}:frost_fern_grotto"],
         "features": "immersive_weathering:icicles", "steps": "top_layer_modification"})
     # No vanilla bats anywhere (0.30.7, Taran: "Remove vanilla bats everywhere."): every biome of every mod and dimension
-    # (WWOO's vanilla biome files list them as vanilla does) drops vanilla's bat from its spawns, after every mod has
+    # drops vanilla's bat from its spawns, after every mod has
     # added its own. The mod's own biomes list none (worldgen.spawners); creature/VanillaBats turns away the rest.
     write(os.path.join(DATA, "forge", "biome_modifier", "no_vanilla_bats.json"), {
         "type": "forge:remove_spawns", "biomes": {"type": "forge:any"}, "entity_types": "minecraft:bat"})
@@ -2035,7 +2034,7 @@ def main():
     swings.write_all(ASSETS)
     names.update(worldgen.write_all(DATA, RES, write))
     # 0.39.8: the biome overhaul's groundwork: the shared family and rock tags, the sub-biomes, vanilla's stone blobs
-    # and lava lakes out as WWOO has them, and the tree builder's first kinds (surface.py)
+    # and lava lakes out, and the tree builder's first kinds (surface.py)
     names.update(surface.write_all(RES, write, tag))
     tags()
     biome_modifiers()
