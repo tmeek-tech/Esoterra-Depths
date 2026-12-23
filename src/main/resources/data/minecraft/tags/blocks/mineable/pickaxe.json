@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "esoterra_depths:steam_vent",
+    "esoterra_depths:chalk",
+    "esoterra_depths:flinty_chalk",
     "esoterra_depths:salt_crust",
     "esoterra_depths:salt_pan",
     "esoterra_depths:yellow_salt_crust",

@@ -1167,6 +1167,59 @@ Create 6.0.8 installed too.
 | `/tp @s -548.5 39 -2057.5 30 -12` | The lush cavern: green ivy between the columns, seams of veridium in the white walls, dripleaves in the clay pools. Nothing hangs from the jellyfish caps. |
 
 
+### Phase 6 · Coasts and water (from 0.45.0)
+
+The doc's last phase remakes the beaches, the stony shores, the rivers and the oceans, 14 of vanilla's biomes, and with
+them the last of WWOO's features leave the surface. `tools/surface_coasts.py` writes them and `tools/coast_tiles.py` draws
+their blocks.
+
+#### The coasts (0.45.0)
+
+The pack lays its beaches dead level at the sea and drops them straight into fifteen blocks of water. Its stony shores are
+smooth grey faces some forty blocks high. `coast_ground` (`CoastGroundFeature`) shapes both before anything else in a chunk,
+one run over the chunk's own columns, so that slabs, structures and plants all find the ground as it ends up:
+
+| Land | How often | What it is |
+|---|---|---|
+| Beach, Snowy Beach | What the two below leave | The sand runs on under the water and shelves away slowly, so the shallows are light. A low step marks the last high tide, with beach grass behind it. Palms near warm seas and hot lands. The snowy ones have shingle in patches. |
+| Dune Shore (`dune_shore`) | 38% of beaches, in patches | Dunes up to eight blocks high behind the beach, gapped by the wind down to the sand, held by beach grass. |
+| Shingle Beach (`shingle_beach`) | 32% of beaches, in patches | Three banks of blue-grey shingle, each thrown up by a greater storm than the last, with driftwood and loose flint. |
+| Stony Shore | The rest of the cliffs | Weathered faces: hard beds stand out as ledges, ribs and clefts run down them, the waves have cut a notch at the foot, broken rock and boulders lie under half of them. Turf, thrift and heather on top. |
+| Chalk Cliffs (`chalk_cliffs`, hidden) | One site at most in every 1900 by 1900 blocks, 260 to 380 across, on cliffs of mild and cool seas | Sheer white cliffs with rows of flint, slides of fallen chalk and shingle at their foot, under rolling downs with poppies, cornflowers and daisies. A row of white stacks runs out from the best headland: an arch, a needle, two blades. |
+| Sea Stacks (`sea_stacks`, hidden) | One site at most in every 1500 by 1500 blocks, 240 to 340 across | Pillars of the cliff's own beds standing in the water off it, one of them an arch, with low teeth of rock between them. |
+
+**Shapes.** `CoastChunk` reads the pack's own ground round a chunk on a lattice of four blocks: how far a column lies from
+the water's edge, how much high ground is near, how near each kind of coast is and which way a cliff looks. `PackRock` is the
+pack's density there. `CliffShape`, `SeaStacks` and `ShoreSand` answer from those and the seed alone, never from the blocks
+in the world, so chunks agree whichever is made first. Nothing is shaped within 28 blocks of a structure. The pass costs
+a few milliseconds a chunk by the sea and next to nothing away from it.
+
+**Seats.** A hidden landscape by the sea takes the cliff and the water before it, which its lands alone cannot say. `seat` in
+a sub-biome's file names the lands its middle must lie in, what must lie `beside` it within `reach`, and the `low` and
+`high` of the ground there. Up to 96 tries a cell find such a place.
+
+**Colours.** Water is clear blue: lighter in the cold and over warm seas' sand, deeper over deep water. `coast_looks_*` set
+it over vanilla's or WWOO's on all 14 biomes, and turn WWOO's sound loops off there.
+
+| Block | In play |
+|---|---|
+| `esoterra_depths:chalk` | Soft white rock, white all the way into the cliff. A pickaxe is quickest. |
+| `esoterra_depths:flinty_chalk` | Chalk with a row of flints in it. Drops one or two flints, or itself with Silk Touch. |
+| `esoterra_depths:shingle`, `shingle_slab` | Rounded blue-grey stones. Falls like gravel, and so does its slab; gravel to every recipe that takes any (`#forge:gravel`). Terrain Slabs lays the slab on its steps. |
+| `esoterra_depths:beach_grass`, `tall_beach_grass` | Grow on sand and shingle as well as on soil. |
+| `esoterra_depths:sea_thrift` | Cushions of pink flowers, on turf, shingle and bare rock. |
+
+Views, on seed `8675309` with Tectonic, Terrain Slabs, Create and Immersive Weathering and without WWOO:
+
+| Spectator command | What to look for |
+|---|---|
+| `/tp @s -1205 74 -3372 158 4` | Chalk Cliffs: the arch, the needle and the blades in a row, rows of flint level across them all. |
+| `/tp @s -1300 106 -3460 -50 12` | The downs over them, poppies near, the arch beyond. No block hangs in the air. |
+| `/tp @s 95 74 1690 -90 4` | Sea Stacks, each its own height and shape, in deep blue water. |
+| `/tp @s 165 68 1620 -40 4` | The same cliff from its foot: ledges with thrift, a dark band where the tide reaches. |
+| `/tp @s 1235 74 -100 60 12` | Dune Shore: gaps blown through the dunes, grass thickest on their crests. |
+| `/tp @s 2800 72 1800 -120 8` | Shingle Beach: banks one over the other, sand showing between, driftwood along the tide line. |
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
@@ -1516,6 +1569,8 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths land` | the land under you: the pack's biome and the sub-biome there, the ground's height over the sea, the temperature, the height band (its edges' wandering and shift there), the patch, and any hidden landscape near; works from the server console with `execute positioned` |
 | `/depths land census [radius] [step]` | the land round you (3000 blocks, a column every 16, if not given): each biome's ground heights over the sea (least, 5th to 95th percentile, most) and mean temperature, the heights in 10-block bins with their commonest biomes, the bands' shares and the sub-biomes' columns, in `remix_land/`; makes no chunk (about 15 s for 4000) |
 | `/depths land map [radius] [scale]` | a picture of the land round you from above (1500 blocks, a pixel every 4, if not given): the sea by its depth, the land by height band (lowland green, foothills olive, montane dark green, alpine grey, snow white), sub-biomes lighter, biome borders dark; in `remix_land/` |
+| `/depths land dump <radius> <step>` | the ground's height, the pack's biome and the sub-biome of every column round you, as one binary file in `remix_land/` for offline maps and measurements; makes no chunk |
+| `/depths land pack <radius>` | everything a coast's shapes read of the pack's land round you (ground, lands, warmth, rock and hidden sites), for drawing a coast without the game |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/depths columns [count]` | the search for water another mod makes down far columns (Alex's Mobs', for a pupfish pond), against each column worked out whole: `count` columns (8 if not given, at most 64) 640 blocks and more round you, each answer compared and both timed (see **Searches down a column**); holds the server while it runs |
 | `/depths census [radius]` | how overgrown and lit the caves around you are, per biome |

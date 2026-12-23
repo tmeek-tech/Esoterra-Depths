@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:river",
+  "grass_color": 8177754,
+  "foliage_color": 6337351,
+  "water_color": 4556780,
+  "water_fog_color": 930406,
+  "sky_color": 8103167,
+  "fog_color": 12638463,
+  "vanilla_sounds": true
+}

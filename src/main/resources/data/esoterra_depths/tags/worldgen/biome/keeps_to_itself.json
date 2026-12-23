@@ -16,6 +16,24 @@
     "esoterra_depths:mistfens",
     "minecraft:swamp",
     "minecraft:mushroom_fields",
-    "esoterra_depths:glowcap_isles"
+    "esoterra_depths:glowcap_isles",
+    "minecraft:beach",
+    "minecraft:snowy_beach",
+    "minecraft:stony_shore",
+    "minecraft:river",
+    "minecraft:frozen_river",
+    "minecraft:ocean",
+    "minecraft:cold_ocean",
+    "minecraft:lukewarm_ocean",
+    "minecraft:warm_ocean",
+    "minecraft:frozen_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_frozen_ocean",
+    "esoterra_depths:shingle_beach",
+    "esoterra_depths:dune_shore",
+    "esoterra_depths:chalk_cliffs",
+    "esoterra_depths:sea_stacks"
   ]
 }

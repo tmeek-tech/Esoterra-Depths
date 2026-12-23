@@ -1,0 +1,7 @@
+{
+  "biome": "esoterra_depths:dune_shore",
+  "kind": "part",
+  "weight": 0.38,
+  "parent_ground": true,
+  "parent": "minecraft:beach"
+}

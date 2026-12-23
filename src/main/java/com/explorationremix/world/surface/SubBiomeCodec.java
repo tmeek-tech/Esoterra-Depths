@@ -3,6 +3,7 @@ package com.explorationremix.world.surface;
 import com.explorationremix.ExplorationRemix;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -10,10 +11,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.explorationremix.world.surface.SubBiome.Inherit;
 import com.explorationremix.world.surface.SubBiome.Kind;
 import com.explorationremix.world.surface.SubBiome.Range;
+import com.explorationremix.world.surface.SubBiome.Seat;
 
 /**
  * The datapack registry of {@link SubBiome}s, {@code esoterra_depths:sub_biome} (biome overhaul, 0.39.8), and how a
@@ -24,6 +27,24 @@ public final class SubBiomeCodec {
 
     public static final ResourceKey<Registry<SubBiome>> REGISTRY =
             ResourceKey.createRegistryKey(new ResourceLocation(ExplorationRemix.MOD_ID, "sub_biome"));
+
+    /** Here for the same reason: a codec that names biomes needs the registries, and a seat's rules are tested without them. */
+    private static final Codec<Seat> SEAT = RecordCodecBuilder.create(i -> i.group(
+            Biome.LIST_CODEC.optionalFieldOf("lands").forGetter(Seat::lands),
+            Biome.LIST_CODEC.optionalFieldOf("beside").forGetter(Seat::beside),
+            Codec.intRange(0, 256).optionalFieldOf("reach", 0).forGetter(Seat::reach),
+            Codec.intRange(-Seat.ANY, Seat.ANY).optionalFieldOf("low", -Seat.ANY).forGetter(Seat::low),
+            Codec.intRange(-Seat.ANY, Seat.ANY).optionalFieldOf("high", Seat.ANY).forGetter(Seat::high)
+    ).apply(i, Seat::new));
+
+    /** The last of a file's fields, read together: a record's codec takes sixteen and a sub-biome has more (0.45.0). */
+    private record More(int warp, int from, Optional<Seat> seat) {
+        static final MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.intRange(0, 256).optionalFieldOf("warp", 0).forGetter(More::warp),
+                Codec.intRange(0, 512).optionalFieldOf("from", 0).forGetter(More::from),
+                SEAT.optionalFieldOf("seat").forGetter(More::seat)
+        ).apply(i, More::new));
+    }
 
     public static final Codec<SubBiome> CODEC = RecordCodecBuilder.<SubBiome>create(i -> i.group(
             Biome.CODEC.fieldOf("biome").forGetter(SubBiome::biome),
@@ -40,13 +61,15 @@ public final class SubBiomeCodec {
             Inherit.CODEC.listOf().optionalFieldOf("inherit", Inherit.ALL).forGetter(SubBiome::inherit),
             SubBiome.Tell.CODEC.optionalFieldOf("tell").forGetter(SubBiome::tell),
             Codec.BOOL.optionalFieldOf("parent_ground", false).forGetter(SubBiome::parentGround),
-            Codec.intRange(0, 256).optionalFieldOf("warp", 0).forGetter(SubBiome::warp),
-            Codec.intRange(0, 512).optionalFieldOf("from", 0).forGetter(SubBiome::from)
-    ).apply(i, SubBiome::new)).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
+            More.CODEC.forGetter(s -> new More(s.warp(), s.from(), s.seat()))
+    ).apply(i, (biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround, more) ->
+            new SubBiome(biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround,
+                    more.warp(), more.from(), more.seat()))).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
 
     static DataResult<SubBiome> check(SubBiome s) {
         if (s.biome().unwrapKey().isPresent() && s.biome().unwrapKey().equals(s.parent().unwrapKey()))
             return DataResult.error(() -> "a sub-biome cannot be its own parent");
+        if (s.seat().isPresent() && s.kind() != Kind.HIDDEN) return DataResult.error(() -> "only a hidden landscape has a seat");
         return switch (s.kind()) {
             case BAND -> !s.bands().isEmpty() ? DataResult.success(s) : DataResult.error(() -> "a band needs height bands");
             case PART -> s.weight() > 0 ? DataResult.success(s) : DataResult.error(() -> "a part needs a weight above 0");

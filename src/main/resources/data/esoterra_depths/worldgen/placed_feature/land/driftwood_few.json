@@ -1,0 +1,24 @@
+{
+  "feature": "esoterra_depths:land/driftwood_few",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 7
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "MOTION_BLOCKING_NO_LEAVES"
+    },
+    {
+      "type": "minecraft:biome"
+    },
+    {
+      "type": "esoterra_depths:near_water",
+      "radius": 12,
+      "above": 4
+    }
+  ]
+}

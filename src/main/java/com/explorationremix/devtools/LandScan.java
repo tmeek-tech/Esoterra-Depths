@@ -13,7 +13,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,7 +46,11 @@ import java.util.stream.IntStream;
  *     <li>{@code /depths land map [radius] [scale]} (default 1500 and 4): a picture of the land round you from above, a
  *     pixel every scale blocks, north up: the sea blue, rivers and beaches paler, the land by height band (lowland
  *     green, foothills olive, montane dark green, alpine grey, snow white), lighter where a sub-biome takes its parent's
- *     place, with the borders between biomes drawn dark. In remix_land/.</li>
+ *     place, with the borders between biomes drawn dark. In remix_land/;</li>
+ *     <li>{@code /depths land dump <radius> <step>} (0.45.0): the same grid as numbers, for drawing and measuring the land
+ *     without the game: every step-th column's ground over the sea, the pack's biome and the sub-biome. In remix_land/
+ *     (big endian: the columns a side, the first column's x and z, the step, the biomes' names, then a short and two
+ *     bytes a column, row by row from the north).</li>
  * </ul>
  */
 public final class LandScan {
@@ -69,7 +72,12 @@ public final class LandScan {
                         .then(Commands.argument("radius", IntegerArgumentType.integer(64, 12000))
                                 .executes(c -> map(c, IntegerArgumentType.getInteger(c, "radius"), 4))
                                 .then(Commands.argument("scale", IntegerArgumentType.integer(1, 64))
-                                        .executes(c -> map(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "scale"))))));
+                                        .executes(c -> map(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "scale"))))))
+                .then(Commands.literal("pack").then(Commands.argument("radius", IntegerArgumentType.integer(16, 600))
+                        .executes(c -> pack(c, IntegerArgumentType.getInteger(c, "radius")))))
+                .then(Commands.literal("dump").then(Commands.argument("radius", IntegerArgumentType.integer(64, 12000))
+                        .then(Commands.argument("step", IntegerArgumentType.integer(1, 64))
+                                .executes(c -> dump(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "step"))))));
     }
 
     private static void say(CommandContext<CommandSourceStack> c, String s) {
@@ -229,9 +237,7 @@ public final class LandScan {
                 int dx = (i - n / 2) * step, dz = (j - n / 2) * step;
                 if ((long) dx * dx + (long) dz * dz > (long) radius * radius) continue;
                 int x = px + dx, z = pz + dz;
-                Holder<Biome> parent = o.parent(x, z), biome = o.biome(x, z);
-                if (biome != parent || !parent.is(BiomeTags.IS_OCEAN) && !parent.is(BiomeTags.IS_RIVER) && !parent.is(BiomeTags.IS_BEACH))
-                    grid[i * n + j] = id(biome);
+                grid[i * n + j] = id(o.biome(x, z));
             }
         });
         // biome -> cell -> {columns, sum x, sum z}; biome -> nearest column {distance squared, x, z}
@@ -287,6 +293,96 @@ public final class LandScan {
         }
         c.getSource().sendSuccess(() -> Component.literal(sum + " in " + file.getPath()).withStyle(ChatFormatting.GRAY), false);
         return cells.size();
+    }
+
+    /**
+     * Everything a coast's shapes read of the pack's land round the caller, for drawing them without a world: at every
+     * fourth block the ground, the biome, the climate, how far inside each hidden landscape it lies and the pack's density
+     * every 8 blocks from {@code low} up.
+     */
+    private static int pack(CommandContext<CommandSourceStack> c, int radius) {
+        SurfaceOracle o = oracle(c);
+        if (o == null || o.subBiomes() == null) return 0;
+        Vec3 at = c.getSource().getPosition();
+        int step = 4, n = 2 * (radius / step) + 1, x0 = Math.floorDiv((int) Math.floor(at.x) - radius, step) * step, z0 = Math.floorDiv((int) Math.floor(at.z) - radius, step) * step;
+        int low = Math.floorDiv(o.seaLevel() - 40, 8) * 8, up = 16;
+        List<Holder<Biome>> hidden = List.copyOf(o.subBiomes().all());
+        String[] biomes = new String[n * n];
+        SubBiomes.Site[][] in = new SubBiomes.Site[hidden.size()][n * n];
+        int[] ground = new int[n * n];
+        float[] warm = new float[n * n], rock = new float[n * n * up];
+        IntStream.range(0, n).parallel().forEach(j -> {
+            for (int i = 0; i < n; i++) {
+                int x = x0 + i * step, z = z0 + j * step, k = j * n + i;
+                ground[k] = o.at(x, z).y() - o.seaLevel();
+                biomes[k] = id(o.biome(x, z));
+                warm[k] = o.temperature(x, z);
+                for (int h = 0; h < in.length; h++) in[h][k] = o.subBiomes().siteOf(hidden.get(h), x, z);
+                for (int y = 0; y < up; y++) rock[k * up + y] = (float) o.packDensity(x, low + 8 * y, z);
+            }
+        });
+        List<String> names = Arrays.stream(biomes).distinct().sorted().toList();
+        File file = new File(c.getSource().getServer().getServerDirectory(), "remix_land/pack_" + (int) Math.floor(at.x) + "_" + (int) Math.floor(at.z) + "_" + radius + ".bin");
+        file.getParentFile().mkdirs();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(file)))) {
+            for (int v : new int[]{n, x0, z0, o.seaLevel(), low, up, names.size()}) out.writeInt(v);
+            for (String name : names) out.writeUTF(name);
+            for (int k = 0; k < n * n; k++) {
+                out.writeShort(ground[k]);
+                out.writeShort(names.indexOf(biomes[k]));
+                out.writeFloat(warm[k]);
+                for (int y = 0; y < up; y++) out.writeFloat(rock[k * up + y]);
+            }
+            for (int h = 0; h < in.length; h++) {
+                if (Arrays.stream(in[h]).allMatch(java.util.Objects::isNull)) continue;
+                out.writeUTF(id(hidden.get(h)));
+                for (SubBiomes.Site s : in[h]) {
+                    out.writeInt(s == null ? 0 : s.x());
+                    out.writeInt(s == null ? 0 : s.z());
+                    out.writeFloat(s == null ? 0 : (float) s.radius());
+                    out.writeFloat(s == null ? -1 : (float) s.inside());
+                }
+            }
+            out.writeUTF("");
+        } catch (IOException e) {
+            c.getSource().sendFailure(Component.literal("Could not write " + file + ": " + e.getMessage()));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Wrote " + file.getPath()).withStyle(ChatFormatting.GRAY), false);
+        return n * n;
+    }
+
+    private static int dump(CommandContext<CommandSourceStack> c, int radius, int step) {
+        SurfaceOracle o = oracle(c);
+        if (o == null) return 0;
+        Vec3 at = c.getSource().getPosition();
+        int n = 2 * (radius / step) + 1, x0 = (int) Math.floor(at.x) - n / 2 * step, z0 = (int) Math.floor(at.z) - n / 2 * step;
+        short[] above = new short[n * n];
+        String[] parents = new String[n * n], biomes = new String[n * n];
+        IntStream.range(0, n).parallel().forEach(j -> {
+            for (int i = 0; i < n; i++) {
+                int x = x0 + i * step, z = z0 + j * step, k = j * n + i;
+                above[k] = (short) (o.at(x, z).y() - o.seaLevel());
+                parents[k] = id(o.parent(x, z));
+                biomes[k] = id(o.biome(x, z));
+            }
+        });
+        List<String> names = java.util.stream.Stream.concat(Arrays.stream(parents), Arrays.stream(biomes)).distinct().sorted().toList();
+        Map<String, Integer> index = new HashMap<>();
+        for (String name : names) index.put(name, index.size());
+        File file = new File(c.getSource().getServer().getServerDirectory(), "remix_land/dump_" + (int) Math.floor(at.x) + "_" + (int) Math.floor(at.z) + "_" + radius + "_" + step + ".bin");
+        file.getParentFile().mkdirs();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(file)))) {
+            for (int v : new int[]{n, x0, z0, step, names.size()}) out.writeInt(v);
+            for (String name : names) out.writeUTF(name);
+            for (short v : above) out.writeShort(v);
+            for (String[] grid : List.of(parents, biomes)) for (String name : grid) out.writeByte(index.get(name));
+        } catch (IOException e) {
+            c.getSource().sendFailure(Component.literal("Could not write " + file + ": " + e.getMessage()));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Wrote " + file.getPath()).withStyle(ChatFormatting.GRAY), false);
+        return n * n;
     }
 
     private static int median(List<Sample> l) {

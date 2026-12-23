@@ -120,6 +120,8 @@ import plants_jungle  # noqa: E402  (0.44.0, the jungles' tree ferns)
 PAINTERS.update(plants_jungle.PAINTERS)
 import glowcaps  # noqa: E402  (0.44.1, the Glowcap Isles' giant mushrooms)
 PAINTERS.update(glowcaps.PAINTERS)
+import coast_tiles  # noqa: E402  (0.45.0, the coasts' beach grass, thrift and flinty chalk)
+PAINTERS.update(coast_tiles.PAINTERS)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add

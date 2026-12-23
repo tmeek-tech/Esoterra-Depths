@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "esoterra_depths:nether_gravel",
-    "esoterra_depths:nether_gravel_slab"
+    "esoterra_depths:nether_gravel_slab",
+    "esoterra_depths:shingle",
+    "esoterra_depths:shingle_slab"
   ]
 }

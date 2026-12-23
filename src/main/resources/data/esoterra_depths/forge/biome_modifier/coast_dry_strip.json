@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": [
+    "esoterra_depths:chalk_cliffs",
+    "esoterra_depths:sea_stacks"
+  ],
+  "namespaces": [],
+  "features": [
+    "minecraft:spring_water"
+  ]
+}

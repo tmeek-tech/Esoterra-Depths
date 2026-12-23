@@ -1678,6 +1678,182 @@
           "esoterra_depths:land/glowcap_drifts"
         ]
       }
+    },
+    {
+      "biomes": "minecraft:beach",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/driftwood_few",
+          "esoterra_depths:land/beach_palms",
+          "esoterra_depths:land/coast_plants"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:snowy_beach",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/driftwood_few",
+          "esoterra_depths:land/coast_plants"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:stony_shore",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/coast_plants"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:river",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:frozen_river",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:cold_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:lukewarm_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:warm_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:frozen_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:deep_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:deep_cold_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:deep_lukewarm_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:deep_frozen_ocean",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:shingle_beach",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/driftwood",
+          "esoterra_depths:land/coast_plants"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/shingle_flint"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:dune_shore",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/driftwood_few",
+          "esoterra_depths:land/beach_palms",
+          "esoterra_depths:land/dune_scrub",
+          "esoterra_depths:land/coast_plants"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:chalk_cliffs",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/downs_scrub",
+          "esoterra_depths:land/coast_plants"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:sea_stacks",
+      "features": {
+        "raw_generation": [
+          "esoterra_depths:land/coast_ground"
+        ],
+        "vegetal_decoration": [
+          "esoterra_depths:land/coast_plants"
+        ]
+      }
     }
   ]
 }

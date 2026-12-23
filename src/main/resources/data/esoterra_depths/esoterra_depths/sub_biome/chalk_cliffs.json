@@ -1,0 +1,45 @@
+{
+  "biome": "esoterra_depths:chalk_cliffs",
+  "kind": "hidden",
+  "within": [
+    "minecraft:stony_shore",
+    "minecraft:beach",
+    "minecraft:ocean",
+    "minecraft:cold_ocean",
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:forest",
+    "minecraft:flower_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:meadow",
+    "minecraft:taiga",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_forest",
+    "minecraft:old_growth_pine_taiga"
+  ],
+  "spacing": 1900,
+  "size": [
+    260,
+    380
+  ],
+  "warp": 24,
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
+  ],
+  "parent_ground": true,
+  "seat": {
+    "lands": "minecraft:stony_shore",
+    "beside": [
+      "minecraft:ocean",
+      "minecraft:cold_ocean",
+      "minecraft:deep_ocean",
+      "minecraft:deep_cold_ocean"
+    ],
+    "reach": 24,
+    "low": 18
+  },
+  "parent": "minecraft:stony_shore"
+}

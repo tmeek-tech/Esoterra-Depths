@@ -211,6 +211,14 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         return b;
     }
 
+    /**
+     * The pack's ground at a column, worked out without asking which biome lies on it: what the sub-biomes themselves may ask
+     * while they place a site by its height (0.45.0). {@link #at} would ask them in turn.
+     */
+    public int packGround(int x, int z) {
+        return linearDepth ? ground(x, z, levelOf(sampler.sample(QuartPos.fromBlock(x), 0, QuartPos.fromBlock(z)))) : scan(x, z);
+    }
+
     /** The pack's biome for a climate sampled at y 0, asked at depth 0 as vanilla's spawn search asks it. */
     private Holder<Biome> parentOf(Climate.TargetPoint t) {
         return multiNoise.getNoiseBiome(new Climate.TargetPoint(t.temperature(), t.humidity(), t.continentalness(), t.erosion(), 0L, t.weirdness()));

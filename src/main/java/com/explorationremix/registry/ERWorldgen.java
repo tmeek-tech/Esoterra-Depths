@@ -132,6 +132,12 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.WetLandFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.GiantMushroomFeature.Config>> GIANT_MUSHROOM = FEATURES.register("giant_mushroom",
             () -> new com.explorationremix.world.surface.land.GiantMushroomFeature());
+    // 0.45.0 (biome overhaul, Phase 6): the ground along the sea, cliffs, stacks, dunes and banks of shingle
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CoastGroundFeature.Config>> COAST_GROUND = FEATURES.register("coast_ground",
+            () -> new com.explorationremix.world.surface.land.CoastGroundFeature());
+    /** 0.45.0: and what grows low on it, beach grass, thrift, heather and flowers in drifts. */
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CoastGroundFeature.Config>> COAST_PLANTS = FEATURES.register("coast_plants",
+            () -> new com.explorationremix.world.surface.land.CoastPlantsFeature());
     /** 0.43.3: moss grown over a cypress's trunk and along its limbs. */
     public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.MossCoverDecorator>>
             MOSS_COVER_DECORATOR = TREE_DECORATORS.register("moss_cover",
@@ -231,6 +237,9 @@ public final class ERWorldgen {
     /** 0.39.9: near water at the surface (wisteria on temperate riversides). */
     public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.NearWaterFilter>> NEAR_WATER =
             PLACEMENT_TYPES.register("near_water", () -> () -> com.explorationremix.world.surface.land.NearWaterFilter.CODEC);
+    /** 0.45.0: near one of some lands (palms on the beaches of warm seas and hot lands). */
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.NearLandFilter>> NEAR_LAND =
+            PLACEMENT_TYPES.register("near_land", () -> () -> com.explorationremix.world.surface.land.NearLandFilter.CODEC);
     /** 0.39.9: near the Root Vaults' mouths (the Rootheave Wood's knolls between them). */
     public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.CaveFieldFilter>> CAVE_FIELD =
             PLACEMENT_TYPES.register("cave_field", () -> () -> com.explorationremix.world.surface.land.CaveFieldFilter.CODEC);

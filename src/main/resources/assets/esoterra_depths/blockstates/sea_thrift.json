@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/sea_thrift"
+      },
+      {
+        "model": "esoterra_depths:block/sea_thrift_2"
+      },
+      {
+        "model": "esoterra_depths:block/sea_thrift_3"
+      }
+    ]
+  }
+}

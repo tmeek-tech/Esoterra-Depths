@@ -94,7 +94,11 @@ public final class NetherGravel {
      * of nether gravel, not one of the compat's fixes.
      */
     public static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> TerrainSlabsCompat.mapSlab(ERBlocks.NETHER_GRAVEL.get(), ERBlocks.NETHER_GRAVEL_SLAB.get()));
+        event.enqueueWork(() -> {
+            TerrainSlabsCompat.mapSlab(ERBlocks.NETHER_GRAVEL.get(), ERBlocks.NETHER_GRAVEL_SLAB.get());
+            // 0.45.0: and the beaches' shingle, whose slab is made the same way
+            TerrainSlabsCompat.mapSlab(ERBlocks.SHINGLE.get(), ERBlocks.SHINGLE_SLAB.get());
+        });
     }
 
     private static boolean mayHave(BiomeSource source) {

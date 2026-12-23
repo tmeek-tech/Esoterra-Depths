@@ -1,0 +1,7 @@
+{
+  "biome": "esoterra_depths:shingle_beach",
+  "kind": "part",
+  "weight": 0.32,
+  "parent_ground": true,
+  "parent": "minecraft:beach"
+}

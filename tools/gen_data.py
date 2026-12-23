@@ -376,6 +376,15 @@ BLOCKS = {
     "giant_glowcap_stem": ("Giant Glowcap Stem", "column", {"silk": True}),
     # 0.44.1, the fens: tufts of white cotton on thin stalks over the wet ground
     "cottongrass": ("Cottongrass", "cross", {"variants": 3}),
+    # 0.45.0 (Phase 6), the coasts: the dunes' grass, thrift on the cliffs' tops, and the white cliffs' chalk with flint in it
+    "beach_grass": ("Beach Grass", "cross", {"variants": 3}),
+    "tall_beach_grass": ("Tall Beach Grass", "tall", {"variants": 2}),
+    "sea_thrift": ("Sea Thrift", "cross", {"variants": 3}),
+    "chalk": ("Chalk", "chalk", {"looks": 3}),
+    "flinty_chalk": ("Flinty Chalk", "chalk", {"looks": 2, "drops": "flint", "ends": "chalk"}),
+    # stones the sea has rolled round: falls and drops as gravel does, with a falling slab that Terrain Slabs lays on its steps
+    "shingle": ("Shingle", "cube", {"drops": "gravel", "turns": True}),
+    "shingle_slab": ("Shingle Slab", "slab", {"texture": f"{MOD}:block/shingle", "full": "shingle", "drops": "gravel_slab"}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -387,7 +396,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of esoterra_depths:plants: rock-like ground, which /depths census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat",
+NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk", "shingle", "shingle_slab",
                         "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust",
                         "frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
                         "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS
@@ -412,7 +421,7 @@ BLOCK_TAGS = {
                                     "moss_heap", "frost_moss_heap",
                                     # 0.39.9: wisteria's leaves and clover, as vanilla's leaves and pink petals
                                     "wisteria_leaves", "white_wisteria_leaves", "clover"],
-    ("minecraft", "mineable/pickaxe"): ["steam_vent", "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
+    ("minecraft", "mineable/pickaxe"): ["steam_vent", "chalk", "flinty_chalk", "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
@@ -445,13 +454,13 @@ BLOCK_TAGS = {
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
     # (0.36.1: its slab too, which is a slab to the game as Terrain Slabs' gravel slab is)
-    ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab"],
+    ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab", "shingle", "shingle_slab"],
     ("minecraft", "infiniburn_overworld"): ["nether_gravel", "nether_gravel_slab"],
     ("minecraft", "enderman_holdable"): ["nether_gravel"],
     ("minecraft", "bamboo_plantable_on"): ["nether_gravel"],
     ("minecraft", "sculk_replaceable"): ["nether_gravel", "nether_gravel_slab"],
-    ("forge", "gravel"): ["nether_gravel"],
-    ("minecraft", "slabs"): ["nether_gravel_slab"],
+    ("forge", "gravel"): ["nether_gravel", "shingle"],
+    ("minecraft", "slabs"): ["nether_gravel_slab", "shingle_slab"],
     # 0.34.8: piglins guard every stone chest as they guard vanilla's chests (breaking one near them angers them; opening
     # one does already, as it is a chest), the bastions' blackstone chests above all
     ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
@@ -464,14 +473,17 @@ BLOCK_TAGS = {
                                             # 0.42.0: the wetland's sedge, as vanilla's grass
                                             "sedge", "tall_sedge", "cottongrass", "hanging_moss", "hanging_moss_plant",
                                             # 0.44.0: a young tree fern gives way to a tree, and so does a grown one's crown
-                                            "tree_fern"],
+                                            "tree_fern",
+                                            # 0.45.0: the coasts' grass and thrift
+                                            "beach_grass", "tall_beach_grass", "sea_thrift"],
     # 0.39.9: wisteria's leaves are leaves (decay, hoes, swords, the blossoms hang from them) and, as cherry leaves, flowers
     # bees visit; clover is a flower bed as pink petals are; the blossoms are climbed as weeping vines are
     ("minecraft", "leaves"): ["wisteria_leaves", "white_wisteria_leaves"],
-    ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
+    ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover", "sea_thrift"],
     ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
                                        "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "sedge", "tall_sedge", "cottongrass",
-                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant", "tree_fern", "wall_fern"],
+                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant", "tree_fern", "wall_fern",
+                                       "beach_grass", "tall_beach_grass", "sea_thrift"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).
@@ -842,6 +854,9 @@ TEMPLATES = {
     # the vent field's glowing whole blocks (kind glow_cube): the block, then its overlay over the same faces
     "cube_glow": {"parent": "minecraft:block/block", "textures": {"particle": "#all"},
                   "elements": _cube({f: "#all" for f in FACES}, {}) + _cube({f: "#glow" for f in FACES}, CUBE_GLOW)},
+    # a whole block that the game doesn't dim by the way its sides look (0.45.0, kind chalk): they are painted a little darker
+    "bright_cube": {"parent": "minecraft:block/block", "textures": {"particle": "#top"},
+                    "elements": _cube({"up": "#top", "down": "#dim", "north": "#side", "south": "#side", "east": "#dim", "west": "#dim"}, {"shade": False})},
     # and the glow cap's: a top, a side and a bottom, each with its overlay
     "cube_top_side_bottom_glow": {"parent": "minecraft:block/block", "textures": {"particle": "#side"},
                                   "elements": _cube(dict({"down": "#bottom", "up": "#top"}, **{f: "#side" for f in SIDES}), {})
@@ -1196,6 +1211,18 @@ def gravel_loot(bid):
         "random_sequence": f"{MOD}:blocks/{bid}"}
 
 
+def flint_loot(bid):
+    """A rock's flint (0.45.0, flinty chalk): itself to Silk Touch, otherwise one or two flints, more with Fortune."""
+    return {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:alternatives", "children": [
+        {"type": "minecraft:item", "name": f"{MOD}:{bid}", "conditions": [SILK_TOUCH]},
+        {"type": "minecraft:item", "name": "minecraft:flint", "functions": [
+            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}, "add": False},
+            {"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:uniform_bonus_count",
+             "parameters": {"bonusMultiplier": 1}},
+            {"function": "minecraft:explosion_decay"}]}]}]}],
+        "random_sequence": f"{MOD}:blocks/{bid}"}
+
+
 def gravel_slab_loot(bid, full):
     """A falling slab's drops (0.36.1, the nether gravel slab), as Terrain Slabs' gravel slab drops, two for a double
     slab: itself to Silk Touch; a slab Terrain Slabs laid (its "generated" mark) drops as the full block does, flint one
@@ -1261,7 +1288,8 @@ def block_assets():
             models[bid] = {"parent": "minecraft:block/cube_all", "textures": {"all": opts.get("texture", ref(bid))}}
             if "render_type" in opts:
                 models[bid]["render_type"] = opts["render_type"]
-            states = {"variants": {"": {"model": ref(bid)}}}
+            states = {"variants": {"": pick([{"model": ref(bid), "y": r} for r in ((0, 90, 180, 270) if opts.get("turns") else (0,))]) if opts.get("turns")
+                                   else {"model": ref(bid)}}}
             item = {"parent": ref(bid)}
             drop = opts.get("drop", bid)
         elif kind == "cross" and opts.get("neon"):
@@ -1412,6 +1440,15 @@ def block_assets():
                 models[t] = {"parent": "minecraft:block/cube_bottom_top",
                              "textures": {"top": ref(t), "side": ref(bid + "_side"), "bottom": ref(t)}}
             states = {"variants": {"": pick([{"model": ref(t), "y": r} for t in texs for r in (0, 90, 180, 270)])}}
+            item = {"parent": ref(bid)}
+        elif kind == "chalk":
+            # white rock, its sides painted by the way they look (0.45.0): a quarter turn would swap them, so half turns only
+            looks = [f"_{k}" if k > 1 else "" for k in range(1, opts["looks"] + 1)]
+            for k in looks:
+                ends = opts.get("ends", bid)
+                models[bid + k] = {"parent": f"{MOD}:block/template/bright_cube",
+                                   "textures": {"top": ref(ends + k), "side": ref(bid + "_side" + k), "dim": ref(bid + "_dim" + k)}}
+            states = {"variants": {"": pick([{"model": ref(bid + k), "y": r} for k in looks for r in (0, 180)])}}
             item = {"parent": ref(bid)}
         elif kind == "reed_mat":
             # a raft lying on the water as a lily pad does, two bundles of stalks a pixel proud of it (0.42.0)
@@ -1669,6 +1706,8 @@ def block_assets():
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), cluster_loot(bid, SHARD))
         elif opts.get("drops") == "mushroom":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), mushroom_loot(bid, opts["small"]))
+        elif opts.get("drops") == "flint":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), flint_loot(bid))
         elif opts.get("drops") == "gravel":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_loot(bid))
         elif opts.get("drops") == "gravel_slab":
@@ -1712,20 +1751,22 @@ def sapphire_items():
     return {f"item.{MOD}.sapphire_shard": "Sapphire Shard"}
 
 
-# =============================================================================================== nether gravel slab
+# =============================================================================================== falling slabs
 # 0.36.1: three nether gravel in a row make six slabs, as three gravel make six of Terrain Slabs' gravel slabs (the
-# advancement puts the recipe in the recipe book once nether gravel is held, as vanilla's do for its slabs).
-def nether_gravel_items():
-    full, slab = f"{MOD}:nether_gravel", f"{MOD}:nether_gravel_slab"
-    write(os.path.join(DATA, "recipes", "nether_gravel_slab.json"),
-          {"type": "minecraft:crafting_shaped", "category": "building", "key": {"#": {"item": full}}, "pattern": ["###"],
-           "result": {"item": slab, "count": 6}, "show_notification": True})
-    write(os.path.join(DATA, "advancements", "recipes", "building_blocks", "nether_gravel_slab.json"),
-          {"parent": "minecraft:recipes/root",
-           "criteria": {"has_nether_gravel": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": [full]}]}},
-                        "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": slab}}},
-           "requirements": [["has_nether_gravel", "has_the_recipe"]], "rewards": {"recipes": [slab]},
-           "sends_telemetry_event": False})
+# advancement puts the recipe in the recipe book once nether gravel is held, as vanilla's do for its slabs). 0.45.0: and
+# shingle.
+def falling_slab_items():
+    for block in ("nether_gravel", "shingle"):
+        full, slab = f"{MOD}:{block}", f"{MOD}:{block}_slab"
+        write(os.path.join(DATA, "recipes", block + "_slab.json"),
+              {"type": "minecraft:crafting_shaped", "category": "building", "key": {"#": {"item": full}}, "pattern": ["###"],
+               "result": {"item": slab, "count": 6}, "show_notification": True})
+        write(os.path.join(DATA, "advancements", "recipes", "building_blocks", block + "_slab.json"),
+              {"parent": "minecraft:recipes/root",
+               "criteria": {f"has_{block}": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": [full]}]}},
+                            "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": slab}}},
+               "requirements": [[f"has_{block}", "has_the_recipe"]], "rewards": {"recipes": [slab]},
+               "sends_telemetry_event": False})
 
 
 # =============================================================================================== biomes
@@ -1744,9 +1785,9 @@ def tags():
         tag(ns, "blocks", name, [f"{MOD}:{b}" for b in ids])
     tag(MOD, "blocks", "plants", [f"{MOD}:{b}" for b in BLOCKS if b not in NOT_PLANTS] + VANILLA_PLANTS)
     # 0.34.6: nether gravel is gravel to recipes that take any (forge:gravel), as its block is
-    tag("forge", "items", "gravel", [f"{MOD}:nether_gravel"])
+    tag("forge", "items", "gravel", [f"{MOD}:nether_gravel", f"{MOD}:shingle"])
     # 0.36.1: its slab is a slab to recipes and other mods, as its block is
-    tag("minecraft", "items", "slabs", [f"{MOD}:nether_gravel_slab"])
+    tag("minecraft", "items", "slabs", [f"{MOD}:nether_gravel_slab", f"{MOD}:shingle_slab"])
 
 
 def biome_modifiers():
@@ -1979,7 +2020,7 @@ def main():
     amethyst_looks.write_all(RES, write, extra=[nether_gravel.SOURCE])
     names.update(sapphire_items())
     # 0.36.1: the nether gravel slab's recipe
-    nether_gravel_items()
+    falling_slab_items()
     # 0.23.1: the rune stones, a hidden block in each layer that frees runes when broken (rune_stones.py)
     names.update(rune_stones.write_all(RES, write))
     # 0.30.0: the stone chest of the ancient cities and the Galleries' ruins (stone_chest.py); 0.34.8: the blackstone,
