@@ -42,6 +42,12 @@ def tree_ferns(tries, *heights):
         "placement": w.floor(steps=5)}}}
 
 
+def under_rock():
+    """Keeps to spots under the cave's own rock or moss, so that nothing hangs from the halls' jellyfish caps."""
+    return {"type": "minecraft:block_predicate_filter",
+            "predicate": {"type": "minecraft:matching_block_tag", "offset": [0, 1, 0], "tag": f"{MOD}:cave_rock"}}
+
+
 def undergrowth():
     """Ferns and grass, with a carpet of moss here and there."""
     return weighted((state("minecraft:fern"), 5), (state("minecraft:large_fern"), 3), (state("minecraft:grass"), 3), (state("minecraft:moss_carpet"), 2))
@@ -90,15 +96,15 @@ def build_features():
     # the mod's weeping ivy under the vaults (in the jungles' green here, ClientSetup.greened), a curtain of glow berries
     # now and then, and a few spore blossoms, whose spores drift through the air under them. The berries light the place,
     # but they are its one warm colour: a third as many as at first, close together, so that views stay open between them.
-    w.feature("lush_fern_rift/vines", PLANTS, [RIFT], w.hanging_patch(w.berry_vines(2, 14, .2), tries=11, xz=3, y=3), on_ceilings(4))
-    w.feature("lush_root_cavern/vines", PLANTS, [CAVERN], w.hanging_patch(w.berry_vines(1, 8, .14), tries=9, xz=3, y=2), on_ceilings(2))
+    w.feature("lush_fern_rift/vines", PLANTS, [RIFT], w.hanging_patch(w.berry_vines(2, 14, .2), tries=11, xz=3, y=3, keep=[under_rock()]), on_ceilings(4))
+    w.feature("lush_root_cavern/vines", PLANTS, [CAVERN], w.hanging_patch(w.berry_vines(1, 8, .14), tries=9, xz=3, y=2, keep=[under_rock()]), on_ceilings(2))
     w.feature("lush_fern_rift/weeping_ivy", PLANTS, [RIFT],
-              w.hanging_patch(w.hanging_column(f"{MOD}:weeping_ivy_plant", f"{MOD}:weeping_ivy", 2, 12), tries=10, xz=5, y=3), on_ceilings(16))
+              w.hanging_patch(w.hanging_column(f"{MOD}:weeping_ivy_plant", f"{MOD}:weeping_ivy", 2, 12), tries=10, xz=5, y=3, keep=[under_rock()]), on_ceilings(16))
     w.feature("lush_root_cavern/weeping_ivy", PLANTS, [CAVERN],
-              w.hanging_patch(w.hanging_column(f"{MOD}:weeping_ivy_plant", f"{MOD}:weeping_ivy", 1, 7), tries=9, xz=4, y=2), on_ceilings(8))
+              w.hanging_patch(w.hanging_column(f"{MOD}:weeping_ivy_plant", f"{MOD}:weeping_ivy", 1, 7), tries=9, xz=4, y=2, keep=[under_rock()]), on_ceilings(8))
     w.feature("lush_caves/spore_blossoms", PLANTS, [RIFT, CAVERN],
               {"type": "minecraft:simple_block", "config": {"to_place": simple("minecraft:spore_blossom")}},
-              on_ceilings(4, grows(state("minecraft:spore_blossom"))))
+              on_ceilings(4, under_rock(), grows(state("minecraft:spore_blossom"))))
 
     w.feature("lush_caves/dripleaves", PLANTS, [RIFT, CAVERN], dripleaves(16), upper(14) + w.floor(through=w.AIR_OR_WATER) + [w.BIOME])
     w.feature("lush_caves/azaleas", PLANTS, [RIFT, CAVERN],

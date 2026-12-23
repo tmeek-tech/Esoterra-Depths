@@ -39,6 +39,18 @@
     {
       "type": "minecraft:block_predicate_filter",
       "predicate": {
+        "type": "minecraft:matching_block_tag",
+        "offset": [
+          0,
+          1,
+          0
+        ],
+        "tag": "esoterra_depths:cave_rock"
+      }
+    },
+    {
+      "type": "minecraft:block_predicate_filter",
+      "predicate": {
         "type": "minecraft:would_survive",
         "state": {
           "Name": "minecraft:spore_blossom"
