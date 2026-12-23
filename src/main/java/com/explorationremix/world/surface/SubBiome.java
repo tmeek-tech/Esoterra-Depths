@@ -21,7 +21,8 @@ import java.util.Optional;
  *
  * <p>Five kinds, tried in this order wherever the parent lies:
  * <ul>
- *     <li>{@link Kind#BAND}: an entire height band, for example a summit with its own freezing climate;</li>
+ *     <li>{@link Kind#BAND}: an entire height band, for example a summit with its own freezing climate, or all of the
+ *     land over a height ({@code from});</li>
  *     <li>{@link Kind#HIDDEN}: a rare landscape, one candidate site in every {@code spacing} by {@code spacing} blocks,
  *     {@code size} blocks across, that appears only where the parent land holds the site's middle;</li>
  *     <li>{@link Kind#EDGE}: a band {@code width} blocks wide along the border with any of {@code edge_with};</li>
@@ -57,15 +58,24 @@ import java.util.Optional;
  *                 is unknown land and gets their default, grass on dirt: right for the grasslands, wrong for the dry lands
  * @param warp     for a hidden landscape (0.43.3): how far its outline is pushed about, in blocks, so that it has arms and
  *                 bays; 0 for a round one with a ragged rim, as the sites that a feature shapes as a whole need
+ * @param from     0.44.0: the least height it lies at, on the scale of the bands' edges ({@link HeightBands#level}), for one
+ *                 that starts inside a band: the Cloud Forest over the lower jungle hills. 0 for none
  */
 public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
                        List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
-                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp) {
-    /** Without a warp. */
+                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp, int from) {
+    /** Without a warp or a least height. */
     public SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
                     List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
                     List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround) {
         this(biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround, 0);
+    }
+
+    /** Without a least height. */
+    public SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
+                    List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
+                    List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp) {
+        this(biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround, warp, 0);
     }
 
     /**
@@ -123,6 +133,9 @@ public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<Holde
 
     /** Whether it may lie in a height band. */
     public boolean inBand(HeightBands.Band b) { return bands.isEmpty() || bands.contains(b); }
+
+    /** Whether it may lie at a height: in one of its bands, and no lower than {@code from} ({@link HeightBands#level}). */
+    public boolean fits(double level) { return (from <= 0 || level >= from) && inBand(HeightBands.at(level)); }
 
     /** The parent lands it may lie in: {@code within}, or its parent alone. */
     public boolean grows(Holder<Biome> land) { return within.map(w -> w.contains(land)).orElse(land == parent || land.equals(parent)); }

@@ -70,9 +70,17 @@ public final class HeightBands {
      * @param above       the ground's height above sea level, in blocks (negative under the sea)
      * @param temperature the climate's temperature parameter there, about -1 (frozen) to 1 (hot)
      */
-    public Band band(int x, int z, int above, double temperature) {
-        double h = above - shift(temperature) - jitter(x, z);
-        for (int i = 0; i < EDGES.length; i++) if (h < EDGES[i]) return Band.ALL[i];
+    public Band band(int x, int z, int above, double temperature) { return at(level(x, z, above, temperature)); }
+
+    /**
+     * A column's height on the bands' own scale: its height above the sea less the climate's shift and the edges'
+     * wandering there, so that a band starts where this passes its edge in {@link #EDGES}.
+     */
+    public double level(int x, int z, int above, double temperature) { return above - shift(temperature) - jitter(x, z); }
+
+    /** The band a height on that scale lies in. */
+    public static Band at(double level) {
+        for (int i = 0; i < EDGES.length; i++) if (level < EDGES[i]) return Band.ALL[i];
         return Band.SNOW;
     }
 

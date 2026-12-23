@@ -41,7 +41,7 @@ import java.util.Set;
  *     blocks across, and each cell draws one number that every parent splits by its parts' weights in the same order
  *     (the parent keeps what its parts leave);</li>
  * </ol>
- * each only in its height bands, else the parent. With no sub-biomes in the datapacks (Phase 1 ships none) every column
+ * each only in its height bands and over its least height, else the parent. With no sub-biomes in the datapacks (Phase 1 ships none) every column
  * keeps its parent and nothing here runs but the height bands.
  *
  * <p>Deterministic and safe on any thread. It reads the land only through {@link Land} (the pack's climate at depth 0,
@@ -86,7 +86,7 @@ public final class SubBiomes {
     static final int SITE_TRIES = 8;
 
     /** A parent land's sub-biomes, by kind, in the order they are tried. */
-    private record Rules(SubBiome[] belts, Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsBand) {}
+    private record Rules(SubBiome[] belts, Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsLevel) {}
 
     private record Tell(SubBiome s, SubBiome.Tell tell) {}
 
@@ -120,7 +120,7 @@ public final class SubBiomes {
                 List<Tell> tells = new ArrayList<>();
                 List<Part> parts = new ArrayList<>();
                 double sum = 0;
-                boolean needsBand = false;
+                boolean needsLevel = false;
                 for (SubBiome s : entries) {
                     if (!s.grows(l) || s.biome() == l) continue;
                     switch (s.kind()) {
@@ -137,7 +137,7 @@ public final class SubBiomes {
                             parts.add(new Part(s, sum));
                         }
                     }
-                    needsBand |= !s.bands().isEmpty();
+                    needsLevel |= !s.bands().isEmpty() || s.from() > 0;
                     subs.add(s.biome());
                 }
                 if (sum > 1.0) {
@@ -145,7 +145,7 @@ public final class SubBiomes {
                 }
                 if (!belts.isEmpty() || !hidden.isEmpty() || !edges.isEmpty() || !tells.isEmpty() || !parts.isEmpty())
                     byLand.put(l, new Rules(belts.toArray(SubBiome[]::new), hidden.toArray(Hidden[]::new), edges.toArray(Edge[]::new), tells.toArray(Tell[]::new),
-                            parts.toArray(Part[]::new), needsBand));
+                            parts.toArray(Part[]::new), needsLevel));
             }
         }
         this.subBiomes = Collections.unmodifiableSet(subs);
@@ -206,24 +206,24 @@ public final class SubBiomes {
     public Holder<Biome> resolve(Holder<Biome> b, int x, int z, int above, double temperature) {
         Rules r = byLand.get(b);
         if (r == null) return b;
-        HeightBands.Band band = r.needsBand ? bands.band(x, z, above, temperature) : null;
-        for (SubBiome belt : r.belts) if (belt.inBand(band)) return belt.biome();
+        double level = r.needsLevel ? bands.level(x, z, above, temperature) : 0;
+        for (SubBiome belt : r.belts) if (belt.fits(level)) return belt.biome();
         for (Hidden h : r.hidden) {
-            if ((band == null || h.s.inBand(band)) && inSite(h, x, z)) return h.s.biome();
+            if ((!r.needsLevel || h.s.fits(level)) && inSite(h, x, z)) return h.s.biome();
         }
         for (Edge e : r.edges) {
-            if (band != null && !e.s.inBand(band)) continue;
+            if (r.needsLevel && !e.s.fits(level)) continue;
             int reach = edgeWidth(e.s, x, z);
             if (reach > 0 && nearest(b, e.with, x, z, reach, true) >= 0) return e.s.biome();
         }
         for (Tell t : r.tells) {
-            if (band != null && !t.s.inBand(band)) continue;
+            if (r.needsLevel && !t.s.fits(level)) continue;
             if (tellShare(partCell(x, z), t.tell.field()) >= t.tell.min()) return t.s.biome();
         }
         if (r.parts.length > 0) {
             double u = partValue(x, z);
             for (Part p : r.parts) {
-                if (u < p.upTo) return band == null || p.s.inBand(band) ? p.s.biome() : b;
+                if (u < p.upTo) return !r.needsLevel || p.s.fits(level) ? p.s.biome() : b;
             }
         }
         return b;

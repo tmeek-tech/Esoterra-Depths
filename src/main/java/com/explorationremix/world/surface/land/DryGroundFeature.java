@@ -169,7 +169,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
         final boolean[][] wet = new boolean[W][W];
         final Land[][] lat = new Land[LAT][LAT];
         final Perlin wide, narrow, wide2, narrow2;
-        List<BoundingBox> built;
+        Shelter shelter;
         boolean rough;
         Flat salt, basin;
 
@@ -211,7 +211,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                 }
             }
             rough |= high - low >= 5;
-            built = structures(level, x0, z0);
+            shelter = Shelter.round(level, x0, z0);
             boolean changed = false;
             for (int i = 0; i < 16; i++) {
                 for (int j = 0; j < 16; j++) {
@@ -269,17 +269,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             return room;
         }
 
-        /** 0 beside a structure that reaches the ground here, 1 from 28 blocks off it. */
-        double shelter(int x, int y, int z) {
-            double s = 1;
-            for (BoundingBox b : built) {
-                if (b.maxY() < y - 10) continue;
-                double dx = Math.max(0, Math.max(b.minX() - x, x - b.maxX())), dz = Math.max(0, Math.max(b.minZ() - z, z - b.maxZ()));
-                double d = Math.hypot(dx, dz);
-                if (d < 28) s = Math.min(s, DuneField.smooth((d - 5) / 23.0));
-            }
-            return s;
-        }
+        double shelter(int x, int y, int z) { return shelter.at(x, y, z); }
 
         @Nullable
         SubBiomes.Site site(Land land, int x, int z) {

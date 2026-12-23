@@ -78,7 +78,8 @@ class TreePlanTest {
                 new TreeForm.Crown(TreeForm.Shape.valueOf(cr.get("shape").getAsString().toUpperCase(Locale.ROOT)), ints(cr.get("radius")),
                         ints(cr.get("height")), num(cr, "gaps", 0.25F), (int) num(cr, "tip_radius", 0), (int) num(cr, "tiers", 0)),
                 ro == null ? null : new TreeForm.Roots(ints(ro.get("count")), ints(ro.get("length")), !ro.has("flare") || ro.get("flare").getAsBoolean(),
-                        ro.has("flutes") ? ints(ro.get("flutes")) : null, ro.has("knees") ? ints(ro.get("knees")) : null),
+                        ro.has("flutes") ? ints(ro.get("flutes")) : null, ro.has("knees") ? ints(ro.get("knees")) : null,
+                        ro.has("buttress") ? ints(ro.get("buttress")) : null, ro.has("grip") && ro.get("grip").getAsBoolean()),
                 (int) num(c, "max_logs", 256));
     }
 
@@ -307,6 +308,23 @@ class TreePlanTest {
             }
         }
         assertTrue(knees > 200, knees + " blocks of knees on 100 trees");
+    }
+
+    /** A jungle giant's buttresses stand high against the trunk and come down to the ground, each a fin one block thick. */
+    @Test
+    void buttressesClimbTheKapoksTrunkAndRunOutToTheGround() throws IOException {
+        TreeForm kapok = kinds().get("kapok");
+        for (long seed = 1; seed <= 100; seed++) {
+            TreePlan p = TreePlan.build(kapok, RandomSource.create(seed), FOOT, OPEN);
+            int high = 0, out = 0;
+            for (BlockPos q : p.roots) {
+                assertTrue(q.getY() >= FOOT.getY() && (q.getY() == FOOT.getY() || p.logs.containsKey(q.below())), "a loose end at " + q + ", seed " + seed);
+                high = Math.max(high, q.getY() - FOOT.getY() + 1);
+                if (q.getY() == FOOT.getY()) out = Math.max(out, radius(q));
+            }
+            assertTrue(high >= 4, "low buttresses, " + high + " blocks, seed " + seed);
+            assertTrue(out >= 3, "short buttresses, " + out + " blocks out, seed " + seed);
+        }
     }
 
     /** As the game counts it, through leaves from any log: no leaf further than six, so none decays. */

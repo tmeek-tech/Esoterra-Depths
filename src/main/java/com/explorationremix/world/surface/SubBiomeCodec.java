@@ -40,7 +40,8 @@ public final class SubBiomeCodec {
             Inherit.CODEC.listOf().optionalFieldOf("inherit", Inherit.ALL).forGetter(SubBiome::inherit),
             SubBiome.Tell.CODEC.optionalFieldOf("tell").forGetter(SubBiome::tell),
             Codec.BOOL.optionalFieldOf("parent_ground", false).forGetter(SubBiome::parentGround),
-            Codec.intRange(0, 256).optionalFieldOf("warp", 0).forGetter(SubBiome::warp)
+            Codec.intRange(0, 256).optionalFieldOf("warp", 0).forGetter(SubBiome::warp),
+            Codec.intRange(0, 512).optionalFieldOf("from", 0).forGetter(SubBiome::from)
     ).apply(i, SubBiome::new)).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
 
     static DataResult<SubBiome> check(SubBiome s) {

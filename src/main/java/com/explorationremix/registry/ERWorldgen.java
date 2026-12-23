@@ -122,6 +122,11 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.WaterholeFeature());
     public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration>> MARSH_EDGE = FEATURES.register("marsh_edge",
             () -> new com.explorationremix.world.surface.land.MarshEdgeFeature());
+    // 0.44.0 (biome overhaul, Phase 5): the jungles' ravines with their streams, and their crags of veridium
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.FernGullyFeature.Config>> FERN_GULLIES = FEATURES.register("fern_gullies",
+            () -> new com.explorationremix.world.surface.land.FernGullyFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.VeridiumCragFeature.Config>> VERIDIUM_CRAGS = FEATURES.register("veridium_crags",
+            () -> new com.explorationremix.world.surface.land.VeridiumCragFeature());
     /** 0.43.3: moss grown over a cypress's trunk and along its limbs. */
     public static final RegistryObject<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<com.explorationremix.world.surface.tree.MossCoverDecorator>>
             MOSS_COVER_DECORATOR = TREE_DECORATORS.register("moss_cover",
@@ -236,6 +241,9 @@ public final class ERWorldgen {
     /** 0.43.3: the ground under a closed canopy, or a shallow water's bed (the cypress swamps). */
     public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.WetGroundPlacement>> WET_GROUND =
             PLACEMENT_TYPES.register("wet_ground", () -> () -> com.explorationremix.world.surface.land.WetGroundPlacement.CODEC);
+    /** 0.44.0: how far from the Fern Gullies' nearest stream. */
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.GullyFilter>> GULLY =
+            PLACEMENT_TYPES.register("gully", () -> () -> com.explorationremix.world.surface.land.GullyFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsLookFilter>> ROOTVAULTS_LOOK = PLACEMENT_TYPES.register("rootvaults_look", () -> () -> RootvaultsLookFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<PlannedUpperFilter>> PLANNED_UPPER = PLACEMENT_TYPES.register("planned_upper", () -> () -> PlannedUpperFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsOpeningsPlacement>> ROOTVAULTS_OPENINGS = PLACEMENT_TYPES.register("rootvaults_openings", () -> () -> RootvaultsOpeningsPlacement.CODEC);
