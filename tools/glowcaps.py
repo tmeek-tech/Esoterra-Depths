@@ -1,5 +1,5 @@
 """The Glowcap Isles' giant glowcaps (biome overhaul, Phase 5, 0.44.1): the skin of their caps, the flesh under them and
-their stems. By day a dull powder blue with white spots, a shade deeper than the little pale glowcaps
+their stems. By day a clear light blue with white spots, a good deal deeper than the little pale glowcaps
 (tools/plants_temperate.py), whose grey read as stone on a cap this big; at night the same caps shine a soft light blue,
 brightest underneath and in the spots on their skin (Taran's card for the little ones: soft light blue, at night only).
 
@@ -17,8 +17,8 @@ from plants import blank, put, put_wrap, register  # noqa: E402
 PAINTERS = {}
 
 # dark to light: the skin and the flesh under it by day, both by night, and the stem
-DAY = ["#7F98C1", "#97AFD5", "#A8BFE2", "#B4CAEA", "#C9DAF2", "#F2F7FE"]
-FLESH = ["#93A6C3", "#ACBCD5", "#C2CFE3", "#D0DBEB", "#DAE3F0", "#E9EFF7"]
+DAY = ["#5E86BE", "#759DD3", "#89B1E3", "#99BFEC", "#BAD5F6", "#F4F9FF"]
+FLESH = ["#8CA3CB", "#A6B9DB", "#BBCBE7", "#C9D7EF", "#D5E0F4", "#E7EEFA"]
 LIT = ["#5F8CC8", "#7FACE2", "#93BBEE", "#A6C8F3", "#B7D3F7", "#DCEBFD"]
 STEM = ["#ADB8CB", "#BCC6D7", "#C8D1DF", "#D3DAE6", "#DDE3EC", "#E8ECF3"]
 LOOKS = 2

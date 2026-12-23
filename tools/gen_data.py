@@ -239,7 +239,7 @@ BLOCKS = {
     # the sinkholes and the oasis hollows
     "trailing_grass": ("Trailing Grass", "vine", {"variants": 2}),
     "trailing_grass_plant": ("Trailing Grass", "vine_body:trailing_grass", {"variants": 2}),
-    "fan_palm": ("Fan Palm", "tall", {"variants": 2}),
+    "fan_palm": ("Fan Palm", "tall", {"variants": 2, "dimmed": True}),   # greener in a jungle (client/ClientSetup.greened)
     "oasis_grass": ("Oasis Grass", "cross", {"variants": 3, "weights": [3, 2, 2]}),
     "dune_lily": ("Dune Lily", "cross", {"variants": 2}),
     # 0.5: the lifeless Basalt Galleries' glowing rock (the cinder chains their climbs hung in place of vines, which no

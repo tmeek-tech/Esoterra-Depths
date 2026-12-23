@@ -31,7 +31,7 @@ MUSIC = {"swamp": "minecraft:music.overworld.swamp", "mushroom_fields": None}
 SUBS = {
     "mistfens": ("Mistfens", "swamp", {"kind": "hidden", "within": [SWAMP, "minecraft:mangrove_swamp"], "spacing": 900, "size": [190, 330], "warp": 60,
                                        "not_tags": WILD, "parent_ground": True},
-                 (0x5E9D62, 0x6FA374), {"water_color": 0x2F5F86, "water_fog_color": 0x0E2A44, "sky_color": 0x7E9CC4, "fog_color": 0xA9BFD0}),
+                 (0x548B5C, 0x6FA374), {"water_color": 0x2F5F86, "water_fog_color": 0x0E2A44, "sky_color": 0x7E9CC4, "fog_color": 0xA9BFD0}),
     "glowcap_isles": ("Glowcap Isles", "mushroom_fields", {"kind": "hidden", "spacing": 520, "size": [180, 290], "warp": 40,
                                                            "not_tags": WILD, "parent_ground": True},
                       (0x62B35A, 0x4F9E4C), {"water_color": 0x3566B0, "water_fog_color": 0x0A2150, "sky_color": 0x7199EA, "fog_color": 0xB4C9EE}),
