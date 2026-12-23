@@ -2,7 +2,11 @@ package com.explorationremix.world.terrain;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -81,5 +85,17 @@ class LushCavesTest {
             for (int x = -400; x < -40; x += 9) assertTrue(s.underJungle(x, z), "a jungle's river cuts them at " + x + " " + z);
             for (int x = 40; x < 400; x += 9) assertFalse(s.underJungle(x, z), "under oak woods at " + x + " " + z);
         }
+    }
+
+    /** Whatever hangs here asks for the cave's own rock or moss over it, and the halls' glowing caps are neither. */
+    @Test
+    void nothingHangsFromTheJellyfishCaps() throws IOException {
+        Path data = Path.of("src/main/resources/data/esoterra_depths");
+        assertFalse(Files.readString(data.resolve("tags/blocks/cave_rock.json")).contains("jellyfish"), "the caps count as rock");
+        for (String plant : List.of("configured_feature/lush_fern_rift/vines", "configured_feature/lush_fern_rift/weeping_ivy",
+                "configured_feature/lush_root_cavern/vines", "configured_feature/lush_root_cavern/weeping_ivy",
+                "placed_feature/lush_caves/spore_blossoms"))
+            assertTrue(Files.readString(data.resolve("worldgen/" + plant + ".json")).contains("\"esoterra_depths:cave_rock\""),
+                    plant + " may hang from anything");
     }
 }

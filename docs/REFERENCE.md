@@ -1135,8 +1135,9 @@ between them. The weeping ivy, olive in the Root Vaults, hangs a deep green wher
 
 Use a fresh world with seed `8675309`, noon light, spectator mode and FOV 64. The checks used Tectonic
 3.0.17 and Immersive Weathering 2.0.5 without shaders, Terrain Slabs, WWOO, Create or Esoterra Core.
-The five cypress and marsh views are from 0.43.3, the jungles' from 0.44.0 and the fens', the open swamp's and the
-mushroom lands' from 0.44.1, at FOV 70, with Terrain Slabs 4.0.3-beta, WWOO 2.0.0 and Create 6.0.8 installed too.
+The five cypress and marsh views are from 0.43.3, the jungles' from 0.44.0, the fens', the open swamp's and the
+mushroom lands' from 0.44.1 and the caves' from 0.44.2, at FOV 70, with Terrain Slabs 4.0.3-beta, WWOO 2.0.0 and
+Create 6.0.8 installed too.
 
 | Spectator command | What to look for |
 |---|---|
@@ -1161,6 +1162,8 @@ mushroom lands' from 0.44.1, at FOV 70, with Terrain Slabs 4.0.3-beta, WWOO 2.0.
 | `/tp @s -2118.5 64 7640.5 150 -6` | The open swamp: green isles, wide oaks, blue sky. |
 | `/tp @s -1885.5 72 -56.5 -30 -6` | Red domes and bells in a stand of their own, brown parasols behind them. |
 | `/tp @s -1841.5 78 107.5 30 6` | Isles in the lagoon under light blue caps. At night, let a minute pass with the default random tick speed and they light up one after another. |
+| `/tp @s -520.5 -38 -1743.5 210 -12` | The lush rift: water falls past walls hung with ferns, ivy and a few glow berries onto mossy banks, and the rift stays open to its far end. |
+| `/tp @s -548.5 39 -2057.5 30 -12` | The lush cavern: green ivy between the columns, seams of veridium in the white walls, dripleaves in the clay pools. Nothing hangs from the jellyfish caps. |
 
 
 ## Ruins on the surface
