@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "lit=false,part=cap": [
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_2",
+        "y": 270
+      }
+    ],
+    "lit=true,part=cap": [
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_cap_lit_2",
+        "y": 270
+      }
+    ],
+    "lit=false,part=half": [
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_2",
+        "y": 270
+      }
+    ],
+    "lit=true,part=half": [
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_half_lit_2",
+        "y": 270
+      }
+    ],
+    "lit=false,part=gills": [
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_2",
+        "y": 270
+      }
+    ],
+    "lit=true,part=gills": [
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/giant_glowcap_gills_lit_2",
+        "y": 270
+      }
+    ]
+  }
+}

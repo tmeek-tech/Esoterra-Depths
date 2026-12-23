@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "esoterra_depths:block/giant_glowcap_stem_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "esoterra_depths:block/giant_glowcap_stem"
+    },
+    "axis=z": {
+      "model": "esoterra_depths:block/giant_glowcap_stem_horizontal",
+      "x": 90
+    }
+  }
+}

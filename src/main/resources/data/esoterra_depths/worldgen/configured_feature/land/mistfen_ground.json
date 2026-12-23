@@ -1,0 +1,7 @@
+{
+  "type": "esoterra_depths:wet_land",
+  "config": {
+    "biomes": "esoterra_depths:mistfens",
+    "pattern": "strings"
+  }
+}

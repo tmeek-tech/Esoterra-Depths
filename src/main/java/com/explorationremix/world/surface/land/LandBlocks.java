@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,7 +67,8 @@ final class LandBlocks {
     /** What a tree leaves over the ground: logs and wood, leaves, huge mushrooms' blocks and bee nests. */
     static boolean growth(BlockState s) {
         return s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(BlockTags.BEEHIVES) || s.is(Blocks.MUSHROOM_STEM)
-                || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK);
+                || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK)
+                || s.is(ERBlocks.GIANT_GLOWCAP.get()) || s.is(ERBlocks.GIANT_GLOWCAP_STEM.get());
     }
 
     private static volatile Perlin[] cache;

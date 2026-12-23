@@ -1,0 +1,134 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "features": [
+      {
+        "chance": 0.4444,
+        "feature": {
+          "feature": {
+            "type": "esoterra_depths:giant_mushroom",
+            "config": {
+              "kind": "brown",
+              "shape": "parasol",
+              "height": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 5,
+                  "max_inclusive": 8
+                }
+              },
+              "radius": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 4,
+                  "max_inclusive": 6
+                }
+              },
+              "lean": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 0,
+                  "max_exclusive": 0.12
+                }
+              }
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.6,
+        "feature": {
+          "feature": {
+            "type": "esoterra_depths:giant_mushroom",
+            "config": {
+              "kind": "brown",
+              "shape": "parasol",
+              "height": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 3,
+                  "max_inclusive": 5
+                }
+              },
+              "radius": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 2,
+                  "max_inclusive": 3
+                }
+              },
+              "lean": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 0,
+                  "max_exclusive": 0.2
+                }
+              }
+            }
+          },
+          "placement": []
+        }
+      },
+      {
+        "chance": 0.5,
+        "feature": {
+          "feature": {
+            "type": "esoterra_depths:giant_mushroom",
+            "config": {
+              "kind": "brown",
+              "shape": "funnel",
+              "height": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 4,
+                  "max_inclusive": 6
+                }
+              },
+              "radius": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 3,
+                  "max_inclusive": 5
+                }
+              },
+              "lean": {
+                "type": "minecraft:uniform",
+                "value": {
+                  "min_inclusive": 0,
+                  "max_exclusive": 0.12
+                }
+              }
+            }
+          },
+          "placement": []
+        }
+      }
+    ],
+    "default": {
+      "feature": {
+        "type": "esoterra_depths:giant_mushroom",
+        "config": {
+          "kind": "brown",
+          "shape": "button",
+          "height": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "radius": 2,
+          "lean": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0,
+              "max_exclusive": 0.12
+            }
+          }
+        }
+      },
+      "placement": []
+    }
+  }
+}

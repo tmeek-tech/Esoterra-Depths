@@ -18,6 +18,7 @@ import lily_pads
 import dry_tiles
 import wet_tiles
 import plants_jungle
+import glowcaps
 import surface
 import worldgen
 import sounds
@@ -140,6 +141,9 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #               deeper <id>_crown and <id>_crown_2, the underside <id>_under and <id>_under_2; each part in both looks,
 #               turned four ways at random, so a cap's top and underside show no tiles. Its item places the body.
 #   tree_fern, tree_fern_stem  0.44.0: the jungles' tree fern, its rings of fronds and its stem (tools/plants_jungle.py)
+#   giant_cap   0.44.1: a block of a giant glowcap's cap (block.GiantGlowcapBlock) by day and lit: whole, half, or with its
+#               flesh showing underneath; models and textures in tools/glowcaps.py
+#   column      a block with ends of their own, standing or lying as vanilla's logs do: textures <id> and <id>_top
 # Options: variants (how many textures: <id>, <id>_2, <id>_3; the game picks one per block from its position, so it
 # never changes), weights (one per variant), drop (hanging_fern, litter: the item it drops), chance (litter: how often
 # it drops it), resting (cross: a GlowbellBlock, drawn with <look>_resting while it rests), glow_under (shelf: the
@@ -235,7 +239,7 @@ BLOCKS = {
     # the sinkholes and the oasis hollows
     "trailing_grass": ("Trailing Grass", "vine", {"variants": 2}),
     "trailing_grass_plant": ("Trailing Grass", "vine_body:trailing_grass", {"variants": 2}),
-    "fan_palm": ("Fan Palm", "tall", {"variants": 2}),
+    "fan_palm": ("Fan Palm", "tall", {"variants": 2, "dimmed": True}),   # greener in a jungle (client/ClientSetup.greened)
     "oasis_grass": ("Oasis Grass", "cross", {"variants": 3, "weights": [3, 2, 2]}),
     "dune_lily": ("Dune Lily", "cross", {"variants": 2}),
     # 0.5: the lifeless Basalt Galleries' glowing rock (the cinder chains their climbs hung in place of vines, which no
@@ -366,6 +370,12 @@ BLOCKS = {
     "tree_fern_stem": ("Tree Fern Stem", "tree_fern_stem", {"no_item": True, "drop": "minecraft:stick", "chance": 0.4}),
     # 0.44.0: the ferns down the wet ravines' walls, the Silver Fern Rifts' hanging fern in the tree ferns' deep greens
     "wall_fern": ("Hanging Fern", "hanging_fern", {"variants": 2}),
+    # 0.44.1, the Glowcap Isles: the giant glowcaps' caps, plain by day and shining by night, and their stems. Cut down they
+    # give small ones, as vanilla's huge mushrooms do; Silk Touch takes the block.
+    "giant_glowcap": ("Giant Glowcap", "giant_cap", {"drops": "mushroom", "small": "pale_glowcap", "shader_glow": False}),
+    "giant_glowcap_stem": ("Giant Glowcap Stem", "column", {"silk": True}),
+    # 0.44.1, the fens: tufts of white cotton on thin stalks over the wet ground
+    "cottongrass": ("Cottongrass", "cross", {"variants": 3}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -424,7 +434,9 @@ BLOCK_TAGS = {
                                     # 0.43.3: wood of the trees they stand round
                                     "cypress_knee",
                                     # 0.44.0: a tree fern's fibrous stem
-                                    "tree_fern_stem"],
+                                    "tree_fern_stem",
+                                    # 0.44.1: the giant glowcaps, as vanilla's huge mushrooms
+                                    "giant_glowcap", "giant_glowcap_stem"],
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
@@ -450,7 +462,7 @@ BLOCK_TAGS = {
                                             "wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
                                             "white_wisteria_blossoms_plant", "clover", "pale_glowcap",
                                             # 0.42.0: the wetland's sedge, as vanilla's grass
-                                            "sedge", "tall_sedge", "hanging_moss", "hanging_moss_plant",
+                                            "sedge", "tall_sedge", "cottongrass", "hanging_moss", "hanging_moss_plant",
                                             # 0.44.0: a young tree fern gives way to a tree, and so does a grown one's crown
                                             "tree_fern"],
     # 0.39.9: wisteria's leaves are leaves (decay, hoes, swords, the blossoms hang from them) and, as cherry leaves, flowers
@@ -458,7 +470,7 @@ BLOCK_TAGS = {
     ("minecraft", "leaves"): ["wisteria_leaves", "white_wisteria_leaves"],
     ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
-                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "sedge", "tall_sedge",
+                                       "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "sedge", "tall_sedge", "cottongrass",
                                        "duckweed", "cattails", "hanging_moss", "hanging_moss_plant", "tree_fern", "wall_fern"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
@@ -1106,6 +1118,15 @@ SHEARS_OR_SILK = {"condition": "minecraft:any_of", "terms": [{"condition": "forg
                                                              dict(SILK_TOUCH)]}
 
 
+def mushroom_loot(bid, small):
+    """A giant mushroom's cap, as vanilla's: the block itself to Silk Touch, else up to two small ones, often none."""
+    return {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:alternatives", "children": [
+        {"type": "minecraft:item", "name": f"{MOD}:{bid}", "conditions": [dict(SILK_TOUCH)]},
+        {"type": "minecraft:item", "name": f"{MOD}:{small}", "functions": [
+            {"function": "minecraft:set_count", "add": False, "count": {"type": "minecraft:uniform", "min": -6, "max": 2}},
+            {"function": "minecraft:limit_count", "limit": {"min": 0}}, {"function": "minecraft:explosion_decay"}]}]}]}]}
+
+
 def leaves_loot(bid):
     """Vanilla's cherry leaves' drops with no sapling (0.39.9, wisteria): itself to shears or Silk Touch, otherwise a stick
     or two now and then (Fortune raises it)."""
@@ -1476,6 +1497,16 @@ def block_assets():
                 variants[f"part={part}"] = pick([dict({"model": ref(n)}, **({"y": r} if r else {})) for n in names for r in (0, 90, 180, 270)])
             states = {"variants": variants}
             item = {"parent": ref(f"{bid}_alone")}
+        elif kind == "giant_cap":
+            made, states, item = glowcaps.assets(bid, ref)
+            models.update(made)
+        elif kind == "column":
+            ends = {"end": ref(bid + "_top"), "side": ref(bid)}
+            models[bid] = {"parent": "minecraft:block/cube_column", "textures": ends}
+            models[bid + "_horizontal"] = {"parent": "minecraft:block/cube_column_horizontal", "textures": ends}
+            states = {"variants": {"axis=x": {"model": ref(bid + "_horizontal"), "x": 90, "y": 90}, "axis=y": {"model": ref(bid)},
+                                   "axis=z": {"model": ref(bid + "_horizontal"), "x": 90}}}
+            item = {"parent": ref(bid)}
         elif kind in ("tree_fern", "tree_fern_stem"):
             assets = plants_jungle.crown_assets if kind == "tree_fern" else plants_jungle.stem_assets
             models, states = assets(bid, ref, lambda name: f"{MOD}:block/template/{name}")
@@ -1636,6 +1667,8 @@ def block_assets():
             pass
         elif opts.get("drops") == "cluster":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), cluster_loot(bid, SHARD))
+        elif opts.get("drops") == "mushroom":
+            write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), mushroom_loot(bid, opts["small"]))
         elif opts.get("drops") == "gravel":
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"), gravel_loot(bid))
         elif opts.get("drops") == "gravel_slab":
@@ -1892,8 +1925,10 @@ PARTICLES = {
     "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],
     "white_wisteria_petals": [f"{MOD}:white_wisteria_petal_{i}" for i in range(8)],
     # 0.43.3: the mist over the cypress swamps' water
-    # the banks on the water, then the Cloud Forest's clouds (client/SwampMist picks by that order)
+    # the banks on the water, then the clouds (SwampMist's CLOUDS says where they start)
     "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)] + [f"{MOD}:cloud_bank_{i}" for i in range(4)],
+    # 0.44.1: the fireflies over the Mistfens at night
+    "fen_firefly": [f"{MOD}:fen_firefly"],
 }
 
 

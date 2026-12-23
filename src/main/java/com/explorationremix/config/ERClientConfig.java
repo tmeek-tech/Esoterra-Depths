@@ -21,8 +21,10 @@ public final class ERClientConfig {
      * Vary the green of neighbouring crowns in woodland, mountain and dry biomes (client.LeafTints).
      */
     public final ForgeConfigSpec.BooleanValue leafShades;
-    /** Banks of mist over the cypress swamps' water (client.SwampMist, 0.43.3), and in the Cloud Forest (0.44.0). */
+    /** Banks of mist over the cypress swamps' water (client.SwampMist, 0.43.3), in the Cloud Forest (0.44.0) and the Mistfens (0.44.1). */
     public final ForgeConfigSpec.BooleanValue swampMist;
+    /** Fireflies over the Mistfens at night (client.FenFireflies, 0.44.1). */
+    public final ForgeConfigSpec.BooleanValue fenFireflies;
     /**
      * With Distant Horizons: deep in a layer, its far land is drawn alone, caves and all (client.dh.DhLink, 0.38.9).
      */
@@ -154,8 +156,9 @@ public final class ERClientConfig {
         b.comment("How the lands on the surface look.").push("lands");
         leafShades = b.comment("Vary the greens of neighbouring crowns in temperate woods, mountain conifers, acacias and palms.",
                 "Turn off to use the same shade across a biome. Reload chunks (F3+A) to update trees already in view.").define("leafShades", true);
-        swampMist = b.comment("Banks of mist lying over the water of the cypress swamps, thicker at night and in rain, and drifting among the",
-                "trees of the Cloud Forest and over the Fern Gullies' streams.").define("swampMist", true);
+        swampMist = b.comment("Banks of mist lying over the water of the cypress swamps and the Mistfens, thicker at night and in rain, and",
+                "drifting among the trees of the Cloud Forest and over the Fern Gullies' streams.").define("swampMist", true);
+        fenFireflies = b.comment("Fireflies over the Mistfens on dry nights.").define("fenFireflies", true);
         b.pop();
         b.comment("How the deep layers look far away with Distant Horizons installed. Nothing here does anything without it.")
                 .push("distantHorizons");

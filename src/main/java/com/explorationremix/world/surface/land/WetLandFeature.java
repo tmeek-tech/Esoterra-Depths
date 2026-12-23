@@ -60,7 +60,7 @@ public final class WetLandFeature extends Feature<WetLandFeature.Config> {
         final Perlin skin;
         final int water;
         final int[][] was = new int[W][W], top = new int[W][W];
-        final double[][] in = new double[W][W], share = new double[W][W];
+        final double[][] in, share = new double[W][W];
 
         Work(LandChunk land, WetField.Pattern pattern) {
             this.land = land;
@@ -69,11 +69,11 @@ public final class WetLandFeature extends Feature<WetLandFeature.Config> {
             skin = LandBlocks.noise(land.seed, 42);
             WetField field = field(land.seed, pattern, land.sea);
             water = field.water();
+            in = field.land(x(0), z(0), W);
             for (int i = 0; i < W; i++) {
                 for (int j = 0; j < W; j++) {
                     int x = x(i), z = z(j);
                     share[i][j] = land.share(x, z);
-                    in[i][j] = share[i][j] > 0 ? field.land(x, z) : 0;
                     was[i][j] = bed(x, z);
                     top[i][j] = field.top(x, z, in[i][j], was[i][j], share[i][j]);
                 }

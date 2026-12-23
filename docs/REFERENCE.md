@@ -904,11 +904,12 @@ Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
 | `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the cattails, low flowers and a clear waterline between each pair of terraces. |
 | `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
-### Phase 5 · Wet and tropical lands (0.43.0–0.44.0)
+### Phase 5 · Wet and tropical lands (0.43.0–0.44.1)
 
 Cypress Swamp and Reed Marsh are the first two new landscapes in this family, and the
-[jungle lands](#the-jungle-lands-0440) add three more. All of them keep their parent biome's climate,
-music, spawning and carving. The changes to terrain and vegetation apply to new chunks. The plant artwork
+[jungle lands](#the-jungle-lands-0440) add three more, and the
+[fens and mushroom lands](#the-fens-the-open-swamp-and-the-mushroom-lands-0441) two. All of them keep their
+parent biome's climate, music, spawning and carving. The changes to terrain and vegetation apply to new chunks. The plant artwork
 also updates in existing worlds.
 
 | Landscape | Where to look | What changes |
@@ -916,6 +917,10 @@ also updates in existing worlds.
 | Mangrove Swamp | `minecraft:mangrove_swamp` | Raised root arches, tall groves and a lower fringe around blue channels. The original biome ID stays in place. |
 | Cypress Swamp | `esoterra_depths:cypress_swamp` in swamp | Deep woods standing in black water: winding cypresses that close overhead, mossy trunks, hanging moss on some of them, knees and ferns in the mud, mist on the water. |
 | Reed Marsh | `esoterra_depths:reed_marsh` in swamp | Small clearings of cattail beds, channels and pools that follow the ground up a slope. The marsh itself grows no trees. |
+| Swamp | `minecraft:swamp`, what is left beside the two above | The light, open one (0.44.1): low green isles in clear water, wide mossy oaks, lilies and cattails. |
+| Mistfens | `esoterra_depths:mistfens` in swamp and mangrove swamp | Rare. Ribbons of wet ground between dark still pools, weeping willows, drowned snags and white cottongrass, under mist all day; fireflies at night. |
+| Mushroom Fields | `minecraft:mushroom_fields` | Groves of tall brown parasols and stands of red domes and bells, small ones in drifts at their feet. |
+| Glowcap Isles | `esoterra_depths:glowcap_isles` in mushroom fields | Round isles in a lagoon under giant light blue glowcaps that light up at dusk. |
 | Jungle, Sparse Jungle, Bamboo Jungle | the vanilla biomes | Redrawn without WWOO in vanilla's own jungle wood: kapoks on buttresses, billowing and flat crowns, palms and tree ferns in stands, glades between. |
 | Cloud Forest | `esoterra_depths:cloud_forest` on the jungles' heights | Low, wound trees furred with moss from root to twig, tree ferns, clouds drifting between the trunks. |
 | Fern Gullies | `esoterra_depths:fern_gullies` in all three jungles | Steep, mossy ravines with a stream in each that falls from reach to reach, tree ferns on their banks and ferns down their walls. |
@@ -1036,7 +1041,9 @@ side down to the ground, so it can stand on a slope. All the jungles' trees and 
 
 The first try at the canopy stood so thick that the floor got 4.6 of 15 light, less than the cypress swamp's.
 A jungle should have shafts of light with palms and tree ferns standing in them, so the canopy came down to five
-tries a chunk, gathered into groves with glades between.
+tries a chunk, gathered into groves with glades between. In 0.44.1 it came down again, to four, with the glades
+wider: leaves had still covered 92% of the ground and the floor got 7 of 15 light on average. Now they cover 83%
+and it gets 10.
 
 **The ravines** (`fern_gullies`, shaped by `GullyField`) run over the first chunk columns the biome gives them, one
 run for the ground and one for the water after Terrain Slabs has laid its slabs. Streams follow the zero lines of
@@ -1051,7 +1058,8 @@ are veridium here, and so are the caves' walls under it. Without Create both are
 
 `steep_ground` shows rock and moss on slopes of three blocks or more in every jungle land.
 
-The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). The clouds between the Cloud Forest's
+The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). WWOO shades the jungle's grass as
+a dark forest's, which dulled its green until 0.44.1 turned that off. The clouds between the Cloud Forest's
 trees and the mist on the Fern Gullies' streams are the swamp mist's particle and go with its setting,
 `lands.swampMist`. The clouds have four sprites of their own (`cloud_bank_0` to `_3`), round and soft where the
 swamp's banks are level streaks.
@@ -1066,12 +1074,50 @@ swamp's banks are level streaks.
 game does not take, or name a parent that is not there. The tree fern's heart had one box too long, and the game
 throws the whole model away for that and draws its missing texture.
 
+#### The fens, the open swamp and the mushroom lands (0.44.1)
+
+The plan's Phase 5 asks for two hidden landscapes here, the Mistfens and the Glowcap Isles, and at night "a soft
+blue glow in a few of those places, fireflies over the fens and glowing caps in the darkest woods, so the surface
+answers the caves". `tools/surface_fens.py` writes both, with the plain swamp and the mushroom fields redone
+without WWOO's features.
+
+**The ground** (`wet_land`, shaped by `WetField`) turns a wet land into land and shallow water from one noise field.
+`strings` winds ribbons of peat between the fens' pools, `islets` lays low lobes in the swamp and `domes` raises
+the round isles. The field answers for any column alone, so chunks agree along their borders. No tussock or
+hole is a single block wide, and every bank meets the water at its own level, one block at a time. Deep water and
+high ground at a land's edge are left as they were.
+
+| Land | How often | What grows |
+|---|---|---|
+| Mistfens | One site at most in every 900 by 900 blocks of swamp, 190 to 330 across | `fen_willow` and `old_fen_willow`, their crowns hanging to the water; `drowned_snag`, bare and grey, out in the pools; cattails and sedge round the edges, cottongrass over the wet ground. |
+| Swamp | The rest of the swamp, a little under half | `swamp_oak` and `old_swamp_oak`, wide and low with vanilla's vines, shrubs, cattails, lily pads, a few blue orchids. |
+| Mushroom Fields | All of them | Brown parasols up to 15 blocks tall and red domes and bells, each kind in groves of its own. |
+| Glowcap Isles | One site at most in every 520 by 520 blocks of mushroom fields, 180 to 290 across | Giant glowcaps from a block or two to 16 blocks tall, pale glowcaps under them. |
+
+**The giant mushrooms** (`giant_mushroom`, planned by `MushroomPlan`) have caps of five shapes: `parasol`, `dome`, `bell`,
+`funnel` and `button`. A cap has its skin outside and its flesh inside, with lower halves of blocks along its
+slopes, and the stem always reaches it. One that would grow more than a little way into another is not placed.
+
+**Night.** Each giant glowcap notices the dusk in its own time. The light starts at one block and runs over the whole
+mushroom in a second or two, and at dawn it goes out the same way. The light is soft light blue and comes from the
+flesh under the cap. The mist over the fens lies lower and wider than the cypress swamps' and goes with the same
+setting, `lands.swampMist`. From dusk to dawn on dry nights fireflies of the same light blue wander over the reeds,
+each glowing up and going dark in its own time; `lands.fenFireflies` in the client config turns them off. They are
+only seen: the caves' blue fireflies are creatures, these are not.
+
+| Block | In play |
+|---|---|
+| `esoterra_depths:giant_glowcap` | The cap. Pale by day, lit from below at night (light 13). It bounces like slime. Drops up to two pale glowcaps, or itself with Silk Touch. |
+| `esoterra_depths:giant_glowcap_stem` | Its stem, placed along any axis. Drops with Silk Touch only, as vanilla's mushroom stems do. |
+| `esoterra_depths:cottongrass` | A plant with white, woolly heads, on soil and mud. |
+| `esoterra_depths:pale_glowcap` | Bone meal grows it into a giant glowcap, two tries in five, where there is room for one. |
+
 #### Visual checks
 
 Use a fresh world with seed `8675309`, noon light, spectator mode and FOV 64. The checks used Tectonic
 3.0.17 and Immersive Weathering 2.0.5 without shaders, Terrain Slabs, WWOO, Create or Esoterra Core.
-The five cypress and marsh views are from 0.43.3 and the jungles' from 0.44.0, at FOV 70, with Terrain Slabs
-4.0.3-beta, WWOO 2.0.0 and Create 6.0.8 installed too.
+The five cypress and marsh views are from 0.43.3, the jungles' from 0.44.0 and the fens', the open swamp's and the
+mushroom lands' from 0.44.1, at FOV 70, with Terrain Slabs 4.0.3-beta, WWOO 2.0.0 and Create 6.0.8 installed too.
 
 | Spectator command | What to look for |
 |---|---|
@@ -1091,9 +1137,13 @@ The five cypress and marsh views are from 0.43.3 and the jungles' from 0.44.0, a
 | `/tp @s -576 126 -1940 180 22` | From above, the canopy rolls in rounded and flat crowns with a kapok standing out here and there. |
 | `/tp @s 572.5 116 -869.5 -150 -6` | Open grass under single wide-crowned trees. |
 | `/tp @s 504.5 118 -833.5 0 -6` | Closed groves of bamboo with grassy glades between. |
+| `/tp @s -2273.5 64 7402.5 -90 -6` | Dark pools between willows, mist lying on the water, a snag at the end of the view. At night, fireflies. |
+| `/tp @s -2211.5 65 7523.5 -120 -6` | White cottongrass over the wet ground, cattails behind it. No bank stands sheer out of a pool. |
+| `/tp @s -2118.5 64 7640.5 150 -6` | The open swamp: green isles, wide oaks, blue sky. |
+| `/tp @s -1885.5 72 -56.5 -30 -6` | Red domes and bells in a stand of their own, brown parasols behind them. |
+| `/tp @s -1841.5 78 107.5 30 6` | Isles in the lagoon under light blue caps. At night, let a minute pass with the default random tick speed and they light up one after another. |
 
-Mistfens, Glowcap Isles, the open swamp, the mushroom fields and the lush underground variants remain for the
-next builds of Phase 5.
+The lush underground variants remain for the next build of Phase 5.
 
 ## Ruins on the surface
 

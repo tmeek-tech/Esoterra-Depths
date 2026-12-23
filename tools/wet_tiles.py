@@ -203,3 +203,35 @@ for _v in (1, 2, 3):
     register(PAINTERS, "hanging_moss" + _suffix, lambda v=_v: moss(v, 0))
     for _n in range(1, MOSS_LENGTHS + 1):
         register(PAINTERS, f"hanging_moss_plant_above{_n}{_suffix}", lambda v=_v, n=_n: moss(v, n))
+
+# ------------------------------------------------------------------------------------------------ cottongrass (0.44.1)
+# The fens' cottongrass: a few thin stalks, each with a tuft of white down that hangs a little to one side, over a low fan
+# of blades. The down is a cool white with grey under it, so that a drift of it reads as mist caught on the ground.
+COTTON = ("#A9B4B2", "#CBD3D0", "#E4E9E6", "#F8FAF8")
+TUFTS = {  # by size, from the stalk's end down: pixels as (dx, dy, shade), dx to the side it hangs
+    3: ((0, 0, 3), (1, 0, 2), (-1, 1, 2), (0, 1, 3), (1, 1, 3), (0, 2, 2), (1, 2, 2), (2, 2, 1), (1, 3, 1)),
+    2: ((0, 0, 3), (1, 0, 2), (0, 1, 3), (1, 1, 2), (1, 2, 1)),
+    1: ((0, 0, 2), (0, 1, 3), (1, 1, 1))}
+
+
+def cottongrass(look):
+    img = blank()
+    px = img.load()
+    for x, bx, by, tx, ty, light in (
+            ((6, 4, 5, 2, 6, -1), (9, 11, 5, 13, 5, -1), (7, 7, 5, 6, 8, 0), (10, 10, 4, 11, 8, 0)),
+            ((8, 5, 4, 3, 5, -1), (8, 11, 6, 13, 7, -1), (7, 7, 4, 5, 9, 0), (10, 9, 4, 12, 4, 0)),
+            ((6, 5, 4, 3, 4, -1), (9, 12, 4, 14, 5, -1), (9, 9, 5, 11, 8, 0), (6, 6, 4, 6, 8, 0)))[look - 1]:
+        stroke(px, 16, SEDGE, (x, 0), (bx, by), (tx, ty), light, False)
+    # each stalk: its foot, where its tuft hangs, the tuft's size and side
+    for x, tx, ty, size, side in (
+            ((5, 4, 3, 3, -1), (8, 9, 1, 3, 1), (11, 13, 5, 2, 1)),
+            ((6, 6, 2, 3, -1), (9, 11, 4, 3, 1), (4, 2, 7, 2, -1), (11, 14, 8, 1, 1)),
+            ((5, 3, 5, 2, -1), (8, 8, 2, 3, 1), (10, 12, 6, 2, 1)))[look - 1]:
+        stroke(px, 16, OLIVE, (x, 0), (x, 8), (tx, 15 - ty), 1, False)
+        for dx, dy, k in TUFTS[size]:
+            put(px, tx + side * dx, ty + dy, COTTON[k])
+    return img
+
+
+for _k in (1, 2, 3):
+    register(PAINTERS, "cottongrass" + (f"_{_k}" if _k > 1 else ""), lambda k=_k: cottongrass(k))

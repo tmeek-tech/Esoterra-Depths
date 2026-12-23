@@ -48,8 +48,54 @@ public final class WetField {
     /** The height of the water's surface block. */
     public int water() { return water; }
 
-    /** How far inside the land a column lies, in blocks: under zero in the water, about its distance from the shore either way. */
-    public double land(double x, double z) {
+    /** How many steps from the shore a column's distance is counted out; farther in or out the field alone says it. */
+    private static final int NEAR = 3;
+
+    /**
+     * How far inside the land each column of a square lies, in blocks: under zero in the water, about its distance from the
+     * shore either way, and never more than the steps there are to it, so that no bank stands sheer out of the water where
+     * the field falls steeply. Every column of ground is part of a two by two block of ground, and no hole of water a block
+     * wide lies in it: tussocks and holes a block across are what a shore's fine noise leaves, and look like it.
+     */
+    public double[][] land(int x0, int z0, int w) {
+        int pad = NEAR + 2, n = w + 2 * pad;
+        double[][] raw = new double[n][n], out = new double[w][w];
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) raw[i][j] = raw(x0 + i - pad, z0 + j - pad);
+        boolean[][] dry = new boolean[n][n], ground = new boolean[n][n];
+        for (int i = 1; i < n - 1; i++) {
+            for (int j = 1; j < n - 1; j++) {
+                dry[i][j] = true;
+                if (raw[i][j] < 0)
+                    for (int k = 0; k < 9 && dry[i][j]; k++) dry[i][j] = k == 4 || raw[i + k / 3 - 1][j + k % 3 - 1] >= 0;
+            }
+        }
+        for (int i = 2; i < n - 2; i++)
+            for (int j = 2; j < n - 2; j++) ground[i][j] = square(dry, i - 1, j - 1) || square(dry, i, j - 1) || square(dry, i - 1, j) || square(dry, i, j);
+        for (int i = 0; i < w; i++) {
+            for (int j = 0; j < w; j++) {
+                boolean land = ground[i + pad][j + pad];
+                double d = raw[i + pad][j + pad], most = steps(ground, i + pad, j + pad) - 0.4;
+                out[i][j] = land ? Math.min(d >= 0 ? d : 0.5, most) : Math.max(d < 0 ? d : -0.5, -most);
+            }
+        }
+        return out;
+    }
+
+    private static boolean square(boolean[][] dry, int i, int j) { return dry[i][j] && dry[i + 1][j] && dry[i][j + 1] && dry[i + 1][j + 1]; }
+
+    /** The steps from a column to the nearest of the other kind, or a great many where it is more than {@link #NEAR}. */
+    private static double steps(boolean[][] ground, int i, int j) {
+        for (int k = 1; k <= NEAR; k++) {
+            for (int a = 0; a < k; a++) {
+                int b = k - a;
+                if (ground[i + a][j + b] != ground[i][j] || ground[i - a][j - b] != ground[i][j] || ground[i + b][j - a] != ground[i][j]
+                        || ground[i - b][j + a] != ground[i][j]) return k;
+            }
+        }
+        return 1e9;
+    }
+
+    private double raw(double x, double z) {
         return switch (pattern) {
             case STRINGS -> strings(x, z);
             case ISLETS -> islets(x, z);

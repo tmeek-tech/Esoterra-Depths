@@ -118,7 +118,7 @@ public final class ClientSetup {
     public static void blockColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
         // 0.43.3: dimmer on the cypress swamps' black water, in their own greens on any other
         event.register((state, level, pos, tint) -> level != null && pos != null
-                ? dimmed(net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos), 85) : -1,
+                ? dimmed(net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos), 108) : -1,
                 net.minecraft.world.level.block.Blocks.LILY_PAD, ERBlocks.BIG_LILY_PAD.get());
         // 0.39.9 (biome overhaul, Phase 2): birch leaves coloured by place (LeafTints), and with them Immersive
         // Weathering's birch leaf piles, which take the leaves' colour where they lie
@@ -144,6 +144,9 @@ public final class ClientSetup {
         event.register((state, level, pos, tint) -> level != null && pos != null
                 ? dimmed(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), 150) : -1,
                 ERBlocks.DUCKWEED.get(), ERBlocks.CATTAILS.get(), ERBlocks.SEDGE.get(), ERBlocks.TALL_SEDGE.get(), ERBlocks.TREE_FERN.get());
+        // 0.44.1: the fan palm, drawn in the oases' silvery green, takes the green of the jungles it grows in too
+        event.register((state, level, pos, tint) -> level != null && pos != null
+                ? greened(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)) : -1, ERBlocks.FAN_PALM.get());
     }
 
     /**
@@ -154,6 +157,13 @@ public final class ClientSetup {
         float light = (0.299F * (land >> 16 & 255) + 0.587F * (land >> 8 & 255) + 0.114F * (land & 255)) / full;
         int grey = (int) (255 * Math.max(0.5F, Math.min(1, light)));
         return 0xFF000000 | grey << 16 | grey << 8 | grey;
+    }
+
+    /** What to tint a pale plant with: nothing over dry land's grass, the grass's own green, lightened, where that is a jungle's. */
+    static int greened(int land) {
+        int r = land >> 16 & 255, g = land >> 8 & 255, b = land & 255;
+        float lush = Math.max(0, Math.min(1, ((g - Math.max(r, b)) / 255F - 0.18F) / 0.14F)) * 0.88F;
+        return 0xFF000000 | (int) (255 - (255 - r) * lush) << 16 | (int) (255 - (255 - g) * lush) << 8 | (int) (255 - (255 - b) * lush);
     }
 
     /**
@@ -209,6 +219,7 @@ public final class ClientSetup {
         event.registerSpriteSet(ERParticles.WHITE_WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
         // 0.43.3: the mist over the cypress swamps' water
         event.registerSpriteSet(ERParticles.SWAMP_MIST.get(), SwampMist.Provider::new);
+        event.registerSpriteSet(ERParticles.FEN_FIREFLY.get(), FenFireflies.Provider::new);
     }
 
     @SubscribeEvent

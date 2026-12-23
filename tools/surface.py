@@ -23,7 +23,8 @@ This module writes:
     WWOO taken out of them, their colours, and the birch leaves' colours by place;
   - from Phase 3 (0.41.0–0.41.1), the cold lands, mountains, conifers and snow line (surface_cold.py);
   - from Phase 4 (0.42.0), the dry lands: deserts, badlands and savannas (surface_dry.py)
-  - from Phase 5 (0.43.0), the wet lands (surface_wet.py: swamps and mangroves; 0.44.0, surface_jungle.py: jungles).
+  - from Phase 5 (0.43.0), the wet lands (surface_wet.py: cypress swamps, marshes and mangroves; 0.44.0,
+    surface_jungle.py: jungles; 0.44.1, surface_fens.py: fens, the open swamp and the mushroom lands).
 """
 import os
 
@@ -74,12 +75,14 @@ import surface_cold  # noqa: E402
 import surface_dry  # noqa: E402
 import surface_wet  # noqa: E402
 import surface_jungle  # noqa: E402
+import surface_fens  # noqa: E402
 from surface_temperate import floats, ints, land_id, tree  # noqa: E402
 SUB_BIOMES = surface_temperate.sub_biome_entries()
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_cold.SUBS)
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_dry.SUBS)
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_wet.SUBS)
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_jungle.SUBS)
+SUB_BIOMES += surface_temperate.sub_biome_entries(surface_fens.SUBS)
 # a sub-biome on a rock of its own (the Boulder Downs' granite, the Pale Heath's diorite)
 for _rock, _subs in surface_temperate.SUB_ROCKS.items():
     ROCKS[_rock] = ROCKS[_rock] + _subs
@@ -174,6 +177,8 @@ assert not TREES.keys() & surface_wet.TREES.keys()
 TREES.update(surface_wet.TREES)
 assert not TREES.keys() & surface_jungle.TREES.keys()
 TREES.update(surface_jungle.TREES)
+assert not TREES.keys() & surface_fens.TREES.keys()
+TREES.update(surface_fens.TREES)
 
 
 def check():
@@ -237,22 +242,24 @@ def write_all(res_dir, write, tag):
     names.update(wet_names)
     jungle_names, jungle = surface_jungle.write_all(res_dir, write, tag)
     names.update(jungle_names)
+    fen_names, fens = surface_fens.write_all(res_dir, write, tag)
+    names.update(fen_names)
     # Exclude WWOO's unfiltered riverside trees, beach cliffs and desert edges (world.surface.land.OwnLands).
     tag(MOD, "worldgen/biome", "keeps_to_itself",
         [f"{MOD}:{k}" for k in ("dune_sea", "salt_flats", "oasis", "cypress_swamp", "reed_marsh")] + [surface_wet.MANGROVE]
-        + [land_id(k) for k in surface_jungle.LANDS])
+        + [land_id(k) for k in (*surface_jungle.LANDS, *surface_fens.LANDS)])
     # All families share plants. A modifier that adds a feature in between two families
     # would put that feature on opposite sides of the same plant and prevent world creation.
     write(os.path.join(data, MOD, "forge", "biome_modifier", "temperate_lands.json"),
-          {"type": f"{MOD}:land_features", "lands": temperate + cold + dry + wet + jungle})
+          {"type": f"{MOD}:land_features", "lands": temperate + cold + dry + wet + jungle + fens})
     tints = surface_temperate.LEAF_TINTS
     shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES)
                                                  + ["minecraft:wooded_badlands", f"{MOD}:cypress_swamp"])}
     # Wide acacia crowns need broader patches and a gentler shift than the temperate woods.
     dry = {"biomes": sorted(surface_dry.land_id(n) for n in surface_dry.LANDS),
            "size": 12, "strength": 0.65, "stand": 0.5}
-    # The jungles' canopy: crown by crown as the temperate woods, a little calmer, the greens all deep.
-    wet_shades = {"biomes": sorted(land_id(n) for n in surface_jungle.LANDS), "size": 10, "strength": 0.8, "stand": 0.6}
+    # The jungles' canopy: crown by crown as the temperate woods, a little calmer, the greens all deep; the swamps' the same.
+    wet_shades = {"biomes": sorted(land_id(n) for n in (*surface_jungle.LANDS, "mistfens", surface_fens.SWAMP)), "size": 10, "strength": 0.8, "stand": 0.6}
     write(os.path.join(res_dir, "assets", MOD, "leaf_tints.json"),
           {**tints, "shades": shades, "dry": dry, "wet": wet_shades, "spruce": {"biomes": surface_cold.NEEDLES}})
     return names

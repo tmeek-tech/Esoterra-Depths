@@ -29,7 +29,7 @@ CLIMATE = {"jungle": (0.95, 0.9), "bamboo_jungle": (0.95, 0.9), "sparse_jungle":
 MUSIC = {key: f"minecraft:music.overworld.{key}" for key in SKY}
 
 # grass, leaves. Deep greens under the closed jungle, lighter where the land is open.
-LOOKS = {"jungle": (0x4DB03A, 0x3BA32A), "bamboo_jungle": (0x62BE47, 0x4BB034), "sparse_jungle": (0x6DBF44, 0x4EAE30)}
+LOOKS = {"jungle": (0x46A53A, 0x3BA32A), "bamboo_jungle": (0x62BE47, 0x4BB034), "sparse_jungle": (0x6DBF44, 0x4EAE30)}
 
 SUBS = {
     # Every jungle hill over about 70 blocks above the sea (from 55 on the bands' own scale, which counts a jungle's heat).
@@ -169,15 +169,16 @@ feature("gully_water", SPRINGS, own("fern_gullies", {"biomes": land_id("fern_gul
 CANOPY = pick(T("canopy_jungle"), (T("open_canopy_jungle"), .5))
 feature("jungle_giants", PLANTS, T("kapok"), [{"type": f"{MOD}:landmark", "spacing": 4}, IN_SQUARE, wet_ground(0), BIOME])
 feature("sparse_giants", PLANTS, T("kapok"), [{"type": f"{MOD}:landmark", "spacing": 9}, IN_SQUARE, wet_ground(0), BIOME])
-# (0.44.0's first try stood at eight tries: seven leaves over every column and 4.6 of 15 light on the floor, darker than
-# the cypress woods. A jungle wants shafts of light with the palms and tree ferns standing in them.)
-feature("jungle_canopy", PLANTS, CANOPY, rooted(5, dense(.12, .5, floor=.24)))
+# (0.44.0 stood at five tries a chunk, 93% of the ground under leaves and two fifths of it dark enough for monsters by day,
+# as the cypress woods are. A jungle wants shafts of light with the palms and tree ferns standing in them: since 0.44.1
+# four, in groves with real glades between.)
+feature("jungle_canopy", PLANTS, CANOPY, rooted(4, dense(.25, .6, floor=.14)))
 feature("gully_canopy", PLANTS, L("jungle_canopy"), rooted(6, dense(.08, .4, floor=.35), gully(12)))
 feature("jungle_canopy_few", PLANTS, L("jungle_canopy"), rooted(2, dense(.35, .7, floor=.1)))
 feature("sparse_umbrellas", PLANTS, T("umbrella_jungle"), rooted(1, dense(.5, .85, floor=.16)))
 feature("cloud_old_trees", PLANTS, T("old_cloud_tree"), rooted(3, dense(.2, .6, floor=.25)))
 feature("cloud_trees", PLANTS, T("cloud_tree"), rooted(7, dense(.08, .4, floor=.3)))
-feature("jungle_shade_trees", PLANTS, T("shade_jungle"), rooted(3, dense(.08, .45, floor=.2)))
+feature("jungle_shade_trees", PLANTS, T("shade_jungle"), rooted(2, dense(.15, .5, floor=.15)))
 feature("gully_shade_trees", PLANTS, T("shade_jungle"), rooted(3, (), gully(9)))
 feature("crag_shade_trees", PLANTS, T("shade_jungle"), rooted(3, dense(.3, .6, floor=.15)))
 # palms and tree ferns in stands of their own
@@ -282,5 +283,7 @@ def write_all(res_dir, write, tag):
     for key, (grass, foliage) in LOOKS.items():
         write(os.path.join(mods, "wet_looks_" + key + ".json"),
               {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass, "foliage_color": foliage,
+               # WWOO shades the jungle's grass as a dark forest's, which dulled these greens until 0.44.1
+               "grass_color_modifier": "none",
                "sky_color": SKY[key], "fog_color": 0xC0D8FF, "water_color": 0x3F76E4, "water_fog_color": 0x050533, "vanilla_sounds": True})
     return names, lands
