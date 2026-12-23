@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:lukewarm_ocean",
+  "grass_color": 7653454,
+  "foliage_color": 5615676,
+  "water_color": 3968240,
+  "water_fog_color": 800876,
+  "sky_color": 8103167,
+  "fog_color": 12638463,
+  "vanilla_sounds": true
+}

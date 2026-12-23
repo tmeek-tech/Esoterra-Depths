@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "esoterra_depths:shingle"
+    }
+  },
+  "pattern": [
+    "###"
+  ],
+  "result": {
+    "item": "esoterra_depths:shingle_slab",
+    "count": 6
+  },
+  "show_notification": true
+}

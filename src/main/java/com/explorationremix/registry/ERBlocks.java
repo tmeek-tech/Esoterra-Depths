@@ -54,6 +54,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.GlowLichenBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SandBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -534,6 +535,36 @@ public final class ERBlocks {
     public static final RegistryObject<Block> COTTONGRASS = block("cottongrass",
             () -> new CavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
                     .ignitedByLava(), Block.box(2, 0, 2, 14, 14, 14)));
+
+    // =========================================================================================== the coasts (biome overhaul, Phase 6, 0.45.0)
+    /** The white cliffs' rock, as soft as calcite. */
+    public static final RegistryObject<Block> CHALK = block("chalk", () -> new Block(chalk()));
+    /** Chalk with a seam of dark flint in it, in broken bands along the cliffs: it gives its flint to a pickaxe. */
+    public static final RegistryObject<Block> FLINTY_CHALK = block("flinty_chalk", () -> new Block(chalk()));
+    /** The beaches' own grass: pale stiff tufts that stand in the sand, and the tall drifts of it that hold the dunes. */
+    public static final RegistryObject<Block> BEACH_GRASS = block("beach_grass",
+            () -> new CavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
+                    .ignitedByLava(), Block.box(2, 0, 2, 14, 12, 14)));
+    public static final RegistryObject<Block> TALL_BEACH_GRASS = tallBlock("tall_beach_grass",
+            () -> new TallCavePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).replaceable().offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava(),
+                    Block.box(2, 0, 2, 14, 16, 14), Block.box(2, 0, 2, 14, 13, 14)));
+    /** Low cushions of pink sea thrift on the cliffs' tops and ledges. */
+    public static final RegistryObject<Block> SEA_THRIFT = block("sea_thrift",
+            () -> new CavePlantBlock(plant(MapColor.COLOR_PINK, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ),
+                    Block.box(3, 0, 3, 13, 9, 13)));
+
+    /** Stones the sea has rolled round, in banks along the beaches (0.45.0): it falls, digs and drops as gravel does. */
+    public static final RegistryObject<Block> SHINGLE = block("shingle", () -> new SandBlock(0x99A3AB, shingle()));
+    /** Its slab, Terrain Slabs' own falling slab where that mod is there, which lays it on the banks' steps. */
+    public static final RegistryObject<Block> SHINGLE_SLAB = block("shingle_slab", () -> NetherGravelSlabBlock.create(SHINGLE, ERBlocks::shingle));
+
+    private static BlockBehaviour.Properties shingle() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.CLAY).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL);
+    }
+
+    private static BlockBehaviour.Properties chalk() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.75F).sound(SoundType.CALCITE).requiresCorrectToolForDrops();
+    }
 
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();

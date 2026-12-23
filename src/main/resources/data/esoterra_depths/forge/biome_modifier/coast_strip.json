@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:strip_features",
+  "biomes": "#esoterra_depths:family/coasts",
+  "namespaces": [
+    "wythers"
+  ],
+  "features": [
+    "minecraft:flower_default",
+    "minecraft:patch_grass_badlands"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/shingle",
+        "y": 0
+      },
+      {
+        "model": "esoterra_depths:block/shingle",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/shingle",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/shingle",
+        "y": 270
+      }
+    ]
+  }
+}

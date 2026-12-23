@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/beach_grass"
+      },
+      {
+        "model": "esoterra_depths:block/beach_grass_2"
+      },
+      {
+        "model": "esoterra_depths:block/beach_grass_3"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "esoterra_depths:coast_ground",
+  "config": {
+    "regions": [
+      {
+        "biomes": "minecraft:beach",
+        "land": "beach"
+      },
+      {
+        "biomes": "minecraft:snowy_beach",
+        "land": "snowy"
+      },
+      {
+        "biomes": "esoterra_depths:shingle_beach",
+        "land": "shingle"
+      },
+      {
+        "biomes": "esoterra_depths:dune_shore",
+        "land": "dunes"
+      },
+      {
+        "biomes": "minecraft:stony_shore",
+        "land": "shore"
+      },
+      {
+        "biomes": "esoterra_depths:chalk_cliffs",
+        "land": "chalk"
+      },
+      {
+        "biomes": "esoterra_depths:sea_stacks",
+        "land": "stacks"
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "biome": "esoterra_depths:sea_stacks",
+  "kind": "hidden",
+  "within": [
+    "minecraft:stony_shore",
+    "minecraft:beach",
+    "minecraft:ocean",
+    "minecraft:cold_ocean",
+    "minecraft:lukewarm_ocean"
+  ],
+  "spacing": 1500,
+  "size": [
+    240,
+    340
+  ],
+  "warp": 20,
+  "not_tags": [
+    "minecraft:has_structure/",
+    "esoterra_depths:has_structure/"
+  ],
+  "parent_ground": true,
+  "seat": {
+    "lands": "minecraft:stony_shore",
+    "beside": "#minecraft:is_ocean",
+    "reach": 24,
+    "low": 14
+  },
+  "parent": "minecraft:stony_shore"
+}

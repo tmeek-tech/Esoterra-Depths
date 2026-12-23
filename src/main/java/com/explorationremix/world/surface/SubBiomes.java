@@ -51,6 +51,9 @@ public final class SubBiomes {
     /** The parent land over a column, from the pack's own climate (never a sub-biome), cached by the caller. */
     public interface Land {
         Holder<Biome> land(int x, int z);
+
+        /** The pack's ground at a column, in blocks over the sea, asked for only where a site's {@link SubBiome.Seat} names a height. */
+        default int ground(int x, int z) { return 0; }
     }
 
     /** The patches' mean size, in blocks: the cells of the parts' Voronoi field (the size card: 300 to 800 across). */
@@ -84,6 +87,8 @@ public final class SubBiomes {
      * with one try a landscape of a rare land, a meadow's or a flower forest's, found none within 6,400 blocks).
      */
     static final int SITE_TRIES = 8;
+    /** The tries of a site with a {@link SubBiome.Seat} (0.45.0): a cliff's edge is a thin line through its cell. */
+    static final int SEAT_TRIES = 96;
 
     /** A parent land's sub-biomes, by kind, in the order they are tried. */
     private record Rules(SubBiome[] belts, Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsLevel) {}
@@ -459,7 +464,8 @@ public final class SubBiomes {
         int sp = s.spacing();
         double r = siteRadius(s, salt, i, j), room = Math.max(0, sp - 2 * r);
         long[] out = NO_SITE;
-        for (int t = 0; t < SITE_TRIES && out == NO_SITE; t++) {
+        int tries = s.seat().isPresent() ? SEAT_TRIES : SITE_TRIES;
+        for (int t = 0; t < tries && out == NO_SITE; t++) {
             // the first try is where the one try used to be, so a site whose land was right stays where it was
             long k = t == 0 ? Hashing.mix(seed, salt, i, j) : Hashing.mix(seed, salt + t * 0x2545F4914F6CDD1DL, i, j);
             double mx = (double) i * sp + r + Hashing.unit(k) * room, mz = (double) j * sp + r + Hashing.unit(k * 0x9E3779B97F4A7C15L + 3) * room;
@@ -470,10 +476,20 @@ public final class SubBiomes {
                 mz = at[1];
             }
             int ix = (int) Math.floor(mx), iz = (int) Math.floor(mz);
-            if (s.grows(land.land(ix, iz))) out = new long[]{ix, iz};
+            Holder<Biome> l = land.land(ix, iz);
+            if (s.grows(l) && (s.seat().isEmpty() || seated(s.seat().get(), l, ix, iz))) out = new long[]{ix, iz};
         }
         middles.put(key, out);
         return out;
+    }
+
+    /** Whether a hidden site's middle may lie at a column of the land {@code l}: the land first, what lies beside it, then the height. */
+    private boolean seated(SubBiome.Seat seat, Holder<Biome> l, int x, int z) {
+        if (seat.lands().isPresent() && !seat.lands().get().contains(l)) return false;
+        if (seat.beside().isPresent() && nearest(l, seat.beside().get(), x, z, seat.reach(), true) < 0) return false;
+        if (!seat.measures()) return true;
+        int y = land.ground(x, z);
+        return y >= seat.low() && y <= seat.high();
     }
 
     /**

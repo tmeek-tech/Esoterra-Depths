@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:stony_shore",
+  "grass_color": 7651160,
+  "foliage_color": 6072388,
+  "water_color": 3832038,
+  "water_fog_color": 666204,
+  "sky_color": 8233727,
+  "fog_color": 12638463,
+  "vanilla_sounds": true
+}

@@ -22,6 +22,7 @@ import com.explorationremix.world.terrain.RiverField;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.core.Registry;
@@ -146,7 +147,13 @@ public final class DeepWorldInstaller {
         // The biome overhaul (0.39.8): the land's height bands, and the sub-biomes that split each surface biome's land,
         // before anything asks the oracle about a column
         DeepWorld.setBands(new HeightBands(seed));
-        SubBiomes subBiomes = SubBiomes.build(access, seed, oracle::land, ERConfig.INSTANCE.surfaceSubBiomes.get());
+        SubBiomes subBiomes = SubBiomes.build(access, seed, new SubBiomes.Land() {
+            @Override
+            public Holder<Biome> land(int x, int z) { return oracle.land(x, z); }
+
+            @Override
+            public int ground(int x, int z) { return oracle.packGround(x, z) - oracle.seaLevel(); }
+        }, ERConfig.INSTANCE.surfaceSubBiomes.get());
         oracle.setSubBiomes(subBiomes);
         DeepBiomes.setSurfaceBiomes(oracle.subBiomes() != null ? subBiomes.all() : Set.of());
         boolean upperOn = ERConfig.INSTANCE.replaceVanillaCaveBiomes.get();

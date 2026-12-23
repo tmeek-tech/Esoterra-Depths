@@ -1,0 +1,11 @@
+{
+  "type": "esoterra_depths:biome_looks",
+  "biomes": "minecraft:frozen_ocean",
+  "grass_color": 9752433,
+  "foliage_color": 6729812,
+  "water_color": 8368368,
+  "water_fog_color": 2247812,
+  "sky_color": 8364543,
+  "fog_color": 12638463,
+  "vanilla_sounds": true
+}

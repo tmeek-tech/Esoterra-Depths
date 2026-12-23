@@ -184,12 +184,12 @@ def moss(look, above):
     return img
 
 
-def stand(name, painter, variants, parts):
+def stand(name, painter, variants, parts, painters=PAINTERS):
     """Slice one plant top to bottom. All its blocks use the same model index from its foot."""
     for v in range(1, variants + 1):
         for i, part in enumerate(parts):
             key = name + part + ("" if v == 1 else f"_{v}")
-            register(PAINTERS, key, lambda look=v, y=i * 16: painter(look, len(parts)).crop((0, y, 16, y + 16)))
+            register(painters, key, lambda look=v, y=i * 16: painter(look, len(parts)).crop((0, y, 16, y + 16)))
 
 
 for _parts in (("_short_top", "_short_bottom"), ("_top", "_middle", "_bottom")):

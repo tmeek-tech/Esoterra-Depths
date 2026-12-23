@@ -374,4 +374,29 @@ class SubBiomesTest {
         }
         assertTrue(differ > 500, "another seed changed only " + differ + " columns");
     }
+
+    @Test
+    void aSeatedLandscapeStandsOnlyWhereItsSeatSays() {
+        // a shore every 400 blocks: land 20 blocks high and sea 15 deep, by turns, with low ground along half of it
+        SubBiomes.Land coast = new SubBiomes.Land() {
+            @Override public Holder<Biome> land(int x, int z) { return Math.floorMod(z, 800) < 400 ? PLAINS : FOREST; }
+            @Override public int ground(int x, int z) { return land(x, z) == FOREST ? -15 : Math.floorMod(x, 2000) < 1000 ? 20 : 3; }
+        };
+        SubBiome.Seat seat = new SubBiome.Seat(Optional.of(HolderSet.direct(PLAINS)), Optional.of(HolderSet.direct(FOREST)), 24, 14, SubBiome.Seat.ANY);
+        SubBiome cliffs = new SubBiome(HIDDEN, PLAINS, Optional.of(HolderSet.direct(PLAINS, FOREST)), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 900, new SubBiome.Range(200, 260), List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, 0, 0, Optional.of(seat));
+        SubBiomes s = subs(SEED, coast, cliffs);
+        Set<String> middles = new HashSet<>();
+        for (int x = -9000; x < 9000; x += 60) {
+            for (int z = -9000; z < 9000; z += 60) {
+                SubBiomes.Site site = s.siteOf(HIDDEN, x, z);
+                if (site == null || !middles.add(site.x() + " " + site.z())) continue;
+                assertSame(PLAINS, coast.land(site.x(), site.z()));
+                assertTrue(coast.ground(site.x(), site.z()) >= 14, "on low ground at " + site.x() + " " + site.z());
+                int in = Math.floorMod(site.z(), 800);
+                assertTrue(in <= 25 || in >= 374, "a middle " + Math.min(in, 400 - in) + " blocks from the sea");
+            }
+        }
+        assertTrue(middles.size() > 40, "only " + middles.size() + " of the seated landscape in 18,000 blocks square");
+    }
 }

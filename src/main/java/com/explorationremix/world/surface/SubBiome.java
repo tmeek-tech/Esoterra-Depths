@@ -60,10 +60,11 @@ import java.util.Optional;
  *                 bays; 0 for a round one with a ragged rim, as the sites that a feature shapes as a whole need
  * @param from     0.44.0: the least height it lies at, on the scale of the bands' edges ({@link HeightBands#level}), for one
  *                 that starts inside a band: the Cloud Forest over the lower jungle hills. 0 for none
+ * @param seat     0.45.0: for a hidden landscape: where its middle must lie, more narrowly than the lands it takes
  */
 public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
                        List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
-                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp, int from) {
+                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp, int from, Optional<Seat> seat) {
     /** Without a warp or a least height. */
     public SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
                     List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
@@ -76,6 +77,30 @@ public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<Holde
                     List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
                     List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp) {
         this(biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround, warp, 0);
+    }
+
+    /** Without a seat. */
+    public SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
+                    List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
+                    List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp, int from) {
+        this(biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround, warp, from, Optional.empty());
+    }
+
+    /**
+     * Where a hidden landscape's middle must lie (0.45.0). A coast's landscape takes the cliff and the water before it, a
+     * reach of land and sea that it could lie anywhere in by its lands alone; its middle belongs on the cliff's edge.
+     *
+     * @param lands  the lands the middle must lie in (any it takes when left out)
+     * @param beside lands of which one must lie within {@code reach} blocks of the middle: the sea off a cliff
+     * @param reach  how near one of those must lie
+     * @param low    the least height of the pack's ground at the middle, in blocks over the sea; under 0 for a seabed
+     * @param high   its greatest
+     */
+    public record Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high) {
+        static final int ANY = 4096;
+
+        /** Whether it asks for the ground's height: worked out only then, for it costs more than the land's name. */
+        boolean measures() { return low > -ANY || high < ANY; }
     }
 
     /**
