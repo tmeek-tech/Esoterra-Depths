@@ -52,6 +52,26 @@ class DeepViewTest {
     }
 
     @Test
+    void aZonesFarChunksStartInTheBandUnderIt() {
+        assertEquals(-288, DeepView.madeFrom(SHAPE, ZONES.get(0)));
+        assertEquals(-496, DeepView.madeFrom(SHAPE, ZONES.get(1)));
+        assertEquals(SHAPE.floorY, DeepView.madeFrom(SHAPE, ZONES.get(2)), "the last zone has no band under it");
+        // whatever the bands' thickness: on a section's boundary with a noise cell of band rock under the layer, and no more
+        // than a section lower than the zone
+        TerrainSettings d = TerrainSettings.defaults();
+        for (int thickness = 8; thickness <= 64; thickness++) {
+            Shape s = new Shape(new TerrainSettings(thickness, d.gateSpacing(), d.passageRadius(), d.landingRadius(), d.layers()), -64);
+            for (DeepView.Zone z : DeepView.zones(s)) {
+                if (z.lastLayer() == s.layerCount - 1) continue;
+                int from = DeepView.madeFrom(s, z);
+                assertEquals(0, Math.floorMod(from, 16));
+                assertTrue(from + 7 < s.bottom(z.lastLayer()), from + " for " + z);
+                assertTrue(from > z.lo() - 16, from + " for " + z);
+            }
+        }
+    }
+
+    @Test
     void theCameraKeepsItsZoneWhileInABand() {
         assertEquals(DeepView.SURFACE, DeepView.zoneAt(SHAPE, ZONES, 70, DeepView.SURFACE));
         assertEquals(DeepView.SURFACE, DeepView.zoneAt(SHAPE, ZONES, -64, 0), "the pack's own floor is the surface");

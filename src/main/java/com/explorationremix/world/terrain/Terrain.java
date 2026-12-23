@@ -693,12 +693,15 @@ public final class Terrain {
         return p.dist(c.upD, c.upS, x, y, z);
     }
 
+    /** How high over the pack's old floor {@link #upperFluid} may have a say. */
+    public static final int UPPER_FLUIDS = 90;
+
     /**
      * What fills an open block above the pack's old floor near the upper set piece or a den gate's landing or ramp:
      * {@link #AIR} or {@link #WATER}, or -1 to leave it to the pack. Never lava, which the pack puts in its lowest caves.
      */
     public int upperFluid(int x, int y, int z) {
-        if (y < shape.packFloor || y > shape.packFloor + 90) return -1;
+        if (y < shape.packFloor || y > shape.packFloor + UPPER_FLUIDS) return -1;
         Column c = column(x, z);
         Upper.Piece p = upperOf(c);
         if (p != null && y <= p.topY + 2 && pieceDist(x, y, z) < 10) {

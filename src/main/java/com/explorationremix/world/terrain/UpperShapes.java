@@ -4144,6 +4144,21 @@ public final class UpperShapes {
         return water(column(x + 1, z), y) || water(column(x - 1, z), y) || water(column(x, z + 1), y) || water(column(x, z - 1), y);
     }
 
+    /**
+     * The highest block of a column that the shapes have a say in (0.45.3): over it {@link #carve} finds no open space,
+     * {@link #seals}, {@link #rim} and {@link #pitSeal} no rock to keep, and {@link #fluid} nothing to fill.
+     */
+    public int top(int x, int z) {
+        Col c = column(x, z);
+        if (!c.rimDone) rimRange(c);
+        double top = Math.max(c.hi, c.rimHi);
+        if (sinkholes) {
+            Col p = pitColumn(x, z);
+            if (p.sNear) top = Math.max(top, p.low - 4);
+        }
+        return (int) Math.floor(top);
+    }
+
     /** The heights a column's rim may lie at: under its own water, and beside its neighbours'. */
     private void rimRange(Col c) {
         c.rimDone = true;

@@ -33,6 +33,8 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue dhFog;
     /** With Distant Horizons: how many slabs a far column gets while deep in a layer ({@code dhCaveDetail}, 0.39.3). */
     public final ForgeConfigSpec.EnumValue<CaveDetail> dhCaveDetail;
+    /** With Distant Horizons: new far land is made only in the layers it can be seen from (client.dh.FarCaves, 0.45.3). */
+    public final ForgeConfigSpec.BooleanValue dhOnlySeenLayers;
     /**
      * The view shakes in the Basalt Galleries while the lava is about to rise and rising (client.LavaWarnings), in quakes
      * and tremors and when an eruption bursts nearby (0.9.0).
@@ -173,6 +175,11 @@ public final class ERClientConfig {
                 "open, and costs some memory and drawing. YOURS: your own Distant Horizons setting (MEDIUM by default: 6 near,",
                 "4 far out). HIGH: 12 to 16 near, 8 far out. VERY_HIGH: 12 far out. EXTREME: 16 far out. Never lowers yours.")
                 .defineEnum("dhCaveDetail", CaveDetail.HIGH);
+        dhOnlySeenLayers = b.comment("Make new far land only in the layers it can be seen from: from the surface that is the surface world and",
+                "its caves, about ten times as fast as all four layers, and deep in a layer whose fog lets you see that far it",
+                "is that layer too, filled in around you as you go down. In your own worlds only (not opened to LAN), and only",
+                "with dhLayers on. Off, far land is made the whole height of the world at once: slower everywhere, but a deep",
+                "layer's far caves are there the moment you come down.").define("dhOnlySeenLayers", true);
         b.pop();
         b.comment("How finely things are drawn. Lighter settings help a slower computer.").push("detail");
         creatureDetail = b.comment("How finely the busiest creatures are drawn far from you. FULL: every piece at every distance. BALANCED:",
