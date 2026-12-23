@@ -1061,7 +1061,8 @@ are veridium here, and so are the caves' walls under it. Without Create both are
 
 `steep_ground` shows rock and moss on slopes of three blocks or more in every jungle land.
 
-The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). The clouds between the Cloud Forest's
+The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). WWOO shades the jungle's grass as
+a dark forest's, which dulled its green until 0.44.1 turned that off. The clouds between the Cloud Forest's
 trees and the mist on the Fern Gullies' streams are the swamp mist's particle and go with its setting,
 `lands.swampMist`. The clouds have four sprites of their own (`cloud_bank_0` to `_3`), round and soft where the
 swamp's banks are level streaks.

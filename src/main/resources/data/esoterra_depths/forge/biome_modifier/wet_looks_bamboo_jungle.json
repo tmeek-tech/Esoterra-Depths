@@ -3,6 +3,7 @@
   "biomes": "minecraft:bamboo_jungle",
   "grass_color": 6471239,
   "foliage_color": 4960308,
+  "grass_color_modifier": "none",
   "sky_color": 7842047,
   "fog_color": 12638463,
   "water_color": 4159204,

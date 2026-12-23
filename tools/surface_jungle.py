@@ -29,7 +29,7 @@ CLIMATE = {"jungle": (0.95, 0.9), "bamboo_jungle": (0.95, 0.9), "sparse_jungle":
 MUSIC = {key: f"minecraft:music.overworld.{key}" for key in SKY}
 
 # grass, leaves. Deep greens under the closed jungle, lighter where the land is open.
-LOOKS = {"jungle": (0x4DB03A, 0x3BA32A), "bamboo_jungle": (0x62BE47, 0x4BB034), "sparse_jungle": (0x6DBF44, 0x4EAE30)}
+LOOKS = {"jungle": (0x46A53A, 0x3BA32A), "bamboo_jungle": (0x62BE47, 0x4BB034), "sparse_jungle": (0x6DBF44, 0x4EAE30)}
 
 SUBS = {
     # Every jungle hill over about 70 blocks above the sea (from 55 on the bands' own scale, which counts a jungle's heat).
@@ -283,5 +283,7 @@ def write_all(res_dir, write, tag):
     for key, (grass, foliage) in LOOKS.items():
         write(os.path.join(mods, "wet_looks_" + key + ".json"),
               {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass, "foliage_color": foliage,
+               # WWOO shades the jungle's grass as a dark forest's, which dulled these greens until 0.44.1
+               "grass_color_modifier": "none",
                "sky_color": SKY[key], "fog_color": 0xC0D8FF, "water_color": 0x3F76E4, "water_fog_color": 0x050533, "vanilla_sounds": True})
     return names, lands
