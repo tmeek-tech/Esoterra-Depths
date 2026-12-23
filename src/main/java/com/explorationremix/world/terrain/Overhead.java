@@ -36,7 +36,7 @@ public interface Overhead {
 
     /**
      * The rock the caves near the surface are carved into under (x, z) (see {@link HostRock}), or null for none. The
-     * game answers from the surface biome, keeping the stone the pack (WWOO) gives it; by default it follows the cover.
+     * game answers from the surface biome, keeping its rock land's stone; by default it follows the cover.
      */
     default Rock host(int x, int z) { return hostOf(at(x, z)); }
 

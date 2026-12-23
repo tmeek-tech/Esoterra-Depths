@@ -1,7 +1,4 @@
 {
   "replace": false,
-  "values": [
-    "minecraft:stony_peaks",
-    "minecraft:windswept_hills"
-  ]
+  "values": []
 }

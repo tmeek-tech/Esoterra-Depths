@@ -4,7 +4,6 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.biome.AddFeaturesFirstModifier;
 import com.explorationremix.world.biome.DarkSkyModifier;
 import com.explorationremix.world.biome.RemoveCreateStriationsModifier;
-import com.explorationremix.world.biome.RemoveUpperLavaModifier;
 import com.explorationremix.world.nether.NetherBandsModifier;
 import com.mojang.serialization.Codec;
 import net.minecraftforge.common.world.BiomeModifier;
@@ -19,8 +18,6 @@ public final class ERBiomeModifiers {
 
     public static final RegistryObject<Codec<RemoveCreateStriationsModifier>> REMOVE_CREATE_STRIATIONS =
             SERIALIZERS.register("remove_create_striations", () -> RemoveCreateStriationsModifier.CODEC);
-    public static final RegistryObject<Codec<RemoveUpperLavaModifier>> REMOVE_UPPER_LAVA =
-            SERIALIZERS.register("remove_upper_lava", () -> RemoveUpperLavaModifier.CODEC);
     /** A dark sky and fog for biomes far under the ground (the deep dark in the Blue Reaches): special effects only. */
     public static final RegistryObject<Codec<DarkSkyModifier>> DARK_SKY =
             SERIALIZERS.register("dark_sky", () -> DarkSkyModifier.CODEC);
@@ -36,7 +33,7 @@ public final class ERBiomeModifiers {
     /** The biome overhaul (0.39.8): every sub-biome takes its parent's features, carvers and mob spawns ahead of its own. */
     public static final RegistryObject<Codec<com.explorationremix.world.surface.SubBiomeModifier>> SUB_BIOMES =
             SERIALIZERS.register("sub_biomes", () -> com.explorationremix.world.surface.SubBiomeModifier.CODEC);
-    /** The biome overhaul, Phase 2 (0.39.9): WWOO's features and vanilla's plants out of a family's lands. */
+    /** The biome overhaul, Phase 2 (0.39.9): vanilla's plants, and WWOO's features where it is installed, out of a family's lands. */
     public static final RegistryObject<Codec<com.explorationremix.world.surface.StripFeaturesModifier>> STRIP_FEATURES =
             SERIALIZERS.register("strip_features", () -> com.explorationremix.world.surface.StripFeaturesModifier.CODEC);
     /** The biome overhaul, Phase 2 (0.39.9): a family's colours on vanilla's biomes. */
