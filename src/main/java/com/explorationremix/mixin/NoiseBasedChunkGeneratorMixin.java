@@ -3,6 +3,7 @@ package com.explorationremix.mixin;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.gen.DeepBiomeResolver;
+import com.explorationremix.world.gen.FarRows;
 import com.explorationremix.world.nether.NetherGravel;
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -53,6 +54,9 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         } else {
             chunk.fillBiomesFromNoise(resolver, sampler);
         }
+        // the sections a chunk of far land leaves out
+        FarRows rows = FarRows.of(chunk);
+        if (rows != null) rows.leaveBare(chunk, sampler);
     }
 
     /**

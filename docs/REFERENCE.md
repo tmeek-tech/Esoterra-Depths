@@ -397,6 +397,33 @@ creatures had the old mod id.
   deep its vertical quality is raised to `dhCaveDetail` (`[distantHorizons]`, `HIGH` by default: 12 to 16 slabs near, 8 far;
   `VERY_HIGH`, `EXTREME`, or `YOURS` to keep Distant Horizons' own), never lowered from the player's own, and handed
   back on the surface.
+
+  0.45.7 makes far land come sooner (Taran, 23 Dec 2026: "I don't care about seeing into the distance vertically, only
+  horizontally"). Distant Horizons makes its far land from chunks of its own, and three quarters of the work of a deep
+  world's chunk lies below the pack's floor, unseen from up here. So in your own worlds (not opened to LAN) new far
+  chunks are made only in the layers they can be seen from: on the surface, and deep down where the cave fog hides all
+  far land, from the pack's floor up; deep in a layer you can see that far in, down to that layer's floor
+  (`client.dh.FarCaves`, `world.gen.FarRows`). Far land made without the layer you come down into is made again with it, nearest first, as far
+  as the fog ends or 1,024 blocks. What you walk through is always whole, and so is the far land made of it.
+  `dhOnlySeenLayers` (`[distantHorizons]`, on) turns this off; a server always makes far land whole. The rough ground
+  Distant Horizons shows before it has chunks (a height and a biome a column) is found about thirty times as fast
+  (`world.density.RockProbe`). `/depths farland` sets the rows by hand for a test, and `/depths samerough` checks the
+  rough ground.
+* **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [whole]`
+  makes chunks both ways and compares them.
+  - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole
+    of it; what only depends on the column is worked out once a column (`world.density.RouterTemplate`, `ColumnMemo`).
+  - Cells of 4 by 8 by 4 blocks that can only be open sky or only be rock are told from their corners and not worked out
+    block by block (`world.density.CellSpans`). Below the pack's floor, where it also counts how dense the rock is, they
+    are worked out as before.
+  - The biomes round a chunk are asked for once, not for every block along its edges (`world.gen.ChunkBiomes`), and the
+    features that go on every floor pass over sections of nothing but rock or air.
+  - The Deep Gardens' vents: a vent stands unless a stronger one stands too near. Where a cluster's vents can stand, how
+    big they can be and which is the stronger follow from the seed alone, so only the clusters that could matter are
+    fitted into their caves, an eighth of the columns read before (`GardensSites.standing`). The blocks' last touches (the
+    dripstone's skin, the blackstone at the vents' feet, the plants) are worked out round the tile that is wanted, not
+    over the whole window it is cut from.
+  - This mod's noises read their gradients from a table instead of choosing them by branches a processor can't guess.
 * **Searches down a column** (0.39.5): a search from the top of a column for the first block of some kind, with
   nothing kept (`NoiseBasedChunkGenerator.iterateNoiseColumn` with no column), reads the Deep Gardens as plain
   deepslate and the vents' throats under them as the rock round them, when the block it looks for is none the noise

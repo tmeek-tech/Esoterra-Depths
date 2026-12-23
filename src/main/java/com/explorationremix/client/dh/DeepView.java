@@ -57,6 +57,17 @@ public final class DeepView {
     }
 
     /**
+     * The height the far chunks of a zone are made from (client.dh.FarCaves): the lowest section boundary in the band under
+     * it with a noise cell of rock left above it, so that nothing of the next layer down is worked out; or the one below
+     * the band, should there be none in it.
+     */
+    public static int madeFrom(Shape s, Zone z) {
+        if (z.lastLayer == s.layerCount - 1) return s.floorY;
+        int up = -Math.floorDiv(-z.lo, 16) * 16;
+        return up + 8 <= s.bandTop(z.lastLayer + 2) + 1 ? up : up - 16;
+    }
+
+    /**
      * The zone for a camera at height {@code y}. Inside a band, which belongs to the zones above and below it, the
      * camera keeps the zone it had, so walking up and down a band's stairs never redraws the far land.
      *

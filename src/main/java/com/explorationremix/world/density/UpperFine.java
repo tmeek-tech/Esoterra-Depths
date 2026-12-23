@@ -32,6 +32,11 @@ public final class UpperFine implements DensityFunction {
         this.far = far;
     }
 
+    DensityFunction coarse() { return coarse; }
+
+    /** The least it can be where the interpolated carve is nowhere under {@code c}: that, where it stands as it is. */
+    double plainFrom(double c) { return c > far ? c : minValue(); }
+
     private double refine(int x, int y, int z, double c) {
         return c > far || c < -NEAR ? c : UpperCarve.exact(x, y, z, c);
     }

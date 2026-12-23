@@ -41,7 +41,7 @@ public final class DeepBiomes {
     @Nullable private static Holder<Biome> fallback;
     @Nullable private static Holder<Biome> rootvaults;
     private static final EnumMap<Entrances.Area, Holder<Biome>> AREAS = new EnumMap<>(Entrances.Area.class);
-    @Nullable private static Holder<Biome> frostGrotto, lushCaves, lushRift, lushCavern;
+    @Nullable private static Holder<Biome> frostGrotto, lushCaves, lushRift, lushCavern, none;
     private static boolean replaceCaveBiomes = true;
     /** Placements of the surface biome's ores let into the Upper Caves' biomes since the world loaded (for checks). */
     public static final java.util.concurrent.atomic.AtomicLong SURFACE_ORES = new java.util.concurrent.atomic.AtomicLong();
@@ -91,6 +91,7 @@ public final class DeepBiomes {
         lushCaves = registry.getHolder(Biomes.LUSH_CAVES).orElse(null);
         lushRift = registry.getHolder(ResourceKey.create(Registries.BIOME, LUSH_FERN_RIFT)).orElse(null);
         lushCavern = registry.getHolder(ResourceKey.create(Registries.BIOME, LUSH_ROOT_CAVERN)).orElse(null);
+        none = registry.getHolder(Biomes.THE_VOID).orElse(null);
         if (lushRift == null || lushCavern == null)
             ExplorationRemix.LOGGER.error("Biome {} or {} is missing; the caves under jungles keep their usual look", LUSH_FERN_RIFT, LUSH_ROOT_CAVERN);
         if (lushRift != null) set.add(lushRift);
@@ -130,6 +131,10 @@ public final class DeepBiomes {
     /** The Ivory Root Cavern under a jungle, or null when it is missing. */
     @Nullable
     public static Holder<Biome> lushCavern() { return lushCavern; }
+
+    /** The Void: no biome of the overworld, for the rows a chunk of far land leaves out ({@link FarRows}), or null. */
+    @Nullable
+    public static Holder<Biome> none() { return none; }
 
     /** Vanilla's lush caves (the pack's copy), or null when switched off or missing. */
     @Nullable
@@ -200,6 +205,7 @@ public final class DeepBiomes {
             lushCaves = null;
             lushRift = null;
             lushCavern = null;
+            none = null;
             lastBase = null;
             lastUnion = null;
             withoutDeepDark = null;

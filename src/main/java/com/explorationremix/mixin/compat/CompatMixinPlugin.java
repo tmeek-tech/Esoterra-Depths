@@ -24,7 +24,7 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".OculusBlockIdsMixin")) {
             return installed("oculus");
         }
-        if (mixinClassName.endsWith(".DhColumnsMixin") || mixinClassName.endsWith(".DhFadeMixin")) {
+        if (mixinClassName.contains(".Dh")) {
             return installed("distanthorizons");
         }
         if (mixinClassName.endsWith(".CitadelPartMixin")) {

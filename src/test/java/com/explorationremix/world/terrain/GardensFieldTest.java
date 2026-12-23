@@ -743,6 +743,101 @@ class GardensFieldTest {
     }
 
     /**
+     * The vents asked only as far as they matter (0.45.7, {@link GardensSites#standing}) are the whole rule's: over boxes
+     * of the vents' tiles, each vent that stands and all it carries, and for each vent hall round them whether its own
+     * stack stands. The whole rule works out every cluster within 80 blocks first: a rival within 1.15 (Rv + Rq) + 4 of a
+     * vent (35 for two of R 13.5) lies up to about 24 from its cluster's anchor, and that up to 3 from its vent hall.
+     */
+    @Test
+    void theVentsAskedAsFarAsTheyMatterAreTheWholeRules() {
+        GardensField g = terrain().gardens;
+        double pad = 80;
+        int vents = 0, stacks = 0, halls = 0;
+        for (int[] at : new int[][]{{-4, -3}, {-2, 0}, {31, 31}, {-30, 47}}) {
+            double x0 = at[0] * GardensField.TS, z0 = at[1] * GardensField.TS, x1 = x0 + GardensField.TS, z1 = z0 + GardensField.TS;
+            GardensSites asked = new GardensSites(g.plan, g.fields(g.new Memo(g.passB))), whole = new GardensSites(g.plan, g.fields(g.new Memo(g.passB)));
+            List<GardensPlan.DeepSite> deeps = g.plan.deepSitesNear(x0 - GardensField.DEEP_PAD, z0 - GardensField.DEEP_PAD, x1 + GardensField.DEEP_PAD, z1 + GardensField.DEEP_PAD, 0);
+            List<String> a = new ArrayList<>(), b = new ArrayList<>();
+            for (GardensSites.Site s : asked.standing(x0, z0, x1, z1, deeps)) a.add(told(s));
+            for (GardensSites.Site s : whole.resolve(whole.candidates(x0 - pad, z0 - pad, x1 + pad, z1 + pad), deeps,
+                    v -> v.x >= x0 && v.x < x1 && v.z >= z0 && v.z < z1)) b.add(told(s));
+            assertEquals(b, a, "the vents standing in the tile " + at[0] + " " + at[1]);
+            vents += a.size();
+            // the first pass: which vent halls' own stacks stand
+            GardensSites first = new GardensSites(g.plan, g.fields(g.new Memo(g.passA))), firstWhole = new GardensSites(g.plan, g.fields(g.new Memo(g.passA)));
+            for (int k = 0; k < GardensPlan.K; k++)
+                for (GardensPlan.VHall h : g.plan.vhallsNear(k, x0, z0, x1, z1, 0)) {
+                    double hx0 = h.x() - 32, hz0 = h.z() - 32, hx1 = h.x() + 32, hz1 = h.z() + 32, dp = GardensField.DEEP_PAD;
+                    List<GardensPlan.DeepSite> near = g.plan.deepSitesNear(hx0 - dp, hz0 - dp, hx1 + dp, hz1 + dp, 0);
+                    boolean stands = !firstWhole.resolve(firstWhole.candidates(hx0 - pad, hz0 - pad, hx1 + pad, hz1 + pad, k), near,
+                            v -> v.family == 1 && v.k == h.k() && v.i == h.i() && v.kk == h.kk()).isEmpty();
+                    assertEquals(stands, first.stackStands(h, near), "whether the stack of the vent hall at " + h.x() + " " + h.z() + " stands");
+                    halls++;
+                    if (stands) stacks++;
+                }
+        }
+        System.out.printf(Locale.ROOT, "theVentsAskedAsFarAsTheyMatterAreTheWholeRules: %d vents, %d of %d vent halls' stacks stand%n", vents, stacks, halls);
+        assertTrue(vents >= 8, vents + " vents");
+        assertTrue(stacks > 0 && stacks < halls, stacks + " of " + halls + " stacks");
+    }
+
+    /** A standing vent and all it carries. */
+    private static String told(GardensSites.Site s) {
+        return java.util.Arrays.toString(s.order) + " form " + s.form + " storey " + s.k + " row " + s.ys + " at " + s.x + " " + s.z + " R " + s.R + " " + s.Rf + " H " + s.H
+                + " girth " + s.girth + " ceiling " + s.ceilRow + " key " + s.key + " " + s.key24 + " live " + s.live + " twin " + s.twin + " cracks " + s.ncr + " from " + s.a0 + " "
+                + java.util.Arrays.toString(s.cracks);
+    }
+
+    /**
+     * The carve asks its noise only where it could decide (0.45.7, {@link GardensRock#carveColumn}): columns of storeys
+     * made up at random come out as the plain rule makes them, which asks both noises at every row; and the noise keeps
+     * well within the bound that rests on.
+     */
+    @Test
+    void theCarveIsThePlainRulesWhereItAsksNoNoise() {
+        int[] p1 = GardensNoise.perm(SEED + 900), p2 = GardensNoise.perm(SEED + 901);
+        Random r = new Random(23);
+        double most = 0;
+        for (int n = 0; n < 200000; n++) most = Math.max(most, Math.abs(GardensNoise.n3(p1, r.nextDouble() * 256, r.nextDouble() * 256, r.nextDouble() * 256)));
+        assertTrue(most > 0.8 && most < 1.1 && most < GardensRock.N3_MAX, "the noise reaches " + most);
+        GardensRock.Gates none = new GardensRock.Gates() {
+            @Override
+            public boolean open(int wx, int y, int wz) { return false; }
+
+            @Override
+            public boolean keep(int wx, int y, int wz) { return false; }
+
+            @Override
+            public boolean near(int wx, int wz) { return false; }
+        };
+        int K = GardensPlan.K, SY = GardensPlan.SY, open = 0;
+        for (int n = 0; n < 3000; n++) {
+            float[] floor = new float[K], ceil = new float[K], rough = new float[K];
+            for (int k = 0; k < K; k++) {
+                floor[k] = 6 + r.nextFloat() * (SY - 20);
+                ceil[k] = floor[k] - 3 + r.nextFloat() * 40;
+                rough[k] = n % 5 == 0 ? 0 : r.nextFloat() * 2.7f;
+            }
+            int wx = r.nextInt(4001) - 2000, wz = r.nextInt(4001) - 2000;
+            boolean[] a = new boolean[SY], b = new boolean[SY];
+            java.util.Arrays.fill(a, true);
+            java.util.Arrays.fill(b, true);
+            GardensRock.carveColumn(p1, p2, floor, ceil, rough, wx, wz, none, a, 0);
+            for (int k = 0; k < K; k++) {
+                if (ceil[k] - floor[k] < 1f) continue;
+                for (int y = Math.max(4, (int) floor[k] - 3); y < Math.min(SY - 4, (int) ceil[k] + 6); y++) {
+                    double r1 = rough[k] * GardensNoise.n3(p1, wx / 10.0, y / 8.0, wz / 10.0), r2 = 0.5 * rough[k] * GardensNoise.n3(p2, wx / 4.5, y / 4.5, wz / 4.5);
+                    if (y > floor[k] + 0.2 * r2 && y < ceil[k] + r1 + r2) b[y] = false;
+                }
+            }
+            for (int y = 0; y < GardensPlan.SEAL; y++) b[y] = b[SY - 1 - y] = true;
+            assertArrayEquals(b, a, "the carve at " + wx + " " + wz);
+            for (boolean s : a) if (!s) open++;
+        }
+        assertTrue(open > 50000, open + " blocks open");
+    }
+
+    /**
      * A block tile plans only the vent decisions round it (0.38.0): the decided tiles its window reads (3 x 3) and the
      * site tiles round those (5 x 5 at most), worked out side by side on the planners. (A slip that read the window's
      * corner as tile numbers had the planners work out site tiles by the ten thousand, all far off, before the first

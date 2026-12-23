@@ -55,6 +55,7 @@ import java.util.List;
  *   fog ends at the edge of the drawn world; then (0.39.5) neither the sky (client.CaveAtmosphere#hidesSky) nor Distant
  *   Horizons' fade of the farthest blocks into its far land (DhFadeMixin) is drawn either.</li>
  * </ul>
+ * And (0.45.7) new far land is only made in the layers it can be seen from (FarCaves), which is most of its work saved.
  * Anything that goes wrong with Distant Horizons' side is logged once and left as Distant Horizons has it.
  */
 public final class DhLink {
@@ -103,6 +104,7 @@ public final class DhLink {
             // the far land behind the fog is drawn; the rest still works
             ExplorationRemix.LOGGER.warn("Could not have Distant Horizons skip far land behind the cave fog", e);
         }
+        FarCaves.start();
         MinecraftForge.EVENT_BUS.addListener(DhLink::tick);
         ExplorationRemix.LOGGER.info("Esoterra: Depths draws its deep layers through Distant Horizons' API {}.{}", major, minor);
     }
@@ -117,10 +119,11 @@ public final class DhLink {
         Shape s = drawing && ERClientConfig.INSTANCE.dhLayers.get() ? shapeFor(level) : null;
 
         int want = DeepView.SURFACE;
+        Vec3 at = null;
         if (s != null) {
             Camera camera = mc.gameRenderer.getMainCamera();
-            double y = camera.isInitialized() ? camera.getPosition().y : mc.player != null ? mc.player.getEyeY() : s.packFloor;
-            want = DeepView.zoneAt(s, zones, y, zone);
+            at = camera.isInitialized() ? camera.getPosition() : mc.player != null ? mc.player.getEyePosition() : null;
+            want = DeepView.zoneAt(s, zones, at != null ? at.y : s.packFloor, zone);
         }
         boolean reloads = false;
         if (want != zone) {
@@ -137,6 +140,7 @@ public final class DhLink {
         boolean fog = share >= (vanillaFog ? 0.005F : 0.01F);
         if (fog != vanillaFog) setVanillaFog(fog);
         LodFog.carryOn = vanillaFog;
+        FarCaves.tick(level, s, zones, zone, at);
     }
 
     /** The deep world's shape when {@code level} is its overworld, or null. */
