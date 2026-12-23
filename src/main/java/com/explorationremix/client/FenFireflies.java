@@ -34,10 +34,12 @@ import net.minecraftforge.fml.common.Mod;
 public final class FenFireflies {
     private static final ResourceKey<Biome> MISTFENS = ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "mistfens"));
     /** How far from the camera they are, and how high over the ground or the water they fly at most. */
-    static final int REACH = 40;
+    static final int REACH = 44;
     static final float HIGH = 4.5F;
     /** The chance each tick of one more, where all the land round is fen: about this many times 400 fly at once. */
-    static final float RATE = 0.24F;
+    static final float RATE = 0.34F;
+    /** Past this far off they look no smaller: a light in the dark stays a point of light. */
+    static final float POINT = 11;
 
     private FenFireflies() {}
 
@@ -100,6 +102,12 @@ public final class FenFireflies {
             // a slow swell of light, dark for about a third of its time
             float t = Mth.frac(age / beat + phase), swell = Mth.clamp(1.35F * Mth.sin(t * Mth.PI) - 0.35F, 0, 1);
             alpha = swell * swell * (3 - 2 * swell) * Math.min(1, Math.min(age, lifetime - age) / 30F);
+        }
+
+        @Override
+        public float getQuadSize(float partial) {
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            return quadSize * (float) Math.max(1, Math.sqrt(eye.distanceToSqr(x, y, z)) / POINT);
         }
 
         @Override
