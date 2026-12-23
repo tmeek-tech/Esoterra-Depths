@@ -518,6 +518,9 @@ public final class ERBlocks {
     public static final RegistryObject<Block> TREE_FERN_STEM = BLOCKS.register("tree_fern_stem",
             () -> new TreeFernStemBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL).strength(0.8F).sound(SoundType.MANGROVE_ROOTS)
                     .noOcclusion().dynamicShape().offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY).ignitedByLava()));
+    /** The ferns hanging down the wet ravines' walls (0.44.0), green, and an item of their own, unlike the rifts' silver ones. */
+    public static final RegistryObject<Block> WALL_FERN = block("wall_fern",
+            () -> new HangingFernBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).ignitedByLava(), Block.box(1, 0, 8, 15, 14, 16)));
 
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();

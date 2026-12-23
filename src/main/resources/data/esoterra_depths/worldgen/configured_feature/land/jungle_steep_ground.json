@@ -48,7 +48,7 @@
         ]
       },
       "scale": 0.1,
-      "threshold": -0.02,
+      "threshold": -0.1,
       "high_chance": 1.0,
       "default_state": {
         "Name": "minecraft:mossy_cobblestone"
@@ -65,6 +65,9 @@
         }
       ],
       "high_states": [
+        {
+          "Name": "minecraft:moss_block"
+        },
         {
           "Name": "minecraft:moss_block"
         },
@@ -105,7 +108,7 @@
         }
       ]
     },
-    "slope": 4,
+    "slope": 3,
     "scree_cover": 0.42
   }
 }

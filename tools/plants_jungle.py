@@ -15,6 +15,7 @@ import random
 
 from PIL import Image
 
+import plants_fern
 from plants import grid, hexc, register
 
 PAINTERS = {}
@@ -128,6 +129,40 @@ register(PAINTERS, "tree_fern_heart", heart)
 for _v, (_seed, _moss) in enumerate(((301, .1), (302, .35), (303, .7)), 1):
     register(PAINTERS, "tree_fern_stem" + ("" if _v == 1 else f"_{_v}"), lambda s=_seed, m=_moss: stem(s, m))
 register(PAINTERS, "tree_fern_stem_end", stem_end)
+
+
+# ------------------------------------------------------------------------------------------------ the hanging fern
+# The ferns down the wet ravines' walls: the Silver Fern Rifts' hanging ferns (plants_fern.py: their three sizes and two
+# looks, HangingFernBlock's), in the tree ferns' deep greens.
+def _greened():
+    """Each tone of the silver ferns' drawings, and the green that takes its place."""
+    pairs = [*zip(plants_fern.STALK, STALKS), *zip(plants_fern.BACK_DIM, (GREENS[1], GREENS[2], GREENS[3], GREENS[3])),
+             *zip(plants_fern.BACK_LIT, (GREENS[2], GREENS[3], GREENS[4], GREENS[4])), (plants_fern.BACK_STALK, GREENS[0]),
+             *zip(plants_fern.DIM, (GREENS[2], GREENS[3], GREENS[4], GREENS[4])), *zip(plants_fern.LIT, (GREENS[3], GREENS[4], GREENS[5], GREENS[6]))]
+    return {hexc(a): hexc(b) for a, b in pairs}
+
+
+def greened(paint):
+    im, swap = paint().copy(), _greened()
+    px = im.load()
+    for x in range(im.width):
+        for y in range(im.height):
+            if px[x, y][3]: px[x, y] = swap[px[x, y]]
+    return im
+
+
+def wall_fern_icon():
+    """The item: three fronds falling from a tuft."""
+    d = plants_fern.Drawing()
+    for dx, n, spread, at, back in ((-3, 9, -3, 0, True), (3, 8, 3, 1, True), (-1, 15, -1, 4, False), (1, 12, 2, 3, False)):
+        d.frond(plants_fern._down(8 + dx, n, spread, at), plants_fern.taper(n, 3), back=back, lit_side=-1 if dx > 0 else 1, first=-1 if dx > 0 else 1)
+    return d.img
+
+
+for _name, _paint in list(plants_fern.PAINTERS.items()):
+    if _name.startswith("block/silver_wall_fern"):
+        PAINTERS[_name.replace("silver_wall_fern", "wall_fern")] = lambda p=_paint: greened(p)
+PAINTERS["item/wall_fern"] = lambda: greened(wall_fern_icon)
 
 # The item: a whole tree fern, small.
 ICON = ("....gG....Gg....", "..gGHg.Gg.gHGg..", ".gHg.gGHHGg.gHg.", "gHg.gHgggHHg.gHg", "gG.gHg.sS.gHg.Gg", "g..Gg.gsSg.gG..g",

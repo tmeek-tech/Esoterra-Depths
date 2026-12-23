@@ -146,9 +146,9 @@
             "Name": "immersive_weathering:moss"
           }
         },
-        "foot": 0.9,
-        "top": 0.5,
-        "limbs": 0.75
+        "foot": 0.97,
+        "top": 0.72,
+        "limbs": 0.86
       }
     ],
     "twist": 0.9

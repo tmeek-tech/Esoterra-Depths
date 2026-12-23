@@ -364,6 +364,8 @@ BLOCKS = {
     # bone meal, and drops a stick now and then.
     "tree_fern": ("Tree Fern", "tree_fern"),
     "tree_fern_stem": ("Tree Fern Stem", "tree_fern_stem", {"no_item": True, "drop": "minecraft:stick", "chance": 0.4}),
+    # 0.44.0: the ferns down the wet ravines' walls, the Silver Fern Rifts' hanging fern in the tree ferns' deep greens
+    "wall_fern": ("Hanging Fern", "hanging_fern", {"variants": 2}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -457,7 +459,7 @@ BLOCK_TAGS = {
     ("minecraft", "flowers"): ["wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "sword_efficient"): ["wisteria_blossoms", "wisteria_blossoms_plant", "white_wisteria_blossoms",
                                        "white_wisteria_blossoms_plant", "clover", "pale_glowcap", "sedge", "tall_sedge",
-                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant", "tree_fern"],
+                                       "duckweed", "cattails", "hanging_moss", "hanging_moss_plant", "tree_fern", "wall_fern"],
 }
 # Vanilla growth that /depths census counts as plants, with every block above but those in NOT_PLANTS (tag
 # esoterra_depths:plants).
@@ -1450,8 +1452,9 @@ def block_assets():
                     for unrolled in ("false", "true"):
                         variants[f"facing={f},size={k_size},unrolled={unrolled}"] = pick([dict({"model": ref(t)}, **turn) for t in hangs], weights)
             states = {"variants": variants}
-            item = None
-            drop = opts["drop"]
+            # with no item of its own it is another's, hung on a wall; else the item is painted as item/<id>
+            item = None if "drop" in opts else {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{bid}"}}
+            drop = opts.get("drop", bid)
         elif kind == "wall_plant":
             for t in texs:
                 models[t] = {"parent": "minecraft:block/coral_wall_fan", "render_type": "minecraft:cutout", "textures": {"fan": ref(t)}}

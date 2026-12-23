@@ -150,8 +150,12 @@ public final class FernGullyFeature extends Feature<FernGullyFeature.Config> {
         void dress(int x, int z, int i, int j, int t, boolean carved, GullyField.Column c) {
             double grain = skin.noise3(x / 5.5, t / 5.0, z / 5.5);
             if (c.bed()) set(x, t, z, grain > 0.16 ? Blocks.MOSSY_COBBLESTONE : grain > -0.05 ? Blocks.GRAVEL : grain > -0.22 ? Blocks.STONE : Blocks.CLAY);
-            else if (carved && c.off() < c.bank()) set(x, t, z, grain > -0.1 ? Blocks.MOSS_BLOCK : grain > -0.24 ? Blocks.MOSSY_COBBLESTONE : Blocks.MUD);
-            else if (carved) set(x, t, z, face(x, t, z, 0.16));
+            else if (carved && c.off() < c.bank()) set(x, t, z, grain > -0.12 ? Blocks.MOSS_BLOCK : Blocks.MOSSY_COBBLESTONE);
+            // the ledges: moss low down where the spray reaches, grass more and more toward the rim, bare rock here and there
+            else if (carved) {
+                double turf = 0.5 * (skin.noise3(x / 9.0 + 90, t / 6.0, z / 9.0) + 1) + (c.off() - c.bank() - 7) / 16;
+                set(x, t, z, turf > 0.5 && t - low(i, j) < 6 ? Blocks.GRASS_BLOCK : face(x, t, z, 0.16));
+            }
             int low = low(i, j);
             for (int yy = t - 1; yy > low - 1 && yy > t - 40; yy--) {
                 BlockState s = get(x, yy, z);
@@ -163,7 +167,10 @@ public final class FernGullyFeature extends Feature<FernGullyFeature.Config> {
         /** Moss in sheets over the stone, mossy cobbles along their edges. {@code more} grows the sheets. */
         Block face(int x, int y, int z, double more) {
             double n = skin.noise3(x / 8.0 + 40, y / 5.0, z / 8.0) + more;
-            return n > 0.05 ? Blocks.MOSS_BLOCK : n > -0.05 ? Blocks.MOSSY_COBBLESTONE : n < -0.34 ? Blocks.ANDESITE : Blocks.STONE;
+            if (n > 0.02) return Blocks.MOSS_BLOCK;
+            // the bare rock broken up too: mossy cobbles along the moss, seams of andesite and tuff in the stone
+            double seam = skin.noise3(x / 5.0 + 140, y / 2.2, z / 5.0);
+            return n > -0.09 || seam > 0.3 ? Blocks.MOSSY_COBBLESTONE : seam < -0.3 ? Blocks.TUFF : seam < -0.12 ? Blocks.ANDESITE : Blocks.STONE;
         }
 
         // ------------------------------------------------------------------------------------------ the water

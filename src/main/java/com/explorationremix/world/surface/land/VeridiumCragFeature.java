@@ -78,9 +78,9 @@ public final class VeridiumCragFeature extends Feature<VeridiumCragFeature.Confi
                     if (!solid[y - y0]) continue;
                     BlockState old = level.getBlockState(p.set(x, y, z));
                     if (y > y0 && !DryGroundFeature.gives(old) && !TerrainSlabsCompat.washable(old)) continue;
-                    // moss in patches on whatever faces up, bare rock between
+                    // whole shelves of moss, and whole faces of bare rock between
                     boolean shelf = !solid[y - y0 + 1];
-                    boolean green = shelf && moss.noise3(x / 6.0, y / 6.0, z / 6.0) > -0.13;
+                    boolean green = shelf && moss.noise3(x / 13.0, y / 9.0, z / 13.0) + 0.25 * moss.noise3(x / 3.0 + 60, y / 3.0, z / 3.0) > -0.02;
                     level.setBlock(p, green ? Blocks.MOSS_BLOCK.defaultBlockState() : rock, Block.UPDATE_CLIENTS);
                     any = true;
                     if (shelf) {

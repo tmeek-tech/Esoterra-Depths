@@ -321,6 +321,28 @@ class SubBiomesTest {
     }
 
     @Test
+    void aBandCanStartHigherThanItsBandDoes() {
+        // the Cloud Forest: a hot land's foothills, but only from a height of its own
+        SubBiome cloud = new SubBiome(HIGH, MEADOW, Optional.empty(), SubBiome.Kind.BAND, 0, List.of(HeightBands.Band.FOOTHILLS, HeightBands.Band.MONTANE,
+                HeightBands.Band.ALPINE, HeightBands.Band.SNOW), Optional.empty(), SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(),
+                SubBiome.Inherit.ALL, Optional.empty(), false, 0, 55);
+        SubBiomes s = subs(SEED, (x, z) -> MEADOW, cloud);
+        int foothills = 0, up = 0;
+        for (int x = -2000; x <= 2000; x += 61) {
+            for (int z = -2000; z <= 2000; z += 61) {
+                for (int above = 20; above <= 200; above += 6) {
+                    double level = s.bands().level(x, z, above, 0.36);
+                    Holder<Biome> got = s.resolve(MEADOW, x, z, above, 0.36);
+                    assertSame(level >= 55 ? HIGH : MEADOW, got, "at " + above + ", level " + level);
+                    if (level >= 55) up++;
+                    else if (s.bands().band(x, z, above, 0.36) == HeightBands.Band.FOOTHILLS) foothills++;
+                }
+            }
+        }
+        assertTrue(up > 10000 && foothills > 1000, up + " in the clouds, " + foothills + " foothills under them");
+    }
+
+    @Test
     void onlyASubBiomeThatSaysSoTakesItsParentsGround() {
         // the Dune Sea is desert sand to the surface rules; a heath keeps the ground an unknown biome gets
         SubBiome dunes = new SubBiome(DOWNS, PLAINS, Optional.empty(), SubBiome.Kind.PART, 0.3F, List.of(), Optional.empty(),

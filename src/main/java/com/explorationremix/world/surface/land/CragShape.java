@@ -61,11 +61,11 @@ public final class CragShape {
                 edge[side] = v + thick;
                 if (side == 0) v = -v;
             } else edge[0] = edge[1] = thick;
-            double high = (k == 0 ? 20 + 9 * c : (7 + 15 * c) * (k < 3 ? 1 : 0.7)) * size;
+            double high = (k == 0 ? 25 + 12 * c : (9 + 19 * c) * (k < 3 ? 1 : 0.7)) * (0.5 + 0.5 * size);
             double gx = x + u * cos - v * sin, gz = z + v * cos + u * sin;
             fins[k] = new Fin(u, v, (k == 0 ? 7 : 4.5 + 4 * d) * size + 2 * a, thick, high, way * (0.12 + 0.2 * Hashing.unit(f ^ 0x1D)),
                     1.2 * (Hashing.unit(f ^ 0x25) - 0.5), ground.at(gx, gz) - 1);
-            highest = Math.max(highest, fins[k].base + high + 4);
+            highest = Math.max(highest, fins[k].base + high + 8);
         }
         top = (int) Math.ceil(highest);
     }
@@ -77,7 +77,7 @@ public final class CragShape {
         for (int k = 0; k < fins.length; k++) {
             Fin f = fins[k];
             double h = py - f.base, u = u0 - f.u;
-            if (h > f.high + 4 || Math.abs(u) > f.length + 3) continue;
+            if (h > f.high + 8 || Math.abs(u) > f.length + 3) continue;
             double t = Math.max(0, h) / f.high, v = v0 - f.v - f.lean * h;
             double thick = f.thick * (1 - 0.34 * t);
             if (Math.abs(v) > thick + 4) continue;
@@ -86,9 +86,9 @@ public final class CragShape {
             double bed = skin.noise3(k * 13.7, (py + 0.35 * u) / 3.1, 7.3);
             thick += 1.5 * rough + 2.1 * bed + (h < 3 ? 0.5 * (3 - h) : 0);
             if (Math.abs(v) > thick || Math.abs(u) > f.length * (1 - 0.18 * t) + 2 * rough + 1.6 * bed) continue;
-            // its crest breaks down in steps to both ends, from a peak off its middle
+            // its crest breaks down in steps to both ends, from a peak off its middle, and falls away to either face
             double s = Math.abs(u / f.length - f.crest) / (1 + Math.abs(f.crest));
-            double crest = f.high * (1 - 0.62 * s * s) + 5.5 * skin.noise3(u / 3.6 + 9 * k, 0.5, 3.1) + 2 * skin.noise3(u0 / 3.0, 0.5, v0 / 3.0);
+            double crest = f.high * (1 - 0.74 * Math.pow(s, 1.5)) - 0.7 * Math.abs(v) + 5.5 * skin.noise3(u / 3.6 + 9 * k, 0.5, 3.1) + 2 * skin.noise3(u0 / 3.0, 0.5, v0 / 3.0);
             if (h <= crest) return true;
         }
         return false;

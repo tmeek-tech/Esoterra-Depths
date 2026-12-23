@@ -1,0 +1,24 @@
+{
+  "feature": "esoterra_depths:land/gully_wall_ferns",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 9
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:gully",
+      "from": 1,
+      "to": 15
+    },
+    {
+      "type": "esoterra_depths:wet_ground",
+      "max_water_depth": 2
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

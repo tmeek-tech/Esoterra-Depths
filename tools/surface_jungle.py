@@ -86,12 +86,12 @@ TREES = {
     "cloud_tree": grown(tree(J, (8, 12), crown("round", ints(2, 3), 2, .3, 2), lean=(.08, .3), bend=.4,
                              branches=limbs(ints(4, 6), .4, ints(4, 6), .5, .05, 1.2),
                              roots={"count": ints(3, 5), "length": ints(2, 3), "flutes": ints(1, 2)},
-                             decorators=[hanging_moss(.55, .16, ints(1, 4), .04), moss_cover(.9, .45, .7)]), twist=1.2),
+                             decorators=[hanging_moss(.55, .16, ints(1, 4), .04), moss_cover(.97, .68, .82)]), twist=1.2),
     "old_cloud_tree": grown(tree(J, (12, 16), crown("flat", 3, 2, .3, 2), width=2, lean=(.03, .16), bend=.5,
                                  fork={"chance": .7, "at": floats(.4, .6), "leaders": ints(2, 3), "spread": .45},
                                  branches=limbs(ints(5, 7), .42, ints(5, 8), .45, .05, 1.4),
                                  roots={"count": ints(4, 6), "length": ints(3, 4), "flutes": ints(2, 4), "flare": False},
-                                 decorators=[hanging_moss(.8, .2, ints(2, 5), .05), moss_cover(.9, .5, .75)]), twist=.9, grip=True),
+                                 decorators=[hanging_moss(.8, .2, ints(2, 5), .05), moss_cover(.97, .72, .86)]), twist=.9, grip=True),
 }
 
 # ----------------------------------------------------------------------------------------------- features
@@ -140,7 +140,7 @@ YOUNG_FERN = {"type": "minecraft:simple_block", "config": {"to_place": simple(f"
 
 # stone in some places and moss in others, some ten blocks across, on faces too steep to hold soil (vanilla's
 # noise_threshold_provider, as the granite lands')
-def mossy_rock(seed, rock, moss=("minecraft:moss_block", "minecraft:moss_block", "minecraft:mossy_cobblestone"), threshold=-0.02):
+def mossy_rock(seed, rock, moss=("minecraft:moss_block", "minecraft:moss_block", "minecraft:moss_block", "minecraft:mossy_cobblestone"), threshold=-0.1):
     return {"type": "minecraft:noise_threshold_provider", "seed": seed, "noise": {"firstOctave": 0, "amplitudes": [1.0]},
             "scale": 0.1, "threshold": threshold, "high_chance": 1.0, "default_state": bs("minecraft:mossy_cobblestone"),
             "low_states": [bs(b) for b in rock], "high_states": [bs(b) for b in moss]}
@@ -154,7 +154,7 @@ feature("jungle_steep_ground", LOCAL, own("steep_ground", {
     "biomes": [*JUNGLES, *(land_id(k) for k in SUBS)],
     "rocks": [{"biomes": f"#{MOD}:rock/veridium", "rock": VERIDIUM, "scree": weighted(("minecraft:moss_block", 3), ("minecraft:mossy_cobblestone", 2))}],
     "rock": mossy_rock(7121, ("minecraft:stone", "minecraft:stone", "minecraft:andesite")), "scree": DAMP_SCREE,
-    "slope": 4, "scree_cover": 0.42}), [])
+    "slope": 3, "scree_cover": 0.42}), [])
 feature("gully_ground", LOCAL, own("fern_gullies", {"biomes": land_id("fern_gullies"), "stage": "ground"}), [])
 feature("veridium_crags", LOCAL, own("veridium_crags", {"biomes": land_id("veridium_crags")}), [])
 feature("mossy_boulders", LOCAL, own("boulder", {
@@ -194,6 +194,16 @@ SHRUBS = one_of([(bush(J, radius=1), 4), (bush(J, radius=2), 4), (TREES["young_j
 feature("jungle_shrubs", PLANTS, SHRUBS, rooted(7, dense(.05, .5, GLADES, floor=.35)))
 feature("jungle_shrubs_few", PLANTS, L("jungle_shrubs"), rooted(2, fringe(.35, .55, .8, .95)))
 feature("gully_shrubs", PLANTS, L("jungle_shrubs"), rooted(5, (), gully(7)))
+# hanging ferns down the ravines' walls, over the crags and from the Cloud Forest's banks, each as long as it has room for
+def wall_ferns(n, radius=6, height=5):
+    size = lambda k: simple(f"{MOD}:wall_fern", size=k)
+    provider = {"type": "minecraft:weighted_state_provider", "entries": [{"data": size(k)["state"], "weight": w} for k, w in ((0, 3), (1, 4), (2, 3))]}
+    return {"type": f"{MOD}:surface_attach", "config": {"state": provider, "faces": "walls_hanging", "tries": n, "radius": radius, "height": height,
+                                                       "on": f"#{MOD}:damp_wall"}}
+
+
+feature("gully_wall_ferns", PLANTS, wall_ferns(70), rooted(9, (), gully(1, 15), deepest=2))
+feature("wall_ferns_few", PLANTS, wall_ferns(36), rooted(4))
 feature("fallen_jungle_logs", PLANTS, own("fallen_log", {
     "log": simple("minecraft:jungle_log"), "length": ints(4, 10), "moss": .6, "moss_block": simple(IW_MOSS, down=True),
     "top": weighted(("minecraft:brown_mushroom", 2), ("minecraft:fern", 3)), "top_chance": .15}), rooted("r2"))
@@ -220,11 +230,11 @@ LANDS = {
                                 "jungle_fan_palms", "sparse_grass", "jungle_flowers", "leaf_litter"],
     "minecraft:bamboo_jungle": ["sparse_giants", "jungle_canopy_few", "jungle_palms", "jungle_tree_ferns", "bamboo_groves", "jungle_shrubs_few",
                                 "jungle_floor", "jungle_flowers", "leaf_litter"],
-    "cloud_forest": ["cloud_moss_beds", "cloud_old_trees", "cloud_trees", "cloud_tree_ferns", "fallen_jungle_logs", "jungle_floor",
+    "cloud_forest": ["cloud_moss_beds", "cloud_old_trees", "cloud_trees", "cloud_tree_ferns", "wall_ferns_few", "fallen_jungle_logs", "jungle_floor",
                      "cloud_carpets", "deep_leaf_litter"],
-    "fern_gullies": ["gully_ground", "gully_water", "gully_canopy", "gully_shade_trees", "gully_tree_ferns", "gully_shrubs", "fallen_jungle_logs",
+    "fern_gullies": ["gully_ground", "gully_water", "gully_canopy", "gully_shade_trees", "gully_tree_ferns", "gully_shrubs", "gully_wall_ferns", "fallen_jungle_logs",
                      "gully_ferns", "jungle_floor", "leaf_litter"],
-    "veridium_crags": ["veridium_crags", "jungle_canopy_few", "crag_shade_trees", "crag_tree_ferns", "jungle_palms", "jungle_shrubs",
+    "veridium_crags": ["veridium_crags", "jungle_canopy_few", "crag_shade_trees", "crag_tree_ferns", "jungle_palms", "jungle_shrubs", "wall_ferns_few",
                        "jungle_fan_palms", "jungle_floor", "jungle_flowers", "leaf_litter"],
 }
 # every land shows rock and moss on its steep slopes
@@ -237,6 +247,9 @@ REPLACED = ["trees_jungle", "trees_sparse_jungle", "bamboo_vegetation", "bamboo"
 
 def write_all(res_dir, write, tag):
     data = os.path.join(res_dir, "data", MOD)
+    # what a hanging fern grips: damp rock, soil and the jungle's own wood
+    tag(MOD, "blocks", "damp_wall", ["#minecraft:dirt", "#minecraft:base_stone_overworld", "minecraft:mossy_cobblestone", "minecraft:cobblestone",
+                                     "#minecraft:jungle_logs", {"id": "create:veridium", "required": False}])
     assert set(LANDS) == set(SUBS) | {"minecraft:" + key for key in LOOKS}
     assert not FEATURES.keys() & PLACED.keys()
     used = {f for fs in LANDS.values() for f in fs}
