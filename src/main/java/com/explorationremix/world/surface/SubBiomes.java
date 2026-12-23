@@ -89,8 +89,12 @@ public final class SubBiomes {
     static final int SITE_TRIES = 8;
     /** The tries of a site with a {@link SubBiome.Seat} (0.45.0): a cliff's edge is a thin line through its cell. */
     static final int SEAT_TRIES = 96;
-    /** The same over the caves (0.45.4): each of these tries looks for its field's strongest point too, which costs more. */
+    /** The same where the seat wants level ground (0.45.4), which a desert has little of. Most tries end at the first slope. */
+    static final int LEVEL_TRIES = 400;
+    /** The same over the caves (0.45.4): each of these tries takes in every strong place of its field round it. */
     static final int SEAT_TELL_TRIES = 24;
+    /** A strong place of the caves' field this near one that did not fit is not looked at again. */
+    static final int REFUSED = 24;
 
     /** A parent land's sub-biomes, by kind, in the order they are tried. */
     private record Rules(SubBiome[] belts, Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsLevel) {}
@@ -456,8 +460,8 @@ public final class SubBiomes {
     /**
      * The middle of a cell's hidden site: the first of {@link #SITE_TRIES} tries, each a point that keeps the whole site
      * inside the cell, whose land is one the landscape grows in, so a landscape of a rare land still finds it in most
-     * cells that hold a little of it. One over the caves moves each try to its field's strongest point near it first, and
-     * a try whose field there is too weak fails. {@link #NO_SITE} where every try fails. Worked out once a cell.
+     * cells that hold a little of it. One over the caves takes its field's strongest place near each try ({@link #overCaves}).
+     * {@link #NO_SITE} where every try fails. Worked out once a cell.
      */
     long[] middle(SubBiome s, long salt, int i, int j) {
         long key = Hashing.mix(salt, 0x317E, i, j);
@@ -466,23 +470,29 @@ public final class SubBiomes {
         int sp = s.spacing();
         double r = siteRadius(s, salt, i, j), room = Math.max(0, sp - 2 * r);
         long[] out = NO_SITE;
-        int tries = s.seat().isEmpty() ? SITE_TRIES : s.tell().isPresent() ? SEAT_TELL_TRIES : SEAT_TRIES;
-        for (int t = 0; t < tries && out == NO_SITE; t++) {
+        List<long[]> refused = new ArrayList<>();
+        for (int t = 0, tries = tries(s); t < tries && out == NO_SITE; t++) {
             // the first try is where the one try used to be, so a site whose land was right stays where it was
             long k = t == 0 ? Hashing.mix(seed, salt, i, j) : Hashing.mix(seed, salt + t * 0x2545F4914F6CDD1DL, i, j);
             double mx = (double) i * sp + r + Hashing.unit(k) * room, mz = (double) j * sp + r + Hashing.unit(k * 0x9E3779B97F4A7C15L + 3) * room;
-            if (s.tell().isPresent()) {
-                long[] at = snap(s, mx, mz, room);
-                if (at.length == 0) continue;
-                mx = at[0];
-                mz = at[1];
-            }
             int ix = (int) Math.floor(mx), iz = (int) Math.floor(mz);
-            Holder<Biome> l = land.land(ix, iz);
-            if (s.grows(l) && (s.seat().isEmpty() || seated(s, s.seat().get(), l, ix, iz, r))) out = new long[]{ix, iz};
+            if (s.tell().isPresent()) out = overCaves(s, mx, mz, room, r, refused);
+            else if (fits(s, ix, iz, r)) out = new long[]{ix, iz};
         }
         middles.put(key, out);
         return out;
+    }
+
+    private static int tries(SubBiome s) {
+        if (s.seat().isEmpty()) return SITE_TRIES;
+        if (s.tell().isPresent()) return SEAT_TELL_TRIES;
+        return s.seat().get().level() > 0 ? LEVEL_TRIES : SEAT_TRIES;
+    }
+
+    /** Whether a hidden site's middle may lie at a column: its land, and then its {@link SubBiome.Seat} where it has one. */
+    private boolean fits(SubBiome s, int x, int z, double radius) {
+        Holder<Biome> l = land.land(x, z);
+        return s.grows(l) && (s.seat().isEmpty() || seated(s, s.seat().get(), l, x, z, radius));
     }
 
     /** Whether a hidden site's middle may lie at a column of the land {@code l}: the land first, what lies round it, then the heights. */
@@ -531,25 +541,31 @@ public final class SubBiomes {
     /**
      * A hidden site's middle over the caves: the strongest point of its field within reach of a try at its middle (half
      * the room its cell leaves it, at most 160 blocks, so the site stays in its cell), or none where the field there
-     * falls short of the tell's least.
+     * falls short of the tell's least or the site does not fit there. A site with a seat (0.45.4) goes on to the next
+     * strongest place until one fits, because the strongest pit of a desert seldom lies under its level ground;
+     * {@code refused} holds the places of its cell where it did not fit.
      */
-    long[] snap(SubBiome s, double mx, double mz, double room) {
+    private long[] overCaves(SubBiome s, double mx, double mz, double room, double radius, List<long[]> refused) {
+        record Place(int x, int z, double strength) {}
         SubBiome.Tell t = s.tell().orElseThrow();
-        double reach = Math.min(160, room / 2), best = -Double.MAX_VALUE;
-        int bx = (int) mx, bz = (int) mz;
+        double reach = Math.min(160, room / 2);
+        List<Place> strong = new ArrayList<>();
         for (double dx = -reach; dx <= reach; dx += 8) {
             for (double dz = -reach; dz <= reach; dz += 8) {
                 if (dx * dx + dz * dz > reach * reach) continue;
                 int px = (int) Math.floor(mx + dx), pz = (int) Math.floor(mz + dz);
                 double v = caves.value(t.field(), px, pz);
-                if (v > best) {
-                    best = v;
-                    bx = px;
-                    bz = pz;
-                }
+                if (v >= t.min()) strong.add(new Place(px, pz, v));
             }
         }
-        return best >= t.min() ? new long[]{bx, bz} : NO_SITE;
+        strong.sort(Comparator.comparingDouble(Place::strength).reversed());
+        for (Place p : strong) {
+            if (refused.stream().anyMatch(q -> Math.hypot(q[0] - p.x, q[1] - p.z) < REFUSED)) continue;
+            if (fits(s, p.x, p.z, radius)) return new long[]{p.x, p.z};
+            if (s.seat().isEmpty()) break;
+            refused.add(new long[]{p.x, p.z});
+        }
+        return NO_SITE;
     }
 
     /**

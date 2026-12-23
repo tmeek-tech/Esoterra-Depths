@@ -772,8 +772,10 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   fans between them. The site follows the pits' own field, so an oasis hollow lies below it.
 * **Level ground** (0.45.4). A site of either is taken only where the pack's own ground lies near one height all over it:
   within 15 blocks for the Salt Flats and 9 for an Oasis (`level` in the `seat` of its sub-biome file, looked at in the
-  middle and on three rings). Before, 22 of 24 Salt Flats measured in 24,000 blocks square lay on more than 9 blocks of
-  rise. A site that was level enough stays where it was; the others move to level ground in their cell, or go.
+  middle and on three rings). A cell looks at up to 400 places for a Salt Flat. An Oasis stays over a pit of the caves'
+  field: it takes the strongest one near each of its tries that lies under level ground. In 24,000 blocks square (seed
+  8675309) that leaves about as many as before, on far flatter ground: 21 Salt Flats with a median rise of 9 blocks (it was 24
+  with 27), and 45 Oases with 2 (it was 44 with 7). A site that was level enough stays where it was.
 * **Lone Monoliths** (hidden, badlands). One whaleback of red sandstone (`MonolithShape`), 60 to 140 blocks long,
   25 to 75 wide and 16 to 46 high: a blunt head, a long tail, one flank broader than the other, steep flanks under a
   broad back that swells and sags and is nowhere level, ribs and gullies down its flanks and tilted strata banding
@@ -880,10 +882,10 @@ Seed `8675309` with the pack (Tectonic, Terrain Slabs, WWOO), shaders off. The f
 | A wide Dune Sea | `/tp @s -2912.5 175 4340.5 180 38` |
 | Rocky Desert | `/tp @s -520.5 104 -1140.5 180 38` |
 | On the pavement | `/tp @s -520.5 70 -1170.5 180 6` |
-| Oasis pool | `/tp @s -420.5 80 -1280.5 -131 28` |
-| Under the Oasis palms | `/tp @s -398.5 67 -1272.5 180 4` |
-| A second Oasis | `/tp @s -2771.5 100 3983.5 180 32` |
-| Salt Flats | `/tp @s -2722.5 115 4340.5 180 35` |
+| Oasis beside a Salt Flat (0.45.4) | `/tp @s -492.5 87 -1172.5 180 26` |
+| An Oasis pool and the pit down to its hollow (0.45.4) | `/tp @s -474.5 75 -1212.5 120 35` |
+| Salt Flats (0.45.4) | `/tp @s -502.5 103 -1080.5 180 30` |
+| Salt Flats by the sea (0.45.4) | `/tp @s -394.5 101 -1376.5 180 30` |
 | Lone Monolith from above | `/tp @s 6449.5 215 -2740.5 180 35` |
 | Lone Monolith from the east | `/tp @s 6560.5 190 -2838.5 90 28` |
 | At the Monolith's foot | `/tp @s 6449.5 134.5 -2780.5 180 -28` |
@@ -908,9 +910,9 @@ Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
 | `/tp @s 41.5 138 -1497.5 180 4` | Grass stays distinct from the grey boulder, even in the shade of the steps. |
 | `/tp @s 576.5 165 768.5 53 24` | The pale birches and pink flowers stand out from the green heath. |
 | `/tp @s 201.5 138 -1740.5 51 5` | The baobab's broad foot sits on the slope. The trunk narrows just under the fork. |
-| `/tp @s -2777.5 71 3965.5 -167 8` | Sand runs between the palms to the water. Tufts of oasis grass cross the edge of the turf. |
+| `/tp @s -440.5 86 -1222.5 90 20` | Sand runs between the palms to the water. Tufts of oasis grass cross the edge of the turf. |
 | `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the cattails, low flowers and a clear waterline between each pair of terraces. |
-| `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
+| `/tp @s -430.5 96 -1136.5 90 22` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
 ### Phase 5 · Wet and tropical lands (0.43.0–0.44.2)
 

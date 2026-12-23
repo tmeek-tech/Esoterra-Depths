@@ -459,4 +459,34 @@ class SubBiomesTest {
         }
         assertTrue(middles.size() > 60, "only " + middles.size() + " sites on level ground in 18,000 blocks square");
     }
+
+    @Test
+    void aLandscapeOverTheCavesTakesTheNextStrongPlaceWhereTheStrongestDoesNotFit() {
+        // plains 200 wide between hills: most strong pits lie under a slope, and few cells have their strongest on a plain
+        SubBiomes.Land hills = new SubBiomes.Land() {
+            @Override public Holder<Biome> land(int x, int z) { return PLAINS; }
+            @Override public int ground(int x, int z) {
+                int in = Math.floorMod(x, 600);
+                return in < 200 ? 5 : 5 + (int) Math.round(50 * Math.sin(Math.PI * (in - 200) / 400.0));
+            }
+        };
+        SubBiome.Seat seat = new SubBiome.Seat(Optional.empty(), Optional.empty(), 0, -SubBiome.Seat.ANY, SubBiome.Seat.ANY, 0, 9);
+        SubBiome oasis = new SubBiome(HIDDEN, PLAINS, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 900, new SubBiome.Range(64, 104), List.of(), SubBiome.Inherit.ALL,
+                Optional.of(new SubBiome.Tell(CaveFields.Field.PITS, 0.62F)), true, 0, 0, Optional.of(seat));
+        SubBiomes s = subs(SEED, hills, oasis);
+        CaveFields caves = new CaveFields(SEED);
+        int found = 0, cells = 0;
+        for (int i = -10; i < 10; i++) {
+            for (int j = -10; j < 10; j++, cells++) {
+                long[] m = s.middle(oasis, 0, i, j);
+                if (m.length == 0) continue;
+                found++;
+                int x = (int) m[0], z = (int) m[1];
+                assertTrue(caves.value(CaveFields.Field.PITS, x, z) >= 0.62, "no strong pit under the site at " + x + " " + z);
+                assertTrue(Math.abs(hills.ground(x - 32, z) - hills.ground(x + 32, z)) <= 9, "a slope under the site at " + x + " " + z);
+            }
+        }
+        assertTrue(found > 0.9 * cells, "only " + found + " of " + cells + " cells found a strong pit under level ground");
+    }
 }
