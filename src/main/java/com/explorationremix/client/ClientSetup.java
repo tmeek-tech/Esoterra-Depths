@@ -162,7 +162,7 @@ public final class ClientSetup {
     /** What to tint a pale plant with: nothing over dry land's grass, the grass's own green, lightened, where that is a jungle's. */
     static int greened(int land) {
         int r = land >> 16 & 255, g = land >> 8 & 255, b = land & 255;
-        float lush = Math.max(0, Math.min(1, ((g - Math.max(r, b)) / 255F - 0.18F) / 0.14F)) * 0.7F;
+        float lush = Math.max(0, Math.min(1, ((g - Math.max(r, b)) / 255F - 0.18F) / 0.14F)) * 0.88F;
         return 0xFF000000 | (int) (255 - (255 - r) * lush) << 16 | (int) (255 - (255 - g) * lush) << 8 | (int) (255 - (255 - b) * lush);
     }
 

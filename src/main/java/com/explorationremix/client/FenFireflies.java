@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -53,10 +52,11 @@ public final class FenFireflies {
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         double a = r.nextDouble() * Math.PI * 2, d = 3 + (REACH - 3) * Math.sqrt(r.nextDouble());
         int x = Mth.floor(eye.x + d * Math.cos(a)), z = Mth.floor(eye.z + d * Math.sin(a));
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        if (Math.abs(y - eye.y) > REACH || !level.getBiome(new BlockPos(x, y, z)).is(MISTFENS)) return;
-        level.addAlwaysVisibleParticle(ERParticles.FEN_FIREFLY.get(), true, x + r.nextDouble(), y + 0.4 + (HIGH - 1) * r.nextDouble() * r.nextDouble(),
-                z + r.nextDouble(), 0, 0, 0);
+        // (the client is never sent the height maps that leave out the leaves, so the ground is looked for)
+        BlockPos over = Math.abs(eye.y - level.getSeaLevel()) > REACH ? null : SwampMist.surface(level, x, z, level.getSeaLevel());
+        if (over == null || !level.getBiome(over).is(MISTFENS)) return;
+        level.addAlwaysVisibleParticle(ERParticles.FEN_FIREFLY.get(), true, x + r.nextDouble(),
+                over.getY() + 0.4 + (HIGH - 1) * r.nextDouble() * r.nextDouble(), z + r.nextDouble(), 0, over.getY(), 0);
     }
 
     /** How many of them are out: all through the dark, fewer in the dusk and before dawn, none by day or in rain. */
@@ -70,12 +70,12 @@ public final class FenFireflies {
         private final float beat, phase, turn;
         private double bearing = random.nextDouble() * Math.PI * 2;
 
-        Firefly(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+        Firefly(ClientLevel level, double x, double y, double z, double ground, SpriteSet sprites) {
             super(level, x, y, z);
             hasPhysics = false;
             gravity = 0;
             lifetime = 280 + random.nextInt(260);
-            ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            this.ground = ground;
             beat = 70 + 60 * random.nextFloat();
             phase = random.nextFloat();
             turn = 0.05F + 0.06F * random.nextFloat();
@@ -109,10 +109,11 @@ public final class FenFireflies {
         public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
     }
 
+    /** Its speed's middle number is the height of the ground under it; 0, as from a command, is a block below it. */
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
-            return new Firefly(level, x, y, z, sprites);
+            return new Firefly(level, x, y, z, dy == 0 ? y - 1 : dy, sprites);
         }
     }
 }

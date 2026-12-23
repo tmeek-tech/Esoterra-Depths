@@ -134,7 +134,7 @@ public final class SwampMist {
     }
 
     /** The open block over the water or the low ground of a column, or null where it stands too high for mist or is built over. */
-    private static BlockPos surface(ClientLevel level, int x, int z, int sea) {
+    static BlockPos surface(ClientLevel level, int x, int z, int sea) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = sea + RISE; y >= sea - 1; y--) {
             BlockState s = level.getBlockState(p.set(x, y, z));
