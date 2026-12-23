@@ -477,19 +477,32 @@ public final class SubBiomes {
             }
             int ix = (int) Math.floor(mx), iz = (int) Math.floor(mz);
             Holder<Biome> l = land.land(ix, iz);
-            if (s.grows(l) && (s.seat().isEmpty() || seated(s.seat().get(), l, ix, iz))) out = new long[]{ix, iz};
+            if (s.grows(l) && (s.seat().isEmpty() || seated(s, s.seat().get(), l, ix, iz))) out = new long[]{ix, iz};
         }
         middles.put(key, out);
         return out;
     }
 
-    /** Whether a hidden site's middle may lie at a column of the land {@code l}: the land first, what lies beside it, then the height. */
-    private boolean seated(SubBiome.Seat seat, Holder<Biome> l, int x, int z) {
+    /** Whether a hidden site's middle may lie at a column of the land {@code l}: the land first, what lies round it, then the height. */
+    private boolean seated(SubBiome s, SubBiome.Seat seat, Holder<Biome> l, int x, int z) {
         if (seat.lands().isPresent() && !seat.lands().get().contains(l)) return false;
         if (seat.beside().isPresent() && nearest(l, seat.beside().get(), x, z, seat.reach(), true) < 0) return false;
+        if (seat.room() > 0 && !roomy(s, x, z, seat.room())) return false;
         if (!seat.measures()) return true;
         int y = land.ground(x, z);
         return y >= seat.low() && y <= seat.high();
+    }
+
+    /** Whether a hidden landscape's own lands lie all round a column, out to {@code room} blocks: looked at on three rings. */
+    private boolean roomy(SubBiome s, int x, int z, int room) {
+        for (int ring = 3; ring > 0; ring--) {
+            double r = room * ring / 3.0;
+            for (int k = 0, n = 5 * ring; k < n; k++) {
+                double a = (k + 0.5 * (ring & 1)) * (2 * Math.PI / n);
+                if (!s.grows(land.land(x + (int) Math.round(r * Math.cos(a)), z + (int) Math.round(r * Math.sin(a))))) return false;
+            }
+        }
+        return true;
     }
 
     /**

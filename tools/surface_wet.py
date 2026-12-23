@@ -143,8 +143,12 @@ def arch_mangrove():
         "decorators": [{"type": "minecraft:leave_vine", "probability": .065}, propagules, {"type": "minecraft:beehive", "probability": .01}]}}
 
 
-def mangroves(data, world, write):
+def mangroves(data, world, write, tag):
     write(os.path.join(world, "configured_feature", "land", "arch_mangrove.json"), arch_mangrove())
+    # what a mangrove pushes through besides mud and its own kind: WWOO's tags said so, so ours do now that it can go (0.45.1)
+    floating = ["minecraft:" + k for k in ("lily_pad", "brown_mushroom", "red_mushroom", "big_dripleaf", "big_dripleaf_stem", "small_dripleaf")]
+    for part in ("roots", "logs"):
+        tag("minecraft", "blocks", f"mangrove_{part}_can_grow_through", floating)
     # Propagules can root in the mud under water. A generic sapling's air test would exclude the whole channel.
     support = {"type": "minecraft:block_predicate_filter",
                "predicate": {"type": "minecraft:would_survive", "state": {"Name": "minecraft:mangrove_propagule"}}}
@@ -155,7 +159,7 @@ def mangroves(data, world, write):
     mods = os.path.join(data, "forge", "biome_modifier")
     write(os.path.join(mods, "mangrove_strip.json"),
           {"type": f"{MOD}:strip_features", "biomes": MANGROVE, "namespaces": ["wythers"],
-           "features": ["minecraft:trees_mangrove", "minecraft:patch_dead_bush"]})
+           "features": ["minecraft:trees_mangrove", "minecraft:patch_dead_bush", "minecraft:patch_grass_normal"]})
     write(os.path.join(mods, "wet_looks_mangrove_swamp.json"),
           {"type": f"{MOD}:biome_looks", "biomes": MANGROVE, "grass_color": 0x64BD48, "grass_color_modifier": "none",
            "foliage_color": 0x55AA3F, "water_color": 0x305D9D, "water_fog_color": 0x0B2350,
@@ -185,7 +189,7 @@ def write_all(res_dir, write, tag):
            "namespaces": ["wythers"], "features": ["minecraft:" + f for f in REPLACED]})
     edge = [L("marsh_edge")]
     lands = [
-        mangroves(data, world, write),
+        mangroves(data, world, write, tag),
         {"biomes": land_id("cypress_swamp"), "features": {"vegetal_decoration": [
             *(L(k) for k in GROVES), L("fallen_cypress"), L("glowcaps"), *edge, L("deep_leaf_litter")]}},
         {"biomes": land_id("reed_marsh"), "features": {"local_modifications": [L("wetland_pools")], "vegetal_decoration": edge}},

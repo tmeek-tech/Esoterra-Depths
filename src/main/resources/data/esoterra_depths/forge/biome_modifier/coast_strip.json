@@ -6,6 +6,18 @@
   ],
   "features": [
     "minecraft:flower_default",
-    "minecraft:patch_grass_badlands"
+    "minecraft:patch_grass_badlands",
+    "minecraft:seagrass_river",
+    "minecraft:seagrass_normal",
+    "minecraft:seagrass_cold",
+    "minecraft:seagrass_warm",
+    "minecraft:seagrass_deep",
+    "minecraft:seagrass_deep_cold",
+    "minecraft:seagrass_deep_warm",
+    "minecraft:kelp_cold",
+    "minecraft:kelp_warm",
+    "minecraft:sea_pickle",
+    "minecraft:warm_ocean_vegetation",
+    "minecraft:trees_water"
   ]
 }
