@@ -11,8 +11,14 @@ import java.util.Locale;
  * A tree kind's shape as {@link TreePlan} reads it: its numbers, each drawn for every tree (from its config's providers,
  * {@link TreeConfig#form()}, or given outright in tests, which build trees without the game's registries).
  */
-public record TreeForm(Draw height, int width, DrawF lean, double bend, @Nullable Fork fork, @Nullable Branches branches, Crown crown,
-                       @Nullable Roots roots, int maxLogs) {
+public record TreeForm(Draw height, int width, DrawF lean, double bend, double twist, @Nullable Fork fork, @Nullable Branches branches,
+                       Crown crown, @Nullable Roots roots, int maxLogs) {
+    /** A tree whose trunk climbs without winding. */
+    public TreeForm(Draw height, int width, DrawF lean, double bend, @Nullable Fork fork, @Nullable Branches branches, Crown crown,
+                    @Nullable Roots roots, int maxLogs) {
+        this(height, width, lean, bend, 0, fork, branches, crown, roots, maxLogs);
+    }
+
     /** A whole number drawn for each tree. */
     public interface Draw {
         int draw(RandomSource r);
@@ -31,11 +37,19 @@ public record TreeForm(Draw height, int width, DrawF lean, double bend, @Nullabl
 
     public record Fork(float chance, DrawF at, Draw leaders, float spread) {}
 
-    public record Branches(Draw count, float from, Draw length, float rise, float droop, boolean twigs) {}
+    public record Branches(Draw count, float from, Draw length, float rise, float droop, boolean twigs, float twist) {
+        /** Branches that grow straight out. */
+        public Branches(Draw count, float from, Draw length, float rise, float droop, boolean twigs) {
+            this(count, from, length, rise, droop, twigs, 0);
+        }
+    }
 
     public record Crown(Shape shape, Draw radius, Draw height, float gaps, int tipRadius, int tiers) {}
 
-    public record Roots(Draw count, Draw length, boolean flare) {}
+    /** Flutes and knees are null on a tree that has none, and then draw nothing from its random source. */
+    public record Roots(Draw count, Draw length, boolean flare, @Nullable Draw flutes, @Nullable Draw knees) {
+        public Roots(Draw count, Draw length, boolean flare) { this(count, length, flare, null, null); }
+    }
 
     public enum Shape implements StringRepresentable {
         /** Rounded clusters on the tops and branch tips (oaks, birches, most broadleaves). */
@@ -57,7 +71,9 @@ public record TreeForm(Draw height, int width, DrawF lean, double bend, @Nullabl
          * dry lands' date palms): {@code radius} is a frond's length and {@code height} how far its tip droops. Short
          * boughs at the top (the config's branches) make the boss the fronds spring from.
          */
-        PALM;
+        PALM,
+        /** No leaves at all: a dead tree still holding its limbs up (0.43.3, the cypress swamps). */
+        BARE;
 
         public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
 

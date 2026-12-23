@@ -1,0 +1,35 @@
+{
+  "type": "esoterra_depths:fallen_log",
+  "config": {
+    "log": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:spruce_log"
+      }
+    },
+    "length": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 4,
+        "max_inclusive": 10
+      }
+    },
+    "moss": 0.6,
+    "moss_block": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "immersive_weathering:moss",
+        "Properties": {
+          "down": "true"
+        }
+      }
+    },
+    "top": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:brown_mushroom"
+      }
+    },
+    "top_chance": 0.1
+  }
+}

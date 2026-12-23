@@ -6,10 +6,12 @@ import com.explorationremix.block.BigLilyPadBlock;
 import com.explorationremix.block.BuddingSapphireBlock;
 import com.explorationremix.block.CanopyVineBlock;
 import com.explorationremix.block.CavePlantBlock;
+import com.explorationremix.block.CypressKneeBlock;
 import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.DuckweedBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
+import com.explorationremix.block.HangingMossPlantBlock;
 import com.explorationremix.block.HangingVinesBlock;
 import com.explorationremix.block.HangingVinesPlantBlock;
 import com.explorationremix.block.HeapBlock;
@@ -498,10 +500,14 @@ public final class ERBlocks {
     static { ITEMS.register("duckweed", () -> new PlaceOnWaterBlockItem(DUCKWEED.get(), new Item.Properties())); }
     public static final RegistryObject<Block> CATTAILS = block("cattails",
             () -> new SilverCattailsBlock(plant(MapColor.PLANT, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava()));
+    /** The knees a swamp cypress sends up round it (0.43.3), of the trees' own wood: they stack into one tapering spire. */
+    public static final RegistryObject<Block> CYPRESS_KNEE = block("cypress_knee",
+            () -> new CypressKneeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL).strength(1.0F).sound(SoundType.WOOD)
+                    .noOcclusion().pushReaction(PushReaction.DESTROY).ignitedByLava()));
     public static final RegistryObject<Block> HANGING_MOSS = BLOCKS.register("hanging_moss",
             () -> new CanopyVineBlock(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0), ERBlocks.HANGING_MOSS_PLANT_REF));
     public static final RegistryObject<Block> HANGING_MOSS_PLANT = BLOCKS.register("hanging_moss_plant",
-            () -> new CanopyVineBlock.Plant(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0), ERBlocks.HANGING_MOSS_REF));
+            () -> new HangingMossPlantBlock(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0), ERBlocks.HANGING_MOSS_REF));
 
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();

@@ -436,3 +436,42 @@ def _chunk(seed):
 
 for i, seed in enumerate(RUBBLE_SEEDS):
     PAINTERS[f"particle/rubble_{i}"] = (lambda s=seed: _chunk(s))
+
+
+# The cypress swamps' mist (0.43.3, client/SwampMist): long low banks lying over the water, 64 by 24 as they are drawn four
+# times wider than tall. Paler and thicker low down, fraying upward and at both ends, in short level streaks the way
+# still air draws it out; the alpha falls in steps like the smoke's, but in many small ones, as the bank is drawn faint.
+MIST_SEEDS = [6601, 6602, 6603, 6604]
+MIST_W, MIST_H = 64, 24
+
+
+def _mist(seed):
+    rng = random.Random(seed)
+    # level strands of mist, each a long flat lens, the thickest near the water
+    strands = []
+    for _ in range(22):
+        half = rng.uniform(6, 22)
+        low = rng.random() ** 1.5
+        strands.append((rng.uniform(half + 1, MIST_W - half - 1), MIST_H - 5.5 - low * 14, half, rng.uniform(1.6, 3.6) * (1.2 - 0.5 * low),
+                        rng.uniform(0.2, 0.5) * (1.1 - 0.5 * low)))
+    img = Image.new("RGBA", (MIST_W, MIST_H), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(MIST_H):
+        for x in range(MIST_W):
+            clear = 1.0
+            for sx, sy, half, tall, thick in strands:
+                d = ((x + 0.5 - sx) / half) ** 2 + ((y + 0.5 - sy) / tall) ** 2
+                if d < 1:
+                    clear *= 1 - thick * (1 - d) ** 1.3
+            # never to the sprite's own edge
+            rim = min(1.0, (x + 0.5) / 7, (MIST_W - x - 0.5) / 7, (y + 0.5) / 4, (MIST_H - y - 0.5) / 3.5)
+            a = (1 - clear) * max(0.0, rim)
+            step = int(a * 12 + 0.5)
+            if step:
+                v = 226 + 2 * step
+                px[x, y] = (v - 4, v, v - 2, min(255, step * 21))
+    return img
+
+
+for i, seed in enumerate(MIST_SEEDS):
+    PAINTERS[f"particle/swamp_mist_{i}"] = (lambda s=seed: _mist(s))

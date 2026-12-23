@@ -116,7 +116,10 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void blockColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, tint) -> -1, net.minecraft.world.level.block.Blocks.LILY_PAD);
+        // 0.43.3: dimmer on the cypress swamps' black water, in their own greens on any other
+        event.register((state, level, pos, tint) -> level != null && pos != null
+                ? dimmed(net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos), 85) : -1,
+                net.minecraft.world.level.block.Blocks.LILY_PAD, ERBlocks.BIG_LILY_PAD.get());
         // 0.39.9 (biome overhaul, Phase 2): birch leaves coloured by place (LeafTints), and with them Immersive
         // Weathering's birch leaf piles, which take the leaves' colour where they lie
         event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.BIRCH)
@@ -136,6 +139,21 @@ public final class ClientSetup {
         event.register((state, level, pos, tint) -> tint != 0 ? -1 : level != null && pos != null
                 ? net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)
                 : net.minecraft.world.level.GrassColor.getDefaultColor(), ERBlocks.CLOVER.get());
+        // 0.43.3: the wet lands' plants in the greens they are drawn in, dimmer where the land's grass is dark, or their
+        // bright blades would shine out of the gloom under the cypresses
+        event.register((state, level, pos, tint) -> level != null && pos != null
+                ? dimmed(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), 150) : -1,
+                ERBlocks.DUCKWEED.get(), ERBlocks.CATTAILS.get(), ERBlocks.SEDGE.get(), ERBlocks.TALL_SEDGE.get());
+    }
+
+    /**
+     * A grey to draw a plant with where the land's grass or water is {@code land}: white where that is at least as light as
+     * {@code full}, out of 255, and down to half on dark ones.
+     */
+    static int dimmed(int land, float full) {
+        float light = (0.299F * (land >> 16 & 255) + 0.587F * (land >> 8 & 255) + 0.114F * (land & 255)) / full;
+        int grey = (int) (255 * Math.max(0.5F, Math.min(1, light)));
+        return 0xFF000000 | grey << 16 | grey << 8 | grey;
     }
 
     /**
@@ -189,6 +207,8 @@ public final class ClientSetup {
         // 0.39.9: wisteria's petals, drifting as a cherry's do
         event.registerSpriteSet(ERParticles.WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
         event.registerSpriteSet(ERParticles.WHITE_WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
+        // 0.43.3: the mist over the cypress swamps' water
+        event.registerSpriteSet(ERParticles.SWAMP_MIST.get(), SwampMist.Provider::new);
     }
 
     @SubscribeEvent

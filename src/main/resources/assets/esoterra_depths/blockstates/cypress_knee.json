@@ -1,0 +1,192 @@
+{
+  "variants": {
+    "part=alone": [
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_2"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_3"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_4"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_alone_4",
+        "y": 270
+      }
+    ],
+    "part=foot": [
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_2"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_3"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_foot_3",
+        "y": 270
+      }
+    ],
+    "part=middle": [
+      {
+        "model": "esoterra_depths:block/cypress_knee_middle"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_middle",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_middle",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_middle",
+        "y": 270
+      }
+    ],
+    "part=tip": [
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_2"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_3"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_4"
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cypress_knee_tip_4",
+        "y": 270
+      }
+    ]
+  }
+}

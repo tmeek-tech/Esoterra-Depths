@@ -252,8 +252,10 @@ def _ref(name):
 
 
 def _pad_element(top="#top", under="#under"):
+    # tinted since 0.43.3, only to dim it on dark water (client.ClientSetup.blockColours): drawn as it is on any other
     return {"from": [0, 0.25, 0], "to": [16, 0.25, 16], "faces": {
-        "down": {"uv": [0, 16, 16, 0], "texture": under}, "up": {"uv": [0, 0, 16, 16], "texture": top}}}
+        "down": {"uv": [0, 16, 16, 0], "texture": under, "tintindex": 0},
+        "up": {"uv": [0, 0, 16, 16], "texture": top, "tintindex": 0}}}
 
 
 # Where each pad's roots hang from (its heart, x and z on the block, as on its drawing) and whether they are the short

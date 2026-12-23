@@ -55,10 +55,19 @@ import java.util.Optional;
  * @param parentGround 0.42.0: true where the pack's surface rules lay its ground as they lay its parent's (sand in a
  *                 desert, banded terracotta in the badlands). The rules name biomes one by one, so to them a sub-biome
  *                 is unknown land and gets their default, grass on dirt: right for the grasslands, wrong for the dry lands
+ * @param warp     for a hidden landscape (0.43.3): how far its outline is pushed about, in blocks, so that it has arms and
+ *                 bays; 0 for a round one with a ragged rim, as the sites that a feature shapes as a whole need
  */
 public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
                        List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
-                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround) {
+                       List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround, int warp) {
+    /** Without a warp. */
+    public SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<HolderSet<Biome>> within, Kind kind, float weight,
+                    List<HeightBands.Band> bands, Optional<HolderSet<Biome>> edgeWith, Range width, int spacing, Range size,
+                    List<String> notTags, List<Inherit> inherit, Optional<Tell> tell, boolean parentGround) {
+        this(biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround, 0);
+    }
+
     /**
      * The caves showing at the surface (0.39.9, the doc's "the land tells you what lies under it"; Taran's card: the
      * lands placed over the caves as they are, the caves unchanged). {@code field}: which of the Upper Caves' own noise

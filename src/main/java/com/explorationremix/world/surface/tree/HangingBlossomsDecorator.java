@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.tree;
 
+import com.explorationremix.block.HangingMossPlantBlock;
 import com.explorationremix.registry.ERWorldgen;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -22,6 +23,9 @@ import java.util.Set;
  * cut short where something is in the way. A share ({@code probability}) of the leaves with open air under them hang
  * one; with {@code only} set, only the leaves of that kind. With {@code clustered} a strand starts at the rim
  * and its neighbours carry shorter strands, leaving space beneath the centre of each bough.
+ *
+ * <p>0.43.3, for the cypresses' hanging moss: {@code chance} is the share of trees that hang any at all, and
+ * {@code limbs} the share of the bare undersides of their wood that hang a strand as well as the leaves.
  */
 public final class HangingBlossomsDecorator extends TreeDecorator {
     public static final Codec<HangingBlossomsDecorator> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -30,26 +34,30 @@ public final class HangingBlossomsDecorator extends TreeDecorator {
             Codec.floatRange(0, 1).fieldOf("probability").forGetter(d -> d.probability),
             IntProvider.codec(1, 8).fieldOf("length").forGetter(d -> d.length),
             BlockStateProvider.CODEC.optionalFieldOf("only").forGetter(d -> java.util.Optional.ofNullable(d.only)),
-            Codec.BOOL.optionalFieldOf("clustered", false).forGetter(d -> d.clustered)
-    ).apply(i, (b, t, p, l, o, c) -> new HangingBlossomsDecorator(b, t, p, l, o.orElse(null), c)));
+            Codec.BOOL.optionalFieldOf("clustered", false).forGetter(d -> d.clustered),
+            Codec.floatRange(0, 1).optionalFieldOf("chance", 1F).forGetter(d -> d.chance),
+            Codec.floatRange(0, 1).optionalFieldOf("limbs", 0F).forGetter(d -> d.limbs)
+    ).apply(i, (b, t, p, l, o, c, chance, limbs) -> new HangingBlossomsDecorator(b, t, p, l, o.orElse(null), c, chance, limbs)));
 
     private final BlockStateProvider body, tip, only;
-    private final float probability;
+    private final float probability, chance, limbs;
     private final IntProvider length;
     private final boolean clustered;
 
     public HangingBlossomsDecorator(BlockStateProvider body, BlockStateProvider tip, float probability, IntProvider length, BlockStateProvider only) {
-        this(body, tip, probability, length, only, false);
+        this(body, tip, probability, length, only, false, 1, 0);
     }
 
     private HangingBlossomsDecorator(BlockStateProvider body, BlockStateProvider tip, float probability, IntProvider length,
-                                     BlockStateProvider only, boolean clustered) {
+                                     BlockStateProvider only, boolean clustered, float chance, float limbs) {
         this.body = body;
         this.tip = tip;
         this.probability = probability;
         this.length = length;
         this.only = only;
         this.clustered = clustered;
+        this.chance = chance;
+        this.limbs = limbs;
     }
 
     @Override
@@ -58,6 +66,7 @@ public final class HangingBlossomsDecorator extends TreeDecorator {
     @Override
     public void place(Context ctx) {
         RandomSource r = ctx.random();
+        if (chance < 1 && r.nextFloat() >= chance) return;
         LevelReader level = ctx.level() instanceof LevelReader lr ? lr : null;
         Set<BlockPos> underside = clustered ? new LinkedHashSet<>() : Set.of();
         for (BlockPos leaf : ctx.leaves()) {
@@ -84,6 +93,11 @@ public final class HangingBlossomsDecorator extends TreeDecorator {
                 }
             }
         }
+        if (limbs > 0) {
+            for (BlockPos log : ctx.logs()) {
+                if (ctx.isAir(log.below()) && r.nextFloat() < limbs) hang(ctx, r, log.below(), length.sample(r));
+            }
+        }
     }
 
     /** A strand from {@code top} down, at most {@code n} long, stopping above anything in the way. */
@@ -94,6 +108,7 @@ public final class HangingBlossomsDecorator extends TreeDecorator {
         for (int k = 0; k < room; k++) {
             BlockPos p = top.below(k);
             BlockState s = (k == room - 1 ? tip : body).getState(r, p);
+            if (s.hasProperty(HangingMossPlantBlock.ABOVE)) s = HangingMossPlantBlock.over(s, room - 1 - k);
             ctx.setBlock(p, s);
         }
     }

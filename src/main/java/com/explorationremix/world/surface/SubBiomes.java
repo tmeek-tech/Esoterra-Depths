@@ -57,6 +57,8 @@ public final class SubBiomes {
     public static final int PART_SIZE = 520;
     /** How far the field is pushed about before a column finds its cell, so no border runs straight. */
     static final double PART_WARP = 150.0, PART_WARP_SCALE = 360.0;
+    /** How long the arms and bays of a warped hidden site are ({@link SubBiome#warp}). */
+    static final double WARP_SCALE = 58.0;
     /** The edge test's rings: every this many blocks out from the column, to the widest edge. */
     static final int EDGE_STEP = 8;
 
@@ -389,7 +391,14 @@ public final class SubBiomes {
                 long[] m = middle(s, salt, i, j);
                 if (m.length == 0) continue;
                 double r = siteRadius(s, salt, i, j);
-                double dx = x - m[0], dz = z - m[1], d = Math.sqrt(dx * dx + dz * dz);
+                double dx = x - m[0], dz = z - m[1];
+                if (s.warp() > 0) {
+                    if (Math.hypot(dx, dz) > r * 1.3 + 2 * s.warp()) continue;
+                    // the disc seen through a wandering field that is held still at its middle, so it keeps its place
+                    dx += s.warp() * (outline(salt, x, z) - outline(salt, m[0], m[1]));
+                    dz += s.warp() * (outline(salt + 53, x, z) - outline(salt + 53, m[0], m[1]));
+                }
+                double d = Math.sqrt(dx * dx + dz * dz);
                 if (d > r * 1.3) continue;
                 double edge = r * (1.0 + 0.25 * rim.fbm2(x / 28.0 + salt % 97, z / 28.0, 2));
                 if (d >= edge) continue;
@@ -397,6 +406,11 @@ public final class SubBiomes {
             }
         }
         return null;
+    }
+
+    /** How far a warped site's outline is pushed at a column, -1 to 1: one of the two fields {@code salt} picks. */
+    private double outline(long salt, double x, double z) {
+        return rim.fbm2(x / WARP_SCALE + 211.3 + Math.floorMod(salt, 101), z / WARP_SCALE - 97.7, 2);
     }
 
     /**

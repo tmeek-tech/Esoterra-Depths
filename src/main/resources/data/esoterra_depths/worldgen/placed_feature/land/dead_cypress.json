@@ -1,0 +1,19 @@
+{
+  "feature": "esoterra_depths:tree/dead_cypress",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 3
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "esoterra_depths:wet_ground",
+      "max_water_depth": 4
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

@@ -16,17 +16,21 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /** One pass over the chunk after trees. Each column checks its own biome, support and headroom. */
 public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
     static final ResourceKey<Biome> REED_MARSH = key("reed_marsh");
     private static final ResourceKey<Biome> CYPRESS_SWAMP = key("cypress_swamp");
+
+    private static final ResourceLocation MOSS = new ResourceLocation("immersive_weathering", "moss");
 
     private static ResourceKey<Biome> key(String name) {
         return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, name));
@@ -42,9 +46,10 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
         boolean changed = false;
         for (int x = cx; x < cx + 16; x++) {
             for (int z = cz; z < cz + 16; z++) {
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                // Looked for under the trees' boughs, or their shapes would show as bare lines on the floor.
+                BlockPos ground = LandBlocks.ground(level, x, z);
+                int y = ground.getY();
                 if (y < level.getSeaLevel() - 1 || y >= level.getMaxBuildHeight() - 3) continue;
-                BlockPos ground = new BlockPos(x, y, z);
                 if (!level.isEmptyBlock(ground.above())) continue;
                 BlockState top = level.getBlockState(ground);
                 boolean water = top.is(Blocks.WATER) && top.getFluidState().isSource();
@@ -64,10 +69,18 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
                     site = shore(level, ground) ? Site.BANK : Site.TURF;
                 }
                 Plant plant = beds.pick(x, z, site, land, ctx.random().nextFloat());
+                if (land == Land.CYPRESS && beds.mud(x, z, site)) changed |= level.setBlock(ground, Blocks.MUD.defaultBlockState(), Block.UPDATE_CLIENTS);
                 changed |= grow(level, ground, ctx.random(), site, plant);
             }
         }
         return changed;
+    }
+
+    /** The trees' own moss, Immersive Weathering's, lying on the ground: ragged where vanilla's carpet is square. */
+    private static BlockState moss() {
+        Block moss = ForgeRegistries.BLOCKS.getValue(MOSS);
+        return moss instanceof MultifaceBlock ? moss.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true)
+                : Blocks.MOSS_CARPET.defaultBlockState();
     }
 
     private static boolean soil(BlockState state) {
@@ -91,6 +104,17 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
             boolean wet = site == Site.SHALLOWS;
             return WaterholeFeature.cattails(level, wet ? ground : ground.above(), r, wet);
         }
+        BlockPos p = ground.above();
+        if (plant == Plant.LARGE_FERN) {
+            BlockState fern = Blocks.LARGE_FERN.defaultBlockState();
+            if (!fern.canSurvive(level, p) || !level.isEmptyBlock(p.above())) return false;
+            DoublePlantBlock.placeAt(level, fern, p, Block.UPDATE_CLIENTS);
+            return true;
+        }
+        if (plant == Plant.MOSS) {
+            BlockState moss = moss();
+            return moss.canSurvive(level, p) && level.setBlock(p, moss, Block.UPDATE_CLIENTS);
+        }
         Block block = switch (plant) {
             case DUCKWEED -> ERBlocks.DUCKWEED.get();
             case SEDGE -> ERBlocks.SEDGE.get();
@@ -99,9 +123,9 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
             case BLUET -> Blocks.AZURE_BLUET;
             case GRASS -> Blocks.GRASS;
             case FERN -> Blocks.FERN;
+            case MUSHROOM -> Blocks.BROWN_MUSHROOM;
             default -> throw new IllegalArgumentException(plant.name());
         };
-        BlockPos p = ground.above();
         BlockState state = block.defaultBlockState();
         return state.canSurvive(level, p) && level.setBlock(p, state, Block.UPDATE_CLIENTS);
     }

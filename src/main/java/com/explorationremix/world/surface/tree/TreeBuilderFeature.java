@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.tree;
 
+import com.explorationremix.block.CypressKneeBlock;
 import com.explorationremix.world.compat.TerrainSlabsCompat;
 import com.explorationremix.world.terrain.Hashing;
 import com.mojang.serialization.Codec;
@@ -62,6 +63,9 @@ public final class TreeBuilderFeature extends Feature<TreeConfig> {
             }
 
             @Override
+            public boolean water(BlockPos p) { return !level.isOutsideBuildHeight(p) && level.getFluidState(p).isSourceOfType(Fluids.WATER); }
+
+            @Override
             public double wind() {
                 // A seeded prevailing direction turns gradually over a ridge, continuous across chunks.
                 double bearing = 2 * Math.PI * Hashing.unit(Hashing.mix(level.getSeed(), 0x57494E44L, 0, 0));
@@ -86,6 +90,15 @@ public final class TreeBuilderFeature extends Feature<TreeConfig> {
             BlockState s = wood.getState(r, e.getKey());
             if (s.hasProperty(RotatedPillarBlock.AXIS)) s = s.setValue(RotatedPillarBlock.AXIS, e.getValue());
             level.setBlock(e.getKey(), s, FLAGS);
+        }
+        BlockStateProvider knee = c.roots().flatMap(TreeConfig.Roots::knee).orElse(c.bark().orElse(c.branchLogs()));
+        for (BlockPos p : plan.knees) {
+            BlockState s = knee.getState(r, p);
+            if (s.hasProperty(CypressKneeBlock.PART))
+                s = s.setValue(CypressKneeBlock.PART, CypressKneeBlock.Part.of(plan.knees.contains(p.below()), plan.knees.contains(p.above())));
+            if (s.hasProperty(BlockStateProperties.WATERLOGGED))
+                s = s.setValue(BlockStateProperties.WATERLOGGED, level.getFluidState(p).isSourceOfType(Fluids.WATER));
+            level.setBlock(p, s, FLAGS);
         }
         for (Map.Entry<BlockPos, Integer> e : plan.leaves.entrySet()) {
             BlockState s = c.leaves().getState(r, e.getKey());

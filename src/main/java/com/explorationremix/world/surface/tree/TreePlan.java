@@ -26,6 +26,10 @@ import java.util.Set;
  * with gaps in its outside. Leaves only grow within six steps of a log through other leaves, so nothing decays.
  * Roots run out over the ground and then into it. Everything stays within {@link #REACH} blocks of the trunk's foot
  * sideways, where a feature may write.
+ *
+ * <p>0.43.3, for the cypress swamps: a trunk and its limbs may wind round their own lines ({@link Wind}), a swollen foot
+ * rises in flutes, and knees stand up out of the water round it. None of it draws anything from the random source of a
+ * tree without it, so every other kind grows as it did.
  */
 public final class TreePlan {
     /** How far from the foot a tree may reach sideways: a feature may write in the chunks round its own, 16 blocks. */
@@ -35,6 +39,8 @@ public final class TreePlan {
     /** How far a broad trunk's columns reach down to their own ground, and how far the ground may stand up against it. */
     static final int SINK = 3, BURY = 2;
     private static final double GOLDEN = Math.PI * (3 - Math.sqrt(5));
+    /** How many blocks a winding trunk, a limb and a twig take to come round once. */
+    private static final double TRUNK_PITCH = 11, LIMB_PITCH = 7, TWIG_PITCH = 5;
 
     /** What the world holds round a tree. */
     public interface Space {
@@ -52,6 +58,9 @@ public final class TreePlan {
 
         /** Prevailing wind in radians. Flat test plots face east. */
         default double wind() { return 0; }
+
+        /** Whether water stands here. Free all the same: a trunk or a knee rises through it. */
+        default boolean water(BlockPos p) { return false; }
     }
 
     public final BlockPos origin;
@@ -59,8 +68,10 @@ public final class TreePlan {
     public final LinkedHashMap<BlockPos, Direction.Axis> logs = new LinkedHashMap<>();
     /** The trunk's and leaders' logs. */
     public final Set<BlockPos> trunk = new LinkedHashSet<>();
-    /** The roots' logs. */
+    /** The roots' logs, a fluted foot's among them. */
     public final Set<BlockPos> roots = new LinkedHashSet<>();
+    /** The knees round a swamp cypress: wood of their own, no part of {@link #logs}, so felling the tree leaves them. */
+    public final Set<BlockPos> knees = new LinkedHashSet<>();
     /** Every leaf, with its distance from the nearest log (1 to {@link #MAX_DISTANCE}). */
     public final LinkedHashMap<BlockPos, Integer> leaves = new LinkedHashMap<>();
     /** The ground blocks under the trunk. */
@@ -84,18 +95,38 @@ public final class TreePlan {
         return pos.getY() >= origin.getY() && !logs.containsKey(pos) && !leaves.containsKey(pos);
     }
 
+    /**
+     * How a trunk or a limb winds round its own line: {@code reach} blocks out from it, turning {@code turn} radians a
+     * block from {@code start}. It leaves the line slowly, so a joint stays where it was.
+     */
+    private record Wind(double reach, double start, double turn) {
+        static final Wind NONE = new Wind(0, 0, 0);
+
+        /** One turn takes about {@code pitch} blocks, either way round. */
+        static Wind draw(RandomSource r, double reach, double pitch) {
+            if (reach <= 0) return NONE;
+            double start = r.nextDouble() * Math.PI * 2;
+            return new Wind(reach, start, (r.nextBoolean() ? 2 : -2) * Math.PI / (pitch * (0.8 + 0.4 * r.nextDouble())));
+        }
+
+        /** One way off the line after {@code s} blocks, and the way square to it, in {@code over} blocks to the full reach. */
+        double cos(double s, double over) { return reach * Math.min(1, s / over) * Math.cos(start + turn * s); }
+
+        double sin(double s, double over) { return reach * Math.min(1, s / over) * Math.sin(start + turn * s); }
+    }
+
     /** A stem: the trunk below a fork, or one leader above it. */
     private record Stem(double baseX, double baseZ, int baseY, int height, double angle, double lean, double bend, int width, boolean main,
-                        int taper) {
+                        int taper, Wind wind) {
         double offset(int i) {
             double t = height <= 1 ? 1 : (double) i / (height - 1);
             double f = (1 - bend) * t + bend * Math.pow(t, 2.5);
             return lean * f;
         }
 
-        double cx(int i) { return baseX + offset(i) * Math.cos(angle); }
+        double cx(int i) { return baseX + offset(i) * Math.cos(angle) + wind.cos(i, 5); }
 
-        double cz(int i) { return baseZ + offset(i) * Math.sin(angle); }
+        double cz(int i) { return baseZ + offset(i) * Math.sin(angle) + wind.sin(i, 5); }
 
         /**
          * The width at step i: a block narrower from step taper up (0.39.9: the top quarter of a wide trunk that never
@@ -163,7 +194,7 @@ public final class TreePlan {
             forkAt = Math.max(3, Math.min(h - 3, Math.round(h * fork.at().draw(r))));
             leaders = fork.leaders().draw(r);
             if (forkAt >= h - 2) leaders = 0;
-            else stems.add(new Stem(0, 0, 0, forkAt, angle, lean * forkAt / h, c.bend(), w, true, forkAt));
+            else stems.add(new Stem(0, 0, 0, forkAt, angle, lean * forkAt / h, c.bend(), w, true, forkAt, Wind.draw(r, c.twist(), TRUNK_PITCH)));
             if (leaders > 0) {
                 Stem trunk = stems.get(0);
                 double bx = trunk.cx(forkAt - 1), bz = trunk.cz(forkAt - 1);
@@ -171,11 +202,12 @@ public final class TreePlan {
                 for (int k = 0; k < leaders; k++) {
                     int lh = Math.max(3, h - forkAt + r.nextInt(5) - 2);
                     double la = start + k * 2 * Math.PI / leaders + (r.nextDouble() - 0.5) * 0.8;
-                    stems.add(new Stem(bx, bz, forkAt, lh, la, fork.spread() * lh, 0.0, Math.max(1, w - 1), false, lh * 2 / 3));
+                    stems.add(new Stem(bx, bz, forkAt, lh, la, fork.spread() * lh, 0.0, Math.max(1, w - 1), false, lh * 2 / 3,
+                            Wind.draw(r, c.twist(), TRUNK_PITCH)));
                 }
             }
         }
-        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, h * 3 / 4));
+        if (stems.isEmpty()) stems.add(new Stem(0, 0, 0, h, angle, lean, c.bend(), w, true, h * 3 / 4, Wind.draw(r, c.twist(), TRUNK_PITCH)));
 
         // The trunk must reach its fork, or at least two thirds of full height if unforked.
         Map<Integer, List<double[]>> centres = new HashMap<>();
@@ -271,11 +303,25 @@ public final class TreePlan {
                 };
                 int len = Math.max(1, (int) Math.round(b.length().draw(r) * scale));
                 Limb limb = new Limb();
-                BlockPos fork = branch(p, limb, from, th, len, b.rise(), b.droop(), space, o);
-                if (b.twigs() && len >= 5 && fork != null) {
-                    double[] joint = {fork.getX() - o.getX(), fork.getY() - o.getY(), fork.getZ() - o.getZ(), 1};
+                if (b.twist() > 0) {
+                    // A winding limb sweeps round to one side, and forks to either side of itself.
+                    int[] forks = !b.twigs() || len < 4 ? new int[0] : len < 7 ? new int[]{(int) Math.round(len * 0.55)}
+                            : new int[]{(int) Math.round(len * 0.42), (int) Math.round(len * 0.74)};
+                    double sweep = (r.nextDouble() - 0.5) * 1.6 / len;
+                    List<BlockPos> joints = branch(p, limb, from, th, len, b.rise(), b.droop(), sweep, Wind.draw(r, b.twist(), LIMB_PITCH), forks, space, o);
+                    int hand = r.nextBoolean() ? 1 : -1;
+                    for (int f = 0; f < joints.size(); f++, hand = -hand) {
+                        double way = th + sweep * forks[f] + hand * (0.7 + 0.5 * r.nextDouble());
+                        branch(p, limb, joint(joints.get(f), o), way, Math.max(2, (int) Math.round(len * 0.42)), b.rise() + 0.2, b.droop(), 0,
+                                Wind.draw(r, b.twist() * 0.6, TWIG_PITCH), new int[0], space, o);
+                    }
+                    limbs.add(limb);
+                    continue;
+                }
+                List<BlockPos> fork = branch(p, limb, from, th, len, b.rise(), b.droop(), 0, Wind.NONE, new int[]{(int) Math.round(len * 0.55)}, space, o);
+                if (b.twigs() && len >= 5 && !fork.isEmpty()) {
                     double side = (r.nextBoolean() ? 1 : -1) * (0.6 + 0.3 * r.nextDouble());
-                    branch(p, limb, joint, th + side, Math.max(2, len / 3), b.rise() + 0.4, b.droop(), space, o);
+                    branch(p, limb, joint(fork.get(0), o), th + side, Math.max(2, len / 3), b.rise() + 0.4, b.droop(), 0, Wind.NONE, new int[0], space, o);
                 }
                 limbs.add(limb);
             }
@@ -326,6 +372,8 @@ public final class TreePlan {
                     }
                 }
             }
+            if (rc.flutes() != null) flutes(p, c, r, o, space, rc.flutes().draw(r));
+            if (rc.knees() != null) knees(p, w, r, o, space, rc.knees().draw(r));
         }
 
         // the crown
@@ -378,6 +426,7 @@ public final class TreePlan {
                     }
                 }
             }
+            case BARE -> {}
             case PALM -> {
                 // New leaves point up in the centre. The long blades arch away from them, with shorter
                 // diagonal fans between. Alternate high and low pairs so the sky shows through in profile.
@@ -487,16 +536,81 @@ public final class TreePlan {
         }
     }
 
-    /** Return a real joint for the twig. A limb cut short by another tree may never reach its fork. */
-    private static BlockPos branch(TreePlan p, Limb limb, double[] from, double th, int len, double rise, double droop, Space space, BlockPos o) {
+    /**
+     * The flutes of a swollen foot (0.43.3): ridges of wood up the trunk's sides, up to {@code most} blocks high at their
+     * crests and hardly anything in the furrows between, the highest stepping out once more at the ground.
+     */
+    private static void flutes(TreePlan p, TreeForm c, RandomSource r, BlockPos o, Space space, int most) {
+        int w = c.width(), ridges = w < 2 ? 2 : 3 + r.nextInt(2);
+        double mid = (w & 1) == 0 ? 0.5 : 0, start = r.nextDouble() * Math.PI * 2;
+        for (int[] f : footprint(w, true)) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                int x = f[0] + d.getStepX(), z = f[1] + d.getStepZ();
+                if (p.trunk.contains(o.offset(x, 0, z))) continue;
+                double crest = 0.5 + 0.5 * Math.cos(ridges * (Math.atan2(z - mid, x - mid) - start));
+                int up = (int) Math.round(most * (0.15 + 0.85 * crest)) - r.nextInt(2);
+                if (up < 1 || !upright(p, c, space, o.offset(x, 0, z), up)) continue;
+                if (up >= 3) upright(p, c, space, o.offset(x + d.getStepX(), 0, z + d.getStepZ()), 1 + r.nextInt(up - 1));
+            }
+        }
+    }
+
+    /** Wood from a column's own ground, up to SINK blocks under the foot, to {@code up} blocks over it. */
+    private static boolean upright(TreePlan p, TreeForm c, Space space, BlockPos at, int up) {
+        int y = Math.min(up, 1);
+        while (y > -SINK && space.gives(at.above(y - 1))) y--;
+        if (!space.ground(at.above(y - 1))) return false;
+        boolean any = false;
+        for (; y < up && p.logs.size() < c.maxLogs(); y++) {
+            BlockPos q = at.above(y);
+            if (p.logs.containsKey(q)) continue;
+            if (!space.gives(q)) break;
+            addLog(p, q, Direction.Axis.Y, false);
+            p.roots.add(q.immutable());
+            any = true;
+        }
+        return any;
+    }
+
+    /** Knees round the tree (0.43.3), each on its own ground and a block or two clear of the water, none touching the wood. */
+    private static void knees(TreePlan p, int width, RandomSource r, BlockPos o, Space space, int count) {
+        double mid = (width & 1) == 0 ? 0.5 : 0;
+        for (int k = 0; k < count; k++) {
+            double th = r.nextDouble() * Math.PI * 2, d = width / 2.0 + 2.5 + 4 * r.nextDouble();
+            int over = r.nextInt(3) == 0 ? 2 : 1;
+            BlockPos at = o.offset((int) Math.floor(mid + d * Math.cos(th) + 0.5), 2, (int) Math.floor(mid + d * Math.sin(th) + 0.5));
+            for (int i = 0; i < SINK + 3 && space.free(at.below()); i++) at = at.below();
+            if (!space.free(at) || !space.ground(at.below())) continue;
+            int up = 0;
+            while (up < 4 && space.water(at.above(up))) up++;
+            if (up == 4) continue;
+            up += over;
+            boolean clear = !p.logs.containsKey(at.above(up)) && !p.logs.containsKey(at.below());
+            for (int y = 0; y < up && clear; y++) {
+                BlockPos q = at.above(y);
+                clear = space.free(q);
+                for (Direction side : Direction.Plane.HORIZONTAL) clear &= !p.logs.containsKey(q.relative(side)) && !p.knees.contains(q.relative(side));
+            }
+            for (int y = 0; y < up && clear; y++) p.knees.add(at.above(y).immutable());
+        }
+    }
+
+    private static double[] joint(BlockPos at, BlockPos o) { return new double[]{at.getX() - o.getX(), at.getY() - o.getY(), at.getZ() - o.getZ(), 1}; }
+
+    /**
+     * A limb from {@code from} out along {@code th}, turning {@code sweep} radians a block and winding as {@code wind} does.
+     * Return the joints it reached at the steps in {@code forks}: a limb cut short by another tree may never reach them.
+     */
+    private static List<BlockPos> branch(TreePlan p, Limb limb, double[] from, double th, int len, double rise, double droop, double sweep, Wind wind,
+                                         int[] forks, Space space, BlockPos o) {
         double reach0 = from[3] / 2.0 + 0.5;
         BlockPos prev = o.offset((int) Math.floor(from[0] + 0.5), (int) Math.floor(from[1] + 0.5), (int) Math.floor(from[2] + 0.5));
-        BlockPos tip = null, fork = null;
-        int forkStep = (int) Math.round(len * 0.55);
+        BlockPos tip = null;
+        List<BlockPos> joints = new ArrayList<>();
         for (int s = 1; s <= len; s++) {
-            double d = reach0 + s - 1;
-            double x = from[0] + d * Math.cos(th), z = from[2] + d * Math.sin(th);
-            double y = from[1] + rise * s - droop * s * s / (double) len;
+            double d = reach0 + s - 1, way = th + sweep * (s - 1), aside = wind.sin(s - 1, 3);
+            double x = from[0] + d * Math.cos(way) - aside * Math.sin(way), z = from[2] + d * Math.sin(way) + aside * Math.cos(way);
+            double y = from[1] + rise * s - droop * s * s / (double) len + 0.75 * wind.cos(s - 1, 3);
             BlockPos q = o.offset((int) Math.floor(x + 0.5), (int) Math.floor(y + 0.5), (int) Math.floor(z + 0.5));
             if (Math.abs(q.getX() - o.getX()) > REACH - 1 || Math.abs(q.getZ() - o.getZ()) > REACH - 1 || q.getY() <= o.getY()) break;
             // Use a log already in the trunk for a rising branch's first step.
@@ -516,10 +630,10 @@ public final class TreePlan {
             }
             if (stop) break;
             prev = q;
-            if (s == forkStep) fork = q;
+            if (joints.size() < forks.length && s == forks[joints.size()]) joints.add(q);
         }
         if (tip != null) limb.tips.add(tip);
-        return fork;
+        return joints;
     }
 
     /** Steps from a to b, leaving out a. Rise after reaching across, so every log shares a face with its neighbour. */

@@ -20,7 +20,9 @@ DATA = os.path.join(RES, "data", MOD)
 # Immersive Weathering 2.0.5's ids the mod uses (a required dependency since 0.4.1), from its jar.
 IW_BLOCKS = {"frosty_fern", "frosty_grass", "frost", "icicle", "ivy",
              # 0.39.9: the leaf piles the temperate lands' litter lays
-             *(f"{w}_leaf_pile" for w in ("oak", "birch", "dark_oak", "spruce", "acacia"))}
+             *(f"{w}_leaf_pile" for w in ("oak", "birch", "dark_oak", "spruce", "acacia")),
+             # 0.43.3: the moss that grows over the cypresses and their fallen trunks
+             "moss"}
 IW_FEATURES = {"icicle_cluster"}
 # Vanilla 1.20.1's tree decorators, which the tree builder's trees take (surface.py, 0.39.8).
 TREE_DECORATORS = {"minecraft:" + i for i in ("trunk_vine", "leave_vine", "cocoa", "beehive", "alter_ground", "attached_to_leaves")}

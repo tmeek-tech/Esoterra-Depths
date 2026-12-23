@@ -28,7 +28,8 @@
             16,
             0
           ],
-          "texture": "#under"
+          "texture": "#under",
+          "tintindex": 0
         },
         "up": {
           "uv": [
@@ -37,7 +38,8 @@
             16,
             16
           ],
-          "texture": "#top"
+          "texture": "#top",
+          "tintindex": 0
         }
       }
     },

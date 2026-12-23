@@ -128,7 +128,13 @@ def cattails(look, blocks):
 
 # The same nine-pixel tuft and seven-pixel wisp wrap two staggered crosses.
 # Every body and tip shares the core of each tuft at a block boundary.
-SAGE = ("#284434", "#375441", "#4A694E", "#5D805E", "#789472", "#95AC85", "#B6C99D")
+# A strand pales toward its end (0.43.3). A grid gives each pixel its shade within the tuft. How far it hangs over the
+# end of the strand then slides that shade along one long ramp, from the deep green of the canopy to a pale grey sage
+# (the grey green of Spanish moss, never white: a white strand reads as blossom from far off).
+SAGE = ("#17281E", "#213527", "#2D4431", "#3B553D", "#4C684A", "#607B58", "#778F69", "#8FA47C", "#A5B68F", "#B8C5A1",
+        "#C8D1B1", "#D5DBC0")
+# The lengths over the tip that each have their own textures (block.HangingMossPlantBlock.MOST).
+MOSS_LENGTHS = 5
 MOSS_BODY = (
     ("..43123....3214.", ".341023...431.2.", ".42.1343..53.12.", "32.23143..42132.",
      "4.342.24...3124.", "..541..3...43.34", ".35412.....532.4", ".442031...243.2.",
@@ -159,16 +165,22 @@ MOSS_TIP = (
 )
 
 
-def moss(look, tip):
+def moss(look, above):
+    """One block of a strand, {above} blocks over its tip (0 for the tip itself)."""
     img = blank()
     px = img.load()
-    for y, row in enumerate((MOSS_TIP if tip else MOSS_BODY)[look - 1]):
+    r = random.Random(4409 * look + above)
+    for y, row in enumerate((MOSS_BODY if above else MOSS_TIP)[look - 1]):
         assert len(row) == 16
+        # The end of the strand gains the most light, the last block or so nearly all of it.
+        height = (above * 16 + 15 - y) / (MOSS_LENGTHS * 16 + 15)
+        lift = 6.1 * (1 - height) ** 2.1 - 1.4
         for x, tone in enumerate(row):
             if tone != ".":
                 # Recess the narrower wisp into the shadow of the fuller tuft.
                 shade = int(tone) - (1 if x >= 9 and tone != "0" else 0)
-                px[x, y] = hexc(SAGE[shade])
+                # Whole tones meet in a stipple, so no band crosses the strand.
+                px[x, y] = hexc(SAGE[max(0, min(len(SAGE) - 1, int(shade + lift + r.random())))])
     return img
 
 
@@ -188,5 +200,6 @@ stand("tall_sedge", sedge, 2, ("_top", "_bottom"))
 for _v in (1, 2, 3):
     _suffix = "" if _v == 1 else f"_{_v}"
     register(PAINTERS, "duckweed" + _suffix, lambda v=_v: duckweed(v))
-    register(PAINTERS, "hanging_moss" + _suffix, lambda v=_v: moss(v, True))
-    register(PAINTERS, "hanging_moss_plant" + _suffix, lambda v=_v: moss(v, False))
+    register(PAINTERS, "hanging_moss" + _suffix, lambda v=_v: moss(v, 0))
+    for _n in range(1, MOSS_LENGTHS + 1):
+        register(PAINTERS, f"hanging_moss_plant_above{_n}{_suffix}", lambda v=_v, n=_n: moss(v, n))
