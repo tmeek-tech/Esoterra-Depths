@@ -505,6 +505,9 @@ Plains, sunflower plains, forests, flower forests, birch forests (old growth too
   land or lighter woods: trees thin into bushes and tall grass), and three hidden landscapes: Silverwood (tall pale
   birches), Calcite Terraces (stepped calcite pools in meadows and flower forests) and Karst Fields (limestone pavement
   in plains and savannas).
+* **Loam only under the crowns** (0.45.6): Immersive Weathering lays its dark loam over about half of every dark forest.
+  Under the closed crowns that reads as forest soil, and it stays. On the Dark Forest Edge, which lies open, it was bare
+  brown ground over more than half of the land, so `dark_edge_strip.json` takes it out there.
 * **Tells over the caves** use `kind: "tell"` with `tell: {"field": "mouths"|"pits"|"halls", "min": ...}` to select the
   patches whose ground lies most over the caves' own field: Rootheave Wood grows where a patch's heart has the most Root
   Vault mouths under it (`min` 0.42 within 64 blocks: about one forest patch in five), and a hidden landscape with a
@@ -512,6 +515,10 @@ Plains, sunflower plains, forests, flower forests, birch forests (old growth too
 * **Hidden sites look for their land:** each cell tries up to eight spots for its site's middle (the first is where
   the one try was before), so a landscape of a rare land (meadows, flower forests) is found in most cells that hold a
   little of it.
+* **Terraces need a slope** (0.45.6): `calcite_terraces` lays nothing where the ground falls less than three blocks over a
+  disc, so a site on level ground was a meadow with no terraces in it (one of 18 in 24,000 blocks square on seed
+  `8675309`). The land's `seat` now asks for a `rise`: at least 8 blocks between the lowest and highest ground of the
+  site, looked at where `level` looks. A site that had it stays where it was.
 * **Sub-biomes take their parent's climate** (`inherit` gains `climate`, in "all"), so rain and snow stop at no
   border; and a sub-biome with no rock of its own keeps its parent's for the caves' walls under it.
 * **`/depths land find [radius] [step]`** (default 4000 and 16): each land's columns round you (sub-biomes and, since
@@ -851,11 +858,13 @@ A few more things worth knowing:
   (The temperate and cold hidden landscapes keep only vanilla's structures out.)
 * A biome's border is fuzzy block by block in all three directions, so the top of a raised dune can read as the biome
   next door: check a column's foot.
-* Immersive Weathering's dry lake beds turn a desert's water into earthen clay, so they are stripped from the Oasis
-  and the Salt Flats (`dry_wild_strip.json`). Its sheets of earthen clay and sandy dirt replace a savanna's grass over
-  wide stretches, and its dune grass patches are rounds of yellow sand with dead bushes. All three are stripped from
-  the Baobab Woodland, the Savanna Wetland and the High Steppe (`dry_grass_strip.json`) and left in the plain
-  savannas.
+* Immersive Weathering's dry lake beds (`dry_lakebed`, `dry_lakebed_large`) turn the water of a desert or badlands into
+  earthen clay. On the seas and rivers the pack has there they made dark red rafts, over three quarters of the water in
+  one river, so since 0.45.6 they are stripped from every dry land (`dry_strip.json`), not only from the Oasis and the
+  Salt Flats.
+* Its sheets of earthen clay and sandy dirt replace a savanna's grass over wide stretches, and its dune grass patches
+  are rounds of yellow sand with dead bushes. All three are stripped from the Baobab Woodland, the Savanna Wetland and
+  the High Steppe (`dry_grass_strip.json`) and left in the plain savannas.
 * Terrain Slabs lays a slab on the low side of every step of a slope, about a fifth of a hillside's columns. A slab is
   neither air nor ground, so a feature that needs ground over several columns fails on it unless it treats a laid
   slab as open (`TerrainSlabsCompat.washable`).
@@ -1295,6 +1304,13 @@ What Depths did only because of WWOO is gone:
 
 Whoever installs WWOO all the same gets Esoterra's lands: the `strip_features` files keep naming its namespace, and Depths
 still loads after it (`mods.toml`). With `surface.lands` off its features come back, volcanic lava included.
+
+**The survey without it** (23 Dec 2026): all 120 lands of the surface, sub-biomes and Minecraft's own together, were made
+new on seed `8675309` with Tectonic, Terrain Slabs, Create and Immersive Weathering but no WWOO, counted (ground, trees,
+plants, water, rock that hangs loose) and looked at in pictures. They hold up on their own. What it turned up is fixed in
+0.45.6: the loam on the Dark Forest Edge, the clay rafts on the dry lands' water, and Calcite Terraces on level ground.
+What it does not cover: worlds that WWOO made in part, where old and new chunks meet in a straight seam, and the pack's
+other mods.
 
 ## Ruins on the surface
 

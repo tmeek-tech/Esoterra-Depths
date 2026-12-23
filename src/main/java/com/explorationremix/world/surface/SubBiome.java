@@ -100,15 +100,25 @@ public record SubBiome(Holder<Biome> biome, Holder<Biome> parent, Optional<Holde
      * @param level  0.45.4: how many blocks the pack's ground may lie apart across the whole site, from its lowest to its
      *               highest, 0 for any: the Salt Flats and an Oasis bring the ground under them to one height, which on a
      *               slope cut tall walls of sand or left the site standing up as a block
+     * @param rise   0.45.6: how many blocks it must lie apart at least, 0 for any: the Calcite Terraces are cut into a slope,
+     *               and a site on level ground had none
      */
-    public record Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high, int room, int level) {
+    public record Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high, int room, int level, int rise) {
         static final int ANY = 4096;
+
+        /** On ground that need not rise. */
+        public Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high, int room, int level) {
+            this(lands, beside, reach, low, high, room, level, 0);
+        }
 
         /** With any land round it, on any slope. */
         public Seat(Optional<HolderSet<Biome>> lands, Optional<HolderSet<Biome>> beside, int reach, int low, int high) { this(lands, beside, reach, low, high, 0, 0); }
 
         /** Whether it asks for the ground's height: worked out only then, for it costs more than the land's name. */
         boolean measures() { return low > -ANY || high < ANY; }
+
+        /** Whether it leaves only a small part of its land to choose from; a slope alone does not, for most land has one. */
+        boolean narrow() { return lands.isPresent() || beside.isPresent() || room > 0 || level > 0 || measures(); }
     }
 
     /**
