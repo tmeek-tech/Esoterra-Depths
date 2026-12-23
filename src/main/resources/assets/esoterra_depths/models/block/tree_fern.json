@@ -1,0 +1,9 @@
+{
+  "render_type": "minecraft:cutout",
+  "parent": "esoterra_depths:block/template/tree_fern_heart",
+  "textures": {
+    "stem": "esoterra_depths:block/tree_fern_stem",
+    "end": "esoterra_depths:block/tree_fern_stem_end",
+    "heart": "esoterra_depths:block/tree_fern_heart"
+  }
+}

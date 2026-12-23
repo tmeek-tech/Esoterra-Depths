@@ -31,6 +31,8 @@ import com.explorationremix.block.StoneChestBlock;
 import com.explorationremix.block.SubmergedPlantBlock;
 import com.explorationremix.block.TallCavePlantBlock;
 import com.explorationremix.block.TallNeonPlantBlock;
+import com.explorationremix.block.TreeFernBlock;
+import com.explorationremix.block.TreeFernStemBlock;
 import com.explorationremix.block.TubeWormsBlock;
 import com.explorationremix.block.WallTubeWormsBlock;
 import com.explorationremix.block.WaterfallIceBlock;
@@ -508,6 +510,14 @@ public final class ERBlocks {
             () -> new CanopyVineBlock(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0), ERBlocks.HANGING_MOSS_PLANT_REF));
     public static final RegistryObject<Block> HANGING_MOSS_PLANT = BLOCKS.register("hanging_moss_plant",
             () -> new HangingMossPlantBlock(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0), ERBlocks.HANGING_MOSS_REF));
+
+    /** The jungles' tree ferns (0.44.0): a crown of arching fronds, by itself on the ground or lifted on a slim fibrous stem. */
+    public static final RegistryObject<Block> TREE_FERN = block("tree_fern",
+            () -> new TreeFernBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).instabreak().sound(SoundType.AZALEA_LEAVES)
+                    .noOcclusion().dynamicShape().offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY).ignitedByLava()));
+    public static final RegistryObject<Block> TREE_FERN_STEM = BLOCKS.register("tree_fern_stem",
+            () -> new TreeFernStemBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL).strength(0.8F).sound(SoundType.MANGROVE_ROOTS)
+                    .noOcclusion().dynamicShape().offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY).ignitedByLava()));
 
     // Vine tips and bodies point at each other, so they look each other up when first needed.
     private static final Supplier<Block> BLUE_GLOW_VINES_REF = () -> BLUE_GLOW_VINES.get();

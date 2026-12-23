@@ -1,0 +1,8 @@
+{
+  "parent": "esoterra_depths:block/template/tree_fern_stem",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "stem": "esoterra_depths:block/tree_fern_stem_3",
+    "end": "esoterra_depths:block/tree_fern_stem_end"
+  }
+}

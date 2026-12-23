@@ -143,7 +143,7 @@ public final class ClientSetup {
         // bright blades would shine out of the gloom under the cypresses
         event.register((state, level, pos, tint) -> level != null && pos != null
                 ? dimmed(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), 150) : -1,
-                ERBlocks.DUCKWEED.get(), ERBlocks.CATTAILS.get(), ERBlocks.SEDGE.get(), ERBlocks.TALL_SEDGE.get());
+                ERBlocks.DUCKWEED.get(), ERBlocks.CATTAILS.get(), ERBlocks.SEDGE.get(), ERBlocks.TALL_SEDGE.get(), ERBlocks.TREE_FERN.get());
     }
 
     /**

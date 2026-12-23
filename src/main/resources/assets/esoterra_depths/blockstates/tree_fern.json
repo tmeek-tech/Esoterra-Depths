@@ -1,0 +1,211 @@
+{
+  "multipart": [
+    {
+      "apply": [
+        {
+          "model": "esoterra_depths:block/tree_fern_upright"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_upright",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_upright",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_upright",
+          "y": 270
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_upright_2"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_upright_2",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_upright_2",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_upright_2",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "esoterra_depths:block/tree_fern_arching"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching",
+          "y": 270
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_2"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_2",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_2",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_2",
+          "y": 270
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_3"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_3",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_3",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_arching_3",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "esoterra_depths:block/tree_fern_between"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_between",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_between",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_between",
+          "y": 270
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_between_2"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_between_2",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_between_2",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_between_2",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping",
+          "y": 270
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_2"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_2",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_2",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_2",
+          "y": 270
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_3"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_3",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_3",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_drooping_3",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "esoterra_depths:block/tree_fern"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "apply": [
+        {
+          "model": "esoterra_depths:block/tree_fern_hanging"
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_hanging",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_hanging",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/tree_fern_hanging",
+          "y": 270
+        }
+      ],
+      "when": {
+        "raised": "true"
+      }
+    }
+  ]
+}
