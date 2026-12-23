@@ -19,11 +19,10 @@ import java.util.stream.Stream;
  * inherits from its parent.
  *
  * <p>The game runs a feature in every chunk that has its biome within a chunk, and only a feature's own biome filter
- * keeps it inside that biome. A pack leaves the filter off on purpose where a biome should spill over its border:
- * WWOO's riverside oaks, acacias and jungle trees grow on any grass in a chunk near a river, its beaches' cliffs and
- * its plains' desert edges reach into whatever lies beside them. That suits ordinary land. It does not suit a bare sea
- * of dunes, a white salt flat or a palm oasis a few dozen blocks across, where one such oak is most of what a
- * traveller sees: the Oasis beside a river stood under WWOO's oaks, taller than its own palms.
+ * keeps it inside that biome. A mod or a pack leaves the filter off where a biome should spill over its border, as
+ * WWOO did with the trees along its rivers. That suits ordinary land. It does not suit a bare sea of dunes, a white salt
+ * flat or a palm oasis a few dozen blocks across, where one such oak is most of what a traveller sees: while WWOO was in
+ * the pack, the Oasis beside a river stood under oaks taller than its own palms.
  *
  * <p>So inside these lands every feature is held to the rule its biome filter would have given it. Only the spot a
  * feature starts from is checked: a patch started outside still scatters a few blocks over the border.

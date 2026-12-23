@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * The Upper Caves' plant caves and entrances take the place of the surface biome carried underground, in their caves
  * and in the rock round them; the surface biome's own ores (a mountain's emeralds, the badlands' gold) still go into
- * that rock, as they would without them. Only ore features (WWOO's sand disks, snow and mycelium spreads share the
+ * that rock, as they would without them. Only ore features (disks of sand and other spreads share the
  * ore step) and only in the deepened overworld: the surface's plants and trees stay out of the caves.
  *
  * <p>Not the surface's blobs of plain rock and soil (granite, diorite, andesite, tuff, dirt, gravel) in or within a

@@ -207,7 +207,8 @@ public final class ERConfig {
                 .define("keepOffSeas", true);
         upperHostRock = b.comment("Carve the caves near the surface into the ground's own rock: soil 5 to 8 blocks deep (rooted dirt at its base under",
                         "trees) and, in the stone above the deepslate, big blobs of limestone, veridium in the tropics, ochrum under deserts,",
-                        "terracotta under badlands, or the stone the pack (WWOO) gives the biome over them. Also works with noiseShapes off.")
+                        "terracotta under badlands, or the stone of the rock land over them (granite, diorite, andesite, basalt). Also works",
+                        "with noiseShapes off.")
                 .define("hostRock", true);
         upperDenRifts = b.comment("Each Mossback den gate is a deep rift: a ferny crack from the den's ledge on the old floor down into the Blue",
                         "Reaches, with a walkable floor, and the band between the two layers is plain rock you can dig. Off: the den gates' old",
@@ -436,17 +437,17 @@ public final class ERConfig {
                         "biome the pack gives it. Needs the deep world. Changes apply to newly generated chunks; chunks already made keep",
                         "their biomes, so a border may show where old and new chunks meet.")
                 .define("subBiomes", true);
-        surfaceLands = b.comment("Use Esoterra's colours, ground, rocks, pools and vegetation in temperate lands, cold lands",
-                        "and mountains. These replace WWOO features and selected vanilla vegetation in those families.",
-                        "Turn this off to keep the pack's features. Read on server start. Changes affect new chunks.")
+        surfaceLands = b.comment("Use Esoterra's colours, ground, rocks, pools and vegetation on every land, coast, river and sea. They",
+                        "replace most of vanilla's vegetation there, and all of William Wythers' Overhauled Overworld's features where",
+                        "that is installed. Off: the lands keep vanilla's features and the pack's. Read on server start. Changes",
+                        "affect new chunks.")
                 .define("lands", true);
         b.pop();
 
         b.comment("Fixes where other mods meet. Changes apply to newly generated chunks.").push("compat");
-        terrainSlabs = b.comment("Keep Terrain Slabs' slabs made of the ground they lie on when a later feature changes that ground (as the",
-                        "smooth basalt flows of WWOO's stony peaks do), cover them with the snow features lay beside them (WWOO's snow",
-                        "patches skip slabs), and lay none inside powder snow or in place of a fluid other than water (so the Deep",
-                        "Gardens' oil pools stay full to the rim). Does nothing without Terrain Slabs.")
+        terrainSlabs = b.comment("Keep Terrain Slabs' slabs made of the ground they lie on when a later feature changes that ground, cover them",
+                        "with the snow features lay beside them, and lay none inside powder snow or in place of a fluid other than",
+                        "water (so the Deep Gardens' oil pools stay full to the rim). Does nothing without Terrain Slabs.")
                 .define("terrainSlabs", true);
         b.pop();
 
