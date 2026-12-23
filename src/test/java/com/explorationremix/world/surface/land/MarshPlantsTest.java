@@ -3,6 +3,7 @@ package com.explorationremix.world.surface.land;
 import com.explorationremix.world.surface.land.MarshPlants.Land;
 import com.explorationremix.world.surface.land.MarshPlants.Plant;
 import com.explorationremix.world.surface.land.MarshPlants.Site;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
@@ -12,6 +13,7 @@ import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Random;
 
@@ -65,10 +67,31 @@ class MarshPlantsTest {
         int cypress = 0, marsh = 0;
         for (int x = 0; x < 128; x++) for (int z = 0; z < 128; z++) {
             float draw = r.nextFloat();
-            if (beds.pick(x, z, Site.SHALLOWS, Land.CYPRESS, draw) != Plant.NONE) cypress++;
-            if (beds.pick(x, z, Site.SHALLOWS, Land.MARSH, draw) != Plant.NONE) marsh++;
+            if (beds.pick(x, z, Site.SHALLOWS, Land.CYPRESS, draw) == Plant.CATTAILS) cypress++;
+            if (beds.pick(x, z, Site.SHALLOWS, Land.MARSH, draw) == Plant.CATTAILS) marsh++;
         }
-        assertTrue(cypress > 0 && cypress < marsh);
+        assertTrue(cypress > 0 && cypress < marsh / 3, cypress + " against " + marsh);
+    }
+
+    /** Hardly any light comes down through the cypresses, so ferns and moss take the ground and duckweed the water. */
+    @Test
+    void theCypressFloorIsFernsAndMossWithHardlyAFlower() {
+        Random r = new Random(SEED);
+        int[] land = new int[Plant.values().length], water = new int[Plant.values().length];
+        for (int x = 0; x < 256; x++) for (int z = 0; z < 256; z++) {
+            land[beds.pick(x, z, Site.TURF, Land.CYPRESS, r.nextFloat()).ordinal()]++;
+            water[beds.pick(x, z, Site.DEEP, Land.CYPRESS, r.nextFloat()).ordinal()]++;
+        }
+        double all = 256 * 256;
+        assertTrue((land[Plant.FERN.ordinal()] + land[Plant.LARGE_FERN.ordinal()]) / all > .15);
+        assertTrue(land[Plant.LARGE_FERN.ordinal()] > 0);
+        assertTrue(land[Plant.MOSS.ordinal()] / all > .08);
+        assertTrue((land[Plant.ORCHID.ordinal()] + land[Plant.BLUET.ordinal()]) / all < .02);
+        assertEquals(0, land[Plant.BLUET.ordinal()]);
+        double mushrooms = land[Plant.MUSHROOM.ordinal()] / all;
+        assertTrue(mushrooms > .001 && mushrooms < .015, "mushrooms on " + mushrooms + " of the floor");
+        assertTrue(water[Plant.DUCKWEED.ordinal()] / all > .25);
+        for (Plant plant : Plant.values()) if (plant != Plant.NONE && plant != Plant.DUCKWEED && plant != Plant.LILY) assertEquals(0, water[plant.ordinal()], plant.name());
     }
 
     @Test
@@ -96,8 +119,13 @@ class MarshPlantsTest {
         Path assets = Path.of("src/main/resources/assets/esoterra_depths");
         for (String block : new String[]{"hanging_moss", "hanging_moss_plant"}) {
             String states = Files.readString(assets.resolve("blockstates/" + block + ".json"));
-            var choices = JsonParser.parseString(states).getAsJsonObject().getAsJsonObject("variants").getAsJsonArray("");
-            assertEquals(3, choices.size());
+            var variants = JsonParser.parseString(states).getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(block.endsWith("_plant") ? 5 : 1, variants.size());
+            var choices = new ArrayList<JsonElement>();
+            for (var length : variants.entrySet()) {
+                assertEquals(3, length.getValue().getAsJsonArray().size());
+                length.getValue().getAsJsonArray().forEach(choices::add);
+            }
             for (var choice : choices) {
                 String model = choice.getAsJsonObject().get("model").getAsString().split(":")[1];
                 String json = Files.readString(assets.resolve("models/" + model + ".json"));
@@ -112,6 +140,46 @@ class MarshPlantsTest {
                 }
             }
         }
+    }
+
+    /** Taran, 23 Dec 2026: "Give hanging moss a gradient so it's lighter at the ends." */
+    @Test
+    void hangingMossPalesTowardItsTip() throws IOException {
+        Path textures = Path.of("src/main/resources/assets/esoterra_depths/textures/block");
+        for (String look : new String[]{"", "_2", "_3"}) {
+            double below = brightness(textures.resolve("hanging_moss" + look + ".png"));
+            for (int above = 1; above <= 5; above++) {
+                double here = brightness(textures.resolve("hanging_moss_plant_above" + above + look + ".png"));
+                assertTrue(here < below, "look " + look + ", " + above + " over the tip: " + here + " is no darker than " + below);
+                below = here;
+            }
+            assertTrue(brightness(textures.resolve("hanging_moss" + look + ".png")) > 2 * below, "too little between the ends of look " + look);
+        }
+    }
+
+    private static double brightness(Path texture) throws IOException {
+        var image = ImageIO.read(texture.toFile());
+        double sum = 0;
+        int n = 0;
+        for (int x = 0; x < image.getWidth(); x++) for (int y = 0; y < image.getHeight(); y++) {
+            int c = image.getRGB(x, y);
+            if (c >>> 24 == 0) continue;
+            sum += (c >> 16 & 255) * .299 + (c >> 8 & 255) * .587 + (c & 255) * .114;
+            n++;
+        }
+        return sum / n;
+    }
+
+    /** The marsh is a small clearing now, not a patch as wide as the swamps' other lands. */
+    @Test
+    void reedMarshesAreSmallClearings() throws IOException {
+        JsonObject marsh = data("esoterra_depths/sub_biome/reed_marsh"), cypress = data("esoterra_depths/sub_biome/cypress_swamp");
+        assertEquals("hidden", marsh.get("kind").getAsString());
+        var size = marsh.getAsJsonArray("size");
+        assertTrue(size.get(1).getAsInt() <= 160 && size.get(0).getAsInt() >= 48);
+        double most = Math.PI / 4 * Math.pow(size.get(1).getAsInt() / (double) marsh.get("spacing").getAsInt(), 2);
+        assertTrue(most < .16, "marshes could cover " + most + " of the swamp");
+        assertTrue(cypress.get("weight").getAsDouble() > .5);
     }
 
     private static JsonObject data(String path) throws IOException {

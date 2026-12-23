@@ -1,5 +1,5 @@
 {
-  "parent": "esoterra_depths:block/template/carpet",
+  "parent": "esoterra_depths:block/template/carpet_dimmed",
   "render_type": "minecraft:cutout",
   "textures": {
     "texture": "esoterra_depths:block/duckweed_3"

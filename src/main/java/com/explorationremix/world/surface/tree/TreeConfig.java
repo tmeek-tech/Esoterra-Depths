@@ -14,6 +14,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,7 @@ import java.util.Optional;
  *                   baobabs' bottle trunks); the top third of a trunk up to 3 wide is a block narrower
  * @param lean       how far the top drifts sideways, as a share of the height
  * @param bend       0 for a straight lean from the foot, 1 for a trunk that rises straight and bends near the top
+ * @param twist      how far the trunk winds to either side of its own line, in blocks (0.43.3; 0 for none)
  * @param fork       the trunk splitting into two or three leaders, now and then
  * @param branches   the branches
  * @param crown      the leaves
@@ -42,7 +44,7 @@ import java.util.Optional;
  */
 public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Optional<BlockStateProvider> branch,
                          Optional<BlockStateProvider> bark, IntProvider height,
-                         int width, FloatProvider lean, float bend, Optional<Fork> fork, Optional<Branches> branches, Crown crown,
+                         int width, FloatProvider lean, float bend, float twist, Optional<Fork> fork, Optional<Branches> branches, Crown crown,
                          Optional<Roots> roots, TagKey<Block> ground, int maxLogs, List<TreeDecorator> decorators) implements FeatureConfiguration {
 
     /**
@@ -67,15 +69,18 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
      * @param rise   how steeply they climb: blocks up per block out (below 0 they hang)
      * @param droop  how far their tips sag, as a share of their length
      * @param twigs  whether the longer ones fork once more near their ends
+     * @param twist  how far they wind round their own line, in blocks (0.43.3; 0 for straight ones). A winding limb also
+     *               sweeps to one side as it goes, and the longest fork twice
      */
-    public record Branches(IntProvider count, float from, IntProvider length, float rise, float droop, boolean twigs) {
+    public record Branches(IntProvider count, float from, IntProvider length, float rise, float droop, boolean twigs, float twist) {
         public static final Codec<Branches> CODEC = RecordCodecBuilder.create(i -> i.group(
                 IntProvider.codec(0, 24).fieldOf("count").forGetter(Branches::count),
                 Codec.floatRange(0, 1).fieldOf("from").forGetter(Branches::from),
                 IntProvider.codec(1, 12).fieldOf("length").forGetter(Branches::length),
                 Codec.floatRange(-1.5F, 3).optionalFieldOf("rise", 0.5F).forGetter(Branches::rise),
                 Codec.floatRange(0, 1).optionalFieldOf("droop", 0F).forGetter(Branches::droop),
-                Codec.BOOL.optionalFieldOf("twigs", true).forGetter(Branches::twigs)
+                Codec.BOOL.optionalFieldOf("twigs", true).forGetter(Branches::twigs),
+                Codec.floatRange(0, 3).optionalFieldOf("twist", 0F).forGetter(Branches::twist)
         ).apply(i, Branches::new));
     }
 
@@ -102,12 +107,19 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
      * @param count  how many
      * @param length how far each runs out, in blocks (the first one or two over the ground, then into it)
      * @param flare  whether a wide trunk's foot flares out into buttresses
+     * @param flutes how high the ridges round a swollen foot climb the trunk, in blocks (0.43.3, a swamp cypress's)
+     * @param knees  how many knees stand up out of the water and mud round the tree, apart from it (0.43.3)
+     * @param knee   what the knees are made of, the tree's bark when left out
      */
-    public record Roots(IntProvider count, IntProvider length, boolean flare) {
+    public record Roots(IntProvider count, IntProvider length, boolean flare, Optional<IntProvider> flutes, Optional<IntProvider> knees,
+                        Optional<BlockStateProvider> knee) {
         public static final Codec<Roots> CODEC = RecordCodecBuilder.create(i -> i.group(
                 IntProvider.codec(0, 12).fieldOf("count").forGetter(Roots::count),
                 IntProvider.codec(1, 8).fieldOf("length").forGetter(Roots::length),
-                Codec.BOOL.optionalFieldOf("flare", true).forGetter(Roots::flare)
+                Codec.BOOL.optionalFieldOf("flare", true).forGetter(Roots::flare),
+                IntProvider.codec(0, 8).optionalFieldOf("flutes").forGetter(Roots::flutes),
+                IntProvider.codec(0, 12).optionalFieldOf("knees").forGetter(Roots::knees),
+                BlockStateProvider.CODEC.optionalFieldOf("knee").forGetter(Roots::knee)
         ).apply(i, Roots::new));
     }
 
@@ -120,6 +132,7 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
             Codec.intRange(1, 5).optionalFieldOf("width", 1).forGetter(TreeConfig::width),
             FloatProvider.codec(0, 1).optionalFieldOf("lean", ConstantFloat.of(0)).forGetter(TreeConfig::lean),
             Codec.floatRange(0, 1).optionalFieldOf("bend", 0F).forGetter(TreeConfig::bend),
+            Codec.floatRange(0, 3).optionalFieldOf("twist", 0F).forGetter(TreeConfig::twist),
             Fork.CODEC.optionalFieldOf("fork").forGetter(TreeConfig::fork),
             Branches.CODEC.optionalFieldOf("branches").forGetter(TreeConfig::branches),
             Crown.CODEC.fieldOf("crown").forGetter(TreeConfig::crown),
@@ -140,10 +153,17 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
 
     /** Its shape as the plan reads it, each number drawn from its provider for every tree. */
     public TreeForm form() {
-        return new TreeForm(height::sample, width, lean::sample, bend,
+        return new TreeForm(height::sample, width, lean::sample, bend, twist,
                 fork.map(f -> new TreeForm.Fork(f.chance(), f.at()::sample, f.leaders()::sample, f.spread())).orElse(null),
-                branches.map(b -> new TreeForm.Branches(b.count()::sample, b.from(), b.length()::sample, b.rise(), b.droop(), b.twigs())).orElse(null),
+                branches.map(b -> new TreeForm.Branches(b.count()::sample, b.from(), b.length()::sample, b.rise(), b.droop(), b.twigs(),
+                        b.twist())).orElse(null),
                 new TreeForm.Crown(crown.shape(), crown.radius()::sample, crown.height()::sample, crown.gaps(), crown.tipRadius(), crown.tiers()),
-                roots.map(x -> new TreeForm.Roots(x.count()::sample, x.length()::sample, x.flare())).orElse(null), maxLogs);
+                roots.map(x -> new TreeForm.Roots(x.count()::sample, x.length()::sample, x.flare(), draw(x.flutes()), draw(x.knees()))).orElse(null),
+                maxLogs);
+    }
+
+    @Nullable
+    private static TreeForm.Draw draw(Optional<IntProvider> p) {
+        return p.<TreeForm.Draw>map(v -> v::sample).orElse(null);
     }
 }

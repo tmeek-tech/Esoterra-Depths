@@ -73,4 +73,6 @@ public final class ERParticles {
      */
     public static final RegistryObject<SimpleParticleType> WISTERIA_PETALS = PARTICLES.register("wisteria_petals", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> WHITE_WISTERIA_PETALS = PARTICLES.register("white_wisteria_petals", () -> new SimpleParticleType(false));
+    /** 0.43.3: a bank of mist lying over the cypress swamps' water (client.SwampMist, which counts and thins them itself). */
+    public static final RegistryObject<SimpleParticleType> SWAMP_MIST = PARTICLES.register("swamp_mist", () -> new SimpleParticleType(true));
 }

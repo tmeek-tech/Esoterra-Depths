@@ -66,7 +66,7 @@ ROCKS = {
 # ----------------------------------------------------------------------------------------------- sub-biomes
 # Each: (name, fields). The biome is esoterra_depths:<name> (its own biome file, written by the family's phase);
 # fields as world.surface.SubBiome reads them: parent, kind (part, edge, tell, hidden, band), weight, bands, edge_with, width,
-# spacing, size, within, not_tags, inherit, tell. Phase 1 added none; Phase 2 the temperate lands' (surface_temperate.py).
+# spacing, size, warp, within, not_tags, inherit, tell. Phase 1 added none; Phase 2 the temperate lands' (surface_temperate.py).
 import surface_temperate  # noqa: E402
 import surface_cold  # noqa: E402
 import surface_dry  # noqa: E402

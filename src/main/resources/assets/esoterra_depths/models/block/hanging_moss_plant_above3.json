@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/hanging_moss",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "flowers": "esoterra_depths:block/hanging_moss_plant_above3"
+  }
+}

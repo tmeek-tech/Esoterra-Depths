@@ -904,7 +904,7 @@ Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
 | `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the cattails, low flowers and a clear waterline between each pair of terraces. |
 | `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
-### Phase 5 · Wet and tropical lands (0.43.0–0.43.1)
+### Phase 5 · Wet and tropical lands (0.43.0–0.43.3)
 
 Cypress Swamp and Reed Marsh are the first two new landscapes in this family. Both keep the swamp's climate,
 music, spawning and carving. The changes to terrain and vegetation apply to new chunks. The plant artwork
@@ -913,12 +913,52 @@ also updates in existing worlds.
 | Landscape | Where to look | What changes |
 |---|---|---|
 | Mangrove Swamp | `minecraft:mangrove_swamp` | Raised root arches, tall groves and a lower fringe around blue channels. The original biome ID stays in place. |
-| Cypress Swamp | `esoterra_depths:cypress_swamp` in swamp | Blue water, bright grass and stands of tall trees with flared roots and hanging moss. |
-| Reed Marsh | `esoterra_depths:reed_marsh` in swamp | Open cattail beds, clear channels and pools following the ground up a slope. The marsh itself grows no trees. |
+| Cypress Swamp | `esoterra_depths:cypress_swamp` in swamp | Deep woods standing in black water: winding cypresses that close overhead, mossy trunks, hanging moss on some of them, knees and ferns in the mud, mist on the water. |
+| Reed Marsh | `esoterra_depths:reed_marsh` in swamp | Small clearings of cattail beds, channels and pools that follow the ground up a slope. The marsh itself grows no trees. |
 
-In `tools/surface_wet.py`, one roll gives Cypress Swamp 0.33 of the ordinary swamp draw and Reed Marsh
-0.23. The remainder keeps the parent swamp's vegetation. The planting pass checks each column so that
-a bed of cattails in a mixed chunk stops at the biome boundary.
+In `tools/surface_wet.py`, Cypress Swamp takes 0.56 of the ordinary swamp in patches. Since 0.43.3 Reed Marsh
+is a hidden landscape: one site at most in every 340 by 340 blocks, 80 to 140 blocks across, about a tenth of
+the swamp in all. Its `warp` (in blocks) pushes the outline about, so a marsh has arms and bays. The other
+hidden landscapes leave `warp` out and keep the shapes they had. The remainder keeps the parent swamp's
+vegetation. The planting pass checks each column so that a bed of cattails in a mixed chunk stops at the
+biome boundary.
+
+#### Spooky deep woods (0.43.3)
+
+Taran asked for more trees to cover the cypress swamp, twisting branches, Immersive Weathering's moss on the
+trees, hanging moss on only some of them and lighter at its ends, and smaller reed marshes: "The biome should
+read as being spooky deep woods."
+
+| Tree (`land/…`) | Height | What it is |
+|---|---|---|
+| `old_cypress` | 18 to 25 | Two blocks thick with a ridged, swollen foot and two to five knees. Half of them wear hanging moss. |
+| `cypress` | 12 to 17 | The common one. About one in five wears hanging moss. |
+| `crooked_cypress` | 7 to 10 | Low and leaning, in the gaps between the tall ones. One in eight wears hanging moss. |
+| `dead_cypress` | 11 to 16 | Bare limbs, one try in every three chunks. Half of them wear hanging moss. |
+
+`twist` on a tree or on its `branches` is how far the wood winds round its own line, in blocks. A winding limb
+also sweeps to one side and the longest fork twice. Trees without a `twist` grow exactly as they did. `roots`
+takes `flutes` (how high the ridges round the foot climb), `knees` (how many) and `knee` (their block).
+
+`wet_ground` places the trees on the ground or on the bed of water up to `max_water_depth` deep, and looks for
+it through whatever crowns hang over the column. The heightmaps stop at the crowns a neighbouring chunk has
+already grown, which thinned the wood along chunk borders. On the test ground leaves went from covering a
+quarter of the swamp to nine tenths of it.
+
+The `moss_cover` decorator grows Immersive Weathering's moss over a finished tree in patches: `foot` and `top`
+are the shares of the wood it hides at the foot and at the top, `limbs` the share of the limbs' upper sides.
+One side of each tree is damper than the other.
+
+`marsh_edge` plants the floor: ferns, large ferns and low moss, black mud by the water, rafts of duckweed, small
+rings of brown mushrooms and a rare blue orchid. Cattails stand mostly in the marshes. Mossy fallen trunks lie
+between the trees. Duckweed, cattails and sedge are drawn dimmer where the land's grass is dark, and lily pads
+where its water is nearly black, or their bright greens would shine out of the shade.
+
+Banks of mist form over the swamp's still water and thin out as you walk into them. They are faint at noon and
+thicker at night and in rain. `lands.swampMist` in the client config turns them off.
+
+The floor is dark. About two fifths of it gets sky light 7 or less, so monsters can spawn there by day, as they
+can in a dark forest.
 
 #### Mangroves and WWOO (0.43.1)
 
@@ -948,10 +988,12 @@ keep their own identities.
 
 #### Trees and water
 
-The cypress uses spruce logs and all-sided wood with oak leaves. Slender trees carry a narrow crown above
-ascending branches. The older trees have a two-wide foot and broader, rounder crowns. Both can root on
-the bed under up to three blocks of water. Hanging moss grows in groups on the lower rim, up to five blocks
-long with space below. Its tip and body share the wisteria rule for attaching to leaves.
+The cypress uses spruce logs and all-sided wood with oak leaves. It can root on the bed under up to four
+blocks of water. Hanging moss grows in groups on the lower rim of a crown and under bare limbs, up to seven
+blocks long with space below. Its tip and body share the wisteria rule for attaching to leaves. Each body
+block knows how many hang under it (`above`, 1 to 5), and its drawing pales from dark olive at the top to a
+soft grey green at the tip (0.43.3). Strands in chunks explored before keep one tone until something next to
+them changes.
 
 On higher ground, Reed Marsh reuses the Savanna Wetland's pool shapes and checks for sound ground.
 It fills more of the dry shelves. A single planting pass covers both the new pools and existing water.
@@ -961,24 +1003,27 @@ along otherwise dense banks.
 
 | Block | In play |
 |---|---|
-| `esoterra_depths:duckweed` | Place on still water. The fronds float over seagrass, have no collision and break when they lose their water. Three textures rotate four ways. |
+| `esoterra_depths:duckweed` | Place on still water. The fronds float over seagrass, have no collision and break when they lose their water. Three textures rotate four ways. Its green follows the land's grass (0.43.3), so it dims under the cypresses. |
 | `esoterra_depths:cattails` | Brown seed heads on two or three blocks of blades. They grow on firm banks and in one-block shallows. The waterlogged foot leaves water behind when broken. The plant drops once from its foot. |
 | `esoterra_depths:hanging_moss` | Plant the tip underneath leaves or a solid support. Bone meal lengthens the strand. |
+| `esoterra_depths:cypress_knee` | Stands on firm ground, in or out of water, and on another knee. A stack of them is one tapering spire. An axe is quickest. |
 
 #### Visual checks
 
 Use a fresh world with seed `8675309`, noon light, spectator mode and FOV 64. The checks used Tectonic
 3.0.17 and Immersive Weathering 2.0.5 without shaders, Terrain Slabs, WWOO, Create or Esoterra Core.
+The five cypress and marsh views are from 0.43.3 at FOV 70, with Terrain Slabs 4.0.3-beta and WWOO 2.0.0
+installed too.
 
 | Spectator command | What to look for |
 |---|---|
 | `/tp @s -1109.5 68 8460.5 74 4` | Look across the lagoon. The canopy should close over each bank while the deeper channel stays open. |
 | `/tp @s -1124.5 65 8532.5 150 0` | Stand in open water and check the gaps between roots, the mud line and the hanging greenery. |
-| `/tp @s -1931.5 89 7798.5 -147 32` | Look through the cypress crowns to the water. A third small-tree attempt per chunk closed too much of this view. Two preserve the gaps between the larger trees. |
-| `/tp @s -1918.5 67 7772.5 135 -10` | Look for feathery, tapered ends on the hanging moss and darker wisps behind the pale green tufts. |
-| `/tp @s -1919.5 66 7776.5 123 6` | Look for cattail heads at different heights and water visible between groups below the moss. |
-| `/tp @s -2699.5 89 7894.5 -147 32` | The pools follow the terraces. A dry path through the middle keeps the marsh easy to cross. |
-| `/tp @s -2681.5 68 7897.5 -41 19` | Tiny paired leaves make irregular floating patches, with blue water showing between them. |
+| `/tp @s -1931.5 89 7798.5 -147 32` | The crowns close over the wood in uneven tiers. Hanging moss shows on some of the trees and not on others. |
+| `/tp @s -1904.5 64 7776.5 180 0` | Winding limbs, moss on the trunks, mist over black water. Lily pads and duckweed stay as dim as the grass. |
+| `/tp @s -1916.3 65.5 7751.2 -42 -15` | Every strand of hanging moss is dark where it leaves the bough and pale at its tip, long or short. |
+| `/tp @s -1878.5 63 7831.5 -135 0` | Knees stand a block or two clear of the water round the trunks, none touching them. |
+| `/tp @s -1800.5 96 7640.5 130 22` | A marsh is a clearing with an uneven edge inside the cypress wood. The camera is over oakwood, so the sky here is blue and turns grey-green as you cross. |
 
 Cloud Forest, Fern Gullies, Veridium Crags, Mistfens, Glowcap Isles and the lush underground variants
 remain for later Phase 5 work.

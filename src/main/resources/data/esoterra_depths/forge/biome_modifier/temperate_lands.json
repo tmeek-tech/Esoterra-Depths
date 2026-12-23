@@ -1476,7 +1476,12 @@
         "vegetal_decoration": [
           "esoterra_depths:land/old_cypress",
           "esoterra_depths:land/cypress",
-          "esoterra_depths:land/marsh_edge"
+          "esoterra_depths:land/crooked_cypress",
+          "esoterra_depths:land/dead_cypress",
+          "esoterra_depths:land/fallen_cypress",
+          "esoterra_depths:land/glowcaps",
+          "esoterra_depths:land/marsh_edge",
+          "esoterra_depths:land/deep_leaf_litter"
         ]
       }
     },

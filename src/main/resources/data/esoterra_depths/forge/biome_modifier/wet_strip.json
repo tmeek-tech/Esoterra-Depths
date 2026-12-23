@@ -14,6 +14,8 @@
     "minecraft:patch_dead_bush",
     "minecraft:patch_waterlily",
     "minecraft:patch_sugar_cane_swamp",
-    "minecraft:patch_pumpkin"
+    "minecraft:patch_pumpkin",
+    "minecraft:brown_mushroom_swamp",
+    "minecraft:red_mushroom_swamp"
   ]
 }

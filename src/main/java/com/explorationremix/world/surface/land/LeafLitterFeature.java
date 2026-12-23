@@ -67,7 +67,8 @@ public final class LeafLitterFeature extends Feature<LeafLitterFeature.Config> {
                     pile = piles.get(s.getBlock());
                     break;
                 }
-                if (!s.isAir() && !s.is(BlockTags.LOGS)) break;
+                // Leaves fall past boughs and whatever hangs from them or grows on them (0.43.3: moss had cut the litter short).
+                if (s.blocksMotion() && !s.is(BlockTags.LOGS)) break;
             }
             if (pile == null) continue;
             BlockState p = withLayers(pile.defaultBlockState(), c.layers().sample(r));

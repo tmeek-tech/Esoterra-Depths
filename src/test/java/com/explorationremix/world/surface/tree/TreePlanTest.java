@@ -71,13 +71,14 @@ class TreePlanTest {
     /** The form as TreeConfig's codec reads it, its defaults included. */
     private static TreeForm form(JsonObject c) {
         JsonObject f = c.getAsJsonObject("fork"), b = c.getAsJsonObject("branches"), cr = c.getAsJsonObject("crown"), ro = c.getAsJsonObject("roots");
-        return new TreeForm(ints(c.get("height")), (int) num(c, "width", 1), floats(c.get("lean")), num(c, "bend", 0),
+        return new TreeForm(ints(c.get("height")), (int) num(c, "width", 1), floats(c.get("lean")), num(c, "bend", 0), num(c, "twist", 0),
                 f == null ? null : new TreeForm.Fork(f.get("chance").getAsFloat(), floats(f.get("at")), ints(f.get("leaders")), num(f, "spread", 0.3F)),
                 b == null ? null : new TreeForm.Branches(ints(b.get("count")), b.get("from").getAsFloat(), ints(b.get("length")), num(b, "rise", 0.5F),
-                        num(b, "droop", 0), !b.has("twigs") || b.get("twigs").getAsBoolean()),
+                        num(b, "droop", 0), !b.has("twigs") || b.get("twigs").getAsBoolean(), num(b, "twist", 0)),
                 new TreeForm.Crown(TreeForm.Shape.valueOf(cr.get("shape").getAsString().toUpperCase(Locale.ROOT)), ints(cr.get("radius")),
                         ints(cr.get("height")), num(cr, "gaps", 0.25F), (int) num(cr, "tip_radius", 0), (int) num(cr, "tiers", 0)),
-                ro == null ? null : new TreeForm.Roots(ints(ro.get("count")), ints(ro.get("length")), !ro.has("flare") || ro.get("flare").getAsBoolean()),
+                ro == null ? null : new TreeForm.Roots(ints(ro.get("count")), ints(ro.get("length")), !ro.has("flare") || ro.get("flare").getAsBoolean(),
+                        ro.has("flutes") ? ints(ro.get("flutes")) : null, ro.has("knees") ? ints(ro.get("knees")) : null),
                 (int) num(c, "max_logs", 256));
     }
 
@@ -112,7 +113,7 @@ class TreePlanTest {
                 String what = k.getKey() + " seed " + seed;
                 assertTrue(p.ok(), what + ": " + p.failure);
                 assertTrue(p.logs.size() <= form.maxLogs(), what + ": " + p.logs.size() + " logs");
-                assertFalse(p.leaves.isEmpty(), what + ": no leaves");
+                assertEquals(form.crown().shape() == TreeForm.Shape.BARE, p.leaves.isEmpty(), what + ": leaves");
                 for (BlockPos q : p.logs.keySet()) inReach(q, what);
                 for (BlockPos q : p.leaves.keySet()) {
                     inReach(q, what);
@@ -242,6 +243,70 @@ class TreePlanTest {
             BlockPos base = FOOT.above(14 - depth);
             for (Direction d : Direction.Plane.HORIZONTAL) assertTrue(plan.leaves.containsKey(base.relative(d, 3)), "depth " + depth);
         }
+    }
+
+    /** How far a trunk strays from the straight line between its foot and its top, in blocks. */
+    private static double stray(TreePlan p) {
+        Map<Integer, double[]> at = new TreeMap<>();
+        for (BlockPos q : p.trunk) {
+            double[] c = at.computeIfAbsent(q.getY(), y -> new double[3]);
+            c[0] += q.getX();
+            c[1] += q.getZ();
+            c[2]++;
+        }
+        int lo = FOOT.getY(), hi = at.keySet().stream().max(Integer::compare).orElseThrow();
+        double[] a = at.get(lo), b = at.get(hi);
+        double most = 0;
+        for (Map.Entry<Integer, double[]> e : at.entrySet()) {
+            double t = (e.getKey() - lo) / (double) Math.max(1, hi - lo);
+            double[] c = e.getValue();
+            most = Math.max(most, Math.hypot(c[0] / c[2] - (a[0] / a[2] * (1 - t) + b[0] / b[2] * t),
+                    c[1] / c[2] - (a[1] / a[2] * (1 - t) + b[1] / b[2] * t)));
+        }
+        return most;
+    }
+
+    @Test
+    void cypressesWindAsTheyClimbAndTheSameTreeWithoutTheTwistDoesNot() throws IOException {
+        TreeForm cypress = kinds().get("cypress");
+        TreeForm.Branches b = cypress.branches();
+        assertTrue(cypress.twist() > 0 && b.twist() > 0);
+        TreeForm straight = new TreeForm(cypress.height(), cypress.width(), cypress.lean(), 0, 0, null,
+                new TreeForm.Branches(b.count(), b.from(), b.length(), b.rise(), b.droop(), b.twigs(), 0), cypress.crown(), cypress.roots(), 256);
+        TreeForm winding = new TreeForm(cypress.height(), cypress.width(), cypress.lean(), 0, cypress.twist(), null, b, cypress.crown(),
+                cypress.roots(), 256);
+        double wound = 0, plain = 0;
+        int joints = 0;
+        for (long seed = 1; seed <= 100; seed++) {
+            TreePlan w = TreePlan.build(winding, RandomSource.create(seed), FOOT, OPEN);
+            wound += stray(w);
+            plain += stray(TreePlan.build(straight, RandomSource.create(seed), FOOT, OPEN));
+            // A limb that winds turns its logs from one way to another along its length.
+            Set<Direction.Axis> ways = new HashSet<>();
+            for (BlockPos q : w.logs.keySet()) if (!w.trunk.contains(q) && !w.roots.contains(q)) ways.add(w.logs.get(q));
+            if (ways.size() >= 2) joints++;
+        }
+        assertTrue(plain / 100 < 0.8, "straight trunks stray " + plain / 100);
+        assertTrue(wound / 100 > 1.5, "winding trunks stray only " + wound / 100);
+        assertTrue(joints > 90, joints + " of 100 with winding limbs");
+    }
+
+    /** Knees stand on the ground, one or two blocks of wood each, clear of the tree, and are no part of what is felled. */
+    @Test
+    void kneesStandApartRoundTheOldCypress() throws IOException {
+        TreeForm old = kinds().get("old_cypress");
+        int knees = 0;
+        for (long seed = 1; seed <= 100; seed++) {
+            TreePlan p = TreePlan.build(old, RandomSource.create(seed), FOOT, OPEN);
+            knees += p.knees.size();
+            for (BlockPos k : p.knees) {
+                assertFalse(p.logs.containsKey(k), "seed " + seed);
+                assertTrue(OPEN.ground(k.below()) || p.knees.contains(k.below()), "a knee in the air at " + k + ", seed " + seed);
+                assertTrue(k.getY() <= FOOT.getY() + 2, "a knee too tall at " + k + ", seed " + seed);
+                for (Direction d : Direction.values()) assertFalse(p.logs.containsKey(k.relative(d)), "a knee against the tree at " + k + ", seed " + seed);
+            }
+        }
+        assertTrue(knees > 200, knees + " blocks of knees on 100 trees");
     }
 
     /** As the game counts it, through leaves from any log: no leaf further than six, so none decays. */

@@ -28,8 +28,8 @@
     "height": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 15,
-        "max_inclusive": 19
+        "min_inclusive": 18,
+        "max_inclusive": 25
       }
     },
     "width": 2,
@@ -40,23 +40,60 @@
         "max_exclusive": 0.12
       }
     },
-    "bend": 0.65,
+    "bend": 0.6,
     "crown": {
       "shape": "round",
-      "radius": 3,
-      "height": 4,
-      "gaps": 0.28,
+      "radius": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 4
+        }
+      },
+      "height": 3,
+      "gaps": 0.3,
       "tip_radius": 2
+    },
+    "fork": {
+      "chance": 0.45,
+      "at": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 0.5,
+          "max_exclusive": 0.65
+        }
+      },
+      "leaders": 2,
+      "spread": 0.42
     },
     "branches": {
       "count": {
         "type": "minecraft:uniform",
         "value": {
           "min_inclusive": 5,
-          "max_inclusive": 7
+          "max_inclusive": 6
         }
       },
-      "from": 0.53,
+      "from": 0.42,
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 7,
+          "max_inclusive": 9
+        }
+      },
+      "rise": 0.42,
+      "droop": 0.2,
+      "twist": 1.5
+    },
+    "roots": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 5
+        }
+      },
       "length": {
         "type": "minecraft:uniform",
         "value": {
@@ -64,25 +101,27 @@
           "max_inclusive": 5
         }
       },
-      "rise": 0.82,
-      "droop": 0.0
-    },
-    "roots": {
-      "count": {
+      "flutes": {
         "type": "minecraft:uniform",
         "value": {
           "min_inclusive": 4,
           "max_inclusive": 6
         }
       },
-      "length": {
+      "flare": false,
+      "knees": {
         "type": "minecraft:uniform",
         "value": {
-          "min_inclusive": 1,
-          "max_inclusive": 3
+          "min_inclusive": 2,
+          "max_inclusive": 5
         }
       },
-      "flare": true
+      "knee": {
+        "type": "minecraft:simple_state_provider",
+        "state": {
+          "Name": "esoterra_depths:cypress_knee"
+        }
+      }
     },
     "decorators": [
       {
@@ -99,17 +138,32 @@
             "Name": "esoterra_depths:hanging_moss"
           }
         },
-        "probability": 0.095,
+        "probability": 0.2,
         "length": {
           "type": "minecraft:uniform",
           "value": {
-            "min_inclusive": 2,
-            "max_inclusive": 5
+            "min_inclusive": 3,
+            "max_inclusive": 7
           }
         },
-        "clustered": true
+        "clustered": true,
+        "chance": 0.5,
+        "limbs": 0.05
+      },
+      {
+        "type": "esoterra_depths:moss_cover",
+        "block": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "immersive_weathering:moss"
+          }
+        },
+        "foot": 0.72,
+        "top": 0.16,
+        "limbs": 0.55
       }
     ],
+    "twist": 0.9,
     "ground": "esoterra_depths:cypress_soil"
   }
 }

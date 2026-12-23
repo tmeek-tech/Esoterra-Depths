@@ -44,6 +44,11 @@ class SubBiomesTest {
                 SubBiome.Range.NONE, spacing, new SubBiome.Range(min, max), List.of(), SubBiome.Inherit.ALL, Optional.empty(), false);
     }
 
+    private static SubBiome warped(FakeBiome b, FakeBiome parent, int spacing, int min, int max, int warp) {
+        return new SubBiome(b, parent, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, spacing, new SubBiome.Range(min, max), List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, warp);
+    }
+
     private static SubBiomes subs(long seed, SubBiomes.Land land, SubBiome... entries) {
         return new SubBiomes(seed, land, List.of(entries), LANDS, true);
     }
@@ -245,6 +250,49 @@ class SubBiomesTest {
         System.out.printf("rare land: %d sites in %d cells%n", sites, cells);
         // one try finds a meadow in a tenth of the cells; eight in more than half
         assertTrue(sites >= cells * 0.4, sites + " sites in " + cells + " cells");
+    }
+
+    /** 0.43.3, the reed marshes: small clearings with arms and bays, none of them a disc. */
+    @Test
+    void aWarpedLandscapeKeepsItsPlaceAndSizeAndLosesItsRoundOutline() {
+        SubBiomes round = subs(SEED, (x, z) -> PLAINS, warped(HIDDEN, PLAINS, 340, 80, 140, 0));
+        SubBiomes warped = subs(SEED, (x, z) -> PLAINS, warped(HIDDEN, PLAINS, 340, 80, 140, 48));
+        double[][] seen = new double[2][];
+        int k = 0;
+        for (SubBiomes s : List.of(round, warped)) {
+            double area = 0, rough = 0;
+            List<SubBiomes.Site> sites = s.sitesWithin(HIDDEN, 0, 0, 1700);
+            for (SubBiomes.Site site : sites) {
+                assertSame(HIDDEN, s.resolve(PLAINS, site.x(), site.z(), 20, 0), "a site off its own middle");
+                int n = 0;
+                double sum = 0, sum2 = 0;
+                for (int dx = -190; dx <= 190; dx += 4) for (int dz = -190; dz <= 190; dz += 4) {
+                    SubBiomes.Site at = s.siteOf(HIDDEN, site.x() + dx, site.z() + dz);
+                    if (at == null || at.x() != site.x() || at.z() != site.z()) continue;
+                    assertTrue(Math.hypot(dx, dz) <= site.radius() * 1.3 + 96, "a column too far from its site");
+                    n++;
+                }
+                // how far the outline lies from the middle, along 32 rays: the last covered step of each
+                for (int a = 0; a < 32; a++) {
+                    double th = a * Math.PI / 16, last = 0;
+                    for (double d = 0; d < 190; d += 2) {
+                        SubBiomes.Site at = s.siteOf(HIDDEN, site.x() + (int) Math.round(d * Math.cos(th)), site.z() + (int) Math.round(d * Math.sin(th)));
+                        if (at != null && at.x() == site.x() && at.z() == site.z()) last = d;
+                    }
+                    sum += last;
+                    sum2 += last * last;
+                }
+                double mean = sum / 32;
+                area += n * 16.0;
+                rough += Math.sqrt(Math.max(0, sum2 / 32 - mean * mean)) / mean;
+            }
+            seen[k++] = new double[]{sites.size(), area / sites.size(), rough / sites.size()};
+        }
+        System.out.printf("hidden outlines: round %s, warped %s (sites, mean area, how uneven)%n",
+                java.util.Arrays.toString(seen[0]), java.util.Arrays.toString(seen[1]));
+        assertEquals(seen[0][0], seen[1][0], "the same sites");
+        assertEquals(1, seen[1][1] / seen[0][1], 0.15, "about the same size");
+        assertTrue(seen[1][2] > 0.17 && seen[1][2] > 1.8 * seen[0][2], "still round: " + seen[1][2] + " against " + seen[0][2]);
     }
 
     /** The salt SubBiomes gives a hidden landscape: worked out as it does, from the seed and the biome's id (none here). */

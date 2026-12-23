@@ -1,40 +1,109 @@
 """Wet and tropical lands, Phase 5. Mangrove Swamp and the two landscapes in ordinary swamp."""
 import os
 
-from surface_temperate import (MOD, L, T, BIOME, IN_SQUARE, biome_file, branches, count, crown, dense, heightmap,
-                               ints, land_id, simple, sparse, tree)
+from surface_temperate import (MOD, L, T, BIOME, IN_SQUARE, NO_WATER, biome_file, branches, count, crown, dense, floats,
+                               heightmap, ints, land_id, rarity, simple, sparse, tree)
 
-# Only ordinary swamp can yield a part. Leave mangrove canopies, roots and channels together.
+# Only ordinary swamp can yield these. Leave mangrove canopies, roots and channels together.
+#
+# 0.43.3, Taran: "add more trees to cover the cypress swamp and give them twisting branches ... The biome should read as
+# being spooky deep woods. Also make reed marshes smaller so there's not so much open space." The marsh was a part, a patch
+# some 500 blocks across like any other. Now it is a clearing about 100 across, one in a cell of its own, its outline all
+# arms and bays, and the land it gave up is cypress swamp. Water, sky and distance are dim and green under the cypresses, and nearly so in the marsh, so
+# that a clearing among them does not shine.
 SUBS = {
-    "cypress_swamp": ("Cypress Swamp", "swamp", {"kind": "part", "weight": 0.33, "parent_ground": True},
-                      (0x5BC749, 0x51B541), {"water_color": 0x28559D, "water_fog_color": 0x0A2044}),
-    "reed_marsh": ("Reed Marsh", "swamp", {"kind": "part", "weight": 0.23, "parent_ground": True},
-                   (0x7ED853, 0x52B539), {"water_color": 0x396FBC, "water_fog_color": 0x102F61}),
+    "cypress_swamp": ("Cypress Swamp", "swamp", {"kind": "part", "weight": 0.56, "parent_ground": True},
+                      (0x4C7A3D, 0x3E6F36), {"water_color": 0x2C4237, "water_fog_color": 0x0B1712,
+                                             "sky_color": 0x5E756B, "fog_color": 0x72867B}),
+    "reed_marsh": ("Reed Marsh", "swamp", {"kind": "hidden", "spacing": 340, "size": [80, 140], "warp": 48, "parent_ground": True},
+                   (0x6BA548, 0x559C40), {"water_color": 0x3A5C4F, "water_fog_color": 0x10251F,
+                                          "sky_color": 0x5E756B, "fog_color": 0x7C9085}),
 }
 
-# The shallow-water filter picks a bed before the tree builder tests the whole trunk.
-DEPTH = 3
-MOSS = {"type": f"{MOD}:hanging_blossoms", "body": simple(f"{MOD}:hanging_moss_plant"), "tip": simple(f"{MOD}:hanging_moss"),
-        "probability": 0.095, "length": ints(2, 5), "clustered": True}
+IW_MOSS = "immersive_weathering:moss"
 
 
-def cypress(old):
-    form = tree("spruce", (15, 19) if old else (10, 15),
-                crown("round", 3, 4, .28, 2) if old else crown("column", ints(2, 3), ints(5, 7), .24, 2),
-                width=2 if old else 1, lean=(0.02, 0.12), bend=0.65, leaves="minecraft:oak_leaves",
-                branches=branches(ints(5, 7) if old else ints(3, 5), .53, ints(3, 5) if old else ints(2, 3), .82),
-                roots={"count": ints(4, 6), "length": ints(1, 3), "flare": True}, decorators=[MOSS])
+def hanging_moss(chance, probability, length, limbs=0.0):
+    """Hanging moss on a share of the trees (chance), and then plenty of it, from the leaves and from bare limbs."""
+    d = {"type": f"{MOD}:hanging_blossoms", "body": simple(f"{MOD}:hanging_moss_plant"), "tip": simple(f"{MOD}:hanging_moss"),
+         "probability": probability, "length": length, "clustered": True, "chance": chance}
+    if limbs: d["limbs"] = limbs
+    return d
+
+
+def moss_cover(foot, top, limbs, chance=1.0):
+    """Immersive Weathering's moss over the wood: the share of it hidden at the foot, up at the top and along the limbs."""
+    d = {"type": f"{MOD}:moss_cover", "block": simple(IW_MOSS), "foot": foot, "top": top, "limbs": limbs}
+    if chance < 1: d["chance"] = chance
+    return d
+
+
+def cypress(height, top, limbs, feet, *decorators, **wood):
+    """A swamp cypress: a trunk that winds as it climbs, limbs that wind and fork, a foot swollen into ridges."""
+    form = tree("spruce", height, top, leaves="minecraft:oak_leaves", branches=limbs, roots=feet, decorators=decorators,
+                **{k: v for k, v in wood.items() if k != "twist"})
+    form["config"]["twist"] = wood["twist"]
     form["config"]["ground"] = f"{MOD}:cypress_soil"
     return form
 
 
-TREES = {"old_cypress": cypress(True), "cypress": cypress(False)}
-GROVES = {"old_cypress": [count(1), IN_SQUARE, *dense(.38, .83, floor=.06)],
-          "cypress": [count(2), IN_SQUARE, *dense(.19, .72, floor=.12)]}
+def limbs(n, frm, length, rise, droop, twist): return dict(branches(n, frm, length, rise, droop), twist=twist)
 
-# Keep the swamp's aquatic life and mushrooms. The shoreline pass takes over the grass, flowers and lily pads.
+
+def feet(n, length, flutes, knees=None, flare=True):
+    """Roots, the ridges round the trunk's foot and the knees standing out of the water round it."""
+    r = {"count": n, "length": length, "flutes": flutes}
+    if not flare: r["flare"] = False
+    if knees: r.update(knees=knees, knee=simple(f"{MOD}:cypress_knee"))
+    return r
+
+
+TREES = {
+    # the oldest: two blocks thick, over everything else, half of them hung with moss
+    "old_cypress": cypress((18, 25), crown("round", ints(3, 4), 3, .3, 2), limbs(ints(5, 6), .42, ints(7, 9), .42, .2, 1.5),
+                           feet(ints(3, 5), ints(3, 5), ints(4, 6), ints(2, 5), False),
+                           hanging_moss(.5, .2, ints(3, 7), .05), moss_cover(.72, .16, .55),
+                           width=2, lean=(.02, .12), bend=.6, twist=.9,
+                           fork={"chance": .45, "at": floats(.5, .65), "leaders": 2, "spread": .42}),
+    "cypress": cypress((12, 17), crown("round", 3, 3, .3, 2), limbs(ints(3, 5), .45, ints(5, 7), .45, .15, 1.3),
+                       feet(ints(2, 4), ints(2, 3), ints(2, 4), ints(0, 2)),
+                       hanging_moss(.22, .16, ints(2, 6)), moss_cover(.6, .1, .4),
+                       lean=(.05, .18), bend=.5, twist=1.1),
+    # low and leaning, in the gaps the tall ones leave
+    "crooked_cypress": cypress((7, 10), crown("round", 2, 2, .32, 2), limbs(ints(3, 4), .4, ints(4, 6), .55, .1, 1.2),
+                               feet(ints(2, 3), ints(2, 3), ints(1, 2)),
+                               hanging_moss(.12, .14, ints(2, 4)), moss_cover(.66, .22, .5),
+                               lean=(.25, .5), bend=.35, twist=1.3),
+    # dead and bare, its limbs against the sky
+    "dead_cypress": cypress((11, 16), crown("bare", 1, 1, 0), limbs(ints(3, 5), .38, ints(6, 9), .62, .2, 1.5),
+                            feet(ints(3, 5), ints(3, 5), ints(3, 5), ints(1, 3), False),
+                            hanging_moss(.55, 0, ints(3, 7), .2), moss_cover(.5, .06, .25),
+                            width=2, lean=(.05, .2), bend=.4, twist=1.1,
+                            fork={"chance": .6, "at": floats(.45, .6), "leaders": 2, "spread": .45}),
+}
+
+
+def wet_ground(deepest):
+    """The ground, or the bed of water no deeper than this, looked for under the crowns other trees hold over it."""
+    return {"type": f"{MOD}:wet_ground", "max_water_depth": deepest}
+
+
+# Close enough everywhere to roof the swamp over: the tall ones thickest in the groves' hearts, the crooked ones between,
+# so light only falls in here and there. name -> (deepest water, placement)
+GROVES = {"old_cypress": (4, [count(3), IN_SQUARE, *dense(.1, .6, floor=.5)]),
+          "cypress": (4, [count(5), IN_SQUARE, *dense(.05, .5, floor=.6)]),
+          "crooked_cypress": (3, [count(3), IN_SQUARE, *sparse(.3, .8, floor=.4)]),
+          "dead_cypress": (4, [rarity(3), IN_SQUARE])}
+
+# The floor under them. Mossy fallen trunks of their own; glowcaps and the deepest leaf litter as in the Deepwood.
+FALLEN = {"type": f"{MOD}:fallen_log", "config": {
+    "log": simple("minecraft:spruce_log"), "length": ints(4, 10), "moss": .6, "moss_block": simple(IW_MOSS, down=True),
+    "top": simple("minecraft:brown_mushroom"), "top_chance": .1}}
+
+# Keep the swamp's aquatic life. The shoreline pass takes over the grass, flowers, lily pads and mushrooms (0.43.3: the
+# swamp's own came two patches a chunk, which peppered the dark floor with pink caps).
 REPLACED = ["trees_swamp", "flower_swamp", "patch_grass_normal", "patch_dead_bush",
-            "patch_waterlily", "patch_sugar_cane_swamp", "patch_pumpkin"]
+            "patch_waterlily", "patch_sugar_cane_swamp", "patch_pumpkin", "brown_mushroom_swamp", "red_mushroom_swamp"]
 
 
 # Preserve the rooted canopy across the whole mangrove biome. Old trees lift their lower branches
@@ -103,10 +172,12 @@ def write_all(res_dir, write, tag):
         write(os.path.join(world, "biome", name + ".json"), biome)
         names[f"biome.{MOD}.{name}"] = entry[0]
     tag(MOD, "blocks", "cypress_soil", ["#minecraft:dirt", "minecraft:mud", "minecraft:clay", "minecraft:gravel"])
-    for name, placement in GROVES.items():
-        depth = {"type": "minecraft:surface_water_depth_filter", "max_water_depth": DEPTH}
+    for name, (deepest, placement) in GROVES.items():
         write(os.path.join(world, "placed_feature", "land", name + ".json"),
-              {"feature": T(name), "placement": [*placement, depth, heightmap("OCEAN_FLOOR"), BIOME]})
+              {"feature": T(name), "placement": [*placement, wet_ground(deepest), BIOME]})
+    write(os.path.join(world, "configured_feature", "land", "fallen_cypress.json"), FALLEN)
+    write(os.path.join(world, "placed_feature", "land", "fallen_cypress.json"),
+          {"feature": L("fallen_cypress"), "placement": [count(1), IN_SQUARE, NO_WATER, heightmap("OCEAN_FLOOR"), BIOME]})
     write(os.path.join(world, "configured_feature", "land", "marsh_edge.json"), {"type": f"{MOD}:marsh_edge", "config": {}})
     write(os.path.join(world, "placed_feature", "land", "marsh_edge.json"), {"feature": L("marsh_edge"), "placement": []})
     write(os.path.join(data, "forge", "biome_modifier", "wet_strip.json"),
@@ -115,7 +186,8 @@ def write_all(res_dir, write, tag):
     edge = [L("marsh_edge")]
     lands = [
         mangroves(data, world, write),
-        {"biomes": land_id("cypress_swamp"), "features": {"vegetal_decoration": [*(L(k) for k in GROVES), *edge]}},
+        {"biomes": land_id("cypress_swamp"), "features": {"vegetal_decoration": [
+            *(L(k) for k in GROVES), L("fallen_cypress"), L("glowcaps"), *edge, L("deep_leaf_litter")]}},
         {"biomes": land_id("reed_marsh"), "features": {"local_modifications": [L("wetland_pools")], "vegetal_decoration": edge}},
     ]
     return names, lands

@@ -16,6 +16,7 @@ import stone_chest
 import surface_ruins
 import lily_pads
 import dry_tiles
+import wet_tiles
 import surface
 import worldgen
 import sounds
@@ -80,7 +81,9 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #               option render_type its model's (default solid, as vanilla's cube_all), option drop the item it drops
 #               (default itself)
 #   cross       a plant drawn as two crossed planes (also single hanging plants and underwater plants)
-#   vine        the growing tip of a hanging vine; "vine_body:<tip>" is the length above it, which drops the tip's item
+#   vine        the growing tip of a hanging vine; "vine_body:<tip>" is the length above it, which drops the tip's item.
+#               Option above (0.43.3): textures <id>_above<n> by how many blocks over the tip a length hangs (1 to this
+#               many, block.HangingMossPlantBlock), so a strand can fade from one end to the other
 #   crystal     a cluster that grows on any face, turned like vanilla's amethyst clusters. Option amethyst (0.27.2): drawn
 #               as that vanilla amethyst texture (amethyst_cluster, large_amethyst_bud ...) recoloured in option look
 #               (amethyst_looks.py), with its glow, and held as vanilla's item of the same size; option drops "cluster"
@@ -343,14 +346,17 @@ BLOCKS = {
     "yellow_salt_crust": ("Yellow Salt Crust", "crust", {"variants": 2}),
     "orange_salt_crust": ("Orange Salt Crust", "crust", {"variants": 2}),
     # Wetland plants shared by the swamps, savanna pools and oases.
-    "sedge": ("Sedge", "cross", {"variants": 3}),
-    "tall_sedge": ("Tall Sedge", "tall", {"variants": 2}),
+    "sedge": ("Sedge", "cross", {"variants": 3, "dimmed": True}),
+    "tall_sedge": ("Tall Sedge", "tall", {"variants": 2, "dimmed": True}),
     "floating_reed_mat": ("Floating Reed Mat", "reed_mat", {"variants": 2}),
     # Phase 5. The low fronds use the flat, rotated carpet plane, with no raised bundles.
-    "duckweed": ("Duckweed", "carpet", {"variants": 3}),
-    "cattails": ("Cattails", "cattails", {"variants": 5}),
+    # (0.43.3: the wet lands' plants are dimmed where the land's grass is dark, client/ClientSetup.blockColours.)
+    "duckweed": ("Duckweed", "carpet", {"variants": 3, "dimmed": True}),
+    "cattails": ("Cattails", "cattails", {"variants": 5, "dimmed": True}),
+    # 0.43.3: what a swamp cypress sends up out of the mud and water round it, in its own bark
+    "cypress_knee": ("Cypress Knee", "knee"),
     "hanging_moss": ("Hanging Moss", "vine", {"variants": 3, "template": "hanging_moss"}),
-    "hanging_moss_plant": ("Hanging Moss", "vine_body:hanging_moss", {"variants": 3, "template": "hanging_moss"}),
+    "hanging_moss_plant": ("Hanging Moss", "vine_body:hanging_moss", {"variants": 3, "template": "hanging_moss", "above": wet_tiles.MOSS_LENGTHS}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -405,7 +411,9 @@ BLOCK_TAGS = {
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap",
                                     # 0.39.9: the temperate woods' bracket fungus, as the Ivory Bracket
-                                    "bracket_fungus"],
+                                    "bracket_fungus",
+                                    # 0.43.3: wood of the trees they stand round
+                                    "cypress_knee"],
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
@@ -472,10 +480,11 @@ def _cross_planes(key, extra):
                   "faces": {"west": {"uv": [0, 0, 16, 16], "texture": key}, "east": {"uv": [0, 0, 16, 16], "texture": key}}}, **extra)]
 
 
-def _flat(key, extra):
+def _flat(key, extra, tint=False):
     """A plane just above the floor."""
+    look = dict({"texture": key}, **({"tintindex": 0} if tint else {}))
     return [dict({"from": [0, 0.25, 0], "to": [16, 0.25, 16],
-                  "faces": {"up": {"uv": [0, 0, 16, 16], "texture": key}, "down": {"uv": [0, 16, 16, 0], "texture": key}}}, **extra)]
+                  "faces": {"up": {"uv": [0, 0, 16, 16], **look}, "down": {"uv": [0, 16, 16, 0], **look}}}, **extra)]
 
 
 def _sheet(key, extra):
@@ -515,7 +524,9 @@ ROCKS = {"blackstone": ("minecraft:block/blackstone_top", "minecraft:block/black
          # 0.22.9: the Galleries' two stones, under the ember crust's cracks
          "basalt": ("minecraft:block/basalt_top", "minecraft:block/basalt_side"),
          "smooth_basalt": ("minecraft:block/smooth_basalt", "minecraft:block/smooth_basalt")}
-VANILLA_TEXTURES = {t for pair in ROCKS.values() for t in pair} | {"minecraft:block/moss_block"}  # 0.28.6: the dens' heaped moss
+VANILLA_TEXTURES = {t for pair in ROCKS.values() for t in pair} | {
+    "minecraft:block/moss_block",  # 0.28.6: the dens' heaped moss; 0.43.3: on the cypress knees too
+    "minecraft:block/spruce_log"}  # 0.43.3: the cypresses' bark, on their knees
 # Sprites the game makes from vanilla's textures as it loads (the paletted_permutations atlas source): the crystals'
 # amethyst (0.27.2) and nether gravel's gravel (0.34.6).
 RECOLOURED = amethyst_looks.SPRITES | nether_gravel.SPRITES
@@ -780,6 +791,8 @@ TEMPLATES = {
     "cross_glow": {"ambientocclusion": False, "textures": {"particle": "#cross"},
                    "elements": _cross_planes("#cross", {}) + _cross_planes("#glow", EMISSIVE)},
     "carpet": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _flat("#texture", {})},
+    # 0.43.3: the same, dimmed where the land is dark (client/ClientSetup.blockColours)
+    "carpet_dimmed": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _flat("#texture", {}, True)},
     "reed_mat": {"ambientocclusion": False, "textures": {"particle": "#texture"}, "elements": _flat("#texture", {}) + [
         {"from": [xa, 0.25, za], "to": [xb, 1.25, zb], "faces": {
             "up": {"uv": [xa, za, xb, zb], "texture": "#texture"},
@@ -852,6 +865,44 @@ for _entry in BLOCKS.values():
         _name = rock_template(overlays(_entry[2]))
         for _mirror, _turn in TURNS[1:]:
             TEMPLATES[_name + turn_suffix(_mirror, _turn)] = overlay_turned(TEMPLATES[_name], _mirror, _turn)
+
+
+# A cypress knee's looks (0.43.3), by which part of a stack it is (block.CypressKneeBlock.Part). Each look is its tiers from
+# the ground up, (half its width, its bottom, its top[, its middle's x and z]), and the boxes of moss on it, (from, to).
+# Every tier that meets another block is seven pixels wide there, so any foot fits any tip.
+KNEE_LOOKS = {
+    "alone": [([(5.5, 0, 1.5), (4.6, 1.5, 4), (3.6, 4, 7.5, 8.2, 7.8), (2.6, 7.5, 10.5, 8.5, 7.6), (1.5, 10.5, 12.5, 8.8, 7.5)], []),
+              ([(5, 0, 1.5), (4.2, 1.5, 4, 8, 8.2), (3.2, 4, 7, 7.7, 8.4), (2.2, 7, 9, 7.4, 8.6)],
+               [((4.9, 8, 6.1), (9.9, 9.4, 11.1)), ((4.2, 5.4, 4.9), (8, 7.4, 11.9)), ((8, 2.6, 3.7), (12.5, 4.4, 9.5))]),
+              ([(4.3, 0, 2, 7, 9), (3.5, 2, 5, 7, 9), (2.6, 5, 8, 6.8, 9.2), (1.6, 8, 10, 6.6, 9.4), (2, 0, 3.5, 12.5, 4), (1, 3.5, 5.5, 12.6, 4.1)], []),
+              ([(5, 0, 1), (4, 1, 3), (3, 3, 5.5, 8.3, 7.7)],
+               [((5, 4.4, 4.4), (11.6, 6, 11)), ((3.7, 1.8, 7.6), (9.4, 3.4, 12.3))])],
+    "foot": [([(5.5, 0, 2), (4.9, 2, 5.5), (4.2, 5.5, 10), (3.5, 10, 16)], []),
+             ([(5, 0, 1.5), (4.5, 1.5, 7), (3.9, 7, 11), (3.5, 11, 16), (2, 0, 4.5, 12.7, 4)], []),
+             ([(5.5, 0, 1.5), (4.6, 1.5, 7), (3.8, 7, 12), (3.5, 12, 16)], [((3.1, 5, 6.5), (9, 7.4, 12.9))])],
+    "middle": [([(3.5, 0, 16)], [])],
+    "tip": [([(3.5, 0, 2.5), (2.9, 2.5, 6, 8.2, 7.8), (2.2, 6, 9, 8.5, 7.6), (1.3, 9, 11.5, 8.8, 7.4)], []),
+            ([(3.5, 0, 2), (2.8, 2, 4.5, 7.8, 8.2), (1.9, 4.5, 6.5, 7.6, 8.4)],
+             [((5.4, 5.4, 6.2), (9.8, 6.9, 10.6)), ((7.6, 1.4, 4.2), (11.8, 3.2, 9))]),
+            ([(3.5, 0, 4), (3, 4, 8, 8, 8.2), (2.4, 8, 11.5, 8.2, 8.5), (1.6, 11.5, 14, 8.4, 8.8), (.8, 14, 15.5, 8.6, 9)], []),
+            ([(3.5, 0, 3.5), (3, 3.5, 7, 8.2, 8), (2.1, 7, 9, 8.4, 8)],
+             [((6, 7.9, 5.6), (10.8, 9.4, 10.4)), ((4.9, 4.8, 6.5), (8.4, 7.4, 11.4))])],
+}
+
+
+def knee_model(tiers, mossy, bark="minecraft:block/spruce_log", moss="minecraft:block/moss_block"):
+    elements = []
+    for half, y0, y1, *mid in tiers:
+        x, z = mid or (8, 8)
+        faces = {f: {"texture": "#bark"} for f in ("north", "south", "east", "west")}
+        if y0 == 0: faces["down"] = {"texture": "#bark", "cullface": "down"}
+        if y1 < 16: faces["up"] = {"texture": "#bark"}
+        elements.append({"from": [x - half, y0, z - half], "to": [x + half, y1, z + half], "faces": faces})
+    for lo, hi in mossy:
+        elements.append({"from": list(lo), "to": list(hi),
+                         "faces": {f: {"texture": "#moss"} for f in ("north", "south", "east", "west", "up", "down")}})
+    return {"parent": "minecraft:block/block", "textures": {"particle": bark, "bark": bark, **({"moss": moss} if mossy else {})},
+            "elements": elements}
 
 
 def shelf_model(tex, under, glow_under=False, fan=False):
@@ -963,9 +1014,11 @@ def clover_model(n, leaves, flowers, stem):
             "elements": [flat(1, "#leaves", True), flat(2, "#flowers", False), *stalks]}
 
 
-def plane_model(tex, plain_parent, template, key):
-    """A cross, carpet or lichen model, drawn with the glow overlay when its texture has one."""
+def plane_model(tex, plain_parent, template, key, dimmed=False):
+    """A cross, carpet or lichen model, drawn with the glow overlay when its texture has one. A dimmed cross takes the
+    land's light (0.43.3, client/ClientSetup.blockColours)."""
     t = {key: ref(tex)}
+    if dimmed: plain_parent = plain_parent.replace("/cross", "/tinted_cross")
     if f"block/{tex}" in textures.GLOW:
         t["glow"] = ref(tex + "_glow")
         return {"parent": f"{MOD}:block/template/{template}_glow", "render_type": "minecraft:cutout", "textures": t}
@@ -1261,12 +1314,13 @@ def block_assets():
             states = {"variants": {f"facing={f}": dict({"model": ref(bid)}, **turn) for f, turn in FACE6.items()}}
             item = {"parent": "minecraft:item/" + opts["amethyst"], "textures": {"layer0": amethyst_looks.sprite(tex, opts["look"])}}
         elif kind in ("cross", "vine", "crystal") or kind.startswith("vine_body:"):
-            for t in texs:
+            lengths = {n: variant_names(f"{bid}_above{n}", len(texs)) for n in range(1, opts.get("above", 0) + 1)}
+            for t in [t for ts in lengths.values() for t in ts] or texs:
                 if "template" in opts:
                     models[t] = {"parent": f"{MOD}:block/template/{opts['template']}", "render_type": "minecraft:cutout",
                                  "textures": {"flowers": ref(t)}}
                 else:
-                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
+                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross", opts.get("dimmed"))
             if kind == "crystal":
                 states = {"variants": {f"facing={f}": pick([dict({"model": ref(t)}, **turn) for t in texs], weights) for f, turn in FACE6.items()}}
             elif opts.get("resting"):
@@ -1274,9 +1328,11 @@ def block_assets():
                 # are the same length and order, so a bell keeps its look as it dims.
                 rests = [t + "_resting" for t in texs]
                 for t in rests:
-                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
+                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross", opts.get("dimmed"))
                 states = {"variants": {"resting=false": pick([{"model": ref(t)} for t in texs], weights),
                                        "resting=true": pick([{"model": ref(t)} for t in rests], weights)}}
+            elif lengths:
+                states = {"variants": {f"above={n}": pick([{"model": ref(t)} for t in ts], weights) for n, ts in lengths.items()}}
             else:
                 states = {"variants": {"": pick([{"model": ref(t)} for t in texs], weights)}}
             if kind.startswith("vine_body:"):
@@ -1285,7 +1341,7 @@ def block_assets():
         elif kind == "tall":
             bottoms, tops = variant_names(bid + "_bottom", len(texs)), variant_names(bid + "_top", len(texs))
             for t in bottoms + tops:
-                models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
+                models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross", opts.get("dimmed"))
             # Lists of the same length and order: both halves are seeded from the lower half's position, so variant k's
             # top always sits on variant k's bottom.
             states = {"variants": {"half=lower": pick([{"model": ref(t)} for t in bottoms], weights),
@@ -1296,7 +1352,7 @@ def block_assets():
             for part in CATTAIL_PARTS:
                 ts = variant_names(f"{bid}_{part}", len(texs))
                 for t in ts:
-                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross")
+                    models[t] = plane_model(t, "minecraft:block/cross", "cross", "cross", opts.get("dimmed"))
                 # Lists of one length and order for every part: all the blocks of a plant are seeded from its foot.
                 for wet in ("false", "true"):
                     variants[f"part={part},waterlogged={wet}"] = pick([{"model": ref(t)} for t in ts], weights)
@@ -1311,8 +1367,9 @@ def block_assets():
                 states = {"variants": {"frost=false": {"model": ref(bid)}, "frost=true": {"model": ref(bid + "_frost")}}}
             item = {"parent": ref(bid)}
         elif kind == "carpet":
+            look = "carpet_dimmed" if opts.get("dimmed") else "carpet"
             for t in texs:
-                models[t] = plane_model(t, f"{MOD}:block/template/carpet", "carpet", "texture")
+                models[t] = plane_model(t, f"{MOD}:block/template/{look}", look, "texture")
             states = {"variants": {"": pick([{"model": ref(t), "y": r} for t in texs for r in (0, 90, 180, 270)])}}
         elif kind == "crust":
             # a crust over the ground (0.42.0): its cracked top in several looks, each turned four ways, one side for all
@@ -1395,6 +1452,15 @@ def block_assets():
             # Drawn as nothing (RenderShape.INVISIBLE): vanilla's empty air model stands in for every state.
             states = {"variants": {"": {"model": "minecraft:block/air"}}}
             item = None
+        elif kind == "knee":
+            variants = {}
+            for part, looks in KNEE_LOOKS.items():
+                names = [f"{bid}_{part}" + (f"_{i}" if i > 1 else "") for i in range(1, len(looks) + 1)]
+                for n, look in zip(names, looks):
+                    models[n] = knee_model(*look)
+                variants[f"part={part}"] = pick([dict({"model": ref(n)}, **({"y": r} if r else {})) for n in names for r in (0, 90, 180, 270)])
+            states = {"variants": variants}
+            item = {"parent": ref(f"{bid}_alone")}
         elif kind == "shelf":
             for t in texs:
                 models[t] = shelf_model(ref(t), ref(bid + "_under"), opts.get("glow_under", False), opts.get("fan", False))
@@ -1526,8 +1592,8 @@ def block_assets():
                     if key.endswith("glow") and opts.get("shader_glow", True):
                         glowing.add(bid)
                     continue
-                if tex.startswith("minecraft:"):  # vanilla's, which the game has: only the rocks' (a typo is refused)
-                    assert tex in VANILLA_TEXTURES, f"{bid}: {tex} is not one of the vanilla textures gen_data knows (ROCKS)"
+                if tex.startswith("minecraft:"):  # vanilla's, which the game has: only those known (a typo is refused)
+                    assert tex in VANILLA_TEXTURES, f"{bid}: {tex} is not one of the vanilla textures gen_data knows (VANILLA_TEXTURES)"
                     continue
                 painted = "block/" + tex.split("block/", 1)[1]
                 if key.endswith("glow"):  # an overlay: #glow, or a face's (#top_glow, #side_glow)
@@ -1805,6 +1871,8 @@ PARTICLES = {
     # tools/plants_temperate.py
     "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],
     "white_wisteria_petals": [f"{MOD}:white_wisteria_petal_{i}" for i in range(8)],
+    # 0.43.3: the mist over the cypress swamps' water
+    "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)],
 }
 
 

@@ -21,6 +21,8 @@ public final class ERClientConfig {
      * Vary the green of neighbouring crowns in woodland, mountain and dry biomes (client.LeafTints).
      */
     public final ForgeConfigSpec.BooleanValue leafShades;
+    /** Banks of mist over the cypress swamps' water (client.SwampMist, 0.43.3). */
+    public final ForgeConfigSpec.BooleanValue swampMist;
     /**
      * With Distant Horizons: deep in a layer, its far land is drawn alone, caves and all (client.dh.DhLink, 0.38.9).
      */
@@ -152,6 +154,7 @@ public final class ERClientConfig {
         b.comment("How the lands on the surface look.").push("lands");
         leafShades = b.comment("Vary the greens of neighbouring crowns in temperate woods, mountain conifers, acacias and palms.",
                 "Turn off to use the same shade across a biome. Reload chunks (F3+A) to update trees already in view.").define("leafShades", true);
+        swampMist = b.comment("Banks of mist lying over the water of the cypress swamps, thicker at night and in rain.").define("swampMist", true);
         b.pop();
         b.comment("How the deep layers look far away with Distant Horizons installed. Nothing here does anything without it.")
                 .push("distantHorizons");
