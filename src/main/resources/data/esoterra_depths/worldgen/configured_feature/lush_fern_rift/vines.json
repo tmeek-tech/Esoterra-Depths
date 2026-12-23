@@ -1,8 +1,8 @@
 {
   "type": "minecraft:random_patch",
   "config": {
-    "tries": 7,
-    "xz_spread": 4,
+    "tries": 11,
+    "xz_spread": 3,
     "y_spread": 3,
     "feature": {
       "feature": {
@@ -36,7 +36,7 @@
                         "berries": "false"
                       }
                     },
-                    "weight": 14
+                    "weight": 16
                   },
                   {
                     "data": {
@@ -45,7 +45,7 @@
                         "berries": "true"
                       }
                     },
-                    "weight": 6
+                    "weight": 4
                   }
                 ]
               }
@@ -73,7 +73,7 @@
                           "age": "0"
                         }
                       },
-                      "weight": 14
+                      "weight": 16
                     },
                     {
                       "data": {
@@ -83,7 +83,7 @@
                           "age": "0"
                         }
                       },
-                      "weight": 6
+                      "weight": 4
                     }
                   ]
                 }

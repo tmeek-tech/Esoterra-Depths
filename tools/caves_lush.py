@@ -42,10 +42,13 @@ def tree_ferns(tries, *heights):
         "placement": w.floor(steps=5)}}}
 
 
+def undergrowth():
+    """Ferns and grass, with a carpet of moss here and there."""
+    return weighted((state("minecraft:fern"), 5), (state("minecraft:large_fern"), 3), (state("minecraft:grass"), 3), (state("minecraft:moss_carpet"), 2))
+
+
 def floor_plants(tries, xz):
-    """Ferns and grass, thick, with a carpet of moss here and there."""
-    return w.patch(weighted((state("minecraft:fern"), 5), (state("minecraft:large_fern"), 3), (state("minecraft:grass"), 3), (state("minecraft:moss_carpet"), 2)),
-                   state("minecraft:fern"), tries=tries, xz=xz, y=3, on=SOFT)
+    return w.patch(undergrowth(), state("minecraft:fern"), tries=tries, xz=xz, y=3, on=SOFT)
 
 
 def dripleaves(tries):
@@ -66,6 +69,15 @@ def build_features():
                   "extra_edge_column_chance": .6}},
               on_floors(1))
 
+    # moss over the rift's banks, down where the rock is blue and its own moss thin
+    w.feature("lush_fern_rift/moss_banks", LOCAL, [RIFT],
+              {"type": "minecraft:vegetation_patch", "config": {
+                  "replaceable": f"#{MOD}:cave_rock", "ground_state": simple("minecraft:moss_block"),
+                  "vegetation_feature": {"feature": {"type": "minecraft:simple_block", "config": {"to_place": undergrowth()}}, "placement": []},
+                  "surface": "floor", "depth": 1, "extra_bottom_block_chance": 0, "vertical_range": 5, "vegetation_chance": .3,
+                  "xz_radius": uniform(4, 7), "extra_edge_column_chance": .5}},
+              on_floors(7))
+
     # sheets of growth on the walls, before the plants of the floors and the ceilings take their spots
     w.feature("lush_fern_rift/wall_ferns", WALLS, [RIFT], wall_ferns(96, "damp_wall"), on_floors(30))
     w.feature("lush_root_cavern/wall_ferns", WALLS, [CAVERN], wall_ferns(64, "cave_rock"), on_floors(12))
@@ -75,10 +87,11 @@ def build_features():
 
     w.feature("lush_fern_rift/tree_ferns", PLANTS, [RIFT], tree_ferns(9, (1, 2), (3, 5)), on_floors(5))
     w.feature("lush_root_cavern/tree_ferns", PLANTS, [CAVERN], tree_ferns(8, (1, 2), (2, 4)), on_floors(2))
-    # long curtains of glow berries under the vaults, the mod's weeping ivy between them, and a few spore blossoms, whose
-    # spores drift through the air under them
-    w.feature("lush_fern_rift/vines", PLANTS, [RIFT], w.hanging_patch(w.berry_vines(2, 14, .3), tries=7, xz=4, y=3), on_ceilings(9))
-    w.feature("lush_root_cavern/vines", PLANTS, [CAVERN], w.hanging_patch(w.berry_vines(1, 8, .25), tries=6, xz=4, y=2), on_ceilings(5))
+    # the mod's weeping ivy under the vaults (in the jungles' green here, ClientSetup.greened), a curtain of glow berries
+    # now and then, and a few spore blossoms, whose spores drift through the air under them. The berries light the place,
+    # but they are its one warm colour: a third as many as at first, close together, so that views stay open between them.
+    w.feature("lush_fern_rift/vines", PLANTS, [RIFT], w.hanging_patch(w.berry_vines(2, 14, .2), tries=11, xz=3, y=3), on_ceilings(4))
+    w.feature("lush_root_cavern/vines", PLANTS, [CAVERN], w.hanging_patch(w.berry_vines(1, 8, .14), tries=9, xz=3, y=2), on_ceilings(2))
     w.feature("lush_fern_rift/weeping_ivy", PLANTS, [RIFT],
               w.hanging_patch(w.hanging_column(f"{MOD}:weeping_ivy_plant", f"{MOD}:weeping_ivy", 2, 12), tries=10, xz=5, y=3), on_ceilings(16))
     w.feature("lush_root_cavern/weeping_ivy", PLANTS, [CAVERN],

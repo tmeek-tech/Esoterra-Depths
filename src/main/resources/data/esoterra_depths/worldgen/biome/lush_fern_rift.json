@@ -94,7 +94,9 @@
   "features": [
     [],
     [],
-    [],
+    [
+      "esoterra_depths:lush_fern_rift/moss_banks"
+    ],
     [],
     [],
     [],
