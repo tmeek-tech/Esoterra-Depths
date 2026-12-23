@@ -904,9 +904,10 @@ Weathering 2.0.5, without shaders, WWOO, Terrain Slabs, Create or Esoterra Core.
 | `/tp @s 438.5 76 -1546.5 90 12` | Look for gaps in the cattails, low flowers and a clear waterline between each pair of terraces. |
 | `/tp @s -2691.5 72 4266.5 117 18` | White salt frames the mineral colours round the brine. Keep large stretches of crust clear. |
 
-### Phase 5 · Wet and tropical lands (0.43.0–0.43.3)
+### Phase 5 · Wet and tropical lands (0.43.0–0.44.0)
 
-Cypress Swamp and Reed Marsh are the first two new landscapes in this family. Both keep the swamp's climate,
+Cypress Swamp and Reed Marsh are the first two new landscapes in this family, and the
+[jungle lands](#the-jungle-lands-0440) add three more. All of them keep their parent biome's climate,
 music, spawning and carving. The changes to terrain and vegetation apply to new chunks. The plant artwork
 also updates in existing worlds.
 
@@ -915,6 +916,10 @@ also updates in existing worlds.
 | Mangrove Swamp | `minecraft:mangrove_swamp` | Raised root arches, tall groves and a lower fringe around blue channels. The original biome ID stays in place. |
 | Cypress Swamp | `esoterra_depths:cypress_swamp` in swamp | Deep woods standing in black water: winding cypresses that close overhead, mossy trunks, hanging moss on some of them, knees and ferns in the mud, mist on the water. |
 | Reed Marsh | `esoterra_depths:reed_marsh` in swamp | Small clearings of cattail beds, channels and pools that follow the ground up a slope. The marsh itself grows no trees. |
+| Jungle, Sparse Jungle, Bamboo Jungle | the vanilla biomes | Redrawn without WWOO in vanilla's own jungle wood: kapoks on buttresses, billowing and flat crowns, palms and tree ferns in stands, glades between. |
+| Cloud Forest | `esoterra_depths:cloud_forest` on the jungles' heights | Low, wound trees furred with moss from root to twig, tree ferns, clouds drifting between the trunks. |
+| Fern Gullies | `esoterra_depths:fern_gullies` in all three jungles | Steep, mossy ravines with a stream in each that falls from reach to reach, tree ferns on their banks and ferns down their walls. |
+| Veridium Crags | `esoterra_depths:veridium_crags` in jungle and sparse jungle | Leaning crags of Create's green veridium, moss and trees on their shelves and vines down their faces. |
 
 In `tools/surface_wet.py`, Cypress Swamp takes 0.56 of the ordinary swamp in patches. Since 0.43.3 Reed Marsh
 is a hidden landscape: one site at most in every 340 by 340 blocks, 80 to 140 blocks across, about a tenth of
@@ -1008,12 +1013,65 @@ along otherwise dense banks.
 | `esoterra_depths:hanging_moss` | Plant the tip underneath leaves or a solid support. Bone meal lengthens the strand. |
 | `esoterra_depths:cypress_knee` | Stands on firm ground, in or out of water, and on another knee. A stack of them is one tapering spire. An axe is quickest. |
 
+#### The jungle lands (0.44.0)
+
+The plan's words for them: a Cloud Forest of "mist, tree ferns and moss-hung trunks", Fern Gullies that are
+"steep wet ravines of tree ferns and falling water", and Veridium Crags, "crags of Create's green veridium hung
+with vines". `tools/surface_jungle.py` writes all six lands. `jungle_strip` takes WWOO's whole set out of them, with
+the vanilla trees, bamboo, grass and flowers that Esoterra's replace, and Immersive Weathering's loam, which lay
+over every jungle hill as dark brown ground. Melons, pumpkins, sugar cane, vines, cocoa and the animals stay.
+
+| Tree (`tree/…`) | Height | What it is |
+|---|---|---|
+| `kapok` | 30 to 34 | The giants: a bare column two blocks thick on tall buttresses, a wide thin crown over everything else. One at most in every 4 by 4 chunks of jungle, 9 by 9 of the other two. |
+| `canopy_jungle`, `open_canopy_jungle` | 17 to 23 | The canopy, billowing or in flat pads with light between them. |
+| `umbrella_jungle` | 12 to 16 | Alone over the sparse jungle's grass, like a parasol. |
+| `shade_jungle`, `young_jungle` | 9 to 13, 4 to 7 | Under the canopy, with vines and cocoa. |
+| `jungle_palm` | 8 to 13 | Leaning, in stands of its own. |
+| `cloud_tree`, `old_cloud_tree` | 8 to 12, 12 to 16 | The Cloud Forest's: wound and forking, moss over nearly all of the wood, hanging moss on most. |
+
+`buttress` on a tree's `roots` is how high the walls of wood at its foot climb. `grip` builds a thick trunk's low
+side down to the ground, so it can stand on a slope. All the jungles' trees and undergrowth are placed by
+`wet_ground`, which looks through the crowns that are there already.
+
+The first try at the canopy stood so thick that the floor got 4.6 of 15 light, less than the cypress swamp's.
+A jungle should have shafts of light with palms and tree ferns standing in them, so the canopy came down to five
+tries a chunk, gathered into groves with glades between.
+
+**The ravines** (`fern_gullies`, shaped by `GullyField`) run over the first chunk columns the biome gives them, one
+run for the ground and one for the water after Terrain Slabs has laid its slabs. Streams follow the zero lines of
+a noise field. Each stream is cut into level reaches, and where two reaches meet the water falls. The field
+answers for any column of the world alone, so a chunk knows its neighbours' beds without looking at them, and no
+stream has an open side. The `gully` placement filter keeps plants a chosen distance from the nearest stream:
+tree ferns stand 3 to 13 blocks from it, and the canopy keeps 12 away, which leaves the water in the light.
+
+**The crags** (`veridium_crags`, shaped by `CragShape`) lean, overhang and end in slanted tops at different
+heights. One stands only where its whole foot lies in the land and away from structures. The ground's steep faces
+are veridium here, and so are the caves' walls under it. Without Create both are mossy cobblestone.
+
+`steep_ground` shows rock and moss on slopes of three blocks or more in every jungle land.
+
+The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). The clouds between the Cloud Forest's
+trees and the mist on the Fern Gullies' streams are the swamp mist's particle and go with its setting,
+`lands.swampMist`. The clouds have four sprites of their own (`cloud_bank_0` to `_3`), round and soft where the
+swamp's banks are level streaks.
+
+| Block | In play |
+|---|---|
+| `esoterra_depths:tree_fern` | A crown of fronds two blocks wide on every side, on soil or on a stem. Only its heart is solid, so you walk through the fronds. Bone meal lifts it a block at a time, to between three and seven, the same height for a place every time. |
+| `esoterra_depths:tree_fern_stem` | The fern's thin trunk, with a swollen foot of roots. An axe is quickest. |
+| `esoterra_depths:wall_fern` | Hanging Fern: three lengths, on damp rock, soil or jungle wood (`#esoterra_depths:damp_wall`). |
+
+`tools/check_data.py` now refuses a model whose boxes reach out of the game's bounds (-16 to 32), turn by an angle the
+game does not take, or name a parent that is not there. The tree fern's heart had one box too long, and the game
+throws the whole model away for that and draws its missing texture.
+
 #### Visual checks
 
 Use a fresh world with seed `8675309`, noon light, spectator mode and FOV 64. The checks used Tectonic
 3.0.17 and Immersive Weathering 2.0.5 without shaders, Terrain Slabs, WWOO, Create or Esoterra Core.
-The five cypress and marsh views are from 0.43.3 at FOV 70, with Terrain Slabs 4.0.3-beta and WWOO 2.0.0
-installed too.
+The five cypress and marsh views are from 0.43.3 and the jungles' from 0.44.0, at FOV 70, with Terrain Slabs
+4.0.3-beta, WWOO 2.0.0 and Create 6.0.8 installed too.
 
 | Spectator command | What to look for |
 |---|---|
@@ -1024,9 +1082,18 @@ installed too.
 | `/tp @s -1916.3 65.5 7751.2 -42 -15` | Every strand of hanging moss is dark where it leaves the bough and pale at its tip, long or short. |
 | `/tp @s -1878.5 63 7831.5 -135 0` | Knees stand a block or two clear of the water round the trunks, none touching them. |
 | `/tp @s -1800.5 96 7640.5 130 22` | A marsh is a clearing with an uneven edge inside the cypress wood. The camera is over oakwood, so the sky here is blue and turns grey-green as you cross. |
+| `/tp @s -328.5 95 2382.5 -150 -6` | A stream along the bottom of a ravine: mossy walls on both sides, ferns hanging from them, tree ferns on the ledges. |
+| `/tp @s -407.5 104 2372.5 -90 -6` | The water falls from one reach into the next. No fall ends in the air, and no stream spills over its bank. |
+| `/tp @s -614.5 119 2204.5 -120 16` | Green crags stand over the jungle, each leaning its own way. |
+| `/tp @s -600.5 111 2199.5 60 -6` | One of them from its foot: moss on the shelves, vines from their edges. |
+| `/tp @s 151.5 136 -423.5 -150 -6` | Wound, mossy trunks close together, tree ferns between them, faint cloud drifting at head height. |
+| `/tp @s -538.5 94 -1963.5 30 16` | Light falls through gaps in the canopy onto palms, ferns and shrubs. |
+| `/tp @s -576 126 -1940 180 22` | From above, the canopy rolls in rounded and flat crowns with a kapok standing out here and there. |
+| `/tp @s 572.5 116 -869.5 -150 -6` | Open grass under single wide-crowned trees. |
+| `/tp @s 504.5 118 -833.5 0 -6` | Closed groves of bamboo with grassy glades between. |
 
-Cloud Forest, Fern Gullies, Veridium Crags, Mistfens, Glowcap Isles and the lush underground variants
-remain for later Phase 5 work.
+Mistfens, Glowcap Isles, the open swamp, the mushroom fields and the lush underground variants remain for the
+next builds of Phase 5.
 
 ## Ruins on the surface
 

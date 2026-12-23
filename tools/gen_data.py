@@ -1892,7 +1892,8 @@ PARTICLES = {
     "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],
     "white_wisteria_petals": [f"{MOD}:white_wisteria_petal_{i}" for i in range(8)],
     # 0.43.3: the mist over the cypress swamps' water
-    "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)],
+    # the banks on the water, then the Cloud Forest's clouds (client/SwampMist picks by that order)
+    "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)] + [f"{MOD}:cloud_bank_{i}" for i in range(4)],
 }
 
 

@@ -156,7 +156,8 @@ public final class SwampMist {
             float g = 0.86F + 0.1F * random.nextFloat();
             setColor(g * 0.96F, g, g * 0.97F);
             alpha = 0;
-            pickSprite(sprites);
+            // the particle's sprites: four banks, then four clouds
+            setSprite(sprites.get(random.nextInt(4) + (cloud ? 4 : 0), 7));
             setSize(2 * half, tall);
             setPos(x, low, z);
         }
