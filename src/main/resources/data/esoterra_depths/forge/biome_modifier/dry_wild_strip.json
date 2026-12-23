@@ -5,8 +5,6 @@
     "esoterra_depths:salt_flats"
   ],
   "features": [
-    "minecraft:desert_well",
-    "immersive_weathering:dry_lakebed",
-    "immersive_weathering:dry_lakebed_large"
+    "minecraft:desert_well"
   ]
 }

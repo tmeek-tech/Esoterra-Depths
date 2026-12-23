@@ -42,16 +42,23 @@ public final class MountainPoolFeature extends Feature<MountainPoolFeature.Confi
         RandomSource r = ctx.random();
         BlockPos origin = ctx.origin();
         Kind kind = ctx.config().kind();
-        boolean tarn = kind == Kind.TARN, bog = kind == Kind.BOG, hot = kind == Kind.SPRING, ice = kind == Kind.ICE;
         int ox = origin.getX(), oz = origin.getZ();
-        int radius = tarn ? 8 + r.nextInt(3) : bog ? 3 + r.nextInt(3) : 5 + r.nextInt(4);
-        if (tarn) {
+        int radius = kind == Kind.TARN ? 8 + r.nextInt(3) : kind == Kind.BOG ? 3 + r.nextInt(3) : 5 + r.nextInt(4);
+        if (kind == Kind.TARN) {
             // Leave some broad shelves as dry meadow. Large tarns occupy the core of a
             // wet patch, with smaller satellite pools towards its edge.
             double wet = LandBlocks.noise(level.getSeed(), 23).noise2(ox / 36.0, oz / 36.0);
             if (wet < -0.08) return false;
             radius -= Math.max(0, (int) Math.round((0.22 - wet) * 10));
         }
+        if (dig(level, r, ox, oz, kind, radius)) return true;
+        // No wide pool finds its footing on a hillside, and hot springs on one had no water at all. A small pool fits
+        // on a step of the slope.
+        return kind == Kind.SPRING && dig(level, r, ox, oz, kind, 3 + r.nextInt(2));
+    }
+
+    private static boolean dig(WorldGenLevel level, RandomSource r, int ox, int oz, Kind kind, int radius) {
+        boolean tarn = kind == Kind.TARN, bog = kind == Kind.BOG, hot = kind == Kind.SPRING, ice = kind == Kind.ICE;
         BasinShape shape = new BasinShape(radius, 0.65 + r.nextDouble() * 0.32, r.nextDouble() * Math.PI,
                 r.nextDouble() * 6.28, LandBlocks.noise(level.getSeed(), 16), ox, oz);
         int[][] top = new int[W][W];

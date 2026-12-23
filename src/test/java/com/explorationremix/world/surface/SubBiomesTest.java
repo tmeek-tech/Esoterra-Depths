@@ -461,6 +461,48 @@ class SubBiomesTest {
     }
 
     @Test
+    void aLandscapeThatWantsASlopeLeavesOnlyLevelGround() {
+        // hills 40 blocks high with a plain 400 wide between every two of them
+        SubBiomes.Land hills = new SubBiomes.Land() {
+            @Override public Holder<Biome> land(int x, int z) { return PLAINS; }
+            @Override public int ground(int x, int z) {
+                int in = Math.floorMod(x, 1000);
+                return in < 400 ? 5 : 5 + (int) Math.round(40 * Math.sin(Math.PI * (in - 400) / 600.0));
+            }
+        };
+        SubBiome.Seat seat = new SubBiome.Seat(Optional.empty(), Optional.empty(), 0, -SubBiome.Seat.ANY, SubBiome.Seat.ANY, 0, 0, 8);
+        Set<SubBiomes.Site> anywhere = sitesOn(hills, Optional.empty()), sloping = sitesOn(hills, Optional.of(seat));
+        int level = 0;
+        for (SubBiomes.Site site : anywhere) {
+            int rise = rise(hills, site);
+            if (rise < 8) level++;
+            // the rings are looked at every few blocks, so a site just past the least may read a block under it
+            if (rise > 10) assertTrue(sloping.contains(site), "the site at " + site.x() + " " + site.z() + " moved off a slope of " + rise + " blocks");
+        }
+        assertTrue(level > 10, "only " + level + " sites lay on level ground without the seat");
+        for (SubBiomes.Site site : sloping) assertTrue(rise(hills, site) >= 8, "level ground under the site at " + site.x() + " " + site.z());
+        // one that moved can cross the edge of what is looked at here
+        assertTrue(Math.abs(anywhere.size() - sloping.size()) <= 3, anywhere.size() + " sites without the seat, " + sloping.size() + " with it");
+    }
+
+    /** Every site within 9,000 blocks of a landscape with this seat, one to a cell of 2,000. */
+    private static Set<SubBiomes.Site> sitesOn(SubBiomes.Land land, Optional<SubBiome.Seat> seat) {
+        SubBiome terraces = new SubBiome(HIDDEN, PLAINS, Optional.empty(), SubBiome.Kind.HIDDEN, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 2000, new SubBiome.Range(140, 240), List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, 0, 0, seat);
+        return new HashSet<>(subs(SEED, land, terraces).sitesWithin(HIDDEN, 0, 0, 9000));
+    }
+
+    /** How far apart the lowest and highest ground of a site lie, on land that is the same all along z. */
+    private static int rise(SubBiomes.Land land, SubBiomes.Site site) {
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        for (int dx = (int) -site.radius(); dx <= site.radius(); dx++) {
+            low = Math.min(low, land.ground(site.x() + dx, site.z()));
+            high = Math.max(high, land.ground(site.x() + dx, site.z()));
+        }
+        return high - low;
+    }
+
+    @Test
     void aLandscapeOverTheCavesTakesTheNextStrongPlaceWhereTheStrongestDoesNotFit() {
         // plains 200 wide between hills: most strong pits lie under a slope, and few cells have their strongest on a plain
         SubBiomes.Land hills = new SubBiomes.Land() {

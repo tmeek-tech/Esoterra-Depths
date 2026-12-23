@@ -284,6 +284,9 @@ STEEP = ["minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_
 REPLACED = ["trees_savanna", "trees_windswept_savanna", "trees_badlands", "patch_tall_grass", "patch_tall_grass_2", "patch_grass_savanna",
             "patch_grass_badlands", "patch_grass_normal", "patch_grass_plain", "flower_warm", "flower_default", "patch_dead_bush_2",
             "patch_dead_bush_badlands", "patch_cactus_desert", "patch_cactus_decorated", "patch_sugar_cane_desert"]
+# Immersive Weathering turns the water of a desert or badlands into blobs of earthen clay, for the bed of a dried up lake.
+# The pack's dry lands have real seas and rivers: the clay lay on them as dark red rafts, over most of some rivers
+LAKEBEDS = ["immersive_weathering:dry_lakebed", "immersive_weathering:dry_lakebed_large"]
 # nothing grows on the dunes or the salt: Immersive Weathering's dune grass and soil patches go too
 BARE = ["patch_pumpkin", "brown_mushroom_normal", "red_mushroom_normal", "patch_sugar_cane"]
 
@@ -327,14 +330,12 @@ def write_all(res_dir, write, tag):
         lands.append({"biomes": land_id(name), "features": by_step})
     mods = os.path.join(data, "forge", "biome_modifier")
     write(os.path.join(mods, "dry_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land["biomes"] for land in lands],
-                                                "namespaces": ["wythers"], "features": ["minecraft:" + f for f in REPLACED]})
+                                                "namespaces": ["wythers"], "features": ["minecraft:" + f for f in REPLACED] + LAKEBEDS})
     write(os.path.join(mods, "dry_bare_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land_id("dune_sea"), land_id("salt_flats")],
                                                      "namespaces": ["immersive_weathering"], "features": ["minecraft:" + f for f in BARE]})
-    # the hidden desert landscapes stay wild: no well in them. And no dry lake bed: Immersive Weathering turns a desert's
-    # water into blobs of earthen clay, which left dark red islands all over the Oasis's pool
+    # the hidden desert landscapes stay wild: no well in them
     write(os.path.join(mods, "dry_wild_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land_id("oasis"), land_id("salt_flats")],
-                                                     "features": ["minecraft:desert_well", "immersive_weathering:dry_lakebed",
-                                                                  "immersive_weathering:dry_lakebed_large"]})
+                                                     "features": ["minecraft:desert_well"]})
     # the savannas' own lands are grass: Immersive Weathering lays earthen clay and sandy dirt over every savanna in
     # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's grass in scraps, and
     # its dune grass patches are rounds of yellow sand with dead bushes

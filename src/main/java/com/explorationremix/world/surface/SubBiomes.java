@@ -484,7 +484,7 @@ public final class SubBiomes {
     }
 
     private static int tries(SubBiome s) {
-        if (s.seat().isEmpty()) return SITE_TRIES;
+        if (s.seat().isEmpty() || !s.seat().get().narrow()) return SITE_TRIES;
         if (s.tell().isPresent()) return SEAT_TELL_TRIES;
         return s.seat().get().level() > 0 ? LEVEL_TRIES : SEAT_TRIES;
     }
@@ -504,14 +504,14 @@ public final class SubBiomes {
             int y = land.ground(x, z);
             if (y < seat.low() || y > seat.high()) return false;
         }
-        return seat.level() == 0 || level(x, z, radius, seat.level());
+        return (seat.level() == 0 || !apart(x, z, radius, seat.level() + 1)) && (seat.rise() == 0 || apart(x, z, radius, seat.rise()));
     }
 
     /**
-     * Whether the pack's ground lies within {@code most} blocks of one height all over a site of this radius: looked at in
-     * its middle and on three rings, the inner ones first, where most slopes show already.
+     * Whether the pack's ground lies {@code least} blocks or more apart somewhere in a site of this radius: looked at in its
+     * middle and on three rings, the inner ones first, where most slopes show already.
      */
-    private boolean level(int x, int z, double radius, int most) {
+    private boolean apart(int x, int z, double radius, int least) {
         int low = land.ground(x, z), high = low;
         for (int ring = 1; ring <= 3; ring++) {
             double r = radius * ring / 3.0;
@@ -520,10 +520,10 @@ public final class SubBiomes {
                 int y = land.ground(x + (int) Math.round(r * Math.cos(a)), z + (int) Math.round(r * Math.sin(a)));
                 low = Math.min(low, y);
                 high = Math.max(high, y);
-                if (high - low > most) return false;
+                if (high - low >= least) return true;
             }
         }
-        return true;
+        return false;
     }
 
     /** Whether a hidden landscape's own lands lie all round a column, out to {@code room} blocks: looked at on three rings. */
