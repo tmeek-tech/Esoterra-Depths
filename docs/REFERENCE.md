@@ -763,12 +763,17 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   sea's level. White salt crust lies over it, heaved up a block along the seams of plates some thirty blocks across.
   Shallow pools of pale blue brine lie flush with the crust on beds of smooth salt pan, in many sizes. Some pools, in
   some parts of a flat only, are ringed yellow and then orange. Toward the rim the crust breaks up into the sand. A
-  few dark rocks stand out of it. Only ground within 7 blocks of the floor is levelled: on a hillside a flat is small.
+  few dark rocks stand out of it. Ground within 3 blocks of the floor comes right to it, and from there to 12 blocks
+  the ground climbs evenly back to its own height (`LevelGround`, 0.45.4), so a flat ends in a slope and cuts no wall.
 * **Oasis** (hidden, desert). A basin a block lower than the desert round it, with a pool at its heart up to three
   blocks deep on clay and sand, cattails in its shallows, lily pads on the deeper water, turf out to about three quarters
   of the site and tufts of oasis grass beyond. Sandy inlets interrupt the turf and the cattails. Low fan palms and
   dune lilies grow among the taller date palms. Their crowns have an upright centre, arching blades and smaller
   fans between them. The site follows the pits' own field, so an oasis hollow lies below it.
+* **Level ground** (0.45.4). A site of either is taken only where the pack's own ground lies near one height all over it:
+  within 15 blocks for the Salt Flats and 9 for an Oasis (`level` in the `seat` of its sub-biome file, looked at in the
+  middle and on three rings). Before, 22 of 24 Salt Flats measured in 24,000 blocks square lay on more than 9 blocks of
+  rise. A site that was level enough stays where it was; the others move to level ground in their cell, or go.
 * **Lone Monoliths** (hidden, badlands). One whaleback of red sandstone (`MonolithShape`), 60 to 140 blocks long,
   25 to 75 wide and 16 to 46 high: a blunt head, a long tail, one flank broader than the other, steep flanks under a
   broad back that swells and sags and is nowhere level, ribs and gullies down its flanks and tilted strata banding
@@ -802,7 +807,9 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   and small drifts of bluets, daisies, alliums and cornflowers.
 * The parents keep their names. Savanna: umbrella acacias in loose groves with wide grass between, scrub on the
   fringes, a few termite mounds of packed mud. Badlands: red boulders in fields, cacti in stands, loose flint on the
-  ground (Esoterra: Core's block, the flint card's first option). Wooded badlands: short crooked oaks.
+  ground (Esoterra: Core's block, the flint card's first option). Wooded badlands: short crooked oaks. The surface
+  rules lay soil there over y 97 only, and four tenths of these lands lie lower in the pack, bare red sand without a
+  tree. Since 0.45.4 grass and coarse dirt lie under the oaks' groves there too.
 
 #### New blocks
 

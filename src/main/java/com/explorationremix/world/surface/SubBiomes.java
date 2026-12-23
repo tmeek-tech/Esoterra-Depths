@@ -52,7 +52,7 @@ public final class SubBiomes {
     public interface Land {
         Holder<Biome> land(int x, int z);
 
-        /** The pack's ground at a column, in blocks over the sea, asked for only where a site's {@link SubBiome.Seat} names a height. */
+        /** The pack's ground at a column, in blocks over the sea, asked for only where a site's {@link SubBiome.Seat} goes by heights. */
         default int ground(int x, int z) { return 0; }
     }
 
@@ -89,6 +89,8 @@ public final class SubBiomes {
     static final int SITE_TRIES = 8;
     /** The tries of a site with a {@link SubBiome.Seat} (0.45.0): a cliff's edge is a thin line through its cell. */
     static final int SEAT_TRIES = 96;
+    /** The same over the caves (0.45.4): each of these tries looks for its field's strongest point too, which costs more. */
+    static final int SEAT_TELL_TRIES = 24;
 
     /** A parent land's sub-biomes, by kind, in the order they are tried. */
     private record Rules(SubBiome[] belts, Hidden[] hidden, Edge[] edges, Tell[] tells, Part[] parts, boolean needsLevel) {}
@@ -464,7 +466,7 @@ public final class SubBiomes {
         int sp = s.spacing();
         double r = siteRadius(s, salt, i, j), room = Math.max(0, sp - 2 * r);
         long[] out = NO_SITE;
-        int tries = s.seat().isPresent() ? SEAT_TRIES : SITE_TRIES;
+        int tries = s.seat().isEmpty() ? SITE_TRIES : s.tell().isPresent() ? SEAT_TELL_TRIES : SEAT_TRIES;
         for (int t = 0; t < tries && out == NO_SITE; t++) {
             // the first try is where the one try used to be, so a site whose land was right stays where it was
             long k = t == 0 ? Hashing.mix(seed, salt, i, j) : Hashing.mix(seed, salt + t * 0x2545F4914F6CDD1DL, i, j);
@@ -477,20 +479,41 @@ public final class SubBiomes {
             }
             int ix = (int) Math.floor(mx), iz = (int) Math.floor(mz);
             Holder<Biome> l = land.land(ix, iz);
-            if (s.grows(l) && (s.seat().isEmpty() || seated(s, s.seat().get(), l, ix, iz))) out = new long[]{ix, iz};
+            if (s.grows(l) && (s.seat().isEmpty() || seated(s, s.seat().get(), l, ix, iz, r))) out = new long[]{ix, iz};
         }
         middles.put(key, out);
         return out;
     }
 
-    /** Whether a hidden site's middle may lie at a column of the land {@code l}: the land first, what lies round it, then the height. */
-    private boolean seated(SubBiome s, SubBiome.Seat seat, Holder<Biome> l, int x, int z) {
+    /** Whether a hidden site's middle may lie at a column of the land {@code l}: the land first, what lies round it, then the heights. */
+    private boolean seated(SubBiome s, SubBiome.Seat seat, Holder<Biome> l, int x, int z, double radius) {
         if (seat.lands().isPresent() && !seat.lands().get().contains(l)) return false;
         if (seat.beside().isPresent() && nearest(l, seat.beside().get(), x, z, seat.reach(), true) < 0) return false;
         if (seat.room() > 0 && !roomy(s, x, z, seat.room())) return false;
-        if (!seat.measures()) return true;
-        int y = land.ground(x, z);
-        return y >= seat.low() && y <= seat.high();
+        if (seat.measures()) {
+            int y = land.ground(x, z);
+            if (y < seat.low() || y > seat.high()) return false;
+        }
+        return seat.level() == 0 || level(x, z, radius, seat.level());
+    }
+
+    /**
+     * Whether the pack's ground lies within {@code most} blocks of one height all over a site of this radius: looked at in
+     * its middle and on three rings, the inner ones first, where most slopes show already.
+     */
+    private boolean level(int x, int z, double radius, int most) {
+        int low = land.ground(x, z), high = low;
+        for (int ring = 1; ring <= 3; ring++) {
+            double r = radius * ring / 3.0;
+            for (int k = 0, n = 6 * ring; k < n; k++) {
+                double a = (k + 0.5 * (ring & 1)) * (2 * Math.PI / n);
+                int y = land.ground(x + (int) Math.round(r * Math.cos(a)), z + (int) Math.round(r * Math.sin(a)));
+                low = Math.min(low, y);
+                high = Math.max(high, y);
+                if (high - low > most) return false;
+            }
+        }
+        return true;
     }
 
     /** Whether a hidden landscape's own lands lie all round a column, out to {@code room} blocks: looked at on three rings. */
