@@ -81,7 +81,8 @@ public final class UpperCaveSounds {
     private UpperCaveSounds() {}
 
     /** The mod's own upper caves where crickets sing, by their ids: all but the frozen ones. */
-    private static final Set<String> WARM = Set.of("rootvaults", "silver_fern_rift", "ivory_root_cavern", "sinkhole", "oasis_hollow");
+    private static final Set<String> WARM = Set.of("rootvaults", "silver_fern_rift", "ivory_root_cavern", "sinkhole", "oasis_hollow",
+            "lush_fern_rift", "lush_root_cavern");
     /**
      * Those of them that take the look of the land over them, the entrances (0.38.8): under cold ground they lie in snow,
      * their pools frozen over, and are cold caves, though only the Root Vaults have a frozen biome of their own (a

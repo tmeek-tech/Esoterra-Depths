@@ -56,7 +56,7 @@ public final class CaveAtmosphere {
             RUST_SPRINGS = key("rust_springs"), DEEP_BLUE_RIFT = key("deep_blue_rift"), ASURINE_GEODES = key("asurine_geodes"),
             BASALT_GALLERIES = key("basalt_galleries"), OBSIDIAN_TUBES = key("obsidian_tubes"),
             FROZEN_ROOTVAULTS = key("frozen_rootvaults"), SINKHOLE = key("sinkhole"), OASIS_HOLLOW = key("oasis_hollow"),
-            FROST_FERN_GROTTO = key("frost_fern_grotto"),
+            FROST_FERN_GROTTO = key("frost_fern_grotto"), LUSH_FERN_RIFT = key("lush_fern_rift"), LUSH_ROOT_CAVERN = key("lush_root_cavern"),
             WASTELAND = key("wasteland"), ASH_HOLLOWS = key("ash_hollows"),
             CALDERA = key("caldera"), CAUSEWAY = key("causeway"), SCORIA_CANYONS = key("scoria_canyons"),
             SEEP_BEDS = key("seep_beds"), CHIMNEY_HALLS = key("chimney_halls"), VENT_DOMES = key("vent_domes");
@@ -70,6 +70,8 @@ public final class CaveAtmosphere {
         FOG_REACH.put(ROOTVAULTS, 1.3F);
         FOG_REACH.put(SILVER_FERN_RIFT, 1.3F);
         FOG_REACH.put(IVORY_ROOT_CAVERN, 1.3F);
+        FOG_REACH.put(LUSH_FERN_RIFT, 1.2F);   // the damp air under a jungle
+        FOG_REACH.put(LUSH_ROOT_CAVERN, 1.25F);
         FOG_REACH.put(LANTERN_LAKE, 1.2F);
         FOG_REACH.put(EMBER_GARDENS, 1.0F);   // steam
         FOG_REACH.put(RUST_SPRINGS, 1.0F);    // steam
@@ -372,7 +374,7 @@ public final class CaveAtmosphere {
                         level.addParticle(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, up),
                                 p.getX() + 0.2 + random.nextDouble() * 0.6, p.getY() + 0.95, p.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
                 } else if (h.is(LANTERN_LAKE) || h.is(EMBER_GARDENS) || h.is(RUST_SPRINGS) || h.is(IVORY_ROOT_CAVERN) || h.is(SILVER_FERN_RIFT)
-                        || h.is(ROOTVAULTS) || h.is(SINKHOLE) || h.is(FROST_FERN_GROTTO)) {
+                        || h.is(ROOTVAULTS) || h.is(SINKHOLE) || h.is(FROST_FERN_GROTTO) || h.is(LUSH_FERN_RIFT) || h.is(LUSH_ROOT_CAVERN)) {
                     level.addParticle(ParticleTypes.DRIPPING_WATER, p.getX() + 0.2 + random.nextDouble() * 0.6, p.getY() + 0.95, p.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
                 }
             }
@@ -382,7 +384,7 @@ public final class CaveAtmosphere {
     /** The biomes the loop over the blocks round the player makes something in (each of its biome tests). */
     private static final java.util.Set<ResourceKey<Biome>> MAKERS = java.util.Set.of(EMBER_GARDENS, RUST_SPRINGS, BASALT_GALLERIES,
             OBSIDIAN_TUBES, WASTELAND, ASH_HOLLOWS, CALDERA, CAUSEWAY, SCORIA_CANYONS, ROOTVAULTS, SINKHOLE, OASIS_HOLLOW,
-            LANTERN_LAKE, IVORY_ROOT_CAVERN, SILVER_FERN_RIFT, FROST_FERN_GROTTO);
+            LANTERN_LAKE, IVORY_ROOT_CAVERN, SILVER_FERN_RIFT, FROST_FERN_GROTTO, LUSH_FERN_RIFT, LUSH_ROOT_CAVERN);
     /** Blocks the player may move from where the biomes were last looked over, and ticks between looks. */
     static final int NEAR_SLACK = 8, NEAR_EVERY = 40;
     private static WeakReference<ClientLevel> nearLevel = new WeakReference<>(null);

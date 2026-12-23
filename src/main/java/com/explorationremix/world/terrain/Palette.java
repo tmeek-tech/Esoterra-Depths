@@ -899,7 +899,7 @@ public final class Palette {
             if (top) return lip || n > 0.36 ? Rock.CALCITE : Rock.LIMESTONE;
             if (lip && above == 2 && n > -0.15) return Rock.CALCITE;
         }
-        return ivoryLayer(x, y, z, lake);
+        return ivoryLayer(x, y, z, lake, false);
     }
 
     /** How thick the Ivory Root Cavern's layers are, in blocks, on average. */
@@ -910,9 +910,10 @@ public final class Palette {
      * {@value #IVORY_LAYER} blocks thick, wavering a few blocks over a hundred and dipping gently over a few hundred, so
      * none lies level; some with a thin white parting of calcite on top, some with a grey foot of stone, more of them low
      * on the walls, near the floor and the water. Partings thicken and thin along their length and pinch out. Hematite
-     * veins through all of it, as before.
+     * veins through all of it, as before. Under a jungle ({@code lush}, {@link #lushIvory}) the feet are veridium, and
+     * seams of it run through more of the layers.
      */
-    private Rock ivoryLayer(int x, int y, int z, double lake) {
+    private Rock ivoryLayer(int x, int y, int z, double lake, boolean lush) {
         int yn = ny(y);
         double v = (yn + 3.0 * bandN.noise3(x * 0.011 + 21.7, yn * 0.02, z * 0.011 + 21.7)
                 + 7.0 * tiltN.noise2(x * 0.005 + 31.1, z * 0.005 + 31.1)) / IVORY_LAYER;
@@ -923,8 +924,58 @@ public final class Palette {
         double low = Math.max(0, Math.min(1, (lake + 9 - y) / 9.0));
         boolean grey = Hashing.unit(Hashing.mix(h, 2, 0, 0)) < 0.25 + 0.5 * low && f < 0.3 + w;
         boolean white = !grey && Hashing.unit(Hashing.mix(h, 1, 0, 0)) < 0.55 && f > 0.8 - w;
+        if (lush && !white) {
+            // a seam of veridium in the middle of a layer, swelling and pinching out along its length, each layer's its own
+            double seam = 0.14 + 0.62 * bandN.noise3(x * 0.017 + 90.5, k * 1.37 + 40.5, z * 0.017 + 90.5);
+            if (grey || Math.abs(f - 0.42) < seam) return Rock.VERIDIUM;
+        }
         if (vein(x, y, z, 0.02)) return grey ? Rock.HEMATITE : white ? Rock.CALCITE_HEMATITE : Rock.LIMESTONE_HEMATITE;
         return grey ? Rock.STONE : white ? Rock.CALCITE : Rock.LIMESTONE;
+    }
+
+    // ============================================================================================== under the jungles
+
+    /**
+     * The Fern Rift under a jungle (0.44.2, the biome overhaul: "under jungles both grow lusher, with veridium in their
+     * walls"): the same cliffs, ledges and stream, overgrown. Veridium runs through the walls down to the blue band, where
+     * the asurine of the depths takes over; moss lies two or three blocks deep over all but the barest ledges, the blue
+     * band's too, and hangs from the vaults and in patches on the walls, less of it lower down; clay in the stream's bed.
+     */
+    public Rock lushRift(int x, int y, int z, int above, int below, boolean wet) {
+        double n = patch(x, y, z);
+        if (above <= 3) {
+            if (wet) return n > 0.1 ? Rock.CLAY : n > -0.25 ? Rock.GRAVEL : Rock.COBBLED_DEEPSLATE;
+            // by the ledge's top block, so its moss is as deep in the middle as at the lip
+            int g = y + above - 1;
+            double moss = patch(x, g, z) + 0.46 - 0.36 * riftBand(RIFT_BLUE, x, g, z);
+            if (moss > 0 && (above <= 2 || moss > 0.5)) return Rock.MOSS;
+            if (above <= 1) return Rock.COBBLED_DEEPSLATE;
+        } else if (n > (below <= 2 ? -0.28 : 0.4) + 0.24 * riftBand(RIFT_BLUE, x, y, z)) {
+            return Rock.MOSS;
+        }
+        boolean deep = riftBandAt(x, y, z) == RIFT_BLUE;
+        boolean gem = n < (deep ? 0.22 : 0.1);
+        if (vein(x, y, z, 0.026)) return !gem ? Rock.DEEPSLATE_CHALCOPYRITE : deep ? Rock.ASURINE_CHALCOPYRITE : Rock.VERIDIUM_CHALCOPYRITE;
+        return !gem ? Rock.DEEPSLATE : deep ? Rock.ASURINE : Rock.VERIDIUM;
+    }
+
+    /**
+     * The Ivory Root Cavern under a jungle (0.44.2): its cream limestone in the same soft layers, with seams of veridium
+     * swelling and pinching out in them, and veridium for their grey feet; its treads under moss, the white lips of the
+     * terraces and pools left showing; moss in patches on the ceilings, and clay in the pools' beds.
+     */
+    public Rock lushIvory(int x, int y, int z, int above, int below, boolean wet, double lake, boolean lip) {
+        double n = patch(x, y, z);
+        if (above <= 3) {
+            if (wet) return n > 0.24 ? Rock.CLAY : n > 0.08 ? Rock.LIMESTONE : Rock.CALCITE;
+            if (above <= 1 && lip) return Rock.CALCITE;
+            if (!lip && above <= 2 && patch(x, y + above - 1, z) > -0.22) return Rock.MOSS;
+            if (above <= 1) return Rock.LIMESTONE;
+            if (lip && above == 2 && n > -0.15) return Rock.CALCITE;
+        } else if (below <= 2 && n > 0.02) {
+            return Rock.MOSS;
+        }
+        return ivoryLayer(x, y, z, lake, true);
     }
 
     // ============================================================================================== entrances

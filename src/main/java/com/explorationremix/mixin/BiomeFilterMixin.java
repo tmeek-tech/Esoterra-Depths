@@ -62,7 +62,7 @@ public abstract class BiomeFilterMixin {
         if (oracle == null || f == null || !(f.feature().value().config() instanceof OreConfiguration)) return;
         Holder<Biome> here = ctx.getLevel().getBiome(pos);
         if (!DeepBiomes.upperCave(here)) return;
-        if (here.is(ER$IVORY) && er$rockBlob((OreConfiguration) f.feature().value().config())) return;
+        if (er$ivory(here) && er$rockBlob((OreConfiguration) f.feature().value().config())) return;
         List<HolderSet<PlacedFeature>> steps = ctx.generator().getBiomeGenerationSettings(oracle.biome(pos.getX(), pos.getZ())).features();
         int ores = GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();
         if (steps.size() <= ores) return;
@@ -91,16 +91,23 @@ public abstract class BiomeFilterMixin {
 
     /** How far from an ore's start its blob may reach (vanilla's blobs of 64 blocks reach about this far). */
     private static final int ER$BLOB_REACH = 7;
-    private static final net.minecraft.resources.ResourceKey<Biome> ER$IVORY = net.minecraft.resources.ResourceKey.create(
-            net.minecraft.core.registries.Registries.BIOME, new net.minecraft.resources.ResourceLocation("esoterra_depths", "ivory_root_cavern"));
+    private static final net.minecraft.resources.ResourceKey<Biome> ER$IVORY = er$key("ivory_root_cavern"), ER$LUSH_IVORY = er$key("lush_root_cavern");
+
+    private static net.minecraft.resources.ResourceKey<Biome> er$key(String id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                new net.minecraft.resources.ResourceLocation("esoterra_depths", id));
+    }
+
+    /** True for the Ivory Root Cavern, the lush one under a jungle too (0.44.2). */
+    private static boolean er$ivory(Holder<Biome> b) { return b.is(ER$IVORY) || b.is(ER$LUSH_IVORY); }
 
     /** True where an Ivory Root Cavern's cells lie within a blob's reach of a block (the block and six round it). */
     private static boolean er$nearIvory(PlacementContext ctx, BlockPos pos) {
         int r = ER$BLOB_REACH;
-        return ctx.getLevel().getBiome(pos).is(ER$IVORY) || ctx.getLevel().getBiome(pos.offset(r, 0, 0)).is(ER$IVORY)
-                || ctx.getLevel().getBiome(pos.offset(-r, 0, 0)).is(ER$IVORY) || ctx.getLevel().getBiome(pos.offset(0, 0, r)).is(ER$IVORY)
-                || ctx.getLevel().getBiome(pos.offset(0, 0, -r)).is(ER$IVORY) || ctx.getLevel().getBiome(pos.offset(0, r, 0)).is(ER$IVORY)
-                || ctx.getLevel().getBiome(pos.offset(0, -r, 0)).is(ER$IVORY);
+        return er$ivory(ctx.getLevel().getBiome(pos)) || er$ivory(ctx.getLevel().getBiome(pos.offset(r, 0, 0)))
+                || er$ivory(ctx.getLevel().getBiome(pos.offset(-r, 0, 0))) || er$ivory(ctx.getLevel().getBiome(pos.offset(0, 0, r)))
+                || er$ivory(ctx.getLevel().getBiome(pos.offset(0, 0, -r))) || er$ivory(ctx.getLevel().getBiome(pos.offset(0, r, 0)))
+                || er$ivory(ctx.getLevel().getBiome(pos.offset(0, -r, 0)));
     }
 
     /** True for an ore feature that places only plain rock or soil (every target a base stone, dirt or gravel). */

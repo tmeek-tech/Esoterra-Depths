@@ -32,13 +32,16 @@ public final class DeepBiomes {
     public static final ResourceLocation SINKHOLE = new ResourceLocation(ExplorationRemix.MOD_ID, "sinkhole");
     public static final ResourceLocation OASIS_HOLLOW = new ResourceLocation(ExplorationRemix.MOD_ID, "oasis_hollow");
     public static final ResourceLocation FROST_FERN_GROTTO = new ResourceLocation(ExplorationRemix.MOD_ID, "frost_fern_grotto");
+    /** The Silver Fern Rift and the Ivory Root Cavern under jungles (0.44.2). */
+    public static final ResourceLocation LUSH_FERN_RIFT = new ResourceLocation(ExplorationRemix.MOD_ID, "lush_fern_rift");
+    public static final ResourceLocation LUSH_ROOT_CAVERN = new ResourceLocation(ExplorationRemix.MOD_ID, "lush_root_cavern");
 
     private static final EnumMap<DeepBiome, Holder<Biome>> HOLDERS = new EnumMap<>(DeepBiome.class);
     private static Set<Holder<Biome>> all = Set.of();
     @Nullable private static Holder<Biome> fallback;
     @Nullable private static Holder<Biome> rootvaults;
     private static final EnumMap<Entrances.Area, Holder<Biome>> AREAS = new EnumMap<>(Entrances.Area.class);
-    @Nullable private static Holder<Biome> frostGrotto, lushCaves;
+    @Nullable private static Holder<Biome> frostGrotto, lushCaves, lushRift, lushCavern;
     private static boolean replaceCaveBiomes = true;
     /** Placements of the surface biome's ores let into the Upper Caves' biomes since the world loaded (for checks). */
     public static final java.util.concurrent.atomic.AtomicLong SURFACE_ORES = new java.util.concurrent.atomic.AtomicLong();
@@ -86,6 +89,12 @@ public final class DeepBiomes {
         if (frostGrotto == null) ExplorationRemix.LOGGER.error("Biome {} is missing; lush caves stay under cold ground", FROST_FERN_GROTTO);
         else if (replaceCaveBiomes) set.add(frostGrotto);
         lushCaves = registry.getHolder(Biomes.LUSH_CAVES).orElse(null);
+        lushRift = registry.getHolder(ResourceKey.create(Registries.BIOME, LUSH_FERN_RIFT)).orElse(null);
+        lushCavern = registry.getHolder(ResourceKey.create(Registries.BIOME, LUSH_ROOT_CAVERN)).orElse(null);
+        if (lushRift == null || lushCavern == null)
+            ExplorationRemix.LOGGER.error("Biome {} or {} is missing; the caves under jungles keep their usual look", LUSH_FERN_RIFT, LUSH_ROOT_CAVERN);
+        if (lushRift != null) set.add(lushRift);
+        if (lushCavern != null) set.add(lushCavern);
         set.addAll(surface); // the sub-biomes, after the deep biomes: their features are placed too
         all = Collections.unmodifiableSet(set); // insertion order: see union()
         lastBase = null;
@@ -113,6 +122,14 @@ public final class DeepBiomes {
     /** The Frost Fern Grotto, or null when switched off or missing. */
     @Nullable
     public static Holder<Biome> frostGrotto() { return replaceCaveBiomes ? frostGrotto : null; }
+
+    /** The Silver Fern Rift under a jungle, or null when it is missing. */
+    @Nullable
+    public static Holder<Biome> lushRift() { return lushRift; }
+
+    /** The Ivory Root Cavern under a jungle, or null when it is missing. */
+    @Nullable
+    public static Holder<Biome> lushCavern() { return lushCavern; }
 
     /** Vanilla's lush caves (the pack's copy), or null when switched off or missing. */
     @Nullable
@@ -181,6 +198,8 @@ public final class DeepBiomes {
             AREAS.clear();
             frostGrotto = null;
             lushCaves = null;
+            lushRift = null;
+            lushCavern = null;
             lastBase = null;
             lastUnion = null;
             withoutDeepDark = null;

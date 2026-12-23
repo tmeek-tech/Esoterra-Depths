@@ -392,6 +392,8 @@ public final class UpperShapes {
         /** The ground followed at block scale, at 16-block scale, and the lowest ground nearby (all continuous). */
         double gF, gC, low;
         boolean wet, cold, forest, plains, desert, red, tropical;
+        /** Whether it lies deep under a jungle ({@link #underJungle}): 0 not worked out yet, 1 no, 2 yes. */
+        byte jungle;
         /** -1 leans to rifts, 1 to halls. */
         double lean;
         /** Open space of any shape lies only between these (padded). */
@@ -537,6 +539,7 @@ public final class UpperShapes {
         c.red = !c.wet && s.cover() == Overhead.Cover.BADLANDS;
         c.desert = !c.wet && s.cover() == Overhead.Cover.DESERT || c.red;
         c.tropical = c.forest && s.trees().tropical();
+        c.jungle = 0;
         c.lean = lean(x, z);
         c.forestW = forestShare(x, z);
         c.lo = 1e9;
@@ -636,6 +639,42 @@ public final class UpperShapes {
     private double forestAt(int x, int z) {
         Overhead.Surface s = overhead.at(x, z);
         return !s.wet() && s.cover() == Overhead.Cover.FOREST ? 1 : 0;
+    }
+
+    /** The lattice the caves deep under a jungle are read on, in blocks ({@link #underJungle}). */
+    private static final int JUNGLE_CELL = 32;
+
+    /**
+     * True for the caves deep under tropical woods (0.44.2): most of the ground round a column is a jungle's or a mangrove
+     * swamp's, straight between the corners of a {@value #JUNGLE_CELL}-block lattice, so a river through a jungle or a
+     * glade in it does not cut a stripe through the rift under it, and the lush caves end along a smooth line.
+     */
+    public boolean underJungle(int x, int z) {
+        Col c = column(x, z);
+        if (c.jungle == 0) c.jungle = (byte) (jungleShare(x, z) > 0.5 ? 2 : 1);
+        return c.jungle == 2;
+    }
+
+    private double jungleShare(int x, int z) {
+        double u = (x + 0.5) / JUNGLE_CELL, v = (z + 0.5) / JUNGLE_CELL;
+        int i = (int) Math.floor(u), j = (int) Math.floor(v);
+        double fu = u - i, fv = v - j;
+        int x0 = i * JUNGLE_CELL, z0 = j * JUNGLE_CELL, r = JUNGLE_CELL;
+        return lerp(fv, lerp(fu, jungleAt(x0, z0), jungleAt(x0 + r, z0)), lerp(fu, jungleAt(x0, z0 + r), jungleAt(x0 + r, z0 + r)));
+    }
+
+    /** The share of the dry ground round a lattice corner (nine spots, 24 blocks apart) that is under tropical woods. */
+    private double jungleAt(int x, int z) {
+        int n = 0, all = 0;
+        for (int dx = -24; dx <= 24; dx += 24) {
+            for (int dz = -24; dz <= 24; dz += 24) {
+                Overhead.Surface s = overhead.at(x + dx, z + dz);
+                if (s.wet() && !s.sea()) continue; // a river belongs to the land it runs through
+                all++;
+                if (s.cover() == Overhead.Cover.FOREST && s.trees().tropical()) n++;
+            }
+        }
+        return all == 0 ? 0 : n / (double) all;
     }
 
     private static final int GATE_MOUTH = 0, GATE_PIT = 1;
