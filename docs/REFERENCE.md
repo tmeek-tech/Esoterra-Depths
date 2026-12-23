@@ -1065,7 +1065,8 @@ The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`).
 a dark forest's, which dulled its green until 0.44.1 turned that off. The clouds between the Cloud Forest's
 trees and the mist on the Fern Gullies' streams are the swamp mist's particle and go with its setting,
 `lands.swampMist`. The clouds have four sprites of their own (`cloud_bank_0` to `_3`), round and soft where the
-swamp's banks are level streaks.
+swamp's banks are level streaks. Since 0.44.2 they are as tall as they are wide to each side and face the screen, the
+large ones fainter than the small. The long upright sheets they were before ran to a point across the view.
 
 | Block | In play |
 |---|---|
