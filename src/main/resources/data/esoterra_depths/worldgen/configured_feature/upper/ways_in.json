@@ -2174,33 +2174,23 @@
           "esoterra_depths:snowcap_meadow",
           "esoterra_depths:snowcap_cherry_grove"
         ],
-        "outcrops": 0.64,
-        "rise": 0.9,
+        "outcrops": 0.78,
+        "rise": 0.7,
         "cap": {
           "type": "minecraft:simple_state_provider",
           "state": {
             "Name": "minecraft:snow_block"
           }
         },
-        "capped": 0.7,
+        "capped": 0.85,
         "soil": {
-          "type": "minecraft:weighted_state_provider",
-          "entries": [
-            {
-              "data": {
-                "Name": "minecraft:snow_block"
-              },
-              "weight": 14
-            },
-            {
-              "data": {
-                "Name": "minecraft:gravel"
-              },
-              "weight": 1
-            }
-          ]
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "minecraft:snow_block"
+          }
         },
-        "bare": 0.95,
+        "bare": 1.0,
+        "thick": 4,
         "boulder": {
           "block": {
             "type": "minecraft:weighted_state_provider",

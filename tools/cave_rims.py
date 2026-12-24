@@ -63,11 +63,11 @@ FOREST_SOIL = weighted(("minecraft:rooted_dirt", 3), ("minecraft:coarse_dirt", 3
 NEEDLE_SOIL = weighted(("minecraft:podzol", 5), ("minecraft:coarse_dirt", 3), ("minecraft:gravel", 1))
 
 
-def ground(biomes, outcrops, rise=1.0, rock=None, cap=None, capped=0.0, soil=None, bare=0.0, damp=None, rocks=None, fallen=0.0):
+def ground(biomes, outcrops, rise=1.0, rock=None, cap=None, capped=0.0, soil=None, bare=0.0, damp=None, rocks=None, fallen=0.0, thick=1):
     e = {"biomes": biomes, "outcrops": outcrops, "rise": rise}
     if rock: e["rock"] = rock
     if cap: e.update(cap=cap, capped=capped)
-    if soil: e.update(soil=soil, bare=bare)
+    if soil: e.update(soil=soil, bare=bare, **({"thick": thick} if thick > 1 else {}))
     if damp: e["damp"] = damp
     if rocks: e.update(boulder=rocks, boulders=fallen)
     return e
@@ -117,8 +117,7 @@ GROUND = [
     ground(ours("savanna_wetland"), 0.1, 0.7, None, None, 0, weighted(("minecraft:mud", 3), ("minecraft:coarse_dirt", 2)), 0.4, None),
     ground(SAVANNAS, 0.34, 0.9, None, None, 0, weighted(("minecraft:coarse_dirt", 6), ("minecraft:gravel", 1)), 0.5, None,
            boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1))), 0.25),
-    ground(SNOWFIELDS, 0.64, 0.9, None, SNOW, 0.7, weighted(("minecraft:snow_block", 14), ("minecraft:gravel", 1)), 0.95, None,
-           SNOWY_ROCKS, 0.3),
+    ground(SNOWFIELDS, 0.78, 0.7, None, SNOW, 0.85, SNOW, 1.0, None, SNOWY_ROCKS, 0.3, thick=4),
     # ---- the dry lands keep their contrast: ledges of sandstone, sand running in between them, the green down in the hollow
     ground(ours("rocky_desert"), 0.62, 1.1, weighted(("minecraft:sandstone", 5), ("minecraft:smooth_sandstone", 1)), rocks=boulder(
         weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), (1, 2), ground=f"{MOD}:dry_soil"), fallen=0.4),

@@ -218,7 +218,6 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FLOOR_LAVA = FEATURES.register("floor_lava", () -> new FloorLavaFeature(NoneFeatureConfiguration.CODEC));
     // 0.22.4: the lower Galleries' ruins, clusters planned on the tablelands' tops (GalleriesRuins) set chunk by chunk
     public static final RegistryObject<Feature<GalleriesRuinsFeature.Config>> GALLERIES_RUINS = FEATURES.register("galleries_ruins", () -> new GalleriesRuinsFeature(GalleriesRuinsFeature.Config.CODEC));
-    // 0.18.6: grass trails, roots and ivy over the lip of the plains' sinkholes, in the surface's biome
     // 0.45.8: the ground and the plants round the ways into the caves, land by land (the second in place of sinkhole_rim)
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CaveRimFeature.Config>> CAVE_RIMS = FEATURES.register("cave_rims",
             () -> new com.explorationremix.world.surface.land.CaveRimFeature());

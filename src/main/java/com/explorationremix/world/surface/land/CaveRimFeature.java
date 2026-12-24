@@ -38,7 +38,7 @@ import java.util.Optional;
  *     sloping back under the turf, as the broken end of a bed of rock does. It is the column's own rock, whatever the land
  *     lies on, unless the land names one; moss, snow or the like lies on some of it ({@code cap}).</li>
  *     <li><b>Bare soil</b> in ragged patches along the edge and down the slumped slopes, where feet and rain wear the turf
- *     away.</li>
+ *     away ({@code thick} blocks deep: snow lies deep, so no earth shows in the faces of its steps).</li>
  *     <li>The floor of an open way turns <b>damp</b> toward its roof ({@link UpperShapes#wayShade}), so the land's grass
  *     runs out into the caves' moss.</li>
  *     <li>A few <b>fallen rocks</b> on the slopes and the ways' floors.</li>
@@ -56,7 +56,7 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
 
     /** The ground round the openings in some lands. */
     public record Style(HolderSet<Biome> biomes, float outcrops, float rise, Optional<BlockStateProvider> rock, Optional<BlockStateProvider> cap,
-                        float capped, Optional<BlockStateProvider> soil, float bare, Optional<BlockStateProvider> damp,
+                        float capped, Optional<BlockStateProvider> soil, float bare, int thick, Optional<BlockStateProvider> damp,
                         Optional<BoulderFeature.Config> boulder, float boulders) {
         public static final Codec<Style> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Biome.LIST_CODEC.fieldOf("biomes").forGetter(Style::biomes),
@@ -67,6 +67,7 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
                 Codec.floatRange(0, 1).optionalFieldOf("capped", 0F).forGetter(Style::capped),
                 BlockStateProvider.CODEC.optionalFieldOf("soil").forGetter(Style::soil),
                 Codec.floatRange(0, 1).optionalFieldOf("bare", 0F).forGetter(Style::bare),
+                Codec.intRange(1, 6).optionalFieldOf("thick", 1).forGetter(Style::thick),
                 BlockStateProvider.CODEC.optionalFieldOf("damp").forGetter(Style::damp),
                 BoulderFeature.Config.CODEC.optionalFieldOf("boulder").forGetter(Style::boulder),
                 Codec.floatRange(0, 1).optionalFieldOf("boulders", 0F).forGetter(Style::boulders)
@@ -108,7 +109,7 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
                 if (!wears(s)) continue;
                 Style style = ctx.config().of(level.getBiome(top.above()));
                 if (style == null) continue;
-                any |= outcrop(level, r, style, beds, top, out, drop) || worn(level, r, style, wear, top, s, out, drop)
+                any |= outcrop(level, r, style, beds, sh, top, out, drop) || worn(level, r, style, wear, top, s, out, drop)
                         || damp(level, r, style, wear, sh, top, s);
             }
         }
@@ -137,13 +138,14 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
      * Rock breaking through at the rim: the soil of the column turns to the rock under it, and the bed stands up to three
      * blocks over the turf, highest at the edge. The beds are some eight blocks across, their edges ragged.
      */
-    private static boolean outcrop(WorldGenLevel level, RandomSource r, Style style, Perlin beds, BlockPos top, double out, double drop) {
+    private static boolean outcrop(WorldGenLevel level, RandomSource r, Style style, Perlin beds, UpperShapes sh, BlockPos top, double out, double drop) {
         if (style.outcrops() <= 0) return false;
         int x = top.getX(), z = top.getZ();
-        double v = UpperShapes.K2 * (beds.noise2(x / 8.5, z / 8.5) + 0.35 * beds.noise2(x / 3.1 + 40, z / 3.1 - 40));
         // nothing much on an open way's floor, less and less out into the land
-        double e = v - (0.62 - 0.95 * style.outcrops()) - (out > 1 ? 0.085 * (out - 1) : 0) - (out < -0.5 ? 0.2 * (-0.5 - out) : 0);
-        if (e <= 0) return false;
+        double bed = UpperShapes.K2 * beds.noise2(x / 8.5, z / 8.5) - (0.62 - 0.95 * style.outcrops())
+                - (out > 1 ? 0.085 * (out - 1) : 0) - (out < -0.5 ? 0.2 * (-0.5 - out) : 0);
+        double ragged = UpperShapes.K2 * beds.noise2(x / 3.1 + 40, z / 3.1 - 40);
+        if (bed + 0.35 * ragged <= 0) return false;
         BlockState own = null;
         int soil = 0;
         BlockPos.MutableBlockPos p = top.mutable();
@@ -160,8 +162,10 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
             BlockPos q = top.below(k);
             level.setBlock(q, style.rock().isPresent() ? style.rock().get().getState(r, q) : own, Block.UPDATE_CLIENTS);
         }
-        // a slope's rocks stand a block proud at most, so they never dam the way down
-        int rise = Math.min(drop > 2 ? 1 : 3, (int) Math.floor(e * 5.5 * style.rise() + 0.35 * r.nextFloat()));
+        // the bed's top lies in broad steps, only its edge is ragged; and a slope's rocks stand a block proud at most, so they
+        // never dam the way down
+        int rise = Math.min(drop > 2 ? 1 : 3, (int) Math.floor((bed + 0.08 * ragged) * 5.5 * style.rise() + 0.25 * r.nextFloat()));
+        if (rise > 1 && spur(sh, x, z)) rise = 1;
         BlockPos up = top;
         for (int k = 0; k < rise && LandBlocks.open(level.getBlockState(up.above())); k++) {
             up = up.above();
@@ -173,13 +177,26 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
         return true;
     }
 
+    /** Whether a column stands on a spur, the opening on most sides of it: rock piled up there would stand like a lone post. */
+    private static boolean spur(UpperShapes sh, int x, int z) {
+        int open = 0;
+        for (int dx = -2; dx <= 2; dx += 2)
+            for (int dz = -2; dz <= 2; dz += 2)
+                if ((dx != 0 || dz != 0) && sh.wayIn(x + dx, z + dz) != UpperShapes.NO_WAY_IN) open++;
+        return open > 4;
+    }
+
     /** Bare soil in ragged patches, most of all on the slopes and at the very edge. */
     private static boolean worn(WorldGenLevel level, RandomSource r, Style style, Perlin wear, BlockPos top, BlockState s, double out, double drop) {
         if (style.soil().isEmpty() || style.bare() <= 0 || !loose(s)) return false;
         double v = 0.5 + 0.5 * UpperShapes.K2 * (wear.noise2(top.getX() / 5.5, top.getZ() / 5.5) + 0.4 * wear.noise2(top.getX() / 2.3 + 9, top.getZ() / 2.3));
         double share = style.bare() * (drop > 0.5 ? 1.25 : 1) * Math.max(0, 1 - Math.max(0, out - (drop > 0.5 ? 4 : 0)) / 4.5);
         if (v >= share) return false;
-        level.setBlock(top, style.soil().get().getState(r, top), Block.UPDATE_CLIENTS);
+        for (int k = 0; k < style.thick(); k++) {
+            BlockPos q = top.below(k);
+            if (k > 0 && !loose(level.getBlockState(q))) break;
+            level.setBlock(q, style.soil().get().getState(r, q), Block.UPDATE_CLIENTS);
+        }
         LandBlocks.checkPlants(level, top);
         return true;
     }
