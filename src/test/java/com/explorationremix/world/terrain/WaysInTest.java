@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *     <li>a rim is measured the same from either side: under 0 over an opening, over 0 beside it, without jumps;</li>
  *     <li>slumped rims and banks are slopes: open to the sky all the way up, never under the way's floor, and a soft
  *     world has many of them where a sheer one has none;</li>
- *     <li>no roof is left over an open way where the pack's ground lies higher than the shapes take it for, and the game's
- *     blend between its noise cells cuts all of it as worked out.</li>
+ *     <li>a way lies open to the sky or has a thick roof, also where the pack's ground lies higher than the shapes take it
+ *     for, and the game's blend between its noise cells cuts all of it as worked out.</li>
  * </ul>
  */
 class WaysInTest {
@@ -187,32 +187,42 @@ class WaysInTest {
     }
 
     /**
-     * Over a mouth's open way nothing is left up to {@link UpperShapes#WAY_SKY} blocks over the ground the shapes follow: the
-     * pack's own often lies higher, and a skin of its turf hung over the way there. And the game cuts the ways, the banks
-     * and the slumps as they are worked out here: it blends the cut between every fourth block and every eighth height, and
-     * works it out block by block only where the blend is within {@code far} of an opening (less where the shapes don't
-     * merge with the pack's caves).
+     * Over a mouth's open way nothing is left up to {@link UpperShapes#WAY_SKY} blocks over the ground the shapes follow, as
+     * the pack's own often lies higher, but for a lip of turf along its edge, and where the way has a roof it is a thick one:
+     * skins of turf hung over the ways before. And the game cuts the ways, the banks and the slumps as they are worked out here: it blends the cut between
+     * every fourth block and every eighth height, and works it out block by block only where the blend is within {@code far}
+     * of an opening (less where the shapes don't merge with the pack's caves).
      */
     @Test
     void theWaysLieOpenToTheSky() {
         UpperShapes s = new UpperShapes(8675309L, PACK_FLOOR, SOFT);
         double[] far = {0.999, 0.6};
-        int ways = 0, blocks = 0;
+        int ways = 0, roofs = 0, lips = 0, thin = 0, blocks = 0;
+        String skin = null;
         int[] odd = new int[2];
         String[] first = new String[2];
         for (int cx = -HALF; cx < HALF; cx += 16) for (int cz = -HALF; cz < HALF; cz += 16) {
             boolean any = false;
             int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
             for (int x = cx; x < cx + 16; x++) for (int z = cz; z < cz + 16; z++) {
-                int ground = (int) Math.floor(s.column(x, z).gF), way = s.wayIn(x, z);
+                Col c = s.column(x, z);
+                int ground = (int) Math.floor(c.gF), way = s.wayIn(x, z);
                 low = Math.min(low, ground);
                 high = Math.max(high, ground);
-                if (way == UpperShapes.NO_WAY_IN) continue;
-                any = true;
-                if (way != UpperShapes.MOUTH) continue;
-                ways++;
-                for (int y = ground + 1; y < ground + UpperShapes.WAY_SKY - 1; y++)
-                    assertTrue(s.carve(x, y, z) < 0, "a roof " + (y - ground) + " blocks over a way at " + x + " " + y + " " + z + ": " + s.describe(x, z));
+                any |= way != UpperShapes.NO_WAY_IN;
+                if (way == UpperShapes.PIT || c.mouth <= 0 || !c.wOn[0]) continue;
+                if (roofed(s, x, z)) roofs++;
+                else if (openToTheSky(s, x, z)) ways++;
+                else {
+                    // a lip of turf, which thick ground close by holds
+                    lips++;
+                    boolean held = false;
+                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) held |= dx * dx + dz * dz <= 4 && roofed(s, x + dx, z + dz);
+                    if (!held) {
+                        thin++;
+                        if (skin == null) skin = x + " " + z + ": " + s.describe(x, z);
+                    }
+                }
             }
             if (!any) continue;
             int y0 = Math.floorDiv(low - 10, 8) * 8, rows = (high + 5 - y0) / 8 + 1;
@@ -231,20 +241,39 @@ class WaysInTest {
                 }
             }
         }
-        System.out.printf("%d columns of open ways; of %d blocks round the ways in %d are not cut as worked out, %d in worlds that don't merge%n", ways, blocks, odd[0], odd[1]);
-        assertTrue(ways > 1500, "only " + ways);
+        System.out.printf("%d columns of open ways, %d of lips over them (%d held by nothing thick, the first %s), %d roofed; of %d blocks round the ways in %d are not cut "
+                + "as worked out, %d in worlds that don't merge%n", ways, lips, thin, skin, roofs, blocks, odd[0], odd[1]);
+        assertTrue(ways > 1500 && roofs > 1500, ways + " and " + roofs);
+        assertTrue(thin < 0.01 * lips, thin + " of " + lips + ", the first " + skin);
         assertTrue(odd[0] < 10, odd[0] + ", the first " + first[0]);
         assertTrue(odd[1] < 200, odd[1] + ", the first " + first[1]);
+    }
+
+    /** Whether nothing is left over a column from a block over the ground up. */
+    private static boolean openToTheSky(UpperShapes s, int x, int z) {
+        int ground = (int) Math.floor(s.column(x, z).gF);
+        for (int y = ground + 1; y < ground + UpperShapes.WAY_SKY - 1; y++) if (s.carve(x, y, z) >= 0) return false;
+        return true;
+    }
+
+    /** Whether a column's ground is whole for ROOF_LEAST blocks down from where the pack's lies. */
+    private static boolean roofed(UpperShapes s, int x, int z) {
+        double ground = s.column(x, z).gF;
+        for (int y = (int) Math.ceil(ground + UpperShapes.REAL_GROUND - UpperShapes.ROOF_LEAST); y <= Math.floor(ground) + 1; y++) if (s.carve(x, y, z) < 0) return false;
+        return true;
     }
 
     /** The cut at a block on the game's scale: -1 open to 1 solid. */
     private static double density(UpperShapes s, int x, int y, int z) { return Math.max(-1, Math.min(1, s.carve(x, y, z) / 8)); }
 
-    /** No more ground is left loose over the ways in with soft rims than with sheer ones (their walls' own roughness and roots). */
+    /**
+     * Hardly any ground is left loose over the ways in, with sheer rims or soft ones: a tooth between two banks, the tip of a
+     * lip now and then (which the rims' feature takes away in the game, as it does what the pack's own ground leaves).
+     */
     @Test
     void nothingFloatsOverTheBanks() {
         int sheer = loose(new UpperShapes(8675309L, PACK_FLOOR, SHEER)), soft = loose(new UpperShapes(8675309L, PACK_FLOOR, SOFT));
-        assertTrue(soft <= sheer, soft + " loose blocks over soft rims, " + sheer + " over sheer ones");
+        assertTrue(sheer < 40 && soft < 40, soft + " loose blocks over soft rims, " + sheer + " over sheer ones");
     }
 
     private static int loose(UpperShapes s) {

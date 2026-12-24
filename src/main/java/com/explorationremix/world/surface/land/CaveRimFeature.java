@@ -6,6 +6,7 @@ import com.explorationremix.world.terrain.Perlin;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.longs.LongList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -46,6 +47,7 @@ import java.util.Optional;
  *     runs out into the caves' moss.</li>
  *     <li>A few <b>fallen rocks</b> on the slopes and the ways' floors.</li>
  * </ul>
+ * First of all it takes away what ground the openings left hanging in the air ({@link LooseGround}), whatever the land.
  * How much of each is the land's {@link Style}; the first whose biomes hold the column counts, and a land in none is left as
  * it is. All of it reads the shapes and seeded noise, so a rim is the same whichever of its chunks is made first.
  */
@@ -97,13 +99,17 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
         UpperShapes sh = CaveMouths.shapes(level);
         if (sh == null) return false;
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
+        double[] outs = new double[256];
+        boolean near = false;
+        for (int i = 0; i < 256; i++) near |= (outs[i] = sh.rimOut(x0 + (i >> 4), z0 + (i & 15))) <= REACH;
+        if (!near) return false;
         RandomSource r = ctx.random();
         Perlin beds = LandBlocks.noise(level.getSeed(), 68), wear = LandBlocks.noise(level.getSeed(), 69);
-        boolean any = false;
+        boolean any = loosened(level, outs, x0, z0);
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 int x = x0 + dx, z = z0 + dz;
-                double out = sh.rimOut(x, z);
+                double out = outs[dx * 16 + dz];
                 if (out > REACH) continue;
                 BlockPos top = LandBlocks.ground(level, x, z);
                 double drop = sh.landLevel(x, z) - top.getY();
@@ -118,6 +124,25 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
             }
         }
         any |= fallen(ctx, sh, x0, z0);
+        return any;
+    }
+
+    /** Takes away the pieces of ground the openings left hanging in the air ({@link LooseGround}). */
+    private static boolean loosened(WorldGenLevel level, double[] outs, int x0, int z0) {
+        LooseGround ground = new LooseGround(p -> {
+            BlockState s = level.getBlockState(p);
+            return !LandBlocks.open(s) && s.getFluidState().isEmpty() && !s.is(BlockTags.LEAVES);
+        }, x0 - 16, z0 - 16, x0 + 31, z0 + 31);
+        boolean any = false;
+        for (int i = 0; i < 256; i++) {
+            if (outs[i] > REACH) continue;
+            BlockPos top = LandBlocks.ground(level, x0 + (i >> 4), z0 + (i & 15));
+            if (!wears(level.getBlockState(top))) continue;
+            LongList piece = ground.at(top);
+            for (int k = 0; k < piece.size(); k++) level.setBlock(BlockPos.of(piece.getLong(k)), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            for (int k = 0; k < piece.size(); k++) LandBlocks.checkPlants(level, BlockPos.of(piece.getLong(k)));
+            any |= !piece.isEmpty();
+        }
         return any;
     }
 

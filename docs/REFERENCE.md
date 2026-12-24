@@ -1353,6 +1353,13 @@ cliff and laid a collar of grey stone round it, one to six blocks wide. Now the 
 * **The rims are no longer sheer all round.** A stretch of a sinkhole's rim has slid in and lies in slopes of turf, up to 10
   blocks wide, and the forest ways have banks up to 7 wide, while the rest stands. How much is the land's (`cave_rims/soft`
   and `cave_rims/sheer`): most of a rim in the plains, the meadows and the dunes, little of it where the land is rock.
+* **A roof is thick or there is none.** A forest way that came out just under the turf ran on right under the grass, and the
+  pack's own ground lies a block or two over the estimate the shapes go by, on hills up to ten, so skins of turf were left
+  hanging over the ways. Where its roof would come out thinner than a block or two a way lies open now, up to 12 blocks over
+  the estimate (`ROOF_OPEN`, `WAY_SKY`; the sinkholes have `PIT_SKY`), but for a lip of turf along its edge, two blocks out
+  at most, which grass and roots trail from (`LIP`); elsewhere it keeps three blocks of soil over it at least
+  (`ROOF_LEAST`). And a piece of ground still cut off all round, between two openings say, is taken away before the rims are
+  dressed (`LooseGround`).
 * **A wall of bare earth shows what lies in it**: the turf's roots in its top (rooted dirt), coarse dirt in patches, and the
   rock standing up into it in tongues, rather than one brown sheet over a straight line of rock.
 * **Each land dresses its rims**, 7 blocks out and 10 down:
@@ -1376,13 +1383,15 @@ cliff and laid a collar of grey stone round it, one to six blocks wide. Now the 
 Lands with no entrance (the mountains, the windswept hills, ice spikes, mushroom fields, beaches, rivers and seas) are as they
 were.
 
-**How it is built.** `UpperShapes` knows the openings: `wayIn` (which one lies over a column), `rimOut` (how far out from its
-edge), `wayShade` (how near the roof), `landReaches` (how far down the land goes), and carves the slopes (`slumpFloor` for a
-pit, `bankFloor` for a way). `SurfaceContextMixin` lets the game's own surface rules reach down there, `CaveMouths` keeps trees
-out. Two features dress the rims, `esoterra_depths:cave_rims` (rock, soil, fallen rocks; before anything grows) and
+**How it is built.** `UpperShapes` knows the openings: `wayIn` (which one lies over a column), `rimOut` (how far out from
+its edge), `wayShade` (how near the roof), `landReaches` (how far down the land goes), and carves the slopes (`slumpFloor`
+for a pit, `bankFloor` for a way). A slope hands out its distance past its end too (`pastSlope`): the game works the cut out
+block by block only where its blend between noise cells comes near an opening, so a distance that jumps leaves a step.
+`SurfaceContextMixin` lets the game's own surface rules reach down there, `CaveMouths` keeps trees out. Two features dress
+the rims, `esoterra_depths:cave_rims` (rock, soil, fallen rocks; before anything grows) and
 `esoterra_depths:cave_rim_plants` (after everything has), each with a list of lands in which the first that fits counts. The
-tables are in `tools/cave_rims.py`; `python3 tools/gen_data.py` writes the data. A new land goes into one of its groups; a land
-in none keeps plain rims.
+tables are in `tools/cave_rims.py`; `python3 tools/gen_data.py` writes the data. A new land goes into one of its groups; a
+land in none keeps plain rims.
 
 **Checking.** `/depths land entrances [radius] [step]` lists what opens where and in which biome. `WaysInTest` checks the
 shapes. On seed `8675309`:

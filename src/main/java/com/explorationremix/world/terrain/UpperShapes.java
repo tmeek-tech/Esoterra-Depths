@@ -417,8 +417,10 @@ public final class UpperShapes {
         byte way;
         /** The height of the bank beside the open way there ({@link #bankFloor}), NaN before it is worked out; how far out past its end. */
         double bkY = Double.NaN, bkOut;
-        /** How far the open way lies off a block over the ground there ({@link #overWay}), NaN before it is worked out. */
+        /** How far the way lies off at the height it opens from ({@link #skyDist}), NaN before it is worked out. */
         double skY = Double.NaN;
+        /** Whether a lip of turf may hang out over the way there ({@link #lipHeld}): 0 not looked at, 1 no, 2 yes. */
+        byte lip;
         /** The column's hanging root or icicle: kind, sheet, and its span [fBottom, fTop] (block centres). */
         int fKind;
         double fBottom, fTop;
@@ -548,7 +550,7 @@ public final class UpperShapes {
         c.desert = !c.wet && s.cover() == Overhead.Cover.DESERT || c.red;
         c.tropical = c.forest && s.trees().tropical();
         c.jungle = 0;
-        c.way = 0;
+        c.way = c.lip = 0;
         c.bkY = c.skY = Double.NaN;
         c.lean = lean(x, z);
         c.forestW = forestShare(x, z);
@@ -1772,13 +1774,17 @@ public final class UpperShapes {
      * out here) near its wall.
      */
     private double tunnelShell(Col c, int i, int x, int y, int z, double rough) {
-        double yy = y + 0.5;
+        double dEll = tunnelEllipse(c, i, y + 0.5);
+        if (dEll < 3 && dEll > -3) dEll += rough == rough ? rough : 0.5 * K3 * roughN.noise3(x / 6.0, y / 6.0, z / 6.0);
+        return dEll;
+    }
+
+    /** The ellipse of sheet i's tunnels round the middle line, at a height of a column. */
+    private static double tunnelEllipse(Col c, int i, double yy) {
         double hh = c.wHh[i], hw = c.wHw[i];
         double dy = (yy - c.wYc[i]) / hh, dxz = c.wLine[i] / hw;
         if (dxz > 3 || dy > 3 || dy < -3) return (Math.max(dxz, Math.abs(dy)) - 1) * Math.min(hh, hw);
-        double dEll = (Math.sqrt(dy * dy + dxz * dxz) - 1) * Math.min(hh, hw);
-        if (dEll < 3 && dEll > -3) dEll += rough == rough ? rough : 0.5 * K3 * roughN.noise3(x / 6.0, y / 6.0, z / 6.0);
-        return dEll;
+        return (Math.sqrt(dy * dy + dxz * dxz) - 1) * Math.min(hh, hw);
     }
 
     /**
@@ -2857,8 +2863,19 @@ public final class UpperShapes {
     private static final int SLUMP_LIP = 3;
     /** The same beside the Root Vaults' mouths ({@link #bankFloor}): how far out at most, and from how open a mouth on. */
     static final double BANK_WIDTH = 7, BANK_FROM = 0.7;
-    /** How far over the ground a mouth's open way is cut (0.45.8, {@link #overWay}; a pit's shaft: {@link #PIT_SKY}). */
+    /** How far over the ground a mouth's open way is cut (0.45.8, {@link #wayDist}; a pit's shaft: {@link #PIT_SKY}). */
     static final double WAY_SKY = 12;
+    /**
+     * A mouth's way lies open where its roof would come out thinner than {@code ROOF_OPEN} blocks, about, and keeps at least
+     * {@code ROOF_LEAST} of soil over it where it doesn't ({@link #wayDist}).
+     */
+    static final double ROOF_OPEN = 1.5, ROOF_LEAST = 3;
+    /**
+     * How far a lip of turf hangs out over a mouth's way, about (roots and grass trail from it), and how many blocks off the
+     * thick ground that holds it lies at most ({@link #lipHeld}).
+     */
+    private static final double LIP = 1.5;
+    private static final int LIP_HELD = 2;
     /** How far over the ground the shapes follow the pack's real ground lies, about: where a slump runs out level with it. */
     static final double REAL_GROUND = 1.5;
     /** How far past a slope's end its distance is still handed out ({@link #pastSlope}). */
@@ -3376,10 +3393,13 @@ public final class UpperShapes {
 
     /**
      * Whether the ground at height {@code top} of a column is the floor of a way in (0.45.8): more than a step under the
-     * land round it, with the sky open over it. What shapes the land's ground (bare rock on cliffs, scree at their foot)
-     * asks it, so an opening is not taken for a cliff.
+     * land round it, with the sky open over it; or right beside one where the land over a way came down (LooseGround). What
+     * shapes the land's ground (bare rock on cliffs, scree at their foot) asks it, so an opening is not taken for a cliff.
      */
-    public boolean sunken(int x, int z, int top) { return top < fineGround(x, z) - 1.5 && wayIn(x, z) != NO_WAY_IN; }
+    public boolean sunken(int x, int z, int top) {
+        double under = fineGround(x, z) - top;
+        return under > 1.5 && (wayIn(x, z) != NO_WAY_IN || under > 4 && rimOut(x, z) < 3);
+    }
 
     /**
      * The height of the bank beside a mouth's open way at a column (0.45.8), as {@link #slumpFloor} for a pit: where the
@@ -3411,23 +3431,54 @@ public final class UpperShapes {
         return out >= width ? r : (c.bkY = slope(c, out, width, depth));
     }
 
-    /** What the bank beside an open way leaves open at a height of a column: a distance as the shapes', negative over it. */
-    private double besideWay(Col c, int y) {
-        if (c.mouth <= BANK_FROM) return SOLID;
-        double floor = bankFloor(c);
-        return c.bkOut < 0 ? floor - (y + 0.5) : pastSlope(c, c.bkOut, y + 0.5);
+    /**
+     * How far a mouth's way lies off where a column comes {@link #ROOF_OPEN} blocks under the real ground (0.45.8): under 0 the
+     * way lies open there, over it it has a roof. At the very height, not at a block's, so its edge runs smoothly where the
+     * ground steps.
+     */
+    private double skyDist(Col c) {
+        if (c.skY == c.skY) return c.skY;
+        double yy = c.gF + REAL_GROUND - ROOF_OPEN;
+        return c.skY = seaKeep(c, tunnelEllipse(c, 0, yy) + 0.5 * K3 * roughN.noise3(c.x / 6.0, yy / 6.0, c.z / 6.0));
     }
 
+    /** Whether thick ground lies within {@link #LIP_HELD} blocks of a column at the edge of an open way, for a lip of turf to hang out from. */
+    private boolean lipHeld(Col c) {
+        if (c.lip == 0) {
+            c.lip = 1;
+            for (int dx = -LIP_HELD; dx <= LIP_HELD && c.lip == 1; dx++) {
+                for (int dz = -LIP_HELD; dz <= LIP_HELD && c.lip == 1; dz++) {
+                    if (dx * dx + dz * dz > LIP_HELD * LIP_HELD) continue;
+                    Col n = column(c.x + dx, c.z + dz);
+                    // (not where a bank has taken it down)
+                    if (!underSky(n) || skyDist(n) >= 0 && (n.mouth <= BANK_FROM || bankFloor(n) > n.gF + 1)) c.lip = 2;
+                }
+            }
+        }
+        return c.lip == 2;
+    }
+
+    /** Whether the top sheet may open to the sky at a column. */
+    private static boolean underSky(Col c) { return c.forest && c.mouth > 0 && c.wOn[0]; }
+
     /**
-     * The sky over an open way (0.45.8): from a block over the ground up the way is as wide as it is there. Its roof used
-     * to close over it a few blocks up, so where the pack's ground lies higher than the estimate a skin of turf was left
-     * hanging over the way, now and then with nothing to hold it.
+     * The top sheet's distance {@code w} at a block, as the ground over a mouth's way has it (0.45.8). Where the way would come
+     * out within {@link #ROOF_OPEN} blocks of the real ground it lies open to the sky, but for a lip of turf along its edge;
+     * where it stays deeper it keeps a roof {@link #ROOF_LEAST} thick. Its ceiling used to run on right under the turf, and
+     * the pack's ground often lies higher than the estimate: skins of soil a block thick were left over the ways, now and
+     * then with nothing to hold them. And beside the open way the ground is open down to its bank.
      */
-    private double overWay(Col c, int x, int y, int z) {
-        int over = (int) Math.floor(c.gF) + 1;
-        if (y <= over) return SOLID;
-        if (c.skY != c.skY) c.skY = Math.min(vaultDist(c, 0, x, over, z), besideWay(c, over));
-        return c.skY;
+    private double wayDist(Col c, double w, int x, int y, int z) {
+        double yy = y + 0.5, roof = c.gF + REAL_GROUND - ROOF_LEAST, sky = skyDist(c);
+        if (sky >= 0) w = Math.max(w, yy - roof);
+        else if (yy > c.gF + REAL_GROUND - ROOF_OPEN && (sky < -LIP || !lipHeld(c))) w = Math.min(w, Math.max(sky, c.wYc[0] - 0.6 * c.wHh[0] - yy));
+        if (c.mouth <= BANK_FROM) return w;
+        double slope = bankFloor(c) - yy;
+        if (c.bkOut >= 0) return Math.min(w, pastSlope(c, c.bkOut, yy));
+        // a shelf the bank left too thin over the side of the way came down with it (as a slump's, pitWallDist)
+        if (w >= 0 && slope >= 0 && slope <= SLUMP_LIP)
+            for (int k = 1; k <= SLUMP_LIP - (int) slope; k++) if ((sky < 0 || yy - k < roof) && vaultDist(c, 0, x, y - k, z) < 0) return -0.05;
+        return Math.min(w, slope);
     }
 
     /**
@@ -4133,8 +4184,7 @@ public final class UpperShapes {
         for (int i = 0; i < 2; i++) {
             if (!c.wOn[i] && c.bulb[i] == null) continue;
             double w = vaultDist(c, i, x, y, z);
-            // beside a mouth's open way the ground is open down to its bank, and over it to the sky (0.45.8)
-            if (i == 0 && c.forest && c.mouth > 0 && c.wOn[0]) w = Math.min(w, Math.min(besideWay(c, y), overWay(c, x, y, z)));
+            if (i == 0 && underSky(c)) w = wayDist(c, w, x, y, z);
             // near a pit, where the top sheet dips onto the lower one, the two join smoothly, so no lone block is left
             // between them (0.31.3)
             if (i == 1 && c.sJoin > 0 && Math.abs(w - d) < c.sJoin) {
