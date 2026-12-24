@@ -415,8 +415,10 @@ public final class UpperShapes {
         double mouth, link;
         /** Whether a mouth's open way runs under the column's sky ({@link #openWay}): 0 not worked out yet, 1 no, 2 yes. */
         byte way;
-        /** The height of the bank beside the open way there ({@link #bankFloor}), NaN before it is worked out. */
-        double bkY = Double.NaN;
+        /** The height of the bank beside the open way there ({@link #bankFloor}), NaN before it is worked out; how far out past its end. */
+        double bkY = Double.NaN, bkOut;
+        /** How far the open way lies off a block over the ground there ({@link #overWay}), NaN before it is worked out. */
+        double skY = Double.NaN;
         /** The column's hanging root or icicle: kind, sheet, and its span [fBottom, fTop] (block centres). */
         int fKind;
         double fBottom, fTop;
@@ -482,8 +484,8 @@ public final class UpperShapes {
         double sBell;
         /** The shaft's wall at the lake (by wallBase), and wallBase's last answer here: its height (NaN for none) and radius. */
         double sFoot, wbY = Double.NaN, wbR;
-        /** The height of the slope of its slumped rim there ({@link #slumpFloor}), NaN before it is worked out. */
-        double slY = Double.NaN;
+        /** The height of the slope of its slumped rim there ({@link #slumpFloor}), NaN before it is worked out; how far out past its end. */
+        double slY = Double.NaN, slOut;
         /** The column's angle round its pit's centre (from +x toward +z), and its cosine and sine. */
         double sAng, sCos, sSin;
         /** Over how many blocks the warrens' two sheets join where the top one dips toward a pit (0 elsewhere). */
@@ -547,7 +549,7 @@ public final class UpperShapes {
         c.tropical = c.forest && s.trees().tropical();
         c.jungle = 0;
         c.way = 0;
-        c.bkY = Double.NaN;
+        c.bkY = c.skY = Double.NaN;
         c.lean = lean(x, z);
         c.forestW = forestShare(x, z);
         c.lo = 1e9;
@@ -805,6 +807,7 @@ public final class UpperShapes {
             if (c.wOn[i]) {
                 c.lo = Math.min(c.lo, c.wYc[i] - 0.6 * c.wHh[i] - 2);
                 c.hi = Math.max(c.hi, c.wYc[i] + c.wHh[i] + 2);
+                if (i == 0 && c.forest && c.mouth > 0) c.hi = Math.max(c.hi, c.gF + WAY_SKY);
             }
         }
         if (c.forest && warrens) {
@@ -2854,8 +2857,12 @@ public final class UpperShapes {
     private static final int SLUMP_LIP = 3;
     /** The same beside the Root Vaults' mouths ({@link #bankFloor}): how far out at most, and from how open a mouth on. */
     static final double BANK_WIDTH = 7, BANK_FROM = 0.7;
+    /** How far over the ground a mouth's open way is cut (0.45.8, {@link #overWay}; a pit's shaft: {@link #PIT_SKY}). */
+    static final double WAY_SKY = 12;
     /** How far over the ground the shapes follow the pack's real ground lies, about: where a slump runs out level with it. */
     static final double REAL_GROUND = 1.5;
+    /** How far past a slope's end its distance is still handed out ({@link #pastSlope}). */
+    private static final double SLOPE_NEAR = 6;
     /** Angles round a pit's outline in its tables. */
     private static final int PIT_ANGLES = 64;
     /** The farthest a column may lie from a pit's peak and still be in its reach (the centre's drift and the dip included). */
@@ -3385,7 +3392,8 @@ public final class UpperShapes {
         if (c.bkY == c.bkY) return c.bkY;
         double r = c.bkY = c.gF + SOLID;
         double out = c.wLine[0] - c.wHw[0];
-        if (!c.forest || !c.wOn[0] || out >= BANK_WIDTH) return r;
+        c.bkOut = SOLID;
+        if (!c.forest || !c.wOn[0] || out >= BANK_WIDTH + SLOPE_NEAR) return r;
         double open = smooth((c.mouth - BANK_FROM) / 0.15);
         double soft = clamp(overhead.softRims(c.x, c.z) * (0.85 + 0.6 * K2 * sB.noise2(c.x / 75.0 + 31, c.z / 75.0 - 31)), 0, 1);
         // how far it has slid is read at the way's wall, straight in from the column, so no hollow lies apart from the way
@@ -3396,10 +3404,30 @@ public final class UpperShapes {
             v = Math.max(v, K2 * sA.noise2((wx - k * SLUMP_JOIN * c.wNz[0]) / 18.0 + 57, (wz + k * SLUMP_JOIN * c.wNx[0]) / 18.0 - 57));
         double patch = smooth((v - 0.42 + 0.95 * soft) / 0.5);
         double width = Math.min(BANK_WIDTH, 2.5 + 0.7 * c.wHw[0]) * open * patch * (0.85 + 0.35 * K2 * sB.noise2(wx / 5.0 + 90, wz / 5.0 - 90));
-        if (width < 1.5 || out >= width) return r;
         // no deeper than a block over the way's floor
         double depth = Math.min(0.9 * width, c.gF + REAL_GROUND - (c.wYc[0] - 0.6 * c.wHh[0]) - 1);
-        return depth <= 0 ? r : (c.bkY = slope(c, out, width, depth));
+        if (width < 1.5 || depth <= 0) return r;
+        c.bkOut = out - width;
+        return out >= width ? r : (c.bkY = slope(c, out, width, depth));
+    }
+
+    /** What the bank beside an open way leaves open at a height of a column: a distance as the shapes', negative over it. */
+    private double besideWay(Col c, int y) {
+        if (c.mouth <= BANK_FROM) return SOLID;
+        double floor = bankFloor(c);
+        return c.bkOut < 0 ? floor - (y + 0.5) : pastSlope(c, c.bkOut, y + 0.5);
+    }
+
+    /**
+     * The sky over an open way (0.45.8): from a block over the ground up the way is as wide as it is there. Its roof used
+     * to close over it a few blocks up, so where the pack's ground lies higher than the estimate a skin of turf was left
+     * hanging over the way, now and then with nothing to hold it.
+     */
+    private double overWay(Col c, int x, int y, int z) {
+        int over = (int) Math.floor(c.gF) + 1;
+        if (y <= over) return SOLID;
+        if (c.skY != c.skY) c.skY = Math.min(vaultDist(c, 0, x, over, z), besideWay(c, over));
+        return c.skY;
     }
 
     /**
@@ -3657,9 +3685,12 @@ public final class UpperShapes {
     /** Signed distance across to the pit's wall at a block (negative inside): its shaft's, or its slumped rim's slope. */
     private double pitWallDist(Col c, int x, int y, int z) {
         double yy = y + 0.5, shaft = shaftDist(c, x, y, z);
-        if (shaft < 0 || yy < c.gF - SLUMP_DEPTH - SLUMP_LIP || slumpFloor(c) > c.gF + REAL_GROUND) return shaft;
+        if (shaft < 0 || yy < c.gF - SLUMP_DEPTH - SLUMP_LIP) return shaft;
+        double floor = slumpFloor(c);
+        if (c.slOut >= 0) return Math.min(shaft, pastSlope(c, c.slOut, yy));
+        if (floor > c.gF + REAL_GROUND) return shaft;
         // over a slumped stretch of the rim the ground is open down to its slope
-        double slope = slumpFloor(c) - yy;
+        double slope = floor - yy;
         if (slope < 0 || slope > SLUMP_LIP) return Math.min(slope, shaft);
         // a lip the slope left too thin over the shaft came down with it, so no crumb of it hangs there
         for (int k = 1; k <= SLUMP_LIP - (int) slope; k++) if (shaftDist(c, x, y - k, z) < 0) return -0.05;
@@ -3676,9 +3707,10 @@ public final class UpperShapes {
         Pit p = c.pit;
         if (c.slY == c.slY) return c.slY;
         double r = c.slY = c.gF + SOLID;
+        c.slOut = SOLID;
         if (p.slump <= 0) return r;
         double rim = wallRadius(c, c.gF - 4), out = c.sRho - rim;
-        if (out >= SLUMP_WIDTH) return r;
+        if (out >= SLUMP_WIDTH + SLOPE_NEAR) return r;
         double f = p.mean / 16.0, ox = 0.619 * p.mx, oz = 0.823 * p.mz;
         // where a slump starts within SLUMP_JOIN blocks along the rim it reaches here too, so no lone tooth of soil is left between two
         double turn = Math.min(0.6, SLUMP_JOIN / p.mean), v = -1;
@@ -3691,8 +3723,19 @@ public final class UpperShapes {
         // a small pit slumps less far; the slope's edge is ragged, by angle too, so no hollow ever lies apart from the pit
         double g = p.mean / 4.5;
         double width = Math.min(SLUMP_WIDTH, 3 + 0.9 * p.mean) * patch * (0.85 + 0.35 * K2 * sB.noise2(g * c.sCos + oz + 90, g * c.sSin + ox - 90));
-        if (width < 1.5 || out >= width) return r;
-        return c.slY = slope(c, out, width, Math.min(SLUMP_DEPTH + REAL_GROUND, 0.9 * width));
+        if (width < 1.5) return r;
+        c.slOut = out - width;
+        return out >= width ? r : (c.slY = slope(c, out, width, Math.min(SLUMP_DEPTH + REAL_GROUND, 0.9 * width)));
+    }
+
+    /**
+     * How far a block lies from what a slope leaves open, {@code out} blocks past the slope's end, where it comes up level
+     * with the land. The game blends the cut between every fourth block and works it out only near an opening, so without
+     * it the slopes ended a few blocks short, in a step.
+     */
+    private static double pastSlope(Col c, double out, double yy) {
+        double under = c.gF + REAL_GROUND - yy;
+        return under <= 0 ? out : Math.sqrt(out * out + under * under);
     }
 
     /**
@@ -4090,8 +4133,8 @@ public final class UpperShapes {
         for (int i = 0; i < 2; i++) {
             if (!c.wOn[i] && c.bulb[i] == null) continue;
             double w = vaultDist(c, i, x, y, z);
-            // beside a mouth's open way the ground is open down to its bank (0.45.8)
-            if (i == 0 && c.mouth > BANK_FROM) w = Math.min(w, bankFloor(c) - (y + 0.5));
+            // beside a mouth's open way the ground is open down to its bank, and over it to the sky (0.45.8)
+            if (i == 0 && c.forest && c.mouth > 0 && c.wOn[0]) w = Math.min(w, Math.min(besideWay(c, y), overWay(c, x, y, z)));
             // near a pit, where the top sheet dips onto the lower one, the two join smoothly, so no lone block is left
             // between them (0.31.3)
             if (i == 1 && c.sJoin > 0 && Math.abs(w - d) < c.sJoin) {

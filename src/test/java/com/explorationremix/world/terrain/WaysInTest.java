@@ -1,6 +1,7 @@
 package com.explorationremix.world.terrain;
 
 import com.explorationremix.world.terrain.UpperShapes.Col;
+import net.minecraft.util.Mth;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -16,7 +17,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *     <li>the land's own biome runs down an open way to its floor, and the Root Vaults begin under the roof;</li>
  *     <li>a rim is measured the same from either side: under 0 over an opening, over 0 beside it, without jumps;</li>
  *     <li>slumped rims and banks are slopes: open to the sky all the way up, never under the way's floor, and a soft
- *     world has many of them where a sheer one has none.</li>
+ *     world has many of them where a sheer one has none;</li>
+ *     <li>no roof is left over an open way where the pack's ground lies higher than the shapes take it for, and the game's
+ *     blend between its noise cells cuts all of it as worked out.</li>
  * </ul>
  */
 class WaysInTest {
@@ -182,6 +185,60 @@ class WaysInTest {
         System.out.printf("%d columns of slopes in low land, %d where it lies under 70%n", slopes, low);
         assertTrue(slopes > 500 && low > 100, slopes + " and " + low);
     }
+
+    /**
+     * Over a mouth's open way nothing is left up to {@link UpperShapes#WAY_SKY} blocks over the ground the shapes follow: the
+     * pack's own often lies higher, and a skin of its turf hung over the way there. And the game cuts the ways, the banks
+     * and the slumps as they are worked out here: it blends the cut between every fourth block and every eighth height, and
+     * works it out block by block only where the blend is within {@code far} of an opening (less where the shapes don't
+     * merge with the pack's caves).
+     */
+    @Test
+    void theWaysLieOpenToTheSky() {
+        UpperShapes s = new UpperShapes(8675309L, PACK_FLOOR, SOFT);
+        double[] far = {0.999, 0.6};
+        int ways = 0, blocks = 0;
+        int[] odd = new int[2];
+        String[] first = new String[2];
+        for (int cx = -HALF; cx < HALF; cx += 16) for (int cz = -HALF; cz < HALF; cz += 16) {
+            boolean any = false;
+            int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+            for (int x = cx; x < cx + 16; x++) for (int z = cz; z < cz + 16; z++) {
+                int ground = (int) Math.floor(s.column(x, z).gF), way = s.wayIn(x, z);
+                low = Math.min(low, ground);
+                high = Math.max(high, ground);
+                if (way == UpperShapes.NO_WAY_IN) continue;
+                any = true;
+                if (way != UpperShapes.MOUTH) continue;
+                ways++;
+                for (int y = ground + 1; y < ground + UpperShapes.WAY_SKY - 1; y++)
+                    assertTrue(s.carve(x, y, z) < 0, "a roof " + (y - ground) + " blocks over a way at " + x + " " + y + " " + z + ": " + s.describe(x, z));
+            }
+            if (!any) continue;
+            int y0 = Math.floorDiv(low - 10, 8) * 8, rows = (high + 5 - y0) / 8 + 1;
+            double[][][] corner = new double[5][rows + 1][5];
+            for (int i = 0; i < 5; i++) for (int k = 0; k < 5; k++) for (int j = 0; j <= rows; j++)
+                corner[i][j][k] = density(s, cx + 4 * i, y0 + 8 * j, cz + 4 * k);
+            for (int i = 0; i < 16; i++) for (int k = 0; k < 16; k++) for (int y = y0; y < s.column(cx + i, cz + k).gF + 4; y++) {
+                int a = i >> 2, b = (y - y0) >> 3, c = k >> 2;
+                double blend = Mth.lerp3((i & 3) / 4.0, ((y - y0) & 7) / 8.0, (k & 3) / 4.0, corner[a][b][c], corner[a + 1][b][c],
+                        corner[a][b + 1][c], corner[a + 1][b + 1][c], corner[a][b][c + 1], corner[a + 1][b][c + 1], corner[a][b + 1][c + 1], corner[a + 1][b + 1][c + 1]);
+                boolean open = density(s, cx + i, y, cz + k) < 0;
+                blocks++;
+                for (int m = 0; m < 2; m++) {
+                    if (blend <= far[m] && blend >= -0.6 || blend < 0 == open) continue;
+                    if (odd[m]++ == 0) first[m] = (cx + i) + " " + y + " " + (cz + k) + (open ? " is left whole, " : " is cut, ") + blend + ": " + s.describe(cx + i, cz + k);
+                }
+            }
+        }
+        System.out.printf("%d columns of open ways; of %d blocks round the ways in %d are not cut as worked out, %d in worlds that don't merge%n", ways, blocks, odd[0], odd[1]);
+        assertTrue(ways > 1500, "only " + ways);
+        assertTrue(odd[0] < 10, odd[0] + ", the first " + first[0]);
+        assertTrue(odd[1] < 200, odd[1] + ", the first " + first[1]);
+    }
+
+    /** The cut at a block on the game's scale: -1 open to 1 solid. */
+    private static double density(UpperShapes s, int x, int y, int z) { return Math.max(-1, Math.min(1, s.carve(x, y, z) / 8)); }
 
     /** No more ground is left loose over the ways in with soft rims than with sheer ones (their walls' own roughness and roots). */
     @Test
