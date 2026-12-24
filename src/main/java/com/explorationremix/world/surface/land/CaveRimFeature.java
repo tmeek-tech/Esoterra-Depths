@@ -7,6 +7,7 @@ import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
@@ -39,6 +40,8 @@ import java.util.Optional;
  *     lies on, unless the land names one; moss, snow or the like lies on some of it ({@code cap}).</li>
  *     <li><b>Bare soil</b> in ragged patches along the edge and down the slumped slopes, where feet and rain wear the turf
  *     away ({@code thick} blocks deep: snow lies deep, so no earth shows in the faces of its steps).</li>
+ *     <li>A wall of <b>bared earth</b> shows what lies in it: the turf's roots, coarser earth in patches, and the rock
+ *     standing up into it in tongues.</li>
  *     <li>The floor of an open way turns <b>damp</b> toward its roof ({@link UpperShapes#wayShade}), so the land's grass
  *     runs out into the caves' moss.</li>
  *     <li>A few <b>fallen rocks</b> on the slopes and the ways' floors.</li>
@@ -111,6 +114,7 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
                 if (style == null) continue;
                 any |= outcrop(level, r, style, beds, sh, top, out, drop) || worn(level, r, style, wear, top, s, out, drop)
                         || damp(level, r, style, wear, sh, top, s);
+                any |= bared(level, beds, wear, top);
             }
         }
         any |= fallen(ctx, sh, x0, z0);
@@ -199,6 +203,44 @@ public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
         }
         LandBlocks.checkPlants(level, top);
         return true;
+    }
+
+    /**
+     * The earth under a column's top where a wall of it lies bare: roots hang down from the turf in tongues up to three
+     * blocks deep, the rock stands up into it as far, and coarser earth lies between in patches, so no wall is one brown
+     * sheet with a straight line of rock under it.
+     */
+    private static boolean bared(WorldGenLevel level, Perlin beds, Perlin wear, BlockPos top) {
+        if (!open(level, top.below())) return false;
+        int soil = 1;
+        BlockState own = null;
+        BlockPos.MutableBlockPos p = top.mutable();
+        for (; soil <= 12; soil++) {
+            BlockState b = level.getBlockState(p.move(0, -1, 0));
+            if (loose(b)) continue;
+            if (rock(b)) own = b;
+            break;
+        }
+        int x = top.getX(), z = top.getZ();
+        double roots = 0.9 + 3 * UpperShapes.K2 * wear.noise2(x / 2.7 + 30, z / 2.7 - 30);
+        double tongue = own == null ? 0 : 1 + 3 * UpperShapes.K2 * beds.noise2(x / 2.9 - 15, z / 2.9 + 15);
+        boolean any = false;
+        for (int k = 1; k < soil; k++) {
+            BlockPos q = top.below(k);
+            if (!level.getBlockState(q).is(Blocks.DIRT) || !open(level, q)) continue;
+            BlockState shown = soil - k <= Math.min(3, tongue) ? own : k <= Math.min(3, roots) ? Blocks.ROOTED_DIRT.defaultBlockState()
+                    : UpperShapes.K3 * wear.noise3(x / 3.4, q.getY() / 2.3, z / 3.4) > 0.3 ? Blocks.COARSE_DIRT.defaultBlockState() : null;
+            if (shown == null) continue;
+            level.setBlock(q, shown, Block.UPDATE_CLIENTS);
+            any = true;
+        }
+        return any;
+    }
+
+    /** Whether one side of a block lies open to the air. */
+    private static boolean open(WorldGenLevel level, BlockPos q) {
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(q.relative(d)).isAir()) return true;
+        return false;
     }
 
     /** An open way's floor, the damper the nearer its roof. */

@@ -2074,7 +2074,7 @@
         "biomes": [
           "esoterra_depths:savanna_wetland"
         ],
-        "outcrops": 0.1,
+        "outcrops": 0.28,
         "rise": 0.7,
         "soil": {
           "type": "minecraft:weighted_state_provider",

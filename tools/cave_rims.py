@@ -114,7 +114,7 @@ GROUND = [
     ground(ALPS, 0.5, 1.1, None, MOSSY, 0.12, weighted(("minecraft:coarse_dirt", 2), ("minecraft:gravel", 1)), 0.14, MOSS_FLOOR,
            boulder(weighted(("minecraft:andesite", 3), ("minecraft:stone", 3)), moss=0.15), 0.35),
     ground(GRASSLANDS, 0.32, 0.9, None, MOSSY, 0.12, weighted(("minecraft:coarse_dirt", 3), ("minecraft:rooted_dirt", 3)), 0.24, None, GREY_ROCKS, 0.22),
-    ground(ours("savanna_wetland"), 0.1, 0.7, None, None, 0, weighted(("minecraft:mud", 3), ("minecraft:coarse_dirt", 2)), 0.4, None),
+    ground(ours("savanna_wetland"), 0.28, 0.7, None, None, 0, weighted(("minecraft:mud", 3), ("minecraft:coarse_dirt", 2)), 0.4, None),
     ground(SAVANNAS, 0.34, 0.9, None, None, 0, weighted(("minecraft:coarse_dirt", 6), ("minecraft:gravel", 1)), 0.5, None,
            boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1))), 0.25),
     ground(SNOWFIELDS, 0.78, 0.7, None, SNOW, 0.85, SNOW, 1.0, None, SNOWY_ROCKS, 0.3, thick=4),

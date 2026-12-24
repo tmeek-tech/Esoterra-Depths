@@ -1353,6 +1353,8 @@ cliff and laid a collar of grey stone round it, one to six blocks wide. Now the 
 * **The rims are no longer sheer all round.** A stretch of a sinkhole's rim has slid in and lies in slopes of turf, up to 10
   blocks wide, and the forest ways have banks up to 7 wide, while the rest stands. How much is the land's (`cave_rims/soft`
   and `cave_rims/sheer`): most of a rim in the plains, the meadows and the dunes, little of it where the land is rock.
+* **A wall of bare earth shows what lies in it**: the turf's roots in its top (rooted dirt), coarse dirt in patches, and the
+  rock standing up into it in tongues, rather than one brown sheet over a straight line of rock.
 * **Each land dresses its rims**, 7 blocks out and 10 down:
 
 | Lands | Round their entrances |
@@ -1362,11 +1364,11 @@ cliff and laid a collar of grey stone round it, one to six blocks wide. Now the 
 | Jungles, Veridium Crags | Mossy boulders (veridium in the crags), vines down the walls, weeping ivy, ferns thick on the floor |
 | Taigas, pine stands, spruce bogs | Podzol and gravel, mossy rocks, roots, wall moss, ferns |
 | Snowy woods | Drifted snow on the slopes, snow on the rocks, icicles from the brows, hoarfrost, frosty ferns |
-| Snowy plains, tundra | Snow to the edge, bare rock between, icicles |
+| Snowy plains, tundra | Deep snow to the edge and down the slopes, bare rock between, icicles and hoarfrost |
 | Cherry groves | Petals and heather down into the dell, andesite |
-| Deepslate Crags, Stone Forest, windswept forest | Their own dark or grey rock standing out of the edge in ribs, hardly a slope |
+| Deepslate Crags, Stone Forest, windswept forest | Their own dark or grey rock standing out of the edge in ledges, hardly a slope |
 | Plains, meadows, parkland | Turf slumped in, a few ledges of the rock under it, trailing grass; ivy in half of the pits |
-| Karst Fields, Boulder Downs, Pale Heath | Limestone, pink granite or pale diorite standing out in ribs and lone rocks |
+| Karst Fields, Boulder Downs, Pale Heath | Limestone, pink granite or pale diorite standing out in ledges, and lone rocks |
 | Savannas | Worn coarse earth, grey rocks, trailing grass and ivy |
 | Deserts, Dune Sea | Sand running in between ledges of sandstone; nothing green over the rim, so a hollow still comes as a surprise |
 | Badlands, Lone Monoliths | Their own bands of terracotta, broken into steps |
@@ -1393,7 +1395,7 @@ shapes. On seed `8675309`:
 | `/tp @s -7576 145 -58 0 26` | Birch Glades: a grassy dell with wildflowers, granite in one bank |
 | `/tp @s -936 121 5620 -30 32` | Taiga: podzol, mossy rock and roots |
 | `/tp @s -886 122 5613 -30 34` | Snowy Taiga: drifts to the edge, icicles under the brow |
-| `/tp @s 2805 104 -136 120 45` | Karst Fields: a sheer pit between limestone ribs |
+| `/tp @s 2805 104 -136 120 45` | Karst Fields: a sheer pit between ledges of limestone |
 | `/tp @s -2502 91 4928 -135 28` | The Dune Sea: sand sliding into an oasis hollow |
 | `/tp @s -2554 119 4561 135 39` | Badlands: a hollow cut down through the bands |
 
