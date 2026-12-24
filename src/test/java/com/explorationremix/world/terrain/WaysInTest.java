@@ -1,0 +1,242 @@
+package com.explorationremix.world.terrain;
+
+import com.explorationremix.world.terrain.UpperShapes.Col;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayDeque;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Checks of the ways into the caves as the land meets them (0.45.8, Taran: "tune cave entrances to each biome so that caves
+ * fit naturally into the landscape"), in the made-up world of {@link EntrancesTest} with rims as soft as they get and with
+ * none soft:
+ * <ul>
+ *     <li>{@link UpperShapes#wayIn} finds every column whose ground is open to the sky, and only those;</li>
+ *     <li>the land's own biome runs down an open way to its floor, and the Root Vaults begin under the roof;</li>
+ *     <li>a rim is measured the same from either side: under 0 over an opening, over 0 beside it, without jumps;</li>
+ *     <li>slumped rims and banks are slopes: open to the sky all the way up, never under the way's floor, and a soft
+ *     world has many of them where a sheer one has none.</li>
+ * </ul>
+ */
+class WaysInTest {
+    private static final long[] SEEDS = {8675309L, 12345L};
+    private static final int PACK_FLOOR = -64, HALF = 560;
+    private static final Overhead SHEER = new EntrancesTest.World(), SOFT = new Soft(1);
+
+    /** {@link EntrancesTest.World} with rims this soft, its land so many blocks lower. */
+    record Soft(double softness, int lower) implements Overhead {
+        private static final EntrancesTest.World W = new EntrancesTest.World();
+
+        Soft(double softness) { this(softness, 0); }
+
+        @Override
+        public Surface at(int x, int z) {
+            Surface s = W.at(x, z);
+            return lower == 0 ? s : new Surface(s.y() - lower, s.trees(), s.wet(), s.ravineOk(), s.cover(), s.cold(), s.sea());
+        }
+
+        @Override public double packDensity(int x, int y, int z) { return W.packDensity(x, y + lower, z); }
+
+        @Override public double softRims(int x, int z) { return softness; }
+    }
+
+    /** The top block of rock at a column under open sky, or MIN_VALUE where its ground is whole. */
+    private static int sunkenTop(UpperShapes s, int x, int z) {
+        int y = (int) Math.floor(s.column(x, z).gF) + 1;
+        if (s.carve(x, y, z) >= 0) return Integer.MIN_VALUE;
+        while (s.carve(x, y - 1, z) < 0) y--;
+        return y - 1;
+    }
+
+    @Test
+    void everyOpeningIsAWayIn() {
+        for (long seed : SEEDS) {
+            UpperShapes s = new UpperShapes(seed, PACK_FLOOR, SOFT);
+            int mouths = 0, pits = 0, sunken = 0;
+            for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+                int way = s.wayIn(x, z), top = sunkenTop(s, x, z);
+                if (way == UpperShapes.NO_WAY_IN) {
+                    assertEquals(Integer.MIN_VALUE, top, "open to the sky at " + x + " " + z + " but no way in: " + s.describe(x, z));
+                    continue;
+                }
+                assertNotEquals(Integer.MIN_VALUE, top, "a way in at " + x + " " + z + " with whole ground: " + s.describe(x, z));
+                if (way == UpperShapes.MOUTH) mouths++;
+                else pits++;
+                if (s.sunken(x, z, top)) sunken++;
+            }
+            System.out.printf("seed %d: %d columns of mouths and %d of pits in %d x %d, %d of them more than a step down%n", seed, mouths, pits, 2 * HALF,
+                    2 * HALF, sunken);
+            assertTrue(mouths > 1500 && pits > 1500, mouths + " and " + pits);
+            assertTrue(sunken > 0.8 * (mouths + pits), sunken + " of " + (mouths + pits));
+        }
+    }
+
+    @Test
+    void theLandRunsDownTheOpenWays() {
+        for (long seed : SEEDS) {
+            UpperShapes s = new UpperShapes(seed, PACK_FLOOR, SOFT);
+            int ways = 0, roofed = 0;
+            for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+                if (s.wayIn(x, z) != UpperShapes.MOUTH) continue;
+                ways++;
+                int top = sunkenTop(s, x, z);
+                for (int y = top; y <= (int) s.column(x, z).gF + 1; y++)
+                    assertNull(s.areaAt(x, y, z), "the caves' biome in the open at " + x + " " + y + " " + z + ": " + s.describe(x, z));
+                assertTrue(s.landReaches(x, z) <= top, "the land's ground stops at " + s.landReaches(x, z) + " over the floor " + top + " at " + x + " " + z);
+                double shade = s.wayShade(x, z);
+                assertTrue(shade >= 0 && shade <= 1);
+                if (shade > 0.9) roofed++;
+            }
+            assertTrue(ways > 1500, "only " + ways);
+            assertTrue(roofed > 0, "no way ever nears its roof");
+        }
+    }
+
+    @Test
+    void rimsMeasureTheWayOut() {
+        for (Overhead w : new Overhead[]{SHEER, SOFT}) {
+            UpperShapes s = new UpperShapes(8675309L, PACK_FLOOR, w);
+            int in = 0, whole = 0, near = 0, jumps = 0, steps = 0;
+            for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+                double d = s.rimOut(x, z);
+                int way = s.wayIn(x, z);
+                if (d < -1.5) {
+                    in++;
+                    // (the roughness of a way's roof can close it where it only just comes through the ground)
+                    if (way == UpperShapes.NO_WAY_IN) whole++;
+                }
+                // past the widest slope the ground is whole
+                if (d > UpperShapes.SLUMP_WIDTH + 3) assertEquals(UpperShapes.NO_WAY_IN, way, "open " + d + " out from the rim at " + x + " " + z + ": " + s.describe(x, z));
+                if (d < 8) {
+                    near++;
+                    double e = s.rimOut(x + 1, z);
+                    if (e < 8) {
+                        steps++;
+                        if (Math.abs(e - d) > 3) jumps++;
+                    }
+                }
+            }
+            System.out.printf("%d columns inside a rim (%d of them whole ground), %d within 8 of one, %d of %d steps jump over 3%n", in, whole, near, jumps,
+                    steps);
+            assertTrue(in > 1000 && near > 1.5 * in, in + " and " + near);
+            assertTrue(whole < 0.02 * in, whole + " columns of whole ground inside a rim, of " + in);
+            assertTrue(jumps < 0.03 * steps, jumps + " of " + steps);
+        }
+    }
+
+    @Test
+    void softRimsLieInSlopes() {
+        for (long seed : SEEDS) {
+            UpperShapes sheer = new UpperShapes(seed, PACK_FLOOR, SHEER), soft = new UpperShapes(seed, PACK_FLOOR, SOFT);
+            int opened = 0, deep = 0, more = 0, walls = 0, lowered = 0;
+            for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+                int a = sunkenTop(sheer, x, z), b = sunkenTop(soft, x, z);
+                if (a != Integer.MIN_VALUE) {
+                    // a slope may take down a ledge or a lip over what was open already, or the side of a way as low as its floor
+                    if (b == a) continue;
+                    Col c = soft.column(x, z);
+                    assertTrue(b < a && (sheer.carve(x, b + 1, z) < 0 || b >= Math.floor(c.wYc[0] - 0.6 * c.wHh[0]) - 1), "a soft rim changed the floor of a way in at " + x + " " + z + ": " + a
+                            + " to " + b + "; " + soft.describe(x, z));
+                    lowered++;
+                    continue;
+                }
+                if (b == Integer.MIN_VALUE) continue;
+                opened++;
+                Col c = soft.column(x, z);
+                double drop = c.gF + UpperShapes.REAL_GROUND - b;
+                // no slope digs deeper than the deepest slump: under that it only took the lip off a shaft or a way
+                if (drop > UpperShapes.SLUMP_DEPTH + UpperShapes.REAL_GROUND + 2) {
+                    assertTrue(sheer.carve(x, b + 1, z) < 0, "a slope " + drop + " deep at " + x + " " + z + ": " + soft.describe(x, z));
+                    deep++;
+                    continue;
+                }
+                // a slope, not a stair of cliffs: how far it rises or falls to the next block
+                int e = sunkenTop(soft, x + 1, z);
+                if (e != Integer.MIN_VALUE && e > b - 6 && sunkenTop(sheer, x + 1, z) == Integer.MIN_VALUE) {
+                    more++;
+                    if (Math.abs(e - b) > 2) walls++;
+                }
+            }
+            System.out.printf("seed %d: %d columns of slopes (and %d where the way in is lower), %d where only a lip came down, %d of %d steps along them "
+                    + "over 2 blocks%n", seed, opened, lowered, deep, walls, more);
+            assertTrue(opened > 1200, "only " + opened + " columns slumped");
+            assertTrue(deep < 0.15 * opened, deep + " of " + opened);
+            assertTrue(walls < 0.05 * more, walls + " of " + more);
+        }
+    }
+
+    /** Over land that lies low beside its rivers: no slope runs down to their water, where they would break in over it. */
+    @Test
+    void slopesStayOverTheSea() {
+        UpperShapes sheer = new UpperShapes(8675309L, PACK_FLOOR, new Soft(0, 24)), soft = new UpperShapes(8675309L, PACK_FLOOR, new Soft(1, 24));
+        int slopes = 0, low = 0;
+        for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+            int b = sunkenTop(soft, x, z);
+            if (b == Integer.MIN_VALUE || sunkenTop(sheer, x, z) != Integer.MIN_VALUE) continue;
+            slopes++;
+            if (soft.column(x, z).gF < 70) low++;
+            // (but where only a lip came down)
+            assertTrue(b >= 63 || sheer.carve(x, b + 1, z) < 0, "a slope down to " + b + " at " + x + " " + z + ": " + soft.describe(x, z));
+        }
+        System.out.printf("%d columns of slopes in low land, %d where it lies under 70%n", slopes, low);
+        assertTrue(slopes > 500 && low > 100, slopes + " and " + low);
+    }
+
+    /** No more ground is left loose over the ways in with soft rims than with sheer ones (their walls' own roughness and roots). */
+    @Test
+    void nothingFloatsOverTheBanks() {
+        int sheer = loose(new UpperShapes(8675309L, PACK_FLOOR, SHEER)), soft = loose(new UpperShapes(8675309L, PACK_FLOOR, SOFT));
+        assertTrue(soft <= sheer, soft + " loose blocks over soft rims, " + sheer + " over sheer ones");
+    }
+
+    private static int loose(UpperShapes s) {
+        int boxes = 0, loose = 0;
+        String first = null;
+        for (int cx = -HALF; cx < HALF; cx += 48) for (int cz = -HALF; cz < HALF; cz += 48) {
+            boolean any = false;
+            for (int x = cx; x < cx + 48 && !any; x += 3) for (int z = cz; z < cz + 48 && !any; z += 3) any = s.wayIn(x, z) == UpperShapes.MOUTH;
+            if (!any) continue;
+            boxes++;
+            int n = 49, ground = Integer.MIN_VALUE, low = Integer.MAX_VALUE;
+            for (int i = 0; i < n; i++) for (int k = 0; k < n; k++) {
+                int g = (int) Math.floor(s.column(cx + i, cz + k).gF);
+                ground = Math.max(ground, g);
+                low = Math.min(low, g);
+            }
+            int y0 = low - 14, h = ground + 3 - y0;
+            boolean[] solid = new boolean[n * n * h], held = new boolean[n * n * h];
+            ArrayDeque<Integer> q = new ArrayDeque<>();
+            for (int i = 0; i < n; i++) for (int k = 0; k < n; k++) for (int j = 0; j < h; j++) {
+                int v = (j * n + k) * n + i;
+                solid[v] = y0 + j <= Math.floor(s.column(cx + i, cz + k).gF) + 1 && s.carve(cx + i, y0 + j, cz + k) >= 0;
+                if (solid[v] && (i == 0 || k == 0 || i == n - 1 || k == n - 1 || j == 0)) {
+                    held[v] = true;
+                    q.add(v);
+                }
+            }
+            int[][] sides = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+            while (!q.isEmpty()) {
+                int v = q.poll(), i = v % n, k = (v / n) % n, j = v / n / n;
+                for (int[] d : sides) {
+                    int ii = i + d[0], jj = j + d[1], kk = k + d[2];
+                    if (ii < 0 || kk < 0 || jj < 0 || ii >= n || kk >= n || jj >= h) continue;
+                    int w = (jj * n + kk) * n + ii;
+                    if (solid[w] && !held[w]) {
+                        held[w] = true;
+                        q.add(w);
+                    }
+                }
+            }
+            for (int v = 0; v < solid.length; v++) if (solid[v] && !held[v]) {
+                int x = cx + v % n, y = y0 + v / n / n, z = cz + (v / n) % n;
+                if (s.formation(x, y, z) != 0) continue; // a root or a stone of the vaults' own
+                loose++;
+                if (first == null) first = x + " " + y + " " + z + ": " + s.describe(x, z);
+            }
+        }
+        System.out.printf("%d boxes with a mouth in them, %d blocks of loose ground (first: %s)%n", boxes, loose, first);
+        assertTrue(boxes > 10, "only " + boxes);
+        return loose;
+    }
+}

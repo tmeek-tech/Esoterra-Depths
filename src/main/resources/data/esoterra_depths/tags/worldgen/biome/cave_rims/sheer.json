@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:karst_fields",
+    "esoterra_depths:boulder_downs",
+    "esoterra_depths:stone_forest",
+    "esoterra_depths:deepslate_crags",
+    "esoterra_depths:veridium_crags",
+    "esoterra_depths:rocky_desert",
+    "esoterra_depths:windbent_pines",
+    "esoterra_depths:tarn_basins",
+    "esoterra_depths:calcite_terraces",
+    "esoterra_depths:lone_monoliths",
+    "#minecraft:is_badlands"
+  ]
+}

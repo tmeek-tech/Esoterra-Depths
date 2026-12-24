@@ -64,10 +64,13 @@ public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config>
         boolean[][] steep = new boolean[20][20];
         for (int i = 2; i < 18; i++) {
             for (int j = 2; j < 18; j++) {
-                int y = h[i][j];
-                int fall = Math.max(Math.max(y - h[i - 2][j], y - h[i + 2][j]), Math.max(y - h[i][j - 2], y - h[i][j + 2]));
-                int climb = Math.max(Math.max(h[i - 2][j] - y, h[i + 2][j] - y), Math.max(h[i][j - 2] - y, h[i][j + 2] - y));
-                steep[i][j] = fall >= c.slope() || climb >= c.slope();
+                for (int k = 0; k < 4 && !steep[i][j]; k++) {
+                    int ni = i + (k == 0 ? 2 : k == 1 ? -2 : 0), nj = j + (k == 2 ? 2 : k == 3 ? -2 : 0);
+                    if (Math.abs(h[ni][nj] - h[i][j]) < c.slope()) continue;
+                    // (0.45.8) a way into the caves is no cliff: neither its rim nor its floor turns to bare rock
+                    int li = h[ni][nj] < h[i][j] ? ni : i, lj = h[ni][nj] < h[i][j] ? nj : j;
+                    steep[i][j] = !CaveMouths.sunken(level, x0 + li - 2, z0 + lj - 2, h[li][lj]);
+                }
             }
         }
         boolean any = false;

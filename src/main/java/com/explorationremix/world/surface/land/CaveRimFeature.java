@@ -1,0 +1,228 @@
+package com.explorationremix.world.surface.land;
+
+import com.explorationremix.ExplorationRemix;
+import com.explorationremix.world.terrain.Hashing;
+import com.explorationremix.world.terrain.Perlin;
+import com.explorationremix.world.terrain.UpperShapes;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * {@code esoterra_depths:cave_rims} (0.45.8, Taran: "tune cave entrances to each biome so that caves fit naturally into the
+ * landscape"): the ground round the ways into the caves, as each land would have it. One run a chunk, right after the
+ * land's own ground and before anything grows on it, over the chunk's columns within {@link #REACH} blocks of an opening's
+ * edge ({@link UpperShapes#rimOut}):
+ * <ul>
+ *     <li><b>Outcrops</b>: the rock under the soil breaks through in stretches of the rim, standing highest at the edge and
+ *     sloping back under the turf, as the broken end of a bed of rock does. It is the column's own rock, whatever the land
+ *     lies on, unless the land names one; moss, snow or the like lies on some of it ({@code cap}).</li>
+ *     <li><b>Bare soil</b> in ragged patches along the edge and down the slumped slopes, where feet and rain wear the turf
+ *     away.</li>
+ *     <li>The floor of an open way turns <b>damp</b> toward its roof ({@link UpperShapes#wayShade}), so the land's grass
+ *     runs out into the caves' moss.</li>
+ *     <li>A few <b>fallen rocks</b> on the slopes and the ways' floors.</li>
+ * </ul>
+ * How much of each is the land's {@link Style}; the first whose biomes hold the column counts, and a land in none is left as
+ * it is. All of it reads the shapes and seeded noise, so a rim is the same whichever of its chunks is made first.
+ */
+public final class CaveRimFeature extends Feature<CaveRimFeature.Config> {
+    /** How far out from an opening's edge its rim is dressed. */
+    static final int REACH = 7;
+    /** No rim lies this far under the land: that is the cave's floor, not the land's. */
+    private static final int DEEPEST = 10;
+    /** Fallen rocks: at most one in each cell this wide. */
+    private static final int CELL = 6;
+
+    /** The ground round the openings in some lands. */
+    public record Style(HolderSet<Biome> biomes, float outcrops, float rise, Optional<BlockStateProvider> rock, Optional<BlockStateProvider> cap,
+                        float capped, Optional<BlockStateProvider> soil, float bare, Optional<BlockStateProvider> damp,
+                        Optional<BoulderFeature.Config> boulder, float boulders) {
+        public static final Codec<Style> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Biome.LIST_CODEC.fieldOf("biomes").forGetter(Style::biomes),
+                Codec.floatRange(0, 1).fieldOf("outcrops").forGetter(Style::outcrops),
+                Codec.floatRange(0, 2).optionalFieldOf("rise", 1F).forGetter(Style::rise),
+                BlockStateProvider.CODEC.optionalFieldOf("rock").forGetter(Style::rock),
+                BlockStateProvider.CODEC.optionalFieldOf("cap").forGetter(Style::cap),
+                Codec.floatRange(0, 1).optionalFieldOf("capped", 0F).forGetter(Style::capped),
+                BlockStateProvider.CODEC.optionalFieldOf("soil").forGetter(Style::soil),
+                Codec.floatRange(0, 1).optionalFieldOf("bare", 0F).forGetter(Style::bare),
+                BlockStateProvider.CODEC.optionalFieldOf("damp").forGetter(Style::damp),
+                BoulderFeature.Config.CODEC.optionalFieldOf("boulder").forGetter(Style::boulder),
+                Codec.floatRange(0, 1).optionalFieldOf("boulders", 0F).forGetter(Style::boulders)
+        ).apply(i, Style::new));
+    }
+
+    public record Config(List<Style> lands) implements FeatureConfiguration {
+        public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Style.CODEC.listOf().fieldOf("lands").forGetter(Config::lands)
+        ).apply(i, Config::new));
+
+        /** The style of a biome's rims, or null where they are left alone. */
+        Style of(Holder<Biome> b) {
+            for (Style s : lands) if (s.biomes().contains(b)) return s;
+            return null;
+        }
+    }
+
+    public CaveRimFeature() { super(Config.CODEC); }
+
+    @Override
+    public boolean place(FeaturePlaceContext<Config> ctx) {
+        WorldGenLevel level = ctx.level();
+        UpperShapes sh = CaveMouths.shapes(level);
+        if (sh == null) return false;
+        int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
+        RandomSource r = ctx.random();
+        Perlin beds = LandBlocks.noise(level.getSeed(), 68), wear = LandBlocks.noise(level.getSeed(), 69);
+        boolean any = false;
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                int x = x0 + dx, z = z0 + dz;
+                double out = sh.rimOut(x, z);
+                if (out > REACH) continue;
+                BlockPos top = LandBlocks.ground(level, x, z);
+                double drop = sh.landLevel(x, z) - top.getY();
+                if (drop > DEEPEST || drop < -4) continue;
+                BlockState s = level.getBlockState(top);
+                if (!wears(s)) continue;
+                Style style = ctx.config().of(level.getBiome(top.above()));
+                if (style == null) continue;
+                any |= outcrop(level, r, style, beds, top, out, drop) || worn(level, r, style, wear, top, s, out, drop)
+                        || damp(level, r, style, wear, sh, top, s);
+            }
+        }
+        any |= fallen(ctx, sh, x0, z0);
+        return any;
+    }
+
+    /** Ground a rim may change: soil, sand, gravel and the rock itself, never water, wood or what someone built. */
+    private static boolean wears(BlockState s) { return LandBlocks.earth(s) || loose(s) || rock(s); }
+
+    /** What lies over a land's rock: soil, sand and gravel, snow, mud and clay. */
+    private static boolean loose(BlockState s) {
+        return s.is(BlockTags.DIRT) || s.getBlock() instanceof FallingBlock || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.CLAY) || s.is(Blocks.PACKED_MUD);
+    }
+
+    /** A land's own rock, as an outcrop may show it: no ores, and nothing that is only a cave's dressing. */
+    private static boolean rock(BlockState s) {
+        return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE)
+                || s.is(Blocks.CALCITE) || s.is(Blocks.TUFF) || s.is(LAND_ROCK);
+    }
+
+    /** More rock a land may lie on (Create's stones). */
+    static final TagKey<Block> LAND_ROCK = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "land_rock"));
+
+    /**
+     * Rock breaking through at the rim: the soil of the column turns to the rock under it, and the bed stands up to three
+     * blocks over the turf, highest at the edge. The beds are some eight blocks across, their edges ragged.
+     */
+    private static boolean outcrop(WorldGenLevel level, RandomSource r, Style style, Perlin beds, BlockPos top, double out, double drop) {
+        if (style.outcrops() <= 0) return false;
+        int x = top.getX(), z = top.getZ();
+        double v = UpperShapes.K2 * (beds.noise2(x / 8.5, z / 8.5) + 0.35 * beds.noise2(x / 3.1 + 40, z / 3.1 - 40));
+        // nothing much on an open way's floor, less and less out into the land
+        double e = v - (0.62 - 0.95 * style.outcrops()) - (out > 1 ? 0.085 * (out - 1) : 0) - (out < -0.5 ? 0.2 * (-0.5 - out) : 0);
+        if (e <= 0) return false;
+        BlockState own = null;
+        int soil = 0;
+        BlockPos.MutableBlockPos p = top.mutable();
+        for (; soil <= 10; soil++, p.move(0, -1, 0)) {
+            BlockState b = level.getBlockState(p);
+            if (loose(b)) continue;
+            if (rock(b)) own = b;
+            break;
+        }
+        if (own == null && style.rock().isEmpty()) return false;
+        // no rock where nothing but a roof of soil lies over a hollow
+        if (soil > 10) return false;
+        for (int k = 0; k < soil; k++) {
+            BlockPos q = top.below(k);
+            level.setBlock(q, style.rock().isPresent() ? style.rock().get().getState(r, q) : own, Block.UPDATE_CLIENTS);
+        }
+        // a slope's rocks stand a block proud at most, so they never dam the way down
+        int rise = Math.min(drop > 2 ? 1 : 3, (int) Math.floor(e * 5.5 * style.rise() + 0.35 * r.nextFloat()));
+        BlockPos up = top;
+        for (int k = 0; k < rise && LandBlocks.open(level.getBlockState(up.above())); k++) {
+            up = up.above();
+            level.setBlock(up, style.rock().isPresent() ? style.rock().get().getState(r, up) : own, Block.UPDATE_CLIENTS);
+        }
+        if (style.cap().isPresent() && beds.noise2(x / 4.3 - 70, z / 4.3 + 70) * UpperShapes.K2 * 0.5 + 0.5 < style.capped())
+            level.setBlock(up, style.cap().get().getState(r, up), Block.UPDATE_CLIENTS);
+        LandBlocks.checkPlants(level, up);
+        return true;
+    }
+
+    /** Bare soil in ragged patches, most of all on the slopes and at the very edge. */
+    private static boolean worn(WorldGenLevel level, RandomSource r, Style style, Perlin wear, BlockPos top, BlockState s, double out, double drop) {
+        if (style.soil().isEmpty() || style.bare() <= 0 || !loose(s)) return false;
+        double v = 0.5 + 0.5 * UpperShapes.K2 * (wear.noise2(top.getX() / 5.5, top.getZ() / 5.5) + 0.4 * wear.noise2(top.getX() / 2.3 + 9, top.getZ() / 2.3));
+        double share = style.bare() * (drop > 0.5 ? 1.25 : 1) * Math.max(0, 1 - Math.max(0, out - (drop > 0.5 ? 4 : 0)) / 4.5);
+        if (v >= share) return false;
+        level.setBlock(top, style.soil().get().getState(r, top), Block.UPDATE_CLIENTS);
+        LandBlocks.checkPlants(level, top);
+        return true;
+    }
+
+    /** An open way's floor, the damper the nearer its roof. */
+    private static boolean damp(WorldGenLevel level, RandomSource r, Style style, Perlin wear, UpperShapes sh, BlockPos top, BlockState s) {
+        if (style.damp().isEmpty() || !loose(s)) return false;
+        double shade = sh.wayShade(top.getX(), top.getZ());
+        if (shade <= 0) return false;
+        double v = 0.5 + 0.5 * UpperShapes.K2 * (wear.noise2(top.getX() / 4.5 + 60, top.getZ() / 4.5) + 0.5 * wear.noise2(top.getX() / 1.9, top.getZ() / 1.9 + 60));
+        if (v >= 0.15 + 0.85 * shade) return false;
+        level.setBlock(top, style.damp().get().getState(r, top), Block.UPDATE_CLIENTS);
+        LandBlocks.checkPlants(level, top);
+        return true;
+    }
+
+    /** The rocks that have come down off the rims: one at most in each cell, on the slopes, the ways' floors and close by the edge. */
+    private static boolean fallen(FeaturePlaceContext<Config> ctx, UpperShapes sh, int x0, int z0) {
+        WorldGenLevel level = ctx.level();
+        boolean any = false;
+        for (int cx = Math.floorDiv(x0, CELL); cx * CELL < x0 + 16; cx++) {
+            for (int cz = Math.floorDiv(z0, CELL); cz * CELL < z0 + 16; cz++) {
+                long k = Hashing.mix(level.getSeed(), 0xCA7E, cx, cz);
+                int x = cx * CELL + (int) (CELL * Hashing.unit(k)), z = cz * CELL + (int) (CELL * Hashing.unit(Hashing.mix(k, 1, 0, 0)));
+                if (x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16) continue;
+                double out = sh.rimOut(x, z);
+                if (out > 4) continue;
+                BlockPos top = LandBlocks.ground(level, x, z);
+                double drop = sh.landLevel(x, z) - top.getY();
+                if (drop > DEEPEST || drop < -4) continue;
+                Style style = ctx.config().of(level.getBiome(top.above()));
+                if (style == null || style.boulder().isEmpty() || Hashing.unit(Hashing.mix(k, 2, 0, 0)) >= style.boulders() || !seated(level, top)) continue;
+                any |= BoulderFeature.lay(level, RandomSource.create(k), style.boulder().get(), top.above());
+            }
+        }
+        return any;
+    }
+
+    /** Whether a rock would lie there with the ground under all of it, not half out over a shaft. */
+    private static boolean seated(WorldGenLevel level, BlockPos top) {
+        for (int dx = -2; dx <= 2; dx += 2)
+            for (int dz = -2; dz <= 2; dz += 2)
+                if (LandBlocks.ground(level, top.getX() + dx, top.getZ() + dz).getY() < top.getY() - 3) return false;
+        return true;
+    }
+}

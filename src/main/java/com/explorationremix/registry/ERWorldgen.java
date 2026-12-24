@@ -44,7 +44,6 @@ import com.explorationremix.world.feature.RootvaultsOpeningsPlacement;
 import com.explorationremix.world.feature.ShelfVinesFeature;
 import com.explorationremix.world.feature.PondSpillFeature;
 import com.explorationremix.world.feature.CattailBedsFeature;
-import com.explorationremix.world.feature.SinkholeRimFeature;
 import com.explorationremix.world.feature.SkeinsFeature;
 import com.explorationremix.world.feature.SplitPatchFeature;
 import com.explorationremix.world.feature.StiltMantisesFeature;
@@ -220,7 +219,11 @@ public final class ERWorldgen {
     // 0.22.4: the lower Galleries' ruins, clusters planned on the tablelands' tops (GalleriesRuins) set chunk by chunk
     public static final RegistryObject<Feature<GalleriesRuinsFeature.Config>> GALLERIES_RUINS = FEATURES.register("galleries_ruins", () -> new GalleriesRuinsFeature(GalleriesRuinsFeature.Config.CODEC));
     // 0.18.6: grass trails, roots and ivy over the lip of the plains' sinkholes, in the surface's biome
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> SINKHOLE_RIM = FEATURES.register("sinkhole_rim", () -> new SinkholeRimFeature(NoneFeatureConfiguration.CODEC));
+    // 0.45.8: the ground and the plants round the ways into the caves, land by land (the second in place of sinkhole_rim)
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CaveRimFeature.Config>> CAVE_RIMS = FEATURES.register("cave_rims",
+            () -> new com.explorationremix.world.surface.land.CaveRimFeature());
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CaveRimPlantsFeature.Config>> CAVE_RIM_PLANTS = FEATURES.register("cave_rim_plants",
+            () -> new com.explorationremix.world.surface.land.CaveRimPlantsFeature());
     // 0.18.6: hanging roots under the trees' roots through the Root Vaults (strands, pillars, stubs), the sunken ways' tops too
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ROOT_HAIRS = FEATURES.register("root_hairs", () -> new RootHairsFeature(NoneFeatureConfiguration.CODEC));
     // the lava's pockets another mod's slab pass filled with water, given back in the Wasteland and the Galleries (fix round 3)

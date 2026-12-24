@@ -31,6 +31,12 @@ public interface Overhead {
      */
     default double packDensity(int x, int y, int z) { return y <= at(x, z).y() ? 1.0 : -1.0; }
 
+    /**
+     * How softly the rims of the sinkholes slump at (x, z) (0.45.8), by the land: 0 where rock stands sheer round them, 1
+     * where deep soil slides into slopes. A made-up world's rims all stand sheer, as every rim did before.
+     */
+    default double softRims(int x, int z) { return 0; }
+
     /** The sea level: ground below it lies under water in swamps and wetlands even where no ocean or river is. */
     default int seaLevel() { return 63; }
 
