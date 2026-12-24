@@ -69,6 +69,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     /** The parent lands' table, for the sub-biomes' edges and hidden sites (cheaper than a whole column: no ground). */
     private static final int LAND_BITS = 16;
     private static final TagKey<Biome> NO_RAVINES = tag("rootvaults/no_ravines");
+    /** How a land's soil lies round a sinkhole (0.45.8, {@link #softRims}): slumped deep, or hardly at all; between in others. */
+    private static final TagKey<Biome> RIMS_SOFT = tag("cave_rims/soft"), RIMS_SHEER = tag("cave_rims/sheer");
     private static final TagKey<Biome> PLAINS = tag("upper/plains"), DESERT = tag("upper/desert"), BADLANDS = tag("upper/badlands");
     /**
      * The rock lands: the surface biomes whose stone is another near the ground. The host rock round the caves under them
@@ -119,7 +121,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private record Corner(long key, int ground) {}
 
     /** {@code host}: the pack's own stone under the biome (see {@link #HOSTS}), null to follow the cover; {@code noHost}: none. */
-    private record Info(RootKind kind, boolean wet, boolean sea, boolean noRavine, Cover cover, boolean cold, @Nullable Rock host, boolean noHost) {}
+    private record Info(RootKind kind, boolean wet, boolean sea, boolean noRavine, Cover cover, boolean cold, @Nullable Rock host, boolean noHost,
+                        float softRims) {}
 
     /**
      * @param pack   built from the pack's noise settings before the deep world changed them
@@ -185,6 +188,9 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
 
     @Override
     public Rock host(int x, int z) { return entry(x >> 2, z >> 2).host; }
+
+    @Override
+    public double softRims(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).softRims; }
 
     /** The surface biome over a column: the sub-biome that takes the pack's biome's place there, else the pack's biome. */
     public Holder<Biome> biome(int x, int z) { return entry(x >> 2, z >> 2).biome; }
@@ -448,7 +454,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
                 : b.is(PLAINS) ? Cover.PLAINS : Cover.OTHER;
         Rock host = null;
         for (int i = 0; i < HOSTS.length && host == null; i++) if (b.is(HOST_TAGS[i])) host = HOSTS[i];
-        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, snowy(b), host, b.is(HOST_NONE));
+        float soft = b.is(RIMS_SHEER) ? 0.3F : b.is(RIMS_SOFT) ? 1 : 0.7F;
+        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, snowy(b), host, b.is(HOST_NONE), soft);
     }
 
     /**

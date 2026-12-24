@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *     <li>no rock lies on a lake's water;</li>
  *     <li>pits still differ in size, overhang, undercut and flutes.</li>
  * </ul>
+ * The first two hold with every rim as soft as it gets too (0.45.8, the slumped rims).
  */
 class SinkholesTest {
     private static final long[] SEEDS = {8675309L, 12345L};
@@ -28,9 +29,12 @@ class SinkholesTest {
     /** Pits per seed for the block-by-block checks (spread over the square), and the box round each. */
     private static final int BOX_PITS = 6, BOX = 36;
     private static final EntrancesTest.World WORLD = new EntrancesTest.World();
+    private static final Overhead SOFT = new WaysInTest.Soft(1);
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
-    private static UpperShapes merged(long seed) { return new UpperShapes(seed, PACK_FLOOR, WORLD, null, UpperMergeTest::pack); }
+    private static UpperShapes merged(long seed) { return merged(seed, WORLD); }
+
+    private static UpperShapes merged(long seed, Overhead world) { return new UpperShapes(seed, PACK_FLOOR, world, null, UpperMergeTest::pack); }
 
     /** Open in the world as the deep world builds it: ours, or the pack's where nothing of ours seals the rock. */
     private static boolean open(UpperShapes s, int x, int y, int z) {
@@ -71,9 +75,15 @@ class SinkholesTest {
      * lobes that met further down, with big masses of rock hanging between them over the shaft).
      */
     @Test
-    void oneMouthEach() {
+    void oneMouthEach() { oneMouthEach(WORLD, false); }
+
+    @Test
+    void oneMouthEachWithSoftRims() { oneMouthEach(SOFT, true); }
+
+    /** With {@code slopes}, a dip in a slope's turf a block or two deep may lie apart from the mouth, but no hole. */
+    private static void oneMouthEach(Overhead world, boolean slopes) {
         for (long seed : SEEDS) {
-            UpperShapes s = new UpperShapes(seed, PACK_FLOOR, WORLD);
+            UpperShapes s = new UpperShapes(seed, PACK_FLOOR, world);
             List<int[]> pits = pits(s);
             int hollows = 0;
             for (int[] p : pits) {
@@ -117,6 +127,10 @@ class SinkholesTest {
                         }
                     }
                 }
+                if (slopes) for (int v = 0; v < mouth.length; v++) {
+                    int x = p[3] - 48 + v / n, z = p[4] - 48 + v % n;
+                    if (mouth[v] && !seen[v] && !s.sinkOpen(x, WORLD.at(x, z).y() - 3, z)) cells--;
+                }
                 assertEquals(cells, reached, at + ": its mouth opens in more than one piece");
             }
             System.out.printf("seed %d: %d pits in %d x %d (%d desert hollows), each one mouth, open down its centre%n", seed, pits.size(), 2 * HALF,
@@ -133,9 +147,14 @@ class SinkholesTest {
      * tips).
      */
     @Test
-    void noRockFloats() {
+    void noRockFloats() { noRockFloats(WORLD); }
+
+    @Test
+    void noRockFloatsWithSoftRims() { noRockFloats(SOFT); }
+
+    private static void noRockFloats(Overhead world) {
         for (long seed : SEEDS) {
-            UpperShapes s = merged(seed);
+            UpperShapes s = merged(seed, world);
             int boxes = 0, beyond = 0;
             for (int[] p : some(pits(s))) {
                 int x0 = p[3] - BOX, z0 = p[4] - BOX, n = 2 * BOX + 1, y0 = p[2] - 8, ground = Integer.MIN_VALUE;

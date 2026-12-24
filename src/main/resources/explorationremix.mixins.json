@@ -41,6 +41,7 @@
     "BiomeFilterMixin",
     "LevelChunkMixin",
     "WorldGenRegionMixin",
+    "SurfaceContextMixin",
     "SurfaceSystemMixin",
     "ProtoChunkMixin",
     "NoiseChunkMixin",

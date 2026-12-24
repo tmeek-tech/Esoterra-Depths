@@ -10,6 +10,8 @@ biomes; rock and lava light them.
 """
 import json, os
 
+import cave_rims
+
 MOD = "esoterra_depths"
 
 # ----------------------------------------------------------------------------------------------- biome list
@@ -1329,9 +1331,14 @@ UPPER_MODIFIER_FEATURES = [
     ("upper/surface_hoarfrost", {"type": f"{MOD}:leaf_frost", "config": {"biomes": "#immersive_weathering:icy", "on": "#minecraft:leaves",
                                                                          "scale": 48, "threshold": 0.15, "rim": 0.16, "faces": 1.0}},
      [], "#immersive_weathering:icy", "top_layer_modification"),
-    # 0.18.6: grass trails and roots over the lip of the plains' sinkholes, and ivy spilling over it in the pits hung with
-    # ivy (SinkholeRimFeature): the top of the shaft lies in the surface's biome, out of the sinkhole biome's reach.
-    ("upper/sinkhole_rim", {"type": f"{MOD}:sinkhole_rim", "config": {}}, [], f"#{MOD}:upper/plains", "top_layer_modification"),
+    # 0.45.8 (Taran: "tune cave entrances to each biome so that caves fit naturally into the landscape"): the ground and the
+    # plants round every way in, land by land (cave_rims.py): the top of a pit or an open way lies in the surface's biome,
+    # out of the caves' own features' reach. The ground comes after the land's own (its steep ground, boulders and pools:
+    # modifiers go by name, so these two sort after temperate_lands),
+    # the plants after everything else that grows there. (From 0.18.6 the second was sinkhole_rim, for the plains' pits.)
+    ("upper/ways_in", {"type": f"{MOD}:cave_rims", "config": {"lands": cave_rims.GROUND}}, [], f"#{MOD}:cave_rims/lands", "local_modifications"),
+    ("upper/ways_in_plants", {"type": f"{MOD}:cave_rim_plants", "config": {"lands": cave_rims.PLANTS}}, [], f"#{MOD}:cave_rims/lands",
+     "top_layer_modification"),
     # 0.25.3: the Cave Bats' colonies, hung from high ceilings all through the Upper Caves as each chunk is made
     # (CaveBatsFeature, BatHomes): in every overworld chunk, once a chunk's caves and plants are in.
     ("upper/cave_bats", {"type": f"{MOD}:cave_bats", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
@@ -1407,6 +1414,9 @@ def optional(ids): return [{"id": i, "required": False} for i in ids]
 
 BLOCK_TAGS = {
     # Natural rock that plants, crystals and springs may grow on or out of.
+    # 0.45.8: rock a land may lie on besides vanilla's stone, terracotta, sandstone and calcite, which may break through at
+    # a cave mouth's rim (CaveRimFeature)
+    "land_rock": optional(CREATE_STONES),
     "cave_rock": ["#minecraft:base_stone_overworld", "minecraft:cobbled_deepslate", "minecraft:calcite", "minecraft:dripstone_block",
                   "minecraft:smooth_basalt", "minecraft:basalt", "minecraft:blackstone", "minecraft:gilded_blackstone",
                   "minecraft:obsidian", "minecraft:crying_obsidian", "minecraft:magma_block", "minecraft:moss_block", f"{MOD}:frost_moss",
@@ -1620,6 +1630,11 @@ def write_all(data_dir, res_dir, write):
     # The other entrances' ground (SurfaceOracle): grass without trees, sand, and the badlands' red sand.
     for kind, values in UPPER_COVER.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
+    # The rims of the ways in (0.45.8, cave_rims.py): where they slump and where they stand sheer (SurfaceOracle.softRims,
+    # asked sheer first), and every land that has any.
+    tag(MOD, "worldgen/biome", "cave_rims/sheer", cave_rims.SHEER)
+    tag(MOD, "worldgen/biome", "cave_rims/soft", cave_rims.SOFT)
+    tag(MOD, "worldgen/biome", "cave_rims/lands", [b for bs in (*ROOT_KINDS.values(), *UPPER_COVER.values()) for b in bs])
     # Where each kind of vanilla monster group lives (MobHomes, 0.18.0). They were written by hand at first, so this
     # script's next run took them away; they live here now with the rest.
     for home, values in MOB_HOMES.items():

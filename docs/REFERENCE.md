@@ -1340,6 +1340,75 @@ springs on a hillside with no pool, and the springs of cherry groves with no che
 What it does not cover: worlds that WWOO made in part, where old and new chunks meet in a straight seam, and the pack's
 other mods.
 
+### Cave entrances in the land (0.45.8)
+
+Every way from the surface into the caves is the mod's own: the Root Vaults' **mouths** under woods, the **sinkholes** under
+open grass and snow, the **oasis hollows** under sand and terracotta. They used to be cut clean through the ground, and from
+0.39.9 on the rule that bares the rock of steep ground (`SteepGroundFeature`, `ColdGroundFeature`) took each of them for a
+cliff and laid a collar of grey stone round it, one to six blocks wide. Now the land runs into them:
+
+* **The land's own ground goes in.** The floor and the walls of an open way keep the land's biome, and with it its grass,
+  plants, colours and sounds, down to where the roof closes; the Root Vaults begin there, and the turf gives way to moss over
+  the last blocks before it. No rule takes an opening for a cliff any more, and no tree grows in one.
+* **The rims are no longer sheer all round.** A stretch of a sinkhole's rim has slid in and lies in slopes of turf, up to 10
+  blocks wide, and the forest ways have banks up to 7 wide, while the rest stands. How much is the land's (`cave_rims/soft`
+  and `cave_rims/sheer`): most of a rim in the plains, the meadows and the dunes, little of it where the land is rock.
+* **A roof is thick or there is none.** A forest way that came out just under the turf ran on right under the grass, and the
+  pack's own ground lies a block or two over the estimate the shapes go by, on hills up to ten, so skins of turf were left
+  hanging over the ways. Where its roof would come out thinner than a block or two a way lies open now, up to 12 blocks over
+  the estimate (`ROOF_OPEN`, `WAY_SKY`; the sinkholes have `PIT_SKY`), but for a lip of turf along its edge, two blocks out
+  at most, which grass and roots trail from (`LIP`); elsewhere it keeps three blocks of soil over it at least
+  (`ROOF_LEAST`). And a piece of ground still cut off all round, between two openings say, is taken away before the rims are
+  dressed (`LooseGround`).
+* **A wall of bare earth shows what lies in it**: the turf's roots in its top (rooted dirt), coarse dirt in patches, and the
+  rock standing up into it in tongues, rather than one brown sheet over a straight line of rock.
+* **Each land dresses its rims**, 7 blocks out and 10 down:
+
+| Lands | Round their entrances |
+|---|---|
+| Oak and dark woods, dells | Rooted soil and leaf mould where the turf is worn, mossy rock breaking out of the banks, roots and ivy from the lips, ferns on the way in |
+| Birch woods | Grass and wildflowers down into the dell, some pink granite, trailing grass |
+| Jungles, Veridium Crags | Mossy boulders (veridium in the crags), vines down the walls, weeping ivy, ferns thick on the floor |
+| Taigas, pine stands, spruce bogs | Podzol and gravel, mossy rocks, roots, wall moss, ferns |
+| Snowy woods | Drifted snow on the slopes, snow on the rocks, icicles from the brows, hoarfrost, frosty ferns |
+| Snowy plains, tundra | Deep snow to the edge and down the slopes, bare rock between, icicles and hoarfrost |
+| Cherry groves | Petals and heather down into the dell, andesite |
+| Deepslate Crags, Stone Forest, windswept forest | Their own dark or grey rock standing out of the edge in ledges, hardly a slope |
+| Plains, meadows, parkland | Turf slumped in, a few ledges of the rock under it, trailing grass; ivy in half of the pits |
+| Karst Fields, Boulder Downs, Pale Heath | Limestone, pink granite or pale diorite standing out in ledges, and lone rocks |
+| Savannas | Worn coarse earth, grey rocks, trailing grass and ivy |
+| Deserts, Dune Sea | Sand running in between ledges of sandstone; nothing green over the rim, so a hollow still comes as a surprise |
+| Badlands, Lone Monoliths | Their own bands of terracotta, broken into steps |
+
+Lands with no entrance (the mountains, the windswept hills, ice spikes, mushroom fields, beaches, rivers and seas) are as they
+were.
+
+**How it is built.** `UpperShapes` knows the openings: `wayIn` (which one lies over a column), `rimOut` (how far out from
+its edge), `wayShade` (how near the roof), `landReaches` (how far down the land goes), and carves the slopes (`slumpFloor`
+for a pit, `bankFloor` for a way). A slope hands out its distance past its end too (`pastSlope`): the game works the cut out
+block by block only where its blend between noise cells comes near an opening, so a distance that jumps leaves a step.
+`SurfaceContextMixin` lets the game's own surface rules reach down there, `CaveMouths` keeps trees out. Two features dress
+the rims, `esoterra_depths:cave_rims` (rock, soil, fallen rocks; before anything grows) and
+`esoterra_depths:cave_rim_plants` (after everything has), each with a list of lands in which the first that fits counts. The
+tables are in `tools/cave_rims.py`; `python3 tools/gen_data.py` writes the data. A new land goes into one of its groups; a
+land in none keeps plain rims.
+
+**Checking.** `/depths land entrances [radius] [step]` lists what opens where and in which biome. `WaysInTest` checks the
+shapes. On seed `8675309`:
+
+| `/tp` | What you see |
+|---|---|
+| `/tp @s -692 92 6948 -75 53` | Rootheave Wood from above: two sunken ways side by side, banks of turf and roots |
+| `/tp @s -602 74 6890 15 38` | A plains sinkhole: turf slumped in all round, ledges of stone, its pool below |
+| `/tp @s -178 151 7114 15 38` | A dell in a Cherry Grove, petals down to the cave |
+| `/tp @s -7576 145 -58 0 26` | Birch Glades: a grassy dell with wildflowers, granite in one bank |
+| `/tp @s -936 121 5620 -30 32` | Taiga: podzol, mossy rock and roots |
+| `/tp @s -886 122 5613 -30 34` | Snowy Taiga: drifts to the edge, icicles under the brow |
+| `/tp @s 2805 104 -136 120 45` | Karst Fields: a sheer pit between ledges of limestone |
+| `/tp @s -2502 91 4928 -135 28` | The Dune Sea: sand sliding into an oasis hollow |
+| `/tp @s -2554 119 4561 135 39` | Badlands: a hollow cut down through the bands |
+
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
@@ -1689,6 +1758,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths land` | the land under you: the pack's biome and the sub-biome there, the ground's height over the sea, the temperature, the height band (its edges' wandering and shift there), the patch, and any hidden landscape near; works from the server console with `execute positioned` |
 | `/depths land census [radius] [step]` | the land round you (3000 blocks, a column every 16, if not given): each biome's ground heights over the sea (least, 5th to 95th percentile, most) and mean temperature, the heights in 10-block bins with their commonest biomes, the bands' shares and the sub-biomes' columns, in `remix_land/`; makes no chunk (about 15 s for 4000) |
 | `/depths land map [radius] [scale]` | a picture of the land round you from above (1500 blocks, a pixel every 4, if not given): the sea by its depth, the land by height band (lowland green, foothills olive, montane dark green, alpine grey, snow white), sub-biomes lighter, biome borders dark; in `remix_land/` |
+| `/depths land entrances [radius] [step]` | the ways into the caves round you (2000 blocks, a column every 4, if not given), by the land they lie in: each one's kind, middle, ground, length and width, and how many each land has for its size; writes them to `remix_land/`; works from the server console with `execute positioned` and takes about a minute |
 | `/depths land dump <radius> <step>` | the ground's height, the pack's biome and the sub-biome of every column round you, as one binary file in `remix_land/` for offline maps and measurements; makes no chunk |
 | `/depths land pack <radius>` | everything a coast's shapes read of the pack's land round you (ground, lands, warmth, rock and hidden sites), for drawing a coast without the game |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |

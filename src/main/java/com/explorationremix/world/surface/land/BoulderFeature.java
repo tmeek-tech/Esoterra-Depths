@@ -45,10 +45,11 @@ public final class BoulderFeature extends Feature<BoulderFeature.Config> {
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
-        WorldGenLevel level = ctx.level();
-        RandomSource r = ctx.random();
-        Config c = ctx.config();
-        BlockPos o = ctx.origin();
+        return lay(ctx.level(), ctx.random(), ctx.config(), ctx.origin());
+    }
+
+    /** Lays one boulder with its foot at {@code o}, if the ground there holds it. */
+    static boolean lay(WorldGenLevel level, RandomSource r, Config c, BlockPos o) {
         if (!c.holds(level.getBlockState(o.below()))) return false;
         double rad = c.radius().sample(r) + r.nextDouble() * 0.6;
         double rx = rad * (0.8 + 0.4 * r.nextDouble()), rz = rad * (0.8 + 0.4 * r.nextDouble()), ry = Math.max(0.8, rad * c.flatten().sample(r));

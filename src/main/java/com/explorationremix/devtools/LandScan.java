@@ -5,6 +5,7 @@ import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.surface.HeightBands;
 import com.explorationremix.world.surface.SubBiomes;
 import com.explorationremix.world.terrain.Overhead;
+import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -51,6 +52,10 @@ import java.util.stream.IntStream;
  *     without the game: every step-th column's ground over the sea, the pack's biome and the sub-biome. In remix_land/
  *     (big endian: the columns a side, the first column's x and z, the step, the biomes' names, then a short and two
  *     bytes a column, row by row from the north).</li>
+ *     <li>{@code /depths land entrances [radius] [step]} (default 2000 and 4, 0.45.8): every way in from the surface within the
+ *     radius, by the land it lies in: a forest's sunken way, a sinkhole or a desert's hollow, its middle, its ground, how
+ *     long and how wide it opens and how far the ground falls across it, and how many each land has for its size. In
+ *     remix_land/.</li>
  * </ul>
  */
 public final class LandScan {
@@ -75,6 +80,11 @@ public final class LandScan {
                                         .executes(c -> map(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "scale"))))))
                 .then(Commands.literal("pack").then(Commands.argument("radius", IntegerArgumentType.integer(16, 600))
                         .executes(c -> pack(c, IntegerArgumentType.getInteger(c, "radius")))))
+                .then(Commands.literal("entrances").executes(c -> entrances(c, 2000, 4))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(64, 12000))
+                                .executes(c -> entrances(c, IntegerArgumentType.getInteger(c, "radius"), 4))
+                                .then(Commands.argument("step", IntegerArgumentType.integer(1, 16))
+                                        .executes(c -> entrances(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "step"))))))
                 .then(Commands.literal("dump").then(Commands.argument("radius", IntegerArgumentType.integer(64, 12000))
                         .then(Commands.argument("step", IntegerArgumentType.integer(1, 64))
                                 .executes(c -> dump(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "step"))))));
@@ -350,6 +360,106 @@ public final class LandScan {
         }
         c.getSource().sendSuccess(() -> Component.literal("Wrote " + file.getPath()).withStyle(ChatFormatting.GRAY), false);
         return n * n;
+    }
+
+    /** One way in: its kind, its columns in the grid, their box, the least and most of its ground, its middle and its land. */
+    private record WayIn(int kind, int columns, int x0, int z0, int x1, int z1, int low, int high, int x, int z, String land) {}
+
+    /**
+     * Every way in from the surface round the caller ({@link UpperShapes#wayIn}): each patch of open columns on the grid is
+     * one, listed under the land over its middle, nearest first.
+     */
+    private static int entrances(CommandContext<CommandSourceStack> c, int radius, int step) {
+        SurfaceOracle o = oracle(c);
+        UpperShapes sh = DeepWorld.shapes();
+        if (o == null) return 0;
+        if (sh == null) {
+            c.getSource().sendFailure(Component.literal("The Upper Caves' noise shapes are off in this world (upperCaves.noiseShapes)."));
+            return 0;
+        }
+        Vec3 at = c.getSource().getPosition();
+        int px = (int) Math.floor(at.x), pz = (int) Math.floor(at.z);
+        int n = 2 * (radius / step) + 1, gx = px - n / 2 * step, gz = pz - n / 2 * step;
+        long start = System.nanoTime();
+        byte[] way = new byte[n * n];
+        Map<String, Integer> size = new java.util.concurrent.ConcurrentHashMap<>();
+        // square by square, not row by row: a mouth's roof is worked out from the ground 56 blocks round it, which the
+        // shapes keep for a square of ground at a time
+        int side = Math.max(1, 256 / step), squares = (n + side - 1) / side;
+        IntStream.range(0, squares * squares).parallel().forEach(q -> {
+            Map<Holder<Biome>, Integer> here = new HashMap<>();
+            for (int j = q / squares * side; j < Math.min(n, (q / squares + 1) * side); j++)
+                for (int i = q % squares * side; i < Math.min(n, (q % squares + 1) * side); i++) {
+                    int x = gx + i * step, z = gz + j * step;
+                    way[j * n + i] = (byte) sh.wayIn(x, z);
+                    if (i % 4 == 0 && j % 4 == 0) here.merge(o.biome(x, z), 1, Integer::sum);
+                }
+            here.forEach((b, k) -> size.merge(id(b), k, Integer::sum));
+        });
+        Map<String, List<WayIn>> byLand = new TreeMap<>();
+        int[] queue = new int[n * n];
+        for (int first = 0; first < n * n; first++) {
+            int kind = way[first];
+            if (kind == UpperShapes.NO_WAY_IN) continue;
+            int head = 0, tail = 0;
+            queue[tail++] = first;
+            way[first] = 0;
+            int i0 = n, j0 = n, i1 = 0, j1 = 0, low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+            long si = 0, sj = 0;
+            while (head < tail) {
+                int k = queue[head++], i = k % n, j = k / n, y = o.at(gx + i * step, gz + j * step).y();
+                i0 = Math.min(i0, i);
+                i1 = Math.max(i1, i);
+                j0 = Math.min(j0, j);
+                j1 = Math.max(j1, j);
+                low = Math.min(low, y);
+                high = Math.max(high, y);
+                si += i;
+                sj += j;
+                if (i > 0 && way[k - 1] == kind) { way[k - 1] = 0; queue[tail++] = k - 1; }
+                if (i < n - 1 && way[k + 1] == kind) { way[k + 1] = 0; queue[tail++] = k + 1; }
+                if (j > 0 && way[k - n] == kind) { way[k - n] = 0; queue[tail++] = k - n; }
+                if (j < n - 1 && way[k + n] == kind) { way[k + n] = 0; queue[tail++] = k + n; }
+            }
+            // its own open column nearest the patch's middle, which a winding way may not cover
+            long best = Long.MAX_VALUE;
+            int mid = first;
+            for (int q = 0; q < tail; q++) {
+                long di = (long) (queue[q] % n) * tail - si, dj = (long) (queue[q] / n) * tail - sj, d = di * di + dj * dj;
+                if (d < best) {
+                    best = d;
+                    mid = queue[q];
+                }
+            }
+            int x = gx + mid % n * step, z = gz + mid / n * step;
+            String land = id(o.biome(x, z));
+            byLand.computeIfAbsent(land, k -> new ArrayList<>()).add(new WayIn(kind, tail, gx + i0 * step, gz + j0 * step, gx + i1 * step, gz + j1 * step, low, high, x, z, land));
+        }
+        double secs = (System.nanoTime() - start) / 1e9;
+        StringBuilder r = new StringBuilder(String.format(Locale.ROOT, "Ways in from the surface round %d %d, radius %d, a column every %d blocks (%.1f s).%n"
+                + "Each: kind, middle x y z, open columns, box, how far its ground rises and falls%n%n", px, pz, radius, step, secs));
+        int all = 0;
+        for (String land : new java.util.TreeSet<>(size.keySet())) {
+            List<WayIn> ways = byLand.getOrDefault(land, List.of());
+            all += ways.size();
+            double chunks = size.get(land) * 16.0 * step * step / 256;
+            r.append(String.format(Locale.ROOT, "%s: %d in %.0f chunks%s%n", land, ways.size(), chunks,
+                    ways.isEmpty() ? "" : String.format(Locale.ROOT, ", one to %.0f", chunks / ways.size())));
+            ways.stream().sorted(java.util.Comparator.comparingDouble(w -> Math.hypot(w.x - px, w.z - pz))).forEach(w -> r.append(String.format(Locale.ROOT,
+                    "    %s %d %d %d, %d open, %d %d to %d %d, ground %d to %d%n", w.kind == UpperShapes.PIT ? "pit" : "mouth", w.x, o.at(w.x, w.z).y(), w.z,
+                    w.columns * step * step, w.x0, w.z0, w.x1 + step - 1, w.z1 + step - 1, w.low, w.high)));
+        }
+        File file = new File(c.getSource().getServer().getServerDirectory(), "remix_land/entrances_" + px + "_" + pz + "_" + radius + "_" + step + ".txt");
+        try {
+            file.getParentFile().mkdirs();
+            Files.writeString(file.toPath(), r.toString(), StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            c.getSource().sendFailure(Component.literal("Could not write " + file + ": " + ex.getMessage()));
+            return 0;
+        }
+        String done = String.format(Locale.ROOT, "%d ways in under %d lands (%.1f s), in %s", all, byLand.size(), secs, file.getPath());
+        c.getSource().sendSuccess(() -> Component.literal(done).withStyle(ChatFormatting.GRAY), false);
+        return all;
     }
 
     private static int dump(CommandContext<CommandSourceStack> c, int radius, int step) {

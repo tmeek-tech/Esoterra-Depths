@@ -101,8 +101,15 @@ public final class ColdGroundFeature extends Feature<ColdGroundFeature.Config> {
                 continue;
             }
             if (!LandBlocks.earth(s) || !level.getFluidState(top.above()).isEmpty()) continue;
-            int high = Math.max(Math.max(h[i-M][j], h[i+M][j]), Math.max(h[i][j-M], h[i][j+M]));
-            int low = Math.min(Math.min(h[i-M][j], h[i+M][j]), Math.min(h[i][j-M], h[i][j+M]));
+            int high = Integer.MIN_VALUE, low = Integer.MAX_VALUE;
+            for (int k = 0; k < 4; k++) {
+                int ni = i + (k == 0 ? M : k == 1 ? -M : 0), nj = j + (k == 2 ? M : k == 3 ? -M : 0), there = h[ni][nj];
+                // (0.45.8) a way into the caves is no cliff: neither its rim nor its floor turns to bare rock
+                if (there - y >= 6 && CaveMouths.sunken(level, x, z, y)
+                        || y - there >= 6 && CaveMouths.sunken(level, x0 + ni - margin, z0 + nj - margin, there)) there = y;
+                high = Math.max(high, there);
+                low = Math.min(low, there);
+            }
             int rise = high - y, fall = y - low;
             boolean steep = Math.max(rise, fall) >= 6;
             Block face = land.stone();

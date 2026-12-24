@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:mangrove_swamp",
+    "minecraft:cherry_grove",
+    "minecraft:dark_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "#minecraft:is_jungle",
+    "#minecraft:is_taiga",
+    "minecraft:grove",
+    "minecraft:windswept_forest",
+    "minecraft:forest",
+    "minecraft:flower_forest",
+    "minecraft:swamp",
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_plains",
+    "minecraft:desert",
+    "#minecraft:is_badlands"
+  ]
+}

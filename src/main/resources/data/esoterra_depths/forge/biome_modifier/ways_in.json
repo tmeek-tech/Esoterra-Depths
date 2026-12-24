@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#esoterra_depths:cave_rims/lands",
+  "features": "esoterra_depths:upper/ways_in",
+  "step": "local_modifications"
+}

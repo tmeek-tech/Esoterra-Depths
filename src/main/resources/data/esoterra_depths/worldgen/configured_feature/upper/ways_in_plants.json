@@ -1,0 +1,903 @@
+{
+  "type": "esoterra_depths:cave_rim_plants",
+  "config": {
+    "lands": [
+      {
+        "biomes": [
+          "minecraft:jungle",
+          "minecraft:sparse_jungle",
+          "minecraft:bamboo_jungle",
+          "esoterra_depths:cloud_forest",
+          "esoterra_depths:fern_gullies",
+          "esoterra_depths:veridium_crags"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 3,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:weeping_ivy"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              }
+            },
+            "weight": 3,
+            "body": {
+              "Name": "esoterra_depths:weeping_ivy_plant"
+            }
+          }
+        ],
+        "hang": 0.4,
+        "cling": {
+          "Name": "minecraft:vine"
+        },
+        "clings": 0.4,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 5
+            },
+            {
+              "data": {
+                "Name": "minecraft:large_fern"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:grass"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "planted": 0.5
+      },
+      {
+        "biomes": [
+          "esoterra_depths:fernwood_dells"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 4,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:weeping_ivy"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              }
+            },
+            "weight": 2,
+            "body": {
+              "Name": "esoterra_depths:weeping_ivy_plant"
+            }
+          }
+        ],
+        "hang": 0.35,
+        "cling": {
+          "Name": "immersive_weathering:moss"
+        },
+        "clings": 0.35,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 6
+            },
+            {
+              "data": {
+                "Name": "minecraft:large_fern"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 3
+            }
+          ]
+        },
+        "planted": 0.55
+      },
+      {
+        "biomes": [
+          "minecraft:forest",
+          "minecraft:flower_forest",
+          "esoterra_depths:fernwood_dells",
+          "esoterra_depths:forest_edge",
+          "esoterra_depths:old_oakwood",
+          "esoterra_depths:rootheave_wood"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 4,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:weeping_ivy"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              }
+            },
+            "weight": 1,
+            "body": {
+              "Name": "esoterra_depths:weeping_ivy_plant"
+            }
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            "weight": 2,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          }
+        ],
+        "hang": 0.32,
+        "cling": {
+          "Name": "immersive_weathering:ivy"
+        },
+        "clings": 0.25,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:grass"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:large_fern"
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "planted": 0.35
+      },
+      {
+        "biomes": [
+          "minecraft:birch_forest",
+          "minecraft:old_growth_birch_forest",
+          "esoterra_depths:birch_forest_edge",
+          "esoterra_depths:birch_glades",
+          "esoterra_depths:silverwood",
+          "esoterra_depths:calcite_terraces"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 3,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            "weight": 3,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          }
+        ],
+        "hang": 0.3,
+        "cling": {
+          "Name": "immersive_weathering:ivy"
+        },
+        "clings": 0.16,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:grass"
+              },
+              "weight": 5
+            },
+            {
+              "data": {
+                "Name": "minecraft:lily_of_the_valley"
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "planted": 0.35
+      },
+      {
+        "biomes": [
+          "minecraft:dark_forest",
+          "esoterra_depths:dark_forest_edge",
+          "esoterra_depths:deepwood"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 5,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:weeping_ivy"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              }
+            },
+            "weight": 2,
+            "body": {
+              "Name": "esoterra_depths:weeping_ivy_plant"
+            }
+          }
+        ],
+        "hang": 0.36,
+        "cling": {
+          "Name": "immersive_weathering:moss"
+        },
+        "clings": 0.35,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:brown_mushroom"
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:large_fern"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "planted": 0.35
+      },
+      {
+        "biomes": [
+          "minecraft:swamp",
+          "minecraft:mangrove_swamp",
+          "esoterra_depths:cypress_swamp",
+          "esoterra_depths:reed_marsh",
+          "esoterra_depths:mistfens"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "esoterra_depths:hanging_moss"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              }
+            },
+            "weight": 4,
+            "body": {
+              "Name": "esoterra_depths:hanging_moss_plant"
+            }
+          },
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 3,
+            "soil": true
+          }
+        ],
+        "hang": 0.45,
+        "cling": {
+          "Name": "immersive_weathering:moss"
+        },
+        "clings": 0.3,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "esoterra_depths:sedge"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 3
+            }
+          ]
+        },
+        "planted": 0.3
+      },
+      {
+        "biomes": [
+          "minecraft:cherry_grove",
+          "esoterra_depths:cherry_springs"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 3,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            "weight": 3,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          }
+        ],
+        "hang": 0.3,
+        "cling": {
+          "Name": "immersive_weathering:ivy"
+        },
+        "clings": 0.15,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "planted": 0.5
+      },
+      {
+        "biomes": [
+          "minecraft:snowy_taiga",
+          "minecraft:grove",
+          "esoterra_depths:snowy_fir_highlands",
+          "esoterra_depths:frost_woods",
+          "esoterra_depths:winter_springs",
+          "esoterra_depths:snowcap_taiga",
+          "esoterra_depths:snowcap_grove",
+          "esoterra_depths:snowcap_snowy_taiga",
+          "esoterra_depths:snowcap_old_growth_spruce_taiga",
+          "esoterra_depths:snowcap_old_growth_pine_taiga",
+          "esoterra_depths:snowcap_windswept_forest",
+          "esoterra_depths:snowy_windbent_pines"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "immersive_weathering:icicle"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            "weight": 4
+          },
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 2,
+            "soil": true
+          }
+        ],
+        "hang": 0.36,
+        "cling": {
+          "Name": "esoterra_depths:hoarfrost"
+        },
+        "clings": 0.3,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "immersive_weathering:frosty_fern"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "immersive_weathering:frosty_grass"
+              },
+              "weight": 3
+            }
+          ]
+        },
+        "planted": 0.25
+      },
+      {
+        "biomes": [
+          "minecraft:windswept_forest",
+          "esoterra_depths:deepslate_crags",
+          "esoterra_depths:stone_forest",
+          "minecraft:taiga",
+          "minecraft:old_growth_spruce_taiga",
+          "minecraft:old_growth_pine_taiga",
+          "esoterra_depths:ancient_pine_stands",
+          "esoterra_depths:ancient_spruce_stands",
+          "esoterra_depths:fir_highlands",
+          "esoterra_depths:spruce_bogs",
+          "esoterra_depths:steam_springs",
+          "esoterra_depths:old_pine_springs",
+          "esoterra_depths:old_spruce_springs"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 5,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              }
+            },
+            "weight": 1,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          }
+        ],
+        "hang": 0.28,
+        "cling": {
+          "Name": "immersive_weathering:moss"
+        },
+        "clings": 0.3,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 6
+            },
+            {
+              "data": {
+                "Name": "minecraft:large_fern"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "minecraft:brown_mushroom"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "planted": 0.45
+      },
+      {
+        "biomes": [
+          "minecraft:snowy_plains",
+          "esoterra_depths:pale_tundra",
+          "esoterra_depths:tundra_edge",
+          "esoterra_depths:frostglass_fields",
+          "esoterra_depths:snowcap_meadow",
+          "esoterra_depths:snowcap_cherry_grove"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "immersive_weathering:icicle"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            "weight": 1
+          }
+        ],
+        "hang": 0.34,
+        "cling": {
+          "Name": "esoterra_depths:hoarfrost"
+        },
+        "clings": 0.3
+      },
+      {
+        "biomes": [
+          "minecraft:meadow",
+          "esoterra_depths:tarn_basins",
+          "esoterra_depths:windbent_pines",
+          "minecraft:plains",
+          "esoterra_depths:oak_parkland",
+          "minecraft:sunflower_plains",
+          "esoterra_depths:karst_fields",
+          "esoterra_depths:boulder_downs",
+          "esoterra_depths:pale_heath"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 5
+              }
+            },
+            "weight": 3,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          },
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 1,
+            "soil": true
+          }
+        ],
+        "hang": 0.4,
+        "cling": {
+          "Name": "immersive_weathering:ivy"
+        },
+        "clings": 0.6,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "planted": 0.35
+      },
+      {
+        "biomes": [
+          "minecraft:savanna",
+          "minecraft:savanna_plateau",
+          "esoterra_depths:baobab_woodland",
+          "esoterra_depths:high_steppe",
+          "esoterra_depths:savanna_wetland"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 5
+              }
+            },
+            "weight": 2,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          },
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 2,
+            "soil": true
+          }
+        ],
+        "hang": 0.3,
+        "cling": {
+          "Name": "immersive_weathering:ivy"
+        },
+        "clings": 0.35
+      }
+    ]
+  }
+}
