@@ -1380,8 +1380,8 @@ cliff and laid a collar of grey stone round it, one to six blocks wide. Now the 
 | Deserts, Dune Sea | Sand running in between ledges of sandstone; nothing green over the rim, so a hollow still comes as a surprise |
 | Badlands, Lone Monoliths | Their own bands of terracotta, broken into steps |
 
-Lands with no entrance (the mountains, the windswept hills, ice spikes, mushroom fields, beaches, rivers and seas) are as they
-were.
+Lands with no entrance (mushroom fields, beaches, rivers and seas) are as they were. The mountains and the swamps have had
+their own since 0.45.9 (below).
 
 **How it is built.** `UpperShapes` knows the openings: `wayIn` (which one lies over a column), `rimOut` (how far out from
 its edge), `wayShade` (how near the roof), `landReaches` (how far down the land goes), and carves the slopes (`slumpFloor`
@@ -1407,6 +1407,81 @@ shapes. On seed `8675309`:
 | `/tp @s 2805 104 -136 120 45` | Karst Fields: a sheer pit between ledges of limestone |
 | `/tp @s -2502 91 4928 -135 28` | The Dune Sea: sand sliding into an oasis hollow |
 | `/tp @s -2554 119 4561 135 39` | Badlands: a hollow cut down through the bands |
+
+### Caves in the mountains, pools in the swamps, and room round every opening (0.45.9)
+
+Taran, 25 Dec 2026: "Can you build all three of those cave entrance ideas please?" The three: cave mouths in the mountains,
+entrances in the swamps, and buildings that keep off the rims.
+
+**Caves in the cliffs** (`CliffCaves`). The windswept hills and the high peaks, snowy slopes and ice spikes among them, had no
+way into the caves. A mountain is walked into from the side: the cave opens in the face of a cliff, level with the ground
+before it, runs in under the rock, bends down or up, and comes out in a tunnel of the Root Vaults. None is a dead end; where no
+tunnel lies in reach there is no cave. About one to every 100 chunks, close together in crags and far apart on shoulders.
+
+* **The mouth** is a cleft, a round arch or a low wide shelter, as high as its cliff bears, broken along the beds of the rock.
+* **Rock arches** stand before some of them: one that leaps from the cliff to the ground, or one left of the cave's own roof
+  where the rest of it fell in.
+* **Scree** lies at the foot of the cliff on both sides, fine at the top and coarse below, with boulders where it ends.
+* **Ice caves** in cold lands: flows of ice down the walls, blue in their hearts, icicles from the brow, snow blown in over the
+  floor.
+* The rock is each land's own: granite in the Granite Uplands, deepslate in the gravelly hills, andesite in the Andesite
+  Highlands, basalt among the columns.
+
+**Pools in the swamps** (`SwampPools`). A swamp's ground stands in water, so what opens there floods; these are ways in that are
+meant to be under water. A deep pool narrows to a shaft, a short passage at its foot leads under the floor of a room of the Root
+Vaults, and you come up in that room's own pool. The dive is some 35 blocks long (a breath lasts for about 60); roots down the
+shaft and glow lichen that thickens with the depth show the way. About one to every 100 chunks.
+
+* About half are wide and open. Over the others **a big tree stands on arching roots** (`TreePlan.raised`, the kinds
+  `tree/pool_*`): cypress in the cypress swamps, willow and cypress in the Mistfens, drowned snags and willows in the reed
+  marshes, mangrove, and oak elsewhere. You dive in between the roots.
+* **The water never runs.** Water at the swamp's level stands over a room twenty blocks lower, all of it still water, and every
+  block beside or under it is water or rock: the shapes keep the pack's caves, the warrens and each other off it
+  (`SwampPools.seals`, `keep`).
+* The banks are mud and moss in patches with low mossy rocks and, among cypresses, their knees.
+
+**Room round every opening** (`KeepOff`, `RimGap`). The game sets a building down by the height of the ground at a corner or
+two, so village houses stood at the very edge of a sinkhole, and streets ran into it. Everything built on the land now stops at
+least three blocks short of a way into the caves, the slopes of its rim counted in (`UpperShapes.openingOut`):
+
+* **Villages and outposts**: the room their pieces may take has holes where the openings lie, so a house that would come too near
+  is refused as one that runs into another house is, and the village tries another there or grows on elsewhere. Its middle steps
+  aside when it has to. Lithostitched, which Tectonic needs, puts villages together with a generator of its own, so the rule is
+  hooked into that (`LithostitchedJigsawMixin`) as well as into the game's (`JigsawPlacementMixin`).
+* **Buildings that stand alone** (temples, huts, igloos, portals, mansions) are built up to three chunks aside, or not at all where
+  no ground is clear there either.
+* **Ruins and their roads** look for themselves: a ruin finds another site, a road goes round.
+* What lies under the ground goes on as it was: a mine that a sinkhole cuts into is a find.
+
+Over 4,000 by 4,000 blocks round -700 5400 (seed `8675309`), 105 pieces of 127 buildings stood within three blocks of an
+opening without the rule; with it none does, and all 127 are still built.
+
+**How it is built.** `UpperShapes` holds both shapes beside the warrens, rifts and pits (kinds `CLIFFS` and `POOLS`): each is
+planned for a whole square of the land from its seed, the same in every chunk. `UpperSeal` adds the rock of arches, scree and
+banks and keeps a pool's walls whole, all of it under `UpperShapes.top`. The features `esoterra_depths:cliff_caves` and
+`esoterra_depths:swamp_pools` lay what they are made of by land, from the tables `CLIFFS` and `POOLS` in `tools/cave_rims.py`.
+The pools' trees come from `tools/surface_wet.py`.
+
+**Checking.** `CliffCavesTest` walks into every cave and on to its tunnel and looks for rock that hangs free; `SwampPoolsTest`
+checks that no water would run and swims every dive on one breath; `RimGapTest` and `RuinTownsTest` check the gap.
+`/depths land entrances` lists the new ways in with the others, `/depths shapes cliffs [n]` and `/depths shapes pools [n]` the
+nearest of them, `/depths land buildings [radius] [set]` what is built round you and how near it comes to an opening, with and without
+the rule.
+
+On seed `8675309`:
+
+| `/tp` | What you see |
+|---|---|
+| `/tp @s -5036 99 9295 -167 -2` | Windswept gravelly hills: a rock arch before a mouth hung with vines |
+| `/tp @s -37 105 4593 81 -9` | Scree Slopes: an ice cave, icicles along its brow |
+| `/tp @s 1565 214 1804 -1 -3` | Jagged Scree: a rock arch before an ice cave |
+| `/tp @s -3562 235 1771 -11 -8` | Stony Scree: a low wide shelter under a cliff |
+| `/tp @s -113 148 4796 -95 -5` | Ice spikes: a cleft, the spikes a few blocks off it |
+| `/tp @s -1504 66 7492 173 0` | Mistfens: a cypress on arching roots over its pool |
+| `/tp @s -1973 65 7588 -67 21` | Cypress Swamp: an open pool between mossy rocks; dive to its bottom and on to the east |
+| `/tp @s -1692 45 7872 -115 12` | The root room under another cypress pool, which you come up in |
+| `/tp @s -886 122 5613 -30 34` | Taiga: a village that stops short of a cave mouth |
+| `/tp @s -478 168 5106 0 48` | Snowy plains: a village round a pit |
 
 
 ## Ruins on the surface
@@ -1759,6 +1834,9 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths land census [radius] [step]` | the land round you (3000 blocks, a column every 16, if not given): each biome's ground heights over the sea (least, 5th to 95th percentile, most) and mean temperature, the heights in 10-block bins with their commonest biomes, the bands' shares and the sub-biomes' columns, in `remix_land/`; makes no chunk (about 15 s for 4000) |
 | `/depths land map [radius] [scale]` | a picture of the land round you from above (1500 blocks, a pixel every 4, if not given): the sea by its depth, the land by height band (lowland green, foothills olive, montane dark green, alpine grey, snow white), sub-biomes lighter, biome borders dark; in `remix_land/` |
 | `/depths land entrances [radius] [step]` | the ways into the caves round you (2000 blocks, a column every 4, if not given), by the land they lie in: each one's kind, middle, ground, length and width, and how many each land has for its size; writes them to `remix_land/`; works from the server console with `execute positioned` and takes about a minute |
+| `/depths land buildings [radius] [set]` | what would be built on the land round you (2000 blocks if not given; with `set` only the structure sets with that in their names, `mansions` say) and how near it comes to a way into the caves, each kind counted with and without the rule that keeps it off; every building and its least distance in `remix_land/`; makes no chunk, and holds the server while it runs (about 90 s for 2000) |
+| `/depths shapes <kind> [n] [view]` | the nearest of one kind of the Upper Caves' shapes within 640 blocks (`warrens`, `mouth`, `rifts`, `halls`, `sinkholes`, `hollows`, `bulbs`, since 0.45.9 `cliffs` and `pools`, and more), and with `view` you are set down before the `n`th nearest; without a kind, everything the shapes know of the column you stand in |
+| `/depths land offline <radius>` | the ground and the pack's rock round you as one file in `remix_land/`, to work the caves' shapes out on without the game |
 | `/depths land dump <radius> <step>` | the ground's height, the pack's biome and the sub-biome of every column round you, as one binary file in `remix_land/` for offline maps and measurements; makes no chunk |
 | `/depths land pack <radius>` | everything a coast's shapes read of the pack's land round you (ground, lands, warmth, rock and hidden sites), for drawing a coast without the game |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |

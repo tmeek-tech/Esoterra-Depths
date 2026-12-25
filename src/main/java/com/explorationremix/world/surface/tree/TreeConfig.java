@@ -114,9 +114,11 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
      *               ground at its end (0.44.0, the jungle's giants); low roots when left out
      * @param grip   whether a trunk two or three blocks wide holds on uneven ground too, as the broader ones do (0.44.0):
      *               each of its columns reaches down to its own ground
+     * @param ends   what the outer halves of its arching roots are made of where it stands raised on them (0.45.9), the
+     *               branches' logs when left out
      */
     public record Roots(IntProvider count, IntProvider length, boolean flare, Optional<IntProvider> flutes, Optional<IntProvider> knees,
-                        Optional<BlockStateProvider> knee, Optional<IntProvider> buttress, boolean grip) {
+                        Optional<BlockStateProvider> knee, Optional<IntProvider> buttress, boolean grip, Optional<BlockStateProvider> ends) {
         public static final Codec<Roots> CODEC = RecordCodecBuilder.create(i -> i.group(
                 IntProvider.codec(0, 12).fieldOf("count").forGetter(Roots::count),
                 IntProvider.codec(1, 8).fieldOf("length").forGetter(Roots::length),
@@ -125,7 +127,8 @@ public record TreeConfig(BlockStateProvider trunk, BlockStateProvider leaves, Op
                 IntProvider.codec(0, 12).optionalFieldOf("knees").forGetter(Roots::knees),
                 BlockStateProvider.CODEC.optionalFieldOf("knee").forGetter(Roots::knee),
                 IntProvider.codec(1, 16).optionalFieldOf("buttress").forGetter(Roots::buttress),
-                Codec.BOOL.optionalFieldOf("grip", false).forGetter(Roots::grip)
+                Codec.BOOL.optionalFieldOf("grip", false).forGetter(Roots::grip),
+                BlockStateProvider.CODEC.optionalFieldOf("ends").forGetter(Roots::ends)
         ).apply(i, Roots::new));
     }
 

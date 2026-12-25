@@ -17,6 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * the ground as it was before any cave (a few blocks under it at most) and leaves the rest bare rock, so a sunken way's
  * floor had none of its land's grass, needles, mud or snow. Under the open sky of a mouth that line goes down with the
  * floor ({@link UpperShapes#landReaches}), and the pack's own rules lay there what they lay on the land round it.
+ *
+ * <p>0.45.9: under high mountains it is the other way round. The game's guess at the ground there leaves out what makes the
+ * peaks high, so it lies far under them, and grass, earth and snow were laid on the floors of our caves deep inside. There the
+ * land's ground ends over their roofs ({@link UpperShapes#landEnds}).
  */
 @Mixin(SurfaceRules.Context.class)
 public abstract class SurfaceContextMixin {
@@ -30,6 +34,8 @@ public abstract class SurfaceContextMixin {
     private void er$landRunsDown(CallbackInfoReturnable<Integer> cir) {
         UpperShapes shapes = DeepWorld.installed() && chunk.getMinBuildHeight() == DeepWorld.floorY() ? DeepWorld.shapes() : null;
         if (shapes == null) return;
+        int ends = shapes.landEnds(blockX, blockZ);
+        if (ends > minSurfaceLevel) minSurfaceLevel = ends;
         int reach = shapes.landReaches(blockX, blockZ);
         if (reach != Integer.MIN_VALUE && reach < minSurfaceLevel) minSurfaceLevel = reach;
     }

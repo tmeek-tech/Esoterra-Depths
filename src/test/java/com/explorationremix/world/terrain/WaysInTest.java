@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *     <li>a rim is measured the same from either side: under 0 over an opening, over 0 beside it, without jumps;</li>
  *     <li>slumped rims and banks are slopes: open to the sky all the way up, never under the way's floor, and a soft
  *     world has many of them where a sheer one has none;</li>
+ *     <li>how far something built stands off a way in counts the slopes too, so {@code KeepOff} leaves whole ground between;</li>
  *     <li>a way lies open to the sky or has a thick roof, also where the pack's ground lies higher than the shapes take it
  *     for, and the game's blend between its noise cells cuts all of it as worked out.</li>
  * </ul>
@@ -125,6 +126,32 @@ class WaysInTest {
             assertTrue(in > 1000 && near > 1.5 * in, in + " and " + near);
             assertTrue(whole < 0.02 * in, whole + " columns of whole ground inside a rim, of " + in);
             assertTrue(jumps < 0.03 * steps, jumps + " of " + steps);
+        }
+    }
+
+    /** What is built keeps a few blocks off by {@link UpperShapes#openingOut} (0.45.9): whatever is open lies inside it, slopes and all. */
+    @Test
+    void whatIsBuiltStandsOnWholeGround() {
+        for (Overhead w : new Overhead[]{SHEER, SOFT}) {
+            UpperShapes s = new UpperShapes(12345L, PACK_FLOOR, w);
+            int open = 0, near = 0, jumps = 0, slopes = 0;
+            for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+                double d = s.openingOut(x, z);
+                assertTrue(d <= s.rimOut(x, z));
+                if (sunkenTop(s, x, z) != Integer.MIN_VALUE) {
+                    open++;
+                    if (s.rimOut(x, z) >= 1.5) slopes++;
+                    assertTrue(d < 1.5, "open to the sky " + d + " blocks out at " + x + " " + z + ": " + s.describe(x, z));
+                }
+                if (d < 6) {
+                    near++;
+                    double e = s.openingOut(x + 1, z);
+                    if (e < UpperShapes.SOLID && Math.abs(e - d) > 4) jumps++;
+                }
+            }
+            System.out.printf("%d columns open, %d of them slopes past the rim itself, %d within 6 of them; %d steps jump over 4%n", open, slopes, near, jumps);
+            assertTrue(open > 3000 && near > 1.5 * open, open + " and " + near);
+            assertTrue(jumps < 0.03 * near, jumps + " of " + near);
         }
     }
 

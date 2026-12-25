@@ -27,8 +27,11 @@ package com.explorationremix.world.terrain;
  *     <li><b>Sinkholes</b> under plains, sandy hollows under deserts and badlands: ragged pits where a 2D field peaks
  *     beside a tunnel of the lower warren sheet, wider under their rims, dropping into a chamber with a lake at its foot
  *     that opens onto the tunnel.</li>
+ *     <li><b>Caves in the cliffs</b> of the mountains and <b>pools</b> in the swamps (0.45.9), the ways in of the lands that had
+ *     none, each planned whole for its square of the land ({@link CliffCaves}, {@link SwampPools}). They end at a tunnel of the
+ *     warrens and in a room of theirs.</li>
  * </ul>
- * One slow field leans each region towards rifts or halls. Each shape has its own switch.
+ * One slow field leans each region towards rifts or halls. Each shape has its own switch, the last two that of the warrens they lead to.
  *
  * <p>Still water (pools, the rifts' streams, the sinkholes' lakes) only lies where the rock round it holds it: every
  * block beside it and under it is rock to every shape ({@link #holds}), and the pack's caves and the canyons may not
@@ -61,8 +64,8 @@ package com.explorationremix.world.terrain;
  * cached per thread, and so is what the merge asks at each height.
  */
 public final class UpperShapes {
-    public static final int WARRENS = 0, RIFTS = 1, HALLS = 2, SINKHOLES = 3;
-    public static final String[] NAMES = {"warrens", "rifts", "halls", "sinkholes"};
+    public static final int WARRENS = 0, RIFTS = 1, HALLS = 2, SINKHOLES = 3, CLIFFS = 4, POOLS = 5;
+    public static final String[] NAMES = {"warrens", "rifts", "halls", "sinkholes", "cliffs", "pools"};
     /** What {@link #fluid} puts in an open block: air, still water, or a spring's water (which flows). */
     public static final int AIR = 0, WATER = 1, SPRING = 2;
     /** Signed distance returned where nothing is near. */
@@ -271,6 +274,10 @@ public final class UpperShapes {
     private final Perlin hA, hB, hC, hD, hE, hS, hK;
     private final Perlin sA, sB;
     private final Perlin leanN, roughN, bulbN;
+    /** The mountains' caves in their cliffs (0.45.9). */
+    final CliffCaves cliffs;
+    /** The swamps' pools that lead down to a room of the warrens (0.45.9). */
+    final SwampPools pools;
 
     private final ThreadLocal<Col[]> cols = ThreadLocal.withInitial(() -> {
         Col[] a = new Col[1024];
@@ -344,6 +351,8 @@ public final class UpperShapes {
         leanN = noise(s, 80);
         roughN = noise(s, 81);
         bulbN = noise(s, 82);
+        cliffs = new CliffCaves(this, s);
+        pools = new SwampPools(this, s);
     }
 
     /** All four shapes, worm tunnels off (tests and tools); {@code dens} may be null. */
@@ -373,7 +382,7 @@ public final class UpperShapes {
         this(seed, packFloor, overhead, null);
     }
 
-    private static Perlin noise(long s, int i) { return new Perlin(Hashing.mix(s, i, 0, 0)); }
+    static Perlin noise(long s, int i) { return new Perlin(Hashing.mix(s, i, 0, 0)); }
 
     /**
      * One of the shapes' noise fields for a world's seed, as the shapes themselves read it (0.39.9): the biome overhaul's
@@ -498,6 +507,11 @@ public final class UpperShapes {
         boolean sSpringDone;
         int sSpringY;
 
+        // ---- the mountains' caves (0.45.9): what the nearest cave in a cliff makes of the column, or null
+        CliffCaves.At cliff;
+        // ---- the swamps' pools (0.45.9): what the nearest makes of the column, or null (none on a column of its own, see fill)
+        SwampPools.At sump;
+
         // ---- still water (see waterLevels): the heights the column holds water at, and where its rim may lie
         boolean waterDone, rimDone, rPoolDone, rPool;
         int waterN, rimLo, rimHi;
@@ -529,31 +543,17 @@ public final class UpperShapes {
 
     /**
      * Works a column out. With {@code bulbs} it also finds the bulbs whose reach takes it in (the cache's columns and the
-     * roots' side columns); the bulbs themselves are worked out on columns of their own without ({@link #scratch}), so
-     * finding one never asks for another.
+     * roots' side columns), and the swamps' pools, which are dug to a bulb; the bulbs and the pools themselves are worked
+     * out on columns of their own without ({@link #scratch}), so finding one never asks for another.
      */
     private void fill(Col c, boolean bulbs) {
         int x = c.x, z = c.z;
         c.rv = null;
-        Overhead.Surface s = overhead.at(x, z);
-        c.s = s;
-        c.gF = fineGround(x, z);
-        c.gC = coarseGround(x, z);
-        c.low = lowGround(x, z);
-        c.wet = sea(x, z);
-        c.cold = s.cold();
-        // under the sea the warrens are plain caves: no Root Vaults, karst or hollows (Taran, 2026-11-17: "make ocean
-        // biomes not have root vaults")
-        c.forest = !c.wet && s.cover() == Overhead.Cover.FOREST;
-        c.plains = !c.wet && s.cover() == Overhead.Cover.PLAINS;
-        c.red = !c.wet && s.cover() == Overhead.Cover.BADLANDS;
-        c.desert = !c.wet && s.cover() == Overhead.Cover.DESERT || c.red;
-        c.tropical = c.forest && s.trees().tropical();
+        ground(c);
         c.jungle = 0;
         c.way = c.lip = 0;
         c.bkY = c.skY = Double.NaN;
         c.lean = lean(x, z);
-        c.forestW = forestShare(x, z);
         c.lo = 1e9;
         c.hi = -1e9;
         c.fKind = 0;
@@ -583,8 +583,10 @@ public final class UpperShapes {
         c.rOn = c.rWeb || c.dOn;
         c.hOn = halls && hallColumn(c);
         c.sOn = sinkholes && sinkColumn(c);
+        c.cliff = cliffs.column(c);
         // (any column: a bulb's edge may reach past its forest)
         if (bulbs && warrens) bulbsFor(c);
+        c.sump = bulbs ? pools.column(c) : null;
         c.lo -= 6;
         c.hi += 6;
         c.sReady = false;
@@ -592,8 +594,28 @@ public final class UpperShapes {
         c.sLen = c.lo > c.hi ? 0 : (int) Math.ceil(c.hi) - c.sBase + 3;
     }
 
+    /** What lies over a column: its surface, the ground at every scale, and what covers it. */
+    private void ground(Col c) {
+        int x = c.x, z = c.z;
+        Overhead.Surface s = overhead.at(x, z);
+        c.s = s;
+        c.gF = fineGround(x, z);
+        c.gC = coarseGround(x, z);
+        c.low = lowGround(x, z);
+        c.wet = sea(x, z);
+        c.cold = s.cold();
+        // under the sea the warrens are plain caves: no Root Vaults, karst or hollows (Taran, 2026-11-17: "make ocean
+        // biomes not have root vaults")
+        c.forest = !c.wet && s.cover() == Overhead.Cover.FOREST;
+        c.plains = !c.wet && s.cover() == Overhead.Cover.PLAINS;
+        c.red = !c.wet && s.cover() == Overhead.Cover.BADLANDS;
+        c.desert = !c.wet && s.cover() == Overhead.Cover.DESERT || c.red;
+        c.tropical = c.forest && s.trees().tropical();
+        c.forestW = forestShare(x, z);
+    }
+
     /** The ground at block scale: the surface's 4x4 columns, straight between their middles. */
-    private double fineGround(int x, int z) {
+    double fineGround(int x, int z) {
         double u = (x + 0.5 - 2) / 4.0, v = (z + 0.5 - 2) / 4.0;
         int i = (int) Math.floor(u), j = (int) Math.floor(v);
         double fu = u - i, fv = v - j;
@@ -1637,6 +1659,25 @@ public final class UpperShapes {
         return !(n.rOn && riftDist(n, bx, by, bz) < 4 || n.hOn && hallDist(n, bx, by, bz) < 4 || n.sOn && sinkDist(n, bx, by, bz) < 4);
     }
 
+    /** How far a height of a {@link #scratch} column lies from every tunnel, rift, hall, pit and mountain cave (0.45.9, for the pools). */
+    double others(Col n, int y) {
+        double d = SOLID;
+        for (int i = 0; i < 2; i++) if (n.wOn[i]) d = Math.min(d, warrenDist(n, i, n.x, y, n.z));
+        if (n.rOn) d = Math.min(d, riftDist(n, n.x, y, n.z));
+        if (n.hOn) d = Math.min(d, hallDist(n, n.x, y, n.z));
+        if (n.sOn) d = Math.min(d, sinkDist(n, n.x, y, n.z));
+        return n.cliff == null ? d : Math.min(d, cliffs.dist(n.cliff, n.x, y, n.z));
+    }
+
+    /** How far a spot lies from a bulb's dome, its lumps left out (0.45.9, for the pools). */
+    double shell(Bulb b, double x, double yy, double z) {
+        double dx = (x - b.x) / b.r, dz = (z - b.z) / b.r, dy = (yy - b.yc) / b.v;
+        return (Math.sqrt(dx * dx + dy * dy + dz * dz) - 1) * Math.min(b.r, b.v) - 0.5 * BULB_LUMP;
+    }
+
+    /** The lowest the shapes go. */
+    int lowest() { return minFloor; }
+
     /**
      * A bulb's roots (Taran, 18 Nov: roots dipping into the pools), varied from bulb to bulb: a thick taproot into the
      * pool's middle with a few thin roots hanging short of the floor round it; or a curtain of thin roots into the water;
@@ -2234,6 +2275,24 @@ public final class UpperShapes {
         c.lo = 1e9;
         c.hi = -1e9;
         c.rWeb = rifts && riftColumn(c);
+        return c;
+    }
+
+    /**
+     * A column worked out only as far as the warrens go, on its own copy: what the mountains' caves look for their way on in,
+     * so planning one never asks for another ({@link CliffCaves}).
+     */
+    Col warrenAt(int x, int z) {
+        Col c = new Col();
+        c.x = x;
+        c.z = z;
+        c.valid = true;
+        ground(c);
+        c.lo = 1e9;
+        c.hi = -1e9;
+        seaColumn(c);
+        pitNear(c);
+        warrenColumn(c);
         return c;
     }
 
@@ -3118,7 +3177,7 @@ public final class UpperShapes {
     }
 
     /** How far across a column lies from sheet i's tunnel lines, as {@link #sheet} works it out (their bend short of the sea too). */
-    private double lineDist(int i, int x, int z) {
+    double lineDist(int i, int x, int z) {
         double[] g = grads.get();
         Perlin D = wD[i];
         double wx = 8 * K2 * D.noise2(x / 45.0, z / 45.0, g);
@@ -3374,8 +3433,12 @@ public final class UpperShapes {
         return c.forest && warrens && (c.wOn[0] || c.wOn[1] || c.bulb[0] != null || c.bulb[1] != null) ? (int) Math.floor(c.gF) : Integer.MIN_VALUE;
     }
 
-    /** The ways in from the surface ({@link #wayIn}): none, a Root Vault's mouth, a sinkhole's or an oasis hollow's pit. */
-    public static final int NO_WAY_IN = 0, MOUTH = 1, PIT = 2;
+    /**
+     * The ways in from the surface ({@link #wayIn}): none, a Root Vault's mouth, a sinkhole's or an oasis hollow's pit, a cave
+     * in a mountain's cliff, a deep pool in a swamp (0.45.9).
+     */
+    public static final int NO_WAY_IN = 0, MOUTH = 1, PIT = 2, CLIFF = 3, POOL = 4;
+    public static final String[] WAYS_IN = {"none", "mouth", "pit", "cliff cave", "swamp pool"};
 
     /**
      * Which way in opens the ground of a column to the sky (0.45.8): a block over the ground the shapes follow, as the
@@ -3385,10 +3448,13 @@ public final class UpperShapes {
     public int wayIn(int x, int z) {
         boolean pits = sinkholes && pitsNearCell(x >> 2, z >> 2).length > 0;
         boolean mouths = warrens && mouthRamp(x, z) > 0 && overhead.at(x, z).cover() == Overhead.Cover.FOREST;
-        if (!pits && !mouths) return NO_WAY_IN;
+        boolean caves = cliffs.near(x >> 2, z >> 2).length > 0, sumps = pools.near(x >> 2, z >> 2).length > 0;
+        if (!pits && !mouths && !caves && !sumps) return NO_WAY_IN;
         Col c = column(x, z);
         if (pits && c.sOn && inPit(c, x, (int) Math.floor(c.gF) + 1, z)) return PIT;
-        return mouths && openWay(c) ? MOUTH : NO_WAY_IN;
+        if (mouths && openWay(c)) return MOUTH;
+        if (sumps && SwampPools.open(c.sump)) return POOL;
+        return caves && cliffs.open(c.cliff) ? CLIFF : NO_WAY_IN;
     }
 
     /**
@@ -3398,7 +3464,33 @@ public final class UpperShapes {
      */
     public boolean sunken(int x, int z, int top) {
         double under = fineGround(x, z) - top;
+        // (a mountain's own rock may end far over the estimate or under it, so its caves know better how deep they are cut)
+        if (cliffs.near(x >> 2, z >> 2).length > 0 && cliffs.sunken(column(x, z).cliff, top)) return true;
+        if (pools.near(x >> 2, z >> 2).length > 0 && SwampPools.sunken(column(x, z).sump, top)) return true;
         return under > 1.5 && (wayIn(x, z) != NO_WAY_IN || under > 4 && rimOut(x, z) < 3);
+    }
+
+    /**
+     * How far a column lies from the nearest way into the caves, of any kind, in blocks along the ground (0.45.9): what
+     * someone would build there keeps this far off. The slopes its rim has slid into are part of the way in, unlike for
+     * {@link #rimOut}. Negative over the opening, {@link #SOLID} where none lies near.
+     */
+    public double openingOut(int x, int z) {
+        double d = rimOut(x, z);
+        if (d < SLUMP_WIDTH + SLOPE_NEAR) {
+            Col c = column(x, z);
+            if (c.sNear && c.pit != null) {
+                slumpFloor(c);
+                d = Math.min(d, c.slOut);
+            }
+            if (underSky(c)) {
+                bankFloor(c);
+                d = Math.min(d, Math.min(c.bkOut, skyDist(c)));
+            }
+        }
+        if (cliffs.near(x >> 2, z >> 2).length > 0) d = Math.min(d, cliffs.out(column(x, z).cliff, x, z));
+        if (pools.near(x >> 2, z >> 2).length > 0) d = Math.min(d, SwampPools.clear(column(x, z).sump));
+        return d;
     }
 
     /**
@@ -3553,9 +3645,55 @@ public final class UpperShapes {
             Col c = column(x, z);
             if (c.sOn && slumpFloor(c) < c.gF + 1) return (int) Math.floor(slumpFloor(c)) - 3;
         }
+        if (cliffs.near(x >> 2, z >> 2).length > 0) {
+            Col c = column(x, z);
+            if (cliffs.open(c.cliff)) return (int) Math.floor(c.cliff.floor) - 4;
+        }
+        // a swamp's own water runs down its pool's shaft, not the caves'
+        if (pools.near(x >> 2, z >> 2).length > 0) {
+            int foot = SwampPools.foot(column(x, z).sump);
+            if (foot != Integer.MAX_VALUE) return foot - 2;
+        }
         if (!warrens || mouthRamp(x, z) <= 0 || overhead.at(x, z).cover() != Overhead.Cover.FOREST) return Integer.MIN_VALUE;
         Col c = column(x, z);
         return openWay(c) ? (int) Math.floor(wayFloor(c)) : Integer.MIN_VALUE;
+    }
+
+    /** How far under the lowest of a mountain's ground round a column its own ground may still lie. */
+    private static final int LAND_DEEP = 8;
+
+    /**
+     * How far down the land's own ground goes at a column of a mountain (0.45.9), or MIN_VALUE where the game may say: from
+     * the roof of our caves down their floors are bare rock, whatever the game takes them for ({@code SurfaceContextMixin}).
+     * Only over our own caves, as the ground under an overhang of the pack's stays the land's.
+     */
+    public int landEnds(int x, int z) {
+        if (overhead.at(x, z).cover() != Overhead.Cover.MOUNTAIN) return Integer.MIN_VALUE;
+        Col c = column(x, z);
+        return c.lo > c.hi ? Integer.MIN_VALUE : (int) Math.floor(Math.min(c.hi - 5, c.low - LAND_DEEP));
+    }
+
+    /** The mountains' caves near a column, for what dresses them ({@code world.surface.land.CliffCaveFeature}); null where none is. */
+    @javax.annotation.Nullable
+    public CliffCaves.At cliffAt(int x, int z) { return cliffs.near(x >> 2, z >> 2).length == 0 ? null : column(x, z).cliff; }
+
+    /** Whether a cave in a mountain's cliff reaches any column of the chunk that starts at (x0, z0). */
+    public boolean cliffsIn(int x0, int z0) {
+        for (int i = 0; i < 16; i++) if (cliffs.near((x0 >> 2) + (i & 3), (z0 >> 2) + (i >> 2)).length > 0) return true;
+        return false;
+    }
+
+    /** The mountains' caves themselves. */
+    public CliffCaves cliffs() { return cliffs; }
+
+    /** The swamps' pools near a column, for what dresses them ({@code world.surface.land.SwampPoolFeature}); null where none is. */
+    @javax.annotation.Nullable
+    public SwampPools.At poolAt(int x, int z) { return pools.near(x >> 2, z >> 2).length == 0 ? null : column(x, z).sump; }
+
+    /** Whether a swamp's pool reaches any column of the chunk that starts at (x0, z0). */
+    public boolean poolsIn(int x0, int z0) {
+        for (int i = 0; i < 16; i++) if (pools.near((x0 >> 2) + (i & 3), (z0 >> 2) + (i >> 2)).length > 0) return true;
+        return false;
     }
 
     /** True for a block of an open way or of the rock beside it, down to its floor (see {@link #landReaches}). */
@@ -4125,8 +4263,8 @@ public final class UpperShapes {
         return null;
     }
 
-    /** A column worked out on its own, outside the per-thread cache. */
-    private Col scratch(int x, int z) {
+    /** A column worked out on its own, outside the per-thread cache, without bulbs or swamp pools. */
+    Col scratch(int x, int z) {
         Col c = new Col();
         c.x = x;
         c.z = z;
@@ -4205,8 +4343,21 @@ public final class UpperShapes {
             if (h < d) { d = h; owner = HALLS; }
             if (d > -0.5 && y == fallAt(c, y)) { d = -0.5; owner = HALLS; }
         }
+        if (c.cliff != null) {
+            double k = cliffs.dist(c.cliff, x, y, z);
+            if (k < d) { d = k; owner = CLIFFS; }
+        }
         // a sinkhole stands alone (0.31.3): the other shapes keep PIT_KEEP blocks of rock from its shaft and its lake
         if (c.sNear && d < PIT_KEEP + PIT_SOFT + 8) d = pitKeepOff(c, y, d);
+        // and they stay off a swamp's pool, so its water stays in it; the pool itself, and the way under it to its room
+        if (c.sump != null) {
+            if (d < SwampPools.KEEP + SwampPools.SOFT + 8) {
+                double k = pools.keep(c.sump, x, y, z);
+                if (k < SwampPools.KEEP + SwampPools.SOFT) d = smax(d, SwampPools.KEEP - k, SwampPools.SOFT);
+            }
+            double p = pools.dist(c.sump, x, y, z);
+            if (p < d) { d = p; owner = POOLS; }
+        }
         if (sink && c.sOn) {
             double s = sinkDist(c, x, y, z);
             // where another shape meets the undercut, the two join smoothly, so no lone block is left between them
@@ -4343,6 +4494,8 @@ public final class UpperShapes {
         if (c.rOn && riftDist(c, x, y, z) < 0) return NAMES[RIFTS];
         if (c.hOn && hallDist(c, x, y, z) < 0) return NAMES[HALLS];
         if (c.sOn && sinkDist(c, x, y, z) < 0) return NAMES[SINKHOLES];
+        if (c.cliff != null && cliffs.dist(c.cliff, x, y, z) < 0) return NAMES[CLIFFS];
+        if (c.sump != null && pools.dist(c.sump, x, y, z) < 0) return NAMES[POOLS];
         return null;
     }
 
@@ -4410,7 +4563,7 @@ public final class UpperShapes {
     boolean water(Col c, int y) {
         waterLevels(c);
         for (int i = 0; i < c.waterN; i++) if (c.waterY[i] == y) return true;
-        return false;
+        return c.sump != null && SwampPools.wet(c.sump, y);
     }
 
     /**
@@ -4434,9 +4587,17 @@ public final class UpperShapes {
                 Col n = column(nx, nz);
                 if (lakeBlock(n, nx, ny, nz, lake) && othersShut(n, nx, ny, nz)) continue;
             }
+            // the way down to a swamp's pool, in the bed of a room's: water too
+            if (pooled(nx, ny, nz)) continue;
             if (raw(nx, ny, nz) <= 0) return false;
         }
         return true;
+    }
+
+    /** True for a block of the water of a swamp's pool, or of the way under it to its room (0.45.9). */
+    private boolean pooled(int x, int y, int z) {
+        if (pools.near(x >> 2, z >> 2).length == 0) return false;
+        return SwampPools.wet(column(x, z).sump, y);
     }
 
     /**
@@ -4446,6 +4607,7 @@ public final class UpperShapes {
      */
     public boolean nearWater(int x, int y, int z) {
         if (pack == null) return false;
+        if (pools.near(x >> 2, z >> 2).length > 0 && pools.seals(column(x, z).sump, x, y, z)) return true;
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 Col n = column(x + dx, z + dz);
@@ -4465,6 +4627,8 @@ public final class UpperShapes {
         Col c = column(x, z);
         if (!c.rimDone) rimRange(c);
         if (y < c.rimLo || y > c.rimHi || water(c, y)) return false;
+        // over the land's own ground it is the swamp's water that a pool lies in, or the air over it
+        if (c.sump != null && SwampPools.overLand(c.sump, y)) return false;
         if (water(c, y + 1)) return true;
         return water(column(x + 1, z), y) || water(column(x - 1, z), y) || water(column(x, z + 1), y) || water(column(x, z - 1), y);
     }
@@ -4493,6 +4657,10 @@ public final class UpperShapes {
             lo = Math.min(lo, c.waterY[i] - 1);
             hi = Math.max(hi, c.waterY[i] - 1);
         }
+        if (c.sump != null) {
+            lo = Math.min(lo, SwampPools.lowest(c.sump) - 1);
+            hi = Math.max(hi, SwampPools.highest(c.sump));
+        }
         int x = c.x, z = c.z;
         for (int k = 0; k < 4; k++) {
             Col n = column(x + (k == 0 ? 1 : k == 1 ? -1 : 0), z + (k == 2 ? 1 : k == 3 ? -1 : 0));
@@ -4500,6 +4668,10 @@ public final class UpperShapes {
             for (int i = 0; i < n.waterN; i++) {
                 lo = Math.min(lo, n.waterY[i]);
                 hi = Math.max(hi, n.waterY[i]);
+            }
+            if (n.sump != null) {
+                lo = Math.min(lo, SwampPools.lowest(n.sump));
+                hi = Math.max(hi, SwampPools.highest(n.sump));
             }
         }
         c.rimLo = lo;
@@ -4575,8 +4747,24 @@ public final class UpperShapes {
         return formationOf(c, owner, x, y, z);
     }
 
-    /** Where the pack's own caves must stay shut: the formations, which they would otherwise cut loose. */
-    public boolean seals(int x, int y, int z) { return formation(x, y, z) != 0; }
+    /**
+     * Where the pack's own caves must stay shut: the formations, which they would otherwise cut loose; the ground the ways in
+     * add to the land ({@link #added}); and the rock that holds the water of a swamp's pool ({@link SwampPools#seals}).
+     */
+    public boolean seals(int x, int y, int z) { return formation(x, y, z) != 0 || added(x, y, z) || poolKept(x, y, z); }
+
+    /** True for the rock that holds the water of a swamp's pool (0.45.9). */
+    private boolean poolKept(int x, int y, int z) {
+        Col c = column(x, z);
+        return c.sump != null && y >= c.lo && y <= c.hi && pools.seals(c.sump, x, y, z);
+    }
+
+    /** True for ground the ways in add over the land's own (0.45.9): the cliff caves' arches and scree, the banks of the swamps' pools. */
+    public boolean added(int x, int y, int z) {
+        Col c = column(x, z);
+        if (y < c.lo || y > c.hi) return false;
+        return c.cliff != null && cliffs.rock(c.cliff, x, y, z) || c.sump != null && SwampPools.banked(c.sump, y);
+    }
 
     /**
      * What fills an open block: {@link #WATER} (still) in the pools, the rifts' streams and the sinkholes' lakes,
@@ -4617,18 +4805,24 @@ public final class UpperShapes {
      * thicker than a seam.
      */
     public boolean besideOpen(int x, int y, int z) {
-        if (carve(x, y - 1, z) < 0 || carve(x + 1, y, z) < 0 || carve(x - 1, y, z) < 0 || carve(x, y, z + 1) < 0 || carve(x, y, z - 1) < 0) return true;
+        if (drains(x, y - 1, z) || drains(x + 1, y, z) || drains(x - 1, y, z) || drains(x, y, z + 1) || drains(x, y, z - 1)) return true;
         if (pack == null) return false;
         Col c = column(x, z);
         if (y - 1 < c.lo || y - 1 > c.hi) return false;
         for (int h = y - 1; h >= y - 1 - SEAM; h--) {
             int k = cls(c, h);
-            if (k == OURS) return true;
+            if (k == OURS) return c.sump == null || !SwampPools.wet(c.sump, h);
             if (k != PACK_OPEN) return false;
             if (seam(c, h - 1) == UNDER_PACK) return true;
         }
         return false;
     }
+
+    /** True for a block of the shapes' open space that water beside it would run into: not one of a swamp's pool, which is water itself. */
+    private boolean drains(int x, int y, int z) { return carve(x, y, z) < 0 && !pooled(x, y, z); }
+
+    /** For the dev scans: the pack's own density at a block, 1 where the shapes do not merge with its caves. */
+    public double packDensity(int x, int y, int z) { return pack == null ? 1 : pack.density(x, y, z); }
 
     /** What a block is to the merge, for the dev scans: ours, pack, rock or stop (see {@link #cls}); "-" without a merge. */
     public String mergeClass(int x, int y, int z) {
@@ -4704,6 +4898,8 @@ public final class UpperShapes {
         if (formation(c.x, y, c.z) != 0 || rim(c.x, y, c.z)) return STOP;
         // round a sinkhole the pack's caves are sealed (0.31.3), so its rock is rock the merge may not open
         if (c.sNear && pitSealAt(c, y)) return STOP;
+        // so it is round a swamp's pool (0.45.9)
+        if (c.sump != null && pools.seals(c.sump, c.x, y, c.z)) return STOP;
         // under a river's water line the river and the rock round it stay as they are (RIVER_KEEP); over it the river's air
         // is the pack's cave like any other, so a thin floor or roof between it and a shape falls away
         boolean wet = keepRivers && wetKeep(c, y);
@@ -4751,7 +4947,8 @@ public final class UpperShapes {
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 Col n = column(x + dx, z + dz);
-                for (int y = Math.max(wy - SEAM - 1, packFloor); y <= wy; y++) if (packAt(n, y) < 0 && !(n.sNear && pitSealAt(n, y))) return false;
+                for (int y = Math.max(wy - SEAM - 1, packFloor); y <= wy; y++)
+                    if (packAt(n, y) < 0 && !(n.sNear && pitSealAt(n, y)) && !(n.sump != null && pools.seals(n.sump, n.x, y, n.z))) return false;
             }
         }
         return true;
@@ -5001,6 +5198,8 @@ public final class UpperShapes {
         if (c.rOn && (kept ? pitKeepOff(c, y, riftDist(c, x, y, z)) : riftDist(c, x, y, z)) < 0) return RIFTS;
         if (c.hOn && (kept ? pitKeepOff(c, y, hallDist(c, x, y, z)) : hallDist(c, x, y, z)) < 0) return HALLS;
         if (c.sOn && sinkDist(c, x, y, z) < 0) return SINKHOLES;
+        if (c.cliff != null && cliffs.dist(c.cliff, x, y, z) < 0) return CLIFFS;
+        if (c.sump != null && pools.dist(c.sump, x, y, z) < 0) return POOLS;
         return -1;
     }
 
@@ -5112,6 +5311,8 @@ public final class UpperShapes {
             b.append(String.format(java.util.Locale.ROOT, "; near the sinkhole of peak %d %d (centre %.1f %.1f, %.1f out, its wall %.1f)", c.sCx, c.sCz,
                     c.pit.cx, c.pit.cz, c.sRho, c.sRfar));
         }
+        for (CliffCaves.At a = c.cliff; a != null; a = a.next) b.append("; ").append(cliffs.describe(a));
+        for (SwampPools.At a = c.sump; a != null; a = a.next) b.append("; ").append(pools.describe(a));
         if (c.strandK > 0) b.append(String.format(java.util.Locale.ROOT, "; root strands %.2f", c.strandK));
         pillarsReady(c);
         for (int i = 0; i < 2; i++)
@@ -5150,6 +5351,20 @@ public final class UpperShapes {
                         if (far) out.add(at);
                     }
                 }
+            return out;
+        }
+        if (kind.equals("cliffs")) {
+            // the mountains' caves (0.45.9): their mouths
+            for (CliffCaves.Cave k : cliffs.around(x0, z0, radius)) {
+                if (out.size() < max) out.add(new int[]{(int) Math.floor(k.x), (int) Math.floor(k.floor) + 1, (int) Math.floor(k.z)});
+            }
+            return out;
+        }
+        if (kind.equals("pools")) {
+            // the swamps' pools (0.45.9): over the middle of their water
+            for (SwampPools.Pool k : pools.around(x0, z0, radius)) {
+                if (out.size() < max) out.add(new int[]{(int) Math.floor(k.x), k.water + 1, (int) Math.floor(k.z)});
+            }
             return out;
         }
         if (kind.equals("hallfalls")) {

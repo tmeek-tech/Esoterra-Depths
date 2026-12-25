@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:gravel",
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:cobbled_deepslate",
+    "minecraft:snow_block",
+    "minecraft:packed_ice",
+    "minecraft:basalt",
+    "minecraft:blackstone"
+  ]
+}

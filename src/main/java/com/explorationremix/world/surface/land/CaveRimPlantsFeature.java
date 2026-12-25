@@ -1,5 +1,8 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.SurfaceOracle;
+import com.explorationremix.world.terrain.CliffCaves;
 import com.explorationremix.world.terrain.Perlin;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.serialization.Codec;
@@ -8,12 +11,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,11 +47,17 @@ import java.util.Optional;
  *     plants run out into the caves'.</li>
  * </ul>
  * A sinkhole still has its own say on how thickly it is hung ({@link UpperShapes#TRAIT_RIM}) and whether ivy spills over
- * its walls at all ({@link UpperShapes#TRAIT_IVY}).
+ * its walls at all ({@link UpperShapes#TRAIT_IVY}). The caves in the mountains' cliffs (0.45.9) are dressed the same way from
+ * their brow in, as far as the light reaches: grass and moss where it is warm, icicles in clumps under the ice where it is
+ * cold ({@link #cliff}).
  */
 public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Config> {
     /** How far under the ground the rim's plants reach. */
     static final int DEPTH = 10;
+    /** How far in under the brow of a cave in a cliff they reach. */
+    private static final double LIGHT = 12;
+    /** Where icicles do not melt by day. */
+    private static final TagKey<Biome> ICY = TagKey.create(Registries.BIOME, new ResourceLocation("immersive_weathering", "icy"));
 
     /** One kind that hangs from a lip: its tip, what it is made of over the tip, how long it grows, and whether it needs soil. */
     public record Hang(BlockState tip, Optional<BlockState> body, IntProvider length, int weight, boolean soil) {
@@ -103,10 +116,12 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         Perlin clumps = LandBlocks.noise(level.getSeed(), 70);
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(), side = new BlockPos.MutableBlockPos();
-        boolean any = false;
+        boolean any = false, cliffs = sh.cliffsIn(x0, z0);
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 int x = x0 + dx, z = z0 + dz;
+                if (cliffs)
+                    for (CliffCaves.At at = sh.cliffAt(x, z); at != null; at = at.next()) any |= cliff(level, r, ctx.config(), sh, at, clumps, pos.set(x, 0, z), side);
                 // the opening, the slope down to it, and just under the brow of a way that goes in under its roof
                 if (sh.rimOut(x, z) > 3) continue;
                 int land = (int) Math.floor(sh.landLevel(x, z)) + 1;
@@ -122,7 +137,7 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
                     BlockState here = level.getBlockState(pos);
                     if (!here.isAir()) {
                         // the floor of the way: the first ground under open air
-                        if (open && rim < 0 && y < land) any |= stand(level, r, style, sh, pos.immutable(), here, thick);
+                        if (open && rim < 0 && y < land) any |= stand(level, r, style, pos.immutable(), here, thick, 0.45 + 0.55 * sh.wayShade(x, z));
                         open = false;
                         continue;
                     }
@@ -141,12 +156,48 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         return any;
     }
 
+    /** What grows and hangs in a cave in a cliff, over one column of it. */
+    private static boolean cliff(WorldGenLevel level, RandomSource r, Config config, UpperShapes sh, CliffCaves.At at, Perlin clumps, BlockPos.MutableBlockPos pos,
+                                 BlockPos.MutableBlockPos side) {
+        int x = pos.getX(), z = pos.getZ();
+        SurfaceOracle land = DeepWorld.oracle();
+        if (land == null || at.in() < -6 || Math.abs(at.side()) > at.wide() + 6) return false;
+        Style style = config.of(land.biome(x, z));
+        if (style == null) style = config.of(land.biome(at.mouthX(), at.mouthZ()));
+        if (style == null) return false;
+        double thick = 0.5 + 0.5 * UpperShapes.K2 * clumps.noise2(x / 4.6, z / 4.6), fade = 1 - Math.max(0, at.in() - at.brow()) / LIGHT;
+        double hang = style.hang() * Math.min(1.6, Math.max(0, 2.6 * thick - 0.4)), cling = style.clings() * Math.min(1.5, Math.max(0, 2.6 * (1 - thick) - 0.3));
+        boolean any = false, open = false;
+        for (int y = at.top(); y >= at.bottom(); y--) {
+            BlockState here = level.getBlockState(pos.set(x, y, z));
+            if (!here.isAir()) {
+                if (open && fade > 0 && at.in() > 0) any |= stand(level, r, style, pos.immutable(), here, thick, fade);
+                open = false;
+                continue;
+            }
+            open = true;
+            if (sh.cliffs().dist(at, x, y, z) > 1.5) continue;
+            BlockState over = level.getBlockState(side.setWithOffset(pos, Direction.UP));
+            boolean ice = over.is(Blocks.PACKED_ICE) || over.is(Blocks.BLUE_ICE);
+            if (at.cold()) {
+                // icicles under the ice as far in as it goes, and along the brow
+                if ((ice || natural(over) && at.in() < at.brow() + 2) && r.nextDouble() < hang && level.getBiome(pos).is(ICY)) any |= hangFrom(level, r, style, pos, over);
+                else if (fade > 0 && style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
+                continue;
+            }
+            if (fade <= 0) continue;
+            if (natural(over) && over.isFaceSturdy(level, side, Direction.DOWN) && r.nextDouble() < hang * fade) any |= hangFrom(level, r, style, pos, over);
+            else if (style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
+        }
+        return any;
+    }
+
     /** True for a block under the land's level that an opening holds, or that lies just under its brow. */
     private static boolean inside(UpperShapes sh, int x, int y, int z, int land) { return y <= land && sh.carved(x, y, z); }
 
     /** Ground the plants hang from and cling to: soil and rock, nothing built or grown. */
     private static boolean natural(BlockState s) {
-        return LandBlocks.earth(s) || s.is(BlockTags.TERRACOTTA) || s.is(CaveRimFeature.LAND_ROCK) || s.is(net.minecraft.world.level.block.Blocks.SANDSTONE);
+        return LandBlocks.earth(s) || s.is(BlockTags.TERRACOTTA) || s.is(CaveRimFeature.LAND_ROCK) || s.is(Blocks.SANDSTONE);
     }
 
     /** One plant down from a lip, as long as it grows and the air under it allows. */
@@ -192,7 +243,7 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         }
         if (!any || !place.canSurvive(level, pos)) return false;
         level.setBlock(pos, place, Block.UPDATE_CLIENTS);
-        if (sheet.is(net.minecraft.world.level.block.Blocks.VINE)) {
+        if (sheet.is(Blocks.VINE)) {
             BlockPos.MutableBlockPos p = pos.mutable();
             for (int k = r.nextInt(4); k > 0; k--) {
                 p.move(Direction.DOWN);
@@ -212,11 +263,10 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         };
     }
 
-    /** A plant on the floor of an open way, in clumps, more of them toward its roof. */
-    private static boolean stand(WorldGenLevel level, RandomSource r, Style style, UpperShapes sh, BlockPos ground, BlockState s, double thick) {
+    /** A plant on the floor of an open way, in clumps, more of them toward its roof ({@code share}: how much of the land's it has there). */
+    private static boolean stand(WorldGenLevel level, RandomSource r, Style style, BlockPos ground, BlockState s, double thick, double share) {
         if (style.floor().isEmpty() || !s.isFaceSturdy(level, ground, Direction.UP)) return false;
-        double shade = sh.wayShade(ground.getX(), ground.getZ());
-        if (r.nextDouble() >= style.planted() * (0.45 + 0.55 * shade) * Math.min(1.8, Math.max(0, 3 * thick - 0.5))) return false;
+        if (r.nextDouble() >= style.planted() * share * Math.min(1.8, Math.max(0, 3 * thick - 0.5))) return false;
         BlockPos p = ground.above();
         BlockState plant = style.floor().get().getState(r, p);
         if (!level.getBlockState(p).isAir() || !plant.canSurvive(level, p)) return false;

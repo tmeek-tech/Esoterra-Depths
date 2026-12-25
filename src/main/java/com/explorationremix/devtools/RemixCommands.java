@@ -1420,7 +1420,7 @@ public final class RemixCommands {
 
     /** The kinds of place {@code /depths shapes} finds (UpperShapes.find). */
     private static final String[] SHAPE_KINDS = {"warrens", "chambers", "mouth", "frozen", "rifts", "halls", "hallfalls", "sinkholes", "hollows",
-            "falls", "slopes", "shelves", "roots", "pillars", "bulbs"};
+            "falls", "slopes", "shelves", "roots", "pillars", "bulbs", "cliffs", "pools"};
     /** How far round the command's position {@code /depths shapes} looks, and how far apart the places it counts lie. */
     private static final int SHAPE_RADIUS = 640, SHAPE_APART = 96;
 
@@ -1491,6 +1491,8 @@ public final class RemixCommands {
             case "rifts" -> UpperShapes.RIFTS;
             case "halls", "hallfalls" -> UpperShapes.HALLS;
             case "sinkholes", "hollows", "falls", "slopes", "shelves" -> UpperShapes.SINKHOLES;
+            case "cliffs" -> UpperShapes.CLIFFS;
+            case "pools" -> UpperShapes.POOLS;
             default -> UpperShapes.WARRENS;
         };
         BlockPos spot = new BlockPos(at[0], at[1], at[2]);

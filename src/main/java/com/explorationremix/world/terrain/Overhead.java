@@ -40,6 +40,9 @@ public interface Overhead {
     /** The sea level: ground below it lies under water in swamps and wetlands even where no ocean or river is. */
     default int seaLevel() { return 63; }
 
+    /** Whether a swamp lies over (x, z), its ground about as low as its water (0.45.9): the drowned ways in open there. */
+    default boolean boggy(int x, int z) { return false; }
+
     /**
      * The rock the caves near the surface are carved into under (x, z) (see {@link HostRock}), or null for none. The
      * game answers from the surface biome, keeping its rock land's stone; by default it follows the cover.
@@ -71,6 +74,8 @@ public interface Overhead {
         DESERT,
         /** Red sand and terracotta: oasis hollows in red rock. */
         BADLANDS,
+        /** Bare mountains, crags and ice (0.45.9): caves in the faces of their cliffs ({@link CliffCaves}). */
+        MOUNTAIN,
         /** Anything else: no entrance of its own. */
         OTHER
     }

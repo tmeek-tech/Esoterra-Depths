@@ -5,6 +5,8 @@ import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.surface.land.MarshPlants.Land;
 import com.explorationremix.world.surface.land.MarshPlants.Plant;
 import com.explorationremix.world.surface.land.MarshPlants.Site;
+import com.explorationremix.world.terrain.SwampPools;
+import com.explorationremix.world.terrain.UpperShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -43,6 +45,7 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         MarshPlants beds = new MarshPlants(level.getSeed());
+        UpperShapes shapes = CaveMouths.shapes(level);
         int cx = ctx.origin().getX() & ~15, cz = ctx.origin().getZ() & ~15;
         boolean changed = false;
         for (int x = cx; x < cx + 16; x++) {
@@ -67,6 +70,9 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
                     BlockPos bottom = ground.below();
                     BlockState support = level.getBlockState(bottom);
                     site = soil(support) && support.isFaceSturdy(level, bottom, Direction.UP) ? Site.SHALLOWS : Site.DEEP;
+                    // the middle of a pool that leads to the caves stays clear, so the deep water shows (0.45.9)
+                    SwampPools.At pool = shapes == null ? null : shapes.poolAt(x, z);
+                    if (pool != null && pool.out() < -1.4) continue;
                 } else {
                     if (!top.isFaceSturdy(level, ground, Direction.UP)) continue;
                     site = shore(level, ground) ? Site.BANK : Site.TURF;

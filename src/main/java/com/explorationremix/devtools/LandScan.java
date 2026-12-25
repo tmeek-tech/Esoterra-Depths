@@ -7,6 +7,7 @@ import com.explorationremix.world.surface.SubBiomes;
 import com.explorationremix.world.terrain.Overhead;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
@@ -52,10 +53,14 @@ import java.util.stream.IntStream;
  *     without the game: every step-th column's ground over the sea, the pack's biome and the sub-biome. In remix_land/
  *     (big endian: the columns a side, the first column's x and z, the step, the biomes' names, then a short and two
  *     bytes a column, row by row from the north).</li>
+ *     <li>{@code /depths land offline <radius>} (0.45.9): all the Upper Caves' shapes read of the land, for drawing them
+ *     without the game. In remix_land/.</li>
  *     <li>{@code /depths land entrances [radius] [step]} (default 2000 and 4, 0.45.8): every way in from the surface within the
  *     radius, by the land it lies in: a forest's sunken way, a sinkhole or a desert's hollow, its middle, its ground, how
  *     long and how wide it opens and how far the ground falls across it, and how many each land has for its size. In
  *     remix_land/.</li>
+ *     <li>{@code /depths land buildings [radius] [set]} (0.45.9): what stands on the land and how near it comes to those ways in
+ *     ({@link BuildingScan}).</li>
  * </ul>
  */
 public final class LandScan {
@@ -85,6 +90,13 @@ public final class LandScan {
                                 .executes(c -> entrances(c, IntegerArgumentType.getInteger(c, "radius"), 4))
                                 .then(Commands.argument("step", IntegerArgumentType.integer(1, 16))
                                         .executes(c -> entrances(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "step"))))))
+                .then(Commands.literal("buildings").executes(c -> BuildingScan.run(c, 2000, ""))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(64, 24000))
+                                .executes(c -> BuildingScan.run(c, IntegerArgumentType.getInteger(c, "radius"), ""))
+                                .then(Commands.argument("set", StringArgumentType.word())
+                                        .executes(c -> BuildingScan.run(c, IntegerArgumentType.getInteger(c, "radius"), StringArgumentType.getString(c, "set"))))))
+                .then(Commands.literal("offline").then(Commands.argument("radius", IntegerArgumentType.integer(16, 1024))
+                        .executes(c -> offline(c, IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("dump").then(Commands.argument("radius", IntegerArgumentType.integer(64, 12000))
                         .then(Commands.argument("step", IntegerArgumentType.integer(1, 64))
                                 .executes(c -> dump(c, IntegerArgumentType.getInteger(c, "radius"), IntegerArgumentType.getInteger(c, "step"))))));
@@ -446,7 +458,7 @@ public final class LandScan {
             r.append(String.format(Locale.ROOT, "%s: %d in %.0f chunks%s%n", land, ways.size(), chunks,
                     ways.isEmpty() ? "" : String.format(Locale.ROOT, ", one to %.0f", chunks / ways.size())));
             ways.stream().sorted(java.util.Comparator.comparingDouble(w -> Math.hypot(w.x - px, w.z - pz))).forEach(w -> r.append(String.format(Locale.ROOT,
-                    "    %s %d %d %d, %d open, %d %d to %d %d, ground %d to %d%n", w.kind == UpperShapes.PIT ? "pit" : "mouth", w.x, o.at(w.x, w.z).y(), w.z,
+                    "    %s %d %d %d, %d open, %d %d to %d %d, ground %d to %d%n", UpperShapes.WAYS_IN[w.kind], w.x, o.at(w.x, w.z).y(), w.z,
                     w.columns * step * step, w.x0, w.z0, w.x1 + step - 1, w.z1 + step - 1, w.low, w.high)));
         }
         File file = new File(c.getSource().getServer().getServerDirectory(), "remix_land/entrances_" + px + "_" + pz + "_" + radius + "_" + step + ".txt");
@@ -460,6 +472,62 @@ public final class LandScan {
         String done = String.format(Locale.ROOT, "%d ways in under %d lands (%.1f s), in %s", all, byLand.size(), secs, file.getPath());
         c.getSource().sendSuccess(() -> Component.literal(done).withStyle(ChatFormatting.GRAY), false);
         return all;
+    }
+
+    /** The heights {@link #offline} writes the pack's density at: every 8 blocks from this one, this many. */
+    private static final int OFFLINE_LOW = -64, OFFLINE_LEVELS = 49;
+
+    /**
+     * Everything the Upper Caves' shapes read of the land round the caller, for drawing and measuring them without the game
+     * (0.45.9): for each 4 by 4 column its ground, its lowest ground and its biomes, and what the oracle makes of them; and the
+     * pack's density at the corners of its noise cells, 4 blocks across and 8 up, which the terrain runs straight between.
+     */
+    private static int offline(CommandContext<CommandSourceStack> c, int radius) {
+        SurfaceOracle o = oracle(c);
+        UpperShapes s = DeepWorld.shapes();
+        if (o == null || s == null || !s.merging()) return 0;
+        Vec3 at = c.getSource().getPosition();
+        int n = 2 * (radius / 4) + 1, x0 = Math.floorDiv((int) Math.floor(at.x), 4) * 4 - n / 2 * 4, z0 = Math.floorDiv((int) Math.floor(at.z), 4) * 4 - n / 2 * 4;
+        Overhead.Surface[] top = new Overhead.Surface[n * n];
+        int[] low = new int[n * n], host = new int[n * n];
+        float[] soft = new float[n * n], rock = new float[n * n * OFFLINE_LEVELS];
+        String[] parents = new String[n * n], biomes = new String[n * n];
+        IntStream.range(0, n).parallel().forEach(j -> {
+            for (int i = 0; i < n; i++) {
+                int x = x0 + i * 4, z = z0 + j * 4, k = j * n + i;
+                top[k] = o.at(x, z);
+                low[k] = o.low(x, z);
+                host[k] = o.host(x, z) == null ? -1 : o.host(x, z).ordinal();
+                soft[k] = (float) o.softRims(x, z);
+                parents[k] = id(o.parent(x, z));
+                biomes[k] = id(o.biome(x, z));
+                for (int u = 0; u < OFFLINE_LEVELS; u++) rock[k * OFFLINE_LEVELS + u] = (float) s.packDensity(x, OFFLINE_LOW + 8 * u, z);
+            }
+        });
+        List<String> names = java.util.stream.Stream.concat(Arrays.stream(parents), Arrays.stream(biomes)).distinct().sorted().toList();
+        Map<String, Integer> index = new HashMap<>();
+        for (String name : names) index.put(name, index.size());
+        File file = new File(c.getSource().getServer().getServerDirectory(), "remix_land/offline_" + (int) Math.floor(at.x) + "_" + (int) Math.floor(at.z) + "_" + radius + ".bin");
+        file.getParentFile().mkdirs();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(file), 1 << 20))) {
+            for (int v : new int[]{0x4F464631, n, x0, z0, o.seaLevel(), s.packFloor, OFFLINE_LOW, OFFLINE_LEVELS, names.size()}) out.writeInt(v);
+            out.writeLong(s.seed);
+            for (String name : names) out.writeUTF(name);
+            for (int k = 0; k < n * n; k++) {
+                Overhead.Surface t = top[k];
+                out.writeShort(t.y());
+                out.writeShort(low[k]);
+                out.writeByte((t.wet() ? 1 : 0) | (t.sea() ? 2 : 0) | (t.cold() ? 4 : 0) | (t.ravineOk() ? 8 : 0));
+                for (int v : new int[]{t.cover().ordinal(), t.trees().ordinal(), host[k], index.get(parents[k]), index.get(biomes[k])}) out.writeByte(v);
+                out.writeFloat(soft[k]);
+            }
+            for (float v : rock) out.writeFloat(v);
+        } catch (IOException e) {
+            c.getSource().sendFailure(Component.literal("Could not write " + file + ": " + e.getMessage()));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Wrote " + file.getPath()).withStyle(ChatFormatting.GRAY), false);
+        return n * n;
     }
 
     private static int dump(CommandContext<CommandSourceStack> c, int radius, int step) {

@@ -2,6 +2,8 @@ package com.explorationremix.world.surface.land;
 
 import com.explorationremix.world.compat.TerrainSlabsCompat;
 import com.explorationremix.world.terrain.Perlin;
+import com.explorationremix.world.terrain.SwampPools;
+import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -70,12 +72,17 @@ public final class WetLandFeature extends Feature<WetLandFeature.Config> {
             WetField field = field(land.seed, pattern, land.sea);
             water = field.water();
             in = field.land(x(0), z(0), W);
+            UpperShapes shapes = CaveMouths.shapes(level);
             for (int i = 0; i < W; i++) {
                 for (int j = 0; j < W; j++) {
                     int x = x(i), z = z(j);
                     share[i][j] = land.share(x, z);
                     was[i][j] = bed(x, z);
+                    // a pool that leads to the caves is left as deep as it is, and its banks as high (0.45.9)
+                    SwampPools.At pool = shapes == null ? null : shapes.poolAt(x, z);
+                    if (pool != null && pool.out() < 0.5) share[i][j] = 0;
                     top[i][j] = field.top(x, z, in[i][j], was[i][j], share[i][j]);
+                    if (pool != null && pool.bank() >= was[i][j]) top[i][j] = Math.max(top[i][j], was[i][j]);
                 }
             }
         }

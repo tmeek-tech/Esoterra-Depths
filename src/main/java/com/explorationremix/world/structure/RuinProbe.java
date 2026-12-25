@@ -102,6 +102,9 @@ final class RuinProbe implements SurfaceRuins.Probe {
     }
 
     @Override
+    public double opening(int x, int z) { return shapes != null && !KeepOff.IDLE.get() ? shapes.openingOut(x, z) : FAR; }
+
+    @Override
     public boolean solid(int x, int y, int z) {
         if (oracle != null) {
             if (oracle.packDensity(x, y, z) <= 0) return false;

@@ -1339,6 +1339,13 @@ UPPER_MODIFIER_FEATURES = [
     ("upper/ways_in", {"type": f"{MOD}:cave_rims", "config": {"lands": cave_rims.GROUND}}, [], f"#{MOD}:cave_rims/lands", "local_modifications"),
     ("upper/ways_in_plants", {"type": f"{MOD}:cave_rim_plants", "config": {"lands": cave_rims.PLANTS}}, [], f"#{MOD}:cave_rims/lands",
      "top_layer_modification"),
+    # 0.45.9 (Taran: "Can you build all three of those cave entrance ideas please?"): the scree, ice and snow of the caves in
+    # the mountains' cliffs. In every overworld chunk, as a cave's scree may lie a chunk or two outside its mountains; where
+    # no cave is near it does nothing.
+    ("upper/ways_in_cliffs", {"type": f"{MOD}:cliff_caves", "config": {"lands": cave_rims.CLIFFS}}, [], "#minecraft:is_overworld", "local_modifications"),
+    # 0.45.9: the banks and the shafts of the swamps' pools and the trees raised over them; in every overworld chunk too, as a
+    # pool's bank may lie outside its swamp
+    ("upper/ways_in_pools", {"type": f"{MOD}:swamp_pools", "config": {"lands": cave_rims.POOLS}}, [], "#minecraft:is_overworld", "local_modifications"),
     # 0.25.3: the Cave Bats' colonies, hung from high ceilings all through the Upper Caves as each chunk is made
     # (CaveBatsFeature, BatHomes): in every overworld chunk, once a chunk's caves and plants are in.
     ("upper/cave_bats", {"type": f"{MOD}:cave_bats", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
@@ -1385,7 +1392,13 @@ UPPER_COVER = {
                "minecraft:snowy_plains"],
     "desert": ["minecraft:desert"],
     "badlands": ["#minecraft:is_badlands"],
+    # 0.45.9: bare mountains, whose cliffs have caves in them (CliffCaves)
+    "mountains": ["minecraft:windswept_hills", "minecraft:windswept_gravelly_hills", "minecraft:snowy_slopes", "minecraft:frozen_peaks",
+                  "minecraft:jagged_peaks", "minecraft:stony_peaks", "minecraft:ice_spikes"],
 }
+# 0.45.9: the lands whose ground lies as low as their water, with flooded sinkholes in it (SwampPools); their trees' Root
+# Vaults run under them as under any wood's (ROOT_KINDS)
+UPPER_SWAMPS = ["minecraft:swamp", "minecraft:mangrove_swamp"]
 # The rock lands, whose stone is another near the ground (the host rock round the Upper Caves under them, SurfaceOracle
 # and HostRock): surface.ROCKS, the shared esoterra_depths:rock/<rock> tags (0.39.8; until
 # then upper/host/<rock> here).
@@ -1413,6 +1426,9 @@ def optional(ids): return [{"id": i, "required": False} for i in ids]
 
 
 BLOCK_TAGS = {
+    # 0.45.9: loose rock at the foot of a cliff, which boulders lie on and sink into (cave_rims.CLIFFS)
+    "scree": ["minecraft:gravel", "minecraft:cobblestone", "minecraft:mossy_cobblestone", "minecraft:cobbled_deepslate", "minecraft:snow_block",
+              "minecraft:packed_ice", "minecraft:basalt", "minecraft:blackstone"],
     # Natural rock that plants, crystals and springs may grow on or out of.
     # 0.45.8: rock a land may lie on besides vanilla's stone, terracotta, sandstone and calcite, which may break through at
     # a cave mouth's rim (CaveRimFeature)
@@ -1630,6 +1646,7 @@ def write_all(data_dir, res_dir, write):
     # The other entrances' ground (SurfaceOracle): grass without trees, sand, and the badlands' red sand.
     for kind, values in UPPER_COVER.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
+    tag(MOD, "worldgen/biome", "upper/swamps", UPPER_SWAMPS)
     # The rims of the ways in (0.45.8, cave_rims.py): where they slump and where they stand sheer (SurfaceOracle.softRims,
     # asked sheer first), and every land that has any.
     tag(MOD, "worldgen/biome", "cave_rims/sheer", cave_rims.SHEER)

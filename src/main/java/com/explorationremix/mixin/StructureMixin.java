@@ -2,20 +2,31 @@ package com.explorationremix.mixin;
 
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.DeepBiomes;
+import com.explorationremix.world.structure.KeepOff;
 import com.explorationremix.world.terrain.DeepBiome;
 import com.explorationremix.world.terrain.Network;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.function.Predicate;
 
 /**
  * Below the pack's floor the only structures are the ancient cities, which moved down with the deep dark into the
@@ -42,6 +53,15 @@ public abstract class StructureMixin {
                 && t.biomeAt(p.getX(), p.getY(), p.getZ()) == DeepBiome.DEEP_DARK
                 && t.citySite(ctx.chunkPos().x, ctx.chunkPos().z, p.getX(), p.getY(), p.getZ());
         cir.setReturnValue(ok);
+    }
+
+    /** What stands on the ground is not built at the edge of a way into the caves, but a few steps aside (0.45.9, {@link KeepOff}). */
+    @Inject(method = "generate", at = @At("RETURN"), cancellable = true)
+    private void er$keepOff(RegistryAccess registries, ChunkGenerator generator, BiomeSource biomes, RandomState noise, StructureTemplateManager templates, long seed,
+                            ChunkPos chunk, int references, LevelHeightAccessor heights, Predicate<Holder<Biome>> valid, CallbackInfoReturnable<StructureStart> cir) {
+        StructureStart is = cir.getReturnValue();
+        StructureStart to = KeepOff.settle((Structure) (Object) this, is, at -> new Structure.GenerationContext(registries, generator, biomes, noise, templates, seed, at, heights, valid));
+        if (to != is) cir.setReturnValue(to);
     }
 
     /**
