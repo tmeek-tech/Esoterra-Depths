@@ -436,7 +436,7 @@ public final class Entrances {
         Overhead.Surface s0 = surf(cx, cz);
         String cover = s0.cover().name().toLowerCase(java.util.Locale.ROOT) + (s0.cold() ? " (cold)" : "");
         if (s0.wet()) return new String[]{cover, "wet"};
-        if (s0.cover() == Overhead.Cover.OTHER) return new String[]{cover, "other"};
+        if (s0.cover() == Overhead.Cover.OTHER || s0.cover() == Overhead.Cover.MOUNTAIN) return new String[]{cover, "other"};
         int same = 1;
         for (int k = 0; k < 8; k++) {
             double t = k * Math.PI / 4;
@@ -461,7 +461,7 @@ public final class Entrances {
         double cx = ci * (double) CELL + Hashing.range(Hashing.mix(h, 1, 0, 0), 18, CELL - 18);
         double cz = cj * (double) CELL + Hashing.range(Hashing.mix(h, 2, 0, 0), 18, CELL - 18);
         Overhead.Surface s0 = surf(cx, cz);
-        if (s0.wet() || s0.cover() == Overhead.Cover.OTHER) return null;
+        if (s0.wet() || s0.cover() == Overhead.Cover.OTHER || s0.cover() == Overhead.Cover.MOUNTAIN) return null;
         // What covers the ground round the centre: most of it must match.
         int same = 1;
         for (int k = 0; k < 8; k++) {

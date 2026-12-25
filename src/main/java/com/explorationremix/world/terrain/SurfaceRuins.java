@@ -50,6 +50,8 @@ public final class SurfaceRuins {
      * chunks round its start chunk), a few blocks kept spare for a road's sway.
      */
     public static final int ROAD_REACH = 124;
+    /** How far the middle of a road keeps from a way into the caves (0.45.9), at least; a ruin's blocks keep {@link RimGap#GAP} off. */
+    public static final double ROAD_GAP = RimGap.GAP + 0.5;
     /** A road's remains stand about this far apart along it (blocks), the first this far out of town. */
     public static final int WAYSIDE_MIN = 34, WAYSIDE_MAX = 58, WAYSIDE_FIRST = 22;
     /** The share of a road's pieces gone altogether, grassed over. */
@@ -133,6 +135,12 @@ public final class SurfaceRuins {
 
         /** Whether rock (not a cave, nor the open air) lies at a block. */
         boolean solid(int x, int y, int z);
+
+        /** An opening too far off to matter. */
+        double FAR = 64;
+
+        /** How far (x, z) lies from the nearest way into the caves (0.45.9), under 0 over it. */
+        default double opening(int x, int z) { return FAR; }
 
         /** The sea level: ground lower than a block under it lies under water. */
         default int seaLevel() { return 63; }
@@ -471,6 +479,8 @@ public final class SurfaceRuins {
                 }
             int limit = site.kind == Kind.STEPS ? 6 : site.kind.tier == Tier.TRACE ? 4 : 3;
             if (hi - lo > limit) return false;
+            // a few blocks short of any way into the caves (0.45.9)
+            if (!RimGap.clear(probe::opening, site.x0, site.z0, site.x1(), site.z1())) return false;
             // no cave open to the sky under it (a sinkhole's pit, a ravine, a cave's mouth)
             for (int[] q : new int[][]{{cx, cz}, {xs[0], zs[0]}, {xs[2], zs[0]}, {xs[0], zs[2]}, {xs[2], zs[2]}}) {
                 int g = probe.ground(q[0], q[1]);
@@ -666,7 +676,7 @@ public final class SurfaceRuins {
             Integer v = lands.get(k);
             if (v != null) return v;
             int g = dry(x, z);
-            if (g != Integer.MIN_VALUE && (!probe.solid(x, g - 1, z) || !probe.solid(x, g - 3, z))) g = Integer.MIN_VALUE;
+            if (g != Integer.MIN_VALUE && (probe.opening(x, z) < ROAD_GAP || !probe.solid(x, g - 1, z) || !probe.solid(x, g - 3, z))) g = Integer.MIN_VALUE;
             lands.put(k, g);
             return g;
         }

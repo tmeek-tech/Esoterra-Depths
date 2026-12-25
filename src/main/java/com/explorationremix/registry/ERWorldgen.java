@@ -223,6 +223,12 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.CaveRimFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CaveRimPlantsFeature.Config>> CAVE_RIM_PLANTS = FEATURES.register("cave_rim_plants",
             () -> new com.explorationremix.world.surface.land.CaveRimPlantsFeature());
+    // 0.45.9: the scree, ice and snow of the caves in the mountains' cliffs
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CliffCaveFeature.Config>> CLIFF_CAVES = FEATURES.register("cliff_caves",
+            () -> new com.explorationremix.world.surface.land.CliffCaveFeature());
+    // 0.45.9: the banks, the shafts and the raised trees of the swamps' pools
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.SwampPoolFeature.Config>> SWAMP_POOLS = FEATURES.register("swamp_pools",
+            () -> new com.explorationremix.world.surface.land.SwampPoolFeature());
     // 0.18.6: hanging roots under the trees' roots through the Root Vaults (strands, pillars, stubs), the sunken ways' tops too
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ROOT_HAIRS = FEATURES.register("root_hairs", () -> new RootHairsFeature(NoneFeatureConfiguration.CODEC));
     // the lava's pockets another mod's slab pass filled with water, given back in the Wasteland and the Galleries (fix round 3)

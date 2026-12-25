@@ -1,0 +1,170 @@
+{
+  "type": "esoterra_depths:tree",
+  "config": {
+    "trunk": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:spruce_log",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
+    "leaves": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:oak_leaves"
+      }
+    },
+    "bark": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:spruce_wood",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
+    "height": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 11,
+        "max_inclusive": 15
+      }
+    },
+    "width": 3,
+    "lean": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 0.02,
+        "max_exclusive": 0.14
+      }
+    },
+    "bend": 0.5,
+    "crown": {
+      "shape": "round",
+      "radius": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 4
+        }
+      },
+      "height": 3,
+      "gaps": 0.3,
+      "tip_radius": 2
+    },
+    "fork": {
+      "chance": 0.85,
+      "at": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 0.42,
+          "max_exclusive": 0.56
+        }
+      },
+      "leaders": 2,
+      "spread": 0.5
+    },
+    "branches": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 6,
+          "max_inclusive": 8
+        }
+      },
+      "from": 0.4,
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 6,
+          "max_inclusive": 8
+        }
+      },
+      "rise": 0.4,
+      "droop": 0.2,
+      "twist": 1.4
+    },
+    "roots": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 6
+        }
+      },
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 5
+        }
+      },
+      "flutes": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 6
+        }
+      },
+      "flare": false,
+      "knees": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 2,
+          "max_inclusive": 5
+        }
+      },
+      "knee": {
+        "type": "minecraft:simple_state_provider",
+        "state": {
+          "Name": "esoterra_depths:cypress_knee"
+        }
+      }
+    },
+    "decorators": [
+      {
+        "type": "esoterra_depths:hanging_blossoms",
+        "body": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "esoterra_depths:hanging_moss_plant"
+          }
+        },
+        "tip": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "esoterra_depths:hanging_moss"
+          }
+        },
+        "probability": 0.2,
+        "length": {
+          "type": "minecraft:uniform",
+          "value": {
+            "min_inclusive": 2,
+            "max_inclusive": 6
+          }
+        },
+        "clustered": true,
+        "chance": 1,
+        "limbs": 0.07
+      },
+      {
+        "type": "esoterra_depths:moss_cover",
+        "block": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "immersive_weathering:moss"
+          }
+        },
+        "foot": 0.7,
+        "top": 0.16,
+        "limbs": 0.5
+      }
+    ],
+    "twist": 0.9,
+    "ground": "esoterra_depths:cypress_soil",
+    "max_logs": 400
+  }
+}

@@ -1,0 +1,843 @@
+{
+  "type": "esoterra_depths:swamp_pools",
+  "config": {
+    "lands": [
+      {
+        "biomes": [
+          "esoterra_depths:cypress_swamp"
+        ],
+        "trees": [
+          "esoterra_depths:tree/pool_cypress"
+        ],
+        "bank": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9041,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.1,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "bed": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9042,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.05,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:clay"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "wall": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9043,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.0,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mossy_cobblestone"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "walled": 0.42,
+        "roots": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:muddy_mangrove_roots"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 6
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 1
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.5,
+              "max_exclusive": 0.75
+            }
+          },
+          "sink": 0.45,
+          "moss": 0.5,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:cypress_soil"
+        },
+        "boulders": 0.2,
+        "knee": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "esoterra_depths:cypress_knee"
+          }
+        }
+      },
+      {
+        "biomes": [
+          "esoterra_depths:mistfens"
+        ],
+        "trees": [
+          "esoterra_depths:tree/pool_willow",
+          "esoterra_depths:tree/pool_willow",
+          "esoterra_depths:tree/pool_cypress"
+        ],
+        "bank": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9041,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.1,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "bed": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9042,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.05,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:clay"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "wall": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9043,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.0,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mossy_cobblestone"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "walled": 0.42,
+        "roots": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:muddy_mangrove_roots"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 6
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 1
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.5,
+              "max_exclusive": 0.75
+            }
+          },
+          "sink": 0.45,
+          "moss": 0.5,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:cypress_soil"
+        },
+        "boulders": 0.2
+      },
+      {
+        "biomes": [
+          "esoterra_depths:reed_marsh"
+        ],
+        "trees": [
+          "esoterra_depths:tree/pool_snag",
+          "esoterra_depths:tree/pool_willow"
+        ],
+        "bank": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9041,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.1,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "bed": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9042,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.05,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:clay"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "wall": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9043,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.0,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mossy_cobblestone"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "walled": 0.36,
+        "roots": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:muddy_mangrove_roots"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 6
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 1
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.5,
+              "max_exclusive": 0.75
+            }
+          },
+          "sink": 0.45,
+          "moss": 0.5,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:cypress_soil"
+        },
+        "boulders": 0.24
+      },
+      {
+        "biomes": [
+          "minecraft:mangrove_swamp"
+        ],
+        "trees": [
+          "esoterra_depths:tree/pool_mangrove"
+        ],
+        "bank": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9041,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.1,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "bed": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9042,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.05,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:clay"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "wall": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9043,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.0,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mossy_cobblestone"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "walled": 0.36,
+        "roots": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:muddy_mangrove_roots"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 6
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 1
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.5,
+              "max_exclusive": 0.75
+            }
+          },
+          "sink": 0.45,
+          "moss": 0.5,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:cypress_soil"
+        },
+        "boulders": 0.16
+      },
+      {
+        "biomes": [
+          "minecraft:swamp"
+        ],
+        "trees": [
+          "esoterra_depths:tree/pool_oak",
+          "esoterra_depths:tree/pool_oak",
+          "esoterra_depths:tree/pool_willow"
+        ],
+        "bank": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9041,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.1,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "bed": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9042,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.05,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mud"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:clay"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "wall": {
+          "type": "minecraft:noise_threshold_provider",
+          "seed": 9043,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "threshold": 0.0,
+          "high_chance": 0.92,
+          "default_state": {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          "low_states": [
+            {
+              "Name": "minecraft:mossy_cobblestone"
+            }
+          ],
+          "high_states": [
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "walled": 0.36,
+        "roots": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:muddy_mangrove_roots"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 6
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 1
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.5,
+              "max_exclusive": 0.75
+            }
+          },
+          "sink": 0.45,
+          "moss": 0.5,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:cypress_soil"
+        },
+        "boulders": 0.24
+      }
+    ]
+  }
+}

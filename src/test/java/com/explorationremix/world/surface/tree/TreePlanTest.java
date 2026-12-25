@@ -12,8 +12,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -133,17 +135,69 @@ class TreePlanTest {
         }
     }
 
+    /**
+     * The trees raised over the swamps' pools (0.45.9): the trunk begins some blocks over the water, held up by arching roots alone that
+     * reach the ground all round the pool, and the way down into the water stays clear. With too few roots to stand on there is no tree.
+     */
+    @Test
+    void aTreeRaisedOverAPoolStandsOnItsArchingRoots() throws IOException {
+        Map<String, TreeForm> kinds = kinds();
+        kinds.keySet().removeIf(k -> !k.startsWith("pool_"));
+        assertEquals(5, kinds.size(), "kinds made for the pools: " + kinds.keySet());
+        double mid = 0.5;
+        for (Map.Entry<String, TreeForm> k : kinds.entrySet()) {
+            int arches = 0, held = 0, trees = 60;
+            for (long seed = 1; seed <= trees; seed++) {
+                RandomSource r = RandomSource.create(seed * 31 + 7);
+                double round = 4 + 3 * r.nextDouble();
+                TreePlan.Space pool = new TreePlan.Space() {
+                    private boolean in(BlockPos p) { return Math.hypot(p.getX() - FOOT.getX() - mid, p.getZ() - FOOT.getZ() - mid) < round; }
+                    @Override public boolean ground(BlockPos p) { return p.getY() <= 63 && !in(p); }
+                    @Override public boolean free(BlockPos p) { return p.getY() < 320 && !ground(p); }
+                    @Override public boolean water(BlockPos p) { return p.getY() <= 62 && in(p); }
+                };
+                List<BlockPos> feet = new ArrayList<>();
+                int n = 5 + r.nextInt(3);
+                for (int i = 0; i < n; i++) {
+                    double a = 2 * Math.PI * (i + 0.4 * r.nextDouble()) / n, d = round + 1.6 + 1.8 * r.nextDouble();
+                    feet.add(BlockPos.containing(FOOT.getX() + mid + d * Math.cos(a), 63, FOOT.getZ() + mid + d * Math.sin(a)));
+                }
+                BlockPos foot = FOOT.above(3 + r.nextInt(3));
+                TreePlan p = TreePlan.raised(k.getValue(), RandomSource.create(seed), foot, pool, feet);
+                String what = k.getKey() + " seed " + seed;
+                assertTrue(p.ok(), what + ": " + p.failure);
+                assertTrue(p.logs.size() <= k.getValue().maxLogs(), what + ": " + p.logs.size() + " logs");
+                for (BlockPos q : p.logs.keySet()) inReach(q, what);
+                for (BlockPos q : p.leaves.keySet()) inReach(q, what);
+                joined(p, foot, what);
+                leavesHold(p, what);
+                for (BlockPos q : p.trunk) assertTrue(q.getY() >= foot.getY(), what + ": its trunk goes down into the pool at " + q);
+                int down = 0;
+                for (BlockPos f : feet) if (p.roots.stream().anyMatch(q -> Math.abs(q.getX() - f.getX()) <= 1 && Math.abs(q.getZ() - f.getZ()) <= 1)) down++;
+                assertTrue(down >= 3, what + ": stands on " + down + " roots");
+                for (BlockPos q : p.arches)
+                    assertFalse(q.getY() <= 63 && Math.hypot(q.getX() - FOOT.getX() - mid, q.getZ() - FOOT.getZ() - mid) < round - 1.5, what + ": a root in the way at " + q);
+                arches += feet.size();
+                held += down;
+                assertFalse(TreePlan.raised(k.getValue(), RandomSource.create(seed), foot, pool, feet.subList(0, 2)).ok(), what + ": stands on two roots");
+            }
+            System.out.printf(Locale.ROOT, "%-14s stands on %d of %d roots, %d trees%n", k.getKey(), held, arches, trees);
+        }
+    }
+
     private static void inReach(BlockPos q, String what) {
         assertTrue(Math.abs(q.getX() - FOOT.getX()) <= TreePlan.REACH && Math.abs(q.getZ() - FOOT.getZ()) <= TreePlan.REACH,
                 what + ": out of reach at " + q);
     }
 
     /** Trunk and branches meet face to face. Only the roots may touch at a corner. */
-    private static void joined(TreePlan p, String what) {
+    private static void joined(TreePlan p, String what) { joined(p, FOOT, what); }
+
+    private static void joined(TreePlan p, BlockPos foot, String what) {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> q = new ArrayDeque<>();
-        q.add(FOOT);
-        seen.add(FOOT);
+        q.add(foot);
+        seen.add(foot);
         while (!q.isEmpty()) {
             BlockPos at = q.poll();
             for (Direction dir : Direction.values()) {

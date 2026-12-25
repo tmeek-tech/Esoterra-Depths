@@ -897,6 +897,161 @@
           "Name": "immersive_weathering:ivy"
         },
         "clings": 0.35
+      },
+      {
+        "biomes": [
+          "minecraft:windswept_hills",
+          "esoterra_depths:granite_uplands",
+          "minecraft:windswept_gravelly_hills",
+          "esoterra_depths:gravelly_crags"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              }
+            },
+            "weight": 3,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          },
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 2,
+            "soil": true
+          }
+        ],
+        "hang": 0.3,
+        "cling": {
+          "Name": "immersive_weathering:moss"
+        },
+        "clings": 0.4,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 5
+            },
+            {
+              "data": {
+                "Name": "minecraft:grass"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_carpet"
+              },
+              "weight": 3
+            }
+          ]
+        },
+        "planted": 0.4
+      },
+      {
+        "biomes": [
+          "minecraft:stony_peaks",
+          "esoterra_depths:stony_scree",
+          "esoterra_depths:andesite_highlands",
+          "esoterra_depths:basalt_columns",
+          "esoterra_depths:peak_columns"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            "weight": 1,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          }
+        ],
+        "hang": 0.16,
+        "cling": {
+          "Name": "immersive_weathering:moss"
+        },
+        "clings": 0.2,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:fern"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "planted": 0.16
+      },
+      {
+        "biomes": [
+          "minecraft:snowy_slopes",
+          "minecraft:frozen_peaks",
+          "minecraft:jagged_peaks",
+          "esoterra_depths:scree_slopes",
+          "esoterra_depths:frozen_scree",
+          "esoterra_depths:jagged_scree",
+          "esoterra_depths:jagged_highlands",
+          "esoterra_depths:snowy_springs",
+          "esoterra_depths:snowy_windbent_pines",
+          "esoterra_depths:snowcap_snowy_slopes",
+          "esoterra_depths:snowcap_frozen_peaks",
+          "esoterra_depths:snowcap_jagged_peaks",
+          "esoterra_depths:snowcap_stony_peaks",
+          "esoterra_depths:snowcap_windswept_hills",
+          "esoterra_depths:snowcap_windswept_gravelly_hills",
+          "minecraft:ice_spikes",
+          "esoterra_depths:spiked_frostglass",
+          "esoterra_depths:snowcap_ice_spikes"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "immersive_weathering:icicle"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 4
+              }
+            },
+            "weight": 1
+          }
+        ],
+        "hang": 0.42,
+        "cling": {
+          "Name": "esoterra_depths:hoarfrost"
+        },
+        "clings": 0.25
       }
     ]
   }

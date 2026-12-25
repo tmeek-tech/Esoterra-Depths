@@ -21,7 +21,7 @@ import os
 from surface_temperate import (MOD, L, T, MASTER, PLACED, IN_SQUARE, BIOME, KIND, GLADES, MEADOW, WOOD, biome_file, bush, count, crown, dense,
                                floats, ints, land_id, one_of, patch, rarity, simple, sparse, survives, tree, weighted)
 from surface_dry import WILD
-from surface_wet import IW_MOSS, feet, hanging_moss, limbs, moss_cover, wet_ground
+from surface_wet import IW_MOSS, big, feet, hanging_moss, limbs, moss_cover, wet_ground
 
 SWAMP, SHROOMS = "minecraft:swamp", "minecraft:mushroom_fields"
 SKY = {"swamp": 0x78A7FF, "mushroom_fields": 0x77A8FF}
@@ -73,6 +73,20 @@ TREES = {
                                 fork={"chance": .5, "at": floats(.4, .55), "leaders": 2, "spread": .5},
                                 branches=limbs(ints(6, 8), .42, ints(6, 8), .4, .05, .8), roots=feet(ints(5, 7), ints(3, 5), ints(3, 5), None, False),
                                 decorators=[LEAF_VINES, moss_cover(.5, 0, .12)]), .5),
+    # 0.45.9: the ones raised on arching roots over a pool that leads down to the caves (as surface_wet's pool_cypress)
+    "pool_oak": big(wound(tree("oak", (8, 11), crown("flat", ints(4, 5), 2, .25, 3), width=3, lean=(.02, .1), bend=.5,
+                               fork={"chance": .8, "at": floats(.4, .55), "leaders": ints(2, 3), "spread": .55},
+                               branches=limbs(ints(7, 9), .42, ints(6, 8), .35, .05, .8), roots=feet(ints(5, 7), ints(3, 5), ints(3, 5), None, False),
+                               decorators=[LEAF_VINES, moss_cover(.55, 0, .15)]), .5)),
+    "pool_willow": big(wound(tree("oak", (8, 11), crown("weeping", ints(3, 4), 3, .36, 2), width=3, lean=(.03, .16), bend=.5,
+                                  fork={"chance": .9, "at": floats(.35, .5), "leaders": ints(2, 3), "spread": .55},
+                                  branches=limbs(ints(6, 8), .4, ints(5, 7), .45, .15, 1.1), roots=feet(ints(4, 6), ints(3, 5), ints(3, 5), None, False),
+                                  decorators=[hanging_moss(.8, .16, ints(2, 4), .05), moss_cover(.72, .15, .45)]), .8)),
+    # dead, over the reeds
+    "pool_snag": big(wound(tree("acacia", (9, 13), crown("bare", 1, 1, 0), leaves="minecraft:oak_leaves", width=2, lean=(.04, .2), bend=.5,
+                                fork={"chance": .7, "at": floats(.42, .6), "leaders": 2, "spread": .5},
+                                branches=limbs(ints(4, 6), .4, ints(5, 7), .6, .15, 1.3), roots=feet(ints(3, 5), ints(3, 4), ints(2, 3), None, False),
+                                decorators=[hanging_moss(.8, 0, ints(2, 5), .14), moss_cover(.5, 0, .15)]), 1.0)),
 }
 
 # ----------------------------------------------------------------------------------------------- features

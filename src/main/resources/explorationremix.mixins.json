@@ -29,6 +29,7 @@
     "NoiseBasedAquiferMixin",
     "StructurePiecesBuilderMixin",
     "StructureMixin",
+    "JigsawPlacementMixin",
     "AboveBottomAnchorMixin",
     "SpringFeatureMixin",
     "SnowLayerBlockMixin",

@@ -38,12 +38,18 @@ def moss_cover(foot, top, limbs, chance=1.0):
     return d
 
 
-def cypress(height, top, limbs, feet, *decorators, **wood):
+def cypress(height, top, limbs, feet, *decorators, wood="spruce", leaves="minecraft:oak_leaves", **shape):
     """A swamp cypress: a trunk that winds as it climbs, limbs that wind and fork, a foot swollen into ridges."""
-    form = tree("spruce", height, top, leaves="minecraft:oak_leaves", branches=limbs, roots=feet, decorators=decorators,
-                **{k: v for k, v in wood.items() if k != "twist"})
-    form["config"]["twist"] = wood["twist"]
+    form = tree(wood, height, top, leaves=leaves, branches=limbs, roots=feet, decorators=decorators,
+                **{k: v for k, v in shape.items() if k != "twist"})
+    form["config"]["twist"] = shape["twist"]
     form["config"]["ground"] = f"{MOD}:cypress_soil"
+    return form
+
+
+def big(form, logs=400):
+    """A tree that keeps its limbs past the log limit of the others."""
+    form["config"]["max_logs"] = logs
     return form
 
 
@@ -80,6 +86,19 @@ TREES = {
                             hanging_moss(.55, 0, ints(3, 7), .2), moss_cover(.5, .06, .25),
                             width=2, lean=(.05, .2), bend=.4, twist=1.1,
                             fork={"chance": .6, "at": floats(.45, .6), "leaders": 2, "spread": .45}),
+    # 0.45.9: the ones that stand raised on arching roots over a pool that leads down to the caves (cave_rims.POOLS): broad
+    # and low, a trunk three wide that soon divides, moss hanging from the roots too. Few of them, so they may pass the
+    # 256 logs Falling Trees fells at a stroke.
+    "pool_cypress": big(cypress((11, 15), crown("round", ints(3, 4), 3, .3, 2), limbs(ints(6, 8), .4, ints(6, 8), .4, .2, 1.4),
+                            feet(ints(4, 6), ints(3, 5), ints(4, 6), ints(2, 5), False),
+                            hanging_moss(1, .2, ints(2, 6), .07), moss_cover(.7, .16, .5),
+                            width=3, lean=(.02, .14), bend=.5, twist=.9,
+                            fork={"chance": .85, "at": floats(.42, .56), "leaders": 2, "spread": .5})),
+    "pool_mangrove": big(cypress((9, 13), crown("round", ints(3, 4), 3, .26, 3), limbs(ints(6, 8), .4, ints(5, 7), .4, .1, .8),
+                                 {**feet(ints(4, 6), ints(3, 5), ints(3, 5), None, False), "ends": simple("minecraft:mangrove_roots")},
+                                 {"type": "minecraft:leave_vine", "probability": .1}, moss_cover(.45, .04, .2),
+                                 wood="mangrove", leaves="minecraft:mangrove_leaves", width=2, lean=(.02, .12), bend=.5, twist=.7,
+                                 fork={"chance": .8, "at": floats(.4, .55), "leaders": ints(2, 3), "spread": .45})),
 }
 
 

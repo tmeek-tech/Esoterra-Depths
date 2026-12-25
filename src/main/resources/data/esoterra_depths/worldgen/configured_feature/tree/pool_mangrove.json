@@ -1,0 +1,147 @@
+{
+  "type": "esoterra_depths:tree",
+  "config": {
+    "trunk": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:mangrove_log",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
+    "leaves": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:mangrove_leaves"
+      }
+    },
+    "bark": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "minecraft:mangrove_wood",
+        "Properties": {
+          "axis": "y"
+        }
+      }
+    },
+    "height": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 9,
+        "max_inclusive": 13
+      }
+    },
+    "width": 2,
+    "lean": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 0.02,
+        "max_exclusive": 0.12
+      }
+    },
+    "bend": 0.5,
+    "crown": {
+      "shape": "round",
+      "radius": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 4
+        }
+      },
+      "height": 3,
+      "gaps": 0.26,
+      "tip_radius": 3
+    },
+    "fork": {
+      "chance": 0.8,
+      "at": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 0.4,
+          "max_exclusive": 0.55
+        }
+      },
+      "leaders": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 2,
+          "max_inclusive": 3
+        }
+      },
+      "spread": 0.45
+    },
+    "branches": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 6,
+          "max_inclusive": 8
+        }
+      },
+      "from": 0.4,
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 5,
+          "max_inclusive": 7
+        }
+      },
+      "rise": 0.4,
+      "droop": 0.1,
+      "twist": 0.8
+    },
+    "roots": {
+      "count": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 6
+        }
+      },
+      "length": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 5
+        }
+      },
+      "flutes": {
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 3,
+          "max_inclusive": 5
+        }
+      },
+      "flare": false,
+      "ends": {
+        "type": "minecraft:simple_state_provider",
+        "state": {
+          "Name": "minecraft:mangrove_roots"
+        }
+      }
+    },
+    "decorators": [
+      {
+        "type": "minecraft:leave_vine",
+        "probability": 0.1
+      },
+      {
+        "type": "esoterra_depths:moss_cover",
+        "block": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "immersive_weathering:moss"
+          }
+        },
+        "foot": 0.45,
+        "top": 0.04,
+        "limbs": 0.2
+      }
+    ],
+    "twist": 0.7,
+    "ground": "esoterra_depths:cypress_soil",
+    "max_logs": 400
+  }
+}

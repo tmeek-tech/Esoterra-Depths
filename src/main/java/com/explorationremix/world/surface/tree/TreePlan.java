@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 
+import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,6 +32,8 @@ import java.util.Set;
  * rises in flutes, and knees stand up out of the water round it. 0.44.0, for the jungles: roots that stand as thin
  * buttresses against the trunk. None of it draws anything from the random source of a tree without it, so every other
  * kind grows as it did.
+ *
+ * <p>0.45.9, for the swamps' pools: any kind of tree can stand raised over the ground on arching roots ({@link #raised}).
  */
 public final class TreePlan {
     /** How far from the foot a tree may reach sideways: a feature may write in the chunks round its own, 16 blocks. */
@@ -71,6 +74,8 @@ public final class TreePlan {
     public final Set<BlockPos> trunk = new LinkedHashSet<>();
     /** The roots' logs, a fluted foot's among them. */
     public final Set<BlockPos> roots = new LinkedHashSet<>();
+    /** The arching roots of a raised tree as far as they show over the ground, among {@link #logs}, and their outer halves (0.45.9). */
+    public final Set<BlockPos> arches = new LinkedHashSet<>(), ends = new LinkedHashSet<>();
     /** The knees round a swamp cypress: wood of their own, no part of {@link #logs}, so felling the tree leaves them. */
     public final Set<BlockPos> knees = new LinkedHashSet<>();
     /** Every leaf, with its distance from the nearest log (1 to {@link #MAX_DISTANCE}). */
@@ -81,8 +86,13 @@ public final class TreePlan {
     public String failure;
     /** Branches left off for the log limit (for checks). */
     public int branchesLeftOff;
+    /** Whether it stands in the air, on arching roots. */
+    private final boolean raised;
 
-    private TreePlan(BlockPos origin) { this.origin = origin; }
+    private TreePlan(BlockPos origin, boolean raised) {
+        this.origin = origin;
+        this.raised = raised;
+    }
 
     public boolean ok() { return failure == null; }
 
@@ -93,7 +103,7 @@ public final class TreePlan {
     }
 
     private boolean open(BlockPos pos) {
-        return pos.getY() >= origin.getY() && !logs.containsKey(pos) && !leaves.containsKey(pos);
+        return (raised || pos.getY() >= origin.getY()) && !logs.containsKey(pos) && !leaves.containsKey(pos);
     }
 
     /**
@@ -147,8 +157,20 @@ public final class TreePlan {
         final List<BlockPos> tips = new ArrayList<>();
     }
 
-    public static TreePlan build(TreeForm c, RandomSource r, BlockPos o, Space space) {
-        TreePlan p = new TreePlan(o.immutable());
+    /** How many arching roots at least must reach the ground for a raised tree to stand. */
+    private static final int LEGS = 3;
+
+    public static TreePlan build(TreeForm c, RandomSource r, BlockPos o, Space space) { return build(c, r, o, space, null); }
+
+    /**
+     * A tree raised on arching roots (0.45.9), over a pool say: its trunk begins at {@code o} in the air, and a root arches
+     * out from its foot and down to each of {@code feet}, the top blocks of the ground they stand on. They take the place of
+     * the kind's own roots.
+     */
+    public static TreePlan raised(TreeForm c, RandomSource r, BlockPos o, Space space, List<BlockPos> feet) { return build(c, r, o, space, feet); }
+
+    private static TreePlan build(TreeForm c, RandomSource r, BlockPos o, Space space, @Nullable List<BlockPos> feet) {
+        TreePlan p = new TreePlan(o.immutable(), feet != null);
         int h = c.height().draw(r);
         int w = c.width();
         double angle = r.nextDouble() * Math.PI * 2;
@@ -169,7 +191,7 @@ public final class TreePlan {
         // (0.44.0) So do the jungles' and cloud forests' old trees, two blocks wide, whose hills are steeper still.
         boolean broad = w >= 4 || w >= 2 && c.roots() != null && c.roots().grip();
         Map<Long, Integer> earth = new HashMap<>();
-        for (int[] f : footprint(w, true)) {
+        if (feet == null) for (int[] f : footprint(w, true)) {
             BlockPos g = o.offset(f[0], -1, f[1]);
             if (broad) {
                 int rise = BURY + 1;
@@ -277,6 +299,11 @@ public final class TreePlan {
         }
         int topY = tops.stream().mapToInt(t -> (int) t[1]).max().orElse(h - 1);
 
+        if (feet != null && arches(p, w, r, o, space, feet) < LEGS) {
+            p.failure = "too few of its roots reach the ground";
+            return p;
+        }
+
         // the branches, lowest first, each kept only while the logs stay under the limit
         List<Limb> limbs = new ArrayList<>();
         if (c.branches() != null) {
@@ -339,7 +366,7 @@ public final class TreePlan {
         }
 
         // the roots
-        if (c.roots() != null) {
+        if (c.roots() != null && feet == null) {
             TreeForm.Roots rc = c.roots();
             int n = rc.count().draw(r);
             double start = r.nextDouble() * Math.PI * 2;
@@ -597,6 +624,78 @@ public final class TreePlan {
             any = true;
         }
         return any;
+    }
+
+    /**
+     * The roots a raised tree stands on (0.45.9), one to each of {@code feet}, and how many of them got there. A root runs down
+     * the trunk's side in a ridge, leaves it nearly level and two blocks deep, and falls ever more steeply, as a mangrove's
+     * does. About every second one splits on the way.
+     */
+    private static int arches(TreePlan p, int width, RandomSource r, BlockPos o, Space space, List<BlockPos> feet) {
+        double mid = (width & 1) == 0 ? 0.5 : 0, side = width / 2.0 + 0.4;
+        int landed = 0;
+        for (BlockPos f : feet) {
+            double dx = f.getX() - o.getX() - mid, dz = f.getZ() - o.getZ() - mid, len = Math.hypot(dx, dz);
+            int leaves = r.nextInt(2), ridge = 1 + r.nextInt(3);
+            double square = 1.9 + 0.7 * r.nextDouble(), bow = (r.nextDouble() - 0.5) * 0.34 * len, thick = 0.25 + 0.2 * r.nextDouble();
+            boolean split = r.nextFloat() < 0.55F;
+            int hand = r.nextBoolean() ? 1 : -1;
+            double apart = hand * (1.7 + 1.3 * r.nextDouble()), further = 1.4 * r.nextDouble() - 0.4;
+            if (len < side + 1) continue;
+            double[] from = {mid + side * dx / len, leaves, mid + side * dz / len};
+            double[] fork = new double[3];
+            if (!arch(p, o, space, from, f, square, bow, thick, fork)) continue;
+            landed++;
+            BlockPos start = o.offset((int) Math.floor(from[0] + 0.5), leaves, (int) Math.floor(from[2] + 0.5));
+            for (int k = 1; k <= ridge && space.free(start.above(k)); k++) lay(p, space, start.above(k), Direction.Axis.Y);
+            if (!split || len < 5) continue;
+            int x = (int) Math.floor(f.getX() + further * dx / len - apart * dz / len + 0.5), z = (int) Math.floor(f.getZ() + further * dz / len + apart * dx / len + 0.5);
+            BlockPos g = new BlockPos(x, o.getY() + (int) fork[1], z);
+            while (g.getY() > f.getY() - SINK && !space.ground(g)) g = g.below();
+            if (space.ground(g)) arch(p, o, space, fork, g, square, 0, 0, null);
+        }
+        return landed;
+    }
+
+    /**
+     * One arching root from {@code from} (counted from the foot of the tree) to the block under the top of the ground at
+     * {@code foot}: a quarter of a round curve, the squarer the higher {@code square}, bowed {@code bow} blocks to one side, the first
+     * {@code thick} share of it two blocks deep. {@code fork}, when given, is set to a place half way. Whether it got there.
+     */
+    private static boolean arch(TreePlan p, BlockPos o, Space space, double[] from, BlockPos foot, double square, double bow, double thick,
+                                @Nullable double[] fork) {
+        double dx = foot.getX() - o.getX() - from[0], dz = foot.getZ() - o.getZ() - from[2], len = Math.max(0.5, Math.hypot(dx, dz));
+        double fall = from[1] - (foot.getY() - 1 - o.getY());
+        int steps = 6 * (int) Math.ceil(len + fall);
+        BlockPos last = null;
+        for (int i = 0; i <= steps; i++) {
+            double a = Math.PI / 2 * i / steps, s = Math.pow(Math.sin(a), 2 / square), down = 1 - Math.pow(Math.cos(a), 2 / square);
+            double aside = bow * Math.sin(Math.PI * s), x = from[0] + s * dx - aside * dz / len, z = from[2] + s * dz + aside * dx / len, y = from[1] - fall * down;
+            BlockPos q = o.offset((int) Math.floor(x + 0.5), (int) Math.floor(y + 0.5), (int) Math.floor(z + 0.5));
+            for (BlockPos m : last == null ? List.of(q) : line(last, q)) {
+                Direction.Axis axis = last != null ? axisOf(last, m) : Math.abs(dx) >= Math.abs(dz) ? Direction.Axis.X : Direction.Axis.Z;
+                if (!lay(p, space, m, axis)) return false;
+                if (s > 0.5 && p.arches.contains(m)) p.ends.add(m.immutable());
+                if (s < thick && axis != Direction.Axis.Y) lay(p, space, m.below(), axis);
+                last = m;
+            }
+            if (fork != null && s < 0.55) {
+                fork[0] = x;
+                fork[1] = y;
+                fork[2] = z;
+            }
+        }
+        return true;
+    }
+
+    /** One block of an arching root, through whatever gives way and into the ground. */
+    private static boolean lay(TreePlan p, Space space, BlockPos q, Direction.Axis axis) {
+        if (p.logs.containsKey(q)) return true;
+        boolean ground = space.ground(q);
+        if (!ground && !space.gives(q)) return false;
+        addLog(p, q, axis, false);
+        (ground ? p.roots : p.arches).add(q.immutable());
+        return true;
     }
 
     /** Knees round the tree (0.43.3), each on its own ground and a block or two clear of the water, none touching the wood. */

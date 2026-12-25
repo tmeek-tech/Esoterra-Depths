@@ -110,16 +110,18 @@ class RuinTownsTest {
     // ================================================================================================ the towns and roads
 
     /** A site's towns planned as the game plans them: each with its halves of the roads to the towns that stand. */
-    static Map<Integer, SurfaceRuins.Pocket> plan(RuinTowns.Site site) {
+    static Map<Integer, SurfaceRuins.Pocket> plan(RuinTowns.Site site) { return plan(site, LAND); }
+
+    static Map<Integer, SurfaceRuins.Pocket> plan(RuinTowns.Site site, SurfaceRuins.Probe land) {
         Map<Integer, SurfaceRuins.Pocket> out = new HashMap<>();
         for (RuinTowns.Town t : site.towns()) {
             List<SurfaceRuins.RoadEnd> ends = new ArrayList<>();
             for (RuinTowns.Road r : site.roads(t.index())) {
                 RuinTowns.Town o = site.towns().get(r.other(t.index()));
-                if (SurfaceRuins.stands(seed(o), o.x(), o.z(), LAND)) ends.add(new SurfaceRuins.RoadEnd(o.x(), o.z(), r.seed()));
+                if (SurfaceRuins.stands(seed(o), o.x(), o.z(), land)) ends.add(new SurfaceRuins.RoadEnd(o.x(), o.z(), r.seed()));
             }
-            SurfaceRuins.Pocket p = SurfaceRuins.plan(seed(t), t.x(), t.z(), LAND, t.main() ? SurfaceRuins.Settings.MAIN : SurfaceRuins.Settings.HAMLET, ends);
-            assertEquals(p != null, SurfaceRuins.stands(seed(t), t.x(), t.z(), LAND), "a town planned where it does not stand, or the other way");
+            SurfaceRuins.Pocket p = SurfaceRuins.plan(seed(t), t.x(), t.z(), land, t.main() ? SurfaceRuins.Settings.MAIN : SurfaceRuins.Settings.HAMLET, ends);
+            assertEquals(p != null, SurfaceRuins.stands(seed(t), t.x(), t.z(), land), "a town planned where it does not stand, or the other way");
             if (p != null) out.put(t.index(), p);
         }
         return out;
@@ -177,6 +179,65 @@ class RuinTownsTest {
         double per100 = 100 * waysides / Math.max(1, length);
         assertTrue(per100 > 0.8 && per100 < 3.2, "remains per 100 blocks of road: " + per100);
         assertTrue(milestones > waysides * 0.25 && milestones < waysides * 0.6, "milestones among the remains: " + milestones + " of " + waysides);
+    }
+
+    /** How far a place lies from the nearest way into the caves of a land full of them: a pit or a long mouth to about every 100 chunks. */
+    static double opening(int x, int z) {
+        double best = SurfaceRuins.Probe.FAR;
+        int gx = Math.floorDiv(x, 160), gz = Math.floorDiv(z, 160);
+        for (int i = gx - 1; i <= gx + 1; i++) for (int j = gz - 1; j <= gz + 1; j++) {
+            long h = Hashing.mix(77L, i, j, 0);
+            double cx = i * 160 + 80 + 50 * Math.sin(h % 1000), cz = j * 160 + 80 + 50 * Math.cos(h % 1000), a = h % 777, r = 6 + (h & 3);
+            double half = (h & 4) == 0 ? 0 : 14, dx = half * Math.cos(a), dz = half * Math.sin(a);
+            best = Math.min(best, RuinTowns.toSegment(x + 0.5, z + 0.5, cx - dx, cz - dz, cx + dx, cz + dz) - r);
+        }
+        return best;
+    }
+
+    /** Ruins and roads stop a few blocks short of the ways into the caves (0.45.9), and as many towns stand as without any. */
+    @Test
+    void nothingIsBuiltAtTheEdgeOfAWayIntoTheCaves() {
+        SurfaceRuins.Probe land = new SurfaceRuins.Probe() {
+            @Override public int ground(int x, int z) { return LAND.ground(x, z); }
+            @Override public int land(int x, int z) { return LAND.land(x, z); }
+            @Override public boolean solid(int x, int y, int z) { return LAND.solid(x, y, z); }
+            @Override public double opening(int x, int z) { return RuinTownsTest.opening(x, z); }
+        };
+        int towns = 0, townsWas = 0, ruins = 0, ruinsWas = 0, nearWas = 0, roads = 0, roadsWas = 0, overWas = 0;
+        for (RuinTowns.Site site : sites(60)) {
+            for (SurfaceRuins.Pocket p : plan(site).values()) {
+                townsWas++;
+                for (SurfaceRuins.Site s : p.sites()) {
+                    if (s.kind == SurfaceRuins.Kind.ROAD) {
+                        roadsWas++;
+                        if (opening((s.ax + s.bx) / 2, (s.az + s.bz) / 2) < RimGap.GAP) overWas++;
+                    } else if (!s.kind.way()) {
+                        ruinsWas++;
+                        if (!RimGap.clear(RuinTownsTest::opening, s.x0, s.z0, s.x1(), s.z1())) nearWas++;
+                    }
+                }
+            }
+            for (SurfaceRuins.Pocket p : plan(site, land).values()) {
+                towns++;
+                for (SurfaceRuins.Site s : p.sites()) {
+                    if (s.kind == SurfaceRuins.Kind.ROAD) {
+                        roads++;
+                        for (int q = 0; q <= 8; q++) {
+                            int x = (int) Math.round(s.ax + (s.bx - s.ax) * q / 8.0), z = (int) Math.round(s.az + (s.bz - s.az) * q / 8.0);
+                            assertTrue(opening(x, z) > RimGap.GAP - 1, "a road " + opening(x, z) + " from an opening at " + x + " " + z + ": " + s.describe());
+                        }
+                    } else if (!s.kind.way()) {
+                        ruins++;
+                        for (int x = s.x0; x <= s.x1(); x++) for (int z = s.z0; z <= s.z1(); z++)
+                            assertTrue(opening(x, z) >= RimGap.GAP, s.describe() + ": " + opening(x, z) + " from an opening at " + x + " " + z);
+                    }
+                }
+            }
+        }
+        System.out.printf("%d towns with %d ruins and %d pieces of road; where nothing keeps off, %d with %d and %d, %d ruins and %d pieces of road too near an opening%n", towns,
+                ruins, roads, townsWas, ruinsWas, roadsWas, nearWas, overWas);
+        assertTrue(nearWas > 20 && overWas > 20, "a land with too few openings to tell: " + nearWas + ", " + overWas);
+        assertTrue(towns >= 0.97 * townsWas && ruins >= 0.95 * ruinsWas && roads >= 0.9 * roadsWas, "towns, ruins or roads lost");
     }
 
     /** Where a town's half of a road ends: the end of its last piece nearest the road's middle, or null without one. */

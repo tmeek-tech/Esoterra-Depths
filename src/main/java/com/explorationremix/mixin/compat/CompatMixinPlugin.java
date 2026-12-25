@@ -30,6 +30,9 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".CitadelPartMixin")) {
             return installed("citadel");
         }
+        if (mixinClassName.endsWith(".LithostitchedJigsawMixin")) {
+            return installed("lithostitched");
+        }
         return true;
     }
 

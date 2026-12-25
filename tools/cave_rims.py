@@ -1,12 +1,16 @@
 """The rims of the ways into the caves, land by land (0.45.8, Taran: "tune cave entrances to each biome so that caves fit
 naturally into the landscape"; "desert sinkholes intentionally have some contrast").
 
-Three tables, all read from the first entry whose biomes hold the ground (a sub-biome counts as its parent only through the
+Five tables, all read from the first entry whose biomes hold the ground (a sub-biome counts as its parent only through the
 tags, so the entries name sub-biomes themselves):
   SOFT / SHEER  how much of a rim has slid into slopes (tags cave_rims/soft and cave_rims/sheer, UpperShapes.slumpFloor and
                 bankFloor)
   GROUND        what the rim is made of (world.surface.land.CaveRimFeature): outcrops of the land's rock, bare soil, the
                 damp floor of an open way, fallen rocks
+  CLIFFS        the caves in the mountains' cliffs (0.45.9, world.surface.land.CliffCaveFeature): their scree, the boulders at
+                its foot and the floors the weather reaches
+  POOLS         the swamps' pools (0.45.9, world.surface.land.SwampPoolFeature): their banks and shafts, and the trees raised
+                over about half of them
   PLANTS        what grows round it (world.surface.land.CaveRimPlantsFeature): what hangs from its lips, clings to its
                 walls and stands on an open way's floor
 """
@@ -39,6 +43,16 @@ ALPS = mc("meadow") + ours("tarn_basins", "windbent_pines")
 GRASSLANDS = mc("plains") + ours("oak_parkland")
 SAVANNAS = mc("savanna", "savanna_plateau") + ours("baobab_woodland", "high_steppe")
 BADLANDS = mc("badlands", "eroded_badlands", "wooded_badlands") + ours("lone_monoliths")
+# the mountains, whose ways in are caves in their cliffs
+HILLS = mc("windswept_hills")
+GRANITES = ours("granite_uplands")
+DARK_CRAGS = mc("windswept_gravelly_hills") + ours("gravelly_crags")
+COLUMNS = ours("basalt_columns", "peak_columns")
+STONY = mc("stony_peaks") + ours("stony_scree", "andesite_highlands")
+WHITE_PEAKS = mc("snowy_slopes", "frozen_peaks", "jagged_peaks") + ours(
+    "scree_slopes", "frozen_scree", "jagged_scree", "jagged_highlands", "snowy_springs", "snowy_windbent_pines", "snowcap_snowy_slopes",
+    "snowcap_frozen_peaks", "snowcap_jagged_peaks", "snowcap_stony_peaks", "snowcap_windswept_hills", "snowcap_windswept_gravelly_hills")
+ICE_FIELDS = mc("ice_spikes") + ours("spiked_frostglass", "snowcap_ice_spikes")
 
 SHEER = ours("karst_fields", "boulder_downs", "stone_forest", "deepslate_crags", "veridium_crags", "rocky_desert", "windbent_pines", "tarn_basins",
              "calcite_terraces", "lone_monoliths") + ["#minecraft:is_badlands"]
@@ -129,6 +143,72 @@ GROUND = [
 ]
 
 
+# ----------------------------------------------------------------------------------------------- the caves in the cliffs
+SCREE = f"{MOD}:scree"
+
+
+def cliffs(biomes, scree, settled=None, settles=0.0, rocks=None, fallen=0.0, floor=None, floored=0.0):
+    """scree: the loose rock from the finest to the coarsest; settled: what lies in it over a share of it."""
+    e = {"biomes": biomes, "scree": [bs(b) for b in scree]}
+    if settled: e.update(settled=settled, settles=settles)
+    if rocks: e.update(boulder={**rocks, "ground": SCREE}, boulders=fallen)
+    if floor: e.update(floor=floor, floored=floored)
+    return e
+
+
+TURF = weighted(("minecraft:grass_block", 4), ("minecraft:coarse_dirt", 2))
+CLIFFS = [
+    cliffs(HILLS, mc("gravel", "cobblestone", "stone", "andesite"), TURF, 0.36, GREY_ROCKS, 0.4,
+           weighted(("minecraft:gravel", 3), ("minecraft:moss_block", 3), ("minecraft:coarse_dirt", 2)), 0.6),
+    cliffs(GRANITES, mc("gravel", "granite", "granite", "andesite"), TURF, 0.36, boulder(weighted(("minecraft:granite", 6), ("minecraft:andesite", 1)), (1, 3)), 0.4,
+           weighted(("minecraft:gravel", 2), ("minecraft:coarse_dirt", 3), ("minecraft:moss_block", 2)), 0.5),
+    cliffs(DARK_CRAGS, mc("gravel", "gravel", "cobbled_deepslate", "deepslate"), TURF, 0.28,
+           boulder(weighted(("minecraft:deepslate", 3), ("minecraft:cobbled_deepslate", 2)), moss=0.15), 0.45,
+           weighted(("minecraft:gravel", 4), ("minecraft:cobbled_deepslate", 2), ("minecraft:moss_block", 2)), 0.6),
+    cliffs(COLUMNS, mc("gravel", "blackstone", "basalt", "smooth_basalt"), weighted(("minecraft:coarse_dirt", 2), ("minecraft:grass_block", 2)), 0.2,
+           boulder(weighted(("minecraft:smooth_basalt", 3), ("minecraft:blackstone", 1))), 0.4,
+           weighted(("minecraft:gravel", 3), ("minecraft:blackstone", 2)), 0.45),
+    cliffs(STONY, mc("gravel", "cobblestone", "andesite", "stone"), TURF, 0.24,
+           boulder(weighted(("minecraft:andesite", 3), ("minecraft:stone", 3)), (1, 3), moss=0.1), 0.45,
+           weighted(("minecraft:gravel", 4), ("minecraft:cobblestone", 2), ("minecraft:coarse_dirt", 1)), 0.5),
+    cliffs(WHITE_PEAKS, mc("gravel", "cobblestone", "andesite", "stone"), SNOW, 0.4,
+           {**SNOWY_ROCKS, "radius": ints(1, 3)}, 0.45),
+    cliffs(ICE_FIELDS, mc("gravel", "cobblestone", "stone", "packed_ice"), SNOW, 0.5,
+           boulder(weighted(("minecraft:packed_ice", 3), ("minecraft:stone", 2)), moss=0.7, moss_block=simple("minecraft:snow", layers="1")), 0.4),
+]
+
+
+# ----------------------------------------------------------------------------------------------- the swamps' pools
+def pools(biomes, trees, bank, bed, wall, walled, rocks=None, fallen=0.0, knee=None):
+    """trees: the kinds that stand over them, named again for a greater share; bed: what lies on the shaft's ledges."""
+    e = {"biomes": biomes, "trees": [f"{MOD}:tree/{t}" for t in trees], "bank": bank, "bed": bed, "wall": wall, "walled": walled,
+         "roots": weighted(("minecraft:muddy_mangrove_roots", 3), ("minecraft:rooted_dirt", 2))}
+    if rocks: e.update(boulder=rocks, boulders=fallen)
+    if knee: e["knee"] = knee
+    return e
+
+
+def patchy(seed, most, other, threshold=0.1, wide=3.0, mixed=0.92):
+    """other in patches some {wide} blocks across through the rest (vanilla's noise_threshold_provider): few blocks stand alone in it."""
+    return {"type": "minecraft:noise_threshold_provider", "seed": seed, "noise": {"firstOctave": 0, "amplitudes": [1.0]},
+            "scale": round(0.55 / wide, 3), "threshold": threshold, "high_chance": mixed, "default_state": bs(most), "low_states": [bs(most)], "high_states": [bs(other)]}
+
+
+MUDDY = patchy(9041, "minecraft:mud", "minecraft:moss_block")
+SILT = {**patchy(9042, "minecraft:mud", "minecraft:moss_block", 0.05), "low_states": [bs("minecraft:mud")] * 4 + [bs("minecraft:clay")]}
+POOL_WALL = patchy(9043, "minecraft:mossy_cobblestone", "minecraft:moss_block", 0.0)
+# low and worn round, most of them under moss
+POOL_ROCKS = {**boulder(weighted(("minecraft:mossy_cobblestone", 6), ("minecraft:stone", 1), ("minecraft:cobblestone", 1)), (1, 2), moss=0.5, sink=0.45),
+              "flatten": floats(0.5, 0.75), "ground": f"{MOD}:cypress_soil"}
+POOLS = [
+    pools(ours("cypress_swamp"), ["pool_cypress"], MUDDY, SILT, POOL_WALL, 0.42, POOL_ROCKS, 0.2, simple(f"{MOD}:cypress_knee")),
+    pools(ours("mistfens"), ["pool_willow", "pool_willow", "pool_cypress"], MUDDY, SILT, POOL_WALL, 0.42, POOL_ROCKS, 0.2),
+    pools(ours("reed_marsh"), ["pool_snag", "pool_willow"], MUDDY, SILT, POOL_WALL, 0.36, POOL_ROCKS, 0.24),
+    pools(mc("mangrove_swamp"), ["pool_mangrove"], MUDDY, SILT, POOL_WALL, 0.36, POOL_ROCKS, 0.16),
+    pools(mc("swamp"), ["pool_oak", "pool_oak", "pool_willow"], MUDDY, SILT, POOL_WALL, 0.36, POOL_ROCKS, 0.24),
+]
+
+
 # ----------------------------------------------------------------------------------------------- the plants
 def hangs(tip, body=None, length=1, weight=1, soil=False):
     e = {"tip": tip if isinstance(tip, dict) else bs(tip), "length": length if isinstance(length, int) else ints(*length), "weight": weight}
@@ -174,4 +254,9 @@ PLANTS = [
     plants(ALPS + GRASSLANDS + mc("sunflower_plains") + ours("karst_fields", "boulder_downs", "pale_heath"), 0.4, [GRASS(3), ROOTS(1)], 0.6, IVY, 0.35,
            weighted(("minecraft:grass", 4), ("minecraft:fern", 2))),
     plants(SAVANNAS + ours("savanna_wetland"), 0.3, [GRASS(2), ROOTS(2)], 0.35, IVY),
+    # the caves in the cliffs: turf and moss trail in from the hills, ice hangs in the cold ones
+    plants(HILLS + GRANITES + DARK_CRAGS, 0.3, [GRASS(3, 4), ROOTS(2)], 0.4, WALL_MOSS, 0.4,
+           weighted(("minecraft:fern", 5), ("minecraft:grass", 3), ("minecraft:moss_carpet", 3))),
+    plants(STONY + COLUMNS, 0.16, [GRASS(1, 3)], 0.2, WALL_MOSS, 0.16, weighted(("minecraft:grass", 3), ("minecraft:fern", 2))),
+    plants(WHITE_PEAKS + ICE_FIELDS, 0.42, [hangs(f"{IW}:icicle", length=(1, 4))], 0.25, HOARFROST),
 ]
