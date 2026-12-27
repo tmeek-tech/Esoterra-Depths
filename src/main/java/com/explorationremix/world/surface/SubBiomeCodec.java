@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -41,11 +42,13 @@ public final class SubBiomeCodec {
     ).apply(i, Seat::new));
 
     /** The last of a file's fields, read together: a record's codec takes sixteen and a sub-biome has more (0.45.0). */
-    private record More(int warp, int from, Optional<Seat> seat) {
+    private record More(int warp, int from, Optional<Seat> seat, float warmest, Optional<Holder<Biome>> groundOf) {
         static final MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.intRange(0, 256).optionalFieldOf("warp", 0).forGetter(More::warp),
                 Codec.intRange(0, 512).optionalFieldOf("from", 0).forGetter(More::from),
-                SEAT.optionalFieldOf("seat").forGetter(More::seat)
+                SEAT.optionalFieldOf("seat").forGetter(More::seat),
+                Codec.floatRange(-SubBiome.ANY_WARMTH, SubBiome.ANY_WARMTH).optionalFieldOf("warmest", SubBiome.ANY_WARMTH).forGetter(More::warmest),
+                Biome.CODEC.optionalFieldOf("ground_of").forGetter(More::groundOf)
         ).apply(i, More::new));
     }
 
@@ -64,14 +67,15 @@ public final class SubBiomeCodec {
             Inherit.CODEC.listOf().optionalFieldOf("inherit", Inherit.ALL).forGetter(SubBiome::inherit),
             SubBiome.Tell.CODEC.optionalFieldOf("tell").forGetter(SubBiome::tell),
             Codec.BOOL.optionalFieldOf("parent_ground", false).forGetter(SubBiome::parentGround),
-            More.CODEC.forGetter(s -> new More(s.warp(), s.from(), s.seat()))
+            More.CODEC.forGetter(s -> new More(s.warp(), s.from(), s.seat(), s.warmest(), s.groundOf()))
     ).apply(i, (biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround, more) ->
             new SubBiome(biome, parent, within, kind, weight, bands, edgeWith, width, spacing, size, notTags, inherit, tell, parentGround,
-                    more.warp(), more.from(), more.seat()))).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
+                    more.warp(), more.from(), more.seat(), more.warmest(), more.groundOf()))).flatXmap(SubBiomeCodec::check, SubBiomeCodec::check);
 
     static DataResult<SubBiome> check(SubBiome s) {
         if (s.biome().unwrapKey().isPresent() && s.biome().unwrapKey().equals(s.parent().unwrapKey()))
             return DataResult.error(() -> "a sub-biome cannot be its own parent");
+        if (s.warmest() < SubBiome.ANY_WARMTH && s.kind() != Kind.BAND) return DataResult.error(() -> "only a band has a warmest climate");
         if (s.seat().isPresent() && s.kind() != Kind.HIDDEN) return DataResult.error(() -> "only a hidden landscape has a seat");
         return switch (s.kind()) {
             case BAND -> !s.bands().isEmpty() ? DataResult.success(s) : DataResult.error(() -> "a band needs height bands");
@@ -81,6 +85,8 @@ public final class SubBiomeCodec {
             case HIDDEN -> s.spacing() > 0 && s.size().max() > 0 && s.size().max() <= s.spacing() ? DataResult.success(s)
                     : DataResult.error(() -> "a hidden landscape needs a spacing and a size no wider than its spacing");
             case TELL -> s.tell().isPresent() ? DataResult.success(s) : DataResult.error(() -> "a tell needs a tell: the caves' field and how strong");
+            case ZONE -> s.within().isEmpty() && s.bands().isEmpty() ? DataResult.success(s)
+                    : DataResult.error(() -> "a zone lies where the land layout puts it, so it has no within and no bands");
         };
     }
 }

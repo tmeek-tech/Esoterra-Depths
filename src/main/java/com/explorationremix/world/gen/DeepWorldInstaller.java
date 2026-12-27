@@ -3,6 +3,8 @@ package com.explorationremix.world.gen;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.surface.HeightBands;
+import com.explorationremix.world.surface.LandLayout;
+import com.explorationremix.world.surface.LandLayoutCodec;
 import com.explorationremix.world.surface.SubBiomes;
 import com.explorationremix.mixin.accessor.DimensionTypeAccessor;
 import com.explorationremix.mixin.accessor.NoiseBasedChunkGeneratorAccessor;
@@ -154,7 +156,9 @@ public final class DeepWorldInstaller {
             @Override
             public int ground(int x, int z) { return oracle.packGround(x, z) - oracle.seaLevel(); }
         }, ERConfig.INSTANCE.surfaceSubBiomes.get());
-        oracle.setSubBiomes(subBiomes);
+        // and the chart that lays those lands out so that each suits the ones beside it (0.46.0)
+        LandLayout.Chart chart = LandLayoutCodec.chart(access, seed, ERConfig.INSTANCE.surfaceSubBiomes.get() && ERConfig.INSTANCE.surfaceLayout.get());
+        oracle.setSubBiomes(subBiomes, chart);
         DeepBiomes.setSurfaceBiomes(oracle.subBiomes() != null ? subBiomes.all() : Set.of());
         boolean upperOn = ERConfig.INSTANCE.replaceVanillaCaveBiomes.get();
         ERConfig cfg = ERConfig.INSTANCE;

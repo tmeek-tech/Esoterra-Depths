@@ -54,7 +54,8 @@
         "land": "tundra",
         "biomes": [
           "esoterra_depths:pale_tundra",
-          "esoterra_depths:tundra_edge"
+          "esoterra_depths:tundra_edge",
+          "esoterra_depths:frostmoor"
         ]
       },
       {

@@ -36,11 +36,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * the seas' fields and reefs ({@link SeaFloor}) and the atolls ({@link AtollShape}).
  */
 public final class WaterGroundFeature extends Feature<WaterGroundFeature.Config> {
-    /** The rivers, by what lies along them. */
-    enum Stream { RIVER, ICY, REEDS }
+    /** The rivers, by what lies along them; from 0.46.0 those of the badlands, the deserts, the savannas and the jungles too. */
+    enum Stream { RIVER, ICY, REEDS, RED, SAND, SAVANNA, JUNGLE }
 
     public enum Water implements StringRepresentable {
-        RIVER(Stream.RIVER, null), FROZEN_RIVER(Stream.ICY, null), REEDS(Stream.REEDS, null),
+        RIVER(Stream.RIVER, null), FROZEN_RIVER(Stream.ICY, null), REEDS(Stream.REEDS, null), RED_RIVER(Stream.RED, null), SAND_RIVER(Stream.SAND, null),
+        SAVANNA_RIVER(Stream.SAVANNA, null), JUNGLE_RIVER(Stream.JUNGLE, null),
         MILD_SEA(null, Sea.MILD), COLD_SEA(null, Sea.COLD), FROZEN_SEA(null, Sea.FROZEN), LUKEWARM_SEA(null, Sea.LUKEWARM), WARM_SEA(null, Sea.WARM),
         ATOLL(null, Sea.WARM);
 
@@ -109,6 +110,21 @@ public final class WaterGroundFeature extends Feature<WaterGroundFeature.Config>
             }
         }
         return out;
+    }
+
+    private static final Stream[] KINDS = Stream.values();
+
+    /** Which kind of river lies nearest to a column. */
+    static Stream nearest(CoastChunk<Stream> river, double x, double z) {
+        Stream best = Stream.RIVER;
+        double most = river.near(best, x, z);
+        for (Stream s : KINDS) {
+            double near = river.near(s, x, z);
+            if (near <= most) continue;
+            most = near;
+            best = s;
+        }
+        return best;
     }
 
     /** One chunk's run. */
@@ -180,16 +196,16 @@ public final class WaterGroundFeature extends Feature<WaterGroundFeature.Config>
 
         // ------------------------------------------------------------------------------------------ rivers
 
-        double near(CoastChunk<Stream> river, double x, double z) {
-            return Math.max(river.near(Stream.RIVER, x, z), Math.max(river.near(Stream.ICY, x, z), river.near(Stream.REEDS, x, z)));
-        }
+        double near(CoastChunk<Stream> river, double x, double z) { return river.near(nearest(river, x, z), x, z); }
 
         void stream(CoastChunk<Stream> river, RiverShape shape, List<CliffShape.Boulder> stranded, int x, int z, int top, int bed, boolean wet, double safe) {
             if (wet && top != sea - 1 || !wet && top > sea + 2) return;
             double near = near(river, x, z);
             if (near <= 0.1) return;
             double out = -river.inland(x, z), share = DuneField.smooth((near - 0.1) / 0.35) * safe, reeds = river.near(Stream.REEDS, x, z);
-            boolean hot = land.temperature(x, z) > 0.5;
+            Stream kind = nearest(river, x, z);
+            // where the lands lie as the pack has them, one river runs through them all
+            if (kind == Stream.RIVER && land.temperature(x, z) > 0.5) kind = Stream.SAND;
             BlockState s = get(x, bed, z);
             if (!DryGroundFeature.ground(s) && !s.is(Blocks.MUD) && !s.is(Blocks.CLAY)) return;
             // a bank of rock keeps its foot
@@ -204,17 +220,17 @@ public final class WaterGroundFeature extends Feature<WaterGroundFeature.Config>
             double bar = shape.bar(x, z) * share;
             if (wet) {
                 int to = (int) Math.floor(shape.barTop(x, z, out, bar)) + sea;
-                Block b = shape.bed(x, z, hot);
+                Block b = shape.bed(x, z, kind);
                 for (int y = bed + 1; y <= Math.min(to, sea); y++) set(x, y, z, b);
                 // between the bars the bed is the same loose ground, a block deep
                 if (to <= bed && share > 0.4) set(x, bed, z, b);
                 int now = Math.max(bed, Math.min(to, sea));
                 for (CliffShape.Boulder f : stranded) {
                     if (Math.hypot(x - f.x(), z - f.z()) > f.r()) continue;
-                    for (int y = now + 1; y <= sea + 3; y++) if (f.holds(x, y - sea, z) && CoastGroundFeature.gives(get(x, y, z))) set(x, y, z, f.rock());
+                    for (int y = now + 1; y <= sea + 3; y++) if (f.holds(x, y - sea, z) && CoastGroundFeature.gives(get(x, y, z))) set(x, y, z, shape.stranded(f.rock(), kind));
                 }
             } else if (bar > 0.35 && -out < 1.5 + 4.5 * bar && LandBlocks.soil(s) || bar > 0.35 && DryGroundFeature.sandy(s)) {
-                set(x, top, z, shape.bed(x, z, hot));
+                set(x, top, z, shape.bed(x, z, kind));
                 LandBlocks.checkPlants(level, new BlockPos(x, top, z));
             }
         }

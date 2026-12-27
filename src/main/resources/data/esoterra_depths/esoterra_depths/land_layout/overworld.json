@@ -1,0 +1,1231 @@
+{
+  "covers": [
+    "minecraft:badlands",
+    "minecraft:bamboo_jungle",
+    "minecraft:beach",
+    "minecraft:birch_forest",
+    "minecraft:cherry_grove",
+    "minecraft:cold_ocean",
+    "minecraft:dark_forest",
+    "minecraft:deep_cold_ocean",
+    "minecraft:deep_frozen_ocean",
+    "minecraft:deep_lukewarm_ocean",
+    "minecraft:deep_ocean",
+    "minecraft:desert",
+    "minecraft:eroded_badlands",
+    "minecraft:flower_forest",
+    "minecraft:forest",
+    "minecraft:frozen_ocean",
+    "minecraft:frozen_peaks",
+    "minecraft:frozen_river",
+    "minecraft:grove",
+    "minecraft:ice_spikes",
+    "minecraft:jagged_peaks",
+    "minecraft:jungle",
+    "minecraft:lukewarm_ocean",
+    "minecraft:mangrove_swamp",
+    "minecraft:meadow",
+    "minecraft:mushroom_fields",
+    "minecraft:ocean",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:plains",
+    "minecraft:river",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:snowy_beach",
+    "minecraft:snowy_plains",
+    "minecraft:snowy_slopes",
+    "minecraft:snowy_taiga",
+    "minecraft:sparse_jungle",
+    "minecraft:stony_peaks",
+    "minecraft:stony_shore",
+    "minecraft:sunflower_plains",
+    "minecraft:swamp",
+    "minecraft:taiga",
+    "minecraft:warm_ocean",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_savanna",
+    "minecraft:wooded_badlands"
+  ],
+  "climb": {
+    "from": 22,
+    "per_block": 0.0035,
+    "ease_from": 0.12,
+    "ease": 6.0
+  },
+  "drying": {
+    "from": 0.33,
+    "to": 0.55,
+    "most": 0.8,
+    "fade": 0.6
+  },
+  "ragged": {
+    "size": 72,
+    "warm": 0.012,
+    "wet": 0.025
+  },
+  "rules": [
+    {
+      "places": [
+        "mushrooms"
+      ],
+      "land": "minecraft:mushroom_fields"
+    },
+    {
+      "places": [
+        "deep_sea"
+      ],
+      "land": "minecraft:deep_frozen_ocean",
+      "warm": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "deep_sea"
+      ],
+      "land": "minecraft:deep_cold_ocean",
+      "warm": [
+        -0.45,
+        -0.18
+      ]
+    },
+    {
+      "places": [
+        "deep_sea"
+      ],
+      "land": "minecraft:deep_ocean",
+      "warm": [
+        -0.18,
+        0.2
+      ]
+    },
+    {
+      "places": [
+        "deep_sea"
+      ],
+      "land": "minecraft:deep_lukewarm_ocean",
+      "warm": [
+        0.2,
+        0.555
+      ]
+    },
+    {
+      "places": [
+        "deep_sea"
+      ],
+      "land": "minecraft:warm_ocean",
+      "warm": [
+        0.555,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "sea"
+      ],
+      "land": "minecraft:frozen_ocean",
+      "warm": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "sea"
+      ],
+      "land": "minecraft:cold_ocean",
+      "warm": [
+        -0.45,
+        -0.18
+      ]
+    },
+    {
+      "places": [
+        "sea"
+      ],
+      "land": "minecraft:ocean",
+      "warm": [
+        -0.18,
+        0.2
+      ]
+    },
+    {
+      "places": [
+        "sea"
+      ],
+      "land": "minecraft:lukewarm_ocean",
+      "warm": [
+        0.2,
+        0.555
+      ]
+    },
+    {
+      "places": [
+        "sea"
+      ],
+      "land": "minecraft:warm_ocean",
+      "warm": [
+        0.555,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "cliffs"
+      ],
+      "land": "esoterra_depths:snow_cliffs",
+      "warm": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "cliffs"
+      ],
+      "land": "esoterra_depths:red_cliffs",
+      "warm": [
+        0.51,
+        9.0
+      ],
+      "rain": [
+        -0.02,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "cliffs"
+      ],
+      "land": "esoterra_depths:sun_cliffs",
+      "warm": [
+        0.49,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "cliffs"
+      ],
+      "land": "esoterra_depths:fern_cliffs",
+      "cold": [
+        0.24,
+        9.0
+      ],
+      "wet": [
+        0.06,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "cliffs"
+      ],
+      "land": "esoterra_depths:sun_cliffs",
+      "cold": [
+        0.24,
+        9.0
+      ],
+      "wet": [
+        -9.0,
+        -0.1
+      ]
+    },
+    {
+      "places": [
+        "cliffs"
+      ],
+      "land": "minecraft:stony_shore"
+    },
+    {
+      "places": [
+        "beach"
+      ],
+      "land": "minecraft:snowy_beach",
+      "warm": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "beach"
+      ],
+      "land": "minecraft:badlands",
+      "warm": [
+        0.555,
+        9.0
+      ],
+      "rain": [
+        -0.02,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "beach"
+      ],
+      "land": "minecraft:desert",
+      "warm": [
+        0.555,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "beach"
+      ],
+      "land": "minecraft:beach"
+    },
+    {
+      "places": [
+        "river",
+        "river_flats"
+      ],
+      "land": "minecraft:frozen_river",
+      "warm": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "river"
+      ],
+      "land": "esoterra_depths:red_river",
+      "warm": [
+        0.51,
+        9.0
+      ],
+      "rain": [
+        -0.02,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "river"
+      ],
+      "land": "esoterra_depths:sand_river",
+      "warm": [
+        0.49,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "river"
+      ],
+      "land": "esoterra_depths:jungle_river",
+      "warm": [
+        0.24,
+        9.0
+      ],
+      "wet": [
+        0.06,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "river"
+      ],
+      "land": "esoterra_depths:savanna_river",
+      "warm": [
+        0.2,
+        9.0
+      ],
+      "wet": [
+        -9.0,
+        -0.05
+      ]
+    },
+    {
+      "places": [
+        "river"
+      ],
+      "land": "minecraft:river"
+    },
+    {
+      "places": [
+        "peak"
+      ],
+      "land": "minecraft:jagged_peaks",
+      "cold": [
+        -9.0,
+        -0.45
+      ],
+      "side": "low"
+    },
+    {
+      "places": [
+        "peak"
+      ],
+      "land": "minecraft:frozen_peaks",
+      "cold": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "slope",
+        "crags",
+        "plateau"
+      ],
+      "land": "minecraft:grove",
+      "cold": [
+        -0.54,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "slope",
+        "crags"
+      ],
+      "land": "minecraft:grove",
+      "cold": [
+        -0.62,
+        -0.45
+      ],
+      "wet": [
+        0.1,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "slope",
+        "crags"
+      ],
+      "land": "minecraft:snowy_slopes",
+      "cold": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "plateau"
+      ],
+      "land": "minecraft:ice_spikes",
+      "cold": [
+        -9.0,
+        -0.54
+      ],
+      "wet": [
+        -9.0,
+        -0.3
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:snowy_taiga",
+      "cold": [
+        -0.54,
+        -0.45
+      ],
+      "wet": [
+        -0.05,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:snowy_taiga",
+      "cold": [
+        -9.0,
+        -0.45
+      ],
+      "wet": [
+        0.1,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:snowy_plains",
+      "cold": [
+        -9.0,
+        -0.45
+      ]
+    },
+    {
+      "places": [
+        "peak",
+        "plateau",
+        "slope",
+        "crags",
+        "mesa"
+      ],
+      "land": "minecraft:eroded_badlands",
+      "warm": [
+        0.555,
+        9.0
+      ],
+      "rain": [
+        -0.02,
+        0.1
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:badlands",
+      "warm": [
+        0.555,
+        9.0
+      ],
+      "rain": [
+        -0.02,
+        0.22
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:wooded_badlands",
+      "warm": [
+        0.49,
+        9.0
+      ],
+      "rain": [
+        -0.02,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "peak",
+        "plateau",
+        "slope",
+        "crags"
+      ],
+      "land": "esoterra_depths:rocky_desert",
+      "warm": [
+        0.555,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:desert",
+      "warm": [
+        0.555,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "esoterra_depths:thorn_scrub",
+      "warm": [
+        0.49,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "peak"
+      ],
+      "land": "minecraft:stony_peaks"
+    },
+    {
+      "places": [
+        "crags"
+      ],
+      "land": "minecraft:windswept_gravelly_hills",
+      "cold": [
+        -9.0,
+        -0.18
+      ],
+      "wet": [
+        -9.0,
+        -0.1
+      ]
+    },
+    {
+      "places": [
+        "crags"
+      ],
+      "land": "minecraft:windswept_hills",
+      "cold": [
+        -9.0,
+        -0.18
+      ],
+      "wet": [
+        -9.0,
+        0.1
+      ]
+    },
+    {
+      "places": [
+        "crags"
+      ],
+      "land": "minecraft:windswept_forest",
+      "cold": [
+        -9.0,
+        -0.18
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "esoterra_depths:frostmoor",
+      "cold": [
+        -9.0,
+        -0.32
+      ],
+      "wet": [
+        -9.0,
+        -0.05
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:old_growth_pine_taiga",
+      "cold": [
+        -9.0,
+        -0.18
+      ],
+      "wet": [
+        0.27,
+        9.0
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:old_growth_spruce_taiga",
+      "cold": [
+        -9.0,
+        -0.18
+      ],
+      "wet": [
+        0.27,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:taiga",
+      "cold": [
+        -9.0,
+        -0.32
+      ]
+    },
+    {
+      "places": [
+        "flats",
+        "river_flats"
+      ],
+      "land": "minecraft:swamp",
+      "cold": [
+        -9.0,
+        0.2
+      ]
+    },
+    {
+      "places": [
+        "plateau",
+        "slope"
+      ],
+      "land": "minecraft:meadow",
+      "cold": [
+        -9.0,
+        -0.18
+      ],
+      "wet": [
+        -9.0,
+        0.08
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:taiga",
+      "cold": [
+        -9.0,
+        -0.18
+      ],
+      "wet": [
+        0.12,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot"
+      ],
+      "land": "minecraft:plains",
+      "cold": [
+        -9.0,
+        -0.18
+      ],
+      "wet": [
+        -9.0,
+        -0.1
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:forest",
+      "cold": [
+        -9.0,
+        -0.18
+      ]
+    },
+    {
+      "places": [
+        "crags"
+      ],
+      "land": "minecraft:windswept_hills",
+      "cold": [
+        -9.0,
+        0.2
+      ],
+      "wet": [
+        -9.0,
+        0.1
+      ]
+    },
+    {
+      "places": [
+        "crags"
+      ],
+      "land": "minecraft:windswept_forest",
+      "cold": [
+        -9.0,
+        0.2
+      ]
+    },
+    {
+      "places": [
+        "plateau",
+        "slope"
+      ],
+      "land": "minecraft:cherry_grove",
+      "cold": [
+        -0.12,
+        0.12
+      ],
+      "wet": [
+        -0.34,
+        0.02
+      ]
+    },
+    {
+      "places": [
+        "plateau",
+        "slope"
+      ],
+      "land": "minecraft:meadow",
+      "cold": [
+        -9.0,
+        0.14
+      ],
+      "wet": [
+        -9.0,
+        0.08
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot"
+      ],
+      "land": "minecraft:sunflower_plains",
+      "cold": [
+        0.05,
+        0.14
+      ],
+      "wet": [
+        -9.0,
+        -0.2
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:plains",
+      "cold": [
+        -9.0,
+        0.14
+      ],
+      "wet": [
+        -9.0,
+        -0.08
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot"
+      ],
+      "land": "minecraft:flower_forest",
+      "cold": [
+        -0.1,
+        0.08
+      ],
+      "wet": [
+        -0.08,
+        0.02
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:old_growth_birch_forest",
+      "cold": [
+        -9.0,
+        0.1
+      ],
+      "wet": [
+        0.1,
+        0.27
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:birch_forest",
+      "cold": [
+        -9.0,
+        0.1
+      ],
+      "wet": [
+        0.1,
+        0.27
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:dark_forest",
+      "cold": [
+        -9.0,
+        0.13
+      ],
+      "wet": [
+        0.27,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "esoterra_depths:prairie",
+      "cold": [
+        0.14,
+        0.24
+      ],
+      "wet": [
+        -9.0,
+        -0.05
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:forest",
+      "cold": [
+        -9.0,
+        0.2
+      ]
+    },
+    {
+      "places": [
+        "flats",
+        "river_flats"
+      ],
+      "land": "minecraft:mangrove_swamp",
+      "wet": [
+        0.05,
+        9.0
+      ]
+    },
+    {
+      "places": [
+        "crags",
+        "windy"
+      ],
+      "land": "minecraft:windswept_savanna",
+      "cold": [
+        0.24,
+        9.0
+      ],
+      "wet": [
+        -9.0,
+        -0.16
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "plateau",
+        "slope"
+      ],
+      "land": "minecraft:savanna_plateau",
+      "cold": [
+        0.24,
+        9.0
+      ],
+      "wet": [
+        -9.0,
+        -0.16
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:savanna",
+      "cold": [
+        0.24,
+        9.0
+      ],
+      "wet": [
+        -9.0,
+        -0.16
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "esoterra_depths:prairie",
+      "wet": [
+        -9.0,
+        -0.05
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:forest",
+      "wet": [
+        -9.0,
+        0.06
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:sparse_jungle",
+      "cold": [
+        -9.0,
+        0.24
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:sparse_jungle",
+      "wet": [
+        -9.0,
+        0.17
+      ]
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:bamboo_jungle",
+      "wet": [
+        0.26,
+        9.0
+      ],
+      "side": "high"
+    },
+    {
+      "places": [
+        "lowland",
+        "windy",
+        "mesa",
+        "foot",
+        "plateau",
+        "slope",
+        "flats",
+        "crags",
+        "peak",
+        "river_flats"
+      ],
+      "land": "minecraft:jungle"
+    }
+  ]
+}

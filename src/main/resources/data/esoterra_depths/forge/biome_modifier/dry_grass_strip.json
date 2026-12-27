@@ -3,7 +3,8 @@
   "biomes": [
     "esoterra_depths:baobab_woodland",
     "esoterra_depths:savanna_wetland",
-    "esoterra_depths:high_steppe"
+    "esoterra_depths:high_steppe",
+    "esoterra_depths:thorn_scrub"
   ],
   "features": [
     "immersive_weathering:earthen_clay",

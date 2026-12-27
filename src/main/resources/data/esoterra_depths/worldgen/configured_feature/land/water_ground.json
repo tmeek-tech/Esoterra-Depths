@@ -15,6 +15,22 @@
         "water": "reeds"
       },
       {
+        "biomes": "esoterra_depths:red_river",
+        "water": "red_river"
+      },
+      {
+        "biomes": "esoterra_depths:sand_river",
+        "water": "sand_river"
+      },
+      {
+        "biomes": "esoterra_depths:savanna_river",
+        "water": "savanna_river"
+      },
+      {
+        "biomes": "esoterra_depths:jungle_river",
+        "water": "jungle_river"
+      },
+      {
         "biomes": [
           "minecraft:ocean",
           "minecraft:deep_ocean",

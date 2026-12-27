@@ -66,10 +66,17 @@ public final class CoastPlantsFeature extends Feature<CoastGroundFeature.Config>
             case POPPY -> Blocks.POPPY.defaultBlockState();
             case CORNFLOWER -> Blocks.CORNFLOWER.defaultBlockState();
             case DAISY -> Blocks.OXEYE_DAISY.defaultBlockState();
+            case FERN -> Blocks.FERN.defaultBlockState();
+            case LARGE_FERN -> Blocks.LARGE_FERN.defaultBlockState();
+            case TALL_GRASS -> Blocks.TALL_GRASS.defaultBlockState();
+            case DEAD_BUSH -> Blocks.DEAD_BUSH.defaultBlockState();
         };
         if (s == null || !s.canSurvive(level, p)) return false;
         if (s.getBlock() instanceof DoublePlantBlock) {
-            if (!level.getBlockState(p.above()).isAir()) return grow(level, p, h, CoastPlants.Plant.BEACH_GRASS);
+            if (!level.getBlockState(p.above()).isAir()) {
+                return grow(level, p, h, plant == CoastPlants.Plant.LARGE_FERN ? CoastPlants.Plant.FERN : plant == CoastPlants.Plant.TALL_GRASS ? CoastPlants.Plant.GRASS
+                        : CoastPlants.Plant.BEACH_GRASS);
+            }
             DoublePlantBlock.placeAt(level, s, p, Block.UPDATE_CLIENTS);
             return true;
         }

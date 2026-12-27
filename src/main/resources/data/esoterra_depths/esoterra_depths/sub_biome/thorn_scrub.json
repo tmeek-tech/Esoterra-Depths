@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:thorn_scrub",
+  "kind": "zone",
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:savanna"
+}

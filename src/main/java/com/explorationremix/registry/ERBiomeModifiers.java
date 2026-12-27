@@ -39,6 +39,9 @@ public final class ERBiomeModifiers {
     /** The biome overhaul, Phase 2 (0.39.9): a family's colours on vanilla's biomes. */
     public static final RegistryObject<Codec<com.explorationremix.world.surface.BiomeLooksModifier>> BIOME_LOOKS =
             SERIALIZERS.register("biome_looks", () -> com.explorationremix.world.surface.BiomeLooksModifier.CODEC);
+    /** 0.46.0: no snow by height alone in the lands under the land layout's own snow line. */
+    public static final RegistryObject<Codec<com.explorationremix.world.surface.LandClimateModifier>> LAND_CLIMATE =
+            SERIALIZERS.register("land_climate", () -> com.explorationremix.world.surface.LandClimateModifier.CODEC);
     /** The biome overhaul, Phase 2 (0.39.9): each land's own features, from one file, in one order. */
     public static final RegistryObject<Codec<com.explorationremix.world.surface.LandFeaturesModifier>> LAND_FEATURES =
             SERIALIZERS.register("land_features", () -> com.explorationremix.world.surface.LandFeaturesModifier.CODEC);

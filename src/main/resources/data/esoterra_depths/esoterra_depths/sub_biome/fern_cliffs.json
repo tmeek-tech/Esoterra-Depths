@@ -1,0 +1,11 @@
+{
+  "biome": "esoterra_depths:fern_cliffs",
+  "kind": "zone",
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent_ground": true,
+  "parent": "minecraft:stony_shore"
+}

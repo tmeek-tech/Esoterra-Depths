@@ -69,6 +69,26 @@ final class WaterPlants {
         return deep >= 4 && u < 0.12 ? Plant.TALL_SEAGRASS : Plant.SEAGRASS;
     }
 
+    /**
+     * Along the rivers of the hot lands (0.46.0), in small stands with open bank between them: cattails in the shallows and sedge
+     * by a savanna's river, a few cattails and beach grass in a desert's sand, lilies in a jungle's slack water. Nothing by the
+     * badlands' own.
+     *
+     * @param shallow in water one block deep
+     * @param out     how far out in the water, under 0 on the bank
+     */
+    Plant bank(WaterGroundFeature.Stream kind, int x, int z, boolean water, boolean shallow, double out, double u) {
+        double stand = drift(x, z, 12, 1000);
+        return switch (kind) {
+            case SAVANNA -> water ? shallow && stand > 0.12 && u < 0.6 ? Plant.CATTAILS : Plant.NONE
+                    : out < -6 || stand < -0.02 ? Plant.NONE : u < 0.12 ? Plant.TALL_SEDGE : u < 0.42 ? Plant.SEDGE : Plant.NONE;
+            case SAND -> water ? shallow && stand > 0.26 && u < 0.6 ? Plant.CATTAILS : Plant.NONE
+                    : out < -9 || stand < 0.12 ? Plant.NONE : u < 0.05 ? Plant.TALL_BEACH_GRASS : u < 0.3 ? Plant.BEACH_GRASS : Plant.NONE;
+            case JUNGLE -> water && out < 12 && stand < -0.24 && u < 0.3 ? Plant.LILY : Plant.NONE;
+            case RIVER, ICY, REEDS, RED -> Plant.NONE;
+        };
+    }
+
     /** On the Reed Banks: in water one block deep ({@code shallow}), out over deeper water, or on the bank ({@code water} false). */
     Plant reeds(int x, int z, boolean water, boolean shallow, double out, double u) {
         double stand = drift(x, z, 13, 600);

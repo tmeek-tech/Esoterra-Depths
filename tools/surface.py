@@ -26,7 +26,8 @@ This module writes:
   - from Phase 4 (0.42.0), the dry lands: deserts, badlands and savannas (surface_dry.py)
   - from Phase 5 (0.43.0), the wet lands (surface_wet.py: cypress swamps, marshes and mangroves; 0.44.0,
     surface_jungle.py: jungles; 0.44.1, surface_fens.py: fens, the open swamp and the mushroom lands);
-  - from Phase 6 (0.45.0), the coasts and the water (surface_coasts.py).
+  - from Phase 6 (0.45.0), the coasts and the water (surface_coasts.py);
+  - from 0.46.0, which land lies where (surface_layout.py): the chart that takes the game's own table's place.
 """
 import os
 
@@ -81,6 +82,7 @@ import surface_wet  # noqa: E402
 import surface_jungle  # noqa: E402
 import surface_fens  # noqa: E402
 import surface_coasts  # noqa: E402
+import surface_layout  # noqa: E402
 from surface_temperate import floats, ints, land_id, tree  # noqa: E402
 SUB_BIOMES = surface_temperate.sub_biome_entries()
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_cold.SUBS)
@@ -95,6 +97,8 @@ for _rock, _subs in surface_temperate.SUB_ROCKS.items():
 for _rock, _subs in surface_cold.SUB_ROCKS.items():
     ROCKS[_rock] = ROCKS[_rock] + _subs
 for _rock, _subs in surface_jungle.SUB_ROCKS.items():
+    ROCKS[_rock] = ROCKS[_rock] + _subs
+for _rock, _subs in surface_coasts.SUB_ROCKS.items():
     ROCKS[_rock] = ROCKS[_rock] + _subs
 
 # ----------------------------------------------------------------------------------------------- stone blobs
@@ -207,16 +211,20 @@ def check():
     # A patch is drawn against the sum for its parent, across all families (including "within").
     assert len(subs) == len(SUB_BIOMES), "duplicate sub-biome id"
     parents = {"minecraft:" + b for b in seen}
+    zones = {f"{MOD}:{name}" for name, fields in SUB_BIOMES if fields["kind"] == "zone"}
+    placed = {r["land"] for r in surface_layout.RULES}
+    assert zones <= placed, f"the layout places no {sorted(zones - placed)}"
+    assert placed <= parents | subs, f"the layout places {sorted(placed - parents - subs)}, which are no biomes"
     weights = {}
     for name, fields in SUB_BIOMES:
         assert fields["parent"] in parents, name
-        assert fields["kind"] in ("part", "edge", "hidden", "tell", "band"), name
+        assert fields["kind"] in ("part", "edge", "hidden", "tell", "band", "zone"), name
         assert all(b in surface_temperate.ALL_BANDS for b in fields.get("bands", [])), name
         assert "from" not in fields or fields["kind"] == "band", name
         if fields["kind"] == "part":
             assert 0 < fields["weight"] <= 1, name
             for land in fields.get("within", [fields["parent"]]):
-                assert land in parents, name
+                assert land in parents | zones, name
                 weights[land] = weights.get(land, 0) + fields["weight"]
     assert all(w <= 1.0 for w in weights.values()), weights
     assert set(surface_cold.LOOKS) == set(FAMILIES["cold"] + FAMILIES["mountains"])
@@ -235,6 +243,7 @@ def write_all(res_dir, write, tag):
         write(os.path.join(data, MOD, MOD, "sub_biome", name + ".json"), {"biome": f"{MOD}:{name}", **fields})
     # one modifier gives every sub-biome its parent's own settings (world.surface.SubBiomeModifier)
     write(os.path.join(data, MOD, "forge", "biome_modifier", "sub_biomes.json"), {"type": f"{MOD}:sub_biomes"})
+    surface_layout.write_all(res_dir, write)
     for name, cf in CONFIGURED.items():
         write(os.path.join(data, "minecraft", "worldgen", "configured_feature", name + ".json"), cf)
     for name, pf in PLACED.items():
@@ -264,7 +273,7 @@ def write_all(res_dir, write, tag):
           {"type": f"{MOD}:land_features", "lands": temperate + cold + dry + wet + jungle + fens + coasts})
     tints = surface_temperate.LEAF_TINTS
     shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES)
-                                                 + ["minecraft:wooded_badlands", f"{MOD}:cypress_swamp"])}
+                                                 + ["minecraft:wooded_badlands", f"{MOD}:cypress_swamp", f"{MOD}:prairie"])}
     # Wide acacia crowns need broader patches and a gentler shift than the temperate woods.
     dry = {"biomes": sorted(surface_dry.land_id(n) for n in surface_dry.LANDS),
            "size": 12, "strength": 0.65, "stand": 0.5}

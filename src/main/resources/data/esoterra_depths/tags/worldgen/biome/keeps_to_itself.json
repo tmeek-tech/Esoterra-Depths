@@ -36,6 +36,14 @@
     "esoterra_depths:shingle_beach",
     "esoterra_depths:dune_shore",
     "esoterra_depths:chalk_cliffs",
-    "esoterra_depths:sea_stacks"
+    "esoterra_depths:sea_stacks",
+    "esoterra_depths:snow_cliffs",
+    "esoterra_depths:red_cliffs",
+    "esoterra_depths:sun_cliffs",
+    "esoterra_depths:fern_cliffs",
+    "esoterra_depths:red_river",
+    "esoterra_depths:sand_river",
+    "esoterra_depths:savanna_river",
+    "esoterra_depths:jungle_river"
   ]
 }

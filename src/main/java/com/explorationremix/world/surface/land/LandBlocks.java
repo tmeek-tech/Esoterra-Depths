@@ -75,13 +75,13 @@ final class LandBlocks {
     private static volatile long cacheSeed;
 
     /** How many noise fields a world has. */
-    private static final int FIELDS = 73;
+    private static final int FIELDS = 75;
 
     /**
      * A noise field of the world's seed, made once a world: salt 0 to 7 the land features', 8 to 31 the groves' and more of
      * the land features', 32 on the jungles' ravines and crags (0.44.0), 48 on the coasts' (0.45.0), 60 on the rivers'
      * and the seas' (0.45.1), 68 on the cave mouths' rims (0.45.8), 71 the caves' in the mountains' cliffs and 72 the
-     * swamps' pools (0.45.9).
+     * swamps' pools (0.45.9), 73 where one land's ground runs over into the next (0.46.0).
      */
     static Perlin noise(long seed, int salt) {
         Perlin[] c = cache;
@@ -92,5 +92,17 @@ final class LandBlocks {
             cache = c;
         }
         return c[salt];
+    }
+
+    /** The value that a share of the ground lies under in two octaves of such a field: share by share, as measured over 4,000 blocks square. */
+    private static final double[] SHARES = {0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1},
+            VALUES = {-0.75, -0.371, -0.293, -0.197, -0.124, -0.061, -0.002, 0.058, 0.123, 0.198, 0.298, 0.377, 0.75};
+
+    /** The field's value with this share of the ground under it (tools/surface_temperate.py's QUANTILES). */
+    static double under(double share) {
+        int i = 1;
+        while (i < SHARES.length - 1 && share > SHARES[i]) i++;
+        double t = Math.max(0, Math.min(1, (share - SHARES[i - 1]) / (SHARES[i] - SHARES[i - 1])));
+        return VALUES[i - 1] + t * (VALUES[i] - VALUES[i - 1]);
     }
 }

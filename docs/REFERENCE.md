@@ -476,7 +476,9 @@ as it did, WWOO or not.
   chunk's biomes, structures, `/locate biome` and Distant Horizons all see it. Sub-biomes need the deep world and the
   setting `surface.subBiomes` (on by default in new chunks). Phase 2 adds 14 temperate entries and Phase 3
   adds 47 cold and mountain entries. A `band` rule selects an entire height band before hidden sites,
-  edges, cave fields and ordinary patches are considered.
+  edges, cave fields and ordinary patches are considered. Since 0.46.0 there are `zone`s as well, lands of their own that only
+  the [layout](#which-land-lies-where-0460) places; `ground_of` names another biome whose ground one gets (a red cliff is a
+  stony shore made of the badlands' clay), and `warmest` keeps a band out of warmer climates.
 * **Height bands:** lowland, foothills, montane, alpine and snow, by the ground's height over the sea: edges at 40, 80,
   130 and 175 blocks in a temperate climate, 40 blocks lower or higher per unit of the climate's temperature parameter
   (about 20 lower in the snowy lands), each edge wandering 14 blocks up and down over about a hundred. Measured on
@@ -1484,6 +1486,105 @@ On seed `8675309`:
 | `/tp @s -478 168 5106 0 48` | Snowy plains: a village round a pit |
 
 
+### Which land lies where (0.46.0)
+
+Taran, 27 Dec 2026: "Can you lay out biomes so that they look good with the ones next to them? Add more biomes or change
+existing ones if needed." Two screenshots showed the worst of it: jungle, an olive savanna, a cherry grove and snowy firs
+within a few hundred blocks of each other; and red badlands between grey sea cliffs with thrift on them, with a wedge of
+yellow sand and a river full of reeds.
+
+**Why it was so**, measured on 655 square kilometres of Tectonic's land. Tectonic shapes the ground and leaves the biomes to
+the game's own table, which goes by the climate alone. The table puts snow on every mountain of a temperate climate, however
+warm the land at its foot; its coasts and rivers are the same grey cliffs and the same water in any climate; and the climate's
+humidity changes so fast that jungle and savanna lie some 200 blocks apart.
+
+**The layout** (`LandLayout`, written by `tools/surface_layout.py` into the registry `esoterra_depths:land_layout`) reads from
+the game's table only what kind of place a column is: a lowland, a slope, a peak, a shore, a river. Which land lies there it
+reads from a chart, a list of rules of which the first that fits wins, over four measures that change slowly over the ground:
+
+| Measure | What it is |
+|---|---|
+| `warm` | The climate's temperature. |
+| `cold` | The same less the ground's height, so that the way up a mountain is the way north. A hot land's mountains lose less of it, and stay clear of snow. |
+| `rain` | The climate's humidity. |
+| `wet` | The same less a drying toward the desert, so that dry grass and scrub lie all round a desert and never a jungle. |
+
+So the lands lie in belts, each beside lands that suit it, wherever the climate runs:
+
+* from cold to hot: open snow, firs under snow, dark firs or moor, green woods and meadows, prairie, savanna, thorn scrub, sand
+  or red rock;
+* up a mountain the same belts from its foot's own climate to snow, at the height where it is cold enough: one snow line for the world;
+* in a warm climate from dry to wet: savanna, prairie, forest, sparse jungle, jungle.
+
+The terrain is Tectonic's, block for block, whether the layout is on or off (`surface.landLayout`, on). The chart names a column's
+parent land, and the sub-biomes split it as before. The lines between two lands stray by a dozen blocks or so.
+
+**The check.** `python3 tools/surface_layout.py` walks the whole chart, every climate at every height, and fails when two lands
+that do not suit each other can meet at all. `SUITS` in that file says what suits what. `gen_data.py` runs it each time.
+
+| Share of the land that lies | 0.45.9 | 0.46.0 |
+|---|---|---|
+| within 250 blocks of both snow and hot land (savanna, jungle, desert, badlands) | 5.3% | 0.8% |
+| within 250 blocks of both a jungle and desert or badlands | 5.2% | 3.2% |
+| within 120 blocks of both a cherry grove and snow or dry land | 2.9% | 1.6% |
+
+Of all the borders between two lands, 17.2% were a jump to a very different colour, and 9.9% are now. The belts make more borders,
+11.4 kilometres to a square kilometre instead of 9.7, most of them between two lands much alike.
+
+**Eleven lands on the way between the old ones:**
+
+| Land | Where | What it is |
+|---|---|---|
+| Tallgrass Prairie (`prairie`) | Between the green lands and the savanna | Tall grass in wide, thick stands, with short turf and drifts of dandelions and daisies between them, a yellower green than the plains. Oaks by ones and twos where it leaves the green lands, umbrella acacias where it reaches the savanna. |
+| Thorn Scrub (`thorn_scrub`) | Between the savanna and the desert | The savanna's last grass, low bent thorn trees and scrub, with more and more sand breaking through. |
+| Frost Moor (`frostmoor`) | Between the green lands and the snow, where it is dry | Cool turf under wide swathes of heather, white cottongrass in small stands, lichen on the rocks, dark tarns, a few low spruces. |
+| Snowy Cliffs, Red Cliffs, Sandstone Cliffs, Fern Cliffs (`snow_cliffs`, `red_cliffs`, `sun_cliffs`, `fern_cliffs`) | Stony shores along snow, badlands, deserts and savannas, jungles | The same weathered cliffs in the rock of the land behind them: grey under snow with ice in the seams; the badlands' banded clay, its bands running through; sandstone; mossy stone with ferns hanging down it and palms leaning over. |
+| Red River, Desert River, Savanna River, Jungle River (`red_river`, `sand_river`, `savanna_river`, `jungle_river`) | Rivers through those lands | Red sand and nothing growing; pale sand with date palms and a little green; sand bars with small stands of cattails and sedge; mud, ferns and lilies. Clear water in all of them. |
+
+**Ground that runs over.** `land_blend` (`LandBlendFeature`) lays one land's ground into the next in patches, more of them the nearer
+the line is, by the same measure that the line goes by: sand through the thorn scrub's turf, red sand among pale where a desert
+meets the badlands, and patches of snow before the snow line. The placement `air` thins or thickens a land's trees on the way
+through it in the same way. Cherry groves thin out into the woods and meadows round them: a few more cherries close by, one here and
+there up to fifty blocks off, with petals under them (`CHERRY_FRINGE` in `tools/surface_temperate.py`).
+
+**Snow.** The game snows on any windswept hill over 120 blocks and any taiga over 160, whatever lies round them. With the layout on
+those biomes are a little warmer (`land_climate`, 0.3), so that snow begins at the layout's own line.
+
+**In a world begun before 0.46.0** new chunks follow the layout and old ones stay as they are, so a border can show where they
+meet. Only the biome changes there, not the shape of the ground. With `surface.landLayout` off in the world's settings new
+chunks go on as before.
+
+`/depths land` also prints the layout's place and measures under you. `LandLayoutTest` lays the shipped chart over made-up climates.
+
+**Changed beside it.** Cave mouths in the prairie, the thorn scrub and the moor have rims of their own (`tools/cave_rims.py`). Rivers no longer
+get Immersive Weathering's silt: a chunk made later ran its patches into the finished bed next door, in dark strips along the borders. The
+Rocky Desert's gravel lies only on level ground, as it showed as grey spots on steep slopes.
+
+On seed `8675309`, from a camera in the air (spectator):
+
+| `/tp` | What you see |
+|---|---|
+| `/tp @s 5760 134 12520 118 9` | A headland of sandstone and red cliffs before the badlands. In 0.45.9 it was grey, with turf and pink thrift on it |
+| `/tp @s 5300 187 -7300 -135 16` | Badlands that grow wooded toward a savanna. In 0.45.9 a wedge of pale dunes lay here between the red rock and deep green woods |
+| `/tp @s -3650 250 6700 -40 15` | Grey peaks with cherry trees on their ledges. In 0.45.9 snow and blue ice lay here right over a brown savanna |
+| `/tp @s 5700 180 850 -35 20` | Snowy firs, and a moor breaking up into snow along a river. In 0.45.9 an oak forest stood right against the snow here |
+| `/tp @s 7942 107 13040 90 17` | Tallgrass Prairie, oaks and acacias mixed |
+| `/tp @s -3033 103 5694 119 22` | Thorn Scrub, the turf breaking up into sand between a savanna with baobabs and the desert |
+| `/tp @s -4784 95 6848 90 19` | Frost Moor, wide swathes of heather with few spruces and dark tarns |
+| `/tp @s 2987 98 9055 135 21` | Frost Moor breaking up into snow |
+| `/tp @s 6166 101 12266 -112 10` | Red Cliffs below wooded badlands |
+| `/tp @s 5162 122 12928 90 13` | Sandstone Cliffs over a reef |
+| `/tp @s 5786 108 8816 90 13` | Snowy Cliffs, icebergs beside them |
+| `/tp @s 9110 114 10890 -112 7` | Fern Cliffs below a jungle |
+| `/tp @s 4223 74 12899 -120 14` | A Red River under a banded wall |
+| `/tp @s 3416 74 13339 60 14` | A Desert River with date palms |
+| `/tp @s 2420 74 13458 90 14` | A Savanna River between baobabs |
+| `/tp @s 7819 97 15199 135 21` | A Jungle River, bamboo down to the water |
+| `/tp @s 3450 167 11198 -45 22` | Cherry trees thinning out into an oak wood |
+
+The routes in the sections above were walked before the layout, so some of them pass through another land now. With `surface.landLayout` off a new
+world has the lands they describe.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
@@ -1830,14 +1931,14 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths ruins tp <n>` | onto the middle of the town's n-th ruin or path |
 | `/depths ruins site` | the ruin site of the cell you stand in: its towns (the main town first), where each starts, how far off it is and whether it stands, and its roads; works from the server console with `execute positioned` |
 | `/depths ruins plan` | the town that starts in your chunk, or else the site's town nearest you, as it would be planned, without making anything: its ruins, paths and road pieces, or that none fits there; `/locate structure esoterra_depths:ruin_pocket` finds the nearest main town |
-| `/depths land` | the land under you: the pack's biome and the sub-biome there, the ground's height over the sea, the temperature, the height band (its edges' wandering and shift there), the patch, and any hidden landscape near; works from the server console with `execute positioned` |
+| `/depths land` | the land under you and the sub-biome there, the ground's height over the sea, the temperature, the height band (its edges' wandering and shift there), the patch, what the land layout reads there (its place and measures, since 0.46.0) and any hidden landscape near; works from the server console with `execute positioned` |
 | `/depths land census [radius] [step]` | the land round you (3000 blocks, a column every 16, if not given): each biome's ground heights over the sea (least, 5th to 95th percentile, most) and mean temperature, the heights in 10-block bins with their commonest biomes, the bands' shares and the sub-biomes' columns, in `remix_land/`; makes no chunk (about 15 s for 4000) |
 | `/depths land map [radius] [scale]` | a picture of the land round you from above (1500 blocks, a pixel every 4, if not given): the sea by its depth, the land by height band (lowland green, foothills olive, montane dark green, alpine grey, snow white), sub-biomes lighter, biome borders dark; in `remix_land/` |
 | `/depths land entrances [radius] [step]` | the ways into the caves round you (2000 blocks, a column every 4, if not given), by the land they lie in: each one's kind, middle, ground, length and width, and how many each land has for its size; writes them to `remix_land/`; works from the server console with `execute positioned` and takes about a minute |
 | `/depths land buildings [radius] [set]` | what would be built on the land round you (2000 blocks if not given; with `set` only the structure sets with that in their names, `mansions` say) and how near it comes to a way into the caves, each kind counted with and without the rule that keeps it off; every building and its least distance in `remix_land/`; makes no chunk, and holds the server while it runs (about 90 s for 2000) |
 | `/depths shapes <kind> [n] [view]` | the nearest of one kind of the Upper Caves' shapes within 640 blocks (`warrens`, `mouth`, `rifts`, `halls`, `sinkholes`, `hollows`, `bulbs`, since 0.45.9 `cliffs` and `pools`, and more), and with `view` you are set down before the `n`th nearest; without a kind, everything the shapes know of the column you stand in |
 | `/depths land offline <radius>` | the ground and the pack's rock round you as one file in `remix_land/`, to work the caves' shapes out on without the game |
-| `/depths land dump <radius> <step>` | the ground's height, the pack's biome and the sub-biome of every column round you, as one binary file in `remix_land/` for offline maps and measurements; makes no chunk |
+| `/depths land dump <radius> <step>` | the ground's height, the land and the sub-biome of every column round you, and since 0.46.0 its climate, as one binary file in `remix_land/` for offline maps and measurements; makes no chunk |
 | `/depths land pack <radius>` | everything a coast's shapes read of the pack's land round you (ground, lands, warmth, rock and hidden sites), for drawing a coast without the game |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
 | `/depths columns [count]` | the search for water another mod makes down far columns (Alex's Mobs', for a pupfish pond), against each column worked out whole: `count` columns (8 if not given, at most 64) 640 blocks and more round you, each answer compared and both timed (see **Searches down a column**); holds the server while it runs |

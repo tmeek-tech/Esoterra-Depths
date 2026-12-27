@@ -25,8 +25,8 @@ import java.util.Set;
 /**
  * The biome overhaul's sub-biome stage (Phase 1, 17 Dec 2026): splits each parent biome's land among its sub-biomes
  * ({@link SubBiome}), column by column, from the world's seed. Vanilla's biome map (as the pack, Tectonic included,
- * places it) stays the base; a sub-biome only ever takes a parent's place, so every border between two parents stays
- * where it was.
+ * places it, and from 0.46.0 as {@link LandLayout} lays it out) stays the base; a sub-biome only ever takes a parent's place,
+ * so every border between two parents stays where it was.
  *
  * <p>For a 4x4 column whose land is parent {@code P}, the first that fits wins:
  * <ol>
@@ -72,7 +72,7 @@ public final class SubBiomes {
     private final Set<Holder<Biome>> subBiomes;
     /** Each hidden landscape's rule by its biome (0.42.0): the features that shape a whole site ask for it. */
     private final Map<Holder<Biome>, Hidden> hiddenBy = new IdentityHashMap<>();
-    /** The sub-biomes whose ground the surface rules lay as their parent's ({@code parent_ground}), each with its parent. */
+    /** The sub-biomes whose ground the surface rules lay as their parent's ({@code parent_ground}) or another land's ({@code ground_of}), each with that one. */
     private final Map<Holder<Biome>, Holder<Biome>> grounds = new IdentityHashMap<>();
     private final Perlin warpX, warpZ, edgeWander, rim;
     private final boolean on;
@@ -123,7 +123,11 @@ public final class SubBiomes {
         this.caves = new CaveFields(seed);
         Set<Holder<Biome>> subs = new LinkedHashSet<>();
         if (on) {
-            for (SubBiome s : entries) if (s.parentGround()) grounds.put(s.biome(), s.parent());
+            for (SubBiome s : entries) {
+                if (s.groundOf().isPresent()) grounds.put(s.biome(), s.groundOf().get());
+                else if (s.parentGround()) grounds.put(s.biome(), s.parent());
+                if (s.kind() == SubBiome.Kind.ZONE) subs.add(s.biome());
+            }
             for (Holder<Biome> l : lands) {
                 List<SubBiome> belts = new ArrayList<>();
                 List<Hidden> hidden = new ArrayList<>();
@@ -133,7 +137,7 @@ public final class SubBiomes {
                 double sum = 0;
                 boolean needsLevel = false;
                 for (SubBiome s : entries) {
-                    if (!s.grows(l) || s.biome() == l) continue;
+                    if (s.kind() == SubBiome.Kind.ZONE || !s.grows(l) || s.biome() == l) continue;
                     switch (s.kind()) {
                         case BAND -> belts.add(s);
                         case HIDDEN -> {
@@ -147,6 +151,7 @@ public final class SubBiomes {
                             sum += s.weight();
                             parts.add(new Part(s, sum));
                         }
+                        case ZONE -> throw new IllegalStateException(); // left out above: it takes no land's place
                     }
                     needsLevel |= !s.bands().isEmpty() || s.from() > 0;
                     subs.add(s.biome());
@@ -167,11 +172,11 @@ public final class SubBiomes {
 
     /**
      * The biome the surface rules should lay a column's ground for (0.42.0): a sub-biome's parent where its file says
-     * {@code parent_ground}, else the biome itself. The Dune Sea is desert sand to them, the Lone Monoliths badlands.
+     * {@code parent_ground}, the land it names as {@code ground_of} (0.46.0), else the biome itself. The Dune Sea is desert sand to them, the Lone Monoliths badlands.
      */
     public Holder<Biome> ground(Holder<Biome> b) {
-        Holder<Biome> parent = grounds.get(b);
-        return parent != null ? parent : b;
+        Holder<Biome> other = grounds.get(b);
+        return other != null ? other : b;
     }
 
     /** Built from the world's datapacks: every {@code esoterra_depths:sub_biome}, sorted by id. */
@@ -199,7 +204,7 @@ public final class SubBiomes {
     /** Whether a land has sub-biomes to split it. */
     public boolean splits(Holder<Biome> b) { return byLand.containsKey(b); }
 
-    /** Every sub-biome that may take a parent's place, in a fixed order. */
+    /** Every sub-biome that may take a parent's place, and every zone, in a fixed order. */
     public Set<Holder<Biome>> all() { return subBiomes; }
 
     public HeightBands bands() { return bands; }
@@ -218,7 +223,7 @@ public final class SubBiomes {
         Rules r = byLand.get(b);
         if (r == null) return b;
         double level = r.needsLevel ? bands.level(x, z, above, temperature) : 0;
-        for (SubBiome belt : r.belts) if (belt.fits(level)) return belt.biome();
+        for (SubBiome belt : r.belts) if (belt.fits(level) && temperature < belt.warmest()) return belt.biome();
         for (Hidden h : r.hidden) {
             if ((!r.needsLevel || h.s.fits(level)) && inSite(h, x, z)) return h.s.biome();
         }

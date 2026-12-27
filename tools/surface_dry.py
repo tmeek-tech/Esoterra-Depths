@@ -24,7 +24,8 @@ import os
 
 from surface_temperate import (MOD, L, T, MASTER, PLACED, UPLAND, IN_SQUARE, BIOME, FLOOR, SURFACE, LIMESTONE, KIND, LUSH,
                                MEADOW, bands, biome_file, branches, crown, dense, fringe, ints, floats, tree, trees, land_id,
-                               bush, count, rarity, heightmap, near_water, simple, weighted, patch, one_of, survives, clumps)
+                               bush, by_air, count, fringed, near_land, rarity, heightmap, near_water, simple, weighted, patch, one_of, survives, clumps, zone, zone_file)
+from surface_layout import ARID, PRAIRIE, HOT, RED, SCRUB
 
 DRY = ["desert", "savanna", "savanna_plateau", "windswept_savanna", "badlands", "eroded_badlands", "wooded_badlands"]
 BADLANDS = ["minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands"]
@@ -79,6 +80,11 @@ SUBS = {
     "high_steppe": part("High Steppe", "savanna_plateau", 0.6, (0x94D960, 0x6EBA46)),
     # ---- the badlands (their red rock stays: Taran's card)
     "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0x9AC354, 0x81B73D), within=BADLANDS, parent_ground=True),
+    # ---- 0.46.0, the lands on the way to the dry ones, which the layout puts there (surface_layout.py)
+    # tall grass and wild flowers between the green lands and the savanna, a yellower green than theirs, its oaks giving way to acacias
+    "prairie": zone("Tallgrass Prairie", "plains", (0x90D34E, 0x6CB837), (1.2, 0), {"sky_color": 0x73ACFF}),
+    # the savanna's last grass, sand breaking through it, thorn trees and low scrub, between the savanna and the desert
+    "thorn_scrub": zone("Thorn Scrub", "savanna", (0xA8D356, 0x80BA3C), (2.0, 0)),
 }
 SUB_ROCKS = {}
 
@@ -151,6 +157,12 @@ GROVES = {
     "steppe_acacias": ("windbent_acacia", trees("r2", dense(0.58, 0.84, floor=0.04))),
     "windswept_acacias": ("windbent_acacia", trees(2, dense(0.45, 0.75, floor=0.05))),
     "badlands_oaks": ("badlands_oak", trees(3, dense(0.35, 0.65, floor=0.04))),
+    # the prairie: acacias from where it nears the savanna, by its warmth or by its dryness (its oaks are below)
+    "prairie_acacias": ("umbrella_acacia", trees(2, dense(0.5, 0.78, floor=0.06), by_air("cold", PRAIRIE, HOT + 0.03), by_air("wet", -0.05, -0.17))),
+    # the thorn scrub: low bent thorn trees well apart, fewer where the sand takes over
+    "thorn_trees": ("windbent_acacia", trees(2, dense(0.45, 0.78, floor=0.06), by_air("warm", ARID, SCRUB, 0.08))),
+    # date palms along a desert's river
+    "river_palms": ("date_palm", trees(4, dense(0.3, 0.6, KIND, floor=0.04), near_water(7), near_land(56, land_id("sand_river")))),
 }
 
 # ----------------------------------------------------------------------------------------------- ground and low growth
@@ -194,6 +206,12 @@ feature("dry_ground", LOCAL, own("dry_ground", {"regions": [
     {"biomes": land_id("dune_sea"), "land": "dunes"}, {"biomes": land_id("rocky_desert"), "land": "pavement"},
     {"biomes": land_id("salt_flats"), "land": "salt"}, {"biomes": land_id("oasis"), "land": "oasis"},
     {"biomes": land_id("lone_monoliths"), "land": "monolith"}, {"biomes": "minecraft:wooded_badlands", "land": "wooded"}], "pale": LIMESTONE}), [])
+# One dry ground running over into the next (0.46.0): sand through the thorn scrub's turf, all of it by the desert's edge, and red
+# sand among pale on both sides of the line between a desert and the badlands. After the dunes, before anything grows.
+SANDS = ["minecraft:desert", land_id("rocky_desert"), land_id("dune_sea"), land_id("thorn_scrub"), *BADLANDS]
+feature("dry_blend", LOCAL, own("land_blend", {"blends": [
+    {"biomes": land_id("thorn_scrub"), "measure": "warm", "from": SCRUB - 0.004, "to": ARID, "size": 17, "lay": "sand"},
+    {"biomes": SANDS, "measure": "rain", "from": RED - 0.04, "to": RED + 0.04, "size": 19, "lay": "red"}]}), [])
 # bare rock on the savannas' steep slopes, and on the wooded badlands' where soil lies on them
 feature("dry_steep_ground", LOCAL, own("steep_ground", {
     "biomes": f"#{MOD}:family/dry",
@@ -245,6 +263,18 @@ feature("steppe_grass", PLANTS, patch(simple("minecraft:grass"), tries=64), spot
 feature("steppe_flowers", PLANTS, clumps(("minecraft:azure_bluet", 3), ("minecraft:oxeye_daisy", 2), ("minecraft:allium", 1),
                                          ("minecraft:cornflower", 2), groups=6, reach=7),
         spots(1, dense(0.58, 0.82, MEADOW, floor=0.04)))
+# the Tallgrass Prairie: oaks by ones and twos toward the green lands, an old broad one now and then, scrub under the acacias, tall
+# grass in wide thick stands with short turf and drifts of dandelions between them
+feature("prairie_great_oaks", PLANTS, T("great_oak"), [{"type": f"{MOD}:landmark", "spacing": 9}, *SURFACE])
+feature("prairie_oaks", PLANTS, T("oak"), trees(2, dense(0.66, 0.84, floor=0.03), by_air("cold", HOT + 0.06, PRAIRIE, 0.3)))
+feature("prairie_scrub", PLANTS, L("acacia_scrub"), trees(2, fringe(0.36, 0.5, 0.78, 0.93), by_air("cold", PRAIRIE, HOT, 0.1)))
+feature("prairie_grass", PLANTS, patch(weighted(("minecraft:tall_grass", 3), ("minecraft:grass", 1)), tries=96), spots(11, dense(0.2, 0.5, LUSH, floor=0.12)))
+feature("prairie_flowers", PLANTS, clumps(("minecraft:dandelion", 5), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 1), ("minecraft:cornflower", 1),
+                                       groups=7, reach=8), spots(2, dense(0.58, 0.8, MEADOW, floor=0.03)))
+# the thorn scrub's cacti stand in its sand, by the desert
+feature("scrub_cacti", PLANTS, "minecraft:patch_cactus", spots(1, dense(0.6, 0.85, KIND) + [by_air("warm", SCRUB + 0.015, ARID)], "MOTION_BLOCKING"))
+# green along a desert's river: grass spilling down to the water under the palms
+feature("river_tufts", PLANTS, L("oasis_tufts"), spots(3) + [near_water(4), near_land(48, land_id("sand_river"))])
 # loose flint on the badlands' ground (the flint card's first option), in Esoterra: Core's own block
 feature("badlands_flint", TOP, own("surface_flint", {"block": "esoterra_core:loose_flint", "pieces": ints(1, 3), "spread": 3,
                                                      "ground": f"{MOD}:flint_ground"}), spots("r2"))
@@ -259,9 +289,9 @@ def land(names, features):
         LANDS[name] = list(features)
 
 
-land("minecraft:desert", ["cacti", "dead_bushes", "desert_scrub_few", "desert_cane"])
-land("dune_sea", [])
-land("rocky_desert", ["sandstone_boulders", "cacti", "dead_bushes_many", "desert_scrub", "desert_cane"])
+land("minecraft:desert", ["dry_blend", "river_palms", "cacti", "dead_bushes", "desert_scrub_few", "desert_cane", "river_tufts"])
+land("dune_sea", ["dry_blend"])
+land("rocky_desert", ["dry_blend", "sandstone_boulders", "river_palms", "cacti", "dead_bushes_many", "desert_scrub", "desert_cane", "river_tufts"])
 land("oasis", ["oasis_palms", "oasis_tall_palms", "oasis_stray_palms", "oasis_fan_palms", "oasis_tufts", "oasis_lilies", "oasis_cane", "grass"])
 land("salt_flats", ["salt_rocks"])
 land("minecraft:savanna", ["savanna_acacias", "savanna_tall_acacias", "acacia_scrub", "dry_boulders", "termite_mounds", "meadow_grass",
@@ -271,14 +301,19 @@ land("savanna_wetland", ["wetland_pools", "wetland_acacias", "sedge_beds", "wetl
 land("minecraft:savanna_plateau", ["plateau_acacias", "acacia_scrub", "dry_boulders", "meadow_grass", "tall_grass_drifts"])
 land("high_steppe", ["steppe_acacias", "dry_boulders", "steppe_grass", "steppe_flowers"])
 land("minecraft:windswept_savanna", ["windswept_acacias", "dry_boulders", "grass", "tall_grass_drifts"])
-land("minecraft:badlands", ["red_boulders", "cacti", "dead_bushes", "badlands_flint"])
-land("minecraft:eroded_badlands", ["dead_bushes", "badlands_flint"])
-land("minecraft:wooded_badlands", ["badlands_oaks", "red_boulders", "cacti", "dead_bushes", "grass_few", "badlands_flint"])
+land("prairie", ["steep_ground", "dry_boulders", "prairie_great_oaks", "prairie_oaks", "prairie_acacias", "bushes_copses", "prairie_scrub", "prairie_grass", "meadow_grass",
+                   "prairie_flowers", "stray_flowers"])
+land("thorn_scrub", ["dry_blend", "sandstone_boulders", "termite_mounds", "thorn_trees", "river_palms", "acacia_scrub", "desert_scrub", "scrub_cacti",
+                     "dead_bushes", "desert_cane", "river_tufts", "grass_few"])
+land("minecraft:badlands", ["dry_blend", "red_boulders", "cacti", "dead_bushes", "badlands_flint"])
+land("minecraft:eroded_badlands", ["dry_blend", "dead_bushes", "badlands_flint"])
+land("minecraft:wooded_badlands", ["dry_blend", "badlands_oaks", "red_boulders", "cacti", "dead_bushes", "grass_few", "badlands_flint"])
 land("lone_monoliths", ["red_boulders", "dead_bushes", "badlands_flint"])
+fringed(LANDS, SUBS)
 
 # the lands with soil on their slopes, where steep ground shows its rock
 STEEP = ["minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "minecraft:wooded_badlands", "baobab_woodland",
-         "savanna_wetland", "high_steppe"]
+         "savanna_wetland", "high_steppe", "thorn_scrub"]
 
 # Vanilla's vegetation that Esoterra's replaces, out of every dry land with WWOO's whole set.
 REPLACED = ["trees_savanna", "trees_windswept_savanna", "trees_badlands", "patch_tall_grass", "patch_tall_grass_2", "patch_grass_savanna",
@@ -317,7 +352,7 @@ def write_all(res_dir, write, tag):
         write(os.path.join(data, "worldgen", "placed_feature", "land", key + ".json"), {"feature": ref, "placement": placement})
     names, lands = {}, []
     for name, entry in SUBS.items():
-        contents = biome_file(name, entry, SKY, CLIMATE, MUSIC)
+        contents = zone_file(name, entry, {**SKY, "plains": 0x78A7FF}, {**MUSIC, "plains": None}) if entry[2]["kind"] == "zone" else biome_file(name, entry, SKY, CLIMATE, MUSIC)
         contents["has_precipitation"] = False
         write(os.path.join(data, "worldgen", "biome", name + ".json"), contents)
         names[f"biome.{MOD}.{name}"] = entry[0]
@@ -340,7 +375,7 @@ def write_all(res_dir, write, tag):
     # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's grass in scraps, and
     # its dune grass patches are rounds of yellow sand with dead bushes
     write(os.path.join(mods, "dry_grass_strip.json"), {"type": f"{MOD}:strip_features",
-                                                      "biomes": [land_id("baobab_woodland"), land_id("savanna_wetland"), land_id("high_steppe")],
+                                                      "biomes": [land_id(k) for k in ("baobab_woodland", "savanna_wetland", "high_steppe", "thorn_scrub")],
                                                       "features": ["immersive_weathering:earthen_clay", "immersive_weathering:sandy_dirt",
                                                                    "immersive_weathering:dune_grass_patch"]})
     for key, (grass, foliage) in LOOKS.items():

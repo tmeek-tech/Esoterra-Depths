@@ -126,13 +126,66 @@ final class CliffShape {
 
     static final int FALLEN = 5;
 
+    /** What a coast's cliffs are made of: each of the land behind it (0.46.0; before, every one of them was grey). */
+    enum Rock {
+        GREY,
+        /** Grey under plastered snow, with ice in its seams. */
+        SNOWY,
+        /** The badlands' banded clay. */
+        RED,
+        /** Sandstone, along deserts and savannas. */
+        SUN,
+        /** Grey under moss, along jungles. */
+        MOSSY;
+
+        /** The block of rock that has fallen from it, by the one that would have from a grey cliff. */
+        Block fallen(Block grey) {
+            return switch (this) {
+                case GREY, SNOWY -> grey;
+                case RED -> grey == Blocks.STONE ? Blocks.RED_SANDSTONE : grey == Blocks.ANDESITE ? Blocks.TERRACOTTA : Blocks.ORANGE_TERRACOTTA;
+                case SUN -> grey == Blocks.STONE ? Blocks.SANDSTONE : Blocks.SMOOTH_SANDSTONE;
+                case MOSSY -> grey == Blocks.STONE ? Blocks.MOSSY_COBBLESTONE : grey;
+            };
+        }
+
+        /** The loose ground at its foot. */
+        Block loose() {
+            return switch (this) {
+                case GREY, SNOWY, MOSSY -> ERBlocks.SHINGLE.get();
+                case RED -> Blocks.RED_SAND;
+                case SUN -> Blocks.SAND;
+            };
+        }
+    }
+
     /** The rock a stony shore's block is. */
-    Block stone(int x, int y, int z) {
+    Block stone(int x, int y, int z) { return stone(Rock.GREY, x, y, z); }
+
+    /** The same on a coast of another rock. */
+    Block stone(Rock rock, int x, int y, int z) {
         double s = bed(x, y, z), k = Math.floor(s), u = unit((long) k, 4);
         boolean weak = s - k < weak((long) k);
         double patch = ribs.noise3(x / 11.0 + 90, y / 11.0, z / 11.0);
+        if (rock == Rock.RED) {
+            // thin bands of the badlands' colours, most of them the plain clay between two bright ones
+            if (y < -1) return patch > 0.1 ? Blocks.RED_SANDSTONE : Blocks.ORANGE_TERRACOTTA;
+            long band = (long) Math.floor(y + 2.4 * beds.noise3(x / 88.0 + 140, 0, z / 88.0));
+            double c = unit(band, 8);
+            return c < 0.52 ? Blocks.TERRACOTTA : c < 0.76 ? Blocks.ORANGE_TERRACOTTA : c < 0.86 ? Blocks.RED_TERRACOTTA : c < 0.94 ? Blocks.YELLOW_TERRACOTTA : Blocks.WHITE_TERRACOTTA;
+        }
+        if (rock == Rock.SUN) return weak ? Blocks.SANDSTONE : u < 0.42 || patch > 0.3 ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE;
         // the tide keeps the foot dark
         if (y <= 1 + 1.6 * brow.noise3(x / 9.0 + 20, 0, z / 9.0) && y > -7) return patch > 0.2 ? Blocks.TUFF : Blocks.DEEPSLATE;
+        if (rock == Rock.SNOWY) {
+            // the wind packs snow against the rock in patches, and the seams that water ran from are ice
+            double drift = patch + 0.5 * ribs.noise3(x / 4.0 + 60, y / 3.0, z / 4.0);
+            if (weak && u < 0.5) return Blocks.PACKED_ICE;
+            if (drift > 0.3) return Blocks.SNOW_BLOCK;
+        } else if (rock == Rock.MOSSY) {
+            double damp = ribs.noise3(x / 8.0 + 130, y / 13.0, z / 8.0) + 0.4 * ribs.noise3(x / 3.5 + 130, y / 4.0, z / 3.5);
+            if (damp > 0.24) return Blocks.MOSS_BLOCK;
+            if (damp > 0.08) return Blocks.MOSSY_COBBLESTONE;
+        }
         if (weak) return u < 0.45 ? Blocks.TUFF : Blocks.ANDESITE;
         return patch > 0.33 ? Blocks.ANDESITE : Blocks.STONE;
     }

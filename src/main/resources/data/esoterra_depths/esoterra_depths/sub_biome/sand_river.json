@@ -1,0 +1,11 @@
+{
+  "biome": "esoterra_depths:sand_river",
+  "kind": "zone",
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "ground_of": "minecraft:desert",
+  "parent": "minecraft:river"
+}

@@ -628,6 +628,208 @@
       },
       {
         "biomes": [
+          "esoterra_depths:frostmoor"
+        ],
+        "hangs": [
+          {
+            "tip": {
+              "Name": "minecraft:hanging_roots"
+            },
+            "length": 1,
+            "weight": 4,
+            "soil": true
+          },
+          {
+            "tip": {
+              "Name": "esoterra_depths:trailing_grass"
+            },
+            "length": {
+              "type": "minecraft:uniform",
+              "value": {
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            },
+            "weight": 2,
+            "body": {
+              "Name": "esoterra_depths:trailing_grass_plant"
+            }
+          }
+        ],
+        "hang": 0.28,
+        "cling": {
+          "Name": "immersive_weathering:moss"
+        },
+        "clings": 0.25,
+        "floor": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "north",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "east",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "south",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "1"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "2"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "3"
+                }
+              },
+              "weight": 1
+            },
+            {
+              "data": {
+                "Name": "minecraft:pink_petals",
+                "Properties": {
+                  "facing": "west",
+                  "flower_amount": "4"
+                }
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "planted": 0.5
+      },
+      {
+        "biomes": [
           "minecraft:snowy_taiga",
           "minecraft:grove",
           "esoterra_depths:snowy_fir_highlands",
@@ -803,6 +1005,7 @@
           "esoterra_depths:windbent_pines",
           "minecraft:plains",
           "esoterra_depths:oak_parkland",
+          "esoterra_depths:prairie",
           "minecraft:sunflower_plains",
           "esoterra_depths:karst_fields",
           "esoterra_depths:boulder_downs",
@@ -864,7 +1067,8 @@
           "minecraft:savanna_plateau",
           "esoterra_depths:baobab_woodland",
           "esoterra_depths:high_steppe",
-          "esoterra_depths:savanna_wetland"
+          "esoterra_depths:savanna_wetland",
+          "esoterra_depths:thorn_scrub"
         ],
         "hangs": [
           {

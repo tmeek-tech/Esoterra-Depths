@@ -1,0 +1,10 @@
+{
+  "biome": "esoterra_depths:jungle_river",
+  "kind": "zone",
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "parent": "minecraft:river"
+}

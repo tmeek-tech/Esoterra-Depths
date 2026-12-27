@@ -56,7 +56,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     /** 0.38.7: the surface ruins, pockets of a fallen civilization (world.terrain.SurfaceRuins). */
-    public final ForgeConfigSpec.BooleanValue surfaceRuins, surfaceSubBiomes, surfaceLands;
+    public final ForgeConfigSpec.BooleanValue surfaceRuins, surfaceSubBiomes, surfaceLayout, surfaceLands;
     // 0.33.9: Create's layered stone bands out of the Nether (nether.createBands), read when a server starts. 0.36.2: the
     // quartz veins and their keys (quartzVeins, quartzScatter) moved to Esoterra: Core, which draws them.
     public final ForgeConfigSpec.BooleanValue netherCreateBands;
@@ -437,6 +437,12 @@ public final class ERConfig {
                         "biome the pack gives it. Needs the deep world. Changes apply to newly generated chunks; chunks already made keep",
                         "their biomes, so a border may show where old and new chunks meet.")
                 .define("subBiomes", true);
+        surfaceLayout = b.comment("Lay the surface's biomes out so that each suits the ones beside it (from 0.46.0): snow only where the climate or",
+                        "the mountain is cold enough, belts of moor, prairie and thorn scrub between green, dry and desert lands, and",
+                        "coasts and rivers that match the land behind them, as the datapacks chart them (esoterra_depths/land_layout). Off:",
+                        "the game's own biome table places them. The terrain is the same either way. Needs subBiomes. Changes apply to",
+                        "newly generated chunks; a border may show where old and new chunks meet.")
+                .define("landLayout", true);
         surfaceLands = b.comment("Use Esoterra's colours, ground, rocks, pools and vegetation on every land, coast, river and sea. They",
                         "replace most of vanilla's vegetation there, and all of William Wythers' Overhauled Overworld's features where",
                         "that is installed. Off: the lands keep vanilla's features and the pack's. Read on server start. Changes",

@@ -361,6 +361,56 @@ class SubBiomesTest {
         assertSame(DOWNS, off.ground(DOWNS));
     }
 
+    /** 0.46.0: a land of its own between the game's, which only the land layout puts somewhere. */
+    @Test
+    void aZoneTakesNoPartOfItsParentAndMayBeSplitItself() {
+        FakeBiome gold = new FakeBiome("prairie");
+        SubBiome zone = new SubBiome(gold, PLAINS, Optional.empty(), SubBiome.Kind.ZONE, 0, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty(), false);
+        SubBiome downs = new SubBiome(DOWNS, PLAINS, Optional.of(HolderSet.direct(gold)), SubBiome.Kind.PART, 0.4F, List.of(), Optional.empty(),
+                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty(), false);
+        SubBiomes s = new SubBiomes(SEED, (x, z) -> x < 0 ? PLAINS : gold, List.of(zone, downs), List.of(PLAINS, FOREST, MEADOW, gold), true);
+        assertEquals(Set.of(gold, DOWNS), s.all());
+        int split = 0, n = 0;
+        for (int x = 8; x < 6000; x += 37) {
+            for (int z = -3000; z < 3000; z += 41) {
+                assertSame(PLAINS, s.resolve(PLAINS, -x, z, 20, 0), "a zone took a part of its parent's land");
+                Holder<Biome> b = s.resolve(gold, x, z, 20, 0);
+                assertTrue(b == gold || b == DOWNS, "the zone became " + b);
+                if (b == DOWNS) split++;
+                n++;
+            }
+        }
+        assertEquals(0.4, split / (double) n, 0.1, "the part of the zone's land");
+    }
+
+    /** 0.46.0: a mountain over a savanna gets no snow cap, however high it is. */
+    @Test
+    void aBandWithAWarmestClimateKeepsOffWarmerLand() {
+        SubBiome cap = new SubBiome(HIGH, MEADOW, Optional.empty(), SubBiome.Kind.BAND, 0, List.of(HeightBands.Band.SNOW), Optional.empty(),
+                SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, 0, 0, Optional.empty(), 0.1F, Optional.empty());
+        SubBiomes s = subs(SEED, (x, z) -> MEADOW, cap);
+        for (int x = 0; x < 4000; x += 97) {
+            assertSame(HIGH, s.resolve(MEADOW, x, 3 * x, 300, 0.09));
+            assertSame(MEADOW, s.resolve(MEADOW, x, 3 * x, 300, 0.11));
+            assertSame(MEADOW, s.resolve(MEADOW, x, 3 * x, 300, 0.6));
+        }
+    }
+
+    /** 0.46.0: a red cliff is a stony shore on the badlands' ground. */
+    @Test
+    void aSubBiomeMayTakeAnotherLandsGround() {
+        FakeBiome red = new FakeBiome("red_cliffs"), plain = new FakeBiome("snow_cliffs");
+        SubBiome cliff = new SubBiome(red, PLAINS, Optional.empty(), SubBiome.Kind.ZONE, 0, List.of(), Optional.empty(), SubBiome.Range.NONE, 0, SubBiome.Range.NONE,
+                List.of(), SubBiome.Inherit.ALL, Optional.empty(), false, 0, 0, Optional.empty(), SubBiome.ANY_WARMTH, Optional.of(MEADOW));
+        SubBiome own = new SubBiome(plain, PLAINS, Optional.empty(), SubBiome.Kind.ZONE, 0, List.of(), Optional.empty(), SubBiome.Range.NONE, 0, SubBiome.Range.NONE,
+                List.of(), SubBiome.Inherit.ALL, Optional.empty(), true);
+        SubBiomes s = subs(SEED, (x, z) -> red, cliff, own);
+        assertSame(MEADOW, s.ground(red));
+        assertSame(PLAINS, s.ground(plain));
+        assertSame(FOREST, s.ground(FOREST));
+    }
+
     @Test
     void theSameSeedGivesTheSameLandAndAnotherSeedOther() {
         SubBiomes a = subs(SEED, (x, z) -> PLAINS, part(HEATH, PLAINS, 0.4F)), b = subs(SEED, (x, z) -> PLAINS, part(HEATH, PLAINS, 0.4F)),

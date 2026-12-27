@@ -18,6 +18,7 @@
     "minecraft:kelp_warm",
     "minecraft:sea_pickle",
     "minecraft:warm_ocean_vegetation",
-    "minecraft:trees_water"
+    "minecraft:trees_water",
+    "immersive_weathering:silt"
   ]
 }

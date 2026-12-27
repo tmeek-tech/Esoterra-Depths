@@ -1,0 +1,14 @@
+{
+  "biome": "esoterra_depths:red_river",
+  "kind": "zone",
+  "inherit": [
+    "features",
+    "carvers",
+    "spawns"
+  ],
+  "ground_of": "minecraft:badlands",
+  "not_tags": [
+    "esoterra_depths:rock/"
+  ],
+  "parent": "minecraft:river"
+}

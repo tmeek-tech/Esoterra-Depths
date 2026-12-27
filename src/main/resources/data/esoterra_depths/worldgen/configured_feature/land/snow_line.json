@@ -1,0 +1,14 @@
+{
+  "type": "esoterra_depths:land_blend",
+  "config": {
+    "blends": [
+      {
+        "measure": "cold",
+        "from": -0.395,
+        "to": -0.45,
+        "size": 15,
+        "lay": "snow"
+      }
+    ]
+  }
+}
