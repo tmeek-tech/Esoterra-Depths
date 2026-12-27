@@ -31,6 +31,7 @@ public final class GullyField {
     private final int sea;
     private final Ground ground;
 
+    /** @param sea the height of the sea's surface block (one under the level's sea level) */
     public GullyField(Perlin path, Perlin bend, Perlin hills, Perlin wall, int sea, Ground ground) {
         this.path = path;
         this.bend = bend;

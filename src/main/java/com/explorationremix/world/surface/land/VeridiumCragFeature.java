@@ -1,6 +1,5 @@
 package com.explorationremix.world.surface.land;
 
-import com.explorationremix.world.compat.TerrainSlabsCompat;
 import com.explorationremix.world.gen.DeepMaterials;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
@@ -65,7 +64,7 @@ public final class VeridiumCragFeature extends Feature<VeridiumCragFeature.Confi
                 int x = land.x0 + i, z = land.z0 + j;
                 BlockPos ground = LandBlocks.ground(level, x, z);
                 int y0 = ground.getY(), high = near.stream().mapToInt(c -> c.top).max().orElse(y0);
-                if (!DryGroundFeature.ground(level.getBlockState(ground)) || high + 4 >= level.getMaxBuildHeight() || high <= y0) continue;
+                if (!FernGullyFeature.natural(level.getBlockState(ground)) || high + 4 >= level.getMaxBuildHeight() || high <= y0) continue;
                 if (shelter.at(x, y0, z) < 0.6) continue;
                 boolean[] solid = new boolean[high - y0 + 3];
                 for (int y = y0; y <= high; y++) {
@@ -77,7 +76,7 @@ public final class VeridiumCragFeature extends Feature<VeridiumCragFeature.Confi
                 for (int y = y0; y <= high; y++) {
                     if (!solid[y - y0]) continue;
                     BlockState old = level.getBlockState(p.set(x, y, z));
-                    if (y > y0 && !DryGroundFeature.gives(old) && !TerrainSlabsCompat.washable(old)) continue;
+                    if (y > y0 && !FernGullyFeature.yields(old)) continue;
                     // whole shelves of moss, and whole faces of bare rock between
                     boolean shelf = !solid[y - y0 + 1];
                     boolean green = shelf && moss.noise3(x / 13.0, y / 9.0, z / 13.0) + 0.25 * moss.noise3(x / 3.0 + 60, y / 3.0, z / 3.0) > -0.02;

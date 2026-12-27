@@ -1,12 +1,15 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.world.compat.TerrainSlabsCompat;
+import com.explorationremix.world.gen.DeepMaterials;
 import com.explorationremix.world.terrain.Perlin;
+import com.explorationremix.world.terrain.Rock;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -82,7 +85,7 @@ public final class FernGullyFeature extends Feature<FernGullyFeature.Config> {
             this.random = random;
             skin = LandBlocks.noise(land.seed, 36);
             GullyField field = new GullyField(LandBlocks.noise(land.seed, 32), LandBlocks.noise(land.seed, 33), LandBlocks.noise(land.seed, 34),
-                    LandBlocks.noise(land.seed, 35), land.sea, land::ground);
+                    LandBlocks.noise(land.seed, 35), land.sea - 1, land::ground);
             for (int i = 0; i < W; i++) {
                 for (int j = 0; j < W; j++) {
                     int x = x(i), z = z(j);
@@ -126,9 +129,13 @@ public final class FernGullyFeature extends Feature<FernGullyFeature.Config> {
             boolean carved = c.off() < c.bank() + 1 || t < Math.max(y, Math.round(c.raise()));
             if (t > y) {
                 BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y + 1, z);
-                for (int yy = y + 1; yy <= t; yy++) if (!gives(level.getBlockState(p.setY(yy)))) { t = yy - 1; break; }
+                for (int yy = y + 1; yy <= t; yy++) if (!yields(level.getBlockState(p.setY(yy)))) { t = yy - 1; break; }
                 if (t > y && get(x, y, z).is(Blocks.GRASS_BLOCK)) set(x, y, z, Blocks.DIRT);
-                for (int yy = y + 1; yy <= t; yy++) set(x, yy, z, yy == t ? Blocks.GRASS_BLOCK : yy >= t - 3 ? Blocks.DIRT : Blocks.STONE);
+                for (int yy = y + 1; yy <= t; yy++) {
+                    // a trunk the chunk next door grew here stands on in the raised ground
+                    if (yy < t && level.getBlockState(p.setY(yy)).is(BlockTags.LOGS)) continue;
+                    set(x, yy, z, yy == t ? Blocks.GRASS_BLOCK : yy >= t - 3 ? Blocks.DIRT : Blocks.STONE);
+                }
             } else if (t < y) {
                 for (int yy = y + 2; yy > t; yy--) {
                     BlockState s = get(x, yy, z);
@@ -186,8 +193,13 @@ public final class FernGullyFeature extends Feature<FernGullyFeature.Config> {
 
         boolean bed(int i, int j) { return at[i][j] != null && at[i][j].bed(); }
 
+        /** Whether water stood over the column before the streams, as high as {@code w} or higher. */
+        boolean stands(int i, int j, int w) { return wet[i][j] && was[i][j] >= w; }
+
         boolean fill(int i, int j) {
             int x = x(i), z = z(j), w = at[i][j].water();
+            // the sea, where a stream has run out into it: it needs neither water nor a bed and banks of its own
+            if (stands(i, j, w)) return false;
             boolean any = false;
             for (int y = w; y >= w - 1; y--) {
                 BlockState s = get(x, y, z);
@@ -198,7 +210,7 @@ public final class FernGullyFeature extends Feature<FernGullyFeature.Config> {
                 // a side that something else has opened, a cave or another feature, is walled up again
                 for (Direction d : SIDES) {
                     int a = i + d.getStepX(), b = j + d.getStepZ();
-                    if (a < 1 || b < 1 || a > 16 || b > 16 || bed(a, b) || at[a][b] == null || at[a][b].water() < w) continue;
+                    if (!inside(a, b) || bed(a, b) || at[a][b] == null || at[a][b].water() < w || stands(a, b, w)) continue;
                     if (hollow(get(x(a), y, z(b)))) set(x(a), y, z(b), Blocks.MOSS_BLOCK);
                 }
             }
@@ -295,10 +307,24 @@ public final class FernGullyFeature extends Feature<FernGullyFeature.Config> {
         }
     }
 
-    private static boolean natural(BlockState s) { return DryGroundFeature.ground(s); }
+    /**
+     * Ground the ravines may shape: earth and rock, and the mossy cobbles and veridium that the land's steep-ground pass
+     * lays just before. (Until 0.46.1 those were left as they stood. A chunk whose neighbour had already risen saw a cliff
+     * along that border, turned its own first two columns to rock, and then neither raised them nor cut them: a slot two
+     * blocks wide and up to 16 deep ran along the chunks' borders, with the walls' ferns hanging in it.)
+     */
+    static boolean natural(BlockState s) {
+        return DryGroundFeature.ground(s) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(DeepMaterials.state(Rock.VERIDIUM).getBlock());
+    }
 
     /** What gives way to raised ground and to water: air, whatever grows, a slab Terrain Slabs laid. */
     private static boolean gives(BlockState s) { return DryGroundFeature.gives(s) || TerrainSlabsCompat.washable(s); }
+
+    /**
+     * What rising ground and rock take in: all that gives way, and what the chunk next door had already grown over the
+     * border, its trees and the ferns on its walls. (Until 0.46.1 one of those ferns was enough to keep a column down.)
+     */
+    static boolean yields(BlockState s) { return gives(s) || LandBlocks.growth(s) || LoosePlants.plant(s); }
 
     /** No ground at all: air, a plant, a laid slab or water where rock should be. */
     private static boolean hollow(BlockState s) { return gives(s) || !s.getFluidState().isEmpty(); }
