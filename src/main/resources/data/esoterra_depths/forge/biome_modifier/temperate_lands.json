@@ -874,9 +874,9 @@
           "esoterra_depths:land/solitary_spruce",
           "esoterra_depths:land/moor_spruces",
           "esoterra_depths:land/low_spruce",
-          "esoterra_depths:land/grass_few",
-          "esoterra_depths:land/heath_flowers",
-          "esoterra_depths:land/heather"
+          "esoterra_depths:land/moor_heather",
+          "esoterra_depths:land/moor_cottongrass",
+          "esoterra_depths:land/grass_few"
         ],
         "local_modifications": [
           "esoterra_depths:land/cold_ground",

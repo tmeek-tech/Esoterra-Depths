@@ -3,8 +3,9 @@ The snowy summits have a freezing climate on both the server and client, includi
 """
 import os
 
-from surface_temperate import (MOD, L, T, MASTER, OWN_CLIMATE, PLACED, LOW, UPLAND, bands, biome_file, branches, by_air, crown, dense,
-                               fringe, fringed, ints, tree, trees, land_id, bush, FLOOR, count, rarity, zone, zone_file)
+from surface_temperate import (MOD, L, T, BIOME, IN_SQUARE, MASTER, MEADOW, OWN_CLIMATE, PLACED, LOW, UPLAND, bands, biome_file, branches,
+                               by_air, crown, dense, fringe, fringed, heightmap, ints, patch, simple, sparse, tree, trees, land_id, bush,
+                               FLOOR, count, rarity, weighted, zone, zone_file)
 from surface_layout import SNOW
 
 SKY = {"taiga": 0x7DA3FF, "grove": 0x81A0FF, "old_growth_spruce_taiga": 0x7DA3FF,
@@ -211,7 +212,7 @@ land("snowy_windbent_pines", "wood", ["ridge_pines", "stone_boulders"])
 land("spruce_bogs", "bog", ["peat_pools", "bog_spruces", "ferns_many", "leaf_litter", "low_spruce"])
 land("pale_tundra", "tundra", ["lichen_rocks", "low_spruce", "heather", "tundra_drifts"])
 land("tundra_edge", "tundra", ["edge_spruces", "lichen_rocks", "low_spruce", "tundra_drifts"])
-land("frostmoor", "tundra", ["moor_tarns", "lichen_rocks", "stone_boulders", "moor_spruces", "solitary_spruce", "low_spruce", "heather", "grass_few", "heath_flowers"])
+land("frostmoor", "tundra", ["moor_tarns", "lichen_rocks", "stone_boulders", "moor_spruces", "solitary_spruce", "low_spruce", "moor_heather", "moor_cottongrass", "grass_few"])
 land("frost_woods", "wood", TAIGA + ["wood_frost"])
 land("tarn_basins", "meadow", ["high_tarns", "stone_boulders", "terrace_flowers"] + FLOWERS)
 land("scree_slopes stony_scree frozen_scree jagged_scree", "scree", ["stone_boulders", "grass_few", "tundra_drifts"])
@@ -240,6 +241,11 @@ EXTRA = {}
 
 def feature(name, step, kind, config, placement):
     EXTRA[name] = (step, {"type": f"{MOD}:{kind}", "config": config}, placement)
+
+
+def low(n, groves):
+    """n patches of low plants a chunk, in the drifts given."""
+    return [count(n), IN_SQUARE, *groves, heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME]
 
 
 def terrain(names):
@@ -271,6 +277,12 @@ for _name, _features in LANDS.items():
         _features.append("snow_line")
 fringed(LANDS, SUBS)
 EXTRA["low_spruce"] = (PLANTS, bush("spruce", radius=1), trees(4, dense(0.43, 0.64, floor=0.04), bands(*UPLAND)))
+# The moor's heather (0.46.0) lies in wide swathes that colour the ground where its spruces are not, and white cottongrass stands
+# in small groups. The Pale Heath's heather, three small patches a chunk, left the moor a green field with white flowers.
+SWATHE = weighted(*((("minecraft:pink_petals", {"facing": f, "flower_amount": n}), n - 1) for f in ("north", "east", "south", "west") for n in (2, 3, 4)))
+EXTRA["moor_heather"] = (PLANTS, patch(SWATHE, tries=96, xz=6, y=2, survive="minecraft:pink_petals"), low(7, sparse(0.4, 0.62, floor=0.02)))
+EXTRA["moor_cottongrass"] = (PLANTS, patch(simple(f"{MOD}:cottongrass"), tries=32, xz=4, y=2, survive="minecraft:pink_petals"),
+                             low(3, dense(0.6, 0.78, MEADOW)))
 
 
 def write_all(res_dir, write, tag):

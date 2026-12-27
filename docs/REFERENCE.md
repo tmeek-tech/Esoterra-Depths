@@ -1537,7 +1537,7 @@ Of all the borders between two lands, 17.2% were a jump to a very different colo
 |---|---|---|
 | Tallgrass Prairie (`prairie`) | Between the green lands and the savanna | Tall grass in wide, thick stands, with short turf and drifts of dandelions and daisies between them, a yellower green than the plains. Oaks by ones and twos where it leaves the green lands, umbrella acacias where it reaches the savanna. |
 | Thorn Scrub (`thorn_scrub`) | Between the savanna and the desert | The savanna's last grass, low bent thorn trees and scrub, with more and more sand breaking through. |
-| Frost Moor (`frostmoor`) | Between the green lands and the snow, where it is dry | Cool turf, heather, lichen on the rocks, dark tarns, a few low spruces. |
+| Frost Moor (`frostmoor`) | Between the green lands and the snow, where it is dry | Cool turf under wide swathes of heather, white cottongrass in small stands, lichen on the rocks, dark tarns, a few low spruces. |
 | Snowy Cliffs, Red Cliffs, Sandstone Cliffs, Fern Cliffs (`snow_cliffs`, `red_cliffs`, `sun_cliffs`, `fern_cliffs`) | Stony shores along snow, badlands, deserts and savannas, jungles | The same weathered cliffs in the rock of the land behind them: grey under snow with ice in the seams; the badlands' banded clay, its bands running through; sandstone; mossy stone with ferns hanging down it and palms leaning over. |
 | Red River, Desert River, Savanna River, Jungle River (`red_river`, `sand_river`, `savanna_river`, `jungle_river`) | Rivers through those lands | Red sand and nothing growing; pale sand with date palms and a little green; sand bars with small stands of cattails and sedge; mud, ferns and lilies. Clear water in all of them. |
 
