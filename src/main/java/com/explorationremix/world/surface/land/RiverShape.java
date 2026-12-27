@@ -61,7 +61,7 @@ final class RiverShape {
         return switch (kind) {
             case SAND -> Blocks.SAND;
             case RED -> Blocks.RED_SAND;
-            case GOLD -> patch > -0.3 ? Blocks.SAND : ERBlocks.SHINGLE.get();
+            case SAVANNA -> patch > -0.3 ? Blocks.SAND : ERBlocks.SHINGLE.get();
             case JUNGLE -> patch > 0.12 ? Blocks.SAND : patch < -0.08 ? Blocks.MUD : ERBlocks.SHINGLE.get();
             case RIVER, ICY, REEDS -> patch > 0.2 ? Blocks.SAND : patch < -0.42 ? Blocks.CLAY : ERBlocks.SHINGLE.get();
         };
@@ -73,7 +73,7 @@ final class RiverShape {
             case SAND -> CliffShape.Rock.SUN.fallen(grey);
             case RED -> CliffShape.Rock.RED.fallen(grey);
             case JUNGLE -> CliffShape.Rock.MOSSY.fallen(grey);
-            case RIVER, ICY, REEDS, GOLD -> grey;
+            case RIVER, ICY, REEDS, SAVANNA -> grey;
         };
     }
 

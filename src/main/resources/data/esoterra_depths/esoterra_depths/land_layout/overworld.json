@@ -336,7 +336,7 @@
       "places": [
         "river"
       ],
-      "land": "esoterra_depths:gold_river",
+      "land": "esoterra_depths:savanna_river",
       "warm": [
         0.2,
         9.0
@@ -1022,7 +1022,7 @@
         "peak",
         "river_flats"
       ],
-      "land": "esoterra_depths:goldgrass",
+      "land": "esoterra_depths:prairie",
       "cold": [
         0.14,
         0.24
@@ -1129,7 +1129,7 @@
         "peak",
         "river_flats"
       ],
-      "land": "esoterra_depths:goldgrass",
+      "land": "esoterra_depths:prairie",
       "wet": [
         -9.0,
         -0.05

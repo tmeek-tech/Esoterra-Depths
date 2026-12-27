@@ -37,11 +37,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class WaterGroundFeature extends Feature<WaterGroundFeature.Config> {
     /** The rivers, by what lies along them; from 0.46.0 those of the badlands, the deserts, the savannas and the jungles too. */
-    enum Stream { RIVER, ICY, REEDS, RED, SAND, GOLD, JUNGLE }
+    enum Stream { RIVER, ICY, REEDS, RED, SAND, SAVANNA, JUNGLE }
 
     public enum Water implements StringRepresentable {
         RIVER(Stream.RIVER, null), FROZEN_RIVER(Stream.ICY, null), REEDS(Stream.REEDS, null), RED_RIVER(Stream.RED, null), SAND_RIVER(Stream.SAND, null),
-        GOLD_RIVER(Stream.GOLD, null), JUNGLE_RIVER(Stream.JUNGLE, null),
+        SAVANNA_RIVER(Stream.SAVANNA, null), JUNGLE_RIVER(Stream.JUNGLE, null),
         MILD_SEA(null, Sea.MILD), COLD_SEA(null, Sea.COLD), FROZEN_SEA(null, Sea.FROZEN), LUKEWARM_SEA(null, Sea.LUKEWARM), WARM_SEA(null, Sea.WARM),
         ATOLL(null, Sea.WARM);
 

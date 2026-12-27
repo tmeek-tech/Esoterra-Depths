@@ -14,8 +14,8 @@ for (LandLayout.Place: the game's table without its climates) and spans of four 
   cold   the same less the ground's height: the way up a mountain is the way north
   rain   the climate's humidity
   wet    the same less a drying toward the desert
-So the lands lie in belts and each touches only the next: snow, firs or moor, green, golden grass, savanna, thorn scrub, sand
-or red rock; and in a warm climate from dry to wet savanna, golden grass, forest, sparse jungle, jungle. The numbers were
+So the lands lie in belts and each touches only the next: snow, firs or moor, green, prairie, savanna, thorn scrub, sand
+or red rock; and in a warm climate from dry to wet savanna, prairie, forest, sparse jungle, jungle. The numbers were
 tuned on dumps of five windows of 16 by 16 kilometres (/depths land dump) until each belt was wide enough to be a place.
 
 check() walks the whole chart and fails when two lands that do not suit each other can meet (SUITS).
@@ -34,7 +34,7 @@ RAGGED = {"size": 72, "warm": 0.012, "wet": 0.025}
 
 # where the belts begin, on "cold" (from the moor to the savanna) and on "warm" (the scrub and the arid lands)
 FIRS, SNOW, COLD, COOL = -0.54, -0.45, -0.32, -0.18     # open snow | firs under snow | firs and moor | cool green | mild
-GOLD, HOT, SCRUB, ARID = 0.14, 0.24, 0.49, 0.555        # golden grass | savanna and jungle | thorn scrub | sand and red rock
+PRAIRIE, HOT, SCRUB, ARID = 0.14, 0.24, 0.49, 0.555     # prairie | savanna and jungle | thorn scrub | sand and red rock
 INNER = SCRUB + 0.02                                    # where the shores turn red: behind them the savanna is out of sight
 RED = -0.02                                             # on "rain": pale sand under it, red rock and red sand over it
 
@@ -102,7 +102,7 @@ rule(["river", "river_flats"], "frozen_river", warm=under(SNOW))
 rule(["river"], "red_river", warm=over(INNER), rain=over(RED))
 rule(["river"], "sand_river", warm=over(SCRUB))
 rule(["river"], "jungle_river", warm=over(HOT), wet=over(0.06))
-rule(["river"], "gold_river", warm=over(0.2), wet=under(-0.05))
+rule(["river"], "savanna_river", warm=over(0.2), wet=under(-0.05))
 rule(["river"], "river")
 LAND.append("river_flats")   # a swamp's rivers are swamp
 
@@ -148,14 +148,14 @@ rule(LAND, "forest", cold=under(COOL))
 rule(["crags"], "windswept_hills", cold=under(0.2), wet=under(0.1))
 rule(["crags"], "windswept_forest", cold=under(0.2))
 rule(HIGH, "cherry_grove", cold=(-0.12, 0.12), wet=(-0.34, 0.02))
-rule(HIGH, "meadow", cold=under(GOLD), wet=under(0.08))
-rule(LOW, "sunflower_plains", cold=(0.05, GOLD), wet=under(-0.2), side="high")
-rule(LAND, "plains", cold=under(GOLD), wet=under(-0.08))
+rule(HIGH, "meadow", cold=under(PRAIRIE), wet=under(0.08))
+rule(LOW, "sunflower_plains", cold=(0.05, PRAIRIE), wet=under(-0.2), side="high")
+rule(LAND, "plains", cold=under(PRAIRIE), wet=under(-0.08))
 rule(LOW, "flower_forest", cold=(-0.10, 0.08), wet=(-0.08, 0.02), side="high")
 rule(LAND, "old_growth_birch_forest", cold=under(0.10), wet=(0.1, 0.27), side="high")
 rule(LAND, "birch_forest", cold=under(0.10), wet=(0.1, 0.27))
 rule(LAND, "dark_forest", cold=under(0.13), wet=over(0.27))
-rule(LAND, "goldgrass", cold=(GOLD, HOT), wet=under(-0.05))
+rule(LAND, "prairie", cold=(PRAIRIE, HOT), wet=under(-0.05))
 rule(LAND, "forest", cold=under(0.2))
 
 # ---- the hot lands, from dry to wet
@@ -163,7 +163,7 @@ rule(["flats", "river_flats"], "mangrove_swamp", wet=over(0.05))
 rule(["crags", "windy"], "windswept_savanna", cold=over(HOT), wet=under(-0.16), side="high")
 rule(HIGH, "savanna_plateau", cold=over(HOT), wet=under(-0.16))
 rule(LAND, "savanna", cold=over(HOT), wet=under(-0.16))
-rule(LAND, "goldgrass", wet=under(-0.05))
+rule(LAND, "prairie", wet=under(-0.05))
 rule(LAND, "forest", wet=under(0.06))
 rule(LAND, "sparse_jungle", cold=under(HOT))
 rule(LAND, "sparse_jungle", wet=under(0.17))
@@ -181,7 +181,7 @@ LOOKS = {
     "rock": "stony_peaks windswept_hills windswept_gravelly_hills windswept_forest",
     "green": "plains sunflower_plains forest flower_forest birch_forest old_growth_birch_forest dark_forest meadow swamp",
     "cherry": "cherry_grove",
-    "gold": "goldgrass gold_river",
+    "prairie": "prairie savanna_river",
     "dry": "savanna savanna_plateau windswept_savanna",
     "scrub": "thorn_scrub",
     "oaks": "wooded_badlands",
@@ -195,10 +195,10 @@ SUITS = {
     "snow": "firs moor rock shore",
     "firs": "moor rock green shore",
     "moor": "rock green shore",
-    "rock": "green cherry gold dry light jungle scrub sand oaks shore",
-    "green": "cherry gold dry light jungle shore",
-    "cherry": "gold shore",
-    "gold": "dry light jungle scrub oaks sand shore",
+    "rock": "green cherry prairie dry light jungle scrub sand oaks shore",
+    "green": "cherry prairie dry light jungle shore",
+    "cherry": "prairie shore",
+    "prairie": "dry light jungle scrub oaks sand shore",
     "dry": "scrub oaks light sand shore",
     "scrub": "oaks sand red shore",
     "oaks": "sand red shore",

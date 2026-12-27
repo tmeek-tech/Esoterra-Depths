@@ -558,14 +558,16 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                 }
             }
 
-            /** Beside a red or a sandstone cliff the next land keeps its own look, but for the grey rock deep in it that the weathering has laid open. */
+            /** Beside a red or a sandstone cliff the next land keeps its own look, but for the grey rock and gravel deep in it that the weathering has laid open. */
             void bared(int i, int j) {
                 CliffShape.Rock rock = made[i][j];
                 if (shore[i][j] <= 0 || rock != CliffShape.Rock.RED && rock != CliffShape.Rock.SUN) return;
                 int x = x0 + i - E, z = z0 + j - E;
                 for (int k = 1; k < tall - 1; k++) {
-                    if (!now[i][j][k] || !open(i, j, k + 1) && !shows(i, j, k)) continue;
-                    if (get(x, low + k, z).is(BlockTags.BASE_STONE_OVERWORLD)) set(x, low + k, z, stone(x, low + k, z, 0));
+                    boolean top = open(i, j, k + 1);
+                    if (!now[i][j][k] || !top && !shows(i, j, k)) continue;
+                    BlockState s = get(x, low + k, z);
+                    if (s.is(BlockTags.BASE_STONE_OVERWORLD) || !top && s.is(Blocks.GRAVEL)) set(x, low + k, z, stone(x, low + k, z, 0));
                 }
             }
 

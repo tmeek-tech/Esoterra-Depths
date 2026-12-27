@@ -1981,7 +1981,8 @@
       {
         "biomes": [
           "minecraft:plains",
-          "esoterra_depths:oak_parkland"
+          "esoterra_depths:oak_parkland",
+          "esoterra_depths:prairie"
         ],
         "outcrops": 0.32,
         "rise": 0.9,
@@ -2164,6 +2165,181 @@
           }
         },
         "boulders": 0.25
+      },
+      {
+        "biomes": [
+          "esoterra_depths:frostmoor"
+        ],
+        "outcrops": 0.5,
+        "rise": 1.0,
+        "cap": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:mossy_cobblestone"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "capped": 0.3,
+        "soil": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:podzol"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "minecraft:gravel"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "bare": 0.3,
+        "damp": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:podzol"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 2
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.35,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          }
+        },
+        "boulders": 0.35
+      },
+      {
+        "biomes": [
+          "esoterra_depths:thorn_scrub"
+        ],
+        "outcrops": 0.5,
+        "rise": 1.0,
+        "rock": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:sandstone"
+              },
+              "weight": 5
+            },
+            {
+              "data": {
+                "Name": "minecraft:smooth_sandstone"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:sandstone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:smooth_sandstone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.0,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:dry_soil"
+        },
+        "boulders": 0.3
       },
       {
         "biomes": [

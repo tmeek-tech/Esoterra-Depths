@@ -12,6 +12,7 @@
     "minecraft:mangrove_swamp",
     "minecraft:cherry_grove",
     "minecraft:birch_forest",
-    "minecraft:flower_forest"
+    "minecraft:flower_forest",
+    "esoterra_depths:prairie"
   ]
 }

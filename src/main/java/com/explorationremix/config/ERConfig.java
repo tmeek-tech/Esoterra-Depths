@@ -438,7 +438,7 @@ public final class ERConfig {
                         "their biomes, so a border may show where old and new chunks meet.")
                 .define("subBiomes", true);
         surfaceLayout = b.comment("Lay the surface's biomes out so that each suits the ones beside it (from 0.46.0): snow only where the climate or",
-                        "the mountain is cold enough, belts of moor, golden grass and thorn scrub between green, dry and desert lands, and",
+                        "the mountain is cold enough, belts of moor, prairie and thorn scrub between green, dry and desert lands, and",
                         "coasts and rivers that match the land behind them, as the datapacks chart them (esoterra_depths/land_layout). Off:",
                         "the game's own biome table places them. The terrain is the same either way. Needs subBiomes. Changes apply to",
                         "newly generated chunks; a border may show where old and new chunks meet.")

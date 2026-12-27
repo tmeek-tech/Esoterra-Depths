@@ -1562,15 +1562,15 @@
       }
     },
     {
-      "biomes": "esoterra_depths:goldgrass",
+      "biomes": "esoterra_depths:prairie",
       "features": {
         "vegetal_decoration": [
-          "esoterra_depths:land/gold_acacias",
-          "esoterra_depths:land/gold_great_oaks",
-          "esoterra_depths:land/gold_oaks",
-          "esoterra_depths:land/gold_scrub",
-          "esoterra_depths:land/gold_tall_grass",
-          "esoterra_depths:land/gold_flowers",
+          "esoterra_depths:land/prairie_acacias",
+          "esoterra_depths:land/prairie_great_oaks",
+          "esoterra_depths:land/prairie_oaks",
+          "esoterra_depths:land/prairie_scrub",
+          "esoterra_depths:land/prairie_grass",
+          "esoterra_depths:land/prairie_flowers",
           "esoterra_depths:land/cherries_near",
           "esoterra_depths:land/cherries_far",
           "esoterra_depths:land/bushes_copses",
@@ -2218,7 +2218,7 @@
       }
     },
     {
-      "biomes": "esoterra_depths:gold_river",
+      "biomes": "esoterra_depths:savanna_river",
       "features": {
         "raw_generation": [
           "esoterra_depths:land/coast_ground",

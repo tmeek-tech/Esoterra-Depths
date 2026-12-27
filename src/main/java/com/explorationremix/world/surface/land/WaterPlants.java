@@ -80,7 +80,7 @@ final class WaterPlants {
     Plant bank(WaterGroundFeature.Stream kind, int x, int z, boolean water, boolean shallow, double out, double u) {
         double stand = drift(x, z, 12, 1000);
         return switch (kind) {
-            case GOLD -> water ? shallow && stand > 0.12 && u < 0.6 ? Plant.CATTAILS : Plant.NONE
+            case SAVANNA -> water ? shallow && stand > 0.12 && u < 0.6 ? Plant.CATTAILS : Plant.NONE
                     : out < -6 || stand < -0.02 ? Plant.NONE : u < 0.12 ? Plant.TALL_SEDGE : u < 0.42 ? Plant.SEDGE : Plant.NONE;
             case SAND -> water ? shallow && stand > 0.26 && u < 0.6 ? Plant.CATTAILS : Plant.NONE
                     : out < -9 || stand < 0.12 ? Plant.NONE : u < 0.05 ? Plant.TALL_BEACH_GRASS : u < 0.3 ? Plant.BEACH_GRASS : Plant.NONE;

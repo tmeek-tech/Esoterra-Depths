@@ -23,8 +23,8 @@
         "water": "sand_river"
       },
       {
-        "biomes": "esoterra_depths:gold_river",
-        "water": "gold_river"
+        "biomes": "esoterra_depths:savanna_river",
+        "water": "savanna_river"
       },
       {
         "biomes": "esoterra_depths:jungle_river",

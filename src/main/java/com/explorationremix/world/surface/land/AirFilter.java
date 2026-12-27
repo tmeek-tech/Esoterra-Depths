@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 /**
  * {@code esoterra_depths:air} (0.46.0): keeps a try the more often the farther one of the {@link LandLayout}'s measures has
  * come from {@code from} (none, or {@code floor}) to {@code to} (every one). So a land's trees change on the way through it:
- * the golden grass has oaks where it leaves the green lands and acacias where it reaches the savanna. {@code from} may be the
+ * the prairie has oaks where it leaves the green lands and acacias where it reaches the savanna. {@code from} may be the
  * greater of the two. Where the lands lie as the pack has them, everything is kept.
  */
 public final class AirFilter extends PlacementFilter {

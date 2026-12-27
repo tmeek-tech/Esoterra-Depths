@@ -33,7 +33,7 @@ import java.util.Optional;
  *     parent keeps the rest under its own name.</li>
  * </ul>
  * And one that takes no parent's place: a {@link Kind#ZONE} (0.46.0) is a land of its own that {@link LandLayout} puts between
- * the game's, as the golden grass between the green lands and the savanna; its parent only lends it its tags and settings. Other
+ * the game's, as the prairie between the green lands and the savanna; its parent only lends it its tags and settings. Other
  * sub-biomes may take a part of it like of any other land ({@code within}).
  *
  * <p>A hidden landscape with a {@code tell} sits on the strongest point of that field near its site (the Karst Fields

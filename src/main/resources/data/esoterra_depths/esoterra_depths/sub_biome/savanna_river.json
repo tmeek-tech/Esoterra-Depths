@@ -1,5 +1,5 @@
 {
-  "biome": "esoterra_depths:gold_river",
+  "biome": "esoterra_depths:savanna_river",
   "kind": "zone",
   "inherit": [
     "features",

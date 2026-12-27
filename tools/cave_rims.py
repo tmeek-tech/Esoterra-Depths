@@ -40,7 +40,7 @@ SNOWY_WOODS = mc("snowy_taiga", "grove") + ours(
 SNOWFIELDS = mc("snowy_plains") + ours("pale_tundra", "tundra_edge", "frostglass_fields", "snowcap_meadow", "snowcap_cherry_grove")
 CHERRIES = mc("cherry_grove") + ours("cherry_springs")
 ALPS = mc("meadow") + ours("tarn_basins", "windbent_pines")
-GRASSLANDS = mc("plains") + ours("oak_parkland")
+GRASSLANDS = mc("plains") + ours("oak_parkland", "prairie")
 SAVANNAS = mc("savanna", "savanna_plateau") + ours("baobab_woodland", "high_steppe")
 BADLANDS = mc("badlands", "eroded_badlands", "wooded_badlands") + ours("lone_monoliths")
 # the mountains, whose ways in are caves in their cliffs
@@ -57,7 +57,7 @@ ICE_FIELDS = mc("ice_spikes") + ours("spiked_frostglass", "snowcap_ice_spikes")
 SHEER = ours("karst_fields", "boulder_downs", "stone_forest", "deepslate_crags", "veridium_crags", "rocky_desert", "windbent_pines", "tarn_basins",
              "calcite_terraces", "lone_monoliths") + ["#minecraft:is_badlands"]
 SOFT = mc("plains", "sunflower_plains", "meadow", "savanna", "savanna_plateau", "snowy_plains", "desert", "swamp", "mangrove_swamp",
-          "cherry_grove", "birch_forest", "flower_forest")
+          "cherry_grove", "birch_forest", "flower_forest") + ours("prairie")
 
 # ----------------------------------------------------------------------------------------------- the ground
 MOSSY = weighted(("minecraft:moss_block", 3), ("minecraft:mossy_cobblestone", 2))
@@ -131,6 +131,11 @@ GROUND = [
     ground(ours("savanna_wetland"), 0.28, 0.7, None, None, 0, weighted(("minecraft:mud", 3), ("minecraft:coarse_dirt", 2)), 0.4, None),
     ground(SAVANNAS, 0.34, 0.9, None, None, 0, weighted(("minecraft:coarse_dirt", 6), ("minecraft:gravel", 1)), 0.5, None,
            boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1))), 0.25),
+    # the moor's peat and lichened rock; the thorn scrub's ledges are the sandstone that its sand comes from
+    ground(ours("frostmoor"), 0.5, 1.0, None, MOSSY, 0.3, weighted(("minecraft:coarse_dirt", 3), ("minecraft:podzol", 2), ("minecraft:gravel", 1)), 0.3,
+           weighted(("minecraft:moss_block", 3), ("minecraft:podzol", 2)), boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 2)), moss=0.35), 0.35),
+    ground(ours("thorn_scrub"), 0.5, 1.0, weighted(("minecraft:sandstone", 5), ("minecraft:smooth_sandstone", 1)), rocks=boulder(
+        weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), (1, 2), ground=f"{MOD}:dry_soil"), fallen=0.3),
     ground(SNOWFIELDS, 0.78, 0.7, None, SNOW, 0.85, SNOW, 1.0, None, SNOWY_ROCKS, 0.3, thick=4),
     # ---- the dry lands keep their contrast: ledges of sandstone, sand running in between them, the green down in the hollow
     ground(ours("rocky_desert"), 0.62, 1.1, weighted(("minecraft:sandstone", 5), ("minecraft:smooth_sandstone", 1)), rocks=boulder(
@@ -246,6 +251,7 @@ PLANTS = [
            weighted(("minecraft:fern", 4), ("minecraft:moss_carpet", 3), ("minecraft:brown_mushroom", 1), ("minecraft:large_fern", 1))),
     plants(FENS, 0.45, [HANGING_MOSS(4), ROOTS(3)], 0.3, WALL_MOSS, 0.3, weighted(("minecraft:fern", 2), (f"{MOD}:sedge", 3), ("minecraft:moss_carpet", 3))),
     plants(CHERRIES, 0.3, [ROOTS(3), GRASS(3, 3)], 0.15, IVY, 0.5, surface_temperate.HEATHER),
+    plants(ours("frostmoor"), 0.28, [ROOTS(4), GRASS(2, 3)], 0.25, WALL_MOSS, 0.5, surface_temperate.HEATHER),
     plants(SNOWY_WOODS, 0.36, [ICICLES(4), ROOTS(2)], 0.3, HOARFROST, 0.25, weighted((f"{IW}:frosty_fern", 4), (f"{IW}:frosty_grass", 3))),
     plants(CRAGS + TAIGAS, 0.28, [ROOTS(5), GRASS(1, 2)], 0.3, WALL_MOSS, 0.45,
            weighted(("minecraft:fern", 6), ("minecraft:large_fern", 2), ("minecraft:moss_carpet", 2), ("minecraft:brown_mushroom", 1))),
@@ -253,7 +259,7 @@ PLANTS = [
     # the plains' pits, hung as they were since 0.18.6: grass trails in all of them, ivy in half
     plants(ALPS + GRASSLANDS + mc("sunflower_plains") + ours("karst_fields", "boulder_downs", "pale_heath"), 0.4, [GRASS(3), ROOTS(1)], 0.6, IVY, 0.35,
            weighted(("minecraft:grass", 4), ("minecraft:fern", 2))),
-    plants(SAVANNAS + ours("savanna_wetland"), 0.3, [GRASS(2), ROOTS(2)], 0.35, IVY),
+    plants(SAVANNAS + ours("savanna_wetland", "thorn_scrub"), 0.3, [GRASS(2), ROOTS(2)], 0.35, IVY),
     # the caves in the cliffs: turf and moss trail in from the hills, ice hangs in the cold ones
     plants(HILLS + GRANITES + DARK_CRAGS, 0.3, [GRASS(3, 4), ROOTS(2)], 0.4, WALL_MOSS, 0.4,
            weighted(("minecraft:fern", 5), ("minecraft:grass", 3), ("minecraft:moss_carpet", 3))),

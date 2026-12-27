@@ -1,5 +1,5 @@
 {
-  "biome": "esoterra_depths:goldgrass",
+  "biome": "esoterra_depths:prairie",
   "kind": "zone",
   "inherit": [
     "features",

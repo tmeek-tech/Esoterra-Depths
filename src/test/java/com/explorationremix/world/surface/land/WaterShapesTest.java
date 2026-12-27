@@ -166,7 +166,7 @@ class WaterShapesTest {
                     all.add(p.bank(kind, x, z, true, false, 8, u));
                     all.add(p.bank(kind, x, z, false, false, -2, u));
                     assertEquals(Plant.NONE, p.bank(kind, x, z, false, false, -14, u), kind + ": a bank's plants far from its river");
-                    if (kind != Stream.GOLD) continue;
+                    if (kind != Stream.SAVANNA) continue;
                     n++;
                     if (p.bank(kind, x, z, true, true, 1, u) == Plant.CATTAILS) reeds++;
                 }
@@ -174,7 +174,7 @@ class WaterShapesTest {
             seen.put(kind, all);
         }
         for (Stream none : new Stream[]{Stream.RIVER, Stream.ICY, Stream.REEDS, Stream.RED}) assertEquals(EnumSet.of(Plant.NONE), seen.get(none), none + "");
-        assertEquals(EnumSet.of(Plant.NONE, Plant.CATTAILS, Plant.SEDGE, Plant.TALL_SEDGE), seen.get(Stream.GOLD));
+        assertEquals(EnumSet.of(Plant.NONE, Plant.CATTAILS, Plant.SEDGE, Plant.TALL_SEDGE), seen.get(Stream.SAVANNA));
         assertEquals(EnumSet.of(Plant.NONE, Plant.CATTAILS, Plant.BEACH_GRASS, Plant.TALL_BEACH_GRASS), seen.get(Stream.SAND));
         assertEquals(EnumSet.of(Plant.NONE, Plant.LILY), seen.get(Stream.JUNGLE));
         assertTrue(reeds > 0.05 * n && reeds < 0.35 * n, "a savanna's river like a reed bank: cattails over " + reeds + " of " + n);

@@ -273,7 +273,7 @@ def write_all(res_dir, write, tag):
           {"type": f"{MOD}:land_features", "lands": temperate + cold + dry + wet + jungle + fens + coasts})
     tints = surface_temperate.LEAF_TINTS
     shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES)
-                                                 + ["minecraft:wooded_badlands", f"{MOD}:cypress_swamp", f"{MOD}:goldgrass"])}
+                                                 + ["minecraft:wooded_badlands", f"{MOD}:cypress_swamp", f"{MOD}:prairie"])}
     # Wide acacia crowns need broader patches and a gentler shift than the temperate woods.
     dry = {"biomes": sorted(surface_dry.land_id(n) for n in surface_dry.LANDS),
            "size": 12, "strength": 0.65, "stand": 0.5}

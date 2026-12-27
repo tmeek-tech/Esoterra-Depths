@@ -364,7 +364,7 @@ class SubBiomesTest {
     /** 0.46.0: a land of its own between the game's, which only the land layout puts somewhere. */
     @Test
     void aZoneTakesNoPartOfItsParentAndMayBeSplitItself() {
-        FakeBiome gold = new FakeBiome("goldgrass");
+        FakeBiome gold = new FakeBiome("prairie");
         SubBiome zone = new SubBiome(gold, PLAINS, Optional.empty(), SubBiome.Kind.ZONE, 0, List.of(), Optional.empty(),
                 SubBiome.Range.NONE, 0, SubBiome.Range.NONE, List.of(), SubBiome.Inherit.ALL, Optional.empty(), false);
         SubBiome downs = new SubBiome(DOWNS, PLAINS, Optional.of(HolderSet.direct(gold)), SubBiome.Kind.PART, 0.4F, List.of(), Optional.empty(),

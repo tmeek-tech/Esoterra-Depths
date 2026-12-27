@@ -9,6 +9,7 @@ import com.explorationremix.world.terrain.Perlin;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.tags.BlockTags;
@@ -130,7 +131,7 @@ public final class LandBlendFeature extends Feature<LandBlendFeature.Config> {
                     double f = field.fbm2(x / b.size() + 37 * b.lay().ordinal(), z / b.size(), 2) + 0.07 * (pick - 0.5);
                     double over = share <= 0 ? -1 : share >= 1 ? 1 : f - LandBlocks.under(1 - share);
                     changed |= switch (b.lay()) {
-                        case SAND -> over > 0 && sand(level, top);
+                        case SAND -> over > 0 && sand(level, top, 4 + (int) (12 * Math.min(1, 3 * over) + 2 * pick));
                         case RED -> dye(level, top, over > 0);
                         case SNOW -> over > 0 && snow(level, top, over, pick);
                     };
@@ -151,13 +152,21 @@ public final class LandBlendFeature extends Feature<LandBlendFeature.Config> {
 
     private static double mix(double p, double q, double r, double s, double u, double v) { return (p * (1 - u) + q * u) * (1 - v) + (r * (1 - u) + s * u) * v; }
 
-    /** Sand for turf, down to the ground's rock; sandstone at the bottom of it, so that none hangs over a cave. */
-    private static boolean sand(WorldGenLevel level, BlockPos top) {
+    /**
+     * Sand for turf, down to the ground's rock; sandstone at the bottom of it, so that none hangs over a cave, and on down as far
+     * as the column stands over its neighbours, {@code most} blocks of it at most: no grey rock or brown earth shows in a sandy slope.
+     */
+    private static boolean sand(WorldGenLevel level, BlockPos top, int most) {
         if (!LandBlocks.soil(level.getBlockState(top))) return false;
         int deep = 0;
         while (deep < 4 && LandBlocks.soil(level.getBlockState(top.below(deep)))) deep++;
         for (int k = 0; k < deep; k++) {
             level.setBlock(top.below(k), (k == deep - 1 ? Blocks.SANDSTONE : Blocks.SAND).defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        int low = top.getY();
+        for (Direction d : Direction.Plane.HORIZONTAL) low = Math.min(low, LandBlocks.ground(level, top.getX() + d.getStepX(), top.getZ() + d.getStepZ()).getY());
+        for (int k = deep; k < Math.min(most, top.getY() - low) && LandBlocks.earth(level.getBlockState(top.below(k))); k++) {
+            level.setBlock(top.below(k), Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         LandBlocks.checkPlants(level, top);
         return true;

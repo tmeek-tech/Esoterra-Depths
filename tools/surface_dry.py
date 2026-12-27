@@ -25,7 +25,7 @@ import os
 from surface_temperate import (MOD, L, T, MASTER, PLACED, UPLAND, IN_SQUARE, BIOME, FLOOR, SURFACE, LIMESTONE, KIND, LUSH,
                                MEADOW, bands, biome_file, branches, crown, dense, fringe, ints, floats, tree, trees, land_id,
                                bush, by_air, count, fringed, near_land, rarity, heightmap, near_water, simple, weighted, patch, one_of, survives, clumps, zone, zone_file)
-from surface_layout import ARID, GOLD, HOT, RED, SCRUB
+from surface_layout import ARID, PRAIRIE, HOT, RED, SCRUB
 
 DRY = ["desert", "savanna", "savanna_plateau", "windswept_savanna", "badlands", "eroded_badlands", "wooded_badlands"]
 BADLANDS = ["minecraft:badlands", "minecraft:eroded_badlands", "minecraft:wooded_badlands"]
@@ -81,8 +81,8 @@ SUBS = {
     # ---- the badlands (their red rock stays: Taran's card)
     "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0x9AC354, 0x81B73D), within=BADLANDS, parent_ground=True),
     # ---- 0.46.0, the lands on the way to the dry ones, which the layout puts there (surface_layout.py)
-    # tall grass turning gold between the green lands and the savanna, its oaks giving way to acacias
-    "goldgrass": zone("Goldgrass Plains", "plains", (0x90D34E, 0x6CB837), (1.2, 0), {"sky_color": 0x73ACFF}),
+    # tall grass and wild flowers between the green lands and the savanna, a yellower green than theirs, its oaks giving way to acacias
+    "prairie": zone("Tallgrass Prairie", "plains", (0x90D34E, 0x6CB837), (1.2, 0), {"sky_color": 0x73ACFF}),
     # the savanna's last grass, sand breaking through it, thorn trees and low scrub, between the savanna and the desert
     "thorn_scrub": zone("Thorn Scrub", "savanna", (0xA8D356, 0x80BA3C), (2.0, 0)),
 }
@@ -157,8 +157,8 @@ GROVES = {
     "steppe_acacias": ("windbent_acacia", trees("r2", dense(0.58, 0.84, floor=0.04))),
     "windswept_acacias": ("windbent_acacia", trees(2, dense(0.45, 0.75, floor=0.05))),
     "badlands_oaks": ("badlands_oak", trees(3, dense(0.35, 0.65, floor=0.04))),
-    # the golden grass: acacias from where it nears the savanna, by its warmth or by its dryness (its oaks are below)
-    "gold_acacias": ("umbrella_acacia", trees(2, dense(0.5, 0.78, floor=0.06), by_air("cold", GOLD, HOT + 0.03), by_air("wet", -0.05, -0.17))),
+    # the prairie: acacias from where it nears the savanna, by its warmth or by its dryness (its oaks are below)
+    "prairie_acacias": ("umbrella_acacia", trees(2, dense(0.5, 0.78, floor=0.06), by_air("cold", PRAIRIE, HOT + 0.03), by_air("wet", -0.05, -0.17))),
     # the thorn scrub: low bent thorn trees well apart, fewer where the sand takes over
     "thorn_trees": ("windbent_acacia", trees(2, dense(0.45, 0.78, floor=0.06), by_air("warm", ARID, SCRUB, 0.08))),
     # date palms along a desert's river
@@ -263,13 +263,13 @@ feature("steppe_grass", PLANTS, patch(simple("minecraft:grass"), tries=64), spot
 feature("steppe_flowers", PLANTS, clumps(("minecraft:azure_bluet", 3), ("minecraft:oxeye_daisy", 2), ("minecraft:allium", 1),
                                          ("minecraft:cornflower", 2), groups=6, reach=7),
         spots(1, dense(0.58, 0.82, MEADOW, floor=0.04)))
-# the Goldgrass Plains: oaks by ones and twos toward the green lands, an old broad one now and then, scrub under the acacias, tall
+# the Tallgrass Prairie: oaks by ones and twos toward the green lands, an old broad one now and then, scrub under the acacias, tall
 # grass on most of the ground and dandelions through it in drifts
-feature("gold_great_oaks", PLANTS, T("great_oak"), [{"type": f"{MOD}:landmark", "spacing": 9}, *SURFACE])
-feature("gold_oaks", PLANTS, T("oak"), trees(2, dense(0.66, 0.84, floor=0.03), by_air("cold", HOT + 0.06, GOLD, 0.3)))
-feature("gold_scrub", PLANTS, L("acacia_scrub"), trees(2, fringe(0.36, 0.5, 0.78, 0.93), by_air("cold", GOLD, HOT, 0.1)))
-feature("gold_tall_grass", PLANTS, patch(weighted(("minecraft:tall_grass", 5), ("minecraft:grass", 3)), tries=60), spots(6, dense(0.25, 0.6, LUSH, floor=0.25)))
-feature("gold_flowers", PLANTS, clumps(("minecraft:dandelion", 5), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 1), ("minecraft:cornflower", 1),
+feature("prairie_great_oaks", PLANTS, T("great_oak"), [{"type": f"{MOD}:landmark", "spacing": 9}, *SURFACE])
+feature("prairie_oaks", PLANTS, T("oak"), trees(2, dense(0.66, 0.84, floor=0.03), by_air("cold", HOT + 0.06, PRAIRIE, 0.3)))
+feature("prairie_scrub", PLANTS, L("acacia_scrub"), trees(2, fringe(0.36, 0.5, 0.78, 0.93), by_air("cold", PRAIRIE, HOT, 0.1)))
+feature("prairie_grass", PLANTS, patch(weighted(("minecraft:tall_grass", 5), ("minecraft:grass", 3)), tries=60), spots(6, dense(0.25, 0.6, LUSH, floor=0.25)))
+feature("prairie_flowers", PLANTS, clumps(("minecraft:dandelion", 5), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 1), ("minecraft:cornflower", 1),
                                        groups=7, reach=8), spots(2, dense(0.58, 0.8, MEADOW, floor=0.03)))
 # the thorn scrub's cacti stand in its sand, by the desert
 feature("scrub_cacti", PLANTS, "minecraft:patch_cactus", spots(1, dense(0.6, 0.85, KIND) + [by_air("warm", SCRUB + 0.015, ARID)], "MOTION_BLOCKING"))
@@ -301,8 +301,8 @@ land("savanna_wetland", ["wetland_pools", "wetland_acacias", "sedge_beds", "wetl
 land("minecraft:savanna_plateau", ["plateau_acacias", "acacia_scrub", "dry_boulders", "meadow_grass", "tall_grass_drifts"])
 land("high_steppe", ["steppe_acacias", "dry_boulders", "steppe_grass", "steppe_flowers"])
 land("minecraft:windswept_savanna", ["windswept_acacias", "dry_boulders", "grass", "tall_grass_drifts"])
-land("goldgrass", ["steep_ground", "dry_boulders", "gold_great_oaks", "gold_oaks", "gold_acacias", "bushes_copses", "gold_scrub", "gold_tall_grass", "meadow_grass",
-                   "gold_flowers", "stray_flowers"])
+land("prairie", ["steep_ground", "dry_boulders", "prairie_great_oaks", "prairie_oaks", "prairie_acacias", "bushes_copses", "prairie_scrub", "prairie_grass", "meadow_grass",
+                   "prairie_flowers", "stray_flowers"])
 land("thorn_scrub", ["dry_blend", "sandstone_boulders", "termite_mounds", "thorn_trees", "river_palms", "acacia_scrub", "desert_scrub", "scrub_cacti",
                      "dead_bushes", "desert_cane", "river_tufts", "grass_few"])
 land("minecraft:badlands", ["dry_blend", "red_boulders", "cacti", "dead_bushes", "badlands_flint"])

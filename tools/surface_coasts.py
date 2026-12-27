@@ -109,7 +109,7 @@ SUBS.update({
     "fern_cliffs": zone("Fern Cliffs", "stony_shore", (0x59B246, 0x45A636), (0.95, 0.9), waters(MILD_WATER, 0x77A8FF), parent_ground=True),
     "red_river": zone("Red River", "river", (0x9AC354, 0x81B73D), (2.0, 0), waters((0x4587EC, 0x0E3266), HOT_SKY), ground_of="minecraft:badlands", not_tags=OWN_ROCK),
     "sand_river": zone("Desert River", "river", (0x93CE58, 0x6CB443), (2.0, 0), waters((0x3F8CEE, 0x0C366A), HOT_SKY), ground_of="minecraft:desert"),
-    "gold_river": zone("Savanna River", "river", (0x8ED052, 0x69B63D), (1.2, 0), waters((0x4389EC, 0x0E3468), 0x73ACFF)),
+    "savanna_river": zone("Savanna River", "river", (0x8ED052, 0x69B63D), (1.2, 0), waters((0x4389EC, 0x0E3468), 0x73ACFF)),
     "jungle_river": zone("Jungle River", "river", (0x57B148, 0x44A437), (0.95, 0.9), waters((0x3C80E4, 0x0A2E5E), 0x77A8FF)),
 })
 # the red ones lie on the badlands' clay (surface.ROCKS)
@@ -184,7 +184,7 @@ feature("shingle_flint", TOP, own("surface_flint", {"block": "esoterra_core:loos
 # ---- the waters (0.45.1)
 WATERS = [{"biomes": biomes, "water": water} for biomes, water in (
     ("minecraft:river", "river"), ("minecraft:frozen_river", "frozen_river"), (land_id("reed_banks"), "reeds"),
-    *((land_id(k), k) for k in ("red_river", "sand_river", "gold_river", "jungle_river")),
+    *((land_id(k), k) for k in ("red_river", "sand_river", "savanna_river", "jungle_river")),
     ([*mc("ocean", "deep_ocean"), *(land_id(n) for n in OPEN_SEA)], "mild_sea"), (mc("cold_ocean", "deep_cold_ocean"), "cold_sea"),
     (mc("frozen_ocean", "deep_frozen_ocean"), "frozen_sea"), (mc("lukewarm_ocean", "deep_lukewarm_ocean"), "lukewarm_sea"),
     ("minecraft:warm_ocean", "warm_sea"), (land_id("atoll"), "atoll"))]
@@ -210,7 +210,7 @@ LANDS = {**{"minecraft:" + k: ["coast_ground", *WATER] for k in (*RIVERS, *SHALL
          "shingle_beach": [*COAST, "driftwood", "shingle_flint"], "dune_shore": [*COAST, "driftwood_few", "beach_palms", "dune_scrub"],
          "chalk_cliffs": [*COAST, *WATER, "downs_scrub"], "sea_stacks": [*COAST, *WATER],
          "snow_cliffs": COAST, "red_cliffs": COAST, "sun_cliffs": [*COAST, "cliff_scrub"], "fern_cliffs": [*COAST, "cliff_palms", "cliff_shrubs", "cliff_ferns"],
-         "red_river": ["coast_ground", *WATER], "sand_river": ["coast_ground", *WATER], "gold_river": ["coast_ground", *WATER, "river_grass"],
+         "red_river": ["coast_ground", *WATER], "sand_river": ["coast_ground", *WATER], "savanna_river": ["coast_ground", *WATER, "river_grass"],
          "jungle_river": ["coast_ground", *WATER, "river_ferns"]}
 
 # Vanilla's vegetation that Esoterra's replaces. WWOO's whole set goes too.

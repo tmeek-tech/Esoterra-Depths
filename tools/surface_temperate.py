@@ -35,7 +35,7 @@ TEMPERATE = ["plains", "sunflower_plains", "forest", "flower_forest", "birch_for
 BIRCH_FORESTS = ["minecraft:birch_forest", "minecraft:old_growth_birch_forest"]
 # the open lands a forest edge lines (the pack's own biomes: the edges find their neighbours from the climate)
 OPEN_LANDS = ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:savanna", "minecraft:savanna_plateau",
-              "minecraft:snowy_plains", f"{MOD}:goldgrass", f"{MOD}:frostmoor"]
+              "minecraft:snowy_plains", f"{MOD}:prairie", f"{MOD}:frostmoor"]
 # the lighter woods a dark forest's edge lines as well
 LIGHT_WOODS = ["minecraft:forest", "minecraft:flower_forest", *BIRCH_FORESTS]
 ALL_BANDS = ["lowland", "foothills", "montane", "alpine", "snow"]
@@ -734,7 +734,7 @@ SUB_ROCKS = {"granite": [f"{MOD}:boulder_downs"], "diorite": [f"{MOD}:pale_heath
 
 
 # the green lands that a cherry grove can lie beside, here and in the cold and dry families (surface_layout.py)
-BY_CHERRIES = ["plains", "sunflower_plains", "forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "meadow", "goldgrass"]
+BY_CHERRIES = ["plains", "sunflower_plains", "forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "meadow", "prairie"]
 CHERRY_FRINGE = ["cherries_near", "cherries_far", "cherry_petals"]
 
 
@@ -742,7 +742,7 @@ def fringed(lands, subs):
     """Gives the cherry groves' fringe to every one of these lands that lies on or in a land beside one, but the hidden places."""
     for name, features in lands.items():
         entry = subs.get(name)
-        if name == "goldgrass" or not (entry and entry[2]["kind"] in ("hidden", "band", "zone")) and (entry[1] if entry else name[len("minecraft:"):]) in BY_CHERRIES:
+        if name == "prairie" or not (entry and entry[2]["kind"] in ("hidden", "band", "zone")) and (entry[1] if entry else name[len("minecraft:"):]) in BY_CHERRIES:
             features.extend(CHERRY_FRINGE)
 
 
