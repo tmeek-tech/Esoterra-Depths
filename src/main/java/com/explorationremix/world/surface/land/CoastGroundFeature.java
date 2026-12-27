@@ -517,7 +517,10 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                 for (SeaStacks.Stack s : grey) pillar |= Math.hypot(x - s.x(), z - s.z()) < s.reach();
                 for (SeaStacks.Stack s : white) pillar |= Math.hypot(x - s.x(), z - s.z()) < s.reach();
                 // the next land's own cliffs keep their look, but for a ragged border a few blocks wide
-                if (!pillar && own < 0.93 + 0.1 * skin.noise3(x / 5.0, 0, z / 5.0)) return;
+                if (!pillar && own < 0.93 + 0.1 * skin.noise3(x / 5.0, 0, z / 5.0)) {
+                    bared(i, j);
+                    return;
+                }
                 // and so does the seabed past the white cliffs' shelf
                 if (!pillar && inside > 0.5 && off[i][j] > 15 + 9 * skin.noise3(x / 11.0 + 9, 0, z / 11.0)) return;
                 boolean covered = false;
@@ -552,6 +555,17 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                     } else if ((bare || inside > 0.5) && !(rock == CliffShape.Rock.RED && s.is(BlockTags.TERRACOTTA))) set(x, y, z, stone(x, y, z, inside));
                     if (top) LandBlocks.checkPlants(level, new BlockPos(x, y, z));
                     covered = true;
+                }
+            }
+
+            /** Beside a red or a sandstone cliff the next land keeps its own look, but for the grey rock deep in it that the weathering has laid open. */
+            void bared(int i, int j) {
+                CliffShape.Rock rock = made[i][j];
+                if (shore[i][j] <= 0 || rock != CliffShape.Rock.RED && rock != CliffShape.Rock.SUN) return;
+                int x = x0 + i - E, z = z0 + j - E;
+                for (int k = 1; k < tall - 1; k++) {
+                    if (!now[i][j][k] || !open(i, j, k + 1) && !shows(i, j, k)) continue;
+                    if (get(x, low + k, z).is(BlockTags.BASE_STONE_OVERWORLD)) set(x, low + k, z, stone(x, low + k, z, 0));
                 }
             }
 

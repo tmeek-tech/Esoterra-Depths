@@ -4,7 +4,7 @@ The snowy summits have a freezing climate on both the server and client, includi
 import os
 
 from surface_temperate import (MOD, L, T, MASTER, OWN_CLIMATE, PLACED, LOW, UPLAND, bands, biome_file, branches, by_air, crown, dense,
-                               fringe, ints, tree, trees, land_id, bush, FLOOR, count, rarity, zone, zone_file)
+                               fringe, fringed, ints, tree, trees, land_id, bush, FLOOR, count, rarity, zone, zone_file)
 from surface_layout import SNOW
 
 SKY = {"taiga": 0x7DA3FF, "grove": 0x81A0FF, "old_growth_spruce_taiga": 0x7DA3FF,
@@ -269,6 +269,7 @@ for _name, _features in LANDS.items():
     _entry = SUBS.get(_name)
     if (_entry[1] if _entry else _name[len("minecraft:"):]) not in UNDER_SNOW and not _name.startswith("snowcap_"):
         _features.append("snow_line")
+fringed(LANDS, SUBS)
 EXTRA["low_spruce"] = (PLANTS, bush("spruce", radius=1), trees(4, dense(0.43, 0.64, floor=0.04), bands(*UPLAND)))
 
 

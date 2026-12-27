@@ -476,7 +476,9 @@ as it did, WWOO or not.
   chunk's biomes, structures, `/locate biome` and Distant Horizons all see it. Sub-biomes need the deep world and the
   setting `surface.subBiomes` (on by default in new chunks). Phase 2 adds 14 temperate entries and Phase 3
   adds 47 cold and mountain entries. A `band` rule selects an entire height band before hidden sites,
-  edges, cave fields and ordinary patches are considered.
+  edges, cave fields and ordinary patches are considered. Since 0.46.0 there are `zone`s as well, lands of their own that only
+  the [layout](#which-land-lies-where-0460) places; `ground_of` names another biome whose ground one gets (a red cliff is a
+  stony shore made of the badlands' clay), and `warmest` keeps a band out of warmer climates.
 * **Height bands:** lowland, foothills, montane, alpine and snow, by the ground's height over the sea: edges at 40, 80,
   130 and 175 blocks in a temperate climate, 40 blocks lower or higher per unit of the climate's temperature parameter
   (about 20 lower in the snowy lands), each edge wandering 14 blocks up and down over about a hundred. Measured on
@@ -1483,6 +1485,76 @@ On seed `8675309`:
 | `/tp @s -886 122 5613 -30 34` | Taiga: a village that stops short of a cave mouth |
 | `/tp @s -478 168 5106 0 48` | Snowy plains: a village round a pit |
 
+
+### Which land lies where (0.46.0)
+
+Taran, 27 Dec 2026: "Can you lay out biomes so that they look good with the ones next to them? Add more biomes or change
+existing ones if needed." Two screenshots showed the worst of it: jungle, an olive savanna, a cherry grove and snowy firs
+within a few hundred blocks of each other; and red badlands between grey sea cliffs with thrift on them, with a wedge of
+yellow sand and a river full of reeds.
+
+**Why it was so**, measured on 655 square kilometres of Tectonic's land. Tectonic shapes the ground and leaves the biomes to
+the game's own table, which goes by the climate alone. The table puts snow on every mountain of a temperate climate, however
+warm the land at its foot; its coasts and rivers are the same grey cliffs and the same water in any climate; and the climate's
+humidity changes so fast that jungle and savanna lie some 200 blocks apart.
+
+**The layout** (`LandLayout`, written by `tools/surface_layout.py` into the registry `esoterra_depths:land_layout`) reads from
+the game's table only what kind of place a column is: a lowland, a slope, a peak, a shore, a river. Which land lies there it
+reads from a chart, a list of rules of which the first that fits wins, over four measures that change slowly over the ground:
+
+| Measure | What it is |
+|---|---|
+| `warm` | The climate's temperature. |
+| `cold` | The same less the ground's height, so that the way up a mountain is the way north. A hot land's mountains lose less of it, and stay clear of snow. |
+| `rain` | The climate's humidity. |
+| `wet` | The same less a drying toward the desert, so that dry grass and scrub lie all round a desert and never a jungle. |
+
+So the lands lie in belts, each beside lands that suit it, wherever the climate runs:
+
+* from cold to hot: open snow, firs under snow, dark firs or moor, green woods and meadows, golden grass, savanna, thorn scrub, sand
+  or red rock;
+* up a mountain the same belts from its foot's own climate to snow, at the height where it is cold enough: one snow line for the world;
+* in a warm climate from dry to wet: savanna, golden grass, forest, sparse jungle, jungle.
+
+The terrain is Tectonic's, block for block, whether the layout is on or off (`surface.landLayout`, on). The chart names a column's
+parent land, and the sub-biomes split it as before. The lines between two lands stray by a dozen blocks or so.
+
+**The check.** `python3 tools/surface_layout.py` walks the whole chart, every climate at every height, and fails when two lands
+that do not suit each other can meet at all. `SUITS` in that file says what suits what. `gen_data.py` runs it each time.
+
+| Share of the land that lies | 0.45.9 | 0.46.0 |
+|---|---|---|
+| within 250 blocks of both snow and hot land (savanna, jungle, desert, badlands) | 5.3% | 0.8% |
+| within 250 blocks of both a jungle and desert or badlands | 5.2% | 3.2% |
+| within 120 blocks of both a cherry grove and snow or dry land | 2.9% | 1.6% |
+
+Of all the borders between two lands, 17.2% were a jump to a very different colour, and 9.9% are now. The belts make more borders,
+11.4 kilometres to a square kilometre instead of 9.7, most of them between two lands much alike.
+
+**Eleven lands on the way between the old ones:**
+
+| Land | Where | What it is |
+|---|---|---|
+| Goldgrass Plains (`goldgrass`) | Between the green lands and the savanna | Tall grass turning gold, dandelions through it. Oaks by ones and twos where it leaves the green lands, umbrella acacias where it reaches the savanna. |
+| Thorn Scrub (`thorn_scrub`) | Between the savanna and the desert | The savanna's last grass, low bent thorn trees and scrub, with more and more sand breaking through. |
+| Frost Moor (`frostmoor`) | Between the green lands and the snow, where it is dry | Cool turf, heather, lichen on the rocks, dark tarns, a few low spruces. |
+| Snowy Cliffs, Red Cliffs, Sandstone Cliffs, Fern Cliffs (`snow_cliffs`, `red_cliffs`, `sun_cliffs`, `fern_cliffs`) | Stony shores along snow, badlands, deserts and savannas, jungles | The same weathered cliffs in the rock of the land behind them: grey under snow with ice in the seams; the badlands' banded clay, its bands running through; sandstone; mossy stone with ferns hanging down it and palms leaning over. |
+| Red River, Desert River, Savanna River, Jungle River (`red_river`, `sand_river`, `gold_river`, `jungle_river`) | Rivers through those lands | Red sand and nothing growing; pale sand with date palms and a little green; sand bars with small stands of cattails and sedge; mud, ferns and lilies. Clear water in all of them. |
+
+**Ground that runs over.** `land_blend` (`LandBlendFeature`) lays one land's ground into the next in patches, more of them the nearer
+the line is, by the same measure that the line goes by: sand through the thorn scrub's turf, red sand among pale where a desert
+meets the badlands, and patches of snow before the snow line. The placement `air` thins or thickens a land's trees on the way
+through it in the same way. Cherry groves thin out into the woods and meadows round them: a few more cherries close by, one here and
+there up to fifty blocks off, with petals under them (`CHERRY_FRINGE` in `tools/surface_temperate.py`).
+
+**Snow.** The game snows on any windswept hill over 120 blocks and any taiga over 160, whatever lies round them. With the layout on
+those biomes are a little warmer (`land_climate`, 0.3), so that snow begins at the layout's own line.
+
+**In a world begun before 0.46.0** new chunks follow the layout and old ones stay as they are, so a border can show where they
+meet. Only the biome changes there, not the shape of the ground. With `surface.landLayout` off in the world's settings new
+chunks go on as before.
+
+`/depths land` also prints the layout's place and measures under you. `LandLayoutTest` lays the shipped chart over made-up climates.
 
 ## Ruins on the surface
 

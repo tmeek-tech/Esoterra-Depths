@@ -88,6 +88,11 @@ def bands(*b): return {"type": f"{MOD}:height_band", "bands": list(b)}
 def near_water(radius, above=6): return {"type": f"{MOD}:near_water", "radius": radius, "above": above}
 
 
+def near_land(reach, *lands):
+    """Only within so many blocks of one of these lands (a parent land, or one the layout places)."""
+    return {"type": f"{MOD}:near_land", "biomes": list(lands) if len(lands) > 1 else lands[0], "reach": reach, "lands": True}
+
+
 def cave_field(field, lo, hi): return {"type": f"{MOD}:cave_field", "field": field, "min": lo, "max": hi}
 
 
@@ -550,6 +555,11 @@ for _name, (_f, _n, _bands, _groves) in TREE_PLACINGS.items():
 # wisteria and weeping oaks along the temperate rivers and lakes (Taran's card: flower forests and riversides)
 place("wisteria_riverside", "vegetal_decoration", L("wisteria"), [rarity(3), *SURFACE, bands(*LOW), near_water(7)])
 place("weeping_oaks_riverside", "vegetal_decoration", T("weeping_oak"), [rarity(4), *SURFACE, bands(*LOW), near_water(6)])
+# A cherry grove thins out into the land round it (0.46.0): a few more cherries close by it, one here and there farther off, with
+# petals under them. Without them its pink ended along a line, the hardest edge that was left between any two lands.
+CHERRY = [{"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:would_survive", "state": {"Name": "minecraft:cherry_sapling"}}}]
+place("cherries_near", "vegetal_decoration", "minecraft:cherry_bees_005", trees(3, (), near_land(22, "minecraft:cherry_grove"), *CHERRY))
+place("cherries_far", "vegetal_decoration", "minecraft:cherry_bees_005", trees("r2", (), near_land(54, "minecraft:cherry_grove"), *CHERRY))
 # huge mushrooms in the dark woods' clearings
 place("huge_mushrooms_brown", "vegetal_decoration", "minecraft:huge_brown_mushroom", trees("r2", S(0.1, 0.3), bands(*UPLAND)))
 place("huge_mushrooms_red", "vegetal_decoration", "minecraft:huge_red_mushroom", trees("r3", S(0.1, 0.3), bands(*UPLAND)))
@@ -617,6 +627,7 @@ for _what, (_f, _n, _groves) in LOW_GROWTH.items():
     place(_what, "vegetal_decoration", L(_f), [rarity(int(_n[1:])) if isinstance(_n, str) else count(_n), IN_SQUARE, *_groves,
                                                heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME, *_depth])
 # (the biome is looked at on the ground: a feature's origin starts at the bottom of the world, under the caves' biomes)
+place("cherry_petals", "vegetal_decoration", "minecraft:flower_cherry", [count(2), IN_SQUARE, heightmap("MOTION_BLOCKING"), BIOME, near_land(26, "minecraft:cherry_grove")])
 place("leaf_litter", "vegetal_decoration", L("leaf_litter"), [IN_SQUARE, heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
 place("deep_leaf_litter", "vegetal_decoration", L("deep_leaf_litter"), [IN_SQUARE, heightmap("MOTION_BLOCKING_NO_LEAVES"), BIOME])
 MASTER = list(PLACED)
@@ -720,6 +731,22 @@ SUBS = {
 }
 # Their own rock where it differs from their parent's (esoterra_depths:rock/<rock>, read by surface.py's ROCKS)
 SUB_ROCKS = {"granite": [f"{MOD}:boulder_downs"], "diorite": [f"{MOD}:pale_heath"]}
+
+
+# the green lands that a cherry grove can lie beside, here and in the cold and dry families (surface_layout.py)
+BY_CHERRIES = ["plains", "sunflower_plains", "forest", "flower_forest", "birch_forest", "old_growth_birch_forest", "meadow", "goldgrass"]
+CHERRY_FRINGE = ["cherries_near", "cherries_far", "cherry_petals"]
+
+
+def fringed(lands, subs):
+    """Gives the cherry groves' fringe to every one of these lands that lies on or in a land beside one, but the hidden places."""
+    for name, features in lands.items():
+        entry = subs.get(name)
+        if name == "goldgrass" or not (entry and entry[2]["kind"] in ("hidden", "band", "zone")) and (entry[1] if entry else name[len("minecraft:"):]) in BY_CHERRIES:
+            features.extend(CHERRY_FRINGE)
+
+
+fringed(LANDS, SUBS)
 
 
 def sub_biome_entries(subs=SUBS):

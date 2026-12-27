@@ -23,7 +23,8 @@
     {
       "type": "esoterra_depths:near_land",
       "biomes": "esoterra_depths:sand_river",
-      "reach": 48
+      "reach": 48,
+      "lands": true
     }
   ]
 }

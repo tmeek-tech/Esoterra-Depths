@@ -24,7 +24,7 @@ import os
 
 from surface_temperate import (MOD, L, T, MASTER, PLACED, UPLAND, IN_SQUARE, BIOME, FLOOR, SURFACE, LIMESTONE, KIND, LUSH,
                                MEADOW, bands, biome_file, branches, crown, dense, fringe, ints, floats, tree, trees, land_id,
-                               bush, by_air, count, rarity, heightmap, near_water, simple, weighted, patch, one_of, survives, clumps, zone, zone_file)
+                               bush, by_air, count, fringed, near_land, rarity, heightmap, near_water, simple, weighted, patch, one_of, survives, clumps, zone, zone_file)
 from surface_layout import ARID, GOLD, HOT, RED, SCRUB
 
 DRY = ["desert", "savanna", "savanna_plateau", "windswept_savanna", "badlands", "eroded_badlands", "wooded_badlands"]
@@ -162,8 +162,7 @@ GROVES = {
     # the thorn scrub: low bent thorn trees well apart, fewer where the sand takes over
     "thorn_trees": ("windbent_acacia", trees(2, dense(0.45, 0.78, floor=0.06), by_air("warm", ARID, SCRUB, 0.08))),
     # date palms along a desert's river
-    "river_palms": ("date_palm", trees(4, dense(0.3, 0.6, KIND, floor=0.04), near_water(7), {
-        "type": f"{MOD}:near_land", "biomes": land_id("sand_river"), "reach": 56})),
+    "river_palms": ("date_palm", trees(4, dense(0.3, 0.6, KIND, floor=0.04), near_water(7), near_land(56, land_id("sand_river")))),
 }
 
 # ----------------------------------------------------------------------------------------------- ground and low growth
@@ -275,7 +274,7 @@ feature("gold_flowers", PLANTS, clumps(("minecraft:dandelion", 5), ("minecraft:o
 # the thorn scrub's cacti stand in its sand, by the desert
 feature("scrub_cacti", PLANTS, "minecraft:patch_cactus", spots(1, dense(0.6, 0.85, KIND) + [by_air("warm", SCRUB + 0.015, ARID)], "MOTION_BLOCKING"))
 # green along a desert's river: grass spilling down to the water under the palms
-feature("river_tufts", PLANTS, L("oasis_tufts"), spots(3) + [near_water(4), {"type": f"{MOD}:near_land", "biomes": land_id("sand_river"), "reach": 48}])
+feature("river_tufts", PLANTS, L("oasis_tufts"), spots(3) + [near_water(4), near_land(48, land_id("sand_river"))])
 # loose flint on the badlands' ground (the flint card's first option), in Esoterra: Core's own block
 feature("badlands_flint", TOP, own("surface_flint", {"block": "esoterra_core:loose_flint", "pieces": ints(1, 3), "spread": 3,
                                                      "ground": f"{MOD}:flint_ground"}), spots("r2"))
@@ -310,6 +309,7 @@ land("minecraft:badlands", ["dry_blend", "red_boulders", "cacti", "dead_bushes",
 land("minecraft:eroded_badlands", ["dry_blend", "dead_bushes", "badlands_flint"])
 land("minecraft:wooded_badlands", ["dry_blend", "badlands_oaks", "red_boulders", "cacti", "dead_bushes", "grass_few", "badlands_flint"])
 land("lone_monoliths", ["red_boulders", "dead_bushes", "badlands_flint"])
+fringed(LANDS, SUBS)
 
 # the lands with soil on their slopes, where steep ground shows its rock
 STEEP = ["minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "minecraft:wooded_badlands", "baobab_woodland",

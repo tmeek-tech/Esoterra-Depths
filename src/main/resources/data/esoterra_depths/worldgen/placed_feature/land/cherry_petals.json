@@ -1,0 +1,25 @@
+{
+  "feature": "minecraft:flower_cherry",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 2
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "MOTION_BLOCKING"
+    },
+    {
+      "type": "minecraft:biome"
+    },
+    {
+      "type": "esoterra_depths:near_land",
+      "biomes": "minecraft:cherry_grove",
+      "reach": 26,
+      "lands": true
+    }
+  ]
+}
