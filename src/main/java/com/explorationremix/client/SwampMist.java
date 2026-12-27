@@ -181,6 +181,7 @@ public final class SwampMist {
         /** Ticks to form and to thin away. */
         private static final float FORM = 90, THIN = 140;
         private static final int SPRITES = 12;
+        private static final float LEAST = 1.8F;
         /** Between which steepnesses (the sine of the angle looked down at it) the upright sheet fades out, and the patch in. */
         private static final float UPRIGHT = 0.16F, GONE = 0.46F, FLAT = 0.08F, FULL = 0.42F;
         private final float half, tall, most, phase, reach;
@@ -188,7 +189,8 @@ public final class SwampMist {
         private final boolean cloud;
         /** The patch: its sprite, the way it is turned, how much narrower than long it is, and how high over the water it lies. */
         private final TextureAtlasSprite patch;
-        private final float turnX, turnZ, narrow, over;
+        private final float turnX, turnZ, narrow;
+        private float over;
         /** How far the bank reaches to each side: no farther than to the nearest wall, where the rock would cut it off along an edge. */
         private float wide, wideOld, room;
 
@@ -226,13 +228,15 @@ public final class SwampMist {
             over = veil ? 0.6F + 1.4F * random.nextFloat() : 0.25F + 0.45F * random.nextFloat();
             setSize(2 * half, tall);
             setPos(x, low, z);
+            // over a stream it lies just above its low banks, which would cut through it
+            if (look == LOW && room() < half) over += 1;
             wide = wideOld = room = look == LOW ? room() : half;
         }
 
-        /** The room round the bank at the height it lies, up to its own reach; trunks stand in it and do not bound it. */
+        /** The room round the bank at the height it lies, from {@value #LEAST} up to its own reach; trunks stand in it and do not bound it. */
         private float room() {
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            for (float far = 1; far < half; far += 1) {
+            for (float far = LEAST; far < half; far += 1) {
                 for (int k = 0; k < 8; k++) {
                     double a = k * Math.PI / 4;
                     BlockState s = level.getBlockState(p.set(Mth.floor(x + far * Math.cos(a)), Mth.floor(low + over), Mth.floor(z + far * Math.sin(a))));
