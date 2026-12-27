@@ -1569,7 +1569,8 @@ On seed `8675309`, from a camera in the air (spectator):
 | `/tp @s -3650 250 6700 -40 15` | Grey peaks with cherry trees on their ledges. In 0.45.9 snow and blue ice lay here right over a brown savanna |
 | `/tp @s 5700 180 850 -35 20` | Snowy firs, and a moor breaking up into snow along a river. In 0.45.9 an oak forest stood right against the snow here |
 | `/tp @s 7942 107 13040 90 17` | Tallgrass Prairie, oaks and acacias mixed |
-| `/tp @s 3486 97 13711 180 24` | Thorn Scrub near the desert, the last turf among the sand |
+| `/tp @s -3033 103 5694 119 22` | Thorn Scrub, the turf breaking up into sand between a savanna with baobabs and the desert |
+| `/tp @s -4784 95 6848 90 19` | Frost Moor, wide swathes of heather with few spruces and dark tarns |
 | `/tp @s 2987 98 9055 135 21` | Frost Moor breaking up into snow |
 | `/tp @s 6166 101 12266 -112 10` | Red Cliffs below wooded badlands |
 | `/tp @s 5162 122 12928 90 13` | Sandstone Cliffs over a reef |
