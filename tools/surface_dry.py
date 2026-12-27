@@ -264,11 +264,11 @@ feature("steppe_flowers", PLANTS, clumps(("minecraft:azure_bluet", 3), ("minecra
                                          ("minecraft:cornflower", 2), groups=6, reach=7),
         spots(1, dense(0.58, 0.82, MEADOW, floor=0.04)))
 # the Tallgrass Prairie: oaks by ones and twos toward the green lands, an old broad one now and then, scrub under the acacias, tall
-# grass on most of the ground and dandelions through it in drifts
+# grass in wide thick stands with short turf and drifts of dandelions between them
 feature("prairie_great_oaks", PLANTS, T("great_oak"), [{"type": f"{MOD}:landmark", "spacing": 9}, *SURFACE])
 feature("prairie_oaks", PLANTS, T("oak"), trees(2, dense(0.66, 0.84, floor=0.03), by_air("cold", HOT + 0.06, PRAIRIE, 0.3)))
 feature("prairie_scrub", PLANTS, L("acacia_scrub"), trees(2, fringe(0.36, 0.5, 0.78, 0.93), by_air("cold", PRAIRIE, HOT, 0.1)))
-feature("prairie_grass", PLANTS, patch(weighted(("minecraft:tall_grass", 5), ("minecraft:grass", 3)), tries=60), spots(6, dense(0.25, 0.6, LUSH, floor=0.25)))
+feature("prairie_grass", PLANTS, patch(weighted(("minecraft:tall_grass", 3), ("minecraft:grass", 1)), tries=96), spots(11, dense(0.2, 0.5, LUSH, floor=0.12)))
 feature("prairie_flowers", PLANTS, clumps(("minecraft:dandelion", 5), ("minecraft:oxeye_daisy", 3), ("minecraft:azure_bluet", 1), ("minecraft:cornflower", 1),
                                        groups=7, reach=8), spots(2, dense(0.58, 0.8, MEADOW, floor=0.03)))
 # the thorn scrub's cacti stand in its sand, by the desert

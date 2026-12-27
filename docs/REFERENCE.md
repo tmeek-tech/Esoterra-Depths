@@ -1535,7 +1535,7 @@ Of all the borders between two lands, 17.2% were a jump to a very different colo
 
 | Land | Where | What it is |
 |---|---|---|
-| Tallgrass Prairie (`prairie`) | Between the green lands and the savanna | Tall grass over most of the ground with dandelions and daisies through it, a yellower green than the plains. Oaks by ones and twos where it leaves the green lands, umbrella acacias where it reaches the savanna. |
+| Tallgrass Prairie (`prairie`) | Between the green lands and the savanna | Tall grass in wide, thick stands, with short turf and drifts of dandelions and daisies between them, a yellower green than the plains. Oaks by ones and twos where it leaves the green lands, umbrella acacias where it reaches the savanna. |
 | Thorn Scrub (`thorn_scrub`) | Between the savanna and the desert | The savanna's last grass, low bent thorn trees and scrub, with more and more sand breaking through. |
 | Frost Moor (`frostmoor`) | Between the green lands and the snow, where it is dry | Cool turf, heather, lichen on the rocks, dark tarns, a few low spruces. |
 | Snowy Cliffs, Red Cliffs, Sandstone Cliffs, Fern Cliffs (`snow_cliffs`, `red_cliffs`, `sun_cliffs`, `fern_cliffs`) | Stony shores along snow, badlands, deserts and savannas, jungles | The same weathered cliffs in the rock of the land behind them: grey under snow with ice in the seams; the badlands' banded clay, its bands running through; sandstone; mossy stone with ferns hanging down it and palms leaning over. |
@@ -1557,7 +1557,8 @@ chunks go on as before.
 `/depths land` also prints the layout's place and measures under you. `LandLayoutTest` lays the shipped chart over made-up climates.
 
 **Changed beside it.** Cave mouths in the prairie, the thorn scrub and the moor have rims of their own (`tools/cave_rims.py`). Rivers no longer
-get Immersive Weathering's silt: a chunk made later ran its patches into the finished bed next door, in dark strips along the borders.
+get Immersive Weathering's silt: a chunk made later ran its patches into the finished bed next door, in dark strips along the borders. The
+Rocky Desert's gravel lies only on level ground, as it showed as grey spots on steep slopes.
 
 On seed `8675309`, from a camera in the air (spectator):
 
