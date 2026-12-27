@@ -10,7 +10,7 @@ import com.explorationremix.world.terrain.Perlin;
  * one colour of flower at a time.
  */
 final class CoastPlants {
-    enum Plant { NONE, BEACH_GRASS, TALL_BEACH_GRASS, THRIFT, GRASS, HEATHER, POPPY, CORNFLOWER, DAISY }
+    enum Plant { NONE, BEACH_GRASS, TALL_BEACH_GRASS, THRIFT, GRASS, HEATHER, POPPY, CORNFLOWER, DAISY, FERN, LARGE_FERN, TALL_GRASS, DEAD_BUSH }
 
     enum Soil { SAND, SHINGLE, TURF, ROCK }
 
@@ -39,7 +39,28 @@ final class CoastPlants {
             case SHINGLE -> shingle(soil, x, z, inland, u);
             case SHORE, STACKS -> cliffs(soil, x, z, over, high, u);
             case CHALK -> downs(soil, x, z, over, high, u);
+            case SNOW_CLIFFS -> soil == Soil.TURF && over >= 4 && u < 0.07 ? Plant.GRASS : Plant.NONE;
+            case RED_CLIFFS -> soil == Soil.SAND && over >= 4 && u < 0.35 * (drift(x, z, 15, 300) - 0.22) ? Plant.DEAD_BUSH : Plant.NONE;
+            case SUN_CLIFFS -> dry(soil, x, z, over, u);
+            case FERN_CLIFFS -> ferns(soil, x, z, over, u);
         };
+    }
+
+    /** Tufts of dry grass on a sandstone cliff's turf, beach grass caught in its sand. */
+    private Plant dry(Soil soil, int x, int z, int over, double u) {
+        if (over < 4) return Plant.NONE;
+        double d = drift(x, z, 14, 0);
+        if (soil == Soil.TURF) return u < Math.max(0.12, 0.42 + 0.9 * d) ? u < 0.09 ? Plant.TALL_GRASS : Plant.GRASS : Plant.NONE;
+        if (soil != Soil.SAND || d < 0.12) return Plant.NONE;
+        return u < 0.03 ? Plant.DEAD_BUSH : u < Math.min(0.4, 1.4 * (d - 0.1)) ? Plant.BEACH_GRASS : Plant.NONE;
+    }
+
+    /** Ferns over all of a mossy cliff's top, the big ones together. */
+    private Plant ferns(Soil soil, int x, int z, int over, double u) {
+        if (soil != Soil.TURF || over < 3) return Plant.NONE;
+        double d = drift(x, z, 12, 0), much = Math.max(0.2, 0.5 + 0.9 * d);
+        if (u > much) return Plant.NONE;
+        return d > 0.1 && u < 0.3 * much ? Plant.LARGE_FERN : u < 0.72 * much ? Plant.FERN : Plant.GRASS;
     }
 
     private Plant beach(Soil soil, int x, int z, double inland, double u, double much) {

@@ -35,7 +35,7 @@ TEMPERATE = ["plains", "sunflower_plains", "forest", "flower_forest", "birch_for
 BIRCH_FORESTS = ["minecraft:birch_forest", "minecraft:old_growth_birch_forest"]
 # the open lands a forest edge lines (the pack's own biomes: the edges find their neighbours from the climate)
 OPEN_LANDS = ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:savanna", "minecraft:savanna_plateau",
-              "minecraft:snowy_plains"]
+              "minecraft:snowy_plains", f"{MOD}:goldgrass", f"{MOD}:frostmoor"]
 # the lighter woods a dark forest's edge lines as well
 LIGHT_WOODS = ["minecraft:forest", "minecraft:flower_forest", *BIRCH_FORESTS]
 ALL_BANDS = ["lowland", "foothills", "montane", "alpine", "snow"]
@@ -135,6 +135,13 @@ def fringe(a, b, c, d, field=WOOD):
 def edge_depth(lo, hi, invert=False, floor=0.0):
     """Fraction of this particular edge's width, measured from open land toward the forest."""
     return {"type": f"{MOD}:edge_depth", "low": lo, "high": hi, "invert": invert, "floor": floor}
+
+
+def by_air(measure, frm, to, floor=0.0):
+    """Kept the more often the farther one of the land layout's measures (surface_layout.py) has come from frm to to."""
+    f = {"type": f"{MOD}:air", "measure": measure, "from": frm, "to": to}
+    if floor: f["floor"] = floor
+    return f
 
 
 AIR = {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "blocks": "minecraft:air"}}
@@ -756,6 +763,23 @@ LEAF_TINTS = {"birch": {"default": 0x80A755,
 
 
 def land_id(name): return name if ":" in name else f"{MOD}:{name}"
+
+
+# A land that the layout puts between the game's own (surface_layout.py): its parent lends it its tags, plants and animals, and
+# the climate is its own.
+OWN_CLIMATE = ["features", "carvers", "spawns"]
+
+
+def zone(title, parent, colours, climate, effects=None, **more):
+    """climate: (temperature, downfall), a downfall of 0 for one without rain."""
+    return (title, parent, {"kind": "zone", "inherit": OWN_CLIMATE, **more}, colours, effects or {}, climate)
+
+
+def zone_file(name, entry, sky, music):
+    """A zone's biome file: its sky and music its parent's unless it names its own."""
+    contents = biome_file(name, entry[:5], sky, {entry[1]: entry[5]}, music)
+    contents["has_precipitation"] = entry[5][1] > 0
+    return contents
 
 
 # 0.40.0: the temperate woods' oak, dark oak and birch leaves in a mix of greens, crown by crown, not one green over a

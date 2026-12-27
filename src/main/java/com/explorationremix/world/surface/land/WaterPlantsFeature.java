@@ -57,10 +57,16 @@ public final class WaterPlantsFeature extends Feature<WaterGroundFeature.Config>
                             changed |= stand(level, top.above(), plants.islet(x, z, top.getY() - sea + 1, u), random, false);
                         continue;
                     }
-                    if (river == null || top.getY() > sea + 1 || !level.isEmptyBlock(top.above()) || river.near(Stream.REEDS, x, z) < 0.35) continue;
+                    if (river == null || top.getY() > sea + 1 || !level.isEmptyBlock(top.above())) continue;
                     BlockState s = level.getBlockState(top);
-                    if ((LandBlocks.soil(s) || s.is(Blocks.MUD)) && s.isFaceSturdy(level, top, Direction.UP))
-                        changed |= stand(level, top.above(), plants.reeds(x, z, false, false, -river.inland(x, z), u), random, false);
+                    if (!s.isFaceSturdy(level, top, Direction.UP)) continue;
+                    double out = -river.inland(x, z);
+                    if (river.near(Stream.REEDS, x, z) >= 0.35) {
+                        if (LandBlocks.soil(s) || s.is(Blocks.MUD)) changed |= stand(level, top.above(), plants.reeds(x, z, false, false, out, u), random, false);
+                    } else {
+                        Stream kind = WaterGroundFeature.nearest(river, x, z);
+                        if (river.near(kind, x, z) > 0.3 && loose(s)) changed |= stand(level, top.above(), plants.bank(kind, x, z, false, false, out, u), random, false);
+                    }
                     continue;
                 }
                 if (top.getY() != sea - 1 || !level.getFluidState(top).isSource()) continue;
@@ -77,12 +83,18 @@ public final class WaterPlantsFeature extends Feature<WaterGroundFeature.Config>
                     Plant plant = plants.sea(water.sea, x, z, deep, floor.reef(x, z, water.sea), coral, loose(bed), u);
                     changed |= grow(level, foot, deep, plant, bed, h);
                 } else if (river != null) {
-                    double reeds = river.near(Stream.REEDS, x, z), other = Math.max(river.near(Stream.RIVER, x, z), river.near(Stream.ICY, x, z));
-                    if (reeds > 0.35 && reeds >= other - 0.02) {
+                    Stream kind = WaterGroundFeature.nearest(river, x, z);
+                    double reeds = river.near(Stream.REEDS, x, z), near = river.near(kind, x, z);
+                    if (reeds > 0.35 && reeds >= near - 0.02) {
                         Plant plant = plants.reeds(x, z, true, deep == 1, -river.inland(x, z), u);
                         changed |= stand(level, deep == 1 ? top : top.above(), plant, random, true);
                         if (plant == Plant.NONE && deep > 1) changed |= grow(level, foot, deep, plants.stream(x, z, deep, loose(bed), Hashing.unit(h, 5)), bed, h);
-                    } else if (river.near(Stream.RIVER, x, z) > 0.2) changed |= grow(level, foot, deep, plants.stream(x, z, deep, loose(bed), u), bed, h);
+                    } else if (near > 0.2 && kind != Stream.ICY) {
+                        Plant plant = plants.bank(kind, x, z, true, deep == 1, -river.inland(x, z), u);
+                        // the badlands' water runs over bare sand
+                        if (plant != Plant.NONE) changed |= stand(level, deep == 1 ? top : top.above(), plant, random, true);
+                        else if (kind != Stream.RED) changed |= grow(level, foot, deep, plants.stream(x, z, deep, loose(bed), u), bed, h);
+                    }
                 }
             }
         }

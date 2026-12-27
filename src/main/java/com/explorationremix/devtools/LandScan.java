@@ -3,6 +3,7 @@ package com.explorationremix.devtools;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.surface.HeightBands;
+import com.explorationremix.world.surface.LandLayout;
 import com.explorationremix.world.surface.SubBiomes;
 import com.explorationremix.world.terrain.Overhead;
 import com.explorationremix.world.terrain.UpperShapes;
@@ -36,8 +37,9 @@ import java.util.stream.IntStream;
  * {@code /depths land} (biome overhaul, 0.39.8): the land as the sub-biomes and height bands read it, from the pack's own
  * noise (no chunk is made, so it is quick even far out; the server stands still while it runs).
  * <ul>
- *     <li>{@code /depths land}: over your column, the pack's biome, the biome that takes its place, the ground's height
- *     above the sea, the climate's temperature and the height band, and the hidden landscapes' nearest sites;</li>
+ *     <li>{@code /depths land}: over your column, the land, the sub-biome that takes its place, the ground's height above
+ *     the sea, the climate's temperature and the height band, what the land layout reads its land from (0.46.0), and the
+ *     hidden landscapes' nearest sites;</li>
  *     <li>{@code /depths land census [radius] [step]} (default 3000 and 16): every step-th column within the radius, the
  *     ground's height above the sea for each of the pack's biomes (the least, the 5th, 25th, 50th, 75th and 95th
  *     percentiles and the most), a histogram of the land's heights, and how much of the land each band covers. For
@@ -50,9 +52,10 @@ import java.util.stream.IntStream;
  *     green, foothills olive, montane dark green, alpine grey, snow white), lighter where a sub-biome takes its parent's
  *     place, with the borders between biomes drawn dark. In remix_land/;</li>
  *     <li>{@code /depths land dump <radius> <step>} (0.45.0): the same grid as numbers, for drawing and measuring the land
- *     without the game: every step-th column's ground over the sea, the pack's biome and the sub-biome. In remix_land/
+ *     without the game: every step-th column's ground over the sea, the land and the sub-biome. In remix_land/
  *     (big endian: the columns a side, the first column's x and z, the step, the biomes' names, then a short and two
- *     bytes a column, row by row from the north).</li>
+ *     bytes a column, row by row from the north, and from 0.46.0 a short a column each for ten thousand times the climate's
+ *     temperature, humidity, continentalness, erosion and weirdness and for the pack's level over the sea);</li>
  *     <li>{@code /depths land offline <radius>} (0.45.9): all the Upper Caves' shapes read of the land, for drawing them
  *     without the game. In remix_land/.</li>
  *     <li>{@code /depths land entrances [radius] [step]} (default 2000 and 4, 0.45.8): every way in from the surface within the
@@ -132,6 +135,13 @@ public final class LandScan {
                 "Land at %d %d: %s%s; ground y %d (%+d over the sea), temperature %.2f, %s band (jitter %+.1f, bands %s by %+.1f)",
                 x, z, id(parent), biome == parent ? "" : " -> " + id(biome), s.y(), above, t, band.getSerializedName(),
                 hb.jitter(x, z), t >= 0 ? "risen" : "sunk", HeightBands.shift(t)));
+        LandLayout.Air air = o.air(x, z);
+        if (air != null) {
+            net.minecraft.world.level.biome.Climate.TargetPoint at0 = o.climate(x, z);
+            b.append(String.format(Locale.ROOT, "\nThe layout's place %s, warm %.3f, cold %.3f, wet %.3f",
+                    LandLayout.Place.of(at0.continentalness() / 10000.0, at0.erosion() / 10000.0, at0.weirdness() / 10000.0).getSerializedName(),
+                    air.warm(), air.cold(), air.wet()));
+        }
         SubBiomes subs = o.subBiomes();
         if (subs == null) b.append("\nNo sub-biomes in this world's datapacks (or surface.subBiomes is off).");
         else {
@@ -537,12 +547,17 @@ public final class LandScan {
         int n = 2 * (radius / step) + 1, x0 = (int) Math.floor(at.x) - n / 2 * step, z0 = (int) Math.floor(at.z) - n / 2 * step;
         short[] above = new short[n * n];
         String[] parents = new String[n * n], biomes = new String[n * n];
+        short[][] climate = new short[6][n * n];
         IntStream.range(0, n).parallel().forEach(j -> {
             for (int i = 0; i < n; i++) {
                 int x = x0 + i * step, z = z0 + j * step, k = j * n + i;
                 above[k] = (short) (o.at(x, z).y() - o.seaLevel());
                 parents[k] = id(o.parent(x, z));
                 biomes[k] = id(o.biome(x, z));
+                net.minecraft.world.level.biome.Climate.TargetPoint t = o.climate(x, z);
+                long[] v = {t.temperature(), t.humidity(), t.continentalness(), t.erosion(), t.weirdness()};
+                for (int q = 0; q < 5; q++) climate[q][k] = (short) Math.max(-32768, Math.min(32767, v[q]));
+                climate[5][k] = (short) o.levelAbove(t);
             }
         });
         List<String> names = java.util.stream.Stream.concat(Arrays.stream(parents), Arrays.stream(biomes)).distinct().sorted().toList();
@@ -555,6 +570,7 @@ public final class LandScan {
             for (String name : names) out.writeUTF(name);
             for (short v : above) out.writeShort(v);
             for (String[] grid : List.of(parents, biomes)) for (String name : grid) out.writeByte(index.get(name));
+            for (short[] grid : climate) for (short v : grid) out.writeShort(v);
         } catch (IOException e) {
             c.getSource().sendFailure(Component.literal("Could not write " + file + ": " + e.getMessage()));
             return 0;

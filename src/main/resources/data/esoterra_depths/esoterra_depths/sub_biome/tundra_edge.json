@@ -13,7 +13,8 @@
   "edge_with": [
     "minecraft:taiga",
     "minecraft:snowy_taiga",
-    "minecraft:grove"
+    "minecraft:grove",
+    "esoterra_depths:frostmoor"
   ],
   "parent": "minecraft:snowy_plains"
 }

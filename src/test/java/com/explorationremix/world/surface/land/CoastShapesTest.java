@@ -8,7 +8,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -248,5 +252,59 @@ class CoastShapesTest {
         }
         assertEquals(List.of(), wet);
         assertTrue(crest > 0.35 * n && gap < 0.12 * n, "grass on " + crest + " of " + n + " crests and in " + gap + " gaps");
+    }
+    /** 0.46.0: each cliff carries what grows on the land behind it, and nothing of the green lands' cushions of thrift. */
+    @Test
+    void theOtherLandsCliffsGrowWhatTheirLandGrows() {
+        CoastPlants p = new CoastPlants(8675309L);
+        Map<CoastGroundFeature.Land, Set<CoastPlants.Plant>> seen = new EnumMap<>(CoastGroundFeature.Land.class);
+        int ferns = 0, n = 0;
+        for (CoastGroundFeature.Land land : CoastGroundFeature.Land.values()) {
+            Set<CoastPlants.Plant> all = EnumSet.noneOf(CoastPlants.Plant.class);
+            for (int x = 0; x < 240; x++) {
+                for (int z = 0; z < 60; z++) {
+                    double u = Hashing.unit(Hashing.mix(1, x, z, 2));
+                    for (CoastPlants.Soil soil : CoastPlants.Soil.values()) all.add(p.pick(land, soil, x, z, 20, 12, 0.7, u));
+                    if (List.of(CoastGroundFeature.Land.ROCKY).contains(land)) for (CoastPlants.Soil soil : CoastPlants.Soil.values()) {
+                        assertEquals(CoastPlants.Plant.NONE, p.pick(land, soil, x, z, 1, 1, 0.5, u), land + ": a plant in the surf");
+                    }
+                    if (land == CoastGroundFeature.Land.FERN_CLIFFS) {
+                        n++;
+                        if (p.pick(land, CoastPlants.Soil.TURF, x, z, 20, 12, 0.7, u) != CoastPlants.Plant.NONE) ferns++;
+                    }
+                }
+            }
+            seen.put(land, all);
+        }
+        assertTrue(seen.get(CoastGroundFeature.Land.SHORE).contains(CoastPlants.Plant.THRIFT));
+        assertEquals(EnumSet.of(CoastPlants.Plant.NONE, CoastPlants.Plant.GRASS), seen.get(CoastGroundFeature.Land.SNOW_CLIFFS));
+        assertEquals(EnumSet.of(CoastPlants.Plant.NONE, CoastPlants.Plant.DEAD_BUSH), seen.get(CoastGroundFeature.Land.RED_CLIFFS));
+        assertEquals(EnumSet.of(CoastPlants.Plant.NONE, CoastPlants.Plant.GRASS, CoastPlants.Plant.TALL_GRASS, CoastPlants.Plant.DEAD_BUSH, CoastPlants.Plant.BEACH_GRASS),
+                seen.get(CoastGroundFeature.Land.SUN_CLIFFS));
+        assertEquals(EnumSet.of(CoastPlants.Plant.NONE, CoastPlants.Plant.GRASS, CoastPlants.Plant.FERN, CoastPlants.Plant.LARGE_FERN), seen.get(CoastGroundFeature.Land.FERN_CLIFFS));
+        assertTrue(ferns > 0.3 * n && ferns < 0.8 * n, "ferns over " + ferns + " of " + n + " columns");
+    }
+
+    /** 0.46.0: the share of the ground that a blend covers is the share it is told, all the way from none to all. */
+    @Test
+    void aFieldLiesUnderItsQuantileAsOftenAsToldTo() {
+        for (int salt : new int[]{60, 73}) {
+            com.explorationremix.world.terrain.Perlin field = LandBlocks.noise(8675309L, salt);
+            for (double share = 0.1; share < 0.95; share += 0.2) {
+                int under = 0, n = 0;
+                double at = LandBlocks.under(share);
+                for (int x = 0; x < 4000; x += 9) {
+                    for (int z = 0; z < 4000; z += 11) {
+                        n++;
+                        if (field.fbm2(x / 17.0 + 37, z / 17.0, 2) < at) under++;
+                    }
+                }
+                assertEquals(share, under / (double) n, 0.035, "under the value for " + share);
+            }
+        }
+        for (double a = 0, last = -9; a <= 1; a += 0.01) {
+            assertTrue(LandBlocks.under(a) >= last);
+            last = LandBlocks.under(a);
+        }
     }
 }

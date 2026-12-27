@@ -1,0 +1,21 @@
+{
+  "type": "esoterra_depths:land_climate",
+  "temperature": 0.3,
+  "biomes": [
+    "minecraft:taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_forest",
+    "esoterra_depths:fir_highlands",
+    "esoterra_depths:ancient_spruce_stands",
+    "esoterra_depths:spruce_bogs",
+    "esoterra_depths:granite_uplands",
+    "esoterra_depths:stone_forest",
+    "esoterra_depths:deepslate_crags",
+    "esoterra_depths:gravelly_crags",
+    "esoterra_depths:steam_springs",
+    "esoterra_depths:old_spruce_springs",
+    "esoterra_depths:basalt_columns"
+  ]
+}

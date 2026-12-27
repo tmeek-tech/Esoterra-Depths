@@ -11,7 +11,9 @@
     "minecraft:meadow",
     "minecraft:savanna",
     "minecraft:savanna_plateau",
-    "minecraft:snowy_plains"
+    "minecraft:snowy_plains",
+    "esoterra_depths:goldgrass",
+    "esoterra_depths:frostmoor"
   ],
   "width": [
     16,

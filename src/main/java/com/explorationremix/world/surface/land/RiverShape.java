@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.world.level.block.Block;
@@ -54,11 +55,26 @@ final class RiverShape {
         return -2 + Math.min(0, Math.max(-1.25 * past - 0.05 * past * Math.max(0, past), islet));
     }
 
-    /** The loose ground of a bar or of the bed between them. */
-    Block bed(double x, double z, boolean hot) {
-        if (hot) return Blocks.SAND;
+    /** The loose ground of a bar or of the bed between them: what the stream has washed down from the land it runs through. */
+    Block bed(double x, double z, WaterGroundFeature.Stream kind) {
         double patch = ragged.noise3(x / 12.0 + 170, 0.5, z / 12.0) + 0.3 * ragged.noise3(x / 4.0 + 170, 0.5, z / 4.0);
-        return patch > 0.2 ? Blocks.SAND : patch < -0.42 ? Blocks.CLAY : com.explorationremix.registry.ERBlocks.SHINGLE.get();
+        return switch (kind) {
+            case SAND -> Blocks.SAND;
+            case RED -> Blocks.RED_SAND;
+            case GOLD -> patch > -0.3 ? Blocks.SAND : ERBlocks.SHINGLE.get();
+            case JUNGLE -> patch > 0.12 ? Blocks.SAND : patch < -0.08 ? Blocks.MUD : ERBlocks.SHINGLE.get();
+            case RIVER, ICY, REEDS -> patch > 0.2 ? Blocks.SAND : patch < -0.42 ? Blocks.CLAY : ERBlocks.SHINGLE.get();
+        };
+    }
+
+    /** The rock of a boulder stranded in it, by the one that would lie in a river of the green lands. */
+    Block stranded(Block grey, WaterGroundFeature.Stream kind) {
+        return switch (kind) {
+            case SAND -> CliffShape.Rock.SUN.fallen(grey);
+            case RED -> CliffShape.Rock.RED.fallen(grey);
+            case JUNGLE -> CliffShape.Rock.MOSSY.fallen(grey);
+            case RIVER, ICY, REEDS, GOLD -> grey;
+        };
     }
 
     /** The squares that boulders are drawn in, in blocks across. */

@@ -1,0 +1,31 @@
+{
+  "type": "esoterra_depths:land_blend",
+  "config": {
+    "blends": [
+      {
+        "biomes": "esoterra_depths:thorn_scrub",
+        "measure": "warm",
+        "from": 0.486,
+        "to": 0.555,
+        "size": 17,
+        "lay": "sand"
+      },
+      {
+        "biomes": [
+          "minecraft:desert",
+          "esoterra_depths:rocky_desert",
+          "esoterra_depths:dune_sea",
+          "esoterra_depths:thorn_scrub",
+          "minecraft:badlands",
+          "minecraft:eroded_badlands",
+          "minecraft:wooded_badlands"
+        ],
+        "measure": "rain",
+        "from": -0.06,
+        "to": 0.02,
+        "size": 19,
+        "lay": "red"
+      }
+    ]
+  }
+}

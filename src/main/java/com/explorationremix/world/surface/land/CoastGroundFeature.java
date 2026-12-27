@@ -1,6 +1,7 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.mixin.accessor.SurfaceSystemBands;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.compat.TerrainSlabsCompat;
@@ -49,7 +50,19 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
         BEACH, SNOWY,
         SHINGLE, DUNES,
         /** The stony shores' cliffs, the white ones, and those with stacks before them. */
-        SHORE, CHALK, STACKS;
+        SHORE(CliffShape.Rock.GREY), CHALK, STACKS(CliffShape.Rock.GREY),
+        /** The same cliffs in the rock of the land behind them (0.46.0): under snow, red, of sandstone, under moss. */
+        SNOW_CLIFFS(CliffShape.Rock.SNOWY), RED_CLIFFS(CliffShape.Rock.RED), SUN_CLIFFS(CliffShape.Rock.SUN), FERN_CLIFFS(CliffShape.Rock.MOSSY);
+
+        /** What its cliffs are made of; null where it has none, or white ones. */
+        @Nullable final CliffShape.Rock rock;
+
+        Land() { this(null); }
+
+        Land(@Nullable CliffShape.Rock rock) { this.rock = rock; }
+
+        /** The coasts with cliffs weathered as the stony shores' are. */
+        static final Land[] ROCKY = java.util.Arrays.stream(values()).filter(l -> l.rock != null).toArray(Land[]::new);
 
         @Override
         public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
@@ -105,6 +118,8 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
         final CliffShape cliffs;
         final ShoreSand sands;
         final Perlin skin;
+        /** The world's own bands of clay, or null in a painted one. */
+        @Nullable final SurfaceSystemBands bands;
         boolean changed;
 
         Work(WorldGenLevel level, Config config, PackLand land, Shelter shelter, CoastChunk<Land> coast) {
@@ -120,12 +135,37 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             cliffs = new CliffShape(seed);
             sands = new ShoreSand(seed);
             skin = LandBlocks.noise(seed, 56);
+            bands = coast.has(Land.RED_CLIFFS) && level.getLevel() != null && level.getLevel().getChunkSource().randomState().surfaceSystem() instanceof SurfaceSystemBands b ? b : null;
         }
 
         boolean run() {
-            if (coast.has(Land.SHORE) || coast.has(Land.CHALK) || coast.has(Land.STACKS)) new Cliffs().run();
+            boolean cliffs = coast.has(Land.CHALK);
+            for (Land l : Land.ROCKY) cliffs |= coast.has(l);
+            if (cliffs) new Cliffs().run();
             if (coast.has(Land.BEACH) || coast.has(Land.SNOWY) || coast.has(Land.SHINGLE) || coast.has(Land.DUNES)) sand();
             return changed;
+        }
+
+        /** How near the nearest coast of rocky cliffs lies, whatever their rock. */
+        double rocky(double x, double z) {
+            double near = 0;
+            for (Land l : Land.ROCKY) near = Math.max(near, coast.near(l, x, z));
+            return near;
+        }
+
+        /** What the cliffs at a column are made of: the nearest coast's rock, the line between two of them ragged. */
+        CliffShape.Rock rock(double x, double z) {
+            Land best = Land.SHORE;
+            double most = 0;
+            for (Land l : Land.ROCKY) {
+                double near = coast.near(l, x, z);
+                if (near <= 0) continue;
+                near += 0.3 * skin.noise3(x / 12.0 + 31 * l.ordinal(), 7, z / 12.0);
+                if (near <= most) continue;
+                most = near;
+                best = l;
+            }
+            return best.rock;
         }
 
         BlockState get(int x, int y, int z) { return level.getBlockState(new BlockPos(x, y, z)); }
@@ -185,6 +225,8 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             final int low = sea - 30, high = sea + 64, tall = high - low + 1;
             final boolean[][][] now = new boolean[W][W][tall], was = new boolean[W][W][tall];
             private final boolean[][] seen = new boolean[W][W];
+            /** What each column's cliffs are made of. */
+            final CliffShape.Rock[][] made = new CliffShape.Rock[W][W];
             final double[][] in = new double[W][W], shore = new double[W][W], safe = new double[W][W];
             final List<SeaStacks> greyFrom = new ArrayList<>(), whiteFrom = new ArrayList<>();
             final List<SeaStacks.Stack> grey = stacks(Land.STACKS, greyFrom), white = stacks(Land.CHALK, whiteFrom);
@@ -200,7 +242,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                 for (int cx = Math.floorDiv(x0, cells) - reach; cx <= Math.floorDiv(x0 + 15, cells) + reach; cx++) {
                     for (int cz = Math.floorDiv(z0, cells) - reach; cz <= Math.floorDiv(z0 + 15, cells) + reach; cz++) {
                         CliffShape.Boulder b = cliffs.boulder(cx, cz, coast::inland, coast::cove);
-                        if (b != null && Math.max(Math.max(coast.near(Land.SHORE, b.x(), b.z()), coast.near(Land.STACKS, b.x(), b.z())), coast.near(Land.CHALK, b.x(), b.z())) > 0.5) fallen.add(b);
+                        if (b != null && Math.max(rocky(b.x(), b.z()), coast.near(Land.CHALK, b.x(), b.z())) > 0.5) fallen.add(b);
                     }
                 }
                 for (int i = LO; i <= HI; i++) for (int j = LO; j <= HI; j++) any |= shape(i, j);
@@ -351,8 +393,9 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             boolean shape(int i, int j) {
                 seen[i][j] = true;
                 int x = x0 + i - E, z = z0 + j - E;
-                double s = Math.max(coast.near(Land.SHORE, x, z), coast.near(Land.STACKS, x, z)), c = coast.near(Land.CHALK, x, z);
+                double s = rocky(x, z), c = coast.near(Land.CHALK, x, z);
                 shore[i][j] = Math.max(s, c);
+                made[i][j] = rock(x, z);
                 boolean pillar = !grey.isEmpty() || !white.isEmpty();
                 if (shore[i][j] <= 0 && !pillar) return false;
                 safe[i][j] = shelter.at(x, sea + 20, z);
@@ -444,9 +487,11 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                     boolean lies = under > -1 && under < 2.2 && (open(x - x0 + E, z - z0 + E, y - low + 1) || open(x - x0 + E, z - z0 + E, y - low + 2));
                     return lies && grit > -0.2 && y - sea < 3 ? ERBlocks.SHINGLE.get() : cliffs.chalk(x, y - sea, z);
                 }
-                for (CliffShape.Boulder f : fallen) if (f.holds(x, y - sea, z)) return y - sea < 1 ? cliffs.stone(x, y - sea, z) : f.rock();
-                if (under > -1 && under < 3 && grit > -0.3) return ERBlocks.SHINGLE.get();
-                return cliffs.stone(x, y - sea, z);
+                CliffShape.Rock rock = made[x - x0 + E][z - z0 + E];
+                for (CliffShape.Boulder f : fallen) if (f.holds(x, y - sea, z)) return y - sea < 1 ? cliffs.stone(rock, x, y - sea, z) : rock.fallen(f.rock());
+                if (under > -1 && under < 3 && grit > -0.3) return rock.loose();
+                if (rock == CliffShape.Rock.RED && bands != null && y >= sea - 1) return bands.er$band(x, y, z).getBlock();
+                return cliffs.stone(rock, x, y - sea, z);
             }
 
             boolean whitePillar(int x, int y, int z) {
@@ -477,6 +522,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                 if (!pillar && inside > 0.5 && off[i][j] > 15 + 9 * skin.noise3(x / 11.0 + 9, 0, z / 11.0)) return;
                 boolean covered = false;
                 int fall = fall(i, j);
+                CliffShape.Rock rock = pillar || inside > 0.5 ? CliffShape.Rock.GREY : made[i][j];
                 for (int k = tall - 1; k >= 0; k--) {
                     if (!now[i][j][k]) continue;
                     boolean top = open(i, j, k + 1);
@@ -491,13 +537,19 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                         if (natural(get(x, y + 1, z))) clear(x, y + 1, z);
                     }
                     if (!natural(s)) { covered = true; continue; }
-                    if (top && !covered && y >= sea + 3 && turf(x, y, z, i, j, fall, inside, pillar)) {
+                    Block cover = top && !covered && y >= sea + 3 ? cover(rock, x, y, z, i, j, fall, inside, pillar) : null;
+                    if (cover != null && cover != Blocks.GRASS_BLOCK) {
+                        // sand lies on whole rock, so that none of it hangs in a face
+                        if (cover instanceof net.minecraft.world.level.block.FallingBlock && !now[i][j][k - 1]) cover = cliffs.stone(rock, x, y - sea, z);
+                        set(x, y, z, cover);
+                    } else if (cover != null) {
                         set(x, y, z, Blocks.GRASS_BLOCK);
                         // soil under it, but never where it would show in a face
                         int soil = inside > 0.5 ? 1 : 2, q = 1;
                         while (q <= soil && k - q > 0 && now[i][j][k - q] && !shows(i, j, k - q) && natural(get(x, y - q, z))) set(x, y - q++, z, Blocks.DIRT);
                         k -= q - 1;
-                    } else if (bare || inside > 0.5) set(x, y, z, stone(x, y, z, inside));
+                    // the badlands' own bands run on out into their cliffs
+                    } else if ((bare || inside > 0.5) && !(rock == CliffShape.Rock.RED && s.is(BlockTags.TERRACOTTA))) set(x, y, z, stone(x, y, z, inside));
                     if (top) LandBlocks.checkPlants(level, new BlockPos(x, y, z));
                     covered = true;
                 }
@@ -517,6 +569,27 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             int top(int i, int j) {
                 for (int k = tall - 1; k >= 0; k--) if (now[i][j][k]) return k;
                 return 0;
+            }
+
+            /** What lies on a cliff's top: turf, moss or sand, or null for its bare rock. */
+            @Nullable
+            Block cover(CliffShape.Rock rock, int x, int y, int z, int i, int j, int fall, double inside, boolean pillar) {
+                return switch (rock) {
+                    case GREY, SNOWY -> turf(x, y, z, i, j, fall, inside, pillar) ? Blocks.GRASS_BLOCK : null;
+                    case MOSSY -> !turf(x, y, z, i, j, fall, inside, pillar) && fall > 2 ? null
+                            : skin.noise3(x / 9.0 + 160, 0, z / 9.0) + 0.4 * skin.noise3(x / 3.5 + 160, 0, z / 3.5) > 0.16 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
+                    case RED -> sandy(x, y, z, fall) ? Blocks.RED_SAND : null;
+                    case SUN -> {
+                        // grass by a savanna, thinning out to sand on the way to a desert
+                        double dry = DuneField.smooth((land.temperature(x, z) - 0.4) / 0.13), patch = skin.noise3(x / 15.0 + 90, 0, z / 15.0) + 0.3 * skin.noise3(x / 5.0, 0, z / 5.0);
+                        yield turf(x, y, z, i, j, fall, inside, pillar) && patch > 1.5 * dry - 0.75 ? Blocks.GRASS_BLOCK : sandy(x, y, z, fall) ? Blocks.SAND : null;
+                    }
+                };
+            }
+
+            /** Whether sand lies on a cliff's top: over most of its level ground, and never where it would show in a face. */
+            boolean sandy(int x, int y, int z, int fall) {
+                return fall <= 2 && skin.noise3(x / 18.0 + 210, 0, z / 18.0) + 0.3 * skin.noise3(x / 5.0 + 210, 0, z / 5.0) > (fall == 0 ? -0.3 : -0.08);
             }
 
             /** Whether a top block is under grass: most of the level ground is, less of it by the edge, and tufts on the ledges. */

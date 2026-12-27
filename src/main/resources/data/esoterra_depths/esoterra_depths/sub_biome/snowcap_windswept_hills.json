@@ -4,6 +4,7 @@
   "bands": [
     "snow"
   ],
+  "warmest": 0.1,
   "inherit": [
     "features",
     "carvers",

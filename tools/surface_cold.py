@@ -3,8 +3,9 @@ The snowy summits have a freezing climate on both the server and client, includi
 """
 import os
 
-from surface_temperate import (MOD, L, T, MASTER, PLACED, LOW, UPLAND, bands, biome_file, branches, crown, dense,
-                               fringe, ints, tree, trees, land_id, bush, FLOOR, count, rarity)
+from surface_temperate import (MOD, L, T, MASTER, OWN_CLIMATE, PLACED, LOW, UPLAND, bands, biome_file, branches, by_air, crown, dense,
+                               fringe, ints, tree, trees, land_id, bush, FLOOR, count, rarity, zone, zone_file)
+from surface_layout import SNOW
 
 SKY = {"taiga": 0x7DA3FF, "grove": 0x81A0FF, "old_growth_spruce_taiga": 0x7DA3FF,
        "old_growth_pine_taiga": 0x7CA3FF, "meadow": 0x7BA4FF, "snowy_slopes": 0x829FFF}
@@ -59,7 +60,6 @@ HIGH = ["foothills", "montane", "alpine"]
 ICE = (0xA4D794, 0x78BD7A)
 SAGE = (0x9BD56A, 0x6BB052)
 ROCK = (0x86CE5A, 0x60B147)
-OWN_CLIMATE = ["features", "carvers", "spawns"]
 
 
 def landscape(title, parent, rule, colours, water=0x508EE6, rock=None):
@@ -81,7 +81,7 @@ SUBS.update({
                              (0x68C94D, 0x419E41), water=0x356CB4),
     "pale_tundra": wood("Pale Tundra", "snowy_plains", 0.42, UPLAND, SAGE),
     "tundra_edge": landscape("Tundra Edge", "snowy_plains", {"kind": "edge", "width": [24, 56], "bands": UPLAND,
-                               "edge_with": ["minecraft:taiga", "minecraft:snowy_taiga", "minecraft:grove"]}, SAGE),
+                               "edge_with": ["minecraft:taiga", "minecraft:snowy_taiga", "minecraft:grove", land_id("frostmoor")]}, SAGE),
     "frost_woods": landscape("Frost Woods", "snowy_taiga", {"kind": "tell", "bands": UPLAND,
                               "tell": {"field": "halls", "min": 0.28}}, ICE),
     "tarn_basins": landscape("Tarn Basins", "meadow", {"kind": "part", "weight": 0.36, "bands": HIGH},
@@ -108,13 +108,18 @@ for key, parent in [("basalt_columns", "windswept_hills"), ("peak_columns", "sto
 
 # A dedicated climate for each parent's summit keeps precipitation, snow cover, cave climate
 # and the F3 biome in agreement. The border uses the seeded height bands of the actual terrain.
+# (0.46.0: none in a warm climate. A white cap over a savanna was one of the borders Taran sent.)
 for key in CLIMATE:
     SUBS["snowcap_" + key] = landscape("Snowbound " + key.replace("_", " ").title(), key,
-                                       {"kind": "band", "bands": ["snow"], "inherit": OWN_CLIMATE}, ICE)
+                                       {"kind": "band", "bands": ["snow"], "warmest": 0.1, "inherit": OWN_CLIMATE}, ICE)
+
+# 0.46.0, between the snow and the green lands where it is too dry for firs: an open moor of heather and pale grass, grey stones
+# and low spruce, with small dark tarns, the snow lying on in patches toward the snow line.
+SUBS["frostmoor"] = zone("Frost Moor", "taiga", (0x8FCF68, 0x66B352), (0.3, 0.6), {"water_color": 0x477FD8, "water_fog_color": 0x102B58})
 
 SUB_ROCKS = {}
 for key, entry in SUBS.items():
-    if len(entry) > 5 and entry[5]:
+    if len(entry) > 5 and isinstance(entry[5], str):
         SUB_ROCKS.setdefault(entry[5], []).append(land_id(key))
 NEEDLES = {land_id(name): entry[3][1] for name, entry in SUBS.items()}
 NEEDLES.update({"minecraft:" + name: pair[1] for name, pair in LOOKS.items()})
@@ -156,6 +161,8 @@ GROVES.update({
     "edge_spruces": ("bog_spruce", trees(3, dense(0.36, 0.65), bands(*UPLAND))),
     "cliff_pines": ("ridge_pine", trees(5, dense(0.27, 0.62, floor=0.12), bands(*UPLAND))),
     "solitary_spruce": ("young_spruce", trees("r4", dense(0.32, 0.68, floor=0.14), bands(*UPLAND))),
+    # the moor's few trees stand together, and there are more of them where it is wet enough that the firs are near
+    "moor_spruces": ("bog_spruce", trees(4, dense(0.6, 0.82), by_air("wet", -0.3, -0.05, 0.15))),
 })
 # The springs of a cherry grove have cherries beside the pools, as the other springs have spruces (0.45.6). They are vanilla's
 # trees, a few to a grove in place of its ten a chunk (cold_pool_strip takes those out), so the pools stay in the open.
@@ -204,6 +211,7 @@ land("snowy_windbent_pines", "wood", ["ridge_pines", "stone_boulders"])
 land("spruce_bogs", "bog", ["peat_pools", "bog_spruces", "ferns_many", "leaf_litter", "low_spruce"])
 land("pale_tundra", "tundra", ["lichen_rocks", "low_spruce", "heather", "tundra_drifts"])
 land("tundra_edge", "tundra", ["edge_spruces", "lichen_rocks", "low_spruce", "tundra_drifts"])
+land("frostmoor", "tundra", ["moor_tarns", "lichen_rocks", "stone_boulders", "moor_spruces", "solitary_spruce", "low_spruce", "heather", "grass_few", "heath_flowers"])
 land("frost_woods", "wood", TAIGA + ["wood_frost"])
 land("tarn_basins", "meadow", ["high_tarns", "stone_boulders", "terrace_flowers"] + FLOWERS)
 land("scree_slopes stony_scree frozen_scree jagged_scree", "scree", ["stone_boulders", "grass_few", "tundra_drifts"])
@@ -239,7 +247,10 @@ def terrain(names):
 
 
 feature("cold_ground", LOCAL, "cold_ground", {"regions": terrain(REGIONS)}, [])
-feature("tundra_drifts", TOP, "cold_ground", {"regions": terrain(["tundra", "scree", "andesite", "basalt", "snow"]), "snow": True}, [])
+# (0.46.0) The moor's ground is the tundra's, but no snow drifts over it: its regions leave it out, or its columns in a chunk beside
+# the tundra would get drifts and the rest of it none.
+feature("tundra_drifts", TOP, "cold_ground", {"regions": [{**r, "biomes": [b for b in r["biomes"] if b != land_id("frostmoor")]}
+                                                          for r in terrain(["tundra", "scree", "andesite", "basalt", "snow"])], "snow": True}, [])
 feature("wood_frost", TOP, "leaf_frost", {"biomes": land_id("frost_woods"), "on": "#minecraft:leaves",
                                          "threshold": -2.0, "full_canopy": True}, [])
 for key, kind, tries in [("high_tarns", "tarn", 2), ("peat_pools", "bog", 2), ("hot_pools", "spring", 2), ("glacial_pools", "ice", 2)]:
@@ -248,6 +259,16 @@ for key, kind, head in [("grey_spires", "forest", count(1)), ("column_groups", "
                         ("upland_tors", "tor", rarity(3)), ("stone_ridges", "ridge", rarity(3)),
                         ("dark_crags", "crag", rarity(2)), ("lichen_rocks", "lichen", count(1))]:
     feature(key, LOCAL, "mountain_rock", {"kind": kind}, [head, *FLOOR])
+feature("moor_tarns", LOCAL, "mountain_pool", {"kind": "tarn"}, [rarity(3), *FLOOR])
+# Snow in patches before the snow line, more of them the nearer it is, and all of the ground at the line itself: the lands under
+# snow begin at SNOW on the layout's chart, whether the way there leads north or up a mountain.
+SNOW_WAY = 0.055
+feature("snow_line", TOP, "land_blend", {"blends": [{"measure": "cold", "from": SNOW + SNOW_WAY, "to": SNOW, "size": 15, "lay": "snow"}]}, [])
+UNDER_SNOW = ["snowy_taiga", "snowy_plains", "ice_spikes", "grove", "snowy_slopes", "frozen_peaks", "jagged_peaks"]
+for _name, _features in LANDS.items():
+    _entry = SUBS.get(_name)
+    if (_entry[1] if _entry else _name[len("minecraft:"):]) not in UNDER_SNOW and not _name.startswith("snowcap_"):
+        _features.append("snow_line")
 EXTRA["low_spruce"] = (PLANTS, bush("spruce", radius=1), trees(4, dense(0.43, 0.64, floor=0.04), bands(*UPLAND)))
 
 
@@ -271,7 +292,7 @@ def write_all(res_dir, write, tag):
               {"feature": L(key), "placement": placement})
     names, lands = {}, []
     for name, entry in SUBS.items():
-        contents = biome_file(name, entry, SKY, CLIMATE, MUSIC)
+        contents = zone_file(name, entry, SKY, MUSIC) if entry[2]["kind"] == "zone" else biome_file(name, entry, SKY, CLIMATE, MUSIC)
         if name.startswith("snowcap_"):
             contents.update(temperature=-0.7, downfall=0.9)
         write(os.path.join(data, "worldgen", "biome", name + ".json"), contents)
@@ -290,6 +311,13 @@ def write_all(res_dir, write, tag):
                                                       "biomes": [land_id("spiked_frostglass"), land_id("cherry_springs"),
                                                                  land_id("snowcap_cherry_grove"), land_id("snowcap_ice_spikes")],
                                                       "features": ["minecraft:ice_spike", "minecraft:ice_patch", "minecraft:trees_cherry"]})
+    # No snow by height alone in the cool lands (0.46.0): the layout's line is the only one. The game lays it from 120 blocks up on
+    # every windswept hill, from 160 in every taiga, beside a meadow or a cherry grove as high with none.
+    cool = ["taiga", "old_growth_spruce_taiga", "windswept_hills", "windswept_gravelly_hills", "windswept_forest"]
+    write(os.path.join(mods, "cool_heights.json"), {
+        "type": f"{MOD}:land_climate", "temperature": 0.3,
+        "biomes": ["minecraft:" + k for k in cool] + [land_id(k) for k, e in SUBS.items() if e[1] in cool and e[2]["kind"] != "zone"
+                                                      and not k.startswith("snowcap_")]})
     for key, (grass, foliage) in LOOKS.items():
         write(os.path.join(mods, "cold_looks_" + key + ".json"),
               {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass,

@@ -6,6 +6,7 @@ import com.explorationremix.world.terrain.Rock;
 import com.explorationremix.world.terrain.RootKind;
 import com.explorationremix.world.terrain.Upper;
 import com.explorationremix.world.surface.HeightBands;
+import com.explorationremix.world.surface.LandLayout;
 import com.explorationremix.world.surface.SubBiomes;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -54,7 +55,8 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  *
  * <p>From 0.39.8 (the biome overhaul) the surface biome is the sub-biome that takes the pack's biome's place there
  * ({@link SubBiomes}), when the datapacks hold any: what the oracle tells the caves, ores and plants under a column is
- * what the world puts on it. The pack's own biome stays at hand as the column's parent ({@link #parent}, {@link #land}).
+ * what the world puts on it. The land it takes a part of stays at hand as the column's parent ({@link #parent}, {@link #land}):
+ * the pack's own biome, or from 0.46.0 the land that the chart of {@link LandLayout} puts there.
  */
 public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     /**
@@ -109,14 +111,16 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private final AtomicReferenceArray<LandEntry> lands = new AtomicReferenceArray<>(1 << LAND_BITS);
     /** The sub-biomes, once {@link #setSubBiomes} gave them; null before, and in worlds without them. */
     @Nullable private volatile SubBiomes subs;
+    /** Which land lies where; null where the pack's own table decides it. */
+    @Nullable private volatile LandLayout.Chart chart;
 
     /**
-     * One 4x4 column: its ground, the biome on it ({@code biome}: the sub-biome when one takes the pack's biome's place,
-     * else the pack's) and the pack's biome ({@code parent}), and the climate's temperature parameter at y 0.
+     * One 4x4 column: its ground, the biome on it ({@code biome}: the sub-biome when one takes the land's place, else the land)
+     * and the land ({@code parent}), and the climate's temperature parameter at y 0.
      */
     private record Entry(long key, Surface surface, int low, Holder<Biome> biome, Holder<Biome> parent, float temperature, @Nullable Rock host) {}
 
-    /** The pack's biome over one 4x4 column, from its climate alone. */
+    /** The land over one 4x4 column, from its climate alone. */
     private record LandEntry(long key, Holder<Biome> land) {}
 
     /** The ground in one noise-cell corner column. */
@@ -197,18 +201,18 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     @Override
     public boolean boggy(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).boggy; }
 
-    /** The surface biome over a column: the sub-biome that takes the pack's biome's place there, else the pack's biome. */
+    /** The surface biome over a column: the sub-biome that takes the land's place there, else the land. */
     public Holder<Biome> biome(int x, int z) { return entry(x >> 2, z >> 2).biome; }
 
-    /** The pack's own biome over a column (the parent of whatever sub-biome lies there). */
+    /** The land over a column, the parent of whatever sub-biome lies there: the chart's, or the pack's own biome without one. */
     public Holder<Biome> parent(int x, int z) { return entry(x >> 2, z >> 2).parent; }
 
     /** The climate's temperature parameter over a column at y 0, about -1 (frozen) to 1 (hot). */
     public float temperature(int x, int z) { return entry(x >> 2, z >> 2).temperature; }
 
     /**
-     * The pack's biome over a column from its climate alone, without working out the ground: the sub-biomes' edges and
-     * hidden sites ask it for many columns round each. Without a multi-noise biome source, the biome at sea level.
+     * The land over a column from its climate alone, without working out the ground: the sub-biomes' edges and hidden sites
+     * ask it for many columns round each. Without a multi-noise biome source, the biome at sea level.
      */
     public Holder<Biome> land(int x, int z) {
         int qx = x >> 2, qz = z >> 2;
@@ -216,7 +220,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         int i = (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - LAND_BITS));
         LandEntry e = lands.get(i);
         if (e != null && e.key == key) return e.land;
-        Holder<Biome> b = multiNoise != null ? parentOf(sampler.sample(qx, 0, qz))
+        Holder<Biome> b = multiNoise != null ? landOf(sampler.sample(qx, 0, qz), qx, qz)
                 : source.getNoiseBiome(qx, QuartPos.fromBlock(seaLevel), qz, packSampler);
         lands.set(i, new LandEntry(key, b));
         return b;
@@ -230,19 +234,57 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         return linearDepth ? ground(x, z, levelOf(sampler.sample(QuartPos.fromBlock(x), 0, QuartPos.fromBlock(z)))) : scan(x, z);
     }
 
+    /** The climate over a column as the pack's own sampler reads it at y 0 (0.46.0: for measuring the land, {@code LandScan}). */
+    public Climate.TargetPoint climate(int x, int z) { return sampler.sample(x >> 2, 0, z >> 2); }
+
+    /** How high over the sea the pack puts its ground for a climate (see {@link #levelOf}). */
+    public int levelAbove(Climate.TargetPoint t) { return levelOf(t) - seaLevel; }
+
+    /**
+     * The land over a 4x4 column of this climate: the one the chart puts there, or the pack's own biome without a chart and
+     * wherever the pack puts a biome that the chart leaves alone.
+     */
+    private Holder<Biome> landOf(Climate.TargetPoint t, int qx, int qz) {
+        Holder<Biome> pack = parentOf(t);
+        LandLayout.Chart c = chart;
+        if (c == null || !c.covers(pack)) return pack;
+        double weird = Climate.unquantizeCoord(t.weirdness());
+        LandLayout.Place place = LandLayout.Place.of(Climate.unquantizeCoord(t.continentalness()), Climate.unquantizeCoord(t.erosion()), weird);
+        Holder<Biome> land = c.land(place, LandLayout.low(weird), airOf(c, t, qx, qz));
+        return land != null ? land : pack;
+    }
+
+    private LandLayout.Air airOf(LandLayout.Chart c, Climate.TargetPoint t, int qx, int qz) {
+        return c.air(QuartPos.toBlock(qx) + 2, QuartPos.toBlock(qz) + 2, Climate.unquantizeCoord(t.temperature()),
+                Climate.unquantizeCoord(t.humidity()), levelAbove(t));
+    }
+
+    /**
+     * The measures a column's land is read from (0.46.0), or null without a chart: what grows and lies in a land may go by
+     * them, so that it changes little by little on the way to the next.
+     */
+    @Nullable
+    public LandLayout.Air air(int x, int z) {
+        LandLayout.Chart c = chart;
+        int qx = x >> 2, qz = z >> 2;
+        return c == null ? null : airOf(c, sampler.sample(qx, 0, qz), qx, qz);
+    }
+
     /** The pack's biome for a climate sampled at y 0, asked at depth 0 as vanilla's spawn search asks it. */
     private Holder<Biome> parentOf(Climate.TargetPoint t) {
         return multiNoise.getNoiseBiome(new Climate.TargetPoint(t.temperature(), t.humidity(), t.continentalness(), t.erosion(), 0L, t.weirdness()));
     }
 
     /**
-     * Gives the oracle the world's sub-biomes (biome overhaul). Only with a multi-noise biome source, whose answers the
-     * sub-biomes change ({@code MultiNoiseBiomeSourceMixin}); before anything asks the oracle, as every column it worked
-     * out so far is forgotten.
+     * Gives the oracle the world's sub-biomes (biome overhaul) and the chart that lays out their parents (0.46.0; null for
+     * the pack's own table). Only with a multi-noise biome source, whose answers they change
+     * ({@code MultiNoiseBiomeSourceMixin}); before anything asks the oracle, as every column it worked out so far is forgotten.
      */
-    public void setSubBiomes(@Nullable SubBiomes s) {
+    public void setSubBiomes(@Nullable SubBiomes s, @Nullable LandLayout.Chart layout) {
         subs = multiNoise != null && s != null && !s.isEmpty() ? s : null;
+        chart = subs != null ? layout : null;
         for (int i = 0; i < SIZE; i++) cache.set(i, null);
+        for (int i = 0; i < 1 << LAND_BITS; i++) lands.set(i, null);
     }
 
     /** The sub-biomes the oracle follows, or null when there are none. */
@@ -254,14 +296,17 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
 
     /**
      * The biome that takes {@code b}'s place at a column, where the biome source put {@code b} (at any height): the
-     * column's own sub-biome when {@code b} is the pack's biome on its ground, else the sub-biome of {@code b} that the
+     * column's own when {@code b} is the land on its ground or one the chart covers, else the sub-biome of {@code b} that the
      * column's place and height band draw. {@code b} itself without sub-biomes, or when {@code b} has none.
      */
     public Holder<Biome> resolve(Holder<Biome> b, int x, int z) {
         SubBiomes s = subs;
-        if (s == null || !s.splits(b)) return b;
+        if (s == null) return b;
+        LandLayout.Chart c = chart;
+        boolean charted = c != null && c.covers(b);
+        if (!charted && !s.splits(b)) return b;
         Entry e = entry(x >> 2, z >> 2);
-        if (b == e.parent) return e.biome;
+        if (charted || b == e.parent) return e.biome;
         return s.resolve(b, x, z, e.surface.y() - seaLevel, e.temperature);
     }
 
@@ -297,10 +342,10 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
             y = scan(x, z);
             low = y;
         }
-        Holder<Biome> parent = multiNoise != null ? parentOf(t) : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
+        Holder<Biome> parent = multiNoise != null ? landOf(t, qx, qz) : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
         float temperature = (float) Climate.unquantizeCoord(t.temperature());
         SubBiomes subs = this.subs;
-        // the sub-biome that takes the pack's biome's place here, if any: what lies on the ground, so what the caves follow
+        // the sub-biome that takes the land's place here, if any: what lies on the ground, so what the caves follow
         Holder<Biome> b = subs != null ? subs.resolve(parent, x, z, y - seaLevel, temperature) : parent;
         Info info = infos.computeIfAbsent(b, SurfaceOracle::classify);
         boolean ravineOk = !info.wet && !info.noRavine && y >= seaLevel + 4;

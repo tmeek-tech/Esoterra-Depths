@@ -131,6 +131,9 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.WetLandFeature());
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.GiantMushroomFeature.Config>> GIANT_MUSHROOM = FEATURES.register("giant_mushroom",
             () -> new com.explorationremix.world.surface.land.GiantMushroomFeature());
+    /** 0.46.0: one land's ground running over into the next in patches: sand, red sand, snow. */
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.LandBlendFeature.Config>> LAND_BLEND = FEATURES.register("land_blend",
+            () -> new com.explorationremix.world.surface.land.LandBlendFeature());
     // 0.45.0 (biome overhaul, Phase 6): the ground along the sea, cliffs, stacks, dunes and banks of shingle
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CoastGroundFeature.Config>> COAST_GROUND = FEATURES.register("coast_ground",
             () -> new com.explorationremix.world.surface.land.CoastGroundFeature());
@@ -274,6 +277,9 @@ public final class ERWorldgen {
     /** 0.44.0: how far from the Fern Gullies' nearest stream. */
     public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.GullyFilter>> GULLY =
             PLACEMENT_TYPES.register("gully", () -> () -> com.explorationremix.world.surface.land.GullyFilter.CODEC);
+    /** 0.46.0: more often the nearer the next land, by the measures the lands are laid out by (LandLayout). */
+    public static final RegistryObject<PlacementModifierType<com.explorationremix.world.surface.land.AirFilter>> AIR =
+            PLACEMENT_TYPES.register("air", () -> () -> com.explorationremix.world.surface.land.AirFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsLookFilter>> ROOTVAULTS_LOOK = PLACEMENT_TYPES.register("rootvaults_look", () -> () -> RootvaultsLookFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<PlannedUpperFilter>> PLANNED_UPPER = PLACEMENT_TYPES.register("planned_upper", () -> () -> PlannedUpperFilter.CODEC);
     public static final RegistryObject<PlacementModifierType<RootvaultsOpeningsPlacement>> ROOTVAULTS_OPENINGS = PLACEMENT_TYPES.register("rootvaults_openings", () -> () -> RootvaultsOpeningsPlacement.CODEC);

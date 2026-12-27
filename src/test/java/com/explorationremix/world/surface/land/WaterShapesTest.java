@@ -1,11 +1,14 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.world.surface.land.SeaFloor.Sea;
+import com.explorationremix.world.surface.land.WaterGroundFeature.Stream;
 import com.explorationremix.world.surface.land.WaterPlants.Plant;
 import com.explorationremix.world.terrain.Hashing;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -147,5 +150,33 @@ class WaterShapesTest {
         // forests, with open bed between them
         assertTrue(empty > 0.3 * cells && kelp > 6 * cells, "kelp: " + kelp + " over " + cells + " chunks, " + empty + " without");
         for (int deep = 6; deep < 60; deep++) for (double u = 0; u <= 1; u += 0.25) assertTrue(WaterPlants.kelp(deep, u) >= 2 && WaterPlants.kelp(deep, u) <= deep - 2);
+    }
+    /** 0.46.0: a hot land's river has its own banks: reeds in small stands by a savanna's, sand and palms' grass by a desert's, none by the badlands'. */
+    @Test
+    void everyHotLandsRiverHasItsOwnBanks() {
+        WaterPlants p = new WaterPlants(8675309L);
+        Map<Stream, Set<Plant>> seen = new EnumMap<>(Stream.class);
+        int reeds = 0, n = 0;
+        for (Stream kind : Stream.values()) {
+            Set<Plant> all = EnumSet.noneOf(Plant.class);
+            for (int x = 0; x < 600; x++) {
+                for (int z = 0; z < 40; z++) {
+                    double u = Hashing.unit(Hashing.mix(3, x, z, 2));
+                    all.add(p.bank(kind, x, z, true, true, 1, u));
+                    all.add(p.bank(kind, x, z, true, false, 8, u));
+                    all.add(p.bank(kind, x, z, false, false, -2, u));
+                    assertEquals(Plant.NONE, p.bank(kind, x, z, false, false, -14, u), kind + ": a bank's plants far from its river");
+                    if (kind != Stream.GOLD) continue;
+                    n++;
+                    if (p.bank(kind, x, z, true, true, 1, u) == Plant.CATTAILS) reeds++;
+                }
+            }
+            seen.put(kind, all);
+        }
+        for (Stream none : new Stream[]{Stream.RIVER, Stream.ICY, Stream.REEDS, Stream.RED}) assertEquals(EnumSet.of(Plant.NONE), seen.get(none), none + "");
+        assertEquals(EnumSet.of(Plant.NONE, Plant.CATTAILS, Plant.SEDGE, Plant.TALL_SEDGE), seen.get(Stream.GOLD));
+        assertEquals(EnumSet.of(Plant.NONE, Plant.CATTAILS, Plant.BEACH_GRASS, Plant.TALL_BEACH_GRASS), seen.get(Stream.SAND));
+        assertEquals(EnumSet.of(Plant.NONE, Plant.LILY), seen.get(Stream.JUNGLE));
+        assertTrue(reeds > 0.05 * n && reeds < 0.35 * n, "a savanna's river like a reed bank: cattails over " + reeds + " of " + n);
     }
 }

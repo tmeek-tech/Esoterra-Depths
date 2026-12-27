@@ -81,6 +81,9 @@ public final class ExplorationRemix {
         // the biome overhaul's sub-biomes (0.39.8): data/<namespace>/esoterra_depths/sub_biome/<name>.json
         modBus.addListener((net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry e) ->
                 e.dataPackRegistry(com.explorationremix.world.surface.SubBiomeCodec.REGISTRY, com.explorationremix.world.surface.SubBiomeCodec.CODEC));
+        // which land lies where (0.46.0): data/<namespace>/esoterra_depths/land_layout/overworld.json
+        modBus.addListener((net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry e) ->
+                e.dataPackRegistry(com.explorationremix.world.surface.LandLayoutCodec.REGISTRY, com.explorationremix.world.surface.LandLayoutCodec.CODEC));
         ERSounds.SOUNDS.register(modBus);
         ERParticles.PARTICLES.register(modBus);
         // 0.29.0: plating a piece of armor at a smithing table (plating.PlatingRecipe)

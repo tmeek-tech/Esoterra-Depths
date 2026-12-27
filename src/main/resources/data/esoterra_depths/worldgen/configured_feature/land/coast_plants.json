@@ -29,6 +29,22 @@
       {
         "biomes": "esoterra_depths:sea_stacks",
         "land": "stacks"
+      },
+      {
+        "biomes": "esoterra_depths:snow_cliffs",
+        "land": "snow_cliffs"
+      },
+      {
+        "biomes": "esoterra_depths:red_cliffs",
+        "land": "red_cliffs"
+      },
+      {
+        "biomes": "esoterra_depths:sun_cliffs",
+        "land": "sun_cliffs"
+      },
+      {
+        "biomes": "esoterra_depths:fern_cliffs",
+        "land": "fern_cliffs"
       }
     ]
   }
