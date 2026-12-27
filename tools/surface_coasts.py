@@ -247,8 +247,10 @@ def write_all(res_dir, write, tag):
     tag(MOD, "worldgen/biome", "palm_shores", ["minecraft:warm_ocean", "minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean", f"#{MOD}:family/dry",
                                                "#minecraft:is_jungle"])
     mods = os.path.join(data, "forge", "biome_modifier")
+    # Immersive Weathering lays silt over a river's bed before ours goes down, but a chunk made later runs its own patches a few
+    # blocks into this one's finished bed: dark strips of it lay along the chunks' borders
     write(os.path.join(mods, "coast_strip.json"), {"type": f"{MOD}:strip_features", "biomes": f"#{MOD}:family/coasts",
-                                                  "namespaces": ["wythers"], "features": ["minecraft:" + f for f in REPLACED]})
+                                                  "namespaces": ["wythers"], "features": ["minecraft:" + f for f in REPLACED] + ["immersive_weathering:silt"]})
     # no spring breaks out of a pillar in the sea, or out of a white cliff
     write(os.path.join(mods, "coast_dry_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land_id(n) for n in OPEN_SEA],
                                                       "namespaces": [], "features": ["minecraft:spring_water"]})
