@@ -438,38 +438,42 @@ for i, seed in enumerate(RUBBLE_SEEDS):
     PAINTERS[f"particle/rubble_{i}"] = (lambda s=seed: _chunk(s))
 
 
-# The cypress swamps' mist (0.43.3, client/SwampMist): long low banks lying over the water, 64 by 24 as they are drawn four
-# times wider than tall. Paler and thicker low down, fraying upward and at both ends, in short level streaks the way
-# still air draws it out; the alpha falls in steps like the smoke's, but in many small ones, as the bank is drawn faint.
+# The cypress swamps' mist (0.43.3, client/SwampMist): long low banks lying over the water, 64 by 28 as they are drawn four
+# times wider than tall. Paler and thicker low down, fraying upward and at both ends; the alpha falls in steps like the
+# smoke's, but in many small ones, as the bank is drawn faint. Since 0.46.1 a few broad swells rather than two dozen thin
+# strands, which read as lines drawn over the water.
 MIST_SEEDS = [6601, 6602, 6603, 6604]
-MIST_W, MIST_H = 64, 24
+MIST_W, MIST_H = 64, 28
 
 
 def _mist(seed):
     rng = random.Random(seed)
-    # level strands of mist, each a long flat lens, the thickest near the water
-    strands = []
-    for _ in range(22):
-        half = rng.uniform(6, 22)
-        low = rng.random() ** 1.5
-        strands.append((rng.uniform(half + 1, MIST_W - half - 1), MIST_H - 5.5 - low * 14, half, rng.uniform(1.6, 3.6) * (1.2 - 0.5 * low),
-                        rng.uniform(0.2, 0.5) * (1.1 - 0.5 * low)))
+    swells = []
+    # a level foot from end to end, and broad low swells on it, the highest near the middle
+    for k in range(9):
+        t = rng.uniform(-0.75, 0.75)
+        swells.append((MIST_W / 2 + t * (MIST_W / 2 - 9), MIST_H - rng.uniform(7, 10), rng.uniform(13, 21), rng.uniform(5.5, 8),
+                       rng.uniform(0.1, 0.22) * (1 - 0.5 * abs(t))))
+    for k in range(16):
+        t = rng.uniform(-0.85, 0.85)
+        swells.append((MIST_W / 2 + t * (MIST_W / 2 - 9), MIST_H - 8 - rng.uniform(0, 12) * (1 - t * t), rng.uniform(6, 13), rng.uniform(4.5, 7.5),
+                       rng.uniform(0.08, 0.2) * (1 - 0.4 * abs(t))))
     img = Image.new("RGBA", (MIST_W, MIST_H), (0, 0, 0, 0))
     px = img.load()
     for y in range(MIST_H):
         for x in range(MIST_W):
             clear = 1.0
-            for sx, sy, half, tall, thick in strands:
+            for sx, sy, half, tall, thick in swells:
                 d = ((x + 0.5 - sx) / half) ** 2 + ((y + 0.5 - sy) / tall) ** 2
                 if d < 1:
-                    clear *= 1 - thick * (1 - d) ** 1.3
+                    clear *= 1 - thick * (1 - d) ** 1.4
             # never to the sprite's own edge
-            rim = min(1.0, (x + 0.5) / 7, (MIST_W - x - 0.5) / 7, (y + 0.5) / 4, (MIST_H - y - 0.5) / 3.5)
+            rim = min(1.0, (x + 0.5) / 14, (MIST_W - x - 0.5) / 14, (y + 0.5) / 6, (MIST_H - y - 0.5) / 6)
             a = (1 - clear) * max(0.0, rim)
-            step = int(a * 12 + 0.5)
+            step = int(a * 16 + 0.5)
             if step:
-                v = 226 + 2 * step
-                px[x, y] = (v - 4, v, v - 2, min(255, step * 21))
+                v = min(255, 226 + 2 * step)
+                px[x, y] = (v - 4, v, v - 2, min(255, step * 16))
     return img
 
 
@@ -520,6 +524,43 @@ def _cloud(seed):
 
 for i, seed in enumerate(CLOUD_SEEDS):
     PAINTERS[f"particle/cloud_bank_{i}"] = (lambda s=seed: _cloud(s))
+
+
+# The same banks from above (0.46.1): a bank is a low sheet of mist as wide as it is long, so over it lies one of these flat
+# on the water, and the upright one gives way to it as the eye climbs. Upright alone, each showed its edge from above: a
+# streak, and all of them together arcs of streaks round the point under the eye.
+PATCH_SEEDS = [6641, 6642, 6643, 6644]
+PATCH = 64
+
+
+def _patch(seed):
+    rng = random.Random(seed)
+    puffs = []
+    for k in range(34):
+        r = rng.uniform(0, 1) ** 0.7
+        a = rng.uniform(0, 2 * math.pi)
+        size = rng.uniform(7, 15) * (1 - 0.35 * r)
+        puffs.append((PATCH / 2 + r * 19 * math.cos(a), PATCH / 2 + r * 19 * math.sin(a), size, rng.uniform(0.08, 0.2) * (1 - 0.45 * r)))
+    img = Image.new("RGBA", (PATCH, PATCH), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(PATCH):
+        for x in range(PATCH):
+            clear = 1.0
+            for sx, sy, size, thick in puffs:
+                d = ((x + 0.5 - sx) ** 2 + (y + 0.5 - sy) ** 2) / size ** 2
+                if d < 1:
+                    clear *= 1 - thick * (1 - d) ** 1.4
+            out = math.hypot(x + 0.5 - PATCH / 2, y + 0.5 - PATCH / 2) / (PATCH / 2)
+            a = (1 - clear) * max(0.0, min(1.0, (1 - out) / 0.4))
+            step = int(a * 20 + 0.5)
+            if step:
+                v = min(255, 228 + 2 * step)
+                px[x, y] = (v - 4, v, v - 2, min(255, step * 13))
+    return img
+
+
+for i, seed in enumerate(PATCH_SEEDS):
+    PAINTERS[f"particle/mist_patch_{i}"] = (lambda s=seed: _patch(s))
 
 
 # ------------------------------------------------------------------------------------------------ fireflies (0.44.1)

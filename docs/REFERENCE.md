@@ -1097,7 +1097,8 @@ and it gets 10.
 run for the ground and one for the water after Terrain Slabs has laid its slabs. Streams follow the zero lines of
 a noise field. Each stream is cut into level reaches, and where two reaches meet the water falls. The field
 answers for any column of the world alone, so a chunk knows its neighbours' beds without looking at them, and no
-stream has an open side. The `gully` placement filter keeps plants a chosen distance from the nearest stream:
+stream has an open side. The lowest reach stands level with the sea and opens into it (until 0.46.1 it stood a block
+higher and ended out in the water, in a basin with moss walls). The `gully` placement filter keeps plants a chosen distance from the nearest stream:
 tree ferns stand 3 to 13 blocks from it, and the canopy keeps 12 away, which leaves the water in the light.
 
 **The crags** (`veridium_crags`, shaped by `CragShape`) lean, overhang and end in slanted tops at different
@@ -1105,6 +1106,18 @@ heights. One stands only where its whole foot lies in the land and away from str
 are veridium here, and so are the caves' walls under it. Without Create both are mossy cobblestone.
 
 `steep_ground` shows rock and moss on slopes of three blocks or more in every jungle land.
+It runs first in a chunk,
+so whatever shapes the ground after it has to take the rock it laid for ground too (`FernGullyFeature.natural`). Until
+0.46.1 the ravines and the crags did not. A chunk beside one that had already risen saw a cliff at the border, turned
+its own first two columns to rock, and then left them as they were: slots two blocks wide and up to 16 deep along the
+chunks' borders.
+
+**No plant hangs on nothing** (0.46.1, `world.surface.LoosePlants`). A chunk grows its ferns and vines before the
+next one shapes its ground, and world generation sends no neighbour updates, so a wall cut away next door left them
+in the air. Once all of a chunk's features have run, every plant on the surface in it and in the row of blocks
+round it is asked whether what it grows on is still there. Vines under a bough stay, whatever side they show. In
+chunks made before, a hanging fern with no rock behind it falls away by itself when it gets a random tick, within
+minutes of someone being near.
 
 The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). WWOO shades the jungle's grass as
 a dark forest's, which dulled its green until 0.44.1 turned that off. The clouds between the Cloud Forest's
@@ -1112,6 +1125,12 @@ trees and the mist on the Fern Gullies' streams are the swamp mist's particle an
 `lands.swampMist`. The clouds have four sprites of their own (`cloud_bank_0` to `_3`), round and soft where the
 swamp's banks are level streaks. Since 0.44.2 they are as tall as they are wide to each side and face the screen, the
 large ones fainter than the small. The long upright sheets they were before ran to a point across the view.
+
+Since 0.46.1 the low banks and the Mistfens' veils are two things in one: the upright sheet, for an eye near the
+ground, and a round patch flat on the water (`mist_patch_0` to `_3`), which takes its place the steeper you look down.
+Upright alone, each bank showed its edge from above, and all of them together drew arcs of streaks round the point
+under you. The banks' own sprites are a few broad swells now instead of two dozen thin strands. In the gullies mist forms
+only where the water has a bank on two sides, so none lies over the open sea.
 
 | Block | In play |
 |---|---|

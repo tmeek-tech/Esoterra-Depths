@@ -70,6 +70,19 @@ public class HangingFernBlock extends ShelfFungusBlock {
         return state.getValue(UNROLLED) && hasFronds(level, pos);
     }
 
+    /**
+     * 0.46.1: a fern with no rock behind it falls away. A growing world used to leave some hanging in the air where the
+     * chunk next door cut its ravine after they grew (LoosePlants takes those away now); the ones in chunks made before go
+     * as you walk by, within a few minutes.
+     */
+    @Override
+    public boolean isRandomlyTicking(BlockState state) { return true; }
+
+    @Override
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!state.canSurvive(level, pos)) level.removeBlock(pos, false);
+    }
+
     /** Whether a struck fern's fronds hang from the fern at {@code pos} (below it, or beside it from the block above). */
     public static boolean hasFronds(LevelReader level, BlockPos pos) {
         return level.getBlockState(pos.below()).getBlock() instanceof FrondBlock || level.getBlockState(pos.above()).getBlock() instanceof FrondBlock;

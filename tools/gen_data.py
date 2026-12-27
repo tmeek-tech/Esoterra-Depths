@@ -1966,7 +1966,8 @@ PARTICLES = {
     "white_wisteria_petals": [f"{MOD}:white_wisteria_petal_{i}" for i in range(8)],
     # 0.43.3: the mist over the cypress swamps' water
     # the banks on the water, then the clouds (SwampMist's CLOUDS says where they start)
-    "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)] + [f"{MOD}:cloud_bank_{i}" for i in range(4)],
+    "swamp_mist": [f"{MOD}:swamp_mist_{i}" for i in range(4)] + [f"{MOD}:cloud_bank_{i}" for i in range(4)]
+                  + [f"{MOD}:mist_patch_{i}" for i in range(4)],
     # 0.44.1: the fireflies over the Mistfens at night
     "fen_firefly": [f"{MOD}:fen_firefly"],
 }

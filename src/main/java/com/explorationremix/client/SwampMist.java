@@ -18,6 +18,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -53,6 +54,11 @@ import org.joml.Vector3f;
  *
  * <p>0.44.2: the clouds are round and face the screen. As long sheets turned only about the upright they ran to a point
  * across the view, like the streaks of a thing in motion.
+ *
+ * <p>0.46.1 (Taran: "fix the mist that looks like lines"): so did the low banks and the veils from any height, each showing
+ * its edge, all of them together arcs of streaks round the point under the eye. Now each bank lies flat on the water as
+ * well, a soft round patch as wide as it is long, and the upright sheet gives way to that patch the steeper it is looked
+ * down on. And over the Fern Gullies' streams only, no longer out over the open sea they run into.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class SwampMist {
@@ -76,6 +82,8 @@ public final class SwampMist {
     static final int FAR = 88, VEIL = 5;
     /** The three looks a particle comes in, told apart by the first number of its speed. */
     static final int LOW = 0, CLOUD = 1, VEILED = 2;
+    /** A gully's water counts as a stream's where it has a bank within so many blocks on two sides facing each other. */
+    static final int STREAM = 7;
 
     private SwampMist() {}
 
@@ -104,7 +112,7 @@ public final class SwampMist {
                 boolean cloud = land.is(CLOUD_FOREST);
                 if (r.nextFloat() >= share * (cloud ? 0.25F + 0.25F * thick : thick)) continue;
                 BlockPos over = floor(level, x, z, Mth.floor(eye.y));
-                if (over == null || !cloud && !water(level, over)) continue;
+                if (over == null || !cloud && !(water(level, over) && banked(level, over))) continue;
                 double high = cloud ? HANG * r.nextDouble() * r.nextDouble() : 0;
                 level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY() + high, z + r.nextDouble(), cloud ? CLOUD : LOW, 0, 0);
             }
@@ -118,6 +126,23 @@ public final class SwampMist {
     }
 
     private static boolean water(ClientLevel level, BlockPos over) { return level.getFluidState(over.below()).is(FluidTags.WATER); }
+
+    /** Whether the water under this block lies between two banks, as a stream's does and the open sea's does not. */
+    private static boolean banked(ClientLevel level, BlockPos over) {
+        for (int k = 0; k < 4; k++) if (bank(level, over, AXES[k][0], AXES[k][1]) && bank(level, over, -AXES[k][0], -AXES[k][1])) return true;
+        return false;
+    }
+
+    private static final int[][] AXES = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
+
+    private static boolean bank(ClientLevel level, BlockPos over, int dx, int dz) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int k = 1; k <= STREAM; k++) {
+            BlockState s = level.getBlockState(p.setWithOffset(over, k * dx, -1, k * dz));
+            if (s.getFluidState().isEmpty() && s.blocksMotion()) return true;
+        }
+        return false;
+    }
 
     /** The open block over the ground of a hill's column, looked for under the crowns round the eye's height; null in a cave. */
     private static BlockPos floor(ClientLevel level, int x, int z, int eye) {
@@ -148,13 +173,24 @@ public final class SwampMist {
         return null;
     }
 
-    /** One bank of mist, turned to face the camera about the upright only, so it lies level from wherever it is seen; or one round cloud. */
+    /**
+     * One bank of mist: an upright sheet turned to face the camera about the upright only, so it lies level from wherever it
+     * is seen, and a patch flat on the water that takes its place from above; or one round cloud.
+     */
     public static final class Bank extends TextureSheetParticle {
         /** Ticks to form and to thin away. */
         private static final float FORM = 90, THIN = 140;
+        private static final int SPRITES = 12;
+        /** Between which steepnesses (the sine of the angle looked down at it) the upright sheet fades out, and the patch in. */
+        private static final float UPRIGHT = 0.16F, GONE = 0.46F, FLAT = 0.08F, FULL = 0.42F;
         private final float half, tall, most, phase, reach;
         private final double low;
         private final boolean cloud;
+        /** The patch: its sprite, the way it is turned, how much narrower than long it is, and how high over the water it lies. */
+        private final TextureAtlasSprite patch;
+        private final float turnX, turnZ, narrow, over;
+        /** How far the bank reaches to each side: no farther than to the nearest wall, where the rock would cut it off along an edge. */
+        private float wide, wideOld, room;
 
         /** @param look {@link #CLOUD} as tall as it is wide to each side, the larger the fainter; {@link #VEILED} longer, taller and fainter than a bank on the water */
         Bank(ClientLevel level, double x, double y, double z, int look, SpriteSet sprites) {
@@ -165,7 +201,7 @@ public final class SwampMist {
             cloud = look == CLOUD;
             boolean veil = look == VEILED;
             half = veil ? 8 + 6 * random.nextFloat() : cloud ? 3 + 5 * random.nextFloat() : 2.6F + 2.2F * random.nextFloat();
-            tall = half * (veil ? 0.32F + 0.18F * random.nextFloat() : cloud ? 0.9F + 0.2F * random.nextFloat() : 0.34F + 0.16F * random.nextFloat());
+            tall = half * (veil ? 0.32F + 0.18F * random.nextFloat() : cloud ? 0.9F + 0.2F * random.nextFloat() : 0.4F + 0.2F * random.nextFloat());
             most = veil ? 0.14F + 0.12F * random.nextFloat() : cloud ? 0.44F - 0.03F * half + 0.06F * random.nextFloat() : 0.26F + 0.2F * random.nextFloat();
             reach = veil ? FAR : REACH;
             phase = random.nextFloat() * Mth.TWO_PI;
@@ -180,10 +216,30 @@ public final class SwampMist {
             if (veil) setColor(g * 0.93F, g * 0.98F, g * 1.02F);
             else setColor(g * 0.96F, g, g * 0.97F);
             alpha = 0;
-            // the particle's sprites: four banks, then four clouds
-            setSprite(sprites.get(random.nextInt(4) + (look == LOW ? 0 : 4), 7));
+            // the particle's sprites: four banks, four clouds, four patches
+            setSprite(sprites.get(random.nextInt(4) + (look == LOW ? 0 : 4), SPRITES - 1));
+            patch = sprites.get(random.nextInt(4) + 8, SPRITES - 1);
+            float turn = random.nextFloat() * Mth.TWO_PI;
+            turnX = Mth.cos(turn);
+            turnZ = Mth.sin(turn);
+            narrow = 0.7F + 0.3F * random.nextFloat();
+            over = veil ? 0.6F + 1.4F * random.nextFloat() : 0.25F + 0.45F * random.nextFloat();
             setSize(2 * half, tall);
             setPos(x, low, z);
+            wide = wideOld = room = look == LOW ? room() : half;
+        }
+
+        /** The room round the bank at the height it lies, up to its own reach; trunks stand in it and do not bound it. */
+        private float room() {
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (float far = 1; far < half; far += 1) {
+                for (int k = 0; k < 8; k++) {
+                    double a = k * Math.PI / 4;
+                    BlockState s = level.getBlockState(p.set(Mth.floor(x + far * Math.cos(a)), Mth.floor(low + over), Mth.floor(z + far * Math.sin(a))));
+                    if (s.blocksMotion() && !s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES)) return far;
+                }
+            }
+            return half;
         }
 
         @Override
@@ -197,6 +253,11 @@ public final class SwampMist {
             }
             setPos(x + xd, low + 0.07 * Math.sin(age / 60.0 + phase), z + zd);
             alpha = most * Math.min(1, Math.min(age / FORM, (lifetime - age) / THIN));
+            wideOld = wide;
+            if (reach == REACH && !cloud) {
+                if (age % 10 == 0) room = room();
+                wide += Mth.clamp(room - wide, -0.05F, 0.05F);
+            }
         }
 
         @Override
@@ -220,13 +281,30 @@ public final class SwampMist {
                 corner(buffer, dx + lx, dy + ly, dz + lz, getU0(), getV1(), a, light);
                 return;
             }
-            a *= Mth.clamp((d - 2.5F) / (reach == FAR ? 12 : 5), 0, 1);
-            if (a < 0.02F) return;
-            float sx = -dz / d * half, sz = dx / d * half;
+            float near = reach == FAR ? 12 : 5, up = Math.abs(dy + over), far = Mth.sqrt(d * d + up * up), steep = up / Math.max(far, 0.01F);
+            float side = Mth.lerp(partial, wideOld, wide);
+            // the patch, from above (or from under it), as long as the eye is not in it
+            float flat = a * smooth((steep - FLAT) / (FULL - FLAT)) * Mth.clamp((far - 1.5F) / near, 0, 1);
+            if (flat >= 0.01F) {
+                float ax = turnX * side, az = turnZ * side, bx = -turnZ * side * narrow, bz = turnX * side * narrow, py = dy + over;
+                float u0 = patch.getU0(), u1 = patch.getU1(), v0 = patch.getV0(), v1 = patch.getV1();
+                corner(buffer, dx - ax - bx, py, dz - az - bz, u0, v0, flat, light);
+                corner(buffer, dx - ax + bx, py, dz - az + bz, u0, v1, flat, light);
+                corner(buffer, dx + ax + bx, py, dz + az + bz, u1, v1, flat, light);
+                corner(buffer, dx + ax - bx, py, dz + az - bz, u1, v0, flat, light);
+            }
+            a *= Mth.clamp((d - 2.5F) / near, 0, 1) * (1 - smooth((steep - UPRIGHT) / (GONE - UPRIGHT)));
+            if (a < 0.01F) return;
+            float sx = -dz / d * side, sz = dx / d * side;
             corner(buffer, dx - sx, dy, dz - sz, getU1(), getV1(), a, light);
             corner(buffer, dx - sx, dy + tall, dz - sz, getU1(), getV0(), a, light);
             corner(buffer, dx + sx, dy + tall, dz + sz, getU0(), getV0(), a, light);
             corner(buffer, dx + sx, dy, dz + sz, getU0(), getV1(), a, light);
+        }
+
+        private static float smooth(float v) {
+            v = Mth.clamp(v, 0, 1);
+            return v * v * (3 - 2 * v);
         }
 
         private void corner(VertexConsumer buffer, float px, float py, float pz, float u, float v, float a, int light) {
