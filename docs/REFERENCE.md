@@ -1564,9 +1564,9 @@ On seed `8675309`, from a camera in the air (spectator):
 | `/tp` | What you see |
 |---|---|
 | `/tp @s 5760 134 12520 118 9` | A headland of sandstone and red cliffs before the badlands. In 0.45.9 it was grey, with turf and pink thrift on it |
-| `/tp @s 5300 187 -7300 -135 16` | Badlands and a desert on the way to a jungle |
-| `/tp @s -3650 250 6700 -40 15` | A mountain ridge over warm land |
-| `/tp @s 5700 180 850 -35 20` | Woods where snow used to lie beside a jungle |
+| `/tp @s 5300 187 -7300 -135 16` | Badlands that grow wooded toward a savanna. In 0.45.9 a wedge of pale dunes lay here between the red rock and deep green woods |
+| `/tp @s -3650 250 6700 -40 15` | Grey peaks with cherry trees on their ledges. In 0.45.9 snow and blue ice lay here right over a brown savanna |
+| `/tp @s 5700 180 850 -35 20` | Snowy firs, and a moor breaking up into snow along a river. In 0.45.9 an oak forest stood right against the snow here |
 | `/tp @s 7942 107 13040 90 17` | Tallgrass Prairie, oaks and acacias mixed |
 | `/tp @s 3486 97 13711 180 24` | Thorn Scrub near the desert, the last turf among the sand |
 | `/tp @s 2987 98 9055 135 21` | Frost Moor breaking up into snow |

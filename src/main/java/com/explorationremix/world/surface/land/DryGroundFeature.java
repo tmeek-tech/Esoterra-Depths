@@ -312,9 +312,9 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             BlockState surface;
             // whole patches of each stone with edges a little ragged, not a speckle of single blocks. The pale stone is the
             // harder: it caps the benches more than it lies on the level ground. Grit gathers along some plates' rims, where
-            // the open sand begins.
+            // the open sand begins, and only on level ground: on a hillside it showed as grey spots in the pale rock.
             double tone = wide.noise2(x / 19.0 + 200, z / 19.0) + 0.12 * (pick - 0.5) + 0.5 * Math.max(-0.3, Math.min(0.5, bench - 0.16));
-            if (lift <= 0 && plate < 0.0 && narrow2.noise2(x / 9.0 + 310, z / 9.0) > 0.12) surface = Blocks.GRAVEL.defaultBlockState();
+            if (lift <= 0 && plate < 0.0 && narrow2.noise2(x / 9.0 + 310, z / 9.0) > 0.12 && gentle(i, j)) surface = Blocks.GRAVEL.defaultBlockState();
             else if (tone > (lift > 0 ? 0.16 : 0.29)) surface = config.pale().getState(random, top);
             else if (tone < -0.3) surface = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
             else surface = Blocks.SANDSTONE.defaultBlockState();
@@ -326,6 +326,13 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             }
             LandBlocks.checkPlants(level, top);
             return true;
+        }
+
+        /** Nearly level ground two blocks round a column. Looks at the own chunk alone, as the ground next door may be done already. */
+        boolean gentle(int i, int j) {
+            int y = h[i + M][j + M];
+            return Math.abs(h[Math.max(0, i - 2) + M][j + M] - y) <= 1 && Math.abs(h[Math.min(15, i + 2) + M][j + M] - y) <= 1
+                    && Math.abs(h[i + M][Math.max(0, j - 2) + M] - y) <= 1 && Math.abs(h[i + M][Math.min(15, j + 2) + M] - y) <= 1;
         }
 
         // ------------------------------------------------------------------------------------------ level ground
