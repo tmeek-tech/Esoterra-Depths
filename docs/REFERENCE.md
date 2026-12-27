@@ -1556,6 +1556,33 @@ chunks go on as before.
 
 `/depths land` also prints the layout's place and measures under you. `LandLayoutTest` lays the shipped chart over made-up climates.
 
+**Changed beside it.** Cave mouths in the prairie, the thorn scrub and the moor have rims of their own (`tools/cave_rims.py`). Rivers no longer
+get Immersive Weathering's silt: a chunk made later ran its patches into the finished bed next door, in dark strips along the borders.
+
+On seed `8675309`, from a camera in the air (spectator):
+
+| `/tp` | What you see |
+|---|---|
+| `/tp @s 5760 134 12520 118 9` | A headland of sandstone and red cliffs before the badlands. In 0.45.9 it was grey, with turf and pink thrift on it |
+| `/tp @s 5300 187 -7300 -135 16` | Badlands and a desert on the way to a jungle |
+| `/tp @s -3650 250 6700 -40 15` | A mountain ridge over warm land |
+| `/tp @s 5700 180 850 -35 20` | Woods where snow used to lie beside a jungle |
+| `/tp @s 7942 107 13040 90 17` | Tallgrass Prairie, oaks and acacias mixed |
+| `/tp @s 3486 97 13711 180 24` | Thorn Scrub near the desert, the last turf among the sand |
+| `/tp @s 2987 98 9055 135 21` | Frost Moor breaking up into snow |
+| `/tp @s 6166 101 12266 -112 10` | Red Cliffs below wooded badlands |
+| `/tp @s 5162 122 12928 90 13` | Sandstone Cliffs over a reef |
+| `/tp @s 5786 108 8816 90 13` | Snowy Cliffs, icebergs beside them |
+| `/tp @s 9110 114 10890 -112 7` | Fern Cliffs below a jungle |
+| `/tp @s 4223 74 12899 -120 14` | A Red River under a banded wall |
+| `/tp @s 3416 74 13339 60 14` | A Desert River with date palms |
+| `/tp @s 2420 74 13458 90 14` | A Savanna River between baobabs |
+| `/tp @s 7819 97 15199 135 21` | A Jungle River, bamboo down to the water |
+| `/tp @s 3450 167 11198 -45 22` | Cherry trees thinning out into an oak wood |
+
+The routes in the sections above were walked before the layout, so some of them pass through another land now. With `surface.landLayout` off a new
+world has the lands they describe.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
