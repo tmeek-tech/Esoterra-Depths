@@ -2014,7 +2014,10 @@ On seed `8675309`, spectator, from the top down:
 | `-237.5 -357 -278.5 -177 12` | a Plume Field in the Chimney Halls |
 | `-395.5 -421 -393.5 120 14` | a broad pool of oil under the lights, in the Vent Domes |
 | `-419.5 -419 -438.5 60 -12` | curtains of threads in a Starlit Seep |
+| `-328.5 -422 -390.5 120 -12` | a grove running over into a Starlit Seep |
 | `-247.5 -446 -409.5 60 -12` | giant Blacklight Caps, powellite glowing yellow at their feet (with Esoterra: Core) |
+| `-350.5 -467 -440.5 120 -12` | a Plume Field running over into a grove |
+| `-364.5 -462 -431.5 150 -12` | a neon meadow, a grove and threads meeting |
 | `-301.5 -458 -501.5 111 6` | a Plume Field in the Vent Domes |
 
 ## Ruins on the surface
