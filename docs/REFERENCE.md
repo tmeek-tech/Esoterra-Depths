@@ -35,7 +35,7 @@ creatures had the old mod id.
 
 | Layer | Y range | Refuge | Main biome | Hunting ground |
 |---|---|---|---|---|
-| Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Silver Fern Rift, Ivory Root Cavern, and under jungles the Lush Fern Rift and the Lush Root Cavern | | |
+| Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Painted Caves, Glowworm Caverns, Silver Fern Rift, Ivory Root Cavern, and under jungles the Lush Fern Rift and the Lush Root Cavern | | |
 | Band 1 | -65 to -80 | | | |
 | Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
@@ -241,8 +241,10 @@ creatures had the old mod id.
     lumpy, so a cave that ends against it ends in rough rock, without the pit's grass and moss on its floor, and the
     shaft is cut clear through any ground over its mouth.
   * **Oasis hollows** under deserts (sandstone near the top, then ochrum in big blobs, as the jungles' Root Vaults have
-    veridium, since 0.33.1) and badlands (red sandstone and terracotta): a domed hollow round a turquoise pool under
+    veridium, since 0.33.1) and badlands (red sandstone and terracotta): a domed hollow round a light blue pool under
     a skylight, with fan palms, oasis grass, glowing dune lilies and sand (or ochre dust) trickling from the ceiling.
+  * **Painted Caves** under the dry lands and **Glowworm Caverns** in the dark rock over the old floor (0.46.3): see
+    "The caves take after the land over them" below.
   * **Gold** (0.28.7): the only gold above the first band is **Native Gold**, vanilla's gold ore under that name (the
     deepslate one is Deepslate Native Gold), in the badlands: about one badlands chunk in three holds a cluster of 3
     to 6, in the stone (or its granite, diorite and andesite) from y 32 up to the ground, always starting in a wall,
@@ -1683,6 +1685,92 @@ On seed `8675309`, spectator:
 | `/tp @s -2397.5 69 7417.5 150 6` | Low over the open swamp's water |
 | `/tp @s -2645 100 7275 180 38` | The hill's foot where the turquoise band was |
 
+### The caves take after the land over them (0.46.3)
+
+Taran, 28 Dec 2026: "Can you please give some more focus to the upper caves now that the biome overhauls are done? I
+really like how they're looking so far though." Read as: leave the caves that look good alone, and find the dull ones. A
+walk under twelve lands on seed `8675309` found two:
+
+* **Under the dry lands** a cave had nothing of the land over it. Red badlands stood on grey stone, and the ordinary
+  caves in it grew the same green moss and azaleas as under an oak wood.
+* **The halls over the old floor**, y -64 to about -25, are the widest of all the ordinary caves, most of them with a
+  lake in them, and were bare black rock.
+
+Both now take a look from where they lie (`world.terrain.LandCaves`). Shapes, water, Tectonic's rivers, the Root Vaults
+and the great set pieces are as they were.
+
+**Painted Caves** (`painted_caves`), under deserts, badlands, thorn scrub, the red and the sun cliffs and the dry
+rivers:
+
+* *The rock* (`PaintedRock`) is painted through and through, not only where a cave shows it: one body of layers from 18
+  blocks under the ground down to a wavy contact with the deepslate about 39 blocks over the old floor. A layer sags and
+  swells over a few hundred blocks, swirls over some fifty and ripples over a dozen, and no two are the same thickness,
+  so none repeats or lies level for long. Every depth holds its share of each colour, in every world
+  (`PaintedRock.EVEN`). Under sand: cream sandstone and white clay with seams of ochrum, orange, pink
+  and a little light blue. Under the badlands: white, orange, red, pink and magenta. The oasis hollows, the pack's canyons
+  and every tunnel between them are cut from the same layers, so a colour runs on from one cave into the next. The blobs
+  of ochrum under the deserts keep their place, with the palest layers drawn through them.
+* *Selenite* grows over the palest layers, on ceilings more than on floors, big crystals in the middle of a patch and
+  buds round them (`CrystalPatchFeature`). Its light, 4 for a bud to 12 for a cluster, is what shows the colours. It is as
+  soft as gypsum: a hand breaks it off whole.
+* *Shores.* Some of the pools have sand laid along the water, with oasis grass, a few fan palms and dune lilies on it
+  (`OasisShoreFeature`), and others are bare rock. Crystals lie under the water too, and no magma. Sand and red sand lie
+  in broad drifts in the hollows of the floors, with a dead bush here and there. A little dust trickles from the layers,
+  and crickets sing.
+* The deserts' fossils (Minecraft's `fossil_upper`) lie in the painted rock and show in the walls of its caves.
+
+**Glowworm Caverns** (`glowworm_caverns`), in the dark rock under that contact, in every land that is not cold; one
+stretch in six stays bare, and lush caves that reach this deep keep their places.
+
+* *The glowworms* hang under every ceiling with five blocks of air below it, one to three handfuls to a block, as thick
+  as `GlowwormSky` has them: a thin scatter of lone lights nearly everywhere, and a winding band in which they crowd in
+  clouds with dark lanes between, as in the Milky Way. They lie thicker over water. Each handful is a few cubes a pixel
+  or two wide and always bright, with a beaded thread of silk under it, so that it is a point of light from across the
+  lake and an animal from close by. One takes them with any tool and hangs them up again, up to three handfuls together.
+* *The lakes mirror them* (`client.render.GlowwormMirror`). Minecraft's water mirrors nothing, and a night sky over black
+  water looks like half a picture, so each light within 84 blocks is drawn a second time where a mirror would show it, a
+  little drawn out and trembling, and brighter at a low angle. `caves.glowwormReflections` in the client config turns it
+  off, and a shader pack does too, whose water has reflections of its own.
+* *The light* on the rock round them, 5 for one handful to 9 for three, is their own light blue instead of the brown of
+  Minecraft's dim light, and so is the dark between them. A torch still brings warm light (`CaveAtmosphere.LIGHT_TINT`,
+  whose fifth number is new).
+* *The rock* keeps the same folded layers in deepslate, tuff and smooth basalt, so the walls show some grain close by.
+  Pale lime rims lie along some of the shores (`LimeRimFeature`). Magma, orange under the water, and glow lichen are left
+  out.
+
+Both are on in new worlds and have a switch each, `paintedCaves` and `glowwormCaverns` under `upperCaves` in
+`esoterra_depths-world.toml`. Old worlds get them in chunks made from now on. The light blue water of the oasis hollows,
+turquoise before, changes in every world.
+
+Numbers, on seed `8675309`:
+
+* The palest layer holds 21 to 56 % of the painted rock over 200 worlds. By its noise alone it held 6 to 67 %, over 55 % in
+  one world of eleven.
+* A 128-block square of badlands grows 6 blocks of selenite a chunk, one of desert 13, and one of savanna lakes 19 of
+  glowworms.
+* Making the chunks takes no longer than in 0.46.2 (96 by 96 blocks each, one run of each build: desert 31.3 s then
+  30.9 s, savanna lakes 38.0 and 35.6, badlands 31.3 and 29.5, oak forest 31.8 and 30.2), and `/depths samechunks` finds
+  the same blocks whichever way a chunk is made.
+
+*Ores.* Minecraft's own ores lie in the painted rock as they did in the stone (`stone_ore_replaceables`), and now and then
+in the Sun Cliffs' faces of smooth sandstone. Esoterra: Core has its own list of rocks for its ores, and up to Core 0.158.0
+five of the painted ones were missing from it, so its coal seams and red beds broke off at each. Core 0.159.0 adds them.
+Counted between y -25 and 70, 64 chunks each: badlands held 454 ore blocks a chunk in 0.46.2, 180 in the painted rock with
+the older Core and 447 with 0.159.0, a desert 82, 55 and 80. Core's tin, zinc, lead, chalcopyrite and pyrite lie in no
+sandstone or terracotta, so under a dry land they start below the contact.
+
+On seed `8675309`, spectator:
+
+| `/tp` | What you see |
+|---|---|
+| `-669.5 -9 -1096.5 120 -12` | a lush cave opening into a painted one under badlands, crystals beside you |
+| `-541.5 -8 -1110.5 30 -12` | folded layers over a painted cave, and the canyon beyond |
+| `-556.5 30 -1104.5 270 -12` | an oasis hollow cut from the same layers |
+| `-1756.5 -18 -1246.5 210 4` | a painted cave under a desert, cream and ochre |
+| `-12.5 -51 -1096.5 120 -12` | a glowworm lake under a savanna |
+| `-3.5 -52 -1116.5 90 -6` | the same lake from low over the water, lights mirrored in it |
+| `-56.5 -50.6 -1087.5 0 -28` | glowworms from close by, with their threads |
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
@@ -2020,7 +2108,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths tp bedrock` | the bedrock landing of the last layer's network in this cell |
 | `/depths dengates` | the Mossback dens' gates in the nine cells round you, nearest first, with the top of each ramp and where each den's crack meets a Silver Fern Rift; works from the server console |
 | `/depths tp denlink [along]` | onto the floor of the nearest den's crack to the rifts, `along` blocks from the den's middle (20 if not given; negative: that far short of the rift), facing on to the rift; `/depths dengates link [along]` says the spot without moving you |
-| `/depths tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow`, `frost_fern_grotto`, `lush_fern_rift` and `lush_root_cavern` (the last two under jungles only) |
+| `/depths tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow`, `frost_fern_grotto`, `painted_caves`, `glowworm_caverns`, `lush_fern_rift` and `lush_root_cavern` (the last two under jungles only) |
 | `/depths view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
 | `/depths entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
 | `/depths seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |

@@ -34,6 +34,9 @@ public final class ERTags {
      */
     public static final TagKey<Block> BUILT = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "built"));
 
+    /** 0.46.3: what lies on the Painted Caves' floors, which the sand along their pools takes the place of. */
+    public static final TagKey<Block> PAINTED_GROUND = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "painted_ground"));
+
     /**
      * 0.34.6: the biomes whose gravel generation makes nether gravel ({@code world.nether.NetherGravel}): every Nether
      * biome ({@code #minecraft:is_nether}).

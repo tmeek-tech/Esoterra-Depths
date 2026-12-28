@@ -69,8 +69,13 @@ them and new places carved in:
   deep snow and icicles round their mouths, thawing to blue frost moss and ferns deep inside.
 - **Sinkholes** under plains, meadows and savannas: pits open to the sky over a pool, with flowers in the daylight and
   a slope of rubble down one side.
-- **Oasis hollows** under deserts and badlands: domed hollows round a turquoise pool under a skylight, with fan palms,
+- **Oasis hollows** under deserts and badlands: domed hollows round a light blue pool under a skylight, with fan palms,
   glowing dune lilies and sand trickling from the ceiling.
+- **Painted Caves** under deserts, badlands and the dry lands beside them: every cave there is cut through rock in folded
+  layers of cream, white, ochre, orange and red with a seam of light blue, as in a slot canyon. Pale selenite crystals
+  glow along the palest layers, sand lies in the hollows, and palms and oasis grass grow along some of the pools.
+- **Glowworm Caverns**, the wide dark halls and lakes near the old floor: glowworms hang under their ceilings in winding
+  bands, like the night sky, and the still water mirrors them.
 - **Plant caves**: about half of the ordinary caves grow plants, so a way down crosses one almost anywhere. Under cold
   ground they are the **Frost Fern Grotto**, blue frost moss and frosty ferns with rime glowing on the walls.
 - **Frozen lakes and falls**: in the cold caves every pool has clear ice over it that you can walk on, and every

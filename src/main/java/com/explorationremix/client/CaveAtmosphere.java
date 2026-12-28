@@ -59,11 +59,16 @@ public final class CaveAtmosphere {
             FROST_FERN_GROTTO = key("frost_fern_grotto"), LUSH_FERN_RIFT = key("lush_fern_rift"), LUSH_ROOT_CAVERN = key("lush_root_cavern"),
             WASTELAND = key("wasteland"), ASH_HOLLOWS = key("ash_hollows"),
             CALDERA = key("caldera"), CAUSEWAY = key("causeway"), SCORIA_CANYONS = key("scoria_canyons"),
-            SEEP_BEDS = key("seep_beds"), CHIMNEY_HALLS = key("chimney_halls"), VENT_DOMES = key("vent_domes");
+            SEEP_BEDS = key("seep_beds"), CHIMNEY_HALLS = key("chimney_halls"), VENT_DOMES = key("vent_domes"),
+            PAINTED_CAVES = key("painted_caves"), GLOWWORM_CAVERNS = key("glowworm_caverns");
     /** Create's ochrum, the desert caves' blobs (0.33.1): it trickles dust in the oasis hollows as their sandstone does. */
     private static final ResourceLocation OCHRUM = new ResourceLocation("create", "ochrum");
 
-    /** The colour light from glowing blocks takes in a biome, and how strongly: {r, g, b, strength}. */
+    /**
+     * The colour light from glowing blocks takes in a biome, and how strongly: {r, g, b, strength}, and a fifth number, 1
+     * where what glows there glows only dimly: the dim light then takes the colour in full and bright light little of it
+     * (0 where left out: the brighter the light, the more colour).
+     */
     private static final Map<ResourceKey<Biome>, float[]> LIGHT_TINT = new HashMap<>();
 
     static {
@@ -91,12 +96,14 @@ public final class CaveAtmosphere {
         FOG_REACH.put(SINKHOLE, 1.4F);
         FOG_REACH.put(OASIS_HOLLOW, 1.3F);
         FOG_REACH.put(FROST_FERN_GROTTO, 1.2F);
+        FOG_REACH.put(PAINTED_CAVES, 1.5F);      // dry, clear air
+        FOG_REACH.put(GLOWWORM_CAVERNS, 1.4F);   // the lights are to be seen right across a lake
         // Deep Gardens round 2, the vent field's bands: dark cool fog, the clearest in the chimneys' still air
         FOG_REACH.put(SEEP_BEDS, 1.1F);
         FOG_REACH.put(CHIMNEY_HALLS, 1.2F);
         FOG_REACH.put(VENT_DOMES, 1.0F);
-        // Cold blue in the Blue Reaches, red near the heat. The first Deep Gardens biomes and the upper caves keep vanilla's
-        // warm light.
+        // Cold blue in the Blue Reaches, red near the heat. The first Deep Gardens biomes and most of the upper caves keep
+        // vanilla's warm light.
         LIGHT_TINT.put(DEEP_BLUE_RIFT, new float[]{0.42F, 0.62F, 1.0F, 0.85F});
         LIGHT_TINT.put(ASURINE_GEODES, new float[]{0.45F, 0.66F, 1.0F, 0.85F});
         LIGHT_TINT.put(net.minecraft.world.level.biome.Biomes.DEEP_DARK, new float[]{0.45F, 0.72F, 1.0F, 0.6F});
@@ -107,6 +114,8 @@ public final class CaveAtmosphere {
         LIGHT_TINT.put(CALDERA, new float[]{1.0F, 0.5F, 0.28F, 0.5F});
         LIGHT_TINT.put(CAUSEWAY, new float[]{1.0F, 0.5F, 0.28F, 0.5F});
         LIGHT_TINT.put(SCORIA_CANYONS, new float[]{1.0F, 0.5F, 0.28F, 0.5F});
+        // The glowworms' dim light is their own light blue (vanilla's dim light is brown); a torch brings its warm light in.
+        LIGHT_TINT.put(GLOWWORM_CAVERNS, new float[]{0.46F, 0.68F, 1.0F, 0.95F, 1});
         // A cool light under the Frost Fern Grotto's ice.
         LIGHT_TINT.put(FROST_FERN_GROTTO, new float[]{0.62F, 0.8F, 1.0F, 0.4F});
         // Nothing warm in the vent field (Deep Gardens round 2): its light leans to its band's neon, light blue over the
@@ -122,7 +131,9 @@ public final class CaveAtmosphere {
 
     // Smoothed state, so the fog and light never jump at a biome border.
     private static float weight, reach = 1, r, g, b;
-    private static volatile float tintR = 1, tintG = 1, tintB = 1, tintStrength;
+    private static volatile float tintR = 1, tintG = 1, tintB = 1, tintStrength, tintDim;
+    /** The brightest that things which only glow dimly ({@link #LIGHT_TINT}) light a block next to them. */
+    private static final float DIM = 8;
     private static long lastFrame = -1, lastTintFrame = -1;
 
     private CaveAtmosphere() {}
@@ -187,7 +198,7 @@ public final class CaveAtmosphere {
 
     /** Updates the smoothed light tint from the biomes around the camera, once per frame. */
     private static void sampleTint(ClientLevel level, Camera camera) {
-        float tr = 0, tg = 0, tb = 0, ts = 0;
+        float tr = 0, tg = 0, tb = 0, ts = 0, td = 0;
         int n = 0;
         if (ERClientConfig.INSTANCE.caveLight.get()) {
             BlockPos cam = camera.getBlockPosition();
@@ -199,6 +210,7 @@ public final class CaveAtmosphere {
                 tg += t[1] * t[3];
                 tb += t[2] * t[3];
                 ts += t[3];
+                if (t.length > 4) td += t[3] * t[4];
             }
         }
         float targetS = n == 0 ? 0 : ts / n;
@@ -210,6 +222,7 @@ public final class CaveAtmosphere {
             tintR += (tr / ts - tintR) * k;
             tintG += (tg / ts - tintG) * k;
             tintB += (tb / ts - tintB) * k;
+            tintDim += (td / ts - tintDim) * k;
         }
     }
 
@@ -219,8 +232,10 @@ public final class CaveAtmosphere {
      */
     public static int tintLightmap(int block, int sky, int abgr) {
         float s = tintStrength;
-        if (s < 0.01F || block == 0) return abgr;
-        float share = s * (block / 15F) * (1 - 0.8F * sky / 15F);
+        if (s < 0.01F || block == 0 && tintDim < 0.01F) return abgr;
+        // where only dim things glow, the dark between them takes the colour too
+        float dim = block <= DIM ? 1 : 1 - 0.85F * (block - DIM) / (15F - DIM);
+        float share = s * Mth.lerp(tintDim, block / 15F, dim) * (1 - (block == 0 ? 1 : 0.8F) * sky / 15F);
         int rr = abgr & 255, gg = (abgr >> 8) & 255, bb = (abgr >> 16) & 255;
         float lum = 0.299F * rr + 0.587F * gg + 0.114F * bb;
         float tl = 0.299F * tintR + 0.587F * tintG + 0.114F * tintB;
@@ -363,28 +378,39 @@ public final class CaveAtmosphere {
                 }
                 continue;
             }
-            // Under a ceiling: water drips in the Deep Gardens and the upper caves; sand trickles from the oasis hollows'
-            // sandstone, and ochre dust from their ochrum blobs (0.33.1), which took the deeper sandstone's place.
+            // Under a ceiling: water drips in the Deep Gardens and the upper caves; dust trickles from the dry lands' rock in
+            // the oasis hollows and the painted caves, in the colour of the layer it comes from (crumbles).
             if (random.nextFloat() < 0.02F && up.isFaceSturdy(level, above, net.minecraft.core.Direction.DOWN)) {
                 Holder<Biome> h = level.getBiome(p);
-                if (h.is(OASIS_HOLLOW)) {
-                    if (up.is(net.minecraft.tags.BlockTags.SAND) || up.is(net.minecraft.world.level.block.Blocks.SANDSTONE)
-                            || up.is(net.minecraft.world.level.block.Blocks.RED_SANDSTONE) || up.is(net.minecraft.world.level.block.Blocks.SMOOTH_SANDSTONE)
-                            || OCHRUM.equals(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(up.getBlock())))
+                if (h.is(OASIS_HOLLOW) || h.is(PAINTED_CAVES)) {
+                    if (crumbles(up))
                         level.addParticle(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, up),
                                 p.getX() + 0.2 + random.nextDouble() * 0.6, p.getY() + 0.95, p.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
                 } else if (h.is(LANTERN_LAKE) || h.is(EMBER_GARDENS) || h.is(RUST_SPRINGS) || h.is(IVORY_ROOT_CAVERN) || h.is(SILVER_FERN_RIFT)
-                        || h.is(ROOTVAULTS) || h.is(SINKHOLE) || h.is(FROST_FERN_GROTTO) || h.is(LUSH_FERN_RIFT) || h.is(LUSH_ROOT_CAVERN)) {
+                        || h.is(ROOTVAULTS) || h.is(SINKHOLE) || h.is(FROST_FERN_GROTTO) || h.is(LUSH_FERN_RIFT) || h.is(LUSH_ROOT_CAVERN)
+                        || h.is(GLOWWORM_CAVERNS)) {
                     level.addParticle(ParticleTypes.DRIPPING_WATER, p.getX() + 0.2 + random.nextDouble() * 0.6, p.getY() + 0.95, p.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
                 }
             }
         }
     }
 
+    /**
+     * Rock that dust trickles from: sand and sandstone, the ochrum in it (0.33.1), and the painted layers' clay and
+     * smooth sandstone (0.46.3).
+     */
+    private static boolean crumbles(BlockState rock) {
+        return rock.is(net.minecraft.tags.BlockTags.SAND) || rock.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                || rock.is(net.minecraft.world.level.block.Blocks.SANDSTONE) || rock.is(net.minecraft.world.level.block.Blocks.RED_SANDSTONE)
+                || rock.is(net.minecraft.world.level.block.Blocks.SMOOTH_SANDSTONE) || rock.is(net.minecraft.world.level.block.Blocks.SMOOTH_RED_SANDSTONE)
+                || OCHRUM.equals(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(rock.getBlock()));
+    }
+
     /** The biomes the loop over the blocks round the player makes something in (each of its biome tests). */
     private static final java.util.Set<ResourceKey<Biome>> MAKERS = java.util.Set.of(EMBER_GARDENS, RUST_SPRINGS, BASALT_GALLERIES,
             OBSIDIAN_TUBES, WASTELAND, ASH_HOLLOWS, CALDERA, CAUSEWAY, SCORIA_CANYONS, ROOTVAULTS, SINKHOLE, OASIS_HOLLOW,
-            LANTERN_LAKE, IVORY_ROOT_CAVERN, SILVER_FERN_RIFT, FROST_FERN_GROTTO, LUSH_FERN_RIFT, LUSH_ROOT_CAVERN);
+            LANTERN_LAKE, IVORY_ROOT_CAVERN, SILVER_FERN_RIFT, FROST_FERN_GROTTO, LUSH_FERN_RIFT, LUSH_ROOT_CAVERN,
+            PAINTED_CAVES, GLOWWORM_CAVERNS);
     /** Blocks the player may move from where the biomes were last looked over, and ticks between looks. */
     static final int NEAR_SLACK = 8, NEAR_EVERY = 40;
     private static WeakReference<ClientLevel> nearLevel = new WeakReference<>(null);

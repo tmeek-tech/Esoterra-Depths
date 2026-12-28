@@ -234,6 +234,15 @@ public final class ERWorldgen {
             () -> new com.explorationremix.world.surface.land.SwampPoolFeature());
     // 0.18.6: hanging roots under the trees' roots through the Root Vaults (strands, pillars, stubs), the sunken ways' tops too
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ROOT_HAIRS = FEATURES.register("root_hairs", () -> new RootHairsFeature(NoneFeatureConfiguration.CODEC));
+    // 0.46.3: the Painted Caves' selenite in seams along their palest layers, and the sand and green along their pools
+    public static final RegistryObject<Feature<com.explorationremix.world.feature.CrystalPatchFeature.Config>> CRYSTAL_PATCH = FEATURES.register("crystal_patch",
+            () -> new com.explorationremix.world.feature.CrystalPatchFeature(com.explorationremix.world.feature.CrystalPatchFeature.Config.CODEC));
+    public static final RegistryObject<Feature<com.explorationremix.world.feature.OasisShoreFeature.Config>> OASIS_SHORE = FEATURES.register("oasis_shore",
+            () -> new com.explorationremix.world.feature.OasisShoreFeature(com.explorationremix.world.feature.OasisShoreFeature.Config.CODEC));
+    // 0.46.3: the pale line of lime along the Glowworm Caverns' lakes
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> LIME_RIMS = FEATURES.register("lime_rims", () -> new com.explorationremix.world.feature.LimeRimFeature(NoneFeatureConfiguration.CODEC));
+    // 0.46.3: the glowworms under the ceilings of the Glowworm Caverns, as thick as GlowwormSky has them
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> GLOWWORMS = FEATURES.register("glowworms", () -> new com.explorationremix.world.feature.GlowwormsFeature(NoneFeatureConfiguration.CODEC));
     // the lava's pockets another mod's slab pass filled with water, given back in the Wasteland and the Galleries (fix round 3)
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> LAVA_POCKETS = FEATURES.register("lava_pockets", () -> new LavaPocketsFeature(NoneFeatureConfiguration.CODEC));
     // 0.25.9: no gold in the lower Galleries, the gold ores in their rows (Esoterra: Core's deep gold quartz veins) set

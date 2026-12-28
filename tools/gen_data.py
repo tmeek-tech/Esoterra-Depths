@@ -19,6 +19,7 @@ import dry_tiles
 import wet_tiles
 import plants_jungle
 import glowcaps
+import glowworms
 import surface
 import worldgen
 import sounds
@@ -385,6 +386,14 @@ BLOCKS = {
     # stones the sea has rolled round: falls and drops as gravel does, with a falling slab that Terrain Slabs lays on its steps
     "shingle": ("Shingle", "cube", {"drops": "gravel", "turns": True}),
     "shingle_slab": ("Shingle Slab", "slab", {"texture": f"{MOD}:block/shingle", "full": "shingle", "drops": "gravel_slab"}),
+    # 0.46.3, the Upper Caves under the lands. The Painted Caves' selenite, vanilla's amethyst drawn in milky white
+    # (amethyst_looks.py), as every crystal of the mod is; it is soft, and comes off the rock whole.
+    "small_selenite_bud": ("Small Selenite Bud", "crystal", {"amethyst": "small_amethyst_bud", "look": "selenite"}),
+    "medium_selenite_bud": ("Medium Selenite Bud", "crystal", {"amethyst": "medium_amethyst_bud", "look": "selenite"}),
+    "large_selenite_bud": ("Large Selenite Bud", "crystal", {"amethyst": "large_amethyst_bud", "look": "selenite"}),
+    "selenite_cluster": ("Selenite Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "selenite"}),
+    # The Glowworm Caverns' lights: glowworms under a ceiling, one to three handfuls of them (glowworms.py)
+    "glowworms": ("Glowworms", "glowworms", {"glow_under": True}),
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -423,6 +432,8 @@ BLOCK_TAGS = {
                                     "wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "mineable/pickaxe"): ["steam_vent", "chalk", "flinty_chalk", "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
+                                        # 0.46.3: the Painted Caves' selenite
+                                        "small_selenite_bud", "medium_selenite_bud", "large_selenite_bud", "selenite_cluster",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
                                         "black_dripstone", "pointed_black_dripstone", "glow_mat", "thin_glow_mat", "vent_crown",
                                         "vent_beads", "seep_crust",
@@ -816,6 +827,7 @@ def _mushrooms(count, glow=True):
 
 TEMPLATES = {
     **plants_jungle.TEMPLATES,
+    **glowworms.TEMPLATES,
     "pale_glowcap": _mushrooms(3, glow=False),
     "wisteria_blossoms": _hanging_clusters(((4, 4, 22.5, 0, 5), (12, 7, -22.5, 5, 11), (6, 12.5, 45, 11, 16))),
     "hanging_moss": _hanging_clusters(((6.5, 5, 22.5, 0, 9), (9.5, 11.5, -22.5, 9, 16))),
@@ -1097,6 +1109,12 @@ def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
             {"function": "minecraft:set_count", "count": n, "add": False,
              "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"mushrooms": str(n)}}]}
             for n in (2, 3))
+    if kind == "glowworms":
+        # one for each handful
+        entry.setdefault("functions", []).extend(
+            {"function": "minecraft:set_count", "count": n, "add": False,
+             "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"worms": str(n)}}]}
+            for n in (2, 3))
     if kind in ("tall", "tall_fern", "trophy"):
         # both halves break together and the plant drops once, from whichever half was broken, as vanilla's tall grass
         # does (0.20.2; so the breaking tool counts for either half): a half drops it while the other half still
@@ -1344,6 +1362,18 @@ def block_assets():
                 drop = "tube_worms"
             else:
                 item, extra_items = neon_items(bid, textures.NEONS, lambda c: {"parent": ref(f"{bid}_{c}_dense_0")})
+        elif kind == "glowworms":
+            # 0.46.3 (block.GlowwormsBlock): every handful in each of its arrangements, turned four ways
+            variants = {}
+            for w in glowworms.WORMS:
+                looks_ = []
+                for k in range(glowworms.LAYOUTS):
+                    m = f"{bid}_{w}_{k}"
+                    models[m] = {"parent": f"{MOD}:block/template/{m}", "render_type": "minecraft:cutout", "textures": {"worms": ref(bid)}}
+                    looks_ += [dict({"model": ref(m)}, **({"y": r} if r else {})) for r in (0, 90, 180, 270)]
+                variants[f"worms={w}"] = looks_
+            states = {"variants": variants}
+            item = {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{bid}"}}
         elif kind == "night_caps":
             # The same three caps and the same turn by day and night. Only the moonlit spots and rims shine.
             variants = {}

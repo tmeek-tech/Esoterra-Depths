@@ -20,7 +20,9 @@ UPPER = ["rootvaults", "silver_fern_rift", "ivory_root_cavern",
          # deserts' and badlands' oasis hollows, and the cold plant caves
          "frozen_rootvaults", "sinkhole", "oasis_hollow", "frost_fern_grotto",
          # 0.44.2: the rift and the cavern under jungles (caves_lush.py)
-         "lush_fern_rift", "lush_root_cavern"]
+         "lush_fern_rift", "lush_root_cavern",
+         # 0.46.3: the caves that take the look of their land (caves_land.py)
+         "painted_caves", "glowworm_caverns"]
 # The entrances' biomes, whose features aim at their chambers (layer_range's grottos focus).
 ENTRANCE_BIOMES = {"rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow"}
 # Since 0.5 the old bottom layer is the Wasteland (its look: basalt columns, ash ferns and cinder blooms) over a band and
@@ -39,6 +41,7 @@ NAMES = {
     "rootvaults": "Root Vaults", "silver_fern_rift": "Silver Fern Rift", "ivory_root_cavern": "Ivory Root Cavern",
     "frozen_rootvaults": "Frozen Root Vaults", "sinkhole": "Sinkhole", "oasis_hollow": "Oasis Hollow", "frost_fern_grotto": "Frost Fern Grotto",
     "lush_fern_rift": "Lush Fern Rift", "lush_root_cavern": "Lush Root Cavern",
+    "painted_caves": "Painted Caves", "glowworm_caverns": "Glowworm Caverns",
     "lantern_lake": "Lantern Lake", "ember_gardens": "Ember Gardens", "rust_springs": "Rust Springs",
     "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Sapphire Geodes",   # 0.27.2: sapphire (id kept)
     "basalt_galleries": "Basalt Galleries", "obsidian_tubes": "Obsidian Tubes",
@@ -48,7 +51,7 @@ NAMES = {
 }
 LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern": "upper",
          "frozen_rootvaults": "upper", "sinkhole": "upper", "oasis_hollow": "upper", "frost_fern_grotto": "upper",
-         "lush_fern_rift": "upper", "lush_root_cavern": "upper",
+         "lush_fern_rift": "upper", "lush_root_cavern": "upper", "painted_caves": "upper", "glowworm_caverns": "upper",
          "lantern_lake": "deep_gardens", "ember_gardens": "deep_gardens", "rust_springs": "deep_gardens",
          "deep_blue_rift": "blue_reaches", "asurine_geodes": "blue_reaches",
          "basalt_galleries": "basalt_galleries", "obsidian_tubes": "basalt_galleries",
@@ -72,7 +75,13 @@ LOOKS = {
     # blue-grey, which tints Immersive Weathering's frosty ferns (0.4.0's snowy-taiga greens looked too lush).
     "frozen_rootvaults": ("#c4d6e8", "#3d57d6", "#0a1440", "#8fb3c4", "#7a9fb3"),
     "sinkhole":          ("#c0d8ef", "#3f76e4", "#0a2a52", "#91bd59", "#77ab2f"),
-    "oasis_hollow":      ("#dccaa0", "#32c4c8", "#0a3d3f", "#8ab54a", "#6fa83a"),
+    # 0.46.3: the oasis pools' water a clear light blue, one with the Painted Caves' round them (turquoise before); a little
+    # bluer than it is to look, as the crystals' warm light turns it toward green
+    "oasis_hollow":      ("#dccaa0", "#5c9af0", "#164070", "#8ab54a", "#6fa83a"),
+    # 0.46.3: dusty air the colour of the rock under the dry lands, and the night blue of the glowworms' halls, whose dark
+    # lakes run on into the Fern Rifts' streams without a change of colour
+    "painted_caves":     ("#d6b08e", "#5c9af0", "#164070", "#8ab54a", "#6fa83a"),
+    "glowworm_caverns":  ("#2c4c80", "#3a70c0", "#0a1c44", "#7a9c80", "#6a8c70"),
     # 0.20.1 (Taran: light blue, never cyan): the grotto's water a pale light blue to match its ice, not turquoise.
     "frost_fern_grotto": ("#a9c8e0", "#7ab4f0", "#163f70", "#86aebd", "#6f98a8"),
     "lantern_lake":      ("#5f7fb2", "#3bd0c4", "#12655f", "#a89a6a", "#988a5a"),
@@ -145,6 +154,8 @@ SOUNDS = {
     "ivory_root_cavern": UPPER_QUIET,
     "lush_fern_rift": UPPER_QUIET,
     "lush_root_cavern": UPPER_QUIET,
+    "painted_caves": UPPER_QUIET,
+    "glowworm_caverns": UPPER_QUIET,
     "frozen_rootvaults": FROZEN,
     "sinkhole": UPPER_QUIET,
     "oasis_hollow": UPPER_QUIET,
@@ -170,7 +181,7 @@ HOT = {"ember_gardens", "rust_springs", "wasteland", "ash_hollows", "vent_domes"
 DRY = {"wasteland", "ash_hollows"} | set(GALLERIES)
 # The Upper Caves rework's biomes: snow-cold, or desert-hot; rain and snow fall into the open entrances' pits and
 # skylights (the pack's own biome holds the ground over them).
-TEMPERATURE = {"frozen_rootvaults": -0.5, "frost_fern_grotto": -0.3, "oasis_hollow": 2.0, "sinkhole": 0.8}
+TEMPERATURE = {"frozen_rootvaults": -0.5, "frost_fern_grotto": -0.3, "oasis_hollow": 2.0, "sinkhole": 0.8, "painted_caves": 2.0}
 PRECIPITATION = {"frozen_rootvaults", "sinkhole"}
 
 # Vanilla's dripstone caves list these. The Rootvaults keep their ores and
@@ -198,7 +209,14 @@ ROOTVAULTS_VANILLA = [
 
 # The cold caves leave out vanilla's green glow lichen (0.4.0 looked too lush); the frozen Root Vaults are lit by their
 # frostberries (rime lichen went in 0.14.3, Taran's ask). The grotto leaves out vanilla's dirt too (Taran, 0.14.0).
-VANILLA_LEFT_OUT = {"frozen_rootvaults": {"minecraft:glow_lichen"}, "frost_fern_grotto": {"minecraft:glow_lichen", "minecraft:ore_dirt"}}
+# 0.46.3: nor does it grow under the glowworms, whose lights are to be the only ones there; and no magma glows orange
+# through their lakes or the painted caves' pools.
+VANILLA_LEFT_OUT = {"frozen_rootvaults": {"minecraft:glow_lichen"}, "frost_fern_grotto": {"minecraft:glow_lichen", "minecraft:ore_dirt"},
+                    "glowworm_caverns": {"minecraft:glow_lichen", "minecraft:underwater_magma"},
+                    "painted_caves": {"minecraft:underwater_magma"}}
+# What a cave takes over from vanilla's list for the land over it, before the rest of its step (as in vanilla's list, whose
+# order every biome must keep): the deserts' fossils, which the Painted Caves lie in the way of (0.46.3).
+VANILLA_KEPT = {("painted_caves", "underground_structures"): ["minecraft:fossil_upper"]}
 
 STEPS = ["raw_generation", "lakes", "local_modifications", "underground_structures", "surface_structures", "strongholds",
          "underground_ores", "underground_decoration", "fluid_springs", "vegetal_decoration", "top_layer_modification"]
@@ -1303,6 +1321,8 @@ def build_features():
     # every light in the layer now has a source you can see.)
     import caves_lush
     caves_lush.build_features()
+    import caves_land
+    caves_land.build_features()
 
 
 # The vanilla deep dark, moved down into the Blue Reaches: its sculk, which vanilla only places relative to the old
@@ -1399,6 +1419,13 @@ UPPER_COVER = {
 # 0.45.9: the lands whose ground lies as low as their water, with flooded sinkholes in it (SwampPools); their trees' Root
 # Vaults run under them as under any wood's (ROOT_KINDS)
 UPPER_SWAMPS = ["minecraft:swamp", "minecraft:mangrove_swamp"]
+# 0.46.3: the dry lands, whose whole rock lies in painted layers with the Painted Caves in it (SurfaceOracle.paint,
+# PaintedRock): the sand's paler, the badlands' redder. A part of a land counts as the land; the zones between lands, whose
+# parents are green or grey, are named.
+UPPER_PAINTED = {
+    "painted_sand": ["minecraft:desert", f"{MOD}:thorn_scrub", f"{MOD}:sun_cliffs", f"{MOD}:sand_river"],
+    "painted_red": ["#minecraft:is_badlands", f"{MOD}:red_cliffs", f"{MOD}:red_river"],
+}
 # The rock lands, whose stone is another near the ground (the host rock round the Upper Caves under them, SurfaceOracle
 # and HostRock): surface.ROCKS, the shared esoterra_depths:rock/<rock> tags (0.39.8; until
 # then upper/host/<rock> here).
@@ -1420,6 +1447,12 @@ MOB_HOMES = {
 CREATE_STONES = ["create:limestone", "create:veridium", "create:asurine", "create:crimsite", "create:ochrum", "create:scoria", "create:scorchia"]
 STAND_INS = ["minecraft:yellow_terracotta", "minecraft:deepslate_tiles", "minecraft:warped_wart_block", "minecraft:brown_terracotta",
              "minecraft:red_terracotta", "minecraft:terracotta"]
+
+
+# 0.46.3: the layers of the dry lands' painted rock (PaintedRock). The first five lie nowhere else in the overworld.
+PAINTED_ROCK = ["minecraft:smooth_sandstone", "minecraft:smooth_red_sandstone", "minecraft:pink_terracotta", "minecraft:magenta_terracotta",
+                "minecraft:light_blue_terracotta", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:white_terracotta",
+                "minecraft:orange_terracotta", "minecraft:terracotta"]
 
 
 def optional(ids): return [{"id": i, "required": False} for i in ids]
@@ -1444,7 +1477,15 @@ BLOCK_TAGS = {
                  # 0.23.3: Esoterra: Core's real ores in the veins still count as the rock round them
                  + [{"id": "#forge:ores", "required": False}]
                  # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
-                 + [f"#{MOD}:sapphire_lining"],
+                 + [f"#{MOD}:sapphire_lining"]
+                 # 0.46.3: the dry lands' painted layers
+                 + [f"#{MOD}:painted_rock"],
+    "painted_rock": PAINTED_ROCK + optional(["create:ochrum"]),
+    # what lies on the Painted Caves' floors, that their shores' sand may take the place of (ERTags.PAINTED_GROUND)
+    "painted_ground": [f"#{MOD}:painted_rock", "#minecraft:terracotta", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:sand",
+                       "minecraft:red_sand"],
+    # the palest of the painted layers, which their selenite grows on: so it lies in seams along the folds
+    "selenite_seams": ["minecraft:smooth_sandstone"],
     # (asurine_lining, the rift's blue walls, what its lichen and crystals grew on, went with those features in 0.43.2:
     # its gardens grow on any of the rift's rock, blue_rift_walls.)
     # 0.27.2: the Sapphire Geodes' lining (Palette), which their crystals grow on
@@ -1571,8 +1612,10 @@ def write_all(data_dir, res_dir, write):
     build_features()
     wg = os.path.join(data_dir, "worldgen")
     per_biome = {b: [[] for _ in STEPS] for b in OURS}
-    for b, steps in [(b, ROOTVAULTS_VANILLA) for b in ("rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow", "frost_fern_grotto")]:
+    for b, steps in [(b, ROOTVAULTS_VANILLA) for b in ("rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow", "frost_fern_grotto",
+                                                             "painted_caves", "glowworm_caverns")]:
         for i, ids in enumerate(steps):
+            per_biome[b][i].extend(VANILLA_KEPT.get((b, STEPS[i]), []))
             per_biome[b][i].extend(f for f in ids if f not in VANILLA_LEFT_OUT.get(b, ()))
     names = set()
     for name, step, biomes, configured, placement in FEATURES:
@@ -1647,6 +1690,8 @@ def write_all(data_dir, res_dir, write):
     for kind, values in UPPER_COVER.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
     tag(MOD, "worldgen/biome", "upper/swamps", UPPER_SWAMPS)
+    for kind, values in UPPER_PAINTED.items():
+        tag(MOD, "worldgen/biome", "upper/" + kind, values)
     # The rims of the ways in (0.45.8, cave_rims.py): where they slump and where they stand sheer (SurfaceOracle.softRims,
     # asked sheer first), and every land that has any.
     tag(MOD, "worldgen/biome", "cave_rims/sheer", cave_rims.SHEER)
@@ -1658,4 +1703,12 @@ def write_all(data_dir, res_dir, write):
         tag(MOD, "worldgen/biome", "mob_homes/" + home, values)
     for tname, values in BLOCK_TAGS.items():
         tag(MOD, "blocks", tname, values)
+    # 0.46.3: what the game does to stone it does to the painted layers: canyons cut them, dripstone grows on them, and
+    # vanilla's ores lie in the layers that the badlands' and the desert's own ground has none of, so that no ore shows in
+    # the open there. (On the Sun Cliffs, whose faces are smooth sandstone, one does now and then, as on any rocky slope.)
+    # (Esoterra: Core's ores have their own list of rocks. Canyons cut Create's stones too now: the blobs of limestone and
+    # veridium round the caves were left hanging across them.)
+    tag("minecraft", "blocks", "overworld_carver_replaceables", PAINTED_ROCK[:2] + optional(CREATE_STONES))
+    tag("minecraft", "blocks", "dripstone_replaceable_blocks", [f"#{MOD}:painted_rock"])
+    tag("minecraft", "blocks", "stone_ore_replaceables", PAINTED_ROCK[:5])
     return {f"biome.{MOD}.{k}": v for k, v in NAMES.items()}

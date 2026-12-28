@@ -76,7 +76,8 @@ import java.util.Locale;
  *     <li>{@code /depths tp biome <name>}: a deep biome's nearest place (Terrain.places: the networks' chambers of the
  *     nine cells round you, set pieces first, or the noise layers' sampled floors), standing on its floor in open air;
  *     or the Silver Fern Rift, the Ivory Root Cavern, an entrance (rootvaults, tropical_rootvaults, frozen_rootvaults,
- *     sinkhole, oasis_hollow), the Frost Fern Grotto or a cave under a jungle (lush_fern_rift, lush_root_cavern)</li>
+ *     sinkhole, oasis_hollow), the Frost Fern Grotto, a cave under a jungle (lush_fern_rift, lush_root_cavern) or one
+ *     that takes its land's look (painted_caves, glowworm_caverns)</li>
  *     <li>{@code /depths view <name> [n]}: a spot in that biome with a wide view into it, facing the view (for
  *     screenshots); n picks the Root Vaults' look (0 root halls, 1 teal grottos, 2 ravines; rootvaults outside the
  *     tropics, tropical_rootvaults under jungles and mangrove swamps), the frozen Root Vaults' snowy zone (0) or
@@ -763,20 +764,29 @@ public final class RemixCommands {
         return 1;
     }
 
-    /** The Upper Caves' places the commands know besides the deep biomes: the entrances, the Frost Fern Grotto and the lush caves. */
+    /**
+     * The Upper Caves' places the commands know besides the deep biomes: the entrances, the Frost Fern Grotto, the lush
+     * caves, and the Painted Caves and Glowworm Caverns (0.46.3).
+     */
     private static final String[] UPPER_PLACES = {"rootvaults", "tropical_rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow",
-            "frost_fern_grotto", "lush_fern_rift", "lush_root_cavern", "lush_veridium", "rootvaults_mouth"};
+            "frost_fern_grotto", "lush_fern_rift", "lush_root_cavern", "painted_caves", "glowworm_caverns", "lush_veridium",
+            "rootvaults_mouth"};
     /** How many of {@link #UPPER_PLACES}, from the first, are entrances. */
     private static final int ENTRANCES = 5;
     /** The view where a tropical Root Vault's descent opens into a lush cave, whose veridium runs on into it. */
     private static final String LUSH_VERIDIUM = "lush_veridium";
-    /** The biome of a place found by its biome alone (the Frost Fern Grotto, the lush caves under jungles), or null for any other name. */
+    /**
+     * The biome of a place found by its biome alone (the Frost Fern Grotto, the lush caves under jungles, the caves of
+     * their land), or null for any other name.
+     */
     @javax.annotation.Nullable
     private static net.minecraft.resources.ResourceLocation caveBiome(String name) {
         return switch (name.toLowerCase(Locale.ROOT)) {
             case "frost_fern_grotto" -> com.explorationremix.world.gen.DeepBiomes.FROST_FERN_GROTTO;
             case "lush_fern_rift" -> com.explorationremix.world.gen.DeepBiomes.LUSH_FERN_RIFT;
             case "lush_root_cavern" -> com.explorationremix.world.gen.DeepBiomes.LUSH_ROOT_CAVERN;
+            case "painted_caves" -> com.explorationremix.world.gen.DeepBiomes.PAINTED_CAVES;
+            case "glowworm_caverns" -> com.explorationremix.world.gen.DeepBiomes.GLOWWORM_CAVERNS;
             default -> null;
         };
     }

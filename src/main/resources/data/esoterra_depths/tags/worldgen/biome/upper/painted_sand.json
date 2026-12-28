@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:desert",
+    "esoterra_depths:thorn_scrub",
+    "esoterra_depths:sun_cliffs",
+    "esoterra_depths:sand_river"
+  ]
+}

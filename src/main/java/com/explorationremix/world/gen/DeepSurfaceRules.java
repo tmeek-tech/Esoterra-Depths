@@ -9,6 +9,8 @@ import com.explorationremix.world.terrain.UpperShapes;
 import net.minecraft.world.level.block.Blocks;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.HostRock;
+import com.explorationremix.world.terrain.LandCaves;
+import com.explorationremix.world.terrain.PaintedRock;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -51,6 +53,8 @@ public final class DeepSurfaceRules {
      *     <li>Below the soil and above the deepslate, the host rock's blobs ({@link HostRock}): limestone, veridium in the
      *     tropics, ochrum under deserts, or the stone the pack gives the biome over them. None in the Frost Fern Grotto,
      *     which keeps the pack's rock.</li>
+     *     <li>Under the dry lands all of that rock in painted layers ({@link PaintedRock}, 0.46.3), the deserts' blobs of
+     *     ochrum among them. ({@link DeepRule} paints the rows of the pack's deepslate, down to the contact.)</li>
      * </ul>
      */
     public enum HostRule implements SurfaceRules.RuleSource {
@@ -72,7 +76,8 @@ public final class DeepSurfaceRules {
             SurfaceContextAccessor a = (SurfaceContextAccessor) (Object) ctx;
             Terrain t = DeepWorld.terrain();
             HostRock host = DeepWorld.host();
-            if (t == null || host == null) return (x, y, z) -> null;
+            PaintedRock paint = DeepWorld.painted();
+            if (t == null || host == null && paint == null) return (x, y, z) -> null;
             int packFloor = t.shape.packFloor;
             Perlin n = soil(t.seed);
             SurfaceOracle oracle = DeepWorld.oracle();
@@ -84,6 +89,7 @@ public final class DeepSurfaceRules {
             int[] col = {Integer.MIN_VALUE, Integer.MIN_VALUE, 0, 0, 0};
             return (x, y, z) -> {
                 if (y <= packFloor + 5) return null;
+                if (host == null) return DeepMaterials.state(paint.at(x, y, z));
                 if (col[0] != x || col[1] != z) {
                     col[0] = x;
                     col[1] = z;
@@ -101,7 +107,8 @@ public final class DeepSurfaceRules {
                     if (roots && d >= depth && d + a.er$stoneDepthBelow() - 1 < depth + ROOT_MAT) return rooted;
                 }
                 if (y < HostRock.MIN_Y) return null;
-                Rock r = host.at(x, y, z);
+                Rock r = host.at(x, y, z), layer = paint == null ? null : paint.at(x, y, z);
+                if (layer != null) return DeepMaterials.state(r == Rock.OCHRUM ? paint.ochre(x, y, z) : layer);
                 if (r == null) return null;
                 if (frost != null && chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)) == frost) return null;
                 return DeepMaterials.state(r);
@@ -141,6 +148,9 @@ public final class DeepSurfaceRules {
             UpperShapes sh = DeepWorld.shapes();
             Holder<Biome> fernRift = DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT), rootCavern = DeepBiomes.holder(DeepBiome.IVORY_ROOT_CAVERN);
             Holder<Biome> lushRift = DeepBiomes.lushRift(), lushCavern = DeepBiomes.lushCavern();
+            Holder<Biome> paintedCaves = DeepBiomes.paintedCaves(), glowworms = DeepBiomes.glowwormCaverns();
+            PaintedRock paint = DeepWorld.painted();
+            LandCaves lands = DeepWorld.landCaves();
             ChunkAccess chunk = a.er$chunk();
             int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
             // Per column: the entrance's look and site under it. (The rule is made per chunk and asked block by block,
@@ -181,7 +191,7 @@ public final class DeepSurfaceRules {
                         // biome: frozen too), thawing with distance from its openings.
                         else if (b == frozen || col.cold) r = t.palette.frozenVaults(look, col.chill(ent, x, y, z), x, y, z, above, below, wet, shell);
                         else r = t.palette.rootvaults(look, col.tropical, x, y, z, above, below, wet, shell);
-                        return DeepMaterials.state(r);
+                        return DeepMaterials.state(r != null ? r : low(paint, x, y, z));
                     }
                 }
                 if (sh != null) {
@@ -195,7 +205,7 @@ public final class DeepSurfaceRules {
                         else if (b == sinkhole || look == Entrances.SINKHOLE) r = t.palette.sinkhole(x, y, z, above, below, wet, shell, sh.cold(x, z));
                         else if (b == frozen || sh.cold(x, z)) r = t.palette.frozenVaults(look < 0 ? Entrances.HALL : look, sh.chill(x, y, z), x, y, z, above, below, wet, shell);
                         else r = t.palette.rootvaults(look < 0 ? Entrances.HALL : look, sh.tropical(x, z), x, y, z, above, below, wet, shell);
-                        return DeepMaterials.state(r);
+                        return DeepMaterials.state(r != null ? r : low(paint, x, y, z));
                     }
                     // the Ivory Root Cavern's own cells keep its rock to their edge (0.33.6): read off the edge, the
                     // ground's granite blobs under a birch forest showed in its walls as red patches
@@ -221,8 +231,23 @@ public final class DeepSurfaceRules {
                     DeepBiome db = b == fernRift ? DeepBiome.SILVER_FERN_RIFT : DeepBiome.IVORY_ROOT_CAVERN;
                     return DeepMaterials.state(t.palette.upperShell(db, x, y, z, above, below, wet));
                 }
+                if (b == paintedCaves && paint != null) {
+                    Rock r = t.palette.painted(x, y, z, above, below, wet, paint.paint(x, y, z));
+                    if (r != null) return DeepMaterials.state(r);
+                }
+                Rock layer = low(paint, x, y, z);
+                if (layer != null) return DeepMaterials.state(layer);
+                if (b == glowworms && lands != null) return DeepMaterials.state(t.palette.glowworms(x, y, z, above, below, wet, lands.layers()));
                 return null;
             };
+        }
+
+        /**
+         * The dry lands' painted rock in the rows the pack turns to deepslate (0.46.3), which its own rules would take
+         * before {@link HostRule} is asked: null over them, and outside the painted body.
+         */
+        private static Rock low(PaintedRock paint, int x, int y, int z) {
+            return paint == null || y > HostRock.MIN_Y ? null : paint.at(x, y, z);
         }
 
         private static int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }

@@ -33,7 +33,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue upperRegions;
     /** The Upper Caves grown from noise (0.13): the switch for all of it, one per shape, and vanilla's worm tunnels. */
     public final ForgeConfigSpec.BooleanValue upperNoise, upperWarrens, upperRifts, upperHalls, upperSinkholes, upperWormTunnels, upperHostRock, upperDenRifts,
-            upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas;
+            upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas, upperPaintedCaves, upperGlowwormCaverns;
     public final LayerConfig[] layers = new LayerConfig[4];
     // The Basalt Galleries' lava cycle (world.lava.LavaFlood), read while the server runs.
     public final ForgeConfigSpec.BooleanValue lavaCycleEnabled;
@@ -210,6 +210,12 @@ public final class ERConfig {
                         "terracotta under badlands, or the stone of the rock land over them (granite, diorite, andesite, basalt). Also works",
                         "with noiseShapes off.")
                 .define("hostRock", true);
+        upperPaintedCaves = b.comment("The rock under deserts, badlands and the dry lands beside them lies in wavy layers of cream, orange, red and pink,",
+                        "and the caves in it are the Painted Caves: open, sandy, with pale crystals. Off: plain stone, bare or with lush caves.")
+                .define("paintedCaves", true);
+        upperGlowwormCaverns = b.comment("The wide halls at the bottom of the Upper Caves, most of them with a lake in them, are the Glowworm Caverns:",
+                        "colonies of tiny light blue lights on their ceilings. Off: bare dark halls, as before 0.46.3.")
+                .define("glowwormCaverns", true);
         upperDenRifts = b.comment("Each Mossback den gate is a deep rift: a ferny crack from the den's ledge on the old floor down into the Blue",
                         "Reaches, with a walkable floor, and the band between the two layers is plain rock you can dig. Off: the den gates' old",
                         "passages through an unbreakable band.")

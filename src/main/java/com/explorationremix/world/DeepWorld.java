@@ -5,6 +5,8 @@ import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.terrain.HostRock;
 import com.explorationremix.world.terrain.Entrances;
+import com.explorationremix.world.terrain.LandCaves;
+import com.explorationremix.world.terrain.PaintedRock;
 import com.explorationremix.world.terrain.PlantCaves;
 import com.explorationremix.world.terrain.Shape;
 import com.explorationremix.world.terrain.Terrain;
@@ -32,6 +34,7 @@ public final class DeepWorld {
     /** The land's height bands for this world's seed (biome overhaul, 0.39.8). */
     private static volatile com.explorationremix.world.surface.HeightBands bands;
     private static volatile HostRock host;
+    private static volatile LandCaves landCaves;
     private static volatile boolean installed = false;
     private static final Set<BiomeSource> DEEP_SOURCES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Object> DEEP_GENERATORS = Collections.newSetFromMap(new WeakHashMap<>());
@@ -74,6 +77,16 @@ public final class DeepWorld {
     public static HostRock host() { return installed ? host : null; }
 
     public static void setHost(@Nullable HostRock h) { host = h; }
+
+    /** Which caves take the look of their land (0.46.3: painted caves, glowworm caverns), or null when switched off or before install. */
+    @Nullable
+    public static LandCaves landCaves() { return installed ? landCaves : null; }
+
+    /** The dry lands' painted rock, or null when switched off or before install. */
+    @Nullable
+    public static PaintedRock painted() { LandCaves l = landCaves(); return l == null ? null : l.paintedRock(); }
+
+    public static void setLandCaves(@Nullable LandCaves l) { landCaves = l; }
 
     /** What is over each column of the running world (the pack's ground and surface biome), or null before install. */
     @Nullable
@@ -142,5 +155,6 @@ public final class DeepWorld {
         subOracle = null;
         bands = null;
         host = null;
+        landCaves = null;
     }
 }

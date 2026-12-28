@@ -11,7 +11,9 @@
       "palette_key": "esoterra_depths:palette/amethyst",
       "permutations": {
         "esoterra_depths_sapphire": "esoterra_depths:palette/sapphire",
-        "esoterra_depths_sapphire_glow": "esoterra_depths:palette/sapphire_glow"
+        "esoterra_depths_sapphire_glow": "esoterra_depths:palette/sapphire_glow",
+        "esoterra_depths_selenite": "esoterra_depths:palette/selenite",
+        "esoterra_depths_selenite_glow": "esoterra_depths:palette/selenite_glow"
       }
     },
     {

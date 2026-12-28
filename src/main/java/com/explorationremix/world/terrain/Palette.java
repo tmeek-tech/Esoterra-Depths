@@ -1073,6 +1073,33 @@ public final class Palette {
         return n < -0.4 ? null : (red ? Rock.RED_SAND : Rock.SAND);
     }
 
+    // ============================================================================================== the caves of their land
+
+    /**
+     * The Painted Caves (0.46.3): sand drifted over their floors in broad sheets, two blocks deep in the middle, red under
+     * the badlands; clay and sand under their water. Null leaves the painted rock itself ({@link PaintedRock}).
+     */
+    public Rock painted(int x, int y, int z, int above, int below, boolean wet, Overhead.Paint paint) {
+        if (above > 2 || below <= 2) return null;
+        Rock sand = paint == Overhead.Paint.RED ? Rock.RED_SAND : Rock.SAND;
+        double n = patch(x, y, z);
+        if (wet) return above > 1 ? null : n > 0.22 ? Rock.CLAY : sand;
+        return n > (above > 1 ? 0.2 : 0.08) ? sand : null;
+    }
+
+    /**
+     * The Glowworm Caverns (0.46.3): the deepslate in layers with seams of tuff and smooth basalt ({@link
+     * PaintedRock#dark}), gravel along the shores and over the lakes' beds, with clay in the hollows.
+     */
+    public Rock glowworms(int x, int y, int z, int above, int below, boolean wet, PaintedRock layers) {
+        if (above <= 2 && below > 2) {
+            double n = patch(x, y, z);
+            if (wet && above <= 1 && n < -0.24) return Rock.CLAY;
+            if (n > (wet ? 0 : 0.18) + 0.08 * (above - 1)) return Rock.GRAVEL;
+        }
+        return layers.dark(x, y, z);
+    }
+
     // ============================================================================================== the Frost Fern Grotto
 
     /**

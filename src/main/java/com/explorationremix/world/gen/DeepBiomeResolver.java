@@ -3,6 +3,7 @@ package com.explorationremix.world.gen;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.terrain.DeepBiome;
 import com.explorationremix.world.terrain.Entrances;
+import com.explorationremix.world.terrain.LandCaves;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.explorationremix.world.terrain.Overhead;
 import com.explorationremix.world.terrain.PlantCaves;
@@ -20,12 +21,13 @@ import net.minecraft.world.level.biome.Climate;
 /**
  * Below the pack's floor the biome comes from the terrain. Above it: the Silver Fern Rift and the Ivory Root Cavern
  * take the spaces carved for them (the Lush Fern Rift and the Lush Root Cavern under jungles), and the entrances theirs (the Root Vaults, frozen near their mouths under snowy
- * forests, the sinkholes and the oasis hollows). Elsewhere the pack's own choice stands, with three changes: where it
+ * forests, the sinkholes and the oasis hollows). Elsewhere the pack's own choice stands, with these changes: where it
  * would put the deep dark (which moved down into the Blue Reaches) it gets what the pack would have chosen without the
  * deep dark; lush caves under cold ground become the Frost Fern Grotto; and the pack's ordinary caves (its surface
  * biome carried underground) become plant caves wherever the growth field says so ({@link PlantCaves}), lush caves or,
- * under cold ground, the Frost Fern Grotto, never within 18 blocks of the ground. The pack's other cave biomes
- * (dripstone caves) keep their places. Tectonic's underground rivers keep the biome the pack gives them: no plant cave
+ * under cold ground, the Frost Fern Grotto, never within 18 blocks of the ground. Under the dry lands they and the lush
+ * caves become the Painted Caves instead, and in the dark rock under every warm land what stays bare the Glowworm
+ * Caverns ({@link LandCaves}, 0.46.3). The pack's other cave biomes (dripstone caves) keep their places. Tectonic's underground rivers keep the biome the pack gives them: no plant cave
  * in or near one, and the pack's own lush caves there take the surface biome ({@link PlantCaves#nearRiver}).
  */
 public final class DeepBiomeResolver implements BiomeResolver {
@@ -38,7 +40,8 @@ public final class DeepBiomeResolver implements BiomeResolver {
     private final UpperShapes shapes;
     private final Overhead overhead;
     private final PlantCaves plants;
-    private final Holder<Biome> frost, lush, lushRift, lushCavern;
+    private final LandCaves lands;
+    private final Holder<Biome> frost, lush, lushRift, lushCavern, painted, glowworms;
     private final boolean replace;
 
     public DeepBiomeResolver(BiomeResolver inner, Terrain terrain) {
@@ -52,6 +55,9 @@ public final class DeepBiomeResolver implements BiomeResolver {
         this.lush = DeepBiomes.lushCaves();
         this.lushRift = DeepBiomes.lushRift();
         this.lushCavern = DeepBiomes.lushCavern();
+        this.lands = DeepWorld.landCaves();
+        this.painted = DeepBiomes.paintedCaves();
+        this.glowworms = DeepBiomes.glowwormCaverns();
         this.replace = DeepBiomes.rootvaults() != null;
     }
 
@@ -118,7 +124,8 @@ public final class DeepBiomeResolver implements BiomeResolver {
      * only where the cell's top lies {@link PlantCaves#MIN_DEPTH} or more under the lowest ground of its column: the
      * pack's lush caves that come up nearer to cold ground take the surface biome, as its other caves do. Neither in or
      * near one of Tectonic's underground rivers, where the pack's lush caves take the surface biome too. The surface
-     * biome's own ores still go into their rock (see {@code BiomeFilterMixin}).
+     * biome's own ores still go into their rock (see {@code BiomeFilterMixin}). The caves that take the look of their land
+     * (0.46.3) likewise: the dry lands' painted caves, and the glowworms' halls wherever nothing else grows in them.
      */
     private Holder<Biome> plants(Holder<Biome> b, int x, int y, int z) {
         if (overhead == null || plants == null) return b;
@@ -126,16 +133,26 @@ public final class DeepBiomeResolver implements BiomeResolver {
         if (!isLush && (b.is(FORGE_CAVE) || b.is(FORGE_UNDERGROUND) || b.is(Biomes.DRIPSTONE_CAVES))) return b;
         Overhead.Surface s = overhead.at(x, z);
         int low = overhead.low(x, z);
+        LandCaves.Kind land = lands == null ? LandCaves.Kind.NONE : lands.at(x, y, z, s.cold(), low);
+        boolean paint = land == LandCaves.Kind.PAINTED && painted != null, glow = land == LandCaves.Kind.GLOWWORM && glowworms != null;
+        // under a dry land nothing green but at its own seeps: its caves are the painted ones, and the dark halls below
+        boolean dry = lands != null && lands.dry(x, z);
         if (isLush) {
             if (plants.nearRiver(x, y, z)) return surface(b, x, z);
+            if (paint) return painted;
+            if (dry) return glow ? glowworms : surface(b, x, z);
             if (!s.cold() || frost == null) return b;
             if (low - (y + 1) >= PlantCaves.MIN_DEPTH) return frost;
             return surface(b, x, z);
         }
         // the river test last, as it is the dearest
-        if (y < terrain.shape.packFloor + 10 || !plants.grows(x, y, z, s.y(), low) || plants.nearRiver(x, y, z)) return b;
-        if (s.cold()) return frost != null ? frost : b;
-        return lush != null ? lush : b;
+        if (paint) return plants.nearRiver(x, y, z) ? b : painted;
+        if (!dry && y >= terrain.shape.packFloor + 10 && plants.grows(x, y, z, s.y(), low) && !plants.nearRiver(x, y, z)) {
+            if (s.cold()) return frost != null ? frost : b;
+            return lush != null ? lush : b;
+        }
+        // (Tectonic's rivers lie far over these halls)
+        return glow ? glowworms : b;
     }
 
     /** The biome of the ground over a column, as the pack's ordinary caves under it have; {@code b} without the oracle. */

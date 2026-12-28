@@ -1,0 +1,20 @@
+{
+  "type": "esoterra_depths:crystal_patch",
+  "config": {
+    "sizes": [
+      "esoterra_depths:selenite_cluster",
+      "esoterra_depths:large_selenite_bud",
+      "esoterra_depths:medium_selenite_bud",
+      "esoterra_depths:small_selenite_bud"
+    ],
+    "on": "#esoterra_depths:selenite_seams",
+    "radius": {
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 2,
+        "max_inclusive": 4
+      }
+    },
+    "chance": 0.7
+  }
+}

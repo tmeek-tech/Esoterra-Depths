@@ -1,0 +1,35 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:smooth_sandstone",
+    "minecraft:smooth_red_sandstone",
+    {
+      "id": "create:limestone",
+      "required": false
+    },
+    {
+      "id": "create:veridium",
+      "required": false
+    },
+    {
+      "id": "create:asurine",
+      "required": false
+    },
+    {
+      "id": "create:crimsite",
+      "required": false
+    },
+    {
+      "id": "create:ochrum",
+      "required": false
+    },
+    {
+      "id": "create:scoria",
+      "required": false
+    },
+    {
+      "id": "create:scorchia",
+      "required": false
+    }
+  ]
+}

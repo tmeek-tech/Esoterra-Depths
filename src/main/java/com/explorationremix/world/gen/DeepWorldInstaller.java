@@ -20,6 +20,8 @@ import com.explorationremix.world.density.InterpolationGater;
 import com.explorationremix.world.terrain.Entrances;
 import com.explorationremix.world.terrain.PlantCaves;
 import com.explorationremix.world.terrain.HostRock;
+import com.explorationremix.world.terrain.LandCaves;
+import com.explorationremix.world.terrain.PaintedRock;
 import com.explorationremix.world.terrain.RiverField;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.explorationremix.world.terrain.Terrain;
@@ -189,6 +191,8 @@ public final class DeepWorldInstaller {
             DeepWorld.setUpper(upperOn ? new Entrances(seed, currentMin, oracle) : null, upperOn ? new PlantCaves(seed) : null, oracle);
         }
         DeepWorld.setHost(upperOn && cfg.upperHostRock.get() ? new HostRock(seed, oracle) : null);
+        boolean painted = cfg.upperPaintedCaves.get(), glowworms = cfg.upperGlowwormCaverns.get();
+        DeepWorld.setLandCaves(upperOn && (painted || glowworms) ? new LandCaves(seed, new PaintedRock(seed, currentMin, oracle), painted, glowworms) : null);
         if (upperOn) DeepBiomes.keepWithoutDeepDark(biomeSource);
         DeepMaterials.resolve();
         GardensBlocks.resolve();
