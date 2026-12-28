@@ -573,7 +573,7 @@ RUBY_RED = "#D8204A"
 
 
 def rosettes(seed, r, n, spacing, lo, hi):
-    """Flat sunbursts of needles, as the blooms of cobalt and nickel spread over rock."""
+    """Flat sunbursts of needles, as cobalt's bloom spreads over rock."""
     rng = random.Random(seed)
     img = blank()
     px = img.load()
@@ -602,7 +602,27 @@ BLOOM = [ramp("#7E1746", "#B02562", "#DB3F82", "#F56FA8", "#FFA9CD", "#FFE0EE"),
          ramp("#6A1C6C", "#94309A", "#BC4DC4", "#D97BE0", "#F0B0F2", "#FCE4FC"),
          ramp("#3F2690", "#5838BE", "#7756E2", "#987EF6", "#BEAEFF", "#E9E3FF"),
          ramp("#14308C", "#1D47BE", "#2C64EA", "#5590FF", "#96BEFF", "#DCEBFF")]
-NICKEL_BLOOM = ramp("#4F7F3E", "#6BA150", "#8CC267", "#AEDD86", "#D0F2AE", "#EFFDDC")
+NICKEL_BLOOM = ramp("#548C5C", "#72AF78", "#92CB94", "#B0E2AF", "#D2F4CE", "#F0FDEB")
+
+
+def coating(seed, r, share):
+    """A velvety coat of fine crystals over most of the rock: low cushions run together, pale where they face the light,
+    thin and crumbling at the edges."""
+    rng = random.Random(seed)
+    cushions = [(x, y, rng.uniform(2.0, 3.4)) for x, y in scattered(rng, 8, 4.4)]
+    thick = [[sum(math.exp(-(math.hypot(*wrapped(x + 0.5, y + 0.5, cx, cy)) / rad) ** 2) for cx, cy, rad in cushions)
+              for x in range(16)] for y in range(16)]
+    cut = sorted(v for row in thick for v in row)[int((1 - share) * 255)]
+    img = blank()
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            v = thick[y][x]
+            if v < cut or v < cut + 0.06 and rng.random() < 0.4:
+                continue
+            slope = thick[(y + 1) % 16][(x + 1) % 16] - thick[y - 1][x - 1]
+            put(px, x, y, shade(r, 2.7 + 2.1 * slope + rng.uniform(-0.5, 0.5)))
+    return img
 
 
 def tuft(seed, r, lo, hi, needles, spread, base=(7.5, 15.4), curve=0.0):
@@ -633,7 +653,7 @@ for _h in range(4):
         _n = f"cobalt_crust_{_h}" + (f"_{_i + 1}" if _i else "")
         register(PAINTERS, _n, lambda s=4870 + _i, r=BLOOM[_h]: rosettes(s, r, 5, 5.2, 2.4, 4.2))
 for _i in range(3):
-    register(PAINTERS, "nickel_bloom" + (f"_{_i + 1}" if _i else ""), lambda s=4880 + _i: rosettes(s, NICKEL_BLOOM, 6, 4.6, 2.2, 3.8))
+    register(PAINTERS, "nickel_bloom" + (f"_{_i + 1}" if _i else ""), lambda s=4880 + _i: coating(s, NICKEL_BLOOM, 0.74))
     register(PAINTERS, "uvarovite" + (f"_{_i + 1}" if _i else ""), lambda s=4890 + _i: druse(s, UVAROVITE, 0.8))
 
 # Sklodowskite, named for Marie Curie: sulfur-yellow needles in tufts, that shine faintly by their own rays.
@@ -878,9 +898,11 @@ register(PAINTERS, "blacklight_cap_side", cap_side)
 register(PAINTERS, "blacklight_cap_gills", cap_gills)
 register(PAINTERS, "blacklight_cap_stem", cap_stem)
 CAP_ITEM_COLOURS = dict(zip("bcdefg", CAP_SKIN), P=GILLS[1], Q=GILLS[2], R=GILLS[4], r=CAP_STEM[0], s=CAP_STEM[1], t=CAP_STEM[3])
-PAINTERS["item/blacklight_cap"] = lambda: letters(CAP_ITEM, CAP_ITEM_COLOURS)
-# what shines in the hand however dark it is: its gills and its flecks
-PAINTERS["item/blacklight_cap_glow"] = lambda: letters(["".join(ch if ch in "PQRg" else "." for ch in row) for row in CAP_ITEM], CAP_ITEM_COLOURS)
+# What shines in the hand however dark it is, its gills and its flecks, is a layer of its own, and out of the one under it:
+# where both hold a pixel, their edges fight.
+CAP_ITEM_LIT = "PQRg"
+PAINTERS["item/blacklight_cap"] = lambda: letters(["".join("." if ch in CAP_ITEM_LIT else ch for ch in row) for row in CAP_ITEM], CAP_ITEM_COLOURS)
+PAINTERS["item/blacklight_cap_glow"] = lambda: letters(["".join(ch if ch in CAP_ITEM_LIT else "." for ch in row) for row in CAP_ITEM], CAP_ITEM_COLOURS)
 
 
 def _hexes(*colours):

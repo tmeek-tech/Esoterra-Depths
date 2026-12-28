@@ -6,9 +6,11 @@
     "layer1": "esoterra_depths:item/blacklight_cap_glow"
   },
   "forge_data": {
-    "1": {
-      "block_light": 15,
-      "sky_light": 15
+    "layers": {
+      "1": {
+        "block_light": 15,
+        "sky_light": 15
+      }
     }
   }
 }

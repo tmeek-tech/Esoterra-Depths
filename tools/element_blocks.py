@@ -251,7 +251,7 @@ def cap(bid, opts):
     return models, {"variants": {"": [dict({"model": ref(m)}, **({"y": y} if y else {})) for m in models for y in (0, 90, 180, 270)]}}, \
         {"parent": "minecraft:item/generated", "loader": "forge:item_layers",
          "textures": {"layer0": f"{MOD}:item/{bid}", "layer1": f"{MOD}:item/{bid}_glow"},
-         "forge_data": {"1": {"block_light": 15, "sky_light": 15}}}
+         "forge_data": {"layers": {"1": {"block_light": 15, "sky_light": 15}}}}
 
 
 # --------------------------------------------------------------------------------------------------------- blocks

@@ -124,15 +124,4 @@ final class CaveBox implements ElementDecor.World {
         });
         return bad.toString();
     }
-
-    /** The rock beside open space, sides and all: how many blocks of each. */
-    Map<Rock, Integer> faces() {
-        Map<Rock, Integer> n = new EnumMap<>(Rock.class);
-        for (int x = v.x0 + 1; x < v.x0 + v.nx - 1; x++) for (int z = v.z0 + 1; z < v.z0 + v.nz - 1; z++) for (int y = v.y0 + 1; y < v.y0 + v.ny - 1; y++) {
-            Rock r = rock(x, y, z);
-            if (r == null) continue;
-            for (int[] d : ElementDecor.DIRS) if (v.mat(x + d[0], y + d[1], z + d[2]) == NoiseVox.AIR) { n.merge(r, 1, Integer::sum); break; }
-        }
-        return n;
-    }
 }

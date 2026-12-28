@@ -138,7 +138,7 @@ public final class CaveAtmosphere {
         // green in the hollows, until their reactor wakes (AWAKE_TINT). The metal reefs have less of the lava's red in
         // their light than the Galleries, or white, black, bronze and rose would all be brown.
         LIGHT_TINT.put(KUNZITE_HALLS, new float[]{1.0F, 0.84F, 0.94F, 0.8F, 1, 2.2F});
-        LIGHT_TINT.put(LEPIDOLITE_GROTTO, new float[]{0.96F, 0.88F, 1.0F, 0.7F, 1, 3.4F});
+        LIGHT_TINT.put(LEPIDOLITE_GROTTO, new float[]{0.96F, 0.88F, 1.0F, 0.7F, 1, 4.4F});
         LIGHT_TINT.put(PITCHBLENDE_HOLLOWS, new float[]{0.96F, 1.0F, 0.7F, 0.7F, 1, 3.8F});
         LIGHT_TINT.put(CHROMITE_REEFS, new float[]{1.0F, 0.88F, 0.8F, 0.6F, 1, 2.4F});
         LIGHT_TINT.put(NICKEL_FALLS, new float[]{1.0F, 0.88F, 0.72F, 0.6F, 1, 3.4F});
