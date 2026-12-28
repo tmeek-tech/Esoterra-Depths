@@ -1,0 +1,384 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#worms"
+  },
+  "elements": [
+    {
+      "from": [
+        11.29,
+        14,
+        2.49
+      ],
+      "to": [
+        13.29,
+        16,
+        4.49
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "down": {
+          "uv": [
+            6,
+            0,
+            8,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "north": {
+          "uv": [
+            6,
+            0,
+            8,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            8,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            8,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            8,
+            2
+          ],
+          "texture": "#worms"
+        }
+      }
+    },
+    {
+      "from": [
+        10.77,
+        3,
+        4.68
+      ],
+      "to": [
+        11.27,
+        16,
+        4.68
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 9,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            15,
+            13
+          ],
+          "texture": "#worms"
+        },
+        "south": {
+          "uv": [
+            14,
+            0,
+            15,
+            13
+          ],
+          "texture": "#worms"
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.02,
+          16,
+          4.68
+        ],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        12.53,
+        7,
+        4.91
+      ],
+      "to": [
+        13.03,
+        16,
+        4.91
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 9,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            0,
+            12,
+            9
+          ],
+          "texture": "#worms"
+        },
+        "south": {
+          "uv": [
+            11,
+            0,
+            12,
+            9
+          ],
+          "texture": "#worms"
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.78,
+          16,
+          4.91
+        ],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        12.37,
+        15,
+        13.97
+      ],
+      "to": [
+        13.37,
+        16,
+        14.97
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "north": {
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "south": {
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ],
+          "texture": "#worms"
+        }
+      }
+    },
+    {
+      "from": [
+        12.71,
+        3,
+        13.5
+      ],
+      "to": [
+        13.21,
+        16,
+        13.5
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 9,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            0,
+            15,
+            13
+          ],
+          "texture": "#worms"
+        },
+        "south": {
+          "uv": [
+            14,
+            0,
+            15,
+            13
+          ],
+          "texture": "#worms"
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.96,
+          16,
+          13.5
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        6.03,
+        15,
+        9.99
+      ],
+      "to": [
+        7.03,
+        16,
+        10.99
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "down": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#worms"
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ],
+          "texture": "#worms"
+        }
+      }
+    },
+    {
+      "from": [
+        5.55,
+        10,
+        9.74
+      ],
+      "to": [
+        6.05,
+        16,
+        9.74
+      ],
+      "shade": false,
+      "forge_data": {
+        "block_light": 9,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            0,
+            10,
+            6
+          ],
+          "texture": "#worms"
+        },
+        "south": {
+          "uv": [
+            9,
+            0,
+            10,
+            6
+          ],
+          "texture": "#worms"
+        }
+      },
+      "rotation": {
+        "origin": [
+          5.8,
+          16,
+          9.74
+        ],
+        "axis": "y",
+        "angle": -22.5
+      }
+    }
+  ]
+}

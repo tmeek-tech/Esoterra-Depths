@@ -90,7 +90,12 @@ public enum Rock {
     SAPPHIRE(0x2440a0),
     BUDDING_SAPPHIRE(0x1f358e),
     // ---- 0.44.2: Esoterra: Core's copper in the lush caves' veridium
-    VERIDIUM_CHALCOPYRITE(0x567a60);
+    VERIDIUM_CHALCOPYRITE(0x567a60),
+    // ---- 0.46.3: the layers of the dry lands' painted rock (PaintedRock), with the sandstones and terracottas above
+    WHITE_TERRACOTTA(0xd2b2a1),
+    PINK_TERRACOTTA(0xa24e4f),
+    MAGENTA_TERRACOTTA(0x96586d),
+    LIGHT_BLUE_TERRACOTTA(0x716d8a);
 
     public final int color;
 

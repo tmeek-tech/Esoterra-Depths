@@ -10,6 +10,7 @@ import com.explorationremix.block.CypressKneeBlock;
 import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.DuckweedBlock;
 import com.explorationremix.block.GiantGlowcapBlock;
+import com.explorationremix.block.GlowwormsBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
 import com.explorationremix.block.HangingMossPlantBlock;
@@ -99,6 +100,24 @@ public final class ERBlocks {
     public static final RegistryObject<Block> LANTERN_ROOTS_PLANT = BLOCKS.register("lantern_roots_plant",
             () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_YELLOW, SoundType.HANGING_ROOTS, 8), ERBlocks.LANTERN_ROOTS_REF));
     static { item("lantern_roots", LANTERN_ROOTS); }
+
+    // ------------------------------------------------------------------------------------------- Painted Caves
+    // Selenite (0.46.3): the crystals in the painted rock under the dry lands, in amethyst's four sizes and drawn as
+    // amethyst in milky white (tools/amethyst_looks.py). Their light is soft and just enough to show the rock's layers.
+    public static final RegistryObject<Block> SMALL_SELENITE_BUD = block("small_selenite_bud",
+            () -> new AmethystClusterBlock(3, 4, selenite(SoundType.SMALL_AMETHYST_BUD, 4)));
+    public static final RegistryObject<Block> MEDIUM_SELENITE_BUD = block("medium_selenite_bud",
+            () -> new AmethystClusterBlock(4, 3, selenite(SoundType.MEDIUM_AMETHYST_BUD, 7)));
+    public static final RegistryObject<Block> LARGE_SELENITE_BUD = block("large_selenite_bud",
+            () -> new AmethystClusterBlock(5, 3, selenite(SoundType.LARGE_AMETHYST_BUD, 10)));
+    public static final RegistryObject<Block> SELENITE_CLUSTER = block("selenite_cluster",
+            () -> new AmethystClusterBlock(7, 3, selenite(SoundType.AMETHYST_CLUSTER, 12)));
+
+    // ------------------------------------------------------------------------------------------- Glowworm Caverns
+    /** The lights under the ceilings of the dark halls at the bottom of the Upper Caves (0.46.3). */
+    public static final RegistryObject<Block> GLOWWORMS = block("glowworms",
+            () -> new GlowwormsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).noCollission().instabreak()
+                    .sound(SoundType.HANGING_ROOTS).pushReaction(PushReaction.DESTROY)));
 
     // (The old Deep Gardens' plants, Lantern Lake's and the Ember Gardens', left the game in 0.26.2, Taran: "Can you
     // remove the Deep Gardens plants that aren't used anymore?" Since the vent field (0.18.10) no world grows them;
@@ -808,6 +827,11 @@ public final class ERBlocks {
     private static BlockBehaviour.Properties crystal(SoundType sound, int light) {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).forceSolidOn().noOcclusion().sound(sound).strength(1.5F)
                 .lightLevel(s -> light).pushReaction(PushReaction.DESTROY);
+    }
+
+    /** A selenite crystal: as soft as gypsum, so a hand breaks it off, and it keeps whole. */
+    private static BlockBehaviour.Properties selenite(SoundType sound, int light) {
+        return crystal(sound, light).mapColor(MapColor.QUARTZ).strength(0.4F);
     }
 
     /** A sheet of lichen or ivy over the rock (a GlowLichenBlock), giving light only where it covers a face. */

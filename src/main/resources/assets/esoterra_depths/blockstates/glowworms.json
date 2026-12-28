@@ -1,0 +1,235 @@
+{
+  "variants": {
+    "worms=1": [
+      {
+        "model": "esoterra_depths:block/glowworms_1_0"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_1"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_2"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_3"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_4"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_1_4",
+        "y": 270
+      }
+    ],
+    "worms=2": [
+      {
+        "model": "esoterra_depths:block/glowworms_2_0"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_1"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_2"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_3"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_4"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_2_4",
+        "y": 270
+      }
+    ],
+    "worms=3": [
+      {
+        "model": "esoterra_depths:block/glowworms_3_0"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_1"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_2"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_3"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_4"
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/glowworms_3_4",
+        "y": 270
+      }
+    ]
+  }
+}

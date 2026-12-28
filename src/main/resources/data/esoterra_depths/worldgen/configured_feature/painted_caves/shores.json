@@ -1,0 +1,32 @@
+{
+  "type": "esoterra_depths:oasis_shore",
+  "config": {
+    "plants": {
+      "type": "minecraft:weighted_state_provider",
+      "entries": [
+        {
+          "data": {
+            "Name": "esoterra_depths:oasis_grass"
+          },
+          "weight": 12
+        },
+        {
+          "data": {
+            "Name": "esoterra_depths:fan_palm",
+            "Properties": {
+              "half": "lower"
+            }
+          },
+          "weight": 3
+        },
+        {
+          "data": {
+            "Name": "esoterra_depths:dune_lily"
+          },
+          "weight": 2
+        }
+      ]
+    },
+    "thick": 0.8
+  }
+}

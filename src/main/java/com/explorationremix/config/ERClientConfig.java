@@ -17,6 +17,8 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.DoubleValue fogDistance;
     public final ForgeConfigSpec.BooleanValue caveParticles;
     public final ForgeConfigSpec.BooleanValue caveLight;
+    /** The glowworms' lights mirrored on the lakes under them (client.render.GlowwormMirror, 0.46.3). */
+    public final ForgeConfigSpec.BooleanValue glowwormReflections;
     /**
      * Vary the green of neighbouring crowns in woodland, mountain and dry biomes (client.LeafTints).
      */
@@ -154,6 +156,8 @@ public final class ERClientConfig {
                 "Turned off, an eruption's fountain stays (thinner) and the grit that warns of falling rock still shows.").define("caveParticles", true);
         caveLight = b.comment("Tint the light of glowing blocks with each deep biome's own colour: cold blue in the Blue Reaches, red in",
                 "the Rust Springs and the Basalt Galleries.").define("caveLight", true);
+        glowwormReflections = b.comment("Mirror the glowworms' lights on the dark lakes under them. (Not with a shader pack on: its water has reflections of its own.)")
+                .define("glowwormReflections", true);
         b.pop();
         b.comment("How the lands on the surface look.").push("lands");
         leafShades = b.comment("Vary the greens of neighbouring crowns in temperate woods, mountain conifers, acacias and palms.",

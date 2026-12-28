@@ -53,7 +53,11 @@ SAPPHIRE = SHADES["deep"]
 # The Wasteland's amber shards, in the old shards' ambers (#83531D to #FFE0A0) with darker shadows and paler glints.
 AMBER = ("#4A2A0C", "#5A340F", "#633A12", "#663C12", "#74461A", "#83531D", "#94591F", "#A36024", "#C47A2C", "#E0A55C",
          "#E8AE62", "#F5B964", "#FFD98F", "#FFF0C8")
-PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER}
+# The Painted Caves' selenite (0.46.3): milky white, light blue only in the shadows, so that it stands out from the rock's
+# cream and white layers as well as from the orange and red ones.
+SELENITE = ("#5E7196", "#697CA2", "#7387AD", "#788CB2", "#8699BE", "#97AACC", "#A9BAD8", "#BDCCE4", "#D2DEEF", "#DEE7F4",
+            "#E5EDF7", "#EEF3FA", "#F8FBFE", "#FFFFFF")
+PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER, "selenite": SELENITE}
 
 
 CRYSTALS = ("block/small_amethyst_bud", "block/medium_amethyst_bud", "block/large_amethyst_bud", "block/amethyst_cluster")
@@ -61,7 +65,7 @@ CRYSTALS = ("block/small_amethyst_bud", "block/medium_amethyst_bud", "block/larg
 # (they give light), the sapphire block, the budding sapphire and the shard do not, as amethyst's do not. The amber
 # shard is only ever the large bud's size, so only that one is drawn in amber.
 LOOKS = [
-    (CRYSTALS, ("sapphire",), True),
+    (CRYSTALS, ("sapphire", "selenite"), True),
     (("block/large_amethyst_bud",), ("amber",), True),
     (("block/amethyst_block", "block/budding_amethyst", "item/amethyst_shard"), ("sapphire",), False),
 ]

@@ -2,7 +2,7 @@
 
 Each painter is deterministic, so the textures only change when this file does.
 """
-import math, os, random
+import json, math, os, random
 from PIL import Image
 
 
@@ -122,6 +122,10 @@ import glowcaps  # noqa: E402  (0.44.1, the Glowcap Isles' giant mushrooms)
 PAINTERS.update(glowcaps.PAINTERS)
 import coast_tiles  # noqa: E402  (0.45.0, the coasts' beach grass, thrift and flinty chalk)
 PAINTERS.update(coast_tiles.PAINTERS)
+import glowworms  # noqa: E402  (0.46.3, the Glowworm Caverns' lights, whose texture is an animation)
+PAINTERS.update(glowworms.PAINTERS)
+# Textures the game plays as animations: what goes into their .mcmeta. Their frames lie one under another.
+ANIMATED = dict(glowworms.ANIMATED)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add
@@ -658,6 +662,10 @@ def write_all(textures_dir):
             if name in DARK_UNDER_GLOW:
                 img = dark_under(img, overlay)
         img.save(path)
+        if name in ANIMATED:
+            with open(path + ".mcmeta", "w", encoding="utf-8", newline="\n") as f:
+                json.dump(ANIMATED[name], f, indent=2)
+                f.write("\n")
     for name in GLOW:
         assert name in PAINTERS, f"{name}: a glow overlay for a texture nobody paints"
 

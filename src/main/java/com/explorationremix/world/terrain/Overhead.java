@@ -64,6 +64,24 @@ public interface Overhead {
         };
     }
 
+    /**
+     * The colours the rock under (x, z) is painted in (0.46.3, {@link PaintedRock}). The game answers from the surface
+     * biome, so that a dry land that is no desert has them too; by default it follows the cover.
+     */
+    default Paint paint(int x, int z) { return paintOf(at(x, z)); }
+
+    /** The paint a surface suggests by its cover: the sand's under deserts, the red one under badlands, none elsewhere. */
+    static Paint paintOf(Surface s) {
+        return switch (s.cover()) {
+            case DESERT -> Paint.SAND;
+            case BADLANDS -> Paint.RED;
+            default -> Paint.NONE;
+        };
+    }
+
+    /** The colours the layers of a dry land's rock take ({@link PaintedRock}). */
+    enum Paint { NONE, SAND, RED }
+
     /** What covers the ground, for the entrances into the caves (see {@code Entrances}). */
     enum Cover {
         /** Trees: Root Vault clusters. */

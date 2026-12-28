@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#esoterra_depths:painted_rock",
+    "#minecraft:terracotta",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:sand",
+    "minecraft:red_sand"
+  ]
+}

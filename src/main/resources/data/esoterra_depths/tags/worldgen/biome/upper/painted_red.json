@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_badlands",
+    "esoterra_depths:red_cliffs",
+    "esoterra_depths:red_river"
+  ]
+}

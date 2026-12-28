@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/glowworms_2_1",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "worms": "esoterra_depths:block/glowworms"
+  }
+}

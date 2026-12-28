@@ -76,6 +76,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private static final TagKey<Biome> PLAINS = tag("upper/plains"), DESERT = tag("upper/desert"), BADLANDS = tag("upper/badlands");
     /** The bare mountains, whose cliffs have caves in them, and the swamps, with their flooded sinkholes (0.45.9). */
     private static final TagKey<Biome> MOUNTAINS = tag("upper/mountains"), SWAMPS = tag("upper/swamps");
+    /** The dry lands whose rock lies in painted layers (0.46.3, {@link com.explorationremix.world.terrain.PaintedRock}). */
+    private static final TagKey<Biome> PAINTED_SAND = tag("upper/painted_sand"), PAINTED_RED = tag("upper/painted_red");
     /**
      * The rock lands: the surface biomes whose stone is another near the ground. The host rock round the caves under them
      * is that stone ({@code esoterra_depths:rock/<rock>}, the biome overhaul's shared tags, which Esoterra: Core reads
@@ -128,7 +130,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
 
     /** {@code host}: the pack's own stone under the biome (see {@link #HOSTS}), null to follow the cover; {@code noHost}: none. */
     private record Info(RootKind kind, boolean wet, boolean sea, boolean noRavine, Cover cover, boolean cold, @Nullable Rock host, boolean noHost,
-                        float softRims, boolean boggy) {}
+                        float softRims, boolean boggy, Paint paint) {}
 
     /**
      * @param pack   built from the pack's noise settings before the deep world changed them
@@ -200,6 +202,9 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
 
     @Override
     public boolean boggy(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).boggy; }
+
+    @Override
+    public Paint paint(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).paint; }
 
     /** The surface biome over a column: the sub-biome that takes the land's place there, else the land. */
     public Holder<Biome> biome(int x, int z) { return entry(x >> 2, z >> 2).biome; }
@@ -505,7 +510,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         Rock host = null;
         for (int i = 0; i < HOSTS.length && host == null; i++) if (b.is(HOST_TAGS[i])) host = HOSTS[i];
         float soft = b.is(RIMS_SHEER) ? 0.3F : b.is(RIMS_SOFT) ? 1 : 0.7F;
-        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, snowy(b), host, b.is(HOST_NONE), soft, !wet && b.is(SWAMPS));
+        Paint paint = b.is(PAINTED_RED) ? Paint.RED : b.is(PAINTED_SAND) ? Paint.SAND : Paint.NONE;
+        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, snowy(b), host, b.is(HOST_NONE), soft, !wet && b.is(SWAMPS), paint);
     }
 
     /**

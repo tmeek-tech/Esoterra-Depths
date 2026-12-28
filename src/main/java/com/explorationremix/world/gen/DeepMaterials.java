@@ -110,6 +110,10 @@ public final class DeepMaterials {
                 case SAPPHIRE -> ERBlocks.SAPPHIRE_BLOCK.get().defaultBlockState();
                 case BUDDING_SAPPHIRE -> ERBlocks.BUDDING_SAPPHIRE.get().defaultBlockState();
                 case VERIDIUM_CHALCOPYRITE -> remix("veridium_chalcopyrite_ore", Blocks.COPPER_ORE);
+                case WHITE_TERRACOTTA -> Blocks.WHITE_TERRACOTTA.defaultBlockState();
+                case PINK_TERRACOTTA -> Blocks.PINK_TERRACOTTA.defaultBlockState();
+                case MAGENTA_TERRACOTTA -> Blocks.MAGENTA_TERRACOTTA.defaultBlockState();
+                case LIGHT_BLUE_TERRACOTTA -> Blocks.LIGHT_BLUE_TERRACOTTA.defaultBlockState();
             };
             STATES.put(r, s);
             BY_ORDINAL[r.ordinal()] = s;
