@@ -32,15 +32,16 @@ DEEP = ["lantern_lake", "ember_gardens", "rust_springs", "deep_blue_rift", "asur
         # Deep Gardens round 2, appended likewise: the vent field's three bands, top to bottom (the older Deep Gardens
         # biomes stay, for worlds that hold them)
         "seep_beds", "chimney_halls", "vent_domes",
-        # 0.47.0, appended likewise: the caves of the chemical elements, three in the Blue Reaches and three kinds of hall
+        # 0.47.0, appended likewise: the caves of the chemical elements, two in the Blue Reaches, one in the Deep Gardens and three kinds of hall
         # in the Basalt Galleries
         "kunzite_halls", "lepidolite_grotto", "pitchblende_hollows", "chromite_reefs", "nickel_falls", "cobalt_gardens"]
+# 0.48.0: the Pitchblende Hollows lie in the vent field (GardensHollow)
 # The vent field's biomes take no features: its own pass dresses its rock as it is made (GardensDress). The network's
 # passes that every other deep biome lists (climb_vines, open_way) reach their chunks anyway, through band 1's biomes.
 VENT_FIELD = ["seep_beds", "chimney_halls", "vent_domes"]
 METAL_REEFS = ["chromite_reefs", "nickel_falls", "cobalt_gardens"]
 GALLERIES = ["basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"] + METAL_REEFS
-# 0.47.0: the Blue Reaches' three (ElementDecor dresses them, ElementCavesFeature)
+# 0.47.0: the Blue Reaches' two and, since 0.48.0, the Deep Gardens' hollows (ElementDecor dresses them, ElementCavesFeature)
 ELEMENT_CAVES = ["kunzite_halls", "lepidolite_grotto", "pitchblende_hollows"]
 OURS = UPPER + DEEP
 NAMES = {
@@ -66,7 +67,7 @@ LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern"
          "wasteland": "wasteland", "ash_hollows": "wasteland",
          "caldera": "basalt_galleries", "causeway": "basalt_galleries", "scoria_canyons": "basalt_galleries",
          "seep_beds": "deep_gardens", "chimney_halls": "deep_gardens", "vent_domes": "deep_gardens",
-         "kunzite_halls": "blue_reaches", "lepidolite_grotto": "blue_reaches", "pitchblende_hollows": "blue_reaches",
+         "kunzite_halls": "blue_reaches", "lepidolite_grotto": "blue_reaches", "pitchblende_hollows": "deep_gardens",
          "chromite_reefs": "basalt_galleries", "nickel_falls": "basalt_galleries", "cobalt_gardens": "basalt_galleries"}
 
 # Fog is the colour of the distance, water and water fog tint the water, grass and foliage tint ferns and leaves.
@@ -199,10 +200,10 @@ SOUNDS = {
     "seep_beds": HUSH,
     "chimney_halls": HUSH,
     "vent_domes": HUSH,
-    # 0.47.0: the crystals hum, and one rings by itself now and then; the hollows drip as the rift does
+    # 0.47.0: the crystals hum, and one rings by itself now and then; the hollows are as hushed as the Gardens round them
     "kunzite_halls": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0022),
     "lepidolite_grotto": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0015),
-    "pitchblende_hollows": (f"{MOD}:ambient.blue.loop", f"{MOD}:ambient.blue.additions", 0.006),
+    "pitchblende_hollows": HUSH,
     "chromite_reefs": GALLERIES_SOUND,
     "nickel_falls": GALLERIES_SOUND,
     "cobalt_gardens": GALLERIES_SOUND,
@@ -1272,7 +1273,7 @@ def build_features():
     feature("cold_caves/frozen_water", "top_layer_modification", fg + fz + sk, {"type": f"{MOD}:frozen_water", "config": {}}, [])
     # The network's climbs get their vines, and the Blue Reaches' lips their shelf vines (section 10 of the network
     # design), once everything else has grown; then the ways are opened (open_way never removes a climbable block).
-    network = [b for b in DEEP if b not in VENT_FIELD]
+    network = [b for b in DEEP if b not in VENT_FIELD and b != "pitchblende_hollows"]
     feature("climb_vines", "top_layer_modification", network, {"type": f"{MOD}:climb_vines", "config": {}}, [])
     feature("shelf_vines", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:shelf_vines", "config": {}}, [])
     feature("open_way", "top_layer_modification", network, {"type": f"{MOD}:open_way", "config": {}}, [])
@@ -1353,7 +1354,7 @@ def build_features():
     # top rows. Once per chunk, after everything else, every gold ore and gilded blackstone in the Galleries' rows goes
     # back to the rock it was drawn in. A rule of the layer, not of a biome: no biome filter, all its biomes carry it.
     feature("basalt_galleries/no_gold", "top_layer_modification", GALLERIES, {"type": f"{MOD}:galleries_no_gold", "config": {}}, [])
-    # 0.47.0: what stands in the element caves besides their rock (ElementCavesFeature). In the Blue Reaches (ElementDecor)
+    # 0.47.0: what stands in the element caves besides their rock (ElementCavesFeature). In the Blue Reaches and the Deep Gardens (ElementDecor)
     # the Kunzite Halls' great crystals and the small ones round their feet, the grottoes' books of mica and their pollucite,
     # the hollows' needles, plates and the reactor in their pool; in the Galleries' halls of metal (ReefDecor) the rubies and
     # the garnet, the nickel's falls and drips, the blooms. Once per chunk, last of all, so that it grows on the rock the

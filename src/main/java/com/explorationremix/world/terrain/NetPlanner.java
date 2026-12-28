@@ -1317,9 +1317,8 @@ final class NetPlanner {
 
         /**
          * The Blue Reaches' element caves (0.47.0): a hall of great kunzite crystals round a still pool, with a grotto of
-         * lilac mica beside it, as the two lie together in a real lithium vein, and somewhere else in the cell a hollow of
-         * uranium ore with the natural reactor in its pool. They are rooms of the network, joined to it as the deep dark's
-         * regions are. They are laid right after the rift and before the deep dark, which would leave them no space: it
+         * lilac mica beside it, as the two lie together in a real lithium vein (the uranium's hollow went to the Deep Gardens
+         * in 0.48.0, {@link GardensHollow}). They are rooms of the network, joined to it as the deep dark's regions are. They are laid right after the rift and before the deep dark, which would leave them no space: it
          * fades round them as it does round the refuge geodes. A cave that finds no place is tried again smaller.
          */
         void elementCaves() {
@@ -1339,15 +1338,6 @@ final class NetPlanner {
                 c.warp = 0.12; c.sq = 2.2;
                 c.h = r(764, 13, 17); c.rise = 2.5; c.terr = 1; c.pend = 2.5;
                 beside(hall, c, 765);
-            }
-            for (int i = 0; i < 3; i++) {
-                double size = 1 - 0.12 * i;
-                Chamber c = chamber(Kind.PITCH, 800 + i);
-                c.rx = r(801, 27, 33) * size; c.rz = c.rx * r(802, 0.74, 0.9); c.setRot(r(803, 0, Math.PI));
-                c.warp = 0.14; c.sq = 2.1;
-                c.h = r(805, 20, 25) * size; c.rise = r(806, 3, 5); c.pend = 3;
-                c.lakeE = r(808, 0.32, 0.4);
-                if (roomFor(c, 810 + 20 * i, r(804, 10, 100), r(807, 3.6, 4.6))) break;
             }
         }
 

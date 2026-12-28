@@ -102,14 +102,18 @@ class NoiseLayersTest {
      * stay, the others going round the new caves and to them. Of the fifteen chunks four change (the fourth of each seed
      * and seed 2's third): 195, 889 and 7,494 blocks close and 1,255 and 1,795 open, all in and round side caverns,
      * grottoes and ways that moved.
+     * Pinned again when the Pitchblende Hollows moved to the Deep Gardens (0.48.0, Taran, 2026-12-28: "Can you please move
+     * the Pitchblende Hollow to the Deep Gardens?"): no cell plans one here, so all twelve plans change, and what is
+     * planned after it goes where it was. Of the fifteen chunks three change (seed 2's third and fourth, seed 8004's
+     * fourth).
      */
     static final String[] BLUE = {
-            "seed 1 plans: 2893ff07109f12ab e5fdbd5dadddfd2d c06c0862b12aab07 2871159dffb5ac74"
+            "seed 1 plans: d72350d7ed20897 ce251fdf69491598 3d9197d74c6d23b5 a5c147112ad1ab63"
                     + " blocks: 829ceb570d9b8bca 6c97765a11a75ff3 f01b378b509e1196 417e91bc9c3529fc 4d16c27253cc356e",
-            "seed 2 plans: 683763e43b554ce0 6c19b26566713aa ca0848954b1dd5ff bb82b95a537ec939"
-                    + " blocks: 9f607868bd285a84 86c1690fea0001f1 67c28692265be295 490bce3cc3bada62 7d94cd9ce3f7dad0",
-            "seed 8004 plans: d7573103201a038d 1240939bf418b287 382a068abb680644 ccf2303527c63d73"
-                    + " blocks: ccfcc9e7ae39fcb5 96f095f23ac431a7 c1f625eeb8829011 2821b4287744eeda 8533a8c9f6e3d85b"};
+            "seed 2 plans: cdb22305d9d271c9 a89efc065aaa7720 6fef7ed98bd71a31 4e1704f724551802"
+                    + " blocks: 9f607868bd285a84 86c1690fea0001f1 a7b315c752abba73 37afd4d970cda9fe 7d94cd9ce3f7dad0",
+            "seed 8004 plans: f2d94c7300739a5f 9b895dea54e7c4bb e97779d4a704363c 83bf5d21cd40e7cd"
+                    + " blocks: ccfcc9e7ae39fcb5 96f095f23ac431a7 c1f625eeb8829011 6f0ecfad6905f2da 8533a8c9f6e3d85b"};
     static final long[] UNCHANGED_SEEDS = {1, 2, 8004};
 
     /**

@@ -4,7 +4,7 @@ import com.explorationremix.world.terrain.Net.Chamber;
 import com.explorationremix.world.terrain.Net.Kind;
 
 /**
- * What stands in the Blue Reaches' element caves (0.47.0) besides their rock, chunk by chunk and a pure function of the seed
+ * What stands in the element caves of the Blue Reaches and the Deep Gardens (0.47.0) besides their rock, chunk by chunk and a pure function of the seed
  * but for the blocks it looks at: the Kunzite Halls' great crystals ({@link GreatCrystals}) and the small ones round their
  * feet, the Lepidolite Grottoes' books of mica and the block of pollucite at their heart, and the Pitchblende Hollows' needles
  * and plates on the ore and the natural reactor in the bed of their pool. {@code world.feature.ElementCavesFeature} puts the
@@ -34,6 +34,53 @@ public final class ElementDecor {
     /** The six ways a thing can grow: down, up, north, south, west, east, as Minecraft numbers them. */
     static final int[][] DIRS = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
 
+    /** An element cave as its decor sees it: a round room, the ways through it, and how far a block lies into its walls. */
+    interface Room {
+        long hash();
+        double x();
+        double z();
+        double rx();
+        double rz();
+        double cos();
+        double sin();
+        double R();
+        /** Its height and the height of its shore or floor. */
+        double tall();
+        double floor();
+        /** The rows its decor can reach. */
+        int low();
+        int high();
+        /** 0 in the middle, 1 at the rim. */
+        double e(double x, double z);
+        /** How far a block lies into the rock, negative in the open. */
+        double wallDepth(int x, int y, int z);
+        boolean onWalk(int x, int y, int z);
+        /** Whether a block lies in the room kept for a way, with a little to spare; and in that very room. */
+        boolean inWay(int x, int y, int z);
+        boolean inRoom(int x, int y, int z);
+    }
+
+    /** A chamber of the Blue Reaches' network as a room. */
+    private record Planned(Terrain t, Chamber c) implements Room {
+        public long hash() { return c.hash; }
+        public double x() { return c.x; }
+        public double z() { return c.z; }
+        public double rx() { return c.rx; }
+        public double rz() { return c.rz; }
+        public double cos() { return c.cos; }
+        public double sin() { return c.sin; }
+        public double R() { return c.R(); }
+        public double tall() { return c.h; }
+        public double floor() { return c.lake() ? c.lakeY : c.f0; }
+        public int low() { return ElementDecor.low(c); }
+        public int high() { return ElementDecor.high(c); }
+        public double e(double x, double z) { return t.network.e(c, x, z); }
+        public double wallDepth(int x, int y, int z) { return t.gemDepth(c, x, y, z); }
+        public boolean onWalk(int x, int y, int z) { return t.network.onWalk(Terrain.BLUE, x, y, z); }
+        public boolean inWay(int x, int y, int z) { return t.network.inWay(Terrain.BLUE, x, y, z); }
+        public boolean inRoom(int x, int y, int z) { return t.network.inRoom(Terrain.BLUE, x, y, z); }
+    }
+
     /** Dresses the part of any element cave that lies in chunk (cx, cz). Returns how many blocks it put down. */
     public static int chunk(Terrain t, int cx, int cz, World w) {
         int x0 = cx << 4, z0 = cz << 4, made = 0;
@@ -44,10 +91,10 @@ public final class ElementDecor {
             if (c.x + r < x0 || c.x - r > x0 + 16 || c.z + r < z0 || c.z - r > z0 + 16) continue;
             made += switch (c.kind) {
                 case KUNZITE -> hall(t, c, x0, z0, w);
-                case MICA -> grotto(t, c, x0, z0, w);
-                default -> hollow(t, c, x0, z0, w);
+                default -> grotto(t, c, x0, z0, w);
             };
         }
+        if (t.gardens != null) for (GardensHollow g : t.gardens.hollowsNear(x0, z0, x0 + 15, z0 + 15)) made += hollow(g, g.lakeY(), x0, z0, w);
         return made;
     }
 
@@ -55,7 +102,9 @@ public final class ElementDecor {
     private static int high(Chamber c) { return (int) Math.ceil(c.f0 + c.h + 5); }
 
     /** 0 to 1 by place, one draw for each {@code k}. */
-    private static double roll(Chamber c, int x, int y, int z, int k) { return Hashing.unit(Hashing.mix(c.hash ^ (0x9E3779B97F4A7C15L * k), x, y, z)); }
+    private static double roll(Chamber c, int x, int y, int z, int k) { return roll(c.hash, x, y, z, k); }
+
+    private static double roll(long hash, int x, int y, int z, int k) { return Hashing.unit(Hashing.mix(hash ^ (0x9E3779B97F4A7C15L * k), x, y, z)); }
 
     /** A side of an open block with rock or crystal on it to grow from, the direction away from it, or -1; which of several is by hash. */
     private static int side(World w, GreatCrystals g, Chamber c, int x, int y, int z) {
@@ -72,7 +121,7 @@ public final class ElementDecor {
     // ------------------------------------------------------------------------------------------------ the halls
     private static int hall(Terrain t, Chamber c, int x0, int z0, World w) {
         GreatCrystals g = GreatCrystals.of(t, c).within(x0 - 1, z0 - 1, x0 + 16, z0 + 16);
-        int made = blocks(t, c, x0, z0, w, 90, 4.6, What.CLEAVELANDITE, What.GRAPHIC_GRANITE, 0.3);
+        int made = blocks(new Planned(t, c), x0, z0, w, 90, 4.6, What.CLEAVELANDITE, What.GRAPHIC_GRANITE, 0.3);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) for (int y = low(c); y <= high(c); y++) {
             int k = g.at(x, y, z);
             if (k != 0) {
@@ -102,7 +151,7 @@ public final class ElementDecor {
     private static int grotto(Terrain t, Chamber c, int x0, int z0, World w) {
         Heart heart = Heart.of(t, c);
         Perlin n = new Perlin(Hashing.mix(c.hash, 0x6D696361L, 0, 0));
-        int made = blocks(t, c, x0, z0, w, 60, 3.0, What.LEPIDOLITE, What.CLEAVELANDITE, 0.14);
+        int made = blocks(new Planned(t, c), x0, z0, w, 60, 3.0, What.LEPIDOLITE, What.CLEAVELANDITE, 0.14);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) for (int y = low(c); y <= high(c); y++) {
             if (t.gemDepth(c, x, y, z) > 2) continue;
             if (heart.has(x, y, z) && !heart.inWay(x, y, z)) {
@@ -129,14 +178,15 @@ public final class ElementDecor {
     }
 
     // ------------------------------------------------------------------------------------------------ the hollows
-    private static int hollow(Terrain t, Chamber c, int x0, int z0, World w) {
-        Perlin n = new Perlin(Hashing.mix(c.hash, 0x70697463L, 0, 0));
-        int made = blocks(t, c, x0, z0, w, 70, 4.6, What.PITCHBLENDE, What.GUMMITE, 0.3);
+    private static int hollow(Room c, double lakeY, int x0, int z0, World w) {
+        Perlin n = new Perlin(Hashing.mix(c.hash(), 0x70697463L, 0, 0));
+        int made = blocks(c, x0, z0, w, 70, 4.6, What.PITCHBLENDE, What.GUMMITE, 0.3);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
-            double e = t.network.e(c, x, z) + 0.05 * n.noise2(x / 5.0, z / 5.0);
-            for (int y = low(c); y <= high(c); y++) {
+            double e = c.e(x, z) + 0.05 * n.noise2(x / 5.0, z / 5.0);
+            if (e > 1.4) continue;
+            for (int y = c.low(); y <= c.high(); y++) {
                 int here = w.at(x, y, z);
-                if (here >= World.ROCK && y < c.lakeY) {
+                if (here >= World.ROCK && y < lakeY) {
                     // the reactor: the ore in the deepest of the pool's bed, in a ring of the clay its heat made of the rock
                     int over = w.at(x, y + 1, z), over2 = w.at(x, y + 2, z);
                     boolean top = over == World.WATER, second = over >= World.ROCK && over2 == World.WATER;
@@ -146,15 +196,15 @@ public final class ElementDecor {
                 }
                 if (here != World.AIR) continue;
                 // needles in thick patches here, plates in others there, and a thin crust between them
-                double kind = n.noise3(x * 0.13, y * 0.13, z * 0.13), roll = roll(c, x, y, z, 2);
+                double kind = n.noise3(x * 0.13, y * 0.13, z * 0.13), roll = roll(c.hash(), x, y, z, 2);
                 double much = Math.abs(kind) < 0.14 ? 0.05 : 1.5 * (Math.abs(kind) - 0.12);
                 boolean crust = roll > much;
                 if (crust && roll > much + 0.12) continue;
-                int from = (int) (roll(c, x, y, z, 1) * 6);
+                int from = (int) (roll(c.hash(), x, y, z, 1) * 6);
                 for (int i = 0; i < 6; i++) {
                     int d = (from + i) % 6;
                     if (w.at(x - DIRS[d][0], y - DIRS[d][1], z - DIRS[d][2]) != World.ORE) continue;
-                    if (d == 1 && t.network.onWalk(Terrain.BLUE, x, y, z)) break;
+                    if (d == 1 && c.onWalk(x, y, z)) break;
                     w.put(x, y, z, crust ? What.CRUST : kind > 0 ? What.NEEDLES : What.PLATES, d);
                     made++;
                     break;
@@ -169,30 +219,31 @@ public final class ElementDecor {
      * house ({@code big}), a {@code share} of them of a second stone: a hollow in such a rock is lined with its crystals, never
      * smooth. They keep off the walks.
      */
-    private static int blocks(Terrain t, Chamber c, int x0, int z0, World w, int tries, double big, What most, What some, double share) {
+    private static int blocks(Room c, int x0, int z0, World w, int tries, double big, What most, What some, double share) {
         int made = 0;
-        double floor = c.lake() ? c.lakeY : c.f0;
+        double floor = c.floor();
         for (int i = 0; i < tries; i++) {
-            long h = Hashing.mix(c.hash, 0x626C6B, i, 0);
+            long h = Hashing.mix(c.hash(), 0x626C6B, i, 0);
             // from inside the hollow out to its surface
             double a = Hashing.range(Hashing.mix(h, 1, 0, 0), 0, Math.PI * 2), q = Math.sqrt(Hashing.unit(Hashing.mix(h, 2, 0, 0))) * 0.98, up = Hashing.unit(Hashing.mix(h, 3, 0, 0));
-            double u = Math.cos(a) * q * c.rx, v = Math.sin(a) * q * c.rz;
-            int x = (int) Math.floor(c.x + u * c.cos - v * c.sin), z = (int) Math.floor(c.z + u * c.sin + v * c.cos);
+            double u = Math.cos(a) * q * c.rx(), v = Math.sin(a) * q * c.rz();
+            int x = (int) Math.floor(c.x() + u * c.cos() - v * c.sin()), z = (int) Math.floor(c.z() + u * c.sin() + v * c.cos());
             double size = Hashing.range(Hashing.mix(h, 4, 0, 0), 1.6, big);
             if (x + 8 < x0 || x - 8 > x0 + 16 || z + 8 < z0 || z - 8 > z0 + 16) continue;
-            int y = (int) Math.floor(floor + 3 + up * c.h);
+            int y = (int) Math.floor(floor + 3 + up * c.tall());
             boolean ceiling = Hashing.unit(Hashing.mix(h, 5, 0, 0)) < 0.55;
-            if (t.gemDepth(c, x, y, z) > 0) continue;
-            for (int k = 0; k < 60 && t.gemDepth(c, x, y, z) <= 0; k++) {
+            if (c.wallDepth(x, y, z) > 0) continue;
+            for (int k = 0; k < 60 && c.wallDepth(x, y, z) <= 0; k++) {
                 if (ceiling) y++;
                 else if (Math.abs(Math.cos(a)) > Math.abs(Math.sin(a))) x += Math.cos(a) > 0 ? 1 : -1;
                 else z += Math.sin(a) > 0 ? 1 : -1;
             }
+            if (c.wallDepth(x, y, z) <= 0) continue;
             Faceted f = Faceted.block(h, x + 0.5, y + 0.5, z + 0.5, size);
-            if (!f.clear(t)) continue;
+            if (!f.clear(c)) continue;
             What what = Hashing.unit(Hashing.mix(h, 6, 0, 0)) < share ? some : most;
             for (int bx = Math.max(x0, x - 8); bx < Math.min(x0 + 16, x + 9); bx++) for (int bz = Math.max(z0, z - 8); bz < Math.min(z0 + 16, z + 9); bz++) for (int by = y - 8; by <= y + 8; by++) {
-                if (!f.has(bx, by, bz) || w.at(bx, by, bz) != World.AIR || t.network.inRoom(Terrain.BLUE, bx, by, bz)) continue;
+                if (!f.has(bx, by, bz) || w.at(bx, by, bz) != World.AIR || c.inRoom(bx, by, bz)) continue;
                 w.put(bx, by, bz, what, 1);
                 made++;
             }
@@ -312,10 +363,10 @@ public final class ElementDecor {
         }
 
         /** Whether it stands clear of every walk and tunnel, with room over them. */
-        boolean clear(Terrain t) {
+        boolean clear(Room c) {
             for (int dx = -6; dx <= 6; dx += 2) for (int dz = -6; dz <= 6; dz += 2) for (int dy = -7; dy <= 7; dy += 2) {
                 int bx = (int) Math.floor(x) + dx, by = (int) Math.floor(y) + dy, bz = (int) Math.floor(z) + dz;
-                if (has(bx, by, bz) && t.network.inWay(Terrain.BLUE, bx, by, bz)) return false;
+                if (has(bx, by, bz) && c.inWay(bx, by, bz)) return false;
             }
             return true;
         }

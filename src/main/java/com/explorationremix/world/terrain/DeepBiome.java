@@ -35,9 +35,10 @@ public enum DeepBiome {
     CHIMNEY_HALLS("chimney_halls", Role.REFUGE), // middle band: the dark chimneys
     VENT_DOMES("vent_domes", Role.HUNTING),      // bottom band: the live vent domes, with the most neon life
     // 0.47.0, the element caves (appended, as above), each round one or a few chemical elements. In the Blue Reaches,
-    // rooms of their own in the network: lithium's great crystals, rubidium's and caesium's mica and uranium's ore.
+    // rooms of their own in the network: lithium's great crystals, and rubidium's and caesium's mica.
     KUNZITE_HALLS("kunzite_halls", Role.ROUTE),
     LEPIDOLITE_GROTTO("lepidolite_grotto", Role.ROUTE),
+    // uranium's ore, in the Deep Gardens since 0.48.0 (GardensHollow)
     PITCHBLENDE_HOLLOWS("pitchblende_hollows", Role.ROUTE),
     // In the Basalt Galleries, whole halls of the main Galleries: chromium's striped reefs, frozen falls of nickel ore, and
     // cobalt's blooms, which tell the time of the lava by their colour.

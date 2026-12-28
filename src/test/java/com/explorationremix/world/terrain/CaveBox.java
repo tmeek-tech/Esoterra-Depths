@@ -48,10 +48,21 @@ final class CaveBox implements ElementDecor.World {
                     }
                     int below = 1;
                     while (below < 12 && j - below >= 0 && v.mat(x, y - below, z) == NoiseVox.ROCK) below++;
-                    rock[slot(i, j, k)] = t.palette.shell(x, y, z, ++above, below, wet);
+                    rock[slot(i, j, k)] = t.shape.layerAt(y) == Terrain.GARDENS ? gardens(t.gardens.packed(x, y - t.shape.bottom(Terrain.GARDENS), z)) : t.palette.shell(x, y, z, ++above, below, wet);
                 }
             }
         });
+    }
+
+    /** The Deep Gardens' rock, which its field lays block by block: a hollow's own stones, else what is nearest deepslate. */
+    private static Rock gardens(int p) {
+        if ((p & 31) != GardensField.C_ROCK) return Rock.BLACKSTONE;
+        return switch (p >> 5) {
+            case GardensHollow.PITCHBLENDE -> Rock.PITCHBLENDE;
+            case GardensHollow.GUMMITE -> Rock.GUMMITE;
+            case GardensHollow.TUFF -> Rock.TUFF;
+            default -> Rock.DEEPSLATE;
+        };
     }
 
     private int slot(int i, int j, int k) { return (i * v.nz + k) * v.ny + j; }

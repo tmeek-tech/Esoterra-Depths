@@ -408,8 +408,8 @@ public final class Network {
     /** The deep layer a biome belongs to, or -1 (the Upper Caves' biomes). */
     public static int layerOf(DeepBiome b) {
         return switch (b) {
-            case DEEP_BLUE_RIFT, DEEP_DARK, ASURINE_GEODES, KUNZITE_HALLS, LEPIDOLITE_GROTTO, PITCHBLENDE_HOLLOWS -> Terrain.BLUE;
-            case LANTERN_LAKE, EMBER_GARDENS, RUST_SPRINGS, SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES -> Terrain.GARDENS;
+            case DEEP_BLUE_RIFT, DEEP_DARK, ASURINE_GEODES, KUNZITE_HALLS, LEPIDOLITE_GROTTO -> Terrain.BLUE;
+            case LANTERN_LAKE, EMBER_GARDENS, RUST_SPRINGS, SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, PITCHBLENDE_HOLLOWS -> Terrain.GARDENS;
             case WASTELAND, ASH_HOLLOWS -> Terrain.WASTELAND;
             case BASALT_GALLERIES, OBSIDIAN_TUBES, CALDERA, CAUSEWAY, SCORIA_CANYONS, CHROMITE_REEFS, NICKEL_FALLS, COBALT_GARDENS -> Terrain.GALLERIES;
             default -> -1;
@@ -927,7 +927,7 @@ public final class Network {
 
     double floorAt(Chamber c, double e, double x, double z) {
         switch (c.kind) {
-            case LAKE, KUNZITE, PITCH -> {
+            case LAKE, KUNZITE -> {
                 double le = c.lakeE + 0.05 * ledgeN.noise2(x / 21.0, z / 21.0);
                 if (e < le) {
                     double q = e / le;
@@ -970,7 +970,7 @@ public final class Network {
         double p;
         switch (c.kind) {
             case CITY -> p = 4;
-            case TERRACE, SPRING, CAVERN, GROTTO, KUNZITE, MICA, PITCH -> p = 3;
+            case TERRACE, SPRING, CAVERN, GROTTO, KUNZITE, MICA -> p = 3;
             case WELL -> {
                 return c.top - 5 * e * e + 2 * ceilN.noise2(x / 9.0, z / 9.0);
             }
@@ -1010,7 +1010,6 @@ public final class Network {
                 if (c.kind == Kind.GEODE) return DeepBiome.ASURINE_GEODES;
                 if (c.kind == Kind.KUNZITE) return DeepBiome.KUNZITE_HALLS;
                 if (c.kind == Kind.MICA) return DeepBiome.LEPIDOLITE_GROTTO;
-                if (c.kind == Kind.PITCH) return DeepBiome.PITCHBLENDE_HOLLOWS;
                 return DeepBiome.DEEP_BLUE_RIFT;
             default:
                 throw new IllegalArgumentException("no biomes for layer " + li);

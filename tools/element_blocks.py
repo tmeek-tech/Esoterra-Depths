@@ -1,7 +1,7 @@
 """The element caves' blocks (0.47.0): their models, block states and items, in gen_data.BLOCKS' kind "element". Each block
 there names one of the makers below (option make); the textures are tools/element_looks.py's.
 
-The caves are the Blue Reaches' Kunzite Halls, Lepidolite Grottoes and Pitchblende Hollows and the Basalt Galleries'
+The caves are the Blue Reaches' Kunzite Halls and Lepidolite Grottoes, the Deep Gardens' Pitchblende Hollows and the Basalt Galleries'
 Chromite Reefs, Nickel Falls and Cobalt Gardens, each round one or a few chemical elements that nature puts together
 there, and the Deep Gardens' Blacklight Cap, which gives off ultraviolet.
 """
