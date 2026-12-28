@@ -158,9 +158,9 @@ public final class ERClientConfig {
         b.comment("How the lands on the surface look.").push("lands");
         leafShades = b.comment("Vary the greens of neighbouring crowns in temperate woods, mountain conifers, acacias and palms.",
                 "Turn off to use the same shade across a biome. Reload chunks (F3+A) to update trees already in view.").define("leafShades", true);
-        swampMist = b.comment("Banks of mist lying over the water of the cypress swamps and the Mistfens, thicker at night and in rain, and",
+        swampMist = b.comment("Banks of mist lying over the water of the swamps, most of it in the cypress swamps and the Mistfens, thicker at night and in rain, and",
                 "drifting among the trees of the Cloud Forest and over the Fern Gullies' streams.").define("swampMist", true);
-        fenFireflies = b.comment("Fireflies over the Mistfens on dry nights.").define("fenFireflies", true);
+        fenFireflies = b.comment("Fireflies over the Mistfens on dry nights, and a few over the other swamps.").define("fenFireflies", true);
         b.pop();
         b.comment("How the deep layers look far away with Distant Horizons installed. Nothing here does anything without it.")
                 .push("distantHorizons");

@@ -11,13 +11,31 @@ from surface_temperate import (MOD, L, T, BIOME, IN_SQUARE, NO_WATER, biome_file
 # some 500 blocks across like any other. Now it is a clearing about 100 across, one in a cell of its own, its outline all
 # arms and bays, and the land it gave up is cypress swamp. Water, sky and distance are dim and green under the cypresses, and nearly so in the marsh, so
 # that a clearing among them does not shine.
+#
+# 0.46.2, Taran: "Can you please make savannas and swamps look more cohesive?" The five swamps are one land in five lights.
+# Until then each had water, sky and greens of its own: a bright open swamp under a blue sky met black cypresses under a
+# grey-green one along a line in the water. Now all of them have the same dark slate water and the same overcast sky,
+# which clears a little where the trees stand open, and one green that runs from the cypresses' shade out to the light.
+SWAMPS = {
+    # land: (grass, leaves, water, the water's fog, sky, fog)
+    "cypress_swamp": (0x4F7C40, 0x40703A, 0x2D4445, 0x0B1712, 0x5E756B, 0x72867B),
+    "reed_marsh": (0x5F934A, 0x4E8841, 0x324E51, 0x0D1C1E, 0x66807A, 0x80958B),
+    "mistfens": (0x5A8C4C, 0x52874A, 0x324E51, 0x0D1C1E, 0x6B8688, 0x8FA49C),
+    "swamp": (0x66A24A, 0x4E913F, 0x365458, 0x0E2024, 0x7391A0, 0x9FB3B0),
+    "mangrove_swamp": (0x62A84A, 0x50993F, 0x365A62, 0x0E242A, 0x7398B4, 0xA0B6B8),
+}
+
+
+def swamp_effects(land):
+    """All that one of the swamps' looks takes besides its grass and leaves."""
+    return dict(zip(("water_color", "water_fog_color", "sky_color", "fog_color"), SWAMPS[land][2:]))
+
+
 SUBS = {
     "cypress_swamp": ("Cypress Swamp", "swamp", {"kind": "part", "weight": 0.56, "parent_ground": True},
-                      (0x4C7A3D, 0x3E6F36), {"water_color": 0x2C4237, "water_fog_color": 0x0B1712,
-                                             "sky_color": 0x5E756B, "fog_color": 0x72867B}),
+                      SWAMPS["cypress_swamp"][:2], swamp_effects("cypress_swamp")),
     "reed_marsh": ("Reed Marsh", "swamp", {"kind": "hidden", "spacing": 340, "size": [80, 140], "warp": 48, "parent_ground": True},
-                   (0x6BA548, 0x559C40), {"water_color": 0x3A5C4F, "water_fog_color": 0x10251F,
-                                          "sky_color": 0x5E756B, "fog_color": 0x7C9085}),
+                   SWAMPS["reed_marsh"][:2], swamp_effects("reed_marsh")),
 }
 
 IW_MOSS = "immersive_weathering:moss"
@@ -114,6 +132,12 @@ GROVES = {"old_cypress": (4, [count(3), IN_SQUARE, *dense(.1, .6, floor=.5)]),
           "crooked_cypress": (3, [count(3), IN_SQUARE, *sparse(.3, .8, floor=.4)]),
           "dead_cypress": (4, [rarity(3), IN_SQUARE])}
 
+# 0.46.2: the trees of one swamp stand in the next as well, fewer of them, so that none of the five ends at a line of trees. The
+# trees and their places are surface_fens.py's (all but the cypresses), which every one of these lists takes in one order.
+STRAYS = {"reed_marsh": ["stray_crooked_cypresses", "stray_willows", "stray_snags"],
+          "mistfens": ["stray_crooked_cypresses"],
+          "swamp": ["stray_cypresses", "stray_willows", "stray_snags"]}
+
 # The floor under them. Mossy fallen trunks of their own; glowcaps and the deepest leaf litter as in the Deepwood.
 FALLEN = {"type": f"{MOD}:fallen_log", "config": {
     "log": simple("minecraft:spruce_log"), "length": ints(4, 10), "moss": .6, "moss_block": simple(IW_MOSS, down=True),
@@ -159,7 +183,7 @@ def arch_mangrove():
         "foliage_placer": canopy, "foliage_provider": simple("minecraft:mangrove_leaves"),
         "minimum_size": {"type": "minecraft:two_layers_feature_size", "limit": 4, "lower_size": 0, "upper_size": 2},
         "dirt_provider": simple("minecraft:dirt"), "ignore_vines": True, "force_dirt": False,
-        "decorators": [{"type": "minecraft:leave_vine", "probability": .065}, propagules, {"type": "minecraft:beehive", "probability": .01}]}}
+        "decorators": [hanging_moss(.5, .07, ints(1, 4)), propagules, {"type": "minecraft:beehive", "probability": .01}]}}
 
 
 def mangroves(data, world, write, tag):
@@ -180,9 +204,8 @@ def mangroves(data, world, write, tag):
           {"type": f"{MOD}:strip_features", "biomes": MANGROVE, "namespaces": ["wythers"],
            "features": ["minecraft:trees_mangrove", "minecraft:patch_dead_bush", "minecraft:patch_grass_normal"]})
     write(os.path.join(mods, "wet_looks_mangrove_swamp.json"),
-          {"type": f"{MOD}:biome_looks", "biomes": MANGROVE, "grass_color": 0x64BD48, "grass_color_modifier": "none",
-           "foliage_color": 0x55AA3F, "water_color": 0x305D9D, "water_fog_color": 0x0B2350,
-           "sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "vanilla_sounds": True})
+          {"type": f"{MOD}:biome_looks", "biomes": MANGROVE, "grass_color": SWAMPS["mangrove_swamp"][0], "grass_color_modifier": "none",
+           "foliage_color": SWAMPS["mangrove_swamp"][1], **swamp_effects("mangrove_swamp"), "vanilla_sounds": True})
     return {"biomes": MANGROVE, "features": {"vegetal_decoration": [L(k) for k in MANGROVES]}}
 
 
@@ -211,6 +234,7 @@ def write_all(res_dir, write, tag):
         mangroves(data, world, write, tag),
         {"biomes": land_id("cypress_swamp"), "features": {"vegetal_decoration": [
             *(L(k) for k in GROVES), L("fallen_cypress"), L("glowcaps"), *edge, L("deep_leaf_litter")]}},
-        {"biomes": land_id("reed_marsh"), "features": {"local_modifications": [L("wetland_pools")], "vegetal_decoration": edge}},
+        {"biomes": land_id("reed_marsh"), "features": {"local_modifications": [L("wetland_pools")], "vegetal_decoration": [
+            *(L(k) for k in STRAYS["reed_marsh"]), *edge]}},
     ]
     return names, lands

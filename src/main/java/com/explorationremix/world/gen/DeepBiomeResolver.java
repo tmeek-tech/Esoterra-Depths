@@ -68,6 +68,7 @@ public final class DeepBiomeResolver implements BiomeResolver {
                 if (h != null) return h;
             }
         }
+        if (swampSkin(x, y, z)) return DeepWorld.oracle().biome(x, z);
         if (shapes != null && replace) {
             // The noise shapes: a rift takes the Silver Fern Rift's biome, a hall the Ivory Root Cavern's (the Frost Fern
             // Grotto's under cold ground, their lush kin under jungles, 0.44.2); the warrens and sinkholes their
@@ -97,6 +98,19 @@ public final class DeepBiomeResolver implements BiomeResolver {
             if (o != null) b = o.resolve(b, x, z);
         }
         return plants(b, x, y, z);
+    }
+
+    /** How far under the sea a swamp keeps its own biome, in blocks: its water and all that shows of its bed. */
+    private static final int SWAMP_SKIN = 8;
+
+    /**
+     * True from the skin of a swamp up, where the land's own biome holds (0.46.2). Its ground is laid out at the water's own
+     * level ({@code WetLandFeature}), ten blocks and more under what the pack left at a hill's foot, which is the ground the
+     * caves' biomes go by: there the Root Vaults came out into the open, or the pack's dripstone caves, and a band of
+     * turquoise or bright blue water lay across the swamp's.
+     */
+    private boolean swampSkin(int x, int y, int z) {
+        return overhead != null && y > overhead.seaLevel() - SWAMP_SKIN && DeepWorld.oracle() != null && overhead.boggy(x, z);
     }
 
     /**

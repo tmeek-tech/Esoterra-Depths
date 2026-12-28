@@ -1469,6 +1469,70 @@
         "vegetal_decoration": [
           "esoterra_depths:land/savanna_acacias",
           "esoterra_depths:land/savanna_tall_acacias",
+          "esoterra_depths:land/stray_baobabs",
+          "esoterra_depths:land/acacia_scrub",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts",
+          "esoterra_depths:land/stray_flowers"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/stray_pools",
+          "esoterra_depths:land/dry_boulders",
+          "esoterra_depths:land/termite_mounds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:baobab_woodland",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/woodland_baobabs",
+          "esoterra_depths:land/woodland_acacias",
+          "esoterra_depths:land/giant_baobabs",
+          "esoterra_depths:land/acacia_scrub",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts",
+          "esoterra_depths:land/stray_flowers"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/stray_pools",
+          "esoterra_depths:land/dry_boulders",
+          "esoterra_depths:land/termite_mounds"
+        ]
+      }
+    },
+    {
+      "biomes": "esoterra_depths:savanna_wetland",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/wetland_acacias",
+          "esoterra_depths:land/stray_baobabs",
+          "esoterra_depths:land/acacia_scrub",
+          "esoterra_depths:land/sedge_beds",
+          "esoterra_depths:land/wetland_grass",
+          "esoterra_depths:land/tall_grass_drifts",
+          "esoterra_depths:land/stray_flowers"
+        ],
+        "local_modifications": [
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/wetland_pools",
+          "esoterra_depths:land/dry_boulders",
+          "esoterra_depths:land/termite_mounds"
+        ]
+      }
+    },
+    {
+      "biomes": "minecraft:savanna_plateau",
+      "features": {
+        "vegetal_decoration": [
+          "esoterra_depths:land/plateau_acacias",
+          "esoterra_depths:land/stray_baobabs",
+          "esoterra_depths:land/stray_windbent_acacias",
           "esoterra_depths:land/acacia_scrub",
           "esoterra_depths:land/meadow_grass",
           "esoterra_depths:land/tall_grass_drifts",
@@ -1483,66 +1547,22 @@
       }
     },
     {
-      "biomes": "esoterra_depths:baobab_woodland",
+      "biomes": "esoterra_depths:high_steppe",
       "features": {
         "vegetal_decoration": [
-          "esoterra_depths:land/woodland_baobabs",
-          "esoterra_depths:land/woodland_acacias",
-          "esoterra_depths:land/giant_baobabs",
-          "esoterra_depths:land/grass",
-          "esoterra_depths:land/tall_grass_drifts"
-        ],
-        "local_modifications": [
-          "esoterra_depths:land/dry_ground",
-          "esoterra_depths:land/dry_steep_ground",
-          "esoterra_depths:land/termite_mounds"
-        ]
-      }
-    },
-    {
-      "biomes": "esoterra_depths:savanna_wetland",
-      "features": {
-        "vegetal_decoration": [
-          "esoterra_depths:land/wetland_acacias",
-          "esoterra_depths:land/sedge_beds",
-          "esoterra_depths:land/wetland_grass",
+          "esoterra_depths:land/stray_acacias",
+          "esoterra_depths:land/steppe_acacias",
+          "esoterra_depths:land/acacia_scrub",
+          "esoterra_depths:land/steppe_grass",
+          "esoterra_depths:land/steppe_flowers",
+          "esoterra_depths:land/tall_grass_drifts",
           "esoterra_depths:land/stray_flowers"
         ],
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
           "esoterra_depths:land/dry_steep_ground",
-          "esoterra_depths:land/wetland_pools"
-        ]
-      }
-    },
-    {
-      "biomes": "minecraft:savanna_plateau",
-      "features": {
-        "vegetal_decoration": [
-          "esoterra_depths:land/plateau_acacias",
-          "esoterra_depths:land/acacia_scrub",
-          "esoterra_depths:land/meadow_grass",
-          "esoterra_depths:land/tall_grass_drifts"
-        ],
-        "local_modifications": [
-          "esoterra_depths:land/dry_ground",
-          "esoterra_depths:land/dry_steep_ground",
-          "esoterra_depths:land/dry_boulders"
-        ]
-      }
-    },
-    {
-      "biomes": "esoterra_depths:high_steppe",
-      "features": {
-        "vegetal_decoration": [
-          "esoterra_depths:land/steppe_acacias",
-          "esoterra_depths:land/steppe_grass",
-          "esoterra_depths:land/steppe_flowers"
-        ],
-        "local_modifications": [
-          "esoterra_depths:land/dry_ground",
-          "esoterra_depths:land/dry_steep_ground",
-          "esoterra_depths:land/dry_boulders"
+          "esoterra_depths:land/dry_boulders",
+          "esoterra_depths:land/termite_mounds"
         ]
       }
     },
@@ -1550,14 +1570,18 @@
       "biomes": "minecraft:windswept_savanna",
       "features": {
         "vegetal_decoration": [
+          "esoterra_depths:land/stray_acacias",
           "esoterra_depths:land/windswept_acacias",
-          "esoterra_depths:land/grass",
-          "esoterra_depths:land/tall_grass_drifts"
+          "esoterra_depths:land/acacia_scrub",
+          "esoterra_depths:land/meadow_grass",
+          "esoterra_depths:land/tall_grass_drifts",
+          "esoterra_depths:land/stray_flowers"
         ],
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
           "esoterra_depths:land/dry_steep_ground",
-          "esoterra_depths:land/dry_boulders"
+          "esoterra_depths:land/dry_boulders",
+          "esoterra_depths:land/termite_mounds"
         ]
       }
     },
@@ -1597,7 +1621,8 @@
           "esoterra_depths:land/desert_cane",
           "esoterra_depths:land/scrub_cacti",
           "esoterra_depths:land/river_tufts",
-          "esoterra_depths:land/grass_few"
+          "esoterra_depths:land/grass_few",
+          "esoterra_depths:land/tall_grass_drifts"
         ],
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
@@ -1707,6 +1732,9 @@
           "esoterra_depths:land/wetland_pools"
         ],
         "vegetal_decoration": [
+          "esoterra_depths:land/stray_crooked_cypresses",
+          "esoterra_depths:land/stray_willows",
+          "esoterra_depths:land/stray_snags",
           "esoterra_depths:land/marsh_edge"
         ]
       }
@@ -1846,6 +1874,7 @@
           "esoterra_depths:land/old_fen_willows",
           "esoterra_depths:land/fen_willows",
           "esoterra_depths:land/drowned_snags",
+          "esoterra_depths:land/stray_crooked_cypresses",
           "esoterra_depths:land/fen_logs",
           "esoterra_depths:land/marsh_edge",
           "esoterra_depths:land/leaf_litter"
@@ -1861,6 +1890,9 @@
         "vegetal_decoration": [
           "esoterra_depths:land/old_swamp_oaks",
           "esoterra_depths:land/swamp_oaks",
+          "esoterra_depths:land/stray_cypresses",
+          "esoterra_depths:land/stray_willows",
+          "esoterra_depths:land/stray_snags",
           "esoterra_depths:land/swamp_shrubs",
           "esoterra_depths:land/fen_logs",
           "esoterra_depths:land/marsh_edge",

@@ -9,8 +9,9 @@ over the fens and glowing caps in the darkest woods, so the surface answers the 
     cottongrass, with mist lying over it all day (client.SwampMist) and fireflies at night (client.FenFireflies).
   - Glowcap Isles: round isles in a lagoon among the mushroom fields, under giant pale glowcaps that light up at dusk
     (block.GiantGlowcapBlock).
-  - the plain swamp redone as the light open one beside the cypress swamps' dark: low green isles, wide oaks, lilies and
-    orchids. (Asked on a card in the cypress swamps' thread, 23 Dec 2026; this is its first option.)
+  - the plain swamp redone as the light open one beside the cypress swamps' dark: low green isles, wide oaks, lilies and a few
+    orchids. (Asked on a card in the cypress swamps' thread, 23 Dec 2026; this is its first option.) Since 0.46.2 all the
+    swamps share one water, one sky, their moss and some of their trees (surface_wet.SWAMPS and STRAYS).
   - the mushroom fields redone without WWOO's white powder and red coral: groves of tall brown parasols, stands of red domes
     and bells, and drifts of small ones at their feet.
 
@@ -21,7 +22,7 @@ import os
 from surface_temperate import (MOD, L, T, MASTER, PLACED, IN_SQUARE, BIOME, KIND, GLADES, MEADOW, WOOD, biome_file, bush, count, crown, dense,
                                floats, ints, land_id, one_of, patch, rarity, simple, sparse, survives, tree, weighted)
 from surface_dry import WILD
-from surface_wet import IW_MOSS, big, feet, hanging_moss, limbs, moss_cover, wet_ground
+from surface_wet import IW_MOSS, STRAYS, SWAMPS, big, feet, hanging_moss, limbs, moss_cover, swamp_effects, wet_ground
 
 SWAMP, SHROOMS = "minecraft:swamp", "minecraft:mushroom_fields"
 SKY = {"swamp": 0x78A7FF, "mushroom_fields": 0x77A8FF}
@@ -31,15 +32,15 @@ MUSIC = {"swamp": "minecraft:music.overworld.swamp", "mushroom_fields": None}
 SUBS = {
     "mistfens": ("Mistfens", "swamp", {"kind": "hidden", "within": [SWAMP, "minecraft:mangrove_swamp"], "spacing": 900, "size": [190, 330], "warp": 60,
                                        "not_tags": WILD, "parent_ground": True},
-                 (0x548B5C, 0x6FA374), {"water_color": 0x2F5F86, "water_fog_color": 0x0E2A44, "sky_color": 0x7E9CC4, "fog_color": 0xA9BFD0}),
+                 SWAMPS["mistfens"][:2], swamp_effects("mistfens")),
     "glowcap_isles": ("Glowcap Isles", "mushroom_fields", {"kind": "hidden", "spacing": 520, "size": [180, 290], "warp": 40,
                                                            "not_tags": WILD, "parent_ground": True},
                       (0x62B35A, 0x4F9E4C), {"water_color": 0x3566B0, "water_fog_color": 0x0A2150, "sky_color": 0x7199EA, "fog_color": 0xB4C9EE}),
 }
 
-# The vanilla biomes' own colours: the swamp's grass bright and even, without vanilla's brown and olive blotches.
-LOOKS = {SWAMP: {"grass_color": 0x6DB848, "grass_color_modifier": "none", "foliage_color": 0x4FA23A, "water_color": 0x3A6FA8,
-                 "water_fog_color": 0x10284F, "sky_color": 0x78A7FF, "fog_color": 0xC0D8FF},
+# The vanilla biomes' own colours: the swamp's grass even, without vanilla's brown and olive blotches, and the lightest of the
+# swamps' greens (surface_wet.SWAMPS).
+LOOKS = {SWAMP: {"grass_color": SWAMPS["swamp"][0], "grass_color_modifier": "none", "foliage_color": SWAMPS["swamp"][1], **swamp_effects("swamp")},
          SHROOMS: {"water_color": 0x3A6CC8, "water_fog_color": 0x081F4C, "sky_color": 0x77A8FF, "fog_color": 0xC0D8FF}}
 
 
@@ -49,8 +50,6 @@ def wound(t, twist):
     t["config"]["ground"] = f"{MOD}:cypress_soil"
     return t
 
-
-LEAF_VINES = {"type": "minecraft:leave_vine", "probability": 0.1}
 
 TREES = {
     # the fens': low and leaning, their crowns hanging to the water, grey moss in some of them
@@ -65,19 +64,19 @@ TREES = {
     "drowned_snag": wound(tree("acacia", (7, 12), crown("bare", 1, 1, 0), leaves="minecraft:oak_leaves", lean=(.05, .3), bend=.4,
                                branches=limbs(ints(3, 5), .4, ints(3, 5), .7, .1, 1.2), roots=feet(ints(3, 4), ints(2, 3), ints(1, 2)),
                                decorators=[hanging_moss(.25, 0, ints(1, 3), .12), moss_cover(.45, 0, .12)]), 1.2),
-    # the open swamp's: wide low crowns on stout trunks, with vanilla's vines
+    # the open swamp's: wide low crowns on stout trunks, mossy and hung with the cypresses' moss (vanilla's vines until 0.46.2)
     "swamp_oak": wound(tree("oak", (7, 10), crown("round", ints(3, 4), 2, .28, 3), lean=(.03, .18), bend=.5,
                             branches=limbs(ints(4, 6), .45, ints(4, 6), .4, .05, .7), roots=feet(ints(4, 6), ints(2, 4), ints(1, 2)),
-                            decorators=[LEAF_VINES, moss_cover(.4, 0, .08)]), .6),
+                            decorators=[hanging_moss(.35, .12, ints(1, 4)), moss_cover(.55, .08, .3)]), .6),
     "old_swamp_oak": wound(tree("oak", (10, 13), crown("flat", ints(4, 5), 2, .25, 3), width=2, lean=(.02, .12), bend=.5,
                                 fork={"chance": .5, "at": floats(.4, .55), "leaders": 2, "spread": .5},
                                 branches=limbs(ints(6, 8), .42, ints(6, 8), .4, .05, .8), roots=feet(ints(5, 7), ints(3, 5), ints(3, 5), None, False),
-                                decorators=[LEAF_VINES, moss_cover(.5, 0, .12)]), .5),
+                                decorators=[hanging_moss(.6, .15, ints(2, 5), .04), moss_cover(.68, .12, .45)]), .5),
     # 0.45.9: the ones raised on arching roots over a pool that leads down to the caves (as surface_wet's pool_cypress)
     "pool_oak": big(wound(tree("oak", (8, 11), crown("flat", ints(4, 5), 2, .25, 3), width=3, lean=(.02, .1), bend=.5,
                                fork={"chance": .8, "at": floats(.4, .55), "leaders": ints(2, 3), "spread": .55},
                                branches=limbs(ints(7, 9), .42, ints(6, 8), .35, .05, .8), roots=feet(ints(5, 7), ints(3, 5), ints(3, 5), None, False),
-                               decorators=[LEAF_VINES, moss_cover(.55, 0, .15)]), .5)),
+                               decorators=[hanging_moss(1, .15, ints(2, 5), .05), moss_cover(.7, .14, .45)]), .5)),
     "pool_willow": big(wound(tree("oak", (8, 11), crown("weeping", ints(3, 4), 3, .36, 2), width=3, lean=(.03, .16), bend=.5,
                                   fork={"chance": .9, "at": floats(.35, .5), "leaders": ints(2, 3), "spread": .55},
                                   branches=limbs(ints(6, 8), .4, ints(5, 7), .45, .15, 1.1), roots=feet(ints(4, 6), ints(3, 5), ints(3, 5), None, False),
@@ -129,9 +128,15 @@ feature("glowcap_ground", LOCAL, own("wet_land", {"biomes": land_id("glowcap_isl
 feature("old_fen_willows", PLANTS, T("old_fen_willow"), on_ground(1, dense(.3, .7, floor=.12), 1))
 feature("fen_willows", PLANTS, T("fen_willow"), on_ground(3, dense(.25, .7, floor=.15), 1))
 feature("drowned_snags", PLANTS, T("drowned_snag"), on_ground(1, sparse(.35, .75, KIND, floor=.2), 3))
-# ---- the open swamp's
-feature("old_swamp_oaks", PLANTS, T("old_swamp_oak"), on_ground(1, dense(.35, .75, floor=.15), 1))
-feature("swamp_oaks", PLANTS, T("swamp_oak"), on_ground(4, dense(.2, .65, floor=.2), 2))
+# ---- the open swamp's. (0.46.2: half as many. Four tries a chunk had roofed it over as thickly as the cypresses' woods.)
+feature("old_swamp_oaks", PLANTS, T("old_swamp_oak"), on_ground(1, dense(.45, .8, floor=.08), 1))
+feature("swamp_oaks", PLANTS, T("swamp_oak"), on_ground(2, dense(.3, .75, floor=.15), 2))
+# ---- one swamp's trees out in the next (surface_wet.STRAYS): cypresses in stands of their own, their feet in the water, and
+# willows where those are not
+feature("stray_cypresses", PLANTS, T("cypress"), on_ground(1, dense(.62, .88, KIND, floor=.08), 2))
+feature("stray_crooked_cypresses", PLANTS, T("crooked_cypress"), on_ground("r2", dense(.4, .75, KIND, floor=.15), 3))
+feature("stray_willows", PLANTS, T("fen_willow"), on_ground("r2", sparse(.25, .6, KIND, floor=.1), 1))
+feature("stray_snags", PLANTS, T("drowned_snag"), on_ground("r6", (), 3))
 SHRUBS = one_of([(bush("oak", radius=1), 3), (bush("oak", radius=2), 2)], [survives("minecraft:oak_sapling")])
 feature("swamp_shrubs", PLANTS, SHRUBS, on_ground(4, dense(.3, .7, GLADES, floor=.15)))
 feature("fen_logs", PLANTS, own("fallen_log", {
@@ -160,8 +165,8 @@ feature("glowcap_drifts", PLANTS, patch(simple(f"{MOD}:pale_glowcap"), tries=20,
 
 # ----------------------------------------------------------------------------------------------- the lands
 LANDS = {
-    "mistfens": ["mistfen_ground", "old_fen_willows", "fen_willows", "drowned_snags", "fen_logs", "marsh_edge", "leaf_litter"],
-    SWAMP: ["swamp_ground", "old_swamp_oaks", "swamp_oaks", "swamp_shrubs", "fen_logs", "marsh_edge", "leaf_litter"],
+    "mistfens": ["mistfen_ground", "old_fen_willows", "fen_willows", "drowned_snags", *STRAYS["mistfens"], "fen_logs", "marsh_edge", "leaf_litter"],
+    SWAMP: ["swamp_ground", "old_swamp_oaks", "swamp_oaks", *STRAYS["swamp"], "swamp_shrubs", "fen_logs", "marsh_edge", "leaf_litter"],
     SHROOMS: ["tall_parasols", "brown_parasols", "red_domes", "brown_mushroom_drifts", "red_mushroom_drifts"],
     "glowcap_isles": ["glowcap_ground", "tall_glowcaps", "giant_glowcaps", "young_glowcaps", "glowcap_drifts"],
 }

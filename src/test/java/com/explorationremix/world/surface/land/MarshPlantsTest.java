@@ -28,7 +28,7 @@ class MarshPlantsTest {
         for (Site site : Site.values()) {
             EnumSet<Plant> sample = EnumSet.noneOf(Plant.class);
             for (int x = -64; x < 64; x++) for (int z = -64; z < 64; z++) {
-                sample.add(beds.pick(x, z, site, Land.MARSH, .08F));
+                sample.add(beds.pick(x, z, site, Land.MARSH, false, .08F));
             }
             boolean floating = site == Site.DEEP || site == Site.SHALLOWS;
             boolean rooted = site == Site.BANK || site == Site.SHALLOWS;
@@ -46,14 +46,14 @@ class MarshPlantsTest {
         MarshPlants next = new MarshPlants(SEED);
         for (int x = -128; x < 128; x++) for (int z = -128; z < 128; z++) {
             float draw = r.nextFloat();
-            Plant plant = beds.pick(x, z, Site.DEEP, Land.MARSH, draw);
+            Plant plant = beds.pick(x, z, Site.DEEP, Land.MARSH, false, draw);
             if (plant == Plant.NONE) open++;
             if (plant != Plant.DUCKWEED) continue;
             mats++;
             if ((x & 15) == 15) {
                 seam++;
-                assertEquals(plant, next.pick(x, z, Site.DEEP, Land.MARSH, draw));
-                if (next.pick(x + 1, z, Site.DEEP, Land.MARSH, r.nextFloat()) == plant) both++;
+                assertEquals(plant, next.pick(x, z, Site.DEEP, Land.MARSH, false, draw));
+                if (next.pick(x + 1, z, Site.DEEP, Land.MARSH, false, r.nextFloat()) == plant) both++;
             }
         }
         assertTrue(mats > 65536 / 12);
@@ -67,8 +67,8 @@ class MarshPlantsTest {
         int cypress = 0, marsh = 0;
         for (int x = 0; x < 128; x++) for (int z = 0; z < 128; z++) {
             float draw = r.nextFloat();
-            if (beds.pick(x, z, Site.SHALLOWS, Land.CYPRESS, draw) == Plant.CATTAILS) cypress++;
-            if (beds.pick(x, z, Site.SHALLOWS, Land.MARSH, draw) == Plant.CATTAILS) marsh++;
+            if (beds.pick(x, z, Site.SHALLOWS, Land.CYPRESS, true, draw) == Plant.CATTAILS) cypress++;
+            if (beds.pick(x, z, Site.SHALLOWS, Land.MARSH, false, draw) == Plant.CATTAILS) marsh++;
         }
         assertTrue(cypress > 0 && cypress < marsh / 3, cypress + " against " + marsh);
     }
@@ -79,19 +79,45 @@ class MarshPlantsTest {
         Random r = new Random(SEED);
         int[] land = new int[Plant.values().length], water = new int[Plant.values().length];
         for (int x = 0; x < 256; x++) for (int z = 0; z < 256; z++) {
-            land[beds.pick(x, z, Site.TURF, Land.CYPRESS, r.nextFloat()).ordinal()]++;
-            water[beds.pick(x, z, Site.DEEP, Land.CYPRESS, r.nextFloat()).ordinal()]++;
+            land[beds.pick(x, z, Site.TURF, Land.CYPRESS, true, r.nextFloat()).ordinal()]++;
+            water[beds.pick(x, z, Site.DEEP, Land.CYPRESS, true, r.nextFloat()).ordinal()]++;
         }
         double all = 256 * 256;
         assertTrue((land[Plant.FERN.ordinal()] + land[Plant.LARGE_FERN.ordinal()]) / all > .15);
         assertTrue(land[Plant.LARGE_FERN.ordinal()] > 0);
         assertTrue(land[Plant.MOSS.ordinal()] / all > .08);
-        assertTrue((land[Plant.ORCHID.ordinal()] + land[Plant.BLUET.ordinal()]) / all < .02);
-        assertEquals(0, land[Plant.BLUET.ordinal()]);
+        assertTrue((land[Plant.ORCHID.ordinal()] + land[Plant.COTTONGRASS.ordinal()]) / all < .02);
         double mushrooms = land[Plant.MUSHROOM.ordinal()] / all;
         assertTrue(mushrooms > .001 && mushrooms < .015, "mushrooms on " + mushrooms + " of the floor");
         assertTrue(water[Plant.DUCKWEED.ordinal()] / all > .25);
         for (Plant plant : Plant.values()) if (plant != Plant.NONE && plant != Plant.DUCKWEED && plant != Plant.LILY) assertEquals(0, water[plant.ordinal()], plant.name());
+    }
+
+    /** Taran, 27 Dec 2026: "make savannas and swamps look more cohesive": a bed that reaches the border goes on in the next land. */
+    @Test
+    void bedsRunOnFromOneSwampIntoTheNext() {
+        for (Plant plant : new Plant[]{Plant.DUCKWEED, Plant.LILY, Plant.CATTAILS}) {
+            for (Land from : Land.values()) for (Land to : Land.values()) {
+                int here = 0, both = 0, there = 0;
+                for (int x = 0; x < 200; x++) for (int z = 0; z < 200; z++) {
+                    Plant a = beds.pick(x, z, Site.SHALLOWS, from, false, .01F), b = beds.pick(x, z, Site.SHALLOWS, to, false, .01F);
+                    // (reeds may stand in a raft's place)
+                    if (plant != Plant.CATTAILS && (a == Plant.CATTAILS || b == Plant.CATTAILS)) continue;
+                    if (a == plant) here++;
+                    if (b == plant) there++;
+                    if (a == plant && b == plant) both++;
+                }
+                // whichever land has fewer of them has them where the other's are
+                assertTrue(here > 400 && both == Math.min(here, there), plant + " from " + from + " to " + to + ": " + both + " of " + here + " and " + there);
+            }
+        }
+    }
+
+    @Test
+    void underATreeTheFloorIsTheSameInEverySwamp() {
+        for (Land land : Land.values())
+            for (Site site : Site.values()) for (int x = 0; x < 64; x++) for (int z = 0; z < 64; z++)
+                assertEquals(beds.pick(x, z, site, Land.CYPRESS, true, .2F), beds.pick(x, z, site, land, true, .2F));
     }
 
     @Test

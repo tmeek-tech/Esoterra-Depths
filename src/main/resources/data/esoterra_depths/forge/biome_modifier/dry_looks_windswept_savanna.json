@@ -1,11 +1,11 @@
 {
   "type": "esoterra_depths:biome_looks",
   "biomes": "minecraft:windswept_savanna",
-  "grass_color": 9423961,
-  "foliage_color": 6861637,
+  "grass_color": 9948501,
+  "foliage_color": 7320386,
   "sky_color": 7254527,
   "fog_color": 12638463,
-  "water_color": 4159204,
-  "water_fog_color": 329011,
+  "water_color": 4426220,
+  "water_fog_color": 930920,
   "vanilla_sounds": true
 }

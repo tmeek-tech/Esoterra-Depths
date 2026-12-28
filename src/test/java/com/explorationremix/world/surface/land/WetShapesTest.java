@@ -180,11 +180,14 @@ class WetShapesTest {
         for (int x = 0; x < 256; x++)
             for (int z = 0; z < 256; z++)
                 for (Land land : Land.values()) {
-                    turf[land.ordinal()][beds.pick(x, z, Site.TURF, land, r.nextFloat()).ordinal()]++;
-                    water[land.ordinal()][beds.pick(x, z, Site.DEEP, land, r.nextFloat()).ordinal()]++;
+                    turf[land.ordinal()][beds.pick(x, z, Site.TURF, land, false, r.nextFloat()).ordinal()]++;
+                    water[land.ordinal()][beds.pick(x, z, Site.DEEP, land, false, r.nextFloat()).ordinal()]++;
                 }
         for (Land land : Land.values()) {
-            assertEquals(land == Land.FEN, turf[land.ordinal()][Plant.COTTONGRASS.ordinal()] > 0, land + " cottongrass");
+            // the fens' cottongrass stands in the open lands beside them too (0.46.2), in smaller drifts, and not under the cypresses
+            int cotton = turf[land.ordinal()][Plant.COTTONGRASS.ordinal()];
+            if (land == Land.CYPRESS) assertEquals(0, cotton);
+            else if (land != Land.FEN) assertTrue(cotton > 65536 * .02 && cotton < turf[Land.FEN.ordinal()][Plant.COTTONGRASS.ordinal()], land + " cottongrass " + cotton);
             for (Plant p : Plant.values()) {
                 boolean floats = p == Plant.DUCKWEED || p == Plant.LILY;
                 if (floats) assertEquals(0, turf[land.ordinal()][p.ordinal()], p + " on dry land");

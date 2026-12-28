@@ -68,7 +68,7 @@ public final class WetLandFeature extends Feature<WetLandFeature.Config> {
             this.land = land;
             this.level = land.level;
             this.pattern = pattern;
-            skin = LandBlocks.noise(land.seed, 42);
+            skin = LandBlocks.noise(land.seed, SKIN);
             WetField field = field(land.seed, pattern, land.sea);
             water = field.water();
             in = field.land(x(0), z(0), W);
@@ -142,13 +142,14 @@ public final class WetLandFeature extends Feature<WetLandFeature.Config> {
 
         /** What the ground is made of at its top. */
         void dress(int x, int z, int i, int j, int t) {
-            double grain = skin.noise3(x / 7.0, 0, z / 7.0), broad = skin.noise3(x / 23.0 + 80, 0, z / 23.0), d = in[i][j];
+            double grain = grain(skin, x, z), broad = skin.noise3(x / 23.0 + 80, 0, z / 23.0), d = in[i][j];
             boolean dry = t >= water;
             Block b = switch (pattern) {
                 case STRINGS -> dry ? t == water && grain > 0.02 ? Blocks.MUD : broad + 0.4 * grain > 0.16 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK
-                        : grain > 0.3 ? Blocks.CLAY : Blocks.MUD;
-                case ISLETS -> dry ? t == water && d < 2.5 && grain > 0.1 ? Blocks.MUD : Blocks.GRASS_BLOCK
-                        : grain > 0.2 ? Blocks.CLAY : grain < -0.28 ? Blocks.GRAVEL : Blocks.MUD;
+                        : swampBed(grain);
+                // the fens' mud and moss, less of both (0.46.2)
+                case ISLETS -> dry ? t == water && d < 3 && grain > 0.04 ? Blocks.MUD : broad + 0.4 * grain > 0.28 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK
+                        : swampBed(grain);
                 case DOMES -> dry ? t == water && grain > 0.12 ? Blocks.MUD : Blocks.MYCELIUM
                         : grain > 0.05 ? Blocks.CLAY : grain < -0.25 ? Blocks.DIRT : Blocks.MUD;
             };
@@ -156,6 +157,17 @@ public final class WetLandFeature extends Feature<WetLandFeature.Config> {
             if (get(x, t - 1, z).is(Blocks.GRASS_BLOCK) || get(x, t - 1, z).is(Blocks.MYCELIUM)) set(x, t - 1, z, Blocks.DIRT);
         }
     }
+
+    /** The fine noise of the ground's skin at a column; {@code skin} is the world's noise {@value #SKIN}. */
+    static double grain(Perlin skin, int x, int z) { return skin.noise3(x / 7.0, 0, z / 7.0); }
+
+    static final int SKIN = 42;
+
+    /**
+     * What lies under the swamps' water, in all of them, for the bed's colour shows through the shallows (0.46.2): dark mud
+     * with a little clay in it.
+     */
+    static Block swampBed(double grain) { return grain > 0.38 ? Blocks.CLAY : Blocks.MUD; }
 
     /** What gives way to raised ground and to water: air, water, whatever grows, a slab Terrain Slabs laid. */
     private static boolean gives(BlockState s) {

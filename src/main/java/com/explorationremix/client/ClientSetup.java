@@ -131,10 +131,10 @@ public final class ClientSetup {
         event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.FOLIAGE)
                 : net.minecraft.world.level.FoliageColor.getDefaultColor(), net.minecraft.world.level.block.Blocks.OAK_LEAVES,
                 net.minecraft.world.level.block.Blocks.DARK_OAK_LEAVES);
-        // Date palms use jungle leaves. Keep the normal biome colour outside dry lands.
+        // Date palms use jungle leaves. Keep the normal biome colour outside dry lands. (0.46.2: and the mangroves')
         event.register((state, level, pos, tint) -> level != null && pos != null ? level.getBlockTint(pos, LeafTints.HOT)
                 : net.minecraft.world.level.FoliageColor.getDefaultColor(), net.minecraft.world.level.block.Blocks.ACACIA_LEAVES,
-                net.minecraft.world.level.block.Blocks.JUNGLE_LEAVES);
+                net.minecraft.world.level.block.Blocks.JUNGLE_LEAVES, net.minecraft.world.level.block.Blocks.MANGROVE_LEAVES);
         // the clover's leaves in the grass's green, its white heads as drawn
         event.register((state, level, pos, tint) -> tint != 0 ? -1 : level != null && pos != null
                 ? net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)
@@ -200,6 +200,8 @@ public final class ClientSetup {
     public static void shaders(RegisterShadersEvent event) {
         // 0.26.1: the fireflies' light, added softly against the water without a shader pack
         FireflyLight.register(event);
+        // 0.46.2: the swamps' mist, which the game's own particle shader cut off along an edge
+        SwampMist.register(event);
     }
 
     @SubscribeEvent

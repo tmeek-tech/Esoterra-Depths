@@ -6,13 +6,15 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.AmbientMoodSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraftforge.common.world.BiomeModifier;
 import net.minecraftforge.common.world.BiomeSpecialEffectsBuilder;
 import net.minecraftforge.common.world.ModifiableBiomeInfo;
-
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
 import java.lang.reflect.Field;
@@ -31,6 +33,8 @@ public record BiomeLooksModifier(HolderSet<Biome> biomes, Optional<Integer> gras
     // the builder's ambient loop and additions (protected, with no setter that clears them), by their SRG names
     private static final Field LOOP = ObfuscationReflectionHelper.findField(BiomeSpecialEffects.Builder.class, "f_48013_");
     private static final Field ADDITIONS = ObfuscationReflectionHelper.findField(BiomeSpecialEffects.Builder.class, "f_48015_");
+    // the effects a biome was made with (private and final), by their SRG name
+    private static final Field EFFECTS = ObfuscationReflectionHelper.findField(Biome.class, "f_47443_");
 
     public static final Codec<BiomeLooksModifier> CODEC = RecordCodecBuilder.create(i -> i.group(
             Biome.LIST_CODEC.fieldOf("biomes").forGetter(BiomeLooksModifier::biomes),
@@ -70,4 +74,25 @@ public record BiomeLooksModifier(HolderSet<Biome> biomes, Optional<Integer> gras
 
     @Override
     public Codec<? extends BiomeModifier> codec() { return ERBiomeModifiers.BIOME_LOOKS.get(); }
+
+    /** Forge has run every biome modifier just before this event, and no level has been made yet. */
+    @SubscribeEvent
+    public static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        event.getServer().registryAccess().registryOrThrow(Registries.BIOME).forEach(BiomeLooksModifier::settle);
+    }
+
+    /**
+     * 0.46.2: puts the effects the modifiers left a biome with into the biome itself. Embeddium has a
+     * {@code Biome.getGrassColor} and {@code getFoliageColor} of its own, which read the effects the biome was made with and
+     * so pass Forge's modified ones by. A client on a server is sent its biomes ready modified, but in a single-player game
+     * it shares the server's: there every land of vanilla's kept Minecraft's grass and leaves (an olive savanna, a brown
+     * swamp) beside sub-biomes in Esoterra's.
+     */
+    static void settle(Biome biome) {
+        try {
+            EFFECTS.set(biome, biome.modifiableBiomeInfo().get().effects());
+        } catch (IllegalAccessException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
 }

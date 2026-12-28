@@ -89,6 +89,7 @@ public final class ExplorationRemix {
         // 0.29.0: plating a piece of armor at a smithing table (plating.PlatingRecipe)
         ERRecipes.SERIALIZERS.register(modBus);
         MinecraftForge.EVENT_BUS.register(DeepWorldInstaller.class);
+        MinecraftForge.EVENT_BUS.register(com.explorationremix.world.surface.BiomeLooksModifier.class);
         MinecraftForge.EVENT_BUS.register(RemixCommands.class);
         MinecraftForge.EVENT_BUS.register(ERRemaps.class);
         // The Basalt Galleries' lava cycle: its per-chunk record, the server side and the channel to the clients.

@@ -10,10 +10,10 @@
     },
     {
       "type": "esoterra_depths:grove",
-      "salt": 9,
-      "size": 96,
-      "low": 0.123,
-      "high": 0.278
+      "salt": 8,
+      "size": 56,
+      "low": 0.071,
+      "high": 0.258
     },
     {
       "type": "minecraft:surface_water_depth_filter",

@@ -11,6 +11,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -18,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -28,11 +30,17 @@ import net.minecraftforge.fml.common.Mod;
  * Fireflies over the Mistfens (0.44.1): from dusk to dawn, on dry nights, small lights of a soft light blue wander low
  * over the reeds and the dark pools, each glowing up and going dark again in its own slow time. Client setting
  * {@code lands.fenFireflies}, and fewer with the game's own Particles option turned down. The caves' blue fireflies are
- * swarms with a mind of their own ({@code creature.FireflySwarm}); these are only seen.
+ * swarms with a mind of their own ({@code creature.FireflySwarm}); these are only seen. Since 0.46.2 a few of them fly over
+ * the swamps' other lands too.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class FenFireflies {
-    private static final ResourceKey<Biome> MISTFENS = ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "mistfens"));
+    private static final ResourceKey<Biome> MISTFENS = land("mistfens"), REED_MARSH = land("reed_marsh"), CYPRESS_SWAMP = land("cypress_swamp");
+
+    private static ResourceKey<Biome> land(String name) {
+        return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, name));
+    }
+
     /** How far from the camera they are, and how high over the ground or the water they fly at most. */
     static final int REACH = 44;
     static final float HIGH = 4.5F;
@@ -56,9 +64,16 @@ public final class FenFireflies {
         int x = Mth.floor(eye.x + d * Math.cos(a)), z = Mth.floor(eye.z + d * Math.sin(a));
         // (the client is never sent the height maps that leave out the leaves, so the ground is looked for)
         BlockPos over = Math.abs(eye.y - level.getSeaLevel()) > REACH ? null : SwampMist.surface(level, x, z, level.getSeaLevel());
-        if (over == null || !level.getBiome(over).is(MISTFENS)) return;
+        if (over == null || r.nextFloat() >= share(level.getBiome(over))) return;
         level.addAlwaysVisibleParticle(ERParticles.FEN_FIREFLY.get(), true, x + r.nextDouble(),
                 over.getY() + 0.4 + (HIGH - 1) * r.nextDouble() * r.nextDouble(), z + r.nextDouble(), 0, over.getY(), 0);
+    }
+
+    /** The share of the fens' own fireflies another land of the swamps has: fewer in the open ones, few in the cypresses' dark. */
+    private static float share(Holder<Biome> land) {
+        if (land.is(MISTFENS)) return 1;
+        if (land.is(REED_MARSH)) return 0.6F;
+        return land.is(Biomes.SWAMP) ? 0.5F : land.is(CYPRESS_SWAMP) || land.is(Biomes.MANGROVE_SWAMP) ? 0.25F : 0;
     }
 
     /** How many of them are out: all through the dark, fewer in the dusk and before dawn, none by day or in rain. */

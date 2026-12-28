@@ -23,7 +23,7 @@ import os
 
 from surface_temperate import (BIOME, IN_SQUARE, MOD, TEMPERATE, L, T, MASTER, PLACED, KIND, LUSH, GLADES, MEADOW, SCRUB, biome_file, bush, count, dense, heightmap, ints, land_id, near_water,
                                one_of, patch, simple, survives, weighted, zone, zone_file)
-from surface_dry import WILD, spots
+from surface_dry import SAVANNA_WATER, SAVANNAS, WILD, spots
 
 mc = lambda *names: ["minecraft:" + n for n in names]
 
@@ -109,7 +109,7 @@ SUBS.update({
     "fern_cliffs": zone("Fern Cliffs", "stony_shore", (0x59B246, 0x45A636), (0.95, 0.9), waters(MILD_WATER, 0x77A8FF), parent_ground=True),
     "red_river": zone("Red River", "river", (0x9AC354, 0x81B73D), (2.0, 0), waters((0x4587EC, 0x0E3266), HOT_SKY), ground_of="minecraft:badlands", not_tags=OWN_ROCK),
     "sand_river": zone("Desert River", "river", (0x93CE58, 0x6CB443), (2.0, 0), waters((0x3F8CEE, 0x0C366A), HOT_SKY), ground_of="minecraft:desert"),
-    "savanna_river": zone("Savanna River", "river", (0x8ED052, 0x69B63D), (1.2, 0), waters((0x4389EC, 0x0E3468), 0x73ACFF)),
+    "savanna_river": zone("Savanna River", "river", SAVANNAS["savanna_river"], (1.2, 0), {**SAVANNA_WATER, "sky_color": 0x73ACFF}),
     "jungle_river": zone("Jungle River", "river", (0x57B148, 0x44A437), (0.95, 0.9), waters((0x3C80E4, 0x0A2E5E), 0x77A8FF)),
 })
 # the red ones lie on the badlands' clay (surface.ROCKS)

@@ -2,11 +2,37 @@ package com.explorationremix.world.surface.land;
 
 import com.explorationremix.world.terrain.Perlin;
 
-/** Beds follow the same continuous fields on both sides of the waterline and across chunk edges. */
+/**
+ * What stands in the water, on the banks and on the floor of the swamps' lands, a column at a time. Beds follow the same
+ * continuous fields on both sides of the waterline and across chunk edges, and since 0.46.2 in all four lands (Taran: "make
+ * savannas and swamps look more cohesive"): a bed of reeds, a raft of duckweed or a drift of cottongrass runs on over the
+ * border from one land into the next. A land only says how much of each it holds, and under a tree the shade decides, so
+ * the floor there is the cypress swamp's whichever land the tree stands in.
+ */
 final class MarshPlants {
-    enum Land { MARSH, CYPRESS, FEN, SWAMP }
+    enum Land {
+        MARSH(-.04, .62F, .16, .7F, -.3, .19F), CYPRESS(.4, .3F, .02, .8F, -.42, .08F),
+        FEN(.04, .6F, .22, .6F, -.3, .16F), SWAMP(.2, .55F, .3, .6F, -.1, .28F);
+
+        /** Reeds stand where the beds' field is over this, duckweed lies where the rafts' is over this and lilies where it is under this; each on this share of the columns there. */
+        final double reeds, duckweed, lilies;
+        final float reedsKept, duckweedKept, liliesKept;
+
+        Land(double reeds, float reedsKept, double duckweed, float duckweedKept, double lilies, float liliesKept) {
+            this.reeds = reeds;
+            this.reedsKept = reedsKept;
+            this.duckweed = duckweed;
+            this.duckweedKept = duckweedKept;
+            this.lilies = lilies;
+            this.liliesKept = liliesKept;
+        }
+    }
+
     enum Site { DEEP, SHALLOWS, BANK, TURF }
-    enum Plant { NONE, DUCKWEED, LILY, CATTAILS, SEDGE, TALL_SEDGE, COTTONGRASS, FERN, LARGE_FERN, MOSS, MUSHROOM, ORCHID, BLUET, GRASS }
+    enum Plant { NONE, DUCKWEED, LILY, CATTAILS, SEDGE, TALL_SEDGE, COTTONGRASS, FERN, LARGE_FERN, MOSS, MUSHROOM, ORCHID, GRASS }
+
+    /** How wide the beds of reeds and the rafts are, and the drifts of flowers and moss, in blocks from one to the next, about half of it. */
+    private static final double BEDS = 9, DRIFTS = 15;
 
     private final Perlin bed, species, drift;
 
@@ -16,12 +42,25 @@ final class MarshPlants {
         drift = LandBlocks.noise(seed, 21);
     }
 
-    Plant pick(int x, int z, Site site, Land land, float draw) {
+    /** @param shade whether a tree's crown hangs over the column */
+    Plant pick(int x, int z, Site site, Land land, boolean shade, float draw) {
+        if (shade) land = Land.CYPRESS;
+        // (a slice of the solid noise: the flat one is nought along the lines of its lattice, and a bed's edge would run straight there)
+        double patch = bed.noise3(x / BEDS, 0, z / BEDS);
+        if (site == Site.SHALLOWS || site == Site.DEEP) {
+            if (site == Site.SHALLOWS && patch > land.reeds && draw < land.reedsKept) return Plant.CATTAILS;
+            // a field of its own gives the open water its islands, some of them round the feet of the cattails
+            double raft = drift.noise3(x / BEDS, 0, z / BEDS);
+            if (raft > land.duckweed && draw < land.duckweedKept) return Plant.DUCKWEED;
+            return raft < land.lilies && draw < land.liliesKept ? Plant.LILY : Plant.NONE;
+        }
+        if (site == Site.BANK && patch > land.reeds && draw < (land == Land.CYPRESS ? .3F : .52F)) return Plant.CATTAILS;
+        double kind = species.noise3(x / DRIFTS, 0, z / DRIFTS);
         return switch (land) {
-            case MARSH -> open(x, z, site, draw);
-            case CYPRESS -> shaded(x, z, site, draw);
-            case FEN -> misty(x, z, site, draw);
-            case SWAMP -> bright(x, z, site, draw);
+            case MARSH -> open(site, patch, kind, draw);
+            case CYPRESS -> shaded(mud(x, z, site), site, patch, kind, draw);
+            case FEN -> misty(site, patch, kind, draw);
+            case SWAMP -> bright(site, patch, kind, draw);
         };
     }
 
@@ -29,56 +68,29 @@ final class MarshPlants {
      * The Mistfens (0.44.1): reeds and sedge crowd the edges of the dark pools and close some of them in, and white
      * cottongrass comes out over the wet ground in broad drifts.
      */
-    private Plant misty(int x, int z, Site site, float draw) {
-        double patch = bed.noise3(x / 9.0, 0, z / 9.0);
-        if (site == Site.SHALLOWS || site == Site.DEEP) {
-            if (site == Site.SHALLOWS && patch > .1 && draw < .6F) return Plant.CATTAILS;
-            double raft = drift.noise3(x / 8.0, 0, z / 8.0);
-            if (raft > .34 && draw < .5F) return Plant.DUCKWEED;
-            return raft < -.34 && draw < .16F ? Plant.LILY : Plant.NONE;
-        }
-        if (patch > (site == Site.BANK ? .06 : .3) && draw < .5F) return Plant.CATTAILS;
-        double cotton = species.noise3(x / 19.0, 0, z / 19.0);
-        if (cotton > .04 && draw < .2 + 1.1 * cotton) return Plant.COTTONGRASS;
+    private static Plant misty(Site site, double patch, double kind, float draw) {
+        if (patch > .3 && draw < .5F) return Plant.CATTAILS;
+        if (kind > .04 && draw < .2 + 1.1 * kind) return Plant.COTTONGRASS;
         if (site == Site.BANK && draw < .5F) return draw < .16F ? Plant.TALL_SEDGE : Plant.SEDGE;
         if (patch < .02 && draw < .46F) return draw < .15F ? Plant.TALL_SEDGE : Plant.SEDGE;
         return draw < .12F ? Plant.FERN : draw < .3F ? Plant.GRASS : draw > .86F ? Plant.MOSS : Plant.NONE;
     }
 
-    /** The open swamp (0.44.1), out in the sun: lilies lie on the water in rafts, and a few orchids stand among the grass. */
-    private Plant bright(int x, int z, Site site, float draw) {
-        double patch = bed.noise3(x / 9.0, 0, z / 9.0);
-        if (site == Site.SHALLOWS || site == Site.DEEP) {
-            if (site == Site.SHALLOWS && patch > .2 && draw < .55F) return Plant.CATTAILS;
-            double raft = drift.noise3(x / 10.0, 0, z / 10.0);
-            if (raft > .1 && draw < .3F) return Plant.LILY;
-            return raft < -.36 && draw < .6F ? Plant.DUCKWEED : Plant.NONE;
-        }
-        if (site == Site.BANK && patch > .2 && draw < .5F) return Plant.CATTAILS;
-        if (site == Site.BANK && draw < .42F) return Plant.SEDGE;
-        double kind = species.noise3(x / 15.0, 0, z / 15.0);
-        if (kind > .34 && draw < .2F) return Plant.ORCHID;
-        if (kind < -.3 && draw < .2F) return Plant.BLUET;
-        if (patch > .1 && draw < .5F) return draw < .1F ? Plant.TALL_SEDGE : Plant.SEDGE;
-        return draw < .42F ? Plant.GRASS : draw > .95F ? Plant.FERN : Plant.NONE;
+    /** The open swamp (0.44.1), out in the light: sedge and grass, the fens' cottongrass in smaller drifts, an orchid here and there. */
+    private static Plant bright(Site site, double patch, double kind, float draw) {
+        if (site == Site.BANK && draw < .46F) return draw < .12F ? Plant.TALL_SEDGE : Plant.SEDGE;
+        if (kind > .24 && draw < .1 + .9 * kind) return Plant.COTTONGRASS;
+        if (kind < -.4 && draw < .1F) return Plant.ORCHID;
+        if (patch > .06 && draw < .5F) return draw < .12F ? Plant.TALL_SEDGE : Plant.SEDGE;
+        return draw < .4F ? Plant.GRASS : draw > .93F ? Plant.FERN : draw > .87F ? Plant.MOSS : Plant.NONE;
     }
 
-    /** The Reed Marsh, out in the light. */
-    private Plant open(int x, int z, Site site, float draw) {
-        double patch = bed.noise2(x / 9.0, z / 9.0);
-        // Keep the clumps full, with longer breaks now that all tall stands have visible seed heads.
-        if ((site == Site.BANK || site == Site.SHALLOWS) && patch > .08 && draw < .54F) return Plant.CATTAILS;
-        if (site == Site.SHALLOWS || site == Site.DEEP) {
-            // An independent field gives open water its own islands, some wrapping the feet of the cattails.
-            double raft = drift.noise2(x / 7.0, z / 7.0);
-            if (raft > .13 && draw < .72F) return Plant.DUCKWEED;
-            if (raft < -.25 && draw < .19F) return Plant.LILY;
-            return Plant.NONE;
-        }
-        if (site == Site.BANK && draw < .66F) return Plant.SEDGE;
-        if (patch < -.24 && draw < .33F) return species.noise2(x / 17.0, z / 17.0) > 0 ? Plant.ORCHID : Plant.BLUET;
-        if (patch > .11 && draw < .48F) return Plant.SEDGE;
-        return draw < .14F ? Plant.GRASS : Plant.NONE;
+    /** The Reed Marsh, out in the light too. */
+    private static Plant open(Site site, double patch, double kind, float draw) {
+        if (site == Site.BANK && draw < .66F) return draw < .12F ? Plant.TALL_SEDGE : Plant.SEDGE;
+        if (kind > .16 && draw < .1 + .9 * kind) return Plant.COTTONGRASS;
+        if (patch > .06 && draw < .5F) return draw < .12F ? Plant.TALL_SEDGE : Plant.SEDGE;
+        return draw < .2F ? Plant.GRASS : draw > .9F ? Plant.MOSS : Plant.NONE;
     }
 
     /**
@@ -86,21 +98,12 @@ final class MarshPlants {
      * in brakes, moss creeps over the ground between them with a ring of mushrooms here and there, and there is next to
      * nothing in flower.
      */
-    private Plant shaded(int x, int z, Site site, float draw) {
-        double patch = bed.noise2(x / 9.0, z / 9.0);
-        if (site == Site.SHALLOWS || site == Site.DEEP) {
-            double raft = drift.noise2(x / 11.0, z / 11.0);
-            if (raft > .02 && draw < .8F) return Plant.DUCKWEED;
-            if (site == Site.SHALLOWS && patch > .34 && draw < .3F) return Plant.CATTAILS;
-            return raft < -.36 && draw < .08F ? Plant.LILY : Plant.NONE;
-        }
-        if (site == Site.BANK && patch > .36 && draw < .3F) return Plant.CATTAILS;
-        double kind = species.noise2(x / 13.0, z / 13.0);
-        float full = mud(x, z, site) ? .24F : .5F;
+    private static Plant shaded(boolean mud, Site site, double patch, double kind, float draw) {
+        float full = mud ? .24F : .5F;
         if (patch > .02 && draw < full) return draw < .13F ? Plant.LARGE_FERN : Plant.FERN;
-        if (kind > .38 && draw > .9F) return Plant.MUSHROOM;
+        if (kind > .44 && draw > .9F) return Plant.MUSHROOM;
         if (kind > .06 && draw < full) return Plant.MOSS;
-        if (kind < -.3 && draw < .09F) return Plant.ORCHID;
+        if (kind < -.4 && draw < .05F) return Plant.ORCHID;
         return draw < .1F ? site == Site.BANK ? Plant.SEDGE : Plant.GRASS : Plant.NONE;
     }
 
