@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/anorthosite"
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_2"
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_3"
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/anorthosite_3",
+        "y": 270
+      }
+    ]
+  }
+}

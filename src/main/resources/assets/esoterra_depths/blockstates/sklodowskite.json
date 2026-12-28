@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=down": [
+      {
+        "model": "esoterra_depths:block/sklodowskite",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_2",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_3",
+        "x": 180
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "esoterra_depths:block/sklodowskite",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_3",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "facing=north": [
+      {
+        "model": "esoterra_depths:block/sklodowskite",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_2",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_3",
+        "x": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "esoterra_depths:block/sklodowskite",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_3",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "facing=up": [
+      {
+        "model": "esoterra_depths:block/sklodowskite"
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_2"
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_3"
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "esoterra_depths:block/sklodowskite",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/sklodowskite_3",
+        "x": 90,
+        "y": 270
+      }
+    ]
+  }
+}

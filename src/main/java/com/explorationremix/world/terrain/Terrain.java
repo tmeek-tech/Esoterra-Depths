@@ -963,6 +963,12 @@ public final class Terrain {
 
     // ================================================================================================ queries for materials and features
 
+    /** The element cave under or round column (x, z) of the Blue Reaches, or null ({@link Network#gemOf}). */
+    Net.Chamber gemOf(int x, int z) { return planned(BLUE) ? network.gemOf(BLUE, x, z) : null; }
+
+    /** How far a block of the Blue Reaches lies into the rock from that cave ({@link Network#gemDepth}). */
+    double gemDepth(int x, int y, int z) { return network.gemDepth(BLUE, x, y, z); }
+
     /** Depth into the rock around the nearest refuge geode (0 at its inner surface), or a large value when none is near. */
     public double geodeShellDepth(int x, int y, int z) {
         int li = shape.layerAt(y);

@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/cleavelandite"
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_2"
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_3"
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cleavelandite_3",
+        "y": 270
+      }
+    ]
+  }
+}

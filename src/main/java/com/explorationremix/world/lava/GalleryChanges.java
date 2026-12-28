@@ -72,8 +72,8 @@ public final class GalleryChanges {
         return y >= lo && y <= hi;
     }
 
-    /** Sets a block without recording the change, or any change it sets off (the reset's own writes). */
-    static void setQuietly(ServerLevel level, BlockPos pos, BlockState state, int flags) {
+    /** Sets a block without recording the change, or any change it sets off (the reset's own writes, and cobalt's changes of colour). */
+    public static void setQuietly(ServerLevel level, BlockPos pos, BlockState state, int flags) {
         boolean was = quiet;
         quiet = true;
         try {

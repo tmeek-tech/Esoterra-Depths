@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:chromitite",
+    "esoterra_depths:anorthosite",
+    "esoterra_depths:platinum_reef",
+    "esoterra_depths:pentlandite",
+    "esoterra_depths:molten_pentlandite",
+    "esoterra_depths:cobaltite_ore"
+  ]
+}

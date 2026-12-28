@@ -8,6 +8,7 @@
     "minecraft:tuff",
     "esoterra_depths:ember_crust",
     "esoterra_depths:smooth_ember_crust",
+    "esoterra_depths:anorthosite",
     {
       "id": "create:scoria",
       "required": false

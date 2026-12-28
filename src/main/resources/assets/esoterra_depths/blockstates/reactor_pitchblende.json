@@ -1,0 +1,98 @@
+{
+  "variants": {
+    "awake=false": [
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende"
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_2"
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_3"
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_3",
+        "y": 270
+      }
+    ],
+    "awake=true": [
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake"
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_2"
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_3"
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/reactor_pitchblende_awake_3",
+        "y": 270
+      }
+    ]
+  }
+}

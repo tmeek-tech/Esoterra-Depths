@@ -13,7 +13,13 @@
         "esoterra_depths_sapphire": "esoterra_depths:palette/sapphire",
         "esoterra_depths_sapphire_glow": "esoterra_depths:palette/sapphire_glow",
         "esoterra_depths_selenite": "esoterra_depths:palette/selenite",
-        "esoterra_depths_selenite_glow": "esoterra_depths:palette/selenite_glow"
+        "esoterra_depths_selenite_glow": "esoterra_depths:palette/selenite_glow",
+        "esoterra_depths_kunzite": "esoterra_depths:palette/kunzite",
+        "esoterra_depths_kunzite_glow": "esoterra_depths:palette/kunzite_glow",
+        "esoterra_depths_hiddenite": "esoterra_depths:palette/hiddenite",
+        "esoterra_depths_hiddenite_glow": "esoterra_depths:palette/hiddenite_glow",
+        "esoterra_depths_ruby": "esoterra_depths:palette/ruby",
+        "esoterra_depths_ruby_glow": "esoterra_depths:palette/ruby_glow"
       }
     },
     {
@@ -30,7 +36,19 @@
     {
       "type": "paletted_permutations",
       "textures": [
-        "minecraft:block/amethyst_block",
+        "minecraft:block/amethyst_block"
+      ],
+      "palette_key": "esoterra_depths:palette/amethyst",
+      "permutations": {
+        "esoterra_depths_sapphire": "esoterra_depths:palette/sapphire",
+        "esoterra_depths_kunzite": "esoterra_depths:palette/kunzite",
+        "esoterra_depths_hiddenite": "esoterra_depths:palette/hiddenite",
+        "esoterra_depths_spodumene": "esoterra_depths:palette/spodumene"
+      }
+    },
+    {
+      "type": "paletted_permutations",
+      "textures": [
         "minecraft:block/budding_amethyst",
         "minecraft:item/amethyst_shard"
       ],

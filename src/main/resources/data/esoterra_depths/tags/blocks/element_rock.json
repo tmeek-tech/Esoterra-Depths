@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:cleavelandite",
+    "esoterra_depths:graphic_granite",
+    "esoterra_depths:lepidolite",
+    "esoterra_depths:pollucite",
+    "esoterra_depths:pitchblende",
+    "esoterra_depths:gummite",
+    "esoterra_depths:reactor_pitchblende",
+    "#esoterra_depths:reef_rock"
+  ]
+}

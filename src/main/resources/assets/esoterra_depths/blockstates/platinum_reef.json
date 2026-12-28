@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/platinum_reef"
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_2"
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_3"
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/platinum_reef_3",
+        "y": 270
+      }
+    ]
+  }
+}

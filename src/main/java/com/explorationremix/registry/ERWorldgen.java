@@ -3,6 +3,7 @@ package com.explorationremix.registry;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.feature.BiomeAroundFilter;
 import com.explorationremix.world.feature.BigLilyPadsFeature;
+import com.explorationremix.world.feature.BlacklightCapsFeature;
 import com.explorationremix.world.feature.BuddingCrystalsFeature;
 import com.explorationremix.world.feature.CaveBatsFeature;
 import com.explorationremix.world.feature.CeilingRootsFeature;
@@ -20,6 +21,7 @@ import com.explorationremix.world.feature.GalleriesRuinsFeature;
 import com.explorationremix.world.feature.FluidFallFeature;
 import com.explorationremix.world.feature.FrozenWaterFeature;
 import com.explorationremix.world.feature.GiantSpikeFeature;
+import com.explorationremix.world.feature.ElementCavesFeature;
 import com.explorationremix.world.feature.GlowGardensFeature;
 import com.explorationremix.world.feature.GrottoIceFilter;
 import com.explorationremix.world.feature.IceColumnsFeature;
@@ -161,6 +163,10 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CATTAIL_BEDS = FEATURES.register("cattail_beds", () -> new CattailBedsFeature(NoneFeatureConfiguration.CODEC));
     /** 0.43.2: the Blue Reaches' glowing plants, lichen, vines and sapphires, planned from the shape of the rock. */
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> GLOW_GARDENS = FEATURES.register("glow_gardens", () -> new GlowGardensFeature(NoneFeatureConfiguration.CODEC));
+    /** 0.47.0: the great crystals, mica, pollucite and uranium minerals of the Blue Reaches' element caves. */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> ELEMENT_CAVES = FEATURES.register("element_caves", () -> new ElementCavesFeature(NoneFeatureConfiguration.CODEC));
+    /** 0.47.0: the Deep Gardens' ultraviolet mushrooms, in groves on the bare rock. */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> BLACKLIGHT_CAPS = FEATURES.register("blacklight_caps", () -> new BlacklightCapsFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<SurfaceAttachFeature.Config>> SURFACE_ATTACH = FEATURES.register("surface_attach", () -> new SurfaceAttachFeature(SurfaceAttachFeature.Config.CODEC));
     /** 0.38.8: hoarfrost over the snowy forests' leaves, in stands a noise picks, seamless over chunk edges. */
     public static final RegistryObject<Feature<LeafFrostFeature.Config>> LEAF_FROST = FEATURES.register("leaf_frost", () -> new LeafFrostFeature(LeafFrostFeature.Config.CODEC));

@@ -406,10 +406,10 @@ public final class Network {
     /** The deep layer a biome belongs to, or -1 (the Upper Caves' biomes). */
     public static int layerOf(DeepBiome b) {
         return switch (b) {
-            case DEEP_BLUE_RIFT, DEEP_DARK, ASURINE_GEODES -> Terrain.BLUE;
+            case DEEP_BLUE_RIFT, DEEP_DARK, ASURINE_GEODES, KUNZITE_HALLS, LEPIDOLITE_GROTTO, PITCHBLENDE_HOLLOWS -> Terrain.BLUE;
             case LANTERN_LAKE, EMBER_GARDENS, RUST_SPRINGS, SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES -> Terrain.GARDENS;
             case WASTELAND, ASH_HOLLOWS -> Terrain.WASTELAND;
-            case BASALT_GALLERIES, OBSIDIAN_TUBES, CALDERA, CAUSEWAY, SCORIA_CANYONS -> Terrain.GALLERIES;
+            case BASALT_GALLERIES, OBSIDIAN_TUBES, CALDERA, CAUSEWAY, SCORIA_CANYONS, CHROMITE_REEFS, NICKEL_FALLS, COBALT_GARDENS -> Terrain.GALLERIES;
             default -> -1;
         };
     }
@@ -431,7 +431,7 @@ public final class Network {
                 if (!c.keep || c.kind == Kind.CANYON || cellOf(c.x) != cx || cellOf(c.z) != cz) continue;
                 DeepBiome cb = c.biome != null ? c.biome : (c.parent >= 0 ? n.ch.get(c.parent).biome : null);
                 if (cb != b) continue;
-                boolean set = c.set || c.kind == Kind.CITY || c.kind == Kind.LAKE || c.kind == Kind.SPRING;
+                boolean set = c.set || c.kind == Kind.CITY || c.lake() || c.kind == Kind.SPRING;
                 Place p = new Place(c.x, c.z, c.R(), set, c.kind.name().toLowerCase(java.util.Locale.ROOT) + " #" + c.id + " of cell " + cx + " " + cz);
                 for (int ring = 0; ring < 3; ring++) {
                     int k = ring == 0 ? 1 : 6;
@@ -445,7 +445,7 @@ public final class Network {
                             double e = e(c, px, pz);
                             if (e >= 0.95) continue;
                             fl = floorAt(c, e, px, pz);
-                            if (c.kind == Kind.LAKE && fl < c.lakeY) continue; // under the water
+                            if (c.lake() && fl < c.lakeY) continue; // under the water
                         }
                         p.stands.add(new double[]{px, Math.ceil(fl - 1e-9), pz});
                     }
@@ -925,13 +925,13 @@ public final class Network {
 
     double floorAt(Chamber c, double e, double x, double z) {
         switch (c.kind) {
-            case LAKE -> {
+            case LAKE, KUNZITE, PITCH -> {
                 double le = c.lakeE + 0.05 * ledgeN.noise2(x / 21.0, z / 21.0);
                 if (e < le) {
                     double q = e / le;
                     double bed = c.f0 + (c.lakeY - 1.5 - c.f0) * q * q;
                     double isl = islandN.fbm2(x / 20.0 + (c.hash & 63), z / 20.0, 2) - 0.25;
-                    if (isl > 0 && q < 0.85) bed = Math.max(bed, Math.min(c.lakeY + 1.5, c.lakeY - 4 + isl * 40));
+                    if (isl > 0 && q < 0.85 && c.kind == Kind.LAKE) bed = Math.max(bed, Math.min(c.lakeY + 1.5, c.lakeY - 4 + isl * 40));
                     return bed;
                 }
                 double t = (e - le) / Math.max(0.05, 1 - le);
@@ -968,7 +968,7 @@ public final class Network {
         double p;
         switch (c.kind) {
             case CITY -> p = 4;
-            case TERRACE, SPRING, CAVERN, GROTTO -> p = 3;
+            case TERRACE, SPRING, CAVERN, GROTTO, KUNZITE, MICA, PITCH -> p = 3;
             case WELL -> {
                 return c.top - 5 * e * e + 2 * ceilN.noise2(x / 9.0, z / 9.0);
             }
@@ -976,7 +976,7 @@ public final class Network {
         }
         double ep = p == 2 ? e * e : (p == 4 ? e * e * e * e : e * e * e);
         double C = c.f0 + c.h * Math.sqrt(Math.max(0, 1 - ep));
-        if (c.rampDrop > 0 && c.kind != Kind.LAKE) C += c.rampDrop * 0.5 * (1 - rampT(c, x, z));
+        if (c.rampDrop > 0 && !c.lake()) C += c.rampDrop * 0.5 * (1 - rampT(c, x, z));
         if (c.pend > 0) {
             double n = pendN.noise2(x / 4.5, z / 4.5);
             if (n > 0.25) C -= c.pend * Math.pow((n - 0.25) / 0.75, 1.3) * 2.2 * Math.min(1, (1 - e) / 0.25);
@@ -1006,6 +1006,9 @@ public final class Network {
             case Terrain.BLUE:
                 if (c.kind == Kind.CAVERN || c.kind == Kind.CITY) return DeepBiome.DEEP_DARK;
                 if (c.kind == Kind.GEODE) return DeepBiome.ASURINE_GEODES;
+                if (c.kind == Kind.KUNZITE) return DeepBiome.KUNZITE_HALLS;
+                if (c.kind == Kind.MICA) return DeepBiome.LEPIDOLITE_GROTTO;
+                if (c.kind == Kind.PITCH) return DeepBiome.PITCHBLENDE_HOLLOWS;
                 return DeepBiome.DEEP_BLUE_RIFT;
             default:
                 throw new IllegalArgumentException("no biomes for layer " + li);
@@ -1034,6 +1037,8 @@ public final class Network {
         boolean done;
         Net net;
         int nc;
+        /** The element cave among them ({@link Chamber#gem}; they stand too far apart for two), or -1. */
+        int gem = -1;
         Chamber[] c = new Chamber[16];
         // per-column values are floats: 1,024 columns x 2 layers per worldgen thread (section 2.1)
         float[] e = new float[16], F = new float[16], C = new float[16];
@@ -1148,6 +1153,7 @@ public final class Network {
         lc.nw = 0;
         lc.ns = 0;
         lc.geoN = 0;
+        lc.gem = -1;
         lc.fLo = 1e9;
         lc.fHi = -1e9;
         int b = NetIndex.bucket(n, x, z);
@@ -1162,6 +1168,7 @@ public final class Network {
                 lc.e[k] = (float) e;
                 lc.F[k] = (float) floorAt(c, e, x, z);
                 lc.C[k] = (float) ceilAt(c, e, x, z);
+                if (c.gem()) lc.gem = k;
                 if (pool(c)) {
                     // the rim and the floor under the water reach 10 below the floor line
                     lc.fLo = Math.min(lc.fLo, Math.min(c.f0, c.lakeY - 3.5) - 11);
@@ -1296,7 +1303,7 @@ public final class Network {
      * are re-cut block by block after interpolation, 2 blocks inside their walls, so interpolation cannot close them.
      */
     static boolean protectedRoom(Chamber c) {
-        return c.h < 14 && !c.helix() && !c.landing() && c.kind != Kind.LAKE && c.dark < 0 && c.kind != Kind.CANYON && c.kind != Kind.CITY;
+        return c.h < 14 && !c.helix() && !c.landing() && !c.lake() && c.dark < 0 && c.kind != Kind.CANYON && c.kind != Kind.CITY;
     }
 
     private void pushWay(LCol lc, Way wy, double d, double fi) {
@@ -1993,7 +2000,7 @@ public final class Network {
 
     /** A perched pool of water held in a chamber: a lake over the water table, or the pool at a well's foot. */
     static boolean pool(Chamber c) {
-        return (c.kind == Kind.LAKE || c.kind == Kind.WELL) && !Double.isNaN(c.lakeY);
+        return (c.lake() || c.kind == Kind.WELL) && !Double.isNaN(c.lakeY);
     }
 
     double chamberDist(LCol lc, int k, int y) {
@@ -2677,6 +2684,33 @@ public final class Network {
     }
 
     // ================================================================================================ queries for materials
+    /** Whether a block lies in the room kept for a walk or a tunnel, with a block to spare. */
+    boolean inWay(int li, int x, int y, int z) {
+        LCol lc = layer(column(x, z), li);
+        for (int k = 0; k < lc.nw; k++) if (lc.wd[k] < lc.ww[k] + 1.5 && y > lc.wf[k] - 1 && y < lc.wf[k] + lc.wh[k] + 1.5) return true;
+        return false;
+    }
+
+    /** Whether a block over a floor lies on a walk or a tunnel's floor, which nothing should stand on. */
+    boolean onWalk(int li, int x, int y, int z) {
+        LCol lc = layer(column(x, z), li);
+        for (int k = 0; k < lc.nw; k++) if (lc.wd[k] < lc.ww[k] + 0.3 && Math.abs(y - lc.wf[k]) < 2.5) return true;
+        return false;
+    }
+
+    /** The element cave whose rock a block of the Blue Reaches may be ({@link Chamber#gem}), or null: its column reaches one. */
+    Chamber gemOf(int li, int x, int z) {
+        if (!hasPlan(li) || li != Terrain.BLUE) return null;
+        LCol lc = layer(column(x, z), li);
+        return lc.gem < 0 ? null : lc.c[lc.gem];
+    }
+
+    /** How far a block lies into the rock from its column's element cave ({@link #gemOf}): negative inside it, 1e9 with none. */
+    double gemDepth(int li, int x, int y, int z) {
+        LCol lc = layer(column(x, z), li);
+        return lc.gem < 0 ? 1e9 : chamberDist(lc, lc.gem, y);
+    }
+
     /** Depth into the rock round the nearest refuge geode (0 at its inner surface), or 1e9 when none is near. */
     double geodeShellDepth(int li, int x, int y, int z) {
         if (!hasPlan(li) || li != Terrain.BLUE) return 1e9;

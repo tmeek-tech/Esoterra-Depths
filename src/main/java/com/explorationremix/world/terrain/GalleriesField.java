@@ -364,6 +364,8 @@ public final class GalleriesField {
         /** A rock band (a ramp's deck, a bridge, arch or rib) inside the open rows: rock in [bl, bh); bl == bh: none. */
         public int bl, bh;
         public int kind;
+        /** The metal of the cell's hall (0.47.0, {@link GalleriesLandscape#reef}), or none. */
+        byte reef;
         public float wCal, wCaus, wCan, open;
         /** How far the ceiling hangs down at this cell (a hanging cluster), and the spire's rise from the floor. */
         public float hang, rise;
@@ -508,6 +510,8 @@ public final class GalleriesField {
         final double[] eq = new double[9];
         int nearQ;
         final Climate cl = new Climate();
+        /** The climate at a hall's middle ({@link GalleriesLandscape#reef}). */
+        final Climate clReef = new Climate();
         final Shape0 sh = new Shape0();
         Caches() {
             Arrays.fill(colX, Integer.MIN_VALUE);
@@ -814,7 +818,7 @@ public final class GalleriesField {
         final double[] tmp2 = new double[2];
         boolean pillar, massif;
         /** The halls' query at the cell's site ({@link GalleriesLandscape#hall}): wall distance, vault distance, height, hash. */
-        final double[] hall = new double[6];
+        final double[] hall = new double[8];
         /** Whether the cell's column top may stand FLOOR_OFF higher (flat ground, or a sub-biome). */
         boolean ragged;
         final double[] w = new double[6], w2 = new double[6];
@@ -1915,6 +1919,7 @@ public final class GalleriesField {
         s.latI = i;
         s.latJ = j;
         shape(x, z, cl, s, c.h);
+        if (c.kind == G) c.reef = (byte) land.reef(s.hall, k.clReef);
         if (s.massif) {
             c.f = c.c = W + 200;
             return c;
@@ -4809,9 +4814,17 @@ public final class GalleriesField {
             case CALDERA -> DeepBiome.CALDERA;
             case CAUSEWAY -> DeepBiome.CAUSEWAY;
             case CANYONS -> DeepBiome.SCORIA_CANYONS;
-            default -> DeepBiome.BASALT_GALLERIES;
+            default -> switch (c.reef) {
+                case GalleriesLandscape.CHROMITE -> DeepBiome.CHROMITE_REEFS;
+                case GalleriesLandscape.NICKEL -> DeepBiome.NICKEL_FALLS;
+                case GalleriesLandscape.COBALT -> DeepBiome.COBALT_GARDENS;
+                default -> DeepBiome.BASALT_GALLERIES;
+            };
         };
     }
+
+    /** The metal of the hall column (x, z) lies in, walls and all (0.47.0, {@link GalleriesLandscape#reef}). */
+    public int reef(int x, int z) { return column(x, z).reef; }
 
     // ============================================================================================ vents
     /**
@@ -4911,13 +4924,17 @@ public final class GalleriesField {
                 p.stands.add(new double[]{s[0] + 0.5, fy, s[2] + 0.5});
                 out.add(p);
             }
-        } else if (b == DeepBiome.BASALT_GALLERIES) {
+        } else if (b == DeepBiome.BASALT_GALLERIES || b == DeepBiome.CHROMITE_REEFS || b == DeepBiome.NICKEL_FALLS || b == DeepBiome.COBALT_GARDENS) {
+            int reef = b == DeepBiome.CHROMITE_REEFS ? GalleriesLandscape.CHROMITE : b == DeepBiome.NICKEL_FALLS ? GalleriesLandscape.NICKEL
+                    : b == DeepBiome.COBALT_GARDENS ? GalleriesLandscape.COBALT : GalleriesLandscape.NO_REEF;
+            // a reef is one hall among many: looked for further out
+            int half = reef == GalleriesLandscape.NO_REEF ? PLACE_HALF : 2 * PLACE_HALF;
             int x0 = (int) Math.floor(x / PLACE_STEP) * PLACE_STEP, z0 = (int) Math.floor(z / PLACE_STEP) * PLACE_STEP;
             List<double[]> cand = new ArrayList<>();
-            for (int i = -PLACE_HALF; i <= PLACE_HALF; i++) for (int j = -PLACE_HALF; j <= PLACE_HALF; j++) {
+            for (int i = -half; i <= half; i++) for (int j = -half; j <= half; j++) {
                 int px = x0 + i * PLACE_STEP, pz = z0 + j * PLACE_STEP;
                 Cell c = cellAt(px, pz);
-                if (c.closed() || c.f < W || c.c - c.f < 6 || c.kind != G) continue;
+                if (c.closed() || c.f < W || c.c - c.f < 6 || c.kind != G || c.reef != reef) continue;
                 cand.add(new double[]{px, c.f, pz, len(px + 0.5 - x, pz + 0.5 - z)});
             }
             cand.sort(Comparator.comparingDouble(v -> v[3]));
@@ -4926,7 +4943,8 @@ public final class GalleriesField {
                 if (near(out, v[0] + 0.5, v[2] + 0.5)) continue;
                 int px = (int) v[0], pz = (int) v[2], fa = floorAt(px, pz), fy = fa == NO_GROUND ? Integer.MIN_VALUE : standAt(px, fa, pz);
                 if (fy == Integer.MIN_VALUE || biome(px, fy, pz) != b) continue;
-                Network.Place p = new Network.Place(px + 0.5, pz + 0.5, 8, false, "the galleries at " + px + " " + pz);
+                Network.Place p = new Network.Place(px + 0.5, pz + 0.5, 8, false,
+                        (reef == GalleriesLandscape.NO_REEF ? "the galleries at " : b.id.replace('_', ' ') + " at ") + px + " " + pz);
                 p.stands.add(new double[]{px + 0.5, fy, pz + 0.5});
                 out.add(p);
             }

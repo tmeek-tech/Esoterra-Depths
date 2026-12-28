@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/gummite"
+      },
+      {
+        "model": "esoterra_depths:block/gummite",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/gummite",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/gummite",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/gummite_2"
+      },
+      {
+        "model": "esoterra_depths:block/gummite_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/gummite_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/gummite_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/gummite_3"
+      },
+      {
+        "model": "esoterra_depths:block/gummite_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/gummite_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/gummite_3",
+        "y": 270
+      }
+    ]
+  }
+}

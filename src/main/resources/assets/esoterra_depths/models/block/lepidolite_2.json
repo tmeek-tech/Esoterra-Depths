@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "esoterra_depths:block/lepidolite_top_2",
+    "bottom": "esoterra_depths:block/lepidolite_top_2",
+    "side": "esoterra_depths:block/lepidolite_side_2"
+  }
+}

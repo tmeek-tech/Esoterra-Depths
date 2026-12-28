@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/lepidolite"
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_2"
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_3"
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/lepidolite_3",
+        "y": 270
+      }
+    ]
+  }
+}

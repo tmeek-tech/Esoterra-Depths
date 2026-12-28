@@ -71,6 +71,11 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> LAKE_ICE_SONG = register("lake_ice.song");
     public static final RegistryObject<SoundEvent> BLUE_LOOP = register("ambient.blue.loop");
     public static final RegistryObject<SoundEvent> BLUE_ADDITIONS = register("ambient.blue.additions");
+    // 0.47.0: the Kunzite Halls' and Lepidolite Grottoes' humming crystals, one ringing now and then, and the Pitchblende
+    // Hollows' reactor boiling its pool
+    public static final RegistryObject<SoundEvent> CRYSTALS_LOOP = register("ambient.crystals.loop");
+    public static final RegistryObject<SoundEvent> CRYSTALS_ADDITIONS = register("ambient.crystals.additions");
+    public static final RegistryObject<SoundEvent> REACTOR_HUM = register("reactor.hum");
     // The Galleries' low steady rumble and lava pops; the Wasteland hears the rumble fainter, with rolls far off
     public static final RegistryObject<SoundEvent> BASALT_LOOP = register("ambient.basalt.loop");
     public static final RegistryObject<SoundEvent> BASALT_ADDITIONS = register("ambient.basalt.additions");

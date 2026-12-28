@@ -1,0 +1,6 @@
+{
+  "parent": "esoterra_depths:block/template/lit_cube_13",
+  "textures": {
+    "all": "esoterra_depths:block/pollucite"
+  }
+}

@@ -10,6 +10,7 @@
     "minecraft:brown_terracotta",
     "esoterra_depths:ember_crust",
     "esoterra_depths:smooth_ember_crust",
+    "#esoterra_depths:reef_rock",
     {
       "id": "create:scoria",
       "required": false

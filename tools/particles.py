@@ -580,3 +580,25 @@ def _fen_firefly():
 
 
 PAINTERS["particle/fen_firefly"] = _fen_firefly
+
+
+# ----------------------------------------------------------------------------------------------- glints (0.47.0)
+# Light catching on a crystal: a dot, a small cross and a four-pointed star, white, tinted by the particle. Eight pixels
+# across, so that a pixel of one is about half a pixel of the block it lies on.
+GLINTS = [{(0, 0): 255}, {(0, 0): 255, (1, 0): 150}, {(0, 0): 255, (1, 0): 215, (2, 0): 130, (3, 0): 50, (1, 1): 95}]
+
+
+def _glint(arms):
+    img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    px = img.load()
+    # the star's middle is two pixels wide, so that it is even all round
+    for y in range(8):
+        for x in range(8):
+            dx, dy = (x - 4 if x >= 4 else 3 - x), (y - 4 if y >= 4 else 3 - y)
+            a = arms.get((max(dx, dy), min(dx, dy)), 0)
+            if a: px[x, y] = (255, 255, 255, a)
+    return img
+
+
+for i, arms in enumerate(GLINTS):
+    PAINTERS[f"particle/glint_{i}"] = (lambda a=arms: _glint(a))

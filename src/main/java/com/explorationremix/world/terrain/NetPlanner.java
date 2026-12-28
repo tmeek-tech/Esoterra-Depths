@@ -256,9 +256,10 @@ final class NetPlanner {
             anchors();
             strandMode = true;
             meander();
-            // Blue Reaches: the rift first; its geodes fade the deep dark, whose regions then become nodes
+            // Blue Reaches: the rift first; its geodes and the element caves (0.47.0) fade the deep dark, whose regions
+            // then become nodes
             for (Strand st : strands) if (st.canyon) buildStrand(st);
-            if (li == Terrain.BLUE) { darkPlan(); attachPortalsToDark(); }
+            if (li == Terrain.BLUE) { elementCaves(); darkPlan(); attachPortalsToDark(); }
             for (Strand st : strands) if (!st.canyon) buildStrand(st);
             strandMode = false;
             offStrandSetPieces();
@@ -570,7 +571,7 @@ final class NetPlanner {
 
         /** Floor height a way walks at through a chamber. */
         double walkF(Chamber c) {
-            if (c.kind == Kind.LAKE) return c.lakeY + 1.5;
+            if (c.lake()) return c.lakeY + 1.5;
             return c.f0 + 1;
         }
 
@@ -1145,6 +1146,7 @@ final class NetPlanner {
         void darkPlan() {
             List<Route.Geode> geo = new ArrayList<>();
             for (Route r : n.canyons) geo.addAll(r.geodes);
+            for (Chamber c : n.ch) if (c.gem()) geo.add(new Route.Geode(c.x, c.f0, c.z, c.R()));
             n.dark = w.dark.plan(cx, cz, geo, EDGE_MARGIN + 12);
             for (NetDark.Region g : n.dark.regions) {
                 boolean holdsPortal = false;
@@ -1310,6 +1312,77 @@ final class NetPlanner {
                 }
                 case Terrain.BLUE -> { }
                 default -> throw new IllegalArgumentException("no set pieces for layer " + li);
+            }
+        }
+
+        /**
+         * The Blue Reaches' element caves (0.47.0): a hall of great kunzite crystals round a still pool, with a grotto of
+         * lilac mica beside it, as the two lie together in a real lithium vein, and somewhere else in the cell a hollow of
+         * uranium ore with the natural reactor in its pool. They are rooms of the network, joined to it as the deep dark's
+         * regions are. They are laid right after the rift and before the deep dark, which would leave them no space: it
+         * fades round them as it does round the refuge geodes. A cave that finds no place is tried again smaller.
+         */
+        void elementCaves() {
+            Chamber hall = null;
+            for (int i = 0; i < 3 && hall == null; i++) {
+                double size = 1 - 0.14 * i;
+                Chamber c = chamber(Kind.KUNZITE, 700 + i);
+                c.rx = r(701, 38, 46) * size; c.rz = c.rx * r(702, 0.72, 0.84); c.setRot(r(703, 0, Math.PI));
+                c.warp = 0.1; c.sq = 2.4;
+                c.h = r(705, 31, 36) * size; c.rise = r(706, 3, 4); c.pend = 2;
+                c.lakeE = r(708, 0.36, 0.44);
+                if (roomFor(c, 710 + 20 * i, r(704, 12, 90), r(707, 2.6, 3.4))) hall = c;
+            }
+            if (hall != null) {
+                Chamber c = chamber(Kind.MICA, 760);
+                c.rx = r(761, 13, 16); c.rz = c.rx * r(762, 0.78, 0.95); c.setRot(r(763, 0, Math.PI));
+                c.warp = 0.12; c.sq = 2.2;
+                c.h = r(764, 13, 17); c.rise = 2.5; c.terr = 1; c.pend = 2.5;
+                beside(hall, c, 765);
+            }
+            for (int i = 0; i < 3; i++) {
+                double size = 1 - 0.12 * i;
+                Chamber c = chamber(Kind.PITCH, 800 + i);
+                c.rx = r(801, 27, 33) * size; c.rz = c.rx * r(802, 0.74, 0.9); c.setRot(r(803, 0, Math.PI));
+                c.warp = 0.14; c.sq = 2.1;
+                c.h = r(805, 20, 25) * size; c.rise = r(806, 3, 5); c.pend = 3;
+                c.lakeE = r(808, 0.32, 0.4);
+                if (roomFor(c, 810 + 20 * i, r(804, 10, 100), r(807, 3.6, 4.6))) break;
+            }
+        }
+
+        /** How far an element cave's wall stays from the cell's edge, so that the deep dark's fade round it ends short of the seam. */
+        static final double GEM_SEAM = 56;
+
+        /**
+         * Puts an element cave down where it fits, trying many places over the cell and heights round {@code up} blocks over
+         * the water table, its pool {@code pool} blocks over its floor line.
+         */
+        boolean roomFor(Chamber c, long salt, double up, double pool) {
+            double m = GEM_SEAM + c.R();
+            c.set = c.required = true;
+            for (int i = 0; i < 160; i++) {
+                c.x = x0 + r(salt * 31 + i * 3L, m, cell - m);
+                c.z = z0 + r(salt * 31 + i * 3L + 1, m, cell - m);
+                // the first tries keep to its own height, the later ones to any
+                double y = i < 60 ? up : r(salt * 31 + i * 3L + 2, 10, T - W - 70);
+                c.f0 = Math.min(W + y, T - Terrain.SEAL - 8 - c.h - c.rise - 2);
+                c.lakeY = c.f0 + pool;
+                if (fits(c)) { add(c); return true; }
+            }
+            return false;
+        }
+
+        /** Puts a room close beside an element cave, on the side where there is space, a little over or under its pool. */
+        void beside(Chamber by, Chamber c, long salt) {
+            double m = GEM_SEAM + c.R();
+            c.set = c.required = true;
+            for (int i = 0; i < 80; i++) {
+                double a = r(salt * 31 + i * 3L, 0, Math.PI * 2), d = by.R() + c.R() + sp.gapH + 1 + i * 0.3;
+                c.x = Math.max(x0 + m, Math.min(x0 + cell - m, by.x + Math.cos(a) * d));
+                c.z = Math.max(z0 + m, Math.min(z0 + cell - m, by.z + Math.sin(a) * d));
+                c.f0 = by.lakeY + r(salt * 31 + i * 3L + 1, -4, 7);
+                if (fits(c)) { add(c); return; }
             }
         }
 
@@ -2300,7 +2373,7 @@ final class NetPlanner {
                     continue;
                 }
                 double hx = c.x, hz = c.z, hf;
-                if (c.kind == Kind.LAKE) {
+                if (c.lake()) {
                     // the hub is on the shore, and walks run round the lake, never across it
                     extra.addAll(shoreWalks(c, doors));
                     continue;
@@ -2486,7 +2559,7 @@ final class NetPlanner {
             // of tunnel slab is left standing over a floor that drops away inside the chamber
             double qx = px - ox * 3, qz = pz - oz * 3;
             double fl = w.floorAt(c, w.e(c, qx, qz), qx, qz);
-            if (c.kind == Kind.LAKE) fl = Math.max(fl, c.lakeY + 1);
+            if (c.lake()) fl = Math.max(fl, c.lakeY + 1);
             fl = Math.max(fl, W + 1);
             return new double[]{px, pz, fl, ox, oz};
         }

@@ -1,0 +1,130 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/uvarovite"
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_2"
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_3"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/uvarovite",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_3",
+          "y": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/uvarovite",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_3",
+          "y": 180,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/uvarovite",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_3",
+          "y": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/uvarovite",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_3",
+          "x": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/uvarovite",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/uvarovite_3",
+          "x": 90,
+          "uvlock": true
+        }
+      ]
+    }
+  ]
+}

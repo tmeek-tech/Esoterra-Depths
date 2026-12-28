@@ -1099,6 +1099,51 @@ public final class CaveParticles {
     }
 
     /**
+     * 0.47.0: light catching on a crystal: a four-pointed star that opens, holds a moment and closes where it is, full
+     * bright, in the crystal's colour (the speed's three numbers carry it). Its sprites run from a dot to the full star.
+     */
+    public static final class Glint extends TextureSheetParticle {
+        private final SpriteSet sprites;
+        private final float size;
+
+        Glint(ClientLevel level, double x, double y, double z, double r, double g, double b, SpriteSet sprites) {
+            super(level, x, y, z);
+            this.sprites = sprites;
+            this.lifetime = 12 + random.nextInt(12);
+            this.gravity = 0;
+            this.hasPhysics = false;
+            this.xd = this.yd = this.zd = 0;
+            this.size = 0.09F + random.nextFloat() * 0.07F;
+            this.quadSize = size;
+            this.setColor((float) r, (float) g, (float) b);
+            this.setSprite(sprites.get(0, 2));
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (removed) return;
+            float t = (float) age / lifetime, open = Mth.sin(Mth.PI * Mth.clamp(t, 0, 1));
+            this.setSprite(sprites.get(open > 0.8F ? 2 : open > 0.45F ? 1 : 0, 2));
+            this.alpha = Mth.clamp(open * 1.6F, 0, 1);
+            this.quadSize = size * (0.75F + 0.25F * open);
+        }
+
+        @Override
+        public int getLightColor(float partialTick) { return 0xF000F0; }
+
+        @Override
+        public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
+
+        public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+            @Override
+            public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double r, double g, double b) {
+                return new Glint(level, x, y, z, r, g, b, sprites);
+            }
+        }
+    }
+
+    /**
      * 0.31.0: a spore drifting down from under a jellyfish cap (block.JellyfishCapBlock), the {@link Spore}'s mote a
      * little larger: it sinks slowly, swaying from side to side as a seed does, fades in and out, and is gone two or
      * three blocks under the cap, so the strands' curtain glitters without a snow of motes. Always full bright.

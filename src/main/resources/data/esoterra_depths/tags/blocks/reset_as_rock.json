@@ -5,6 +5,11 @@
       "id": "#forge:ores",
       "required": false
     },
-    "minecraft:gilded_blackstone"
+    "minecraft:gilded_blackstone",
+    "esoterra_depths:chromitite",
+    "esoterra_depths:platinum_reef",
+    "esoterra_depths:pentlandite",
+    "esoterra_depths:molten_pentlandite",
+    "esoterra_depths:cobaltite_ore"
   ]
 }

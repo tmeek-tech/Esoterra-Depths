@@ -18,6 +18,7 @@ import lily_pads
 import dry_tiles
 import wet_tiles
 import plants_jungle
+import element_blocks
 import glowcaps
 import glowworms
 import surface
@@ -394,6 +395,8 @@ BLOCKS = {
     "selenite_cluster": ("Selenite Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "selenite"}),
     # The Glowworm Caverns' lights: glowworms under a ceiling, one to three handfuls of them (glowworms.py)
     "glowworms": ("Glowworms", "glowworms", {"glow_under": True}),
+    # 0.47.0, the element caves' rocks, crystals and blooms, and the Deep Gardens' Blacklight Cap (element_blocks.py)
+    **element_blocks.BLOCKS,
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -408,7 +411,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
 NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk", "shingle", "shingle_slab",
                         "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust",
                         "frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
-                        "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS
+                        "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS | set(element_blocks.STONE)
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
@@ -432,6 +435,8 @@ BLOCK_TAGS = {
                                     "wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "mineable/pickaxe"): ["steam_vent", "chalk", "flinty_chalk", "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
+                                        # 0.47.0: the element caves' rocks and crystals
+                                        *element_blocks.STONE,
                                         # 0.46.3: the Painted Caves' selenite
                                         "small_selenite_bud", "medium_selenite_bud", "large_selenite_bud", "selenite_cluster",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
@@ -460,7 +465,9 @@ BLOCK_TAGS = {
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
-    ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire"],
+    ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire",
+                                             # 0.47.0: and so do the Kunzite Halls' great crystals
+                                             "kunzite_crystal", "hiddenite_crystal", "spodumene_crystal"],
     # 0.34.6: nether gravel is dug as gravel is, burns forever as netherrack does (a fire on it never goes out, in every
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
@@ -826,6 +833,7 @@ def _mushrooms(count, glow=True):
 
 
 TEMPLATES = {
+    **element_blocks.TEMPLATES,
     **plants_jungle.TEMPLATES,
     **glowworms.TEMPLATES,
     "pale_glowcap": _mushrooms(3, glow=False),
@@ -1567,6 +1575,10 @@ def block_assets():
         elif kind == "giant_cap":
             made, states, item = glowcaps.assets(bid, ref)
             models.update(made)
+        elif kind == "element":
+            # 0.47.0: the element caves' blocks, each by its own maker (element_blocks.py)
+            made, states, item = opts["make"](bid, opts)
+            models.update(made)
         elif kind == "column":
             ends = {"end": ref(bid + "_top"), "side": ref(bid)}
             models[bid] = {"parent": "minecraft:block/cube_column", "textures": ends}
@@ -1990,6 +2002,8 @@ PARTICLES = {
     "spore": [f"{MOD}:spore_{i}" for i in range(2)],
     # 0.31.0: the motes drifting down from under the jellyfish caps, the spores' sprites (CaveParticles.CapSpore)
     "cap_spore": [f"{MOD}:spore_{i}" for i in range(2)],
+    # 0.47.0: light catching on the element caves' crystals, from a dot to a four-pointed star (CaveParticles.Glint)
+    "glint": [f"{MOD}:glint_{i}" for i in range(3)],
     # 0.39.9: the petals drifting down from wisteria, as a cherry tree's (client.WisteriaPetals), painted by
     # tools/plants_temperate.py
     "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],

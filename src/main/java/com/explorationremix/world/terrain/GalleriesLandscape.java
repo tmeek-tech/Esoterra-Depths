@@ -291,7 +291,8 @@ final class GalleriesLandscape {
      * rises there: an arch between two halls, high where the gap is wide), out[2] the hall's height (rows over the
      * landscape at its middle) and out[3] the hall's hash (as a double's bits); where out holds 6, out[4] the distance
      * from the line between the halls and out[5] the wall's half thickness as it stands where it neither breaks nor gives
-     * way (the tablelands' ledges keep to that line, {@link GalleriesField#wallBlocks}). {@code give}: blocks the wall
+     * way (the tablelands' ledges keep to that line, {@link GalleriesField#wallBlocks}); where it holds 8, out[6..7] the
+     * hall's middle (0.47.0, {@link #reef}). {@code give}: blocks the wall
      * thins here besides its doorways (round the holes, {@link GalleriesField#give}).
      */
     void hall(double[] w, Climate cl, double[] out, double give) {
@@ -320,9 +321,30 @@ final class GalleriesLandscape {
         out[0] = e - (t > 0 ? WALL_MIN + t : t);
         out[1] = e - t;
         if (out.length >= 6) { out[4] = e; out[5] = ts; }
+        if (out.length >= 8) { out[6] = ax; out[7] = az; }
         double size = (r1 - HALL_W0) / (HALL_W1 - HALL_W0);
         out[2] = HALL_H0 + HALL_H1 * (0.5 * size + 0.5 * Hashing.unit(Hashing.mix(h1, 3, 0, 0)));
         out[3] = Double.longBitsToDouble(h1 & 0x7FEFFFFFFFFFFFFFL);
+    }
+
+    // ============================================================================================ the metal reefs
+    /**
+     * The halls of metal (0.47.0): of the Galleries' own halls (none of the Calderas', Causeways' or Basalt Rifts') this
+     * share each is a Chromite Reef, a Nickel Falls or a Cobalt Garden, by the hall's hash, with the walls round it as far
+     * as the next hall begins. So one of each lies among about nine halls, each a cave of its own ore, and their shapes,
+     * floors, lava and ways are the Galleries' as before.
+     */
+    static final double REEF_SHARE = 0.115;
+    static final int NO_REEF = 0, CHROMITE = 1, NICKEL = 2, COBALT = 3;
+
+    /** The metal of the hall {@link #hall} gave in {@code hl} (8 numbers or more): one of the kinds over. */
+    int reef(double[] hl, Climate scratch) {
+        long h = Double.doubleToRawLongBits(hl[3]);
+        if (h == 0) return NO_REEF;
+        double u = Hashing.unit(Hashing.mix(h, 9, 0, 0));
+        if (u >= 3 * REEF_SHARE) return NO_REEF;
+        climateWarped(hl[6], hl[7], scratch);
+        return scratch.wCal + scratch.wCaus + scratch.wCan > 0 ? NO_REEF : CHROMITE + (int) (u / REEF_SHARE);
     }
 
     /**

@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "esoterra_depths:sapphire_block",
-    "esoterra_depths:budding_sapphire"
+    "esoterra_depths:budding_sapphire",
+    "esoterra_depths:kunzite_crystal",
+    "esoterra_depths:hiddenite_crystal",
+    "esoterra_depths:spodumene_crystal"
   ]
 }

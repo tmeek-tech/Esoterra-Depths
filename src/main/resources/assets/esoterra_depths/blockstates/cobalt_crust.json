@@ -1,0 +1,532 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true",
+        "heat": "0"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_2"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_3"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true",
+        "heat": "0"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_3",
+          "y": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true",
+        "heat": "0"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_3",
+          "y": 180,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true",
+        "heat": "0"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_3",
+          "y": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true",
+        "heat": "0"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_3",
+          "x": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "heat": "0"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_0_3",
+          "x": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "true",
+        "heat": "1"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_2"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_3"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true",
+        "heat": "1"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_3",
+          "y": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true",
+        "heat": "1"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_3",
+          "y": 180,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true",
+        "heat": "1"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_3",
+          "y": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true",
+        "heat": "1"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_3",
+          "x": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "heat": "1"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_1_3",
+          "x": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "true",
+        "heat": "2"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_2"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_3"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true",
+        "heat": "2"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_3",
+          "y": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true",
+        "heat": "2"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_3",
+          "y": 180,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true",
+        "heat": "2"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_3",
+          "y": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true",
+        "heat": "2"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_3",
+          "x": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "heat": "2"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_2_3",
+          "x": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "true",
+        "heat": "3"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_2"
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_3"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true",
+        "heat": "3"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_2",
+          "y": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_3",
+          "y": 90,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true",
+        "heat": "3"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_2",
+          "y": 180,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_3",
+          "y": 180,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true",
+        "heat": "3"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_2",
+          "y": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_3",
+          "y": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true",
+        "heat": "3"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_2",
+          "x": 270,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_3",
+          "x": 270,
+          "uvlock": true
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "heat": "3"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_2",
+          "x": 90,
+          "uvlock": true
+        },
+        {
+          "model": "esoterra_depths:block/cobalt_crust_3_3",
+          "x": 90,
+          "uvlock": true
+        }
+      ]
+    }
+  ]
+}

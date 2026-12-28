@@ -60,7 +60,10 @@ public interface LookQueries {
      */
     boolean lavaKept(int x, int y, int z);
 
-    /** No columns, clusters, tubes or cones anywhere. */
+    /** The metal of the Galleries hall that column (x, z) lies in, its walls too (0.47.0, {@link GalleriesLandscape#reef}), or none. */
+    int reef(int x, int z);
+
+    /** No columns, clusters, tubes, cones or metal anywhere. */
     LookQueries NONE = new LookQueries() {
         @Override public long columnCell(int x, int z) { return 0; }
         @Override public double columnEdge(int x, int z) { return 1e9; }
@@ -71,6 +74,7 @@ public interface LookQueries {
         @Override public double cone(int x, int z) { return 1e9; }
         @Override public double coneTop(int x, int z) { return -1e9; }
         @Override public boolean lavaKept(int x, int y, int z) { return false; }
+        @Override public int reef(int x, int z) { return GalleriesLandscape.NO_REEF; }
     };
 
     /**
@@ -89,6 +93,7 @@ public interface LookQueries {
             @Override public double cone(int x, int z) { return g != null ? g.cone(x, z) : 1e9; }
             @Override public double coneTop(int x, int z) { return g != null ? g.coneTop(x, z) : -1e9; }
             @Override public boolean lavaKept(int x, int y, int z) { return w != null && w.lavaKept(x, y, z); }
+            @Override public int reef(int x, int z) { return g != null ? g.reef(x, z) : GalleriesLandscape.NO_REEF; }
         };
     }
 }

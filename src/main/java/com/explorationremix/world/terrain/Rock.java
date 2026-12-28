@@ -95,7 +95,20 @@ public enum Rock {
     WHITE_TERRACOTTA(0xd2b2a1),
     PINK_TERRACOTTA(0xa24e4f),
     MAGENTA_TERRACOTTA(0x96586d),
-    LIGHT_BLUE_TERRACOTTA(0x716d8a);
+    LIGHT_BLUE_TERRACOTTA(0x716d8a),
+    // ---- 0.47.0: the element caves' rocks and ores (registry.ERElements)
+    CLEAVELANDITE(0xe1e4ea),
+    GRAPHIC_GRANITE(0xdccdc2),
+    LEPIDOLITE(0xa98ccd),
+    POLLUCITE(0xdfe8f3),
+    PITCHBLENDE(0x3a3b43),
+    GUMMITE(0xe59a35),
+    CHROMITITE(0x3b3c44),
+    ANORTHOSITE(0xd6d5d1),
+    PLATINUM_REEF(0x55575f),
+    PENTLANDITE(0xb5a58c),
+    COBALTITE_ORE(0x75706f),
+    MOLTEN_PENTLANDITE(0xd08a4c);
 
     public final int color;
 

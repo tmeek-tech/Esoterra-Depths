@@ -57,17 +57,31 @@ AMBER = ("#4A2A0C", "#5A340F", "#633A12", "#663C12", "#74461A", "#83531D", "#945
 # cream and white layers as well as from the orange and red ones.
 SELENITE = ("#5E7196", "#697CA2", "#7387AD", "#788CB2", "#8699BE", "#97AACC", "#A9BAD8", "#BDCCE4", "#D2DEEF", "#DEE7F4",
             "#E5EDF7", "#EEF3FA", "#F8FBFE", "#FFFFFF")
-PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER, "selenite": SELENITE}
+# 0.47.0, the element caves' crystals. Kunzite: spodumene turned lilac pink by manganese, white at its glints.
+KUNZITE = ("#7A3A78", "#8E4789", "#964C8F", "#9B5093", "#A75B9E", "#B768AC", "#C678BA", "#D78CCB", "#E8A3DA", "#EFB3E2",
+           "#F4C0E8", "#F8CEEE", "#FDE6F7", "#FFF9FD")
+# Hiddenite: the same mineral turned pale green by chromium.
+HIDDENITE = ("#23573D", "#2C6A48", "#30704B", "#33754E", "#3E8357", "#4B9161", "#5BA06C", "#70B47C", "#88C98F", "#9DD6A1",
+             "#ADE0AE", "#BFEABD", "#DEF7D8", "#F8FFF2")
+# Spodumene, the mineral both are: its common kind, white and a little grey, that a great crystal's foot is.
+SPODUMENE = ("#6E6B6A", "#7D7A78", "#84817E", "#898683", "#95928E", "#A5A29D", "#B3B0AA", "#C6C3BD", "#D8D6D0", "#E0DED9",
+             "#E7E5E0", "#EFEDE9", "#F8F7F4", "#FFFFFD")
+# Ruby: corundum, as sapphire is, turned red by chromium, so it grows only where the chromium ore is.
+RUBY = ("#4E0B1C", "#5F0E23", "#671027", "#6C112A", "#7C1531", "#8E1A3A", "#A32045", "#BE2A54", "#DA3A68", "#E95F85",
+        "#EE759A", "#F48FAD", "#FFC6D6", "#FFF1F3")
+PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER, "selenite": SELENITE, "kunzite": KUNZITE, "hiddenite": HIDDENITE,
+            "spodumene": SPODUMENE, "ruby": RUBY}
 
 
 CRYSTALS = ("block/small_amethyst_bud", "block/medium_amethyst_bud", "block/large_amethyst_bud", "block/amethyst_cluster")
 # Which of vanilla's textures are drawn in which looks, and whether those looks have a glow overlay: the crystals glow
-# (they give light), the sapphire block, the budding sapphire and the shard do not, as amethyst's do not. The amber
-# shard is only ever the large bud's size, so only that one is drawn in amber.
+# (they give light), the blocks and the shard do not, as amethyst's do not. The amber shard is only ever the large bud's
+# size, so only that one is drawn in amber; the Kunzite Halls' great crystals are built of the blocks.
 LOOKS = [
-    (CRYSTALS, ("sapphire", "selenite"), True),
+    (CRYSTALS, ("sapphire", "selenite", "kunzite", "hiddenite", "ruby"), True),
     (("block/large_amethyst_bud",), ("amber",), True),
-    (("block/amethyst_block", "block/budding_amethyst", "item/amethyst_shard"), ("sapphire",), False),
+    (("block/amethyst_block",), ("sapphire", "kunzite", "hiddenite", "spodumene"), False),
+    (("block/budding_amethyst", "item/amethyst_shard"), ("sapphire",), False),
 ]
 
 
