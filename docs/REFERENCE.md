@@ -1557,8 +1557,9 @@ keep one here and there.
 
 * **Rock frames a cave in a hillside**: round the mouth and over its brow the turf turns to the land's own rock, a few ledges
   keep their grass, and the brow juts out up to two blocks. It shows from the next hill. Hanging plants leave the middle free.
-* **Lanes have wider, softer banks** (nine blocks and more), and a track of gravel, or of needles under firs and pines, runs down
-  the middle and in under the brow. Rock shows in their walls and closes round the brow.
+* **Lanes have wider, softer banks** (up to nine blocks, before seven, and more of them), and a track of gravel, or of needles
+  under firs and pines, runs down the middle and in under the brow. Rock shows in their walls, closes round the brow and lines
+  the roof just inside it.
 * **Bare walls** of lanes and sinkholes are rock up to the turf along part of their length (`faces` in `tools/cave_rims.py`)
   instead of bare soil all round, and the soils lie in patches instead of single blocks.
 
@@ -1575,7 +1576,21 @@ largest to the smallest. `CaveRimFeature`, `CliffCaveFeature` and `CaveRimPlants
 that caves open beside each other under woods, grass and sand, that each is walked into and on to a tunnel, and that the lands
 that tell keep theirs. `/depths land entrances` lists what opens round you.
 
-ROUTE
+On seed `8675309`:
+
+| `/tp` | What you see |
+|---|---|
+| `/tp @s -4467 143 5792 -130 -13` | Pale Heath: caves one over the other up a hillside, each in a frame of rock |
+| `/tp @s -3404 137 7076 140 -14` | Cherry Grove: two caves on either side of a waterfall, four more round them |
+| `/tp @s -3469 109 5851 159 11` | High Steppe over a savanna: a low wide cave behind a worn forecourt |
+| `/tp @s -3664 89 6646 -57 -9` | Savanna Plateau: a wide cave at the foot of a cliff |
+| `/tp @s -1120 87 10818 -130 0` | Badlands: three caves under the painted cliff |
+| `/tp @s -758 191 10479 -43 -14` | Lone Monoliths: a rock arch before a cave |
+| `/tp @s 135 228 6108 175 8` | Frozen peaks: an ice cave behind its arch, more of them round it |
+| `/tp @s -3974 115 7139 -80 1` | Meadow: a cave at the head of a gully |
+| `/tp @s -1916 67 7937 165 11` | Forest: one of the few sunken lanes that are left |
+| `/tp @s -2843 73 7537 174 12` | Rootheave Wood: its largest lane |
+| `/tp @s -4415 70 6959 130 27` | Plains: one of the sinkholes that are left |
 
 ### Which land lies where (0.46.0)
 
