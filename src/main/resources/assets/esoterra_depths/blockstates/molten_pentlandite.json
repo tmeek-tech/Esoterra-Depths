@@ -1,0 +1,66 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/molten_pentlandite"
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_2"
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_3"
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_4"
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/molten_pentlandite_4",
+        "y": 270
+      }
+    ]
+  }
+}

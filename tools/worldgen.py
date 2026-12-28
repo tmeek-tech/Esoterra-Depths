@@ -31,11 +31,17 @@ DEEP = ["lantern_lake", "ember_gardens", "rust_springs", "deep_blue_rift", "asur
         "wasteland", "ash_hollows", "caldera", "causeway", "scoria_canyons",
         # Deep Gardens round 2, appended likewise: the vent field's three bands, top to bottom (the older Deep Gardens
         # biomes stay, for worlds that hold them)
-        "seep_beds", "chimney_halls", "vent_domes"]
+        "seep_beds", "chimney_halls", "vent_domes",
+        # 0.47.0, appended likewise: the caves of the chemical elements, three in the Blue Reaches and three kinds of hall
+        # in the Basalt Galleries
+        "kunzite_halls", "lepidolite_grotto", "pitchblende_hollows", "chromite_reefs", "nickel_falls", "cobalt_gardens"]
 # The vent field's biomes take no features: its own pass dresses its rock as it is made (GardensDress). The network's
 # passes that every other deep biome lists (climb_vines, open_way) reach their chunks anyway, through band 1's biomes.
 VENT_FIELD = ["seep_beds", "chimney_halls", "vent_domes"]
-GALLERIES = ["basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"]
+METAL_REEFS = ["chromite_reefs", "nickel_falls", "cobalt_gardens"]
+GALLERIES = ["basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"] + METAL_REEFS
+# 0.47.0: the Blue Reaches' three (ElementDecor dresses them, ElementCavesFeature)
+ELEMENT_CAVES = ["kunzite_halls", "lepidolite_grotto", "pitchblende_hollows"]
 OURS = UPPER + DEEP
 NAMES = {
     "rootvaults": "Root Vaults", "silver_fern_rift": "Silver Fern Rift", "ivory_root_cavern": "Ivory Root Cavern",
@@ -48,6 +54,8 @@ NAMES = {
     "wasteland": "Wasteland", "ash_hollows": "Ash Hollows",
     "caldera": "Caldera", "causeway": "Causeway", "scoria_canyons": "Basalt Rifts",   # 0.20.4: no scoria (id kept)
     "seep_beds": "Seep Beds", "chimney_halls": "Chimney Halls", "vent_domes": "Vent Domes",
+    "kunzite_halls": "Kunzite Halls", "lepidolite_grotto": "Lepidolite Grotto", "pitchblende_hollows": "Pitchblende Hollows",
+    "chromite_reefs": "Chromite Reefs", "nickel_falls": "Nickel Falls", "cobalt_gardens": "Cobalt Gardens",
 }
 LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern": "upper",
          "frozen_rootvaults": "upper", "sinkhole": "upper", "oasis_hollow": "upper", "frost_fern_grotto": "upper",
@@ -57,7 +65,9 @@ LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern"
          "basalt_galleries": "basalt_galleries", "obsidian_tubes": "basalt_galleries",
          "wasteland": "wasteland", "ash_hollows": "wasteland",
          "caldera": "basalt_galleries", "causeway": "basalt_galleries", "scoria_canyons": "basalt_galleries",
-         "seep_beds": "deep_gardens", "chimney_halls": "deep_gardens", "vent_domes": "deep_gardens"}
+         "seep_beds": "deep_gardens", "chimney_halls": "deep_gardens", "vent_domes": "deep_gardens",
+         "kunzite_halls": "blue_reaches", "lepidolite_grotto": "blue_reaches", "pitchblende_hollows": "blue_reaches",
+         "chromite_reefs": "basalt_galleries", "nickel_falls": "basalt_galleries", "cobalt_gardens": "basalt_galleries"}
 
 # Fog is the colour of the distance, water and water fog tint the water, grass and foliage tint ferns and leaves.
 #                       fog        water      water fog  grass      foliage
@@ -104,6 +114,16 @@ LOOKS = {
     "seep_beds":         ("#24345a", "#2b3f8f", "#0a1230", "#6a7a9a", "#5a6a8a"),
     "chimney_halls":     ("#221c40", "#33307a", "#0c0a26", "#6e6a9a", "#5e5a8a"),
     "vent_domes":        ("#2e1f4a", "#40308f", "#140c30", "#7a6aa0", "#6a5a90"),
+    # 0.47.0, the elements' caves. The Kunzite Halls' air takes the pink of their crystals' light and carries it far; their
+    # water is as clear and light blue as it comes. The grottoes' air is the mica's lilac. The hollows' is a sallow green, and
+    # their water a clear blue, which the reactor in it lights.
+    "kunzite_halls":       ("#c9a9d8", "#9cc4f0", "#28508c", "#a08fb4", "#907fa6"),
+    "lepidolite_grotto":   ("#b79cdc", "#8fb4f0", "#22427c", "#9486b4", "#8476a4"),
+    "pitchblende_hollows": ("#b9be72", "#8fb4f2", "#1d3f8a", "#93985a", "#83884c"),
+    # The Galleries' haze over the ores: greyer over the reefs' white bands, bronze under the falls, rose over the gardens.
+    "chromite_reefs":      ("#7a6a64", "#40607a", "#1a2630", "#8a7a5a", "#7a6a4a"),
+    "nickel_falls":        ("#80603a", "#40607a", "#1a2630", "#8a7a5a", "#7a6a4a"),
+    "cobalt_gardens":      ("#7a4f62", "#40607a", "#1a2630", "#8a7a5a", "#7a6a4a"),
 }
 
 # Ambient particles drifting in the air: (particle, probability). Steam over hot pools, embers over lava, pollen in
@@ -129,6 +149,10 @@ PARTICLES = {
     "seep_beds": ("minecraft:warped_spore", 0.004),
     "chimney_halls": ("minecraft:warped_spore", 0.002),
     "vent_domes": ("minecraft:warped_spore", 0.006),
+    # 0.47.0 (the Blue Reaches' element caves have none of the rift's spores: their crystals glint, CaveParticles.Glint)
+    "chromite_reefs": ("minecraft:white_ash", 0.012),
+    "nickel_falls": ("minecraft:white_ash", 0.012),
+    "cobalt_gardens": ("minecraft:white_ash", 0.006),
 }
 
 # Ambient sound: (loop, additions, additions chance per tick); None for none. Our sound events are registered by the
@@ -175,6 +199,13 @@ SOUNDS = {
     "seep_beds": HUSH,
     "chimney_halls": HUSH,
     "vent_domes": HUSH,
+    # 0.47.0: the crystals hum, and one rings by itself now and then; the hollows drip as the rift does
+    "kunzite_halls": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0022),
+    "lepidolite_grotto": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0015),
+    "pitchblende_hollows": (f"{MOD}:ambient.blue.loop", f"{MOD}:ambient.blue.additions", 0.006),
+    "chromite_reefs": GALLERIES_SOUND,
+    "nickel_falls": GALLERIES_SOUND,
+    "cobalt_gardens": GALLERIES_SOUND,
 }
 
 HOT = {"ember_gardens", "rust_springs", "wasteland", "ash_hollows", "vent_domes"} | set(GALLERIES)
@@ -1122,7 +1153,9 @@ def build_features():
     # Lava falls are the exception: a fall's source must be sealed by rock, which the halls' rough vaults and terraced,
     # undercut cliffs give at only some spots, so their counts are set from the share of tries that place (below).
     gal = "basalt_galleries"
-    halls = ["basalt_galleries", "caldera", "causeway", "scoria_canyons"]   # all but the Obsidian Tubes, the refuge
+    # all but the Obsidian Tubes, the refuge; the metal reefs (0.47.0) are halls like the others, with their lava, but no
+    # basalt columns hanging before their banded walls
+    halls = ["basalt_galleries", "caldera", "causeway", "scoria_canyons"] + METAL_REEFS
     hall_rock = f"#{MOD}:basalt_rock"
     def hall(anchor, min_span, *offset):
         """span() in the Galleries, then the origin moved up or down by uniform(*offset), off the vault or the floor."""
@@ -1148,7 +1181,7 @@ def build_features():
     # cells, hanging-cluster noise, cone cells), so basalt_galleries/columns, great_hanging_columns and caldera/vent_cones
     # are gone. The short hanging columns stay as dressing: ragged ends of single columns, longest in a cluster's middle,
     # under the vaults and the field's clusters, basalt only.
-    feature("basalt_galleries/hanging_columns", "local_modifications", halls,
+    feature("basalt_galleries/hanging_columns", "local_modifications", [b for b in halls if b not in METAL_REEFS],
             {"type": f"{MOD}:column_cluster", "config": {
                 "block": simple("minecraft:basalt", axis="y"),
                 "radius": 4, "count": 16, "height": uniform(2, 8), "hang_chance": 1.0}},
@@ -1211,7 +1244,7 @@ def build_features():
     #   cold cache (1.3 at 40): chains of rising priority ran out through them the further the wider the spacing.
     gal_falls = {"salt": 1, "grid": 8, "spacing": 44, "keep": 24, "ring_min": 0.42, "ring_max": 0.62, "anchor": 8, "aim": 24}
     cal_falls = {"salt": 1, "grid": 8, "spacing": 72, "keep": 24, "ring_min": 0.42, "ring_max": 0.62, "rim_only": True}
-    fall_halls = ["basalt_galleries", "causeway", "scoria_canyons"]
+    fall_halls = ["basalt_galleries", "causeway", "scoria_canyons"] + METAL_REEFS
     feature("basalt_galleries/vault_falls", "fluid_springs", fall_halls,
             fall("minecraft:lava", 16, (3, 5), rock=hall_rock, mode="ceiling", tries=32, spread=3, sites=gal_falls, min_width=2),
             [fall_sites(gal_falls)] + hall("ceiling", 24) + [BIOME])
@@ -1285,6 +1318,9 @@ def build_features():
     # rifts' shelves a Blue Reaches stone in its bed (RuneStonePondsFeature), each set last in its chunks, read from the
     # blocks. The ruins' stones are laid with the ruins (GalleriesRuinsFeature), the cities' and strongholds' with them.
     feature("rune_stones_vents", "top_layer_modification", VENT_FIELD, {"type": f"{MOD}:rune_stones_vents", "config": {}}, [])
+    # 0.47.0: the Blacklight Caps (BlacklightCapsFeature; Taran: "Can you also add a mushroom to the Deep Gardens that emits
+    # UV light?"): groves of them on the vent field's bare rock, over Esoterra: Core's hidden ores where that mod is there.
+    feature("blacklight_caps", "top_layer_modification", VENT_FIELD, {"type": f"{MOD}:blacklight_caps", "config": {}}, [])
     feature("rune_stones_ponds", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:rune_stones_ponds", "config": {}}, [])
     # The lava's pockets given back in the bottom two layers (LavaPocketsFeature; fix round 3 after the 0.8.0 pack runs):
     # the pack's Terrain Slabs lays its slabs at underground_structures into any spot a body can pass, lava too, and
@@ -1317,6 +1353,12 @@ def build_features():
     # top rows. Once per chunk, after everything else, every gold ore and gilded blackstone in the Galleries' rows goes
     # back to the rock it was drawn in. A rule of the layer, not of a biome: no biome filter, all its biomes carry it.
     feature("basalt_galleries/no_gold", "top_layer_modification", GALLERIES, {"type": f"{MOD}:galleries_no_gold", "config": {}}, [])
+    # 0.47.0: what stands in the element caves besides their rock (ElementCavesFeature). In the Blue Reaches (ElementDecor)
+    # the Kunzite Halls' great crystals and the small ones round their feet, the grottoes' books of mica and their pollucite,
+    # the hollows' needles, plates and the reactor in their pool; in the Galleries' halls of metal (ReefDecor) the rubies and
+    # the garnet, the nickel's falls and drips, the blooms. Once per chunk, last of all, so that it grows on the rock the
+    # chunk ends up with: it keeps off the ways.
+    feature("element_caves", "top_layer_modification", ELEMENT_CAVES + METAL_REEFS, {"type": f"{MOD}:element_caves", "config": {}}, [])
     # (The Galleries' invisible lava glow, HallGlowFeature, left in 0.22.4, Taran: "remove the invisible light sources":
     # every light in the layer now has a source you can see.)
     import caves_lush
@@ -1479,7 +1521,13 @@ BLOCK_TAGS = {
                  # 0.27.2: the Sapphire Geodes' lining, as their asurine was (the geodes' meltwater pours out of it)
                  + [f"#{MOD}:sapphire_lining"]
                  # 0.46.3: the dry lands' painted layers
-                 + [f"#{MOD}:painted_rock"],
+                 + [f"#{MOD}:painted_rock"]
+                 # 0.47.0: the elements' caves
+                 + [f"#{MOD}:element_rock"],
+    # 0.47.0: the rocks of the elements' caves, the Basalt Galleries' reefs of metal (reef_rock) and all of them
+    "reef_rock": [f"{MOD}:{b}" for b in ("chromitite", "anorthosite", "platinum_reef", "pentlandite", "molten_pentlandite", "cobaltite_ore")],
+    "element_rock": [f"{MOD}:{b}" for b in ("cleavelandite", "graphic_granite", "lepidolite", "pollucite", "pitchblende", "gummite",
+                                            "reactor_pitchblende")] + [f"#{MOD}:reef_rock"],
     "painted_rock": PAINTED_ROCK + optional(["create:ochrum"]),
     # what lies on the Painted Caves' floors, that their shores' sand may take the place of (ERTags.PAINTED_GROUND)
     "painted_ground": [f"#{MOD}:painted_rock", "#minecraft:terracotta", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:sand",
@@ -1514,17 +1562,20 @@ BLOCK_TAGS = {
     # smooth ember crust too.
     "basalt_rock": ["minecraft:basalt", "minecraft:smooth_basalt", "minecraft:blackstone", "minecraft:gilded_blackstone",
                     "minecraft:magma_block", "minecraft:deepslate_gold_ore", "minecraft:brown_terracotta",
-                    f"{MOD}:ember_crust", f"{MOD}:smooth_ember_crust"]
+                    f"{MOD}:ember_crust", f"{MOD}:smooth_ember_crust", f"#{MOD}:reef_rock"]
                    + optional(["create:scoria", "create:scorchia"])
                    + [{"id": "#forge:ores", "required": False}],
     # 0.5.1's terrain reset (TerrainReset.RESET_AS_ROCK): blocks a reset puts back as plain rock, whatever the palette
     # chose there (ores and gilded blackstone are not given back to a player who mined them).
-    "reset_as_rock": [{"id": "#forge:ores", "required": False}, "minecraft:gilded_blackstone"],
+    "reset_as_rock": [{"id": "#forge:ores", "required": False}, "minecraft:gilded_blackstone"]
+                     + [f"{MOD}:{b}" for b in ("chromitite", "platinum_reef", "pentlandite", "molten_pentlandite", "cobaltite_ore")],
+    # 0.47.0: and what it puts back as nothing at all: gems that grew on the rock (TerrainReset.RESET_AS_AIR)
+    "reset_as_air": [f"{MOD}:ruby_bud", f"{MOD}:ruby_cluster"],
     # 0.9.0: the Galleries' natural stone kinds (ERTags.GALLERIES_ROCK): a lava bomb's blast treats them as soft, and with
     # the terrain reset on a quake or an eruption never turns one into an item (the reset regrows it where it was, so no
     # farm). Terrain Slabs' slabs are the ones its generation lays on the Galleries' rock.
     "galleries_rock": ["minecraft:basalt", "minecraft:polished_basalt", "minecraft:smooth_basalt", "minecraft:blackstone", "minecraft:tuff",
-                       "minecraft:magma_block", f"{MOD}:ember_crust", f"{MOD}:smooth_ember_crust"]
+                       "minecraft:magma_block", f"{MOD}:ember_crust", f"{MOD}:smooth_ember_crust", f"#{MOD}:reef_rock"]
                       + optional(["create:scoria", "create:scorchia", "terrain_slabs:basalt_slab", "terrain_slabs:smooth_basalt_slab",
                                   "terrain_slabs:terrain_blackstone_slab", "terrain_slabs:terrain_tuff_slab"]),
     # 0.14.3: blocks only a structure places (the ancient cities' bricks, tiles, wool, wood, glass and redstone), never
@@ -1545,7 +1596,7 @@ BLOCK_TAGS = {
     # Not obsidian or crying obsidian (they never fall), magma, slabs, ores or gilded blackstone (#reset_as_rock: an ore
     # that fell would come back as rock and be lost).
     "quake_debris": ["minecraft:basalt", "minecraft:polished_basalt", "minecraft:smooth_basalt", "minecraft:blackstone", "minecraft:tuff",
-                     f"{MOD}:ember_crust", f"{MOD}:smooth_ember_crust"] + optional(["create:scoria", "create:scorchia"]),
+                     f"{MOD}:ember_crust", f"{MOD}:smooth_ember_crust", f"{MOD}:anorthosite"] + optional(["create:scoria", "create:scorchia"]),
 }
 
 # ----------------------------------------------------------------------------------------------- writing
@@ -1642,7 +1693,7 @@ def write_all(data_dir, res_dir, write):
     for b in OURS:
         write(os.path.join(wg, "biome", b + ".json"), {
             "has_precipitation": b in PRECIPITATION,
-            "temperature": TEMPERATURE.get(b, 1.2 if b in HOT else (0.5 if b == "asurine_geodes" else 0.8)),
+            "temperature": TEMPERATURE.get(b, 1.2 if b in HOT else (0.5 if b == "asurine_geodes" or b in ELEMENT_CAVES else 0.8)),
             "downfall": 0.0 if b in DRY else 0.5,
             "effects": effects(b),
             "spawners": spawners(b),

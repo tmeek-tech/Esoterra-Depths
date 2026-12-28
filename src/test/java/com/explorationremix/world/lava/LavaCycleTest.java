@@ -62,6 +62,22 @@ class LavaCycleTest {
         assertEquals(R0 + 900, s.tick());
     }
 
+    /**
+     * How warm the Galleries' rock is, which the Cobalt Gardens' blooms show as their colour (0.47.0): warming in the calm's
+     * last two minutes, before the first quake, hot while the lava climbs and stands, cool again a minute after it falls.
+     */
+    @Test
+    void theRockWarmsBeforeTheQuakesAndCoolsAfterTheFall() {
+        int[][] cases = {{0, 1}, {1199, 1}, {1200, 0}, {W0 - 2401, 0}, {W0 - 2400, 1}, {W0 - 1, 1}, {W0, 2}, {R0 - 1, 2}, {R0, 3}, {F0, 3}, {D0 - 1, 3}, {D0, 2}, {23999, 2}};
+        for (int[] c : cases) assertEquals(c[1], STD.at(c[0]).warmth(), "at " + c[0]);
+        // one step at a time, round the cycle's end too, so that a garden turns through every colour both ways
+        for (int t = 0, last = STD.at(23999).warmth(); t < 24000; t++) {
+            int now = STD.at(t).warmth();
+            assertTrue(Math.abs(now - last) <= 1, "from " + last + " to " + now + " at " + t);
+            last = now;
+        }
+    }
+
     @Test
     void theLavaRisesInOneGoAndFallsAtOnce() {
         // Taran: "rise all at once instead of in steps": it never stops between the rise's start and its end

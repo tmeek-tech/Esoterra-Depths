@@ -53,11 +53,12 @@ class PaletteLooksTest {
     /**
      * Stand-in look queries: 3x3 columns, clusters, tube walls, cones (their ground over every place) and kept lava in
      * fixed patterns; {@code hang} and {@code cone}, when set, put every place in (or out of) a cluster or on (or off) a
-     * cone.
+     * cone, and {@code metal} every place in a hall of that metal (0.47.0).
      */
     static final class Stand implements LookQueries {
         boolean kept;
         Double hang, cone;
+        int metal = GalleriesLandscape.NO_REEF;
         @Override public long columnCell(int x, int z) { return Hashing.mix(77, Math.floorDiv(x, 3), 0, Math.floorDiv(z, 3)) | 1; }
         @Override public double columnEdge(int x, int z) { return Math.min(Math.min(Math.floorMod(x, 3), 2 - Math.floorMod(x, 3)), Math.min(Math.floorMod(z, 3), 2 - Math.floorMod(z, 3))) + 0.5; }
         @Override public double hang(int x, int y, int z) { return hang != null ? hang : ((x ^ z) & 8) == 0 ? 0.5 : 0; }
@@ -67,10 +68,14 @@ class PaletteLooksTest {
         @Override public double cone(int x, int z) { return cone != null ? cone : Math.floorMod(x, 40) / 20.0; }
         @Override public double coneTop(int x, int z) { return 1e9; }
         @Override public boolean lavaKept(int x, int y, int z) { return kept; }
+        @Override public int reef(int x, int z) { return metal; }
     }
 
     private static final DeepBiome[] GALLERIES = {DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY,
             DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES};
+    /** The Galleries' biomes and their three halls of metal (0.47.0), whose rock is ore. */
+    private static final DeepBiome[] WITH_REEFS = {DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY,
+            DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES, DeepBiome.CHROMITE_REEFS, DeepBiome.NICKEL_FALLS, DeepBiome.COBALT_GARDENS};
 
     @Test
     void layersZeroAndOneAndTheUpperCavesKeepTheirRock() {
@@ -138,7 +143,11 @@ class PaletteLooksTest {
         // deepslate where its top edge stops short) and, through the public path, 94 of layer 0's 60,000, every one in
         // the Blue Reaches' seal at -81 and -82, where the bottom edge reaches down into it. With band 1 plain rock
         // (Terrain.bandOne off) both public answers are 0.27.2's; by biome, the interior, the upper caves and the cold
-        // caves answer as before.
+        // caves answer as before. Pinned again for 0.47.0 (Taran, 2026-12-28: "Can you add the new cave biomes to Depths
+        // based around elements?"): the Kunzite Halls, Lepidolite Grottoes and Pitchblende Hollows lie in rock of their own,
+        // which changes the interior at 1,492 of layer 0's 400,000 samples, every one of them now their stone (none of layer
+        // 1's), and the public path at 1,181 of its 60,000: 315 in the three caves, the rest where the deep dark's caverns
+        // and the ways that moved for them moved the biome. By biome, the upper caves and the cold caves answer as before.
         Terrain t = terrain();
         Palette p = t.palette;
         Shape s = t.shape;
@@ -196,9 +205,9 @@ class PaletteLooksTest {
         final long fBiome = hBiome, fInterior = hInterior, fPublicOld = hPublicOld, fPublic = hPublic, fUpper = hUpper, fCold = hCold;
         assertAll(
                 () -> assertEquals("912c98881109d76c", String.format("%016x", fBiome), "layers 0 and 1, by biome"),
-                () -> assertEquals("a79cc526d8233378", String.format("%016x", fInterior), "layers 0 and 1, interior"),
-                () -> assertEquals("964eaf4d56baa00f", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
-                () -> assertEquals("689f52e2c62433bd", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
+                () -> assertEquals("5b4897c29278d2c7", String.format("%016x", fInterior), "layers 0 and 1, interior"),
+                () -> assertEquals("53ee7b11fd8e2352", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
+                () -> assertEquals("263f1ea76cf7b700", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
                 // 0.33.6: the Ivory Root Cavern's cream treads and layered walls; 0.37.9: a sinkhole's bare floor is its walls'
                 // rock with gravel, not cobblestone
                 () -> assertEquals("5905033a290cc5fb", String.format("%016x", fUpper), "the upper caves but the cold ones"),
@@ -225,6 +234,8 @@ class PaletteLooksTest {
      */
     private static final Set<Rock> GALLERIES_STONE = EnumSet.of(Rock.BASALT, Rock.SMOOTH_BASALT, Rock.MAGMA, Rock.OBSIDIAN,
             Rock.CRYING_OBSIDIAN, Rock.TUFF, Rock.SCORCHIA, Rock.EMBER_CRUST, Rock.SMOOTH_EMBER_CRUST);
+    /** What the halls of metal's rock is made of besides (0.47.0): the rock goes on for a few blocks past their walls. */
+    private static final Set<Rock> REEF_STONE = EnumSet.of(Rock.CHROMITITE, Rock.ANORTHOSITE, Rock.PLATINUM_REEF, Rock.PENTLANDITE, Rock.COBALTITE_ORE);
     /** Every gold-bearing block the palette can name: the gold quartz in each rock, vanilla's gold ores, gilded blackstone. */
     private static final Set<Rock> GOLD = EnumSet.of(Rock.GILDED_BLACKSTONE, Rock.GOLD_ORE, Rock.DEEPSLATE_GOLD_ORE,
             Rock.LIMESTONE_GOLD_QUARTZ, Rock.DEEPSLATE_GOLD_QUARTZ, Rock.BLACKSTONE_GOLD_QUARTZ, Rock.BASALT_GOLD_QUARTZ,
@@ -294,9 +305,15 @@ class PaletteLooksTest {
                 Set<Rock> allowed = y <= blend ? GALLERIES_STONE : y > wasteland ? WASTELAND_STONE : JOIN_STONE;
                 assertTrue(allowed.contains(q), q + " in " + b + " at " + x + " " + y + " " + z);
                 Rock i = p.interior(li, x, y, z);
-                assertTrue(allowed.contains(i), i + " deep in " + b + " at " + x + " " + y + " " + z);
+                assertTrue(allowed.contains(i) || gal && p == t.palette && REEF_STONE.contains(i) && byReef(t, x, z), i + " deep in " + b + " at " + x + " " + y + " " + z);
             }
         }
+    }
+
+    /** Whether a hall of metal lies here or within the three blocks a block in the rock may take its look from. */
+    private static boolean byReef(Terrain t, int x, int z) {
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (t.looks.reef(x + dx, z + dz) != GalleriesLandscape.NO_REEF) return true;
+        return false;
     }
 
     @Test
@@ -535,9 +552,14 @@ class PaletteLooksTest {
         LookQueries q = t.looks;
         int W = t.shape.waterY(Terrain.GALLERIES);
         Random r = new Random(11);
+        // round the Calderas nearest the middle (0.47.0): over the whole map one column in 250 was a cone's, and finding 300
+        // of them had come to take half an hour
+        List<Network.Place> calderas = t.places(DeepBiome.CALDERA, 0, 0);
+        assertTrue(calderas.size() >= 4, "Calderas found: " + calderas.size());
         int cones = 0, flank = 0, cinders = 0, over = 0;
         for (int k = 0; k < 400000 && cones < 300; k++) {
-            int x = r.nextInt(6000) - 3000, z = r.nextInt(6000) - 3000;
+            Network.Place hall = calderas.get(k % calderas.size());
+            int x = (int) hall.x + r.nextInt(240) - 120, z = (int) hall.z + r.nextInt(240) - 120;
             double d = q.cone(x, z), h = q.coneTop(x, z);
             if (d >= 1 || h < W) continue;   // a cone's foot over a cone standing out of the lava
             cones++;
@@ -629,11 +651,18 @@ class PaletteLooksTest {
         Set<Rock> rocks = EnumSet.noneOf(Rock.class);
         Random r = new Random(17);
         for (Palette p : new Palette[]{new Palette(t, SEED, LookQueries.NONE), new Palette(t, SEED, new Stand()), t.palette}) {
+            // the game's own looks the landscape up, which takes it milliseconds in a chunk it has not been in and nothing in one it
+            // has: forty blocks from each chunk (0.47.0; all of them far apart had come to take a quarter of an hour)
+            int cx = 0, cz = 0;
             for (int k = 0; k < 200000; k++) {
                 boolean gal = r.nextBoolean();
                 int li = gal ? Terrain.GALLERIES : Terrain.WASTELAND;
-                DeepBiome b = gal ? GALLERIES[r.nextInt(GALLERIES.length)] : r.nextBoolean() ? DeepBiome.WASTELAND : DeepBiome.ASH_HOLLOWS;
-                int x = r.nextInt(4000) - 2000, z = r.nextInt(4000) - 2000, y = s.bottom(li) + r.nextInt(s.height(li));
+                DeepBiome b = gal ? WITH_REEFS[r.nextInt(WITH_REEFS.length)] : r.nextBoolean() ? DeepBiome.WASTELAND : DeepBiome.ASH_HOLLOWS;
+                if (p != t.palette || k % 40 == 0) {
+                    cx = r.nextInt(250) - 125;
+                    cz = r.nextInt(250) - 125;
+                }
+                int x = cx * 16 + r.nextInt(16), z = cz * 16 + r.nextInt(16), y = s.bottom(li) + r.nextInt(s.height(li));
                 rocks.add(p.shell(b, li, x, y, z, 1 + r.nextInt(12), 1 + r.nextInt(12), r.nextInt(4) == 0));
                 rocks.add(p.interior(li, x, y, z));
             }
@@ -647,7 +676,8 @@ class PaletteLooksTest {
         // 2. the bottom biomes' features: every block id their JSON names, block tags expanded, and their code's blocks
         Path data = Path.of("src/main/resources/data/esoterra_depths");
         Map<String, String> featureClasses = featureClasses();
-        for (String biome : new String[]{"wasteland", "ash_hollows", "basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"}) {
+        for (String biome : new String[]{"wasteland", "ash_hollows", "basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons",
+                "chromite_reefs", "nickel_falls", "cobalt_gardens"}) {
             JsonObject bj = json(data.resolve("worldgen/biome/" + biome + ".json"));
             for (JsonElement step : bj.getAsJsonArray("features")) for (JsonElement f : step.getAsJsonArray()) {
                 String id = f.getAsString();
@@ -732,11 +762,11 @@ class PaletteLooksTest {
         return out;
     }
 
-    /** The blocks a piece of code names: Blocks.X and ERBlocks.X, create("x", ...) and "namespace:path" strings. */
+    /** The blocks a piece of code names: Blocks.X, ERBlocks.X and ERElements.X, create("x", ...) and "namespace:path" strings. */
     private static List<String> codeIds(String code) {
         List<String> ids = new ArrayList<>();
-        Matcher b = Pattern.compile("\\b(ER)?Blocks\\.([A-Z_]+)").matcher(code);
-        while (b.find()) ids.add((b.group(1) != null ? "esoterra_depths:" : "minecraft:") + b.group(2).toLowerCase());
+        Matcher b = Pattern.compile("\\b(ERElements|ERBlocks|Blocks)\\.([A-Z_]+)").matcher(code);
+        while (b.find()) ids.add((b.group(1).startsWith("ER") ? "esoterra_depths:" : "minecraft:") + b.group(2).toLowerCase());
         Matcher c = Pattern.compile("create\\(\"([a-z_]+)\"").matcher(code);
         while (c.find()) ids.add("create:" + c.group(1));
         Matcher q = Pattern.compile("\"([a-z0-9_]+:[a-z0-9_]+)\"").matcher(code);
@@ -853,7 +883,7 @@ class PaletteLooksTest {
                 int x = at[0], z = at[1];
                 // a third of the samples in the join's blend, where the Wasteland's look reaches down into the Galleries
                 int y = k % 3 == 0 ? blend + 1 + r.nextInt(hi - blend) : lo + r.nextInt(hi - lo + 1);
-                DeepBiome b = GALLERIES[r.nextInt(GALLERIES.length)];
+                DeepBiome b = WITH_REEFS[r.nextInt(WITH_REEFS.length)];
                 Rock q = p.shell(b, Terrain.GALLERIES, x, y, z, 1 + r.nextInt(8), 1 + r.nextInt(8), r.nextInt(4) == 0);
                 assertFalse(GOLD.contains(q), q + " in " + b + " at " + x + " " + y + " " + z);
                 Rock i = p.interior(Terrain.GALLERIES, x, y, z);

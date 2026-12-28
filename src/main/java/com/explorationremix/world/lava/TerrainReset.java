@@ -85,6 +85,8 @@ public final class TerrainReset {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     /** Blocks that come back as plain rock: ores and gilded blackstone, so a mined vein is not a farm that regrows every cycle. */
     static final TagKey<Block> RESET_AS_ROCK = BlockTags.create(new ResourceLocation(ExplorationRemix.MOD_ID, "reset_as_rock"));
+    /** Gems that grew on the rock, which come back as nothing (0.47.0): the same rule for what is not rock. */
+    static final TagKey<Block> RESET_AS_AIR = BlockTags.create(new ResourceLocation(ExplorationRemix.MOD_ID, "reset_as_air"));
     /** Most puffs of smoke over blocks put back in one tick, and how near a player they show. */
     private static final int EFFECTS = 200;
     private static final double SHOW_RANGE = 48;
@@ -145,8 +147,9 @@ public final class TerrainReset {
         RUN.end(now, 0, 0);
     }
 
-    /** The block a change log's first block comes back as: mined ores and gilded blackstone as plain rock (no ore farm). */
+    /** The block a change log's first block comes back as: mined ores and gilded blackstone as plain rock, gems not at all (no farm). */
     static BlockState resetAs(BlockState original) {
+        if (original.is(RESET_AS_AIR)) return AIR;
         if (!original.is(RESET_AS_ROCK)) return original;
         return original.is(Blocks.GILDED_BLACKSTONE) ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.BASALT.defaultBlockState();
     }

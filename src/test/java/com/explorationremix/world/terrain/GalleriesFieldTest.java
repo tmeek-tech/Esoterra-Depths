@@ -46,7 +46,7 @@ class GalleriesFieldTest {
      */
     static final int YLO = -784, YHI = -630;
     static final Set<DeepBiome> GALLERIES = EnumSet.of(DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY,
-            DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES);
+            DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES, DeepBiome.CHROMITE_REEFS, DeepBiome.NICKEL_FALLS, DeepBiome.COBALT_GARDENS);
 
     /** What one box measured (its blocks are dropped once counted). */
     static final class Stats {
@@ -1097,7 +1097,11 @@ class GalleriesFieldTest {
         long h = Double.doubleToLongBits(g.density(x, y, z));
         h = h * 31 + Double.doubleToLongBits(g.fineBlocks(x, y, z));
         h = h * 31 + g.fluid(x, y, z);
-        h = h * 31 + g.biome(x, y, z).ordinal();
+        DeepBiome b = g.biome(x, y, z);
+        // the halls of metal (0.47.0) differ from the other halls in their biome alone: with it read as theirs, the digest
+        // is still 0.22.4's
+        if (b == DeepBiome.CHROMITE_REEFS || b == DeepBiome.NICKEL_FALLS || b == DeepBiome.COBALT_GARDENS) b = DeepBiome.BASALT_GALLERIES;
+        h = h * 31 + b.ordinal();
         h = h * 31 + Double.doubleToLongBits(t.rawDensity(x, y, z));
         LookQueries q = t.looks;
         h = h * 31 + q.columnCell(x, z);

@@ -659,6 +659,13 @@ public final class LavaFlood {
         return b != null && y >= b.tableY() && y < b.tableY() + seaRows;
     }
 
+    /** How warm the Galleries' rock is by the lava's clock ({@link LavaCycle.State#warmth}, 0.47.0); 0 where the cycle does not run. */
+    public static int warmth(ServerLevel level) {
+        LavaClock clock = clock(level);
+        if (clock == null || band == null || !ERConfig.INSTANCE.lavaCycleEnabled.get()) return 0;
+        return clock.cycle(band.rise()).at(clock.tick(level.getGameTime())).warmth();
+    }
+
     /** The clock and the cycle, or null when the cycle cannot run in this world. */
     @Nullable
     static LavaClock clock(ServerLevel level) {

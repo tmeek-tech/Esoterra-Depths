@@ -78,6 +78,9 @@ creatures had the old mod id.
   lime or light blue), in their rings and their tooltip. With Esoterra: Core, a spine used on an Argon Tube lights
   its whole joined line in that colour (from Esoterra: Core 0.69.3). Spines from before keep their old look and
   colour nothing.
+* **Caves of the elements** (0.47.0): the Blue Reaches' Kunzite Halls, Lepidolite Grottoes and Pitchblende Hollows, the
+  Basalt Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Deep Gardens' Blacklight Caps have a section of
+  their own below.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with Esoterra: Core) sunk into the low ground, stepping down
   slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.4, no slab is laid in the oil,
@@ -1777,6 +1780,87 @@ On seed `8675309`, spectator:
 | `-12.5 -51 -1096.5 120 -12` | a glowworm lake under a savanna |
 | `-3.5 -52 -1116.5 90 -6` | the same lake from low over the water, lights mirrored in it |
 | `-56.5 -50.6 -1087.5 0 -28` | glowworms from close by, with their threads |
+
+### Caves of the elements (0.47.0)
+
+Taran, 28 Dec 2026: "Can you add the new cave biomes to Depths based around elements? Focus on looks first, then gameplay
+and realism. I don't want to make it required but assume depths will be played alongside this mod" (Esoterra: Core), and
+"Can you also add a mushroom to the Deep Gardens that emits UV light?" Six biomes, each made of one element or of a few that
+nature puts together, in the minerals they really come in. Everything in them is rock or crystal to build with and drops
+itself (`ERElements`). With Esoterra: Core its machines take them as they are, and its own ores for these elements stay out of
+the world; without it they are only beautiful.
+
+**In the Blue Reaches**, each 600-block cell plans one of each (`NetPlanner.elementCaves`): right after the rift, whose place
+they leave alone, and before the deep dark, which fades round them. They are rooms of the network, on its ways.
+
+* **Kunzite Halls** (`kunzite_halls`; lithium). 76 to 92 blocks across and 34 to 40 tall, in white cleavelandite and
+  graphic granite (feldspar grown through with rods of quartz that look like writing), round a pool two or three deep. Six
+  great crystals (`GreatCrystals`), the longest 42 blocks in a typical hall and 49 at most, rise from one side over the
+  water, some to the other wall: pink kunzite, one green hiddenite and one white spodumene, all the same mineral, which
+  really grows crystals like felled trees (42 feet, at the Etta mine in South Dakota). Each has a fan of lesser ones round
+  its foot, more grow from the walls, the shore and the pool, and a crust of buds and clusters thins out round them. The pink
+  and the green ones give light 15 and glint, and the light round them is theirs instead of the brown of Minecraft's dim
+  light. No crystal stands in a way or low over it.
+* **Lepidolite Grottoes** (`lepidolite_grotto`; rubidium, caesium). 26 to 32 across and 13 to 17 tall, within 40 blocks of a
+  hall's wall. Lilac mica with books of it standing out of the walls, square blocks of feldspar and mica in relief, kunzite
+  in clusters, and to one side of the way a heap of pollucite as big as a cottage, which carries the light (12).
+* **Pitchblende Hollows** (`pitchblende_hollows`; uranium, and what it decays into). 41 to 66 across and 15 to 25 tall. Lumps
+  of black pitchblende in tuff, each rimmed in gummite, orange and yellow, with sklodowskite's yellow needles (light 7) and
+  torbernite's green plates (4) in patches of their own. Reactor Pitchblende lies in the bed of the pool in a ring of clay,
+  as at Oklo: water slowed the neutrons and set it going, its heat boiled the water off, and it stopped until the water came
+  back, half an hour on and two and a half off. Here a turn is five minutes on one clock for the whole world, and it is awake
+  for the first fifty seconds of it: blue light runs through its cracks, the water over it glows and bubbles, it hums and
+  steams. It wakes anywhere with water beside it, and a comparator reads it.
+
+**In the Basalt Galleries**, three of the halls between the Caldera, the Causeway and the Basalt Rifts in nine are made of
+ore, one in nine of each (`GalleriesLandscape.reef`), with the walls round them. Their shapes are the halls' own, and so is
+the lava cycle, whose reset takes back what grows there and puts mined ore back as basalt, as everywhere in the Galleries.
+
+* **Chromite Reefs** (`chromite_reefs`; chromium, and platinum, palladium, rhodium and ruthenium). Black chromitite and white
+  anorthosite in folded bands from the floor to the vault, as at the Dwars River in South Africa, with green uvarovite and
+  rubies on the black. One seam a block thick, speckled like brass and silver, runs all through a hall, as the Merensky Reef
+  runs under a whole country: that is the Platinum Reef.
+* **Nickel Falls** (`nickel_falls`; nickel). Pentlandite sank out of the melt as a liquid metal: it runs down the walls in
+  sheets, hangs from the vault and lies in heaps, with molten seams down the middle of the falls (light 11; they burn whoever
+  stands on them) and an apple green crust of nickel bloom along its edges.
+* **Cobalt Gardens** (`cobalt_gardens`; cobalt). Beds of cobalt bloom along dark, rosy veins of cobaltite. A cobalt salt holds
+  water while it is cool and is pink with it, and heat drives the water out and turns it blue, so the bloom tells the time
+  of the lava: pink in the calm, turning in its last two minutes, violet under the warning and blue as the lava climbs, a
+  bed at a time (`CobaltHeat`). Lava, fire, a lit campfire or magma within two blocks turns a bloom blue anywhere. Its light
+  goes from 4 to 10, and a comparator reads it in steps of five.
+
+**Blacklight Caps** (`BlacklightCapsFeature`), in all three bands of the Deep Gardens: violet mushrooms in groves of a dozen
+or two, half of them rings, on the bare rock between the neon. What can be seen of their light is 5. With Esoterra: Core each
+is an ultraviolet lamp for the blocks round it (`esoterra_core:gives_ultraviolet`), and shines in the hand too, and under two
+groves in three lies one of Core's hidden ores, scheelite or powellite, which looks like the rock until ultraviolet falls on
+it. Bone meal brings up one or two more beside a cap.
+
+*Ultraviolet.* With Esoterra: Core's lamp or a cap by them, kunzite and selenite glow and go on glowing for a while after,
+spodumene, ruby and sklodowskite glow, and hiddenite and torbernite stay dark, as the real ones do. A texture glows if a
+picture named after it with `_uvglow` stands beside it (`_uvglow_lingers` for the afterglow).
+
+*Radiation.* With Esoterra: Core the ores of the hollows are radioactive and seep radon, more than its own ores in the rock,
+and the awake reactor is something to keep away from. `data/esoterra_depths/radioactivity` holds the numbers.
+
+Numbers:
+
+* In 180 cells over five seeds every hall has its six great crystals. In 108 cells there are 108 halls, 107 grottoes and 108
+  hollows. In 32 hollows the pool is three to five blocks deep and the reactor 160 to 348 blocks of ore.
+* About one hall in ninety lies a storey over a hollow. Each block takes its rock from the nearer of the two.
+* The rock of a whole chunk takes the Blue Reaches as long as before and the Galleries about a millisecond more.
+
+On seed `12345`, spectator:
+
+| `/tp` | What you see |
+|---|---|
+| `392.5 -184 393.5 -184 -8` | a Kunzite Hall from the shore of its pool |
+| `433 -182.6 319 -130 6` | the Lepidolite Grotto beside it: the heap of pollucite, with kunzite at its foot |
+| `472.5 -192.1 171.5 -160 22` | a Pitchblende Hollow over its pool. The reactor wakes whenever `/time query gametime` is a multiple of 6000 |
+| `-320 -691.6 180 70 -14` | Nickel Falls (first `/depths lava set calm`, then `/depths lava freeze`) |
+| `242 -729 -113 47 -8` | a Cobalt Garden: pink in the calm. `/depths lava set rise 3` turns it, for players who are not spectators |
+| `-66 -722 -252 103 -13` | a Chromite Reef |
+| `-283 -410.6 239 -135 35` | a grove of Blacklight Caps, with powellite shining under it beside Esoterra: Core |
+| `-335 -411.1 125 0 30` | a ring of them |
 
 ## Ruins on the surface
 

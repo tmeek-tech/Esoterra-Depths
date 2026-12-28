@@ -2,6 +2,7 @@ package com.explorationremix.world.gen;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.registry.ERBlocks;
+import com.explorationremix.registry.ERElements;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Rock;
 import com.explorationremix.world.terrain.Shape;
@@ -114,6 +115,18 @@ public final class DeepMaterials {
                 case PINK_TERRACOTTA -> Blocks.PINK_TERRACOTTA.defaultBlockState();
                 case MAGENTA_TERRACOTTA -> Blocks.MAGENTA_TERRACOTTA.defaultBlockState();
                 case LIGHT_BLUE_TERRACOTTA -> Blocks.LIGHT_BLUE_TERRACOTTA.defaultBlockState();
+                case CLEAVELANDITE -> ERElements.CLEAVELANDITE.get().defaultBlockState();
+                case GRAPHIC_GRANITE -> ERElements.GRAPHIC_GRANITE.get().defaultBlockState();
+                case LEPIDOLITE -> ERElements.LEPIDOLITE.get().defaultBlockState();
+                case POLLUCITE -> ERElements.POLLUCITE.get().defaultBlockState();
+                case PITCHBLENDE -> ERElements.PITCHBLENDE.get().defaultBlockState();
+                case GUMMITE -> ERElements.GUMMITE.get().defaultBlockState();
+                case CHROMITITE -> ERElements.CHROMITITE.get().defaultBlockState();
+                case ANORTHOSITE -> ERElements.ANORTHOSITE.get().defaultBlockState();
+                case PLATINUM_REEF -> ERElements.PLATINUM_REEF.get().defaultBlockState();
+                case PENTLANDITE -> ERElements.PENTLANDITE.get().defaultBlockState();
+                case MOLTEN_PENTLANDITE -> ERElements.MOLTEN_PENTLANDITE.get().defaultBlockState();
+                case COBALTITE_ORE -> ERElements.COBALTITE_ORE.get().defaultBlockState();
             };
             STATES.put(r, s);
             BY_ORDINAL[r.ordinal()] = s;

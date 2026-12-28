@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/blacklight_cap_a"
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_a",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_a",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_a",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_b"
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_b",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_b",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_b",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_c"
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_c",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_c",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/blacklight_cap_c",
+        "y": 270
+      }
+    ]
+  }
+}

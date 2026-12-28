@@ -230,6 +230,37 @@
     ],
     "subtitle": "subtitles.esoterra_depths.ambient.hollows.additions"
   },
+  "ambient.crystals.loop": {
+    "sounds": [
+      {
+        "name": "esoterra_depths:ambient/crystal_hall",
+        "volume": 0.4,
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.esoterra_depths.ambient.crystals.loop"
+  },
+  "ambient.crystals.additions": {
+    "sounds": [
+      {
+        "name": "esoterra_depths:ambient/crystal_song1",
+        "volume": 0.2
+      },
+      {
+        "name": "esoterra_depths:ambient/crystal_song2",
+        "volume": 0.2
+      },
+      {
+        "name": "esoterra_depths:ambient/crystal_song3",
+        "volume": 0.2
+      },
+      {
+        "name": "esoterra_depths:ambient/crystal_song4",
+        "volume": 0.2
+      }
+    ],
+    "subtitle": "subtitles.esoterra_depths.ambient.crystals.additions"
+  },
   "lava.rumble": {
     "sounds": [
       {
@@ -435,6 +466,26 @@
       }
     ],
     "subtitle": "subtitles.esoterra_depths.lava_bomb.fizz"
+  },
+  "reactor.hum": {
+    "sounds": [
+      {
+        "name": "esoterra_depths:ambient/reactor_hum1",
+        "volume": 0.35,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "esoterra_depths:ambient/reactor_hum2",
+        "volume": 0.35,
+        "attenuation_distance": 28
+      },
+      {
+        "name": "esoterra_depths:ambient/reactor_hum3",
+        "volume": 0.35,
+        "attenuation_distance": 28
+      }
+    ],
+    "subtitle": "subtitles.esoterra_depths.reactor.hum"
   },
   "mossback.call": {
     "sounds": [

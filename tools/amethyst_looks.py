@@ -57,22 +57,55 @@ AMBER = ("#4A2A0C", "#5A340F", "#633A12", "#663C12", "#74461A", "#83531D", "#945
 # cream and white layers as well as from the orange and red ones.
 SELENITE = ("#5E7196", "#697CA2", "#7387AD", "#788CB2", "#8699BE", "#97AACC", "#A9BAD8", "#BDCCE4", "#D2DEEF", "#DEE7F4",
             "#E5EDF7", "#EEF3FA", "#F8FBFE", "#FFFFFF")
-PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER, "selenite": SELENITE}
+# 0.47.0, the element caves' crystals. Kunzite: spodumene turned lilac pink by manganese, white at its glints.
+KUNZITE = ("#7A3A78", "#8E4789", "#964C8F", "#9B5093", "#A75B9E", "#B768AC", "#C678BA", "#D78CCB", "#E8A3DA", "#EFB3E2",
+           "#F4C0E8", "#F8CEEE", "#FDE6F7", "#FFF9FD")
+# Hiddenite: the same mineral turned pale green by chromium.
+HIDDENITE = ("#23573D", "#2C6A48", "#30704B", "#33754E", "#3E8357", "#4B9161", "#5BA06C", "#70B47C", "#88C98F", "#9DD6A1",
+             "#ADE0AE", "#BFEABD", "#DEF7D8", "#F8FFF2")
+# Spodumene, the mineral both are: its common kind, white and a little grey, that a great crystal's foot is.
+SPODUMENE = ("#6E6B6A", "#7D7A78", "#84817E", "#898683", "#95928E", "#A5A29D", "#B3B0AA", "#C6C3BD", "#D8D6D0", "#E0DED9",
+             "#E7E5E0", "#EFEDE9", "#F8F7F4", "#FFFFFD")
+# Ruby: corundum, as sapphire is, turned red by chromium, so it grows only where the chromium ore is.
+RUBY = ("#4E0B1C", "#5F0E23", "#671027", "#6C112A", "#7C1531", "#8E1A3A", "#A32045", "#BE2A54", "#DA3A68", "#E95F85",
+        "#EE759A", "#F48FAD", "#FFC6D6", "#FFF1F3")
+PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER, "selenite": SELENITE, "kunzite": KUNZITE, "hiddenite": HIDDENITE,
+            "spodumene": SPODUMENE, "ruby": RUBY}
+
+
+# 0.47.0: what the crystals give off in ultraviolet, with Esoterra: Core: that mod lays a picture beside a texture, named
+# <texture>_uvglow, over it where its lamps or the Blacklight Caps shine, and <texture>_uvglow_lingers a while longer.
+# Each: the light of a crystal's dark facets and of its bright ones, how strong the two are, and as much again for what
+# lingers. Kunzite glows orange pink and goes on for minutes; hiddenite stays dark, its chromium swallows the light; ruby
+# burns red by its own; selenite glows bluish white, its afterglow too.
+UV = {
+    "kunzite": (("#F6583A", "#FF9A70", 0.5, 1.0), ("#E04824", "#FF8850", 0.2, 0.6)),
+    "spodumene": (("#EE5A3C", "#FF9670", 0.25, 0.6), None),
+    "ruby": (("#D8101C", "#FF4A40", 0.55, 1.0), None),
+    "selenite": (("#7FA8F4", "#E2EEFF", 0.35, 0.9), ("#6C9CEC", "#BCD6FF", 0.15, 0.5)),
+}
 
 
 CRYSTALS = ("block/small_amethyst_bud", "block/medium_amethyst_bud", "block/large_amethyst_bud", "block/amethyst_cluster")
 # Which of vanilla's textures are drawn in which looks, and whether those looks have a glow overlay: the crystals glow
-# (they give light), the sapphire block, the budding sapphire and the shard do not, as amethyst's do not. The amber
-# shard is only ever the large bud's size, so only that one is drawn in amber.
+# (they give light), the blocks and the shard do not, as amethyst's do not. The amber shard is only ever the large bud's
+# size, so only that one is drawn in amber; the Kunzite Halls' great crystals are built of the blocks.
 LOOKS = [
-    (CRYSTALS, ("sapphire", "selenite"), True),
+    (CRYSTALS, ("sapphire", "selenite", "kunzite", "hiddenite", "ruby"), True),
     (("block/large_amethyst_bud",), ("amber",), True),
-    (("block/amethyst_block", "block/budding_amethyst", "item/amethyst_shard"), ("sapphire",), False),
+    (("block/amethyst_block",), ("sapphire", "kunzite", "hiddenite", "spodumene"), False),
+    (("block/budding_amethyst", "item/amethyst_shard"), ("sapphire",), False),
 ]
 
 
 def permutation(look, glow=False):
     return f"{MOD}_{look}" + ("_glow" if glow else "")
+
+
+def uv_permutations(look):
+    """Look's pictures for ultraviolet: the permutations' names and the palettes they are drawn in."""
+    glow, lingers = UV.get(look, (None, None))
+    return dict(([(f"{MOD}_{look}_uvglow", f"{look}_uvglow")] if glow else []) + ([(f"{MOD}_{look}_uvglow_lingers", f"{look}_uvglow_lingers")] if lingers else []))
 
 
 def sprite(texture, look, glow=False):
@@ -97,11 +130,26 @@ def palette(colours, glow=False):
     return img
 
 
+def uv_palette(dark, bright, low, high):
+    """A row of light, KEY's order: how each of the key's colours glows."""
+    lumas = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b in map(_rgb, KEY)]
+    img = Image.new("RGBA", (len(KEY), 1))
+    for i, luma in enumerate(lumas):
+        t = (luma - lumas[0]) / (lumas[-1] - lumas[0])
+        c = tuple(round(a + (b - a) * t) for a, b in zip(_rgb(dark), _rgb(bright)))
+        img.putpixel((i, 0), c + (round(255 * (low + (high - low) * t)),))
+    return img
+
+
 # textures/palette/<name>.png, written with the other textures (textures.PAINTERS). Not in an atlas: only read.
 PAINTERS = {"palette/amethyst": lambda: palette(KEY)}
 for _look, _colours in PALETTES.items():
     PAINTERS[f"palette/{_look}"] = (lambda c=_colours: palette(c))
     PAINTERS[f"palette/{_look}_glow"] = (lambda c=_colours: palette(c, glow=True))
+for _look, _lights in UV.items():
+    for _name, _light in zip((f"{_look}_uvglow", f"{_look}_uvglow_lingers"), _lights):
+        if _light:
+            PAINTERS[f"palette/{_name}"] = (lambda l=_light: uv_palette(*l))
 
 
 def atlas(extra=()):
@@ -114,6 +162,7 @@ def atlas(extra=()):
             perms[permutation(look)] = f"{MOD}:palette/{look}"
             if glows:
                 perms[permutation(look, True)] = f"{MOD}:palette/{look}_glow"
+            perms.update((name, f"{MOD}:palette/{row}") for name, row in uv_permutations(look).items())
         sources.append({"type": "paletted_permutations", "textures": [f"minecraft:{t}" for t in textures],
                         "palette_key": f"{MOD}:palette/amethyst", "permutations": perms})
     return {"sources": sources + list(extra)}

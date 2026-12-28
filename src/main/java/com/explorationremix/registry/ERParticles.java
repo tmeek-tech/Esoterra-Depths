@@ -73,6 +73,11 @@ public final class ERParticles {
      */
     public static final RegistryObject<SimpleParticleType> WISTERIA_PETALS = PARTICLES.register("wisteria_petals", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> WHITE_WISTERIA_PETALS = PARTICLES.register("white_wisteria_petals", () -> new SimpleParticleType(false));
+    /**
+     * 0.47.0: light catching on a crystal for a moment, a little four-pointed star that opens and closes where it is; its
+     * colour (0 to 1 each) rides in the speed's three numbers, as the spore's.
+     */
+    public static final RegistryObject<SimpleParticleType> GLINT = PARTICLES.register("glint", () -> new SimpleParticleType(false));
     /** 0.43.3: a bank of mist lying over the cypress swamps' water (client.SwampMist, which counts and thins them itself). */
     public static final RegistryObject<SimpleParticleType> SWAMP_MIST = PARTICLES.register("swamp_mist", () -> new SimpleParticleType(true));
     /** 0.44.1: a firefly over the Mistfens at night (client.FenFireflies). */

@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/pollucite"
+      },
+      {
+        "model": "esoterra_depths:block/pollucite",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pollucite",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pollucite",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_2"
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_3"
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pollucite_3",
+        "y": 270
+      }
+    ]
+  }
+}

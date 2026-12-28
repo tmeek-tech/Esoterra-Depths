@@ -303,5 +303,21 @@ public final class LavaCycle {
         public int left() { return phaseLength - into; }
         /** How far through its phase the cycle is, 0 to just under 1. */
         public double progress() { return phaseLength == 0 ? 0 : into / (double) phaseLength; }
+
+        /**
+         * How warm the Galleries' rock is, 0 (cool) to 3 (hot), which the Cobalt Gardens' blooms show as their colour
+         * (0.47.0): it begins to warm in the calm's last two minutes, before the first quake warns of anything, is hot
+         * while the lava climbs and stands, and is cool again a minute after it falls.
+         */
+        public int warmth() {
+            return switch (phase) {
+                case CALM -> into < COOL_AFTER || left() <= WARM_BEFORE ? 1 : 0;
+                case WARNING, DRAIN -> 2;
+                case RISE, FULL -> 3;
+            };
+        }
     }
+
+    /** How long before the first quake the Galleries' rock begins to warm, and how long it takes to cool after the fall (ticks). */
+    private static final int WARM_BEFORE = 2 * MINUTE, COOL_AFTER = MINUTE;
 }

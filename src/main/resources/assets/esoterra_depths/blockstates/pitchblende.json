@@ -1,0 +1,66 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/pitchblende"
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_2"
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_3"
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_4"
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/pitchblende_4",
+        "y": 270
+      }
+    ]
+  }
+}

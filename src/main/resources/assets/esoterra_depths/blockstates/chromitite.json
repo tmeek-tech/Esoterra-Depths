@@ -1,0 +1,66 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/chromitite"
+      },
+      {
+        "model": "esoterra_depths:block/chromitite",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/chromitite",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/chromitite",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_2"
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_3"
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_4"
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/chromitite_4",
+        "y": 270
+      }
+    ]
+  }
+}

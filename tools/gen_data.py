@@ -18,6 +18,7 @@ import lily_pads
 import dry_tiles
 import wet_tiles
 import plants_jungle
+import element_blocks
 import glowcaps
 import glowworms
 import surface
@@ -47,6 +48,8 @@ OWNED = [
     os.path.join(ASSETS, "sounds.json"), os.path.join(ASSETS, "particles"), os.path.join(ASSETS, "geometry"),
     # the runes (runes.py): their damage type, and Create's tag that keeps contraptions off the rune blocks
     os.path.join(DATA, "damage_type"), os.path.join(RES, "data", "create", "tags"),
+    # 0.47.0: what Esoterra: Core, if it is there, needs to know of the element caves' blocks (for_core)
+    os.path.join(RES, "data", "esoterra_core"), os.path.join(DATA, "radioactivity"),
     # and the loot modifier that makes the world's loot plain (0.22.6)
     os.path.join(DATA, "loot_modifiers"), os.path.join(RES, "data", "forge", "loot_modifiers"),
     # 0.27.2: the atlas source that recolours vanilla's amethyst into the mod's crystals (amethyst_looks.py), and the
@@ -394,6 +397,8 @@ BLOCKS = {
     "selenite_cluster": ("Selenite Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "selenite"}),
     # The Glowworm Caverns' lights: glowworms under a ceiling, one to three handfuls of them (glowworms.py)
     "glowworms": ("Glowworms", "glowworms", {"glow_under": True}),
+    # 0.47.0, the element caves' rocks, crystals and blooms, and the Deep Gardens' Blacklight Cap (element_blocks.py)
+    **element_blocks.BLOCKS,
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.28.6: a den's bedding, as the den itself
@@ -408,7 +413,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
 NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk", "shingle", "shingle_slab",
                         "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust",
                         "frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
-                        "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS
+                        "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS | set(element_blocks.STONE)
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
@@ -432,6 +437,8 @@ BLOCK_TAGS = {
                                     "wisteria_leaves", "white_wisteria_leaves", "clover"],
     ("minecraft", "mineable/pickaxe"): ["steam_vent", "chalk", "flinty_chalk", "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
+                                        # 0.47.0: the element caves' rocks and crystals
+                                        *element_blocks.STONE,
                                         # 0.46.3: the Painted Caves' selenite
                                         "small_selenite_bud", "medium_selenite_bud", "large_selenite_bud", "selenite_cluster",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
@@ -460,7 +467,9 @@ BLOCK_TAGS = {
     # 0.27.7: no snow lies on a frozen fall, as none lies on vanilla's ice.
     ("minecraft", "snow_layer_cannot_survive_on"): ["waterfall_ice"],
     # 0.27.2: sapphire chimes underfoot and when struck by an arrow, as amethyst does
-    ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire"],
+    ("minecraft", "crystal_sound_blocks"): ["sapphire_block", "budding_sapphire",
+                                             # 0.47.0: and so do the Kunzite Halls' great crystals
+                                             "kunzite_crystal", "hiddenite_crystal", "spodumene_crystal"],
     # 0.34.6: nether gravel is dug as gravel is, burns forever as netherrack does (a fire on it never goes out, in every
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
@@ -826,6 +835,7 @@ def _mushrooms(count, glow=True):
 
 
 TEMPLATES = {
+    **element_blocks.TEMPLATES,
     **plants_jungle.TEMPLATES,
     **glowworms.TEMPLATES,
     "pale_glowcap": _mushrooms(3, glow=False),
@@ -1567,6 +1577,10 @@ def block_assets():
         elif kind == "giant_cap":
             made, states, item = glowcaps.assets(bid, ref)
             models.update(made)
+        elif kind == "element":
+            # 0.47.0: the element caves' blocks, each by its own maker (element_blocks.py)
+            made, states, item = opts["make"](bid, opts)
+            models.update(made)
         elif kind == "column":
             ends = {"end": ref(bid + "_top"), "side": ref(bid)}
             models[bid] = {"parent": "minecraft:block/cube_column", "textures": ends}
@@ -1990,6 +2004,8 @@ PARTICLES = {
     "spore": [f"{MOD}:spore_{i}" for i in range(2)],
     # 0.31.0: the motes drifting down from under the jellyfish caps, the spores' sprites (CaveParticles.CapSpore)
     "cap_spore": [f"{MOD}:spore_{i}" for i in range(2)],
+    # 0.47.0: light catching on the element caves' crystals, from a dot to a four-pointed star (CaveParticles.Glint)
+    "glint": [f"{MOD}:glint_{i}" for i in range(3)],
     # 0.39.9: the petals drifting down from wisteria, as a cherry tree's (client.WisteriaPetals), painted by
     # tools/plants_temperate.py
     "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],
@@ -2033,6 +2049,45 @@ def ruin_loot():
             "pools": [{"rolls": {"type": "minecraft:uniform", "min": 3, "max": 6}, "entries": leavings}]})
 
 
+def for_core():
+    """What Esoterra: Core, if it is there, needs to know of the element caves' blocks: which it takes as its own ores in
+    its recipes (the blocks drop themselves, to build with, and go into its furnaces and basins as they are), which give
+    off ultraviolet, which give off radon and feed autunite, and how radioactive the uranium minerals are, the dose a
+    second each gives a block away. The reactor ore gives a thousand times as much while it is awake, most of which its
+    pool's water stops."""
+    ids = lambda *names: [f"{MOD}:{n}" for n in names]
+    for mineral, blocks in {
+            "spodumene": ("kunzite_crystal", "hiddenite_crystal", "spodumene_crystal", "large_kunzite_bud", "kunzite_cluster", "hiddenite_cluster"),
+            "lepidolite": ("lepidolite", "lepidolite_books"), "pollucite": ("pollucite",),
+            "uraninite": ("pitchblende", "reactor_pitchblende", "gummite"),
+            "chromite": ("chromitite",), "pentlandite": ("pentlandite", "molten_pentlandite")}.items():
+        tag("esoterra_core", "items", "minerals/" + mineral, ids(*blocks))
+    # polished and cut as the moon's is
+    tag("esoterra_core", "items", "anorthosite", ids("anorthosite"))
+    tag("esoterra_core", "blocks", "gives_ultraviolet", ids("blacklight_cap"))
+    tag("esoterra_core", "blocks", "seeps_radon", ids("pitchblende", "reactor_pitchblende", "gummite"))
+    tag("esoterra_core", "blocks", "autunite_grows_on", ids("pitchblende", "gummite"))
+    doses = {"pitchblende": 0.004, "reactor_pitchblende": 0.004, "gummite": 0.002, "torbernite": 0.001, "sklodowskite": 0.001}
+    write(os.path.join(DATA, "radioactivity", "elements.json"), {
+        "items": {f"{MOD}:{b}": d for b, d in doses.items()},
+        "blocks": dict({f"{MOD}:{b}": d for b, d in doses.items()}, **{f"{MOD}:reactor_pitchblende[awake=true]": 4.0})})
+
+
+def bloom_dyes():
+    """The colours the element caves' crusts and sprays grind to: cobalt's pink, which fire turns to the blue painters
+    know it by, nickel's apple green and chromium's green."""
+    def recipe(name, body):
+        write(os.path.join(DATA, "recipes", name + ".json"), body)
+    for name, blooms, dye in (("pink_dye_from_cobalt_bloom", ("cobalt_bloom", "cobalt_crust"), "pink_dye"),
+                              ("lime_dye_from_nickel_bloom", ("nickel_bloom",), "lime_dye"),
+                              ("green_dye_from_uvarovite", ("uvarovite",), "green_dye")):
+        recipe(name, {"type": "minecraft:crafting_shapeless", "category": "misc", "group": dye,
+                      "ingredients": [[{"item": f"{MOD}:{b}"} for b in blooms]], "result": {"item": f"minecraft:{dye}"}})
+    recipe("blue_dye_from_cobalt_bloom", {
+        "type": "minecraft:smelting", "category": "misc", "group": "blue_dye", "cookingtime": 200, "experience": 0.1,
+        "ingredient": [{"item": f"{MOD}:cobalt_bloom"}, {"item": f"{MOD}:cobalt_crust"}], "result": "minecraft:blue_dye"})
+
+
 def main():
     kept = {}
     for path in KEPT:
@@ -2043,6 +2098,8 @@ def main():
         if os.path.isdir(d): shutil.rmtree(d)
         elif os.path.isfile(d): os.remove(d)
     names = block_assets()
+    for_core()
+    bloom_dyes()
     textures.write_all(os.path.join(ASSETS, "textures"))
     # 0.29.0: the Mossback Hide and Skein Plate plating's looks on armor, its smithing recipe and its words (plating.py)
     names.update(plating.write_all(ASSETS, DATA, write))

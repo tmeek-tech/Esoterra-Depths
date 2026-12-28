@@ -124,6 +124,8 @@ import coast_tiles  # noqa: E402  (0.45.0, the coasts' beach grass, thrift and f
 PAINTERS.update(coast_tiles.PAINTERS)
 import glowworms  # noqa: E402  (0.46.3, the Glowworm Caverns' lights, whose texture is an animation)
 PAINTERS.update(glowworms.PAINTERS)
+import element_looks  # noqa: E402  (0.47.0: the element caves' rocks, crystals and blooms, and the Blacklight Cap)
+PAINTERS.update(element_looks.PAINTERS)
 # Textures the game plays as animations: what goes into their .mcmeta. Their frames lie one under another.
 ANIMATED = dict(glowworms.ANIMATED)
 
@@ -136,6 +138,7 @@ GLOW = {
     "block/blue_glow_mushroom": {"#A8D0FF", "#6AA6F6"},
 }
 GLOW.update(plants.GLOW)
+GLOW.update(element_looks.GLOW)
 GLOW.update(giant_skein.GLOW)  # 0.28.9: the Rift Trophy's lit tip
 
 

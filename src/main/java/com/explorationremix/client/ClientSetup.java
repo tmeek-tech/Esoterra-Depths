@@ -228,6 +228,8 @@ public final class ClientSetup {
         event.registerSpriteSet(ERParticles.SPORE.get(), CaveParticles.Spore.Provider::new);
         // 0.31.0: the spores drifting down from under the jellyfish caps
         event.registerSpriteSet(ERParticles.CAP_SPORE.get(), CaveParticles.CapSpore.Provider::new);
+        // 0.47.0: light catching on the element caves' crystals
+        event.registerSpriteSet(ERParticles.GLINT.get(), CaveParticles.Glint.Provider::new);
         // 0.39.9: wisteria's petals, drifting as a cherry's do
         event.registerSpriteSet(ERParticles.WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
         event.registerSpriteSet(ERParticles.WHITE_WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);

@@ -40,10 +40,10 @@ A Forge mod for Minecraft 1.20.1.
 | Layer | Depth | What it is like | What lives there |
 |---|---|---|---|
 | **Upper Caves** | down to y -64 | Your world's own caves, grown richer, with root vaults under the woods, sinkholes, desert oases, frozen grottos and two great set pieces | Mossbacks, Cave Bats |
-| **Blue Reaches** | y -81 to -272 | The Deep Blue Rift, a chasm up to 160 blocks deep, with sapphire geodes beside it and the deep dark's caverns round it | Skeins, the giant Skein, blue fireflies |
-| **Deep Gardens** | y -289 to -480 | A dry vent field lit by neon glow mats, with black dripstone halls and domes round glowing vents | Stilt Mantises, Chimney Spiders, tube worms |
+| **Blue Reaches** | y -81 to -272 | The Deep Blue Rift, a chasm up to 160 blocks deep, with sapphire geodes beside it and the deep dark's caverns round it, and halls of giant pink crystals, lilac mica and uranium | Skeins, the giant Skein, blue fireflies |
+| **Deep Gardens** | y -289 to -480 | A dry vent field lit by neon glow mats and groves of mushrooms that give off black light, with black dripstone halls and domes round glowing vents | Stilt Mantises, Chimney Spiders, tube worms |
 | **Wasteland** | y -497 to -640 | Tight, winding tunnels of scorched rock, made for close encounters | Heliozoa |
-| **Basalt Galleries** | y -641 to -784 | The biggest caves in the game: domed basalt halls over lava lakes, with ruins on their heights | nothing at all: the danger here is the lava |
+| **Basalt Galleries** | y -641 to -784 | The biggest caves in the game: domed basalt halls over lava lakes, with ruins on their heights, and some halls whose walls are chromium, nickel or cobalt ore | nothing at all: the danger here is the lava |
 
 Each deep layer is one connected network of chambers and tunnels with loops and side branches, its storeys joined by
 shafts you climb in short stages, vines up one wall, so no fall is longer than fifteen blocks (in the Galleries, by
@@ -98,6 +98,16 @@ the **Sapphire Geodes**, lined with sapphire that grows its clusters as amethyst
 its ancient cities, moved down here from above. The long views stay open: nothing stands in the rift or the caverns only
 to cut them.
 
+Three caves here are made of what rare elements really come in. Every 600 by 600 blocks has one of each:
+
+- The **Kunzite Halls**: pink crystals as long as forty blocks lean across a hall over a still pool, some from wall to
+  wall, with green hiddenite and white spodumene among them. They light the hall, and they are where lithium comes from.
+- The **Lepidolite Grottoes**, close beside a hall, as the two lie together in a real vein: small, sparkling caves of
+  lilac mica round a heap of glassy pollucite. The mica holds rubidium, the pollucite caesium.
+- The **Pitchblende Hollows**: black uranium ore with orange and yellow crusts, glowing yellow needles and green plates.
+  In the pool lies a natural reactor, as one did at Oklo in Gabon two billion years ago. Every five minutes it wakes for
+  fifty seconds, and its cracks burn blue under the water. With Esoterra: Core, don't bathe in it.
+
 ### The Deep Gardens
 
 A dry vent field, 192 blocks deep, in three bands: the **Seep Beds** on top, low flats with knee-deep pools stepping
@@ -106,6 +116,11 @@ and the **Vent Domes** at the bottom, round hollow blackstone vents crowned and 
 glow mats and glow caps light the floors in magenta, violet, lime and light blue. **Tube worms** grow in clumps on
 the vents and snap back into their tubes as you come near, the flinch rippling out across the colony. About half the
 deep vents are beaded green: those are the ways down.
+
+**Blacklight Caps** grow in rings and huddles on the dark rock between the neon, violet mushrooms that give off
+ultraviolet. With Esoterra: Core you see what it does: the ore hidden under two groves in three glows through the rock
+that hid it, and so does any glowing mineral you plant one beside. Held in the hand a cap is a weak UV lamp, and bone meal
+spreads it.
 
 ### The Wasteland
 
@@ -122,6 +137,15 @@ neighbours, their floors a landscape of tablelands, ledges and rock bridges high
 a path across their tops; and the **Basalt Rifts**, over a lava river. Cracks in the basalt still glow with ember
 light. About every 400 blocks a half-fallen **ruin** stands on the heights, a broken tower, a pillared hall, a stepped
 shrine or a great gate among smaller ruins, with stone chests of loot and runes hidden in its walls. Nothing lives here.
+
+One hall in three is a hall of metal, with ore for walls:
+
+- **Chromite Reefs**: folded bands of black chromitite and white anorthosite from floor to vault, with green garnet and
+  rubies on the black ones, and one thin seam all through the hall that holds the platinum metals.
+- **Nickel Falls**: a metal that ran down the walls, hung from the vault and set there. Some of it has not set yet, and
+  glows. Apple green bloom edges it.
+- **Cobalt Gardens**: beds of cobalt bloom along dark veins. It is pink while it is cool and turns violet and then blue
+  as it warms, so the gardens know before you do that the lava is coming.
 
 **The lava cycle.** Every twenty minutes, on one clock for the whole server, the lava floods the whole layer. Quakes
 come every few minutes in the calm, and what you build stays up only where solid rock is close beneath it. Then the
@@ -283,6 +307,9 @@ its own, which Terrain Slabs lays on its steps. Create's layered stone bands sta
 
 The two mods are made to go together. With Esoterra: Core installed:
 
+- lithium, rubidium, caesium, uranium and what it decays into, chromium, nickel, cobalt, platinum, palladium, rhodium and
+  ruthenium come from the caves made of them, in place of Core's own ores for them (a little uranium still lies in the
+  badlands' sandstone), and the quest book has pages for the trip;
 - the deep layers hold the richest ores, each drawn in the rock round it: gold quartz through the Wasteland,
   chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, diamonds in kimberlite in the Deep Blue
   Rift, and Core's own great ore bodies all through the layers, with ilmenite, for titanium, only in the
@@ -291,7 +318,8 @@ The two mods are made to go together. With Esoterra: Core installed:
 - the Nether's quartz runs in long veins of crimsite;
 - a Chimney Spider Spine used on an Argon Tube lights its whole line in the spider's colour.
 
-Without it, vanilla's ores stand in, the Seep Beds' pools stay dry and the Nether keeps vanilla's quartz.
+Without it, vanilla's ores stand in, the Seep Beds' pools stay dry, the Nether keeps vanilla's quartz, and the crystals and
+rocks of the element caves are there to build with.
 
 ## Requirements
 

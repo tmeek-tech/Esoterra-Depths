@@ -1,0 +1,364 @@
+{
+  "variants": {
+    "facing=down,heat=0": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_2",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_3",
+        "x": 180
+      }
+    ],
+    "facing=east,heat=0": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_3",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "facing=north,heat=0": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_2",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_3",
+        "x": 90
+      }
+    ],
+    "facing=south,heat=0": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_3",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "facing=up,heat=0": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_2"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_3"
+      }
+    ],
+    "facing=west,heat=0": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_0_3",
+        "x": 90,
+        "y": 270
+      }
+    ],
+    "facing=down,heat=1": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_2",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_3",
+        "x": 180
+      }
+    ],
+    "facing=east,heat=1": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_3",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "facing=north,heat=1": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_2",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_3",
+        "x": 90
+      }
+    ],
+    "facing=south,heat=1": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_3",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "facing=up,heat=1": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_2"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_3"
+      }
+    ],
+    "facing=west,heat=1": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_1_3",
+        "x": 90,
+        "y": 270
+      }
+    ],
+    "facing=down,heat=2": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_2",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_3",
+        "x": 180
+      }
+    ],
+    "facing=east,heat=2": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_3",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "facing=north,heat=2": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_2",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_3",
+        "x": 90
+      }
+    ],
+    "facing=south,heat=2": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_3",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "facing=up,heat=2": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_2"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_3"
+      }
+    ],
+    "facing=west,heat=2": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_2_3",
+        "x": 90,
+        "y": 270
+      }
+    ],
+    "facing=down,heat=3": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_2",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_3",
+        "x": 180
+      }
+    ],
+    "facing=east,heat=3": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_3",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "facing=north,heat=3": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_2",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_3",
+        "x": 90
+      }
+    ],
+    "facing=south,heat=3": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_3",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "facing=up,heat=3": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_2"
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_3"
+      }
+    ],
+    "facing=west,heat=3": [
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobalt_bloom_3_3",
+        "x": 90,
+        "y": 270
+      }
+    ]
+  }
+}

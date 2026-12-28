@@ -109,7 +109,8 @@
     [
       "esoterra_depths:stilt_mantises",
       "esoterra_depths:chimney_lurkers",
-      "esoterra_depths:rune_stones_vents"
+      "esoterra_depths:rune_stones_vents",
+      "esoterra_depths:blacklight_caps"
     ]
   ]
 }

@@ -33,7 +33,17 @@ public enum DeepBiome {
     // biomes stay, for worlds that hold them.
     SEEP_BEDS("seep_beds", Role.ROUTE),          // top band: the oil seep flats
     CHIMNEY_HALLS("chimney_halls", Role.REFUGE), // middle band: the dark chimneys
-    VENT_DOMES("vent_domes", Role.HUNTING);      // bottom band: the live vent domes, with the most neon life
+    VENT_DOMES("vent_domes", Role.HUNTING),      // bottom band: the live vent domes, with the most neon life
+    // 0.47.0, the element caves (appended, as above), each round one or a few chemical elements. In the Blue Reaches,
+    // rooms of their own in the network: lithium's great crystals, rubidium's and caesium's mica and uranium's ore.
+    KUNZITE_HALLS("kunzite_halls", Role.ROUTE),
+    LEPIDOLITE_GROTTO("lepidolite_grotto", Role.ROUTE),
+    PITCHBLENDE_HOLLOWS("pitchblende_hollows", Role.ROUTE),
+    // In the Basalt Galleries, whole halls of the main Galleries: chromium's striped reefs, frozen falls of nickel ore, and
+    // cobalt's blooms, which tell the time of the lava by their colour.
+    CHROMITE_REEFS("chromite_reefs", Role.ROUTE),
+    NICKEL_FALLS("nickel_falls", Role.ROUTE),
+    COBALT_GARDENS("cobalt_gardens", Role.ROUTE);
 
     /** Refuges are bare and calm, routes have some growth, hunting grounds are the most overgrown; upper caves are safe. */
     public enum Role { REFUGE, ROUTE, HUNTING, SAFE }

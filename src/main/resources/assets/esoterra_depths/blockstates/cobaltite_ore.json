@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/cobaltite_ore"
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_2"
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_3"
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/cobaltite_ore_3",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -477,7 +477,7 @@ class TerrainTest {
         java.util.Map<Integer, java.util.Set<DeepBiome>> own = java.util.Map.of(
                 Terrain.WASTELAND, java.util.EnumSet.of(DeepBiome.WASTELAND, DeepBiome.ASH_HOLLOWS),
                 Terrain.GALLERIES, java.util.EnumSet.of(DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY,
-                        DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES));
+                        DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES, DeepBiome.CHROMITE_REEFS, DeepBiome.NICKEL_FALLS, DeepBiome.COBALT_GARDENS));
         java.util.List<String> strays = new java.util.ArrayList<>();
         for (int li = 0; li < t.shape.layerCount; li++) {
             if (li == Terrain.GARDENS) continue;

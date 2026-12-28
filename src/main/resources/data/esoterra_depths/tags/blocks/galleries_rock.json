@@ -9,6 +9,7 @@
     "minecraft:magma_block",
     "esoterra_depths:ember_crust",
     "esoterra_depths:smooth_ember_crust",
+    "#esoterra_depths:reef_rock",
     {
       "id": "create:scoria",
       "required": false

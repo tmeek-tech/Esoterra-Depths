@@ -1,0 +1,84 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#rock"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rock",
+          "cullface": "down"
+        },
+        "east": {
+          "texture": "#rock",
+          "cullface": "east"
+        },
+        "north": {
+          "texture": "#rock",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#rock",
+          "cullface": "south"
+        },
+        "up": {
+          "texture": "#rock",
+          "cullface": "up"
+        },
+        "west": {
+          "texture": "#rock",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ore",
+          "cullface": "down"
+        },
+        "east": {
+          "texture": "#ore",
+          "cullface": "east"
+        },
+        "north": {
+          "texture": "#ore",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#ore",
+          "cullface": "south"
+        },
+        "up": {
+          "texture": "#ore",
+          "cullface": "up"
+        },
+        "west": {
+          "texture": "#ore",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/mica_books_a",
+  "textures": {
+    "top": "esoterra_depths:block/lepidolite_books_top",
+    "side": "esoterra_depths:block/lepidolite_books_side"
+  }
+}

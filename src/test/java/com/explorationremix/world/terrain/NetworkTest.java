@@ -193,6 +193,12 @@ class NetworkTest {
             double hMax = c.court ? (n.li == Terrain.BLUE ? 18 : 14) : 20;
             if (c.kind == Kind.CITY) {
                 continue;
+            } else if (c.gem()) {
+                // 0.47.0: a great hall for the great crystals and a hollow for the uranium, each tried smaller twice where
+                // its cell is full, and the small grotto beside the hall
+                double[] m = switch (c.kind) { case KUNZITE -> new double[]{54, 92, 22, 36}; case MICA -> new double[]{26, 32, 13, 17}; default -> new double[]{41, 66, 15, 25}; };
+                if (across < m[0] || across > m[1]) fails.add(id + " is " + fmt(across) + " across, not " + m[0] + " to " + m[1]);
+                if (c.h > m[3] || c.h < m[2] && !sealCapped(t, n, c)) fails.add(id + " is " + fmt(c.h) + " tall, not " + m[2] + " to " + m[3]);
             } else if (c.set) {
                 if (across < 36 - 1e-6 || across > 60 + 1e-6) fails.add(id + " is " + fmt(across) + " across, not 36 to 60");
             } else if (n.li == Terrain.BLUE) {

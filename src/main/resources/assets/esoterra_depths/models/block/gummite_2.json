@@ -1,0 +1,6 @@
+{
+  "parent": "esoterra_depths:block/template/lit_cube_6",
+  "textures": {
+    "all": "esoterra_depths:block/gummite_2"
+  }
+}

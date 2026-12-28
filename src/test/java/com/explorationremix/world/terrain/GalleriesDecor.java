@@ -52,8 +52,9 @@ final class GalleriesDecor {
     static final int K_COLUMN = 1, K_POOL = 2, K_BED = 3, K_RIM = 4, K_SOURCE = 5, K_FALL = 6, K_SUMP = 7, K_FLOOR = 8;
     static final int[] HX = {0, 1, 0, -1}, HZ = {-1, 0, 1, 0};   // north, east, south, west (Direction.Plane.HORIZONTAL)
     private static final int NONE = Integer.MIN_VALUE;
-    static final String[] BIOMES = {"basalt_galleries", "caldera", "causeway", "scoria_canyons", "obsidian_tubes"};
-    static final DeepBiome[] DEEP = {DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY, DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES};
+    static final String[] BIOMES = {"basalt_galleries", "caldera", "causeway", "scoria_canyons", "obsidian_tubes", "chromite_reefs", "nickel_falls", "cobalt_gardens"};
+    static final DeepBiome[] DEEP = {DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY, DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES,
+            DeepBiome.CHROMITE_REEFS, DeepBiome.NICKEL_FALLS, DeepBiome.COBALT_GARDENS};
 
     /** A feature's placement and configuration, from the data. */
     static final class Feat {

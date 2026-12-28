@@ -21,6 +21,9 @@
     "esoterra_depths:ash_hollows",
     "esoterra_depths:seep_beds",
     "esoterra_depths:chimney_halls",
-    "esoterra_depths:vent_domes"
+    "esoterra_depths:vent_domes",
+    "esoterra_depths:kunzite_halls",
+    "esoterra_depths:lepidolite_grotto",
+    "esoterra_depths:pitchblende_hollows"
   ]
 }

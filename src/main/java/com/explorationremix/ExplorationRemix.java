@@ -55,6 +55,7 @@ public final class ExplorationRemix {
         carryOldSettings();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ERConfig.SPEC, MOD_ID + "-world.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ERClientConfig.SPEC, MOD_ID + "-client.toml");
+        com.explorationremix.registry.ERElements.init();
         ERBlocks.BLOCKS.register(modBus);
         // the plain items hang off the same register, so their class has to be loaded before it goes to the bus
         ERItems.load();

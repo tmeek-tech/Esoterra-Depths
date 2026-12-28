@@ -1,0 +1,17 @@
+{
+  "items": {
+    "esoterra_depths:pitchblende": 0.004,
+    "esoterra_depths:reactor_pitchblende": 0.004,
+    "esoterra_depths:gummite": 0.002,
+    "esoterra_depths:torbernite": 0.001,
+    "esoterra_depths:sklodowskite": 0.001
+  },
+  "blocks": {
+    "esoterra_depths:pitchblende": 0.004,
+    "esoterra_depths:reactor_pitchblende": 0.004,
+    "esoterra_depths:gummite": 0.002,
+    "esoterra_depths:torbernite": 0.001,
+    "esoterra_depths:sklodowskite": 0.001,
+    "esoterra_depths:reactor_pitchblende[awake=true]": 4.0
+  }
+}

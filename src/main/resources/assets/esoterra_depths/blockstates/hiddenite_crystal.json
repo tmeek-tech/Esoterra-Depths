@@ -1,0 +1,78 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal"
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 90
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 180
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 270
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 270,
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 270,
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hiddenite_crystal",
+        "x": 270,
+        "y": 270
+      }
+    ]
+  }
+}

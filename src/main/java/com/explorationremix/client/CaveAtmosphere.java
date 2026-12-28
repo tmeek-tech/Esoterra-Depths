@@ -60,7 +60,9 @@ public final class CaveAtmosphere {
             WASTELAND = key("wasteland"), ASH_HOLLOWS = key("ash_hollows"),
             CALDERA = key("caldera"), CAUSEWAY = key("causeway"), SCORIA_CANYONS = key("scoria_canyons"),
             SEEP_BEDS = key("seep_beds"), CHIMNEY_HALLS = key("chimney_halls"), VENT_DOMES = key("vent_domes"),
-            PAINTED_CAVES = key("painted_caves"), GLOWWORM_CAVERNS = key("glowworm_caverns");
+            PAINTED_CAVES = key("painted_caves"), GLOWWORM_CAVERNS = key("glowworm_caverns"),
+            KUNZITE_HALLS = key("kunzite_halls"), LEPIDOLITE_GROTTO = key("lepidolite_grotto"), PITCHBLENDE_HOLLOWS = key("pitchblende_hollows"),
+            CHROMITE_REEFS = key("chromite_reefs"), NICKEL_FALLS = key("nickel_falls"), COBALT_GARDENS = key("cobalt_gardens");
     /** Create's ochrum, the desert caves' blobs (0.33.1): it trickles dust in the oasis hollows as their sandstone does. */
     private static final ResourceLocation OCHRUM = new ResourceLocation("create", "ochrum");
 
@@ -103,6 +105,13 @@ public final class CaveAtmosphere {
         FOG_REACH.put(SEEP_BEDS, 1.1F);
         FOG_REACH.put(CHIMNEY_HALLS, 1.2F);
         FOG_REACH.put(VENT_DOMES, 1.0F);
+        // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' sallow air is thick
+        FOG_REACH.put(KUNZITE_HALLS, 1.4F);
+        FOG_REACH.put(LEPIDOLITE_GROTTO, 1.2F);
+        FOG_REACH.put(PITCHBLENDE_HOLLOWS, 0.8F);
+        FOG_REACH.put(CHROMITE_REEFS, 1.2F);
+        FOG_REACH.put(NICKEL_FALLS, 1.15F);
+        FOG_REACH.put(COBALT_GARDENS, 1.2F);
         // Cold blue in the Blue Reaches, red near the heat. The first Deep Gardens biomes and most of the upper caves keep
         // vanilla's warm light.
         LIGHT_TINT.put(DEEP_BLUE_RIFT, new float[]{0.42F, 0.62F, 1.0F, 0.85F});
@@ -124,6 +133,16 @@ public final class CaveAtmosphere {
         LIGHT_TINT.put(FROST_FERN_GROTTO, new float[]{0.62F, 0.8F, 1.0F, 0.4F});
         // Nothing warm in the vent field (Deep Gardens round 2): its light leans to its band's neon, light blue over the
         // seeps, violet in the chimneys, a magenta violet in the domes.
+        // The elements' caves are lit by their minerals: near white with a breath of pink from the great crystals, so that
+        // the pink ones, the green ones and the white rock keep their own colours; lilac off the mica; and a thin yellow
+        // green in the hollows, until their reactor wakes (AWAKE_TINT). The metal reefs have less of the lava's red in
+        // their light than the Galleries, or white, black, bronze and rose would all be brown.
+        LIGHT_TINT.put(KUNZITE_HALLS, new float[]{1.0F, 0.84F, 0.94F, 0.8F, 1, 2.2F});
+        LIGHT_TINT.put(LEPIDOLITE_GROTTO, new float[]{0.96F, 0.88F, 1.0F, 0.7F, 1, 4.4F});
+        LIGHT_TINT.put(PITCHBLENDE_HOLLOWS, new float[]{0.96F, 1.0F, 0.7F, 0.7F, 1, 3.8F});
+        LIGHT_TINT.put(CHROMITE_REEFS, new float[]{1.0F, 0.88F, 0.8F, 0.6F, 1, 2.4F});
+        LIGHT_TINT.put(NICKEL_FALLS, new float[]{1.0F, 0.88F, 0.72F, 0.6F, 1, 3.4F});
+        LIGHT_TINT.put(COBALT_GARDENS, new float[]{1.0F, 0.8F, 0.8F, 0.6F, 1, 2.4F});
         LIGHT_TINT.put(SEEP_BEDS, new float[]{0.56F, 0.72F, 1.0F, 0.5F});
         LIGHT_TINT.put(CHIMNEY_HALLS, new float[]{0.7F, 0.52F, 1.0F, 0.5F});
         LIGHT_TINT.put(VENT_DOMES, new float[]{0.86F, 0.5F, 1.0F, 0.5F});
@@ -131,6 +150,21 @@ public final class CaveAtmosphere {
 
     private static ResourceKey<Biome> key(String id) {
         return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, id));
+    }
+
+    /** The Pitchblende Hollows' light, fog and reach with their reactor awake (0.47.0): blue, and a little clearer. */
+    private static final float[] AWAKE_TINT = {0.5F, 0.72F, 1.0F, 0.85F, 1, 3.2F};
+    private static final int AWAKE_FOG = 0x6E9CF0;
+    private static final float AWAKE_REACH = 1.0F;
+
+    /** The light of a biome as it is now: {@link #LIGHT_TINT}'s, and in the hollows as blue as their reactor makes it. */
+    private static float[] tintOf(ResourceKey<Biome> biome) {
+        float[] t = LIGHT_TINT.get(biome);
+        float awake = biome == PITCHBLENDE_HOLLOWS ? ReactorGlow.now() : 0;
+        if (awake <= 0) return t;
+        float[] out = new float[t.length];
+        for (int i = 0; i < out.length; i++) out[i] = Mth.lerp(awake, t[i], AWAKE_TINT[i]);
+        return out;
     }
 
     // Smoothed state, so the fog and light never jump at a biome border.
@@ -174,10 +208,12 @@ public final class CaveAtmosphere {
             Float k = h.unwrapKey().map(FOG_REACH::get).orElse(null);
             if (k == null) continue;
             int c = h.value().getFogColor();
+            float awake = h.is(PITCHBLENDE_HOLLOWS) ? ReactorGlow.now() : 0;
+            if (awake > 0) k = Mth.lerp(awake, k, AWAKE_REACH);
             w += 1;
-            rr += ((c >> 16) & 255) / 255F;
-            gg += ((c >> 8) & 255) / 255F;
-            bb += (c & 255) / 255F;
+            rr += Mth.lerp(awake, (c >> 16) & 255, (AWAKE_FOG >> 16) & 255) / 255F;
+            gg += Mth.lerp(awake, (c >> 8) & 255, (AWAKE_FOG >> 8) & 255) / 255F;
+            bb += Mth.lerp(awake, c & 255, AWAKE_FOG & 255) / 255F;
             reachSum += k;
         }
         float targetW = w / n;
@@ -208,7 +244,7 @@ public final class CaveAtmosphere {
             BlockPos cam = camera.getBlockPosition();
             for (int dx = -6; dx <= 6; dx += 6) for (int dy = -6; dy <= 6; dy += 6) for (int dz = -6; dz <= 6; dz += 6) {
                 n++;
-                float[] t = level.getBiome(cam.offset(dx, dy, dz)).unwrapKey().map(LIGHT_TINT::get).orElse(null);
+                float[] t = level.getBiome(cam.offset(dx, dy, dz)).unwrapKey().map(CaveAtmosphere::tintOf).orElse(null);
                 if (t == null) continue;
                 tr += t[0] * t[3];
                 tg += t[1] * t[3];
@@ -319,8 +355,11 @@ public final class CaveAtmosphere {
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !ERClientConfig.INSTANCE.caveParticles.get()) return;
+        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && !mc.isPaused())
+            ReactorGlow.tick(mc.level.getBiome(mc.gameRenderer.getMainCamera().getBlockPosition()).is(PITCHBLENDE_HOLLOWS));
+        if (!ERClientConfig.INSTANCE.caveParticles.get()) return;
         ClientLevel level = mc.level;
         Player player = mc.player;
         if (level == null || player == null || mc.isPaused()) return;
@@ -361,8 +400,7 @@ public final class CaveAtmosphere {
                     // Steam off every hot pool.
                     if (random.nextFloat() < 0.35F)
                         level.addParticle(ERParticles.STEAM.get(), p.getX() + random.nextDouble(), p.getY() + 0.9, p.getZ() + random.nextDouble(), 0, 0, 0);
-                } else if (f.is(FluidTags.LAVA) && (h.is(BASALT_GALLERIES) || h.is(OBSIDIAN_TUBES) || h.is(WASTELAND)
-                        || h.is(ASH_HOLLOWS) || h.is(CALDERA) || h.is(CAUSEWAY) || h.is(SCORIA_CANYONS))) {
+                } else if (f.is(FluidTags.LAVA) && (h.is(WASTELAND) || h.is(ASH_HOLLOWS) || galleries(h))) {
                     // Embers, and now and then a puff of smoke, off the lava near the player (more smoke in the Galleries;
                     // the plumes stand further out). In the Wasteland's low tunnels a puff soon meets the roof and
                     // spreads along it.
@@ -384,6 +422,12 @@ public final class CaveAtmosphere {
                     if (h.is(ROOTVAULTS) || h.is(SINKHOLE) || h.is(OASIS_HOLLOW))
                         level.addParticle(ERParticles.POLLEN.get(), p.getX() + random.nextDouble(), p.getY() + random.nextDouble(), p.getZ() + random.nextDouble(), 0, 0, 0);
                 }
+                // 0.47.0: motes hanging in the great crystals' light, pink ones and a few green
+                if (random.nextFloat() < 0.005F && level.getBiome(p).is(KUNZITE_HALLS)) {
+                    boolean green = random.nextInt(5) == 0;
+                    level.addParticle(ERParticles.SPORE.get(), p.getX() + random.nextDouble(), p.getY() + random.nextDouble(), p.getZ() + random.nextDouble(),
+                            green ? 0.86 : 1.0, green ? 1.0 : 0.82, green ? 0.82 : 0.95);
+                }
                 continue;
             }
             // Under a ceiling: water drips in the Deep Gardens and the upper caves; dust trickles from the dry lands' rock in
@@ -396,7 +440,7 @@ public final class CaveAtmosphere {
                                 p.getX() + 0.2 + random.nextDouble() * 0.6, p.getY() + 0.95, p.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
                 } else if (h.is(LANTERN_LAKE) || h.is(EMBER_GARDENS) || h.is(RUST_SPRINGS) || h.is(IVORY_ROOT_CAVERN) || h.is(SILVER_FERN_RIFT)
                         || h.is(ROOTVAULTS) || h.is(SINKHOLE) || h.is(FROST_FERN_GROTTO) || h.is(LUSH_FERN_RIFT) || h.is(LUSH_ROOT_CAVERN)
-                        || h.is(GLOWWORM_CAVERNS)) {
+                        || h.is(GLOWWORM_CAVERNS) || h.is(PITCHBLENDE_HOLLOWS) || h.is(LEPIDOLITE_GROTTO)) {
                     level.addParticle(ParticleTypes.DRIPPING_WATER, p.getX() + 0.2 + random.nextDouble() * 0.6, p.getY() + 0.95, p.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
                 }
             }
@@ -418,7 +462,8 @@ public final class CaveAtmosphere {
     private static final java.util.Set<ResourceKey<Biome>> MAKERS = java.util.Set.of(EMBER_GARDENS, RUST_SPRINGS, BASALT_GALLERIES,
             OBSIDIAN_TUBES, WASTELAND, ASH_HOLLOWS, CALDERA, CAUSEWAY, SCORIA_CANYONS, ROOTVAULTS, SINKHOLE, OASIS_HOLLOW,
             LANTERN_LAKE, IVORY_ROOT_CAVERN, SILVER_FERN_RIFT, FROST_FERN_GROTTO, LUSH_FERN_RIFT, LUSH_ROOT_CAVERN,
-            PAINTED_CAVES, GLOWWORM_CAVERNS);
+            PAINTED_CAVES, GLOWWORM_CAVERNS, KUNZITE_HALLS, LEPIDOLITE_GROTTO, PITCHBLENDE_HOLLOWS, CHROMITE_REEFS, NICKEL_FALLS,
+            COBALT_GARDENS);
     /** Blocks the player may move from where the biomes were last looked over, and ticks between looks. */
     static final int NEAR_SLACK = 8, NEAR_EVERY = 40;
     private static WeakReference<ClientLevel> nearLevel = new WeakReference<>(null);
@@ -461,7 +506,8 @@ public final class CaveAtmosphere {
 
     /** The Basalt Galleries' lifeless biomes, all over the one lava sea. */
     private static boolean galleries(Holder<Biome> h) {
-        return h.is(BASALT_GALLERIES) || h.is(OBSIDIAN_TUBES) || h.is(CALDERA) || h.is(CAUSEWAY) || h.is(SCORIA_CANYONS);
+        return h.is(BASALT_GALLERIES) || h.is(OBSIDIAN_TUBES) || h.is(CALDERA) || h.is(CAUSEWAY) || h.is(SCORIA_CANYONS)
+                || h.is(CHROMITE_REEFS) || h.is(NICKEL_FALLS) || h.is(COBALT_GARDENS);
     }
 
     /** The level the smoke's count belongs to (a new one has none of the old one's puffs, and another clock). */

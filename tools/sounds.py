@@ -84,6 +84,11 @@ EVENTS = {
     # from far off, quieter still, and now and then a distant rumble or a lava pop.
     "ambient.hollows.loop": [own("deep_rumble", 0.2, stream=True)],
     "ambient.hollows.additions": [own(f"rumble{i}", 0.35, pitch=0.75) for i in range(1, 3)] + [vanilla("liquid/lavapop", 0.25, 0.8)],
+    # 0.47.0, the Kunzite Halls and the Lepidolite Grottoes (synth_element_sounds.py): far, low glass tones swelling and
+    # sinking, as loud as the other layers' beds, and now and then a great crystal ringing by itself down the hall, as
+    # loud as the lakes' ice sings. The hollows hear the Blue Reaches' far water and drips.
+    "ambient.crystals.loop": [own("crystal_hall", 0.4, stream=True)],
+    "ambient.crystals.additions": [own(f"crystal_song{i}", 0.2) for i in range(1, 5)],
 }
 
 SUBTITLES = {
@@ -95,6 +100,7 @@ SUBTITLES = {
     "ambient.basalt.loop": "The deep rock rumbles", "ambient.basalt.additions": "Lava pops",
     "ambient.wasteland.loop": "The rock rumbles below", "ambient.wasteland.additions": "A distant rumble",
     "ambient.hollows.loop": "The rock rumbles far off", "ambient.hollows.additions": "A distant rumble",
+    "ambient.crystals.loop": "Crystals hum", "ambient.crystals.additions": "A crystal rings",
 }
 
 
@@ -109,6 +115,13 @@ LAVA_EVENTS = {
 }
 
 LAVA_SUBTITLES = {"lava.rumble": "The deep rock rumbles", "lava.surge": "Lava surges up", "lava.tremor": "Lava hums below"}
+
+
+# 0.47.0: the Pitchblende Hollows' reactor while it is awake (ReactorPitchblendeBlock plays them in its pool, one over
+# another): a hum under water on the boil (synth_element_sounds.py, mono).
+REACTOR_EVENTS = {"reactor.hum": [own(f"reactor_hum{i}", 0.35, attenuation_distance=28) for i in range(1, 4)]}
+
+REACTOR_SUBTITLES = {"reactor.hum": "Ore hums and boils the water"}
 
 
 # 0.9.0's quakes (client.QuakeEffects plays them): the mod's own, made by synth_quake_sounds.py, mono so the positioned
@@ -420,8 +433,8 @@ CREATURE_SUBTITLES.update(STONE_CHEST_SUBTITLES)
 def write_all(assets_dir, write):
     out = {}
     lang = {}
-    subtitles = {**SUBTITLES, **LAVA_SUBTITLES, **QUAKE_SUBTITLES, **CREATURE_SUBTITLES}
-    for ev, sounds in {**EVENTS, **LAVA_EVENTS, **QUAKE_EVENTS, **CREATURE_EVENTS}.items():
+    subtitles = {**SUBTITLES, **LAVA_SUBTITLES, **QUAKE_SUBTITLES, **REACTOR_SUBTITLES, **CREATURE_SUBTITLES}
+    for ev, sounds in {**EVENTS, **LAVA_EVENTS, **QUAKE_EVENTS, **REACTOR_EVENTS, **CREATURE_EVENTS}.items():
         sub = f"subtitles.{MOD}.{ev}"
         out[ev] = {"sounds": sounds, "subtitle": sub}
         lang[sub] = subtitles[ev]
