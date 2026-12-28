@@ -250,9 +250,22 @@ public final class UpperShapes {
         double density(int x, int y, int z);
     }
 
+    /**
+     * How the ways in from the surface lie (0.48.1): {@code gathered} in the hills and mountains ({@link CaveCountry}), or
+     * wherever the land takes one, as up to 0.48.0; and the share of the sinkholes that open where they gather, 0 to 1.
+     */
+    public record Openings(boolean gathered, double sinkholes) {
+        /** Every way in that the land takes (tests and tools). */
+        public static final Openings EVERYWHERE = new Openings(false, 1);
+    }
+
     public final long seed;
     public final int packFloor;
     public final Overhead overhead;
+    /** Where the ways in from the surface gather, or null where they open all over the land; how many of the sinkholes open. */
+    @javax.annotation.Nullable
+    final CaveCountry country;
+    final Openings openings;
     /** The den gates the rifts keep clear of, or null for none (tests and tools). */
     private final Dens dens;
     /** The pack's caves the shapes merge with, or null to leave them a plain overlay (tests, tools, and the config's choice). */
@@ -303,9 +316,17 @@ public final class UpperShapes {
     /** As above, the warrens kept off the sea if {@code keepSeas}. */
     public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack, RiverField rivers, boolean keepRivers, boolean keepSeas,
                        boolean warrens, boolean rifts, boolean halls, boolean sinkholes, boolean wormTunnels) {
+        this(seed, packFloor, overhead, dens, pack, rivers, keepRivers, keepSeas, warrens, rifts, halls, sinkholes, wormTunnels, Openings.EVERYWHERE);
+    }
+
+    /** As above, the ways in from the surface where {@code openings} says. */
+    public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack, RiverField rivers, boolean keepRivers, boolean keepSeas,
+                       boolean warrens, boolean rifts, boolean halls, boolean sinkholes, boolean wormTunnels, Openings openings) {
         this.seed = seed;
         this.packFloor = packFloor;
         this.overhead = overhead;
+        this.openings = openings;
+        this.country = openings.gathered() ? new CaveCountry(seed, overhead) : null;
         this.dens = dens;
         this.pack = pack;
         this.rivers = rivers;
@@ -363,6 +384,11 @@ public final class UpperShapes {
     /** All four shapes, worm tunnels off, merged with the pack's caves (tests and tools); {@code dens} may be null. */
     public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack) {
         this(seed, packFloor, overhead, dens, pack, true, true, true, true, false);
+    }
+
+    /** All four shapes, worm tunnels off, merged with the pack's caves, the ways in where {@code openings} says (tests and tools). */
+    public UpperShapes(long seed, int packFloor, Overhead overhead, Pack pack, Openings openings) {
+        this(seed, packFloor, overhead, null, pack, null, false, true, true, true, true, true, false, openings);
     }
 
     /** True where the shapes merge with the pack's caves ({@link #SEAM}). */
@@ -826,7 +852,7 @@ public final class UpperShapes {
         for (int i = 0; i < 2; i++) {
             double over = c.wYc[i] + c.wHh[i] - (i == 0 ? c.cap0 : cap);
             if (over > 0) c.wYc[i] -= over;
-            c.wOn[i] = warrens && c.wYc[i] - 0.6 * c.wHh[i] > minFloor + 2 && c.wLine[i] < 3 * c.wHw[i] + 3;
+            c.wOn[i] = warrens && c.wYc[i] - 0.6 * c.wHh[i] > minFloor + 2 && c.wLine[i] < 3 * c.wHw[i] + (i == 0 && c.forest && c.mouth > BANK_FROM ? 6 : 3);
             c.wPool[i] = NO_Y;
             if (c.wOn[i]) {
                 c.lo = Math.min(c.lo, c.wYc[i] - 0.6 * c.wHh[i] - 2);
@@ -859,10 +885,34 @@ public final class UpperShapes {
      */
     private double holes(int x, int z) { return smooth((K2 * holeN.noise2(x / 40.0 + 5, z / 40.0 + 5) - 0.05) / 0.15); }
 
-    /** 0..1: how far the top sheet climbs toward the ground at a column (a slow field, whatever the ground). */
+    /**
+     * 0..1: how far the top sheet climbs toward the ground at a column: a slow field, and since 0.48.1 less of it the less the
+     * ways in gather there ({@link #gathers}), so that away from cave country only its highest places still open.
+     */
     private double mouthRamp(int x, int z) {
         double v = K2 * mouthN.noise2(x / 70.0, z / 70.0);
+        if (v > 0.15 && country != null) v -= MOUTH_SHY * (1 - Math.max(gathers(x, z), country.alone(x, z)));
         return v > 0.15 ? smooth((v - 0.15) / 0.45) : 0;
+    }
+
+    /** How much of the mouths' field a place without cave country takes away. */
+    private static final double MOUTH_SHY = 0.75;
+
+    /**
+     * 0..1: how strongly the ways in from the surface gather at a column (0.48.1): in the hills' cave country, and in the lands
+     * that tell of the caves under them ({@link Overhead#tells}). 1 everywhere where they are not gathered.
+     */
+    double gathers(double x, double z) {
+        if (country == null) return 1;
+        double g = country.gathers(x, z);
+        return g >= 1 ? 1 : Math.max(g, told((int) Math.floor(x), (int) Math.floor(z)));
+    }
+
+    /** 0..1: how much of the ground close round a column tells of caves under it. */
+    private double told(int x, int z) {
+        int n = 0;
+        for (int dx = -12; dx <= 12; dx += 12) for (int dz = -12; dz <= 12; dz += 12) if (overhead.tells(x + dx, z + dz)) n++;
+        return n / 9.0;
     }
 
     // ------------------------------------------------------------------------------------------------ roof caps
@@ -2921,7 +2971,7 @@ public final class UpperShapes {
     /** The thinnest a slumped rim's lip is left over its shaft, in blocks. */
     private static final int SLUMP_LIP = 3;
     /** The same beside the Root Vaults' mouths ({@link #bankFloor}): how far out at most, and from how open a mouth on. */
-    static final double BANK_WIDTH = 7, BANK_FROM = 0.7;
+    static final double BANK_WIDTH = 9, BANK_FROM = 0.7;
     /** How far over the ground a mouth's open way is cut (0.45.8, {@link #wayDist}; a pit's shaft: {@link #PIT_SKY}). */
     static final double WAY_SKY = 12;
     /**
@@ -3207,9 +3257,24 @@ public final class UpperShapes {
     /** A pit trait (see {@link #TRAIT_SHELVES}) of the pit with peak (mx, mz). */
     private double trait(int mx, int mz, int trait) { return Hashing.unit(Hashing.mix(seed ^ 0x51D7EA17L, mx, mz, trait)); }
 
+    /**
+     * The share of the pits that open round a place (0.48.1; Taran: "I think sinkholes are too common right now"): in cave
+     * country {@link Openings#sinkholes} of them, away from it {@link #PIT_ALONE} of those, and all of them in the lands that tell
+     * of them, the Karst Fields and the oases.
+     */
+    private double pitShare(double x, double z) {
+        if (country == null) return openings.sinkholes();
+        double told = told((int) Math.floor(x), (int) Math.floor(z));
+        return Math.max(told, openings.sinkholes() * lerp(country.gathers(x, z), PIT_ALONE, 1));
+    }
+
+    private static final double PIT_ALONE = 0.35;
+
     /** Makes the pit of the pit field's peak at lattice steps (pi, pj), or null where none opens (see the notes above). */
     private Pit makePit(int pi, int pj) {
         int mx = pi * 4, mz = pj * 4;
+        double luck = trait(mx, mz, TRAIT_KEPT);
+        if (luck >= 1.6 * pitShare(mx, mz) + 0.12) return null;
         int lake = lakeLevel(((long) pi << 32) | (pj & 0xffffffffL));
         if (lake == NO_Y) return null;
         // the field round the peak, every other block out to 36
@@ -3256,6 +3321,8 @@ public final class UpperShapes {
         double l1 = tr / 2 + disc, l2 = Math.max(1e-6, tr / 2 - disc);
         double lean = 0.5 * Math.atan2(2 * vxz, vxx - vzz);
         double size = Math.min(req, PIT_R_MAX);
+        // the small ones go first, so that those that are left are worth the walk
+        if (luck >= pitShare(cx, cz) * (country == null ? 1 : 0.4 + 1.2 * smooth((size - PIT_R_MIN) / 6))) return null;
         double ratio = Math.min(Math.min(PIT_LONG, Math.sqrt(l1 / l2)), Math.max(1, size * size / (PIT_HALF_MIN * PIT_HALF_MIN)));
         double ra = size * Math.sqrt(ratio), rb = size / Math.sqrt(ratio);
         // its own lumps (3 to 5 round), how far its rim overhangs (more where the field's patch stood over T_TOP only in
@@ -3401,10 +3468,12 @@ public final class UpperShapes {
      * the lumps of its outline. Since 0.37.9 its shape down the shaft too: {@link #TRAIT_TAPER} a bell (its rim narrower
      * than its foot), straight or a funnel, {@link #TRAIT_WOBBLE} how far its walls swell and hollow, and
      * {@link #TRAIT_RUBBLE} how much fallen rock lies along the foot of its walls ({@link #rubbleRise}). Since 0.45.8
-     * {@link #TRAIT_SLUMP}: how much of its rim has slid into slopes of soil ({@link #slumpFloor}).
+     * {@link #TRAIT_SLUMP}: how much of its rim has slid into slopes of soil ({@link #slumpFloor}). And since 0.48.1
+     * {@link #TRAIT_KEPT}: whether it opens at all ({@link #pitShare}).
      */
     public static final int TRAIT_SHELVES = 0, TRAIT_FALL = 1, TRAIT_SLOPE = 2, TRAIT_SLOPE_SIDE = 3, TRAIT_IVY = 4, TRAIT_RIM = 5,
-            TRAIT_BELL = 6, TRAIT_UNDER = 7, TRAIT_FLUTE = 8, TRAIT_LUMPS = 9, TRAIT_TAPER = 16, TRAIT_WOBBLE = 17, TRAIT_RUBBLE = 18, TRAIT_SLUMP = 19;
+            TRAIT_BELL = 6, TRAIT_UNDER = 7, TRAIT_FLUTE = 8, TRAIT_LUMPS = 9, TRAIT_TAPER = 16, TRAIT_WOBBLE = 17, TRAIT_RUBBLE = 18, TRAIT_SLUMP = 19,
+            TRAIT_KEPT = 20;
     /**
      * The share of pits that look for a spring ({@link #TRAIT_FALL} at most this); nearly all find a wall for one (0.31.3:
      * from 0.3, when the pits' broken walls let about half do).
@@ -3507,15 +3576,15 @@ public final class UpperShapes {
         c.bkOut = SOLID;
         if (!c.forest || !c.wOn[0] || out >= BANK_WIDTH + SLOPE_NEAR) return r;
         double open = smooth((c.mouth - BANK_FROM) / 0.15);
-        double soft = clamp(overhead.softRims(c.x, c.z) * (0.85 + 0.6 * K2 * sB.noise2(c.x / 75.0 + 31, c.z / 75.0 - 31)), 0, 1);
+        double soft = clamp(overhead.softRims(c.x, c.z) * (1.1 + 0.55 * K2 * sB.noise2(c.x / 75.0 + 31, c.z / 75.0 - 31)), 0, 1);
         // how far it has slid is read at the way's wall, straight in from the column, so no hollow lies apart from the way
         double wx = c.x - Math.max(0, out) * c.wNx[0], wz = c.z - Math.max(0, out) * c.wNz[0];
         // (and from SLUMP_JOIN blocks along it either way, so no lone tooth of soil is left between two banks)
         double v = -1;
         for (int k = -1; k <= 1; k++)
             v = Math.max(v, K2 * sA.noise2((wx - k * SLUMP_JOIN * c.wNz[0]) / 18.0 + 57, (wz + k * SLUMP_JOIN * c.wNx[0]) / 18.0 - 57));
-        double patch = smooth((v - 0.42 + 0.95 * soft) / 0.5);
-        double width = Math.min(BANK_WIDTH, 2.5 + 0.7 * c.wHw[0]) * open * patch * (0.85 + 0.35 * K2 * sB.noise2(wx / 5.0 + 90, wz / 5.0 - 90));
+        double patch = smooth((v - 0.22 + 0.95 * soft) / 0.5);
+        double width = Math.min(BANK_WIDTH, 3.2 + 0.9 * c.wHw[0]) * open * patch * (0.85 + 0.35 * K2 * sB.noise2(wx / 5.0 + 90, wz / 5.0 - 90));
         // no deeper than a block over the way's floor
         double depth = Math.min(0.9 * width, c.gF + REAL_GROUND - (c.wYc[0] - 0.6 * c.wHh[0]) - 1);
         if (width < 1.5 || depth <= 0) return r;
@@ -3621,6 +3690,32 @@ public final class UpperShapes {
         return openWay(c) ? clamp(1 - (c.wYc[0] + c.wHh[0] - c.gF - REAL_GROUND) / 2.5, 0, 1) : 0;
     }
 
+    /** Whether the land over a column is one whose ways in are sunken lanes. */
+    public boolean laned(int x, int z) { return overhead.at(x, z).cover() == Overhead.Cover.FOREST; }
+
+    /**
+     * How far across a mouth's open way a column lies (0.48.1): 0 on its middle line and 1 where its walls stand at its widest;
+     * NaN off the ways.
+     */
+    public double wayAcross(int x, int z) {
+        if (!warrens || mouthRamp(x, z) <= 0 || overhead.at(x, z).cover() != Overhead.Cover.FOREST) return Double.NaN;
+        Col c = column(x, z);
+        return openWay(c) ? c.wLine[0] / c.wHw[0] : Double.NaN;
+    }
+
+    /**
+     * 0..1: how near a column lies to the brow a mouth's way goes in under (0.48.1), on the way, beside it or over its roof: 1 right
+     * at the brow. What sets the mouths in rock goes by it.
+     */
+    public double browNear(int x, int z) {
+        if (!warrens || mouthRamp(x, z) <= 0 || overhead.at(x, z).cover() != Overhead.Cover.FOREST) return 0;
+        Col c = column(x, z);
+        if (!c.wOn[0]) return 0;
+        // how far its roof is from closing there: over 0 on the open way, under 0 in under the ground
+        double over = c.wYc[0] + c.wHh[0] - c.gF - REAL_GROUND, along = over > 0 ? over / 3.5 : -over / (7 * ROOF_SLOPE);
+        return clamp(1 - Math.hypot(along, Math.max(0, c.wLine[0] - c.wHw[0]) / 7), 0, 1);
+    }
+
     /** True where a mouth's way lies open to the sky over a column, with no roof of soil between. */
     private boolean openWay(Col c) {
         if (c.way == 0) {
@@ -3665,12 +3760,14 @@ public final class UpperShapes {
     /**
      * How far down the land's own ground goes at a column of a mountain (0.45.9), or MIN_VALUE where the game may say: from
      * the roof of our caves down their floors are bare rock, whatever the game takes them for ({@code SurfaceContextMixin}).
-     * Only over our own caves, as the ground under an overhang of the pack's stays the land's.
+     * Only over our own caves, as the ground under an overhang of the pack's stays the land's. In other lands (0.48.1) only
+     * where a hillside's cave runs under the column.
      */
     public int landEnds(int x, int z) {
-        if (overhead.at(x, z).cover() != Overhead.Cover.MOUNTAIN) return Integer.MIN_VALUE;
+        boolean mountain = overhead.at(x, z).cover() == Overhead.Cover.MOUNTAIN;
+        if (!mountain && cliffs.near(x >> 2, z >> 2).length == 0) return Integer.MIN_VALUE;
         Col c = column(x, z);
-        return c.lo > c.hi ? Integer.MIN_VALUE : (int) Math.floor(Math.min(c.hi - 5, c.low - LAND_DEEP));
+        return c.lo > c.hi || !mountain && c.cliff == null ? Integer.MIN_VALUE : (int) Math.floor(Math.min(c.hi - 5, c.low - LAND_DEEP));
     }
 
     /** The mountains' caves near a column, for what dresses them ({@code world.surface.land.CliffCaveFeature}); null where none is. */
@@ -5484,7 +5581,7 @@ public final class UpperShapes {
 
     // ================================================================================================ helpers
 
-    static double smooth(double t) {
+    public static double smooth(double t) {
         t = t < 0 ? 0 : (t > 1 ? 1 : t);
         return t * t * (3 - 2 * t);
     }

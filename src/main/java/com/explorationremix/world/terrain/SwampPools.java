@@ -42,6 +42,8 @@ public final class SwampPools {
     private static final int BANK = 3, SUNK = 7;
     /** How far out a pool's bank is raised, and how far from its middle the roots of its tree come down, at most. */
     private static final double BANKED = 8, FEET = 12.5;
+    /** The share of the pools that stay where the ways in gather in the hills (0.48.1). */
+    private static final double KEPT = 0.55;
     /** How far other trees keep off a pool with a tree of its own. */
     private static final double ROOTS = 3;
 
@@ -168,6 +170,7 @@ public final class SwampPools {
 
     private Pool make(int sx, int sz) {
         int x0 = sx * SQUARE, z0 = sz * SQUARE;
+        if (shapes.country != null && Hashing.unit(Hashing.mix(seed, sx, sz, 5), 30) >= KEPT) return null;
         // most of the world is no swamp: a look at a few columns first
         boolean any = false;
         for (int i = 0; i < 25 && !any; i++) any = overhead.boggy(x0 + 8 + i % 5 * 24, z0 + 8 + i / 5 * 24);

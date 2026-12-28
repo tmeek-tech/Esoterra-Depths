@@ -67,8 +67,10 @@ class CliffCavesTest {
     }
 
     /** Whether rock fills a block in the end, as the game merges the shapes with the pack's ground. */
-    static boolean rock(UpperShapes s, int x, int y, int z) {
-        return (LAND.packDensity(x, y, z) > 0 || s.seals(x, y, z) || s.rim(x, y, z) || s.pitSeal(x, y, z)) && s.carve(x, y, z) >= 0;
+    static boolean rock(UpperShapes s, int x, int y, int z) { return rock(s, x, y, z, LAND); }
+
+    static boolean rock(UpperShapes s, int x, int y, int z, Overhead land) {
+        return (land.packDensity(x, y, z) > 0 || s.seals(x, y, z) || s.rim(x, y, z) || s.pitSeal(x, y, z)) && s.carve(x, y, z) >= 0;
     }
 
     @Test
@@ -108,9 +110,11 @@ class CliffCavesTest {
     }
 
     /** Walks from a mouth both ways in steps of a block up or four down: null if that leads to open land and to the tunnel. */
-    static String walk(UpperShapes s, CliffCaves.Cave k) {
+    static String walk(UpperShapes s, CliffCaves.Cave k) { return walk(s, k, LAND); }
+
+    static String walk(UpperShapes s, CliffCaves.Cave k, Overhead land) {
         Map<Long, Boolean> known = new HashMap<>();
-        java.util.function.LongPredicate rock = p -> known.computeIfAbsent(p, q -> rock(s, x(q), y(q), z(q)));
+        java.util.function.LongPredicate rock = p -> known.computeIfAbsent(p, q -> rock(s, x(q), y(q), z(q), land));
         int mx = (int) Math.floor(k.x), mz = (int) Math.floor(k.z), my = (int) k.floor;
         ArrayDeque<Long> todo = new ArrayDeque<>();
         Set<Long> seen = new HashSet<>();

@@ -1400,11 +1400,12 @@ UPPER_MODIFIER_FEATURES = [
     # modifiers go by name, so these two sort after temperate_lands),
     # the plants after everything else that grows there. (From 0.18.6 the second was sinkhole_rim, for the plains' pits.)
     ("upper/ways_in", {"type": f"{MOD}:cave_rims", "config": {"lands": cave_rims.GROUND}}, [], f"#{MOD}:cave_rims/lands", "local_modifications"),
-    ("upper/ways_in_plants", {"type": f"{MOD}:cave_rim_plants", "config": {"lands": cave_rims.PLANTS}}, [], f"#{MOD}:cave_rims/lands",
+    # (0.48.1: in every overworld chunk, as a cave may open in any land's hillside)
+    ("upper/ways_in_plants", {"type": f"{MOD}:cave_rim_plants", "config": {"lands": cave_rims.PLANTS}}, [], "#minecraft:is_overworld",
      "top_layer_modification"),
     # 0.45.9 (Taran: "Can you build all three of those cave entrance ideas please?"): the scree, ice and snow of the caves in
-    # the mountains' cliffs. In every overworld chunk, as a cave's scree may lie a chunk or two outside its mountains; where
-    # no cave is near it does nothing.
+    # the mountains' cliffs, and since 0.48.1 of those in any land's hillsides. In every overworld chunk; where no cave is
+    # near it does nothing.
     ("upper/ways_in_cliffs", {"type": f"{MOD}:cliff_caves", "config": {"lands": cave_rims.CLIFFS}}, [], "#minecraft:is_overworld", "local_modifications"),
     # 0.45.9: the banks and the shafts of the swamps' pools and the trees raised over them; in every overworld chunk too, as a
     # pool's bank may lie outside its swamp
@@ -1462,6 +1463,9 @@ UPPER_COVER = {
 # 0.45.9: the lands whose ground lies as low as their water, with flooded sinkholes in it (SwampPools); their trees' Root
 # Vaults run under them as under any wood's (ROOT_KINDS)
 UPPER_SWAMPS = ["minecraft:swamp", "minecraft:mangrove_swamp"]
+# 0.48.1: the lands that tell of the caves under them. Their ways in stay as they are while all others gather in the hills
+# (SurfaceOracle.tells, CaveCountry).
+UPPER_TELLS = [f"{MOD}:rootheave_wood", f"{MOD}:karst_fields", f"{MOD}:oasis"]
 # 0.46.3: the dry lands, whose whole rock lies in painted layers with the Painted Caves in it (SurfaceOracle.paint,
 # PaintedRock): the sand's paler, the badlands' redder. A part of a land counts as the land; the zones between lands, whose
 # parents are green or grey, are named.
@@ -1742,6 +1746,7 @@ def write_all(data_dir, res_dir, write):
     for kind, values in UPPER_COVER.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
     tag(MOD, "worldgen/biome", "upper/swamps", UPPER_SWAMPS)
+    tag(MOD, "worldgen/biome", "upper/tells", UPPER_TELLS)
     for kind, values in UPPER_PAINTED.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
     # The rims of the ways in (0.45.8, cave_rims.py): where they slump and where they stand sheer (SurfaceOracle.softRims,

@@ -39,6 +39,10 @@ import java.util.Optional;
  *     <li><b>Ice</b> down the walls and under the roof of an ice cave, blue in the heart of its thickest flows, and snow blown in
  *     over its floor ({@link CliffCaves#skin}).</li>
  *     <li>The <b>floor</b> of a cave without ice, worn to gravel, earth or moss in patches as far in as the weather comes.</li>
+ *     <li>The <b>rock round the mouth</b>: soil has come off it there, so that a cave in a grassy hillside opens in an outcrop, not
+ *     in a bank of earth ({@link #framed}, 0.48.1).</li>
+ *     <li>The <b>ground before the mouth</b>, worn the same way in patches that draw together and thin out away from it, so tall
+ *     grass does not close the way in (0.48.1).</li>
  *     <li>The land's <b>rock</b> instead of turf and earth further in: under high mountains the game takes even a cave's floor for
  *     the ground, and lays grass on it.</li>
  * </ul>
@@ -50,16 +54,22 @@ public final class CliffCaveFeature extends Feature<CliffCaveFeature.Config> {
     private static final int CELL = 5;
     /** How deep the loose rock of a fan is dressed under its top; how far under the land's top a cave's soil is no longer the land's. */
     private static final int SCREE = 4, ROOF = 3;
+    /** How far out before a mouth the ground is worn, in blocks. */
+    private static final double WORN = 13;
+    /** How far round a mouth the soil has come off its rock, in blocks. */
+    private static final double FRAME = 7;
 
     /**
-     * The caves of some lands. {@code scree}: the loose rock, from the finest to the coarsest; {@code settled}: what has settled in
-     * it, over a share {@code settles} of it; {@code floor}: what a floor without ice is worn to, over a share {@code floored}.
+     * The caves of some lands. {@code scree}: the loose rock, from the finest to the coarsest, whose coarse half is the rock the
+     * column lies on with {@code ownRock}, where that is no plain stone; {@code settled}: what has settled in it, over a share
+     * {@code settles} of it; {@code floor}: what a floor without ice is worn to, over a share {@code floored}.
      */
-    public record Style(HolderSet<Biome> biomes, List<BlockState> scree, Optional<BlockStateProvider> settled, float settles,
+    public record Style(HolderSet<Biome> biomes, List<BlockState> scree, boolean ownRock, Optional<BlockStateProvider> settled, float settles,
                         Optional<BoulderFeature.Config> boulder, float boulders, Optional<BlockStateProvider> floor, float floored) {
         public static final Codec<Style> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Biome.LIST_CODEC.fieldOf("biomes").forGetter(Style::biomes),
                 BlockState.CODEC.listOf().fieldOf("scree").forGetter(Style::scree),
+                Codec.BOOL.optionalFieldOf("own_rock", false).forGetter(Style::ownRock),
                 BlockStateProvider.CODEC.optionalFieldOf("settled").forGetter(Style::settled),
                 Codec.floatRange(0, 1).optionalFieldOf("settles", 0F).forGetter(Style::settles),
                 BoulderFeature.Config.CODEC.optionalFieldOf("boulder").forGetter(Style::boulder),
@@ -106,8 +116,10 @@ public final class CliffCaveFeature extends Feature<CliffCaveFeature.Config> {
                 Style style = ctx.config().of(land, first, x, z);
                 if (style == null) continue;
                 for (CliffCaves.At at = first; at != null; at = at.next()) {
+                    any |= framed(level, patches, at, x, z);
                     any |= scree(level, r, style, patches, at, x, z);
                     any |= walls(level, r, style, patches, sh, at, x, z);
+                    any |= worn(level, r, style, patches, at, x, z);
                 }
             }
         }
@@ -121,6 +133,40 @@ public final class CliffCaveFeature extends Feature<CliffCaveFeature.Config> {
 
     private static boolean open(WorldGenLevel level, BlockPos p) { return LandBlocks.open(level.getBlockState(p)); }
 
+    /**
+     * The rock a mouth opens in: right at its edge and over its brow nearly all the soil has come off it, further out it breaks
+     * up into ledges with turf between them, and some ledges keep their turf. The brow juts a block or two over the land.
+     */
+    private static boolean framed(WorldGenLevel level, Perlin patches, CliffCaves.At at, int x, int z) {
+        double out = at.out();
+        if (out > FRAME || at.in() < -3) return false;
+        double ragged = UpperShapes.K2 * patches.noise2(x / 2.6 + 60, z / 2.6 - 60), ledge = 0.5 + 0.5 * UpperShapes.K2 * patches.noise2(x / 7.0 - 60, z / 7.0 + 60);
+        double bare = (at.cold() ? 0.95 : 1.15) - Math.max(0, out) / FRAME - ledge - 0.16 * ragged;
+        if (bare <= 0) return false;
+        BlockPos top = LandBlocks.ground(level, x, z);
+        // (the ground before the mouth is not its frame)
+        if (top.getY() < at.floor() + 2) return false;
+        BlockState own = null;
+        int soil = 0;
+        for (BlockPos.MutableBlockPos p = top.mutable(); soil <= 12; soil++, p.move(0, -1, 0)) {
+            BlockState s = level.getBlockState(p);
+            if (CaveRimFeature.loose(s)) continue;
+            if (CaveRimFeature.rock(s)) own = s;
+            break;
+        }
+        if (soil == 0 || soil > 12) return false;
+        if (own == null) own = rock(level, top);
+        boolean turf = 0.5 + 0.5 * UpperShapes.K2 * patches.noise2(x / 3.6 + 20, z / 3.6 - 20) < (at.cold() ? 0.5 : 0.25) + 0.3 * Math.max(0, out) / FRAME;
+        for (int k = turf ? 1 : 0; k < soil; k++) level.setBlock(top.below(k), own, Block.UPDATE_CLIENTS);
+        if (!turf) {
+            BlockPos up = top;
+            for (int k = Math.min(2, (int) Math.floor(2.4 * bare)); k > 0 && LandBlocks.open(level.getBlockState(up.above())); k--)
+                level.setBlock(up = up.above(), own, Block.UPDATE_CLIENTS);
+            LandBlocks.checkPlants(level, up);
+        }
+        return true;
+    }
+
     /** The loose rock of a fan where it lies bare, a few blocks deep. */
     private static boolean scree(WorldGenLevel level, RandomSource r, Style style, Perlin patches, CliffCaves.At at, int x, int z) {
         if (!(at.scree() == at.scree()) || style.scree().isEmpty()) return false;
@@ -131,6 +177,7 @@ public final class CliffCaveFeature extends Feature<CliffCaveFeature.Config> {
         if (!open(level, top.above()) || !natural(level.getBlockState(top))) return false;
         double patch = 0.5 + 0.62 * UpperShapes.K2 * patches.noise2(x / 4.2, z / 4.2);
         double settled = 0.5 + 0.5 * UpperShapes.K2 * patches.noise2(x / 5.6 + 40, z / 5.6 - 40);
+        BlockState own = style.ownRock() ? rockUnder(level, top) : null;
         boolean any = false;
         for (int k = 0; k < SCREE; k++) {
             BlockPos q = top.below(k);
@@ -139,7 +186,8 @@ public final class CliffCaveFeature extends Feature<CliffCaveFeature.Config> {
             if (k == 0 && style.settled().isPresent() && settled + 0.12 * (r.nextDouble() - 0.5) < style.settles()) s = style.settled().get().getState(r, q);
             else {
                 double v = patch + 0.34 * (r.nextDouble() - 0.5) + 0.4 * (at.down() - 0.45);
-                s = style.scree().get((int) Math.max(0, Math.min(style.scree().size() - 1, v * style.scree().size())));
+                int size = style.scree().size(), coarse = (int) Math.max(0, Math.min(size - 1, v * size));
+                s = own != null && coarse >= size - size / 2 ? own : style.scree().get(coarse);
                 // gravel only where it lies on something
                 if (s.getBlock() instanceof FallingBlock && open(level, q.below())) s = style.scree().get(style.scree().size() - 1);
             }
@@ -148,6 +196,15 @@ public final class CliffCaveFeature extends Feature<CliffCaveFeature.Config> {
         }
         if (any) LandBlocks.checkPlants(level, top);
         return any;
+    }
+
+    /** The rock a fan of scree lies on, where it is another than plain stone, else null. */
+    private static BlockState rockUnder(WorldGenLevel level, BlockPos top) {
+        for (int k = SCREE; k <= SCREE + 8; k++) {
+            BlockState s = level.getBlockState(top.below(k));
+            if (CaveRimFeature.rock(s)) return s.is(Blocks.STONE) ? null : s;
+        }
+        return null;
     }
 
     /** The cave's walls, roof and floor at a column: ice and snow where the cold reaches, worn ground where it does not. */
@@ -188,6 +245,23 @@ public final class CliffCaveFeature extends Feature<CliffCaveFeature.Config> {
         double worn = style.floored() * Math.min(1, 1.6 - (at.in() - at.brow()) / 14);
         double v = 0.5 + 0.5 * UpperShapes.K2 * (patches.noise2(p.getX() / 5.0 + 15, p.getZ() / 5.0) + 0.4 * patches.noise2(p.getX() / 2.1, p.getZ() / 2.1 + 15));
         return v < worn ? style.floor().get().getState(r, p) : null;
+    }
+
+    /** The ground before a mouth, where the way in and what the rain washes out of the cave have worn it. */
+    private static boolean worn(WorldGenLevel level, RandomSource r, Style style, Perlin patches, CliffCaves.At at, int x, int z) {
+        double out = -at.in();
+        if (style.floor().isEmpty() || at.cold() || out <= 0 || out > WORN || at.scree() == at.scree()) return false;
+        double wide = at.wide() * (0.95 - 0.5 * out / WORN), share = style.floored() * (1.25 - out / WORN) * UpperShapes.smooth((1.2 - Math.abs(at.side()) / wide) / 0.45);
+        double v = 0.5 + 0.5 * UpperShapes.K2 * (patches.noise2(x / 4.4 + 33, z / 4.4) + 0.4 * patches.noise2(x / 2.1, z / 2.1 + 33));
+        if (v >= share) return false;
+        BlockPos top = LandBlocks.ground(level, x, z);
+        // (not on ground far under the mouth, where the hill falls away before it)
+        if (Math.abs(top.getY() + 1 - at.floor()) > 7 || !LandBlocks.soil(level.getBlockState(top))) return false;
+        BlockState to = style.floor().get().getState(r, top);
+        if (to.getBlock() instanceof FallingBlock && open(level, top.below())) return false;
+        level.setBlock(top, to, Block.UPDATE_CLIENTS);
+        LandBlocks.checkPlants(level, top);
+        return true;
     }
 
     /** Thin snow on a floor's snow, in low drifts. */

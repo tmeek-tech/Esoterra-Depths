@@ -17,6 +17,12 @@ public interface Overhead {
     default int low(int x, int z) { return at(x, z).y(); }
 
     /**
+     * The ground at (x, z) for a look at the lie of the land far round a place (0.48.1, {@link CaveCountry}): the same height
+     * as {@link #at}'s, worked out without asking which land it is.
+     */
+    default int level(int x, int z) { return at(x, z).y(); }
+
+    /**
      * The top solid block between grid heights {@code y} (density {@code d > 0}) and {@code y + h} (density
      * {@code up <= 0}), with the density straight between them as the world interpolates it.
      */
@@ -42,6 +48,12 @@ public interface Overhead {
 
     /** Whether a swamp lies over (x, z), its ground about as low as its water (0.45.9): the drowned ways in open there. */
     default boolean boggy(int x, int z) { return false; }
+
+    /**
+     * Whether the land over (x, z) is one that tells of a way into the caves (0.48.1): the Rootheave Wood over the Root Vaults'
+     * mouths, the Karst Fields and the oases over sinkholes. The ways in stay open there, wherever it lies.
+     */
+    default boolean tells(int x, int z) { return false; }
 
     /**
      * The rock the caves near the surface are carved into under (x, z) (see {@link HostRock}), or null for none. The

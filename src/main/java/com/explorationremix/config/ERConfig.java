@@ -33,7 +33,9 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue upperRegions;
     /** The Upper Caves grown from noise (0.13): the switch for all of it, one per shape, and vanilla's worm tunnels. */
     public final ForgeConfigSpec.BooleanValue upperNoise, upperWarrens, upperRifts, upperHalls, upperSinkholes, upperWormTunnels, upperHostRock, upperDenRifts,
-            upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas, upperPaintedCaves, upperGlowwormCaverns;
+            upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas, upperPaintedCaves, upperGlowwormCaverns, upperGatherEntrances;
+    /** How many of the sinkholes open, 0 to 1 (0.48.1). */
+    public final ForgeConfigSpec.DoubleValue upperSinkholeShare;
     public final LayerConfig[] layers = new LayerConfig[4];
     // The Basalt Galleries' lava cycle (world.lava.LavaFlood), read while the server runs.
     public final ForgeConfigSpec.BooleanValue lavaCycleEnabled;
@@ -186,6 +188,14 @@ public final class ERConfig {
                 .define("halls", true);
         upperSinkholes = b.comment("Sinkholes under plains and sandy hollows under deserts: pits that drop to a lake and open onto the warrens.")
                 .define("sinkholes", true);
+        upperGatherEntrances = b.comment("Most ways into the caves lie together in the hills and mountains, several caves to a hillside with stretches between",
+                        "that have none, and flat land keeps a few. The lands that tell of the caves under them (Rootheave Woods, Karst Fields,",
+                        "oases) keep all of theirs. Off: a way in opens wherever the land takes one, in the plains as often as in the hills, and",
+                        "caves in hillsides only in bare mountains, as before 0.48.1.")
+                .define("gatherEntrances", true);
+        upperSinkholeShare = b.comment("How many of the sinkholes and sandy hollows open, 0 (none) to 1 (as many as before 0.48.1), the largest first. With",
+                        "gatherEntrances on this is for the hills, and flat land has about a third of that.")
+                .defineInRange("sinkholeShare", 0.3, 0.0, 1.0);
         upperWormTunnels = b.comment("Keep vanilla's worm tunnels (the cave carver, whose tunnels end blind) above the old floor. Its canyons stay either way.")
                 .define("wormTunnels", false);
         upperMerge = b.comment("Where the shapes meet the pack's own caves (Tectonic's) through rock 3 blocks thick or less, that rock falls away and",
