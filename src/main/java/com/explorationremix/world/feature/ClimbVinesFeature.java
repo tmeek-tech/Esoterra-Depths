@@ -63,7 +63,7 @@ public final class ClimbVinesFeature extends Feature<NoneFeatureConfiguration> {
         if (b == null) return null;
         return switch (b) {
             // the deep dark's climbs too since its dusk vines went (0.14.3, Taran's ask)
-            case DEEP_BLUE_RIFT, ASURINE_GEODES, DEEP_DARK, KUNZITE_HALLS, LEPIDOLITE_GROTTO, PITCHBLENDE_HOLLOWS -> new Block[]{ERBlocks.BLUE_GLOW_VINES.get(), ERBlocks.BLUE_GLOW_VINES_PLANT.get()};
+            case DEEP_BLUE_RIFT, ASURINE_GEODES, DEEP_DARK, KUNZITE_HALLS, LEPIDOLITE_GROTTO -> new Block[]{ERBlocks.BLUE_GLOW_VINES.get(), ERBlocks.BLUE_GLOW_VINES_PLANT.get()};
             default -> null;
         };
     }

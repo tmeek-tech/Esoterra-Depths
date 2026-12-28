@@ -102,15 +102,12 @@ the **Sapphire Geodes**, lined with sapphire that grows its clusters as amethyst
 its ancient cities, moved down here from above. The long views stay open: nothing stands in the rift or the caverns only
 to cut them.
 
-Three caves here are made of what rare elements really come in. Every 600 by 600 blocks has one of each:
+Two caves here are made of what rare elements really come in. Every 600 by 600 blocks has one of each:
 
 - The **Kunzite Halls**: pink crystals as long as forty blocks lean across a hall over a still pool, some from wall to
   wall, with green hiddenite and white spodumene among them. They light the hall, and they are where lithium comes from.
 - The **Lepidolite Grottoes**, close beside a hall, as the two lie together in a real vein: small, sparkling caves of
   lilac mica round a heap of glassy pollucite. The mica holds rubidium, the pollucite caesium.
-- The **Pitchblende Hollows**: black uranium ore with orange and yellow crusts, glowing yellow needles and green plates.
-  In the pool lies a natural reactor, as one did at Oklo in Gabon two billion years ago. Every five minutes it wakes for
-  fifty seconds, and its cracks burn blue under the water. With Esoterra: Core, don't bathe in it.
 
 ### The Deep Gardens
 
@@ -120,6 +117,11 @@ and the **Vent Domes** at the bottom, round hollow blackstone vents crowned and 
 glow mats and glow caps light the floors in magenta, violet, lime and light blue. **Tube worms** grow in clumps on
 the vents and snap back into their tubes as you come near, the flinch rippling out across the colony. About half the
 deep vents are beaded green: those are the ways down.
+
+The **Pitchblende Hollows** lie among the vents, about one in every 600 by 600 blocks, open to the caves round them: black
+uranium ore with orange and yellow crusts, glowing yellow needles and green plates, round the only water in the layer. In
+that pool lies a natural reactor, as one did at Oklo in Gabon two billion years ago. Every five minutes it wakes for
+fifty seconds, and its cracks burn blue under the water. With Esoterra: Core, don't bathe in it.
 
 **Blacklight Caps** grow in rings and huddles on the dark rock between the neon, violet mushrooms that give off
 ultraviolet. With Esoterra: Core you see what it does: the ore hidden under two groves in three glows through the rock

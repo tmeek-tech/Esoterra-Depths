@@ -266,9 +266,11 @@ public final class GreatCrystals {
         // the chisel's long slope faces up
         if (vy < 0) { vx = -vx; vy = -vy; vz = -vz; ux = -ux; uy = -uy; uz = -uz; }
         double ey = Math.abs(uy) * ru + Math.abs(vy) * rv, ex = Math.max(ru, rv);
-        for (double s = 0; s <= len; s += 1) {
+        // from the end of its root, which a tunnel may pass behind the wall
+        for (double s = -ROOT; s <= len; s += 1) {
             double x = p[0] + d[0] * s, y = p[1] + d[1] * s, z = p[2] + d[2] * s;
             if (blocked(x, z, y - ey, y + ey, ex)) return false;
+            if (s < 0) continue;
             for (Prism o : prisms) {
                 // how near the other's axis comes: they may cross and share a foot, but not lie one in the other
                 double qx = x - o.x, qy = y - o.y, qz = z - o.z, along = qx * o.dx + qy * o.dy + qz * o.dz;

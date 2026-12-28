@@ -16,8 +16,8 @@ public final class Net {
      */
     public enum Kind { ENTRY, EXIT, BEDROCK, PORTAL, GROTTO, LAKE, TERRACE, SPRING, WELL, GALLERY, GREAT, CHIMNEY, TUBEHUB, CAVERN, CITY, POCKET, CANYON, GEODE, LAVA,
         JUNCTION, HALL, CALDERA, CAUSEWAY, RIFT,
-        /** 0.47.0, the Blue Reaches' element caves: a hall of great kunzite crystals, a grotto of lilac mica, a hollow of uranium ore. */
-        KUNZITE, MICA, PITCH }
+        /** 0.47.0, the Blue Reaches' element caves: a hall of great kunzite crystals and a grotto of lilac mica. */
+        KUNZITE, MICA }
 
     /**
      * Edge kinds. DARK_DOOR joins a Blue Reaches portal vestibule standing on a deep dark cavern's floor to that
@@ -55,9 +55,9 @@ public final class Net {
         public boolean helix() { return kind == Kind.WELL; }
         public boolean landing() { return kind == Kind.ENTRY || kind == Kind.EXIT; }
         /** A room round a pool of its own, whose walks keep to the shore. */
-        public boolean lake() { return kind == Kind.LAKE || kind == Kind.KUNZITE || kind == Kind.PITCH; }
+        public boolean lake() { return kind == Kind.LAKE || kind == Kind.KUNZITE; }
         /** One of the element caves (0.47.0), whose rock is its own. */
-        public boolean gem() { return kind == Kind.KUNZITE || kind == Kind.MICA || kind == Kind.PITCH; }
+        public boolean gem() { return kind == Kind.KUNZITE || kind == Kind.MICA; }
         double yLo() { return f0 - 3; }
         double yHi() { return helix() ? top : f0 + h + rise + rampDrop + 2; }
 

@@ -78,8 +78,9 @@ creatures had the old mod id.
   lime or light blue), in their rings and their tooltip. With Esoterra: Core, a spine used on an Argon Tube lights
   its whole joined line in that colour (from Esoterra: Core 0.69.3). Spines from before keep their old look and
   colour nothing.
-* **Caves of the elements** (0.47.0): the Blue Reaches' Kunzite Halls, Lepidolite Grottoes and Pitchblende Hollows, the
-  Basalt Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Deep Gardens' Blacklight Caps have a section of
+* **Caves of the elements** (0.47.0): the Blue Reaches' Kunzite Halls and Lepidolite Grottoes, the Basalt
+  Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Deep Gardens' Pitchblende Hollows (0.48.0) and Blacklight
+  Caps have a section of
   their own below.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with Esoterra: Core) sunk into the low ground, stepping down
@@ -1853,7 +1854,7 @@ nature puts together, in the minerals they really come in. Everything in them is
 itself (`ERElements`). With Esoterra: Core its machines take them as they are, and its own ores for these elements stay out of
 the world; without it they are only beautiful.
 
-**In the Blue Reaches**, each 600-block cell plans one of each (`NetPlanner.elementCaves`): right after the rift, whose place
+**In the Blue Reaches**, each 600-block cell plans one of each of two (`NetPlanner.elementCaves`): right after the rift, whose place
 they leave alone, and before the deep dark, which fades round them. They are rooms of the network, on its ways.
 
 * **Kunzite Halls** (`kunzite_halls`; lithium). 76 to 92 blocks across and 34 to 40 tall, in white cleavelandite and
@@ -1867,13 +1868,22 @@ they leave alone, and before the deep dark, which fades round them. They are roo
 * **Lepidolite Grottoes** (`lepidolite_grotto`; rubidium, caesium). 26 to 32 across and 13 to 17 tall, within 40 blocks of a
   hall's wall. Lilac mica with books of it standing out of the walls, square blocks of feldspar and mica in relief, kunzite
   in clusters, and to one side of the way a heap of pollucite as big as a cottage, which carries the light (12).
-* **Pitchblende Hollows** (`pitchblende_hollows`; uranium, and what it decays into). 41 to 66 across and 15 to 25 tall. Lumps
+**In the Deep Gardens** (since 0.48.0; Taran, 28 Dec 2026: "Can you please move the Pitchblende Hollow to the Deep
+Gardens?" In 0.47.0 it was a room of the Blue Reaches), each 600-block cell has one hollow, on the floor of one of the
+storeys between the vents.
+
+* **Pitchblende Hollows** (`pitchblende_hollows`; uranium, and what it decays into). 35 to 66 across and 18 to 26 tall. Lumps
   of black pitchblende in tuff, each rimmed in gummite, orange and yellow, with sklodowskite's yellow needles (light 7) and
   torbernite's green plates (4) in patches of their own. Reactor Pitchblende lies in the bed of the pool in a ring of clay,
   as at Oklo: water slowed the neutrons and set it going, its heat boiled the water off, and it stopped until the water came
   back, half an hour on and two and a half off. Here a turn is five minutes on one clock for the whole world, and it is awake
   for the first fifty seconds of it: blue light runs through its cracks, the water over it glows and bubbles, it hums and
   steams. It wakes anywhere with water beside it, and a comparator reads it.
+  The Gardens have no network of ways, so a hollow (`GardensHollow`) looks at the field itself: of up to 150 places in its
+  cell it takes one where the storey's own floor lies within seven blocks of level under it, a lid of rock parts it from the
+  storeys over and under, and the storey's caves run up to it on two sides or more, which are its doorways. It keeps clear
+  of the gates and of the vents that lead down, and a vent that would stand in it is left out. A hollow is laid into the
+  finished tile, column by column, so every chunk draws the same one. Its pool is the only water in the layer.
 
 **In the Basalt Galleries**, three of the halls between the Caldera, the Causeway and the Basalt Rifts in nine are made of
 ore, one in nine of each (`GalleriesLandscape.reef`), with the walls round them. Their shapes are the halls' own, and so is
@@ -1907,9 +1917,9 @@ and the awake reactor is something to keep away from. `data/esoterra_depths/radi
 
 Numbers:
 
-* In 180 cells over five seeds every hall has its six great crystals. In 108 cells there are 108 halls, 107 grottoes and 108
-  hollows. In 32 hollows the pool is three to five blocks deep and the reactor 160 to 348 blocks of ore.
-* About one hall in ninety lies a storey over a hollow. Each block takes its rock from the nearer of the two.
+* In 180 cells over five seeds every hall has its six great crystals. In 108 cells there are 108 halls and 108 grottoes.
+* 179 of the same 180 cells have a hollow, 163 of them in the middle storey. Finding its place takes 18 ms a cell, 80 at
+  worst, once.
 * The rock of a whole chunk takes the Blue Reaches as long as before and the Galleries about a millisecond more.
 
 On seed `12345`, spectator:
@@ -1918,7 +1928,7 @@ On seed `12345`, spectator:
 |---|---|
 | `392.5 -184 393.5 -184 -8` | a Kunzite Hall from the shore of its pool |
 | `433 -182.6 319 -130 6` | the Lepidolite Grotto beside it: the heap of pollucite, with kunzite at its foot |
-| `472.5 -192.1 171.5 -160 22` | a Pitchblende Hollow over its pool. The reactor wakes whenever `/time query gametime` is a multiple of 6000 |
+| `77.5 -432 -179.5 0 25` | a Pitchblende Hollow in the Deep Gardens over its pool, the vents' neon beyond. The reactor wakes whenever `/time query gametime` is a multiple of 6000 |
 | `-320 -691.6 180 70 -14` | Nickel Falls (first `/depths lava set calm`, then `/depths lava freeze`) |
 | `242 -729 -113 47 -8` | a Cobalt Garden: pink in the calm. `/depths lava set rise 3` turns it, for players who are not spectators |
 | `-66 -722 -252 103 -13` | a Chromite Reef |

@@ -110,9 +110,7 @@ public final class Palette {
      * <ul>
      *     <li>a Kunzite Hall lies at the heart of a lithium vein: white cleavelandite with a little lilac mica round the
      *     hollow, then graphic granite, then the country rock;</li>
-     *     <li>its Lepidolite Grotto is mica first;</li>
-     *     <li>a Pitchblende Hollow's black ore sits in bold lumps in the rock, each in a thin rind of the orange and
-     *     yellow the air and the water have turned it to where they reach it.</li>
+     *     <li>its Lepidolite Grotto is mica first.</li>
      * </ul>
      */
     private Rock gem(Net.Kind kind, double d, int x, int y, int z, boolean floor, boolean wet) {
@@ -128,11 +126,7 @@ public final class Palette {
                 if (w < 3.5) return m < -0.34 ? Rock.CLEAVELANDITE : Rock.LEPIDOLITE;
                 return w < 6 ? Rock.CLEAVELANDITE : w < 10 ? Rock.GRAPHIC_GRANITE : null;
             default:
-                double p = budN.noise3(x * 0.085, yn * 0.1, z * 0.085);
-                if (w < 9 && p > 0.12) return Rock.PITCHBLENDE;
-                if (d < 2.5 && p > 0.035) return Rock.GUMMITE;
-                if (w > 7) return null;
-                return n > 0.2 ? Rock.DEEPSLATE : Rock.TUFF;
+                return null;
         }
     }
 
@@ -357,7 +351,6 @@ public final class Palette {
             // odd block of their biomes past their ore bodies' edge
             case KUNZITE_HALLS: return orCountry(gem(Net.Kind.KUNZITE, above <= 1 || below <= 1 ? 0 : 8, x, y, z, floor, wet), n);
             case LEPIDOLITE_GROTTO: return orCountry(gem(Net.Kind.MICA, above <= 1 || below <= 1 ? 0 : 8, x, y, z, floor, wet), n);
-            case PITCHBLENDE_HOLLOWS: return orCountry(gem(Net.Kind.PITCH, above <= 1 || below <= 1 ? 0 : 8, x, y, z, floor, wet), n);
             default:
                 return basaltShell(b, li, x, y, z, above, below, wet);
         }

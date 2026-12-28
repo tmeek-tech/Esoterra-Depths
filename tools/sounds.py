@@ -86,7 +86,7 @@ EVENTS = {
     "ambient.hollows.additions": [own(f"rumble{i}", 0.35, pitch=0.75) for i in range(1, 3)] + [vanilla("liquid/lavapop", 0.25, 0.8)],
     # 0.47.0, the Kunzite Halls and the Lepidolite Grottoes (synth_element_sounds.py): far, low glass tones swelling and
     # sinking, as loud as the other layers' beds, and now and then a great crystal ringing by itself down the hall, as
-    # loud as the lakes' ice sings. The hollows hear the Blue Reaches' far water and drips.
+    # loud as the lakes' ice sings. The hollows are hushed as the Deep Gardens are.
     "ambient.crystals.loop": [own("crystal_hall", 0.4, stream=True)],
     "ambient.crystals.additions": [own(f"crystal_song{i}", 0.2) for i in range(1, 5)],
 }
