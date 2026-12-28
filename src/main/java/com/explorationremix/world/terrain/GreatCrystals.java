@@ -104,7 +104,7 @@ public final class GreatCrystals {
     private double r(long salt, double a, double b) { return Hashing.range(Hashing.mix(c.hash, salt, 77, 0), a, b); }
 
     /** Blocks into the rock from the hall's surface; negative in the open. */
-    private double depth(double x, double y, double z) { return t.gemDepth((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)); }
+    private double depth(double x, double y, double z) { return t.gemDepth(c, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)); }
 
     private void plan() {
         double mid = c.lakeY + c.h * 0.36;

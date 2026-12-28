@@ -41,6 +41,8 @@ public final class Network {
     static final double DARK_FLOOR_ROUGH = 0.35;
     /** A noise rift's stream bed and banks keep this share of it, so the shallows and the banks read clean. */
     static final double RIFT_BED_ROUGH = 0.25;
+    /** The bed of an element cave's pool keeps this share of it: with all of it, one uranium hollow in thirty had a pool a block deep. */
+    static final double GEM_BED_ROUGH = 0.25;
 
     final Terrain base;
     final Shape shape;
@@ -1037,8 +1039,8 @@ public final class Network {
         boolean done;
         Net net;
         int nc;
-        /** The element cave among them ({@link Chamber#gem}; they stand too far apart for two), or -1. */
-        int gem = -1;
+        /** The element cave among them ({@link Chamber#gem}), or -1, and how many there are: now and then one lies a storey under another ({@link #gemAt}). */
+        int gem = -1, gems;
         Chamber[] c = new Chamber[16];
         // per-column values are floats: 1,024 columns x 2 layers per worldgen thread (section 2.1)
         float[] e = new float[16], F = new float[16], C = new float[16];
@@ -1154,6 +1156,7 @@ public final class Network {
         lc.ns = 0;
         lc.geoN = 0;
         lc.gem = -1;
+        lc.gems = 0;
         lc.fLo = 1e9;
         lc.fHi = -1e9;
         int b = NetIndex.bucket(n, x, z);
@@ -1168,7 +1171,10 @@ public final class Network {
                 lc.e[k] = (float) e;
                 lc.F[k] = (float) floorAt(c, e, x, z);
                 lc.C[k] = (float) ceilAt(c, e, x, z);
-                if (c.gem()) lc.gem = k;
+                if (c.gem()) {
+                    lc.gem = k;
+                    lc.gems++;
+                }
                 if (pool(c)) {
                     // the rim and the floor under the water reach 10 below the floor line
                     lc.fLo = Math.min(lc.fLo, Math.min(c.f0, c.lakeY - 3.5) - 11);
@@ -2053,6 +2059,8 @@ public final class Network {
             if (lc.darkOn && ((lc.aC > lc.aF && y > lc.aF - 3 && y < lc.aF + 4) || (lc.bC > lc.bF && y > lc.bF - 3 && y < lc.bF + 4))) rs *= DARK_FLOOR_ROUGH;
             // a noise rift's stream, shallows and banks stay clean for the reeds: a quarter of it by the water table
             if (lc.nOn && y < W + 3) rs *= RIFT_BED_ROUGH;
+            // nor does rough rock fill an element cave's pool, which keeps the depth it was planned with
+            if (lc.gems > 0 && gemPool(lc, y)) rs *= GEM_BED_ROUGH;
             if (lc.ns > 0) rs *= mouthFade(lc, y);
             if (rs > 0) d += rs * rough(li, x, y, z);
         }
@@ -2717,17 +2725,52 @@ public final class Network {
         return false;
     }
 
-    /** The element cave whose rock a block of the Blue Reaches may be ({@link Chamber#gem}), or null: its column reaches one. */
-    Chamber gemOf(int li, int x, int z) {
+    /** The element cave whose rock a block of the Blue Reaches may be ({@link Chamber#gem}): the nearest of those its column reaches, or null. */
+    Chamber gemOf(int li, int x, int y, int z) {
         if (!hasPlan(li) || li != Terrain.BLUE) return null;
         LCol lc = layer(column(x, z), li);
-        return lc.gem < 0 ? null : lc.c[lc.gem];
+        int k = gemAt(lc, y);
+        return k < 0 ? null : lc.c[k];
     }
 
-    /** How far a block lies into the rock from its column's element cave ({@link #gemOf}): negative inside it, 1e9 with none. */
+    /**
+     * Whether a row of a column is in the water of an element cave's pool, in the bed under it or close over it: the rows are
+     * drawn from every eighth one, so the one over the water counts.
+     */
+    private boolean gemPool(LCol lc, int y) {
+        int k = gemAt(lc, y);
+        Chamber c = lc.c[k];
+        return c.lake() && lc.e[k] < c.lakeE && y < c.lakeY + 8 && y > c.f0 - 8;
+    }
+
+    /** Which of a column's element caves a row is in or nearest to, or -1. */
+    private int gemAt(LCol lc, int y) {
+        if (lc.gems < 2) return lc.gem;
+        int best = -1;
+        double least = 1e18;
+        for (int k = 0; k < lc.nc; k++) {
+            if (!lc.c[k].gem()) continue;
+            double d = chamberDist(lc, k, y);
+            if (d < least) {
+                least = d;
+                best = k;
+            }
+        }
+        return best;
+    }
+
+    /** How far a block lies into the rock from the nearest of its column's element caves ({@link #gemOf}): negative inside it, 1e9 with none. */
     double gemDepth(int li, int x, int y, int z) {
         LCol lc = layer(column(x, z), li);
-        return lc.gem < 0 ? 1e9 : chamberDist(lc, lc.gem, y);
+        int k = gemAt(lc, y);
+        return k < 0 ? 1e9 : chamberDist(lc, k, y);
+    }
+
+    /** How far a block lies into the rock from the element cave {@code c}, whatever others are near: negative inside it, 1e9 far from it. */
+    double gemDepth(int li, Chamber c, int x, int y, int z) {
+        LCol lc = layer(column(x, z), li);
+        for (int k = 0; k < lc.nc; k++) if (lc.c[k] == c) return chamberDist(lc, k, y);
+        return 1e9;
     }
 
     /** Depth into the rock round the nearest refuge geode (0 at its inner surface), or 1e9 when none is near. */

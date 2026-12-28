@@ -138,7 +138,7 @@ public final class Palette {
 
     /** {@link #gem} at a block of the Blue Reaches: null away from its element caves. */
     private Rock gemAt(int x, int y, int z, boolean floor, boolean wet) {
-        Net.Chamber c = t.gemOf(x, z);
+        Net.Chamber c = t.gemOf(x, y, z);
         if (c == null) return null;
         double d = t.gemDepth(x, y, z);
         return d > 14 ? null : gem(c.kind, d, x, y, z, floor, wet);

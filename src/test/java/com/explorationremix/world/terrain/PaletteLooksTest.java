@@ -143,7 +143,11 @@ class PaletteLooksTest {
         // deepslate where its top edge stops short) and, through the public path, 94 of layer 0's 60,000, every one in
         // the Blue Reaches' seal at -81 and -82, where the bottom edge reaches down into it. With band 1 plain rock
         // (Terrain.bandOne off) both public answers are 0.27.2's; by biome, the interior, the upper caves and the cold
-        // caves answer as before.
+        // caves answer as before. Pinned again for 0.47.0 (Taran, 2026-12-28: "Can you add the new cave biomes to Depths
+        // based around elements?"): the Kunzite Halls, Lepidolite Grottoes and Pitchblende Hollows lie in rock of their own,
+        // which changes the interior at 1,492 of layer 0's 400,000 samples, every one of them now their stone (none of layer
+        // 1's), and the public path at 1,181 of its 60,000: 315 in the three caves, the rest where the deep dark's caverns
+        // and the ways that moved for them moved the biome. By biome, the upper caves and the cold caves answer as before.
         Terrain t = terrain();
         Palette p = t.palette;
         Shape s = t.shape;
@@ -201,9 +205,9 @@ class PaletteLooksTest {
         final long fBiome = hBiome, fInterior = hInterior, fPublicOld = hPublicOld, fPublic = hPublic, fUpper = hUpper, fCold = hCold;
         assertAll(
                 () -> assertEquals("912c98881109d76c", String.format("%016x", fBiome), "layers 0 and 1, by biome"),
-                () -> assertEquals("a79cc526d8233378", String.format("%016x", fInterior), "layers 0 and 1, interior"),
-                () -> assertEquals("964eaf4d56baa00f", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
-                () -> assertEquals("689f52e2c62433bd", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
+                () -> assertEquals("5b4897c29278d2c7", String.format("%016x", fInterior), "layers 0 and 1, interior"),
+                () -> assertEquals("53ee7b11fd8e2352", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
+                () -> assertEquals("263f1ea76cf7b700", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
                 // 0.33.6: the Ivory Root Cavern's cream treads and layered walls; 0.37.9: a sinkhole's bare floor is its walls'
                 // rock with gravel, not cobblestone
                 () -> assertEquals("5905033a290cc5fb", String.format("%016x", fUpper), "the upper caves but the cold ones"),
@@ -548,9 +552,14 @@ class PaletteLooksTest {
         LookQueries q = t.looks;
         int W = t.shape.waterY(Terrain.GALLERIES);
         Random r = new Random(11);
+        // round the Calderas nearest the middle (0.47.0): over the whole map one column in 250 was a cone's, and finding 300
+        // of them had come to take half an hour
+        List<Network.Place> calderas = t.places(DeepBiome.CALDERA, 0, 0);
+        assertTrue(calderas.size() >= 4, "Calderas found: " + calderas.size());
         int cones = 0, flank = 0, cinders = 0, over = 0;
         for (int k = 0; k < 400000 && cones < 300; k++) {
-            int x = r.nextInt(6000) - 3000, z = r.nextInt(6000) - 3000;
+            Network.Place hall = calderas.get(k % calderas.size());
+            int x = (int) hall.x + r.nextInt(240) - 120, z = (int) hall.z + r.nextInt(240) - 120;
             double d = q.cone(x, z), h = q.coneTop(x, z);
             if (d >= 1 || h < W) continue;   // a cone's foot over a cone standing out of the lava
             cones++;
@@ -642,11 +651,18 @@ class PaletteLooksTest {
         Set<Rock> rocks = EnumSet.noneOf(Rock.class);
         Random r = new Random(17);
         for (Palette p : new Palette[]{new Palette(t, SEED, LookQueries.NONE), new Palette(t, SEED, new Stand()), t.palette}) {
+            // the game's own looks the landscape up, which takes it milliseconds in a chunk it has not been in and nothing in one it
+            // has: forty blocks from each chunk (0.47.0; all of them far apart had come to take a quarter of an hour)
+            int cx = 0, cz = 0;
             for (int k = 0; k < 200000; k++) {
                 boolean gal = r.nextBoolean();
                 int li = gal ? Terrain.GALLERIES : Terrain.WASTELAND;
                 DeepBiome b = gal ? WITH_REEFS[r.nextInt(WITH_REEFS.length)] : r.nextBoolean() ? DeepBiome.WASTELAND : DeepBiome.ASH_HOLLOWS;
-                int x = r.nextInt(4000) - 2000, z = r.nextInt(4000) - 2000, y = s.bottom(li) + r.nextInt(s.height(li));
+                if (p != t.palette || k % 40 == 0) {
+                    cx = r.nextInt(250) - 125;
+                    cz = r.nextInt(250) - 125;
+                }
+                int x = cx * 16 + r.nextInt(16), z = cz * 16 + r.nextInt(16), y = s.bottom(li) + r.nextInt(s.height(li));
                 rocks.add(p.shell(b, li, x, y, z, 1 + r.nextInt(12), 1 + r.nextInt(12), r.nextInt(4) == 0));
                 rocks.add(p.interior(li, x, y, z));
             }

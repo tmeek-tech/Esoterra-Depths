@@ -104,7 +104,7 @@ public final class ElementDecor {
         Perlin n = new Perlin(Hashing.mix(c.hash, 0x6D696361L, 0, 0));
         int made = blocks(t, c, x0, z0, w, 60, 3.0, What.LEPIDOLITE, What.CLEAVELANDITE, 0.14);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) for (int y = low(c); y <= high(c); y++) {
-            if (t.gemDepth(x, y, z) > 2) continue;
+            if (t.gemDepth(c, x, y, z) > 2) continue;
             if (heart.has(x, y, z) && !heart.inWay(x, y, z)) {
                 w.put(x, y, z, What.POLLUCITE, 1);
                 made++;
@@ -182,8 +182,8 @@ public final class ElementDecor {
             if (x + 8 < x0 || x - 8 > x0 + 16 || z + 8 < z0 || z - 8 > z0 + 16) continue;
             int y = (int) Math.floor(floor + 3 + up * c.h);
             boolean ceiling = Hashing.unit(Hashing.mix(h, 5, 0, 0)) < 0.55;
-            if (t.gemDepth(x, y, z) > 0) continue;
-            for (int k = 0; k < 60 && t.gemDepth(x, y, z) <= 0; k++) {
+            if (t.gemDepth(c, x, y, z) > 0) continue;
+            for (int k = 0; k < 60 && t.gemDepth(c, x, y, z) <= 0; k++) {
                 if (ceiling) y++;
                 else if (Math.abs(Math.cos(a)) > Math.abs(Math.sin(a))) x += Math.cos(a) > 0 ? 1 : -1;
                 else z += Math.sin(a) > 0 ? 1 : -1;

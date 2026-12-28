@@ -95,14 +95,21 @@ class NoiseLayersTest {
      * width, so eight of the twelve plans change (seed 1's cells -1,-1, -1,0 and 0,-1; seed 2's cells -1,-1 and -1,0;
      * seed 8004's cells -1,-1, -1,0 and 0,0). Not one of the fifteen chunk hashes moves: none of the five chunks holds
      * the ledge path (its slab is a rounded ribbon everywhere now), a bridge or a thin shelf under the rift's floor.
+     * Pinned again for the element caves (0.47.0, Taran, 2026-12-28: "Can you add the new cave biomes to Depths based
+     * around elements?"): each cell plans a Kunzite Hall, a Lepidolite Grotto and a Pitchblende Hollow after its rift
+     * and before the rest, so all twelve plans change. Set beside 1c542db's, every one of them gains exactly those three;
+     * its rift, geodes and bridges are the last pin's to the block; and about half its ways (103 to 133 of 191 to 285)
+     * stay, the others going round the new caves and to them. Of the fifteen chunks four change (the fourth of each seed
+     * and seed 2's third): 195, 889 and 7,494 blocks close and 1,255 and 1,795 open, all in and round side caverns,
+     * grottoes and ways that moved.
      */
     static final String[] BLUE = {
-            "seed 1 plans: f245a0866b262ca4 83960e7ca88ef164 e3e67ebf97a57108 9bbfff1e07a231dc"
-                    + " blocks: 829ceb570d9b8bca 6c97765a11a75ff3 f01b378b509e1196 ecc4c0bb6be38d3f 4d16c27253cc356e",
-            "seed 2 plans: 6e74ad40d4e88231 f06d9e8f73749b9c 84c1880fb287446f e6abde3fd779de77"
-                    + " blocks: 9f607868bd285a84 86c1690fea0001f1 55f8f1bba395da45 37afd4d970cda9fe 7d94cd9ce3f7dad0",
-            "seed 8004 plans: 8801332dcec21876 fe354c6deeb5d489 698302474e48987d 3c402a23adbfcde6"
-                    + " blocks: ccfcc9e7ae39fcb5 96f095f23ac431a7 c1f625eeb8829011 5af8fcf25ca80c07 8533a8c9f6e3d85b"};
+            "seed 1 plans: 2893ff07109f12ab e5fdbd5dadddfd2d c06c0862b12aab07 2871159dffb5ac74"
+                    + " blocks: 829ceb570d9b8bca 6c97765a11a75ff3 f01b378b509e1196 417e91bc9c3529fc 4d16c27253cc356e",
+            "seed 2 plans: 683763e43b554ce0 6c19b26566713aa ca0848954b1dd5ff bb82b95a537ec939"
+                    + " blocks: 9f607868bd285a84 86c1690fea0001f1 67c28692265be295 490bce3cc3bada62 7d94cd9ce3f7dad0",
+            "seed 8004 plans: d7573103201a038d 1240939bf418b287 382a068abb680644 ccf2303527c63d73"
+                    + " blocks: ccfcc9e7ae39fcb5 96f095f23ac431a7 c1f625eeb8829011 2821b4287744eeda 8533a8c9f6e3d85b"};
     static final long[] UNCHANGED_SEEDS = {1, 2, 8004};
 
     /**

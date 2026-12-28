@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -77,7 +78,7 @@ class ElementCavesTest {
             Chamber c = CAVES.get(k).get(i);
             int faces = 0, known = 0, inside = 0, named = 0;
             for (int x = b.v.x0 + 1; x < b.v.x0 + b.v.nx - 1; x++) for (int z = b.v.z0 + 1; z < b.v.z0 + b.v.nz - 1; z++) for (int y = b.v.y0 + 1; y < b.v.y0 + b.v.ny - 1; y++) {
-                if (t.gemOf(x, z) != c) continue;
+                if (t.gemOf(x, y, z) != c) continue;
                 double d = t.gemDepth(x, y, z);
                 if (d < -3 && b.v.mat(x, y, z) == NoiseVox.AIR) {
                     inside++;
@@ -101,7 +102,7 @@ class ElementCavesTest {
         Map<Kind, Map<What, Integer>> least = new EnumMap<>(Kind.class);
         least.put(Kind.KUNZITE, Map.of(What.KUNZITE_CRYSTAL, 700, What.HIDDENITE_CRYSTAL, 40, What.SPODUMENE_CRYSTAL, 60, What.KUNZITE, 60, What.LARGE_KUNZITE, 60, What.MEDIUM_KUNZITE, 60, What.SMALL_KUNZITE, 40));
         least.put(Kind.MICA, Map.of(What.MICA_BOOKS, 90, What.POLLUCITE, 200, What.LEPIDOLITE, 20));
-        least.put(Kind.PITCH, Map.of(What.NEEDLES, 40, What.PLATES, 40, What.CRUST, 40, What.REACTOR, 20, What.CLAY, 10));
+        least.put(Kind.PITCH, Map.of(What.NEEDLES, 40, What.PLATES, 40, What.CRUST, 40, What.REACTOR, 100, What.CLAY, 30));
         for (Kind k : KINDS) for (int i = 0; i < BOXES.get(k).size(); i++) {
             CaveBox b = BOXES.get(k).get(i);
             Chamber c = CAVES.get(k).get(i);
@@ -119,6 +120,28 @@ class ElementCavesTest {
             });
             assertEquals(0, inWay[0], where + "in the way:" + some);
         }
+    }
+
+    /**
+     * About one hall in ninety lies right over a hollow, a storey above it. A column through both is the hall's rock up there
+     * and the hollow's down below, and the hall has its great crystals (it had none while a column knew only one of them).
+     */
+    @Test
+    void aHallOverAHollowIsStillAHall() {
+        Terrain other = new Terrain(TerrainSettings.defaults(), -64, 9L);
+        Chamber hall = null, hollow = null;
+        for (Chamber c : other.network.network(Terrain.BLUE, -1, 2).ch) {
+            if (c.keep && c.kind == Kind.KUNZITE) hall = c;
+            if (c.keep && c.kind == Kind.PITCH) hollow = c;
+        }
+        assertTrue(hall != null && hollow != null && Math.hypot(hall.x - hollow.x, hall.z - hollow.z) < 0.6 * hollow.R() && hall.f0 > hollow.f0 + 30,
+                "the plan has moved: take another cell with a hall over a hollow");
+        int x = (int) hall.x, z = (int) hall.z, up = (int) hall.lakeY + 8, down = (int) hollow.lakeY + 8;
+        assertSame(hall, other.gemOf(x, up, z));
+        assertSame(hollow, other.gemOf(x, down, z));
+        assertTrue(other.gemDepth(x, up, z) < -3 && other.gemDepth(x, down, z) < -3, "open in both");
+        long great = GreatCrystals.of(other, hall).prisms.stream().filter(p -> p.len() >= 24).count();
+        assertTrue(great >= 3, "the hall over the hollow has " + great + " great crystals");
     }
 
     /** Whether a block lies in the room of a walk or a tunnel. */
@@ -155,7 +178,15 @@ class ElementCavesTest {
                 if (b.v.mat(x, y + 1, z) == NoiseVox.WATER) n[1]++;
                 else assertTrue(b.what(x, y + 1, z) == What.REACTOR && b.v.mat(x, y + 2, z) == NoiseVox.WATER, "a reactor block with no water over it at " + x + " " + y + " " + z);
             });
-            assertTrue(n[1] >= 12 && n[0] <= 400, n[0] + " blocks of reactor ore, " + n[1] + " under water");
+            assertTrue(n[1] >= 50 && n[0] <= 400, n[0] + " blocks of reactor ore, " + n[1] + " under water");
+            // the pool is as deep as it was planned: rough rock once filled one hollow's in thirty to a block under the water
+            int deepest = 0;
+            for (int x = b.v.x0; x < b.v.x0 + b.v.nx; x++) for (int z = b.v.z0; z < b.v.z0 + b.v.nz; z++) {
+                int deep = 0;
+                for (int y = b.v.y0; y < b.v.y0 + b.v.ny; y++) if (b.v.mat(x, y, z) == NoiseVox.WATER) deep++;
+                deepest = Math.max(deepest, deep);
+            }
+            assertTrue(deepest >= 3, "a pool " + deepest + " deep");
         }
     }
 }
