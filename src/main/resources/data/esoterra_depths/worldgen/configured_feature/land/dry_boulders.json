@@ -21,15 +21,15 @@
     "radius": {
       "type": "minecraft:uniform",
       "value": {
-        "min_inclusive": 1,
-        "max_inclusive": 2
+        "min_inclusive": 2,
+        "max_inclusive": 3
       }
     },
     "flatten": {
       "type": "minecraft:uniform",
       "value": {
         "min_inclusive": 0.6,
-        "max_exclusive": 1.0
+        "max_exclusive": 1.05
       }
     },
     "sink": 0.4,

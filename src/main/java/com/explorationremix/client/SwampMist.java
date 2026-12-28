@@ -32,6 +32,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -59,11 +60,13 @@ import org.joml.Vector3f;
  * its edge, all of them together arcs of streaks round the point under the eye. Now each bank lies flat on the water as
  * well, a soft round patch as wide as it is long, and the upright sheet gives way to that patch the steeper it is looked
  * down on. And over the Fern Gullies' streams only, no longer out over the open sea they run into.
+ *
+ * <p>0.46.2: over the open swamp, the reed marshes and the mangroves too, thinner ({@link #swamp}).
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class SwampMist {
     private static final ResourceKey<Biome> CYPRESS_SWAMP = land("cypress_swamp"), CLOUD_FOREST = land("cloud_forest"),
-            FERN_GULLIES = land("fern_gullies"), MISTFENS = land("mistfens");
+            FERN_GULLIES = land("fern_gullies"), MISTFENS = land("mistfens"), REED_MARSH = land("reed_marsh");
 
     private static ResourceKey<Biome> land(String name) {
         return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, name));
@@ -102,11 +105,11 @@ public final class SwampMist {
             double a = r.nextDouble() * Math.PI * 2, d = REACH * Math.sqrt(r.nextDouble());
             int x = Mth.floor(eye.x + d * Math.cos(a)), z = Mth.floor(eye.z + d * Math.sin(a));
             Holder<Biome> land = level.getBiome(p.set(x, Math.max(sea, Mth.floor(eye.y)), z));
-            boolean fen = land.is(MISTFENS);
-            if (fen || land.is(CYPRESS_SWAMP)) {
-                if (Math.abs(eye.y - sea) > 2 * REACH || r.nextFloat() >= share * (fen ? Math.max(thick, 0.7F) : thick)) continue;
+            float swamp = swamp(land, thick);
+            if (swamp > 0) {
+                if (Math.abs(eye.y - sea) > 2 * REACH || r.nextFloat() >= share * swamp) continue;
                 BlockPos over = surface(level, x, z, sea);
-                if (over == null || !water(level, over) && r.nextFloat() >= ASHORE || !level.getBiome(over).is(fen ? MISTFENS : CYPRESS_SWAMP)) continue;
+                if (over == null || !water(level, over) && r.nextFloat() >= ASHORE || swamp(level.getBiome(over), thick) == 0) continue;
                 level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY(), z + r.nextDouble(), LOW, 0, 0);
             } else if (land.is(CLOUD_FOREST) || land.is(FERN_GULLIES)) {
                 boolean cloud = land.is(CLOUD_FOREST);
@@ -123,6 +126,17 @@ public final class SwampMist {
             BlockPos over = level.getBiome(p.set(x, sea, z)).is(MISTFENS) ? surface(level, x, z, sea) : null;
             if (over != null) level.addAlwaysVisibleParticle(ERParticles.SWAMP_MIST.get(), true, x + r.nextDouble(), over.getY(), z + r.nextDouble(), VEILED, 0, 0);
         }
+    }
+
+    /**
+     * How much mist a land of the swamps lies under, 0 for any other land. All of them since 0.46.2, as they are one swamp: the
+     * most in the fens, whatever the hour, and the least where the trees stand open.
+     */
+    private static float swamp(Holder<Biome> land, float thick) {
+        if (land.is(MISTFENS)) return Math.max(thick, 0.7F);
+        if (land.is(CYPRESS_SWAMP)) return thick;
+        if (land.is(REED_MARSH)) return 0.8F * thick;
+        return land.is(Biomes.SWAMP) ? 0.65F * thick : land.is(Biomes.MANGROVE_SWAMP) ? 0.5F * thick : 0;
     }
 
     private static boolean water(ClientLevel level, BlockPos over) { return level.getFluidState(over.below()).is(FluidTags.WATER); }

@@ -1,9 +1,13 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.SilverCattailsBlock;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.compat.TerrainSlabsCompat;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
@@ -40,6 +44,10 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
      */
     private static final int SPOTS = 3;
 
+    private static final ResourceKey<Biome> WETLAND = ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, "savanna_wetland"));
+    /** How far round a place the border of the wetland is felt. */
+    private static final int NEAR = 22;
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
@@ -69,6 +77,8 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         // The Reed Marsh fills dry shelves even between wet patches. Its shoreline grows in a later pass.
         boolean marsh = level.getBiome(origin).is(MarshEdgeFeature.REED_MARSH);
         if (marsh) wet = Math.max(wet, 0.17);
+        // toward the wetland's border the pools grow small and few, and one or two lie past it in the savanna (0.46.2)
+        else wet -= 0.2 * outside(level, origin);
         if (wet < -0.06) return false;
         int radius = Math.max(3, Math.min(9, 3 + (int) Math.round((wet + 0.06) * 15) + r.nextInt(3) - 1));
         if (r.nextFloat() < 0.35F) radius = 3 + r.nextInt(2);
@@ -79,6 +89,16 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         }
         // where the ground is too uneven for a wide pool a small one may still fit
         return dig(level, r, origin, radius, marsh) || radius > 4 && dig(level, r, origin, 3, marsh);
+    }
+
+    /** The share of the land some way round a place that is no part of the wetland: 0 well inside it, 1 far out in the savanna. */
+    private static double outside(WorldGenLevel level, BlockPos p) {
+        int out = 0;
+        for (int k = 0; k < 8; k++) {
+            double a = Math.PI * k / 4;
+            if (!level.getBiome(p.offset((int) Math.round(NEAR * Math.cos(a)), 0, (int) Math.round(NEAR * Math.sin(a)))).is(WETLAND)) out++;
+        }
+        return out / 8.0;
     }
 
     /** What gives way to a pool and its banks: air, whatever grows, and a slab Terrain Slabs laid on a step of the ground. */
@@ -215,9 +235,9 @@ public final class WaterholeFeature extends Feature<NoneFeatureConfiguration> {
         if (near && ripple > 0.07 && f < 0.43F) cattails(level, p, r, false);
         else if (ripple > -0.04 && f < (near ? 0.56F : 0.18F)) tall(level, p, ERBlocks.TALL_SEDGE.get());
         else if (ripple < -0.16 && f < 0.22F && level.getBlockState(ground).is(Blocks.GRASS_BLOCK)) {
-            // A few flowers on the grassy lip, in small single-colour patches. Never on mud.
+            // A few flowers on the grassy lip, in small patches of one kind, white like the savanna's own. Never on mud.
             Block flower = LandBlocks.noise(level.getSeed(), 29).noise2(p.getX() / 12.0, p.getZ() / 12.0) > 0
-                    ? Blocks.BLUE_ORCHID : Blocks.AZURE_BLUET;
+                    ? Blocks.OXEYE_DAISY : Blocks.AZURE_BLUET;
             put(level, p, flower);
         } else if (f < (near ? 0.8F : 0.5F)) level.setBlock(p, ERBlocks.SEDGE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         else if (!near && f < 0.7F && Blocks.GRASS.defaultBlockState().canSurvive(level, p)) put(level, p, Blocks.GRASS);

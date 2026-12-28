@@ -5,6 +5,7 @@ import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.surface.land.MarshPlants.Land;
 import com.explorationremix.world.surface.land.MarshPlants.Plant;
 import com.explorationremix.world.surface.land.MarshPlants.Site;
+import com.explorationremix.world.terrain.Perlin;
 import com.explorationremix.world.terrain.SwampPools;
 import com.explorationremix.world.terrain.UpperShapes;
 import net.minecraft.core.BlockPos;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -34,6 +36,10 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
     private static final ResourceKey<Biome> CYPRESS_SWAMP = key("cypress_swamp"), MISTFENS = key("mistfens");
 
     private static final ResourceLocation MOSS = new ResourceLocation("immersive_weathering", "moss");
+    /** What stands this many blocks over the ground is a tree's crown. */
+    private static final int SHADE = 3;
+    /** A bed no deeper than this shows through the water. */
+    private static final int CLEAR = 6;
 
     private static ResourceKey<Biome> key(String name) {
         return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, name));
@@ -45,11 +51,14 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         MarshPlants beds = new MarshPlants(level.getSeed());
+        Perlin skin = LandBlocks.noise(level.getSeed(), WetLandFeature.SKIN);
         UpperShapes shapes = CaveMouths.shapes(level);
         int cx = ctx.origin().getX() & ~15, cz = ctx.origin().getZ() & ~15;
         boolean changed = false;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = cx; x < cx + 16; x++) {
             for (int z = cz; z < cz + 16; z++) {
+                changed |= bed(level, p.set(x, level.getSeaLevel() - 1, z), skin);
                 // Looked for under the trees' boughs, or their shapes would show as bare lines on the floor.
                 BlockPos ground = LandBlocks.ground(level, x, z);
                 int y = ground.getY();
@@ -58,13 +67,8 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
                 BlockState top = level.getBlockState(ground);
                 boolean water = top.is(Blocks.WATER) && top.getFluidState().isSource();
                 if (!water && !soil(top)) continue;
-                Holder<Biome> biome = level.getBiome(ground);
-                Land land;
-                if (biome.is(REED_MARSH)) land = Land.MARSH;
-                else if (biome.is(CYPRESS_SWAMP)) land = Land.CYPRESS;
-                else if (biome.is(MISTFENS)) land = Land.FEN;
-                else if (biome.is(Biomes.SWAMP)) land = Land.SWAMP;
-                else continue;
+                Land land = land(level.getBiome(ground));
+                if (land == null) continue;
                 Site site;
                 if (water) {
                     BlockPos bottom = ground.below();
@@ -77,12 +81,36 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
                     if (!top.isFaceSturdy(level, ground, Direction.UP)) continue;
                     site = shore(level, ground) ? Site.BANK : Site.TURF;
                 }
-                Plant plant = beds.pick(x, z, site, land, ctx.random().nextFloat());
+                // under a crown the shade decides what grows, as under the cypresses (0.46.2)
+                boolean shade = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) > y + SHADE;
+                Plant plant = beds.pick(x, z, site, land, shade, ctx.random().nextFloat());
                 if (land == Land.CYPRESS && beds.mud(x, z, site)) changed |= level.setBlock(ground, Blocks.MUD.defaultBlockState(), Block.UPDATE_CLIENTS);
                 changed |= grow(level, ground, ctx.random(), site, plant);
             }
         }
         return changed;
+    }
+
+    /** Which of the swamps a column lies in, or null outside them. */
+    private static Land land(Holder<Biome> biome) {
+        if (biome.is(REED_MARSH)) return Land.MARSH;
+        if (biome.is(CYPRESS_SWAMP)) return Land.CYPRESS;
+        if (biome.is(MISTFENS)) return Land.FEN;
+        return biome.is(Biomes.SWAMP) ? Land.SWAMP : null;
+    }
+
+    /**
+     * Lays the swamps' own bed under a column's water (0.46.2), whatever floats on it or arches over it. The cypress swamps'
+     * and the marshes' was the pack's dirt and Immersive Weathering's brown silt, and the shallows over it looked like bare
+     * earth beside the next swamp's dark water. Moves {@code p} down from the water's top.
+     */
+    private static boolean bed(WorldGenLevel level, BlockPos.MutableBlockPos p, Perlin skin) {
+        if (!level.getFluidState(p).isSourceOfType(Fluids.WATER) || land(level.getBiome(p)) == null) return false;
+        for (int k = 0; k < CLEAR && !level.getFluidState(p).isEmpty(); k++) p.move(Direction.DOWN);
+        BlockState was = level.getBlockState(p);
+        if (!LandBlocks.soil(was) && !was.is(Blocks.GRAVEL) && !was.is(Blocks.CLAY)) return false;
+        Block bed = WetLandFeature.swampBed(WetLandFeature.grain(skin, p.getX(), p.getZ()));
+        return !was.is(bed) && level.setBlock(p, bed.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
 
     /** The trees' own moss, Immersive Weathering's, lying on the ground: ragged where vanilla's carpet is square. */
@@ -130,7 +158,6 @@ public final class MarshEdgeFeature extends Feature<NoneFeatureConfiguration> {
             case LILY -> Blocks.LILY_PAD;
             case COTTONGRASS -> ERBlocks.COTTONGRASS.get();
             case ORCHID -> Blocks.BLUE_ORCHID;
-            case BLUET -> Blocks.AZURE_BLUET;
             case GRASS -> Blocks.GRASS;
             case FERN -> Blocks.FERN;
             case MUSHROOM -> Blocks.BROWN_MUSHROOM;

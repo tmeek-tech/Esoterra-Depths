@@ -12,9 +12,9 @@
       "type": "esoterra_depths:grove",
       "salt": 8,
       "size": 56,
-      "low": -0.0925,
-      "high": 0.1605,
-      "floor": 0.15
+      "low": -0.0315,
+      "high": 0.198,
+      "floor": 0.08
     },
     {
       "type": "esoterra_depths:wet_ground",

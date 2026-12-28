@@ -272,13 +272,15 @@ def write_all(res_dir, write, tag):
     write(os.path.join(data, MOD, "forge", "biome_modifier", "temperate_lands.json"),
           {"type": f"{MOD}:land_features", "lands": temperate + cold + dry + wet + jungle + fens + coasts})
     tints = surface_temperate.LEAF_TINTS
+    # (0.46.2: the open swamp and the fens stood in the wet list, which their oak leaves never ask)
     shades = {**tints["shades"], "biomes": sorted(tints["shades"]["biomes"] + list(surface_cold.NEEDLES)
-                                                 + ["minecraft:wooded_badlands", f"{MOD}:cypress_swamp", f"{MOD}:prairie"])}
+                                                 + ["minecraft:wooded_badlands", f"{MOD}:prairie", surface_fens.SWAMP,
+                                                    *(f"{MOD}:{k}" for k in ("cypress_swamp", "reed_marsh", "mistfens"))])}
     # Wide acacia crowns need broader patches and a gentler shift than the temperate woods.
     dry = {"biomes": sorted(surface_dry.land_id(n) for n in surface_dry.LANDS),
            "size": 12, "strength": 0.65, "stand": 0.5}
-    # The jungles' canopy: crown by crown as the temperate woods, a little calmer, the greens all deep; the swamps' the same.
-    wet_shades = {"biomes": sorted(land_id(n) for n in (*surface_jungle.LANDS, "mistfens", surface_fens.SWAMP)), "size": 10, "strength": 0.8, "stand": 0.6}
+    # The jungles' canopy: crown by crown as the temperate woods, a little calmer, the greens all deep; the mangroves' the same.
+    wet_shades = {"biomes": sorted(land_id(n) for n in (*surface_jungle.LANDS, surface_wet.MANGROVE)), "size": 10, "strength": 0.8, "stand": 0.6}
     write(os.path.join(res_dir, "assets", MOD, "leaf_tints.json"),
           {**tints, "shades": shades, "dry": dry, "wet": wet_shades, "spruce": {"biomes": surface_cold.NEEDLES}})
     return names

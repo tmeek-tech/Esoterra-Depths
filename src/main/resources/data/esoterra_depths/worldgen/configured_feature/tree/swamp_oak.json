@@ -99,8 +99,29 @@
     },
     "decorators": [
       {
-        "type": "minecraft:leave_vine",
-        "probability": 0.1
+        "type": "esoterra_depths:hanging_blossoms",
+        "body": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "esoterra_depths:hanging_moss_plant"
+          }
+        },
+        "tip": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "esoterra_depths:hanging_moss"
+          }
+        },
+        "probability": 0.12,
+        "length": {
+          "type": "minecraft:uniform",
+          "value": {
+            "min_inclusive": 1,
+            "max_inclusive": 4
+          }
+        },
+        "clustered": true,
+        "chance": 0.35
       },
       {
         "type": "esoterra_depths:moss_cover",
@@ -110,9 +131,9 @@
             "Name": "immersive_weathering:moss"
           }
         },
-        "foot": 0.4,
-        "top": 0,
-        "limbs": 0.08
+        "foot": 0.55,
+        "top": 0.08,
+        "limbs": 0.3
       }
     ],
     "twist": 0.6,

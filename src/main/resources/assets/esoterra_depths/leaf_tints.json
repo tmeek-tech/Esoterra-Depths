@@ -40,6 +40,7 @@
       "esoterra_depths:jagged_highlands",
       "esoterra_depths:jagged_scree",
       "esoterra_depths:karst_fields",
+      "esoterra_depths:mistfens",
       "esoterra_depths:oak_parkland",
       "esoterra_depths:old_oakwood",
       "esoterra_depths:old_pine_springs",
@@ -48,6 +49,7 @@
       "esoterra_depths:pale_tundra",
       "esoterra_depths:peak_columns",
       "esoterra_depths:prairie",
+      "esoterra_depths:reed_marsh",
       "esoterra_depths:rootheave_wood",
       "esoterra_depths:scree_slopes",
       "esoterra_depths:silverwood",
@@ -98,6 +100,7 @@
       "minecraft:snowy_taiga",
       "minecraft:stony_peaks",
       "minecraft:sunflower_plains",
+      "minecraft:swamp",
       "minecraft:taiga",
       "minecraft:windswept_forest",
       "minecraft:windswept_gravelly_hills",
@@ -136,12 +139,11 @@
     "biomes": [
       "esoterra_depths:cloud_forest",
       "esoterra_depths:fern_gullies",
-      "esoterra_depths:mistfens",
       "esoterra_depths:veridium_crags",
       "minecraft:bamboo_jungle",
       "minecraft:jungle",
-      "minecraft:sparse_jungle",
-      "minecraft:swamp"
+      "minecraft:mangrove_swamp",
+      "minecraft:sparse_jungle"
     ],
     "size": 10,
     "strength": 0.8,

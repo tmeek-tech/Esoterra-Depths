@@ -24,7 +24,7 @@ import os
 
 from surface_temperate import (MOD, L, T, MASTER, PLACED, UPLAND, IN_SQUARE, BIOME, FLOOR, SURFACE, LIMESTONE, KIND, LUSH,
                                MEADOW, bands, biome_file, branches, crown, dense, fringe, ints, floats, tree, trees, land_id,
-                               bush, by_air, count, fringed, near_land, rarity, heightmap, near_water, simple, weighted, patch, one_of, survives, clumps, zone, zone_file)
+                               bush, by_air, count, fringed, near_land, rarity, heightmap, near_water, simple, sparse, weighted, patch, one_of, survives, clumps, zone, zone_file)
 from surface_layout import ARID, PRAIRIE, HOT, RED, SCRUB
 
 DRY = ["desert", "savanna", "savanna_plateau", "windswept_savanna", "badlands", "eroded_badlands", "wooded_badlands"]
@@ -37,10 +37,26 @@ MUSIC["desert"] = "minecraft:music.overworld.desert"
 for _key in ("badlands", "eroded_badlands", "wooded_badlands"):
     MUSIC[_key] = "minecraft:music.overworld.badlands"
 
+# 0.46.2, Taran: "Can you please make savannas and swamps look more cohesive?" The savannas are one grassland in one narrow range
+# of dry greens: yellowest where it runs out into the desert, freshest at the wetland's pools and up on the heights. Each part
+# had a green of its own until then, the wetland emerald, and the line between two of them showed from any hill.
+SAVANNAS = {
+    # land: (grass, leaves)
+    "thorn_scrub": (0xA7D256, 0x7FBA3F),
+    "baobab_woodland": (0xA3D550, 0x7ABB3C),
+    "savanna": (0xA0D34E, 0x77B93B),
+    "savanna_plateau": (0x9BD052, 0x73B53F),
+    "high_steppe": (0x99D054, 0x71B541),
+    "windswept_savanna": (0x97CD55, 0x6FB342),
+    "savanna_river": (0x95CF51, 0x6EB73D),
+    "savanna_wetland": (0x92CF50, 0x6CB73D),
+}
+# ... and one water, the river's, that stands in every pool as well
+SAVANNA_WATER = {"water_color": 0x4389EC, "water_fog_color": 0x0E3468}
+
 # Sunlit grass and cooler leaves on the dry ground.
-LOOKS = {"desert": (0xB2CF61, 0x89BB42), "savanna": (0x9ED74C, 0x76B936), "savanna_plateau": (0x96D356, 0x6DB53F),
-         "windswept_savanna": (0x8FCC59, 0x68B345), "badlands": (0x9AC354, 0x81B73D), "eroded_badlands": (0x9AC354, 0x81B73D),
-         "wooded_badlands": (0x91CE4E, 0x76B73C)}
+LOOKS = {"desert": (0xB2CF61, 0x89BB42), **{key: SAVANNAS[key] for key in ("savanna", "savanna_plateau", "windswept_savanna")},
+         "badlands": (0x9AC354, 0x81B73D), "eroded_badlands": (0x9AC354, 0x81B73D), "wooded_badlands": (0x91CE4E, 0x76B73C)}
 # The hidden landscapes stay wild (the plan): no village or temple, and none of Esoterra's own ruin towns either. A ruin
 # planned from the pack's ground would stand buried in a monolith or hang over a levelled salt flat.
 WILD = ["minecraft:has_structure/", f"{MOD}:has_structure/"]
@@ -73,18 +89,16 @@ SUBS = {
     "salt_flats": hidden("Salt Flats", "desert", 1300, (170, 300), (0xA8D57B, 0x84BD5B),
                          {"water_color": 0x8DBDF2, "water_fog_color": 0x3A6FB5}, parent_ground=True, seat={"level": 15}),
     # ---- the savannas
-    "baobab_woodland": part("Baobab Woodland", "savanna", 0.28, (0xA6D951, 0x7AC137), heights=UPLAND),
-    "savanna_wetland": part("Savanna Wetland", "savanna", 0.20, (0x73D749, 0x57BB36),
-                            {"water_color": 0x4A8BE0, "water_fog_color": 0x0C2C5A}, heights=["lowland", "foothills"]),
-    # Lighter and cooler than the woodland. Extra saturation keeps the grassy steps green in shadow.
-    "high_steppe": part("High Steppe", "savanna_plateau", 0.6, (0x94D960, 0x6EBA46)),
+    "baobab_woodland": part("Baobab Woodland", "savanna", 0.28, SAVANNAS["baobab_woodland"], SAVANNA_WATER, heights=UPLAND),
+    "savanna_wetland": part("Savanna Wetland", "savanna", 0.20, SAVANNAS["savanna_wetland"], SAVANNA_WATER, heights=["lowland", "foothills"]),
+    "high_steppe": part("High Steppe", "savanna_plateau", 0.6, SAVANNAS["high_steppe"], SAVANNA_WATER),
     # ---- the badlands (their red rock stays: Taran's card)
     "lone_monoliths": hidden("Lone Monoliths", "badlands", 1100, (150, 268), (0x9AC354, 0x81B73D), within=BADLANDS, parent_ground=True),
     # ---- 0.46.0, the lands on the way to the dry ones, which the layout puts there (surface_layout.py)
     # tall grass and wild flowers between the green lands and the savanna, a yellower green than theirs, its oaks giving way to acacias
-    "prairie": zone("Tallgrass Prairie", "plains", (0x90D34E, 0x6CB837), (1.2, 0), {"sky_color": 0x73ACFF}),
+    "prairie": zone("Tallgrass Prairie", "plains", (0x90D34E, 0x6CB837), (1.2, 0), {"sky_color": 0x73ACFF, **SAVANNA_WATER}),
     # the savanna's last grass, sand breaking through it, thorn trees and low scrub, between the savanna and the desert
-    "thorn_scrub": zone("Thorn Scrub", "savanna", (0xA8D356, 0x80BA3C), (2.0, 0)),
+    "thorn_scrub": zone("Thorn Scrub", "savanna", SAVANNAS["thorn_scrub"], (2.0, 0), SAVANNA_WATER),
 }
 SUB_ROCKS = {}
 
@@ -146,14 +160,21 @@ GROVES = {
     "oasis_palms": ("date_palm", trees(4, (), near_water(8, 64))),
     "oasis_tall_palms": ("tall_date_palm", trees(2, (), near_water(5, 64))),
     "oasis_stray_palms": ("date_palm", trees("r3", dense(0.55, 0.8, LUSH))),
+    # The savannas (0.46.2): every part reads the same fields, so a grove of acacias (WOOD) or a stand of baobabs (KIND) runs on
+    # over the border into the next. What makes a part is how many of each it has.
     # the savanna: loose groves a few trees wide, wide grass between, a lone tree here and there
     "savanna_acacias": ("umbrella_acacia", trees(2, dense(0.6, 0.82, floor=0.035))),
     "savanna_tall_acacias": ("tall_umbrella_acacia", trees(1, dense(0.72, 0.9))),
     "plateau_acacias": ("umbrella_acacia", trees(1, dense(0.55, 0.8, floor=0.03))),
-    # the Baobab Woodland: baobabs well apart over the grass, a few acacias where they stand thinnest
-    "woodland_baobabs": ("baobab", trees("r2", dense(0.3, 0.6, floor=0.1))),
-    "woodland_acacias": ("umbrella_acacia", trees(1, dense(0.7, 0.88, KIND))),
-    "wetland_acacias": ("umbrella_acacia", trees(1, dense(0.68, 0.88))),
+    # the Baobab Woodland: baobabs in loose stands, well apart over the grass between them, and the savanna's acacias, fewer
+    "woodland_baobabs": ("baobab", trees(1, dense(0.38, 0.8, KIND, floor=0.07))),
+    "woodland_acacias": ("umbrella_acacia", trees(1, dense(0.62, 0.86))),
+    "wetland_acacias": ("umbrella_acacia", trees(1, dense(0.62, 0.86, floor=0.02))),
+    # a few baobabs out in the other savannas, where the woodland's would stand thickest
+    "stray_baobabs": ("baobab", trees("r3", dense(0.7, 0.9, KIND))),
+    # an upright acacia among the steppe's bent ones, and a bent one up on the plateau
+    "stray_acacias": ("umbrella_acacia", trees("r3", dense(0.6, 0.85))),
+    "stray_windbent_acacias": ("windbent_acacia", trees("r3", dense(0.5, 0.8, floor=0.05))),
     "steppe_acacias": ("windbent_acacia", trees("r2", dense(0.58, 0.84, floor=0.04))),
     "windswept_acacias": ("windbent_acacia", trees(2, dense(0.45, 0.75, floor=0.05))),
     "badlands_oaks": ("badlands_oak", trees(3, dense(0.35, 0.65, floor=0.04))),
@@ -167,6 +188,13 @@ GROVES = {
 
 # ----------------------------------------------------------------------------------------------- ground and low growth
 LOCAL, PLANTS, TOP = "local_modifications", "vegetal_decoration", "top_layer_modification"
+
+
+def near_part(reach, name):
+    """Only within so many blocks of this sub-biome itself (near_land asks for whole lands alone)."""
+    return {"type": f"{MOD}:near_land", "biomes": land_id(name), "reach": reach}
+
+
 EXTRA = {}   # name -> (step, configured feature or the id of vanilla's, placement)
 NO_MOSS = simple("minecraft:moss_carpet")
 
@@ -220,6 +248,8 @@ feature("dry_steep_ground", LOCAL, own("steep_ground", {
     "rock": weighted(("minecraft:stone", 5), ("minecraft:andesite", 2)),
     "scree": weighted(("minecraft:gravel", 3), ("minecraft:stone", 1), ("minecraft:coarse_dirt", 1)), "slope": 5, "scree_cover": 0.5}), [])
 feature("wetland_pools", LOCAL, own("waterhole", {}), [count(3), *FLOOR])
+# a pool or two just outside the wetland (0.46.2), where it used to end between one pool and the next
+feature("stray_pools", LOCAL, L("wetland_pools"), [rarity(2), IN_SQUARE, near_part(44, "savanna_wetland"), heightmap("WORLD_SURFACE_WG"), BIOME])
 # stone lying about in fields of it, the land open between
 feature("sandstone_boulders", LOCAL, boulder(weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), ints(1, 3), (0.5, 0.9), 0.45),
         [count(1), IN_SQUARE, *dense(0.62, 0.82, KIND), heightmap("WORLD_SURFACE_WG"), BIOME])
@@ -229,7 +259,11 @@ feature("red_boulders", LOCAL, boulder(weighted(("minecraft:red_sandstone", 3), 
 # dark rock standing out of the Salt Flats' crust here and there, a few together
 feature("salt_rocks", LOCAL, boulder(weighted(("minecraft:andesite", 3), ("minecraft:tuff", 2), ("minecraft:stone", 1)), ints(1, 3), (0.5, 0.9), 0.4),
         [rarity(2), IN_SQUARE, *dense(0.8, 0.93, KIND), heightmap("WORLD_SURFACE_WG"), BIOME])
-feature("dry_boulders", LOCAL, boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1)), ints(1, 2), (0.6, 1.0), 0.4), [rarity(5), *FLOOR])
+# (0.46.2: two to four lean together in an outcrop, most of them where the baobabs are fewest. They lay about singly, one in every
+# five chunks.)
+feature("dry_boulders", LOCAL, boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1)), ints(2, 3), (0.6, 1.05), 0.4),
+        [rarity(12), IN_SQUARE, *sparse(0.12, 0.45, KIND, floor=0.25), count(ints(2, 4)), {"type": "minecraft:random_offset", "xz_spread": ints(-5, 5), "y_spread": 0},
+         heightmap("WORLD_SURFACE_WG"), BIOME])
 # a few termite mounds: narrow cones of packed mud taller than they are wide (a card: keep them or not)
 feature("termite_mounds", LOCAL, boulder(simple("minecraft:packed_mud"), 1, (1.3, 1.5), 0.2),
         [rarity(3), IN_SQUARE, *dense(0.7, 0.88, KIND), heightmap("WORLD_SURFACE_WG"), BIOME])
@@ -294,17 +328,19 @@ land("dune_sea", ["dry_blend"])
 land("rocky_desert", ["dry_blend", "sandstone_boulders", "river_palms", "cacti", "dead_bushes_many", "desert_scrub", "desert_cane", "river_tufts"])
 land("oasis", ["oasis_palms", "oasis_tall_palms", "oasis_stray_palms", "oasis_fan_palms", "oasis_tufts", "oasis_lilies", "oasis_cane", "grass"])
 land("salt_flats", ["salt_rocks"])
-land("minecraft:savanna", ["savanna_acacias", "savanna_tall_acacias", "acacia_scrub", "dry_boulders", "termite_mounds", "meadow_grass",
-                           "tall_grass_drifts", "stray_flowers"])
-land("baobab_woodland", ["giant_baobabs", "woodland_baobabs", "woodland_acacias", "termite_mounds", "grass", "tall_grass_drifts"])
-land("savanna_wetland", ["wetland_pools", "wetland_acacias", "sedge_beds", "wetland_grass", "stray_flowers"])
-land("minecraft:savanna_plateau", ["plateau_acacias", "acacia_scrub", "dry_boulders", "meadow_grass", "tall_grass_drifts"])
-land("high_steppe", ["steppe_acacias", "dry_boulders", "steppe_grass", "steppe_flowers"])
-land("minecraft:windswept_savanna", ["windswept_acacias", "dry_boulders", "grass", "tall_grass_drifts"])
+# 0.46.2: what every savanna has, whichever part of it one stands in
+SAVANNA_GROUND = ["dry_boulders", "termite_mounds"]
+SAVANNA_GROWTH = ["meadow_grass", "acacia_scrub", "tall_grass_drifts", "stray_flowers"]   # (the wetland and the steppe have a grass of their own)
+land("minecraft:savanna", ["savanna_acacias", "savanna_tall_acacias", "stray_baobabs", "stray_pools", *SAVANNA_GROUND, *SAVANNA_GROWTH])
+land("baobab_woodland", ["giant_baobabs", "woodland_baobabs", "woodland_acacias", "stray_pools", *SAVANNA_GROUND, *SAVANNA_GROWTH])
+land("savanna_wetland", ["wetland_pools", "wetland_acacias", "stray_baobabs", "sedge_beds", "wetland_grass", *SAVANNA_GROUND, *SAVANNA_GROWTH[1:]])
+land("minecraft:savanna_plateau", ["plateau_acacias", "stray_windbent_acacias", "stray_baobabs", *SAVANNA_GROUND, *SAVANNA_GROWTH])
+land("high_steppe", ["steppe_acacias", "stray_acacias", "steppe_grass", "steppe_flowers", *SAVANNA_GROUND, *SAVANNA_GROWTH[1:]])
+land("minecraft:windswept_savanna", ["windswept_acacias", "stray_acacias", *SAVANNA_GROUND, *SAVANNA_GROWTH])
 land("prairie", ["steep_ground", "dry_boulders", "prairie_great_oaks", "prairie_oaks", "prairie_acacias", "bushes_copses", "prairie_scrub", "prairie_grass", "meadow_grass",
                    "prairie_flowers", "stray_flowers"])
 land("thorn_scrub", ["dry_blend", "sandstone_boulders", "termite_mounds", "thorn_trees", "river_palms", "acacia_scrub", "desert_scrub", "scrub_cacti",
-                     "dead_bushes", "desert_cane", "river_tufts", "grass_few"])
+                     "dead_bushes", "desert_cane", "river_tufts", "grass_few", "tall_grass_drifts"])
 land("minecraft:badlands", ["dry_blend", "red_boulders", "cacti", "dead_bushes", "badlands_flint"])
 land("minecraft:eroded_badlands", ["dry_blend", "dead_bushes", "badlands_flint"])
 land("minecraft:wooded_badlands", ["dry_blend", "badlands_oaks", "red_boulders", "cacti", "dead_bushes", "grass_few", "badlands_flint"])
@@ -371,15 +407,17 @@ def write_all(res_dir, write, tag):
     # the hidden desert landscapes stay wild: no well in them
     write(os.path.join(mods, "dry_wild_strip.json"), {"type": f"{MOD}:strip_features", "biomes": [land_id("oasis"), land_id("salt_flats")],
                                                      "features": ["minecraft:desert_well"]})
-    # the savannas' own lands are grass: Immersive Weathering lays earthen clay and sandy dirt over every savanna in
-    # sheets, which left the Baobab Woodland and the wetland mostly orange and the steppe's grass in scraps, and
-    # its dune grass patches are rounds of yellow sand with dead bushes
+    # the savannas are grass: Immersive Weathering lays earthen clay and sandy dirt over every savanna in sheets, which
+    # left the Baobab Woodland and the wetland mostly orange and the steppe's grass in scraps, and its dune grass
+    # patches are rounds of yellow sand with dead bushes. (0.46.2: out of the plain savanna, its plateaus and its windswept
+    # heights as well. The clay lay on those alone since 0.42.0 and stopped dead at the border of every other part.)
     write(os.path.join(mods, "dry_grass_strip.json"), {"type": f"{MOD}:strip_features",
-                                                      "biomes": [land_id(k) for k in ("baobab_woodland", "savanna_wetland", "high_steppe", "thorn_scrub")],
+                                                      "biomes": [land_id(k) if k in SUBS else "minecraft:" + k for k in SAVANNAS if k != "savanna_river"],
                                                       "features": ["immersive_weathering:earthen_clay", "immersive_weathering:sandy_dirt",
                                                                    "immersive_weathering:dune_grass_patch"]})
     for key, (grass, foliage) in LOOKS.items():
         write(os.path.join(mods, "dry_looks_" + key + ".json"),
               {"type": f"{MOD}:biome_looks", "biomes": "minecraft:" + key, "grass_color": grass, "foliage_color": foliage,
-               "sky_color": SKY[key], "fog_color": 0xC0D8FF, "water_color": 0x3F76E4, "water_fog_color": 0x050533, "vanilla_sounds": True})
+               "sky_color": SKY[key], "fog_color": 0xC0D8FF, "water_color": 0x3F76E4, "water_fog_color": 0x050533,
+               **(SAVANNA_WATER if key in SAVANNAS else {}), "vanilla_sounds": True})
     return names, lands

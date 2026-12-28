@@ -5,10 +5,10 @@
   "effects": {
     "sky_color": 6190443,
     "fog_color": 7505531,
-    "water_color": 2900535,
+    "water_color": 2966597,
     "water_fog_color": 726802,
-    "grass_color": 5012029,
-    "foliage_color": 4091702,
+    "grass_color": 5209152,
+    "foliage_color": 4223034,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,

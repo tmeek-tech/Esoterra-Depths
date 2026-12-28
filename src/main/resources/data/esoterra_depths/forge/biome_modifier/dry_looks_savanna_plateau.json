@@ -1,11 +1,11 @@
 {
   "type": "esoterra_depths:biome_looks",
   "biomes": "minecraft:savanna_plateau",
-  "grass_color": 9884502,
-  "foliage_color": 7189823,
+  "grass_color": 10211410,
+  "foliage_color": 7583039,
   "sky_color": 7254527,
   "fog_color": 12638463,
-  "water_color": 4159204,
-  "water_fog_color": 329011,
+  "water_color": 4426220,
+  "water_fog_color": 930920,
   "vanilla_sounds": true
 }

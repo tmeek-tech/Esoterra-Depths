@@ -830,7 +830,8 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   the baobabs thin out. Much savanna lies on hillsides, so a broad trunk takes root on uneven ground: each column of
   its foot stands on its own ground, up to three blocks under the trunk's foot and two over it, and takes the place of
   any slab Terrain Slabs laid on a step there (`TreePlan`, `Space.gives`). Without that, three baobabs in four found
-  no footing on a slope.
+  no footing on a slope. (Since 0.46.2 a few baobabs and pools stand past the woodland's and the wetland's borders; see
+  [One savanna, one swamp](#one-savanna-one-swamp-0462).)
 * **Savanna Wetland** (savanna, lowland and foothills). Wet patches some 90 blocks across with dry grass between.
   `esoterra_depths:waterhole` digs shallow pools on mud and clay, wide in a patch's heart and small toward its edge,
   each flush with the ground on its low side. Much savanna lies on hillsides, so a pool takes the level part of its
@@ -839,9 +840,9 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   pools one above another like the steps of a terrace. No column of water has lower ground beside it, not even at a
   corner. A lower pool stops cutting its outer steps at the waterline of any higher pool beside it, including
   waterlogged cattail beds. A smaller pool can fit where a wide one fails, even with terrain slabs on the steps.
-  Tall cattails stand in groups across the waterline. Low sedge, white flowers and blue
-  orchids leave gaps along the banks. Rafts of dead reed float on the water.
-* **High Steppe** (savanna plateau). Short spring-green grass, windbent acacias with their pads all to one side
+  Tall cattails stand in groups across the waterline. Low sedge, bluets and daisies leave gaps along the banks (until
+  0.46.2 blue orchids too, the swamps' flower). Rafts of dead reed float on the water.
+* **High Steppe** (savanna plateau). Short grass, a shade cooler than the plain's (spring green until 0.46.2), windbent acacias with their pads all to one side
   and small drifts of bluets, daisies, alliums and cornflowers.
 * The parents keep their names. Savanna: umbrella acacias in loose groves with wide grass between, scrub on the
   fringes, a few termite mounds of packed mud. Badlands: red boulders in fields, cacti in stands, loose flint on the
@@ -892,8 +893,9 @@ A few more things worth knowing:
   one river, so since 0.45.6 they are stripped from every dry land (`dry_strip.json`), not only from the Oasis and the
   Salt Flats.
 * Its sheets of earthen clay and sandy dirt replace a savanna's grass over wide stretches, and its dune grass patches
-  are rounds of yellow sand with dead bushes. All three are stripped from the Baobab Woodland, the Savanna Wetland and
-  the High Steppe (`dry_grass_strip.json`) and left in the plain savannas.
+  are rounds of yellow sand with dead bushes. All three are stripped from every savanna (`dry_grass_strip.json`). Until
+  0.46.2 they were left in the plain ones, where eight columns in ten were clay or sandy dirt, in sheets that stopped dead
+  at the next part's border.
 * Terrain Slabs lays a slab on the low side of every step of a slope, about a fifth of a hillside's columns. A slab is
   neither air nor ground, so a feature that needs ground over several columns fails on it unless it treats a laid
   slab as open (`TerrainSlabsCompat.washable`).
@@ -962,10 +964,10 @@ also updates in existing worlds.
 
 | Landscape | Where to look | What changes |
 |---|---|---|
-| Mangrove Swamp | `minecraft:mangrove_swamp` | Raised root arches, tall groves and a lower fringe around blue channels. The original biome ID stays in place. |
+| Mangrove Swamp | `minecraft:mangrove_swamp` | Raised root arches, tall groves and a lower fringe around still, dark channels (blue until 0.46.2). The original biome ID stays in place. |
 | Cypress Swamp | `esoterra_depths:cypress_swamp` in swamp | Deep woods standing in black water: winding cypresses that close overhead, mossy trunks, hanging moss on some of them, knees and ferns in the mud, mist on the water. |
-| Reed Marsh | `esoterra_depths:reed_marsh` in swamp | Small clearings of cattail beds, channels and pools that follow the ground up a slope. The marsh itself grows no trees. |
-| Swamp | `minecraft:swamp`, what is left beside the two above | The light, open one (0.44.1): low green isles in clear water, wide mossy oaks, lilies and cattails. |
+| Reed Marsh | `esoterra_depths:reed_marsh` in swamp | Small clearings of cattail beds, channels and pools that follow the ground up a slope. A crooked cypress or a willow stands out in it here and there (0.46.2). |
+| Swamp | `minecraft:swamp`, what is left beside the two above | The light, open one (0.44.1): low green isles in still water, wide mossy oaks, lilies and cattails, a few cypresses and willows from next door (0.46.2). |
 | Mistfens | `esoterra_depths:mistfens` in swamp and mangrove swamp | Rare. Ribbons of wet ground between dark still pools, weeping willows, drowned snags and white cottongrass, under mist all day; fireflies at night. |
 | Mushroom Fields | `minecraft:mushroom_fields` | Groves of tall brown parasols and stands of red domes and bells, small ones in drifts at their feet. |
 | Glowcap Isles | `esoterra_depths:glowcap_isles` in mushroom fields | Round isles in a lagoon under giant light blue glowcaps that light up at dusk. |
@@ -1013,7 +1015,8 @@ between the trees. Duckweed, cattails and sedge are drawn dimmer where the land'
 where its water is nearly black, or their bright greens would shine out of the shade.
 
 Banks of mist form over the swamp's still water and thin out as you walk into them. They are faint at noon and
-thicker at night and in rain. `lands.swampMist` in the client config turns them off.
+thicker at night and in rain. Since 0.46.2 they lie over every swamp, fewer of them where it is open. `lands.swampMist` in
+the client config turns them off.
 
 The floor is dark. About two fifths of it gets sky light 7 or less, so monsters can spawn there by day, as they
 can in a dark forest.
@@ -1158,7 +1161,7 @@ high ground at a land's edge are left as they were.
 | Land | How often | What grows |
 |---|---|---|
 | Mistfens | One site at most in every 900 by 900 blocks of swamp, 190 to 330 across | `fen_willow` and `old_fen_willow`, their crowns hanging to the water; `drowned_snag`, bare and grey, out in the pools; cattails and sedge round the edges, cottongrass over the wet ground. |
-| Swamp | The rest of the swamp, a little under half | `swamp_oak` and `old_swamp_oak`, wide and low with vanilla's vines, shrubs, cattails, lily pads, a few blue orchids. |
+| Swamp | The rest of the swamp, a little under half | `swamp_oak` and `old_swamp_oak`, wide and low, hung with the cypresses' moss (vanilla's vines until 0.46.2), shrubs, cattails, lily pads, a few blue orchids. |
 | Mushroom Fields | All of them | Brown parasols up to 15 blocks tall and red domes and bells, each kind in groves of its own. |
 | Glowcap Isles | One site at most in every 520 by 520 blocks of mushroom fields, 180 to 290 across | Giant glowcaps from a block or two to 16 blocks tall, pale glowcaps under them. |
 
@@ -1171,7 +1174,7 @@ mushroom in a second or two, and at dawn it goes out the same way. The light is 
 flesh under the cap. The mist over the fens lies lower and wider than the cypress swamps' and goes with the same
 setting, `lands.swampMist`. From dusk to dawn on dry nights fireflies of the same light blue wander over the reeds,
 each glowing up and going dark in its own time; `lands.fenFireflies` in the client config turns them off. They are
-only seen: the caves' blue fireflies are creatures, these are not.
+only seen: the caves' blue fireflies are creatures, these are not. Since 0.46.2 some of them wander over the other swamps too.
 
 | Block | In play |
 |---|---|
@@ -1224,7 +1227,7 @@ Create 6.0.8 installed too.
 | `/tp @s 504.5 118 -833.5 0 -6` | Closed groves of bamboo with grassy glades between. |
 | `/tp @s -2273.5 64 7402.5 -90 -6` | Dark pools between willows, mist lying on the water, a snag at the end of the view. At night, fireflies. |
 | `/tp @s -2211.5 65 7523.5 -120 -6` | White cottongrass over the wet ground, cattails behind it. No bank stands sheer out of a pool. |
-| `/tp @s -2118.5 64 7640.5 150 -6` | The open swamp: green isles, wide oaks, blue sky. |
+| `/tp @s -2118.5 64 7640.5 150 -6` | The open swamp: green isles, wide oaks, a pale slate sky (blue until 0.46.2). |
 | `/tp @s -1885.5 72 -56.5 -30 -6` | Red domes and bells in a stand of their own, brown parasols behind them. |
 | `/tp @s -1841.5 78 107.5 30 6` | Isles in the lagoon under light blue caps. At night, let a minute pass with the default random tick speed and they light up one after another. |
 | `/tp @s -520.5 -38 -1743.5 210 -12` | The lush rift: water falls past walls hung with ferns, ivy and a few glow berries onto mossy banks, and the rift stays open to its far end. |
@@ -1603,6 +1606,79 @@ On seed `8675309`, from a camera in the air (spectator):
 
 The routes in the sections above were walked before the layout, so some of them pass through another land now. With `surface.landLayout` off a new
 world has the lands they describe.
+
+### One savanna, one swamp (0.46.2)
+
+Taran, 27 Dec 2026: "Can you please make savannas and swamps look more cohesive?" Read as two families, each of which
+should look like one land: the savanna with its woodland, wetland, plateau, steppe and thorn scrub, and the swamp with its
+cypress woods, marshes, fens and mangroves.
+
+**What was in the way**
+
+* **The colours never arrived in single-player.** Embeddium replaces `Biome.getGrassColor` and `getFoliageColor` with
+  methods that read the biome's own `specialEffects`, which Forge's modifiers do not touch: they fill
+  `ModifiableBiomeInfo` beside it. So every land of Minecraft's that a `biome_looks` modifier colours, 49 of them, showed
+  vanilla's grass and leaves next to sub-biomes in Esoterra's. A dedicated server sends its players the finished biome, so
+  the test rig always looked right. `BiomeLooksModifier.settle` now writes the finished effects into the biome when a
+  server starts. **Look at a change of colour in a single-player world, never only on the rig's server.**
+* **Every part had colours, water and ground of its own**, chosen one land at a time. The table has the widest distance
+  between any two parts of a family, in steps of red, green and blue (`LandFamiliesTest` holds the limits):
+
+| | Savannas 0.46.1 | 0.46.2 | Swamps 0.46.1 | 0.46.2 |
+|---|---|---|---|---|
+| Grass (in single-player, as meant) | 83, 55 | 22 | 55, 72 | 49 |
+| Leaves (the same) | 91, 41 | 19 | 104, 95 | 44 |
+| Water | 24 | 0 | 122 | 37 |
+| Sky | 0 | 0 | 158 | 84 |
+| Fog | 0 | 0 | 174 | 90 |
+
+* **Caves' biomes came up into the swamps.** `wet_land` lays a swamp's ground at the water's level, ten blocks and more
+  under what the pack left at a hill's foot. The Root Vaults and the pack's dripstone caves, which keep their distance
+  from the pack's ground, lay open there, and their turquoise or bright blue water ran in a band across the swamp's. A
+  swamp now keeps its own biome from eight blocks under the sea's level up (`DeepBiomeResolver.swampSkin`).
+
+**The savannas** (`SAVANNAS` in `tools/surface_dry.py`) run from a warm yellow green in the thorn scrub and the baobabs to
+a cooler one in the wetland and on the heights, over one blue water. All of them have the same outcrops of stone, two to
+four boulders leaning together, the same termite mounds, scrub and drifts of tall grass. Baobabs, acacias and the
+plateau's windbent trees stand a little way out in the next part (`stray_baobabs`, `stray_acacias`,
+`stray_windbent_acacias`), and a pool or two lies just outside a wetland (`stray_pools`, `near_land` with a sub-biome's
+own name). A wetland's pools get smaller toward its edge, by the share of the ground 22 blocks round that is not wetland.
+Immersive Weathering's sheets of clay and sandy dirt are out of all of them.
+
+**The swamps** (`SWAMPS` in `tools/surface_wet.py`) run from the cypresses' dusk to the mangroves' daylight in one order,
+in grass, leaves, water, sky and fog: cypress swamp, reed marsh, Mistfens, swamp, mangrove swamp.
+
+* *Water.* One dark slate water over one bed, mud with a little clay (`WetLandFeature.swampBed`). `marsh_edge` lays it
+  under every shallow of the marshes and the cypress woods, under lilies and roots too, where Immersive Weathering's brown
+  silt had shown through as bare flats.
+* *Trees.* The open swamp's oaks and the mangroves wear the cypresses' hanging moss, not vines, and there are half as many
+  oaks. Cypresses, willows and snags stand out in the next swamp, fewer of them (`STRAYS`), so none ends at a line of
+  trees.
+* *Plants.* All four lands read the same noise fields (`MarshPlants`), so a bed of reeds, a raft of duckweed or a drift of
+  cottongrass runs on over a border, and each land only says how much of each it has. Under a crown the cypresses' floor
+  grows whichever swamp the tree stands in.
+* *Air.* Mist lies over all of them, thickest in the cypresses and the fens, and a few fireflies leave the fens at night.
+
+| Of 1000 columns (seed 8675309, about 63,000 looked at) | Cypress | Marsh | Fens | Swamp |
+|---|---|---|---|---|
+| under leaves, 0.46.1 | 920 | 210 | 370 | 650 |
+| under leaves, 0.46.2 | 920 | 300 | 390 | 470 |
+| water over mud or clay, 0.46.1, of its water | 30 | 60 | 880 | 790 |
+| water over mud or clay, 0.46.2, of its water | 880 | 970 | 980 | 980 |
+
+The colours, the mist and the fireflies change in every world at once. Trees, plants, beds, boulders and the caves' water
+change only in chunks made from now on.
+
+On seed `8675309`, spectator:
+
+| `/tp` | What you see |
+|---|---|
+| `/tp @s -3104 142 5734 0 26` | Baobab woodland, wetland and plain savanna meet. Baobabs and pools stand on both sides of the lines |
+| `/tp @s -3104 133 5978 180 26` | The same place from the plain savanna, which was orange clay up to a line |
+| `/tp @s 32 180 -1410 180 24` | Plain, plateau and high steppe up one mountain, the thorn scrub's sand to the left |
+| `/tp @s -2352 125 7434 180 26` | Open swamp, fens, cypress woods and a marsh in one view |
+| `/tp @s -2397.5 69 7417.5 150 6` | Low over the open swamp's water |
+| `/tp @s -2645 100 7275 180 38` | The hill's foot where the turquoise band was |
 
 ## Ruins on the surface
 
