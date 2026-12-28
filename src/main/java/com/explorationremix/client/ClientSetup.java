@@ -200,6 +200,8 @@ public final class ClientSetup {
     public static void shaders(RegisterShadersEvent event) {
         // 0.26.1: the fireflies' light, added softly against the water without a shader pack
         FireflyLight.register(event);
+        // 0.46.2: the swamps' mist, which the game's own particle shader cut off along an edge
+        SwampMist.register(event);
     }
 
     @SubscribeEvent

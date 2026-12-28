@@ -1,6 +1,7 @@
 package com.explorationremix.client;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.client.rune.aura.AuraDraw;
 import com.explorationremix.config.ERClientConfig;
 import com.explorationremix.registry.ERParticles;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -17,6 +18,7 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -36,10 +38,13 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
+
+import java.io.IOException;
 
 /**
  * Mist lying over the cypress swamps' still water (0.43.3): long low banks, knee to head high, that form over the water
@@ -61,7 +66,9 @@ import org.joml.Vector3f;
  * well, a soft round patch as wide as it is long, and the upright sheet gives way to that patch the steeper it is looked
  * down on. And over the Fern Gullies' streams only, no longer out over the open sea they run into.
  *
- * <p>0.46.2: over the open swamp, the reed marshes and the mangroves too, thinner ({@link #swamp}).
+ * <p>0.46.2: over the open swamp, the reed marshes and the mangroves too, thinner ({@link #swamp}). And drawn with a shader of
+ * its own ({@link #register}), so that a patch thins away to nothing: the game's own leaves out whatever is fainter than a
+ * tenth, which gave each patch an edge, plain to see on the swamps' dark water.
  */
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class SwampMist {
@@ -88,7 +95,22 @@ public final class SwampMist {
     /** A gully's water counts as a stream's where it has a bank within so many blocks on two sides facing each other. */
     static final int STREAM = 7;
 
+    /** The mist's own shader, and whether this frame's mist is drawn with it. */
+    private static ShaderInstance shader;
+    private static boolean soft;
+
     private SwampMist() {}
+
+    /** RegisterShadersEvent (mod bus, from ClientSetup): the mist's shader, again at each resource reload. */
+    public static void register(RegisterShadersEvent event) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                    new ResourceLocation(ExplorationRemix.MOD_ID, "swamp_mist"), DefaultVertexFormat.PARTICLE), s -> shader = s);
+        } catch (IOException | RuntimeException e) {
+            shader = null;
+            ExplorationRemix.LOGGER.warn("The mist's shader did not load: it is drawn as the game's particles are", e);
+        }
+    }
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
@@ -198,6 +220,8 @@ public final class SwampMist {
         private static final float LEAST = 1.8F;
         /** Between which steepnesses (the sine of the angle looked down at it) the upright sheet fades out, and the patch in. */
         private static final float UPRIGHT = 0.16F, GONE = 0.46F, FLAT = 0.08F, FULL = 0.42F;
+        /** How much fainter a bank is drawn where all of it shows: the game's shader leaves out over half of it, a third of its mist. */
+        private static final float WHOLE = 0.8F;
         private final float half, tall, most, phase, reach;
         private final double low;
         private final boolean cloud;
@@ -285,7 +309,7 @@ public final class SwampMist {
                     dz = (float) (Mth.lerp(partial, zo, z) - eye.z);
             float d = Mth.sqrt(dx * dx + dz * dz);
             // Never a sheet across the eyes, and none that starts or ends at the edge of the reach.
-            float a = alpha * Mth.clamp((reach + 6 - d) / 12, 0, 1);
+            float a = alpha * (soft ? WHOLE : 1) * Mth.clamp((reach + 6 - d) / 12, 0, 1);
             int light = getLightColor(partial);
             if (cloud) {
                 Vector3f left = camera.getLeftVector(), up = camera.getUpVector(), look = camera.getLookVector();
@@ -337,6 +361,10 @@ public final class SwampMist {
     private static final ParticleRenderType SHEET = new ParticleRenderType() {
         @Override
         public void begin(BufferBuilder b, TextureManager textures) {
+            // A shader pack draws the particles itself, and leaves out what is drawn with any shader but the game's.
+            ShaderInstance own = shader;
+            soft = own != null && !AuraDraw.Shaders.inUse();
+            if (soft) RenderSystem.setShader(() -> own);
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);

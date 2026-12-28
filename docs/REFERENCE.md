@@ -1658,6 +1658,9 @@ in grass, leaves, water, sky and fog: cypress swamp, reed marsh, Mistfens, swamp
   cottongrass runs on over a border, and each land only says how much of each it has. Under a crown the cypresses' floor
   grows whichever swamp the tree stands in.
 * *Air.* Mist lies over all of them, thickest in the cypresses and the fens, and a few fireflies leave the fens at night.
+  The mist has a shader of its own (`shaders/core/swamp_mist`, `SwampMist.register`). The game's particle shader leaves
+  out whatever is fainter than a tenth. That hid more than half of each patch and ended it along an edge, plain to see on
+  the dark water. A shader pack draws the particles itself, so with one the edges stay.
 
 | Of 1000 columns (seed 8675309, about 63,000 looked at) | Cypress | Marsh | Fens | Swamp |
 |---|---|---|---|---|
