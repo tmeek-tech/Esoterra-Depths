@@ -4,15 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The mountains' ways into the caves (0.45.9; Taran, 25 Dec 2026: "Can you build all three of those cave entrance ideas
+ * The hillsides' ways into the caves (0.45.9; Taran, 25 Dec 2026: "Can you build all three of those cave entrance ideas
  * please?", the first of them: cave mouths in the peaks, snowy slopes, windswept hills and ice spikes, with rock arches, scree
  * slopes and ice caves). A forest's way in is a sunken lane and a plain's is a pit, but a mountain is walked into from the
- * side: the cave opens in the face of a cliff, at the foot of it, level with the ground in front.
+ * side: the cave opens in the face of a cliff, at the foot of it, level with the ground in front. Since 0.48.1 the steep hills of
+ * every other land are walked into the same way (Taran, 28 Dec 2026: "It would also feel better if most of the cave entrances were
+ * gathered together in hilly and mountainous regions."), and most of the ways in are these.
  *
- * <p><b>Where.</b> At most one in each {@link #SQUARE}-block square, at the best face of rock in it: ground that climbs hard
- * within a dozen blocks, with open land before it. A square of gentle slopes has none, so they come close together in crags
- * and far apart on shoulders. What the shapes know of the ground is an estimate that lies up to a dozen blocks off on a
- * hillside, so the place is picked by the estimate and then set down on the pack's own rock ({@link #land}).
+ * <p><b>Where.</b> In the best faces of rock of each {@link #SQUARE}-block square: ground that climbs hard within a dozen blocks,
+ * with open land before it. A square of gentle slopes has none. In the hills' cave country ({@link CaveCountry}) a square has up to
+ * {@link #MOST} of them within sight of each other, the largest in its best face and smaller ones beside it, and away from it a
+ * hillside has one now and then; where the ways in are not gathered each square of the bare mountains has one at most, as up to
+ * 0.48.0. What the shapes know of the ground is an estimate that lies up to a dozen blocks off on a hillside, so the place is picked
+ * by the estimate and then set down on the pack's own rock ({@link #land}).
  *
  * <p><b>The way in.</b> Behind the mouth a passage runs level for a while, narrows, and then bends down or up on a slope that
  * can be walked to the nearest tunnel of the warrens, and ends on its middle line: no cave here is a dead end. Where no tunnel
@@ -29,8 +33,11 @@ import java.util.List;
  * The rock an arch or a fan adds is asked for by {@code UpperSeal} ({@link #rock}), and lies inside {@link UpperShapes#top}.
  */
 public final class CliffCaves {
-    /** Each square this wide holds at most one cave. */
-    static final int SQUARE = 144;
+    /** Each square this wide holds at most {@link #MOST} caves, their mouths {@link #APART} blocks or more from each other. */
+    static final int SQUARE = 144, MOST = 6;
+    static final double APART = 26;
+    /** How many faces of rock a square tries for each of its caves. */
+    private static final int TRIES = 6;
     /** How far inside its square a mouth lies at least, and how far apart the spots tried lie. */
     private static final int MARGIN = 12, GRID = 6;
     /** How far a cave reaches from its mouth across the ground, at most: its passage, and room for its distance to fade out. */
@@ -55,7 +62,7 @@ public final class CliffCaves {
     private final long seed;
     private final Perlin lumpN, grainN, bedN, lineN;
 
-    private final SharedTable<Cave> caves = new SharedTable<>(12);
+    private final SharedTable<Cave[]> caves = new SharedTable<>(12);
     /** Per thread: the caves in reach of each 4x4 cell, direct-mapped by cell (as the sinkholes'). */
     private static final int CELL_BITS = 10;
     private static final Cave[] NONE = new Cave[0];
@@ -86,8 +93,8 @@ public final class CliffCaves {
         final double x, z, ix, iz;
         /** The height of its floor at the mouth: the air over it starts here. */
         final double floor;
-        /** The mouth's half width and height. */
-        double wide, high;
+        /** The mouth's half width and height, and how large it is for its cliff (1 the largest; those beside it less). */
+        double wide, high, size = 1;
         /** How square its outline is across and up: 1 a gable, 2 round, 4 nearly a box. */
         double across, up;
         /** Under cold skies; how much of its walls lies under ice (0 none, 1 most), and how far in the last of it lies. */
@@ -150,10 +157,11 @@ public final class CliffCaves {
         Cave[] found = NONE;
         for (int sx = Math.floorDiv(x - REACH, SQUARE); sx <= Math.floorDiv(x + 3 + REACH, SQUARE); sx++) {
             for (int sz = Math.floorDiv(z - REACH, SQUARE); sz <= Math.floorDiv(z + 3 + REACH, SQUARE); sz++) {
-                Cave k = cave(sx, sz);
-                if (k == null || x + 3 < k.x0 || x > k.x1 || z + 3 < k.z0 || z > k.z1) continue;
-                found = java.util.Arrays.copyOf(found, found.length + 1);
-                found[found.length - 1] = k;
+                for (Cave k : square(sx, sz)) {
+                    if (x + 3 < k.x0 || x > k.x1 || z + 3 < k.z0 || z > k.z1) continue;
+                    found = java.util.Arrays.copyOf(found, found.length + 1);
+                    found[found.length - 1] = k;
+                }
             }
         }
         keys[slot] = key;
@@ -161,13 +169,13 @@ public final class CliffCaves {
         return found;
     }
 
-    /** The cave of a square, or null. */
-    Cave cave(int sx, int sz) {
-        if (!shapes.warrens) return null;
+    /** The caves of a square, the one in its best face of rock first. */
+    Cave[] square(int sx, int sz) {
+        if (!shapes.warrens) return NONE;
         long key = ((long) sx << 32) ^ (sz & 0xffffffffL);
-        SharedTable.Slot<Cave> s = caves.find(key);
+        SharedTable.Slot<Cave[]> s = caves.find(key);
         if (s != null) return s.value();
-        Cave k = make(sx, sz);
+        Cave[] k = make(sx, sz);
         caves.put(key, k);
         return k;
     }
@@ -175,20 +183,40 @@ public final class CliffCaves {
     /** The land's estimated ground at a spot. */
     private double ground(double x, double z) { return shapes.fineGround((int) Math.floor(x), (int) Math.floor(z)); }
 
-    private boolean mountain(int x, int z) {
+    /**
+     * Whether a cave may open in the land at a spot: anywhere but in water, at its edge and in a swamp; in the bare mountains
+     * alone where the ways in do not gather, as up to 0.48.0.
+     */
+    private boolean takes(int x, int z) {
         Overhead.Surface s = overhead.at(x, z);
-        return s.cover() == Overhead.Cover.MOUNTAIN && !s.wet() && s.y() > overhead.seaLevel() + 6;
+        return !s.wet() && s.y() > overhead.seaLevel() + 6 && (shapes.country == null ? s.cover() == Overhead.Cover.MOUNTAIN : !overhead.boggy(x, z));
     }
 
     /** A spot a cave could open at, the way in from it, and how good its cliff is. */
     private record Spot(double x, double z, double ix, double iz, double score) {}
 
-    private Cave make(int sx, int sz) {
+    /** How strongly the ways in gather at a spot, 1 everywhere where they do not. */
+    private double gathers(double x, double z) { return shapes.country == null ? 1 : shapes.country.gathers(x, z); }
+
+    /**
+     * How readily a square's cave number {@code n} opens where the ways in gather this strongly ({@link CaveCountry#gathers}): in
+     * hills away from cave country a square has one now and then, in cave country several.
+     */
+    static double share(int n, double gathers) { return n == 0 ? 1.7 * gathers + 0.02 : 1.5 * gathers - 0.2 * n; }
+
+    private Cave[] make(int sx, int sz) {
         int x0 = sx * SQUARE, z0 = sz * SQUARE;
-        // most of the world is no mountain: a look at a few columns first
+        long hash = Hashing.mix(seed, sx, sz, 7);
+        int most = shapes.country == null ? 1 : MOST;
+        double[] luck = new double[MOST];
+        for (int n = 0; n < MOST; n++) luck[n] = Hashing.unit(hash, 100 + n);
+        // much of the world is flat or wet: a look at a few columns first
         boolean any = false;
-        for (int i = 0; i < 36 && !any; i++) any = mountain(x0 + 12 + i % 6 * 24, z0 + 12 + i / 6 * 24);
-        if (!any) return null;
+        for (int i = 0; i < 36 && !any; i++) {
+            int x = x0 + 12 + i % 6 * 24, z = z0 + 12 + i / 6 * 24;
+            any = gathers(x, z) > 0 && takes(x, z);
+        }
+        if (!any) return NONE;
         List<Spot> spots = new ArrayList<>();
         for (int i = MARGIN; i <= SQUARE - MARGIN; i += GRID) {
             for (int j = MARGIN; j <= SQUARE - MARGIN; j += GRID) {
@@ -199,21 +227,25 @@ public final class CliffCaves {
         spots.sort((a, b) -> Double.compare(b.score, a.score));
         // the best faces, not all of them within a few blocks of each other
         List<Spot> tried = new ArrayList<>();
+        List<Cave> found = new ArrayList<>();
         for (Spot s : spots) {
+            int n = found.size();
+            if (n == most || tried.size() >= (most == 1 ? 10 : TRIES * (n + 1))) break;
+            if (most > 1 && luck[n] >= share(n, gathers(s.x, s.z))) continue;
             boolean close = false;
             for (Spot t : tried) close |= Math.hypot(s.x - t.x, s.z - t.z) < 9;
+            for (Cave k : found) close |= Math.hypot(s.x - k.x, s.z - k.z) < APART;
             if (close) continue;
             tried.add(s);
-            Cave k = open(s, Hashing.mix(seed, sx, sz, 7));
-            if (k != null) return k;
-            if (tried.size() >= 10) break;
+            Cave k = open(s, n == 0 ? hash : Hashing.mix(hash, n, 0, 0), found);
+            if (k != null) found.add(k);
         }
-        return null;
+        return found.isEmpty() ? NONE : found.toArray(new Cave[0]);
     }
 
     /** How good the estimated ground at a spot is for a mouth, or null for not at all. */
     private Spot spot(int x, int z) {
-        if (!mountain(x, z)) return null;
+        if (!takes(x, z)) return null;
         double g = ground(x, z), gx = ground(x + 6, z) - ground(x - 6, z), gz = ground(x, z + 6) - ground(x, z - 6), gn = Math.hypot(gx, gz);
         if (gn < 4) return null;
         double ix = gx / gn, iz = gz / gn;
@@ -245,7 +277,7 @@ public final class CliffCaves {
     // ================================================================================================ making one
 
     /** The cave at a spot, set down on the pack's own rock, or null where its cliff, its roof or its way on do not do. */
-    private Cave open(Spot p, long hash) {
+    private Cave open(Spot p, long hash, List<Cave> beside) {
         // the foot of the cliff on the way in: where level ground turns into the face
         int from = -10, to = 12;
         int[] g = new int[to + 14 - from + 1];
@@ -265,26 +297,35 @@ public final class CliffCaves {
         if (best == Integer.MIN_VALUE || most < 8) return null;
         int foot = g[best - from], rise = g[best + 12 - from] - foot;
         if (rise < 9 || foot < overhead.seaLevel() + 5) return null;
+        // nor one halfway up a wall, over the sea say: the way up to it is no steeper than a stair (0.48.1)
+        int steep = 0;
+        for (int d = 6; d <= 12; d += 3) if (land(p.x + (best - d) * p.ix, p.z + (best - d) * p.iz) < foot - d - 2) steep++;
+        if (steep > 1) return null;
+        // no cave opens into a sinkhole's side
+        if (shapes.warrenAt((int) Math.floor(p.x + best * p.ix), (int) Math.floor(p.z + best * p.iz)).sNear) return null;
         Cave k = new Cave(hash, p.x + best * p.ix, p.z + best * p.iz, p.ix, p.iz, foot + 1);
         k.cold = overhead.at((int) Math.floor(k.x), (int) Math.floor(k.z)).cold();
-        // its outline: a third are tall clefts, a third round arches, a third low and wide
-        double kind = k.trait(1), high = Math.min(15, 2 + 0.46 * rise * (0.8 + 0.45 * k.trait(2)));
+        // its outline: a third are tall clefts, a third round arches, a third low and wide; the best face of a square has its
+        // largest cave, those beside it are smaller
+        double size = beside.isEmpty() ? 1 : 0.55 + 0.4 * k.trait(26), least = 0.5 + 0.5 * size;
+        double kind = k.trait(1), high = size * Math.min(15, 2 + 0.46 * rise * (0.8 + 0.45 * k.trait(2)));
         if (kind < 0.36) {
-            k.high = clamp(1.2 * high, 9, 17);
+            k.high = clamp(1.2 * high, 9 * least, 17);
             k.wide = 0.41 * k.high;
             k.across = 1.35;
             k.up = 1.5;
         } else if (kind < 0.72) {
-            k.high = clamp(high, 7, 14);
+            k.high = clamp(high, 7 * least, 14);
             k.wide = 0.62 * k.high;
             k.across = 2.2;
             k.up = 2.1;
         } else {
-            k.high = clamp(0.7 * high, 6, 9);
-            k.wide = clamp(1.2 * k.high, 7.2, 10);
+            k.high = clamp(0.7 * high, Math.max(5, 6 * least), 9);
+            k.wide = clamp(1.2 * k.high, 7.2 * least, 10);
             k.across = 2.6;
             k.up = 2.8;
         }
+        k.size = size;
         // rock enough on both sides of it: the cliff goes on as far as the mouth is wide
         for (int side = -1; side <= 1; side += 2) {
             int in = 0;
@@ -300,7 +341,7 @@ public final class CliffCaves {
             k.ice = k.trait(3) < 0.75 ? 0.55 + 0.45 * k.trait(4) : 0.25;
             k.frozen = 18 + 18 * k.ice;
         }
-        if (!wayOn(k)) return null;
+        if (!wayOn(k, beside)) return null;
         shaft(k);
         if (k.shaft == null) arch(k);
         fans(k);
@@ -342,7 +383,7 @@ public final class CliffCaves {
     private record Goal(double x, double z, double floor, double hw, double hh, double cost) {}
 
     /** Runs a cave's passage to the nearest tunnel of the warrens it can reach under the rock; false where there is none. */
-    private boolean wayOn(Cave k) {
+    private boolean wayOn(Cave k, List<Cave> beside) {
         List<Goal> goals = new ArrayList<>();
         for (int r = NEAREST; r <= FARTHEST; r += 3) {
             for (int a = -6; a <= 6; a++) {
@@ -359,9 +400,25 @@ public final class CliffCaves {
             }
         }
         goals.sort((a, b) -> Double.compare(a.cost, b.cost));
-        for (int i = 0; i < Math.min(12, goals.size()); i++) if (line(k, goals.get(i))) return true;
+        for (int i = 0; i < Math.min(12, goals.size()); i++) if (line(k, goals.get(i)) && clear(k, beside)) return true;
         return false;
     }
+
+    /**
+     * Whether a cave's passage keeps off those of the caves beside it: rock {@link #BETWEEN} thick between them, or one runs right
+     * into the other near its end, where both come to the same tunnel.
+     */
+    private static boolean clear(Cave k, List<Cave> beside) {
+        for (Cave o : beside)
+            for (int i = 0; i < k.n - 8; i += 2)
+                for (int j = 0; j < o.n - 8; j += 2) {
+                    double d = Math.hypot(k.px[i] - o.px[j], k.pz[i] - o.pz[j]) - k.hw[i] - o.hw[j];
+                    if (d < BETWEEN && k.fl[i] < o.fl[j] + o.hh[j] + BETWEEN && o.fl[j] < k.fl[i] + k.hh[i] + BETWEEN) return false;
+                }
+        return true;
+    }
+
+    private static final double BETWEEN = 3;
 
     /** The passage's middle line from before the mouth to a goal, bent like a stream's; false where rock is short over it. */
     private boolean line(Cave k, Goal g) {
@@ -438,7 +495,7 @@ public final class CliffCaves {
 
     /** Lets the roof fall in behind some mouths' brows, where it is not too thick to: the brow stays as an arch. */
     private void shaft(Cave k) {
-        if (k.trait(6) > 0.42) return;
+        if (k.trait(6) > 0.42 || k.size < 0.8) return;
         double along = 3.2 + 1.8 * k.trait(7), s = k.brow + 3.6 + along;
         double v = (k.trait(8) - 0.5) * 0.5 * k.wide;
         double x = k.atX(s, v), z = k.atZ(s, v);
@@ -450,7 +507,7 @@ public final class CliffCaves {
 
     /** Sets an arch of rock before some mouths: from the cliff over the way in to the ground on its other side. */
     private void arch(Cave k) {
-        if (k.trait(10) > 0.72) return;
+        if (k.trait(10) > 0.72 || k.size < 0.8) return;
         int side = k.trait(11) < 0.5 ? -1 : 1;
         // it springs from the cliff beside the mouth, over its brow, and comes down on the far side of the way in
         double out = 7 + 4 * k.trait(12), v0 = side * (k.wide + 2.5), v1 = -side * (0.55 * k.wide + 2.5);
@@ -483,8 +540,8 @@ public final class CliffCaves {
         for (int side = -1; side <= 1; side += 2) {
             if (which < 0.35 && side < 0 || which > 0.65 && side > 0) continue;
             double v = side * (k.wide + 0.5 + k.trait(17 + side)), s = 1.5;
-            double top = k.floor + 3.5 + 3 * k.trait(20 + side);
-            out.add(new Fan(k.atX(s, v), k.atZ(s, v), top, 0.55 + 0.12 * k.trait(23 + side), 15));
+            double top = k.floor + (3.5 + 3 * k.trait(20 + side)) * k.size;
+            out.add(new Fan(k.atX(s, v), k.atZ(s, v), top, 0.55 + 0.12 * k.trait(23 + side), 15 * k.size));
         }
         k.fans = out.toArray(new Fan[0]);
     }
@@ -527,13 +584,18 @@ public final class CliffCaves {
 
         public double side() { return side; }
 
-        /** The passage's half width and its height there. */
+        /** The passage's floor there, its half width and its height. */
+        public double floor() { return floor; }
+
         public double wide() { return wide; }
 
         public double high() { return high; }
 
         /** How far in its roof closes over the passage. */
         public double brow() { return cave.brow; }
+
+        /** How far out from the mouth the column lies, over its brow and beside it, in blocks along the ground; under 0 in the way in. */
+        public double out() { return CliffCaves.out(this); }
 
         /** The middle of its mouth, whose land is the cave's. */
         public int mouthX() { return (int) Math.floor(cave.x); }
@@ -795,10 +857,8 @@ public final class CliffCaves {
     List<Cave> around(int x, int z, int radius) {
         List<Cave> all = new ArrayList<>();
         for (int sx = Math.floorDiv(x - radius, SQUARE); sx <= Math.floorDiv(x + radius, SQUARE); sx++)
-            for (int sz = Math.floorDiv(z - radius, SQUARE); sz <= Math.floorDiv(z + radius, SQUARE); sz++) {
-                Cave k = cave(sx, sz);
-                if (k != null && Math.hypot(k.x - x, k.z - z) <= radius) all.add(k);
-            }
+            for (int sz = Math.floorDiv(z - radius, SQUARE); sz <= Math.floorDiv(z + radius, SQUARE); sz++)
+                for (Cave k : square(sx, sz)) if (Math.hypot(k.x - x, k.z - z) <= radius) all.add(k);
         all.sort(java.util.Comparator.comparingDouble(k -> Math.hypot(k.x - x, k.z - z)));
         return all;
     }

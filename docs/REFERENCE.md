@@ -216,7 +216,8 @@ creatures had the old mod id.
   `riseTime`, `fullTime` and `fallTime` in minutes, under `lavaCycle`), and `/depths quake now` and `/depths erupt now`
   set one off (`/depths quake now rise` the nonstop quake of the rise).
 * **Upper caves** are the pack's own (Tectonic's and Immersive Weathering's caves stay as they are), with entrances
-  into them from the surface and more plants. The deep dark and its ancient cities moved down into the Blue Reaches;
+  into them from the surface, most of them in the hills and mountains since 0.48.1 (see "Cave entrances gathered in the hills"
+  below), and more plants. The deep dark and its ancient cities moved down into the Blue Reaches;
   where the pack put the deep dark above the first band, its ordinary caves are back.
   * **Root Vaults** under forests, jungles, taigas, swamps and cherry groves: clusters of 2 to 5 chambers of mixed
     sizes (small, medium, large) close together, roofed 4 to 6 blocks under the ground, where the trees above push
@@ -1512,6 +1513,68 @@ On seed `8675309`:
 | `/tp @s -886 122 5613 -30 34` | Taiga: a village that stops short of a cave mouth |
 | `/tp @s -478 168 5106 0 48` | Snowy plains: a village round a pit |
 
+
+### Cave entrances gathered in the hills (0.48.1)
+
+Taran, 28 Dec 2026: "Can you please refine cave entrances [...]? I think sinkholes are too common right now. It would also feel
+better if most of the cave entrances were gathered together in hilly and mountainous regions."
+
+A count bore this out. Up to 0.48.0 a way in opened wherever its own noise rose, so flat land held as many as the hills, one to
+every 150 by 150 blocks whatever the land, and one in three was a sinkhole. Over 16.9 km² of dry land round six places (seed `8675309`):
+
+| | 0.47.0 | 0.48.1 |
+|---|---|---|
+| Ways in to a km² | 45 | 27 |
+| ... in flat and rolling land | 38 and 46 | 7 and 8 |
+| ... in hilly and steep land | 41 and 55 | 30 and 61 |
+| Share of them in hilly and steep land | 53 % | 87 % |
+| Sinkholes | 247 | 49 |
+| Sunken lanes | 271 | 25 |
+| Caves in hillsides | 227 | 369 |
+| Pools | 17 | 9 |
+| With three others or more within 150 blocks | 47 % | 62 % |
+| From any place on flat land to the nearest, half of them / nine in ten | 81 / 187 blocks | 209 / 420 blocks |
+
+(Spread at random, 27 to a km² would have three others within 150 blocks in 30 % of cases, 45 to a km² in 62 %: they were
+spaced out before and lie in groups now.)
+
+**Where they gather** (`CaveCountry`). The shape of the land has the first say: how far its ground rises and falls within some 64
+blocks. Under 30 blocks it is flat and gathers nothing, over 62 it is hills all through. In the hills a slow noise lays out **cave
+country**, hillsides some hundred blocks long with several openings in sight of each other, about one part in twenty of them;
+between those there are a few by themselves. Small **lone spots** let a way in open where none gather, so flat woods and grassland
+keep one here and there.
+
+* **Caves in hillsides open in every land now**, not only in bare mountains: cherry groves, heaths, savannas, taigas, badlands and
+  the rest, up to six to a square of 144 blocks. The first is a large one, those beside it are 0.55 to 0.95 as large, at least 26
+  blocks apart. None opens where the ground before it falls away steeper than a stair, so each can be walked up to.
+* **Sinkholes**: 0.3 of them open in the hills and about a third of that elsewhere, the largest first, so those that are left are
+  the grand ones. **Sunken lanes** and the swamps' **pools** thin out in the same way.
+* **Lands that tell of the caves under them keep all of theirs**: Rootheave Wood, Karst Fields and the oases (biome tag
+  `esoterra_depths:upper/tells`).
+
+**What they look like.**
+
+* **Rock frames a cave in a hillside**: round the mouth and over its brow the turf turns to the land's own rock, a few ledges
+  keep their grass, and the brow juts out up to two blocks. It shows from the next hill. Hanging plants leave the middle free.
+* **Lanes have wider, softer banks** (nine blocks and more), and a track of gravel, or of needles under firs and pines, runs down
+  the middle and in under the brow. Rock shows in their walls and closes round the brow.
+* **Bare walls** of lanes and sinkholes are rock up to the turf along part of their length (`faces` in `tools/cave_rims.py`)
+  instead of bare soil all round, and the soils lie in patches instead of single blocks.
+
+**Settings** (`esoterra_depths-world.toml`, `[upperCaves]`): `gatherEntrances` (on; off is the spread of 0.47.0) and
+`sinkholeShare` (0.3; 0 to 1). Both count for new chunks.
+
+**How it is built.** `UpperShapes` takes `Openings` (gathered or not, and the share of sinkholes) and asks `CaveCountry` for
+`gathers` and `alone` at the middle of an opening; a pure function of the seed and the ground, looked up on a grid of 32 blocks.
+`Overhead.level` hands it the ground and `Overhead.tells` the lands that keep theirs. `CliffCaves` plans a square's caves from the
+largest to the smallest. `CaveRimFeature`, `CliffCaveFeature` and `CaveRimPlantsFeature` lay the ground, from the tables in
+`tools/cave_rims.py`.
+
+**Checking.** `CaveCountryTest` looks at a made-up land that is flat in the west and hills in the east: what is left on the plain,
+that caves open beside each other under woods, grass and sand, that each is walked into and on to a tunnel, and that the lands
+that tell keep theirs. `/depths land entrances` lists what opens round you.
+
+ROUTE
 
 ### Which land lies where (0.46.0)
 

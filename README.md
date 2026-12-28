@@ -63,6 +63,10 @@ through craters with ramps winding down to the halls' floors.
 Your world's own caves stay as they are (Tectonic's and Immersive Weathering's included), with much more growing in
 them and new places carved in:
 
+- **Ways in, gathered in the hills**: where the land is steep, caves open in the hillsides, a large one with smaller ones
+  beside it, each framed by bare rock and dressed as its land is. Between such places lie long stretches with none. Flat
+  land keeps a few: sunken lanes in the woods, now and then a sinkhole or a sandy hollow, and pools you can dive into in the
+  swamps. The Rootheave Woods, Karst Fields and oases always have theirs.
 - **Root Vaults** under forests, jungles, taigas, swamps and cherry groves: clusters of chambers just under the ground,
   where the trees above push their roots through the ceilings. Root halls with streams and terraced walls, teal grottos
   round pools, and ravines open to the sky. Under jungles they are green veridium; under snowy forests they are frozen,

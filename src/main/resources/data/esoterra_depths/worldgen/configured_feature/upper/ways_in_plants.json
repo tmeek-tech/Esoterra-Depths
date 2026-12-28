@@ -9,7 +9,8 @@
           "minecraft:bamboo_jungle",
           "esoterra_depths:cloud_forest",
           "esoterra_depths:fern_gullies",
-          "esoterra_depths:veridium_crags"
+          "esoterra_depths:veridium_crags",
+          "esoterra_depths:fern_cliffs"
         ],
         "hangs": [
           {
@@ -975,7 +976,9 @@
           "esoterra_depths:tundra_edge",
           "esoterra_depths:frostglass_fields",
           "esoterra_depths:snowcap_meadow",
-          "esoterra_depths:snowcap_cherry_grove"
+          "esoterra_depths:snowcap_cherry_grove",
+          "esoterra_depths:snow_cliffs",
+          "esoterra_depths:snowcap_snowy_plains"
         ],
         "hangs": [
           {
@@ -1009,7 +1012,8 @@
           "minecraft:sunflower_plains",
           "esoterra_depths:karst_fields",
           "esoterra_depths:boulder_downs",
-          "esoterra_depths:pale_heath"
+          "esoterra_depths:pale_heath",
+          "esoterra_depths:chalk_cliffs"
         ],
         "hangs": [
           {
@@ -1067,6 +1071,7 @@
           "minecraft:savanna_plateau",
           "esoterra_depths:baobab_woodland",
           "esoterra_depths:high_steppe",
+          "minecraft:windswept_savanna",
           "esoterra_depths:savanna_wetland",
           "esoterra_depths:thorn_scrub"
         ],
@@ -1171,7 +1176,8 @@
           "esoterra_depths:stony_scree",
           "esoterra_depths:andesite_highlands",
           "esoterra_depths:basalt_columns",
-          "esoterra_depths:peak_columns"
+          "esoterra_depths:peak_columns",
+          "minecraft:stony_shore"
         ],
         "hangs": [
           {

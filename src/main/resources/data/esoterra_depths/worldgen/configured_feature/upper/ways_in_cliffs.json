@@ -88,25 +88,30 @@
         },
         "boulders": 0.4,
         "floor": {
-          "type": "minecraft:weighted_state_provider",
-          "entries": [
+          "type": "minecraft:noise_provider",
+          "seed": 9201,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
             {
-              "data": {
-                "Name": "minecraft:gravel"
-              },
-              "weight": 3
+              "Name": "minecraft:coarse_dirt"
             },
             {
-              "data": {
-                "Name": "minecraft:moss_block"
-              },
-              "weight": 3
+              "Name": "minecraft:gravel"
             },
             {
-              "data": {
-                "Name": "minecraft:coarse_dirt"
-              },
-              "weight": 2
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
             }
           ]
         },
@@ -192,25 +197,27 @@
         },
         "boulders": 0.4,
         "floor": {
-          "type": "minecraft:weighted_state_provider",
-          "entries": [
+          "type": "minecraft:noise_provider",
+          "seed": 9202,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
             {
-              "data": {
-                "Name": "minecraft:gravel"
-              },
-              "weight": 2
+              "Name": "minecraft:gravel"
             },
             {
-              "data": {
-                "Name": "minecraft:coarse_dirt"
-              },
-              "weight": 3
+              "Name": "minecraft:coarse_dirt"
             },
             {
-              "data": {
-                "Name": "minecraft:moss_block"
-              },
-              "weight": 2
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:moss_block"
             }
           ]
         },
@@ -297,25 +304,30 @@
         },
         "boulders": 0.45,
         "floor": {
-          "type": "minecraft:weighted_state_provider",
-          "entries": [
+          "type": "minecraft:noise_provider",
+          "seed": 9203,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
             {
-              "data": {
-                "Name": "minecraft:gravel"
-              },
-              "weight": 4
+              "Name": "minecraft:cobbled_deepslate"
             },
             {
-              "data": {
-                "Name": "minecraft:cobbled_deepslate"
-              },
-              "weight": 2
+              "Name": "minecraft:gravel"
             },
             {
-              "data": {
-                "Name": "minecraft:moss_block"
-              },
-              "weight": 2
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:moss_block"
             }
           ]
         },
@@ -402,19 +414,27 @@
         },
         "boulders": 0.4,
         "floor": {
-          "type": "minecraft:weighted_state_provider",
-          "entries": [
+          "type": "minecraft:noise_provider",
+          "seed": 9204,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
             {
-              "data": {
-                "Name": "minecraft:gravel"
-              },
-              "weight": 3
+              "Name": "minecraft:blackstone"
             },
             {
-              "data": {
-                "Name": "minecraft:blackstone"
-              },
-              "weight": 2
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:blackstone"
             }
           ]
         },
@@ -502,25 +522,30 @@
         },
         "boulders": 0.45,
         "floor": {
-          "type": "minecraft:weighted_state_provider",
-          "entries": [
+          "type": "minecraft:noise_provider",
+          "seed": 9205,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
             {
-              "data": {
-                "Name": "minecraft:gravel"
-              },
-              "weight": 4
+              "Name": "minecraft:cobblestone"
             },
             {
-              "data": {
-                "Name": "minecraft:cobblestone"
-              },
-              "weight": 2
+              "Name": "minecraft:gravel"
             },
             {
-              "data": {
-                "Name": "minecraft:coarse_dirt"
-              },
-              "weight": 1
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
             }
           ]
         },
@@ -685,6 +710,2034 @@
           "ground": "esoterra_depths:scree"
         },
         "boulders": 0.4
+      },
+      {
+        "biomes": [
+          "minecraft:jungle",
+          "minecraft:sparse_jungle",
+          "minecraft:bamboo_jungle",
+          "esoterra_depths:cloud_forest",
+          "esoterra_depths:fern_gullies",
+          "esoterra_depths:veridium_crags",
+          "esoterra_depths:fern_cliffs"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.62,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.45,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.4,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9206,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:mud"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:rooted_dirt"
+            }
+          ]
+        },
+        "floored": 0.85
+      },
+      {
+        "biomes": [
+          "minecraft:forest",
+          "minecraft:flower_forest",
+          "esoterra_depths:fernwood_dells",
+          "esoterra_depths:forest_edge",
+          "esoterra_depths:old_oakwood",
+          "esoterra_depths:rootheave_wood"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "settles": 0.55,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.45,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.35,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9207,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:rooted_dirt"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.72
+      },
+      {
+        "biomes": [
+          "minecraft:birch_forest",
+          "minecraft:old_growth_birch_forest",
+          "esoterra_depths:birch_forest_edge",
+          "esoterra_depths:birch_glades",
+          "esoterra_depths:silverwood",
+          "esoterra_depths:calcite_terraces"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 5
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.5,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:granite"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 2
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.25,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.3,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9208,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:rooted_dirt"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.65
+      },
+      {
+        "biomes": [
+          "minecraft:dark_forest",
+          "esoterra_depths:dark_forest_edge",
+          "esoterra_depths:deepwood"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:podzol"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "minecraft:rooted_dirt"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "settles": 0.55,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.45,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.4,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9209,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:podzol"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:rooted_dirt"
+            }
+          ]
+        },
+        "floored": 0.75
+      },
+      {
+        "biomes": [
+          "minecraft:cherry_grove",
+          "esoterra_depths:cherry_springs"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:andesite"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 5
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.5,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 2
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.35,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.35,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9210,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.65
+      },
+      {
+        "biomes": [
+          "esoterra_depths:deepslate_crags"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobbled_deepslate"
+          },
+          {
+            "Name": "minecraft:deepslate"
+          }
+        ],
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:podzol"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.35,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:deepslate"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobbled_deepslate"
+                },
+                "weight": 2
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.15,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.45,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9203,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
+            {
+              "Name": "minecraft:cobbled_deepslate"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "floored": 0.6
+      },
+      {
+        "biomes": [
+          "minecraft:windswept_forest",
+          "esoterra_depths:deepslate_crags",
+          "esoterra_depths:stone_forest",
+          "minecraft:taiga",
+          "minecraft:old_growth_spruce_taiga",
+          "minecraft:old_growth_pine_taiga",
+          "esoterra_depths:ancient_pine_stands",
+          "esoterra_depths:ancient_spruce_stands",
+          "esoterra_depths:fir_highlands",
+          "esoterra_depths:spruce_bogs",
+          "esoterra_depths:steam_springs",
+          "esoterra_depths:old_pine_springs",
+          "esoterra_depths:old_spruce_springs"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:podzol"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "minecraft:moss_block"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "settles": 0.48,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.45,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.42,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9211,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:podzol"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.7
+      },
+      {
+        "biomes": [
+          "minecraft:snowy_taiga",
+          "minecraft:grove",
+          "esoterra_depths:snowy_fir_highlands",
+          "esoterra_depths:frost_woods",
+          "esoterra_depths:winter_springs",
+          "esoterra_depths:snowcap_taiga",
+          "esoterra_depths:snowcap_grove",
+          "esoterra_depths:snowcap_snowy_taiga",
+          "esoterra_depths:snowcap_old_growth_spruce_taiga",
+          "esoterra_depths:snowcap_old_growth_pine_taiga",
+          "esoterra_depths:snowcap_windswept_forest",
+          "esoterra_depths:snowy_windbent_pines",
+          "minecraft:snowy_plains",
+          "esoterra_depths:pale_tundra",
+          "esoterra_depths:tundra_edge",
+          "esoterra_depths:frostglass_fields",
+          "esoterra_depths:snowcap_meadow",
+          "esoterra_depths:snowcap_cherry_grove",
+          "minecraft:snowy_beach",
+          "esoterra_depths:snow_cliffs",
+          "esoterra_depths:snowcap_snowy_plains"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "minecraft:snow_block"
+          }
+        },
+        "settles": 0.6,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.8,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:snow",
+              "Properties": {
+                "layers": "1"
+              }
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.4
+      },
+      {
+        "biomes": [
+          "esoterra_depths:frostmoor"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 3
+            },
+            {
+              "data": {
+                "Name": "minecraft:podzol"
+              },
+              "weight": 2
+            },
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.45,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 2
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.35,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.4,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9212,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:podzol"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.65
+      },
+      {
+        "biomes": [
+          "esoterra_depths:karst_fields"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:calcite"
+          },
+          {
+            "Name": "minecraft:calcite"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.42,
+        "boulder": {
+          "block": {
+            "type": "esoterra_depths:fallback",
+            "blocks": [
+              "create:limestone",
+              "minecraft:calcite"
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.0,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.4,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9213,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "floored": 0.55
+      },
+      {
+        "biomes": [
+          "esoterra_depths:boulder_downs"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:granite"
+          },
+          {
+            "Name": "minecraft:granite"
+          },
+          {
+            "Name": "minecraft:andesite"
+          }
+        ],
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.42,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:granite"
+                },
+                "weight": 6
+              },
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 3
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.0,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.5,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9214,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:moss_block"
+            }
+          ]
+        },
+        "floored": 0.55
+      },
+      {
+        "biomes": [
+          "esoterra_depths:pale_heath",
+          "esoterra_depths:chalk_cliffs"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:diorite"
+          },
+          {
+            "Name": "minecraft:calcite"
+          },
+          {
+            "Name": "minecraft:diorite"
+          }
+        ],
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.4,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:diorite"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:calcite"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.0,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.35,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9215,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.5
+      },
+      {
+        "biomes": [
+          "minecraft:meadow",
+          "esoterra_depths:tarn_basins",
+          "esoterra_depths:windbent_pines",
+          "minecraft:plains",
+          "esoterra_depths:oak_parkland",
+          "esoterra_depths:prairie",
+          "minecraft:sunflower_plains"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          },
+          {
+            "Name": "minecraft:andesite"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.46,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 2
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.15,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.38,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9216,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:moss_block"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
+            }
+          ]
+        },
+        "floored": 0.6
+      },
+      {
+        "biomes": [
+          "minecraft:savanna",
+          "minecraft:savanna_plateau",
+          "esoterra_depths:baobab_woodland",
+          "esoterra_depths:high_steppe",
+          "minecraft:windswept_savanna",
+          "esoterra_depths:savanna_wetland"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:coarse_dirt"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 3
+            }
+          ]
+        },
+        "settles": 0.48,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.0,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.38,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9217,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.7
+      },
+      {
+        "biomes": [
+          "minecraft:desert",
+          "esoterra_depths:rocky_desert",
+          "esoterra_depths:dune_sea",
+          "esoterra_depths:oasis",
+          "esoterra_depths:sun_cliffs",
+          "esoterra_depths:sand_river",
+          "esoterra_depths:thorn_scrub"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:sand"
+          },
+          {
+            "Name": "minecraft:sand"
+          },
+          {
+            "Name": "minecraft:sandstone"
+          },
+          {
+            "Name": "minecraft:smooth_sandstone"
+          }
+        ],
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:sand"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "settles": 0.45,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:sandstone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:smooth_sandstone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.0,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.35,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9218,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
+            {
+              "Name": "minecraft:sandstone"
+            },
+            {
+              "Name": "minecraft:sand"
+            },
+            {
+              "Name": "minecraft:sand"
+            },
+            {
+              "Name": "minecraft:sand"
+            },
+            {
+              "Name": "minecraft:sand"
+            }
+          ]
+        },
+        "floored": 0.9
+      },
+      {
+        "biomes": [
+          "minecraft:badlands",
+          "minecraft:eroded_badlands",
+          "minecraft:wooded_badlands",
+          "esoterra_depths:lone_monoliths",
+          "esoterra_depths:red_cliffs",
+          "esoterra_depths:red_river",
+          "esoterra_depths:scoria_canyons"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:red_sand"
+          },
+          {
+            "Name": "minecraft:red_sand"
+          },
+          {
+            "Name": "minecraft:red_sandstone"
+          },
+          {
+            "Name": "minecraft:terracotta"
+          }
+        ],
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:red_sand"
+              },
+              "weight": 1
+            }
+          ]
+        },
+        "settles": 0.4,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:red_sandstone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:terracotta"
+                },
+                "weight": 2
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.0,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.35,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9219,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
+            {
+              "Name": "minecraft:red_sandstone"
+            },
+            {
+              "Name": "minecraft:red_sand"
+            },
+            {
+              "Name": "minecraft:red_sand"
+            },
+            {
+              "Name": "minecraft:red_sand"
+            },
+            {
+              "Name": "minecraft:red_sand"
+            }
+          ]
+        },
+        "floored": 0.85
+      },
+      {
+        "biomes": [
+          "minecraft:mushroom_fields",
+          "esoterra_depths:glowcap_isles",
+          "esoterra_depths:lantern_lake"
+        ],
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:mossy_cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:simple_state_provider",
+          "state": {
+            "Name": "minecraft:mycelium"
+          }
+        },
+        "settles": 0.5,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:mossy_cobblestone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 3
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.45,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.3,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9220,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.157,
+          "states": [
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:mycelium"
+            },
+            {
+              "Name": "minecraft:mycelium"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.7
+      },
+      {
+        "biomes": "#minecraft:is_overworld",
+        "scree": [
+          {
+            "Name": "minecraft:gravel"
+          },
+          {
+            "Name": "minecraft:cobblestone"
+          },
+          {
+            "Name": "minecraft:stone"
+          },
+          {
+            "Name": "minecraft:andesite"
+          }
+        ],
+        "own_rock": true,
+        "settled": {
+          "type": "minecraft:weighted_state_provider",
+          "entries": [
+            {
+              "data": {
+                "Name": "minecraft:grass_block"
+              },
+              "weight": 4
+            },
+            {
+              "data": {
+                "Name": "minecraft:coarse_dirt"
+              },
+              "weight": 2
+            }
+          ]
+        },
+        "settles": 0.36,
+        "boulder": {
+          "block": {
+            "type": "minecraft:weighted_state_provider",
+            "entries": [
+              {
+                "data": {
+                  "Name": "minecraft:stone"
+                },
+                "weight": 4
+              },
+              {
+                "data": {
+                  "Name": "minecraft:andesite"
+                },
+                "weight": 2
+              },
+              {
+                "data": {
+                  "Name": "minecraft:cobblestone"
+                },
+                "weight": 1
+              }
+            ]
+          },
+          "radius": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 1,
+              "max_inclusive": 2
+            }
+          },
+          "flatten": {
+            "type": "minecraft:uniform",
+            "value": {
+              "min_inclusive": 0.6,
+              "max_exclusive": 1.0
+            }
+          },
+          "sink": 0.4,
+          "moss": 0.15,
+          "moss_block": {
+            "type": "minecraft:simple_state_provider",
+            "state": {
+              "Name": "minecraft:moss_carpet"
+            }
+          },
+          "ground": "esoterra_depths:scree"
+        },
+        "boulders": 0.35,
+        "floor": {
+          "type": "minecraft:noise_provider",
+          "seed": 9221,
+          "noise": {
+            "firstOctave": 0,
+            "amplitudes": [
+              1.0
+            ]
+          },
+          "scale": 0.183,
+          "states": [
+            {
+              "Name": "minecraft:coarse_dirt"
+            },
+            {
+              "Name": "minecraft:gravel"
+            },
+            {
+              "Name": "minecraft:gravel"
+            }
+          ]
+        },
+        "floored": 0.5
       }
     ]
   }

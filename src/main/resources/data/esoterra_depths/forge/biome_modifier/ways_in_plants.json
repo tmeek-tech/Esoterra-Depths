@@ -1,6 +1,6 @@
 {
   "type": "forge:add_features",
-  "biomes": "#esoterra_depths:cave_rims/lands",
+  "biomes": "#minecraft:is_overworld",
   "features": "esoterra_depths:upper/ways_in_plants",
   "step": "top_layer_modification"
 }

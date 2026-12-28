@@ -146,7 +146,7 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
                     double fade = 1 - (land - y) / (double) (DEPTH + 4);
                     BlockState over = level.getBlockState(side.setWithOffset(pos, Direction.UP));
                     if (natural(over) && over.isFaceSturdy(level, side, Direction.DOWN) && r.nextDouble() < hang * fade) {
-                        any |= hangFrom(level, r, style, pos, over);
+                        any |= hangFrom(level, r, style, pos, over, DEPTH);
                         continue;
                     }
                     if (style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
@@ -166,7 +166,10 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         if (style == null) style = config.of(land.biome(at.mouthX(), at.mouthZ()));
         if (style == null) return false;
         double thick = 0.5 + 0.5 * UpperShapes.K2 * clumps.noise2(x / 4.6, z / 4.6), fade = 1 - Math.max(0, at.in() - at.brow()) / LIGHT;
-        double hang = style.hang() * Math.min(1.6, Math.max(0, 2.6 * thick - 0.4)), cling = style.clings() * Math.min(1.5, Math.max(0, 2.6 * (1 - thick) - 0.3));
+        // thickest at the mouth's sides, thin and short over its middle: from afar the dark of the cave shows, not a curtain
+        double middle = UpperShapes.smooth((Math.abs(at.side()) / at.wide() - 0.25) / 0.55);
+        int longest = Math.max(1, (int) Math.round(at.high() * (0.16 + 0.3 * middle)));
+        double hang = style.hang() * (0.4 + 0.6 * middle) * Math.min(1.6, Math.max(0, 2.6 * thick - 0.4)), cling = style.clings() * Math.min(1.5, Math.max(0, 2.6 * (1 - thick) - 0.3));
         boolean any = false, open = false;
         for (int y = at.top(); y >= at.bottom(); y--) {
             BlockState here = level.getBlockState(pos.set(x, y, z));
@@ -181,12 +184,12 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
             boolean ice = over.is(Blocks.PACKED_ICE) || over.is(Blocks.BLUE_ICE);
             if (at.cold()) {
                 // icicles under the ice as far in as it goes, and along the brow
-                if ((ice || natural(over) && at.in() < at.brow() + 2) && r.nextDouble() < hang && level.getBiome(pos).is(ICY)) any |= hangFrom(level, r, style, pos, over);
+                if ((ice || natural(over) && at.in() < at.brow() + 2) && r.nextDouble() < hang && level.getBiome(pos).is(ICY)) any |= hangFrom(level, r, style, pos, over, longest);
                 else if (fade > 0 && style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
                 continue;
             }
             if (fade <= 0) continue;
-            if (natural(over) && over.isFaceSturdy(level, side, Direction.DOWN) && r.nextDouble() < hang * fade) any |= hangFrom(level, r, style, pos, over);
+            if (natural(over) && over.isFaceSturdy(level, side, Direction.DOWN) && r.nextDouble() < hang * fade) any |= hangFrom(level, r, style, pos, over, longest);
             else if (style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
         }
         return any;
@@ -200,11 +203,11 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         return LandBlocks.earth(s) || s.is(BlockTags.TERRACOTTA) || s.is(CaveRimFeature.LAND_ROCK) || s.is(Blocks.SANDSTONE);
     }
 
-    /** One plant down from a lip, as long as it grows and the air under it allows. */
-    private static boolean hangFrom(WorldGenLevel level, RandomSource r, Style style, BlockPos.MutableBlockPos pos, BlockState over) {
+    /** One plant down from a lip, as long as it grows, the air under it allows and {@code longest} says. */
+    private static boolean hangFrom(WorldGenLevel level, RandomSource r, Style style, BlockPos.MutableBlockPos pos, BlockState over, int longest) {
         Hang h = style.pick(r, over.is(BlockTags.DIRT));
         if (h == null) return false;
-        int want = h.length().sample(r), n = 0;
+        int want = Math.min(longest, h.length().sample(r)), n = 0;
         BlockPos.MutableBlockPos p = pos.mutable();
         // (a block of air is left under it, so nothing hangs onto the floor)
         while (n < want && level.getBlockState(p).isAir() && (n == 0 || level.getBlockState(p.below()).isAir())) {
