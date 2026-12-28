@@ -211,7 +211,8 @@ public final class ERConfig {
                         "with noiseShapes off.")
                 .define("hostRock", true);
         upperPaintedCaves = b.comment("The rock under deserts, badlands and the dry lands beside them lies in wavy layers of cream, orange, red and pink,",
-                        "and the caves in it are the Painted Caves: open, sandy, with pale crystals. Off: plain stone, bare or with lush caves.")
+                        "and the caves in it are the Painted Caves: open, sandy, with pale crystals, and a lush cave among them here and there.",
+                        "Off: plain stone, bare or with lush caves.")
                 .define("paintedCaves", true);
         upperGlowwormCaverns = b.comment("The wide halls at the bottom of the Upper Caves, most of them with a lake in them, are the Glowworm Caverns:",
                         "colonies of tiny light blue lights on their ceilings. Off: bare dark halls, as before 0.46.3.")

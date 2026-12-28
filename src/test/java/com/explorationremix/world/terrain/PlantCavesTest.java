@@ -30,6 +30,26 @@ class PlantCavesTest {
         }
     }
 
+    /** The hearts of the plant caves, all that stays green in the dry lands' painted rock: a cave in five or six, under every kind of ground. */
+    @Test
+    void hearts() {
+        for (long seed : new long[]{8675309L, 12345L, -42L}) for (int ground : new int[]{70, 95}) {
+            PlantCaves p = new PlantCaves(seed);
+            java.util.Random r = new java.util.Random(seed);
+            int cells = 0, green = 0;
+            for (int k = 0; k < 100_000; k++) {
+                int x = r.nextInt(20_000) - 10_000, z = r.nextInt(20_000) - 10_000, y = -25 + r.nextInt(ground + 25);
+                boolean heart = p.heart(x, y, z, ground, ground);
+                assertTrue(!heart || p.grows(x, y, z, ground, ground), "a heart where nothing grows");
+                if (ground - (y + 1) < PlantCaves.MIN_DEPTH) { assertFalse(heart); continue; }
+                cells++;
+                if (heart) green++;
+            }
+            double share = green / (double) cells;
+            assertTrue(share > 0.14 && share < 0.26, "seed " + seed + ", ground at " + ground + ": gardens hold " + share);
+        }
+    }
+
     /**
      * A plant cell's top always lies MIN_DEPTH or more under the ground in each of its column's sixteen block columns,
      * however far off the column's ground estimate is (as on Tectonic's peaks, up to 25 blocks) and however steep the

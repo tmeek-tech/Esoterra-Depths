@@ -24,6 +24,12 @@ public final class PlantCaves {
      */
     public static final double RIVER_KEEP = 7;
 
+    /**
+     * Over this the growth field is at the heart of a plant cave. In the dry lands' painted rock only the hearts are green
+     * (0.46.3): hidden gardens, one cave in five or six, where more than half of them were lush caves before.
+     */
+    public static final double HEART = 0.28;
+
     private final Perlin broadN, patchN, bandN;
     /** Tectonic's underground rivers, kept clear of plants; null to let them grow there too. */
     @Nullable private final RiverField rivers;
@@ -58,6 +64,11 @@ public final class PlantCaves {
      */
     public boolean grows(int x, int y, int z, int ground, int low) {
         return low - (y + 1) >= MIN_DEPTH && growth(x, y, z, ground - y) > 0;
+    }
+
+    /** The biome cell centred at height {@code y} lies at the heart of a plant cave: as {@link #grows}, but over {@link #HEART}. */
+    public boolean heart(int x, int y, int z, int ground, int low) {
+        return low - (y + 1) >= MIN_DEPTH && growth(x, y, z, ground - y) > HEART;
     }
 
     /** The growth field at a block {@code depth} blocks under the ground: a plant cave where it is above zero. */

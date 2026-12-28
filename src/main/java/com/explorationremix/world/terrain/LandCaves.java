@@ -7,7 +7,8 @@ import com.explorationremix.world.terrain.Overhead.Paint;
  * ({@link PlantCaves}):
  * <ul>
  *     <li>the Painted Caves, wherever the rock is painted ({@link PaintedRock}), from {@link PlantCaves#MIN_DEPTH} blocks
- *     under the ground down to its contact with the deepslate, in place of the lush caves too;</li>
+ *     under the ground down to its contact with the deepslate, in place of the lush caves too, but for the hearts of
+ *     those ({@link PlantCaves#heart}), which stay green as gardens in the painted rock;</li>
  *     <li>the Glowworm Caverns, in the dark rock under that contact in any land that is not cold: the wide, low halls
  *     over the pack's old floor, most of them with a lake in them. A broad noise leaves about one in six of them bare,
  *     and where the plants grow this deep the lush caves keep their places, but under the dry lands.</li>

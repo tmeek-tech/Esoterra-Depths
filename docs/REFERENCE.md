@@ -1720,6 +1720,10 @@ rivers:
   (`OasisShoreFeature`), and others are bare rock. Crystals lie under the water too, and no magma. Sand and red sand lie
   in broad drifts in the hollows of the floors, with a dead bush here and there. A little dust trickles from the layers,
   and crickets sing.
+* *Gardens.* Where the plant caves grow strongest (`PlantCaves.HEART`), one cave in five or six under a dry land, the
+  lush cave stays, with its moss, vines and clay pools on the coloured layers. More than half of the caves there were
+  lush before. For the moss the painted rock is in Minecraft's `moss_replaceable`, so bone meal on a moss block spreads
+  moss over sandstone and terracotta beside it too, as over stone.
 * The deserts' fossils (Minecraft's `fossil_upper`) lie in the painted rock and show in the walls of its caves.
 
 **Glowworm Caverns** (`glowworm_caverns`), in the dark rock under that contact, in every land that is not cold; one
@@ -1749,8 +1753,8 @@ Numbers, on seed `8675309`:
 
 * The palest layer holds 21 to 56 % of the painted rock over 200 worlds. By its noise alone it held 6 to 67 %, over 55 % in
   one world of eleven.
-* A 128-block square of badlands grows 6 blocks of selenite a chunk, one of desert 13, and one of savanna lakes 19 of
-  glowworms.
+* A 128-block square of badlands grows 3 blocks of selenite a chunk and, in its gardens, 42 of moss, one of desert 14 of
+  selenite, and one of savanna lakes 19 of glowworms.
 * Making the chunks takes no longer than in 0.46.2 (96 by 96 blocks each, one run of each build: desert 31.3 s then
   30.9 s, savanna lakes 38.0 and 35.6, badlands 31.3 and 29.5, oak forest 31.8 and 30.2), and `/depths samechunks` finds
   the same blocks whichever way a chunk is made.
@@ -1766,10 +1770,10 @@ On seed `8675309`, spectator:
 
 | `/tp` | What you see |
 |---|---|
-| `-669.5 -9 -1096.5 120 -12` | a lush cave opening into a painted one under badlands, crystals beside you |
-| `-541.5 -8 -1110.5 30 -12` | folded layers over a painted cave, and the canyon beyond |
+| `-617.5 -9 -1071.5 30 -12` | a garden in the painted rock under badlands: moss, vines, crystals and pools among the layers |
+| `-541.5 -8 -1110.5 30 -12` | folded layers round a painted cave, lit by selenite |
 | `-556.5 30 -1104.5 270 -12` | an oasis hollow cut from the same layers |
-| `-1756.5 -18 -1246.5 210 4` | a painted cave under a desert, cream and ochre |
+| `-1756.5 -18 -1246.5 210 4` | a painted cave under a desert, over a green pool |
 | `-12.5 -51 -1096.5 120 -12` | a glowworm lake under a savanna |
 | `-3.5 -52 -1116.5 90 -6` | the same lake from low over the water, lights mirrored in it |
 | `-56.5 -50.6 -1087.5 0 -28` | glowworms from close by, with their threads |

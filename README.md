@@ -73,7 +73,8 @@ them and new places carved in:
   glowing dune lilies and sand trickling from the ceiling.
 - **Painted Caves** under deserts, badlands and the dry lands beside them: every cave there is cut through rock in folded
   layers of cream, white, ochre, orange and red with a seam of light blue, as in a slot canyon. Pale selenite crystals
-  glow along the palest layers, sand lies in the hollows, and palms and oasis grass grow along some of the pools.
+  glow along the palest layers, sand lies in the hollows, and palms and oasis grass grow along some of the pools. Here and
+  there a lush cave lies among them, green on the coloured rock.
 - **Glowworm Caverns**, the wide dark halls and lakes near the old floor: glowworms hang under their ceilings in winding
   bands, like the night sky, and the still water mirrors them.
 - **Plant caves**: about half of the ordinary caves grow plants, so a way down crosses one almost anywhere. Under cold

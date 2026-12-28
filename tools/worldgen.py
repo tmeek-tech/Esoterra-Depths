@@ -1710,5 +1710,7 @@ def write_all(data_dir, res_dir, write):
     # veridium round the caves were left hanging across them.)
     tag("minecraft", "blocks", "overworld_carver_replaceables", PAINTED_ROCK[:2] + optional(CREATE_STONES))
     tag("minecraft", "blocks", "dripstone_replaceable_blocks", [f"#{MOD}:painted_rock"])
+    # the lush caves' moss and clay pools in the gardens of the painted rock (PlantCaves.HEART); without it only their vines
+    tag("minecraft", "blocks", "moss_replaceable", [f"#{MOD}:painted_rock"])
     tag("minecraft", "blocks", "stone_ore_replaceables", PAINTED_ROCK[:5])
     return {f"biome.{MOD}.{k}": v for k, v in NAMES.items()}
