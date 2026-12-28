@@ -15,10 +15,10 @@
       "block_search_extent": 8,
       "offset": 2.0
     },
-    "ambient_sound": "esoterra_depths:ambient.blue.loop",
+    "ambient_sound": "esoterra_depths:ambient.gardens.loop",
     "additions_sound": {
-      "sound": "esoterra_depths:ambient.blue.additions",
-      "tick_chance": 0.006
+      "sound": "esoterra_depths:ambient.gardens.additions",
+      "tick_chance": 0.0015
     }
   },
   "spawners": {
@@ -101,8 +101,6 @@
     [],
     [],
     [
-      "esoterra_depths:climb_vines",
-      "esoterra_depths:open_way",
       "esoterra_depths:element_caves"
     ]
   ]

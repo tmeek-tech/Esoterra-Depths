@@ -148,6 +148,8 @@ class PaletteLooksTest {
         // which changes the interior at 1,492 of layer 0's 400,000 samples, every one of them now their stone (none of layer
         // 1's), and the public path at 1,181 of its 60,000: 315 in the three caves, the rest where the deep dark's caverns
         // and the ways that moved for them moved the biome. By biome, the upper caves and the cold caves answer as before.
+        // Pinned again for 0.48.0 (Taran, 2026-12-28: "Can you please move the Pitchblende Hollow to the Deep Gardens?"): the
+        // hollows' rock and room left layer 0, and what is planned after them moved; the rest answers as before.
         Terrain t = terrain();
         Palette p = t.palette;
         Shape s = t.shape;
@@ -205,9 +207,9 @@ class PaletteLooksTest {
         final long fBiome = hBiome, fInterior = hInterior, fPublicOld = hPublicOld, fPublic = hPublic, fUpper = hUpper, fCold = hCold;
         assertAll(
                 () -> assertEquals("912c98881109d76c", String.format("%016x", fBiome), "layers 0 and 1, by biome"),
-                () -> assertEquals("5b4897c29278d2c7", String.format("%016x", fInterior), "layers 0 and 1, interior"),
-                () -> assertEquals("53ee7b11fd8e2352", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
-                () -> assertEquals("263f1ea76cf7b700", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
+                () -> assertEquals("41c49fe9cdc0953c", String.format("%016x", fInterior), "layers 0 and 1, interior"),
+                () -> assertEquals("d8eaf8fccc2d9523", String.format("%016x", fPublicOld), "layer 0 through the public path, and the bands (den rifts off)"),
+                () -> assertEquals("ab3b9c923b9728d1", String.format("%016x", fPublic), "layer 0 through the public path, and the bands"),
                 // 0.33.6: the Ivory Root Cavern's cream treads and layered walls; 0.37.9: a sinkhole's bare floor is its walls'
                 // rock with gravel, not cobblestone
                 () -> assertEquals("5905033a290cc5fb", String.format("%016x", fUpper), "the upper caves but the cold ones"),
