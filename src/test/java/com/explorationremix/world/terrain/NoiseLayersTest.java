@@ -213,7 +213,7 @@ class NoiseLayersTest {
             }
         }
         for (DeepBiome b : new DeepBiome[]{DeepBiome.WASTELAND, DeepBiome.ASH_HOLLOWS, DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA,
-                DeepBiome.CAUSEWAY, DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES})
+                DeepBiome.CAUSEWAY, DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES, DeepBiome.CHROMITE_REEFS, DeepBiome.NICKEL_FALLS, DeepBiome.COBALT_GARDENS})
             sink += t.places(b, 100, -300).size();
         assertTrue(Double.isFinite(sink), "a query came back NaN");
         Network w = t.network;

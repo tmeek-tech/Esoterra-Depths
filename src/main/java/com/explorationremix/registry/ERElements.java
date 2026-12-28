@@ -1,6 +1,6 @@
 package com.explorationremix.registry;
 
-import com.explorationremix.block.CavePlantBlock;
+import com.explorationremix.block.BlacklightCapBlock;
 import com.explorationremix.block.CobaltBloomBlock;
 import com.explorationremix.block.CobaltCrustBlock;
 import com.explorationremix.block.GlintingClusterBlock;
@@ -21,8 +21,9 @@ import net.minecraftforge.registries.RegistryObject;
  * The blocks of the caves built round chemical elements (0.47.0, Taran: "Can you add the new cave biomes to Depths based
  * around elements? Focus on looks first, then gameplay and realism"), and the Deep Gardens' mushroom that gives off
  * ultraviolet. Each cave is one or a few elements that nature puts together there, in the minerals they really come in.
- * On their own they are rock and crystal to build with and drop themselves; with Esoterra: Core installed that mod gives
- * the ores what is in them (its loot modifiers read the tags {@code tools/gen_data.py} puts them in).
+ * They are rock and crystal to build with and drop themselves; with Esoterra: Core installed that mod's furnaces and basins
+ * take the ores as they are and get the elements out of them (its recipes read the tags {@code tools/gen_data.py} puts
+ * them in).
  */
 public final class ERElements {
     private ERElements() {}
@@ -30,7 +31,7 @@ public final class ERElements {
     // ------------------------------------------------------------------------------------------- the Kunzite Halls: lithium
     /** The colours light catches on them in. */
     private static final int PINK_GLINT = 0xFFD9F2, GREEN_GLINT = 0xE2FFD6, LIME_GLINT = 0xE6FF7A;
-    /** Spodumene, a lithium mineral, grows the biggest crystals there are: this is its pink kind, coloured by manganese. It lights the halls. */
+    /** Spodumene, a lithium mineral, grows some of the biggest crystals there are: this is its pink kind, coloured by manganese. It lights the halls. */
     public static final RegistryObject<Block> KUNZITE_CRYSTAL = ERBlocks.block("kunzite_crystal", () -> new GreatCrystalBlock(PINK_GLINT, great(MapColor.COLOR_PINK, 15)));
     /** Its green kind, coloured by chromium. */
     public static final RegistryObject<Block> HIDDENITE_CRYSTAL = ERBlocks.block("hiddenite_crystal", () -> new GreatCrystalBlock(GREEN_GLINT, great(MapColor.COLOR_LIGHT_GREEN, 15)));
@@ -56,7 +57,7 @@ public final class ERElements {
     public static final RegistryObject<Block> LEPIDOLITE = ERBlocks.block("lepidolite", () -> new Block(rock(MapColor.COLOR_PURPLE, SoundType.CALCITE, 1.0F)));
     /** Its crystals: books of leaves, standing out of the rock. */
     public static final RegistryObject<Block> LEPIDOLITE_BOOKS = ERBlocks.block("lepidolite_books",
-            () -> new AmethystClusterBlock(9, 1, cluster(MapColor.COLOR_PURPLE, SoundType.LARGE_AMETHYST_BUD, 0).strength(1.0F)));
+            () -> new AmethystClusterBlock(9, 1, cluster(MapColor.COLOR_PURPLE, SoundType.LARGE_AMETHYST_BUD, 6).strength(1.0F)));
     /** The one mineral that is mostly caesium: glassy, and always at the very heart of the vein. It carries the light of the crystals round it. */
     public static final RegistryObject<Block> POLLUCITE = ERBlocks.block("pollucite", () -> new Block(rock(MapColor.SNOW, SoundType.AMETHYST, 2.0F).lightLevel(s -> 12)));
 
@@ -113,7 +114,7 @@ public final class ERElements {
      * minerals round it (the block tag {@code esoterra_core:gives_ultraviolet}).
      */
     public static final RegistryObject<Block> BLACKLIGHT_CAP = ERBlocks.block("blacklight_cap",
-            () -> new CavePlantBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).noCollission().instabreak().sound(SoundType.FUNGUS)
+            () -> new BlacklightCapBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).noCollission().instabreak().sound(SoundType.FUNGUS)
                     .pushReaction(PushReaction.DESTROY).lightLevel(s -> 5), Block.box(2, 0, 2, 14, 13, 14)));
 
     /** Loads the class, so that its blocks are there when the registry is built. */

@@ -659,24 +659,11 @@ public final class LavaFlood {
         return b != null && y >= b.tableY() && y < b.tableY() + seaRows;
     }
 
-    /** How long before the first quake the Galleries' rock begins to warm, and how long it takes to cool after the fall (ticks). */
-    private static final int WARM_BEFORE = 2 * LavaCycle.MINUTE, COOL_AFTER = LavaCycle.MINUTE;
-
-    /**
-     * How warm the Galleries' rock is by the lava's clock, 0 (cool) to 3 (hot), which the Cobalt Gardens' blooms show as
-     * their colour (0.47.0): it begins to warm in the calm's last two minutes, before the first quake warns of anything,
-     * is hot while the lava climbs and stands, and is cool again a minute after it falls. 0 where the cycle does not run.
-     */
+    /** How warm the Galleries' rock is by the lava's clock ({@link LavaCycle.State#warmth}, 0.47.0); 0 where the cycle does not run. */
     public static int warmth(ServerLevel level) {
         LavaClock clock = clock(level);
         if (clock == null || band == null || !ERConfig.INSTANCE.lavaCycleEnabled.get()) return 0;
-        LavaCycle.State s = clock.cycle(band.rise()).at(clock.tick(level.getGameTime()));
-        return switch (s.phase()) {
-            case CALM -> s.into() < COOL_AFTER ? 1 : s.left() <= WARM_BEFORE ? 1 : 0;
-            case WARNING -> 2;
-            case RISE, FULL -> 3;
-            case DRAIN -> 2;
-        };
+        return clock.cycle(band.rise()).at(clock.tick(level.getGameTime())).warmth();
     }
 
     /** The clock and the cycle, or null when the cycle cannot run in this world. */

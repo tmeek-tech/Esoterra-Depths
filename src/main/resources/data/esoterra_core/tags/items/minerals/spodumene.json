@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "esoterra_depths:kunzite_crystal",
+    "esoterra_depths:hiddenite_crystal",
+    "esoterra_depths:spodumene_crystal",
+    "esoterra_depths:large_kunzite_bud",
+    "esoterra_depths:kunzite_cluster",
+    "esoterra_depths:hiddenite_cluster"
+  ]
+}

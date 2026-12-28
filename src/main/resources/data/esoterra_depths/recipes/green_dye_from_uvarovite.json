@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "green_dye",
+  "ingredients": [
+    [
+      {
+        "item": "esoterra_depths:uvarovite"
+      }
+    ]
+  ],
+  "result": {
+    "item": "minecraft:green_dye"
+  }
+}

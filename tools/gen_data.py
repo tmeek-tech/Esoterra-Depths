@@ -48,6 +48,8 @@ OWNED = [
     os.path.join(ASSETS, "sounds.json"), os.path.join(ASSETS, "particles"), os.path.join(ASSETS, "geometry"),
     # the runes (runes.py): their damage type, and Create's tag that keeps contraptions off the rune blocks
     os.path.join(DATA, "damage_type"), os.path.join(RES, "data", "create", "tags"),
+    # 0.47.0: what Esoterra: Core, if it is there, needs to know of the element caves' blocks (for_core)
+    os.path.join(RES, "data", "esoterra_core"), os.path.join(DATA, "radioactivity"),
     # and the loot modifier that makes the world's loot plain (0.22.6)
     os.path.join(DATA, "loot_modifiers"), os.path.join(RES, "data", "forge", "loot_modifiers"),
     # 0.27.2: the atlas source that recolours vanilla's amethyst into the mod's crystals (amethyst_looks.py), and the
@@ -2047,6 +2049,45 @@ def ruin_loot():
             "pools": [{"rolls": {"type": "minecraft:uniform", "min": 3, "max": 6}, "entries": leavings}]})
 
 
+def for_core():
+    """What Esoterra: Core, if it is there, needs to know of the element caves' blocks: which it takes as its own ores in
+    its recipes (the blocks drop themselves, to build with, and go into its furnaces and basins as they are), which give
+    off ultraviolet, which give off radon and feed autunite, and how radioactive the uranium minerals are, the dose a
+    second each gives a block away. The reactor ore gives a thousand times as much while it is awake, most of which its
+    pool's water stops."""
+    ids = lambda *names: [f"{MOD}:{n}" for n in names]
+    for mineral, blocks in {
+            "spodumene": ("kunzite_crystal", "hiddenite_crystal", "spodumene_crystal", "large_kunzite_bud", "kunzite_cluster", "hiddenite_cluster"),
+            "lepidolite": ("lepidolite", "lepidolite_books"), "pollucite": ("pollucite",),
+            "uraninite": ("pitchblende", "reactor_pitchblende", "gummite"),
+            "chromite": ("chromitite",), "pentlandite": ("pentlandite", "molten_pentlandite")}.items():
+        tag("esoterra_core", "items", "minerals/" + mineral, ids(*blocks))
+    # polished and cut as the moon's is
+    tag("esoterra_core", "items", "anorthosite", ids("anorthosite"))
+    tag("esoterra_core", "blocks", "gives_ultraviolet", ids("blacklight_cap"))
+    tag("esoterra_core", "blocks", "seeps_radon", ids("pitchblende", "reactor_pitchblende", "gummite"))
+    tag("esoterra_core", "blocks", "autunite_grows_on", ids("pitchblende", "gummite"))
+    doses = {"pitchblende": 0.004, "reactor_pitchblende": 0.004, "gummite": 0.002, "torbernite": 0.001, "sklodowskite": 0.001}
+    write(os.path.join(DATA, "radioactivity", "elements.json"), {
+        "items": {f"{MOD}:{b}": d for b, d in doses.items()},
+        "blocks": dict({f"{MOD}:{b}": d for b, d in doses.items()}, **{f"{MOD}:reactor_pitchblende[awake=true]": 4.0})})
+
+
+def bloom_dyes():
+    """The colours the element caves' crusts and sprays grind to: cobalt's pink, which fire turns to the blue painters
+    know it by, nickel's apple green and chromium's green."""
+    def recipe(name, body):
+        write(os.path.join(DATA, "recipes", name + ".json"), body)
+    for name, blooms, dye in (("pink_dye_from_cobalt_bloom", ("cobalt_bloom", "cobalt_crust"), "pink_dye"),
+                              ("lime_dye_from_nickel_bloom", ("nickel_bloom",), "lime_dye"),
+                              ("green_dye_from_uvarovite", ("uvarovite",), "green_dye")):
+        recipe(name, {"type": "minecraft:crafting_shapeless", "category": "misc", "group": dye,
+                      "ingredients": [[{"item": f"{MOD}:{b}"} for b in blooms]], "result": {"item": f"minecraft:{dye}"}})
+    recipe("blue_dye_from_cobalt_bloom", {
+        "type": "minecraft:smelting", "category": "misc", "group": "blue_dye", "cookingtime": 200, "experience": 0.1,
+        "ingredient": [{"item": f"{MOD}:cobalt_bloom"}, {"item": f"{MOD}:cobalt_crust"}], "result": "minecraft:blue_dye"})
+
+
 def main():
     kept = {}
     for path in KEPT:
@@ -2057,6 +2098,8 @@ def main():
         if os.path.isdir(d): shutil.rmtree(d)
         elif os.path.isfile(d): os.remove(d)
     names = block_assets()
+    for_core()
+    bloom_dyes()
     textures.write_all(os.path.join(ASSETS, "textures"))
     # 0.29.0: the Mossback Hide and Skein Plate plating's looks on armor, its smithing recipe and its words (plating.py)
     names.update(plating.write_all(ASSETS, DATA, write))

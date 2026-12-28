@@ -9,11 +9,10 @@ import java.util.List;
 /**
  * The great crystals of one Kunzite Hall (0.47.0): where each stands, which way it leans and how big it is, worked out from
  * the hall's own hash the first time a chunk asks and the same for every chunk the hall touches. Spodumene, which kunzite is
- * the pink kind of, grows the longest crystals of any mineral that has been measured: flat prisms like felled trees, out of
- * the walls and across the hollow at the heart of a lithium vein. So a hall has a few heroes as long as half the hall that
- * cross over its pool, some going from wall to wall; a fan of lesser ones round each hero's foot and from some more nests;
- * a few that broke off lying about the shore; and a crust of small clusters thick at the nests and thinning away from them
- * ({@link #druse}).
+ * the pink kind of, grows some of the longest crystals there are: flat prisms like felled trees, the longest measured at the
+ * Etta mine in South Dakota 42 feet from end to end. So a hall has a few heroes as long as half the hall that cross over its
+ * pool, some going from wall to wall; a fan of lesser ones round each hero's foot and from some more nests; a few that broke
+ * off lying about the shore; and a crust of small clusters thick at the nests and thinning away from them ({@link #druse}).
  *
  * <p>No crystal stands in the way: each keeps off the hall's walks and doors with room for a head under it.
  */

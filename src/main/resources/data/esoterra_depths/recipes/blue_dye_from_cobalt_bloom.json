@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "blue_dye",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": [
+    {
+      "item": "esoterra_depths:cobalt_bloom"
+    },
+    {
+      "item": "esoterra_depths:cobalt_crust"
+    }
+  ],
+  "result": "minecraft:blue_dye"
+}

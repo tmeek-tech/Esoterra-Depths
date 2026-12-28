@@ -72,7 +72,7 @@ public final class ElementDecor {
     // ------------------------------------------------------------------------------------------------ the halls
     private static int hall(Terrain t, Chamber c, int x0, int z0, World w) {
         GreatCrystals g = GreatCrystals.of(t, c).within(x0 - 1, z0 - 1, x0 + 16, z0 + 16);
-        int made = blocks(t, c, x0, z0, w, 90, What.CLEAVELANDITE, What.GRAPHIC_GRANITE);
+        int made = blocks(t, c, x0, z0, w, 90, 4.6, What.CLEAVELANDITE, What.GRAPHIC_GRANITE, 0.3);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) for (int y = low(c); y <= high(c); y++) {
             int k = g.at(x, y, z);
             if (k != 0) {
@@ -100,12 +100,12 @@ public final class ElementDecor {
 
     // ------------------------------------------------------------------------------------------------ the grottoes
     private static int grotto(Terrain t, Chamber c, int x0, int z0, World w) {
-        Heart heart = new Heart(c);
+        Heart heart = Heart.of(t, c);
         Perlin n = new Perlin(Hashing.mix(c.hash, 0x6D696361L, 0, 0));
-        int made = blocks(t, c, x0, z0, w, 34, What.LEPIDOLITE, What.CLEAVELANDITE);
+        int made = blocks(t, c, x0, z0, w, 60, 3.0, What.LEPIDOLITE, What.CLEAVELANDITE, 0.14);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) for (int y = low(c); y <= high(c); y++) {
             if (t.gemDepth(x, y, z) > 2) continue;
-            if (heart.has(x, y, z)) {
+            if (heart.has(x, y, z) && !heart.inWay(x, y, z)) {
                 w.put(x, y, z, What.POLLUCITE, 1);
                 made++;
                 continue;
@@ -131,7 +131,7 @@ public final class ElementDecor {
     // ------------------------------------------------------------------------------------------------ the hollows
     private static int hollow(Terrain t, Chamber c, int x0, int z0, World w) {
         Perlin n = new Perlin(Hashing.mix(c.hash, 0x70697463L, 0, 0));
-        int made = blocks(t, c, x0, z0, w, 70, What.PITCHBLENDE, What.GUMMITE);
+        int made = blocks(t, c, x0, z0, w, 70, 4.6, What.PITCHBLENDE, What.GUMMITE, 0.3);
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
             double e = t.network.e(c, x, z) + 0.05 * n.noise2(x / 5.0, z / 5.0);
             for (int y = low(c); y <= high(c); y++) {
@@ -165,20 +165,22 @@ public final class ElementDecor {
     }
 
     /**
-     * Square-cut blocks of the vein's feldspar standing out of the walls and the ceiling, as big as a cart to as big as a
-     * house: a hollow in such a rock is lined with its crystals, never smooth. They keep off the walks.
+     * Square-cut blocks of the vein's own stone standing out of the walls and the ceiling, as big as a cart to as big as a
+     * house ({@code big}), a {@code share} of them of a second stone: a hollow in such a rock is lined with its crystals, never
+     * smooth. They keep off the walks.
      */
-    private static int blocks(Terrain t, Chamber c, int x0, int z0, World w, int tries, What most, What some) {
+    private static int blocks(Terrain t, Chamber c, int x0, int z0, World w, int tries, double big, What most, What some, double share) {
         int made = 0;
+        double floor = c.lake() ? c.lakeY : c.f0;
         for (int i = 0; i < tries; i++) {
             long h = Hashing.mix(c.hash, 0x626C6B, i, 0);
             // from inside the hollow out to its surface
             double a = Hashing.range(Hashing.mix(h, 1, 0, 0), 0, Math.PI * 2), q = Math.sqrt(Hashing.unit(Hashing.mix(h, 2, 0, 0))) * 0.98, up = Hashing.unit(Hashing.mix(h, 3, 0, 0));
             double u = Math.cos(a) * q * c.rx, v = Math.sin(a) * q * c.rz;
             int x = (int) Math.floor(c.x + u * c.cos - v * c.sin), z = (int) Math.floor(c.z + u * c.sin + v * c.cos);
-            double size = Hashing.range(Hashing.mix(h, 4, 0, 0), 1.6, 4.6);
+            double size = Hashing.range(Hashing.mix(h, 4, 0, 0), 1.6, big);
             if (x + 8 < x0 || x - 8 > x0 + 16 || z + 8 < z0 || z - 8 > z0 + 16) continue;
-            int y = (int) Math.floor(c.lakeY + 3 + up * c.h);
+            int y = (int) Math.floor(floor + 3 + up * c.h);
             boolean ceiling = Hashing.unit(Hashing.mix(h, 5, 0, 0)) < 0.55;
             if (t.gemDepth(x, y, z) > 0) continue;
             for (int k = 0; k < 60 && t.gemDepth(x, y, z) <= 0; k++) {
@@ -188,9 +190,9 @@ public final class ElementDecor {
             }
             Faceted f = Faceted.block(h, x + 0.5, y + 0.5, z + 0.5, size);
             if (!f.clear(t)) continue;
-            What what = Hashing.unit(Hashing.mix(h, 6, 0, 0)) < 0.7 ? most : some;
+            What what = Hashing.unit(Hashing.mix(h, 6, 0, 0)) < share ? some : most;
             for (int bx = Math.max(x0, x - 8); bx < Math.min(x0 + 16, x + 9); bx++) for (int bz = Math.max(z0, z - 8); bz < Math.min(z0 + 16, z + 9); bz++) for (int by = y - 8; by <= y + 8; by++) {
-                if (!f.has(bx, by, bz) || w.at(bx, by, bz) != World.AIR) continue;
+                if (!f.has(bx, by, bz) || w.at(bx, by, bz) != World.AIR || t.network.inRoom(Terrain.BLUE, bx, by, bz)) continue;
                 w.put(bx, by, bz, what, 1);
                 made++;
             }
@@ -198,20 +200,75 @@ public final class ElementDecor {
         return made;
     }
 
-    /** A grotto's pollucite: a heap of square, glassy crystals as big as carts grown through one another, on its floor to one side. */
-    private static final class Heart {
+    /**
+     * A grotto's pollucite: a heap of square, glassy crystals as big as carts grown through one another, on its floor to one
+     * side, clear of the ways through it.
+     */
+    static final class Heart {
         private final Faceted[] cubes = new Faceted[8];
-        private final double x, y, z;
+        private double x, z;
+        private final double y;
+        /** The rooms of the ways through the grotto, a column to each (x0, z0 and on, n a side): from, to, from, to... */
+        private final double[][] rooms;
+        private final int x0, z0, n;
 
-        Heart(Chamber c) {
-            double a = Hashing.range(Hashing.mix(c.hash, 41, 0, 0), 0, Math.PI * 2), off = Math.min(c.rx, c.rz) * 0.46;
-            x = c.x + Math.cos(a) * off;
+        /** A grotto's heap, worked out once. */
+        static Heart of(Terrain t, Chamber c) {
+            Heart h = c.heart;
+            if (h != null) return h;
+            synchronized (c) {
+                if (c.heart == null) c.heart = new Heart(t, c);
+                return c.heart;
+            }
+        }
+
+        private Heart(Terrain t, Chamber c) {
             y = c.f0 + 2;
-            z = c.z + Math.sin(a) * off;
+            int r = (int) Math.ceil(c.R()) + 2;
+            x0 = (int) Math.floor(c.x) - r;
+            z0 = (int) Math.floor(c.z) - r;
+            n = 2 * r + 1;
+            rooms = new double[n * n][];
+            for (int q = 0; q < n * n; q++) rooms[q] = t.network.rooms(Terrain.BLUE, x0 + q / n, z0 + q % n, 0.5);
+            // round the middle, then farther and farther out: the first place with none of it in a way, or else the best
+            double turn = Hashing.range(Hashing.mix(c.hash, 41, 0, 0), 0, Math.PI * 2);
+            int best = 0, least = Integer.MAX_VALUE;
+            for (int i = 0; i < 72 && least > 0; i++) {
+                stand(c, turn, i);
+                int in = blocksInWay(least);
+                if (in < least) {
+                    least = in;
+                    best = i;
+                }
+            }
+            stand(c, turn, best);
+        }
+
+        /** How many of its blocks are in a way, counted no further than {@code enough}. */
+        private int blocksInWay(int enough) {
+            int in = 0;
+            for (int q = 0; q < n * n && in < enough; q++) for (int k = 0; k < rooms[q].length; k += 2)
+                for (int by = (int) Math.floor(rooms[q][k]); by < rooms[q][k + 1]; by++) if (has(x0 + q / n, by, z0 + q % n)) in++;
+            return in;
+        }
+
+        /** Whether a block is in the room of a way, where none of it is put down. */
+        boolean inWay(int bx, int by, int bz) {
+            if (bx < x0 || bx >= x0 + n || bz < z0 || bz >= z0 + n) return false;
+            double[] room = rooms[(bx - x0) * n + bz - z0];
+            for (int k = 0; k < room.length; k += 2) if (by > room[k] - 1 && by < room[k + 1]) return true;
+            return false;
+        }
+
+        /** Sets the heap down at the i-th place: 24 round the grotto's middle, then 24 farther out, and 24 farther yet. */
+        private void stand(Chamber c, double turn, int place) {
+            double way = turn + place * Math.PI / 12, off = Math.min(c.rx, c.rz) * (0.46 + 0.1 * (place / 24));
+            x = c.x + Math.cos(way) * off;
+            z = c.z + Math.sin(way) * off;
             for (int i = 0; i < cubes.length; i++) {
                 long h = Hashing.mix(c.hash, 45, i, 0);
                 // the biggest in the middle, the rest leaning out of it all round, each a little lower
-                double b = a + i * 2.4, r = i == 0 ? 0 : Hashing.range(Hashing.mix(h, 1, 0, 0), 2.4, 4.6), up = i == 0 ? 2.2 : Hashing.range(Hashing.mix(h, 2, 0, 0), -0.5, 4.2 - 0.5 * r);
+                double b = turn + i * 2.4, r = i == 0 ? 0 : Hashing.range(Hashing.mix(h, 1, 0, 0), 2.4, 4.6), up = i == 0 ? 2.2 : Hashing.range(Hashing.mix(h, 2, 0, 0), -0.5, 4.2 - 0.5 * r);
                 cubes[i] = Faceted.block(h, x + Math.cos(b) * r, y + up, z + Math.sin(b) * r, i == 0 ? 3.5 : Hashing.range(Hashing.mix(h, 3, 0, 0), 1.5, 2.7));
             }
         }

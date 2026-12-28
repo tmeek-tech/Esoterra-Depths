@@ -46,7 +46,7 @@ class GalleriesFieldTest {
      */
     static final int YLO = -784, YHI = -630;
     static final Set<DeepBiome> GALLERIES = EnumSet.of(DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY,
-            DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES);
+            DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES, DeepBiome.CHROMITE_REEFS, DeepBiome.NICKEL_FALLS, DeepBiome.COBALT_GARDENS);
 
     /** What one box measured (its blocks are dropped once counted). */
     static final class Stats {

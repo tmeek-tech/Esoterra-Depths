@@ -73,6 +73,19 @@ PALETTES = {"sapphire": SAPPHIRE, "amber": AMBER, "selenite": SELENITE, "kunzite
             "spodumene": SPODUMENE, "ruby": RUBY}
 
 
+# 0.47.0: what the crystals give off in ultraviolet, with Esoterra: Core: that mod lays a picture beside a texture, named
+# <texture>_uvglow, over it where its lamps or the Blacklight Caps shine, and <texture>_uvglow_lingers a while longer.
+# Each: the light of a crystal's dark facets and of its bright ones, how strong the two are, and as much again for what
+# lingers. Kunzite glows orange pink and goes on for minutes; hiddenite stays dark, its chromium swallows the light; ruby
+# burns red by its own; selenite glows bluish white, its afterglow too.
+UV = {
+    "kunzite": (("#F6583A", "#FF9A70", 0.5, 1.0), ("#E04824", "#FF8850", 0.2, 0.6)),
+    "spodumene": (("#EE5A3C", "#FF9670", 0.25, 0.6), None),
+    "ruby": (("#D8101C", "#FF4A40", 0.55, 1.0), None),
+    "selenite": (("#7FA8F4", "#E2EEFF", 0.35, 0.9), ("#6C9CEC", "#BCD6FF", 0.15, 0.5)),
+}
+
+
 CRYSTALS = ("block/small_amethyst_bud", "block/medium_amethyst_bud", "block/large_amethyst_bud", "block/amethyst_cluster")
 # Which of vanilla's textures are drawn in which looks, and whether those looks have a glow overlay: the crystals glow
 # (they give light), the blocks and the shard do not, as amethyst's do not. The amber shard is only ever the large bud's
@@ -87,6 +100,12 @@ LOOKS = [
 
 def permutation(look, glow=False):
     return f"{MOD}_{look}" + ("_glow" if glow else "")
+
+
+def uv_permutations(look):
+    """Look's pictures for ultraviolet: the permutations' names and the palettes they are drawn in."""
+    glow, lingers = UV.get(look, (None, None))
+    return dict(([(f"{MOD}_{look}_uvglow", f"{look}_uvglow")] if glow else []) + ([(f"{MOD}_{look}_uvglow_lingers", f"{look}_uvglow_lingers")] if lingers else []))
 
 
 def sprite(texture, look, glow=False):
@@ -111,11 +130,26 @@ def palette(colours, glow=False):
     return img
 
 
+def uv_palette(dark, bright, low, high):
+    """A row of light, KEY's order: how each of the key's colours glows."""
+    lumas = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b in map(_rgb, KEY)]
+    img = Image.new("RGBA", (len(KEY), 1))
+    for i, luma in enumerate(lumas):
+        t = (luma - lumas[0]) / (lumas[-1] - lumas[0])
+        c = tuple(round(a + (b - a) * t) for a, b in zip(_rgb(dark), _rgb(bright)))
+        img.putpixel((i, 0), c + (round(255 * (low + (high - low) * t)),))
+    return img
+
+
 # textures/palette/<name>.png, written with the other textures (textures.PAINTERS). Not in an atlas: only read.
 PAINTERS = {"palette/amethyst": lambda: palette(KEY)}
 for _look, _colours in PALETTES.items():
     PAINTERS[f"palette/{_look}"] = (lambda c=_colours: palette(c))
     PAINTERS[f"palette/{_look}_glow"] = (lambda c=_colours: palette(c, glow=True))
+for _look, _lights in UV.items():
+    for _name, _light in zip((f"{_look}_uvglow", f"{_look}_uvglow_lingers"), _lights):
+        if _light:
+            PAINTERS[f"palette/{_name}"] = (lambda l=_light: uv_palette(*l))
 
 
 def atlas(extra=()):
@@ -128,6 +162,7 @@ def atlas(extra=()):
             perms[permutation(look)] = f"{MOD}:palette/{look}"
             if glows:
                 perms[permutation(look, True)] = f"{MOD}:palette/{look}_glow"
+            perms.update((name, f"{MOD}:palette/{row}") for name, row in uv_permutations(look).items())
         sources.append({"type": "paletted_permutations", "textures": [f"minecraft:{t}" for t in textures],
                         "palette_key": f"{MOD}:palette/amethyst", "permutations": perms})
     return {"sources": sources + list(extra)}

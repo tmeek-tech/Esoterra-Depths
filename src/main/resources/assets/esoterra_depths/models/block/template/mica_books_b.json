@@ -83,6 +83,9 @@
         ],
         "axis": "z",
         "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 9
       }
     },
     {
@@ -162,6 +165,9 @@
         ],
         "axis": "x",
         "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 9
       }
     },
     {
@@ -239,6 +245,9 @@
         ],
         "axis": "x",
         "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 9
       }
     },
     {
@@ -318,6 +327,9 @@
         ],
         "axis": "y",
         "angle": -45
+      },
+      "forge_data": {
+        "block_light": 9
       }
     }
   ]

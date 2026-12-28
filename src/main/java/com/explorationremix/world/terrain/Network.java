@@ -2691,6 +2691,25 @@ public final class Network {
         return false;
     }
 
+    /** Whether a block lies in the very room of a walk or a tunnel. */
+    boolean inRoom(int li, int x, int y, int z) {
+        LCol lc = layer(column(x, z), li);
+        for (int k = 0; k < lc.nw; k++) if (lc.wd[k] < lc.ww[k] && y > lc.wf[k] - 0.5 && y < lc.wf[k] + lc.wh[k]) return true;
+        return false;
+    }
+
+    /** The heights a column's walks and tunnels keep open, with {@code spare} blocks beside them: from, to, from, to... */
+    double[] rooms(int li, int x, int z, double spare) {
+        LCol lc = layer(column(x, z), li);
+        double[] out = new double[2 * lc.nw];
+        int n = 0;
+        for (int k = 0; k < lc.nw; k++) if (lc.wd[k] < lc.ww[k] + spare) {
+            out[n++] = lc.wf[k];
+            out[n++] = lc.wf[k] + lc.wh[k];
+        }
+        return Arrays.copyOf(out, n);
+    }
+
     /** Whether a block over a floor lies on a walk or a tunnel's floor, which nothing should stand on. */
     boolean onWalk(int li, int x, int y, int z) {
         LCol lc = layer(column(x, z), li);

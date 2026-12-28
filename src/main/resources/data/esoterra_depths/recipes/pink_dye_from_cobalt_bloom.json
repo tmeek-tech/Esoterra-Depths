@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "pink_dye",
+  "ingredients": [
+    [
+      {
+        "item": "esoterra_depths:cobalt_bloom"
+      },
+      {
+        "item": "esoterra_depths:cobalt_crust"
+      }
+    ]
+  ],
+  "result": {
+    "item": "minecraft:pink_dye"
+  }
+}

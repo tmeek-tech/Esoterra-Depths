@@ -81,7 +81,8 @@ BOOKS = {
 
 def _books(name):
     return {"parent": "minecraft:block/block", "textures": {"particle": "#top"},
-            "elements": [_box(a, b, "#top", "#side", thin, turn) for a, b, thin, turn in BOOKS[name]]}
+            # mica shines: its sheets never go quite dark
+            "elements": [dict(_box(a, b, "#top", "#side", thin, turn), forge_data={"block_light": 9}) for a, b, thin, turn in BOOKS[name]]}
 
 
 def _cap(x, z, stem, height, cap, crown, lean=None):
@@ -248,7 +249,9 @@ def cap(bid, opts):
                              "textures": {"top": ref(bid + "_top"), "cap": ref(bid + "_side"), "gills": ref(bid + "_gills"), "stem": ref(bid + "_stem")}}
               for k in CAPS}
     return models, {"variants": {"": [dict({"model": ref(m)}, **({"y": y} if y else {})) for m in models for y in (0, 90, 180, 270)]}}, \
-        {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{bid}"}}
+        {"parent": "minecraft:item/generated", "loader": "forge:item_layers",
+         "textures": {"layer0": f"{MOD}:item/{bid}", "layer1": f"{MOD}:item/{bid}_glow"},
+         "forge_data": {"1": {"block_light": 15, "sky_light": 15}}}
 
 
 # --------------------------------------------------------------------------------------------------------- blocks
@@ -276,7 +279,8 @@ BLOCKS = {
     "reactor_pitchblende": ("Reactor Pitchblende", "element", {"make": reactor, "looks": 3}),
     # the Chromite Reefs: chromium, and the platinum metals in the seam between
     "chromitite": ("Chromitite", "element", {"make": rock, "looks": 4}),
-    "anorthosite": ("Anorthosite", "element", {"make": rock, "looks": 3}),
+    # Core has an Anorthosite of its own, the moon's
+    "anorthosite": ("Mottled Anorthosite", "element", {"make": rock, "looks": 3}),
     "platinum_reef": ("Platinum Reef", "element", {"make": rock, "looks": 3}),
     "uvarovite": ("Uvarovite", "element", {"make": film, "looks": 3}),
     "ruby_bud": ("Ruby Bud", "crystal", {"amethyst": "medium_amethyst_bud", "look": "ruby"}),

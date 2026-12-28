@@ -48,6 +48,8 @@ public final class Net {
         double canyonS, doorDX, doorDZ;
         /** A Kunzite Hall's great crystals, worked out when a chunk first asks ({@link GreatCrystals#of}). */
         volatile GreatCrystals crystals;
+        /** A Lepidolite Grotto's heap of pollucite, likewise ({@link ElementDecor.Heart#of}). */
+        volatile ElementDecor.Heart heart;
 
         public double R() { return Math.max(rx, rz) * (1 + warp) + 2; }
         public boolean helix() { return kind == Kind.WELL; }

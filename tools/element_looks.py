@@ -473,7 +473,7 @@ for _i in range(3):
     register(PAINTERS, "platinum_reef" + (f"_{_i + 1}" if _i else ""), lambda s=4840 + _i: platinum_reef(s))
 
 # Massive nickel sulfide: pale bronze pentlandite and pyrrhotite set solid, in broad plates that each catch the light their own way.
-SULFIDE = ramp("#6F6250", "#857662", "#9D8D76", "#B5A58C", "#CCBDA3", "#E1D5BE", "#F4ECDA", "#FFFDF5")
+SULFIDE = ramp("#6B5940", "#836F50", "#9E8963", "#BAA47B", "#D3BE96", "#E9D8B5", "#F9EFD6", "#FFFDF2")
 
 
 def sulfide(seed):
@@ -845,11 +845,42 @@ CAP_ITEM = [
 ]
 
 
+# What of a texture glows in ultraviolet, with Esoterra: Core, which lays <texture>_uvglow over <texture> where its lamps or
+# these caps shine (amethyst_looks.UV says the same of the crystals).
+def uv_light(img, dark, bright, low, high, only=None):
+    """The light a texture gives off, by its own light and dark: from {@code low} of full strength at its darkest pixel to
+    {@code high} at its brightest. only: the colours that glow, or all of them."""
+    img = img.convert("RGBA")
+    src = img.load()
+    lumas = {(x, y): 0.299 * src[x, y][0] + 0.587 * src[x, y][1] + 0.114 * src[x, y][2]
+             for y in range(img.height) for x in range(img.width) if src[x, y][3] and (only is None or src[x, y][:3] in only)}
+    lo, hi = min(lumas.values()), max(lumas.values())
+    dark, bright = ramp(dark, bright)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    px = out.load()
+    for at, luma in lumas.items():
+        t = (luma - lo) / max(1, hi - lo)
+        px[at] = tuple(round(a + (b - a) * t) for a, b in zip(dark[:3], bright[:3])) + (round(255 * (low + (high - low) * t)),)
+    return out
+
+
+FLECKS = {c[:3] for c in CAP_SKIN[4:]}
+register(PAINTERS, "blacklight_cap_top_uvglow", lambda: uv_light(cap_top(), "#6A38E8", "#C8B0FF", 0.7, 1, FLECKS))
+register(PAINTERS, "blacklight_cap_side_uvglow", lambda: uv_light(cap_side(), "#6A38E8", "#C8B0FF", 0.7, 1, FLECKS))
+register(PAINTERS, "blacklight_cap_gills_uvglow", lambda: uv_light(cap_gills(), "#4A1CD8", "#A886FF", 0.4, 0.9))
+# sklodowskite answers with a faint yellow green, as uranium's minerals that glow at all do; torbernite, whose copper
+# swallows the light, and gummite with nothing
+for _i in range(3):
+    register(PAINTERS, "sklodowskite" + (f"_{_i + 1}" if _i else "") + "_uvglow",
+             lambda n="block/sklodowskite" + (f"_{_i + 1}" if _i else ""): uv_light(PAINTERS[n](), "#4CC81C", "#C8FF5C", 0.1, 0.55))
 register(PAINTERS, "blacklight_cap_top", cap_top)
 register(PAINTERS, "blacklight_cap_side", cap_side)
 register(PAINTERS, "blacklight_cap_gills", cap_gills)
 register(PAINTERS, "blacklight_cap_stem", cap_stem)
-PAINTERS["item/blacklight_cap"] = lambda: letters(CAP_ITEM, dict(zip("bcdefg", CAP_SKIN), P=GILLS[1], Q=GILLS[2], R=GILLS[4], r=CAP_STEM[0], s=CAP_STEM[1], t=CAP_STEM[3]))
+CAP_ITEM_COLOURS = dict(zip("bcdefg", CAP_SKIN), P=GILLS[1], Q=GILLS[2], R=GILLS[4], r=CAP_STEM[0], s=CAP_STEM[1], t=CAP_STEM[3])
+PAINTERS["item/blacklight_cap"] = lambda: letters(CAP_ITEM, CAP_ITEM_COLOURS)
+# what shines in the hand however dark it is: its gills and its flecks
+PAINTERS["item/blacklight_cap_glow"] = lambda: letters(["".join(ch if ch in "PQRg" else "." for ch in row) for row in CAP_ITEM], CAP_ITEM_COLOURS)
 
 
 def _hexes(*colours):

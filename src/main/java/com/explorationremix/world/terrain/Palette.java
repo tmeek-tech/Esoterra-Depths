@@ -166,7 +166,9 @@ public final class Palette {
                 // "Blackstone could be replaced with smooth basalt. Don't use scoria but scorchia could be used
                 // sparingly.") Round a hall of metal the ore goes on into it (reef).
                 Rock basalt = n > 0.22 ? Rock.SMOOTH_BASALT : n < -0.46 ? Rock.SCORCHIA : n < -0.3 ? Rock.SMOOTH_BASALT : Rock.BASALT;
-                return reef(lookReef(x, y, z), x, y, z, basalt);
+                Rock ore = reef(lookReef(x, y, z), x, y, z, basalt);
+                // nothing glows inside the rock, where nobody sees it: its light would only be work
+                return ore == Rock.MOLTEN_PENTLANDITE ? Rock.PENTLANDITE : ore;
             default:
                 // the Wasteland
                 if (n > 0.22) return Rock.BLACKSTONE;
