@@ -1589,7 +1589,7 @@ On seed `8675309`:
 | `/tp @s 135 228 6108 175 8` | Frozen peaks: an ice cave behind its arch, more of them round it |
 | `/tp @s -3974 115 7139 -80 1` | Meadow: a cave at the head of a gully |
 | `/tp @s -1916 67 7937 165 11` | Forest: one of the few sunken lanes that are left |
-| `/tp @s -2843 73 7537 174 12` | Rootheave Wood: its largest lane |
+| `/tp @s -2832 78 7516 137 33` | Rootheave Wood: its largest lane, all of it |
 | `/tp @s -4415 70 6959 130 27` | Plains: one of the sinkholes that are left |
 
 ### Which land lies where (0.46.0)
