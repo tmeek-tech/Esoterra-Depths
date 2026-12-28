@@ -1713,6 +1713,9 @@ rivers:
 * *Selenite* grows over the palest layers, on ceilings more than on floors, big crystals in the middle of a patch and
   buds round them (`CrystalPatchFeature`). Its light, 4 for a bud to 12 for a cluster, is what shows the colours. It is as
   soft as gypsum: a hand breaks it off whole.
+* *The light* is near white instead of the brown of Minecraft's dim light, and the dark between the crystals is lifted a
+  little, as pale rock throws light on, so the layers show in their own colours right across a hall
+  (`CaveAtmosphere.LIGHT_TINT`, whose sixth number is that lift). A torch still brings warm light.
 * *Shores.* Some of the pools have sand laid along the water, with oasis grass, a few fan palms and dune lilies on it
   (`OasisShoreFeature`), and others are bare rock. Crystals lie under the water too, and no magma. Sand and red sand lie
   in broad drifts in the hollows of the floors, with a dead bush here and there. A little dust trickles from the layers,

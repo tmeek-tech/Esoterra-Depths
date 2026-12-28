@@ -67,7 +67,8 @@ public final class CaveAtmosphere {
     /**
      * The colour light from glowing blocks takes in a biome, and how strongly: {r, g, b, strength}, and a fifth number, 1
      * where what glows there glows only dimly: the dim light then takes the colour in full and bright light little of it
-     * (0 where left out: the brighter the light, the more colour).
+     * (0 where left out: the brighter the light, the more colour). A sixth: how much the dim light is lifted, for pale rock
+     * that throws it back (0 where left out).
      */
     private static final Map<ResourceKey<Biome>, float[]> LIGHT_TINT = new HashMap<>();
 
@@ -116,6 +117,9 @@ public final class CaveAtmosphere {
         LIGHT_TINT.put(SCORIA_CANYONS, new float[]{1.0F, 0.5F, 0.28F, 0.5F});
         // The glowworms' dim light is their own light blue (vanilla's dim light is brown); a torch brings its warm light in.
         LIGHT_TINT.put(GLOWWORM_CAVERNS, new float[]{0.46F, 0.68F, 1.0F, 0.95F, 1});
+        // The painted caves' light is the selenite's, near white, so that every layer shows its own colour (vanilla's dim light
+        // turns them all brown), and their pale walls carry it on: the layers can be made out right across a hall.
+        LIGHT_TINT.put(PAINTED_CAVES, new float[]{1.0F, 0.92F, 0.86F, 0.85F, 1, 1.4F});
         // A cool light under the Frost Fern Grotto's ice.
         LIGHT_TINT.put(FROST_FERN_GROTTO, new float[]{0.62F, 0.8F, 1.0F, 0.4F});
         // Nothing warm in the vent field (Deep Gardens round 2): its light leans to its band's neon, light blue over the
@@ -131,7 +135,7 @@ public final class CaveAtmosphere {
 
     // Smoothed state, so the fog and light never jump at a biome border.
     private static float weight, reach = 1, r, g, b;
-    private static volatile float tintR = 1, tintG = 1, tintB = 1, tintStrength, tintDim;
+    private static volatile float tintR = 1, tintG = 1, tintB = 1, tintStrength, tintDim, tintLift;
     /** The brightest that things which only glow dimly ({@link #LIGHT_TINT}) light a block next to them. */
     private static final float DIM = 8;
     private static long lastFrame = -1, lastTintFrame = -1;
@@ -198,7 +202,7 @@ public final class CaveAtmosphere {
 
     /** Updates the smoothed light tint from the biomes around the camera, once per frame. */
     private static void sampleTint(ClientLevel level, Camera camera) {
-        float tr = 0, tg = 0, tb = 0, ts = 0, td = 0;
+        float tr = 0, tg = 0, tb = 0, ts = 0, td = 0, tl = 0;
         int n = 0;
         if (ERClientConfig.INSTANCE.caveLight.get()) {
             BlockPos cam = camera.getBlockPosition();
@@ -211,6 +215,7 @@ public final class CaveAtmosphere {
                 tb += t[2] * t[3];
                 ts += t[3];
                 if (t.length > 4) td += t[3] * t[4];
+                if (t.length > 5) tl += t[3] * t[5];
             }
         }
         float targetS = n == 0 ? 0 : ts / n;
@@ -223,12 +228,14 @@ public final class CaveAtmosphere {
             tintG += (tg / ts - tintG) * k;
             tintB += (tb / ts - tintB) * k;
             tintDim += (td / ts - tintDim) * k;
+            tintLift += (tl / ts - tintLift) * k;
         }
     }
 
     /**
      * The lightmap colour for block light level {@code block} and sky light level {@code sky}, tinted toward the
-     * biome's light colour. Keeps the brightness, only turns the hue, and leaves daylight alone. ABGR in, ABGR out.
+     * biome's light colour. Keeps the brightness but where a biome lifts its dim light, and leaves daylight alone. ABGR in,
+     * ABGR out.
      */
     public static int tintLightmap(int block, int sky, int abgr) {
         float s = tintStrength;
@@ -239,7 +246,8 @@ public final class CaveAtmosphere {
         int rr = abgr & 255, gg = (abgr >> 8) & 255, bb = (abgr >> 16) & 255;
         float lum = 0.299F * rr + 0.587F * gg + 0.114F * bb;
         float tl = 0.299F * tintR + 0.587F * tintG + 0.114F * tintB;
-        float scale = tl > 0 ? lum / tl : 0;
+        float scale = tl > 0 ? lum / tl : 0, dark = (1 - block / 15F) * (1 - sky / 15F);
+        scale *= 1 + tintLift * dark * dark;
         int nr = Mth.clamp((int) Mth.lerp(share, rr, tintR * scale), 0, 255);
         int ng = Mth.clamp((int) Mth.lerp(share, gg, tintG * scale), 0, 255);
         int nb = Mth.clamp((int) Mth.lerp(share, bb, tintB * scale), 0, 255);
