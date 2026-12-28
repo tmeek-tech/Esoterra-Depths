@@ -22,6 +22,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -90,8 +92,13 @@ public final class GlowwormMirror {
     static final float FAR = 84;
     /** The top of a still liquid in its block, and how far over it the images lie. */
     private static final float SURFACE = 8 / 9F, LIFT = 0.006F;
-    /** How many ways from a light to its image are looked along in one frame, and how many ticks one look holds. */
-    private static final int LOOKS = 64, HOLDS = 9;
+    /**
+     * How many ways from a light to an image of it are looked along in one frame, how many of these are kept for images that
+     * are new, and how many ticks one look holds at most: until the image has moved on to another block of the pool.
+     */
+    private static final int LOOKS = 64, NEW = 32, HOLDS = 50;
+    /** How many ticks at least go by until a light asks every pool near it again whether it shows it. */
+    private static final int ASKS = 3;
 
     // on water: a glowworm's width and a thread's bead's, how bright the bead is against it, and the least angle one takes
     // up, so that it never thins to nothing between the pixels
@@ -109,18 +116,15 @@ public final class GlowwormMirror {
     /** The numbers of a face in {@link Light#faces}: four corners (x, y, z in the block, u, v), the way it faces, the light level it glows at. */
     private static final int FACE = 4 * 5 + 3 + 1;
 
-    /** One block of lights, and what is known of its image. */
+    /** One block of lights, and its images. */
     private static final class Light {
         final int x, y, z;
         /** What it looks like on water, and on oil: the faces of its model that glow (shared by the blocks that look the same). */
         final Drop[] drops;
         final float[] faces;
-        /** The pool its image lay on last, whether nothing stood between them then, and until when that holds. */
-        Pool on;
-        boolean clear;
-        long until = -1;
-        /** How far its image has come up, 0 to 1. */
-        float seen;
+        final List<Image> images = new ArrayList<>(0);
+        /** When it asks the pools again. */
+        long asks;
 
         Light(int x, int y, int z, Drop[] drops, float[] faces) {
             this.x = x;
@@ -129,6 +133,25 @@ public final class GlowwormMirror {
             this.drops = drops;
             this.faces = faces;
         }
+
+        boolean on(Pool pool) {
+            for (int k = 0; k < images.size(); k++) if (images.get(k).on == pool) return true;
+            return false;
+        }
+    }
+
+    /** A block of lights' image on one pool. */
+    private static final class Image {
+        final Pool on;
+        /** The block it lay on at the last look, whether nothing solid stood between it and its light then, and until when that holds. */
+        int x, z;
+        boolean clear;
+        long until = -1;
+        /** When the pool showed it last, and how far it has come up, 0 to 1. */
+        long shown;
+        float seen;
+
+        Image(Pool on) { this.on = on; }
     }
 
     /** The still liquid open to the air in one row of a chunk section: a bit a column, by z and x. */
@@ -170,6 +193,8 @@ public final class GlowwormMirror {
     private static ClientLevel of;
     private static int next;
     private static long drawn;
+    /** Which section's images are looked at first in the next frame: the one where this frame's looks ran out. */
+    private static int turn;
     private static Block oil;
     /** The glowing faces of each model met, by its list of faces, and a model to tell by that they were all loaded anew. */
     private static final Map<List<BakedQuad>, float[]> FACES = new IdentityHashMap<>();
@@ -331,13 +356,13 @@ public final class GlowwormMirror {
         for (Long2ObjectMap.Entry<Part> e : PARTS.long2ObjectEntrySet())
             for (Row r : e.getValue().rows) by.computeIfAbsent(2L * r.y + (r.oil ? 1 : 0), k -> new Pool(r.y, r.oil))
                     .chunks.put(ChunkPos.asLong(SectionPos.x(e.getLongKey()), SectionPos.z(e.getLongKey())), r.at);
-        // a pool that was there before stays the same one to the lights it shows
+        // a pool that was there before stays the same one to the images on it
         for (Pool p : pools) {
             Pool now = by.get(2L * p.y + (p.oil ? 1 : 0));
-            if (now == null) continue;
             p.chunks.clear();
-            p.chunks.putAll(now.chunks);
             p.rows = null;
+            if (now == null) continue;
+            p.chunks.putAll(now.chunks);
             by.put(2L * p.y + (p.oil ? 1 : 0), p);
         }
         List<Pool> all = new ArrayList<>(by.values());
@@ -352,22 +377,31 @@ public final class GlowwormMirror {
         final ClientLevel level;
         final Vec3 eye;
         final Vector3f ahead;
+        final Frustum view;
         /** Whether a shader pack draws the world, and its water with it. */
         final boolean pack;
         final float time, step;
         final long tick;
+        /** Where the eye is, for the oil's swell and film: small enough to be exact. */
+        final float ox, oz;
         /** The pools that the lights of the section being drawn can have their images on, the highest first. */
         final List<Pool> near = new ArrayList<>();
+        /** What is left of the looks, whether it is the turn of the lights being drawn, and whether one of them went without. */
         int looks = LOOKS;
+        boolean may, without;
 
-        Frame(ClientLevel level, Camera camera, boolean pack, float partial, float step) {
+        Frame(ClientLevel level, PoseStack pose, Camera camera, boolean pack, float partial, float step) {
             this.level = level;
             eye = camera.getPosition();
             ahead = camera.getLookVector();
+            view = new Frustum(pose.last().pose(), RenderSystem.getProjectionMatrix());
+            view.prepare(eye.x, eye.y, eye.z);
             this.pack = pack;
             this.step = step;
             tick = level.getGameTime();
             time = (tick % 24000 + partial) / 20F;
+            ox = (float) (eye.x % 4096);
+            oz = (float) (eye.z % 4096);
         }
     }
 
@@ -393,17 +427,21 @@ public final class GlowwormMirror {
         ClientLevel level = Minecraft.getInstance().level;
         if (pools.isEmpty() || level == null || level != of || !on()) return;
         long now = Util.getMillis();
-        Frame f = new Frame(level, camera, pack, partialTick, Math.min(1, (now - drawn) / 250F));
+        Frame f = new Frame(level, pose, camera, pack, partialTick, Math.min(1, (now - drawn) / 250F));
         drawn = now;
         WATER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         OIL.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        int from = turn, at = 0;
+        turn = 0;
         for (Long2ObjectMap.Entry<Part> e : PARTS.long2ObjectEntrySet()) {
             Part part = e.getValue();
-            if (part.lights.length == 0) continue;
-            double x = SectionPos.x(e.getLongKey()) * 16 + 8 - f.eye.x, z = SectionPos.z(e.getLongKey()) * 16 + 8 - f.eye.z;
+            f.may = at++ >= from && !f.without;
+            double x = SectionPos.x(e.getLongKey()) * 16 - f.eye.x, z = SectionPos.z(e.getLongKey()) * 16 - f.eye.z;
+            if (part.lights.length == 0 || Mth.square(x + 8) + Mth.square(z + 8) > Mth.square(FAR + 11.4)) continue;
             f.near.clear();
             for (Pool pool : pools) if (part.high > pool.y && part.low < pool.y + DROP && !hidden(f, part, pool, x, z)) f.near.add(pool);
             if (!f.near.isEmpty()) for (Light l : part.lights) mirror(f, l);
+            if (f.may && f.without) turn = at - 1;
         }
         BufferBuilder.RenderedBuffer water = WATER.end(), oils = OIL.end();
         if (water.isEmpty() && oils.isEmpty()) {
@@ -459,14 +497,14 @@ public final class GlowwormMirror {
         BufferUploader.drawWithShader(b);
     }
 
-    /** Whether no light of a section whose middle lies ({@code x}, {@code z}) from the eye can have its image on a pool in sight. */
+    /** Whether no light of a section whose corner lies ({@code x}, {@code z}) from the eye can have its image on a pool in sight. */
     private static boolean hidden(Frame f, Part part, Pool pool, double x, double z) {
         double over = f.eye.y - pool.surface;
-        if (over < 0.05 || over > FAR || Math.sqrt(x * x + z * z) - 11.4 > FAR) return true;
-        // the most of the way ahead any of its images can lie: the nearer the eye for the ones behind it
-        double ahead = x * f.ahead.x() + z * f.ahead.z() + 8 * (Math.abs(f.ahead.x()) + Math.abs(f.ahead.z()));
-        double t = mirrored(f.eye.y, ahead > 0 ? Math.max(part.low, pool.surface) : part.high + 1, pool.surface);
-        return ahead * t - over * f.ahead.y() <= 0;
+        if (over < 0.05 || over > FAR) return true;
+        // the box round its images: a high light's lies nearer the eye than a low one's
+        double t0 = mirrored(f.eye.y, part.high + 1, pool.surface), t1 = mirrored(f.eye.y, Math.max(part.low, pool.surface), pool.surface);
+        return !f.view.isVisible(new AABB(f.eye.x + Math.min(x * t0, x * t1), pool.y, f.eye.z + Math.min(z * t0, z * t1),
+                f.eye.x + Math.max((x + 16) * t0, (x + 16) * t1), pool.y + 1, f.eye.z + Math.max((z + 16) * t0, (z + 16) * t1)));
     }
 
     /**
@@ -500,54 +538,64 @@ public final class GlowwormMirror {
     }
 
     /**
-     * Draws the image of a block of lights. It has one, on the highest pool that shows it with a free way between them: a
-     * light may hang over the pools of several storeys, and those under its own show it only through a hole in the floor. A
-     * look along that way holds for a while, and a pool found shut off makes room for the next one down, so a light costs
-     * one look at a time.
+     * Draws the images of a block of lights: one on every pool that lies where it shows it, as pools at two heights both
+     * do, if the way from the light to it is free. (A light hangs over the pools of several storeys, and those under its own
+     * show it only through a hole in the floor.) A look along that way holds for a while. Under a sky of lights there are
+     * more to look along than one frame can: they take turns, and images that are new go first. The pools are asked only
+     * every few ticks, as there may be thirty of them down the slopes of the vent field.
      */
     private static void mirror(Frame f, Light l) {
-        Pool first = null, after = null;
-        boolean still = false;
-        for (Pool pool : f.near) {
-            if (!shows(f, pool, l)) continue;
-            if (first == null) first = pool;
-            if (pool == l.on) still = true;
-            else if (still && after == null) after = pool;
-        }
-        if (first == null) return;
-        boolean due = f.tick > l.until;
-        if (!still || due && !l.clear && l.seen <= 0) {
-            Pool to = still && after != null ? after : first;
-            if (to != l.on) {
-                l.on = to;
-                l.clear = false;
-                l.seen = 0;
-                due = true;
+        List<Image> images = l.images;
+        if (f.tick >= l.asks) {
+            l.asks = f.tick + ASKS + (l.x * 5 + l.y + l.z * 3 & 3);
+            for (int k = images.size() - 1; k >= 0; k--) if (f.tick - images.get(k).shown > HOLDS) images.remove(k);
+            for (int k = 0; k < f.near.size(); k++) {
+                Pool pool = f.near.get(k);
+                if (!l.on(pool) && shows(f, pool, l)) images.add(new Image(pool));
             }
         }
-        Pool pool = l.on;
+        for (int k = 0; k < images.size(); k++) if (shows(f, images.get(k).on, l)) mirror(f, l, images.get(k));
+    }
+
+    private static void mirror(Frame f, Light l, Image i) {
+        Pool pool = i.on;
         double dx = l.x + 0.5 - f.eye.x, dz = l.z + 0.5 - f.eye.z, t = mirrored(f.eye.y, l.y + 0.5, pool.surface);
-        if (due && f.looks > 0) {
-            f.looks--;
-            l.clear = clear(f.level, new Vec3(f.eye.x + dx * t, pool.y + 1.02, f.eye.z + dz * t), new Vec3(l.x + 0.5, l.y + 0.5, l.z + 0.5));
-            l.until = f.tick + HOLDS + (l.x * 7 + l.y * 3 + l.z & 7);
+        int x = Mth.floor(f.eye.x + dx * t), z = Mth.floor(f.eye.z + dz * t);
+        i.shown = f.tick;
+        if (f.tick > i.until || x != i.x || z != i.z) {
+            if (i.until < 0 ? f.looks > 0 : f.may && f.looks > NEW) {
+                f.looks--;
+                i.clear = clear(f.level, new Vec3(f.eye.x + dx * t, pool.y + 1.02, f.eye.z + dz * t), new Vec3(l.x + 0.5, l.y + 0.5, l.z + 0.5));
+                i.x = x;
+                i.z = z;
+                i.until = f.tick + HOLDS + (l.x * 7 + l.y * 3 + l.z & 15);
+            } else if (f.may) f.without = true;
         }
-        l.seen = Mth.clamp(l.seen + (l.clear ? f.step : -f.step), 0, 1);
-        if (l.seen <= 0) return;
+        i.seen = Mth.clamp(i.seen + (i.clear ? f.step : -f.step), 0, 1);
+        if (i.seen <= 0) return;
         if (pool.oil) {
             double over = f.eye.y - pool.surface, across = Math.sqrt(dx * dx + dz * dz), up = l.y + 0.5 - pool.surface, way = Math.sqrt(across * across + (over + up) * (over + up));
             if (way > FAR || across < 0.01) return;
             float low = (float) ((over + up) / way);
-            faces(f, pool, l, (float) (dx / across), (float) (dz / across), low, given(low, true) * l.seen * Math.min(1, (FAR - (float) way) / 24));
-        } else if (!f.pack) for (Drop d : l.drops) drop(f, pool, d, l.seen);
+            faces(f, pool, l, (float) (dx / across), (float) (dz / across), low, given(low, true) * i.seen * Math.min(1, (FAR - (float) way) / 24));
+        } else if (!f.pack) for (Drop d : l.drops) drop(f, pool, d, i.seen);
     }
 
-    /** A block's glowing faces on oil: each corner where the mirror shows it, moved a little by the swell. */
+    /**
+     * A block's glowing faces on oil: each corner where the mirror shows it, moved a little by the swell. A thread's long
+     * faces bend with it; the many small ones of a handful of glowworms lie so close together that they move as one.
+     */
     private static void faces(Frame f, Pool pool, Light l, float fx, float fz, float low, float shine) {
         float over = (float) (f.eye.y - pool.surface), bx = (float) (l.x - f.eye.x), by = l.y - pool.surface, bz = (float) (l.z - f.eye.z);
-        float ox = (float) (f.eye.x % 4096), oz = (float) (f.eye.z % 4096), stray = SWAY / Math.max(low, 0.12F), y = LIFT - over;
+        float stray = SWAY / Math.max(low, 0.12F), y = LIFT - over, swell = 0, film = 0;
         int alpha = Mth.clamp((int) (shine * 255), 0, 255);
         float[] a = l.faces;
+        boolean small = a.length > 8 * FACE;
+        if (small) {
+            float t = over / (over + by + 0.5F), x = (bx + 0.5F) * t, z = (bz + 0.5F) * t;
+            swell = swell(f, x, z, over, stray);
+            film = film(f, x, z);
+        }
         for (int q = 0; q < a.length; q += FACE) {
             // seen from the eye's own image under the pool: only the faces turned to it
             if (a[q + 20] * (bx + a[q]) + a[q + 21] * (by + a[q + 1] + over) + a[q + 22] * (bz + a[q + 2]) >= 0) continue;
@@ -555,13 +603,25 @@ public final class GlowwormMirror {
             int lit = f.pack ? -1 : CaveAtmosphere.litBy((int) a[q + 23]), r = lit & 255, g = lit >> 8 & 255, b = lit >> 16 & 255;
             for (int c = q; c < q + 20; c += 5) {
                 float t = over / (over + Math.max(by + a[c + 1], 0)), x = (bx + a[c]) * t, z = (bz + a[c + 2]) * t;
-                float wx = ox + x, wz = oz + z, near = Mth.sqrt(x * x + over * over + z * z);
-                float swell = near * stray * (Mth.sin(0.9F * wx + 0.55F * wz + 0.5F * f.time) + 0.6F * Mth.sin(1.3F * wz - 0.7F * wx + 0.37F * f.time));
-                // the film on the oil: slow streaks that take the green out of a light
-                float s = Mth.sin(0.9F * wx + 0.35F * wz + 1.7F * Mth.sin(0.55F * wz + 0.07F * f.time)), film = 1 - 0.5F * s * s;
+                if (!small) {
+                    swell = swell(f, x, z, over, stray);
+                    film = film(f, x, z);
+                }
                 OIL.vertex(x + fx * swell, y, z + fz * swell).uv(a[c + 3], a[c + 4]).color(r, (int) (g * film), b, alpha).endVertex();
             }
         }
+    }
+
+    /** How far the oil's slow swell moves an image that lies ({@code x}, {@code z}) from the eye, away from it. */
+    private static float swell(Frame f, float x, float z, float over, float stray) {
+        float wx = f.ox + x, wz = f.oz + z;
+        return Mth.sqrt(x * x + over * over + z * z) * stray * (Mth.sin(0.9F * wx + 0.55F * wz + 0.5F * f.time) + 0.6F * Mth.sin(1.3F * wz - 0.7F * wx + 0.37F * f.time));
+    }
+
+    /** How much of a light's green the film on the oil leaves there: it lies in slow streaks. */
+    private static float film(Frame f, float x, float z) {
+        float wx = f.ox + x, wz = f.oz + z, s = Mth.sin(0.9F * wx + 0.35F * wz + 1.7F * Mth.sin(0.55F * wz + 0.07F * f.time));
+        return 1 - 0.5F * s * s;
     }
 
     /** A light on water: a soft drop, drawn out toward the eye, that trembles. */
