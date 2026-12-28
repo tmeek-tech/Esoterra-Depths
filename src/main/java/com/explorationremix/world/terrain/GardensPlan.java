@@ -78,6 +78,8 @@ final class GardensPlan {
 
     final int seed;
     final GardensGates gates;
+    /** Which kind of garden grows where (0.48.2); none in the preview's patch, which is all neon as it was. */
+    final GardensKinds kinds;
     /** The offline preview's patch rules (sites and slides only inside the patch), for comparing with its arrays. */
     final boolean patch;
     final int px0, pz0, psx, psz;
@@ -135,6 +137,7 @@ final class GardensPlan {
             PVT[k] = perm(seed + 1170 + k);
             PPK[k] = perm(seed + 1180 + k);
         }
+        kinds = patch ? null : new GardensKinds(this);
     }
 
     int[] perm(int s) { return perms.computeIfAbsent(s, GardensNoise::perm); }

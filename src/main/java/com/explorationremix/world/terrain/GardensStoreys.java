@@ -445,6 +445,8 @@ final class GardensStoreys {
      */
     static final int OIL_R = 24;
     static final float OIL_DOMES = 0.45f, OIL_HALLS = 1.45f, OIL_BEDS = 3.0f, OIL_AMP = 0.8f;
+    /** How much further it reaches in a Starlit Seep (0.48.2), whose pools mirror the glowworms over them. */
+    static final float OIL_STARLIT = 0.4f;
     static final double OIL_L = 90.0;
 
     /**
@@ -458,6 +460,10 @@ final class GardensStoreys {
         int[] pn = plan.perm(plan.seed + 7771);
         float[] reachN = new float[n];
         for (int q = 0; q < n; q++) reachN[q] = OIL_AMP * (float) GardensNoise.fbm2(pn, X(q) / OIL_L, Z(q) / OIL_L, 2);
+        if (plan.kinds != null) {
+            float[] starlit = plan.kinds.window(x0, z0, nx, nz)[GardensKinds.STARLIT];
+            for (int q = 0; q < n; q++) reachN[q] += OIL_STARLIT * starlit[q];
+        }
         float[] a = new float[n], t = new float[n], low = new float[n];
         int[] dq = new int[Math.max(nx, nz)];
         boolean[][] out = new boolean[K][];

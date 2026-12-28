@@ -32,6 +32,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.lang.ref.WeakReference;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -62,7 +63,8 @@ public final class CaveAtmosphere {
             SEEP_BEDS = key("seep_beds"), CHIMNEY_HALLS = key("chimney_halls"), VENT_DOMES = key("vent_domes"),
             PAINTED_CAVES = key("painted_caves"), GLOWWORM_CAVERNS = key("glowworm_caverns"),
             KUNZITE_HALLS = key("kunzite_halls"), LEPIDOLITE_GROTTO = key("lepidolite_grotto"), PITCHBLENDE_HOLLOWS = key("pitchblende_hollows"),
-            CHROMITE_REEFS = key("chromite_reefs"), NICKEL_FALLS = key("nickel_falls"), COBALT_GARDENS = key("cobalt_gardens");
+            CHROMITE_REEFS = key("chromite_reefs"), NICKEL_FALLS = key("nickel_falls"), COBALT_GARDENS = key("cobalt_gardens"),
+            BLACKLIGHT_GROVES = key("blacklight_groves"), STARLIT_SEEPS = key("starlit_seeps"), PLUME_FIELDS = key("plume_fields");
     /** Create's ochrum, the desert caves' blobs (0.33.1): it trickles dust in the oasis hollows as their sandstone does. */
     private static final ResourceLocation OCHRUM = new ResourceLocation("create", "ochrum");
 
@@ -105,6 +107,10 @@ public final class CaveAtmosphere {
         FOG_REACH.put(SEEP_BEDS, 1.1F);
         FOG_REACH.put(CHIMNEY_HALLS, 1.2F);
         FOG_REACH.put(VENT_DOMES, 1.0F);
+        // 0.48.2, its other kinds of garden: the glowworms' air is the clearest, their lights and their pools seen far off
+        FOG_REACH.put(BLACKLIGHT_GROVES, 1.1F);
+        FOG_REACH.put(STARLIT_SEEPS, 1.35F);
+        FOG_REACH.put(PLUME_FIELDS, 1.0F);
         // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' sallow air is thick
         FOG_REACH.put(KUNZITE_HALLS, 1.4F);
         FOG_REACH.put(LEPIDOLITE_GROTTO, 1.2F);
@@ -131,8 +137,6 @@ public final class CaveAtmosphere {
         LIGHT_TINT.put(PAINTED_CAVES, new float[]{1.0F, 0.92F, 0.86F, 0.85F, 1, 1.4F});
         // A cool light under the Frost Fern Grotto's ice.
         LIGHT_TINT.put(FROST_FERN_GROTTO, new float[]{0.62F, 0.8F, 1.0F, 0.4F});
-        // Nothing warm in the vent field (Deep Gardens round 2): its light leans to its band's neon, light blue over the
-        // seeps, violet in the chimneys, a magenta violet in the domes.
         // The elements' caves are lit by their minerals: near white with a breath of pink from the great crystals, so that
         // the pink ones, the green ones and the white rock keep their own colours; lilac off the mica; and a thin yellow
         // green in the hollows, until their reactor wakes (AWAKE_TINT). The metal reefs have less of the lava's red in
@@ -143,9 +147,16 @@ public final class CaveAtmosphere {
         LIGHT_TINT.put(CHROMITE_REEFS, new float[]{1.0F, 0.88F, 0.8F, 0.6F, 1, 2.4F});
         LIGHT_TINT.put(NICKEL_FALLS, new float[]{1.0F, 0.88F, 0.72F, 0.6F, 1, 3.4F});
         LIGHT_TINT.put(COBALT_GARDENS, new float[]{1.0F, 0.8F, 0.8F, 0.6F, 1, 2.4F});
+        // Nothing warm in the vent field (Deep Gardens round 2): its light leans to its band's neon, light blue over the
+        // seeps, violet in the chimneys, a magenta violet in the domes.
         LIGHT_TINT.put(SEEP_BEDS, new float[]{0.56F, 0.72F, 1.0F, 0.5F});
         LIGHT_TINT.put(CHIMNEY_HALLS, new float[]{0.7F, 0.52F, 1.0F, 0.5F});
         LIGHT_TINT.put(VENT_DOMES, new float[]{0.86F, 0.5F, 1.0F, 0.5F});
+        // 0.48.2: a blue violet under the Blacklight Caps, the glowworms' own light blue in the Starlit Seeps as in the
+        // caverns above, magenta round the small chimneys.
+        LIGHT_TINT.put(BLACKLIGHT_GROVES, new float[]{0.55F, 0.42F, 1.0F, 0.75F});
+        LIGHT_TINT.put(STARLIT_SEEPS, new float[]{0.46F, 0.68F, 1.0F, 0.95F, 1});
+        LIGHT_TINT.put(PLUME_FIELDS, new float[]{0.95F, 0.5F, 0.95F, 0.5F});
     }
 
     private static ResourceKey<Biome> key(String id) {
@@ -274,6 +285,19 @@ public final class CaveAtmosphere {
      * ABGR out.
      */
     public static int tintLightmap(int block, int sky, int abgr) {
+        int out = tinted(block, sky, abgr);
+        if (sky == 0) LIT[block] = out;
+        return out;
+    }
+
+    /** The lightmap's colours out of daylight as they were last written, by the block light level. */
+    private static final int[] LIT = new int[16];
+    static { Arrays.fill(LIT, -1); }
+
+    /** The colour (ABGR) that a face glowing by itself at a light level has where no daylight falls: white at most. */
+    public static int litBy(int block) { return LIT[block]; }
+
+    private static int tinted(int block, int sky, int abgr) {
         float s = tintStrength;
         if (s < 0.01F || block == 0 && tintDim < 0.01F) return abgr;
         // where only dim things glow, the dark between them takes the colour too

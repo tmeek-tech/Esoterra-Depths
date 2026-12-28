@@ -156,7 +156,8 @@ public final class ERClientConfig {
                 "Turned off, an eruption's fountain stays (thinner) and the grit that warns of falling rock still shows.").define("caveParticles", true);
         caveLight = b.comment("Tint the light of glowing blocks with each deep biome's own colour: cold blue in the Blue Reaches, red in",
                 "the Rust Springs and the Basalt Galleries.").define("caveLight", true);
-        glowwormReflections = b.comment("Mirror the glowworms' lights on the dark lakes under them. (Not with a shader pack on: its water has reflections of its own.)")
+        glowwormReflections = b.comment("Mirror the glowworms' lights on the dark lakes under them, and theirs and the glowworm threads' on the Deep Gardens' oil pools.",
+                "(With a shader pack on only the oil: the pack's water has reflections of its own.)")
                 .define("glowwormReflections", true);
         b.pop();
         b.comment("How the lands on the surface look.").push("lands");

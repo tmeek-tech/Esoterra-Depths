@@ -10,6 +10,7 @@ import com.explorationremix.block.CypressKneeBlock;
 import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.DuckweedBlock;
 import com.explorationremix.block.GiantGlowcapBlock;
+import com.explorationremix.block.GlowwormThreadsBlock;
 import com.explorationremix.block.GlowwormsBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
@@ -721,11 +722,14 @@ public final class ERBlocks {
     static {
         ITEMS.register("tube_worms", () -> new StandingAndWallBlockItem(TUBE_WORMS.get(), WALL_TUBE_WORMS.get(), new Item.Properties(), Direction.DOWN));
     }
-    /** Silk threads beaded with light blue lights, hanging in the dark halls (card pick: "Light blue, in the dark halls"). */
+    /**
+     * Silk threads beaded with light blue lights, hanging in the dark halls (card pick: "Light blue, in the dark halls"),
+     * since 0.48.2 also from the glowworms that spin them.
+     */
     public static final RegistryObject<Block> GLOWWORM_THREADS = BLOCKS.register("glowworm_threads",
-            () -> new HangingVinesBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_PLANT_REF));
+            () -> new GlowwormThreadsBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_PLANT_REF));
     public static final RegistryObject<Block> GLOWWORM_THREADS_PLANT = BLOCKS.register("glowworm_threads_plant",
-            () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_REF));
+            () -> new GlowwormThreadsBlock.Plant(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_REF));
     static { item("glowworm_threads", GLOWWORM_THREADS); }
     /** Slender dark reeds along the oil seeps, their heads beaded faint light blue (card pick: "Dark reeds, light blue tips"). */
     public static final RegistryObject<Block> SEEP_REEDS = block("seep_reeds",

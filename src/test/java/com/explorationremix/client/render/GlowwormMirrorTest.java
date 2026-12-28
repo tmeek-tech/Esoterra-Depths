@@ -20,15 +20,19 @@ class GlowwormMirrorTest {
         assertEquals(0.5, GlowwormMirror.mirrored(-50, -50, water), 1e-12);
     }
 
-    /** Water mirrors little straight down and much at a low angle. */
+    /** Water and oil mirror little straight down and much at a low angle, black oil more than water at every one. */
     @Test
     void brighterAtALowAngle() {
-        float last = 2;
-        for (float low = 0; low <= 1; low += 0.05F) {
-            float given = GlowwormMirror.given(low);
-            assertTrue(given > 0 && given < 1 && given < last, low + ": " + given);
-            last = given;
+        for (boolean oil : new boolean[]{false, true}) {
+            float last = 2;
+            for (float low = 0; low <= 1; low += 0.05F) {
+                float given = GlowwormMirror.given(low, oil);
+                assertTrue(given > 0 && given <= 1 && given < last, oil + " " + low + ": " + given);
+                if (oil) assertTrue(given > GlowwormMirror.given(low, false), low + ": " + given);
+                last = given;
+            }
         }
-        assertTrue(GlowwormMirror.given(0.05F) > 3 * GlowwormMirror.given(1));
+        assertTrue(GlowwormMirror.given(0.05F, false) > 3 * GlowwormMirror.given(1, false));
+        assertTrue(GlowwormMirror.given(0.05F, true) > 1.3F * GlowwormMirror.given(1, true));
     }
 }

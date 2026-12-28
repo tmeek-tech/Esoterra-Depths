@@ -220,7 +220,7 @@ public final class GardensHollow implements ElementDecor.Room {
 
     private static boolean stands(byte b) {
         int c = kind(b);
-        return c == GardensField.C_PUP || c == GardensField.C_GRASS || c == GardensField.C_TALLG || c == GardensField.C_REED || c == GardensField.C_SHROOM;
+        return c == GardensField.C_PUP || GardensField.plant(c) && c != GardensField.C_THREAD;
     }
 
     // ------------------------------------------------------------------------------------------------ for its decor

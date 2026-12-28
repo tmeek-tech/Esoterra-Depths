@@ -1,0 +1,89 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#skin"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#rim",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#rim",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#rim",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#skin",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#gills",
+          "cullface": "down",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim_lit",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#rim_lit",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#rim_lit",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#rim_lit",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#skin_glow",
+          "cullface": "up"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

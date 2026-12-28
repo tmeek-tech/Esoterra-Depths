@@ -920,7 +920,12 @@ public final class Terrain {
             li = band > 0 ? band - 1 : shape.layerCount - 1;
             return routeBiome(li);
         }
-        if (li == GARDENS && gardens != null) return gardens.inHollow(x, y - shape.bottom(GARDENS), z) ? DeepBiome.PITCHBLENDE_HOLLOWS : gardensBiome(gardens.bandOf(x, y - shape.bottom(GARDENS), z));
+        if (li == GARDENS && gardens != null) {
+            int row = y - shape.bottom(GARDENS);
+            if (gardens.inHollow(x, row, z)) return DeepBiome.PITCHBLENDE_HOLLOWS;
+            int band = gardens.bandOf(x, row, z);
+            return gardensBiome(band, band == 2 ? GardensKinds.NEON : gardens.kindOf(x, z));
+        }
         if (li == WASTELAND) return wasteland.biome(x, y, z);
         if (li == GALLERIES) return galleries.biome(x, y, z);
         return network.biomeAt(li, x, y, z);
@@ -947,9 +952,19 @@ public final class Terrain {
         return shape.layerAt(y) == BLUE && network.underBridge(x, y, z);
     }
 
-    /** The Deep Gardens' biome for a band of the vent field: 0 Vent Domes (bottom), 1 Chimney Halls, 2 Seep Beds (top). */
-    public static DeepBiome gardensBiome(int band) {
-        return band == 0 ? DeepBiome.VENT_DOMES : (band == 1 ? DeepBiome.CHIMNEY_HALLS : DeepBiome.SEEP_BEDS);
+    /**
+     * The Deep Gardens' biome for a band of the vent field, 0 Vent Domes (bottom), 1 Chimney Halls, 2 Seep Beds (top), and
+     * the kind of garden there ({@link GardensKinds}). The top band is quiet everywhere and one biome; under it each kind
+     * but the neon has one of its own.
+     */
+    public static DeepBiome gardensBiome(int band, int kind) {
+        if (band == 2) return DeepBiome.SEEP_BEDS;
+        return switch (kind) {
+            case GardensKinds.BLACKLIGHT -> DeepBiome.BLACKLIGHT_GROVES;
+            case GardensKinds.STARLIT -> DeepBiome.STARLIT_SEEPS;
+            case GardensKinds.PLUMES -> DeepBiome.PLUME_FIELDS;
+            default -> band == 0 ? DeepBiome.VENT_DOMES : DeepBiome.CHIMNEY_HALLS;
+        };
     }
 
     /** A layer's main biome (0.2.0's route biome): the bands take their layer's, and the network falls back on it. */
@@ -1074,8 +1089,13 @@ public final class Terrain {
         if (li == GALLERIES) return galleries.places(b, x, z);
         if (li == GARDENS && gardens != null) {
             if (b == DeepBiome.PITCHBLENDE_HOLLOWS) return gardens.hollowPlaces(x, z);
-            int band = b == DeepBiome.VENT_DOMES ? 0 : (b == DeepBiome.CHIMNEY_HALLS ? 1 : (b == DeepBiome.SEEP_BEDS ? 2 : -1));
-            return band < 0 ? java.util.List.of() : gardens.places(band, b.id, x, z, shape.bottom(GARDENS), WastelandField.PLACE_REACH, WastelandField.PLACE_MAX);
+            java.util.List<Network.Place> found = new java.util.ArrayList<>();
+            for (int band = 0; band < 3; band++)
+                for (int kind = 0; kind < (band == 2 ? 1 : GardensKinds.COUNT); kind++)
+                    if (gardensBiome(band, kind) == b)
+                        found.addAll(gardens.places(band, band == 2 ? -1 : kind, b.id, x, z, shape.bottom(GARDENS), WastelandField.PLACE_REACH, WastelandField.PLACE_MAX));
+            found.sort(java.util.Comparator.comparingDouble(p -> Math.hypot(p.x - x, p.z - z)));
+            return found;
         }
         return network.places(b, x, z);
     }

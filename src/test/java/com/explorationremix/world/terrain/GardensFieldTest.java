@@ -116,10 +116,11 @@ class GardensFieldTest {
     /**
      * Over the area (every 5th column, every row): the layer is dry (no water table, Taran's pick; the seep pools are
      * the blocks' crude oil), the per-block pass is the field's answer whatever the interpolation and the corners are
-     * rock (so no corner opens a block the field shut), the open blocks' biomes lie in their bands' order (Vent Domes at
-     * the bottom, Chimney Halls, Seep Beds on top), about a seventh of the layer is open (14.36% when pinned; 9.98% in
-     * round 2's 240 rows with its smaller domes and vents) and its rooms stand about a storey tall (39 at most when
-     * pinned, 32 in round 2).
+     * rock (so no corner opens a block the field shut), the open blocks' biomes are their band's (Vent Domes at the
+     * bottom, Chimney Halls, Seep Beds on top; since 0.48.2 the kinds of garden take columns of the lower two,
+     * {@link GardensKindsTest}) and the bands lie in their order, about a seventh of the layer is open (14.36% when
+     * pinned; 9.98% in round 2's 240 rows with its smaller domes and vents) and its rooms stand about a storey tall (39
+     * at most when pinned, 32 in round 2).
      */
     @Test
     void theLayerIsDryAndStandsInItsBands() {
@@ -146,8 +147,15 @@ class GardensFieldTest {
                     open++;
                     tallest = Math.max(tallest, ++run);
                     DeepBiome bi = t.biomeAt(x, y, z);
-                    int band = bi == DeepBiome.VENT_DOMES ? 0 : bi == DeepBiome.CHIMNEY_HALLS ? 1 : bi == DeepBiome.SEEP_BEDS ? 2 : -1;
-                    if (band < 0) {
+                    int band = t.gardens.band(x, y - bot, z);
+                    boolean right = switch (bi) {
+                        case VENT_DOMES -> band == 0;
+                        case CHIMNEY_HALLS -> band == 1;
+                        case SEEP_BEDS -> band == 2;
+                        case BLACKLIGHT_GROVES, STARLIT_SEEPS, PLUME_FIELDS -> band < 2;
+                        default -> false;
+                    };
+                    if (!right) {
                         if (fails.size() < 20) fails.add("biome " + bi + " at " + x + " " + y + " " + z);
                         continue;
                     }
@@ -398,9 +406,8 @@ class GardensFieldTest {
     /**
      * No vent stands in the Seep Beds (Taran, 2026-11-19: "No vents should be in the seeps"): over every column and row
      * of the area no block of a vent's walls, root or glow (its blackstone, crown, the vent beads down its sides and
-     * inside it, the blackstone dithered round its foot; the fissure, vent glow and throat vein codes, 15 to 17, are no
-     * longer written since round 4) lies where the band is the Seep Beds,
-     * and no standing vent's rim spire does (its blocks are spire codes, so each vent's own shape is asked). The area
+     * inside it, the blackstone dithered round its foot; the Plume Fields' small chimneys have the same, 0.48.2) lies where
+     * the band is the Seep Beds, and no standing vent's rim spire does (its blocks are spire codes, so each vent's own shape is asked). The area
      * holds both, and the beds.
      */
     @Test
@@ -414,7 +421,7 @@ class GardensFieldTest {
                     int c = g.packed(x, y, z) & 31;
                     boolean b = g.band(x, y, z) == 2;
                     if (b) beds++;
-                    if ((c < GardensField.C_VDEAD || c > GardensField.C_TVEIN) && c != GardensField.C_STREAK && c != GardensField.C_VBASE) continue;
+                    if ((c < GardensField.C_VDEAD || c > GardensField.C_CROWN) && c != GardensField.C_STREAK && c != GardensField.C_VBASE) continue;
                     vent++;
                     if (b && fails.size() < 20) fails.add("vent block (code " + c + ") in the Seep Beds at " + x + " " + y + " " + z);
                 }
@@ -477,10 +484,10 @@ class GardensFieldTest {
 
     /**
      * The plant life (0.20.2) stands where its blocks can live, over the area: every plant but a thread on whole rock
-     * (or on its own lower half), the tube worms on rock or a live vent's ledge, every thread hanging from rock or a
-     * thread and keeping its room over the floor; tall grass and tall reeds come in exactly two halves; grass on a glow
+     * (or on its own lower half), the tube worms on rock or a live vent's ledge, every thread hanging from rock, a thread or
+     * glowworms (which hang from rock themselves, 0.48.2) and keeping its room over the floor; tall grass and tall reeds come in exactly two halves; grass on a glow
      * mat takes the mat's colour, and grass is lime only within reach of a live deep vent (and always well within it).
-     * Some of every plant grows in the area, the grass most of the floors' and more than the threads.
+     * Some of every plant grows in the area, the grass most of the floors' (against the threads: GardensKindsTest).
      */
     @Test
     void thePlantsStandOnTheirFloors() {
@@ -489,8 +496,8 @@ class GardensFieldTest {
         int[] n = new int[32];
         int grassOnMat = 0, lime = 0;
         Set<Integer> floorCodes = Set.of(GardensField.C_ROCK, GardensField.C_TALUS, GardensField.C_MAT, GardensField.C_MATE, GardensField.C_SKIN,
-                GardensField.C_SEEP, GardensField.C_VBASE);
-        Set<Integer> ceilCodes = Set.of(GardensField.C_ROCK, GardensField.C_SKIN, GardensField.C_DRIP, GardensField.C_TALUS, GardensField.C_SEALROCK);
+                GardensField.C_SEEP, GardensField.C_VBASE, GardensField.C_ORE);
+        Set<Integer> ceilCodes = Set.of(GardensField.C_ROCK, GardensField.C_SKIN, GardensField.C_DRIP, GardensField.C_TALUS, GardensField.C_SEALROCK, GardensField.C_ORE);
         for (int x = AX; x < AX + AS; x++)
             for (int z = AZ; z < AZ + AS; z++)
                 for (int y = 1; y < GardensPlan.SY - 1; y++) {
@@ -507,7 +514,9 @@ class GardensFieldTest {
                             int bottom = y;
                             while ((g.packed(x, bottom - 1, z) & 31) == GardensField.C_THREAD) bottom--;
                             if (!ceilCodes.contains(g.packed(x, top + 1, z) & 31)) fails.add("a thread hangs from nothing at " + at);
-                            for (int k = 1; k <= GardensDress.THREAD_ROOM; k++)
+                            // glowworms with no thread under them lie at the ceiling itself and need less room
+                            int room = (g.packed(x, bottom, z) >> 5 & 3) == GardensField.SILK ? GardensDress.THREAD_ROOM : GardensDress.LIGHT_ROOM;
+                            for (int k = 1; k <= room; k++)
                                 if (!GardensField.airy(g.packed(x, bottom - k, z) & 31)) { fails.add("a thread too near the floor at " + at); break; }
                         }
                         case GardensField.C_TALLG, GardensField.C_REED -> {
@@ -522,6 +531,10 @@ class GardensFieldTest {
                             for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) holds |= GardensField.holds(g.packed(x + d[0], y, z + d[1]) & 31);
                             if (!holds) fails.add("tube worms holding to nothing at " + at);
                             if (GardensField.holds(over) || over == GardensField.C_WORM) fails.add("tube worms under code " + over + " at " + at);
+                        }
+                        // on a wall if it says so (GardensKindsTest), else on the floor
+                        case GardensField.C_BLCAP -> {
+                            if ((p & GardensField.PLANT_BIT) == 0 && !floor) fails.add("a small blacklight cap on code " + under + " at " + at);
                         }
                         default -> {
                             if (!floor) fails.add("code " + c + " on code " + under + " at " + at);
@@ -541,13 +554,12 @@ class GardensFieldTest {
                     }
                     if (fails.size() > 20) break;
                 }
-        System.out.printf(Locale.ROOT, "thePlantsStandOnTheirFloors: grass %d, tall grass %d, tube worms %d, glowworm threads %d, seep reeds %d, small mushrooms %d"
+        System.out.printf(Locale.ROOT, "thePlantsStandOnTheirFloors: grass %d, tall grass %d, tube worms %d, glowworms and threads %d, seep reeds %d, small mushrooms %d"
                         + " (%d grass on mats, %d lime)%n", n[GardensField.C_GRASS], n[GardensField.C_TALLG], n[GardensField.C_WORM], n[GardensField.C_THREAD],
                 n[GardensField.C_REED], n[GardensField.C_SHROOM], grassOnMat, lime);
         assertTrue(fails.isEmpty(), String.join("\n", fails));
         for (int c = GardensField.C_GRASS; c <= GardensField.C_SHROOM; c++) assertTrue(n[c] > 0, "no plants of code " + c + " in the area");
         assertTrue(n[GardensField.C_GRASS] + n[GardensField.C_TALLG] > 2 * (n[GardensField.C_WORM] + n[GardensField.C_SHROOM]), "the grass the floors' most common plant");
-        assertTrue(n[GardensField.C_THREAD] < n[GardensField.C_GRASS] + n[GardensField.C_TALLG], "fewer threads than grass");
     }
 
     /**

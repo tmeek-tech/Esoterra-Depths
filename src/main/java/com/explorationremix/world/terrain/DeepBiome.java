@@ -44,7 +44,12 @@ public enum DeepBiome {
     // cobalt's blooms, which tell the time of the lava by their colour.
     CHROMITE_REEFS("chromite_reefs", Role.ROUTE),
     NICKEL_FALLS("nickel_falls", Role.ROUTE),
-    COBALT_GARDENS("cobalt_gardens", Role.ROUTE);
+    COBALT_GARDENS("cobalt_gardens", Role.ROUTE),
+    // 0.48.2, the kinds of garden in the lower two bands of the vent field (appended, as above; GardensKinds). The neon
+    // kind keeps the bands' own biomes, and so does the whole top band.
+    BLACKLIGHT_GROVES("blacklight_groves", Role.ROUTE),
+    STARLIT_SEEPS("starlit_seeps", Role.ROUTE),
+    PLUME_FIELDS("plume_fields", Role.ROUTE);
 
     /** Refuges are bare and calm, routes have some growth, hunting grounds are the most overgrown; upper caves are safe. */
     public enum Role { REFUGE, ROUTE, HUNTING, SAFE }

@@ -34,11 +34,14 @@ DEEP = ["lantern_lake", "ember_gardens", "rust_springs", "deep_blue_rift", "asur
         "seep_beds", "chimney_halls", "vent_domes",
         # 0.47.0, appended likewise: the caves of the chemical elements, two in the Blue Reaches, one in the Deep Gardens and three kinds of hall
         # in the Basalt Galleries
-        "kunzite_halls", "lepidolite_grotto", "pitchblende_hollows", "chromite_reefs", "nickel_falls", "cobalt_gardens"]
+        "kunzite_halls", "lepidolite_grotto", "pitchblende_hollows", "chromite_reefs", "nickel_falls", "cobalt_gardens",
+        # 0.48.2, appended likewise: the vent field's other kinds of garden (GardensKinds), beside the two lower bands' own
+        "blacklight_groves", "starlit_seeps", "plume_fields"]
 # 0.48.0: the Pitchblende Hollows lie in the vent field (GardensHollow)
-# The vent field's biomes take no features: its own pass dresses its rock as it is made (GardensDress). The network's
-# passes that every other deep biome lists (climb_vines, open_way) reach their chunks anyway, through band 1's biomes.
-VENT_FIELD = ["seep_beds", "chimney_halls", "vent_domes"]
+# The vent field's biomes take no plants: its own pass dresses its rock as it is made (GardensDress; since 0.48.2 the
+# Blacklight Caps too). The network's passes that every other deep biome lists (climb_vines, open_way) reach their chunks
+# anyway, through band 1's biomes.
+VENT_FIELD = ["seep_beds", "chimney_halls", "vent_domes", "blacklight_groves", "starlit_seeps", "plume_fields"]
 METAL_REEFS = ["chromite_reefs", "nickel_falls", "cobalt_gardens"]
 GALLERIES = ["basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"] + METAL_REEFS
 # 0.47.0: the Blue Reaches' two and, since 0.48.0, the Deep Gardens' hollows (ElementDecor dresses them, ElementCavesFeature)
@@ -57,6 +60,7 @@ NAMES = {
     "seep_beds": "Seep Beds", "chimney_halls": "Chimney Halls", "vent_domes": "Vent Domes",
     "kunzite_halls": "Kunzite Halls", "lepidolite_grotto": "Lepidolite Grotto", "pitchblende_hollows": "Pitchblende Hollows",
     "chromite_reefs": "Chromite Reefs", "nickel_falls": "Nickel Falls", "cobalt_gardens": "Cobalt Gardens",
+    "blacklight_groves": "Blacklight Groves", "starlit_seeps": "Starlit Seeps", "plume_fields": "Plume Fields",
 }
 LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern": "upper",
          "frozen_rootvaults": "upper", "sinkhole": "upper", "oasis_hollow": "upper", "frost_fern_grotto": "upper",
@@ -68,7 +72,8 @@ LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern"
          "caldera": "basalt_galleries", "causeway": "basalt_galleries", "scoria_canyons": "basalt_galleries",
          "seep_beds": "deep_gardens", "chimney_halls": "deep_gardens", "vent_domes": "deep_gardens",
          "kunzite_halls": "blue_reaches", "lepidolite_grotto": "blue_reaches", "pitchblende_hollows": "deep_gardens",
-         "chromite_reefs": "basalt_galleries", "nickel_falls": "basalt_galleries", "cobalt_gardens": "basalt_galleries"}
+         "chromite_reefs": "basalt_galleries", "nickel_falls": "basalt_galleries", "cobalt_gardens": "basalt_galleries",
+         "blacklight_groves": "deep_gardens", "starlit_seeps": "deep_gardens", "plume_fields": "deep_gardens"}
 
 # Fog is the colour of the distance, water and water fog tint the water, grass and foliage tint ferns and leaves.
 #                       fog        water      water fog  grass      foliage
@@ -115,6 +120,11 @@ LOOKS = {
     "seep_beds":         ("#24345a", "#2b3f8f", "#0a1230", "#6a7a9a", "#5a6a8a"),
     "chimney_halls":     ("#221c40", "#33307a", "#0c0a26", "#6e6a9a", "#5e5a8a"),
     "vent_domes":        ("#2e1f4a", "#40308f", "#140c30", "#7a6aa0", "#6a5a90"),
+    # 0.48.2, its other kinds of garden: a deep blue violet dusk under the Blacklight Caps, a night blue round the
+    # glowworms, a magenta haze off the small chimneys.
+    "blacklight_groves": ("#1e1450", "#33307a", "#0c0a26", "#6e6a9a", "#5e5a8a"),
+    "starlit_seeps":     ("#121c44", "#2b3f8f", "#0a1230", "#6a7a9a", "#5a6a8a"),
+    "plume_fields":      ("#361a48", "#40308f", "#140c30", "#7a6aa0", "#6a5a90"),
     # 0.47.0, the elements' caves. The Kunzite Halls' air takes the pink of their crystals' light and carries it far; their
     # water is as clear and light blue as it comes. The grottoes' air is the mica's lilac. The hollows' is a sallow green, and
     # their water a clear blue, which the reactor in it lights.
@@ -150,6 +160,9 @@ PARTICLES = {
     "seep_beds": ("minecraft:warped_spore", 0.004),
     "chimney_halls": ("minecraft:warped_spore", 0.002),
     "vent_domes": ("minecraft:warped_spore", 0.006),
+    "blacklight_groves": ("minecraft:warped_spore", 0.006),
+    "starlit_seeps": ("minecraft:warped_spore", 0.002),
+    "plume_fields": ("minecraft:warped_spore", 0.006),
     # 0.47.0 (the Blue Reaches' element caves have none of the rift's spores: their crystals glint, CaveParticles.Glint)
     "chromite_reefs": ("minecraft:white_ash", 0.012),
     "nickel_falls": ("minecraft:white_ash", 0.012),
@@ -200,6 +213,9 @@ SOUNDS = {
     "seep_beds": HUSH,
     "chimney_halls": HUSH,
     "vent_domes": HUSH,
+    "blacklight_groves": HUSH,
+    "starlit_seeps": HUSH,
+    "plume_fields": HUSH,
     # 0.47.0: the crystals hum, and one rings by itself now and then; the hollows are as hushed as the Gardens round them
     "kunzite_halls": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0022),
     "lepidolite_grotto": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0015),
@@ -209,7 +225,7 @@ SOUNDS = {
     "cobalt_gardens": GALLERIES_SOUND,
 }
 
-HOT = {"ember_gardens", "rust_springs", "wasteland", "ash_hollows", "vent_domes"} | set(GALLERIES)
+HOT = {"ember_gardens", "rust_springs", "wasteland", "ash_hollows", "vent_domes", "plume_fields"} | set(GALLERIES)
 DRY = {"wasteland", "ash_hollows"} | set(GALLERIES)
 # The Upper Caves rework's biomes: snow-cold, or desert-hot; rain and snow fall into the open entrances' pits and
 # skylights (the pack's own biome holds the ground over them).
@@ -1319,9 +1335,6 @@ def build_features():
     # rifts' shelves a Blue Reaches stone in its bed (RuneStonePondsFeature), each set last in its chunks, read from the
     # blocks. The ruins' stones are laid with the ruins (GalleriesRuinsFeature), the cities' and strongholds' with them.
     feature("rune_stones_vents", "top_layer_modification", VENT_FIELD, {"type": f"{MOD}:rune_stones_vents", "config": {}}, [])
-    # 0.47.0: the Blacklight Caps (BlacklightCapsFeature; Taran: "Can you also add a mushroom to the Deep Gardens that emits
-    # UV light?"): groves of them on the vent field's bare rock, over Esoterra: Core's hidden ores where that mod is there.
-    feature("blacklight_caps", "top_layer_modification", VENT_FIELD, {"type": f"{MOD}:blacklight_caps", "config": {}}, [])
     feature("rune_stones_ponds", "top_layer_modification", ["deep_blue_rift"], {"type": f"{MOD}:rune_stones_ponds", "config": {}}, [])
     # The lava's pockets given back in the bottom two layers (LavaPocketsFeature; fix round 3 after the 0.8.0 pack runs):
     # the pack's Terrain Slabs lays its slabs at underground_structures into any spot a body can pass, lava too, and

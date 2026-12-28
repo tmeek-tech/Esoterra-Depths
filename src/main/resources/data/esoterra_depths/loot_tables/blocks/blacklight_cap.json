@@ -7,7 +7,37 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "esoterra_depths:blacklight_cap"
+          "name": "esoterra_depths:blacklight_cap",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 2,
+              "add": false,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "esoterra_depths:blacklight_cap",
+                  "properties": {
+                    "caps": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 3,
+              "add": false,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "esoterra_depths:blacklight_cap",
+                  "properties": {
+                    "caps": "3"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

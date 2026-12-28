@@ -124,8 +124,10 @@ import coast_tiles  # noqa: E402  (0.45.0, the coasts' beach grass, thrift and f
 PAINTERS.update(coast_tiles.PAINTERS)
 import glowworms  # noqa: E402  (0.46.3, the Glowworm Caverns' lights, whose texture is an animation)
 PAINTERS.update(glowworms.PAINTERS)
-import element_looks  # noqa: E402  (0.47.0: the element caves' rocks, crystals and blooms, and the Blacklight Cap)
+import element_looks  # noqa: E402  (0.47.0: the element caves' rocks, crystals and blooms)
 PAINTERS.update(element_looks.PAINTERS)
+import blacklight_caps  # noqa: E402  (0.47.0, 0.48.2: the Deep Gardens' ultraviolet mushroom)
+PAINTERS.update(blacklight_caps.PAINTERS)
 # Textures the game plays as animations: what goes into their .mcmeta. Their frames lie one under another.
 ANIMATED = dict(glowworms.ANIMATED)
 
@@ -579,6 +581,9 @@ for _tex, (_fn, _glow) in plants_vent.textures().items():
         GLOW[_tex] = _glow
     VENT_FIELD.append(_tex)
 PAINTERS.update(plants_vent.PARTICLE_PAINTERS)
+# 0.48.2: the Blacklight Caps' own textures keep the vent field's colours too, and what of its blocks glows in their light
+VENT_FIELD += blacklight_caps.PAINTERS
+PAINTERS.update(blacklight_caps.garden_uv(PAINTERS, NEONS, NEON_RGB, VENT_FIELD))
 # 0.20.6: textures whose glow is also drawn as eyes are (added to what is under it, by the tube worms' near renderer):
 # under each glowing pixel the texture itself keeps only a dark tint of it (as the stilt mantis's does), or the added
 # light would wash the neon out pale; the block models draw the overlay over that tint, which hides it.

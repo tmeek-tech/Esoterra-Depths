@@ -1,6 +1,7 @@
 package com.explorationremix.mixin.client;
 
 import com.explorationremix.client.render.FireflyDraw;
+import com.explorationremix.client.render.GlowwormMirror;
 import com.explorationremix.client.rune.aura.AuraDraw;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.GameRenderer;
@@ -13,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Where the rune looks kept for the end of the world are drawn over the finished picture (see AuraDraw): once the world
  * is drawn (under a shader pack, its last pass included, and before the depth is cleared for the vanilla hand), and once
  * the hand is. The enchanting table's rune view (RuneTableView) is drawn there too, after the looks. The fireflies kept
- * for after the water are let go at each start (FireflyDraw), and drawn once the world is if it never drew them.
+ * for after the water are let go at each start (FireflyDraw), and drawn once the world is if it never drew them. Under a
+ * shader pack the glowworms' images in the oil are added then too (GlowwormMirror).
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
@@ -30,6 +32,8 @@ public abstract class GameRendererMixin {
     private void explorationremix$worldDrawn(float partialTick, long nanos, PoseStack pose, CallbackInfo ci) {
         // fireflies the world kept for after its water and never drew (see FireflyDraw), before the table clears the depth
         FireflyDraw.afterWorld(pose);
+        // the glowworms mirrored in the Deep Gardens' oil, under a shader pack
+        GlowwormMirror.afterWorld(pose, partialTick);
         AuraDraw.afterWorld();
         // the enchanting table's rune view, over everything the world drew (it clears the depth: so after the light)
         com.explorationremix.client.rune.table.RuneTableView.afterWorld(pose, partialTick);

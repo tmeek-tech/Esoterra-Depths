@@ -104,7 +104,7 @@ final class GardensDress {
 
     /** The 2D fields the dressing reads over the window, per storey k and column q = i * nz + j. */
     static final class Fields {
-        final float[][] floor = new float[K][], wd = new float[K][], mst = new float[K][], vw = new float[K][];
+        final float[][] floor = new float[K][], wd = new float[K][], wh = new float[K][], wb = new float[K][], mst = new float[K][], vw = new float[K][];
         final int[][] dom = new int[K][], vnear = new int[K][];
         /** The storeys' footprint, and where oil may lie (GardensStoreys.oilFoot). */
         final boolean[][] foot = new boolean[K][], oil = new boolean[K][];
@@ -133,6 +133,8 @@ final class GardensDress {
     final byte[] colour;
     /** Each vent's colour, by its place in {@link #vents} ({@link #ventColours}). */
     final byte[] vcol;
+    /** How much each kind of garden has of a column (0.48.2, {@link GardensKinds#window}); all neon in the preview's rules. */
+    final float[][] kw;
     final Map<String, Integer> counts = new LinkedHashMap<>();
     /** Per step wall time (ms), when {@link #TIMING} is on (the offline checks). */
     final Map<String, Long> times = new LinkedHashMap<>();
@@ -183,17 +185,69 @@ final class GardensDress {
         vid = w.vid;
         colour = new byte[mat.length];
         vcol = new byte[vents.size()];
+        if (plan.kinds != null) kw = plan.kinds.window(x0, z0, nx, nz);
+        else {
+            kw = new float[GardensKinds.COUNT][nx * nz];
+            Arrays.fill(kw[GardensKinds.NEON], 1f);
+        }
     }
+
+    /**
+     * The colour field leaned towards the kinds of garden at a place: violet in the Blacklight Groves, light blue in the
+     * Starlit Seeps, magenta in the Plume Fields (each kind by its weight), so that each land has a colour of its own from
+     * afar and still a little of the others.
+     */
+    static double lean(double cn, double t1, double t2, double grove, double starlit, double plumes) {
+        cn += 0.85 * grove * (0.5 * (t1 + t2) - cn);
+        return cn + 0.5 * starlit - 0.42 * plumes;
+    }
+
+    private double lean(double cn, double t1, double t2, int q) {
+        return lean(cn, t1, t2, kw[GardensKinds.BLACKLIGHT][q], kw[GardensKinds.STARLIT][q], kw[GardensKinds.PLUMES][q]);
+    }
+
+    /**
+     * A band's table at storey k of column q, sliding from one band's number to the next where they meet, so that going
+     * down the gardens grow richer and no line shows between them (0.48.2; in the preview's rules the leading band's).
+     */
+    double table(double[] t, int k, int q) {
+        if (plan.kinds == null) return t[f.dom[k][q]];
+        return f.wd[k][q] * t[0] + f.wh[k][q] * t[1] + f.wb[k][q] * t[2];
+    }
+
+    /**
+     * What the neon leaves to each kind of garden, by band (bottom, middle, top): how much light its mats ask for there,
+     * against the band's own bar, so that they draw in round the vents with their meadows whole and leave the dusk to
+     * what else grows; and how many of its giants stay. The lower bands keep the most, as they are the richest.
+     */
+    static final double[][] MATS_ASK = {{1, 1, 1}, {1.75, 2.0, 3.0}, {1.3, 1.4, 2.5}, {1, 0.9, 1}},
+            GIANTS_LEFT = {{1, 1, 1}, {0.22, 0.15, 0.1}, {0.65, 0.5, 0.3}, {0.85, 0.75, 0.5}};
+
+    /** A table by kind and band at storey k of column q, each by its weight. */
+    double kinds(double[][] t, int k, int q) {
+        double v = 0;
+        for (int c = 0; c < t.length; c++) if (kw[c][q] > 0) v += kw[c][q] * table(t[c], k, q);
+        return v;
+    }
+
+    /** The colour the ground leans to at a place (wx, wz) in storey k of column q: the mats' there, without their dither. */
+    int ground(int k, int q, double wx, double wz, int[] pcol) {
+        double t1 = table(T1, k, q), t2 = table(T2, k, q), cn = lean(n2(pcol, wx / 34.0, wz / 34.0), t1, t2, q);
+        return cn < t1 ? MAGENTA : cn < t2 ? VIOLET : LIGHTBLUE;
+    }
+
+    /** The light the glow mats need at storey k of column q. */
+    double matBar(int k, int q) { return table(MAT_LO, k, q) * kinds(MATS_ASK, k, q); }
 
     // The columns within {@code reach} of the tile, at least {@code edge} in from the window's own edge.
 
-    private int iFrom(int reach, int edge) { return Math.max(edge, ti - reach); }
+    int iFrom(int reach, int edge) { return Math.max(edge, ti - reach); }
 
-    private int iTo(int reach, int edge) { return Math.min(nx - edge, ti + tnx + reach); }
+    int iTo(int reach, int edge) { return Math.min(nx - edge, ti + tnx + reach); }
 
-    private int jFrom(int reach, int edge) { return Math.max(edge, tj - reach); }
+    int jFrom(int reach, int edge) { return Math.max(edge, tj - reach); }
 
-    private int jTo(int reach, int edge) { return Math.min(nz - edge, tj + tnz + reach); }
+    int jTo(int reach, int edge) { return Math.min(nz - edge, tj + tnz + reach); }
 
     /**
      * How far round the tile the last steps have to be right for what the later ones read: the small mushrooms (the tube
@@ -233,6 +287,8 @@ final class GardensDress {
         for (int i = 0; i < 8; i++) pr[i] = plan.perm(plan.seed + 5101 + i);
         ventColours(ps[8]);
         spires(down, up, keepSp, ps[0], ps[1], ps[2], ps[3]);
+        GardensSmokers smokers = plan.kinds == null ? null : new GardensSmokers(this);
+        if (smokers != null) counts.put("small chimneys", smokers.chimneys(down, up, keepSp, ps[8]));
         lap("spires");
         counts.put("loose spire", keepMain());
         lap("keepMain1");
@@ -272,6 +328,11 @@ final class GardensDress {
         lap("mats");
         columnDist(down, up);
         counts.put("mushrooms", mushrooms(heat, down, up, keepSp, ps[9], ps[8]));
+        GardensGroves groves = plan.kinds == null ? null : new GardensGroves(this);
+        if (groves != null) {
+            columnDist(down, up);
+            counts.put("blacklight giants", groves.giants(down, up, keepSp, plan.perm(plan.seed + 5405)));
+        }
         lap("colDist+mushrooms");
         counts.put("oil", oil());
         lap("oil");
@@ -294,16 +355,21 @@ final class GardensDress {
         counts.put("pointed standing", pc[1]);
         lap("colDist+pointed");
         counts.put("vent foot blackstone", ventFeet(pr[7]));
+        if (smokers != null) counts.put("small chimneys' blackstone", smokers.aprons());
         lap("ventFeet");
+        if (groves != null) counts.put("ores that glow", groves.ores(heat));
         // 0.20.2: the plant life, last, on the finished rock (plants are air to every step before)
         columnDist(down, up, 0);
-        int[] pl = plants(heat, down);
+        int[] pl = plants(heat, down, groves, smokers);
         counts.put("small mushrooms", pl[0]);
         counts.put("tube worms", pl[1]);
         counts.put("seep reeds", pl[2]);
         counts.put("glowworm threads", pl[3]);
         counts.put("grass", pl[4]);
         counts.put("tall grass", pl[5]);
+        counts.put("blacklight caps", pl[6]);
+        counts.put("blacklight shelves", pl[7]);
+        counts.put("glowworms", pl[8]);
         lap("plants");
         if (!counting) return;
         int[] by = new int[32];
@@ -597,14 +663,19 @@ final class GardensDress {
      * deep vent is lime, the colour of the ways down.
      */
     void ventColours(int[] pcol) {
-        for (Vent v : vents) vcol[v.idx] = (byte) ventColour(v, pcol, gv.ox, gv.oz);
+        for (Vent v : vents) vcol[v.idx] = (byte) ventColour(v, pcol, plan.kinds, gv.ox, gv.oz);
     }
 
     /** One vent's colour (see {@link #ventColours}); {@code pcol} is the plan's field for it (seed + 1008). */
-    static int ventColour(Vent v, int[] pcol, int ox, int oz) {
+    static int ventColour(Vent v, int[] pcol, GardensKinds kinds, int ox, int oz) {
         if ((int) v.t[1] == 3) return LIME;
         int bd = Math.max(0, Math.min(2, (int) v.t[2]));
         double cn = n2(pcol, (v.cx + ox) / 34.0, (v.cz + oz) / 34.0);
+        if (kinds != null) {
+            double[] w = new double[GardensKinds.COUNT];
+            kinds.weights(v.cx + ox, v.cz + oz, w);
+            cn = lean(cn, T1[bd], T2[bd], w[GardensKinds.BLACKLIGHT], w[GardensKinds.STARLIT], w[GardensKinds.PLUMES]);
+        }
         return cn < T1[bd] ? MAGENTA : (cn < T2[bd] ? VIOLET : LIGHTBLUE);
     }
 
@@ -1058,7 +1129,7 @@ final class GardensDress {
                     int b = base + y;
                     if (mat[b] != ROCK || mat[b + 1] != AIR) continue;
                     byte vp = vpart[b];
-                    int k = storeyAt(q, y + 1), bd = f.dom[k][q];
+                    int k = storeyAt(q, y + 1);
                     double side = 1.0;
                     if (vp != 0) {
                         if (vp != VP_SKIRT) continue;
@@ -1076,14 +1147,15 @@ final class GardensDress {
                     if (lt <= 0.0) continue;
                     if (Double.isNaN(fac[k])) fac[k] = haloFac(q, k, lx, lz);
                     lt *= fac[k];
-                    double p = side * ramp(lt * (1.0 + jit) / MAT_LO[bd], MAT_P0, MAT_P1);
+                    double p = side * ramp(lt * (1.0 + jit) / matBar(k, q), MAT_P0, MAT_P1);
                     if (p <= 0.0) continue;
                     double d = MAT_HASH * Hashing.unit(Hashing.mix(hs, wx, y, wz)) + (1.0 - MAT_HASH) * (0.5 + 0.5 * n2(pclump, wx / 1.7, wz / 1.7));
                     if (p > d) mat[b] = MAT;
                     else if (p > d - MAT_EDGE) mat[b] = MATE;
                     else continue;
-                    double cd = cn + MAT_COL_DITHER * (Hashing.unit(Hashing.mix(hs + 3, wx, y, wz)) - 0.5);
-                    colour[b] = (byte) (cd < T1[bd] ? 0 : (cd < T2[bd] ? 1 : 3));
+                    double t1 = table(T1, k, q), t2 = table(T2, k, q);
+                    double cd = lean(cn, t1, t2, q) + MAT_COL_DITHER * (Hashing.unit(Hashing.mix(hs + 3, wx, y, wz)) - 0.5);
+                    colour[b] = (byte) (cd < t1 ? 0 : (cd < t2 ? 1 : 3));
                 }
             }
     }
@@ -1116,21 +1188,22 @@ final class GardensDress {
                     double dx = lxi - d[0], dz = lzi - d[1];
                     if (dx * dx + dz * dz < 1600.0) nearDeep = true;
                 }
-                double cn = n2(pcol, wx / 34.0, wz / 34.0);
+                double c0 = n2(pcol, wx / 34.0, wz / 34.0);
                 for (int y = SEAL + 1; y < SY - 20; y++) {
                     int b = base + y;
                     if (mat[b] != AIR || down[b] != 0) continue;
                     if (vpart[b] != 0 || keepSp[b]) continue;
                     int k = storeyAt(q, y + 1), bd = f.dom[k][q];
                     if (f.vw[k][q] >= 1.0) continue;
-                    if (heat[b] < MUSH_LO[bd]) continue;
+                    if (heat[b] < table(MUSH_LO, k, q)) continue;
+                    if (hash2(plan.seed + 5413, wx, wz) >= kinds(GIANTS_LEFT, k, q)) continue;
                     int room = up[b];
                     if (room < STEM_MIN + 5) continue;
-                    double h1 = hash2(plan.seed + 7, wx, wz);
+                    double h1 = hash2(plan.seed + 7, wx, wz), t1 = table(T1, k, q), t2 = table(T2, k, q), cn = lean(c0, t1, t2, q);
                     int hgt = (int) Math.min((double) (room - 5), STEM_MIN - 2 + (room - STEM_MIN) * (0.1 + 0.55 * h1));
                     hgt = Math.max(3, Math.min(hgt, (int) STEM_MAX[bd]));
                     double r = 1.6 + (CAP_R[bd] - 1.6) * Math.min(1.0, Math.max(0.0, (hgt - 3.0) / 9.0) * (0.5 + 0.5 * h0));
-                    int ci = cn < T1[bd] ? 0 : (cn < T2[bd] ? 1 : 3);
+                    int ci = cn < t1 ? 0 : (cn < t2 ? 1 : 3);
                     if ((int) (h0 * 997.0) % 8 >= 6) ci = ci != 3 ? (ci + 1) % 2 : 1;   // a few caps break from their patch's colour
                     if (bd == 2 && ci == 3) ci = 1;                                    // light blue stays on the top's crowns and tips
                     if (nearDeep && bd == 0 && h0 > 0.5) ci = LIME;                     // lime only by the ways down
@@ -1203,8 +1276,7 @@ final class GardensDress {
                     if (below) sc = pt + 0.6 * Math.max(0.0, sq - 0.12);
                     if (above) sc = Math.max(sc, pt + 0.4 * Math.max(0.0, sq - 0.18));
                     if (side) sc = Math.max(sc, 0.55 * pt + 0.45 * n3(pw, wx / 4.0, y / 15.0, wz / 4.0));
-                    int bd = f.dom[storeyAt(q, y + 1)][q];
-                    double m = sc - SKIN_THR[bd] + SKIN_DITHER * (Hashing.unit(Hashing.mix(hs, wx, y, wz)) - 0.5);
+                    double m = sc - table(SKIN_THR, storeyAt(q, y + 1), q) + SKIN_DITHER * (Hashing.unit(Hashing.mix(hs, wx, y, wz)) - 0.5);
                     if (m <= 0.0) continue;
                     mat[b] = SKIN;
                     strong[b] = m > SKIN_DEEP;
@@ -1297,6 +1369,8 @@ final class GardensDress {
 
     /** How many blocks the vents' blackstone spreads into the rock at most. */
     static final int FEET_REACH = 7;
+    /** And in a Plume Field, whose vents stand on broad aprons of it. */
+    static final int APRON_REACH = 14;
 
     /**
      * Blackstone dithered into the rock round each vent (Taran, 2026-11-19: "have them blend more seamlessly into the
@@ -1309,8 +1383,9 @@ final class GardensDress {
         int N = mat.length;
         byte[] dist = new byte[N];                                 // the distance + 1 through the skirt, 0 not reached
         IntList cur = new IntList(), nxt = new IntList();
-        for (int i = iFrom(FEET_REACH, 0); i < iTo(FEET_REACH, 0); i++)
-            for (int j = jFrom(FEET_REACH, 0); j < jTo(FEET_REACH, 0); j++) {
+        float[] plumes = kw[GardensKinds.PLUMES];
+        for (int i = iFrom(APRON_REACH, 0); i < iTo(APRON_REACH, 0); i++)
+            for (int j = jFrom(APRON_REACH, 0); j < jTo(APRON_REACH, 0); j++) {
                 int base = (i * nz + j) * SY;
                 for (int b = base; b < base + SY; b++) {
                     if (open(mat[b]) || !GardensVentField.isWallPart(vpart[b])) continue;
@@ -1319,7 +1394,7 @@ final class GardensDress {
                 }
             }
         int n = 0;
-        for (int d = 1; d <= FEET_REACH && cur.n > 0; d++) {
+        for (int d = 1; d <= APRON_REACH && cur.n > 0; d++) {
             nxt.n = 0;
             for (int c = 0; c < cur.n; c++) {
                 int b = cur.a[c], q = b / SY, y = b - q * SY, i = q / nz, j = q - i * nz;
@@ -1332,10 +1407,11 @@ final class GardensDress {
                     else if (e == 4) { if (y + 1 >= SY) continue; o = b + 1; }
                     else { if (y == 0) continue; o = b - 1; }
                     if (dist[o] != 0 || mat[o] != ROCK || (vpart[o] != 0 && vpart[o] != VP_SKIRT)) continue;
+                    int oq = o / SY, oy = o - oq * SY, wx = x0 + oq / nz, wz = z0 + oq % nz;
+                    if (d > FEET_REACH && plumes[oq] <= 0) continue;
                     dist[o] = (byte) (d + 1);
                     nxt.add(o);
-                    int oq = o / SY, oy = o - oq * SY, wx = x0 + oq / nz, wz = z0 + oq % nz;
-                    double p = 1.0 - ramp(d + 1.8 * n3(pv, wx / 4.5, oy / 4.5, wz / 4.5), 0.5, 5.5);
+                    double p = 1.0 - ramp(d + 1.8 * n3(pv, wx / 4.5, oy / 4.5, wz / 4.5), 0.5 + 2.0 * plumes[oq], 5.5 + 7.0 * plumes[oq]);
                     if (Hashing.unit(Hashing.mix(hs, wx, oy, wz)) < p) {
                         mat[o] = VBASE;
                         n++;
@@ -1361,24 +1437,31 @@ final class GardensDress {
      * hashes and noise and the blocks within a few columns, so tiles agree at their seams. Returns the blocks of each:
      * mushrooms, worms, reeds, threads, grass and tall grass.
      */
-    int[] plants(float[] heat, short[] down) {
-        int[] out = new int[6];
+    int[] plants(float[] heat, short[] down, GardensGroves groves, GardensSmokers smokers) {
+        int[] out = new int[9];
         int[][] pp = new int[5][];
         for (int i = 0; i < 5; i++) pp[i] = plan.perm(plan.seed + 5301 + i);
         out[0] = smallMushrooms();
         out[1] = tubeWorms();
+        if (smokers != null) out[1] += smokers.worms();
         out[2] = reeds(pp[1]);
-        out[3] = threads(heat, down, pp[2]);
+        int[] hung = threads(heat, down, pp[2]);
+        out[3] = hung[0];
+        out[8] = hung[1];
         int[] g = grass(pp[3], pp[4]);
         out[4] = g[0];
         out[5] = g[1];
+        if (groves != null) {
+            out[6] = groves.caps(heat);
+            out[7] = groves.shelves(heat, down);
+        }
         return out;
     }
 
     /** Whether a plant may stand on block b: whole rock with open air over it, outside every vent. */
     boolean plantFloor(int b) {
         byte m = mat[b];
-        boolean rock = m == ROCK || m == TALUS || m == MAT || m == MATE || m == SKIN || m == SEEP || m == VBASE;
+        boolean rock = m == ROCK || m == TALUS || m == MAT || m == MATE || m == SKIN || m == SEEP || m == VBASE || m == GardensGroves.ORE;
         return rock && mat[b + 1] == AIR && vpart[b + 1] == 0 && (vpart[b] == 0 || vpart[b] == VP_SKIRT);
     }
 
@@ -1461,6 +1544,15 @@ final class GardensDress {
      * at the second (Taran, 2026-11-23: "mostly on the lower half of vents").
      */
     static final double WORM_HIGH = 0.38, WORM_TOP = 0.6;
+    /** How many steps further a Plume Field's beds spread over the floor (0.48.2), and how thick they are where they start. */
+    static final int BED_STEPS = 10;
+    static final double BED_P = 0.85;
+
+    /** A floor spot's share at step d from the wall, where a Plume Field has {@code plume} of the ground. */
+    static double wormFloor(int d, double plume) {
+        double foot = d < WORM_FLOOR.length ? WORM_FLOOR[d] : 0.0;
+        return plume <= 0 ? foot : Math.max(foot, BED_P * plume * (1.0 - ramp(d, 0.35 * (WORM_STEPS + BED_STEPS), WORM_STEPS + BED_STEPS + 1)));
+    }
     /**
      * The clumps (card pick: "Thick clumps, tallest in the middle"): one middle in each cell of a lattice this big
      * (columns, rows), somewhere in it by a hash, each a ball of its own radius; worms grow where a ball meets the vent's
@@ -1486,10 +1578,10 @@ final class GardensDress {
             int vv = v.idx + 1, ys = (int) v.t[6];
             byte col = vcol[v.idx];
             double htop = Math.max(1.0, v.t[26]);
-            int r = (int) v.t[33] + WORM_STEPS + 2;
+            int far = WORM_STEPS + (plumes(v) > 0 ? BED_STEPS : 0), r = (int) v.t[33] + far + 2;
             int icx = ic(v.cx) + gv.ox - x0, icz = ic(v.cz) + gv.oz - z0;
             int i0 = Math.max(1, icx - r), i1 = Math.min(nx - 2, icx + r), j0 = Math.max(1, icz - r), j1 = Math.min(nz - 2, icz + r);
-            int ya = Math.max(SEAL + 2, Math.min(ys, (int) v.t[7]) - 3), yb = Math.min(SY - 3, (int) Math.ceil(ys + WORM_TOP * htop) + 1);
+            int ya = Math.max(SEAL + 2, Math.min(ys, (int) v.t[7]) - (far > WORM_STEPS ? 6 : 3)), yb = Math.min(SY - 3, (int) Math.ceil(ys + WORM_TOP * htop) + 1);
             if (i0 > i1 || j0 > j1 || ya > yb) continue;
             int bz = j1 - j0 + 1, by = yb - ya + 1;
             byte[] steps = new byte[(i1 - i0 + 1) * bz * by];
@@ -1504,12 +1596,12 @@ final class GardensDress {
                             int ii = i + (e == 0 ? 1 : e == 1 ? -1 : 0), jj = j + (e == 2 ? 1 : e == 3 ? -1 : 0), yy = y + (e == 4 ? 1 : e == 5 ? -1 : 0);
                             if (ii < i0 || ii > i1 || jj < j0 || jj > j1 || yy < ya || yy > yb) continue;
                             int l = ((ii - i0) * bz + (jj - j0)) * by + (yy - ya);
-                            if (steps[l] != 0 || !outsideAir((ii * nz + jj) * SY + yy)) continue;
+                            if (steps[l] != 0 || !passable((ii * nz + jj) * SY + yy)) continue;
                             steps[l] = 1;
                             cur.add(l);
                         }
                     }
-            for (int d = 2; d <= WORM_STEPS && cur.n > 0; d++) {
+            for (int d = 2; d <= far && cur.n > 0; d++) {
                 nxt.n = 0;
                 for (int c = 0; c < cur.n; c++) {
                     int l = cur.a[c], y = l % by + ya, q = l / by, jj0 = q % bz + j0, ii0 = q / bz + i0;
@@ -1517,7 +1609,7 @@ final class GardensDress {
                         int ii = ii0 + (e == 0 ? 1 : e == 1 ? -1 : 0), jj = jj0 + (e == 2 ? 1 : e == 3 ? -1 : 0), yy = y + (e == 4 ? 1 : e == 5 ? -1 : 0);
                         if (ii < i0 || ii > i1 || jj < j0 || jj > j1 || yy < ya || yy > yb) continue;
                         int o = ((ii - i0) * bz + (jj - j0)) * by + (yy - ya);
-                        if (steps[o] != 0 || !outsideAir((ii * nz + jj) * SY + yy)) continue;
+                        if (steps[o] != 0 || !passable((ii * nz + jj) * SY + yy)) continue;
                         steps[o] = (byte) d;
                         nxt.add(o);
                     }
@@ -1541,8 +1633,9 @@ final class GardensDress {
                             if (GardensField.holds(mat[b - 1])) {
                                 // the floor round the foot: whole rock outside the vents
                                 if (!plantFloor(b - 1)) continue;
-                                share *= WORM_FLOOR[d];
+                                share *= wormFloor(d, kw[GardensKinds.PLUMES][i * nz + j]);
                             } else {
+                                if (d > WORM_STEPS) continue;
                                 // the steep wall: a block of the vent's own beside it to hold to
                                 boolean wall = false;
                                 for (int o : four) wall |= vid[b + o] == vv && GardensVentField.isWallPart(vpart[b + o]) && GardensField.holds(mat[b + o]);
@@ -1561,8 +1654,16 @@ final class GardensDress {
         return n;
     }
 
-    /** Open air outside every vent (not its throat or bowl). */
-    private boolean outsideAir(int b) { return mat[b] == AIR && vpart[b] == 0; }
+    /** Open air outside every vent (not its throat or bowl); a plant in it, which grew before, is no bar. */
+    private boolean passable(int b) { return (mat[b] == AIR || GardensField.plant(mat[b])) && vpart[b] == 0; }
+
+    /** How much of the ground a vent stands on is a Plume Field's. */
+    private double plumes(Vent v) {
+        if (plan.kinds == null) return 0;
+        double[] of = new double[GardensKinds.COUNT];
+        plan.kinds.weights(v.cx + gv.ox, v.cz + gv.oz, of);
+        return of[GardensKinds.PLUMES];
+    }
 
     /**
      * How deep block (x, y, z) lies in the nearest tube worm clump: its distance from the clump's middle over the clump's
@@ -1606,7 +1707,7 @@ final class GardensDress {
                             if (mat[b + a * sx + c * SY] == OIL) near = Math.min(near, Math.max(Math.abs(a), Math.abs(c)));
                     if (near > 2) continue;
                     if (stand < -0.5) stand = ramp(n2(pr, wx / 4.0, wz / 4.0), -0.35, 0.2);
-                    double p = (near == 1 ? 0.62 : 0.22) * stand;
+                    double p = (near == 1 ? 0.62 : 0.22) * stand * (1.0 + 0.45 * kw[GardensKinds.STARLIT][q]);
                     if (Hashing.unit(Hashing.mix(hs, wx, y, wz)) >= p) continue;
                     boolean tall = Hashing.unit(Hashing.mix(hs + 1, wx, y, wz)) < 0.55 && mat[b + 2] == AIR && mat[b + 3] == AIR
                             && vpart[b + 2] == 0;
@@ -1623,16 +1724,32 @@ final class GardensDress {
     static final int THREAD_ROOM = 6;
     /** The share of a drift's ceiling blocks a thread hangs from, at its thickest (0.22 first: more thread than grass). */
     static final double THREAD_P = 0.12;
+    /** A thread block's colour is how many handfuls of glowworms it holds, less one, or this: a length of thread. */
+    static final int SILK = GardensField.SILK;
+    /**
+     * 0.48.2, the glowworms of the Upper Caves among the threads (Taran: "glowworm threads include the new glowworms that
+     * are in the Upper Caves"). How much of the Glowworm Caverns' sky (GlowwormSky) the dark ceilings carry, per band: in
+     * a drift of threads, and in a Starlit Seep, where the lights are the garden; and how much light they put up with there.
+     */
+    static final double[] SKY_DRIFT = {0.62, 0.55, 0.28}, SKY_STARLIT = {1.0, 0.92, 0.42};
+    static final double STARLIT_DARK = 0.5;
+    /** The air a lone light needs under it, to the floor. */
+    static final int LIGHT_ROOM = 4;
+    /** Over a pool every dark ceiling counts as this much of a drift at least. */
+    static final double OVER_OIL = 0.55;
 
     /**
      * Glowworm threads from the ceilings of the dark halls: under whole rock (not on a vent) where the vents' light is
      * under {@link #THREAD_DARK} of what the mats need, in loose drifts (a slow noise), one to six blocks long, mostly
-     * short, always {@link #THREAD_ROOM} rows clear of the floor, so they never hang in anyone's way. Light blue.
-     * Returns blocks.
+     * short, always {@link #THREAD_ROOM} rows clear of the floor, so they never hang in anyone's way. Light blue. The
+     * glowworms that spin them lie at their tops and between them, in the winding bands and clouds of the Glowworm
+     * Caverns' own sky: a few in every drift, and in a Starlit Seep all over the dark ceilings, with threads up to ten
+     * blocks long. Returns the blocks of thread and of glowworms.
      */
-    int threads(float[] heat, short[] down, int[] pt) {
+    int[] threads(float[] heat, short[] down, int[] pt) {
         long hs = plan.seed + 5341;
-        int n = 0;
+        int n = 0, lights = 0;
+        GlowwormSky sky = plan.kinds == null ? null : new GlowwormSky(plan.seed);
         for (int i = iFrom(0, 1); i < iTo(0, 1); i++)
             for (int j = jFrom(0, 1); j < jTo(0, 1); j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
@@ -1643,19 +1760,31 @@ final class GardensDress {
                     if (m != ROCK && m != SKIN && m != DRIP && m != TALUS && m != SEALROCK) continue;
                     if (mat[c - 1] != AIR || vpart[c - 1] != 0 || vpart[c] != 0) continue;
                     int gap = down[c - 1] + 1;
-                    if (gap < THREAD_ROOM + 2) continue;
-                    int k = storeyAt(q, y - gap), bd = f.dom[k][q];
-                    if (heat[c - 1] >= THREAD_DARK * MAT_LO[bd] || heat[c - gap] >= THREAD_DARK * MAT_LO[bd]) continue;
+                    if (gap < (sky == null ? THREAD_ROOM + 2 : LIGHT_ROOM + 1)) continue;
+                    int k = storeyAt(q, y - gap);
+                    double starlit = kw[GardensKinds.STARLIT][q], dark = (THREAD_DARK + (STARLIT_DARK - THREAD_DARK) * starlit) * table(MAT_LO, k, q);
+                    if (heat[c - 1] >= dark || heat[c - gap] >= dark) continue;
                     if (drift < -5) drift = ramp(n2(pt, wx / 11.0, wz / 11.0), 0.0, 0.45);
-                    double p = THREAD_P * drift;
-                    if (Hashing.unit(Hashing.mix(hs, wx, y, wz)) >= p) continue;
+                    // over a pool more of them, as over the caverns' lakes: that is where they are seen twice
+                    double thread0 = mat[c - gap - 1] == OIL ? Math.max(drift, OVER_OIL) : drift;
+                    double over = Math.max(thread0 * table(SKY_DRIFT, k, q), starlit * table(SKY_STARLIT, k, q)), share = sky == null || over <= 0 ? 0 : over * sky.at(wx, y, wz);
+                    long h0 = Hashing.mix(hs + 2, wx, y, wz);
+                    boolean light = Hashing.unit(h0, 1) < share;
+                    // a thread by itself, or one a light has spun
+                    double p = THREAD_P * Math.max(drift, starlit * (0.35 + 0.65 * drift)) + (light ? 0.34 : 0.0);
+                    boolean thread = gap >= THREAD_ROOM + 2 && Hashing.unit(Hashing.mix(hs, wx, y, wz)) < p;
+                    if (light) {
+                        plant(c - 1, THREAD, GlowwormSky.handfuls(share, Hashing.unit(h0, 2)) - 1, false);
+                        lights++;
+                    }
+                    if (!thread) continue;
                     double h = Hashing.unit(Hashing.mix(hs + 1, wx, y, wz));
-                    int len = Math.min(1 + (int) (h * h * 6.0), gap - THREAD_ROOM);
-                    for (int e = 1; e <= len; e++) plant(c - e, THREAD, LIGHTBLUE, false);
-                    n += len;
+                    int len = Math.min(1 + (int) (h * h * (6.0 + 4.0 * starlit)), gap - THREAD_ROOM), from = light ? 2 : 1;
+                    for (int e = from; e <= len; e++) plant(c - e, THREAD, SILK, false);
+                    n += Math.max(0, len - from + 1);
                 }
             }
-        return n;
+        return new int[]{n, lights};
     }
 
     /** The glow mats' cover a floor block reads, over this many columns either way and two rows up and down. */
@@ -1916,7 +2045,8 @@ final class GardensDress {
                     for (int dx = -1; dx <= 1; dx++)
                         for (int dz = -1; dz <= 1; dz++) if (mat[b - 1 + dx * sx + dz * SY] == OIL) near = true;
                     if (!near) continue;
-                    if (f.dom[storeyAt(q, y)][q] != 2) continue;   // the band of the crust block itself (row y - 1)
+                    // the band of the crust block itself (row y - 1); in a Starlit Seep the oil's shores glow in every band
+                    if (f.dom[storeyAt(q, y)][q] != 2 && hash2(plan.seed + 5414, wx, wz) >= kw[GardensKinds.STARLIT][q]) continue;
                     mat[b - 1] = SEEP;
                     colour[b - 1] = LIGHTBLUE;
                     n++;

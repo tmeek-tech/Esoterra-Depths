@@ -37,6 +37,12 @@ public final class GlowwormSky {
         return smooth(clamp(1.15 - 5.0 * Math.abs(band.noise3(bx / 46.0, y / 70.0, bz / 46.0))));
     }
 
+    /** How many handfuls a block of them holds: one where they are thin, two and three where they crowd. */
+    public static int handfuls(double share, double roll) {
+        double three = Math.max(0, share - 0.12) * 0.8, two = 0.12 + share * 0.6;
+        return roll < three ? 3 : roll < three + two ? 2 : 1;
+    }
+
     /** The share of lone lights, wherever the caverns are. */
     static final double LONE = 0.045;
     static final double MOST = 0.75;

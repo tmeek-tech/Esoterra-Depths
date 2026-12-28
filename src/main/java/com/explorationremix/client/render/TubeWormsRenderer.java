@@ -4,6 +4,7 @@ import com.explorationremix.block.TubeWormsBlock;
 import com.explorationremix.block.TubeWormsBlockEntity;
 import com.explorationremix.client.TubeWormsClient;
 import com.explorationremix.client.model.TubeWormsModel;
+import com.explorationremix.client.rune.aura.AuraDraw;
 import com.explorationremix.client.rune.fx.GlowRender;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -50,8 +51,11 @@ import java.util.TreeMap;
  * sways on two slow beats of its own, turns a little about itself and breathes wider and narrower, and every few
  * seconds twitches, a quick jerk one way that shivers out. The further in a plume is, the less it moves.
  *
- * <p>The plumes are drawn as the chunk would: lit by the world on the block atlas, the glow added over them at full
- * light (on the plume's darkened texels, so it shows as the chunk's does), both seen from either side.
+ * <p>The plumes are drawn as the chunk would: lit by the world on the block atlas, the glow over them on the very same
+ * faces at full light, both seen from either side, in one batch. With a shader pack the glow goes to the pack's pass for
+ * glowing things instead, whose buffers keep the two apart. The game's own buffer holds one kind at a time: until 0.48.1
+ * the two were begun together there, so the glow took the plumes in too, they hid nothing behind them, and the glows of
+ * a whole clump added up to white as one came near.
  */
 public final class TubeWormsRenderer implements BlockEntityRenderer<TubeWormsBlockEntity> {
     /** Going in: ticks to snap down, and the most a plume lags. */
@@ -112,7 +116,8 @@ public final class TubeWormsRenderer implements BlockEntityRenderer<TubeWormsBlo
             ny /= nl;
             nz /= nl;
         }
-        VertexConsumer base = buffers.getBuffer(BASE), glow = buffers.getBuffer(GLOW);
+        VertexConsumer base = buffers.getBuffer(BASE), glow = AuraDraw.Shaders.inUse() ? buffers.getBuffer(GLOW) : base;
+        int bright = LightTexture.pack(15, LightTexture.sky(light));
         for (int i = 0; i < plumes.length; i++) {
             Plume p = plumes[i];
             long h = mix(seed + (i + 1) * 0x632BE59BD9B4E019L), h2 = mix(h ^ 0x94D049BB133111EBL);
@@ -156,7 +161,7 @@ public final class TubeWormsRenderer implements BlockEntityRenderer<TubeWormsBlo
             }
             frame(m, p, off, swayX, swayZ, twist, open * breathe, e);
             faces(base, p.base, light, nx, ny, nz);
-            faces(glow, p.glow, LightTexture.FULL_BRIGHT, nx, ny, nz);
+            faces(glow, p.glow, bright, nx, ny, nz);
         }
     }
 

@@ -1,0 +1,10 @@
+{
+  "parent": "esoterra_depths:block/template/blacklight_cap_1_2",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "top": "esoterra_depths:block/blacklight_cap_top",
+    "cap": "esoterra_depths:block/blacklight_cap_side",
+    "gills": "esoterra_depths:block/blacklight_cap_gills",
+    "stem": "esoterra_depths:block/blacklight_cap_stem"
+  }
+}

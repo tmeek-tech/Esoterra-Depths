@@ -397,7 +397,7 @@ BLOCKS = {
     "selenite_cluster": ("Selenite Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "selenite"}),
     # The Glowworm Caverns' lights: glowworms under a ceiling, one to three handfuls of them (glowworms.py)
     "glowworms": ("Glowworms", "glowworms", {"glow_under": True}),
-    # 0.47.0, the element caves' rocks, crystals and blooms, and the Deep Gardens' Blacklight Cap (element_blocks.py)
+    # 0.47.0, the element caves' rocks, crystals and blooms (element_blocks.py), and the Deep Gardens' Blacklight Caps
     **element_blocks.BLOCKS,
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
@@ -407,7 +407,7 @@ NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            "budding_sapphire"}
 # The vent field's blocks: rock, never growth to /depths census (the whole blocks count as floor and ceiling).
 VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", "glow_mat", "thin_glow_mat", "glow_cap", "vent_crown",
-                     "vent_beads", "seep_crust"}
+                     "vent_beads", "seep_crust", "giant_blacklight_cap"}
 # Blocks left out of esoterra_depths:plants: rock-like ground, which /depths census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
 NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk", "shingle", "shingle_slab",
@@ -455,7 +455,7 @@ BLOCK_TAGS = {
                                         *surface_ruins.GLYPHS_IDS],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
-                                    "pale_stem", "glow_cap",
+                                    "pale_stem", "glow_cap", "giant_blacklight_cap",
                                     # 0.39.9: the temperate woods' bracket fungus, as the Ivory Bracket
                                     "bracket_fungus",
                                     # 0.43.3: wood of the trees they stand round
@@ -1101,7 +1101,7 @@ def neon_items(bid, colours, model_of):
 SHEARS = {"condition": "minecraft:match_tool", "predicate": {"items": ["minecraft:shears"]}}
 
 
-def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
+def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False, per_block=None):
     entry = {"type": "minecraft:item", "name": drop if ":" in drop else f"{MOD}:{drop}"}
     if neon:
         # the item keeps the block's colour (its BlockStateTag), and places the block in it again
@@ -1113,17 +1113,12 @@ def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
         # only to a silk touch tool, like vanilla's packed ice
         entry.setdefault("conditions", []).append({"condition": "minecraft:match_tool", "predicate": {
             "enchantments": [{"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}})
-    if kind == "mushrooms":
-        # one for each mushroom, like vanilla's sea pickles
+    # one for each mushroom or handful of worms, like vanilla's sea pickles, by the state that counts them (option per_block)
+    per_block = {"mushrooms": "mushrooms", "glowworms": "worms"}.get(kind, per_block)
+    if per_block:
         entry.setdefault("functions", []).extend(
             {"function": "minecraft:set_count", "count": n, "add": False,
-             "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"mushrooms": str(n)}}]}
-            for n in (2, 3))
-    if kind == "glowworms":
-        # one for each handful
-        entry.setdefault("functions", []).extend(
-            {"function": "minecraft:set_count", "count": n, "add": False,
-             "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"worms": str(n)}}]}
+             "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {per_block: str(n)}}]}
             for n in (2, 3))
     if kind in ("tall", "tall_fern", "trophy"):
         # both halves break together and the plant drops once, from whichever half was broken, as vanilla's tall grass
@@ -1581,6 +1576,7 @@ def block_assets():
             # 0.47.0: the element caves' blocks, each by its own maker (element_blocks.py)
             made, states, item = opts["make"](bid, opts)
             models.update(made)
+            drop = opts.get("drop", bid)
         elif kind == "column":
             ends = {"end": ref(bid + "_top"), "side": ref(bid)}
             models[bid] = {"parent": "minecraft:block/cube_column", "textures": ends}
@@ -1765,7 +1761,7 @@ def block_assets():
         else:
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"),
                   loot(bid, drop, kind, opts.get("chance"), opts.get("neon", False), opts.get("shears", False),
-                       opts.get("silk", False) or opts.get("drops") == "silk"))
+                       opts.get("silk", False) or opts.get("drops") == "silk", opts.get("per_block")))
     unused = set(textures.GLOW) - used_glow
     assert not unused, f"glow overlays no model draws: {sorted(unused)}"
     write(os.path.join(ASSETS, "glowing_blocks.json"), {"blocks": sorted(glowing), "as_rock": sorted(as_rock)})
@@ -2064,7 +2060,7 @@ def for_core():
         tag("esoterra_core", "items", "minerals/" + mineral, ids(*blocks))
     # polished and cut as the moon's is
     tag("esoterra_core", "items", "anorthosite", ids("anorthosite"))
-    tag("esoterra_core", "blocks", "gives_ultraviolet", ids("blacklight_cap"))
+    tag("esoterra_core", "blocks", "gives_ultraviolet", ids("blacklight_cap", "wall_blacklight_cap"))
     tag("esoterra_core", "blocks", "seeps_radon", ids("pitchblende", "reactor_pitchblende", "gummite"))
     tag("esoterra_core", "blocks", "autunite_grows_on", ids("pitchblende", "gummite"))
     doses = {"pitchblende": 0.004, "reactor_pitchblende": 0.004, "gummite": 0.002, "torbernite": 0.001, "sklodowskite": 0.001}

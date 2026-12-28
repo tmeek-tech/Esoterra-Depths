@@ -782,91 +782,8 @@ for _i in range(3):
     register(PAINTERS, "cobaltite" + (f"_{_i + 1}" if _i else ""), lambda s=4930 + _i: cobaltite(s))
 
 
-# ----------------------------------------------------------------------------------------------- the Blacklight Cap
-# The Deep Gardens' mushroom that gives off ultraviolet: a cap as dark as a plum with a few pale flecks, so that all the
-# light there is comes from its gills, violet and nearly white where they are thickest.
-CAP_SKIN = ramp("#241A4E", "#2F2266", "#3C2D80", "#4B3A9A", "#6450B8", "#9C8CE0")
-GILLS = ramp("#6A36E8", "#8E5BFF", "#B08AFF", "#D6BEFF", "#F6EEFF")
-CAP_STEM = ramp("#8E86B4", "#A9A2CC", "#C2BCE0", "#D9D4F0")
-
-
-def cap_top():
-    """The cap from above: rings of plum, a shade paler toward the light, with flecks where the veil broke."""
-    rng = random.Random(4940)
-    img = blank()
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            d = max(abs(x - 7.5), abs(y - 7.5))
-            k = 2 + (0.8 if x + y < 11 else -0.6 if x + y > 20 else 0)
-            if d > 4 and int(d) % 2 == 0:
-                k -= 0.6
-            put(px, x, y, shade(CAP_SKIN, k))
-    for x, y in ((5, 4), (10, 6), (6, 10), (11, 11), (3, 8), (8, 2), (13, 4), (2, 13), (9, 13)):
-        put(px, x, y, CAP_SKIN[5])
-        put(px, x + 1, y, CAP_SKIN[4])
-        put(px, x, y + 1, CAP_SKIN[4])
-    return img
-
-
-def cap_side():
-    img = blank()
-    px = img.load()
-    for x in range(16):
-        for y in range(16):
-            put(px, x, y, shade(CAP_SKIN, 3 if y == 0 else 2 if y < 2 else 1))
-    for x in (2, 6, 11, 14):
-        put(px, x, 0, CAP_SKIN[5])
-    return img
-
-
-def cap_gills():
-    """The underside: blades running out from the stem, bright between and brightest at the rim (row 0 is the rim seen
-    from the side)."""
-    img = blank()
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            dx, dy = x - 7.5, y - 7.5
-            blade = int((math.atan2(dy, dx) / (2 * math.pi) + 1) * 20) % 2
-            d = max(abs(dx), abs(dy))
-            put(px, x, y, shade(GILLS, (2.9 if blade else 1.2) + (0.8 if d > 4 else 0)))
-    for x in range(16):
-        put(px, x, 0, GILLS[4] if x % 3 else GILLS[3])
-    return img
-
-
-def cap_stem():
-    img = blank()
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            put(px, x, y, shade(CAP_STEM, (3 if x % 2 == 0 else 1.4) - (0.8 if y > 12 else 0)))
-    return img
-
-
-CAP_ITEM = [
-    "................",
-    "......gg........",
-    "....efffge......",
-    "...effgffffe....",
-    "..efgffffffdd...",
-    ".dffffffgfdddc..",
-    ".cddfffffddccb..",
-    "..QRQRQRQRQRQ...",
-    "..PQPQsQPQPQP...",
-    "....P.ts.P......",
-    "......ts........",
-    "......ts..eg....",
-    "......tr.dffd...",
-    "......ts.QRQP...",
-    "......tr..s.....",
-    "......rr..r.....",
-]
-
-
 # What of a texture glows in ultraviolet, with Esoterra: Core, which lays <texture>_uvglow over <texture> where its lamps or
-# these caps shine (amethyst_looks.UV says the same of the crystals).
+# the Deep Gardens' Blacklight Caps shine (blacklight_caps.py; amethyst_looks.UV says the same of the crystals).
 def uv_light(img, dark, bright, low, high, only=None):
     """The light a texture gives off, by its own light and dark: from {@code low} of full strength at its darkest pixel to
     {@code high} at its brightest. only: the colours that glow, or all of them."""
@@ -884,25 +801,11 @@ def uv_light(img, dark, bright, low, high, only=None):
     return out
 
 
-FLECKS = {c[:3] for c in CAP_SKIN[4:]}
-register(PAINTERS, "blacklight_cap_top_uvglow", lambda: uv_light(cap_top(), "#6A38E8", "#C8B0FF", 0.7, 1, FLECKS))
-register(PAINTERS, "blacklight_cap_side_uvglow", lambda: uv_light(cap_side(), "#6A38E8", "#C8B0FF", 0.7, 1, FLECKS))
-register(PAINTERS, "blacklight_cap_gills_uvglow", lambda: uv_light(cap_gills(), "#4A1CD8", "#A886FF", 0.4, 0.9))
 # sklodowskite answers with a faint yellow green, as uranium's minerals that glow at all do; torbernite, whose copper
 # swallows the light, and gummite with nothing
 for _i in range(3):
     register(PAINTERS, "sklodowskite" + (f"_{_i + 1}" if _i else "") + "_uvglow",
              lambda n="block/sklodowskite" + (f"_{_i + 1}" if _i else ""): uv_light(PAINTERS[n](), "#4CC81C", "#C8FF5C", 0.1, 0.55))
-register(PAINTERS, "blacklight_cap_top", cap_top)
-register(PAINTERS, "blacklight_cap_side", cap_side)
-register(PAINTERS, "blacklight_cap_gills", cap_gills)
-register(PAINTERS, "blacklight_cap_stem", cap_stem)
-CAP_ITEM_COLOURS = dict(zip("bcdefg", CAP_SKIN), P=GILLS[1], Q=GILLS[2], R=GILLS[4], r=CAP_STEM[0], s=CAP_STEM[1], t=CAP_STEM[3])
-# What shines in the hand however dark it is, its gills and its flecks, is a layer of its own, and out of the one under it:
-# where both hold a pixel, their edges fight.
-CAP_ITEM_LIT = "PQRg"
-PAINTERS["item/blacklight_cap"] = lambda: letters(["".join("." if ch in CAP_ITEM_LIT else ch for ch in row) for row in CAP_ITEM], CAP_ITEM_COLOURS)
-PAINTERS["item/blacklight_cap_glow"] = lambda: letters(["".join(ch if ch in CAP_ITEM_LIT else "." for ch in row) for row in CAP_ITEM], CAP_ITEM_COLOURS)
 
 
 def _hexes(*colours):

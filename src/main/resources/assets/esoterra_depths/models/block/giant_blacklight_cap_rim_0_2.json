@@ -1,0 +1,11 @@
+{
+  "parent": "esoterra_depths:block/template/giant_blacklight_cap_rim",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "skin": "esoterra_depths:block/giant_blacklight_cap_skin_2",
+    "skin_glow": "esoterra_depths:block/giant_blacklight_cap_skin_2_glow",
+    "rim": "esoterra_depths:block/giant_blacklight_cap_rim_2",
+    "rim_lit": "esoterra_depths:block/giant_blacklight_cap_rim_2_lit",
+    "gills": "esoterra_depths:block/giant_blacklight_cap_gills_0"
+  }
+}

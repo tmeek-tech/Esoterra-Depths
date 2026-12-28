@@ -70,7 +70,7 @@ public final class GlowwormsFeature extends Feature<NoneFeatureConfiguration> {
                         double share = sky.at(x, y, z) * (water ? WET : DRY);
                         long roll = Hashing.mix(seed ^ 0x576F726D73L, x, y, z);
                         if (Hashing.unit(roll, 1) < share && level.getBiome(pos.set(x, y - 1, z)).is(DeepBiomes.GLOWWORM_CAVERNS)) {
-                            level.setBlock(pos, worms.setValue(GlowwormsBlock.WORMS, handfuls(share, Hashing.unit(roll, 2))), 2);
+                            level.setBlock(pos, worms.setValue(GlowwormsBlock.WORMS, GlowwormSky.handfuls(share, Hashing.unit(roll, 2))), 2);
                             any = true;
                         }
                     }
@@ -79,11 +79,5 @@ public final class GlowwormsFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         return any;
-    }
-
-    /** One handful to a block where they are thin, two and three where they crowd. */
-    static int handfuls(double share, double roll) {
-        double three = Math.max(0, share - 0.12) * 0.8, two = 0.12 + share * 0.6;
-        return roll < three ? 3 : roll < three + two ? 2 : 1;
     }
 }

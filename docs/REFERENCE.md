@@ -39,7 +39,7 @@ creatures had the old mod id.
 | Band 1 | -65 to -80 | | | |
 | Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
-| Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds | Vent Domes |
+| Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds; also the Blacklight Groves, Starlit Seeps and Plume Fields (0.48.2) and the Pitchblende Hollows | Vent Domes |
 | Band 3 | -481 to -496 | | | |
 | Wasteland | -497 to -640 | Ash Hollows | Wasteland | the whole layer (nothing hunts yet) |
 | Basalt Galleries | -641 to -784 | Obsidian Tubes | Basalt Galleries; also the Caldera, the Causeway and the Basalt Rifts | none: nothing lives there |
@@ -79,9 +79,8 @@ creatures had the old mod id.
   its whole joined line in that colour (from Esoterra: Core 0.69.3). Spines from before keep their old look and
   colour nothing.
 * **Caves of the elements** (0.47.0): the Blue Reaches' Kunzite Halls and Lepidolite Grottoes, the Basalt
-  Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Deep Gardens' Pitchblende Hollows (0.48.0) and Blacklight
-  Caps have a section of
-  their own below.
+  Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Deep Gardens' Pitchblende Hollows (0.48.0) have a
+  section of their own below.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with Esoterra: Core) sunk into the low ground, stepping down
   slopes behind dry rock edges, and seep glow along them (with Terrain Slabs, since 0.28.4, no slab is laid in the oil,
@@ -90,7 +89,8 @@ creatures had the old mod id.
   domes round hollow blackstone vents, crowned and streaked with glowing vent beads, each vent's chamber sunk a few
   blocks into the cave floor as a bowl with beads running down its inside walls. About a third of the rock is black
   dripstone, with pointed black dripstone under its cones; neon glow mats, thinning out in a scattered edge, and glow
-  caps light the floors. About half the deep vents, the ones beaded with green, lead down (0.30.2): spread out, about
+  caps light the floors. Since 0.48.2 the lower two bands come in four kinds of garden that run over into each other: see
+  "Kinds of garden" below. About half the deep vents, the ones beaded with green, lead down (0.30.2): spread out, about
   one every 380 blocks, each one's throat winds down through band 3 into one of the Wasteland's top tunnels, and where
   its spiral meets none it runs on in a winding tunnel of its own until it does. They are the only ways down from the
   Deep Gardens, and walkable both ways, a block's step at a time. Their mouths in the Wasteland are left dark, so
@@ -1819,7 +1819,8 @@ stretch in six stays bare, and lush caves that reach this deep keep their places
 * *The lakes mirror them* (`client.render.GlowwormMirror`). Minecraft's water mirrors nothing, and a night sky over black
   water looks like half a picture, so each light within 84 blocks is drawn a second time where a mirror would show it, a
   little drawn out and trembling, and brighter at a low angle. `caves.glowwormReflections` in the client config turns it
-  off, and a shader pack does too, whose water has reflections of its own.
+  off, and a shader pack does too, whose water has reflections of its own. The Deep Gardens' oil mirrors them too since
+  0.48.2 (see "Kinds of garden").
 * *The light* on the rock round them, 5 for one handful to 9 for three, is their own light blue instead of the brown of
   Minecraft's dim light, and so is the dark between them. A torch still brings warm light (`CaveAtmosphere.LIGHT_TINT`,
   whose fifth number is new).
@@ -1917,11 +1918,12 @@ the lava cycle, whose reset takes back what grows there and puts mined ore back 
   bed at a time (`CobaltHeat`). Lava, fire, a lit campfire or magma within two blocks turns a bloom blue anywhere. Its light
   goes from 4 to 10, and a comparator reads it in steps of five.
 
-**Blacklight Caps** (`BlacklightCapsFeature`), in all three bands of the Deep Gardens: violet mushrooms in groves of a dozen
-or two, half of them rings, on the bare rock between the neon. What can be seen of their light is 5. With Esoterra: Core each
-is an ultraviolet lamp for the blocks round it (`esoterra_core:gives_ultraviolet`), and shines in the hand too, and under two
-groves in three lies one of Core's hidden ores, scheelite or powellite, which looks like the rock until ultraviolet falls on
-it. Bone meal brings up one or two more beside a cap.
+**Blacklight Caps**, in the Deep Gardens: violet mushrooms that give off ultraviolet. Until 0.48.1 a feature of their own
+strewed groves of them over the finished caves; since 0.48.2 they grow as part of the gardens, on floors, on walls and as
+giants, and have gardens of their own (see "Kinds of garden"). What can be seen of their light is 5. With Esoterra: Core each is an
+ultraviolet lamp for the blocks round it (`esoterra_core:gives_ultraviolet`), and shines in the hand too, and under two
+huddles in three lies one of Core's hidden ores, scheelite or powellite, which looks like the rock until ultraviolet falls
+on it. Bone meal brings up one or two more beside a cap.
 
 *Ultraviolet.* With Esoterra: Core's lamp or a cap by them, kunzite and selenite glow and go on glowing for a while after,
 spodumene, ruby and sklodowskite glow, and hiddenite and torbernite stay dark, as the real ones do. A texture glows if a
@@ -1947,8 +1949,73 @@ On seed `12345`, spectator:
 | `-320 -691.6 180 70 -14` | Nickel Falls (first `/depths lava set calm`, then `/depths lava freeze`) |
 | `242 -729 -113 47 -8` | a Cobalt Garden: pink in the calm. `/depths lava set rise 3` turns it, for players who are not spectators |
 | `-66 -722 -252 103 -13` | a Chromite Reef |
-| `-283 -410.6 239 -135 35` | a grove of Blacklight Caps, with powellite shining under it beside Esoterra: Core |
-| `-335 -411.1 125 0 30` | a ring of them |
+
+### Kinds of garden (0.48.2)
+
+Taran, 28 Dec 2026: "Can you update the Deep Gardens so that blacklight caps feel more integrated and glowworm threads
+include the new glowworms that are in the Upper Caves? Have the new glowworms and glowworm threads both reflect in the oil
+pools. The Deep Gardens could probably have more variety and maybe biome transitions like in the overworld, but try to keep
+its identity the same. I like how the Deep Gardens right now start out kind of quiet and get more interesting as you
+descend."
+
+The caves, the vents and the three bands are what they were. What is new is what grows in them. The vent field is laid out in
+lands about 112 blocks across, as the overworld is in biomes (`GardensKinds`), each reaching from the layer's top to its
+bottom, and in each one kind of garden leads:
+
+| Kind | Share | Biome in the lower two bands | What is its own |
+|---|---|---|---|
+| Neon gardens | 40 % | `vent_domes`, `chimney_halls` | the glow mats, meadows and neon giants the Gardens have always had |
+| **Blacklight Groves** | 23 % | `blacklight_groves` | dusky ground under giant Blacklight Caps, with huddles and rings of small ones at their feet and shelves of them up the dead chimneys and the black dripstone |
+| **Starlit Seeps** | 21 % | `starlit_seeps` | glowworms in winding bands under dark ceilings, threads up to ten blocks long, broad pools of oil that mirror them, light blue meadows |
+| **Plume Fields** | 16 % | `plume_fields` | clusters of small chimneys two to five blocks high with glowing tips, on blackstone, with tube worms crowding round their feet, magenta more than anything |
+
+* **Quiet at the top, richer going down.** The Seep Beds stay one biome and nearly bare: a few glowworms over the pools, a
+  huddle of caps here and there, no giants and no chimneys. The Chimney Halls show what each land is, and the Vent Domes have
+  the most of it. Every number that adds something is a row of three, one for each band.
+* **No hard borders.** Each kind has a weight at each column, the four add up to 1, and round a border they slide from one to
+  the other over about 22 blocks. Whatever grows reads the weights as chances, so the last giants of a grove stand among the
+  first small chimneys of a plume field. The mist and the tint of the light change with the biome.
+* **Blacklight Caps** (`GardensGroves`) take the light the glow mats leave them: the neon crowds round the vents, the caps
+  stand in the dusk where its light gives out, in every kind of garden, and past them hang the glowworms in the dark. The
+  small ones grow one to three to a block, on floors and now in shelves up walls too. The *Giant Blacklight Cap* is a wide,
+  thin parasol with glowing gills that run outward from its stem (placed by hand, the gills follow the way one looks), in
+  caps up to 13 across on stems up to 15 tall. Scheelite and powellite lie under two huddles in three, as before, about as
+  much of them in all. With Esoterra: Core the garden answers to their light: bands in the black dripstone, the pale
+  stems, the reeds, the threads' silk, and the grass, mushrooms and tube worms in their own neon glow round every huddle
+  (`tools/blacklight_caps.py`, `GARDEN_UV`).
+* **Glowworm threads** hang from the glowworms of the Glowworm Caverns (`GlowwormSky`, the same winding bands and clouds): a
+  few in every drift of threads, more over a pool, and in a Starlit Seep all over the dark ceilings. A thread breaks when the
+  glowworms over it are taken.
+* **The oil mirrors them** (`client.render.GlowwormMirror`). Oil is thicker and smoother than water, so it shows the glowing
+  parts of the blocks themselves, bead by bead, like a dark mirror. They bend slowly as the oil rolls, and its film turns
+  some of them violet. A light shows only where nothing solid stands between it and the pool. A shader pack's water has
+  reflections of its own, but it takes oil for any other block, so with a pack on the oil's images are added to the
+  finished picture, as the runes' light is. `caves.glowwormReflections` turns them off as it does the lakes'. The oil
+  comes from Esoterra: Core: without it the seep pools stay dry, as before.
+
+Numbers (`GardensKindsTest`, seed 8675309, for every 1000 blocks of floor in the Vent Domes):
+
+| Kind | Glow mats | Grass | Small caps | Blocks of giant caps | Glowworms | Threads | Tube worms | Chimney tips |
+|---|---|---|---|---|---|---|---|---|
+| Neon gardens | 166 | 125 | 6 | 0 | 9 | 14 | 8 | 1 |
+| Blacklight Groves | 26 | 11 | 131 | 184 | 12 | 25 | 6 | 1 |
+| Starlit Seeps | 243 | 192 | 17 | 16 | 69 | 114 | 34 | 11 |
+| Plume Fields | 323 | 222 | 19 | 19 | 9 | 19 | 70 | 21 |
+
+28 % of all columns belong to two kinds or more. The neon gardens hold about what the whole layer held in 0.48.1.
+
+On seed `8675309`, spectator, from the top down:
+
+| `/tp` | What you see |
+|---|---|
+| `-244.5 -310 -283.5 210 4` | the Seep Beds, as quiet as before, a few glowworms over a pool |
+| `-421.5 -344 -310.5 180 -12` | a Blacklight Grove in the Chimney Halls |
+| `-423.5 -341 -415.5 -75 14` | threads mirrored in the oil of a Starlit Seep in the Chimney Halls |
+| `-237.5 -357 -278.5 -177 12` | a Plume Field in the Chimney Halls |
+| `-395.5 -421 -393.5 120 14` | a broad pool of oil under the lights, in the Vent Domes |
+| `-419.5 -419 -438.5 60 -12` | curtains of threads in a Starlit Seep |
+| `-247.5 -446 -409.5 60 -12` | giant Blacklight Caps, powellite glowing yellow at their feet (with Esoterra: Core) |
+| `-301.5 -458 -501.5 111 6` | a Plume Field in the Vent Domes |
 
 ## Ruins on the surface
 
