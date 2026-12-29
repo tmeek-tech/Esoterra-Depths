@@ -49,27 +49,39 @@ public final class BoulderFeature extends Feature<BoulderFeature.Config> {
     }
 
     /** Lays one boulder with its foot at {@code o}, if the ground there holds it. */
-    static boolean lay(WorldGenLevel level, RandomSource r, Config c, BlockPos o) {
+    static boolean lay(WorldGenLevel level, RandomSource r, Config c, BlockPos o) { return lay(level, r, c, o, false); }
+
+    /**
+     * Lays one boulder with its foot at {@code o}, if the ground there holds it. Where it is {@code bedded} (0.48.9) the ground's turf
+     * runs up to its sides: only the columns of it that stand out of the ground are laid, so none is a patch of stone level with it,
+     * and no two have the same outline.
+     */
+    static boolean lay(WorldGenLevel level, RandomSource r, Config c, BlockPos o, boolean bedded) {
         if (!c.holds(level.getBlockState(o.below()))) return false;
         double rad = c.radius().sample(r) + r.nextDouble() * 0.6;
         double rx = rad * (0.8 + 0.4 * r.nextDouble()), rz = rad * (0.8 + 0.4 * r.nextDouble()), ry = Math.max(0.8, rad * c.flatten().sample(r));
         double cy = o.getY() - 0.5 + ry * (1 - 2 * c.sink());
         int ex = (int) Math.ceil(rx) + 1, ez = (int) Math.ceil(rz) + 1, ey = (int) Math.ceil(ry) + 1;
         long lump = r.nextLong();
+        // (a bedded one's middle lies anywhere in its block: small ones round the middle of one all came out as the same cross)
+        double mx = bedded ? (lump >>> 8 & 1023) / 1023.0 - 0.5 : 0, mz = bedded ? (lump >>> 24 & 1023) / 1023.0 - 0.5 : 0;
         boolean any = false;
         for (int dx = -ex; dx <= ex; dx++) {
             for (int dz = -ez; dz <= ez; dz++) {
                 int top = Integer.MIN_VALUE;
-                for (int dy = -ey; dy <= ey; dy++) {
+                boolean out = !bedded;
+                for (int i = -ey; i <= ey; i++) {
+                    int dy = bedded ? -i : i;
                     double fy = (o.getY() + dy) - cy;
-                    double d = (dx * dx) / (rx * rx) + fy * fy / (ry * ry) + (dz * dz) / (rz * rz);
+                    double d = (dx - mx) * (dx - mx) / (rx * rx) + fy * fy / (ry * ry) + (dz - mz) * (dz - mz) / (rz * rz);
                     // a lumpy outside: each block of the rim kept or not by its own hash
                     long h = (lump ^ (dx * 73856093L) ^ ((dy + 64) * 19349663L) ^ (dz * 83492791L)) * 0x9E3779B97F4A7C15L;
                     double wobble = ((h >>> 40) & 1023) / 1023.0;
                     if (d > 1.0 - 0.22 * wobble) continue;
                     BlockPos p = o.offset(dx, dy, dz);
                     BlockState s = level.getBlockState(p);
-                    if (!(LandBlocks.open(s) || c.holds(s))) continue;
+                    out |= LandBlocks.open(s);
+                    if (!out || !(LandBlocks.open(s) || c.holds(s))) continue;
                     level.setBlock(p, c.block().getState(r, p), Block.UPDATE_CLIENTS);
                     top = Math.max(top, p.getY());
                     any = true;

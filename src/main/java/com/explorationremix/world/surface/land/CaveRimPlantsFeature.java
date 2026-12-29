@@ -42,7 +42,7 @@ import java.util.Optional;
  * reach of the caves' own plants, so this runs there, once a chunk over the chunk's own columns, after the land's plants:
  * <ul>
  *     <li>what <b>hangs</b> from the lips of soil and rock (grass, roots, moss, vines, icicles), in clumps along the edge;</li>
- *     <li>what <b>clings</b> to the walls under them (ivy, moss, vines, hoarfrost), thinning out downward;</li>
+ *     <li>what <b>clings</b> to the walls under them (ivy, moss, vines, hoarfrost), in sheets ({@link #patch}), thinning out downward;</li>
  *     <li>what <b>stands</b> on the floor of an open way (ferns, moss, petals), thicker toward its roof, so the land's own
  *     plants run out into the caves'.</li>
  * </ul>
@@ -120,17 +120,19 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 int x = x0 + dx, z = z0 + dz;
-                if (cliffs)
-                    for (CliffCaves.At at = sh.cliffAt(x, z); at != null; at = at.next()) any |= cliff(level, r, ctx.config(), sh, at, clumps, pos.set(x, 0, z), side);
+                CliffCaves.At at = cliffs ? sh.cliffAt(x, z) : null;
+                double rimmed = sh.rimOut(x, z);
+                if (hollowed(at) || rimmed < 1) any |= pockets(level, x, z, pos, side);
+                for (; at != null; at = at.next()) any |= cliff(level, r, ctx.config(), sh, at, clumps, pos.set(x, 0, z), side);
                 // the opening, the slope down to it, and just under the brow of a way that goes in under its roof
-                if (sh.rimOut(x, z) > 3) continue;
+                if (rimmed > 3) continue;
                 int land = (int) Math.floor(sh.landLevel(x, z)) + 1;
                 Style style = ctx.config().of(level.getBiome(pos.set(x, land, z)));
                 if (style == null) continue;
                 double rim = sh.pitTrait(x, z, UpperShapes.TRAIT_RIM), ivy = sh.pitTrait(x, z, UpperShapes.TRAIT_IVY);
                 double thick = 0.5 + 0.5 * UpperShapes.K2 * clumps.noise2(x / 7.0, z / 7.0);
                 double hang = style.hang() * (rim >= 0 ? 0.5 + rim : 1) * Math.min(1.6, Math.max(0, 2.6 * thick - 0.3));
-                double cling = rim >= 0 && ivy >= 0.5 ? 0 : style.clings() * Math.min(1.5, Math.max(0, 2.6 * (1 - thick) - 0.3));
+                double cling = rim >= 0 && ivy >= 0.5 ? 0 : 0.85 * style.clings();
                 boolean open = false;
                 for (int y = land + 1; y >= land - DEPTH; y--) {
                     pos.set(x, y, z);
@@ -149,9 +151,37 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
                         any |= hangFrom(level, r, style, pos, over, DEPTH);
                         continue;
                     }
-                    if (style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
+                    if (style.cling().isPresent() && patch(r, clumps, x, y, z) < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
                 }
             }
+        }
+        return any;
+    }
+
+    private static boolean hollowed(CliffCaves.At at) {
+        for (; at != null; at = at.next()) if (at.hollowed()) return true;
+        return false;
+    }
+
+    /**
+     * Pockets of earth and gravel that lie open in the rock of an opening's side: rock takes their place (0.48.9). The game lays them
+     * among its ores, after the land's ground is dressed, and one alone in a bare wall looks like a block somebody put there.
+     */
+    private static boolean pockets(WorldGenLevel level, int x, int z, BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos side) {
+        int y = LandBlocks.ground(level, x, z).getY(), low = y;
+        for (Direction d : Direction.Plane.HORIZONTAL) low = Math.min(low, LandBlocks.ground(level, x + d.getStepX(), z + d.getStepZ()).getY());
+        if (y - low < 3) return false;
+        // (the turf at its top keeps its own soil)
+        while (y > low && CaveRimFeature.loose(level.getBlockState(pos.set(x, y, z)))) y--;
+        boolean any = false;
+        for (; y > low; y--) {
+            BlockState s = level.getBlockState(pos.set(x, y, z));
+            if (!s.is(Blocks.DIRT) && !s.is(Blocks.GRAVEL) && !s.is(Blocks.CLAY)) continue;
+            boolean open = false;
+            for (Direction d : Direction.Plane.HORIZONTAL) open |= LandBlocks.open(level.getBlockState(side.setWithOffset(pos, d)));
+            if (!open) continue;
+            level.setBlock(pos, CliffCaveFeature.rock(level, pos), Block.UPDATE_CLIENTS);
+            any = true;
         }
         return any;
     }
@@ -169,7 +199,7 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
         // thickest at the mouth's sides, thin and short over its middle: from afar the dark of the cave shows, not a curtain
         double middle = UpperShapes.smooth((Math.abs(at.side()) / at.wide() - 0.25) / 0.55);
         int longest = Math.max(1, (int) Math.round(at.high() * (0.16 + 0.3 * middle)));
-        double hang = style.hang() * (0.4 + 0.6 * middle) * Math.min(1.6, Math.max(0, 2.6 * thick - 0.4)), cling = style.clings() * Math.min(1.5, Math.max(0, 2.6 * (1 - thick) - 0.3));
+        double hang = style.hang() * (0.4 + 0.6 * middle) * Math.min(1.6, Math.max(0, 2.6 * thick - 0.4)), cling = 0.8 * style.clings();
         boolean any = false, open = false;
         for (int y = at.top(); y >= at.bottom(); y--) {
             BlockState here = level.getBlockState(pos.set(x, y, z));
@@ -179,20 +209,30 @@ public final class CaveRimPlantsFeature extends Feature<CaveRimPlantsFeature.Con
                 continue;
             }
             open = true;
-            if (sh.cliffs().dist(at, x, y, z) > 1.5) continue;
+            if (sh.cliffs().own(at, x, y, z) > 1.5) continue;
             BlockState over = level.getBlockState(side.setWithOffset(pos, Direction.UP));
             boolean ice = over.is(Blocks.PACKED_ICE) || over.is(Blocks.BLUE_ICE);
             if (at.cold()) {
                 // icicles under the ice as far in as it goes, and along the brow
                 if ((ice || natural(over) && at.in() < at.brow() + 2) && r.nextDouble() < hang && level.getBiome(pos).is(ICY)) any |= hangFrom(level, r, style, pos, over, longest);
-                else if (fade > 0 && style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
+                else if (fade > 0 && style.cling().isPresent() && patch(r, clumps, x, y, z) < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
                 continue;
             }
             if (fade <= 0) continue;
             if (natural(over) && over.isFaceSturdy(level, side, Direction.DOWN) && r.nextDouble() < hang * fade) any |= hangFrom(level, r, style, pos, over, longest);
-            else if (style.cling().isPresent() && r.nextDouble() < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
+            else if (style.cling().isPresent() && patch(r, clumps, x, y, z) < cling * fade) any |= cling(level, r, style.cling().get(), pos, side);
         }
         return any;
+    }
+
+    /**
+     * 0..1, each value over as much of the walls as any other, alike over a few blocks: what clings to them covers the spots under
+     * its share of it, so it hangs in sheets with ragged edges and leaves the rock between them bare (0.48.9; a chance for each
+     * block made a chequer of it).
+     */
+    private static double patch(RandomSource r, Perlin clumps, int x, int y, int z) {
+        double n = UpperShapes.K3 * clumps.noise3(x / 4.2 + 90, y / 5.5, z / 4.2 - 90) + 0.3 * UpperShapes.K3 * clumps.noise3(x / 1.9, y / 2.4, z / 1.9);
+        return 1 / (1 + Math.exp(-5.3 * n)) + 0.1 * (r.nextDouble() - 0.5);
     }
 
     /** True for a block under the land's level that an opening holds, or that lies just under its brow. */

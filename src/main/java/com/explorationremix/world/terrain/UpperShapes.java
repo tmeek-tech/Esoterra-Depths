@@ -457,6 +457,8 @@ public final class UpperShapes {
         double skY = Double.NaN;
         /** Whether a lip of turf may hang out over the way there ({@link #lipHeld}): 0 not looked at, 1 no, 2 yes. */
         byte lip;
+        /** How far down the land's own biome holds in the biome cell round the column ({@link #landHolds}), NaN before it is worked out. */
+        double skin = Double.NaN;
         /** The column's hanging root or icicle: kind, sheet, and its span [fBottom, fTop] (block centres). */
         int fKind;
         double fBottom, fTop;
@@ -521,7 +523,7 @@ public final class UpperShapes {
         /** How far the rim overhangs at the column's angle (the bell), before the mouth's least radius. */
         double sBell;
         /** The shaft's wall at the lake (by wallBase), and wallBase's last answer here: its height (NaN for none) and radius. */
-        double sFoot, wbY = Double.NaN, wbR;
+        double sFoot, sLift, wbY = Double.NaN, wbR;
         /** The height of the slope of its slumped rim there ({@link #slumpFloor}), NaN before it is worked out; how far out past its end. */
         double slY = Double.NaN, slOut;
         /** The column's angle round its pit's centre (from +x toward +z), and its cosine and sine. */
@@ -579,7 +581,7 @@ public final class UpperShapes {
         ground(c);
         c.jungle = 0;
         c.way = c.lip = 0;
-        c.bkY = c.skY = Double.NaN;
+        c.bkY = c.skY = c.skin = Double.NaN;
         c.lean = lean(x, z);
         c.lo = 1e9;
         c.hi = -1e9;
@@ -1300,6 +1302,9 @@ public final class UpperShapes {
         if (g >= t) return Double.NaN;
         double f = g / t, out = (0.5 + 1.5 * k) * Math.sqrt(1 - f * f);
         if (e < -out) return Double.NaN;
+        // (0.48.9) none out under the sky, nor in the walls there: with no roof to run on over, a strand ended as a stump of
+        // wood in the grass, or as a stripe of it down a bank of soil
+        if (first && underSky(c) && skyDist(c) < 1.5) return Double.NaN;
         if (c.cold && chillAt(c, yy) < 3 || othersOpen(c, x, y, z)) return Double.NaN;
         if ((c.wOn[1 - i] || c.bulb[1 - i] != null) && vaultDist(c, 1 - i, x, y, z) < -0.3) return Double.NaN;
         // none in or at the edge of a bulb's open space (0.18.9): its dome takes away the wall a strand would lie on
@@ -2956,7 +2961,7 @@ public final class UpperShapes {
      * How far a pit's wall wanders in and out with the 3D noise, in blocks: a slow part, and since 0.37.9 a quick one that
      * roughens it block by block; at most both together.
      */
-    static final double PIT_ROUGH = 1.3, PIT_GRAIN = 0.35, PIT_ROUGH_MAX = PIT_ROUGH + PIT_GRAIN;
+    static final double PIT_ROUGH = 1.3, PIT_GRAIN = 0.8, PIT_ROUGH_MAX = PIT_ROUGH + PIT_GRAIN;
     /**
      * A pit's shape down its shaft (0.37.9; Taran, 3 Dec: "the walls and floor make them look like structures"): its rim
      * up to this share narrower than its foot (a bell) or its foot than its rim (a funnel), never wider than its outline,
@@ -3422,6 +3427,9 @@ public final class UpperShapes {
         c.sCz = p.mz;
         c.sThick = Math.max(2.5, 5 + 2.5 * K2 * sB.noise2(c.x / 30.0, c.z / 30.0));
         c.sScore = clamp(1 - c.sRho / Math.max(1, c.sRdeep + c.sUnder), 0, 1);
+        // (the beds of rock its sides stand in rise and fall as they run round it, wallBase)
+        double turn = p.mean / 20.0;
+        c.sLift = 4 * K2 * sB.noise2(turn * c.sCos + 0.377 * p.mz - 70, turn * c.sSin + 0.211 * p.mx + 70);
         c.sFoot = wallBase(c, c.sLake + 0.5);
     }
 
@@ -3448,6 +3456,10 @@ public final class UpperShapes {
         return lake < minFloor + 2 ? NO_Y : lake;
     }
 
+    /** How thick the beds of rock are that a sinkhole's sides stand in, about, in blocks (0.48.9). */
+    private static final double PIT_BED = 5.5;
+    /** How far in over the shaft a bed juts at the most, in blocks; less in the narrower pits and not at all in the narrowest. */
+    private static final double PIT_JUT = 2;
     /** How far apart the shelves up a sinkhole's shaft lie, in blocks (0.18.6). */
     static final int LEDGE_STEP = 6;
     /** How far a shelf juts out at its top, in blocks. */
@@ -3560,6 +3572,19 @@ public final class UpperShapes {
         if (cliffs.near(x >> 2, z >> 2).length > 0 && cliffs.sunken(column(x, z).cliff, top)) return true;
         if (pools.near(x >> 2, z >> 2).length > 0 && SwampPools.sunken(column(x, z).sump, top)) return true;
         return under > 1.5 && (wayIn(x, z) != NO_WAY_IN || under > 4 && rimOut(x, z) < 3);
+    }
+
+    /** Whether a column lies over a sinkhole, or less than {@code out} blocks out from its rim (0.48.9). */
+    public boolean bySinkhole(int x, int z, double out) {
+        Col c = column(x, z);
+        return c.sNear && c.pit != null && c.sRho < c.sRfar + out;
+    }
+
+    /** Whether a column lies in the hollow before a cave in the bare mountains, or beside it (0.48.9). */
+    public boolean rockyHollow(int x, int z) {
+        if (cliffs.near(x >> 2, z >> 2).length == 0) return false;
+        for (CliffCaves.At a = column(x, z).cliff; a != null; a = a.next()) if (a.rocky() && a.out() < 3) return true;
+        return false;
     }
 
     /**
@@ -3764,8 +3789,8 @@ public final class UpperShapes {
             if (c.sOn && slumpFloor(c) < c.gF + 1) return (int) Math.floor(slumpFloor(c)) - 3;
         }
         if (cliffs.near(x >> 2, z >> 2).length > 0) {
-            Col c = column(x, z);
-            if (cliffs.open(c.cliff)) return (int) Math.floor(c.cliff.floor) - 4;
+            double ground = cliffs.ground(column(x, z).cliff);
+            if (ground == ground) return (int) Math.floor(ground) - 5;
         }
         // a swamp's own water runs down its pool's shaft, not the caves'
         if (pools.near(x >> 2, z >> 2).length > 0) {
@@ -3827,6 +3852,38 @@ public final class UpperShapes {
         }
         // the way's walls go with it, not the cave that runs on under the roof
         return beside && (y < c.lo || y > c.hi || raw(c, x, y, z) > 0);
+    }
+
+    /** How far under the ground of a way in the land's own biome holds, in blocks. */
+    private static final int LAND_SKIN = 8;
+    private static final int[] LAND_BESIDE = {0, 0, 4, 0, -4, 0, 0, 4, 0, -4, 4, 4, 4, -4, -4, 4, -4, -4};
+
+    /**
+     * Whether a block lies in a way into the caves under the open sky, down to a few blocks under its ground, or one biome cell (4
+     * blocks) beside it (0.48.9): the hollow before a hillside cave, a mouth's open way, the slopes a sinkhole's rim has slid into.
+     * There the land's own biome holds. They are cut far down into the land, to where the caves have theirs, and the game reads a
+     * block's biome from up to a cell off: where a cave's came up to the ground, spots and strips of plain turf lay across the sand,
+     * the clay or the snow before the mouth.
+     */
+    public boolean landHolds(int x, int y, int z) {
+        Col c = column(x, z);
+        double skin = c.skin;
+        if (skin != skin) {
+            skin = Double.POSITIVE_INFINITY;
+            if (c.mouth > 0 || c.sNear || cliffs.near(x >> 2, z >> 2).length > 0) for (int k = 0; k < LAND_BESIDE.length; k += 2) {
+                double ground = openGround(column(x + LAND_BESIDE[k], z + LAND_BESIDE[k + 1]));
+                if (ground == ground) skin = Math.min(skin, ground - LAND_SKIN);
+            }
+            if (c.x == x && c.z == z) c.skin = skin;
+        }
+        return y >= skin;
+    }
+
+    /** About how high the ground lies in a way into the caves at a column where it is open to the sky, NaN where none is. */
+    private double openGround(Col c) {
+        if (c.sOn && slumpFloor(c) < c.gF + 1) return slumpFloor(c);
+        double ground = cliffs.ground(c.cliff);
+        return ground == ground ? ground : openWay(c) ? wayFloor(c) + 3 : Double.NaN;
     }
 
     /** True where a sinkhole's pit itself (not its undercut) is open at a block (0.18.6). */
@@ -3958,16 +4015,21 @@ public final class UpperShapes {
      * its walls swell out and cut back in as they go down (hollows and bulges a few blocks across), and its flutes wander,
      * fade and come back. All of it goes by angle and height only, so each height of the shaft still opens as one piece
      * round the centre and no rock is left loose; the top four blocks stand straight, so the soil never hangs over.
+     *
+     * <p>Since 0.48.9 the sides stand in beds of rock some {@link #PIT_BED} blocks thick, each a wall of its own that juts out or
+     * lies back, with a ledge where it steps in to the next. As one even slope, and as steep as they are, they came out as rows
+     * of posts: each a block wide and ending at a height of its own.
      */
     private double wallBase(Col c, double yy) {
         Pit p = c.pit;
         double y = Math.min(yy, c.gF - 4);
         // the shaft, its undercut and the rock kept round it ask it at the same height one after another
         if (y == c.wbY) return c.wbR;
-        // from 0 at the rim to 1 at the lake
-        double s = clamp((c.gF - 4 - y) / Math.max(8, c.gF - 5 - c.sLake), 0, 1);
-        double t = p.taper;
-        double r = c.sRdeep * (1 - (t > 0 ? t * (1 - s) : -t * s));
+        // the bed it lies in, no two as thick as each other; the top of each runs over into the next within a block or two, so that
+        // where a ledge climbs round the wall the shaft still opens as one piece at every height
+        double beds = (y + c.sLift) / PIT_BED + 0.8 * K2 * sB.noise2(y / 11.0 + 0.31 * p.mx, 0.73 * p.mz - 50), bed = Math.floor(beds);
+        double over = smooth((beds - bed - 1) * PIT_BED / 1.6 + 1), r = bedRadius(c, bed);
+        if (over > 0) r = lerp(over, r, bedRadius(c, bed + 1));
         // each pit reads the noise at a place of its own
         double ox = 0.731 * p.mx, oz = 0.587 * p.mz;
         // swells and hollows, about one each 8 blocks round the wall and 7 up it
@@ -3981,6 +4043,19 @@ public final class UpperShapes {
         c.wbY = y;
         c.wbR = r;
         return r;
+    }
+
+    /**
+     * How far out one bed of rock in a pit's side stands: as far as the pit's taper has it at the bed's own height, from 0 at the
+     * rim to 1 at the lake, less what the bed juts in over the shaft, some blocks further along the wall than in others. Never
+     * out past where the side stood before there were beds.
+     */
+    private double bedRadius(Col c, double bed) {
+        Pit p = c.pit;
+        double s = clamp((c.gF - 4 - ((bed + 0.5) * PIT_BED - c.sLift)) / Math.max(8, c.gF - 5 - c.sLake), 0, 1);
+        double t = p.taper, f = p.mean / 8.0;
+        double jut = 1 / (1 + Math.exp(-5.3 * K3 * sB.noise3(f * c.sCos + 0.731 * p.mx + 40, 0.87 * bed, f * c.sSin + 0.587 * p.mz)));
+        return c.sRdeep * (1 - (t > 0 ? t * (1 - s) : -t * s)) - clamp(0.3 * (p.mean - 5), 0, PIT_JUT) * jut;
     }
 
     /**
@@ -4879,7 +4954,7 @@ public final class UpperShapes {
         return c.sump != null && y >= c.lo && y <= c.hi && pools.seals(c.sump, x, y, z);
     }
 
-    /** True for ground the ways in add over the land's own (0.45.9): the cliff caves' arches and scree, the banks of the swamps' pools. */
+    /** True for ground the ways in add over the land's own (0.45.9): the cliff caves' arches, the banks of the swamps' pools. */
     public boolean added(int x, int y, int z) {
         Col c = column(x, z);
         if (y < c.lo || y > c.hi) return false;
