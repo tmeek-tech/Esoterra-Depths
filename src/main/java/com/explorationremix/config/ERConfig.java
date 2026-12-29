@@ -36,6 +36,7 @@ public final class ERConfig {
             upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas, upperPaintedCaves, upperGlowwormCaverns, upperGatherEntrances;
     /** How many of the sinkholes open, 0 to 1 (0.48.1). */
     public final ForgeConfigSpec.DoubleValue upperSinkholeShare;
+    public final ForgeConfigSpec.BooleanValue upperSurfaceRavines;
     public final LayerConfig[] layers = new LayerConfig[4];
     // The Basalt Galleries' lava cycle (world.lava.LavaFlood), read while the server runs.
     public final ForgeConfigSpec.BooleanValue lavaCycleEnabled;
@@ -190,13 +191,16 @@ public final class ERConfig {
                 .define("sinkholes", true);
         upperGatherEntrances = b.comment("Most ways into the caves lie together in the hills and mountains, several caves to a hillside with stretches between",
                         "that have none, and flat land keeps a few. The lands that tell of the caves under them (Rootheave Woods, Karst Fields,",
-                        "oases) keep all of theirs. Off: a way in opens wherever the land takes one, in the plains as often as in the hills, and",
+                        "oases) keep all of theirs, and sunken ways are common under dense woods. Off: a way in opens wherever the land takes one, in the plains as often as in the hills, and",
                         "caves in hillsides only in bare mountains, as before 0.48.1.")
                 .define("gatherEntrances", true);
         upperSinkholeShare = b.comment("How many of the sinkholes and sandy hollows open, 0 (none) to 1 (as many as before 0.48.1), the largest first. With",
                         "gatherEntrances on this is for the hills, and flat land has about a third of that.")
                 .defineInRange("sinkholeShare", 0.3, 0.0, 1.0);
-        upperWormTunnels = b.comment("Keep vanilla's worm tunnels (the cave carver, whose tunnels end blind) above the old floor. Its canyons stay either way.")
+        upperSurfaceRavines = b.comment("Keep vanilla's ravines that open to the sky. Off: a ravine that would cut the land's surface anywhere along its way",
+                        "is left out whole. Those that stay under the ground or open only in the sea's floor are kept either way.")
+                .define("surfaceRavines", false);
+        upperWormTunnels = b.comment("Keep vanilla's worm tunnels (the cave carver, whose tunnels end blind) above the old floor. Its ravines are surfaceRavines' matter.")
                 .define("wormTunnels", false);
         upperMerge = b.comment("Where the shapes meet the pack's own caves (Tectonic's) through rock 3 blocks thick or less, that rock falls away and",
                         "the two open into one cave, and pools, roots and stalactites stay only where the pack's caves leave the rock round",

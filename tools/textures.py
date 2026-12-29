@@ -385,7 +385,7 @@ def seep_crust():
 
 
 # ---------------------------------------------------------------------------------------------------- Black dripstone
-# The block, its spikes and the item, typed a letter a pixel in black_dripstone.py (0.48.4).
+# The block, its spikes and the item, typed a letter a pixel in black_dripstone.py (0.48.6).
 import black_dripstone  # noqa: E402
 POINTED_DRIP_THICKNESS = ("tip_merge", "tip", "frustum", "middle", "base")  # vanilla's DripstoneThickness, tip first
 DRIP_PAINTERS = black_dripstone.painters()

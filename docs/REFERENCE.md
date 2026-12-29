@@ -39,9 +39,9 @@ creatures had the old mod id.
 | Band 1 | -65 to -80 | | | |
 | Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
-| Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds; also the Blacklight Groves (0.48.3) and the Starlit Seeps (0.48.4) | Vent Domes |
+| Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds; also the Blacklight Groves (0.48.3) and the Starlit Seeps (0.48.6) | Vent Domes |
 | Band 3 | -481 to -496 | | | |
-| Wasteland | -497 to -640 | Ash Hollows; also the Pitchblende Hollows in them (0.48.4) | Wasteland | the whole layer (nothing hunts yet) |
+| Wasteland | -497 to -640 | Ash Hollows; also the Pitchblende Hollows in them (0.48.6) | Wasteland | the whole layer (nothing hunts yet) |
 | Basalt Galleries | -641 to -784 | Obsidian Tubes | Basalt Galleries; also the Caldera, the Causeway and the Basalt Rifts | none: nothing lives there |
 
 * **Bands** are 16 blocks of unbreakable band stone (none lies between the Wasteland and the Basalt Galleries: the
@@ -79,7 +79,7 @@ creatures had the old mod id.
   its whole joined line in that colour (from Esoterra: Core 0.69.3). Spines from before keep their old look and
   colour nothing.
 * **Caves of the elements** (0.47.0): the Blue Reaches' Kunzite Halls and Lepidolite Grottoes, the Basalt
-  Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Ash Hollows' Pitchblende Hollows (0.48.4) have a
+  Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Ash Hollows' Pitchblende Hollows (0.48.6) have a
   section of their own below.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with Esoterra: Core) sunk into the low ground, stepping down
@@ -90,7 +90,7 @@ creatures had the old mod id.
   blocks into the cave floor as a bowl with beads running down its inside walls. About a third of the rock is black
   dripstone, with pointed black dripstone under its cones; neon glow mats, thinning out in a scattered edge, and glow
   caps light the floors. Since 0.48.3 each band has one look of its own, richer on the way down, and small Blacklight
-  Groves lie in the upper two, away from the vents; since 0.48.4 dark Starlit Seeps lie in the lower two: see "The gardens'
+  Groves lie in the upper two, away from the vents; since 0.48.6 dark Starlit Seeps lie in the lower two: see "The gardens'
   looks" below. About half the deep vents, the ones
   beaded with green, lead down (0.30.2): spread out, about one every 380 blocks, each one's throat winds down through
   band 3 into one of the Wasteland's top tunnels, and where its spiral meets none it runs on in a winding tunnel of its
@@ -106,7 +106,7 @@ creatures had the old mod id.
   beds of coral blocks four to nine across, two or three kinds in clumps, a few lumps a block high (never on a walking
   line), coral creeping a few blocks up the walls they meet, and dead coral sprigs and fans on and around them. Past
   each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches. The Pitchblende Hollows lie in them
-  (0.48.4, "Caves of the elements" below).
+  (0.48.6, "Caves of the elements" below).
   **Heliozoa** (0.23.7; called Ember Urchins until 0.25.2) walk its tunnels, about one to every hundred blocks of
   them: each a black ball of cooled crust a block and a quarter across, glowing orange in its cracks, held up in the
   middle of the tunnel on thirty long springy spines braced on the walls, the floor and the roof, so that it fills the
@@ -1591,9 +1591,53 @@ On seed `8675309`:
 | `/tp @s -758 191 10479 -43 -14` | Lone Monoliths: a rock arch before a cave |
 | `/tp @s 135 228 6108 175 8` | Frozen peaks: an ice cave behind its arch, more of them round it |
 | `/tp @s -3974 115 7139 -80 1` | Meadow: a cave at the head of a gully |
-| `/tp @s -1916 67 7937 165 11` | Forest: one of the few sunken lanes that are left |
+| `/tp @s -1916 67 7937 165 11` | Forest: a large sunken lane |
 | `/tp @s -2832 78 7516 137 33` | Rootheave Wood: its largest lane, all of it |
 | `/tp @s -4415 70 6959 130 27` | Plains: one of the sinkholes that are left |
+
+### Sunken ways in dense woods, no ravines at the surface (0.48.5)
+
+Taran, 29 Dec 2026: "Can you make sunken ways in the woods common in densely wooded areas? Also remove vanilla surface
+ravines."
+
+**Sunken ways.** Since 0.48.1 woods on flat land had hardly any left. Dense woods are now an exception to the gathering in the
+hills: a sunken way lies about 140 blocks from the next there, whatever the lie of the land. Counted over the same six areas as
+above, 3.9 km² of dense woods:
+
+| | 0.47.0 | 0.48.1 | 0.48.5 |
+|---|---|---|---|
+| Sunken ways to a km² of dense wood | 30 | 2 | 50 |
+| The same in all other woods | 24 | 3 | 3 |
+
+* **Dense woods** are the ones whose crowns close over the ground (biome tag `esoterra_depths:upper/dense_woods`, `UPPER_DENSE_WOODS`
+  in `tools/worldgen.py`): forests, dark forests, birch forests, jungles, old growth taigas and the mod's own thick woods (Old
+  Oakwood, Fernwood Dells, Deepwood, Silverwood, Cloud Forest, Fern Gullies, the Ancient Stands, Fir Highlands, Frost Woods). Their
+  edges and glades, open taigas, groves, cherry woods and swamps are not among them.
+* **How.** `UpperShapes.mouthRamp` takes nothing from the mouths' field there (`Overhead.wooded`) and adds a second one of smaller
+  patches (`WOODS_SCALE` 45, `WOODS_FEWER` 0.08; lower gives more). Raising the first field instead ran the largest ways together
+  into pits as wide as a clearing. With `gatherEntrances` off nothing of this applies.
+
+**Ravines.** Vanilla's canyon carver cut about 5 ravines to a km² open to the sky, one in six of all it makes. Those are left out
+whole (`SurfaceRavines`): each ravine is walked before it is cut, with the carver's own random numbers, and its top held against
+the ground over it. So none ends at a chunk's border or keeps a roof of turf. Ravines that stay under the ground, and those that
+open only in the sea's floor, are kept. The Fern Gullies are the mod's own and stay too. `[upperCaves] surfaceRavines` (off) brings
+them back. New chunks only: beside land made before, a ravine can end at the border.
+
+**Checking.** `CaveCountryTest` (sunken ways under dense woods on a plain), `SurfaceRavinesTest` (which ravines are left out). The same
+land made by 0.48.1 and 0.48.5 differs in its ravines and sunken ways only.
+
+Where to look (seed 8675309; build with Tectonic, fly first with `/gamemode spectator`):
+
+| | |
+|---|---|
+| `/tp @s -2049 73 8010 90 31` | Forest: a lane between the oaks, its brow at the far end |
+| `/tp @s -2979 73 8088 -90 31` | Deepwood: a wide mouth under the great trunks |
+| `/tp @s -2933 71 8263 135 34` | Deepwood: a small deep one, walled with rock |
+| `/tp @s -3122 71 6959 45 36` | Bamboo Jungle: a hollow with a rock in the middle |
+| `/tp @s -3261 80 7865 -130 37` | Birch Forest: a dip round a dark way in |
+| `/tp @s -3178 81 7999 135 34` | Dark Forest: a lane under the crowns |
+| `/tp @s 1846 81 852 -20 0` | Old Growth Spruce Taiga: inside a lane with rock walls |
+| `/tp @s 668 84 -92 -118 38` | Dark Forest: two ravines crossed here before |
 
 ### Which land lies where (0.46.0)
 
@@ -1887,7 +1931,7 @@ they leave alone, and before the deep dark, which fades round them. They are roo
 * **Lepidolite Grottoes** (`lepidolite_grotto`; rubidium, caesium). 26 to 32 across and 13 to 17 tall, within 40 blocks of a
   hall's wall. Lilac mica with books of it standing out of the walls, square blocks of feldspar and mica in relief, kunzite
   in clusters, and to one side of the way a heap of pollucite as big as a cottage, which carries the light (12).
-**In the Wasteland's Ash Hollows** (since 0.48.4; Taran, 29 Dec 2026: "Can you please move the Pitchblende Hollow to the Ash
+**In the Wasteland's Ash Hollows** (since 0.48.6; Taran, 29 Dec 2026: "Can you please move the Pitchblende Hollow to the Ash
 Hollows in the wasteland?" In 0.47.0 it was a room of the Blue Reaches, and from 0.48.0 one of the Deep Gardens), about two in
 three of the 600-block cells have one hollow, wherever a patch of ash is big enough to hold it.
 
@@ -1967,7 +2011,7 @@ well for the Deep Gardens as they do in the overworld. I think the giant glow ca
 giant blacklight caps, as long as the blacklight caps are still distinct." And: "Can you fit blacklight cap biomes into the top
 layer instead?", "Or maybe the middle layer too if it fits nicely there. Just away from vents."
 
-So the kinds of garden are gone (the Starlit Seeps came back in 0.48.4 as rooms of their own, below), with their biomes, their fields of small chimneys and their
+So the kinds of garden are gone (the Starlit Seeps came back in 0.48.6 as rooms of their own, below), with their biomes, their fields of small chimneys and their
 blended borders. The caves, the vents and the three bands are what they were. **Each band has one look**, and each garden in it
 one colour, dealt by a slow noise about 120 blocks long (`GardensDress` T1, T2 and HUE_L):
 
@@ -1987,7 +2031,7 @@ vents that lead down.
   within 14 blocks of its edge, no small chimney in or beside it is live, and the neon gives out 4 to 12 blocks short of it, so
   between a garden and a grove lies bare rock, and the caps begin at the line. In it stand giant Blacklight Caps so close that
   their parasols lap, huddles and rings of small ones round their feet, and shelves of them up the walls and the dead chimneys.
-* **Starlit Seeps** (0.48.4; Taran, 29 Dec 2026: "Can you please re-add starlit seeps and retexture black dripstone?" Before
+* **Starlit Seeps** (0.48.6; Taran, 29 Dec 2026: "Can you please re-add starlit seeps and retexture black dripstone?" Before
   that: "No vents should be in the seeps."). `GardensGrove` too (`seep`), biome `starlit_seeps`: clean-edged rooms 50 to 68 blocks
   long in the lower two bands, where the Seep Beds' quiet does not reach, about 9 to a square kilometre in the Vent Domes and 7 to
   10 in the Chimney Halls. No neon grows there and no vent's foot stands within 14 blocks. The floor is levelled into one broad
@@ -1995,7 +2039,7 @@ vents that lead down.
   layer, 430 to 510 of them and 650 to 800 blocks of thread, all of it mirrored in the oil. They keep off the groves. Dials:
   `GardensGrove` SEEP_CELL, SEEP_MIN and SEEP_MAX, SHORE, ISLE; `GardensDress` SKY_SEEP, THREADS_SEEP, LONG_SEEP, REEDS_SEEP. They cost about
   what a grove does: 15 to 21 ms a frame on a computer without a graphics card, a garden beside them 11 to 12.
-* **Black dripstone** (0.48.4, `tools/black_dripstone.py`): drawn anew as typed grids. It was one tile of noisy stripes that
+* **Black dripstone** (0.48.6, `tools/black_dripstone.py`): drawn anew as typed grids. It was one tile of noisy stripes that
   repeated at every block, on floors too. Now it is flowstone that ran down like wax: four sides whose drips run on from block to
   block, three pooled faces for floors and ceilings, and spikes of the same stone (five each way) with a wet rim of light on the
   left. The drops on it shine blue under Blacklight Caps.
@@ -2043,7 +2087,7 @@ On seed `8675309`, spectator, from the top down:
 | `-299.5 -463 -387.5 60 -12` | a magenta garden in the Vent Domes under giant glow caps |
 | `-412.5 -465 -402.5 180 -12` | a violet one, with a vent |
 | `-419.5 -464 -380.5 0 -12` | the lime garden round a vent that leads down |
-| `-43.5 -459 -55.5 0 -4` | a Starlit Seep in the Vent Domes (0.48.4) |
+| `-43.5 -459 -55.5 0 -4` | a Starlit Seep in the Vent Domes (0.48.6) |
 | `-194.5 -396 -53.5 60 -6` | one in the Chimney Halls |
 
 ## Ruins on the surface

@@ -44,7 +44,7 @@ class NoiseLayersTest {
      * the top layer instead?"; 0.48.2's three wide kinds of garden never reached dev): set beside c6e090c's, eight of the
      * fifteen chunks answer as they did; three hold a part of a grove, whose room, roof and floor are its own (2,242 blocks
      * opened and 274 closed); and in the other four only the giants' caps and stems move (69 opened, 130 closed). The Blue
-     * Reaches' lines held. Pinned again for the Starlit Seeps (0.48.4, Taran, 2026-12-29: "Can you please re-add starlit
+     * Reaches' lines held. Pinned again for the Starlit Seeps (0.48.6, Taran, 2026-12-29: "Can you please re-add starlit
      * seeps and retexture black dripstone?"): two chunks move, seed 1's second and seed 8004's fifth, each on the shore of
      * a seep of the Vent Domes. The Pitchblende Hollows' leaving for the Ash Hollows moved none of the fifteen.
      */

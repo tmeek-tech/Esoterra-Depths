@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *     <li>in any land's hillsides caves open, several beside each other: one large, the others smaller, apart from each other,
  *     each walked into and on to a tunnel;</li>
  *     <li>the lands that tell of the caves under them keep all of theirs;</li>
+ *     <li>under dense woods sunken ways are common on flat land too (0.48.5; Taran: "make sunken ways in the woods common in densely
+ *     wooded areas"), and no other way in is changed by them;</li>
  *     <li>the same answers on every thread.</li>
  * </ul>
  */
@@ -61,6 +63,11 @@ class CaveCountryTest {
     /** The same land, all of it telling of the caves under it. */
     static final class Telling extends Land {
         @Override public boolean tells(int x, int z) { return true; }
+    }
+
+    /** The same land, all its woods dense ones. */
+    static final class Dense extends Land {
+        @Override public boolean wooded(int x, int z) { return cover(z) == Cover.FOREST; }
     }
 
     private static final Land LAND = new Land();
@@ -131,6 +138,22 @@ class CaveCountryTest {
             if (told.wayIn(x, z) != UpperShapes.NO_WAY_IN) open++;
         }
         assertTrue(open > 300, "only " + open);
+    }
+
+    @Test
+    void sunkenWaysAreCommonUnderDenseWoods() {
+        Dense land = new Dense();
+        int before = 0, few = 0, dense = 0;
+        for (long seed : SEEDS) {
+            before += open(shapes(seed, LAND, UpperShapes.Openings.EVERYWHERE), UpperShapes.MOUTH)[0];
+            UpperShapes thin = shapes(seed, LAND, GATHERED), thick = shapes(seed, land, GATHERED);
+            few += open(thin, UpperShapes.MOUTH)[0];
+            dense += open(thick, UpperShapes.MOUTH)[0];
+            assertEquals(open(thin, UpperShapes.PIT)[0], open(thick, UpperShapes.PIT)[0], "sinkholes under other lands changed");
+        }
+        System.out.printf("columns of sunken ways on the plain: %d under open woods, %d under dense ones, %d up to 0.48.0%n", few, dense, before);
+        assertTrue(dense > 1.1 * before && dense < 3 * before, dense + " where there were " + before);
+        assertTrue(dense > 2 * few, dense + " and " + few);
     }
 
     /** The caves in the hills, wherever these are cave country. */

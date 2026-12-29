@@ -277,7 +277,7 @@ public final class WastelandField {
         /** Whether any sheet has a hanging end or a pillar here. */
         boolean feat;
         double fLo, fHi;
-        /** The Pitchblende Hollow whose room or walls could reach this column (0.48.4), or none of it. */
+        /** The Pitchblende Hollow whose room or walls could reach this column (0.48.6), or none of it. */
         final PitchblendeHollow.Col hollow = new PitchblendeHollow.Col();
         Plans.Gate en;
         double entryD;

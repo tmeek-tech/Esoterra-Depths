@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A Pitchblende Hollow in the Ash Hollows, the Wasteland's refuge (0.48.4; Taran, 2026-12-29: "Can you please move the
+ * A Pitchblende Hollow in the Ash Hollows, the Wasteland's refuge (0.48.6; Taran, 2026-12-29: "Can you please move the
  * Pitchblende Hollow to the Ash Hollows in the wasteland?"; before that in the Deep Gardens and, first, the Blue Reaches):
  * one room to each {@link #CELL} by {@link #CELL} blocks, hollowed out round a meeting of the refuge's own quiet tunnels, so
  * those are its doorways, and round a pool sunk in the middle.

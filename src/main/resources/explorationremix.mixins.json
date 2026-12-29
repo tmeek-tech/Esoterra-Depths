@@ -39,6 +39,7 @@
     "LakeFeatureMixin",
     "MonsterRoomFeatureMixin",
     "WorldCarverMixin",
+    "CanyonWorldCarverMixin",
     "RuinedPortalPieceMixin",
     "BiomeFilterMixin",
     "LevelChunkMixin",

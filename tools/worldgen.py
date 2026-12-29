@@ -36,18 +36,18 @@ DEEP = ["lantern_lake", "ember_gardens", "rust_springs", "deep_blue_rift", "asur
         # Ash Hollows and three kinds of hall in the Basalt Galleries
         "kunzite_halls", "lepidolite_grotto", "pitchblende_hollows", "chromite_reefs", "nickel_falls", "cobalt_gardens",
         # 0.48.2, appended likewise: the groves of Blacklight Caps in the vent field's upper two bands (GardensGrove). (Its two
-        # other kinds of garden, Starlit Seeps and Plume Fields, left again in 0.48.3; the seeps came back in 0.48.4, below.)
+        # other kinds of garden, Starlit Seeps and Plume Fields, left again in 0.48.3; the seeps came back in 0.48.6, below.)
         "blacklight_groves",
-        # 0.48.4: dark rooms of glowworms over a broad pool of oil, in the lower two (GardensGrove.seep)
+        # 0.48.6: dark rooms of glowworms over a broad pool of oil, in the lower two (GardensGrove.seep)
         "starlit_seeps"]
-# 0.48.4: the Pitchblende Hollows lie in the Ash Hollows (PitchblendeHollow; the Blue Reaches first, then the Deep Gardens)
+# 0.48.6: the Pitchblende Hollows lie in the Ash Hollows (PitchblendeHollow; the Blue Reaches first, then the Deep Gardens)
 # The vent field's biomes take no plants: its own pass dresses its rock as it is made (GardensDress; since 0.48.2 the
 # Blacklight Caps too). The network's passes that every other deep biome lists (climb_vines, open_way) reach their chunks
 # anyway, through band 1's biomes.
 VENT_FIELD = ["seep_beds", "chimney_halls", "vent_domes", "blacklight_groves", "starlit_seeps"]
 METAL_REEFS = ["chromite_reefs", "nickel_falls", "cobalt_gardens"]
 GALLERIES = ["basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"] + METAL_REEFS
-# 0.47.0: the Blue Reaches' two and, since 0.48.4, the Ash Hollows' uranium (ElementDecor dresses them, ElementCavesFeature)
+# 0.47.0: the Blue Reaches' two and, since 0.48.6, the Ash Hollows' uranium (ElementDecor dresses them, ElementCavesFeature)
 ELEMENT_CAVES = ["kunzite_halls", "lepidolite_grotto", "pitchblende_hollows"]
 OURS = UPPER + DEEP
 NAMES = {
@@ -129,7 +129,7 @@ LOOKS = {
     "starlit_seeps":     (GARDENS_FOG, "#2b3f8f", "#0a1230", "#6a7a9a", "#5a6a8a"),
     # 0.47.0, the elements' caves. The Kunzite Halls' air takes the pink of their crystals' light and carries it far; their
     # water is as clear and light blue as it comes. The grottoes' air is the mica's lilac. The hollows' is the pale grey of the ash
-    # round them with a breath of sallow green (0.48.4), and their water a clear blue, which the reactor in it lights.
+    # round them with a breath of sallow green (0.48.6), and their water a clear blue, which the reactor in it lights.
     "kunzite_halls":       ("#c9a9d8", "#9cc4f0", "#28508c", "#a08fb4", "#907fa6"),
     "lepidolite_grotto":   ("#b79cdc", "#8fb4f0", "#22427c", "#9486b4", "#8476a4"),
     "pitchblende_hollows": ("#7a7b67", "#8fb4f2", "#1d3f8a", "#93985a", "#83884c"),
@@ -1480,6 +1480,14 @@ UPPER_SWAMPS = ["minecraft:swamp", "minecraft:mangrove_swamp"]
 # 0.48.1: the lands that tell of the caves under them. Their ways in stay as they are while all others gather in the hills
 # (SurfaceOracle.tells, CaveCountry).
 UPPER_TELLS = [f"{MOD}:rootheave_wood", f"{MOD}:karst_fields", f"{MOD}:oasis"]
+# 0.48.5: the woods whose crowns close over the ground, where the Root Vaults' sunken ways are common on flat land too
+# (SurfaceOracle.wooded, UpperShapes.mouthRamp). Not their edges and glades, nor the open taigas, groves and cherry woods.
+UPPER_DENSE_WOODS = [f"minecraft:{n}" for n in (
+    "forest", "dark_forest", "birch_forest", "old_growth_birch_forest", "jungle", "bamboo_jungle", "old_growth_spruce_taiga",
+    "old_growth_pine_taiga")] + [f"{MOD}:{n}" for n in (
+    "old_oakwood", "fernwood_dells", "deepwood", "silverwood", "cloud_forest", "fern_gullies", "ancient_pine_stands",
+    "ancient_spruce_stands", "fir_highlands", "snowy_fir_highlands", "frost_woods", "snowcap_old_growth_spruce_taiga",
+    "snowcap_old_growth_pine_taiga")]
 # 0.46.3: the dry lands, whose whole rock lies in painted layers with the Painted Caves in it (SurfaceOracle.paint,
 # PaintedRock): the sand's paler, the badlands' redder. A part of a land counts as the land; the zones between lands, whose
 # parents are green or grey, are named.
@@ -1761,6 +1769,7 @@ def write_all(data_dir, res_dir, write):
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
     tag(MOD, "worldgen/biome", "upper/swamps", UPPER_SWAMPS)
     tag(MOD, "worldgen/biome", "upper/tells", UPPER_TELLS)
+    tag(MOD, "worldgen/biome", "upper/dense_woods", UPPER_DENSE_WOODS)
     for kind, values in UPPER_PAINTED.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
     # The rims of the ways in (0.45.8, cave_rims.py): where they slump and where they stand sheer (SurfaceOracle.softRims,

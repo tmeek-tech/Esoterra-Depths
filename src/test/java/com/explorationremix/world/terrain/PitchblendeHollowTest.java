@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The Pitchblende Hollows in the Ash Hollows, the Wasteland's refuge (0.48.4; Taran, 2026-12-29: "Can you please move the
+ * The Pitchblende Hollows in the Ash Hollows, the Wasteland's refuge (0.48.6; Taran, 2026-12-29: "Can you please move the
  * Pitchblende Hollow to the Ash Hollows in the wasteland?"): one in more than half the cells, in the ash and clear of the
  * layers over it and under it, walked into from the refuge's tunnels, lined with uranium's ore, its pool held by rock with
  * the reactor under it.

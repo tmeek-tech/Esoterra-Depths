@@ -14,7 +14,7 @@ import java.util.List;
  * rock lies between, and the caps start at the line. No vent stands in it or within {@link #VENTS_OFF} blocks of it
  * (GardensField.ventsNear).
  *
- * <p><b>Starlit Seeps</b> ({@link #seep}, 0.48.4; Taran, 2026-12-29: "Can you please re-add starlit seeps") are the same kind
+ * <p><b>Starlit Seeps</b> ({@link #seep}, 0.48.6; Taran, 2026-12-29: "Can you please re-add starlit seeps") are the same kind
  * of place in the lower two bands: a room of some 50 to 70 blocks with a clean edge and no vent near, dark but for the
  * glowworms all over its ceiling and the oil under them. Its floor is a basin ({@link #level}): one level, so that the oil
  * lies in it as one broad pool that mirrors the whole sky, with a few low islands and a shore. (0.48.2's were lands that ran

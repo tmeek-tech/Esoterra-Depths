@@ -1,4 +1,4 @@
-"""Black dripstone, drawn anew for 0.48.4 (Taran, 2026-12-29: "retexture black dripstone"): the block, its spikes and the item.
+"""Black dripstone, drawn anew for 0.48.6 (Taran, 2026-12-29: "retexture black dripstone"): the block, its spikes and the item.
 
 The old block was one tile of columns shaded at random, so every wall showed the same pale stripe a block apart, floors
 had the stripes too, and the spikes, banded across, looked like another stone. Now it is flowstone: stone that has run

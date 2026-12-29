@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The Starlit Seeps as small biomes of the Deep Gardens' lower two levels (0.48.4; Taran, 2026-12-29: "Can you please re-add
+ * The Starlit Seeps as small biomes of the Deep Gardens' lower two levels (0.48.6; Taran, 2026-12-29: "Can you please re-add
  * starlit seeps"; before: "No vents should be in the seeps", and of the first ones "I don't think that those type of biome
  * transitions work as well for the Deep Gardens"): where they lie, that each has one broad pool under a sky of glowworms, and
  * that none of the neon runs over into them.

@@ -1679,7 +1679,7 @@ final class GardensDress {
      */
     static final double[] SKY = {0, 0.4, 0.8}, THREADS = {0.35, 0.7, 1};
     /**
-     * In a Starlit Seep (0.48.4): how much of that sky its ceiling carries, all over, how much of a drift its threads count
+     * In a Starlit Seep (0.48.6): how much of that sky its ceiling carries, all over, how much of a drift its threads count
      * as where there is none, and how many blocks longer than elsewhere they get.
      */
     static final double SKY_SEEP = 1.0, THREADS_SEEP = 0.4;
