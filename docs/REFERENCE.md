@@ -101,12 +101,12 @@ creatures had the old mod id.
   about 5 wide and 6 to 8 tall bend every 14 blocks or so and run at most 36 blocks from door to door between caves 15
   to 30 across, small fork rooms where three ways meet, a few short galleries and a great hall with an arch, on four
   storeys 25 apart joined by staged climbs. There are no dead ends: every room has at least two ways out. Its refuge,
-  the **Ash Hollows**, is two pale, bare domed rooms per cell, each cut into a quiet tunnel. Their rock is tuff and smooth
+  the **Ash Hollows**, is patches of pale, bare tunnels, each round a reactor's pool (0.48.7). Their rock is tuff and smooth
   basalt (no calcite or dripstone since 0.29.9), with patches of dead coral on the floors like the bones of an old reef:
   beds of coral blocks four to nine across, two or three kinds in clumps, a few lumps a block high (never on a walking
   line), coral creeping a few blocks up the walls they meet, and dead coral sprigs and fans on and around them. Past
-  each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches. The Pitchblende Hollows lie in them
-  (0.48.6, "Caves of the elements" below).
+  each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches. A Pitchblende Hollow lies in each
+  (0.48.6 and 0.48.7, "Caves of the elements" below).
   **Heliozoa** (0.23.7; called Ember Urchins until 0.25.2) walk its tunnels, about one to every hundred blocks of
   them: each a black ball of cooled crust a block and a quarter across, glowing orange in its cracks, held up in the
   middle of the tunnel on thirty long springy spines braced on the walls, the floor and the roof, so that it fills the
@@ -1932,8 +1932,9 @@ they leave alone, and before the deep dark, which fades round them. They are roo
   hall's wall. Lilac mica with books of it standing out of the walls, square blocks of feldspar and mica in relief, kunzite
   in clusters, and to one side of the way a heap of pollucite as big as a cottage, which carries the light (12).
 **In the Wasteland's Ash Hollows** (since 0.48.6; Taran, 29 Dec 2026: "Can you please move the Pitchblende Hollow to the Ash
-Hollows in the wasteland?" In 0.47.0 it was a room of the Blue Reaches, and from 0.48.0 one of the Deep Gardens), about two in
-three of the 600-block cells have one hollow, wherever a patch of ash is big enough to hold it.
+Hollows in the wasteland?" In 0.47.0 it was a room of the Blue Reaches, and from 0.48.0 one of the Deep Gardens), every
+patch of ash has one (since 0.48.7; Taran, the same day: "Can you make it so that every ash hollow is guaranteed one reactor pool?
+I think it makes sense because the pool explains why there's no plant life growing there.").
 
 * **Pitchblende Hollows** (`pitchblende_hollows`; uranium, and what it decays into). 40 to 65 across and 13 to 23 tall. Lumps
   of black pitchblende in the ash's own tuff and smooth basalt, each rimmed in gummite, orange and yellow, with sklodowskite's
@@ -1942,13 +1943,19 @@ three of the 600-block cells have one hollow, wherever a patch of ash is big eno
   until the water came back, half an hour on and two and a half off. Here a turn is five minutes on one clock for the whole
   world, and it is awake for the first fifty seconds of it: blue light runs through its cracks, the water over it glows and
   bubbles, it hums and steams. It wakes anywhere with water beside it, and a comparator reads it.
-  Where one lies is a function of the seed (`PitchblendeHollow`): of up to 1600 places in its cell, those in the ash, it takes the
-  best where one sheet of the Wasteland's tunnels lies within 7.5 blocks of level, two of its tunnels or more come to the
+  The ash lies round the pool now: the place of the pool is chosen first, one to each 500 by 500 blocks, and the refuge is the
+  ground it has killed (`PitchblendeHollow.ash`), one patch in one piece, 130 to 240 blocks across, its edge wandering, with some
+  Wasteland left between two neighbours. Before 0.48.7 the ash was a noise of its own: seven patches to a square kilometre, most
+  of them small, and three in four without a pool. Now there are four, all of a size to walk about in, over 8 % of the layer
+  (7.5 % before). A patch reaches through all the layer's storeys, and the pool lies on one of them. In a Wasteland set to so few
+  rows that no pool fits, there is no ash either.
+  Where one lies is a function of the seed: of up to 900 places in its cell it takes the first good one
+  where one sheet of the Wasteland's tunnels lies within 7.5 blocks of level, two of its tunnels or more come to the
   room's rim, which are its doorways, and the sheets over and under it leave it room. It keeps off the lowest sheet, whose rows
   the Basalt Galleries share, and the rows under the Deep Gardens that the green vents' throats come out in, so no way down has
   to give way. `WastelandField.fineBlocks` cuts it out of the finished rock block by block. Its pool is the only water in the
-  layer, and nothing hunts in it, as nothing does in the ash. The nearest is about 310 blocks away in the median, 570 in nine
-  cases of ten; there are 1.7 to 1.9 to a square kilometre (2.6 while they lay in the Gardens).
+  layer, and nothing hunts in it, as nothing does in the ash. The nearest is about 205 blocks away in the median, 320 in nine
+  cases of ten; there are 4 to a square kilometre (1.7 to 1.9 in 0.48.6, 2.6 while they lay in the Gardens).
 
 **In the Basalt Galleries**, three of the halls between the Caldera, the Causeway and the Basalt Rifts in nine are made of
 ore, one in nine of each (`GalleriesLandscape.reef`), with the walls round them. Their shapes are the halls' own, and so is
@@ -1984,8 +1991,8 @@ and the awake reactor is something to keep away from. `data/esoterra_depths/radi
 Numbers:
 
 * In 180 cells over five seeds every hall has its six great crystals. In 108 cells there are 108 halls and 108 grottoes.
-* 179 of the same 180 cells have a hollow, 163 of them in the middle storey. Finding its place takes 18 ms a cell, 80 at
-  worst, once.
+* Every one of 6400 cells over four seeds has a hollow, and every patch of ash in 27 square kilometres over three seeds has
+  one pool. Finding its place takes 5 ms a cell, 50 at worst, once.
 * The rock of a whole chunk takes the Blue Reaches as long as before and the Galleries about a millisecond more.
 
 On seed `12345`, spectator:
@@ -1994,7 +2001,7 @@ On seed `12345`, spectator:
 |---|---|
 | `392.5 -184 393.5 -184 -8` | a Kunzite Hall from the shore of its pool |
 | `433 -182.6 319 -130 6` | the Lepidolite Grotto beside it: the heap of pollucite, with kunzite at its foot |
-| `48.5 -604 97.5 0 4` | a Pitchblende Hollow in the Ash Hollows, from its north doorway (`-56.5 -596 -565.5 8 16`: another, from above its shore). The reactor wakes whenever `/time query gametime` is a multiple of 6000 |
+| `336.5 -572 184.5 0 8` | a Pitchblende Hollow in the Ash Hollows, over its pool (`-380.5 -598 108.5 0 8`: another). The reactor wakes whenever `/time query gametime` is a multiple of 6000 |
 | `-320 -691.6 180 70 -14` | Nickel Falls (first `/depths lava set calm`, then `/depths lava freeze`) |
 | `242 -729 -113 47 -8` | a Cobalt Garden: pink in the calm. `/depths lava set rise 3` turns it, for players who are not spectators |
 | `-66 -722 -252 103 -13` | a Chromite Reef |

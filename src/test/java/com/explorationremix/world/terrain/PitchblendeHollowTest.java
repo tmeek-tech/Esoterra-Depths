@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The Pitchblende Hollows in the Ash Hollows, the Wasteland's refuge (0.48.6; Taran, 2026-12-29: "Can you please move the
- * Pitchblende Hollow to the Ash Hollows in the wasteland?"): one in more than half the cells, in the ash and clear of the
- * layers over it and under it, walked into from the refuge's tunnels, lined with uranium's ore, its pool held by rock with
+ * Pitchblende Hollow to the Ash Hollows in the wasteland?"; 0.48.7: "every ash hollow is guaranteed one reactor pool"): one
+ * in every patch of ash, clear of the layers over it and under it, walked into from the refuge's tunnels, lined with uranium's ore, its pool held by rock with
  * the reactor under it.
  */
 class PitchblendeHollowTest {
@@ -37,7 +37,7 @@ class PitchblendeHollowTest {
     }
 
     @Test
-    void mostCellsHoldOneInTheAshClearOfTheLayersRound() {
+    void everyCellHoldsOneInTheAshClearOfTheLayersRound() {
         int cells = 0, found = 0;
         for (long seed : new long[]{1, 2, 8004}) {
             Terrain w = new Terrain(TerrainSettings.defaults(), -64, seed);
@@ -48,7 +48,8 @@ class PitchblendeHollowTest {
                 if (h == null) continue;
                 found++;
                 double r = h.R() + PitchblendeHollow.PAD;
-                assertTrue(h.x - r >= cx * 600 && h.x + r <= cx * 600 + 600 && h.z - r >= cz * 600 && h.z + r <= cz * 600 + 600, h + " leaves its cell");
+                int n = PitchblendeHollow.CELL;
+                assertTrue(h.x - r >= cx * n && h.x + r <= cx * n + n && h.z - r >= cz * n && h.z + r <= cz * n + n, h + " leaves its cell");
                 assertTrue(f.ash((int) h.x, (int) h.z) >= 0.5, h + " outside the ash");
                 // the Galleries' join under it, and over it the slab where the Gardens' vents lead out (GardensExits)
                 assertTrue(!w.join.inBand(h.low()), h + " reaches the Galleries' rows");
@@ -56,7 +57,48 @@ class PitchblendeHollowTest {
                 assertTrue(h.h >= 13 && h.rx >= 19, h + " is small");
             }
         }
-        assertTrue(found >= 0.55 * cells, found + " hollows in " + cells + " cells");
+        assertTrue(found >= 0.98 * cells, found + " hollows in " + cells + " cells");
+    }
+
+    /**
+     * Every patch of ash has one hollow in it, no more and no fewer, with ash all round the hollow's walls, and the patches
+     * are of a size to walk about in.
+     */
+    @Test
+    void everyPatchOfAshHasOnePool() {
+        int step = 3, m = 1000, patches = 0;
+        for (long seed : new long[]{1, 2, 8004}) {
+            WastelandField f = new Terrain(TerrainSettings.defaults(), -64, seed).wasteland;
+            boolean[] ash = new boolean[m * m];
+            for (int i = 0; i < m; i++) for (int j = 0; j < m; j++) ash[i * m + j] = f.ash((i - m / 2) * step, (j - m / 2) * step) >= 0.5;
+            for (int q = 0; q < m * m; q++) {
+                if (!ash[q]) continue;
+                java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>(List.of(q));
+                ash[q] = false;
+                java.util.Set<PitchblendeHollow> in = new java.util.HashSet<>();
+                int size = 0;
+                boolean cut = false;
+                while (!open.isEmpty()) {
+                    int p = open.poll(), i = p / m, j = p % m, x = (i - m / 2) * step, z = (j - m / 2) * step;
+                    size += step * step;
+                    PitchblendeHollow h = f.hollowNear(x, z);
+                    if (h != null && h.e(x, z) < h.lakeE) in.add(h);
+                    if (i == 0 || j == 0 || i == m - 1 || j == m - 1) { cut = true; continue; }
+                    for (int n : new int[]{p - 1, p + 1, p - m, p + m}) if (ash[n]) { ash[n] = false; open.add(n); }
+                }
+                if (cut) continue;
+                patches++;
+                String at = "the ash at " + (q / m - m / 2) * step + " " + (q % m - m / 2) * step + ", seed " + seed + ", " + size + " blocks big";
+                assertEquals(1, in.size(), at + ", has pools: " + in);
+                assertTrue(size > 6000 && size < 45000, at);
+                PitchblendeHollow h = in.iterator().next();
+                for (int n = 0; n < 64; n++) {
+                    int x = (int) Math.floor(h.x + (h.rx * 1.13 + 6) * Math.cos(n * Math.PI / 32)), z = (int) Math.floor(h.z + (h.rx * 1.13 + 6) * Math.sin(n * Math.PI / 32));
+                    assertTrue(f.ash(x, z) >= 0.5, h + " has no ash at its wall, " + x + " " + z);
+                }
+            }
+        }
+        assertTrue(patches > 60, patches + " patches");
     }
 
     /** No ember urchin comes into the refuge, and its hollow is a part of it. */

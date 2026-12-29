@@ -74,8 +74,6 @@ public final class WastelandField {
      * LAVA_EDGE blocks (scale LAVA_EDGE_SCALE); the bank on the far side keeps LAVA_BANK blocks at least.
      */
     static final double LAVA_OFF = 0.3, LAVA_HALF = 0.62, LAVA_SWING = 0.15, LAVA_SWING_SCALE = 24, LAVA_EDGE = 1.5, LAVA_EDGE_SCALE = 7, LAVA_BANK = 2.5;
-    /** The Ash Hollows (refuge), a 2D climate: from ASH_LO to ASH_HI; the biome is theirs from halfway. */
-    static final double ASH_SCALE = 170, ASH_LO = 0.29, ASH_HI = 0.41;
     /** Their climate swells the tunnels at least this much (of the cave noise), so the refuge is roomier. */
     static final double ASH_CAVE = 0.3;
     /**
@@ -185,7 +183,7 @@ public final class WastelandField {
     final int top, bot, W;
     /** What the roughness adds to a block's row: {@link #ROUGH_BOT} less the layer's bottom. */
     private final int roughDy;
-    private final Perlin caveN, whN, lavaN, ashN, rough1, rough2, rough3, terN, clusterN, lavaWN, lavaEN, bumpN;
+    private final Perlin caveN, whN, lavaN, rough1, rough2, rough3, terN, clusterN, lavaWN, lavaEN, bumpN;
     /** The sheets' warp, lattices, floors and the lowest sheet's opening weight, shared with the Galleries' join. */
     final WastelandSheets sh;
     /**
@@ -236,7 +234,6 @@ public final class WastelandField {
         caveN = new Perlin(Hashing.mix(s, 7, 0, 0));
         whN = new Perlin(Hashing.mix(s, 8, 0, 0));
         lavaN = new Perlin(Hashing.mix(s, 9, 0, 0));
-        ashN = new Perlin(Hashing.mix(s, 10, 0, 0));
         rough1 = new Perlin(Hashing.mix(s, 11, 0, 0));
         rough2 = new Perlin(Hashing.mix(s, 12, 0, 0));
         rough3 = new Perlin(Hashing.mix(s, 13, 0, 0));
@@ -801,7 +798,12 @@ public final class WastelandField {
      */
     public DeepBiome biome(int x, int y, int z) {
         PitchblendeHollow h = hollowNear(x, z);
-        if (h != null && y >= h.lakeRow - 9 && y <= h.lakeRow + h.h + 7 && hollowDepth(x, y, z) < 5) return DeepBiome.PITCHBLENDE_HOLLOWS;
+        if (h != null && y >= h.lakeRow - 9 && y <= h.lakeRow + h.h + 7) {
+            // from the sheets alone, never the whole column
+            PitchblendeHollow.Col c = new PitchblendeHollow.Col();
+            h.column(c, x, z, sheetFloor(h.k, x, z), sheetFloor(h.k + 1, x, z));
+            if (h.depth(c, y) < 5) return DeepBiome.PITCHBLENDE_HOLLOWS;
+        }
         return ash(x, z) >= 0.5 ? DeepBiome.ASH_HOLLOWS : DeepBiome.WASTELAND;
     }
 
@@ -818,6 +820,20 @@ public final class WastelandField {
         java.util.Optional<PitchblendeHollow> h = hollows.get(key);
         return (h != null ? h : hollows.computeIfAbsent(key, q -> java.util.Optional.ofNullable(PitchblendeHollow.of(this, cx, cz)))).orElse(null);
     }
+
+    /** The hollows of a cell and the eight round it, null where one has none; the last cell asked for is kept. */
+    private PitchblendeHollow[] around(int cx, int cz) {
+        Around a = around;
+        if (a != null && a.cx == cx && a.cz == cz) return a.of;
+        PitchblendeHollow[] of = new PitchblendeHollow[9];
+        for (int i = 0; i < 9; i++) of[i] = hollow(cx + i / 3 - 1, cz + i % 3 - 1);
+        around = new Around(cx, cz, of);
+        return of;
+    }
+
+    private record Around(int cx, int cz, PitchblendeHollow[] of) {}
+
+    private volatile Around around;
 
     /** The hollow whose room or walls could reach a column, or null: each keeps inside its own cell. */
     PitchblendeHollow hollowNear(int x, int z) {
@@ -933,21 +949,23 @@ public final class WastelandField {
     }
 
     /**
-     * The Ash Hollows' climate at a column (0..1): pale rock blends in from 0, the biome is theirs from 0.5. Its own
-     * noise, so it needs nothing else of the column ({@link Col#ash} is this).
+     * The Ash Hollows' climate at a column (0..1): pale rock blends in from 0, the biome is theirs from 0.5. It
+     * comes from the reactor pool each patch lies round ({@link PitchblendeHollow#ash}), so it needs nothing else of the
+     * column ({@link Col#ash} is this).
      */
     public double ash(int x, int z) {
         return clamp01(ashClimate(x, z));
     }
 
     /**
-     * {@link #ash} unclamped: 0.5 on the Ash Hollows' edge, falling below 0 further out (about 0.045 a block where the edge
-     * is typical: -0.15 lies 15 blocks out from half the edge, 10 to 38 from nearly all of it, CoralPatchTest), so it tells
+     * {@link #ash} unclamped: 0.5 on the Ash Hollows' edge, falling below 0 further out (about 0.045 a block:
+     * -0.15 lies some 14 blocks out, CoralPatchTest), so it tells
      * how near a hollow the Wasteland's rock is. The dead coral thins out over it from the hollows into the tunnels (0.29.9,
      * DeadCoralPatchFeature).
      */
     public double ashClimate(int x, int z) {
-        return (ashN.noise2(x / ASH_SCALE, z / ASH_SCALE) - ASH_LO) / (ASH_HI - ASH_LO);
+        int cx = Math.floorDiv(x, PitchblendeHollow.CELL), cz = Math.floorDiv(z, PitchblendeHollow.CELL);
+        return PitchblendeHollow.ash(around(cx, cz), x, z);
     }
 
     /** The sheet whose tunnel or cave holds a block (its vault is nearest), or -1 in the rock. */

@@ -142,7 +142,7 @@ galleries and a great hall, lit by lava falls and magma. There are no dead ends:
 Its refuge, the **Ash Hollows**, is pale, bare domed rooms of tuff and smooth basalt, their floors patched with dead
 coral like the bones of an old reef.
 
-Here and there the ash hides a **Pitchblende Hollow**: a room of black uranium ore with orange and yellow crusts, glowing yellow
+In the middle of every patch of ash lies the reason nothing grows there, a **Pitchblende Hollow**: a room of black uranium ore with orange and yellow crusts, glowing yellow
 needles and green plates, round the only water in the layer. In that pool lies a natural reactor, as one did at Oklo in Gabon
 two billion years ago. Every five minutes it wakes for fifty seconds, and its cracks burn blue under the water. With Esoterra:
 Core, don't bathe in it.
