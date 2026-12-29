@@ -102,7 +102,7 @@ public final class WaterPlantsFeature extends Feature<WaterGroundFeature.Config>
     }
 
     private static boolean loose(BlockState s) {
-        return DryGroundFeature.sandy(s) || LandBlocks.soil(s) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.MUD) || s.is(ERBlocks.SHINGLE.get());
+        return DryGroundFeature.sandy(s) || LandBlocks.soil(s) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.MUD);
     }
 
     /** Whatever stands or floats at the water's surface or on a bank; {@code p} the water's top block for what stands in it. */

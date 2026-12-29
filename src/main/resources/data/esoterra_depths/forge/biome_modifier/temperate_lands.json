@@ -2132,7 +2132,7 @@
           "esoterra_depths:land/coast_plants"
         ],
         "top_layer_modification": [
-          "esoterra_depths:land/shingle_flint"
+          "esoterra_depths:land/gravel_flint"
         ]
       }
     },

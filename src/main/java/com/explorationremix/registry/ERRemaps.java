@@ -51,7 +51,9 @@ import java.util.Set;
  * bone heaps, bone scraps, shed skins, spore stalks and claw marks for a few vanilla bone blocks (Taran: "In Mossback dens
  * can you remove the bone piles, the bone scraps, the shed skin, the spore stalks, and the claw marks? Scatter a few
  * bone blocks instead."): in a den already made they go quietly, blocks and items, and the nest's moss stays as it
- * was. Each lay on a floor or a wall, so nothing is left hanging.
+ * was. Each lay on a floor or a wall, so nothing is left hanging. In 0.48.7
+ * shingle left (Taran: "Can you replace shingle with gravel everywhere and remove shingle from the game?"): it turns into
+ * vanilla's gravel, and its slab into Terrain Slabs' gravel slab, blocks and items (gravel where that mod is not in).
  */
 public final class ERRemaps {
     private ERRemaps() {}
@@ -63,6 +65,7 @@ public final class ERRemaps {
     private static final String SMALL_SAPPHIRE_BUD = ExplorationRemix.MOD_ID + ":small_sapphire_bud";
     // Surface reeds used the same parts and waterlogged property as cattails. Keep both on upgrade.
     private static final String CATTAILS = ExplorationRemix.MOD_ID + ":cattails";
+    private static final String GRAVEL = "minecraft:gravel", GRAVEL_SLAB = "terrain_slabs:gravel_slab";
     private static final Map<String, String> BLOCKS = Map.ofEntries(
             Map.entry("reeds", CATTAILS),
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", ""), Map.entry("icicle", ""),
@@ -73,7 +76,8 @@ public final class ERRemaps {
             Map.entry("glow_ice", "minecraft:packed_ice"), Map.entry("glow", ""), Map.entry("rune_barrier", ""),
             Map.entry("asurine_crystal", SAPPHIRE_CLUSTER), Map.entry("asurine_bud", SMALL_SAPPHIRE_BUD),
             Map.entry("asurine_crust", ""), Map.entry("sapphire_crust", ""),
-            Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""));
+            Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""),
+            Map.entry("shingle", GRAVEL), Map.entry("shingle_slab", GRAVEL_SLAB));
     private static final Map<String, String> ITEMS = Map.ofEntries(
             Map.entry("reeds", CATTAILS),
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", IW + "frosty_fern"),
@@ -84,7 +88,8 @@ public final class ERRemaps {
             Map.entry("glow_ice", "minecraft:packed_ice"), Map.entry("rune_barrier", ExplorationRemix.MOD_ID + ":rune_cleave"),
             Map.entry("asurine_crystal", SAPPHIRE_CLUSTER), Map.entry("asurine_bud", SMALL_SAPPHIRE_BUD),
             Map.entry("asurine_crust", ""), Map.entry("sapphire_crust", ""),
-            Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""));
+            Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""),
+            Map.entry("shingle", GRAVEL), Map.entry("shingle_slab", GRAVEL_SLAB));
     /** 0.26.2: the old Deep Gardens' plants (and their vines' bodies), which go quietly. */
     private static final List<String> OLD_GARDENS_PLANTS = List.of("wisteria", "wisteria_plant", "pale_wisteria", "pale_wisteria_plant",
             "lantern_pod", "lavender_flower", "gold_flower", "wisteria_petals", "pale_coral", "lavender_coral", "pale_coral_fan",
@@ -125,6 +130,8 @@ public final class ERRemaps {
             String to = blockTo(m.getKey().getPath());
             if (to == null) continue;
             ResourceLocation id = to.isEmpty() ? null : new ResourceLocation(to);
+            // no Terrain Slabs to have a gravel slab: gravel then
+            if (to.equals(GRAVEL_SLAB) && !ForgeRegistries.BLOCKS.containsKey(id)) id = new ResourceLocation(GRAVEL);
             if (id != null && ForgeRegistries.BLOCKS.containsKey(id)) m.remap(ForgeRegistries.BLOCKS.getValue(id));
             else m.ignore();
         }
@@ -132,6 +139,8 @@ public final class ERRemaps {
             String to = itemTo(m.getKey().getPath());
             if (to == null) continue;
             ResourceLocation id = to.isEmpty() ? null : new ResourceLocation(to);
+            // no Terrain Slabs to have a gravel slab: gravel then
+            if (to.equals(GRAVEL_SLAB) && !ForgeRegistries.ITEMS.containsKey(id)) id = new ResourceLocation(GRAVEL);
             if (id != null && ForgeRegistries.ITEMS.containsKey(id)) m.remap(ForgeRegistries.ITEMS.getValue(id));
             else m.ignore();
         }

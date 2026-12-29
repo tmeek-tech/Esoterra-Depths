@@ -3,10 +3,10 @@ package com.explorationremix.world.surface.land;
 import com.explorationremix.world.terrain.Perlin;
 
 /**
- * How sand and shingle lie along the water's edge (biome overhaul, Phase 6, 0.45.0), by how far a column is from it. The pack
+ * How sand and gravel lie along the water's edge (biome overhaul, Phase 6, 0.45.0), by how far a column is from it. The pack
  * lays its beaches dead level at the sea and drops them straight into fifteen blocks of water. Here the sand runs on under
  * the water and shelves away slowly, so the shallows are light; dunes stand behind the Dune Shores, gapped by the wind;
- * and the Shingle Beaches climb in steep banks, one storm's over the last.
+ * and the Gravel Beaches climb in steep banks, one storm's over the last.
  *
  * <p>Distances are blocks inland, under 0 out in the water; heights are blocks over the ground as it lies.
  */
@@ -41,7 +41,7 @@ final class ShoreSand {
     }
 
     /** Three banks, each thrown up by a greater storm than the last and swinging in and out along the shore; the hollows between them stay low. */
-    double shingle(double x, double z, double inland) {
+    double gravel(double x, double z, double inland) {
         double d = along(x, z, inland, 4);
         double swell = ridges.noise3(x / 34.0 + 150, 0, z / 34.0), far = ridges.noise3(x / 47.0 + 420, 0, z / 47.0), cusp = 0.6 * small.noise3(x / 8.0 + 30, 0, z / 8.0);
         double h = bank(d, 8.5 + 3 * swell, 4.5, 8) * (2.9 + 2 * swell);
@@ -61,9 +61,9 @@ final class ShoreSand {
         return DuneField.smooth((d - 8) / 5) * Math.max(0, 0.75 + 0.9 * small.noise3(x / 21.0 + 200, 0, z / 21.0));
     }
 
-    /** How deep the bed lies under the sea's level this far out from sand, or from shingle, which shelves faster. */
-    double shelf(double x, double z, double out, boolean shingle) {
+    /** How deep the bed lies under the sea's level this far out from sand, or from gravel, which shelves faster. */
+    double shelf(double x, double z, double out, boolean gravel) {
         double d = Math.max(0, out + 3 * wander.noise3(x / 27.0 + 400, 0, z / 27.0));
-        return 1.6 + (shingle ? 0.55 : 0.1) * d + 0.007 * d * d + 0.9 * small.noise3(x / 12.0 + 90, 0, z / 12.0);
+        return 1.6 + (gravel ? 0.55 : 0.1) * d + 0.007 * d * d + 0.9 * small.noise3(x / 12.0 + 90, 0, z / 12.0);
     }
 }

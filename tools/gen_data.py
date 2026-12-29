@@ -386,9 +386,6 @@ BLOCKS = {
     "sea_thrift": ("Sea Thrift", "cross", {"variants": 3}),
     "chalk": ("Chalk", "chalk", {"looks": 3}),
     "flinty_chalk": ("Flinty Chalk", "chalk", {"looks": 2, "drops": "flint", "ends": "chalk"}),
-    # stones the sea has rolled round: falls and drops as gravel does, with a falling slab that Terrain Slabs lays on its steps
-    "shingle": ("Shingle", "cube", {"drops": "gravel", "turns": True}),
-    "shingle_slab": ("Shingle Slab", "slab", {"texture": f"{MOD}:block/shingle", "full": "shingle", "drops": "gravel_slab"}),
     # 0.46.3, the Upper Caves under the lands. The Painted Caves' selenite, vanilla's amethyst drawn in milky white
     # (amethyst_looks.py), as every crystal of the mod is; it is soft, and comes off the rock whole.
     "small_selenite_bud": ("Small Selenite Bud", "crystal", {"amethyst": "small_amethyst_bud", "look": "selenite"}),
@@ -410,7 +407,7 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
                      "vent_beads", "seep_crust"}
 # Blocks left out of esoterra_depths:plants: rock-like ground, which /depths census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
-NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk", "shingle", "shingle_slab",
+NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk",
                         "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust",
                         "frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
                         "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS | set(element_blocks.STONE)
@@ -474,13 +471,13 @@ BLOCK_TAGS = {
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
     # (0.36.1: its slab too, which is a slab to the game as Terrain Slabs' gravel slab is)
-    ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab", "shingle", "shingle_slab"],
+    ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab"],
     ("minecraft", "infiniburn_overworld"): ["nether_gravel", "nether_gravel_slab"],
     ("minecraft", "enderman_holdable"): ["nether_gravel"],
     ("minecraft", "bamboo_plantable_on"): ["nether_gravel"],
     ("minecraft", "sculk_replaceable"): ["nether_gravel", "nether_gravel_slab"],
-    ("forge", "gravel"): ["nether_gravel", "shingle"],
-    ("minecraft", "slabs"): ["nether_gravel_slab", "shingle_slab"],
+    ("forge", "gravel"): ["nether_gravel"],
+    ("minecraft", "slabs"): ["nether_gravel_slab"],
     # 0.34.8: piglins guard every stone chest as they guard vanilla's chests (breaking one near them angers them; opening
     # one does already, as it is a chest), the bastions' blackstone chests above all
     ("minecraft", "guarded_by_piglins"): [*stone_chest.CHESTS],
@@ -1797,10 +1794,9 @@ def sapphire_items():
 
 # =============================================================================================== falling slabs
 # 0.36.1: three nether gravel in a row make six slabs, as three gravel make six of Terrain Slabs' gravel slabs (the
-# advancement puts the recipe in the recipe book once nether gravel is held, as vanilla's do for its slabs). 0.45.0: and
-# shingle.
+# advancement puts the recipe in the recipe book once nether gravel is held, as vanilla's do for its slabs).
 def falling_slab_items():
-    for block in ("nether_gravel", "shingle"):
+    for block in ("nether_gravel",):
         full, slab = f"{MOD}:{block}", f"{MOD}:{block}_slab"
         write(os.path.join(DATA, "recipes", block + "_slab.json"),
               {"type": "minecraft:crafting_shaped", "category": "building", "key": {"#": {"item": full}}, "pattern": ["###"],
@@ -1829,9 +1825,9 @@ def tags():
         tag(ns, "blocks", name, [f"{MOD}:{b}" for b in ids])
     tag(MOD, "blocks", "plants", [f"{MOD}:{b}" for b in BLOCKS if b not in NOT_PLANTS] + VANILLA_PLANTS)
     # 0.34.6: nether gravel is gravel to recipes that take any (forge:gravel), as its block is
-    tag("forge", "items", "gravel", [f"{MOD}:nether_gravel", f"{MOD}:shingle"])
+    tag("forge", "items", "gravel", [f"{MOD}:nether_gravel"])
     # 0.36.1: its slab is a slab to recipes and other mods, as its block is
-    tag("minecraft", "items", "slabs", [f"{MOD}:nether_gravel_slab", f"{MOD}:shingle_slab"])
+    tag("minecraft", "items", "slabs", [f"{MOD}:nether_gravel_slab"])
 
 
 def biome_modifiers():
@@ -1856,6 +1852,11 @@ def biome_modifiers():
     # added its own. The mod's own biomes list none (worldgen.spawners); creature/VanillaBats turns away the rest.
     write(os.path.join(DATA, "forge", "biome_modifier", "no_vanilla_bats.json"), {
         "type": "forge:remove_spawns", "biomes": {"type": "forge:any"}, "entity_types": "minecraft:bat"})
+    # No azalea trees in the woods over lush caves (0.48.7, Taran: "Can you also stop vanilla's azalea trees from
+    # generating?"): every biome drops the feature, which grows the tree, its rooted dirt and the roots hanging under it.
+    # The azalea bushes of the caves stay, and bone meal still grows one into a tree.
+    write(os.path.join(DATA, "forge", "biome_modifier", "no_azalea_trees.json"), {
+        "type": "forge:remove_features", "biomes": {"type": "forge:any"}, "features": "minecraft:rooted_azalea_tree"})
 
 
 def creature_data():

@@ -55,7 +55,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.GlowLichenBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.SandBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -571,15 +570,6 @@ public final class ERBlocks {
     public static final RegistryObject<Block> SEA_THRIFT = block("sea_thrift",
             () -> new CavePlantBlock(plant(MapColor.COLOR_PINK, SoundType.GRASS, 0).offsetType(BlockBehaviour.OffsetType.XZ),
                     Block.box(3, 0, 3, 13, 9, 13)));
-
-    /** Stones the sea has rolled round, in banks along the beaches (0.45.0): it falls, digs and drops as gravel does. */
-    public static final RegistryObject<Block> SHINGLE = block("shingle", () -> new SandBlock(0x99A3AB, shingle()));
-    /** Its slab, Terrain Slabs' own falling slab where that mod is there, which lays it on the banks' steps. */
-    public static final RegistryObject<Block> SHINGLE_SLAB = block("shingle_slab", () -> NetherGravelSlabBlock.create(SHINGLE, ERBlocks::shingle));
-
-    private static BlockBehaviour.Properties shingle() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.CLAY).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL);
-    }
 
     private static BlockBehaviour.Properties chalk() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.75F).sound(SoundType.CALCITE).requiresCorrectToolForDrops();
