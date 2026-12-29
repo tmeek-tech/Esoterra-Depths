@@ -1623,7 +1623,19 @@ them back. New chunks only: beside land made before, a ravine can end at the bor
 **Checking.** `CaveCountryTest` (sunken ways under dense woods on a plain), `SurfaceRavinesTest` (which ravines are left out). The same
 land made by 0.48.1 and 0.48.5 differs in its ravines and sunken ways only.
 
-@@ROUTE@@
+Where to look (seed 8675309; build with Tectonic, fly first with `/gamemode spectator`):
+
+| | |
+|---|---|
+| `/tp @s -2049 73 8010 90 31` | Forest: a lane between the oaks, its brow at the far end |
+| `/tp @s -2979 73 8088 -90 31` | Deepwood: a wide mouth under the great trunks |
+| `/tp @s -2933 71 8263 135 34` | Deepwood: a small deep one, walled with rock |
+| `/tp @s -3122 71 6959 45 36` | Bamboo Jungle: a hollow with a rock in the middle |
+| `/tp @s -3261 80 7865 -130 37` | Birch Forest: a dip round a dark way in |
+| `/tp @s -3178 81 7999 135 34` | Dark Forest: a lane under the crowns |
+| `/tp @s 1846 81 852 -20 0` | Old Growth Spruce Taiga: inside a lane with rock walls |
+| `/tp @s 668 84 -92 -118 38` | Dark Forest: two ravines crossed here before |
+
 ### Which land lies where (0.46.0)
 
 Taran, 27 Dec 2026: "Can you lay out biomes so that they look good with the ones next to them? Add more biomes or change
