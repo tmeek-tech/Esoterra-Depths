@@ -383,7 +383,9 @@ final class GardensStoreys {
                 footK[q] = rm || tunK[q] && !shut;
                 float heaveB = 5f * mound[q] * wb[k][q];
                 float flo = Math.max(fk[q] + wh[k][q] * heaveH[q] + heaveB, SEAL + 1f);
-                float cei = fk[q] + hk + heaveB;
+                float own = flo;
+                for (GardensGrove g : groves) if (g.k == k) flo = g.level(X(q), Z(q), flo);
+                float cei = fk[q] + hk + heaveB + Math.max(0f, flo - own);
                 if (k == K - 1) cei = smin(cei, cap6[q], 2f);
                 cei = footK[q] ? Math.min(cei, CEIL_MAX) : flo - 5f;
                 fl[q] = flo;
@@ -497,10 +499,14 @@ final class GardensStoreys {
             for (int q = 0; q < n; q++) {
                 if (!ft[q]) continue;
                 float reach = OIL_DOMES * wd[k][q] + OIL_HALLS * wh[k][q] + OIL_BEDS * wb[k][q];
-                for (GardensGrove g : groves)
-                    if (g.k == k && reach > OIL_GROVES) reach -= (reach - OIL_GROVES) * rampF((float) -g.out(X(q), Z(q)), -4, 6);
+                boolean wet = false;
+                for (GardensGrove g : groves) {
+                    if (g.k != k) continue;
+                    wet |= g.wet(X(q), Z(q), floor[k][q]);
+                    if (!g.seep && reach > OIL_GROVES) reach -= (reach - OIL_GROVES) * rampF((float) -g.out(X(q), Z(q)), -4, 6);
+                }
                 reach += reachN[q];
-                o[q] = floor[k][q] <= low[q] + reach;
+                o[q] = wet || floor[k][q] <= low[q] + reach;
             }
             out[k] = o;
         }

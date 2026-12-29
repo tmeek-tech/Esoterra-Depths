@@ -183,7 +183,6 @@ VENT_RAMP = [hexc(c) for c in ("#26232E", "#2E2B37", "#35323F", "#3C3947", "#444
 VENT_PIT, VENT_GRAIN = hexc("#18161F"), hexc("#625E71")
 NEAR_BLACK = [hexc(c) for c in ("#121117", "#18161E", "#1E1C25", "#24222C", "#2B2834")]  # under the neon
 NEAR_BLACK_PIT = hexc("#0C0B10")
-DRIP_RAMP = [hexc(c) for c in ("#1F1D26", "#27252E", "#2F2C37", "#373441", "#403D4B", "#4A4756")]
 STEM_RAMP = [hexc(c) for c in ("#BAB2C7", "#C5BDD2", "#CFC7DA", "#D8D1E3", "#E2DCEC", "#ECE7F4")]
 FINE = ((8, 0.5), (4, 0.25))  # noise octaves (cells, weight): mostly the fine one
 
@@ -242,30 +241,6 @@ def _rock(rng, ramp, pits=0, pit=None, lip=True, grains=0, grain=None):
         x, y = rng.randrange(16), rng.randrange(16)
         if (x, y) not in holes:
             _put(px, x, y, grain)
-    return img
-
-
-def black_dripstone():
-    """Black dripstone: the vertical banding of vanilla's dripstone block, near-black and cool. Columns
-    take a band's shade (bands one to three pixels wide); each column breaks into drips, runs of two to six rows a shade
-    lighter or darker (a drip's head lighter, its tail darker), wrapping from the bottom row to the top so the cones'
-    blocks stack."""
-    rng = random.Random(2811)
-    bands = []
-    while len(bands) < 16:
-        bands += [rng.choice((1, 2, 2, 3, 3, 4))] * rng.choice((1, 2, 2, 3))
-    img = Image.new("RGBA", (16, 16))
-    px = img.load()
-    top = len(DRIP_RAMP) - 1
-    for x in range(16):
-        y, filled = rng.randrange(16), 0
-        while filled < 16:
-            run = rng.randrange(2, 7)
-            shade = bands[x] + rng.choice((-1, 0, 0, 1))
-            for k in range(min(run, 16 - filled)):
-                s = shade + (1 if k == 0 and run > 2 else 0) - (1 if k == run - 1 and run > 3 else 0)
-                _put(px, x, y + filled + k, DRIP_RAMP[max(0, min(top, s))])
-            filled += run
     return img
 
 
@@ -409,136 +384,14 @@ def seep_crust():
     return img
 
 
-# ------------------------------------------------------------------------------------------- Pointed black dripstone
-# Vanilla's pointed dripstone in black dripstone (round 3, Taran: "Add pointed black dripstone that would be the same
-# as pointed dripstone but recolored"). Vanilla's five hanging shapes and its item, pixel for pixel, as maps of
-# vanilla's five shades, 0 the darkest to 4 the lightest ('.' clear): each shade becomes the same step of the black
-# dripstone block's ramp, DRIP_RAMP[0] to [4]. The block spreads its pixels over those five steps much as vanilla's
-# dripstone block does over vanilla's shades (its sixth, lightest step only lights its drips' heads), so the tips
-# match the block they hang from as vanilla's do. The standing shapes are the hanging ones upside down, as vanilla's
-# are; the item has only shades 1 to 4.
+# ---------------------------------------------------------------------------------------------------- Black dripstone
+# The block, its spikes and the item, typed a letter a pixel in black_dripstone.py (0.48.4).
+import black_dripstone  # noqa: E402
 POINTED_DRIP_THICKNESS = ("tip_merge", "tip", "frustum", "middle", "base")  # vanilla's DripstoneThickness, tip first
-POINTED_DRIP = {
-    "tip_merge": [
-        "....33222211....",
-        "....33322112....",
-        "....3433311.....",
-        "....3444321.....",
-        "....2333211.....",
-        "....233331......",
-        ".....34441......",
-        ".....44431......",
-        ".....33321......",
-        ".....34421......",
-        ".....23311......",
-        ".....24321......",
-        ".....1441.......",
-        "......332.......",
-        "......342.......",
-        "......441.......",
-    ],
-    "tip": [
-        "....23222211....",
-        ".....3322112....",
-        ".....333311.....",
-        ".....444321.....",
-        ".....233211.....",
-        "......3331......",
-        "......4441......",
-        "......4431......",
-        "......332.......",
-        "......232.......",
-        ".......32.......",
-        "................",
-        "................",
-        "................",
-        "................",
-        "................",
-    ],
-    "frustum": [
-        "..444333101222..",
-        "..333330000001..",
-        "..444432210012..",
-        "..332210000002..",
-        "..344322210001..",
-        "...44432221011..",
-        "...43311100001..",
-        "...44332101222..",
-        "...3444310002...",
-        "...3333220001...",
-        "...2333321001...",
-        "....244432201...",
-        "....443320001...",
-        "....444220011...",
-        "....34443201....",
-        "....34321101....",
-    ],
-    "middle": [
-        "..344420001221..",
-        "..444432000001..",
-        "..334443211121..",
-        "..332212200011..",
-        "..34432221000...",
-        "..44443222101...",
-        "..34331110001...",
-        "..444432101211..",
-        "..333333200011..",
-        "..344443331221..",
-        "..334432110011..",
-        "...33333000001..",
-        "...43443310111..",
-        "...44432110001..",
-        "..433333222111..",
-        "..443322000011..",
-    ],
-    "base": [
-        "3334442000122111",
-        "2233443200000001",
-        "4444444321110011",
-        "4432221220000111",
-        "334432222100111.",
-        ".44444322210012.",
-        ".33433111000002.",
-        ".34443321012002.",
-        ".33322222000122.",
-        ".34444431112222.",
-        ".33442221000002.",
-        ".33322220000002.",
-        ".34434433110012.",
-        ".34444322200111.",
-        ".3343333331111..",
-        "..343322000011..",
-    ],
-}
-POINTED_DRIP_ITEM = [
-    "....11222232....",
-    "....2112233.....",
-    ".....113333.....",
-    ".....123444.....",
-    ".....112332.....",
-    "......1333......",
-    "......1444......",
-    "......1344......",
-    ".......233......",
-    ".......232......",
-    ".......23.......",
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-]
-POINTED_DRIP_SHADES = {str(k): _hex(DRIP_RAMP[k]) for k in range(5)}
+DRIP_PAINTERS = black_dripstone.painters()
+PAINTERS.update(DRIP_PAINTERS)
 
-
-def pointed_black_dripstone(thickness, direction):
-    """One of pointed black dripstone's ten shapes: thickness (POINTED_DRIP_THICKNESS) and direction, "down" hanging
-    or "up" standing (the hanging shape turned upside down)."""
-    img = plants.grid(POINTED_DRIP[thickness], POINTED_DRIP_SHADES)
-    return img if direction == "down" else img.transpose(Image.FLIP_TOP_BOTTOM)
-
-
-for _name, _fn in (("black_dripstone", black_dripstone), ("pale_stem", pale_stem), ("seep_crust", seep_crust)):
+for _name, _fn in (("pale_stem", pale_stem), ("seep_crust", seep_crust)):
     PAINTERS["block/" + _name] = _fn
 GLOW["block/seep_crust"] = {_hex(c) for c in SEEP_FILM[1:]}
 # The neon blocks, a texture per colour: <block>_<colour>, or <block>_<colour>_<face> for a block whose faces differ
@@ -546,14 +399,7 @@ GLOW["block/seep_crust"] = {_hex(c) for c in SEEP_FILM[1:]}
 NEON_PAINTERS = {"glow_mat": {"top": _mat_face("top"), "side": _mat_face("side")},
                  "thin_glow_mat": {"top": _mat_face("edge_top"), "side": _mat_face("edge_side")},
                  "vent_crown": vent_crown, "vent_beads": vent_beads}
-VENT_FIELD = ["block/black_dripstone", "block/pale_stem", "block/seep_crust"]  # every texture of the vent field, for cool_problems and tools/vent_sheet.py
-for _direction in ("down", "up"):
-    for _thickness in POINTED_DRIP_THICKNESS:
-        _tex = f"block/pointed_black_dripstone_{_direction}_{_thickness}"
-        PAINTERS[_tex] = (lambda t=_thickness, d=_direction: pointed_black_dripstone(t, d))
-        VENT_FIELD.append(_tex)
-PAINTERS["item/pointed_black_dripstone"] = lambda: plants.grid(POINTED_DRIP_ITEM, POINTED_DRIP_SHADES)
-VENT_FIELD.append("item/pointed_black_dripstone")
+VENT_FIELD = [*DRIP_PAINTERS, "block/pale_stem", "block/seep_crust"]  # every texture of the vent field, for cool_problems and tools/vent_sheet.py
 for _block, _fns in NEON_PAINTERS.items():
     for _neon in NEONS:
         for _face, _fn in (_fns.items() if isinstance(_fns, dict) else [(None, _fns)]):

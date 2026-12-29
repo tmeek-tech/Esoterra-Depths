@@ -36,13 +36,15 @@ DEEP = ["lantern_lake", "ember_gardens", "rust_springs", "deep_blue_rift", "asur
         # in the Basalt Galleries
         "kunzite_halls", "lepidolite_grotto", "pitchblende_hollows", "chromite_reefs", "nickel_falls", "cobalt_gardens",
         # 0.48.2, appended likewise: the groves of Blacklight Caps in the vent field's upper two bands (GardensGrove). (Its two
-        # other kinds of garden, Starlit Seeps and Plume Fields, left again in 0.48.3: Taran found the levels too busy.)
-        "blacklight_groves"]
+        # other kinds of garden, Starlit Seeps and Plume Fields, left again in 0.48.3; the seeps came back in 0.48.4, below.)
+        "blacklight_groves",
+        # 0.48.4: dark rooms of glowworms over a broad pool of oil, in the lower two (GardensGrove.seep)
+        "starlit_seeps"]
 # 0.48.0: the Pitchblende Hollows lie in the vent field (GardensHollow)
 # The vent field's biomes take no plants: its own pass dresses its rock as it is made (GardensDress; since 0.48.2 the
 # Blacklight Caps too). The network's passes that every other deep biome lists (climb_vines, open_way) reach their chunks
 # anyway, through band 1's biomes.
-VENT_FIELD = ["seep_beds", "chimney_halls", "vent_domes", "blacklight_groves"]
+VENT_FIELD = ["seep_beds", "chimney_halls", "vent_domes", "blacklight_groves", "starlit_seeps"]
 METAL_REEFS = ["chromite_reefs", "nickel_falls", "cobalt_gardens"]
 GALLERIES = ["basalt_galleries", "obsidian_tubes", "caldera", "causeway", "scoria_canyons"] + METAL_REEFS
 # 0.47.0: the Blue Reaches' two and, since 0.48.0, the Deep Gardens' hollows (ElementDecor dresses them, ElementCavesFeature)
@@ -61,7 +63,7 @@ NAMES = {
     "seep_beds": "Seep Beds", "chimney_halls": "Chimney Halls", "vent_domes": "Vent Domes",
     "kunzite_halls": "Kunzite Halls", "lepidolite_grotto": "Lepidolite Grotto", "pitchblende_hollows": "Pitchblende Hollows",
     "chromite_reefs": "Chromite Reefs", "nickel_falls": "Nickel Falls", "cobalt_gardens": "Cobalt Gardens",
-    "blacklight_groves": "Blacklight Groves",
+    "blacklight_groves": "Blacklight Groves", "starlit_seeps": "Starlit Seeps",
 }
 LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern": "upper",
          "frozen_rootvaults": "upper", "sinkhole": "upper", "oasis_hollow": "upper", "frost_fern_grotto": "upper",
@@ -74,7 +76,7 @@ LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern"
          "seep_beds": "deep_gardens", "chimney_halls": "deep_gardens", "vent_domes": "deep_gardens",
          "kunzite_halls": "blue_reaches", "lepidolite_grotto": "blue_reaches", "pitchblende_hollows": "deep_gardens",
          "chromite_reefs": "basalt_galleries", "nickel_falls": "basalt_galleries", "cobalt_gardens": "basalt_galleries",
-         "blacklight_groves": "deep_gardens"}
+         "blacklight_groves": "deep_gardens", "starlit_seeps": "deep_gardens"}
 
 GARDENS_FOG = "#27264e"
 # Fog is the colour of the distance, water and water fog tint the water, grass and foliage tint ferns and leaves.
@@ -124,6 +126,7 @@ LOOKS = {
     "chimney_halls":     (GARDENS_FOG, "#33307a", "#0c0a26", "#6e6a9a", "#5e5a8a"),
     "vent_domes":        (GARDENS_FOG, "#40308f", "#140c30", "#7a6aa0", "#6a5a90"),
     "blacklight_groves": (GARDENS_FOG, "#33307a", "#0c0a26", "#6e6a9a", "#5e5a8a"),
+    "starlit_seeps":     (GARDENS_FOG, "#2b3f8f", "#0a1230", "#6a7a9a", "#5a6a8a"),
     # 0.47.0, the elements' caves. The Kunzite Halls' air takes the pink of their crystals' light and carries it far; their
     # water is as clear and light blue as it comes. The grottoes' air is the mica's lilac. The hollows' is a sallow green, and
     # their water a clear blue, which the reactor in it lights.
@@ -160,6 +163,7 @@ PARTICLES = {
     "chimney_halls": ("minecraft:warped_spore", 0.002),
     "vent_domes": ("minecraft:warped_spore", 0.006),
     "blacklight_groves": ("minecraft:warped_spore", 0.006),
+    "starlit_seeps": ("minecraft:warped_spore", 0.002),
     # 0.47.0 (the Blue Reaches' element caves have none of the rift's spores: their crystals glint, CaveParticles.Glint)
     "chromite_reefs": ("minecraft:white_ash", 0.012),
     "nickel_falls": ("minecraft:white_ash", 0.012),
@@ -211,6 +215,7 @@ SOUNDS = {
     "chimney_halls": HUSH,
     "vent_domes": HUSH,
     "blacklight_groves": HUSH,
+    "starlit_seeps": HUSH,
     # 0.47.0: the crystals hum, and one rings by itself now and then; the hollows are as hushed as the Gardens round them
     "kunzite_halls": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0022),
     "lepidolite_grotto": (f"{MOD}:ambient.crystals.loop", f"{MOD}:ambient.crystals.additions", 0.0015),

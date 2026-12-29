@@ -18,7 +18,10 @@ import static com.explorationremix.world.terrain.GardensVents.*;
  * them up the dead chimneys, the pillars and the dripstone;</li>
  * <li>{@link #ores}: the rock under some of the huddles holds scheelite, which shines blue-white in their light.</li>
  * </ul>
- * Like the rest of the dressing every choice reads world hashes and the blocks within a few columns, so tiles agree at
+ * And what is different in a Starlit Seep ({@link #seep}): the glowworms, their threads, the reeds and nothing else, which
+ * GardensDress grows itself.
+ *
+ * <p>Like the rest of the dressing every choice reads world hashes and the blocks within a few columns, so tiles agree at
  * their seams.
  */
 final class GardensGroves {
@@ -44,6 +47,8 @@ final class GardensGroves {
     /** The groves that reach the window, and by storey how many blocks outside the nearest one a column lies (null: none near). */
     private final List<GardensGrove> near;
     private final float[][] out = new float[K][];
+    /** The same for the groves alone, and for the seeps alone. */
+    private final float[][] caps = new float[K][], seeps = new float[K][];
     /** The floor blocks round the giants' stems: each its share of caps (0 none), by block, near the tile. */
     private final java.util.Map<Integer, Double> feet = new java.util.HashMap<>();
 
@@ -57,25 +62,39 @@ final class GardensGroves {
         seed = d.plan.seed;
         near = d.plan.grovesNear(d.x0, d.z0, d.x0 + nx, d.z0 + nz, GardensGrove.NEON_BACK);
         for (GardensGrove g : near) {
-            float[] o = out[g.k];
-            if (o == null) java.util.Arrays.fill(o = out[g.k] = new float[nx * nz], 99f);
+            float[] o = all(out, g.k), own = all(g.seep ? seeps : caps, g.k);
             int r = (int) Math.ceil(g.R() + GardensGrove.NEON_BACK) + 1, ci = (int) Math.floor(g.x) - d.x0, cj = (int) Math.floor(g.z) - d.z0;
             for (int i = Math.max(0, ci - r); i <= Math.min(nx - 1, ci + r); i++)
-                for (int j = Math.max(0, cj - r); j <= Math.min(nz - 1, cj + r); j++) o[i * nz + j] = Math.min(o[i * nz + j], (float) g.out(d.x0 + i, d.z0 + j));
+                for (int j = Math.max(0, cj - r); j <= Math.min(nz - 1, cj + r); j++) {
+                    float v = (float) g.out(d.x0 + i, d.z0 + j);
+                    o[i * nz + j] = Math.min(o[i * nz + j], v);
+                    own[i * nz + j] = Math.min(own[i * nz + j], v);
+                }
+            grove |= !g.seep;
         }
     }
 
-    /** Whether any of a grove reaches the window. */
-    boolean any() { return !near.isEmpty(); }
+    private float[] all(float[][] t, int k) {
+        if (t[k] == null) java.util.Arrays.fill(t[k] = new float[nx * nz], 99f);
+        return t[k];
+    }
 
-    /** How many blocks outside the nearest grove column q lies on storey k, negative inside; 99 where none is near. */
+    private boolean grove;
+
+    /** Whether any of a grove reaches the window. */
+    boolean any() { return grove; }
+
+    /** How far into a Starlit Seep column q lies on storey k: 0 outside, 1 from two blocks inside its edge on. */
+    double seep(int k, int q) { return seeps[k] == null ? 0 : ramp(-seeps[k][q], 0, 2); }
+
+    /** How many blocks outside the nearest grove or seep column q lies on storey k, negative inside; 99 where none is near. */
     double out(int k, int q) { return out[k] == null ? 99 : out[k][q]; }
 
-    private boolean in(int k, int q) { return out[k] != null && out[k][q] < 0; }
+    private boolean in(int k, int q) { return caps[k] != null && caps[k][q] < 0; }
 
     /** Whether column q lies in a grove on any storey. */
     private boolean under(int q) {
-        for (float[] o : out) if (o != null && o[q] < 0) return true;
+        for (float[] o : caps) if (o != null && o[q] < 0) return true;
         return false;
     }
 
@@ -98,7 +117,7 @@ final class GardensGroves {
                     int b = q * SY + y;
                     if (!g.stands(i, j, y)) continue;
                     int k = d.storeyAt(q, y + 1);
-                    if (out(k, q) > -2 || up[b] + 1 < GIANT_ROOM) continue;
+                    if (!in(k, q) || out(k, q) > -2 || up[b] + 1 < GIANT_ROOM) continue;
                     if (grow(g, i, j, y, up[b] + 1, ramp(-out(k, q), 2, 13), h)) n++;
                 }
             }

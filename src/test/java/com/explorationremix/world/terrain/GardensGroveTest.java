@@ -41,7 +41,7 @@ class GardensGroveTest {
     static void makeThem() throws Exception {
         t = GardensFieldTest.terrain();
         g = t.gardens;
-        for (GardensGrove o : g.plan.grovesNear(-900, -900, 900, 900, 0)) {
+        for (GardensGrove o : g.plan.grovesNear(false, -900, -900, 900, 900, 0)) {
             int w = o.band == GardensGrove.BEDS ? BEDS : HALLS, x = Math.floorDiv((int) Math.floor(o.x), TB), z = Math.floorDiv((int) Math.floor(o.z), TB);
             if (GROVE[w] == null || o.open * middle(o) > GROVE[w].open * middle(GROVE[w])) {
                 GROVE[w] = o;
@@ -99,7 +99,7 @@ class GardensGroveTest {
             GardensField f = new Terrain(TerrainSettings.defaults(), -64, seed).gardens;
             int[] n = new int[3];
             double least = 99, reach = 700;
-            List<GardensGrove> all = f.plan.grovesNear(-reach, -reach, reach, reach, 0);
+            List<GardensGrove> all = f.plan.grovesNear(false, -reach, -reach, reach, reach, 0);
             for (GardensGrove o : all) {
                 n[o.band]++;
                 String who = "seed " + seed + ": " + o;
@@ -134,7 +134,7 @@ class GardensGroveTest {
      */
     @Test
     void everyGroveIsOneOpenRoom() {
-        List<GardensGrove> all = new ArrayList<>(g.plan.grovesNear(-500, -500, 500, 500, 0));
+        List<GardensGrove> all = new ArrayList<>(g.plan.grovesNear(false, -500, -500, 500, 500, 0));
         assertTrue(all.size() > 30, "few groves: " + all.size());
         double lowest = 99;
         int[] looked = new int[3];
@@ -191,13 +191,14 @@ class GardensGroveTest {
             List<String> bad = new ArrayList<>();
             for (int i = 0; i < TB; i++) for (int j = 0; j < TB; j++) for (int y = 2; y < SY - 4; y++) {
                 int c = at(MADE[k], i, y, j) & 31, x = AT[k][0] + i, z = AT[k][1] + j;
-                boolean in = g.inGrove(x, y, z);
+                GardensGrove here = g.groveAt(x, y, z);
+                boolean in = here != null && !here.seep;
                 if (c == C_BLCAP) small++;
                 if (c == C_BCAP) giant++;
                 // a giant at the edge may lean out of it, and its shelves hang over its line
                 if (!in && (c == C_BLCAP || c == C_BCAP)) {
                     double out = 99;
-                    for (GardensGrove o : g.plan.grovesNear(x, z, x, z, 12)) out = Math.min(out, o.out(x, z));
+                    for (GardensGrove o : g.plan.grovesNear(false, x, z, x, z, 12)) out = Math.min(out, o.out(x, z));
                     if (out > (c == C_BCAP ? 8 : 5)) bad.add("a cap " + out + " blocks out of the groves at " + x + " " + y + " " + z);
                     else strays++;
                 }

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The colours of the caves' air and light change softly from place to place (0.48.3; Taran: "way too noticeable"). */
 class AirColoursTest {
-    private static final List<String> GARDENS = List.of("seep_beds", "chimney_halls", "vent_domes", "blacklight_groves");
+    private static final List<String> GARDENS = List.of("seep_beds", "chimney_halls", "vent_domes", "blacklight_groves", "starlit_seeps");
 
     /** From the top of the Deep Gardens to the bottom, and through a Blacklight Grove, neither the light nor the fog changes. */
     @Test
@@ -31,7 +31,7 @@ class AirColoursTest {
             assertFalse(air.contains("LIGHT_TINT.put(" + key) || air.contains("FOG_REACH.put(" + key), key + " has a light or a fog of its own");
         }
         assertEquals(1, fogs.size(), "fog colours " + fogs);
-        String all = "for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES)) ";
+        String all = "for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES, STARLIT_SEEPS)) ";
         assertTrue(air.contains(all + "LIGHT_TINT.put(garden, ") && air.contains(all + "FOG_REACH.put(garden, "), "one light and one fog for all of them");
     }
 

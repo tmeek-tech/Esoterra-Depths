@@ -1626,6 +1626,13 @@ final class GardensDress {
      */
     /** The share of a shore the reeds take, by band. */
     static final double[] REEDS = {0.15, 0.4, 1};
+    /** In a Starlit Seep. */
+    static final double REEDS_SEEP = 1.1;
+
+    private double reedShare(int k, int q) {
+        double s = groves.seep(k, q), t = table(REEDS, k, q);
+        return s <= 0 ? t : t + (REEDS_SEEP - t) * s;
+    }
 
     int reeds(int[] pr) {
         long hs = plan.seed + 5331;
@@ -1644,7 +1651,7 @@ final class GardensDress {
                             if (mat[b + a * sx + c * SY] == OIL) near = Math.min(near, Math.max(Math.abs(a), Math.abs(c)));
                     if (near > 2) continue;
                     if (stand < -0.5) stand = ramp(n2(pr, wx / 4.0, wz / 4.0), -0.35, 0.2);
-                    double p = (near == 1 ? 0.62 : 0.22) * stand * table(REEDS, storeyAt(q, y + 1), q);
+                    double p = (near == 1 ? 0.62 : 0.22) * stand * reedShare(storeyAt(q, y + 1), q);
                     if (Hashing.unit(Hashing.mix(hs, wx, y, wz)) >= p) continue;
                     boolean tall = Hashing.unit(Hashing.mix(hs + 1, wx, y, wz)) < 0.55 && mat[b + 2] == AIR && mat[b + 3] == AIR
                             && vpart[b + 2] == 0;
@@ -1671,6 +1678,12 @@ final class GardensDress {
      * a few threads (0.48.3).
      */
     static final double[] SKY = {0, 0.4, 0.8}, THREADS = {0.35, 0.7, 1};
+    /**
+     * In a Starlit Seep (0.48.4): how much of that sky its ceiling carries, all over, how much of a drift its threads count
+     * as where there is none, and how many blocks longer than elsewhere they get.
+     */
+    static final double SKY_SEEP = 1.0, THREADS_SEEP = 0.4;
+    static final int LONG_SEEP = 5;
     /** The air a lone light needs under it, to the floor. */
     static final int LIGHT_ROOM = 4;
     /** Over a pool every dark ceiling counts as this much of a drift at least. */
@@ -1699,15 +1712,17 @@ final class GardensDress {
                     int gap = down[c - 1] + 1;
                     if (gap < LIGHT_ROOM + 1) continue;
                     int k = storeyAt(q, y - gap);
-                    double dark = THREAD_DARK * THREAD_BAR[f.dom[k][q]];
-                    if (heat[c - 1] >= dark || heat[c - gap] >= dark) continue;
+                    double dark = THREAD_DARK * THREAD_BAR[f.dom[k][q]], seep = groves.seep(k, q);
+                    if (seep <= 0 && (heat[c - 1] >= dark || heat[c - gap] >= dark)) continue;
                     if (drift < -5) drift = ramp(n2(pt, wx / 11.0, wz / 11.0), 0.0, 0.45);
                     // over a pool more of them, as over the caverns' lakes: that is where they are seen twice
-                    double over = (mat[c - gap - 1] == OIL ? Math.max(drift, OVER_OIL) : drift) * table(SKY, k, q), share = over <= 0 ? 0 : over * sky.at(wx, y, wz);
+                    double over = (mat[c - gap - 1] == OIL ? Math.max(drift, OVER_OIL) : drift) * table(SKY, k, q);
+                    if (seep > 0) over = Math.max(over, SKY_SEEP * seep);
+                    double share = over <= 0 ? 0 : over * sky.at(wx, y, wz);
                     long h0 = Hashing.mix(hs + 2, wx, y, wz);
                     boolean light = Hashing.unit(h0, 1) < share;
                     // a thread by itself, or one a light has spun
-                    double p = THREAD_P * drift * table(THREADS, k, q) + (light ? 0.34 : 0.0);
+                    double p = THREAD_P * Math.max(drift * table(THREADS, k, q), seep * (THREADS_SEEP + (1 - THREADS_SEEP) * drift)) + (light ? 0.34 : 0.0);
                     boolean thread = gap >= THREAD_ROOM + 2 && Hashing.unit(Hashing.mix(hs, wx, y, wz)) < p;
                     if (light) {
                         plant(c - 1, THREAD, GlowwormSky.handfuls(share, Hashing.unit(h0, 2)) - 1, false);
@@ -1715,7 +1730,7 @@ final class GardensDress {
                     }
                     if (!thread) continue;
                     double h = Hashing.unit(Hashing.mix(hs + 1, wx, y, wz));
-                    int len = Math.min(1 + (int) (h * h * 6.0), gap - THREAD_ROOM), from = light ? 2 : 1;
+                    int len = Math.min(1 + (int) (h * h * (6.0 + LONG_SEEP * seep)), gap - THREAD_ROOM), from = light ? 2 : 1;
                     for (int e = from; e <= len; e++) plant(c - e, THREAD, SILK, false);
                     n += Math.max(0, len - from + 1);
                 }

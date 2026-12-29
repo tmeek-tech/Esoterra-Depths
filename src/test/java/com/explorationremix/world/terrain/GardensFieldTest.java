@@ -153,6 +153,7 @@ class GardensFieldTest {
                         case CHIMNEY_HALLS -> band == 1;
                         case SEEP_BEDS -> band == 2;
                         case BLACKLIGHT_GROVES -> band > 0;
+                        case STARLIT_SEEPS -> band < 2;
                         default -> false;
                     };
                     if (!right) {

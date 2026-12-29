@@ -128,7 +128,7 @@ public final class GardensHollow implements ElementDecor.Room {
 
     /** Whether a Blacklight Grove has this ground on storey k (0.48.3). */
     private static boolean groveBy(GardensPlan p, int k, double x, double z, double rx) {
-        for (GardensGrove g : p.grovesNear(x, z, x, z, 1.2 * rx + 8)) if (g.k == k && Math.hypot(g.x - x, g.z - z) < g.R() + 1.2 * rx + 8) return true;
+        for (GardensGrove g : p.grovesNear(false, x, z, x, z, 1.2 * rx + 8)) if (g.k == k && Math.hypot(g.x - x, g.z - z) < g.R() + 1.2 * rx + 8) return true;
         return false;
     }
 

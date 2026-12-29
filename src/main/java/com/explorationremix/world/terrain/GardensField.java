@@ -801,23 +801,23 @@ public final class GardensField {
         if (s.form == 3) return false;
         double x = s.x + gv.ox, z = s.z + gv.oz, reach = s.Rf + GardensGrove.VENTS_OFF;
         for (GardensGrove g : plan.grovesNear(x, z, x, z, reach))
-            if ((s.k == g.k || s.ys < g.row + 12 && s.ys + s.H > g.row - 4) && g.out(x, z) < reach) return true;
+            if ((s.k == g.k || s.ys < g.row + (g.seep ? 16 : 12) && s.ys + s.H > g.row - 4) && g.out(x, z) < reach) return true;
         return false;
     }
 
-    /** Whether a block is in a Blacklight Grove: over its ground, in its storey's rows. */
-    public boolean inGrove(int x, int row, int z) {
+    /** The Blacklight Grove or the Starlit Seep a block is in, or null: over its ground, in its storey's rows. */
+    public GardensGrove groveAt(int x, int row, int z) {
         for (GardensGrove g : plan.grovesNear(x, z, x, z, 0))
             if (g.out(x, z) < 0) {
                 PCol c = passB.col(x, z);
-                if (row >= c.floor[g.k] - 5 && row < (g.k < K - 1 ? c.floor[g.k + 1] - 5 : SY)) return true;
+                if (row >= c.floor[g.k] - 5 && row < (g.k < K - 1 ? c.floor[g.k + 1] - 5 : SY)) return g;
             }
-        return false;
+        return null;
     }
 
-    /** The groves nearest to a place, the nearest first, each with spots to stand on ({@code bottom}: the layer's bottom row as a world y). */
-    List<Network.Place> grovePlaces(double x, double z, int bottom, double reach, int max) {
-        List<GardensGrove> near = new ArrayList<>(plan.grovesNear(x, z, x, z, reach));
+    /** The groves, or the seeps, nearest to a place, the nearest first, each with spots to stand on ({@code bottom}: the layer's bottom row as a world y). */
+    List<Network.Place> grovePlaces(boolean seep, double x, double z, int bottom, double reach, int max) {
+        List<GardensGrove> near = new ArrayList<>(plan.grovesNear(seep, x, z, x, z, reach));
         near.sort(java.util.Comparator.comparingDouble(g -> Math.hypot(g.x - x, g.z - z)));
         List<Network.Place> out = new ArrayList<>();
         for (GardensGrove g : near) {
@@ -1099,6 +1099,10 @@ public final class GardensField {
         GardensField f = new GardensField(plan, gates);
         f.bottom = shape.bottom(Terrain.GARDENS);
         f.withHollows = true;
+        plan.hollows = (x, z, reach) -> {
+            for (GardensHollow h : f.hollowsNear(x - reach, z - reach, x + reach, z + reach)) if (Math.hypot(h.x - x, h.z - z) < h.R() + reach) return true;
+            return false;
+        };
         if (waste != null) f.exits = new GardensExits(f.gv, waste);
         return f;
     }
@@ -1296,7 +1300,7 @@ public final class GardensField {
                     for (int k = 0; k < K; k++) {
                         if (!c.foot(k) || c.ceil[k] - c.floor[k] < 5f) continue;
                         int feet = (int) Math.floor(c.floor[k]) + 1;
-                        if (c.bandAt(feet) != band || inGrove(px, feet, pz)) continue;
+                        if (c.bandAt(feet) != band || groveAt(px, feet, pz) != null) continue;
                         Network.Place p = new Network.Place(px + 0.5, pz + 0.5, 8, false, what + " storey " + k);
                         p.stands.add(new double[]{px + 0.5, bottom + feet, pz + 0.5});
                         out.add(p);

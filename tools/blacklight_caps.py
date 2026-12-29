@@ -25,6 +25,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import black_dripstone  # noqa: E402
 from element_looks import blank, letters, put, ramp, shade, uv_light  # noqa: E402
 from plants import register  # noqa: E402
 
@@ -257,10 +258,11 @@ def garden_uv(painters, neons, rgbs, vent_field):
             return {c for _, c in seen[int(len(seen) * (1 - share)):]}
         return pick
 
-    # the rock: only its palest bands, so that veins of light run through the black
-    add("block/black_dripstone", "#3B45E0", "#93A8FF", 0.3, 0.75, brightest("block/black_dripstone", 0.16))
+    # the rock: only the swollen ends of its tongues, as if they were still wet with light; its flat faces stay black
+    for _, side, _ in black_dripstone.names():
+        add("block/" + side, "#3B45E0", "#93A8FF", 0.3, 0.75, brightest("block/" + side, 0.04))
     for name in [n for n in painters if n.startswith("block/pointed_black_dripstone_")]:
-        add(name, "#3B45E0", "#A9BAFF", 0.3, 0.85, brightest(name, 0.3))
+        add(name, "#3B45E0", "#A9BAFF", 0.3, 0.85, brightest(name, 0.1))
     # a stalk shines faintly, with a few bright threads in it: the caps are what should catch the eye
     add("block/pale_stem", "#2E2C9C", "#7F78EE", 0.0, 0.2)
     add("block/seep_crust", "#3A62E6", "#B4CEFF", 0.2, 0.8, brightest("block/seep_crust", 0.3))

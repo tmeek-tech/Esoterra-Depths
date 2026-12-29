@@ -280,7 +280,7 @@ BLOCKS = {
     # dim light blue crust. Round 3: the vents and spires are vanilla blackstone (vent rock and live vent rock left the
     # game, ERRemaps), so the neon blocks on them are drawn over it (option rock), and the black dripstone has its
     # pointed dripstone, vanilla's recoloured (block.PointedBlackDripstoneBlock).
-    "black_dripstone": ("Black Dripstone", "cube"),
+    "black_dripstone": ("Black Dripstone", "flowstone"),
     "pointed_black_dripstone": ("Pointed Black Dripstone", "pointed"),
     "pale_stem": ("Pale Stem", "cube"),
     # round 3: the glow mat is a film over vanilla deepslate (tools/glow_mat_looks.py), the thin glow mat the sparser
@@ -1311,6 +1311,13 @@ def block_assets():
                                    else {"model": ref(bid)}}}
             item = {"parent": ref(bid)}
             drop = opts.get("drop", bid)
+        elif kind == "flowstone":
+            # sides that run down, ends of their own; a look and a quarter turn (which turns the ends) by the block's place
+            looks = textures.black_dripstone.names()
+            for look, side, end in looks:
+                models[look] = {"parent": "minecraft:block/cube_bottom_top", "textures": {"top": ref(end), "side": ref(side), "bottom": ref(end)}}
+            states = {"variants": {"": [{"model": ref(look), "y": r} for look, _, _ in looks for r in (0, 90, 180, 270)]}}
+            item = {"parent": ref(bid)}
         elif kind == "cross" and opts.get("neon"):
             # a model list per colour: <id>_<colour>, <id>_<colour>_2 ...
             variants = {}

@@ -923,7 +923,9 @@ public final class Terrain {
         if (li == GARDENS && gardens != null) {
             int row = y - shape.bottom(GARDENS);
             if (gardens.inHollow(x, row, z)) return DeepBiome.PITCHBLENDE_HOLLOWS;
-            return gardens.inGrove(x, row, z) ? DeepBiome.BLACKLIGHT_GROVES : gardensBiome(gardens.bandOf(x, row, z));
+            GardensGrove grove = gardens.groveAt(x, row, z);
+            if (grove != null) return grove.seep ? DeepBiome.STARLIT_SEEPS : DeepBiome.BLACKLIGHT_GROVES;
+            return gardensBiome(gardens.bandOf(x, row, z));
         }
         if (li == WASTELAND) return wasteland.biome(x, y, z);
         if (li == GALLERIES) return galleries.biome(x, y, z);
@@ -1078,7 +1080,8 @@ public final class Terrain {
         if (li == GALLERIES) return galleries.places(b, x, z);
         if (li == GARDENS && gardens != null) {
             if (b == DeepBiome.PITCHBLENDE_HOLLOWS) return gardens.hollowPlaces(x, z);
-            if (b == DeepBiome.BLACKLIGHT_GROVES) return gardens.grovePlaces(x, z, shape.bottom(GARDENS), WastelandField.PLACE_REACH, WastelandField.PLACE_MAX);
+            if (b == DeepBiome.BLACKLIGHT_GROVES || b == DeepBiome.STARLIT_SEEPS)
+                return gardens.grovePlaces(b == DeepBiome.STARLIT_SEEPS, x, z, shape.bottom(GARDENS), WastelandField.PLACE_REACH, WastelandField.PLACE_MAX);
             int band = b == DeepBiome.VENT_DOMES ? 0 : (b == DeepBiome.CHIMNEY_HALLS ? 1 : (b == DeepBiome.SEEP_BEDS ? 2 : -1));
             return band < 0 ? java.util.List.of() : gardens.places(band, b.id, x, z, shape.bottom(GARDENS), WastelandField.PLACE_REACH, WastelandField.PLACE_MAX);
         }

@@ -65,7 +65,7 @@ public final class CaveAtmosphere {
             PAINTED_CAVES = key("painted_caves"), GLOWWORM_CAVERNS = key("glowworm_caverns"),
             KUNZITE_HALLS = key("kunzite_halls"), LEPIDOLITE_GROTTO = key("lepidolite_grotto"), PITCHBLENDE_HOLLOWS = key("pitchblende_hollows"),
             CHROMITE_REEFS = key("chromite_reefs"), NICKEL_FALLS = key("nickel_falls"), COBALT_GARDENS = key("cobalt_gardens"),
-            BLACKLIGHT_GROVES = key("blacklight_groves");
+            BLACKLIGHT_GROVES = key("blacklight_groves"), STARLIT_SEEPS = key("starlit_seeps");
     /** Create's ochrum, the desert caves' blobs (0.33.1): it trickles dust in the oasis hollows as their sandstone does. */
     private static final ResourceLocation OCHRUM = new ResourceLocation("create", "ochrum");
 
@@ -105,7 +105,7 @@ public final class CaveAtmosphere {
         FOG_REACH.put(PAINTED_CAVES, 1.5F);      // dry, clear air
         FOG_REACH.put(GLOWWORM_CAVERNS, 1.4F);   // the lights are to be seen right across a lake
         // Deep Gardens round 2, the vent field: one dark, cool, clear air for all of it (0.48.3; before, each band's own)
-        for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES)) FOG_REACH.put(garden, 1.15F);
+        for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES, STARLIT_SEEPS)) FOG_REACH.put(garden, 1.15F);
         // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' sallow air is thicker
         FOG_REACH.put(KUNZITE_HALLS, 1.4F);
         FOG_REACH.put(LEPIDOLITE_GROTTO, 1.2F);
@@ -146,7 +146,7 @@ public final class CaveAtmosphere {
         // seeps, violet in the chimneys, a magenta violet in the domes, and Taran saw the whole picture change its colour from
         // place to place): its rock lies in a cool blue violet dusk, and what glows there shows its own neon, which is what
         // tells the levels apart.
-        for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES)) LIGHT_TINT.put(garden, new float[]{0.66F, 0.64F, 1.0F, 0.75F, 1});
+        for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES, STARLIT_SEEPS)) LIGHT_TINT.put(garden, new float[]{0.66F, 0.64F, 1.0F, 0.75F, 1});
     }
 
     private static ResourceKey<Biome> key(String id) {
