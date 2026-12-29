@@ -6,7 +6,7 @@ the blacklight caps are still distinct." So the two are of one family now. A glo
 and under it gills that run outward from the stem (block.GlowCapBlock: gills says which of eight ways, rim whether the block
 is the lowest of the cap at that spot). What keeps them apart is their shape, a tall bell on a straight stem beside a wide,
 flat parasol on a bent one (world.terrain.GardensGiants), and their light: a Blacklight Cap is as dark as a plum above and
-shines a violet white from beneath, a glow cap is its neon colour all over.
+answers to its own ultraviolet from beneath, a glow cap is its neon colour all over, and its gills shine by themselves.
 
 Every texture tiles and is in the neon's own shades (textures.neon_shades); mid, neon and hot of them shine by themselves.
 
@@ -18,11 +18,20 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blacklight_caps  # noqa: E402
-from blacklight_caps import _look, _soft, ref, template  # noqa: E402
+from blacklight_caps import _giant, _look, _soft, ref, template  # noqa: E402
 from element_looks import blank, put, shade  # noqa: E402
 
 SKINS, RIMS = 3, 2
 NAME = "glow_cap"
+
+
+def _shell():
+    """A lowest block's faces: a giant Blacklight Cap's, and what shines of the gills over them."""
+    solid, lit = _giant(True)
+    return [solid, dict(lit, faces=dict(lit["faces"], down={"texture": "#gills_glow", "cullface": "down"}))]
+
+
+TEMPLATES = {"giant_glow_cap_rim": {"parent": "minecraft:block/block", "textures": {"particle": "#skin"}, "elements": _shell()}}
 
 
 def shades(neon):
@@ -85,20 +94,20 @@ def gills(neon, way):
             x, z = u + 0.5, 15.5 - v
             line = {0: (z + 0.5) / 4, 1: (z - x / 2) / 4, 2: (z - x) * 3 / 16, 3: (x - z / 2) / 4}[way]
             ridge = 1 - 2 * abs(line % 1 - 0.5)
-            put(px, u, v, shade(c, 1.0 + 4.8 * ridge + rng.choice((-0.35, 0, 0, 0.35))))
+            put(px, u, v, shade(c, 1.4 + 4.4 * ridge + rng.choice((-0.35, 0, 0, 0.35))))
     return img
 
 
 def textures_of(neons):
-    """Every texture by its name: its painter, and whether what shines of it is drawn over it (the gills shine whole)."""
+    """Every texture by its name: its painter. What shines of each is drawn over it."""
     out = {}
     for n in neons:
         for k in range(SKINS):
-            out["block/" + _look(f"{NAME}_{n}_skin", k)] = (lambda n=n, k=k: skin(n, k)), True
+            out["block/" + _look(f"{NAME}_{n}_skin", k)] = lambda n=n, k=k: skin(n, k)
         for k in range(RIMS):
-            out["block/" + _look(f"{NAME}_{n}_rim", k)] = (lambda n=n, k=k: rim(n, k)), True
+            out["block/" + _look(f"{NAME}_{n}_rim", k)] = lambda n=n, k=k: rim(n, k)
         for w in range(4):
-            out[f"block/{NAME}_{n}_gills_{w}"] = (lambda n=n, w=w: gills(n, w)), False
+            out[f"block/{NAME}_{n}_gills_{w}"] = lambda n=n, w=w: gills(n, w)
     return out
 
 
@@ -113,8 +122,9 @@ def make(bid, opts):
             models[_look(f"{bid}_{n}", k)] = {"parent": template("giant_blacklight_cap"), "render_type": "minecraft:cutout", "textures": skins}
             for way in range(4):
                 models[_look(f"{bid}_{n}_rim_{way}", k)] = {
-                    "parent": template("giant_blacklight_cap_rim"), "render_type": "minecraft:cutout",
-                    "textures": dict(skins, rim=edge, rim_lit=edge + "_glow", gills=ref(f"{bid}_{n}_gills_{way}"))}
+                    "parent": template("giant_glow_cap_rim"), "render_type": "minecraft:cutout",
+                    "textures": dict(skins, rim=edge, rim_lit=edge + "_glow", gills=ref(f"{bid}_{n}_gills_{way}"),
+                                     gills_glow=ref(f"{bid}_{n}_gills_{way}_glow"))}
         for g in range(8):
             turn = {"y": 90} if g >= 4 else {}
             variants[f"gills={g},neon={n},rim=true"] = [dict({"model": ref(_look(f"{bid}_{n}_rim_{g % 4}", k))}, **turn) for k in range(SKINS)]
@@ -129,7 +139,7 @@ def make(bid, opts):
 if __name__ == "__main__" and "--sheet" in sys.argv:
     from PIL import Image
     import textures
-    each = [[fn for name, (fn, _) in textures_of([n]).items()] for n in textures.NEONS]
+    each = [list(textures_of([n]).values()) for n in textures.NEONS]
     each.append([blacklight_caps.PAINTERS["block/" + n] for n in ("giant_blacklight_cap_skin", "giant_blacklight_cap_skin_2", "giant_blacklight_cap_skin_3",
                                                                  "giant_blacklight_cap_rim", "giant_blacklight_cap_rim_2", *(f"giant_blacklight_cap_gills_{w}" for w in range(4)))])
     sheet = Image.new("RGB", (len(each[0]) * 200, len(each) * 200), "#101014")

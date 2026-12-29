@@ -52,7 +52,7 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class CaveAtmosphere {
     /** How far the fog lets you see in a biome, as a share of the configured fog distance. */
-    static final Map<ResourceKey<Biome>, Float> FOG_REACH = new HashMap<>();
+    private static final Map<ResourceKey<Biome>, Float> FOG_REACH = new HashMap<>();
     private static final ResourceKey<Biome> ROOTVAULTS = key("rootvaults"), SILVER_FERN_RIFT = key("silver_fern_rift"),
             IVORY_ROOT_CAVERN = key("ivory_root_cavern"), LANTERN_LAKE = key("lantern_lake"), EMBER_GARDENS = key("ember_gardens"),
             RUST_SPRINGS = key("rust_springs"), DEEP_BLUE_RIFT = key("deep_blue_rift"), ASURINE_GEODES = key("asurine_geodes"),
@@ -75,7 +75,7 @@ public final class CaveAtmosphere {
      * (0 where left out: the brighter the light, the more colour). A sixth: how much the dim light is lifted, for pale rock
      * that throws it back (0 where left out).
      */
-    static final Map<ResourceKey<Biome>, float[]> LIGHT_TINT = new HashMap<>();
+    private static final Map<ResourceKey<Biome>, float[]> LIGHT_TINT = new HashMap<>();
 
     static {
         FOG_REACH.put(ROOTVAULTS, 1.3F);
@@ -170,36 +170,11 @@ public final class CaveAtmosphere {
 
     // ============================================================================================== soft changes
 
-    // Taran, 2026-12-28: "I think the camera color shifts are way too noticeable when you move between different locations."
-    // Until 0.48.3 the colours were read within 4 to 6 blocks of the camera and followed in a third of a second, and the
-    // fog's brightness followed the light in the camera's own block, so it flared by every glowing plant. Now the colours
-    // are read from so far round that the next place's come in over some thirty blocks of way, and follow slowly.
-
-    /** How long (seconds) the colours of the air and the light, and the fog as such, take to come two thirds of the way. */
-    static final float COLOUR_TIME = 2.5F, FOG_TIME = 0.8F;
-    /** A camera this far (blocks) from where it was a frame ago has been moved there, and sees the new place as it is at once. */
-    private static final double JUMP = 32;
-    /** Where the colours are read round the camera (blocks), and how much each place counts, all together 1. */
-    static final int[][] ROUND = new int[75][];
-    static final float[] COUNTS = new float[75];
-
-    static {
-        float all = 0;
-        int n = 0;
-        for (int dx = -18; dx <= 18; dx += 9) for (int dy = -8; dy <= 8; dy += 8) for (int dz = -18; dz <= 18; dz += 9) {
-            ROUND[n] = new int[]{dx, dy, dz};
-            all += COUNTS[n++] = (float) Math.exp(-(dx * dx + dz * dz) / 200.0 - dy * dy / 72.0);
-        }
-        for (int i = 0; i < n; i++) COUNTS[i] /= all;
-    }
-
-    /** The share of the way to its target that a value goes in {@code seconds}, for one that takes {@code time} to come two thirds of it. */
-    static float share(double seconds, float time) { return (float) (1 - Math.exp(-seconds / time)); }
-
     /**
-     * What is read round the camera and what follows it: the fog's red, green, blue and reach, each times the share of the
-     * places that have a fog, and that share; then the light's red, green, blue, dimness and lift times its strength, and
-     * that. Kept as such products, a colour never passes through that of a place left long ago.
+     * What is read round the camera and what follows it ({@link AirColours} says how softly): the fog's red, green, blue
+     * and reach, each times the share of the places that have a fog, and that share; then the light's red, green, blue,
+     * dimness and lift times its strength, and that. Kept as such products, a colour never passes through that of a place
+     * left long ago.
      */
     private static final float[] target = new float[11], now = new float[11];
     private static final int FOGGY = 4, STRENGTH = 10;
@@ -211,7 +186,7 @@ public final class CaveAtmosphere {
     private static void follow(ClientLevel level, Camera camera) {
         long time = System.nanoTime();
         double x = camera.getPosition().x, y = camera.getPosition().y, z = camera.getPosition().z;
-        boolean moved = seenLevel.get() != level || Mth.square(x - camX) + Mth.square(y - camY) + Mth.square(z - camZ) > JUMP * JUMP;
+        boolean moved = seenLevel.get() != level || Mth.square(x - camX) + Mth.square(y - camY) + Mth.square(z - camZ) > AirColours.JUMP * AirColours.JUMP;
         camX = x;
         camY = y;
         camZ = z;
@@ -225,7 +200,7 @@ public final class CaveAtmosphere {
         }
         // The fog as such follows the few blocks round the camera, for the sky is left out wherever the fog is whole.
         float fog = foggy(level, cam), glow = level.getBrightness(LightLayer.BLOCK, cam) / 15F;
-        float c = moved ? 1 : share(seconds, COLOUR_TIME), f = moved ? 1 : share(seconds, FOG_TIME);
+        float c = moved ? 1 : AirColours.share(seconds, AirColours.COLOUR_TIME), f = moved ? 1 : AirColours.share(seconds, AirColours.FOG_TIME);
         for (int i = 0; i < now.length; i++) now[i] += (target[i] - now[i]) * c;
         lit += (glow - lit) * c;
         weight += (fog - weight) * f;
@@ -252,12 +227,12 @@ public final class CaveAtmosphere {
     private static void look(ClientLevel level, BlockPos cam) {
         Arrays.fill(target, 0);
         boolean light = ERClientConfig.INSTANCE.caveLight.get();
-        for (int i = 0; i < ROUND.length; i++) {
-            int[] at = ROUND[i];
+        for (int i = 0; i < AirColours.ROUND.length; i++) {
+            int[] at = AirColours.ROUND[i];
             Holder<Biome> h = level.getNoiseBiome(cam.getX() + at[0] >> 2, cam.getY() + at[1] >> 2, cam.getZ() + at[2] >> 2);
             ResourceKey<Biome> biome = h.unwrapKey().orElse(null);
             if (biome == null) continue;
-            float w = COUNTS[i];
+            float w = AirColours.COUNTS[i];
             Float k = FOG_REACH.get(biome);
             if (k != null) {
                 int c = h.value().getFogColor();

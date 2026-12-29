@@ -564,10 +564,9 @@ for _block, _fns in NEON_PAINTERS.items():
 
 # 0.48.3: the giant glow caps' skins, rims and gills
 import vent_caps  # noqa: E402
-for _tex, (_fn, _glow) in vent_caps.textures_of(NEONS).items():
+for _tex, _fn in vent_caps.textures_of(NEONS).items():
     PAINTERS[_tex] = _fn
-    if _glow:
-        GLOW[_tex] = {_hex(neon_shades(next(n for n in NEONS if f"_{n}_" in _tex))[k]) for k in GLOWING}
+    GLOW[_tex] = {_hex(neon_shades(next(n for n in NEONS if f"_{n}_" in _tex))[k]) for k in GLOWING}
     VENT_FIELD.append(_tex)
 
 # 0.20.2: the vent field's plant life (plants_vent.py: filament grass, tube worms, glowworm threads, seep reeds, neon

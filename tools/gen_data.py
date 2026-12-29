@@ -836,6 +836,7 @@ def _mushrooms(count, glow=True):
 
 TEMPLATES = {
     **element_blocks.TEMPLATES,
+    **vent_caps.TEMPLATES,
     **plants_jungle.TEMPLATES,
     **glowworms.TEMPLATES,
     "pale_glowcap": _mushrooms(3, glow=False),

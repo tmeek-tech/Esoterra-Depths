@@ -1,11 +1,12 @@
 {
-  "parent": "esoterra_depths:block/template/giant_blacklight_cap_rim",
+  "parent": "esoterra_depths:block/template/giant_glow_cap_rim",
   "render_type": "minecraft:cutout",
   "textures": {
     "skin": "esoterra_depths:block/glow_cap_lime_skin_3",
     "skin_glow": "esoterra_depths:block/glow_cap_lime_skin_3_glow",
     "rim": "esoterra_depths:block/glow_cap_lime_rim",
     "rim_lit": "esoterra_depths:block/glow_cap_lime_rim_glow",
-    "gills": "esoterra_depths:block/glow_cap_lime_gills_0"
+    "gills": "esoterra_depths:block/glow_cap_lime_gills_0",
+    "gills_glow": "esoterra_depths:block/glow_cap_lime_gills_0_glow"
   }
 }
