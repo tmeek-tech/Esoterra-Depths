@@ -42,13 +42,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code esoterra_depths:coast_ground} (biome overhaul, Phase 6, 0.45.0): the ground along the sea, shaped before anything
  * grows on it, one run a chunk over its own columns. Which coasts lie near a column comes from {@link CoastChunk}; the
  * cliffs are weathered as {@link CliffShape} has them, the pillars off them are {@link SeaStacks}', and the beaches' sand
- * and shingle {@link ShoreSand}'s.
+ * and gravel {@link ShoreSand}'s.
  */
 public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config> {
     public enum Land implements StringRepresentable {
         /** Sand, and its cold kin under snow. */
         BEACH, SNOWY,
-        SHINGLE, DUNES,
+        GRAVEL, DUNES,
         /** The stony shores' cliffs, the white ones, and those with stacks before them. */
         SHORE(CliffShape.Rock.GREY), CHALK, STACKS(CliffShape.Rock.GREY),
         /** The same cliffs in the rock of the land behind them (0.46.0): under snow, red, of sandstone, under moss. */
@@ -142,7 +142,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             boolean cliffs = coast.has(Land.CHALK);
             for (Land l : Land.ROCKY) cliffs |= coast.has(l);
             if (cliffs) new Cliffs().run();
-            if (coast.has(Land.BEACH) || coast.has(Land.SNOWY) || coast.has(Land.SHINGLE) || coast.has(Land.DUNES)) sand();
+            if (coast.has(Land.BEACH) || coast.has(Land.SNOWY) || coast.has(Land.GRAVEL) || coast.has(Land.DUNES)) sand();
             return changed;
         }
 
@@ -483,9 +483,9 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             Block stone(int x, int y, int z, double inside) {
                 double under = heap[x - x0 + E][z - z0 + E] - (y - sea), grit = skin.noise3(x / 7.0 + 25, y / 7.0, z / 7.0);
                 if (inside > 0 && cliffs.white(x, y - sea, z, inside) || whitePillar(x, y, z)) {
-                    // shingle lies on top of what has come down, never in a face
+                    // gravel lies on top of what has come down, never in a face
                     boolean lies = under > -1 && under < 2.2 && (open(x - x0 + E, z - z0 + E, y - low + 1) || open(x - x0 + E, z - z0 + E, y - low + 2));
-                    return lies && grit > -0.2 && y - sea < 3 ? ERBlocks.SHINGLE.get() : cliffs.chalk(x, y - sea, z);
+                    return lies && grit > -0.2 && y - sea < 3 ? Blocks.GRAVEL : cliffs.chalk(x, y - sea, z);
                 }
                 CliffShape.Rock rock = made[x - x0 + E][z - z0 + E];
                 for (CliffShape.Boulder f : fallen) if (f.holds(x, y - sea, z)) return y - sea < 1 ? cliffs.stone(rock, x, y - sea, z) : rock.fallen(f.rock());
@@ -626,14 +626,14 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
 
         private static final int[][] ROUND = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-3, 0}, {3, 0}, {0, -3}, {0, 3}, {-2, -2}, {2, 2}, {-2, 2}, {2, -2}};
 
-        // ------------------------------------------------------------------------------------------ sand and shingle
+        // ------------------------------------------------------------------------------------------ sand and gravel
 
         void sand() {
             for (int i = 0; i < 16; i++) {
                 for (int j = 0; j < 16; j++) {
                     int x = x0 + i, z = z0 + j;
-                    double beach = share(Land.BEACH, x, z), snowy = share(Land.SNOWY, x, z), shingle = share(Land.SHINGLE, x, z), dunes = share(Land.DUNES, x, z);
-                    double any = Math.max(Math.max(beach, snowy), Math.max(shingle, dunes));
+                    double beach = share(Land.BEACH, x, z), snowy = share(Land.SNOWY, x, z), gravel = share(Land.GRAVEL, x, z), dunes = share(Land.DUNES, x, z);
+                    double any = Math.max(Math.max(beach, snowy), Math.max(gravel, dunes));
                     if (any <= 0 && !near(x, z)) continue;
                     BlockPos top = LandBlocks.ground(level, x, z);
                     double safe = shelter.at(x, top.getY(), z);
@@ -642,16 +642,16 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                     Land here = config.at(level.getBiome(top.above()));
                     if (!level.getFluidState(top).isEmpty()) {
                         // the shallows run on farther out than the beach itself is felt
-                        double near = Math.max(Math.max(coast.near(Land.BEACH, x, z), coast.near(Land.SNOWY, x, z)), Math.max(coast.near(Land.SHINGLE, x, z), coast.near(Land.DUNES, x, z)));
-                        if (top.getY() == sea - 1 && inland < 3) bed(x, z, inland, DuneField.smooth((near - 0.05) / 0.5) * safe, shingle > 0.5 * any, snowy > 0.5 * any);
+                        double near = Math.max(Math.max(coast.near(Land.BEACH, x, z), coast.near(Land.SNOWY, x, z)), Math.max(coast.near(Land.GRAVEL, x, z), coast.near(Land.DUNES, x, z)));
+                        if (top.getY() == sea - 1 && inland < 3) bed(x, z, inland, DuneField.smooth((near - 0.05) / 0.5) * safe, gravel > 0.5 * any, snowy > 0.5 * any);
                         continue;
                     }
                     BlockState s = level.getBlockState(top);
                     // beside a beach only the low ground takes its sand, not the hillside over it
                     if (!DryGroundFeature.ground(s) || here == null && top.getY() > sea + 2) continue;
-                    double rise = Math.max(Math.max(dunes * sands.dunes(x, z, inland), shingle * sands.shingle(x, z, inland)), Math.max(beach, snowy) * sands.berm(x, z, inland));
+                    double rise = Math.max(Math.max(dunes * sands.dunes(x, z, inland), gravel * sands.gravel(x, z, inland)), Math.max(beach, snowy) * sands.berm(x, z, inland));
                     int n = (int) Math.floor(rise * safe + 0.35);
-                    boolean stones = shingle > Math.max(dunes, Math.max(beach, snowy)) || here == Land.SHINGLE;
+                    boolean stones = gravel > Math.max(dunes, Math.max(beach, snowy)) || here == Land.GRAVEL;
                     if (here == null && n <= 0) continue;
                     if (s.is(Blocks.STONE) || s.is(BlockTags.BASE_STONE_OVERWORLD) && n < 1) continue;
                     if (n > 0 && LandBlocks.soil(s)) set(x, top.getY(), z, Blocks.DIRT);
@@ -662,14 +662,14 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                         done = k;
                     }
                     if (done == 0 && (stones || here == Land.SNOWY) && s.is(BlockTags.SAND)) set(x, y, z, loose(x, z, inland, stones, here));
-                    if (stones && done < 2) for (int k = 1; k <= 2; k++) if (get(x, y - k, z).is(BlockTags.SAND)) set(x, y - k, z, ERBlocks.SHINGLE.get());
+                    if (stones && done < 2) for (int k = 1; k <= 2; k++) if (get(x, y - k, z).is(BlockTags.SAND)) set(x, y - k, z, Blocks.GRAVEL);
                     LandBlocks.checkPlants(level, new BlockPos(x, y + done, z));
                 }
             }
         }
 
         private boolean near(int x, int z) {
-            for (Land l : new Land[]{Land.BEACH, Land.SNOWY, Land.SHINGLE, Land.DUNES}) if (coast.near(l, x, z) > 0.05) return true;
+            for (Land l : new Land[]{Land.BEACH, Land.SNOWY, Land.GRAVEL, Land.DUNES}) if (coast.near(l, x, z) > 0.05) return true;
             return false;
         }
 
@@ -677,8 +677,8 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
 
         Block loose(int x, int z, double inland, boolean stones, @Nullable Land here) {
             double patch = skin.noise3(x / 13.0 + 70, 0.41, z / 13.0) + 0.3 * skin.noise3(x / 4.0, 0.41, z / 4.0);
-            if (stones) return patch < -0.34 && inland < 6 ? Blocks.SAND : ERBlocks.SHINGLE.get();
-            if (here == Land.SNOWY) return patch > 0.12 ? ERBlocks.SHINGLE.get() : Blocks.SAND;
+            if (stones) return patch < -0.34 && inland < 6 ? Blocks.SAND : Blocks.GRAVEL;
+            if (here == Land.SNOWY) return patch > 0.12 ? Blocks.GRAVEL : Blocks.SAND;
             return Blocks.SAND;
         }
 
@@ -689,7 +689,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             int was = p.getY();
             double out = Math.max(0, -inland), deep = sands.shelf(x, z, out, stones) + 16 * (1 - share) + (out > 26 ? (out - 26) * 1.2 : 0);
             int to = sea - (int) Math.round(Math.max(2, deep));
-            Block b = stones || snowy && skin.noise3(x / 15.0 + 70, 0, z / 15.0) > 0.1 ? ERBlocks.SHINGLE.get() : Blocks.SAND;
+            Block b = stones || snowy && skin.noise3(x / 15.0 + 70, 0, z / 15.0) > 0.1 ? Blocks.GRAVEL : Blocks.SAND;
             for (int y = was + 1; y <= to; y++) set(x, y, z, b);
             if (to <= was && share > 0.55 && was > sea - 14 && DryGroundFeature.ground(get(x, was, z))) set(x, was, z, b);
         }
@@ -712,7 +712,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
     /** Natural ground a cliff may be cut from: rock, soil, loose ground, ores and the caves' own stones; nothing that was built. */
     static boolean natural(BlockState s) {
         return DryGroundFeature.ground(s) || s.is(CAVE_ROCK) || s.is(Tags.Blocks.ORES) || s.is(Tags.Blocks.STONE) || s.is(Tags.Blocks.SANDSTONE) || s.is(BlockTags.BASE_STONE_OVERWORLD)
-                || s.is(ERBlocks.CHALK.get()) || s.is(ERBlocks.FLINTY_CHALK.get()) || s.is(ERBlocks.SHINGLE.get());
+                || s.is(ERBlocks.CHALK.get()) || s.is(ERBlocks.FLINTY_CHALK.get()) || s.is(Blocks.GRAVEL);
     }
 
     /** What gives way to raised ground: air, the sea, whatever grows, a slab Terrain Slabs laid. */

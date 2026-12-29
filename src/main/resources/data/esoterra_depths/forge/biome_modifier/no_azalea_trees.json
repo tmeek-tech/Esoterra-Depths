@@ -1,0 +1,7 @@
+{
+  "type": "forge:remove_features",
+  "biomes": {
+    "type": "forge:any"
+  },
+  "features": "minecraft:rooted_azalea_tree"
+}

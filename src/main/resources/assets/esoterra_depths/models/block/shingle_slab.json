@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab",
-  "textures": {
-    "bottom": "esoterra_depths:block/shingle",
-    "top": "esoterra_depths:block/shingle",
-    "side": "esoterra_depths:block/shingle"
-  }
-}

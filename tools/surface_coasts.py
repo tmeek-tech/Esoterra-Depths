@@ -3,7 +3,7 @@ surface.py.
 
 The plan: Taran's "Esoterra's own biome overhaul" doc (https://claude.ai/artifact/PrDcu3b4jtSBQG9Rqtbawi), its last phase:
 
-  - Shingle Beaches: banks of gravel above the waterline, one storm's over the last, with driftwood and flint in them.
+  - Gravel Beaches: banks of gravel above the waterline, one storm's over the last, with driftwood and flint in them.
   - Dune Shores: dunes behind the beach, gapped by the wind and held by beach grass.
   - Chalk Cliffs (hidden): white cliffs dropping into the sea with rows of flint in them, under rolling green downs.
   - Sea Stacks (hidden): pillars of rock standing off a cliff, an arch cut through one, kelp round their feet.
@@ -66,7 +66,8 @@ LOOKS = {
 }
 
 SUBS = {
-    "shingle_beach": ("Shingle Beach", "beach", {"kind": "part", "weight": 0.32, "parent_ground": True}, (0x7FC45C, 0x64AC48),
+    # named Shingle Beach until 0.48.7, when shingle left the game for gravel; the id stays, as older worlds' chunks name it
+    "shingle_beach": ("Gravel Beach", "beach", {"kind": "part", "weight": 0.32, "parent_ground": True}, (0x7FC45C, 0x64AC48),
                       {"water_color": SHORE_WATER[0], "water_fog_color": SHORE_WATER[1]}),
     "dune_shore": ("Dune Shore", "beach", {"kind": "part", "weight": 0.38, "parent_ground": True}, (0x86C95E, 0x68B04A),
                    {"water_color": SHORE_WATER[0], "water_fog_color": SHORE_WATER[1]}),
@@ -147,7 +148,7 @@ def sand_bush(radius):
 
 
 REGIONS = [{"biomes": biomes, "land": land} for biomes, land in (
-    ("minecraft:beach", "beach"), ("minecraft:snowy_beach", "snowy"), (land_id("shingle_beach"), "shingle"), (land_id("dune_shore"), "dunes"),
+    ("minecraft:beach", "beach"), ("minecraft:snowy_beach", "snowy"), (land_id("shingle_beach"), "gravel"), (land_id("dune_shore"), "dunes"),
     ("minecraft:stony_shore", "shore"), (land_id("chalk_cliffs"), "chalk"), (land_id("sea_stacks"), "stacks"),
     *((land_id(k), k) for k in ("snow_cliffs", "red_cliffs", "sun_cliffs", "fern_cliffs")))]
 # before anything else in a chunk, geodes and lakes too, so that all of them lie in the ground as it ends up
@@ -177,8 +178,8 @@ feature("cliff_ferns", PLANTS, L("gully_wall_ferns"), [count(9), IN_SQUARE, {"ty
 feature("cliff_scrub", PLANTS, L("desert_scrub"), spots(1, dense(0.5, 0.8, MEADOW, floor=0.05)))
 # the low growth of all of them, one run a chunk over its own columns, after everything that stands on more than one
 feature("coast_plants", PLANTS, own("coast_plants", {"regions": REGIONS}), [])
-# loose flint among the shingle, in Esoterra: Core's own block
-feature("shingle_flint", TOP, own("surface_flint", {"block": "esoterra_core:loose_flint", "pieces": ints(2, 4), "spread": 4,
+# loose flint among the gravel, in Esoterra: Core's own block
+feature("gravel_flint", TOP, own("surface_flint", {"block": "esoterra_core:loose_flint", "pieces": ints(2, 4), "spread": 4,
                                                     "ground": f"{MOD}:flint_ground"}), spots(1))
 
 # ---- the waters (0.45.1)
@@ -207,7 +208,7 @@ LANDS = {**{"minecraft:" + k: ["coast_ground", *WATER] for k in (*RIVERS, *SHALL
          "minecraft:warm_ocean": ["coast_ground", *WATER, "coral_gardens"], "reed_banks": ["coast_ground", *WATER],
          "atoll": [*WATER, "coral_gardens", "islet_palms", "islet_scrub"],
          "minecraft:beach": [*COAST, "driftwood_few", "beach_palms"], "minecraft:snowy_beach": [*COAST, "driftwood_few"], "minecraft:stony_shore": COAST,
-         "shingle_beach": [*COAST, "driftwood", "shingle_flint"], "dune_shore": [*COAST, "driftwood_few", "beach_palms", "dune_scrub"],
+         "shingle_beach": [*COAST, "driftwood", "gravel_flint"], "dune_shore": [*COAST, "driftwood_few", "beach_palms", "dune_scrub"],
          "chalk_cliffs": [*COAST, *WATER, "downs_scrub"], "sea_stacks": [*COAST, *WATER],
          "snow_cliffs": COAST, "red_cliffs": COAST, "sun_cliffs": [*COAST, "cliff_scrub"], "fern_cliffs": [*COAST, "cliff_palms", "cliff_shrubs", "cliff_ferns"],
          "red_river": ["coast_ground", *WATER], "sand_river": ["coast_ground", *WATER], "savanna_river": ["coast_ground", *WATER, "river_grass"],

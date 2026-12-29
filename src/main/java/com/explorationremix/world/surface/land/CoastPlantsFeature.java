@@ -44,7 +44,7 @@ public final class CoastPlantsFeature extends Feature<CoastGroundFeature.Config>
                 if (here == null || !level.getBlockState(at).isAir()) continue;
                 BlockState top = level.getBlockState(ground);
                 if (!top.getFluidState().isEmpty() || !top.isFaceSturdy(level, ground, Direction.UP)) continue;
-                CoastPlants.Soil soil = LandBlocks.soil(top) ? CoastPlants.Soil.TURF : top.is(Blocks.GRAVEL) || top.is(ERBlocks.SHINGLE.get()) ? CoastPlants.Soil.SHINGLE
+                CoastPlants.Soil soil = LandBlocks.soil(top) ? CoastPlants.Soil.TURF : top.is(Blocks.GRAVEL) ? CoastPlants.Soil.GRAVEL
                         : DryGroundFeature.sandy(top) ? CoastPlants.Soil.SAND : CoastGroundFeature.natural(top) ? CoastPlants.Soil.ROCK : null;
                 if (soil == null) continue;
                 long h = Hashing.mix(seed, 0x9A55, x, z);
