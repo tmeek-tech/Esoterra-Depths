@@ -9,7 +9,7 @@ import java.util.List;
  * one room to each {@link #CELL} by {@link #CELL} blocks, hollowed out round a meeting of the refuge's own quiet tunnels, so
  * those are its doorways, and round a pool sunk in the middle.
  *
- * <p>The ash lies round it ({@link #ash}; 0.48.7, Taran, 2026-12-29: "Can you make it so that every ash hollow is guaranteed
+ * <p>The ash lies round it ({@link #ash}; 0.48.8, Taran, 2026-12-29: "Can you make it so that every ash hollow is guaranteed
  * one reactor pool? I think it makes sense because the pool explains why there's no plant life growing there."): the reactor
  * is chosen first and the refuge is the ground it has killed, one patch in one piece round each. Before, the ash was a noise
  * of its own, and three patches in four had no pool.

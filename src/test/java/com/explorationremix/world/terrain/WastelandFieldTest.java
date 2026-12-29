@@ -673,7 +673,7 @@ class WastelandFieldTest {
      * Few blind ends, on every box ({@link #allStats}): the dead-end finder's tips (on 2-block cells) at most 2 per 1000
      * standing places (1.66-1.84 since the v2 Galleries landed, 0.8.0; 1.67-1.88 before), and of them, those where a
      * walker finds no second way out within 12 blocks at most 0.3 per 1000 in one box (0.06-0.27) and 0.22 over all five
-     * (0.19; 0.18 before 0.48.7 laid the ash anew, which moved the boxes' own numbers by up to 0.04 with no more blind ends
+     * (0.19; 0.18 before 0.48.8 laid the ash anew, which moved the boxes' own numbers by up to 0.04 with no more blind ends
      * by the pools or in the ash than elsewhere). Before fix round 1 the tips were 0.92-1.27: a lane open
      * along every tunnel's middle line joined the small pockets beside it, and the walking-strip finding removed it (its
      * verifier's ablation: only the lane brings them back). The floor guard's free row, which lets the floor take the
@@ -833,7 +833,7 @@ class WastelandFieldTest {
      * it, 49.5 against 49.2); zones 0 and 2, two zones apart, differ by 5.04 points, which is that rise, so the step rates
      * are compared between neighbouring zones, 1.3 and 3.8 points apart. On the reshape, 0.8.0, with fix round 2's rougher
      * floors: 47.8, 49.5 and 51.4 %, 49.8 against 50.3 round e = 1 and 53.8 against 53.6 round 2.2, neighbouring zones
-     * 1.7 and 1.9 points apart. The floor's offsets may differ by 6 points: the middling vaults' +1 lies 5.4 apart since 0.48.7
+     * 1.7 and 1.9 points apart. The floor's offsets may differ by 6 points: the middling vaults' +1 lies 5.4 apart since 0.48.8
      * laid the ash anew, 4.7 before; the lane was tens of points.)
      */
     @Test

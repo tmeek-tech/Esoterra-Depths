@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The Pitchblende Hollows in the Ash Hollows, the Wasteland's refuge (0.48.6; Taran, 2026-12-29: "Can you please move the
- * Pitchblende Hollow to the Ash Hollows in the wasteland?"; 0.48.7: "every ash hollow is guaranteed one reactor pool"): one
+ * Pitchblende Hollow to the Ash Hollows in the wasteland?"; 0.48.8: "every ash hollow is guaranteed one reactor pool"): one
  * in every patch of ash, clear of the layers over it and under it, walked into from the refuge's tunnels, lined with uranium's ore, its pool held by rock with
  * the reactor under it.
  */

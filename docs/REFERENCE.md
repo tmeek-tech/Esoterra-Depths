@@ -101,12 +101,12 @@ creatures had the old mod id.
   about 5 wide and 6 to 8 tall bend every 14 blocks or so and run at most 36 blocks from door to door between caves 15
   to 30 across, small fork rooms where three ways meet, a few short galleries and a great hall with an arch, on four
   storeys 25 apart joined by staged climbs. There are no dead ends: every room has at least two ways out. Its refuge,
-  the **Ash Hollows**, is patches of pale, bare tunnels, each round a reactor's pool (0.48.7). Their rock is tuff and smooth
+  the **Ash Hollows**, is patches of pale, bare tunnels, each round a reactor's pool (0.48.8). Their rock is tuff and smooth
   basalt (no calcite or dripstone since 0.29.9), with patches of dead coral on the floors like the bones of an old reef:
   beds of coral blocks four to nine across, two or three kinds in clumps, a few lumps a block high (never on a walking
   line), coral creeping a few blocks up the walls they meet, and dead coral sprigs and fans on and around them. Past
   each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches. A Pitchblende Hollow lies in each
-  (0.48.6 and 0.48.7, "Caves of the elements" below).
+  (0.48.6 and 0.48.8, "Caves of the elements" below).
   **Heliozoa** (0.23.7; called Ember Urchins until 0.25.2) walk its tunnels, about one to every hundred blocks of
   them: each a black ball of cooled crust a block and a quarter across, glowing orange in its cracks, held up in the
   middle of the tunnel on thirty long springy spines braced on the walls, the floor and the roof, so that it fills the
@@ -1933,7 +1933,7 @@ they leave alone, and before the deep dark, which fades round them. They are roo
   in clusters, and to one side of the way a heap of pollucite as big as a cottage, which carries the light (12).
 **In the Wasteland's Ash Hollows** (since 0.48.6; Taran, 29 Dec 2026: "Can you please move the Pitchblende Hollow to the Ash
 Hollows in the wasteland?" In 0.47.0 it was a room of the Blue Reaches, and from 0.48.0 one of the Deep Gardens), every
-patch of ash has one (since 0.48.7; Taran, the same day: "Can you make it so that every ash hollow is guaranteed one reactor pool?
+patch of ash has one (since 0.48.8; Taran, the same day: "Can you make it so that every ash hollow is guaranteed one reactor pool?
 I think it makes sense because the pool explains why there's no plant life growing there.").
 
 * **Pitchblende Hollows** (`pitchblende_hollows`; uranium, and what it decays into). 40 to 65 across and 13 to 23 tall. Lumps
@@ -1945,7 +1945,7 @@ I think it makes sense because the pool explains why there's no plant life growi
   bubbles, it hums and steams. It wakes anywhere with water beside it, and a comparator reads it.
   The ash lies round the pool now: the place of the pool is chosen first, one to each 500 by 500 blocks, and the refuge is the
   ground it has killed (`PitchblendeHollow.ash`), one patch in one piece, 130 to 240 blocks across, its edge wandering, with some
-  Wasteland left between two neighbours. Before 0.48.7 the ash was a noise of its own: seven patches to a square kilometre, most
+  Wasteland left between two neighbours. Before 0.48.8 the ash was a noise of its own: seven patches to a square kilometre, most
   of them small, and three in four without a pool. Now there are four, all of a size to walk about in, over 8 % of the layer
   (7.5 % before). A patch reaches through all the layer's storeys, and the pool lies on one of them. In a Wasteland set to so few
   rows that no pool fits, there is no ash either.
