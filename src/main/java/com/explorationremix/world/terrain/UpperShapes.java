@@ -282,7 +282,7 @@ public final class UpperShapes {
     private final int minFloor;
 
     private final Perlin[] wA = new Perlin[2], wB = new Perlin[2], wC = new Perlin[2], wD = new Perlin[2];
-    private final Perlin mouthN, linkN, rootN, lookN, poolN, chillN, strandN, strandM, roofN, holeN;
+    private final Perlin mouthN, linkN, rootN, lookN, poolN, chillN, strandN, strandM, roofN, holeN, woodsN;
     private final Perlin rA, rB, rC, rD, rE;
     private final Perlin hA, hB, hC, hD, hE, hS, hK;
     private final Perlin sA, sB;
@@ -346,6 +346,7 @@ public final class UpperShapes {
             wD[i] = noise(s, 13 + 10 * i);
         }
         mouthN = noise(s, 40);
+        woodsN = noise(s, 99);
         linkN = noise(s, 41);
         rootN = noise(s, 42);
         lookN = noise(s, 43);
@@ -887,16 +888,31 @@ public final class UpperShapes {
 
     /**
      * 0..1: how far the top sheet climbs toward the ground at a column: a slow field, and since 0.48.1 less of it the less the
-     * ways in gather there ({@link #gathers}), so that away from cave country only its highest places still open.
+     * ways in gather there ({@link #gathers}), so that away from cave country only its highest places still open. Under dense
+     * woods (0.48.5, {@link #woods}) nothing is taken away, whatever the lie of the land, and a second field of smaller patches
+     * opens more of them between those of the first.
      */
     private double mouthRamp(int x, int z) {
         double v = K2 * mouthN.noise2(x / 70.0, z / 70.0);
-        if (v > 0.15 && country != null) v -= MOUTH_SHY * (1 - Math.max(gathers(x, z), country.alone(x, z)));
+        if (country != null) {
+            double more = K2 * woodsN.noise2(x / WOODS_SCALE, z / WOODS_SCALE) - WOODS_FEWER;
+            if (Math.max(v, more) > 0.15) {
+                double w = woods(x, z);
+                v += w * Math.max(0, more - v);
+                if (v > 0.15 && w < 1) v -= MOUTH_SHY * (1 - Math.max(w, Math.max(gathers(x, z), country.alone(x, z))));
+            }
+        }
         return v > 0.15 ? smooth((v - 0.15) / 0.45) : 0;
     }
 
     /** How much of the mouths' field a place without cave country takes away. */
     private static final double MOUTH_SHY = 0.75;
+    /**
+     * The second field of mouths under dense woods (0.48.5; Taran: "make sunken ways in the woods common in densely wooded areas"):
+     * how wide its patches are, as the scale of its noise, and how much lower it lies than the first. Raising the first instead ran
+     * the largest ways together into pits a wood's clearing wide.
+     */
+    static final double WOODS_SCALE = 45, WOODS_FEWER = 0.08;
 
     /**
      * 0..1: how strongly the ways in from the surface gather at a column (0.48.1): in the hills' cave country, and in the lands
@@ -912,6 +928,13 @@ public final class UpperShapes {
     private double told(int x, int z) {
         int n = 0;
         for (int dx = -12; dx <= 12; dx += 12) for (int dz = -12; dz <= 12; dz += 12) if (overhead.tells(x + dx, z + dz)) n++;
+        return n / 9.0;
+    }
+
+    /** 0..1: how much of the ground close round a column lies under dense woods ({@link Overhead#wooded}). */
+    private double woods(int x, int z) {
+        int n = 0;
+        for (int dx = -12; dx <= 12; dx += 12) for (int dz = -12; dz <= 12; dz += 12) if (overhead.wooded(x + dx, z + dz)) n++;
         return n / 9.0;
     }
 

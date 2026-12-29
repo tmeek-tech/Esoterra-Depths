@@ -1466,6 +1466,14 @@ UPPER_SWAMPS = ["minecraft:swamp", "minecraft:mangrove_swamp"]
 # 0.48.1: the lands that tell of the caves under them. Their ways in stay as they are while all others gather in the hills
 # (SurfaceOracle.tells, CaveCountry).
 UPPER_TELLS = [f"{MOD}:rootheave_wood", f"{MOD}:karst_fields", f"{MOD}:oasis"]
+# 0.48.5: the woods whose crowns close over the ground, where the Root Vaults' sunken ways are common on flat land too
+# (SurfaceOracle.wooded, UpperShapes.mouthRamp). Not their edges and glades, nor the open taigas, groves and cherry woods.
+UPPER_DENSE_WOODS = [f"minecraft:{n}" for n in (
+    "forest", "dark_forest", "birch_forest", "old_growth_birch_forest", "jungle", "bamboo_jungle", "old_growth_spruce_taiga",
+    "old_growth_pine_taiga")] + [f"{MOD}:{n}" for n in (
+    "old_oakwood", "fernwood_dells", "deepwood", "silverwood", "cloud_forest", "fern_gullies", "ancient_pine_stands",
+    "ancient_spruce_stands", "fir_highlands", "snowy_fir_highlands", "frost_woods", "snowcap_old_growth_spruce_taiga",
+    "snowcap_old_growth_pine_taiga")]
 # 0.46.3: the dry lands, whose whole rock lies in painted layers with the Painted Caves in it (SurfaceOracle.paint,
 # PaintedRock): the sand's paler, the badlands' redder. A part of a land counts as the land; the zones between lands, whose
 # parents are green or grey, are named.
@@ -1747,6 +1755,7 @@ def write_all(data_dir, res_dir, write):
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
     tag(MOD, "worldgen/biome", "upper/swamps", UPPER_SWAMPS)
     tag(MOD, "worldgen/biome", "upper/tells", UPPER_TELLS)
+    tag(MOD, "worldgen/biome", "upper/dense_woods", UPPER_DENSE_WOODS)
     for kind, values in UPPER_PAINTED.items():
         tag(MOD, "worldgen/biome", "upper/" + kind, values)
     # The rims of the ways in (0.45.8, cave_rims.py): where they slump and where they stand sheer (SurfaceOracle.softRims,

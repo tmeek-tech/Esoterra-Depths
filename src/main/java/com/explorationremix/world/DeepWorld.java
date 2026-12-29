@@ -29,6 +29,8 @@ public final class DeepWorld {
     private static volatile PlantCaves plants;
     private static volatile UpperShapes shapes;
     private static volatile SurfaceOracle oracle;
+    /** Which ravines open to the sky (0.48.5), over the same land as the oracle; null without one. */
+    private static volatile com.explorationremix.world.gen.SurfaceRavines ravines;
     /** The oracle, when the world's biome source gives sub-biomes (biome overhaul, 0.39.8); else null. */
     private static volatile SurfaceOracle subOracle;
     /** The land's height bands for this world's seed (biome overhaul, 0.39.8). */
@@ -92,6 +94,9 @@ public final class DeepWorld {
     @Nullable
     public static SurfaceOracle oracle() { return oracle; }
 
+    @Nullable
+    public static com.explorationremix.world.gen.SurfaceRavines ravines() { return ravines; }
+
     /**
      * The surface oracle when the overworld's biome source gives sub-biomes in place of their parents (the deep world
      * installed, sub-biomes in the datapacks and switched on), else null: the biome source's mixin asks it, so it must be
@@ -116,6 +121,7 @@ public final class DeepWorld {
         shapes = s;
         plants = p;
         oracle = o;
+        ravines = o == null ? null : new com.explorationremix.world.gen.SurfaceRavines(o);
     }
 
     public static int packFloor() { Terrain t = terrain; return t == null ? -64 : t.shape.packFloor; }
@@ -152,6 +158,7 @@ public final class DeepWorld {
         shapes = null;
         plants = null;
         oracle = null;
+        ravines = null;
         subOracle = null;
         bands = null;
         host = null;

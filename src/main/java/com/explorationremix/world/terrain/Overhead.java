@@ -56,6 +56,12 @@ public interface Overhead {
     default boolean tells(int x, int z) { return false; }
 
     /**
+     * Whether a dense wood lies over (x, z) (0.48.5; Taran: "make sunken ways in the woods common in densely wooded areas"): the
+     * woods whose crowns close over the ground, not their edges and glades. The Root Vaults' mouths are common under them.
+     */
+    default boolean wooded(int x, int z) { return false; }
+
+    /**
      * The rock the caves near the surface are carved into under (x, z) (see {@link HostRock}), or null for none. The
      * game answers from the surface biome, keeping its rock land's stone; by default it follows the cover.
      */

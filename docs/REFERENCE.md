@@ -1588,10 +1588,42 @@ On seed `8675309`:
 | `/tp @s -758 191 10479 -43 -14` | Lone Monoliths: a rock arch before a cave |
 | `/tp @s 135 228 6108 175 8` | Frozen peaks: an ice cave behind its arch, more of them round it |
 | `/tp @s -3974 115 7139 -80 1` | Meadow: a cave at the head of a gully |
-| `/tp @s -1916 67 7937 165 11` | Forest: one of the few sunken lanes that are left |
+| `/tp @s -1916 67 7937 165 11` | Forest: a large sunken lane |
 | `/tp @s -2832 78 7516 137 33` | Rootheave Wood: its largest lane, all of it |
 | `/tp @s -4415 70 6959 130 27` | Plains: one of the sinkholes that are left |
 
+### Sunken ways in dense woods, no ravines at the surface (0.48.5)
+
+Taran, 29 Dec 2026: "Can you make sunken ways in the woods common in densely wooded areas? Also remove vanilla surface
+ravines."
+
+**Sunken ways.** Since 0.48.1 woods on flat land had hardly any left. Dense woods are now an exception to the gathering in the
+hills: a sunken way lies about 140 blocks from the next there, whatever the lie of the land. Counted over the same six areas as
+above, 3.9 km² of dense woods:
+
+| | 0.47.0 | 0.48.1 | 0.48.5 |
+|---|---|---|---|
+| Sunken ways to a km² of dense wood | 30 | 2 | 50 |
+| The same in all other woods | 24 | 3 | 3 |
+
+* **Dense woods** are the ones whose crowns close over the ground (biome tag `esoterra_depths:upper/dense_woods`, `UPPER_DENSE_WOODS`
+  in `tools/worldgen.py`): forests, dark forests, birch forests, jungles, old growth taigas and the mod's own thick woods (Old
+  Oakwood, Fernwood Dells, Deepwood, Silverwood, Cloud Forest, Fern Gullies, the Ancient Stands, Fir Highlands, Frost Woods). Their
+  edges and glades, open taigas, groves, cherry woods and swamps are not among them.
+* **How.** `UpperShapes.mouthRamp` takes nothing from the mouths' field there (`Overhead.wooded`) and adds a second one of smaller
+  patches (`WOODS_SCALE` 45, `WOODS_FEWER` 0.08; lower gives more). Raising the first field instead ran the largest ways together
+  into pits as wide as a clearing. With `gatherEntrances` off nothing of this applies.
+
+**Ravines.** Vanilla's canyon carver cut about 5 ravines to a km² open to the sky, one in six of all it makes. Those are left out
+whole (`SurfaceRavines`): each ravine is walked before it is cut, with the carver's own random numbers, and its top held against
+the ground over it. So none ends at a chunk's border or keeps a roof of turf. Ravines that stay under the ground, and those that
+open only in the sea's floor, are kept. The Fern Gullies are the mod's own and stay too. `[upperCaves] surfaceRavines` (off) brings
+them back. New chunks only: beside land made before, a ravine can end at the border.
+
+**Checking.** `CaveCountryTest` (sunken ways under dense woods on a plain), `SurfaceRavinesTest` (which ravines are left out). The same
+land made by 0.48.1 and 0.48.5 differs in its ravines and sunken ways only.
+
+@@ROUTE@@
 ### Which land lies where (0.46.0)
 
 Taran, 27 Dec 2026: "Can you lay out biomes so that they look good with the ones next to them? Add more biomes or change

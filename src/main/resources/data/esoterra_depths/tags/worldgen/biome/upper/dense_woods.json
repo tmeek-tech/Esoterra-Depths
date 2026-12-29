@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:forest",
+    "minecraft:dark_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:jungle",
+    "minecraft:bamboo_jungle",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:old_growth_pine_taiga",
+    "esoterra_depths:old_oakwood",
+    "esoterra_depths:fernwood_dells",
+    "esoterra_depths:deepwood",
+    "esoterra_depths:silverwood",
+    "esoterra_depths:cloud_forest",
+    "esoterra_depths:fern_gullies",
+    "esoterra_depths:ancient_pine_stands",
+    "esoterra_depths:ancient_spruce_stands",
+    "esoterra_depths:fir_highlands",
+    "esoterra_depths:snowy_fir_highlands",
+    "esoterra_depths:frost_woods",
+    "esoterra_depths:snowcap_old_growth_spruce_taiga",
+    "esoterra_depths:snowcap_old_growth_pine_taiga"
+  ]
+}
