@@ -54,6 +54,15 @@ class ERRemapsTest {
     }
 
     @Test
+    void shingleTurnsToGravel() {
+        // 0.48.7 (Taran: "Can you replace shingle with gravel everywhere and remove shingle from the game?")
+        assertEquals("minecraft:gravel", ERRemaps.blockTo("shingle"));
+        assertEquals("minecraft:gravel", ERRemaps.itemTo("shingle"));
+        assertEquals("terrain_slabs:gravel_slab", ERRemaps.blockTo("shingle_slab"));
+        assertEquals("terrain_slabs:gravel_slab", ERRemaps.itemTo("shingle_slab"));
+    }
+
+    @Test
     void theDensLitterAndMarksGoQuietly() {
         // 0.32.4 (Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed skin, the spore stalks,
         // and the claw marks? Scatter a few bone blocks instead.")

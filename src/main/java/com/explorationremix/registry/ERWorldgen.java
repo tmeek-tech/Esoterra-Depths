@@ -135,7 +135,7 @@ public final class ERWorldgen {
     /** 0.46.0: one land's ground running over into the next in patches: sand, red sand, snow. */
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.LandBlendFeature.Config>> LAND_BLEND = FEATURES.register("land_blend",
             () -> new com.explorationremix.world.surface.land.LandBlendFeature());
-    // 0.45.0 (biome overhaul, Phase 6): the ground along the sea, cliffs, stacks, dunes and banks of shingle
+    // 0.45.0 (biome overhaul, Phase 6): the ground along the sea, cliffs, stacks, dunes and banks of gravel
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CoastGroundFeature.Config>> COAST_GROUND = FEATURES.register("coast_ground",
             () -> new com.explorationremix.world.surface.land.CoastGroundFeature());
     /** 0.45.0: and what grows low on it, beach grass, thrift, heather and flowers in drifts. */

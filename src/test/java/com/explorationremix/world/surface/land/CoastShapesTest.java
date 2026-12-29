@@ -213,16 +213,16 @@ class CoastShapesTest {
     }
 
     @Test
-    void sandAndShingleRiseWithoutAWall() {
+    void sandAndGravelRiseWithoutAWall() {
         ShoreSand s = new ShoreSand(8675309L);
         double dune = 0, bank = 0;
         for (int z = 0; z < 600; z += 2) {
             for (int in = -2; in < 40; in++) {
-                double d = s.dunes(in, z, in), g = s.shingle(in, z, in), b = s.berm(in, z, in);
+                double d = s.dunes(in, z, in), g = s.gravel(in, z, in), b = s.berm(in, z, in);
                 for (double v : new double[]{d, g, b}) assertTrue(v >= 0 && v <= ShoreSand.MOST + 0.5, "a rise of " + v);
                 if (in < 0) assertTrue(d < 0.6 && b < 0.3, "a dune in the water");
                 assertTrue(Math.abs(d - s.dunes(in + 1, z, in + 1)) < 2.6, "a step in the dunes, " + in + " in at " + z);
-                assertTrue(Math.abs(g - s.shingle(in + 1, z, in + 1)) < 2.6, "a step in the banks, " + in + " in at " + z);
+                assertTrue(Math.abs(g - s.gravel(in + 1, z, in + 1)) < 2.6, "a step in the banks, " + in + " in at " + z);
                 dune = Math.max(dune, d);
                 bank = Math.max(bank, g);
             }

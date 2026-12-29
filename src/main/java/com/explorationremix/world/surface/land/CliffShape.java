@@ -151,7 +151,7 @@ final class CliffShape {
         /** The loose ground at its foot. */
         Block loose() {
             return switch (this) {
-                case GREY, SNOWY, MOSSY -> ERBlocks.SHINGLE.get();
+                case GREY, SNOWY, MOSSY -> Blocks.GRAVEL;
                 case RED -> Blocks.RED_SAND;
                 case SUN -> Blocks.SAND;
             };
@@ -217,7 +217,7 @@ final class CliffShape {
 
     /**
      * How high the chalk that has come down lies against a white cliff's foot, in blocks over the sea: here and there a
-     * long slope of it, along half of the rest a strand of shingle, or far under the sea where there is nothing.
+     * long slope of it, along half of the rest a strand of gravel, or far under the sea where there is nothing.
      *
      * @param out how far out from the cliff's face
      */

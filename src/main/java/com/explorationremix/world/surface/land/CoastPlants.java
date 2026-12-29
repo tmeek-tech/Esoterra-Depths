@@ -12,7 +12,7 @@ import com.explorationremix.world.terrain.Perlin;
 final class CoastPlants {
     enum Plant { NONE, BEACH_GRASS, TALL_BEACH_GRASS, THRIFT, GRASS, HEATHER, POPPY, CORNFLOWER, DAISY, FERN, LARGE_FERN, TALL_GRASS, DEAD_BUSH }
 
-    enum Soil { SAND, SHINGLE, TURF, ROCK }
+    enum Soil { SAND, GRAVEL, TURF, ROCK }
 
     private final Perlin drift, kind;
 
@@ -36,7 +36,7 @@ final class CoastPlants {
         return switch (land) {
             case BEACH, SNOWY -> beach(soil, x, z, inland, u, land == Land.SNOWY ? 0.55 : 1);
             case DUNES -> dunes(soil, x, z, inland, over, u);
-            case SHINGLE -> shingle(soil, x, z, inland, u);
+            case GRAVEL -> gravel(soil, x, z, inland, u);
             case SHORE, STACKS -> cliffs(soil, x, z, over, high, u);
             case CHALK -> downs(soil, x, z, over, high, u);
             case SNOW_CLIFFS -> soil == Soil.TURF && over >= 4 && u < 0.07 ? Plant.GRASS : Plant.NONE;
@@ -81,7 +81,7 @@ final class CoastPlants {
         return over >= 4 && u < 0.32 * much ? Plant.TALL_BEACH_GRASS : Plant.BEACH_GRASS;
     }
 
-    private Plant shingle(Soil soil, int x, int z, double inland, double u) {
+    private Plant gravel(Soil soil, int x, int z, double inland, double u) {
         if (soil == Soil.TURF) return u < 0.2 ? Plant.GRASS : Plant.NONE;
         if (soil == Soil.ROCK || inland < 11) return Plant.NONE;
         double grass = drift(x, z, 16, 0) - 0.24, thrift = drift(x, z, 13, 60) - 0.3;

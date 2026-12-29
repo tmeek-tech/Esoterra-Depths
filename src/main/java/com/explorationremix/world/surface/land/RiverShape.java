@@ -1,6 +1,5 @@
 package com.explorationremix.world.surface.land;
 
-import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.world.level.block.Block;
@@ -11,7 +10,7 @@ import java.util.function.DoubleBinaryOperator;
 
 /**
  * How a river's edges lie (biome overhaul, Phase 6, 0.45.1). The pack cuts its rivers as one trough, seven to ten blocks deep
- * from bank to bank, with grass down to the water all along. Here the stream has laid down bars of shingle and sand along a
+ * from bank to bank, with grass down to the water all along. Here the stream has laid down bars of gravel and sand along a
  * third of it, sloping out under the water with boulders stranded on them, and on the Reed Banks the shallows have silted up
  * one block deep, in shelves that swell and narrow and slope away into the stream, for reeds to stand in.
  *
@@ -61,9 +60,9 @@ final class RiverShape {
         return switch (kind) {
             case SAND -> Blocks.SAND;
             case RED -> Blocks.RED_SAND;
-            case SAVANNA -> patch > -0.3 ? Blocks.SAND : ERBlocks.SHINGLE.get();
-            case JUNGLE -> patch > 0.12 ? Blocks.SAND : patch < -0.08 ? Blocks.MUD : ERBlocks.SHINGLE.get();
-            case RIVER, ICY, REEDS -> patch > 0.2 ? Blocks.SAND : patch < -0.42 ? Blocks.CLAY : ERBlocks.SHINGLE.get();
+            case SAVANNA -> patch > -0.3 ? Blocks.SAND : Blocks.GRAVEL;
+            case JUNGLE -> patch > 0.12 ? Blocks.SAND : patch < -0.08 ? Blocks.MUD : Blocks.GRAVEL;
+            case RIVER, ICY, REEDS -> patch > 0.2 ? Blocks.SAND : patch < -0.42 ? Blocks.CLAY : Blocks.GRAVEL;
         };
     }
 

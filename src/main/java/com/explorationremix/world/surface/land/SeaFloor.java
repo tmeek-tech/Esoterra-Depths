@@ -1,6 +1,5 @@
 package com.explorationremix.world.surface.land;
 
-import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.util.StringRepresentable;
@@ -11,7 +10,7 @@ import java.util.Locale;
 
 /**
  * What lies on the seas' beds (biome overhaul, Phase 6, 0.45.1). The pack's are smooth slopes of one gravel or one sand. Here
- * broad fields of sand, shingle and clay run into each other, and in places reefs stand up out of them, cut by gullies: bare
+ * broad fields of sand, gravel and clay run into each other, and in places reefs stand up out of them, cut by gullies: bare
  * rock for the kelp in mild and cold seas, gardens of coral in warm ones.
  *
  * <p>Pure functions of the seed and a column, so that chunks agree.
@@ -58,10 +57,10 @@ final class SeaFloor {
         double a = fields.noise3(x / 57.0, 0.5, z / 57.0) + 0.3 * fields.noise3(x / 14.0 + 70, 0.5, z / 14.0), clay = fields.noise3(x / 37.0 + 300, 0.5, z / 37.0);
         return switch (sea) {
             case WARM -> Blocks.SAND;
-            case LUKEWARM -> a < -0.36 ? ERBlocks.SHINGLE.get() : Blocks.SAND;
-            case MILD -> clay > 0.4 ? Blocks.CLAY : a > -0.08 ? Blocks.SAND : ERBlocks.SHINGLE.get();
-            case COLD -> clay > 0.46 ? Blocks.CLAY : a > 0.16 ? Blocks.SAND : a < -0.3 ? Blocks.GRAVEL : ERBlocks.SHINGLE.get();
-            case FROZEN -> a > 0.1 ? Blocks.SAND : a < -0.25 ? Blocks.CLAY : ERBlocks.SHINGLE.get();
+            case LUKEWARM -> a < -0.36 ? Blocks.GRAVEL : Blocks.SAND;
+            case MILD -> clay > 0.4 ? Blocks.CLAY : a > -0.08 ? Blocks.SAND : Blocks.GRAVEL;
+            case COLD -> clay > 0.46 ? Blocks.CLAY : a > 0.16 ? Blocks.SAND : Blocks.GRAVEL;
+            case FROZEN -> a > 0.1 ? Blocks.SAND : a < -0.25 ? Blocks.CLAY : Blocks.GRAVEL;
         };
     }
 

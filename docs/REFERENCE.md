@@ -1258,11 +1258,11 @@ one run over the chunk's own columns, so that slabs, structures and plants all f
 
 | Land | How often | What it is |
 |---|---|---|
-| Beach, Snowy Beach | What the two below leave | The sand runs on under the water and shelves away slowly, so the shallows are light. A low step marks the last high tide, with beach grass behind it. Palms near warm seas and hot lands. The snowy ones have shingle in patches. |
+| Beach, Snowy Beach | What the two below leave | The sand runs on under the water and shelves away slowly, so the shallows are light. A low step marks the last high tide, with beach grass behind it. Palms near warm seas and hot lands. The snowy ones have gravel in patches. |
 | Dune Shore (`dune_shore`) | 38% of beaches, in patches | Dunes up to eight blocks high behind the beach, gapped by the wind down to the sand, held by beach grass. |
-| Shingle Beach (`shingle_beach`) | 32% of beaches, in patches | Three banks of blue-grey shingle, each thrown up by a greater storm than the last, with driftwood and loose flint. |
+| Gravel Beach (`shingle_beach`) | 32% of beaches, in patches | Three banks of gravel, each thrown up by a greater storm than the last, with driftwood and loose flint. |
 | Stony Shore | The rest of the cliffs | Weathered faces: hard beds stand out as ledges, ribs and clefts run down them, the waves have cut a notch at the foot, broken rock and boulders lie under half of them. Turf, thrift and heather on top. |
-| Chalk Cliffs (`chalk_cliffs`, hidden) | One site at most in every 1900 by 1900 blocks, 260 to 380 across, on cliffs of mild and cool seas | Sheer white cliffs with rows of flint, slides of fallen chalk and shingle at their foot, under rolling downs with poppies, cornflowers and daisies. A row of white stacks runs out from the best headland: an arch, a needle, two blades. |
+| Chalk Cliffs (`chalk_cliffs`, hidden) | One site at most in every 1900 by 1900 blocks, 260 to 380 across, on cliffs of mild and cool seas | Sheer white cliffs with rows of flint, slides of fallen chalk and gravel at their foot, under rolling downs with poppies, cornflowers and daisies. A row of white stacks runs out from the best headland: an arch, a needle, two blades. |
 | Sea Stacks (`sea_stacks`, hidden) | One site at most in every 1500 by 1500 blocks, 240 to 340 across | Pillars of the cliff's own beds standing in the water off it, one of them an arch, with low teeth of rock between them. |
 
 **Shapes.** `CoastChunk` reads the pack's own ground round a chunk on a lattice of four blocks: how far a column lies from
@@ -1282,9 +1282,8 @@ it over vanilla's or WWOO's on all 14 biomes, and turn WWOO's sound loops off th
 |---|---|
 | `esoterra_depths:chalk` | Soft white rock, white all the way into the cliff. A pickaxe is quickest. |
 | `esoterra_depths:flinty_chalk` | Chalk with a row of flints in it. Drops one or two flints, or itself with Silk Touch. |
-| `esoterra_depths:shingle`, `shingle_slab` | Rounded blue-grey stones. Falls like gravel, and so does its slab; gravel to every recipe that takes any (`#forge:gravel`). Terrain Slabs lays the slab on its steps. |
-| `esoterra_depths:beach_grass`, `tall_beach_grass` | Grow on sand and shingle as well as on soil. |
-| `esoterra_depths:sea_thrift` | Cushions of pink flowers, on turf, shingle and bare rock. |
+| `esoterra_depths:beach_grass`, `tall_beach_grass` | Grow on sand and gravel as well as on soil. |
+| `esoterra_depths:sea_thrift` | Cushions of pink flowers, on turf, gravel and bare rock. |
 
 Views, on seed `8675309` with Tectonic, Terrain Slabs, Create and Immersive Weathering and without WWOO:
 
@@ -1295,7 +1294,7 @@ Views, on seed `8675309` with Tectonic, Terrain Slabs, Create and Immersive Weat
 | `/tp @s 95 74 1690 -90 4` | Sea Stacks, each its own height and shape, in deep blue water. |
 | `/tp @s 165 68 1620 -40 4` | The same cliff from its foot: ledges with thrift, a dark band where the tide reaches. |
 | `/tp @s 1235 74 -100 60 12` | Dune Shore: gaps blown through the dunes, grass thickest on their crests. |
-| `/tp @s 2800 72 1800 -120 8` | Shingle Beach: banks one over the other, sand showing between, driftwood along the tide line. |
+| `/tp @s 2800 72 1800 -120 8` | Gravel Beach: banks one over the other, sand showing between, driftwood along the tide line. |
 
 #### The rivers and oceans (0.45.1)
 
@@ -1305,9 +1304,9 @@ gravel or one sand. `water_ground` (`WaterGroundFeature`) shapes both straight a
 
 | Water | What it is |
 |---|---|
-| River, Frozen River | Bars of shingle and sand along a third of it, awash at the bank and sloping out under the water, with boulders stranded on them. Between them the bed is sand, shingle and clay in patches. Grass in the stream here and there. |
+| River, Frozen River | Bars of gravel and sand along a third of it, awash at the bank and sloping out under the water, with boulders stranded on them. Between them the bed is sand, gravel and clay in patches. Grass in the stream here and there. |
 | Reed Banks (`reed_banks`) | 36% of rivers, in patches. The shallows have silted up one block deep in shelves and islets that fall away softly into the stream. Cattails stand in them close together, with lanes of open water between, sedge behind them on the bank, and torn mats of reed, duckweed and lilies on the still water before them. |
-| Ocean, Cold Ocean and their deeps | Fields of sand, shingle and clay that run into each other. Reefs of bare rock stand up to ten blocks out of them, cut by gullies, with forests of kelp over them. Sea grass in meadows on the sand. |
+| Ocean, Cold Ocean and their deeps | Fields of sand, gravel and clay that run into each other. Reefs of bare rock stand up to ten blocks out of them, cut by gullies, with forests of kelp over them. Sea grass in meadows on the sand. |
 | Frozen Ocean | The same bed, darker, with little kelp. |
 | Lukewarm and Warm Ocean | Reefs of living coral, five kinds in stands of one colour each about a dozen blocks across, with vanilla's coral trees, claws and tables on them, and meadows of sea grass on white sand between. A warm sea has more of them. |
 | Atoll (`atoll`, hidden) | One site at most in every 3000 by 3000 blocks of the warm seas, over a bed 12 to 38 blocks deep with no land within 130 blocks. |
@@ -1348,7 +1347,7 @@ Chunks already made keep what stands in them. What changes in new ones:
 
 | | With WWOO 2.0.0 beside Depths | Without it |
 |---|---|---|
-| Plants and ground | None of WWOO's features grow since 0.45.0. Its biome files also leave out sugar cane, pumpkins, melons, sweet berries, rooted azaleas and emerald ore in many lands. | All of those are back where vanilla has them. |
+| Plants and ground | None of WWOO's features grow since 0.45.0. Its biome files also leave out sugar cane, pumpkins, melons, sweet berries, rooted azaleas and emerald ore in many lands. | All of those are back where vanilla has them, but for the azalea trees, which 0.48.7 took out everywhere. |
 | Weather | Snowy lands have warm patches where it rains and no snow lies. | Snow lies everywhere in a snowy land, and frozen rivers freeze over. |
 | Animals and monsters | Ravagers, vexes, vindicators and hoglins spawn in some lands. Dark forests have no sheep, cows or pigs, and frogs have their colours the wrong way round. | Vanilla's spawns. |
 | Sound and air | Nether music in windswept hills, ash in the air over them and over the frozen peaks. | Vanilla's music and clear air. |
@@ -1638,6 +1637,18 @@ Where to look (seed 8675309; build with Tectonic, fly first with `/gamemode spec
 | `/tp @s -3178 81 7999 135 34` | Dark Forest: a lane under the crowns |
 | `/tp @s 1846 81 852 -20 0` | Old Growth Spruce Taiga: inside a lane with rock walls |
 | `/tp @s 668 84 -92 -118 38` | Dark Forest: two ravines crossed here before |
+
+### Gravel for shingle, and no azalea trees (0.48.7)
+
+Taran: "Can you replace shingle with gravel everywhere and remove shingle from the game?" The beaches, river bars, sea
+floors, cliff feet and rock falls that lay shingle lay vanilla's gravel in the same places and shapes, and Terrain Slabs
+puts its own gravel slabs on their steps. Shingle and its slab are gone, with their recipe. In a world made before, shingle
+turns to gravel and shingle slabs to Terrain Slabs' gravel slabs (whole gravel without that mod), placed or in a chest
+(`ERRemaps`). The Shingle Beach is called Gravel Beach; its id is still `shingle_beach`, since older worlds' chunks name it.
+
+Taran: "Can you also stop vanilla's azalea trees from generating?" `no_azalea_trees.json` takes
+`minecraft:rooted_azalea_tree` out of every biome: the tree, the rooted dirt under it and the roots that hang from that into
+the lush cave below. The caves' azalea bushes stay, and bone meal still grows one into a tree. Trees already standing stay.
 
 ### Which land lies where (0.46.0)
 
