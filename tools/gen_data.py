@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import textures
 import plants_vent
+import vent_caps
 from plants_fern import HANGING_SIZES
 import rune_stones
 import stone_chest
@@ -120,8 +121,7 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #   glow_cube   a full block drawn twice, its texture and over it the texture's glow overlay at full block light (the
 #               texture needs an entry in textures.GLOW). Option neon: the block has the property neon (block.Neon),
 #               a model per colour with textures <id>_<colour>; its item shows the colour in its BlockStateTag (the
-#               item property esoterra_depths:neon picks the model) and it drops itself in its colour. Option faces
-#               "top_side_bottom": textures <id>_<colour>_top, _side and _bottom, each with its glow. Option rock (a
+#               item property esoterra_depths:neon picks the model) and it drops itself in its colour. Option rock (a
 #               name in ROCKS): the block is that vanilla rock, drawn as vanilla draws it, with our texture over it as
 #               a cutout overlay (clear where the rock shows) and the overlay's glow over that; the texture
 #               <id>_<colour> covers every face, or option overlays maps the face groups it covers (top, side, bottom)
@@ -284,12 +284,12 @@ BLOCKS = {
     "pointed_black_dripstone": ("Pointed Black Dripstone", "pointed"),
     "pale_stem": ("Pale Stem", "cube"),
     # round 3: the glow mat is a film over vanilla deepslate (tools/glow_mat_looks.py), the thin glow mat the sparser
-    # film of a patch's outer ring; the glow cap has a top, a rim and an underside (tools/glow_cap_looks.py)
+    # film of a patch's outer ring; the giant glow caps have a skin, a rim and gills (tools/vent_caps.py, 0.48.3)
     "glow_mat": ("Glow Mat", "glow_cube", {"neon": True, "rock": "deepslate", "overlays": {"top": "_top", "side": "_side"},
                                           "turns": True}),
     "thin_glow_mat": ("Thin Glow Mat", "glow_cube", {"neon": True, "rock": "deepslate",
                                                     "overlays": {"top": "_top", "side": "_side"}, "turns": True}),
-    "glow_cap": ("Glow Cap", "glow_cube", {"neon": True, "faces": "top_side_bottom"}),
+    "glow_cap": ("Glow Cap", "element", {"neon": True, "make": vent_caps.make}),
     "vent_crown": ("Vent Crown", "glow_cube", {"neon": True, "rock": "blackstone"}),
     # 0.19.4's spire tip knobs on every face, over blackstone (round 4, Taran: "The vent bead texture was better
     # before"; card pick "Old knobs over blackstone"). It caps the small spires, mixes with the crown over a live vent's
@@ -879,11 +879,6 @@ TEMPLATES = {
     # a whole block that the game doesn't dim by the way its sides look (0.45.0, kind chalk): they are painted a little darker
     "bright_cube": {"parent": "minecraft:block/block", "textures": {"particle": "#top"},
                     "elements": _cube({"up": "#top", "down": "#dim", "north": "#side", "south": "#side", "east": "#dim", "west": "#dim"}, {"shade": False})},
-    # and the glow cap's: a top, a side and a bottom, each with its overlay
-    "cube_top_side_bottom_glow": {"parent": "minecraft:block/block", "textures": {"particle": "#side"},
-                                  "elements": _cube(dict({"down": "#bottom", "up": "#top"}, **{f: "#side" for f in SIDES}), {})
-                                  + _cube(dict({"down": "#bottom_glow", "up": "#top_glow"}, **{f: "#side_glow" for f in SIDES}),
-                                          CUBE_GLOW)},
 }
 # and the blocks drawn over a vanilla rock (option rock): a template for each set of face groups their overlays cover
 for _entry in BLOCKS.values():
@@ -1622,10 +1617,6 @@ def block_assets():
                     for group, suffix in overlays(opts).items():
                         t[group], t[group + "_glow"] = ref(m + suffix), ref(m + suffix + "_glow")
                     template = rock_template(overlays(opts))
-                elif opts.get("faces") == "top_side_bottom":
-                    t = {g: ref(f"{m}_{g}") for g in ("top", "side", "bottom")}
-                    t.update({g + "_glow": ref(f"{m}_{g}_glow") for g in ("top", "side", "bottom")})
-                    template = "cube_top_side_bottom_glow"
                 else:
                     t = {"all": ref(m), "glow": ref(m + "_glow")}
                     template = "cube_glow"
@@ -1724,7 +1715,7 @@ def block_assets():
                     assert tex in VANILLA_TEXTURES, f"{bid}: {tex} is not one of the vanilla textures gen_data knows (VANILLA_TEXTURES)"
                     continue
                 painted = "block/" + tex.split("block/", 1)[1]
-                if key.endswith("glow"):  # an overlay: #glow, or a face's (#top_glow, #side_glow)
+                if key.endswith("glow") or tex.endswith("_glow"):  # an overlay: #glow, or a face's (#top_glow, #side_glow)
                     assert painted[:-len("_glow")] in textures.GLOW, f"{bid}: no glow overlay is painted for {tex}"
                     used_glow.add(painted[:-len("_glow")])
                     if opts.get("shader_glow", True):

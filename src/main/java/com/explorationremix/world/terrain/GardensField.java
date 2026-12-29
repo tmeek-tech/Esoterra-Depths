@@ -723,7 +723,7 @@ public final class GardensField {
         for (int a = s0; a <= s1; a++)
             for (int b = t0; b <= t1; b++)
                 for (GardensSites.Site s : decided(a, b))
-                    if (!inHollow(s) && s.x >= minX - r && s.x < maxX + r && s.z >= minZ - r && s.z < maxZ + r) out.add(s);
+                    if (s.x >= minX - r && s.x < maxX + r && s.z >= minZ - r && s.z < maxZ + r && !inHollow(s) && !byGrove(s)) out.add(s);
         out.sort(GardensSites.Site::compareTo);
         return out;
     }
@@ -791,8 +791,49 @@ public final class GardensField {
         return out;
     }
 
-    /** The kind of garden that leads at a column ({@link GardensKinds}). */
-    public int kindOf(int x, int z) { return plan.kinds == null ? GardensKinds.NEON : plan.kinds.at(x, z); }
+    // ================================================================================================ the groves
+
+    /**
+     * Whether a vent would stand in a Blacklight Grove or too near one, on its storey or through its rows: then it does not
+     * stand. The vents that lead down stay: no grove comes near them ({@link GardensGrove#of}).
+     */
+    private boolean byGrove(GardensSites.Site s) {
+        if (s.form == 3) return false;
+        double x = s.x + gv.ox, z = s.z + gv.oz, reach = s.Rf + GardensGrove.VENTS_OFF;
+        for (GardensGrove g : plan.grovesNear(x, z, x, z, reach))
+            if ((s.k == g.k || s.ys < g.row + 12 && s.ys + s.H > g.row - 4) && g.out(x, z) < reach) return true;
+        return false;
+    }
+
+    /** Whether a block is in a Blacklight Grove: over its ground, in its storey's rows. */
+    public boolean inGrove(int x, int row, int z) {
+        for (GardensGrove g : plan.grovesNear(x, z, x, z, 0))
+            if (g.out(x, z) < 0) {
+                PCol c = passB.col(x, z);
+                if (row >= c.floor[g.k] - 5 && row < (g.k < K - 1 ? c.floor[g.k + 1] - 5 : SY)) return true;
+            }
+        return false;
+    }
+
+    /** The groves nearest to a place, the nearest first, each with spots to stand on ({@code bottom}: the layer's bottom row as a world y). */
+    List<Network.Place> grovePlaces(double x, double z, int bottom, double reach, int max) {
+        List<GardensGrove> near = new ArrayList<>(plan.grovesNear(x, z, x, z, reach));
+        near.sort(java.util.Comparator.comparingDouble(g -> Math.hypot(g.x - x, g.z - z)));
+        List<Network.Place> out = new ArrayList<>();
+        for (GardensGrove g : near) {
+            if (out.size() >= max) break;
+            Network.Place p = new Network.Place(g.x, g.z, g.R(), true, g.toString());
+            // from just inside its edge, looking in
+            for (int q = 0; q < 12; q++) {
+                double a = q * Math.PI / 6, r = 0.8 * Math.min(g.rx, g.rz);
+                int px = (int) Math.floor(g.x + r * Math.cos(a)), pz = (int) Math.floor(g.z + r * Math.sin(a));
+                PCol c = passB.col(px, pz);
+                if (c.foot(g.k) && c.ceil[g.k] - c.floor[g.k] >= 4f) p.stands.add(new double[]{px + 0.5, bottom + Math.floor(c.floor[g.k]) + 1, pz + 0.5});
+            }
+            if (!p.stands.isEmpty()) out.add(p);
+        }
+        return out;
+    }
 
     /** Whether storey k has a cave at a column, by its noise alone: a hall or a tunnel. */
     boolean caveBit(int k, int x, int z) {
@@ -898,6 +939,9 @@ public final class GardensField {
         final byte[] blocks = new byte[TB * TB * SY];
         final float[] floors = new float[K * TB * TB];
         final byte[] dom = new byte[K * TB * TB];
+        /** The way the gills run under each block of a giant glow cap (GardensGiants.gills), by the block's place in {@link #blocks}, in order. */
+        int[] capAt = new int[0];
+        byte[] capGills = new byte[0];
         /** What the making took (ms) and how many vents stood in the window. */
         long ms;
         int vents;
@@ -907,7 +951,12 @@ public final class GardensField {
             this.z0 = z0;
         }
 
-        int code(int x, int y, int z) { return blocks[((x - x0) * TB + (z - z0)) * SY + y] & 0xFF; }
+        int code(int x, int y, int z) {
+            int b = ((x - x0) * TB + (z - z0)) * SY + y, p = blocks[b] & 0xFF;
+            if ((p & 31) != C_CAP) return p;
+            int k = java.util.Arrays.binarySearch(capAt, b);
+            return k < 0 ? p : p | capGills[k] << GILLS_AT;
+        }
 
         int bandAt(int x, int y, int z) {
             int q = (x - x0) * TB + (z - z0), kk = 0;
@@ -928,7 +977,7 @@ public final class GardensField {
         return t;
     }
 
-    /** A block's code | colour << 5 at layer row y (0 = the layer's bottom row). */
+    /** A block's code | colour << 5 at layer row y (0 = the layer's bottom row), and for a giant glow cap the way its gills run from {@link #GILLS_AT} up. */
     public int packed(int x, int y, int z) { return tileAt(x, z).code(x, y, z); }
 
     /** The band at a block of the layer: 0 Vent Domes (bottom), 1 Chimney Halls (middle), 2 Seep Beds (top). */
@@ -1002,16 +1051,30 @@ public final class GardensField {
             GardensDress dr = new GardensDress(plan, gv, vf.grid, vf.vents, vf.doorOk, fd, gates, cx0, cz0, TB);
             dr.run();
             byte[] mat = vf.grid.mat, col = dr.colour;
-            int di = cx0 - x0, dj = cz0 - z0;
+            int di = cx0 - x0, dj = cz0 - z0, caps = 0;
+            int[] capAt = new int[64];
+            byte[] capGills = new byte[64];
             for (int i = 0; i < TB; i++)
                 for (int j = 0; j < TB; j++) {
                     int q = (i + di) * nz + (j + dj), src = q * SY, dst = (i * TB + j) * SY;
-                    for (int y = 0; y < SY; y++) tile.blocks[dst + y] = (byte) (mat[src + y] | col[src + y] << 5);
+                    for (int y = 0; y < SY; y++) {
+                        tile.blocks[dst + y] = (byte) (mat[src + y] | col[src + y] << 5);
+                        if (mat[src + y] != C_CAP) continue;
+                        if (caps == capAt.length) {
+                            capAt = java.util.Arrays.copyOf(capAt, 2 * caps);
+                            capGills = java.util.Arrays.copyOf(capGills, 2 * caps);
+                        }
+                        tile.blocks[dst + y] = (byte) (C_CAP | (col[src + y] & 3) << 5);
+                        capAt[caps] = dst + y;
+                        capGills[caps++] = (byte) (col[src + y] >> GardensGiants.GILLS_AT);
+                    }
                     for (int k = 0; k < K; k++) {
                         tile.floors[k * TB * TB + i * TB + j] = st.floor[k][q];
                         tile.dom[k * TB * TB + i * TB + j] = (byte) st.dominant(k, q);
                     }
                 }
+            tile.capAt = java.util.Arrays.copyOf(capAt, caps);
+            tile.capGills = java.util.Arrays.copyOf(capGills, caps);
             for (GardensHollow h : hollowsNear(cx0, cz0, cx0 + TB - 1, cz0 + TB - 1))
                 for (int i = 0; i < TB; i++)
                     for (int j = 0; j < TB; j++)
@@ -1043,8 +1106,8 @@ public final class GardensField {
     /** The vent field's block codes (GardensVents, GardensDress), for the game's block states (world.gen.GardensBlocks). */
     public static final int C_AIR = 0, C_ROCK = 1, C_TALUS = 2, C_DEAD = 3, C_LIVE = 4, C_THROAT = 5, C_MAT = 6, C_STEM = 7,
             C_CAP = 8, C_OIL = 9, C_SEALROCK = 10, C_DRIP = 11, C_VDEAD = 12, C_VLIVE = 13, C_CROWN = 14,
-            // 0.48.2, the Blacklight Groves (GardensGroves): a giant Blacklight Cap's cap, the ores that glow in its light (0
-            // scheelite, 1 powellite), and the small caps (one to three by colour; with PLANT_BIT shelves on a wall)
+            // the Blacklight Groves (GardensGroves): a giant Blacklight Cap's cap, the scheelite that glows in its light, and
+            // the small caps (one to three by colour; with PLANT_BIT shelves on a wall)
             C_BCAP = 15, C_ORE = 16, C_BLCAP = 17, C_TIP = 18, C_SEEP = 19, C_SKIN = 20, C_PDOWN = 21, C_PUP = 22, C_STREAK = 23,
             C_VBASE = 24, C_MATE = 25,
             // 0.20.2, the plant life (GardensDress.plants), each walked through like air: filament grass (a tuft, or
@@ -1053,6 +1116,8 @@ public final class GardensField {
             C_GRASS = 26, C_TALLG = 27, C_WORM = 28, C_THREAD = 29, C_REED = 30, C_SHROOM = 31;
     /** A plant's extra bit in a packed block (over its colour, which is then {@code (p >> 5) & 3}). */
     public static final int PLANT_BIT = 128;
+    /** The bit of a packed glow cap's block from which the way its gills run is kept (0 to 7; GardensGiants.gills). */
+    public static final int GILLS_AT = 8;
 
     /** A glowworm thread's code with this colour is a length of thread; with the others one to three handfuls of glowworms (0.48.2). */
     public static final int SILK = 3;
@@ -1179,7 +1244,7 @@ public final class GardensField {
             nc = 0;
             for (double c : s.cracks) if (!Double.isNaN(c)) cracks[nc++] = c;
             long key = ((long) Math.floor(s.x + gv.ox) & 0x3FFFFFFL) << 38 | ((long) Math.floor(s.z + gv.oz) & 0x3FFFFFFL) << 12 | (s.ys & 0xFFFL);
-            out.add(new LiveVent(key, ax, az, s.ys, top / 8.0, rin / 8.0, rout / 8.0, s.form, GardensDress.ventColour(v, pcol, plan.kinds, gv.ox, gv.oz), cracks));
+            out.add(new LiveVent(key, ax, az, s.ys, top / 8.0, rin / 8.0, rout / 8.0, s.form, GardensDress.ventColour(v, pcol, gv.ox, gv.oz), cracks));
         }
         return out;
     }
@@ -1217,27 +1282,21 @@ public final class GardensField {
 
     /**
      * Places of a band near (x, z), nearest first, for /depths tp biome and /depths view: storey floors on a grid, each
-     * with a spot to stand on ({@code bottom} is the layer's bottom row as a world y), well inside a land of a kind of
-     * garden ({@code kind}, -1 for any).
+     * with a spot to stand on ({@code bottom} is the layer's bottom row as a world y).
      */
-    public List<Network.Place> places(int band, int kind, String what, double x, double z, int bottom, double reach, int max) {
+    public List<Network.Place> places(int band, String what, double x, double z, int bottom, double reach, int max) {
         List<Network.Place> out = new ArrayList<>();
-        double[] kinds = new double[GardensKinds.COUNT];
         int step = 8, R = (int) Math.ceil(reach / step);
         for (int r = 0; r <= R && out.size() < max; r++)
             for (int i = -r; i <= r && out.size() < max; i++)
                 for (int j = -r; j <= r && out.size() < max; j++) {
                     if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
                     int px = (int) Math.floor(x) + i * step, pz = (int) Math.floor(z) + j * step;
-                    if (kind >= 0 && plan.kinds != null) {
-                        plan.kinds.weights(px, pz, kinds);
-                        if (kinds[kind] < 0.9) continue;
-                    }
                     PCol c = passB.col(px, pz);
                     for (int k = 0; k < K; k++) {
                         if (!c.foot(k) || c.ceil[k] - c.floor[k] < 5f) continue;
                         int feet = (int) Math.floor(c.floor[k]) + 1;
-                        if (c.bandAt(feet) != band) continue;
+                        if (c.bandAt(feet) != band || inGrove(px, feet, pz)) continue;
                         Network.Place p = new Network.Place(px + 0.5, pz + 0.5, 8, false, what + " storey " + k);
                         p.stands.add(new double[]{px + 0.5, bottom + feet, pz + 0.5});
                         out.add(p);

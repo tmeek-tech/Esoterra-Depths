@@ -39,16 +39,17 @@ class NoiseLayersTest {
      * dripstone hangs from the skin (GardensDress.pointed), so the hashes follow the skin's bars too. The Blue Reaches'
      * lines held ({@link #BLUE}). Pinned again in round 4 (0.19.9), after 0.19.7's sunken oil pools (GardensStoreys.oilFoot)
      * and round 4's vent bowls (GardensVents.bowl: each vent's chamber sinks 3 to 5 rows into the ground under its
-     * sill): every line but one chunk of seed 2 moved, and the Blue Reaches' lines held again. Pinned again for the kinds
-     * of garden (0.48.2, Taran, 2026-12-28: "The Deep Gardens could probably have more variety and maybe biome transitions
-     * like in the overworld"): the eleven of the fifteen chunks that reach into one of the three new biomes change, and set
-     * beside c6e090c's only the biome's name does and the ground of some pools, 141 blocks opened (all in Starlit Seeps,
-     * whose pools lie wider) and 19 closed (in the other kinds). No other rock moves, and the Blue Reaches' lines held.
+     * sill): every line but one chunk of seed 2 moved, and the Blue Reaches' lines held again. Pinned again for the
+     * Blacklight Groves and the redrawn giant glow caps (0.48.3, Taran, 2026-12-29: "Can you fit blacklight cap biomes into
+     * the top layer instead?"; 0.48.2's three wide kinds of garden never reached dev): set beside c6e090c's, eight of the
+     * fifteen chunks answer as they did; three hold a part of a grove, whose room, roof and floor are its own (2,242 blocks
+     * opened and 274 closed); and in the other four only the giants' caps and stems move (69 opened, 130 closed). The Blue
+     * Reaches' lines held.
      */
     static final String[] GARDENS_AND_BANDS = {
-            "seed 1 blocks: c8d4502396df2c5a f3148c72803f15f9 488ab93cf0c554d3 103fd92e57f14b9 77220ceeb0e6a906",
-            "seed 2 blocks: 684468859b76fce1 8f8eb42c2dc66d9c 5997494e84132ccd 256d1157a27fac14 a19eddd0d5882edd",
-            "seed 8004 blocks: dc04ae3b408655d6 9f5ef41ff764b57b cee2efaa94083b59 9c7500fb64e1a882 5b8dde7cbdfa1715"};
+            "seed 1 blocks: 39890aa5fc00ee54 60bc6dfda2f3e534 488ab93cf0c554d3 bdc4df0d3d572f4 77220ceeb0e6a906",
+            "seed 2 blocks: 174605078b24c0b1 2e5168b09291163d c2e2781c7b835c6e ef5aed3b6529e4d3 f7bccca70b7bbbc1",
+            "seed 8004 blocks: bfe35ae665d34d40 9f5ef41ff764b57b 2b272ca81049188f df90ceb5c6e4e449 44bebb1e4563f144"};
     /**
      * The Blue Reaches the same way: layer 0's plan hashes and its own rows (-272..-81 by default). Pinned again when
      * the view breaker went (Taran, 2026-11-02: long views are welcome, they make the caves look epic, and the breaker's

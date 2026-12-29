@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Which biomes grow the element caves' minerals (0.47.0). (The Deep Gardens' Blacklight Caps are the vent field's own since 0.48.2: GardensKindsTest.) */
+/** Which biomes grow the element caves' minerals (0.47.0). (The Deep Gardens' Blacklight Caps are the vent field's own since 0.48.2: GardensGroveTest.) */
 class ElementFeaturesTest {
     private static final Path BIOMES = Path.of("src/main/resources/data/esoterra_depths/worldgen/biome");
 

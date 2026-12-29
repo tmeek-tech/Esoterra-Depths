@@ -3,6 +3,7 @@ package com.explorationremix.world.gen;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.block.BlacklightCapBlock;
 import com.explorationremix.block.GiantBlacklightCapBlock;
+import com.explorationremix.block.GlowCapBlock;
 import com.explorationremix.block.GlowwormsBlock;
 import com.explorationremix.block.Neon;
 import com.explorationremix.block.NeonBlock;
@@ -56,8 +57,10 @@ import static com.explorationremix.world.terrain.GardensField.*;
  *
  * <p>0.48.2's Blacklight Caps (GardensGroves): the small ones by how many share a block, on the floor or, with the plant
  * bit, on a wall found as the tube worms find theirs; the giants' caps by the way their gills run, which takes the plant
- * bit too, and whether the block is the lower edge. Under some lie Esoterra: Core's ores that glow in their light, plain
- * deepslate without that mod. A glowworm thread's code with another colour than a thread's holds glowworms.
+ * bit too, and whether the block is the lower edge. The giant glow caps are made the same way (0.48.3), the way of their
+ * gills above their colour ({@link GardensField#GILLS_AT}). Under some Blacklight Caps lies Esoterra: Core's scheelite,
+ * which glows in their light, plain deepslate without that mod. A glowworm thread's code with another colour than a
+ * thread's holds glowworms.
  */
 public final class GardensBlocks {
     private static final BlockState[][] STATES = new BlockState[32][4];
@@ -74,11 +77,13 @@ public final class GardensBlocks {
     /** 0.48.2's Blacklight Caps by their number, on the floor and by the way they face; the giants' by their gills, inside and at the edge. */
     private static final BlockState[] BLACKLIGHT = new BlockState[3];
     private static final BlockState[][] WALL_BLACKLIGHT = new BlockState[4][3], GIANT = new BlockState[8][2];
+    /** The giant glow caps' the same way (0.48.3), by their colour first. */
+    private static final BlockState[][][] GLOW = new BlockState[4][8][2];
     /** The glowworms, by their handfuls. */
     private static final BlockState[] LIGHTS = new BlockState[3];
     private static BlockState threadTip, threadBody, reed, reedLower, reedUpper;
-    /** Esoterra: Core's ores that glow under the caps, by their colour in the field: scheelite blue-white, powellite yellow. */
-    private static final String[] ORES = {"deepslate_scheelite_ore", "deepslate_powellite_ore"};
+    /** Esoterra: Core's ore that glows under the caps, a blue-white (powellite's yellow made the groves busy, 0.48.3). */
+    private static final ResourceLocation ORE = new ResourceLocation("esoterra_core", "deepslate_scheelite_ore");
     /** Every block {@link #state} can give, once resolved (world.gen.ColumnQuery's test); empty before. */
     private static volatile List<BlockState> palette = List.of();
 
@@ -110,7 +115,6 @@ public final class GardensBlocks {
         plain(C_STEM, ERBlocks.PALE_STEM.get().defaultBlockState());
         plain(C_SEEP, ERBlocks.SEEP_CRUST.get().defaultBlockState());
         neon(C_MAT, ERBlocks.GLOW_MAT.get());
-        neon(C_CAP, ERBlocks.GLOW_CAP.get());
         neon(C_CROWN, ERBlocks.VENT_CROWN.get());
         neon(C_TIP, ERBlocks.VENT_BEADS.get());
         neon(C_STREAK, ERBlocks.VENT_BEADS.get());
@@ -141,14 +145,15 @@ public final class GardensBlocks {
             LIGHTS[k] = ERBlocks.GLOWWORMS.get().defaultBlockState().setValue(GlowwormsBlock.WORMS, k + 1);
         }
         for (int k = 0; k < 8; k++)
-            for (int e = 0; e < 2; e++)
+            for (int e = 0; e < 2; e++) {
                 GIANT[k][e] = ERElements.GIANT_BLACKLIGHT_CAP.get().defaultBlockState().setValue(GiantBlacklightCapBlock.GILLS, k)
                         .setValue(GiantBlacklightCapBlock.RIM, e == 1);
-        plain(C_ORE, deepslate);
-        for (int k = 0; k < ORES.length; k++) {
-            Block ore = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("esoterra_core", ORES[k]));
-            if (ore != null && ore != Blocks.AIR) STATES[C_ORE][k] = ore.defaultBlockState();
-        }
+                for (Neon n : Neon.values())
+                    GLOW[n.ordinal()][k][e] = ERBlocks.GLOW_CAP.get().defaultBlockState().setValue(NeonBlock.NEON, n).setValue(GlowCapBlock.GILLS, k)
+                            .setValue(GlowCapBlock.RIM, e == 1);
+            }
+        Block ore = ForgeRegistries.BLOCKS.getValue(ORE);
+        plain(C_ORE, ore != null && ore != Blocks.AIR ? ore.defaultBlockState() : deepslate);
         threadTip = ERBlocks.GLOWWORM_THREADS.get().defaultBlockState();
         threadBody = ERBlocks.GLOWWORM_THREADS_PLANT.get().defaultBlockState();
         reed = ERBlocks.SEEP_REEDS.get().defaultBlockState();
@@ -168,6 +173,7 @@ public final class GardensBlocks {
         for (BlockState[][] side : WALL_WORMS) for (BlockState[] row : side) all.addAll(Arrays.asList(row));
         for (BlockState[] row : SHROOMS) all.addAll(Arrays.asList(row));
         for (BlockState[][] t : new BlockState[][][] {WALL_BLACKLIGHT, GIANT, {BLACKLIGHT, LIGHTS}}) for (BlockState[] row : t) all.addAll(Arrays.asList(row));
+        for (BlockState[][] t : GLOW) for (BlockState[] row : t) all.addAll(Arrays.asList(row));
         all.addAll(Arrays.asList(threadTip, threadBody, reed, reedLower, reedUpper));
         all.remove(null);
         palette = List.copyOf(all);
@@ -244,6 +250,8 @@ public final class GardensBlocks {
             }
             case C_BCAP:
                 return GIANT[(p >> 5) & 7][is(g, x, row - 1, z, rows, C_BCAP) ? 0 : 1];
+            case C_CAP:
+                return GLOW[colour][(p >> GILLS_AT) & 7][is(g, x, row - 1, z, rows, C_CAP) ? 0 : 1];
             case C_REED:
                 if (is(g, x, row - 1, z, rows, C_REED)) return reedUpper;
                 return is(g, x, row + 1, z, rows, C_REED) ? reedLower : reed;

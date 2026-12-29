@@ -103,7 +103,7 @@ public final class GardensHollow implements ElementDecor.Room {
                 if (was && first) doors--;
                 if (doors < 2 || way > 17) continue;
                 double bad = hi - lo + 1.5 * s + 6.0 * Math.max(0, inOpen / (double) in - 0.35) + 0.4 * Math.abs(way - 9) + (doors > 2 ? 0 : 1);
-                if (bad >= least) continue;
+                if (bad >= least || groveBy(f.plan, k, x, z, rx)) continue;
                 least = bad;
                 double tall = Math.min(r(h, 6, 21, 26) * size, over - 9);
                 best = new GardensHollow(f, h, k, x, z, new double[]{rx, rz, turn, tall, r(h, 7, 0.42, 0.5)}, (int) Math.floor(lo));
@@ -123,6 +123,12 @@ public final class GardensHollow implements ElementDecor.Room {
 
     private static boolean deepNear(GardensPlan p, double x, double z, double reach) {
         for (GardensPlan.DeepSite d : p.deepSitesNear(x - reach, z - reach, x + reach, z + reach, 0)) if (Math.hypot(d.x() - x, d.z() - z) < reach) return true;
+        return false;
+    }
+
+    /** Whether a Blacklight Grove has this ground on storey k (0.48.3). */
+    private static boolean groveBy(GardensPlan p, int k, double x, double z, double rx) {
+        for (GardensGrove g : p.grovesNear(x, z, x, z, 1.2 * rx + 8)) if (g.k == k && Math.hypot(g.x - x, g.z - z) < g.R() + 1.2 * rx + 8) return true;
         return false;
     }
 

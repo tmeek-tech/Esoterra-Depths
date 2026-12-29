@@ -45,11 +45,9 @@ public enum DeepBiome {
     CHROMITE_REEFS("chromite_reefs", Role.ROUTE),
     NICKEL_FALLS("nickel_falls", Role.ROUTE),
     COBALT_GARDENS("cobalt_gardens", Role.ROUTE),
-    // 0.48.2, the kinds of garden in the lower two bands of the vent field (appended, as above; GardensKinds). The neon
-    // kind keeps the bands' own biomes, and so does the whole top band.
-    BLACKLIGHT_GROVES("blacklight_groves", Role.ROUTE),
-    STARLIT_SEEPS("starlit_seeps", Role.ROUTE),
-    PLUME_FIELDS("plume_fields", Role.ROUTE);
+    // 0.48.3, small groves of Blacklight Caps in the upper two bands of the vent field (GardensGrove; 0.48.2's lay in the
+    // lower two, whole lands of them)
+    BLACKLIGHT_GROVES("blacklight_groves", Role.ROUTE);
 
     /** Refuges are bare and calm, routes have some growth, hunting grounds are the most overgrown; upper caves are safe. */
     public enum Role { REFUGE, ROUTE, HUNTING, SAFE }

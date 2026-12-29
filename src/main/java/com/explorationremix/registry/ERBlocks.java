@@ -10,6 +10,7 @@ import com.explorationremix.block.CypressKneeBlock;
 import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.DuckweedBlock;
 import com.explorationremix.block.GiantGlowcapBlock;
+import com.explorationremix.block.GlowCapBlock;
 import com.explorationremix.block.GlowwormThreadsBlock;
 import com.explorationremix.block.GlowwormsBlock;
 import com.explorationremix.block.GrazedGrassBlock;
@@ -680,7 +681,7 @@ public final class ERBlocks {
     /** The glow mat's sparser film, on the outer ring of a patch where it thins out into the bare floor (round 3). */
     public static final RegistryObject<Block> THIN_GLOW_MAT = block("thin_glow_mat", () -> new NeonBlock(onDeepslate().mapColor(ERBlocks::neonMap).lightLevel(s -> 6)));
     /** The giant mushrooms' cap, neon all over with darker specks. */
-    public static final RegistryObject<Block> GLOW_CAP = block("glow_cap", () -> new NeonBlock(mushroomBlock().mapColor(ERBlocks::neonMap).lightLevel(s -> 13)));
+    public static final RegistryObject<Block> GLOW_CAP = block("glow_cap", () -> new GlowCapBlock(mushroomBlock().mapColor(ERBlocks::neonMap)));
     /**
      * The bright mineral rim of a live vent's mouth: crystalline neon crust on blackstone, the brightest of the set. Silent
      * since 0.28.1 (Taran: "remove the vent hissing noises in vents"); from 0.20.9 it hissed and simmered up close.

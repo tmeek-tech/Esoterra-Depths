@@ -14,7 +14,7 @@ overlay is all that shines and the mats and vents stay the layer's lights.
   seep reeds        slender near-black reeds along the oil seeps, their seed heads beaded faint light blue like the seep
                     crust, one or two blocks tall
   neon mushrooms    little mushrooms in their giant's colour round its stem (a 3D model): pale stems under caps of the
-                    giant's soft skin and bold glowing spots (glow_cap_looks' look A)
+                    giant's soft skin and glowing spots
   spores            the motes that drift up off the grass and mushrooms (textures/particle, tinted by the particle)
 
 Each painter draws one pattern from a fixed seed as shade names and colours it, so a plant's four colours share one

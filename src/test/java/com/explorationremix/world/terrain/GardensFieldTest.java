@@ -117,8 +117,8 @@ class GardensFieldTest {
      * Over the area (every 5th column, every row): the layer is dry (no water table, Taran's pick; the seep pools are
      * the blocks' crude oil), the per-block pass is the field's answer whatever the interpolation and the corners are
      * rock (so no corner opens a block the field shut), the open blocks' biomes are their band's (Vent Domes at the
-     * bottom, Chimney Halls, Seep Beds on top; since 0.48.2 the kinds of garden take columns of the lower two,
-     * {@link GardensKindsTest}) and the bands lie in their order, about a seventh of the layer is open (14.36% when
+     * bottom, Chimney Halls, Seep Beds on top; since 0.48.3 the Blacklight Groves have small places in the upper two,
+     * {@link GardensGroveTest}) and the bands lie in their order, about a seventh of the layer is open (14.36% when
      * pinned; 9.98% in round 2's 240 rows with its smaller domes and vents) and its rooms stand about a storey tall (39
      * at most when pinned, 32 in round 2).
      */
@@ -152,7 +152,7 @@ class GardensFieldTest {
                         case VENT_DOMES -> band == 0;
                         case CHIMNEY_HALLS -> band == 1;
                         case SEEP_BEDS -> band == 2;
-                        case BLACKLIGHT_GROVES, STARLIT_SEEPS, PLUME_FIELDS -> band < 2;
+                        case BLACKLIGHT_GROVES -> band > 0;
                         default -> false;
                     };
                     if (!right) {
@@ -406,9 +406,8 @@ class GardensFieldTest {
     /**
      * No vent stands in the Seep Beds (Taran, 2026-11-19: "No vents should be in the seeps"): over every column and row
      * of the area no block of a vent's walls, root or glow (its blackstone, crown, the vent beads down its sides and
-     * inside it, the blackstone dithered round its foot; the Plume Fields' small chimneys have the same, 0.48.2) lies where
-     * the band is the Seep Beds, and no standing vent's rim spire does (its blocks are spire codes, so each vent's own shape is asked). The area
-     * holds both, and the beds.
+     * inside it, the blackstone dithered round its foot) lies where the band is the Seep Beds, and no standing vent's rim
+     * spire does (its blocks are spire codes, so each vent's own shape is asked). The area holds both, and the beds.
      */
     @Test
     void noVentStandsInTheSeepBeds() {
@@ -487,7 +486,7 @@ class GardensFieldTest {
      * (or on its own lower half), the tube worms on rock or a live vent's ledge, every thread hanging from rock, a thread or
      * glowworms (which hang from rock themselves, 0.48.2) and keeping its room over the floor; tall grass and tall reeds come in exactly two halves; grass on a glow
      * mat takes the mat's colour, and grass is lime only within reach of a live deep vent (and always well within it).
-     * Some of every plant grows in the area, the grass most of the floors' (against the threads: GardensKindsTest).
+     * Some of every plant grows in the area, the grass most of the floors' (against the threads: GardensGroveTest).
      */
     @Test
     void thePlantsStandOnTheirFloors() {
@@ -532,7 +531,7 @@ class GardensFieldTest {
                             if (!holds) fails.add("tube worms holding to nothing at " + at);
                             if (GardensField.holds(over) || over == GardensField.C_WORM) fails.add("tube worms under code " + over + " at " + at);
                         }
-                        // on a wall if it says so (GardensKindsTest), else on the floor
+                        // on a wall if it says so (GardensGroveTest), else on the floor
                         case GardensField.C_BLCAP -> {
                             if ((p & GardensField.PLANT_BIT) == 0 && !floor) fails.add("a small blacklight cap on code " + under + " at " + at);
                         }

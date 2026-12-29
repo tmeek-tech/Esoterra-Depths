@@ -40,6 +40,8 @@ final class GardensStoreys {
     final List<List<GardensPlan.Dome>> domes = new ArrayList<>();
     /** What the gate plumbing did on each storey here (for the checks). */
     final List<GateWays> gateWays = new ArrayList<>();
+    /** The Blacklight Groves on any storey over or beside this window (none for the plumbing's looks at what is open). */
+    private final List<GardensGrove> groves;
     /** A list of world columns instead of a window (the game's lookups at a few columns), or null. */
     final int[] xs, zs;
 
@@ -168,6 +170,7 @@ final class GardensStoreys {
             }
         }
         double minX = x0, minZ = z0, maxX = xs != null ? maxOf(xs) : x0 + nx - 1, maxZ = zs != null ? maxOf(zs) : z0 + nz - 1;
+        groves = openOnly ? List.of() : plan.grovesNear(minX, minZ, maxX, maxZ, GardensGrove.LID);
         for (int k = 0; k < K; k++) {
             float[] fk = f[k];
             // tunnels, shared by every style
@@ -290,6 +293,18 @@ final class GardensStoreys {
             } else if (anySheet) {
                 for (int q = 0; q < n; q++) if (sheetK[q]) hbedK[q] = 1.5f;
             }
+            // the Blacklight Groves' own rooms, which no gate is near (GardensGrove.of), and the rock over and under them
+            float[] grK = null, lidK = null;
+            for (GardensGrove g : groves) {
+                if (g.k != k && g.k != k + 1) continue;
+                if (lidK == null) java.util.Arrays.fill(lidK = new float[n], 999f);
+                if (grK == null && g.k == k) grK = new float[n];
+                for (int q = 0; q < n; q++) {
+                    float gap = k < K - 1 ? f[k + 1][q] - fk[q] : 99f;
+                    lidK[q] = Math.min(lidK[q], gap - (float) GardensGrove.VAULT_ROCK + g.lid(X(q), Z(q)));
+                    if (g.k == k) grK[q] = Math.max(grK[q], g.vault(X(q), Z(q), gap));
+                }
+            }
             // the gates' plumbing: at most three ways cross a gate's ring
             if (k == 0 || k == K - 1) {
                 boolean[] open = new boolean[n];
@@ -356,10 +371,16 @@ final class GardensStoreys {
             boolean[] footK = new boolean[n], roomsK = new boolean[n];
             float[] fl = new float[n], ce = new float[n];
             for (int q = 0; q < n; q++) {
-                boolean rm = hallK[q] || dhK[q] > 2.5f || (sheetK[q] && hbedK[q] > 1f);
-                roomsK[q] = rm;
-                footK[q] = rm || tunK[q];
+                float gr = grK == null ? 0f : grK[q];
+                boolean rm = hallK[q] || dhK[q] > 2.5f || (sheetK[q] && hbedK[q] > 1f) || gr > 2.5f;
                 float hk = Math.max(Math.max(hallK[q] ? hh[q] : 0f, dhK[q]), Math.max(hbedK[q], tunK[q] ? htun[q] : 0f));
+                if (gr > hk) hk = gr;
+                boolean shut = lidK != null && hk > lidK[q];
+                if (shut) hk = lidK[q];
+                shut &= hk < 3f;
+                rm &= !shut;
+                roomsK[q] = rm;
+                footK[q] = rm || tunK[q] && !shut;
                 float heaveB = 5f * mound[q] * wb[k][q];
                 float flo = Math.max(fk[q] + wh[k][q] * heaveH[q] + heaveB, SEAL + 1f);
                 float cei = fk[q] + hk + heaveB;
@@ -445,9 +466,9 @@ final class GardensStoreys {
      */
     static final int OIL_R = 24;
     static final float OIL_DOMES = 0.45f, OIL_HALLS = 1.45f, OIL_BEDS = 3.0f, OIL_AMP = 0.8f;
-    /** How much further it reaches in a Starlit Seep (0.48.2), whose pools mirror the glowworms over them. */
-    static final float OIL_STARLIT = 0.4f;
     static final double OIL_L = 90.0;
+    /** The same in a Blacklight Grove, whose caps need the ground: its pools are the lowest places alone. */
+    static final float OIL_GROVES = 1.1f;
 
     /**
      * Where oil may lie, per storey: standing columns (headroom over 3) whose floor is at most the band's reach over the
@@ -460,10 +481,6 @@ final class GardensStoreys {
         int[] pn = plan.perm(plan.seed + 7771);
         float[] reachN = new float[n];
         for (int q = 0; q < n; q++) reachN[q] = OIL_AMP * (float) GardensNoise.fbm2(pn, X(q) / OIL_L, Z(q) / OIL_L, 2);
-        if (plan.kinds != null) {
-            float[] starlit = plan.kinds.window(x0, z0, nx, nz)[GardensKinds.STARLIT];
-            for (int q = 0; q < n; q++) reachN[q] += OIL_STARLIT * starlit[q];
-        }
         float[] a = new float[n], t = new float[n], low = new float[n];
         int[] dq = new int[Math.max(nx, nz)];
         boolean[][] out = new boolean[K][];
@@ -479,7 +496,10 @@ final class GardensStoreys {
             boolean[] o = new boolean[n];
             for (int q = 0; q < n; q++) {
                 if (!ft[q]) continue;
-                float reach = OIL_DOMES * wd[k][q] + OIL_HALLS * wh[k][q] + OIL_BEDS * wb[k][q] + reachN[q];
+                float reach = OIL_DOMES * wd[k][q] + OIL_HALLS * wh[k][q] + OIL_BEDS * wb[k][q];
+                for (GardensGrove g : groves)
+                    if (g.k == k && reach > OIL_GROVES) reach -= (reach - OIL_GROVES) * rampF((float) -g.out(X(q), Z(q)), -4, 6);
+                reach += reachN[q];
                 o[q] = floor[k][q] <= low[q] + reach;
             }
             out[k] = o;

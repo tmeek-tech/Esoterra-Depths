@@ -293,12 +293,11 @@ def pale_stem():
     return img
 
 
-# The glow mat's and the glow cap's patterns (round 3, Taran 2026-11-19: "The colors are good. I don't like how the glow
-# mat and glow cap textures look"): each painted by its own module from four looks drawn for Taran to pick from; these
-# name the looks the game uses. The glow mat is a film drawn over vanilla deepslate (gen_data option rock), with a
-# thinner film for a patch's outer ring (the thin glow mat); the glow cap has a top, a side and a bottom face.
+# The glow mat's pattern (round 3, Taran 2026-11-19: "The colors are good. I don't like how the glow mat and glow cap
+# textures look"): painted by its own module from four looks drawn for Taran to pick from; this names the look the game
+# uses. It is a film drawn over vanilla deepslate (gen_data option rock), with a thinner film for a patch's outer ring (the
+# thin glow mat). (The glow cap had looks of its own until 0.48.3 drew it anew: vent_caps.py.)
 GLOW_MAT_LOOK = "A"  # glow_mat_looks: A Colonies, B Threads, C Nylium, D Spores
-GLOW_CAP_LOOK = "A"  # glow_cap_looks: A dark skin with bold spots, B mottled skin and gills, C lit scales, D dark pores
 
 
 def _mat_face(face):
@@ -306,14 +305,6 @@ def _mat_face(face):
     def paint(neon):
         import glow_mat_looks  # here, not at the top: it reads this module's palette as it loads
         return glow_mat_looks.film(GLOW_MAT_LOOK, face, neon)
-    return paint
-
-
-def _cap_face(face):
-    """A painter of a glow cap face (top, side or bottom) in a neon colour."""
-    def paint(neon):
-        import glow_cap_looks
-        return glow_cap_looks.texture(GLOW_CAP_LOOK, face, neon)
     return paint
 
 
@@ -551,10 +542,9 @@ for _name, _fn in (("black_dripstone", black_dripstone), ("pale_stem", pale_stem
     PAINTERS["block/" + _name] = _fn
 GLOW["block/seep_crust"] = {_hex(c) for c in SEEP_FILM[1:]}
 # The neon blocks, a texture per colour: <block>_<colour>, or <block>_<colour>_<face> for a block whose faces differ
-# (the glow mats' films _top and _side over deepslate; the glow cap's _top, _side and _bottom).
+# (the glow mats' films _top and _side over deepslate).
 NEON_PAINTERS = {"glow_mat": {"top": _mat_face("top"), "side": _mat_face("side")},
                  "thin_glow_mat": {"top": _mat_face("edge_top"), "side": _mat_face("edge_side")},
-                 "glow_cap": {"top": _cap_face("top"), "side": _cap_face("side"), "bottom": _cap_face("bottom")},
                  "vent_crown": vent_crown, "vent_beads": vent_beads}
 VENT_FIELD = ["block/black_dripstone", "block/pale_stem", "block/seep_crust"]  # every texture of the vent field, for cool_problems and tools/vent_sheet.py
 for _direction in ("down", "up"):
@@ -571,6 +561,14 @@ for _block, _fns in NEON_PAINTERS.items():
             PAINTERS[_tex] = (lambda fn=_fn, neon=_neon: fn(neon))
             GLOW[_tex] = {_hex(neon_shades(_neon)[k]) for k in GLOWING}
             VENT_FIELD.append(_tex)
+
+# 0.48.3: the giant glow caps' skins, rims and gills
+import vent_caps  # noqa: E402
+for _tex, (_fn, _glow) in vent_caps.textures_of(NEONS).items():
+    PAINTERS[_tex] = _fn
+    if _glow:
+        GLOW[_tex] = {_hex(neon_shades(next(n for n in NEONS if f"_{n}_" in _tex))[k]) for k in GLOWING}
+    VENT_FIELD.append(_tex)
 
 # 0.20.2: the vent field's plant life (plants_vent.py: filament grass, tube worms, glowworm threads, seep reeds, neon
 # mushrooms), every texture under the vent field's colour rules, and the spores' mote (textures/particle)

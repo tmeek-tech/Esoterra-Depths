@@ -78,8 +78,6 @@ final class GardensPlan {
 
     final int seed;
     final GardensGates gates;
-    /** Which kind of garden grows where (0.48.2); none in the preview's patch, which is all neon as it was. */
-    final GardensKinds kinds;
     /** The offline preview's patch rules (sites and slides only inside the patch), for comparing with its arrays. */
     final boolean patch;
     final int px0, pz0, psx, psz;
@@ -137,7 +135,6 @@ final class GardensPlan {
             PVT[k] = perm(seed + 1170 + k);
             PPK[k] = perm(seed + 1180 + k);
         }
-        kinds = patch ? null : new GardensKinds(this);
     }
 
     int[] perm(int s) { return perms.computeIfAbsent(s, GardensNoise::perm); }
@@ -678,6 +675,42 @@ final class GardensPlan {
                 if (deepKept(d)) out.add(d);
             }
         return out;
+    }
+
+    // ============================================================================================ the groves
+
+    private final Map<Long, Object> groveCells = new ConcurrentHashMap<>();
+
+    /** The Blacklight Grove of a cell of a band ({@link GardensGrove}), or null; none in the preview's patch. */
+    GardensGrove grove(int band, int cx, int cz) {
+        long key = cellKey(band, cx, cz);
+        Object o = groveCells.get(key);
+        if (o == null) {
+            GardensGrove g = GardensGrove.of(this, band, cx, cz);
+            o = g == null ? NONE : g;
+            groveCells.putIfAbsent(key, o);
+        }
+        return o == NONE ? null : (GardensGrove) o;
+    }
+
+    /** The groves whose ground comes within {@code pad} of a box: a grove keeps inside its cell. */
+    List<GardensGrove> grovesNear(double minX, double minZ, double maxX, double maxZ, double pad) {
+        if (patch) return List.of();
+        List<GardensGrove> out = null;
+        for (int band = GardensGrove.HALLS; band <= GardensGrove.BEDS; band++) {
+            double cell = GardensGrove.CELL[band];
+            int i0 = floorI((minX - pad) / cell), i1 = floorI((maxX + pad) / cell), k0 = floorI((minZ - pad) / cell), k1 = floorI((maxZ + pad) / cell);
+            for (int i = i0; i <= i1; i++)
+                for (int kk = k0; kk <= k1; kk++) {
+                    GardensGrove g = grove(band, i, kk);
+                    if (g == null) continue;
+                    double r = g.R() + pad;
+                    if (g.x + r < minX || g.x - r > maxX || g.z + r < minZ || g.z - r > maxZ) continue;
+                    if (out == null) out = new ArrayList<>(2);
+                    out.add(g);
+                }
+        }
+        return out == null ? List.of() : out;
     }
 
     /** The 17 points of a site's floor test: the centre, 8 at half the radius, 8 just past it (rotated a sixteenth). */
