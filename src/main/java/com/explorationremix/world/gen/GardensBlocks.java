@@ -14,7 +14,6 @@ import com.explorationremix.block.WallTubeWormsBlock;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.ERElements;
 import com.explorationremix.world.terrain.GardensField;
-import com.explorationremix.world.terrain.GardensHollow;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -259,15 +258,8 @@ public final class GardensBlocks {
                 // crowded, three; else one or two by the spot
                 return SHROOMS[colour][bit ? 2 : (int) ((Mth.getSeed(x, row, z) >>> 20) & 1L)];
             case C_ROCK:
-                // the walls of a Pitchblende Hollow
-                return switch (colour) {
-                    case GardensHollow.PITCHBLENDE -> ERElements.PITCHBLENDE.get().defaultBlockState();
-                    case GardensHollow.GUMMITE -> ERElements.GUMMITE.get().defaultBlockState();
-                    case GardensHollow.TUFF -> Blocks.TUFF.defaultBlockState();
-                    default -> deepslate;
-                };
+                return deepslate;
             case C_OIL:
-                if (isWater(p)) return Blocks.WATER.defaultBlockState();
                 // knee-deep: only a pool's top block holds oil, rock fills it under that
                 if (row + 1 < t.shape.height(Terrain.GARDENS) && (g.packed(x, row + 1, z) & 31) == C_OIL) return deepslate;
                 return oil != null ? oil : DeepMaterials.CAVE_AIR;

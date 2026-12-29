@@ -39,9 +39,9 @@ creatures had the old mod id.
 | Band 1 | -65 to -80 | | | |
 | Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
-| Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds; also the Blacklight Groves (0.48.3) and the Pitchblende Hollows | Vent Domes |
+| Deep Gardens | -289 to -480 | Chimney Halls | Seep Beds; also the Blacklight Groves (0.48.3) and the Starlit Seeps (0.48.4) | Vent Domes |
 | Band 3 | -481 to -496 | | | |
-| Wasteland | -497 to -640 | Ash Hollows | Wasteland | the whole layer (nothing hunts yet) |
+| Wasteland | -497 to -640 | Ash Hollows; also the Pitchblende Hollows in them (0.48.4) | Wasteland | the whole layer (nothing hunts yet) |
 | Basalt Galleries | -641 to -784 | Obsidian Tubes | Basalt Galleries; also the Caldera, the Causeway and the Basalt Rifts | none: nothing lives there |
 
 * **Bands** are 16 blocks of unbreakable band stone (none lies between the Wasteland and the Basalt Galleries: the
@@ -79,7 +79,7 @@ creatures had the old mod id.
   its whole joined line in that colour (from Esoterra: Core 0.69.3). Spines from before keep their old look and
   colour nothing.
 * **Caves of the elements** (0.47.0): the Blue Reaches' Kunzite Halls and Lepidolite Grottoes, the Basalt
-  Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Deep Gardens' Pitchblende Hollows (0.48.0) have a
+  Galleries' Chromite Reefs, Nickel Falls and Cobalt Gardens, and the Ash Hollows' Pitchblende Hollows (0.48.4) have a
   section of their own below.
 * **Deep Gardens** (0.19): a dry vent field shaped by noise, 192 blocks deep, in three bands. The **Seep Beds** on
   top are low flats with flat, knee-deep pools of crude oil (with Esoterra: Core) sunk into the low ground, stepping down
@@ -90,7 +90,8 @@ creatures had the old mod id.
   blocks into the cave floor as a bowl with beads running down its inside walls. About a third of the rock is black
   dripstone, with pointed black dripstone under its cones; neon glow mats, thinning out in a scattered edge, and glow
   caps light the floors. Since 0.48.3 each band has one look of its own, richer on the way down, and small Blacklight
-  Groves lie in the upper two, away from the vents: see "The gardens' looks" below. About half the deep vents, the ones
+  Groves lie in the upper two, away from the vents; since 0.48.4 dark Starlit Seeps lie in the lower two: see "The gardens'
+  looks" below. About half the deep vents, the ones
   beaded with green, lead down (0.30.2): spread out, about one every 380 blocks, each one's throat winds down through
   band 3 into one of the Wasteland's top tunnels, and where its spiral meets none it runs on in a winding tunnel of its
   own until it does. They are the only ways down from the Deep Gardens, and walkable both ways, a block's step at a time.
@@ -104,7 +105,8 @@ creatures had the old mod id.
   basalt (no calcite or dripstone since 0.29.9), with patches of dead coral on the floors like the bones of an old reef:
   beds of coral blocks four to nine across, two or three kinds in clumps, a few lumps a block high (never on a walking
   line), coral creeping a few blocks up the walls they meet, and dead coral sprigs and fans on and around them. Past
-  each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches.
+  each hollow's edge the coral thins out into the tunnels, in smaller and fewer patches. The Pitchblende Hollows lie in them
+  (0.48.4, "Caves of the elements" below).
   **Heliozoa** (0.23.7; called Ember Urchins until 0.25.2) walk its tunnels, about one to every hundred blocks of
   them: each a black ball of cooled crust a block and a quarter across, glowing orange in its cracks, held up in the
   middle of the tunnel on thirty long springy spines braced on the walls, the floor and the roof, so that it fills the
@@ -1885,22 +1887,24 @@ they leave alone, and before the deep dark, which fades round them. They are roo
 * **Lepidolite Grottoes** (`lepidolite_grotto`; rubidium, caesium). 26 to 32 across and 13 to 17 tall, within 40 blocks of a
   hall's wall. Lilac mica with books of it standing out of the walls, square blocks of feldspar and mica in relief, kunzite
   in clusters, and to one side of the way a heap of pollucite as big as a cottage, which carries the light (12).
-**In the Deep Gardens** (since 0.48.0; Taran, 28 Dec 2026: "Can you please move the Pitchblende Hollow to the Deep
-Gardens?" In 0.47.0 it was a room of the Blue Reaches), each 600-block cell has one hollow, on the floor of one of the
-storeys between the vents.
+**In the Wasteland's Ash Hollows** (since 0.48.4; Taran, 29 Dec 2026: "Can you please move the Pitchblende Hollow to the Ash
+Hollows in the wasteland?" In 0.47.0 it was a room of the Blue Reaches, and from 0.48.0 one of the Deep Gardens), about two in
+three of the 600-block cells have one hollow, wherever a patch of ash is big enough to hold it.
 
-* **Pitchblende Hollows** (`pitchblende_hollows`; uranium, and what it decays into). 35 to 66 across and 18 to 26 tall. Lumps
-  of black pitchblende in tuff, each rimmed in gummite, orange and yellow, with sklodowskite's yellow needles (light 7) and
-  torbernite's green plates (4) in patches of their own. Reactor Pitchblende lies in the bed of the pool in a ring of clay,
-  as at Oklo: water slowed the neutrons and set it going, its heat boiled the water off, and it stopped until the water came
-  back, half an hour on and two and a half off. Here a turn is five minutes on one clock for the whole world, and it is awake
-  for the first fifty seconds of it: blue light runs through its cracks, the water over it glows and bubbles, it hums and
-  steams. It wakes anywhere with water beside it, and a comparator reads it.
-  The Gardens have no network of ways, so a hollow (`GardensHollow`) looks at the field itself: of up to 150 places in its
-  cell it takes one where the storey's own floor lies within seven blocks of level under it, a lid of rock parts it from the
-  storeys over and under, and the storey's caves run up to it on two sides or more, which are its doorways. It keeps clear
-  of the gates and of the vents that lead down, and a vent that would stand in it is left out. A hollow is laid into the
-  finished tile, column by column, so every chunk draws the same one. Its pool is the only water in the layer.
+* **Pitchblende Hollows** (`pitchblende_hollows`; uranium, and what it decays into). 40 to 65 across and 13 to 23 tall. Lumps
+  of black pitchblende in the ash's own tuff and smooth basalt, each rimmed in gummite, orange and yellow, with sklodowskite's
+  yellow needles (light 7) and torbernite's green plates (4) in patches of their own. Reactor Pitchblende lies in the bed of the
+  pool in a ring of clay, as at Oklo: water slowed the neutrons and set it going, its heat boiled the water off, and it stopped
+  until the water came back, half an hour on and two and a half off. Here a turn is five minutes on one clock for the whole
+  world, and it is awake for the first fifty seconds of it: blue light runs through its cracks, the water over it glows and
+  bubbles, it hums and steams. It wakes anywhere with water beside it, and a comparator reads it.
+  Where one lies is a function of the seed (`PitchblendeHollow`): of up to 1600 places in its cell, those in the ash, it takes the
+  best where one sheet of the Wasteland's tunnels lies within 7.5 blocks of level, two of its tunnels or more come to the
+  room's rim, which are its doorways, and the sheets over and under it leave it room. It keeps off the lowest sheet, whose rows
+  the Basalt Galleries share, and the rows under the Deep Gardens that the green vents' throats come out in, so no way down has
+  to give way. `WastelandField.fineBlocks` cuts it out of the finished rock block by block. Its pool is the only water in the
+  layer, and nothing hunts in it, as nothing does in the ash. The nearest is about 310 blocks away in the median, 570 in nine
+  cases of ten; there are 1.7 to 1.9 to a square kilometre (2.6 while they lay in the Gardens).
 
 **In the Basalt Galleries**, three of the halls between the Caldera, the Causeway and the Basalt Rifts in nine are made of
 ore, one in nine of each (`GalleriesLandscape.reef`), with the walls round them. Their shapes are the halls' own, and so is
@@ -1946,7 +1950,7 @@ On seed `12345`, spectator:
 |---|---|
 | `392.5 -184 393.5 -184 -8` | a Kunzite Hall from the shore of its pool |
 | `433 -182.6 319 -130 6` | the Lepidolite Grotto beside it: the heap of pollucite, with kunzite at its foot |
-| `77.5 -432 -179.5 0 25` | a Pitchblende Hollow in the Deep Gardens over its pool, the vents' neon beyond. The reactor wakes whenever `/time query gametime` is a multiple of 6000 |
+| `48.5 -604 97.5 0 4` | a Pitchblende Hollow in the Ash Hollows, from its north doorway (`-56.5 -596 -565.5 8 16`: another, from above its shore). The reactor wakes whenever `/time query gametime` is a multiple of 6000 |
 | `-320 -691.6 180 70 -14` | Nickel Falls (first `/depths lava set calm`, then `/depths lava freeze`) |
 | `242 -729 -113 47 -8` | a Cobalt Garden: pink in the calm. `/depths lava set rise 3` turns it, for players who are not spectators |
 | `-66 -722 -252 103 -13` | a Chromite Reef |
@@ -1963,7 +1967,7 @@ well for the Deep Gardens as they do in the overworld. I think the giant glow ca
 giant blacklight caps, as long as the blacklight caps are still distinct." And: "Can you fit blacklight cap biomes into the top
 layer instead?", "Or maybe the middle layer too if it fits nicely there. Just away from vents."
 
-So the kinds of garden are gone, with their biomes `starlit_seeps` and `plume_fields`, their fields of small chimneys and their
+So the kinds of garden are gone (the Starlit Seeps came back in 0.48.4 as rooms of their own, below), with their biomes, their fields of small chimneys and their
 blended borders. The caves, the vents and the three bands are what they were. **Each band has one look**, and each garden in it
 one colour, dealt by a slow noise about 120 blocks long (`GardensDress` T1, T2 and HUE_L):
 
@@ -1983,6 +1987,18 @@ vents that lead down.
   within 14 blocks of its edge, no small chimney in or beside it is live, and the neon gives out 4 to 12 blocks short of it, so
   between a garden and a grove lies bare rock, and the caps begin at the line. In it stand giant Blacklight Caps so close that
   their parasols lap, huddles and rings of small ones round their feet, and shelves of them up the walls and the dead chimneys.
+* **Starlit Seeps** (0.48.4; Taran, 29 Dec 2026: "Can you please re-add starlit seeps and retexture black dripstone?" Before
+  that: "No vents should be in the seeps."). `GardensGrove` too (`seep`), biome `starlit_seeps`: clean-edged rooms 50 to 68 blocks
+  long in the lower two bands, where the Seep Beds' quiet does not reach, about 9 to a square kilometre in the Vent Domes and 7 to
+  10 in the Chimney Halls. No neon grows there and no vent's foot stands within 14 blocks. The floor is levelled into one broad
+  pool, half the ground, with low islands and reeds along its shore, and over it hangs the thickest sky of glowworms in the
+  layer, 430 to 510 of them and 650 to 800 blocks of thread, all of it mirrored in the oil. They keep off the groves. Dials:
+  `GardensGrove` SEEP_CELL, SEEP_MIN and SEEP_MAX, SHORE, ISLE; `GardensDress` SKY_SEEP, THREADS_SEEP, LONG_SEEP, REEDS_SEEP. They cost about
+  what a grove does: 15 to 21 ms a frame on a computer without a graphics card, a garden beside them 11 to 12.
+* **Black dripstone** (0.48.4, `tools/black_dripstone.py`): drawn anew as typed grids. It was one tile of noisy stripes that
+  repeated at every block, on floors too. Now it is flowstone that ran down like wax: four sides whose drips run on from block to
+  block, three pooled faces for floors and ceilings, and spikes of the same stone (five each way) with a wet rim of light on the
+  left. The drops on it shine blue under Blacklight Caps.
 * **The giants** (`GardensGiants`) are built alike now: a pale stem with a wider foot, and a cap that is a shell one block
   thick with its rim turned down, so that from under it one looks up into its gills, which run outward from the stem and shine by
   themselves. The two stay apart by their shape and their light. A **giant glow cap** (`glow_cap`, `tools/vent_caps.py`) is a tall
@@ -2027,6 +2043,8 @@ On seed `8675309`, spectator, from the top down:
 | `-299.5 -463 -387.5 60 -12` | a magenta garden in the Vent Domes under giant glow caps |
 | `-412.5 -465 -402.5 180 -12` | a violet one, with a vent |
 | `-419.5 -464 -380.5 0 -12` | the lime garden round a vent that leads down |
+| `-43.5 -459 -55.5 0 -4` | a Starlit Seep in the Vent Domes (0.48.4) |
+| `-194.5 -396 -53.5 60 -6` | one in the Chimney Halls |
 
 ## Ruins on the surface
 

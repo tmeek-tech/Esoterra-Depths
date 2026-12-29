@@ -22,7 +22,7 @@ import java.util.List;
  * the Pitchblende Hollows, whose places they do not change.
  *
  * <p>Where it lies is a pure function of the seed and reads only the plan's noise, no vent decisions, as the place of a
- * {@link GardensHollow} does, so the biomes and the vents can ask for it before any block is made. What grows in it is
+ * {@link PitchblendeHollow} does, so the biomes and the vents can ask for it before any block is made. What grows in it is
  * {@link GardensGroves}'.
  */
 public final class GardensGrove {
@@ -137,9 +137,8 @@ public final class GardensGrove {
         return best;
     }
 
-    /** Whether a seep's ground lies well clear of every grove and every Pitchblende Hollow, on any storey. */
+    /** Whether a seep's ground lies well clear of every grove, on any storey. */
     private static boolean clear(GardensPlan p, double x, double z, double R) {
-        if (p.hollows != null && p.hollows.at(x, z, R + NEON_BACK)) return false;
         for (GardensGrove g : p.grovesNear(false, x, z, x, z, R + NEON_BACK)) if (Math.hypot(g.x - x, g.z - z) < g.R() + R + NEON_BACK) return false;
         return true;
     }

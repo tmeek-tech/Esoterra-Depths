@@ -106,10 +106,10 @@ public final class CaveAtmosphere {
         FOG_REACH.put(GLOWWORM_CAVERNS, 1.4F);   // the lights are to be seen right across a lake
         // Deep Gardens round 2, the vent field: one dark, cool, clear air for all of it (0.48.3; before, each band's own)
         for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES, STARLIT_SEEPS)) FOG_REACH.put(garden, 1.15F);
-        // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' sallow air is thicker
+        // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' air is as still as the ash's round them
         FOG_REACH.put(KUNZITE_HALLS, 1.4F);
         FOG_REACH.put(LEPIDOLITE_GROTTO, 1.2F);
-        FOG_REACH.put(PITCHBLENDE_HOLLOWS, 0.95F);
+        FOG_REACH.put(PITCHBLENDE_HOLLOWS, 1.1F);
         FOG_REACH.put(CHROMITE_REEFS, 1.2F);
         FOG_REACH.put(NICKEL_FALLS, 1.15F);
         FOG_REACH.put(COBALT_GARDENS, 1.2F);
@@ -156,7 +156,7 @@ public final class CaveAtmosphere {
     /** The Pitchblende Hollows' light, fog and reach with their reactor awake (0.47.0): blue, and a little clearer. */
     private static final float[] AWAKE_TINT = {0.5F, 0.72F, 1.0F, 0.85F, 1, 2.2F};
     private static final int AWAKE_FOG = 0x5E84C8;
-    private static final float AWAKE_REACH = 1.05F;
+    private static final float AWAKE_REACH = 1.15F;
 
     /** The light of a biome as it is now: {@link #LIGHT_TINT}'s, and in the hollows as blue as their reactor makes it. */
     private static float[] tintOf(ResourceKey<Biome> biome) {

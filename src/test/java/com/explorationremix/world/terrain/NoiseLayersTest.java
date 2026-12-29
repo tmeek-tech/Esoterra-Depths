@@ -44,12 +44,14 @@ class NoiseLayersTest {
      * the top layer instead?"; 0.48.2's three wide kinds of garden never reached dev): set beside c6e090c's, eight of the
      * fifteen chunks answer as they did; three hold a part of a grove, whose room, roof and floor are its own (2,242 blocks
      * opened and 274 closed); and in the other four only the giants' caps and stems move (69 opened, 130 closed). The Blue
-     * Reaches' lines held.
+     * Reaches' lines held. Pinned again for the Starlit Seeps (0.48.4, Taran, 2026-12-29: "Can you please re-add starlit
+     * seeps and retexture black dripstone?"): two chunks move, seed 1's second and seed 8004's fifth, each on the shore of
+     * a seep of the Vent Domes. The Pitchblende Hollows' leaving for the Ash Hollows moved none of the fifteen.
      */
     static final String[] GARDENS_AND_BANDS = {
-            "seed 1 blocks: 39890aa5fc00ee54 60bc6dfda2f3e534 488ab93cf0c554d3 bdc4df0d3d572f4 77220ceeb0e6a906",
+            "seed 1 blocks: 39890aa5fc00ee54 53688bf6868c86b2 488ab93cf0c554d3 bdc4df0d3d572f4 77220ceeb0e6a906",
             "seed 2 blocks: 174605078b24c0b1 2e5168b09291163d c2e2781c7b835c6e ef5aed3b6529e4d3 f7bccca70b7bbbc1",
-            "seed 8004 blocks: bfe35ae665d34d40 9f5ef41ff764b57b 2b272ca81049188f df90ceb5c6e4e449 44bebb1e4563f144"};
+            "seed 8004 blocks: bfe35ae665d34d40 9f5ef41ff764b57b 2b272ca81049188f df90ceb5c6e4e449 9a966a43e78ec9cc"};
     /**
      * The Blue Reaches the same way: layer 0's plan hashes and its own rows (-272..-81 by default). Pinned again when
      * the view breaker went (Taran, 2026-11-02: long views are welcome, they make the caves look epic, and the breaker's

@@ -38,7 +38,7 @@ public enum DeepBiome {
     // rooms of their own in the network: lithium's great crystals, and rubidium's and caesium's mica.
     KUNZITE_HALLS("kunzite_halls", Role.ROUTE),
     LEPIDOLITE_GROTTO("lepidolite_grotto", Role.ROUTE),
-    // uranium's ore, in the Deep Gardens since 0.48.0 (GardensHollow)
+    // uranium's ore, in the Ash Hollows since 0.48.4 (PitchblendeHollow; the Blue Reaches first, then the Deep Gardens)
     PITCHBLENDE_HOLLOWS("pitchblende_hollows", Role.ROUTE),
     // In the Basalt Galleries, whole halls of the main Galleries: chromium's striped reefs, frozen falls of nickel ore, and
     // cobalt's blooms, which tell the time of the lava by their colour.

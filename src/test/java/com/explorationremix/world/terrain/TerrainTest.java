@@ -467,7 +467,7 @@ class TerrainTest {
      * full depth inside the shorter Blue Reaches, and the Basalt Galleries keep their tall caverns. The rift is looked for
      * in three cells: where 0.2.0's rift would cut a den gate's landing (0.6.1) it is laid on another line, and there it
      * can stand a little less deep (136 in cell 0,0 of the first seed). The noise layers' open blocks take their own
-     * biomes: the Wasteland's one of its two, the Galleries' one of their five. (The Deep Gardens' vent field, whose
+     * biomes: the Wasteland's one of its three, the Galleries' one of their five. (The Deep Gardens' vent field, whose
      * halls stand a storey tall in three bands since 0.19.1, is GardensFieldTest's.)
      */
     @Test
@@ -475,7 +475,7 @@ class TerrainTest {
         Terrain t = terrain(SEEDS[0]);
         int[] tallest = new int[t.shape.layerCount];
         java.util.Map<Integer, java.util.Set<DeepBiome>> own = java.util.Map.of(
-                Terrain.WASTELAND, java.util.EnumSet.of(DeepBiome.WASTELAND, DeepBiome.ASH_HOLLOWS),
+                Terrain.WASTELAND, java.util.EnumSet.of(DeepBiome.WASTELAND, DeepBiome.ASH_HOLLOWS, DeepBiome.PITCHBLENDE_HOLLOWS),
                 Terrain.GALLERIES, java.util.EnumSet.of(DeepBiome.BASALT_GALLERIES, DeepBiome.CALDERA, DeepBiome.CAUSEWAY,
                         DeepBiome.SCORIA_CANYONS, DeepBiome.OBSIDIAN_TUBES, DeepBiome.CHROMITE_REEFS, DeepBiome.NICKEL_FALLS, DeepBiome.COBALT_GARDENS));
         java.util.List<String> strays = new java.util.ArrayList<>();

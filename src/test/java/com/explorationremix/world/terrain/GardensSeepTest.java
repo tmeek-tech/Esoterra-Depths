@@ -68,8 +68,6 @@ class GardensSeepTest {
                 assertTrue(f.plan.gates.near(o.x, o.z, o.R() + 20).isEmpty(), who + " lies on a way into the layer");
                 for (GardensGrove p : f.plan.grovesNear(o.x, o.z, o.x, o.z, 60))
                     assertTrue(p == o || p.seep && p.k != o.k || Math.hypot(p.x - o.x, p.z - o.z) > (p.seep ? 0.8 : 1) * (p.R() + o.R()), who + " and " + p + " meet");
-                for (GardensHollow h : f.hollowsNear(o.x - 60, o.z - 60, o.x + 60, o.z + 60))
-                    assertTrue(h.k != o.k || Math.hypot(h.x - o.x, h.z - o.z) > o.R() + h.R(), who + " and a hollow meet");
             }
             int[] looked = new int[2];
             for (GardensGrove o : all) {

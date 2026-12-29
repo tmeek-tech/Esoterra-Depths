@@ -681,12 +681,6 @@ final class GardensPlan {
 
     private final Map<Long, Object> groveCells = new ConcurrentHashMap<>();
 
-    /** Ground that something else has. */
-    interface Taken { boolean at(double x, double z, double reach); }
-
-    /** The Pitchblende Hollows' ground, which the seeps keep off (GardensField.create; null: there are none). */
-    Taken hollows;
-
     /** The Blacklight Grove, or the Starlit Seep, of a cell of a band ({@link GardensGrove}), or null; none in the preview's patch. */
     GardensGrove grove(boolean seep, int band, int cx, int cz) {
         long key = cellKey(seep ? 3 + band : band, cx, cz);

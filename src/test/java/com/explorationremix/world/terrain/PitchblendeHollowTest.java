@@ -13,58 +13,72 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The Pitchblende Hollows in the Deep Gardens (0.48.0; Taran, 2026-12-28: "Can you please move the Pitchblende Hollow to the
- * Deep Gardens?"): one in nearly every cell, clear of the ways in and out, walked into from the caves round it, lined with
- * uranium's ore, its pool held by rock with the reactor under it.
+ * The Pitchblende Hollows in the Ash Hollows, the Wasteland's refuge (0.48.4; Taran, 2026-12-29: "Can you please move the
+ * Pitchblende Hollow to the Ash Hollows in the wasteland?"): one in more than half the cells, in the ash and clear of the
+ * layers over it and under it, walked into from the refuge's tunnels, lined with uranium's ore, its pool held by rock with
+ * the reactor under it.
  */
-class GardensHollowTest {
+class PitchblendeHollowTest {
     private static Terrain t;
-    private static final List<GardensHollow> HOLLOWS = new ArrayList<>();
+    private static final List<PitchblendeHollow> HOLLOWS = new ArrayList<>();
     private static final List<CaveBox> BOXES = new ArrayList<>();
 
     @BeforeAll
     static void layThem() {
         t = new Terrain(TerrainSettings.defaults(), -64, 12345L);
-        for (int[] c : new int[][]{{0, 0}, {-1, -1}, {0, -1}}) {
-            GardensHollow h = t.gardens.hollow(c[0], c[1]);
-            assertTrue(h != null, "no hollow in cell " + c[0] + " " + c[1]);
+        for (int cx = 0; HOLLOWS.size() < 4; cx++) {
+            PitchblendeHollow h = t.wasteland.hollow(cx, 0);
+            if (h == null) continue;
             HOLLOWS.add(h);
             int r = (int) Math.ceil(h.R()) + 12, x0 = Math.floorDiv((int) h.x - r, 16) * 16, z0 = Math.floorDiv((int) h.z - r, 16) * 16;
             int nx = Math.floorDiv((int) h.x + r, 16) * 16 + 16 - x0, nz = Math.floorDiv((int) h.z + r, 16) * 16 + 16 - z0;
-            BOXES.add(new CaveBox(t, x0, (int) h.lakeY() - 16, z0, nx, (int) h.h + 32, nz).decorate(false));
+            BOXES.add(new CaveBox(t, x0, h.lakeRow - 18, z0, nx, (int) h.h + 36, nz).decorate(false));
         }
     }
 
     @Test
-    void nearlyEveryCellHoldsOneClearOfTheWays() {
+    void mostCellsHoldOneInTheAshClearOfTheLayersRound() {
         int cells = 0, found = 0;
         for (long seed : new long[]{1, 2, 8004}) {
-            GardensField f = new Terrain(TerrainSettings.defaults(), -64, seed).gardens;
-            for (int cx = -3; cx < 3; cx++) for (int cz = -3; cz < 3; cz++) {
+            Terrain w = new Terrain(TerrainSettings.defaults(), -64, seed);
+            WastelandField f = w.wasteland;
+            for (int cx = -4; cx < 4; cx++) for (int cz = -4; cz < 4; cz++) {
                 cells++;
-                GardensHollow h = f.hollow(cx, cz);
+                PitchblendeHollow h = f.hollow(cx, cz);
                 if (h == null) continue;
                 found++;
-                double r = h.R() + GardensHollow.PAD;
+                double r = h.R() + PitchblendeHollow.PAD;
                 assertTrue(h.x - r >= cx * 600 && h.x + r <= cx * 600 + 600 && h.z - r >= cz * 600 && h.z + r <= cz * 600 + 600, h + " leaves its cell");
-                assertTrue(f.plan.gates.near(h.x, h.z, h.R() + 40).isEmpty(), h + " by a gate");
-                for (GardensPlan.DeepSite d : f.plan.deepSitesNear(h.x - 90, h.z - 90, h.x + 90, h.z + 90, 0))
-                    assertTrue(Math.hypot(d.x() - h.x, d.z() - h.z) > h.R() + 40, h + " by a way down");
+                assertTrue(f.ash((int) h.x, (int) h.z) >= 0.5, h + " outside the ash");
+                // the Galleries' join under it, and over it the slab where the Gardens' vents lead out (GardensExits)
+                assertTrue(!w.join.inBand(h.low()), h + " reaches the Galleries' rows");
+                assertTrue(h.lakeRow + h.h + 3 < w.shape.bottom(Terrain.GARDENS) - GardensExits.E_OFF, h + " reaches the vents' ways down");
+                assertTrue(h.h >= 13 && h.rx >= 19, h + " is small");
             }
         }
-        assertTrue(found >= 0.95 * cells, found + " hollows in " + cells + " cells");
+        assertTrue(found >= 0.55 * cells, found + " hollows in " + cells + " cells");
+    }
+
+    /** No ember urchin comes into the refuge, and its hollow is a part of it. */
+    @Test
+    void itIsPartOfTheRefuge() {
+        PitchblendeHollow h = HOLLOWS.get(0);
+        assertTrue(t.wasteland.refuge((int) h.x, h.lakeRow + 2, (int) h.z));
+        assertEquals(DeepBiome.PITCHBLENDE_HOLLOWS, t.wasteland.biome((int) h.x, h.lakeRow + 2, (int) h.z));
+        assertEquals(DeepBiome.ASH_HOLLOWS, t.wasteland.biome((int) h.x, h.lakeRow + 60, (int) h.z));
+        assertTrue(t.places(DeepBiome.PITCHBLENDE_HOLLOWS, h.x, h.z).get(0).x == h.x);
     }
 
     @Test
     void itsRockAndItsBiomeAreItsOwn() {
         for (int i = 0; i < BOXES.size(); i++) {
             CaveBox b = BOXES.get(i);
-            GardensHollow h = HOLLOWS.get(i);
+            PitchblendeHollow h = HOLLOWS.get(i);
             int inside = 0, named = 0, faces = 0, ore = 0;
             for (int x = b.v.x0 + 1; x < b.v.x0 + b.v.nx - 1; x++) for (int z = b.v.z0 + 1; z < b.v.z0 + b.v.nz - 1; z++) {
                 if (h.e(x, z) >= 1) continue;
                 for (int y = b.v.y0 + 1; y < b.v.y0 + b.v.ny - 1; y++) {
-                    if (h.depth(x, y - t.gardens.bottom, z) > 1) continue;
+                    if (t.wasteland.hollowDepth(x, y, z) > 1) continue;
                     if (b.v.mat(x, y, z) == NoiseVox.AIR) {
                         inside++;
                         if (t.biomeAt(x, y, z) == DeepBiome.PITCHBLENDE_HOLLOWS) named++;
@@ -84,7 +98,7 @@ class GardensHollowTest {
     void thePoolIsHeldAndTheReactorLiesUnderIt() {
         for (int i = 0; i < BOXES.size(); i++) {
             CaveBox b = BOXES.get(i);
-            GardensHollow h = HOLLOWS.get(i);
+            PitchblendeHollow h = HOLLOWS.get(i);
             int water = 0, deepest = 0;
             for (int x = b.v.x0 + 1; x < b.v.x0 + b.v.nx - 1; x++) for (int z = b.v.z0 + 1; z < b.v.z0 + b.v.nz - 1; z++) {
                 int deep = 0;
@@ -149,13 +163,13 @@ class GardensHollowTest {
 
     private static int at(NoiseVox v, int x, int y, int z) { return ((x - v.x0) * v.nz + z - v.z0) * v.ny + y - v.y0; }
 
-    /** From the shore a player walks out into the Gardens' caves, over what grows there or round it, a block up or three down at a time. */
+    /** From the shore a player walks out into the refuge's tunnels, over what grows there or round it, a block up or three down at a time. */
     @Test
     void aWalkerComesInAndOut() {
         for (int i = 0; i < BOXES.size(); i++) {
             CaveBox b = BOXES.get(i);
             NoiseVox v = b.v;
-            GardensHollow h = HOLLOWS.get(i);
+            PitchblendeHollow h = HOLLOWS.get(i);
             boolean[] seen = new boolean[v.nx * v.ny * v.nz];
             ArrayDeque<int[]> q = new ArrayDeque<>();
             for (double[] s : h.shore()) {

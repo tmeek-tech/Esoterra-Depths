@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The Blue Reaches' element caves (0.47.0; Taran, 2026-12-28: "Can you add the new cave biomes to Depths based around
  * elements? Focus on looks first, then gameplay and realism."): enough Kunzite Halls and Lepidolite Grottoes
- * to find ({@link GardensHollowTest} has the Pitchblende Hollows), each a biome lined with its own rock and joined to the ways, and everything that grows in them standing on
+ * to find ({@link PitchblendeHollowTest} has the Pitchblende Hollows), each a biome lined with its own rock and joined to the ways, and everything that grows in them standing on
  * something and out of a walker's way.
  */
 class ElementCavesTest {

@@ -61,8 +61,6 @@ public final class GardensField {
     final GardensPlan plan;
     final GardensVents gv;
     final GardensRock.Gates gates;
-    /** The layer's bottom row in the world (0 in the checks that build a field by itself). */
-    int bottom;
     /** The game's gates, the landings the storeys' floors are pulled to. */
     final GardensGates gateList;
     private final int[] p1, p2;
@@ -723,71 +721,8 @@ public final class GardensField {
         for (int a = s0; a <= s1; a++)
             for (int b = t0; b <= t1; b++)
                 for (GardensSites.Site s : decided(a, b))
-                    if (s.x >= minX - r && s.x < maxX + r && s.z >= minZ - r && s.z < maxZ + r && !inHollow(s) && !byGrove(s)) out.add(s);
+                    if (s.x >= minX - r && s.x < maxX + r && s.z >= minZ - r && s.z < maxZ + r && !byGrove(s)) out.add(s);
         out.sort(GardensSites.Site::compareTo);
-        return out;
-    }
-
-    // ================================================================================================ the hollows
-
-    /** Whether the Pitchblende Hollows are laid (the game's field; the previews' have none). */
-    boolean withHollows;
-    private final Lru<java.util.Optional<GardensHollow>> hollows = new Lru<>(256);
-
-    /** The hollow of a cell of {@link GardensHollow#CELL} blocks, or null. */
-    GardensHollow hollow(int cx, int cz) {
-        return withHollows ? hollows.get(key(cx, cz), q -> java.util.Optional.ofNullable(GardensHollow.of(this, cx, cz))).orElse(null) : null;
-    }
-
-    /** The hollows whose rock could reach a box. */
-    List<GardensHollow> hollowsNear(double minX, double minZ, double maxX, double maxZ) {
-        List<GardensHollow> out = new ArrayList<>(1);
-        int c = GardensHollow.CELL;
-        for (int a = (int) Math.floor((minX - GardensHollow.PAD) / c); a <= (int) Math.floor((maxX + GardensHollow.PAD) / c); a++)
-            for (int b = (int) Math.floor((minZ - GardensHollow.PAD) / c); b <= (int) Math.floor((maxZ + GardensHollow.PAD) / c); b++) {
-                GardensHollow h = hollow(a, b);
-                if (h == null) continue;
-                double r = h.R() + GardensHollow.PAD;
-                if (h.x + r >= minX && h.x - r <= maxX && h.z + r >= minZ && h.z - r <= maxZ) out.add(h);
-            }
-        return out;
-    }
-
-    /** Whether a vent would stand in a hollow: then it does not stand. */
-    private boolean inHollow(GardensSites.Site s) {
-        double x = s.x + gv.ox, z = s.z + gv.oz;
-        for (GardensHollow h : hollowsNear(x - VENT_REACH, z - VENT_REACH, x + VENT_REACH, z + VENT_REACH)) if (h.hits(x, z, s.Rf, s.ys - 6, s.ys + s.H + 3)) return true;
-        return false;
-    }
-
-    /** Whether a block is in a hollow or the first of its walls. */
-    boolean inHollow(int x, int row, int z) {
-        GardensHollow h = hollow(Math.floorDiv(x, GardensHollow.CELL), Math.floorDiv(z, GardensHollow.CELL));
-        return h != null && h.depth(x, row, z) < 5;
-    }
-
-    /** Whether a block is the water of a hollow's pool. */
-    boolean water(int x, int row, int z) {
-        GardensHollow h = hollow(Math.floorDiv(x, GardensHollow.CELL), Math.floorDiv(z, GardensHollow.CELL));
-        return h != null && row < h.lakeRow && h.depth(x, row, z) < 5 && isWater(packed(x, row, z));
-    }
-
-    /** Whether a packed block is a hollow's water (a seep pool's oil has no colour). */
-    public static boolean isWater(int p) { return (p & 31) == C_OIL && p >> 5 != 0; }
-
-    /** The hollows of the nine cells round a place, the nearest first. */
-    List<Network.Place> hollowPlaces(double x, double z) {
-        List<Network.Place> out = new ArrayList<>();
-        int cx = (int) Math.floor(x / GardensHollow.CELL), cz = (int) Math.floor(z / GardensHollow.CELL);
-        for (int a = cx - 1; a <= cx + 1; a++)
-            for (int b = cz - 1; b <= cz + 1; b++) {
-                GardensHollow h = hollow(a, b);
-                if (h == null) continue;
-                Network.Place p = new Network.Place(h.x, h.z, h.R(), true, h.toString());
-                p.stands.addAll(h.shore());
-                out.add(p);
-            }
-        out.sort(java.util.Comparator.comparingDouble(p -> Math.hypot(p.x - x, p.z - z)));
         return out;
     }
 
@@ -833,12 +768,6 @@ public final class GardensField {
             if (!p.stands.isEmpty()) out.add(p);
         }
         return out;
-    }
-
-    /** Whether storey k has a cave at a column, by its noise alone: a hall or a tunnel. */
-    boolean caveBit(int k, int x, int z) {
-        int b = tier0At(x, z).bits[t0q(x, z)];
-        return ((b >> k | b >> (8 + k)) & 1) != 0;
     }
 
     // ================================================================================================ planning ahead
@@ -1075,10 +1004,6 @@ public final class GardensField {
                 }
             tile.capAt = java.util.Arrays.copyOf(capAt, caps);
             tile.capGills = java.util.Arrays.copyOf(capGills, caps);
-            for (GardensHollow h : hollowsNear(cx0, cz0, cx0 + TB - 1, cz0 + TB - 1))
-                for (int i = 0; i < TB; i++)
-                    for (int j = 0; j < TB; j++)
-                        h.lay(tile.blocks, (i * TB + j) * SY, cx0 + i, cz0 + j, tile.floors[h.k * TB * TB + i * TB + j]);
             tile.vents = vf.vents.size();
             tile.ms = (System.nanoTime() - t0) / 1_000_000;
             stat(S_TILE, t0);
@@ -1097,12 +1022,6 @@ public final class GardensField {
             throw new IllegalArgumentException("The Deep Gardens' vent field is built for " + SY + " rows, not " + shape.height(Terrain.GARDENS));
         GardensPlan plan = new GardensPlan(GardensPlan.foldSeed(worldSeed), GardensGates.of(plans, shape));
         GardensField f = new GardensField(plan, gates);
-        f.bottom = shape.bottom(Terrain.GARDENS);
-        f.withHollows = true;
-        plan.hollows = (x, z, reach) -> {
-            for (GardensHollow h : f.hollowsNear(x - reach, z - reach, x + reach, z + reach)) if (Math.hypot(h.x - x, h.z - z) < h.R() + reach) return true;
-            return false;
-        };
         if (waste != null) f.exits = new GardensExits(f.gv, waste);
         return f;
     }
@@ -1173,7 +1092,6 @@ public final class GardensField {
                             ? String.format(java.util.Locale.ROOT, " and a winding tunnel to row %d", (int) s.route[s.route.length - 1][2])
                             : Double.isNaN(s.outletDep) ? "" : " by an outlet") : ""));
         }
-        for (GardensHollow h : hollowsNear(x, z, x, z)) out.add(h.toString());
         out.add(statLine());
         return out;
     }

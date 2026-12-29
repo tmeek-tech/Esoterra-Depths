@@ -1317,9 +1317,9 @@ final class NetPlanner {
 
         /**
          * The Blue Reaches' element caves (0.47.0): a hall of great kunzite crystals round a still pool, with a grotto of
-         * lilac mica beside it, as the two lie together in a real lithium vein (the uranium's hollow went to the Deep Gardens
-         * in 0.48.0, {@link GardensHollow}). They are rooms of the network, joined to it as the deep dark's regions are. They are laid right after the rift and before the deep dark, which would leave them no space: it
-         * fades round them as it does round the refuge geodes. A cave that finds no place is tried again smaller.
+         * lilac mica beside it, as the two lie together in a real lithium vein (the uranium's hollow lies in the Ash
+         * Hollows, {@link PitchblendeHollow}). They are rooms of the network, joined to it as the deep dark's regions are. They
+         * are laid right after the rift and before the deep dark, which would leave them no space: it fades round them as it does round the refuge geodes. A cave that finds no place is tried again smaller.
          */
         void elementCaves() {
             Chamber hall = null;

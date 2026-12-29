@@ -108,8 +108,6 @@ class GardensGroveTest {
                 assertTrue(o.open >= 0.66, who + " is mostly rock");
                 assertTrue(f.plan.gates.near(o.x, o.z, o.R() + 20).isEmpty(), who + " lies on a way into the layer");
                 for (GardensGrove p : all) assertTrue(p == o || p.k != o.k || Math.hypot(p.x - o.x, p.z - o.z) > 40, who + " and " + p + " meet");
-                for (GardensHollow h : f.hollowsNear(o.x - 60, o.z - 60, o.x + 60, o.z + 60))
-                    assertTrue(h.k != o.k || Math.hypot(h.x - o.x, h.z - o.z) > o.R() + h.R(), who + " and a hollow meet");
             }
             // the vents of a few of them: the feet of all that stand on their storey
             int looked = 0;

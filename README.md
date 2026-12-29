@@ -126,11 +126,8 @@ It starts quiet and grows richer on the way down, and each level has a look of i
   look up into. Round the green vents they are lime.
 - **Blacklight Groves** are small places in the upper two levels, well away from the vents, where giant Blacklight Caps have the
   dark to themselves: wide, dark parasols with violet gills over rings and shelves of small ones.
-
-The **Pitchblende Hollows** lie among the vents, about one in every 600 by 600 blocks, open to the caves round them: black
-uranium ore with orange and yellow crusts, glowing yellow needles and green plates, round the only water in the layer. In
-that pool lies a natural reactor, as one did at Oklo in Gabon two billion years ago. Every five minutes it wakes for
-fifty seconds, and its cracks burn blue under the water. With Esoterra: Core, don't bathe in it.
+- **Starlit Seeps** are dark rooms in the lower two levels where no vent stands: one broad black pool with low islands, and a sky
+  of blue glowworms that hangs over it and in it.
 
 **Blacklight Caps** are violet mushrooms that give off ultraviolet. They stand in the dusk where the neon gives out, in
 every kind of garden, and rule the groves. With Esoterra: Core you see what the ultraviolet does: grass, reeds, worms and
@@ -143,6 +140,11 @@ A tight network of winding tunnels, bending every dozen blocks or so, between sm
 galleries and a great hall, lit by lava falls and magma. There are no dead ends: every room has two ways out or more.
 Its refuge, the **Ash Hollows**, is pale, bare domed rooms of tuff and smooth basalt, their floors patched with dead
 coral like the bones of an old reef.
+
+Here and there the ash hides a **Pitchblende Hollow**: a room of black uranium ore with orange and yellow crusts, glowing yellow
+needles and green plates, round the only water in the layer. In that pool lies a natural reactor, as one did at Oklo in Gabon
+two billion years ago. Every five minutes it wakes for fifty seconds, and its cracks burn blue under the water. With Esoterra:
+Core, don't bathe in it.
 
 ### The Basalt Galleries
 
