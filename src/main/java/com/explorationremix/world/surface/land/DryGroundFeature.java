@@ -4,8 +4,10 @@ import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.surface.SubBiomes;
+import com.explorationremix.world.terrain.CliffCaves;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
+import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -549,7 +551,14 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
         boolean wooded(BlockPos top, BlockState state, double pick) {
             if (!state.is(BlockTags.SAND)) return false;
             int x = top.getX(), z = top.getZ();
-            double grove = LandBlocks.noise(seed, 8).fbm2(x / 56.0, z / 56.0, 2) + 0.09 * narrow.noise3(x / 7.0 + 60, 0, z / 7.0);
+            double grove = grove(x, z);
+            // the ground in the hollow before a cave is that of the land it opens on: turf or red sand all over (0.48.9; strips of
+            // turf lay across the red sand before a mouth). None in the other ways in
+            UpperShapes sh = CaveMouths.shapes(level);
+            CliffCaves.At by = null;
+            if (sh != null) for (CliffCaves.At at = sh.cliffAt(x, z); at != null; at = at.next()) if (at.out() < 1.5 && (by == null || at.out() < by.out())) by = at;
+            if (by != null) grove = config.at(oracle.biome(by.beforeX(), by.beforeZ())) == Land.WOODED ? grove(by.beforeX(), by.beforeZ()) : -1;
+            else if (sh != null && sh.sunken(x, z, top.getY())) return false;
             if (grove < 0) return false;
             Block soil = grove + 0.05 * (pick - 0.5) > 0.05 ? Blocks.GRASS_BLOCK : Blocks.COARSE_DIRT;
             level.setBlock(top, soil.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -560,6 +569,9 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             LandBlocks.checkPlants(level, top);
             return true;
         }
+
+        /** Whether an oak grove of the badlands stands on a column (over 0), and how far inside it that lies. */
+        private double grove(int x, int z) { return LandBlocks.noise(seed, 8).fbm2(x / 56.0, z / 56.0, 2) + 0.09 * narrow.noise3(x / 7.0 + 60, 0, z / 7.0); }
 
         // ------------------------------------------------------------------------------------------ the Lone Monoliths
 

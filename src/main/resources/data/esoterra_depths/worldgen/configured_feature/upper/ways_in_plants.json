@@ -1045,7 +1045,7 @@
         "cling": {
           "Name": "immersive_weathering:ivy"
         },
-        "clings": 0.6,
+        "clings": 0.38,
         "floor": {
           "type": "minecraft:weighted_state_provider",
           "entries": [

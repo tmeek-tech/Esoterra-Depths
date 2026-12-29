@@ -1395,7 +1395,8 @@ cliff and laid a collar of grey stone round it, one to six blocks wide. Now the 
   dressed (`LooseGround`).
 * **A wall of bare earth shows what lies in it**: the turf's roots in its top (rooted dirt), coarse dirt in patches, and the
   rock standing up into it in tongues, rather than one brown sheet over a straight line of rock.
-* **Each land dresses its rims**, 7 blocks out and 10 down:
+* **Each land dresses its rims**, 7 blocks out and 10 down (since 0.48.9 with much less: the land's own ground is all there is,
+  see "Cave entrances that belong to the land" below; what hangs and grows there is as the table says):
 
 | Lands | Round their entrances |
 |---|---|
@@ -1454,7 +1455,8 @@ tunnel lies in reach there is no cave. About one to every 100 chunks, close toge
 * **The mouth** is a cleft, a round arch or a low wide shelter, as high as its cliff bears, broken along the beds of the rock.
 * **Rock arches** stand before some of them: one that leaps from the cliff to the ground, or one left of the cave's own roof
   where the rest of it fell in.
-* **Scree** lies at the foot of the cliff on both sides, fine at the top and coarse below, with boulders where it ends.
+* **Scree** lies at the foot of the cliff on both sides, fine at the top and coarse below, with boulders where it ends (until
+  0.48.9, when it became loose rock on the land's own slope instead of heaps set before it).
 * **Ice caves** in cold lands: flows of ice down the walls, blue in their hearts, icicles from the brow, snow blown in over the
   floor.
 * The rock is each land's own: granite in the Granite Uplands, deepslate in the gravelly hills, andesite in the Andesite
@@ -1557,11 +1559,12 @@ keep one here and there.
 
 **What they look like.**
 
-* **Rock frames a cave in a hillside**: round the mouth and over its brow the turf turns to the land's own rock, a few ledges
-  keep their grass, and the brow juts out up to two blocks. It shows from the next hill. Hanging plants leave the middle free.
+* **Rock frames a cave in a hillside** (until 0.48.9): round the mouth and over its brow the turf turns to the land's own rock, a
+  few ledges keep their grass, and the brow juts out up to two blocks. It shows from the next hill. Hanging plants leave the
+  middle free.
 * **Lanes have wider, softer banks** (up to nine blocks, before seven, and more of them), and a track of gravel, or of needles
-  under firs and pines, runs down the middle and in under the brow. Rock shows in their walls, closes round the brow and lines
-  the roof just inside it.
+  under firs and pines, runs down the middle and in under the brow (the track is gone since 0.48.9). Rock shows in their walls,
+  closes round the brow and lines the roof just inside it.
 * **Bare walls** of lanes and sinkholes are rock up to the turf along part of their length (`faces` in `tools/cave_rims.py`)
   instead of bare soil all round, and the soils lie in patches instead of single blocks.
 
@@ -1638,6 +1641,88 @@ Where to look (seed 8675309; build with Tectonic, fly first with `/gamemode spec
 | `/tp @s 1846 81 852 -20 0` | Old Growth Spruce Taiga: inside a lane with rock walls |
 | `/tp @s 668 84 -92 -118 38` | Dark Forest: two ravines crossed here before |
 
+### Cave entrances that belong to the land (0.48.9)
+
+Taran, 29 Dec 2026: "Can you please keep tuning cave entrances? I think that they still look like placed features rather than part
+of the landscape and some of them have different ground cover than what's around them. I'm also wondering if you should tune the
+caves at the surface at the same time since they're connected." With it came two pictures, of a lane in a dark forest and of a cave
+in a grey mountain.
+
+**What gave them away.** Five things, in the pictures and in fifteen more places:
+
+1. *Rock was added to the land.* Two fans of scree, cut off like cones, stood before every cave in a hillside, and beds of rock up
+   to three blocks high round the rims of lanes and sinkholes.
+2. *The way in was a trench*, as wide at the top as at the bottom, with walls that leaned in.
+3. *A frame of the land's rock* was laid over the turf round each mouth, whatever the slope.
+4. *The ground came from lists*: gravel, coarse dirt, moss and podzol in patches of their own, on land that was none of these.
+5. *The cave's biome came out into the open.* A way in is cut far down into the land, to where the caves have biomes of their own,
+   and the game reads a block's biome from up to a cell off. About one floor block in six before the hillside caves read the cave's,
+   and so did the foot of a sinkhole's slopes and the inner ends of the lanes. There the game laid its plain turf: strips of it across
+   red sand, clay or snow.
+
+**The rule since then**: an opening is only ever cut into the land, its rim runs over into it, the ground in it is the land's own,
+and rock shows only where it stands too steep to hold soil. Nothing is stacked on the turf and nothing is laid over it.
+
+* **A cave in a hillside** lies at the back of a **hollow** worn into its hill (`CliffCaves`): a bay with a round back, open to the
+  front, whose floor climbs gently to the brow. Round the mouth its sides are rock in **leaning beds** with ledges between them, out
+  before it they lie back ever softer, and the turf has slumped over its rim. How sheer, how wide and how deep in rubble is each
+  side's own, and in the face of a cliff there is hardly any hollow. It ends where the hill over the way in is thick enough to
+  hold, so it is never deeper than the mouth is high. Arches stand in the bare mountains only, before sheer cliffs, and the bridge
+  left of a fallen roof is five blocks thick.
+* **The land's ground runs in**: turf, needles, sand or snow lie over the floors, the banks and the slumped slopes, laid by the
+  game's own rules (`UpperShapes.landReaches`), and in under the brow in patches that give out within a dozen blocks. Where the
+  ground falls off three blocks or more the soil under the turf's edge gives out within a block or three and the rock shows: the
+  column's own, or what the land bares on its own steep slopes (`faces` in `tools/cave_rims.py`). In the mountains the land's own
+  steep ground runs right into the hollows, bare where its slopes are.
+* **The land's biome holds** wherever a way in lies open to the sky, a hollow, a lane or a sinkhole's slumped slopes, down to eight
+  blocks under its floor (`UpperShapes.landHolds`, asked by `DeepBiomeResolver`), and with it the land's ground, plants, colours and
+  sounds; the cave's begins where the roof does.
+* **Rocks that have come down** lie half sunk at the foot of the slopes, and the turf runs up to their sides. Loose rock lies in
+  tongues down the slopes of the bare mountains, in the ground and not on it.
+* **Ivy hangs in sheets** with bare rock between, not leaf by leaf over all of a wall.
+* **Sinkholes' sides stand in beds** some five and a half blocks thick that jut out or lie back, with ledges between
+  (`UpperShapes.bedRadius`); as one even slope they came out as rows of posts a block wide. Every ledge of the shaft has turf a
+  block thick over rock, or none, where each had shown five to eight blocks of brown soil, and a lip of soil that hangs out over the
+  shaft is a bed of rock with turf on it. The quick part of the wall's roughness (`PIT_GRAIN`) went from 0.35 to 0.8.
+* **No root logs in an open lane**, where they stood like stumps: they start under its roof now.
+* **Under the badlands** the bands of clay run in round the brow, where the caves' paler rock had stood round every mouth like a
+  lining. The ground of a hollow there is what the land before it has, red sand or an oak grove's turf, all over
+  (`DryGroundFeature.wooded`).
+* **Immersive Weathering's clusters of icicles**, which stand up from the ground in the open too, keep nine blocks off the ways in
+  (`CaveMouths.CLUSTER`): in a row before an ice cave they looked put there. The caves hang icicles of their own along the brow.
+
+**The first stretch inside.** Between its mouth and the tunnels a cave was a plain stone tube of one width. Its passage now swells
+into low wide galleries and tall clefts and draws together between them (from two or three blocks to a dozen), its outline runs from
+round to flat-roofed, hollows are worn along its beds, its floor is uneven, and past the last of the land's soil lies gravel the
+rain has washed down its middle (sand under the sand lands).
+
+**What stays**: where the entrances lie and how many there are, their kinds, and everything further down. Lanes and sinkholes are
+all where they were; of 136 hillside caves in seven lands 125 lie in the same spot, six new ones came and eleven went, where the
+hill bears no hollow or the passage needs more rock over it. Only land made from 0.48.9 on has the new look.
+
+**How it is built.** `CliffCaves.hollow`, `beds` and `stand` shape the hollow, `line` and `body` the passage; `UpperShapes.rockyHollow`
+and `CaveMouths.sunken` tell the lands' own rules for steep ground where they may run in. `CliffCaveFeature` (`faces`, `soil`,
+`scree`, `bands`), `CaveRimFeature` (`edge`, `bared`, `vaulted`, `damp`) and `CaveRimPlantsFeature` lay the little that is left to
+lay. `CaveRimFeature` asks for the biome at the land's own height: a few blocks down a sinkhole's sides are its cave's.
+`CliffCaves.At` hands on the next cave near a column, and `own` is the distance to that one cave alone; ask `dist` only for the
+nearest of them all.
+
+**Checking.** `CliffCavesTest` checks that no mouth without an arch has a block of rock set over the ground within 26 blocks of it,
+that each is in a hollow and that nothing in its middle drops more than three blocks; `SinkholesTest` that each height of a shaft
+still opens as one piece and no rock is left loose; `WaysInTest` that whatever biome the game may read for a floor under the open sky
+is the land's.
+
+Where to look (seed 8675309; build with Tectonic, fly first with `/gamemode spectator`):
+
+| `/tp` | What you see |
+|---|---|
+| `/tp @s -3404 137 7076 140 -14` | Cherry Grove: three mouths in one mountainside, petals up to the brows |
+| `/tp @s -3469 109 5851 159 11` | High Steppe: turf runs down into a hollow, the rock shows round the mouth alone |
+| `/tp @s -3664 89 6646 -57 -9` | Savanna Plateau: a cave half way up a cliff |
+| `/tp @s -1120 87 10818 -130 0` | Badlands: two caves in the bands of clay, red sand up to both |
+| `/tp @s -758 191 10479 -43 -14` | Lone Monoliths: where sandstone and clay meet |
+| `/tp @s -3122 71 6959 45 36` | Bamboo Jungle: a sunken way, its banks slumped |
+| `/tp @s -4415 70 6959 130 27` | Plains: a sinkhole, its rim run down on three sides |
 ### Gravel for shingle, and no azalea trees (0.48.7)
 
 Taran: "Can you replace shingle with gravel everywhere and remove shingle from the game?" The beaches, river bars, sea

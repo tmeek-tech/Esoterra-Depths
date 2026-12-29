@@ -74,7 +74,7 @@ public final class DeepBiomeResolver implements BiomeResolver {
                 if (h != null) return h;
             }
         }
-        if (swampSkin(x, y, z)) return DeepWorld.oracle().biome(x, z);
+        if (swampSkin(x, y, z) || shapes != null && DeepWorld.oracle() != null && shapes.landHolds(x, y, z)) return DeepWorld.oracle().biome(x, z);
         if (shapes != null && replace) {
             // The noise shapes: a rift takes the Silver Fern Rift's biome, a hall the Ivory Root Cavern's (the Frost Fern
             // Grotto's under cold ground, their lush kin under jungles, 0.44.2); the warrens and sinkholes their

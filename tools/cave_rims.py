@@ -5,10 +5,11 @@ Five tables, all read from the first entry whose biomes hold the ground (a sub-b
 tags, so the entries name sub-biomes themselves):
   SOFT / SHEER  how much of a rim has slid into slopes (tags cave_rims/soft and cave_rims/sheer, UpperShapes.slumpFloor and
                 bankFloor)
-  GROUND        what the rim is made of (world.surface.land.CaveRimFeature): outcrops of the land's rock, bare soil, the
-                damp floor of an open way, fallen rocks
+  GROUND        the sunken lanes and the sinkholes (world.surface.land.CaveRimFeature): what a lane's floor turns to close under its
+                roof, and fallen rocks; all the rest is the land's own ground (0.48.9)
   CLIFFS        the caves in the hillsides (0.45.9 in the mountains, 0.48.1 in every land;
-                world.surface.land.CliffCaveFeature): their scree, the boulders at its foot and the floors the weather reaches
+                world.surface.land.CliffCaveFeature): the land's soil that runs in under the brow, the loose rock of the bare
+                mountains and a few boulders; FACES the rock the sides of every way in show
   POOLS         the swamps' pools (0.45.9, world.surface.land.SwampPoolFeature): their banks and shafts, and the trees raised
                 over about half of them
   PLANTS        what grows round it (world.surface.land.CaveRimPlantsFeature): what hangs from its lips, clings to its
@@ -60,19 +61,16 @@ SOFT = mc("plains", "sunflower_plains", "meadow", "savanna", "savanna_plateau", 
           "cherry_grove", "birch_forest", "flower_forest") + ours("prairie")
 
 # ----------------------------------------------------------------------------------------------- the ground
-MOSSY = weighted(("minecraft:moss_block", 3), ("minecraft:mossy_cobblestone", 2))
-SNOW = simple("minecraft:snow_block")
-NO_MOSS = simple("minecraft:moss_carpet")
+# (0.48.9, Taran: "I think that they still look like placed features rather than part of the landscape and some of them have different
+# ground cover than what's around them") The land's own ground lies in every way in, and nothing here takes its place under the open
+# sky. What is left to say of each land is what its ground turns to in the shade, and what stone lies fallen there.
+CARPET = simple("minecraft:moss_carpet")
 
 
-def boulder(block, radius=(1, 2), moss=0.0, moss_block=MOSS, sink=0.4, ground=None):
+def boulder(block, radius=(1, 2), moss=0.0, moss_block=CARPET, sink=0.52, ground=None):
+    """Rocks that came down long ago: most of them lies in the ground. Each is of one stone (see drifts), not a mix of blocks."""
     return {"block": block, "radius": ints(*radius), "flatten": floats(0.6, 1.0), "sink": sink, "moss": moss, "moss_block": moss_block,
             **({"ground": ground} if ground else {})}
-
-
-MOSSY_ROCKS = boulder(weighted(("minecraft:mossy_cobblestone", 3), ("minecraft:stone", 3), ("minecraft:cobblestone", 1)), moss=0.45)
-GREY_ROCKS = boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 2), ("minecraft:cobblestone", 1)), moss=0.15)
-SNOWY_ROCKS = boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1)), moss=0.8, moss_block=simple("minecraft:snow", layers="1"))
 
 
 def drifts(seed, wide, *blocks):
@@ -80,90 +78,59 @@ def drifts(seed, wide, *blocks):
     ground a player can read, where a weighted pick is a chequer of single blocks (0.48.1). A block named again takes more room; the first
     and the last lie in the rarest spots."""
     return {"type": "minecraft:noise_provider", "seed": seed, "noise": {"firstOctave": 0, "amplitudes": [1.0]}, "scale": round(0.55 / wide, 3),
-            "states": [bs(f"minecraft:{b}") for b in blocks]}
+            "states": [bs(b if ":" in b else f"minecraft:{b}") for b in blocks]}
 
 
-FOREST_SOIL = drifts(9101, 3.5, "podzol", "rooted_dirt", "rooted_dirt", "coarse_dirt", "coarse_dirt")
-NEEDLE_SOIL = drifts(9102, 3.5, "gravel", "coarse_dirt", "podzol", "podzol", "podzol")
-# what the rain leaves along the middle of a sunken way: gravel, with moss where it stands
-BED = drifts(9103, 2.5, "moss_block", "gravel", "gravel", "coarse_dirt", "gravel", "mossy_cobblestone")
-NEEDLE_BED = drifts(9104, 2.5, "moss_block", "gravel", "gravel", "podzol", "gravel", "cobblestone")
+GREY_ROCKS = boulder(drifts(9141, 11, "stone", "stone", "andesite"), moss=0.12)
+MOSSY_ROCKS = boulder(drifts(9142, 11, "stone", "stone", "andesite"), moss=0.4)
+SNOWY_ROCKS = boulder(drifts(9143, 11, "stone", "stone", "andesite"), moss=0.7, moss_block=simple("minecraft:snow", layers="1"))
+GRANITE_ROCKS = boulder(drifts(9144, 11, "granite", "granite", "granite", "andesite"), (1, 3))
+PALE_ROCKS = boulder(drifts(9145, 11, "diorite", "diorite", "calcite"))
+DARK_ROCKS = boulder(drifts(9146, 9, "deepslate", "deepslate", "cobbled_deepslate"), moss=0.12)
+SAND_ROCKS = boulder(simple("minecraft:sandstone"), ground=f"{MOD}:dry_soil")
+
+# The rock the lands bare on their own steep slopes (steep_ground in surface_temperate.py and surface_jungle.py), where it is
+# another than what lies under their soil: the sides of a way in show the same.
+FACES = [
+    {"biomes": ours("karst_fields"), "rock": LIMESTONE},
+    {"biomes": f"#{MOD}:rock/granite", "rock": GRANITE_PATCHES},
+    {"biomes": f"#{MOD}:rock/diorite", "rock": simple("minecraft:diorite")},
+    {"biomes": f"#{MOD}:rock/veridium", "rock": VERIDIUM},
+    {"biomes": JUNGLES, "rock": mossy_rock(7121, ("minecraft:stone", "minecraft:stone", "minecraft:andesite"))},
+]
 
 
-def ground(biomes, outcrops, rise=1.0, rock=None, cap=None, capped=0.0, soil=None, bare=0.0, damp=None, rocks=None, fallen=0.0, thick=1,
-           faces=0.0, bed=None):
-    """faces: the share of the rims' bare walls where the rock shows right up to the turf; bed: what the rain has washed along the middle
-    of a forest's open way."""
-    e = {"biomes": biomes, "outcrops": outcrops, "rise": rise}
-    if faces: e["faces"] = faces
-    if bed: e["bed"] = bed
-    if rock: e["rock"] = rock
-    if cap: e.update(cap=cap, capped=capped)
-    if soil: e.update(soil=soil, bare=bare, **({"thick": thick} if thick > 1 else {}))
+def ground(biomes, damp=None, rocks=None, fallen=0.0):
+    """damp: what a sunken lane's floor turns to close under its roof; rocks: boulders on its floor and on a sinkhole's slumped slopes."""
+    e = {"biomes": biomes}
     if damp: e["damp"] = damp
     if rocks: e.update(boulder=rocks, boulders=fallen)
     return e
 
 
-MOSS_FLOOR = drifts(9105, 3.5, "rooted_dirt", "moss_block", "moss_block", "moss_block", "moss_block")
+MOSS_FLOOR = drifts(9105, 4, "rooted_dirt", "moss_block", "moss_block", "moss_block", "dirt")
+NEEDLE_FLOOR = drifts(9112, 4, "podzol", "moss_block", "moss_block", "podzol", "podzol")
 GROUND = [
-    # ---- woods over the Root Vaults: the forest floor worn to roots and leaf mould, mossy rock breaking out of the banks
-    ground(JUNGLES, 0.5, 1.1, mossy_rock(7121, ("minecraft:stone", "minecraft:stone", "minecraft:andesite")), MOSSY, 0.6,
-           drifts(9106, 3.5, "mud", "rooted_dirt", "moss_block", "moss_block", "rooted_dirt"), 0.3, MOSS_FLOOR, MOSSY_ROCKS, 0.45, faces=0.75, bed=BED),
-    ground(ours("veridium_crags"), 0.6, 1.2, VERIDIUM, MOSSY, 0.4, drifts(9107, 3.5, "rooted_dirt", "moss_block", "moss_block", "rooted_dirt"), 0.25,
-           MOSS_FLOOR, boulder(VERIDIUM, moss=0.4), 0.4, faces=0.8, bed=BED),
-    ground(ours("fernwood_dells"), 0.35, 0.9, None, MOSSY, 0.75, drifts(9108, 3.5, "podzol", "rooted_dirt", "moss_block", "moss_block", "rooted_dirt"),
-           0.45, MOSS_FLOOR, MOSSY_ROCKS, 0.4, faces=0.65, bed=BED),
-    ground(mc("flower_forest"), 0.25, 0.9, simple("minecraft:diorite"), MOSSY, 0.3, FOREST_SOIL, 0.2, MOSS_FLOOR,
-           boulder(weighted(("minecraft:diorite", 4), ("minecraft:calcite", 1)), moss=0.3), 0.2, faces=0.65, bed=BED),
-    ground(OAKS, 0.32, 1.0, None, MOSSY, 0.45, FOREST_SOIL, 0.36, MOSS_FLOOR, MOSSY_ROCKS, 0.3, faces=0.7, bed=BED),
-    ground(ours("calcite_terraces"), 0.5, 0.8, weighted(("minecraft:calcite", 4), ("minecraft:diorite", 1)), None, 0, None, 0, MOSS_FLOOR,
-           boulder(simple("minecraft:calcite")), 0.25, faces=0.8, bed=drifts(9109, 2.5, "moss_block", "gravel", "calcite", "gravel", "gravel")),
-    ground(BIRCHES, 0.32, 0.9, GRANITE_PATCHES, MOSSY, 0.25, drifts(9110, 3.5, "rooted_dirt", "coarse_dirt", "coarse_dirt", "rooted_dirt"), 0.2, MOSS_FLOOR,
-           boulder(weighted(("minecraft:granite", 3), ("minecraft:stone", 2)), moss=0.25), 0.2, faces=0.65, bed=BED),
-    ground(DARK, 0.36, 1.0, None, MOSSY, 0.5, drifts(9111, 3.5, "coarse_dirt", "podzol", "podzol", "rooted_dirt", "rooted_dirt"), 0.5,
-           drifts(9112, 3.5, "podzol", "moss_block", "moss_block", "moss_block", "podzol"), MOSSY_ROCKS, 0.35, faces=0.7, bed=NEEDLE_BED),
-    ground(FENS, 0.0, 0, None, None, 0, drifts(9113, 3, "rooted_dirt", "mud", "mud", "mud"), 0.6, drifts(9114, 3, "mud", "moss_block", "mud", "mud")),
-    ground(CHERRIES, 0.42, 1.0, None, MOSSY, 0.3, drifts(9115, 3.5, "coarse_dirt", "rooted_dirt", "rooted_dirt", "rooted_dirt"), 0.15, MOSS_FLOOR,
-           boulder(weighted(("minecraft:andesite", 3), ("minecraft:stone", 2)), moss=0.35), 0.25, faces=0.7, bed=BED),
-    # ---- needle woods: podzol and coarse earth, mossy erratics; under snow the rocks wear caps of it
-    ground(ours("deepslate_crags"), 0.72, 1.3, weighted(("minecraft:deepslate", 4), ("minecraft:cobbled_deepslate", 1)), MOSSY, 0.12, NEEDLE_SOIL, 0.25,
-           MOSS_FLOOR, boulder(weighted(("minecraft:deepslate", 3), ("minecraft:cobbled_deepslate", 2)), moss=0.15), 0.4, faces=0.9, bed=NEEDLE_BED),
-    ground(CRAGS, 0.62, 1.2, None, MOSSY, 0.2, NEEDLE_SOIL, 0.35, MOSS_FLOOR, GREY_ROCKS, 0.4, faces=0.85, bed=NEEDLE_BED),
-    ground(SNOWY_WOODS, 0.5, 1.0, None, SNOW, 0.6, drifts(9116, 3, "podzol", "snow_block", "snow_block", "snow_block", "snow_block", "coarse_dirt"), 0.6,
-           weighted(("minecraft:snow_block", 3), (f"{MOD}:frost_moss", 2)), SNOWY_ROCKS, 0.35, faces=0.75),
-    ground(TAIGAS, 0.4, 1.0, None, MOSSY, 0.45, NEEDLE_SOIL, 0.5, drifts(9117, 3.5, "podzol", "moss_block", "moss_block", "podzol", "podzol"), MOSSY_ROCKS, 0.4,
-           faces=0.7, bed=NEEDLE_BED),
-    # ---- open grass over the sinkholes: turf slumping in, a few ledges of the rock under it
-    ground(ours("karst_fields"), 0.72, 1.0, LIMESTONE, None, 0, drifts(9118, 3, "rooted_dirt", "coarse_dirt"), 0.12, None,
-           boulder(LIMESTONE), 0.3, faces=0.9),
-    ground(ours("boulder_downs"), 0.6, 1.4, GRANITE_PATCHES, None, 0, drifts(9119, 3, "gravel", "coarse_dirt", "coarse_dirt", "coarse_dirt"), 0.2, None,
-           boulder(weighted(("minecraft:granite", 6), ("minecraft:andesite", 1)), (1, 3)), 0.5, faces=0.85),
-    ground(ours("pale_heath"), 0.45, 0.8, weighted(("minecraft:diorite", 4), ("minecraft:calcite", 1)), None, 0, simple("minecraft:coarse_dirt"), 0.22, None,
-           boulder(weighted(("minecraft:diorite", 4), ("minecraft:calcite", 1))), 0.3, faces=0.75),
-    ground(mc("sunflower_plains"), 0.3, 0.9, GRANITE_PATCHES, None, 0, drifts(9120, 3, "coarse_dirt", "coarse_dirt", "rooted_dirt"), 0.22, None,
-           boulder(weighted(("minecraft:granite", 3), ("minecraft:stone", 2))), 0.2, faces=0.7),
-    ground(ALPS, 0.5, 1.1, None, MOSSY, 0.12, drifts(9121, 3, "gravel", "coarse_dirt", "coarse_dirt"), 0.14, MOSS_FLOOR,
-           boulder(weighted(("minecraft:andesite", 3), ("minecraft:stone", 3)), moss=0.15), 0.35, faces=0.8),
-    ground(GRASSLANDS, 0.32, 0.9, None, MOSSY, 0.12, drifts(9122, 3, "coarse_dirt", "rooted_dirt"), 0.24, None, GREY_ROCKS, 0.22, faces=0.7),
-    ground(ours("savanna_wetland"), 0.28, 0.7, None, None, 0, drifts(9123, 3, "coarse_dirt", "mud", "mud"), 0.4, None, faces=0.45),
-    ground(SAVANNAS, 0.34, 0.9, None, None, 0, drifts(9124, 3.5, "gravel", "coarse_dirt", "coarse_dirt", "coarse_dirt", "coarse_dirt"), 0.5, None,
-           boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1))), 0.25, faces=0.7),
-    # the moor's peat and lichened rock; the thorn scrub's ledges are the sandstone that its sand comes from
-    ground(ours("frostmoor"), 0.5, 1.0, None, MOSSY, 0.3, drifts(9125, 3.5, "gravel", "coarse_dirt", "coarse_dirt", "podzol", "podzol"), 0.3,
-           drifts(9126, 3.5, "podzol", "moss_block", "moss_block", "podzol"), boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 2)), moss=0.35), 0.35,
-           faces=0.75, bed=NEEDLE_BED),
-    ground(ours("thorn_scrub"), 0.5, 1.0, weighted(("minecraft:sandstone", 5), ("minecraft:smooth_sandstone", 1)), rocks=boulder(
-        weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), (1, 2), ground=f"{MOD}:dry_soil"), fallen=0.3, faces=0.7),
-    ground(SNOWFIELDS, 0.78, 0.7, None, SNOW, 0.85, SNOW, 1.0, None, SNOWY_ROCKS, 0.3, thick=4, faces=0.8),
-    # ---- the dry lands keep their contrast: ledges of sandstone, sand running in between them, the green down in the hollow
-    ground(ours("rocky_desert"), 0.62, 1.1, weighted(("minecraft:sandstone", 5), ("minecraft:smooth_sandstone", 1)), rocks=boulder(
-        weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), (1, 2), ground=f"{MOD}:dry_soil"), fallen=0.4),
-    ground(mc("desert"), 0.36, 0.9, weighted(("minecraft:sandstone", 5), ("minecraft:smooth_sandstone", 1)), rocks=boulder(
-        weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), (1, 2), ground=f"{MOD}:dry_soil"), fallen=0.22),
-    ground(ours("dune_sea", "oasis"), 0.12, 0.6, simple("minecraft:sandstone")),
-    ground(BADLANDS, 0.45, 1.0, rocks=boulder(weighted(("minecraft:red_sandstone", 3), ("minecraft:terracotta", 2)), (1, 2), ground=f"{MOD}:dry_soil"),
-           fallen=0.25),
+    # ---- woods over the Root Vaults
+    ground(JUNGLES + ours("veridium_crags", "fernwood_dells"), MOSS_FLOOR, MOSSY_ROCKS, 0.3),
+    ground(OAKS + BIRCHES + CHERRIES, MOSS_FLOOR, MOSSY_ROCKS, 0.16),
+    ground(ours("calcite_terraces") + mc("flower_forest"), MOSS_FLOOR, PALE_ROCKS, 0.16),
+    ground(DARK, NEEDLE_FLOOR, MOSSY_ROCKS, 0.22),
+    ground(FENS, drifts(9114, 3, "mud", "moss_block", "mud", "mud")),
+    ground(ours("deepslate_crags"), NEEDLE_FLOOR, DARK_ROCKS, 0.3),
+    ground(SNOWY_WOODS, drifts(9116, 4, "snow_block", "snow_block", f"{MOD}:frost_moss", f"{MOD}:frost_moss"), SNOWY_ROCKS, 0.25),
+    ground(CRAGS + TAIGAS + ours("frostmoor"), NEEDLE_FLOOR, MOSSY_ROCKS, 0.25),
+    # ---- open grass over the sinkholes
+    ground(ours("karst_fields"), rocks=boulder(LIMESTONE), fallen=0.25),
+    ground(ours("boulder_downs"), rocks=GRANITE_ROCKS, fallen=0.35),
+    ground(mc("sunflower_plains"), rocks=GRANITE_ROCKS, fallen=0.12),
+    ground(ours("pale_heath"), rocks=PALE_ROCKS, fallen=0.2),
+    ground(ALPS + GRASSLANDS + SAVANNAS, rocks=GREY_ROCKS, fallen=0.15),
+    ground(SNOWFIELDS, rocks=SNOWY_ROCKS, fallen=0.18),
+    ground(ours("savanna_wetland")),
+    # ---- the dry lands keep their contrast: sand running down to the green in the hollow
+    ground(mc("desert") + ours("rocky_desert", "thorn_scrub", "dune_sea", "oasis"), rocks=SAND_ROCKS, fallen=0.16),
+    ground(BADLANDS, rocks=boulder(drifts(9147, 11, "red_sandstone", "red_sandstone", "terracotta"), ground=f"{MOD}:dry_soil"), fallen=0.16),
 ]
 
 
@@ -171,83 +138,56 @@ GROUND = [
 SCREE = f"{MOD}:scree"
 
 
-def cliffs(biomes, scree, settled=None, settles=0.0, rocks=None, fallen=0.0, floor=None, floored=0.0, own=False):
-    """scree: the loose rock from the finest to the coarsest (own: its coarse half is the land's own rock wherever that is
-    another than plain stone); settled: what lies in it over a share of it; floor: what a floor is worn to."""
-    e = {"biomes": biomes, "scree": [bs(b) for b in scree]}
-    if own: e["own_rock"] = True
-    if settled: e.update(settled=settled, settles=settles)
+def cliffs(biomes, soil=None, scree=(), loose=0.0, rocks=None, fallen=0.0):
+    """soil: what of the land's own ground lies in the shade under the brow, in patches that run out on the cave's floor (none under
+    snow, which the wind blows in instead); scree: the loose rock of the bare mountains from the finest to the coarsest, over a share
+    {loose} of the rubble and the slope before a mouth; rocks: boulders half sunk at the foot of its sides (0.48.9: the land's own
+    turf lies on all the rest, where a list of blocks for each land lay before)."""
+    e = {"biomes": biomes}
+    if soil: e["soil"] = soil
+    if scree: e.update(scree=[bs(b) for b in scree], loose=loose)
     if rocks: e.update(boulder={**rocks, "ground": SCREE}, boulders=fallen)
-    if floor: e.update(floor=floor, floored=floored)
     return e
 
 
-TURF = weighted(("minecraft:grass_block", 4), ("minecraft:coarse_dirt", 2))
-WET_ROCKS = mc("gravel", "cobblestone", "mossy_cobblestone", "stone")
-SAND_ROCKS = boulder(weighted(("minecraft:sandstone", 4), ("minecraft:smooth_sandstone", 1)), (1, 2))
+EARTH = lambda seed: drifts(seed, 3.5, "coarse_dirt", "dirt", "dirt", "dirt", "rooted_dirt", "rooted_dirt")
+NEEDLES = lambda seed: drifts(seed, 3.5, "coarse_dirt", "podzol", "podzol", "podzol", "dirt", "rooted_dirt")
+STONY_EARTH = lambda seed: drifts(seed, 3.5, "gravel", "coarse_dirt", "coarse_dirt", "dirt", "dirt")
 CLIFFS = [
-    cliffs(HILLS, mc("gravel", "cobblestone", "stone", "andesite"), TURF, 0.36, GREY_ROCKS, 0.4,
-           drifts(9201, 3, "coarse_dirt", "gravel", "gravel", "moss_block", "moss_block"), 0.6),
-    cliffs(GRANITES, mc("gravel", "granite", "granite", "andesite"), TURF, 0.36, boulder(weighted(("minecraft:granite", 6), ("minecraft:andesite", 1)), (1, 3)), 0.4,
-           drifts(9202, 3, "gravel", "coarse_dirt", "coarse_dirt", "moss_block"), 0.5),
-    cliffs(DARK_CRAGS, mc("gravel", "gravel", "cobbled_deepslate", "deepslate"), TURF, 0.28,
-           boulder(weighted(("minecraft:deepslate", 3), ("minecraft:cobbled_deepslate", 2)), moss=0.15), 0.45,
-           drifts(9203, 3, "cobbled_deepslate", "gravel", "gravel", "gravel", "moss_block"), 0.6),
-    cliffs(COLUMNS, mc("gravel", "blackstone", "basalt", "smooth_basalt"), weighted(("minecraft:coarse_dirt", 2), ("minecraft:grass_block", 2)), 0.2,
-           boulder(weighted(("minecraft:smooth_basalt", 3), ("minecraft:blackstone", 1))), 0.4,
-           drifts(9204, 3, "blackstone", "gravel", "gravel", "blackstone"), 0.45),
-    cliffs(STONY, mc("gravel", "cobblestone", "andesite", "stone"), TURF, 0.24,
-           boulder(weighted(("minecraft:andesite", 3), ("minecraft:stone", 3)), (1, 3), moss=0.1), 0.45,
-           drifts(9205, 3, "cobblestone", "gravel", "gravel", "gravel", "coarse_dirt"), 0.5),
-    cliffs(WHITE_PEAKS, mc("gravel", "cobblestone", "andesite", "stone"), SNOW, 0.4,
-           {**SNOWY_ROCKS, "radius": ints(1, 3)}, 0.45),
-    cliffs(ICE_FIELDS, mc("gravel", "cobblestone", "stone", "packed_ice"), SNOW, 0.5,
-           boulder(weighted(("minecraft:packed_ice", 3), ("minecraft:stone", 2)), moss=0.7, moss_block=simple("minecraft:snow", layers="1")), 0.4),
-    # ---- the hillsides of every other land (0.48.1): their own soil and moss settled in the scree, their own rock at its foot
-    cliffs(JUNGLES + ours("veridium_crags", "fern_cliffs"), WET_ROCKS, weighted(("minecraft:moss_block", 4), ("minecraft:grass_block", 3), ("minecraft:rooted_dirt", 2)), 0.62,
-           MOSSY_ROCKS, 0.4, drifts(9206, 3.5, "mud", "moss_block", "moss_block", "moss_block", "rooted_dirt"), 0.85, True),
-    cliffs(OAKS, WET_ROCKS, weighted(("minecraft:grass_block", 4), ("minecraft:moss_block", 2), ("minecraft:rooted_dirt", 1)), 0.55,
-           MOSSY_ROCKS, 0.35, drifts(9207, 3.5, "rooted_dirt", "moss_block", "moss_block", "gravel", "gravel"), 0.72, True),
-    cliffs(BIRCHES + ours("calcite_terraces"), mc("gravel", "cobblestone", "stone", "stone"), weighted(("minecraft:grass_block", 5), ("minecraft:coarse_dirt", 2)), 0.5,
-           boulder(weighted(("minecraft:granite", 3), ("minecraft:stone", 2)), moss=0.25), 0.3,
-           drifts(9208, 3.5, "rooted_dirt", "moss_block", "moss_block", "gravel", "gravel"), 0.65, True),
-    cliffs(DARK, WET_ROCKS, weighted(("minecraft:podzol", 4), ("minecraft:moss_block", 2), ("minecraft:rooted_dirt", 1)), 0.55, MOSSY_ROCKS, 0.4,
-           drifts(9209, 3.5, "podzol", "moss_block", "moss_block", "moss_block", "rooted_dirt"), 0.75, True),
-    cliffs(CHERRIES, mc("gravel", "cobblestone", "andesite", "stone"), weighted(("minecraft:grass_block", 5), ("minecraft:moss_block", 2)), 0.5,
-           boulder(weighted(("minecraft:andesite", 3), ("minecraft:stone", 2)), moss=0.35), 0.35,
-           drifts(9210, 3.5, "gravel", "moss_block", "moss_block", "gravel"), 0.65, True),
-    cliffs(ours("deepslate_crags"), mc("gravel", "gravel", "cobbled_deepslate", "deepslate"), weighted(("minecraft:podzol", 3), ("minecraft:coarse_dirt", 2)), 0.35,
-           boulder(weighted(("minecraft:deepslate", 3), ("minecraft:cobbled_deepslate", 2)), moss=0.15), 0.45,
-           drifts(9203, 3, "cobbled_deepslate", "gravel", "gravel", "gravel", "moss_block"), 0.6),
-    cliffs(CRAGS + TAIGAS, WET_ROCKS, weighted(("minecraft:podzol", 4), ("minecraft:coarse_dirt", 2), ("minecraft:moss_block", 1)), 0.48, MOSSY_ROCKS, 0.42,
-           drifts(9211, 3.5, "podzol", "moss_block", "moss_block", "gravel", "gravel"), 0.7, True),
-    cliffs(SNOWY_WOODS + SNOWFIELDS + mc("snowy_beach") + ours("snow_cliffs", "snowcap_snowy_plains"), mc("gravel", "cobblestone", "stone", "stone"), SNOW, 0.6, SNOWY_ROCKS, 0.4,
-           own=True),
-    cliffs(ours("frostmoor"), WET_ROCKS, weighted(("minecraft:coarse_dirt", 3), ("minecraft:podzol", 2), ("minecraft:grass_block", 2)), 0.45,
-           boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 2)), moss=0.35), 0.4,
-           drifts(9212, 3.5, "podzol", "moss_block", "moss_block", "gravel", "gravel"), 0.65, True),
-    cliffs(ours("karst_fields"), mc("gravel", "cobblestone", "calcite", "calcite"), TURF, 0.42, boulder(LIMESTONE), 0.4,
-           drifts(9213, 3.5, "moss_block", "gravel", "gravel", "moss_block"), 0.55, True),
-    cliffs(ours("boulder_downs"), mc("gravel", "granite", "granite", "andesite"), TURF, 0.42, boulder(weighted(("minecraft:granite", 6), ("minecraft:andesite", 1)), (1, 3)), 0.5,
-           drifts(9214, 3, "gravel", "coarse_dirt", "coarse_dirt", "moss_block"), 0.55),
-    cliffs(ours("pale_heath", "chalk_cliffs"), mc("gravel", "diorite", "calcite", "diorite"), TURF, 0.4,
-           boulder(weighted(("minecraft:diorite", 4), ("minecraft:calcite", 1))), 0.35, drifts(9215, 3, "coarse_dirt", "gravel", "gravel"), 0.5),
-    cliffs(ALPS + GRASSLANDS + mc("sunflower_plains"), mc("gravel", "cobblestone", "stone", "andesite"), TURF, 0.46, GREY_ROCKS, 0.38,
-           drifts(9216, 3.5, "moss_block", "gravel", "gravel", "coarse_dirt", "coarse_dirt"), 0.6, True),
-    cliffs(SAVANNAS + mc("windswept_savanna") + ours("savanna_wetland"), mc("gravel", "coarse_dirt", "cobblestone", "stone"),
-           weighted(("minecraft:coarse_dirt", 4), ("minecraft:grass_block", 3)), 0.48, boulder(weighted(("minecraft:stone", 4), ("minecraft:andesite", 1))), 0.38,
-           drifts(9217, 3.5, "gravel", "coarse_dirt", "coarse_dirt", "coarse_dirt", "gravel"), 0.7, True),
-    # the dry lands: sand blown in over the floors, blocks of their sandstone at the foot
-    cliffs(mc("desert") + ours("rocky_desert", "dune_sea", "oasis", "sun_cliffs", "sand_river", "thorn_scrub"), mc("sand", "sand", "sandstone", "smooth_sandstone"),
-           weighted(("minecraft:sand", 1)), 0.45, SAND_ROCKS, 0.35, drifts(9218, 3, "sandstone", "sand", "sand", "sand", "sand"), 0.9),
-    cliffs(BADLANDS + ours("red_cliffs", "red_river", "scoria_canyons"), mc("red_sand", "red_sand", "red_sandstone", "terracotta"),
-           weighted(("minecraft:red_sand", 1)), 0.4, boulder(weighted(("minecraft:red_sandstone", 3), ("minecraft:terracotta", 2)), (1, 2)), 0.35,
-           drifts(9219, 3, "red_sandstone", "red_sand", "red_sand", "red_sand", "red_sand"), 0.85),
-    cliffs(mc("mushroom_fields") + ours("glowcap_isles", "lantern_lake"), WET_ROCKS, simple("minecraft:mycelium"), 0.5, MOSSY_ROCKS, 0.3,
-           drifts(9220, 3.5, "gravel", "mycelium", "mycelium", "gravel"), 0.7, True),
-    # any land not named: plain rock with the turf settled in it
-    cliffs("#minecraft:is_overworld", mc("gravel", "cobblestone", "stone", "andesite"), TURF, 0.36, GREY_ROCKS, 0.35,
-           drifts(9221, 3, "coarse_dirt", "gravel", "gravel"), 0.5, True),
+    # ---- the bare mountains: loose rock on the slopes, gravel on the floors, snow blown into the high ones
+    cliffs(HILLS, STONY_EARTH(9201), mc("gravel", "cobblestone", "stone", "andesite"), 0.7, GREY_ROCKS, 0.3),
+    cliffs(GRANITES, STONY_EARTH(9202), mc("gravel", "granite", "granite", "andesite"), 0.7, GRANITE_ROCKS, 0.35),
+    cliffs(DARK_CRAGS, drifts(9203, 3, "gravel", "gravel", "gravel", "cobbled_deepslate"), mc("gravel", "gravel", "cobbled_deepslate", "deepslate"), 0.8,
+           DARK_ROCKS, 0.35),
+    cliffs(COLUMNS, drifts(9204, 3, "blackstone", "gravel", "gravel", "blackstone"), mc("gravel", "blackstone", "basalt", "smooth_basalt"), 0.7,
+           boulder(simple("minecraft:smooth_basalt")), 0.3),
+    cliffs(STONY, drifts(9205, 3, "gravel", "gravel", "gravel", "cobblestone"), mc("gravel", "gravel", "cobblestone", "andesite", "stone"), 0.85,
+           {**GREY_ROCKS, "radius": ints(1, 3), "moss": 0.0}, 0.35),
+    cliffs(WHITE_PEAKS, None, mc("gravel", "cobblestone", "andesite", "stone"), 0.5, {**SNOWY_ROCKS, "radius": ints(1, 3)}, 0.3),
+    cliffs(ICE_FIELDS, None, mc("gravel", "cobblestone", "stone", "packed_ice"), 0.35, boulder(simple("minecraft:packed_ice")), 0.25),
+    # ---- the hillsides of every other land (0.48.1): their own soil runs in under the brow
+    cliffs(JUNGLES + ours("veridium_crags", "fern_cliffs"), drifts(9206, 3.5, "moss_block", "rooted_dirt", "dirt", "dirt", "mud"), rocks=MOSSY_ROCKS, fallen=0.3),
+    cliffs(OAKS + BIRCHES + CHERRIES + ours("calcite_terraces"), EARTH(9207), rocks=GREY_ROCKS, fallen=0.22),
+    cliffs(DARK, NEEDLES(9209), rocks=MOSSY_ROCKS, fallen=0.28),
+    cliffs(ours("deepslate_crags"), drifts(9211, 3.5, "gravel", "podzol", "podzol", "coarse_dirt"), mc("gravel", "gravel", "cobbled_deepslate", "deepslate"), 0.5,
+           DARK_ROCKS, 0.35),
+    cliffs(CRAGS, NEEDLES(9212), mc("gravel", "cobblestone", "stone", "andesite"), 0.5, GREY_ROCKS, 0.35),
+    cliffs(TAIGAS + ours("frostmoor"), NEEDLES(9213), rocks=MOSSY_ROCKS, fallen=0.28),
+    cliffs(SNOWY_WOODS + SNOWFIELDS + mc("snowy_beach") + ours("snow_cliffs", "snowcap_snowy_plains"), rocks=SNOWY_ROCKS, fallen=0.25),
+    cliffs(ours("karst_fields"), EARTH(9214), rocks=boulder(LIMESTONE), fallen=0.3),
+    cliffs(ours("boulder_downs"), STONY_EARTH(9215), rocks=GRANITE_ROCKS, fallen=0.4),
+    cliffs(ours("pale_heath", "chalk_cliffs") + mc("flower_forest"), EARTH(9216), rocks=PALE_ROCKS, fallen=0.25),
+    cliffs(ALPS + GRASSLANDS + mc("sunflower_plains"), EARTH(9217), rocks=GREY_ROCKS, fallen=0.22),
+    cliffs(SAVANNAS + mc("windswept_savanna") + ours("savanna_wetland"), drifts(9218, 3.5, "gravel", "coarse_dirt", "coarse_dirt", "dirt", "dirt"),
+           rocks=GREY_ROCKS, fallen=0.28),
+    # the dry lands: sand blown in over the floors
+    cliffs(mc("desert") + ours("rocky_desert", "dune_sea", "oasis", "sun_cliffs", "sand_river", "thorn_scrub"), simple("minecraft:sand"),
+           rocks=SAND_ROCKS, fallen=0.25),
+    cliffs(BADLANDS + ours("red_cliffs", "red_river", "scoria_canyons"), simple("minecraft:red_sand"),
+           rocks=boulder(drifts(9148, 11, "red_sandstone", "red_sandstone", "terracotta")), fallen=0.25),
+    cliffs(mc("mushroom_fields") + ours("glowcap_isles", "lantern_lake"), drifts(9220, 3.5, "dirt", "mycelium", "mycelium", "dirt"), rocks=MOSSY_ROCKS, fallen=0.2),
+    # any land not named
+    cliffs("#minecraft:is_overworld", EARTH(9221), rocks=GREY_ROCKS, fallen=0.22),
 ]
 
 
@@ -271,7 +211,7 @@ MUDDY = patchy(9041, "minecraft:mud", "minecraft:moss_block")
 SILT = {**patchy(9042, "minecraft:mud", "minecraft:moss_block", 0.05), "low_states": [bs("minecraft:mud")] * 4 + [bs("minecraft:clay")]}
 POOL_WALL = patchy(9043, "minecraft:mossy_cobblestone", "minecraft:moss_block", 0.0)
 # low and worn round, most of them under moss
-POOL_ROCKS = {**boulder(weighted(("minecraft:mossy_cobblestone", 6), ("minecraft:stone", 1), ("minecraft:cobblestone", 1)), (1, 2), moss=0.5, sink=0.45),
+POOL_ROCKS = {**boulder(weighted(("minecraft:mossy_cobblestone", 6), ("minecraft:stone", 1), ("minecraft:cobblestone", 1)), (1, 2), moss=0.5, moss_block=MOSS, sink=0.45),
               "flatten": floats(0.5, 0.75), "ground": f"{MOD}:cypress_soil"}
 POOLS = [
     pools(ours("cypress_swamp"), ["pool_cypress"], MUDDY, SILT, POOL_WALL, 0.42, POOL_ROCKS, 0.2, simple(f"{MOD}:cypress_knee")),
@@ -325,7 +265,7 @@ PLANTS = [
            weighted(("minecraft:fern", 6), ("minecraft:large_fern", 2), ("minecraft:moss_carpet", 2), ("minecraft:brown_mushroom", 1))),
     plants(SNOWFIELDS + ours("snow_cliffs", "snowcap_snowy_plains"), 0.34, [ICICLES(1)], 0.3, HOARFROST),
     # the plains' pits, hung as they were since 0.18.6: grass trails in all of them, ivy in half
-    plants(ALPS + GRASSLANDS + mc("sunflower_plains") + ours("karst_fields", "boulder_downs", "pale_heath", "chalk_cliffs"), 0.4, [GRASS(3), ROOTS(1)], 0.6, IVY, 0.35,
+    plants(ALPS + GRASSLANDS + mc("sunflower_plains") + ours("karst_fields", "boulder_downs", "pale_heath", "chalk_cliffs"), 0.4, [GRASS(3), ROOTS(1)], 0.38, IVY, 0.35,
            weighted(("minecraft:grass", 4), ("minecraft:fern", 2))),
     plants(SAVANNAS + mc("windswept_savanna") + ours("savanna_wetland", "thorn_scrub"), 0.3, [GRASS(2), ROOTS(2)], 0.35, IVY),
     # the caves in the cliffs: turf and moss trail in from the hills, ice hangs in the cold ones

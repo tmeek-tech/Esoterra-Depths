@@ -21,7 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <ul>
  *     <li>cliffs have them, and other lands don't;</li>
  *     <li>each is walked into from the open land before it and on to a tunnel of the warrens, step by step: no dead end;</li>
- *     <li>nothing hangs free in or before one, not its arch, its brow or its scree;</li>
+ *     <li>nothing hangs free in or before one, not its arch or its brow;</li>
+ *     <li>but for the arches nothing is set on the land: a way in is only cut into its hill (0.48.9);</li>
  *     <li>all of it lies inside the heights the shapes give out ({@link UpperShapes#top}), so no chunk leaves any of it out;</li>
  *     <li>the same answers on every thread, whichever column is asked first.</li>
  * </ul>
@@ -200,10 +201,44 @@ class CliffCavesTest {
                 if (first == null) first = (x0 + v % n) + " " + (y0 + v / n / n) + " " + (z0 + v / n % n) + " at the mouth " + (int) k.x + " " + (int) k.floor + " " + (int) k.z;
             }
         }
-        System.out.printf("%d mouths, %d blocks of arches and scree, %d blocks hang free (first: %s)%n", boxes, added, loose, first);
+        System.out.printf("%d mouths, %d blocks of arches, %d blocks hang free (first: %s)%n", boxes, added, loose, first);
         assertTrue(added > 1000, "only " + added);
         // a pebble now and then, which the caves' dressing takes away in the game
         assertTrue(loose <= boxes, loose + " blocks, the first " + first);
+    }
+
+    /**
+     * 0.48.9, Taran: "they still look like placed features rather than part of the landscape". Cones of rubble and a raised frame of
+     * rock stood before the mouths until then. A cave with no arch leaves every block of air round its mouth as it was, its hollow
+     * opens toward the land before it, and the ground of the hollow runs out into that land without a step.
+     */
+    @Test
+    void aMouthIsOnlyCutIntoItsHill() {
+        int looked = 0, hollows = 0;
+        for (long seed : SEEDS) {
+            UpperShapes s = shapes(seed);
+            for (CliffCaves.Cave k : caves(s)) {
+                if (k.arch != null) continue;
+                looked++;
+                int cut = 0, mx = (int) Math.floor(k.x), mz = (int) Math.floor(k.z);
+                for (int x = mx - 26; x <= mx + 26; x++) for (int z = mz - 26; z <= mz + 26; z++) {
+                    int g = Crags.ground(x, z);
+                    for (int y = g + 1; y < g + 24; y++) assertFalse(rock(s, x, y, z), "rock over the ground at " + x + " " + y + " " + z + " by the mouth " + mx + " " + mz);
+                    if (!rock(s, x, g, z) && s.cliffAt(x, z) != null) cut++;
+                }
+                if (cut > 20) hollows++;
+                // down its middle, from under the brow out to the land
+                int last = Integer.MIN_VALUE;
+                for (int u = 0; u >= -18; u--) {
+                    int x = (int) Math.floor(k.atX(u, 0)), z = (int) Math.floor(k.atZ(u, 0)), y = Crags.ground(x, z);
+                    while (!rock(s, x, y, z)) y--;
+                    if (last != Integer.MIN_VALUE) assertTrue(Math.abs(y - last) <= 3, "a step of " + (y - last) + " at " + x + " " + z + " before the mouth " + mx + " " + mz);
+                    last = y;
+                }
+            }
+        }
+        System.out.printf("%d mouths without an arch, %d in a hollow%n", looked, hollows);
+        assertTrue(looked > 20 && hollows > looked / 2, looked + " looked at, " + hollows + " in a hollow");
     }
 
     @Test
