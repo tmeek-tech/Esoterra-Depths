@@ -2,7 +2,6 @@ package com.explorationremix.creature;
 
 import com.explorationremix.creature.body.EmberWalk;
 import com.explorationremix.world.DeepWorld;
-import com.explorationremix.world.terrain.DeepBiome;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +38,7 @@ public final class EmberSpots {
         if (t == null || t.wasteland == null) return true;
         int by = Mth.floor(y);
         if (t.shape.layerAt(by) != Terrain.WASTELAND) return false;
-        return t.wasteland.biome(Mth.floor(x), by, Mth.floor(z)) != DeepBiome.ASH_HOLLOWS;
+        return !t.wasteland.refuge(Mth.floor(x), by, Mth.floor(z));
     }
 
     /** Whether a middle at (x, y, z) lies in the Wasteland's layer at all (Ash Hollows or not). */

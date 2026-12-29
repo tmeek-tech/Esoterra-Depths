@@ -1,0 +1,285 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#top"
+  },
+  "elements": [
+    {
+      "from": [
+        2.3,
+        9,
+        13.0
+      ],
+      "to": [
+        10.7,
+        10,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.5,
+            0,
+            12.5,
+            1
+          ],
+          "texture": "#gills"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3.3,
+            1
+          ],
+          "texture": "#gills"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3.3,
+            1
+          ],
+          "texture": "#gills"
+        },
+        "down": {
+          "uv": [
+            3.5,
+            8,
+            12.5,
+            11.3
+          ],
+          "texture": "#gills"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15
+      }
+    },
+    {
+      "from": [
+        2.0,
+        10,
+        12.7
+      ],
+      "to": [
+        11.0,
+        11.6,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3.5,
+            0,
+            12.5,
+            2
+          ],
+          "texture": "#cap"
+        },
+        "up": {
+          "uv": [
+            3.5,
+            8.7,
+            12.5,
+            12
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            3.5,
+            8,
+            12.5,
+            11.3
+          ],
+          "texture": "#gills"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3.3,
+            2
+          ],
+          "texture": "#cap"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3.3,
+            2
+          ],
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        3.8,
+        9,
+        10.3
+      ],
+      "to": [
+        9.2,
+        10,
+        12.7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.0,
+            0,
+            11.0,
+            1
+          ],
+          "texture": "#gills"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2.7,
+            1
+          ],
+          "texture": "#gills"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2.7,
+            1
+          ],
+          "texture": "#gills"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            11.3,
+            11.0,
+            14
+          ],
+          "texture": "#gills"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15
+      }
+    },
+    {
+      "from": [
+        3.5,
+        10,
+        10
+      ],
+      "to": [
+        9.5,
+        11.6,
+        12.7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.0,
+            0,
+            11.0,
+            2
+          ],
+          "texture": "#cap"
+        },
+        "up": {
+          "uv": [
+            5.0,
+            6,
+            11.0,
+            8.7
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            11.3,
+            11.0,
+            14
+          ],
+          "texture": "#gills"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2.7,
+            2
+          ],
+          "texture": "#cap"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2.7,
+            2
+          ],
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        4.0,
+        11.6,
+        13.1
+      ],
+      "to": [
+        9.0,
+        12.8,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.5,
+            0,
+            10.5,
+            1
+          ],
+          "texture": "#cap"
+        },
+        "up": {
+          "uv": [
+            5.5,
+            7.1,
+            10.5,
+            10
+          ],
+          "texture": "#top"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2.9,
+            1
+          ],
+          "texture": "#cap"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2.9,
+            1
+          ],
+          "texture": "#cap"
+        }
+      }
+    }
+  ]
+}

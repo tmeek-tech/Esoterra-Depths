@@ -899,8 +899,7 @@ public final class Terrain {
         int li = shape.layerAt(y);
         if (li < 0) return AIR;
         // the Deep Gardens are dry: no water table (their seep pools are crude oil, placed with the blocks: GardensBlocks)
-        // but for the pool of a Pitchblende Hollow
-        if (li == GARDENS && gardens != null) return gardens.water(x, y - shape.bottom(GARDENS), z) ? WATER : AIR;
+        if (li == GARDENS && gardens != null) return AIR;
         if (li == WASTELAND) return wasteland.fluid(x, y, z);
         if (li == GALLERIES) return galleries.fluid(x, y, z);
         return network.fluidAt(li, x, y, z);
@@ -920,7 +919,12 @@ public final class Terrain {
             li = band > 0 ? band - 1 : shape.layerCount - 1;
             return routeBiome(li);
         }
-        if (li == GARDENS && gardens != null) return gardens.inHollow(x, y - shape.bottom(GARDENS), z) ? DeepBiome.PITCHBLENDE_HOLLOWS : gardensBiome(gardens.bandOf(x, y - shape.bottom(GARDENS), z));
+        if (li == GARDENS && gardens != null) {
+            int row = y - shape.bottom(GARDENS);
+            GardensGrove grove = gardens.groveAt(x, row, z);
+            if (grove != null) return grove.seep ? DeepBiome.STARLIT_SEEPS : DeepBiome.BLACKLIGHT_GROVES;
+            return gardensBiome(gardens.bandOf(x, row, z));
+        }
         if (li == WASTELAND) return wasteland.biome(x, y, z);
         if (li == GALLERIES) return galleries.biome(x, y, z);
         return network.biomeAt(li, x, y, z);
@@ -1073,7 +1077,8 @@ public final class Terrain {
         if (li == WASTELAND) return wasteland.places(b, x, z);
         if (li == GALLERIES) return galleries.places(b, x, z);
         if (li == GARDENS && gardens != null) {
-            if (b == DeepBiome.PITCHBLENDE_HOLLOWS) return gardens.hollowPlaces(x, z);
+            if (b == DeepBiome.BLACKLIGHT_GROVES || b == DeepBiome.STARLIT_SEEPS)
+                return gardens.grovePlaces(b == DeepBiome.STARLIT_SEEPS, x, z, shape.bottom(GARDENS), WastelandField.PLACE_REACH, WastelandField.PLACE_MAX);
             int band = b == DeepBiome.VENT_DOMES ? 0 : (b == DeepBiome.CHIMNEY_HALLS ? 1 : (b == DeepBiome.SEEP_BEDS ? 2 : -1));
             return band < 0 ? java.util.List.of() : gardens.places(band, b.id, x, z, shape.bottom(GARDENS), WastelandField.PLACE_REACH, WastelandField.PLACE_MAX);
         }

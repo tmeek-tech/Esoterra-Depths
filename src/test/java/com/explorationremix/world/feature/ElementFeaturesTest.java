@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Which biomes grow the element caves' minerals and the Deep Gardens' UV mushrooms (0.47.0). */
+/** Which biomes grow the element caves' minerals (0.47.0). (The Deep Gardens' Blacklight Caps are the vent field's own since 0.48.2: GardensGroveTest.) */
 class ElementFeaturesTest {
     private static final Path BIOMES = Path.of("src/main/resources/data/esoterra_depths/worldgen/biome");
 
@@ -22,7 +22,7 @@ class ElementFeaturesTest {
     void eachGrowsInItsOwnBiomesAndNoOther() throws IOException {
         // (a feature runs for every chunk with one of its biomes in it or beside it, so the caves' edges have theirs)
         assertEquals(Set.of("kunzite_halls", "lepidolite_grotto", "pitchblende_hollows", "chromite_reefs", "nickel_falls", "cobalt_gardens"), biomesWith("element_caves"));
-        assertEquals(Set.of("seep_beds", "chimney_halls", "vent_domes"), biomesWith("blacklight_caps"));
+        assertEquals(Set.of(), biomesWith("blacklight_caps"));
     }
 
     private static Set<String> biomesWith(String feature) throws IOException {

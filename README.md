@@ -41,7 +41,7 @@ A Forge mod for Minecraft 1.20.1.
 |---|---|---|---|
 | **Upper Caves** | down to y -64 | Your world's own caves, grown richer, with root vaults under the woods, sinkholes, desert oases, frozen grottos and two great set pieces | Mossbacks, Cave Bats |
 | **Blue Reaches** | y -81 to -272 | The Deep Blue Rift, a chasm up to 160 blocks deep, with sapphire geodes beside it and the deep dark's caverns round it, and halls of giant pink crystals, lilac mica and uranium | Skeins, the giant Skein, blue fireflies |
-| **Deep Gardens** | y -289 to -480 | A dry vent field lit by neon glow mats and groves of mushrooms that give off black light, with black dripstone halls and domes round glowing vents | Stilt Mantises, Chimney Spiders, tube worms |
+| **Deep Gardens** | y -289 to -480 | A dry vent field with black dripstone halls and domes round glowing vents, quiet on top and richer on the way down: glowworms over black pools of oil, bare halls with violet gardens round their vents, then broad magenta gardens under giant glow caps, with small groves of caps that give off black light in the upper two | Stilt Mantises, Chimney Spiders, tube worms |
 | **Wasteland** | y -497 to -640 | Tight, winding tunnels of scorched rock, made for close encounters | Heliozoa |
 | **Basalt Galleries** | y -641 to -784 | The biggest caves in the game: domed basalt halls over lava lakes, with ruins on their heights, and some halls whose walls are chromium, nickel or cobalt ore | nothing at all: the danger here is the lava |
 
@@ -81,7 +81,7 @@ them and new places carved in:
   glow along the palest layers, sand lies in the hollows, and palms and oasis grass grow along some of the pools. Here and
   there a lush cave lies among them, green on the coloured rock.
 - **Glowworm Caverns**, the wide dark halls and lakes near the old floor: glowworms hang under their ceilings in winding
-  bands, like the night sky, and the still water mirrors them.
+  bands, like the night sky, and the still water mirrors them. They hang in the Deep Gardens too.
 - **Plant caves**: about half of the ordinary caves grow plants, so a way down crosses one almost anywhere. Under cold
   ground they are the **Frost Fern Grotto**, blue frost moss and frosty ferns with rime glowing on the walls.
 - **Frozen lakes and falls**: in the cold caves every pool has clear ice over it that you can walk on, and every
@@ -114,20 +114,26 @@ Two caves here are made of what rare elements really come in. Every 600 by 600 b
 
 A dry vent field, 192 blocks deep, in three bands: the **Seep Beds** on top, low flats with knee-deep pools stepping
 down the slopes, full of crude oil with Esoterra: Core; the **Chimney Halls**, dark and quiet under black dripstone;
-and the **Vent Domes** at the bottom, round hollow blackstone vents crowned and streaked with glowing beads. Neon
-glow mats and glow caps light the floors in magenta, violet, lime and light blue. **Tube worms** grow in clumps on
-the vents and snap back into their tubes as you come near, the flinch rippling out across the colony. About half the
-deep vents are beaded green: those are the ways down.
+and the **Vent Domes** at the bottom, round hollow blackstone vents crowned and streaked with glowing beads. **Tube
+worms** grow in clumps on the vents and snap back into their tubes as you come near, the flinch rippling out across the
+colony. About half the deep vents are beaded green: those are the ways down.
 
-The **Pitchblende Hollows** lie among the vents, about one in every 600 by 600 blocks, open to the caves round them: black
-uranium ore with orange and yellow crusts, glowing yellow needles and green plates, round the only water in the layer. In
-that pool lies a natural reactor, as one did at Oklo in Gabon two billion years ago. Every five minutes it wakes for
-fifty seconds, and its cracks burn blue under the water. With Esoterra: Core, don't bathe in it.
+It starts quiet and grows richer on the way down, and each level has a look of its own:
 
-**Blacklight Caps** grow in rings and huddles on the dark rock between the neon, violet mushrooms that give off
-ultraviolet. With Esoterra: Core you see what it does: the ore hidden under two groves in three glows through the rock
-that hid it, and so does any glowing mineral you plant one beside. Held in the hand a cap is a weak UV lamp, and bone meal
-spreads it.
+- **The Seep Beds** are dark: glowworms and long glowing threads hang over the oil, and the oil mirrors every light.
+- **The Chimney Halls** are bare and black, with small gardens of violet or light blue glow mats and grass close round the
+  live vents, and the first small glow caps.
+- **The Vent Domes** have broad gardens of glowing grass in magenta and violet under giant glow caps, tall neon bells one can
+  look up into. Round the green vents they are lime.
+- **Blacklight Groves** are small places in the upper two levels, well away from the vents, where giant Blacklight Caps have the
+  dark to themselves: wide, dark parasols with violet gills over rings and shelves of small ones.
+- **Starlit Seeps** are dark rooms in the lower two levels where no vent stands: one broad black pool with low islands, and a sky
+  of blue glowworms that hangs over it and in it.
+
+**Blacklight Caps** are violet mushrooms that give off ultraviolet. They stand in the dusk where the neon gives out, in
+every kind of garden, and rule the groves. With Esoterra: Core you see what the ultraviolet does: grass, reeds, worms and
+the black dripstone round them glow, the ore hidden under two huddles in three shines through the rock that hid it, and so
+does any glowing mineral you plant one beside. Held in the hand a cap is a weak UV lamp, and bone meal spreads it.
 
 ### The Wasteland
 
@@ -135,6 +141,11 @@ A tight network of winding tunnels, bending every dozen blocks or so, between sm
 galleries and a great hall, lit by lava falls and magma. There are no dead ends: every room has two ways out or more.
 Its refuge, the **Ash Hollows**, is pale, bare domed rooms of tuff and smooth basalt, their floors patched with dead
 coral like the bones of an old reef.
+
+In the middle of every patch of ash lies the reason nothing grows there, a **Pitchblende Hollow**: a room of black uranium ore with orange and yellow crusts, glowing yellow
+needles and green plates, round the only water in the layer. In that pool lies a natural reactor, as one did at Oklo in Gabon
+two billion years ago. Every five minutes it wakes for fifty seconds, and its cracks burn blue under the water. With Esoterra:
+Core, don't bathe in it.
 
 ### The Basalt Galleries
 

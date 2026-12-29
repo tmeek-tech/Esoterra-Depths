@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "esoterra_depths:blacklight_cap"
+    "esoterra_depths:blacklight_cap",
+    "esoterra_depths:wall_blacklight_cap"
   ]
 }

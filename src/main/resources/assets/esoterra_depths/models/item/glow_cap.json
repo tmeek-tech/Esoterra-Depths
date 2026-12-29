@@ -1,23 +1,23 @@
 {
-  "parent": "esoterra_depths:block/glow_cap_magenta",
+  "parent": "esoterra_depths:block/glow_cap_magenta_rim_0",
   "overrides": [
     {
       "predicate": {
         "esoterra_depths:neon": 0.1667
       },
-      "model": "esoterra_depths:block/glow_cap_violet"
+      "model": "esoterra_depths:block/glow_cap_violet_rim_0"
     },
     {
       "predicate": {
         "esoterra_depths:neon": 0.5
       },
-      "model": "esoterra_depths:block/glow_cap_lime"
+      "model": "esoterra_depths:block/glow_cap_lime_rim_0"
     },
     {
       "predicate": {
         "esoterra_depths:neon": 0.8333
       },
-      "model": "esoterra_depths:block/glow_cap_light_blue"
+      "model": "esoterra_depths:block/glow_cap_light_blue_rim_0"
     }
   ]
 }

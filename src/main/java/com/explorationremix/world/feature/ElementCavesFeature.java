@@ -29,7 +29,7 @@ import net.minecraftforge.registries.RegistryObject;
 import java.util.Set;
 
 /**
- * What stands in the element caves (0.47.0): puts down what {@link ElementDecor} plans for a chunk of the Blue Reaches and the Deep Gardens, the
+ * What stands in the element caves (0.47.0): puts down what {@link ElementDecor} plans for a chunk of the Blue Reaches and the Wasteland, the
  * Kunzite Halls' great crystals, the grottoes' mica and pollucite, the hollows' uranium minerals and their reactor, and what
  * {@link ReefDecor} plans for the Basalt Galleries' halls of metal. Once per chunk, after the ways are opened, so that
  * everything grows on the rock the chunk ends up with.

@@ -32,7 +32,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.lang.ref.WeakReference;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -62,7 +64,8 @@ public final class CaveAtmosphere {
             SEEP_BEDS = key("seep_beds"), CHIMNEY_HALLS = key("chimney_halls"), VENT_DOMES = key("vent_domes"),
             PAINTED_CAVES = key("painted_caves"), GLOWWORM_CAVERNS = key("glowworm_caverns"),
             KUNZITE_HALLS = key("kunzite_halls"), LEPIDOLITE_GROTTO = key("lepidolite_grotto"), PITCHBLENDE_HOLLOWS = key("pitchblende_hollows"),
-            CHROMITE_REEFS = key("chromite_reefs"), NICKEL_FALLS = key("nickel_falls"), COBALT_GARDENS = key("cobalt_gardens");
+            CHROMITE_REEFS = key("chromite_reefs"), NICKEL_FALLS = key("nickel_falls"), COBALT_GARDENS = key("cobalt_gardens"),
+            BLACKLIGHT_GROVES = key("blacklight_groves"), STARLIT_SEEPS = key("starlit_seeps");
     /** Create's ochrum, the desert caves' blobs (0.33.1): it trickles dust in the oasis hollows as their sandstone does. */
     private static final ResourceLocation OCHRUM = new ResourceLocation("create", "ochrum");
 
@@ -101,14 +104,12 @@ public final class CaveAtmosphere {
         FOG_REACH.put(FROST_FERN_GROTTO, 1.2F);
         FOG_REACH.put(PAINTED_CAVES, 1.5F);      // dry, clear air
         FOG_REACH.put(GLOWWORM_CAVERNS, 1.4F);   // the lights are to be seen right across a lake
-        // Deep Gardens round 2, the vent field's bands: dark cool fog, the clearest in the chimneys' still air
-        FOG_REACH.put(SEEP_BEDS, 1.1F);
-        FOG_REACH.put(CHIMNEY_HALLS, 1.2F);
-        FOG_REACH.put(VENT_DOMES, 1.0F);
-        // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' sallow air is thick
+        // Deep Gardens round 2, the vent field: one dark, cool, clear air for all of it (0.48.3; before, each band's own)
+        for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES, STARLIT_SEEPS)) FOG_REACH.put(garden, 1.15F);
+        // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' air is as still as the ash's round them
         FOG_REACH.put(KUNZITE_HALLS, 1.4F);
         FOG_REACH.put(LEPIDOLITE_GROTTO, 1.2F);
-        FOG_REACH.put(PITCHBLENDE_HOLLOWS, 0.8F);
+        FOG_REACH.put(PITCHBLENDE_HOLLOWS, 1.1F);
         FOG_REACH.put(CHROMITE_REEFS, 1.2F);
         FOG_REACH.put(NICKEL_FALLS, 1.15F);
         FOG_REACH.put(COBALT_GARDENS, 1.2F);
@@ -131,21 +132,21 @@ public final class CaveAtmosphere {
         LIGHT_TINT.put(PAINTED_CAVES, new float[]{1.0F, 0.92F, 0.86F, 0.85F, 1, 1.4F});
         // A cool light under the Frost Fern Grotto's ice.
         LIGHT_TINT.put(FROST_FERN_GROTTO, new float[]{0.62F, 0.8F, 1.0F, 0.4F});
-        // Nothing warm in the vent field (Deep Gardens round 2): its light leans to its band's neon, light blue over the
-        // seeps, violet in the chimneys, a magenta violet in the domes.
         // The elements' caves are lit by their minerals: near white with a breath of pink from the great crystals, so that
         // the pink ones, the green ones and the white rock keep their own colours; lilac off the mica; and a thin yellow
         // green in the hollows, until their reactor wakes (AWAKE_TINT). The metal reefs have less of the lava's red in
         // their light than the Galleries, or white, black, bronze and rose would all be brown.
         LIGHT_TINT.put(KUNZITE_HALLS, new float[]{1.0F, 0.84F, 0.94F, 0.8F, 1, 2.2F});
         LIGHT_TINT.put(LEPIDOLITE_GROTTO, new float[]{0.96F, 0.88F, 1.0F, 0.7F, 1, 4.4F});
-        LIGHT_TINT.put(PITCHBLENDE_HOLLOWS, new float[]{0.96F, 1.0F, 0.7F, 0.7F, 1, 3.8F});
+        LIGHT_TINT.put(PITCHBLENDE_HOLLOWS, new float[]{0.96F, 1.0F, 0.78F, 0.7F, 1, 2.4F});
         LIGHT_TINT.put(CHROMITE_REEFS, new float[]{1.0F, 0.88F, 0.8F, 0.6F, 1, 2.4F});
         LIGHT_TINT.put(NICKEL_FALLS, new float[]{1.0F, 0.88F, 0.72F, 0.6F, 1, 3.4F});
         LIGHT_TINT.put(COBALT_GARDENS, new float[]{1.0F, 0.8F, 0.8F, 0.6F, 1, 2.4F});
-        LIGHT_TINT.put(SEEP_BEDS, new float[]{0.56F, 0.72F, 1.0F, 0.5F});
-        LIGHT_TINT.put(CHIMNEY_HALLS, new float[]{0.7F, 0.52F, 1.0F, 0.5F});
-        LIGHT_TINT.put(VENT_DOMES, new float[]{0.86F, 0.5F, 1.0F, 0.5F});
+        // Nothing warm in the vent field (Deep Gardens round 2). One light for all of it (0.48.3; before, light blue over the
+        // seeps, violet in the chimneys, a magenta violet in the domes, and Taran saw the whole picture change its colour from
+        // place to place): its rock lies in a cool blue violet dusk, and what glows there shows its own neon, which is what
+        // tells the levels apart.
+        for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES, STARLIT_SEEPS)) LIGHT_TINT.put(garden, new float[]{0.66F, 0.64F, 1.0F, 0.75F, 1});
     }
 
     private static ResourceKey<Biome> key(String id) {
@@ -153,9 +154,9 @@ public final class CaveAtmosphere {
     }
 
     /** The Pitchblende Hollows' light, fog and reach with their reactor awake (0.47.0): blue, and a little clearer. */
-    private static final float[] AWAKE_TINT = {0.5F, 0.72F, 1.0F, 0.85F, 1, 3.2F};
-    private static final int AWAKE_FOG = 0x6E9CF0;
-    private static final float AWAKE_REACH = 1.0F;
+    private static final float[] AWAKE_TINT = {0.5F, 0.72F, 1.0F, 0.85F, 1, 2.2F};
+    private static final int AWAKE_FOG = 0x5E84C8;
+    private static final float AWAKE_REACH = 1.15F;
 
     /** The light of a biome as it is now: {@link #LIGHT_TINT}'s, and in the hollows as blue as their reactor makes it. */
     private static float[] tintOf(ResourceKey<Biome> biome) {
@@ -167,12 +168,108 @@ public final class CaveAtmosphere {
         return out;
     }
 
-    // Smoothed state, so the fog and light never jump at a biome border.
-    private static float weight, reach = 1, r, g, b;
+    // ============================================================================================== soft changes
+
+    /**
+     * What is read round the camera and what follows it ({@link AirColours} says how softly): the fog's red, green, blue
+     * and reach, each times the share of the places that have a fog, and that share; then the light's red, green, blue,
+     * dimness and lift times its strength, and that. Kept as such products, a colour never passes through that of a place
+     * left long ago.
+     */
+    private static final float[] target = new float[11], now = new float[11];
+    private static final int FOGGY = 4, STRENGTH = 10;
+    private static WeakReference<ClientLevel> seenLevel = new WeakReference<>(null);
+    private static long lookedAt, frameAt;
+    private static double camX, camY, camZ;
+
+    /** Reads the biomes round the camera, twenty times a second at most, and lets the colours follow. Called once a frame. */
+    private static void follow(ClientLevel level, Camera camera) {
+        long time = System.nanoTime();
+        double x = camera.getPosition().x, y = camera.getPosition().y, z = camera.getPosition().z;
+        boolean moved = seenLevel.get() != level || Mth.square(x - camX) + Mth.square(y - camY) + Mth.square(z - camZ) > AirColours.JUMP * AirColours.JUMP;
+        camX = x;
+        camY = y;
+        camZ = z;
+        double seconds = Math.min(0.25, (time - frameAt) / 1e9);
+        frameAt = time;
+        BlockPos cam = camera.getBlockPosition();
+        if (moved || time - lookedAt > 50_000_000L) {
+            if (moved) seenLevel = new WeakReference<>(level);
+            lookedAt = time;
+            look(level, cam);
+        }
+        // The fog as such follows the few blocks round the camera, for the sky is left out wherever the fog is whole.
+        float fog = foggy(level, cam), glow = level.getBrightness(LightLayer.BLOCK, cam) / 15F;
+        float c = moved ? 1 : AirColours.share(seconds, AirColours.COLOUR_TIME), f = moved ? 1 : AirColours.share(seconds, AirColours.FOG_TIME);
+        for (int i = 0; i < now.length; i++) now[i] += (target[i] - now[i]) * c;
+        lit += (glow - lit) * c;
+        weight += (fog - weight) * f;
+        if (now[FOGGY] > 1e-3F) {
+            // Darker than the biome colour, and a little darker still where nothing glows: the fog is lit by glowing
+            // things, not by daylight, so an unlit cave fades into dusk rather than into a bright haze.
+            float dim = (0.18F + 0.2F * lit) / now[FOGGY];
+            r = now[0] * dim;
+            g = now[1] * dim;
+            b = now[2] * dim;
+            reach = now[3] / now[FOGGY];
+        }
+        float s = now[STRENGTH];
+        if (s > 1e-3F) {
+            tintR = now[5] / s;
+            tintG = now[6] / s;
+            tintB = now[7] / s;
+            tintDim = now[8] / s;
+            tintLift = now[9] / s;
+        }
+        tintStrength = s;
+    }
+
+    private static void look(ClientLevel level, BlockPos cam) {
+        Arrays.fill(target, 0);
+        boolean light = ERClientConfig.INSTANCE.caveLight.get();
+        for (int i = 0; i < AirColours.ROUND.length; i++) {
+            int[] at = AirColours.ROUND[i];
+            Holder<Biome> h = level.getNoiseBiome(cam.getX() + at[0] >> 2, cam.getY() + at[1] >> 2, cam.getZ() + at[2] >> 2);
+            ResourceKey<Biome> biome = h.unwrapKey().orElse(null);
+            if (biome == null) continue;
+            float w = AirColours.COUNTS[i];
+            Float k = FOG_REACH.get(biome);
+            if (k != null) {
+                int c = h.value().getFogColor();
+                float awake = biome == PITCHBLENDE_HOLLOWS ? ReactorGlow.now() : 0;
+                target[0] += w * Mth.lerp(awake, (c >> 16) & 255, (AWAKE_FOG >> 16) & 255) / 255F;
+                target[1] += w * Mth.lerp(awake, (c >> 8) & 255, (AWAKE_FOG >> 8) & 255) / 255F;
+                target[2] += w * Mth.lerp(awake, c & 255, AWAKE_FOG & 255) / 255F;
+                target[3] += w * Mth.lerp(awake, k, AWAKE_REACH);
+                target[FOGGY] += w;
+            }
+            float[] t = light ? tintOf(biome) : null;
+            if (t == null) continue;
+            w *= t[3];
+            for (int e = 0; e < 3; e++) target[5 + e] += w * t[e];
+            if (t.length > 4) target[8] += w * t[4];
+            if (t.length > 5) target[9] += w * t[5];
+            target[STRENGTH] += w;
+        }
+    }
+
+    /** How much of the air right round the camera is cave fog, 0 to 1. */
+    private static float foggy(ClientLevel level, BlockPos cam) {
+        int in = 0, n = 0;
+        for (int dx = -4; dx <= 4; dx += 4) for (int dy = -4; dy <= 4; dy += 4) for (int dz = -4; dz <= 4; dz += 4) {
+            n++;
+            if (level.getNoiseBiome(cam.getX() + dx >> 2, cam.getY() + dy >> 2, cam.getZ() + dz >> 2).unwrapKey().map(FOG_REACH::containsKey).orElse(false)) in++;
+        }
+        // Open sky above (a ravine or a daylight shaft) hands the fog back to the sky.
+        float sky = level.getBrightness(LightLayer.SKY, cam) / 15F;
+        return in / (float) n * (1 - 0.85F * sky * sky);
+    }
+
+    // what the fog and the light are this frame, and how lit the place is
+    private static float weight, reach = 1, r, g, b, lit;
     private static volatile float tintR = 1, tintG = 1, tintB = 1, tintStrength, tintDim, tintLift;
     /** The brightest that things which only glow dimly ({@link #LIGHT_TINT}) light a block next to them. */
     private static final float DIM = 8;
-    private static long lastFrame = -1, lastTintFrame = -1;
 
     private CaveAtmosphere() {}
 
@@ -195,78 +292,7 @@ public final class CaveAtmosphere {
                 && !com.explorationremix.client.rune.aura.AuraDraw.Shaders.inUse();
     }
 
-    // ============================================================================================== fog
-
-    /** Updates the smoothed fog target from the biomes around the camera. Called once per frame from the colour event. */
-    private static void sample(ClientLevel level, Camera camera) {
-        BlockPos cam = camera.getBlockPosition();
-        float w = 0, rr = 0, gg = 0, bb = 0, reachSum = 0;
-        int n = 0;
-        for (int dx = -4; dx <= 4; dx += 4) for (int dy = -4; dy <= 4; dy += 4) for (int dz = -4; dz <= 4; dz += 4) {
-            Holder<Biome> h = level.getBiome(cam.offset(dx, dy, dz));
-            n++;
-            Float k = h.unwrapKey().map(FOG_REACH::get).orElse(null);
-            if (k == null) continue;
-            int c = h.value().getFogColor();
-            float awake = h.is(PITCHBLENDE_HOLLOWS) ? ReactorGlow.now() : 0;
-            if (awake > 0) k = Mth.lerp(awake, k, AWAKE_REACH);
-            w += 1;
-            rr += Mth.lerp(awake, (c >> 16) & 255, (AWAKE_FOG >> 16) & 255) / 255F;
-            gg += Mth.lerp(awake, (c >> 8) & 255, (AWAKE_FOG >> 8) & 255) / 255F;
-            bb += Mth.lerp(awake, c & 255, AWAKE_FOG & 255) / 255F;
-            reachSum += k;
-        }
-        float targetW = w / n;
-        // Open sky above (a ravine or a daylight shaft) hands the fog back to the sky.
-        float sky = level.getBrightness(LightLayer.SKY, cam) / 15F;
-        targetW *= 1 - 0.85F * sky * sky;
-        long frame = System.nanoTime() / 16_000_000L;
-        float k = lastFrame < 0 ? 1 : Math.min(1, (frame - lastFrame) * 0.06F);
-        lastFrame = frame;
-        weight += (targetW - weight) * k;
-        if (w > 0) {
-            // Darker than the biome colour, and darker still where nothing glows: the fog is lit by glowing things,
-            // not by daylight, so an unlit cave fades into dusk rather than into a bright haze.
-            float glow = level.getBrightness(LightLayer.BLOCK, cam) / 15F;
-            float dim = 0.14F + 0.34F * glow;
-            r += (rr / w * dim - r) * k;
-            g += (gg / w * dim - g) * k;
-            b += (bb / w * dim - b) * k;
-            reach += (reachSum / w - reach) * k;
-        }
-    }
-
-    /** Updates the smoothed light tint from the biomes around the camera, once per frame. */
-    private static void sampleTint(ClientLevel level, Camera camera) {
-        float tr = 0, tg = 0, tb = 0, ts = 0, td = 0, tl = 0;
-        int n = 0;
-        if (ERClientConfig.INSTANCE.caveLight.get()) {
-            BlockPos cam = camera.getBlockPosition();
-            for (int dx = -6; dx <= 6; dx += 6) for (int dy = -6; dy <= 6; dy += 6) for (int dz = -6; dz <= 6; dz += 6) {
-                n++;
-                float[] t = level.getBiome(cam.offset(dx, dy, dz)).unwrapKey().map(CaveAtmosphere::tintOf).orElse(null);
-                if (t == null) continue;
-                tr += t[0] * t[3];
-                tg += t[1] * t[3];
-                tb += t[2] * t[3];
-                ts += t[3];
-                if (t.length > 4) td += t[3] * t[4];
-                if (t.length > 5) tl += t[3] * t[5];
-            }
-        }
-        float targetS = n == 0 ? 0 : ts / n;
-        long frame = System.nanoTime() / 16_000_000L;
-        float k = lastTintFrame < 0 ? 1 : Math.min(1, (frame - lastTintFrame) * 0.04F);
-        lastTintFrame = frame;
-        tintStrength += (targetS - tintStrength) * k;
-        if (ts > 0) {
-            tintR += (tr / ts - tintR) * k;
-            tintG += (tg / ts - tintG) * k;
-            tintB += (tb / ts - tintB) * k;
-            tintDim += (td / ts - tintDim) * k;
-            tintLift += (tl / ts - tintLift) * k;
-        }
-    }
+    // ============================================================================================== fog and light
 
     /**
      * The lightmap colour for block light level {@code block} and sky light level {@code sky}, tinted toward the
@@ -274,6 +300,19 @@ public final class CaveAtmosphere {
      * ABGR out.
      */
     public static int tintLightmap(int block, int sky, int abgr) {
+        int out = tinted(block, sky, abgr);
+        if (sky == 0) LIT[block] = out;
+        return out;
+    }
+
+    /** The lightmap's colours out of daylight as they were last written, by the block light level. */
+    private static final int[] LIT = new int[16];
+    static { Arrays.fill(LIT, -1); }
+
+    /** The colour (ABGR) that a face glowing by itself at a light level has where no daylight falls: white at most. */
+    public static int litBy(int block) { return LIT[block]; }
+
+    private static int tinted(int block, int sky, int abgr) {
         float s = tintStrength;
         if (s < 0.01F || block == 0 && tintDim < 0.01F) return abgr;
         // where only dim things glow, the dark between them takes the colour too
@@ -294,12 +333,9 @@ public final class CaveAtmosphere {
     public static void fogColour(ViewportEvent.ComputeFogColor event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        sampleTint(mc.level, event.getCamera());
-        if (!ERClientConfig.INSTANCE.caveFog.get()) return;
         Camera camera = event.getCamera();
-        if (camera.getFluidInCamera() != FogType.NONE) return;
-        sample(mc.level, camera);
-        if (weight < 0.01F) return;
+        follow(mc.level, camera);
+        if (!ERClientConfig.INSTANCE.caveFog.get() || camera.getFluidInCamera() != FogType.NONE || weight < 0.01F) return;
         event.setRed(Mth.lerp(weight, event.getRed(), r));
         event.setGreen(Mth.lerp(weight, event.getGreen(), g));
         event.setBlue(Mth.lerp(weight, event.getBlue(), b));

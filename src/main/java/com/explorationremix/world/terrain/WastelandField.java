@@ -74,8 +74,6 @@ public final class WastelandField {
      * LAVA_EDGE blocks (scale LAVA_EDGE_SCALE); the bank on the far side keeps LAVA_BANK blocks at least.
      */
     static final double LAVA_OFF = 0.3, LAVA_HALF = 0.62, LAVA_SWING = 0.15, LAVA_SWING_SCALE = 24, LAVA_EDGE = 1.5, LAVA_EDGE_SCALE = 7, LAVA_BANK = 2.5;
-    /** The Ash Hollows (refuge), a 2D climate: from ASH_LO to ASH_HI; the biome is theirs from halfway. */
-    static final double ASH_SCALE = 170, ASH_LO = 0.29, ASH_HI = 0.41;
     /** Their climate swells the tunnels at least this much (of the cave noise), so the refuge is roomier. */
     static final double ASH_CAVE = 0.3;
     /**
@@ -185,7 +183,7 @@ public final class WastelandField {
     final int top, bot, W;
     /** What the roughness adds to a block's row: {@link #ROUGH_BOT} less the layer's bottom. */
     private final int roughDy;
-    private final Perlin caveN, whN, lavaN, ashN, rough1, rough2, rough3, terN, clusterN, lavaWN, lavaEN, bumpN;
+    private final Perlin caveN, whN, lavaN, rough1, rough2, rough3, terN, clusterN, lavaWN, lavaEN, bumpN;
     /** The sheets' warp, lattices, floors and the lowest sheet's opening weight, shared with the Galleries' join. */
     final WastelandSheets sh;
     /**
@@ -236,7 +234,6 @@ public final class WastelandField {
         caveN = new Perlin(Hashing.mix(s, 7, 0, 0));
         whN = new Perlin(Hashing.mix(s, 8, 0, 0));
         lavaN = new Perlin(Hashing.mix(s, 9, 0, 0));
-        ashN = new Perlin(Hashing.mix(s, 10, 0, 0));
         rough1 = new Perlin(Hashing.mix(s, 11, 0, 0));
         rough2 = new Perlin(Hashing.mix(s, 12, 0, 0));
         rough3 = new Perlin(Hashing.mix(s, 13, 0, 0));
@@ -277,6 +274,8 @@ public final class WastelandField {
         /** Whether any sheet has a hanging end or a pillar here. */
         boolean feat;
         double fLo, fHi;
+        /** The Pitchblende Hollow whose room or walls could reach this column (0.48.6), or none of it. */
+        final PitchblendeHollow.Col hollow = new PitchblendeHollow.Col();
         Plans.Gate en;
         double entryD;
         boolean enNear;
@@ -483,6 +482,9 @@ public final class WastelandField {
             c.h[k] = h;
             c.near[k] = e < w * 1.25 + 1.5 && h > 0;
         }
+        PitchblendeHollow in = hollowNear(x, z);
+        c.hollow.of = null;
+        if (in != null) in.column(c.hollow, x, z, c.f[in.k], c.f[in.k + 1]);
         double hmax = 0, wIn = 0;
         for (int k = 0; k < sheets; k++) {
             if (!c.near[k]) continue;
@@ -649,10 +651,16 @@ public final class WastelandField {
      * The per-block pass after interpolation ({@code c8} is the interpolated density in blocks; so is the result): the
      * basalt columns' faces and the caves' terraces, a guard of rock under every floor (so no hole opens through one), the
      * vaults' cores (shrunk in tall caves), the passage from band 3, then the caves' hanging column ends and pillars.
-     * Outside the column's span only the columns' offset acts.
+     * Outside the column's span only the columns' offset acts. A Pitchblende Hollow is cut out of all that.
      */
     double fineBlocks(int x, int y, int z, double c8) {
         Col c = column(x, z);
+        double d = tunnels(c, x, y, z, c8);
+        return c.hollow.of == null ? d : c.hollow.of.cut(c.hollow, y, d);
+    }
+
+    /** {@link #fineBlocks} for the tunnels and caves alone. */
+    private double tunnels(Col c, int x, int y, int z, double c8) {
         boolean span = y >= c.fLo && y <= c.fHi, floorNear = false;
         int terr = -1;
         if (span) {
@@ -776,17 +784,98 @@ public final class WastelandField {
      * side by side.
      */
     public int fluid(int x, int y, int z) {
-        if (y >= W) return Terrain.AIR;
         Col c = column(x, z);
+        // the pool of a Pitchblende Hollow is the only water in the layer
+        if (c.hollow.of != null && c.hollow.of.water(c.hollow, y)) return Terrain.WATER;
+        if (y >= W) return Terrain.AIR;
         return c.beta >= Join.AIR_BETA || c.ring < crDry ? Terrain.AIR : Terrain.LAVA;
     }
 
     /**
      * The Ash Hollows where their climate passes halfway, else the Wasteland. Read straight from the climate, the
-     * column's own {@link Col#ash}: a biome query never needs the rest of the column (its craters ask the Galleries).
+     * column's own {@link Col#ash}: a biome query never needs the rest of the column (its craters ask the Galleries). A
+     * Pitchblende Hollow in them is a biome of its own, with the first blocks of its walls.
      */
     public DeepBiome biome(int x, int y, int z) {
+        PitchblendeHollow h = hollowNear(x, z);
+        if (h != null && y >= h.lakeRow - 9 && y <= h.lakeRow + h.h + 7) {
+            // from the sheets alone, never the whole column
+            PitchblendeHollow.Col c = new PitchblendeHollow.Col();
+            h.column(c, x, z, sheetFloor(h.k, x, z), sheetFloor(h.k + 1, x, z));
+            if (h.depth(c, y) < 5) return DeepBiome.PITCHBLENDE_HOLLOWS;
+        }
         return ash(x, z) >= 0.5 ? DeepBiome.ASH_HOLLOWS : DeepBiome.WASTELAND;
+    }
+
+    /** Whether the refuge's calm lies over a block: the Ash Hollows, or a Pitchblende Hollow in them. */
+    public boolean refuge(int x, int y, int z) { return biome(x, y, z) != DeepBiome.WASTELAND; }
+
+    // ================================================================================================ the Pitchblende Hollows
+    /** The hollow of each cell of {@link PitchblendeHollow#CELL} blocks asked for so far; a cell is worked out once. */
+    private final java.util.concurrent.ConcurrentHashMap<Long, java.util.Optional<PitchblendeHollow>> hollows = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The hollow of a cell, or null where no patch of ash holds one. */
+    PitchblendeHollow hollow(int cx, int cz) {
+        long key = ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+        java.util.Optional<PitchblendeHollow> h = hollows.get(key);
+        return (h != null ? h : hollows.computeIfAbsent(key, q -> java.util.Optional.ofNullable(PitchblendeHollow.of(this, cx, cz)))).orElse(null);
+    }
+
+    /** The hollows of a cell and the eight round it, null where one has none; the last cell asked for is kept. */
+    private PitchblendeHollow[] around(int cx, int cz) {
+        Around a = around;
+        if (a != null && a.cx == cx && a.cz == cz) return a.of;
+        PitchblendeHollow[] of = new PitchblendeHollow[9];
+        for (int i = 0; i < 9; i++) of[i] = hollow(cx + i / 3 - 1, cz + i % 3 - 1);
+        around = new Around(cx, cz, of);
+        return of;
+    }
+
+    private record Around(int cx, int cz, PitchblendeHollow[] of) {}
+
+    private volatile Around around;
+
+    /** The hollow whose room or walls could reach a column, or null: each keeps inside its own cell. */
+    PitchblendeHollow hollowNear(int x, int z) {
+        PitchblendeHollow h = hollow(Math.floorDiv(x, PitchblendeHollow.CELL), Math.floorDiv(z, PitchblendeHollow.CELL));
+        if (h == null) return null;
+        double dx = x + 0.5 - h.x, dz = z + 0.5 - h.z, r = h.R() + PitchblendeHollow.PAD;
+        return dx * dx + dz * dz < r * r ? h : null;
+    }
+
+    /** How far a block lies into the rock from the hollow near it, negative inside; far from any, very far. */
+    double hollowDepth(int x, int y, int z) {
+        if (hollowNear(x, z) == null) return 1e9;
+        Col c = column(x, z);
+        return c.hollow.of.depth(c.hollow, y);
+    }
+
+    /** The stone of a hollow's walls and floor at a block of rock, or null away from them. */
+    Rock hollowStone(int x, int y, int z) {
+        PitchblendeHollow h = hollowNear(x, z);
+        if (h == null || y < h.lakeRow - 18 || y > h.lakeRow + h.h + 18) return null;
+        return h.stone(hollowDepth(x, y, z), x, y, z);
+    }
+
+    /** Whether a tunnel of sheet k runs through a column. */
+    boolean inTunnel(int k, int x, int z) {
+        Col c = column(x, z);
+        return c.near[k] && c.e[k] < c.w[k];
+    }
+
+    /** The hollows of the nine cells round a place, the nearest first. */
+    private List<Network.Place> hollowPlaces(double x, double z) {
+        List<Network.Place> out = new ArrayList<>();
+        int cx = (int) Math.floor(x / PitchblendeHollow.CELL), cz = (int) Math.floor(z / PitchblendeHollow.CELL);
+        for (int a = cx - 1; a <= cx + 1; a++) for (int b = cz - 1; b <= cz + 1; b++) {
+            PitchblendeHollow h = hollow(a, b);
+            if (h == null) continue;
+            Network.Place p = new Network.Place(h.x, h.z, h.R(), true, h.toString());
+            p.stands.addAll(h.shore());
+            out.add(p);
+        }
+        out.sort(java.util.Comparator.comparingDouble(p -> Math.hypot(p.x - x, p.z - z)));
+        return out;
     }
 
     // ================================================================================================ look queries
@@ -860,21 +949,23 @@ public final class WastelandField {
     }
 
     /**
-     * The Ash Hollows' climate at a column (0..1): pale rock blends in from 0, the biome is theirs from 0.5. Its own
-     * noise, so it needs nothing else of the column ({@link Col#ash} is this).
+     * The Ash Hollows' climate at a column (0..1): pale rock blends in from 0, the biome is theirs from 0.5. It
+     * comes from the reactor pool each patch lies round ({@link PitchblendeHollow#ash}), so it needs nothing else of the
+     * column ({@link Col#ash} is this).
      */
     public double ash(int x, int z) {
         return clamp01(ashClimate(x, z));
     }
 
     /**
-     * {@link #ash} unclamped: 0.5 on the Ash Hollows' edge, falling below 0 further out (about 0.045 a block where the edge
-     * is typical: -0.15 lies 15 blocks out from half the edge, 10 to 38 from nearly all of it, CoralPatchTest), so it tells
+     * {@link #ash} unclamped: 0.5 on the Ash Hollows' edge, falling below 0 further out (about 0.045 a block:
+     * -0.15 lies some 14 blocks out, CoralPatchTest), so it tells
      * how near a hollow the Wasteland's rock is. The dead coral thins out over it from the hollows into the tunnels (0.29.9,
      * DeadCoralPatchFeature).
      */
     public double ashClimate(int x, int z) {
-        return (ashN.noise2(x / ASH_SCALE, z / ASH_SCALE) - ASH_LO) / (ASH_HI - ASH_LO);
+        int cx = Math.floorDiv(x, PitchblendeHollow.CELL), cz = Math.floorDiv(z, PitchblendeHollow.CELL);
+        return PitchblendeHollow.ash(around(cx, cz), x, z);
     }
 
     /** The sheet whose tunnel or cave holds a block (its vault is nearest), or -1 in the rock. */
@@ -912,6 +1003,7 @@ public final class WastelandField {
      * floor, never under the lava table or over an opening).
      */
     public List<Network.Place> places(DeepBiome b, double x, double z, double reach, int max) {
+        if (b == DeepBiome.PITCHBLENDE_HOLLOWS) return hollowPlaces(x, z);
         List<Network.Place> out = new ArrayList<>();
         int step = 6;
         int R = (int) Math.ceil(reach / step);
@@ -920,9 +1012,10 @@ public final class WastelandField {
                 if (Math.max(Math.abs(i), Math.abs(j)) != r) continue;
                 int px = (int) Math.floor(x) + i * step, pz = (int) Math.floor(z) + j * step;
                 Col c = column(px, pz);
-                if (biome(px, 0, pz) != b) continue;
+                if ((c.ash >= 0.5 ? DeepBiome.ASH_HOLLOWS : DeepBiome.WASTELAND) != b) continue;
                 for (int k = 0; k < sheets; k++) {
                     if (!c.near[k] || c.e[k] > 1.2 || c.fl[k] < W + 1 || c.h[k] < 3) continue;
+                    if (c.hollow.of != null && c.hollow.of.depth(c.hollow, (int) c.fl[k] + 1) < 5) continue;
                     Network.Place p = new Network.Place(px + 0.5, pz + 0.5, c.w[k], false, b.id + " sheet " + k);
                     p.stands.add(new double[]{px + 0.5, Math.ceil(walkFloor(c, k)), pz + 0.5});
                     out.add(p);
@@ -939,6 +1032,7 @@ public final class WastelandField {
         List<String> out = new ArrayList<>();
         out.add(String.format(java.util.Locale.ROOT, "wasteland: beta %.2f, ash %.2f, lava pool %.2f, opening %.2f (Galleries open under it %.2f), column shift %.1f, rows %.0f..%.0f",
                 c.beta, c.ash, c.lavaDip, c.holeDip, c.under, c.shift, c.fLo, c.fHi));
+        if (c.hollow.of != null) out.add("  " + c.hollow.of);
         if (c.ring < Double.POSITIVE_INFINITY)
             out.add(String.format(java.util.Locale.ROOT, "  crater: %.1f from a ramped hole's edge, floor lowered %.1f", c.ring, c.crater));
         for (int k = 0; k < sheets; k++)

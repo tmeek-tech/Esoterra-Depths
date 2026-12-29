@@ -143,6 +143,9 @@ public final class Palette {
         if (li == Terrain.BLUE) {
             Rock g = gemAt(x, y, z, false, false);
             if (g != null) return g;
+        } else if (li == Terrain.WASTELAND) {
+            Rock u = t.wasteland.hollowStone(x, y, z);
+            if (u != null) return u;
         }
         double n = interiorN.noise3(x * 0.024, ny(y) * 0.034, z * 0.024);
         switch (li) {
@@ -244,6 +247,10 @@ public final class Palette {
             if (bandStoneAt(x, y, z)) return Rock.BAND_STONE;
             Rock g = gemAt(x, y, z, above <= 3, wet);
             if (g != null) return g;
+        }
+        if (li == Terrain.WASTELAND) {
+            Rock u = t.wasteland.hollowStone(x, y, z);
+            if (u != null) return u;
         }
         DeepBiome b = t.biomeAt(x, y, z);
         if (Terrain.basaltLook(li)) return basaltShell(lookBiome(b, x, y, z), li, x, y, z, above, below, wet);

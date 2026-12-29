@@ -38,13 +38,19 @@ public enum DeepBiome {
     // rooms of their own in the network: lithium's great crystals, and rubidium's and caesium's mica.
     KUNZITE_HALLS("kunzite_halls", Role.ROUTE),
     LEPIDOLITE_GROTTO("lepidolite_grotto", Role.ROUTE),
-    // uranium's ore, in the Deep Gardens since 0.48.0 (GardensHollow)
+    // uranium's ore, in the Ash Hollows since 0.48.6 (PitchblendeHollow; the Blue Reaches first, then the Deep Gardens)
     PITCHBLENDE_HOLLOWS("pitchblende_hollows", Role.ROUTE),
     // In the Basalt Galleries, whole halls of the main Galleries: chromium's striped reefs, frozen falls of nickel ore, and
     // cobalt's blooms, which tell the time of the lava by their colour.
     CHROMITE_REEFS("chromite_reefs", Role.ROUTE),
     NICKEL_FALLS("nickel_falls", Role.ROUTE),
-    COBALT_GARDENS("cobalt_gardens", Role.ROUTE);
+    COBALT_GARDENS("cobalt_gardens", Role.ROUTE),
+    // 0.48.3, small groves of Blacklight Caps in the upper two bands of the vent field (GardensGrove; 0.48.2's lay in the
+    // lower two, whole lands of them)
+    BLACKLIGHT_GROVES("blacklight_groves", Role.ROUTE),
+    // 0.48.6, dark rooms of glowworms over one broad pool of oil, in the lower two (GardensGrove.seep; 0.48.2 had them as
+    // whole lands)
+    STARLIT_SEEPS("starlit_seeps", Role.ROUTE);
 
     /** Refuges are bare and calm, routes have some growth, hunting grounds are the most overgrown; upper caves are safe. */
     public enum Role { REFUGE, ROUTE, HUNTING, SAFE }

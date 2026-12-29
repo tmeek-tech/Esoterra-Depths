@@ -94,7 +94,13 @@ public final class ElementDecor {
                 default -> grotto(t, c, x0, z0, w);
             };
         }
-        if (t.gardens != null) for (GardensHollow g : t.gardens.hollowsNear(x0, z0, x0 + 15, z0 + 15)) made += hollow(g, g.lakeY(), x0, z0, w);
+        // a cell's hollow keeps inside it, so the four corners of a chunk name every one that reaches it
+        java.util.Set<PitchblendeHollow> hollows = new java.util.LinkedHashSet<>();
+        if (t.wasteland != null) for (int q = 0; q < 4; q++) {
+            PitchblendeHollow h = t.wasteland.hollowNear(x0 + 15 * (q & 1), z0 + 15 * (q >> 1));
+            if (h != null) hollows.add(h);
+        }
+        for (PitchblendeHollow h : hollows) made += hollow(h, h.lakeRow, x0, z0, w);
         return made;
     }
 
@@ -204,7 +210,8 @@ public final class ElementDecor {
                 for (int i = 0; i < 6; i++) {
                     int d = (from + i) % 6;
                     if (w.at(x - DIRS[d][0], y - DIRS[d][1], z - DIRS[d][2]) != World.ORE) continue;
-                    if (d == 1 && c.onWalk(x, y, z)) break;
+                    // nothing at a walker's feet or head, from the side either
+                    if ((d == 1 || w.at(x, y - 1, z) >= World.ROCK || w.at(x, y - 2, z) >= World.ROCK) && c.onWalk(x, y, z)) break;
                     w.put(x, y, z, crust ? What.CRUST : kind > 0 ? What.NEEDLES : What.PLATES, d);
                     made++;
                     break;

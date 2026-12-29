@@ -3,8 +3,8 @@
   "temperature": 1.2,
   "downfall": 0.5,
   "effects": {
-    "fog_color": 3022666,
-    "sky_color": 3022666,
+    "fog_color": 2565710,
+    "sky_color": 2565710,
     "water_color": 4206735,
     "water_fog_color": 1313840,
     "grass_color": 8022688,
@@ -109,8 +109,7 @@
     [
       "esoterra_depths:stilt_mantises",
       "esoterra_depths:chimney_lurkers",
-      "esoterra_depths:rune_stones_vents",
-      "esoterra_depths:blacklight_caps"
+      "esoterra_depths:rune_stones_vents"
     ]
   ]
 }

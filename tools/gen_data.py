@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import textures
 import plants_vent
+import vent_caps
 from plants_fern import HANGING_SIZES
 import rune_stones
 import stone_chest
@@ -120,8 +121,7 @@ def tag(ns, kind, name, values, replace=False): write(os.path.join(RES, "data", 
 #   glow_cube   a full block drawn twice, its texture and over it the texture's glow overlay at full block light (the
 #               texture needs an entry in textures.GLOW). Option neon: the block has the property neon (block.Neon),
 #               a model per colour with textures <id>_<colour>; its item shows the colour in its BlockStateTag (the
-#               item property esoterra_depths:neon picks the model) and it drops itself in its colour. Option faces
-#               "top_side_bottom": textures <id>_<colour>_top, _side and _bottom, each with its glow. Option rock (a
+#               item property esoterra_depths:neon picks the model) and it drops itself in its colour. Option rock (a
 #               name in ROCKS): the block is that vanilla rock, drawn as vanilla draws it, with our texture over it as
 #               a cutout overlay (clear where the rock shows) and the overlay's glow over that; the texture
 #               <id>_<colour> covers every face, or option overlays maps the face groups it covers (top, side, bottom)
@@ -280,16 +280,16 @@ BLOCKS = {
     # dim light blue crust. Round 3: the vents and spires are vanilla blackstone (vent rock and live vent rock left the
     # game, ERRemaps), so the neon blocks on them are drawn over it (option rock), and the black dripstone has its
     # pointed dripstone, vanilla's recoloured (block.PointedBlackDripstoneBlock).
-    "black_dripstone": ("Black Dripstone", "cube"),
+    "black_dripstone": ("Black Dripstone", "flowstone"),
     "pointed_black_dripstone": ("Pointed Black Dripstone", "pointed"),
     "pale_stem": ("Pale Stem", "cube"),
     # round 3: the glow mat is a film over vanilla deepslate (tools/glow_mat_looks.py), the thin glow mat the sparser
-    # film of a patch's outer ring; the glow cap has a top, a rim and an underside (tools/glow_cap_looks.py)
+    # film of a patch's outer ring; the giant glow caps have a skin, a rim and gills (tools/vent_caps.py, 0.48.3)
     "glow_mat": ("Glow Mat", "glow_cube", {"neon": True, "rock": "deepslate", "overlays": {"top": "_top", "side": "_side"},
                                           "turns": True}),
     "thin_glow_mat": ("Thin Glow Mat", "glow_cube", {"neon": True, "rock": "deepslate",
                                                     "overlays": {"top": "_top", "side": "_side"}, "turns": True}),
-    "glow_cap": ("Glow Cap", "glow_cube", {"neon": True, "faces": "top_side_bottom"}),
+    "glow_cap": ("Glow Cap", "element", {"neon": True, "make": vent_caps.make}),
     "vent_crown": ("Vent Crown", "glow_cube", {"neon": True, "rock": "blackstone"}),
     # 0.19.4's spire tip knobs on every face, over blackstone (round 4, Taran: "The vent bead texture was better
     # before"; card pick "Old knobs over blackstone"). It caps the small spires, mixes with the crown over a live vent's
@@ -394,7 +394,7 @@ BLOCKS = {
     "selenite_cluster": ("Selenite Cluster", "crystal", {"amethyst": "amethyst_cluster", "look": "selenite"}),
     # The Glowworm Caverns' lights: glowworms under a ceiling, one to three handfuls of them (glowworms.py)
     "glowworms": ("Glowworms", "glowworms", {"glow_under": True}),
-    # 0.47.0, the element caves' rocks, crystals and blooms, and the Deep Gardens' Blacklight Cap (element_blocks.py)
+    # 0.47.0, the element caves' rocks, crystals and blooms (element_blocks.py), and the Deep Gardens' Blacklight Caps
     **element_blocks.BLOCKS,
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
@@ -404,7 +404,7 @@ NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            "budding_sapphire"}
 # The vent field's blocks: rock, never growth to /depths census (the whole blocks count as floor and ceiling).
 VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", "glow_mat", "thin_glow_mat", "glow_cap", "vent_crown",
-                     "vent_beads", "seep_crust"}
+                     "vent_beads", "seep_crust", "giant_blacklight_cap"}
 # Blocks left out of esoterra_depths:plants: rock-like ground, which /depths census counts as floor, not growth, the
 # lifeless blocks of the Galleries, the litter round the dens and the vent field's whole blocks.
 NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk",
@@ -452,7 +452,7 @@ BLOCK_TAGS = {
                                         *surface_ruins.GLYPHS_IDS],
     ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
-                                    "pale_stem", "glow_cap",
+                                    "pale_stem", "glow_cap", "giant_blacklight_cap",
                                     # 0.39.9: the temperate woods' bracket fungus, as the Ivory Bracket
                                     "bracket_fungus",
                                     # 0.43.3: wood of the trees they stand round
@@ -833,6 +833,7 @@ def _mushrooms(count, glow=True):
 
 TEMPLATES = {
     **element_blocks.TEMPLATES,
+    **vent_caps.TEMPLATES,
     **plants_jungle.TEMPLATES,
     **glowworms.TEMPLATES,
     "pale_glowcap": _mushrooms(3, glow=False),
@@ -876,11 +877,6 @@ TEMPLATES = {
     # a whole block that the game doesn't dim by the way its sides look (0.45.0, kind chalk): they are painted a little darker
     "bright_cube": {"parent": "minecraft:block/block", "textures": {"particle": "#top"},
                     "elements": _cube({"up": "#top", "down": "#dim", "north": "#side", "south": "#side", "east": "#dim", "west": "#dim"}, {"shade": False})},
-    # and the glow cap's: a top, a side and a bottom, each with its overlay
-    "cube_top_side_bottom_glow": {"parent": "minecraft:block/block", "textures": {"particle": "#side"},
-                                  "elements": _cube(dict({"down": "#bottom", "up": "#top"}, **{f: "#side" for f in SIDES}), {})
-                                  + _cube(dict({"down": "#bottom_glow", "up": "#top_glow"}, **{f: "#side_glow" for f in SIDES}),
-                                          CUBE_GLOW)},
 }
 # and the blocks drawn over a vanilla rock (option rock): a template for each set of face groups their overlays cover
 for _entry in BLOCKS.values():
@@ -1098,7 +1094,7 @@ def neon_items(bid, colours, model_of):
 SHEARS = {"condition": "minecraft:match_tool", "predicate": {"items": ["minecraft:shears"]}}
 
 
-def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
+def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False, per_block=None):
     entry = {"type": "minecraft:item", "name": drop if ":" in drop else f"{MOD}:{drop}"}
     if neon:
         # the item keeps the block's colour (its BlockStateTag), and places the block in it again
@@ -1110,17 +1106,12 @@ def loot(bid, drop, kind, chance=None, neon=False, shears=False, silk=False):
         # only to a silk touch tool, like vanilla's packed ice
         entry.setdefault("conditions", []).append({"condition": "minecraft:match_tool", "predicate": {
             "enchantments": [{"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}})
-    if kind == "mushrooms":
-        # one for each mushroom, like vanilla's sea pickles
+    # one for each mushroom or handful of worms, like vanilla's sea pickles, by the state that counts them (option per_block)
+    per_block = {"mushrooms": "mushrooms", "glowworms": "worms"}.get(kind, per_block)
+    if per_block:
         entry.setdefault("functions", []).extend(
             {"function": "minecraft:set_count", "count": n, "add": False,
-             "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"mushrooms": str(n)}}]}
-            for n in (2, 3))
-    if kind == "glowworms":
-        # one for each handful
-        entry.setdefault("functions", []).extend(
-            {"function": "minecraft:set_count", "count": n, "add": False,
-             "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {"worms": str(n)}}]}
+             "conditions": [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{bid}", "properties": {per_block: str(n)}}]}
             for n in (2, 3))
     if kind in ("tall", "tall_fern", "trophy"):
         # both halves break together and the plant drops once, from whichever half was broken, as vanilla's tall grass
@@ -1317,6 +1308,13 @@ def block_assets():
                                    else {"model": ref(bid)}}}
             item = {"parent": ref(bid)}
             drop = opts.get("drop", bid)
+        elif kind == "flowstone":
+            # sides that run down, ends of their own; a look and a quarter turn (which turns the ends) by the block's place
+            looks = textures.black_dripstone.names()
+            for look, side, end in looks:
+                models[look] = {"parent": "minecraft:block/cube_bottom_top", "textures": {"top": ref(end), "side": ref(side), "bottom": ref(end)}}
+            states = {"variants": {"": [{"model": ref(look), "y": r} for look, _, _ in looks for r in (0, 90, 180, 270)]}}
+            item = {"parent": ref(bid)}
         elif kind == "cross" and opts.get("neon"):
             # a model list per colour: <id>_<colour>, <id>_<colour>_2 ...
             variants = {}
@@ -1578,6 +1576,7 @@ def block_assets():
             # 0.47.0: the element caves' blocks, each by its own maker (element_blocks.py)
             made, states, item = opts["make"](bid, opts)
             models.update(made)
+            drop = opts.get("drop", bid)
         elif kind == "column":
             ends = {"end": ref(bid + "_top"), "side": ref(bid)}
             models[bid] = {"parent": "minecraft:block/cube_column", "textures": ends}
@@ -1623,10 +1622,6 @@ def block_assets():
                     for group, suffix in overlays(opts).items():
                         t[group], t[group + "_glow"] = ref(m + suffix), ref(m + suffix + "_glow")
                     template = rock_template(overlays(opts))
-                elif opts.get("faces") == "top_side_bottom":
-                    t = {g: ref(f"{m}_{g}") for g in ("top", "side", "bottom")}
-                    t.update({g + "_glow": ref(f"{m}_{g}_glow") for g in ("top", "side", "bottom")})
-                    template = "cube_top_side_bottom_glow"
                 else:
                     t = {"all": ref(m), "glow": ref(m + "_glow")}
                     template = "cube_glow"
@@ -1725,7 +1720,7 @@ def block_assets():
                     assert tex in VANILLA_TEXTURES, f"{bid}: {tex} is not one of the vanilla textures gen_data knows (VANILLA_TEXTURES)"
                     continue
                 painted = "block/" + tex.split("block/", 1)[1]
-                if key.endswith("glow"):  # an overlay: #glow, or a face's (#top_glow, #side_glow)
+                if key.endswith("glow") or tex.endswith("_glow"):  # an overlay: #glow, or a face's (#top_glow, #side_glow)
                     assert painted[:-len("_glow")] in textures.GLOW, f"{bid}: no glow overlay is painted for {tex}"
                     used_glow.add(painted[:-len("_glow")])
                     if opts.get("shader_glow", True):
@@ -1762,7 +1757,7 @@ def block_assets():
         else:
             write(os.path.join(DATA, "loot_tables", "blocks", bid + ".json"),
                   loot(bid, drop, kind, opts.get("chance"), opts.get("neon", False), opts.get("shears", False),
-                       opts.get("silk", False) or opts.get("drops") == "silk"))
+                       opts.get("silk", False) or opts.get("drops") == "silk", opts.get("per_block")))
     unused = set(textures.GLOW) - used_glow
     assert not unused, f"glow overlays no model draws: {sorted(unused)}"
     write(os.path.join(ASSETS, "glowing_blocks.json"), {"blocks": sorted(glowing), "as_rock": sorted(as_rock)})
@@ -2065,7 +2060,7 @@ def for_core():
         tag("esoterra_core", "items", "minerals/" + mineral, ids(*blocks))
     # polished and cut as the moon's is
     tag("esoterra_core", "items", "anorthosite", ids("anorthosite"))
-    tag("esoterra_core", "blocks", "gives_ultraviolet", ids("blacklight_cap"))
+    tag("esoterra_core", "blocks", "gives_ultraviolet", ids("blacklight_cap", "wall_blacklight_cap"))
     tag("esoterra_core", "blocks", "seeps_radon", ids("pitchblende", "reactor_pitchblende", "gummite"))
     tag("esoterra_core", "blocks", "autunite_grows_on", ids("pitchblende", "gummite"))
     doses = {"pitchblende": 0.004, "reactor_pitchblende": 0.004, "gummite": 0.002, "torbernite": 0.001, "sklodowskite": 0.001}

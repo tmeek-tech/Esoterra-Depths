@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.explorationremix.world.terrain.GardensNoise.hash2;
 import static com.explorationremix.world.terrain.GardensNoise.n2;
 import static com.explorationremix.world.terrain.GardensNoise.n3;
 import static com.explorationremix.world.terrain.GardensNoise.ramp;
@@ -23,6 +22,13 @@ import static com.explorationremix.world.terrain.GardensVents.*;
  *
  * <p>Each band has its own spire, dripstone, life and colour tables (bottom: Vent Domes, middle: Chimney Halls, top:
  * Seep Beds); a block's band is the dominant style of the highest storey whose floor is at or under it.
+ *
+ * <p>Since 0.48.3 each band also has one look of its own (Taran, 2026-12-28: "There are a lot of competing styles that make
+ * the landscape look chaotic"; and before, "I like how the Deep Gardens right now start out kind of quiet and get more
+ * interesting as you descend"): the Seep Beds are dark, with glowworms over their oil, reeds along it and light blue the
+ * only colour; the Chimney Halls are bare but for the violet gardens close round their live vents; the Vent Domes have the
+ * broad magenta gardens, with the giant glow caps and the tall grass. Only the small Blacklight Groves ({@link GardensGroves})
+ * break in on the upper two.
  *
  * <p>Blocks are the {@link Grid}'s: {@code (i * nz + j) * SY + y}. In the preview's rules ({@code plan.patch}) the
  * window is the patch and every step matches the preview block for block; in the game the window is a tile with a
@@ -50,10 +56,20 @@ final class GardensDress {
     // per band: bottom (Vent Domes), middle (Chimney Halls), top (Seep Beds)
     static final double[] MAX_H = {14.0, 10.0, 6.0}, THR_IN = {0.16, 0.22, 0.30}, KK = {0.0024, 0.0030, 0.0036},
             MIN_ROOM = {9.0, 9.0, 6.0}, CLEAR_TOP = {0.0, 0.0, 2.0}, DRIP_THR = {0.30, 0.24, 0.20},
-            MAT_LO = {0.0096, 0.012, 0.0168}, MUSH_LO = {0.021, 0.030, 0.048}, CAP_R = {5.2, 4.2, 3.0},
-            STEM_MAX = {16.0, 12.0, 8.0}, T1 = {-0.0416, -0.2656, -0.3367}, T2 = {0.2761, 0.1935, 0.1333},
-            SKIN_THR = {0.11, 0.16, 0.15};
-    static final int[] TIPC = {MAGENTA, VIOLET, LIGHTBLUE};
+            MAT_LO = {0.0112, 0.017, 0.034}, SKIN_THR = {0.11, 0.16, 0.15};
+    /**
+     * The one colour each band leads with, and the second a third of its gardens take (0.48.3): magenta and violet, violet and
+     * light blue, light blue alone. A slow noise deals them, {@link #HUE_L} blocks long, so that a whole garden has one: under
+     * T1 it is magenta, under T2 violet, over that light blue. Lime keeps to the vents that lead down.
+     */
+    static final double[] T1 = {0.12, -9, -9}, T2 = {9, 0.15, -9};
+    static final double HUE_L = 120;
+    /**
+     * The giant glow caps (0.48.3, {@link #glowCaps}): how much light one asks for, their lattice (blocks) and how many of its
+     * cells have one, the widest cap, the tallest stem. The first small ones stand in the Chimney Halls.
+     */
+    static final double[] CAP_LO = {0.021, 0.012, 9}, CAPS = {0.9, 0.55, 0}, CAP_R = {5.6, 3.4, 0}, STEM_MAX = {16, 8, 0};
+    static final double CAP_CELL = 12.5;
     static final double THR_OUT = 0.62, P = 1.55, LIVE_LO = 0.30, FLANGE = 0.06, DRIP_K = 0.010, DRIP_P = 1.35;
     /**
      * The rivulets of vent beads down a live vent's sides: one per RIV_GAP blocks round the wall, RIV_MIN to RIV_MAX;
@@ -88,8 +104,8 @@ final class GardensDress {
      * hash), so even where the light falls fast the edge scatters over at least 2 x MAT_JIT + 1 blocks.
      */
     static final int MAT_JIT = 2;
-    /** Round 4: the spread of a per-block hash on the mats' colour noise, so two colours meet in a scatter too. */
-    static final double MAT_COL_DITHER = 0.18;
+    /** Round 4: the spread of a per-block hash on the mats' colour noise, so two colours meet in a scatter too, some five blocks wide. */
+    static final double MAT_COL_DITHER = 0.04;
     /** The dripstone skin's dither spread, and the margin over the bar that turns the rock behind a face too. */
     static final double SKIN_DITHER = 0.10, SKIN_DEEP = 0.06;
     static final int BODY = 1, DRIP_GAP = 4, REACH_XZ = 9, REACH_Y = 5, STEM_MIN = 5;
@@ -104,7 +120,7 @@ final class GardensDress {
 
     /** The 2D fields the dressing reads over the window, per storey k and column q = i * nz + j. */
     static final class Fields {
-        final float[][] floor = new float[K][], wd = new float[K][], mst = new float[K][], vw = new float[K][];
+        final float[][] floor = new float[K][], wd = new float[K][], wh = new float[K][], wb = new float[K][], mst = new float[K][], vw = new float[K][];
         final int[][] dom = new int[K][], vnear = new int[K][];
         /** The storeys' footprint, and where oil may lie (GardensStoreys.oilFoot). */
         final boolean[][] foot = new boolean[K][], oil = new boolean[K][];
@@ -133,6 +149,9 @@ final class GardensDress {
     final byte[] colour;
     /** Each vent's colour, by its place in {@link #vents} ({@link #ventColours}). */
     final byte[] vcol;
+    /** The Blacklight Groves that reach the window, and the live vents that lead down, whose gardens are lime: x, z, sill row, height. */
+    final GardensGroves groves;
+    final List<double[]> limes = new ArrayList<>();
     final Map<String, Integer> counts = new LinkedHashMap<>();
     /** Per step wall time (ms), when {@link #TIMING} is on (the offline checks). */
     final Map<String, Long> times = new LinkedHashMap<>();
@@ -183,17 +202,43 @@ final class GardensDress {
         vid = w.vid;
         colour = new byte[mat.length];
         vcol = new byte[vents.size()];
+        for (Vent v : vents) if (v.form() == 3 && v.live()) limes.add(new double[]{v.cx + gv.ox, v.cz + gv.oz, v.site.ys, v.site.H});
+        groves = new GardensGroves(this);
+    }
+
+    /**
+     * A band's table at storey k of column q, sliding from one band's number to the next where they meet, so that no line
+     * shows between them (0.48.2; in the preview's rules the leading band's).
+     */
+    double table(double[] t, int k, int q) {
+        return plan.patch ? t[f.dom[k][q]] : f.wd[k][q] * t[0] + f.wh[k][q] * t[1] + f.wb[k][q] * t[2];
+    }
+
+    /** The colour noise at a place (blocks). */
+    static double hues(int[] pcol, double wx, double wz) { return n2(pcol, wx / HUE_L, wz / HUE_L); }
+
+    /** The colour a band's life has where the noise is {@code cn}. */
+    static int hue(int band, double cn) { return cn < T1[band] ? MAGENTA : cn < T2[band] ? VIOLET : LIGHTBLUE; }
+
+    /** The colour of the life at a block: its band's there, or lime round a vent that leads down. {@code roll}: 0 to 1, by block. */
+    int hue(int k, int q, int wx, int y, int wz, double cn, double roll) {
+        for (double[] v : limes) {
+            double dx = v[0] - (wx + 0.5), dz = v[1] - (wz + 0.5), dy = Math.max(0.0, Math.max(v[2] - (y + 1), (y + 1) - (v[2] + v[3])));
+            double reach = LIME_REACH - 4.0 + 8.0 * roll;
+            if (dx * dx + dz * dz + dy * dy <= reach * reach) return LIME;
+        }
+        return hue(f.dom[k][q], cn);
     }
 
     // The columns within {@code reach} of the tile, at least {@code edge} in from the window's own edge.
 
-    private int iFrom(int reach, int edge) { return Math.max(edge, ti - reach); }
+    int iFrom(int reach, int edge) { return Math.max(edge, ti - reach); }
 
-    private int iTo(int reach, int edge) { return Math.min(nx - edge, ti + tnx + reach); }
+    int iTo(int reach, int edge) { return Math.min(nx - edge, ti + tnx + reach); }
 
-    private int jFrom(int reach, int edge) { return Math.max(edge, tj - reach); }
+    int jFrom(int reach, int edge) { return Math.max(edge, tj - reach); }
 
-    private int jTo(int reach, int edge) { return Math.min(nz - edge, tj + tnz + reach); }
+    int jTo(int reach, int edge) { return Math.min(nz - edge, tj + tnz + reach); }
 
     /**
      * How far round the tile the last steps have to be right for what the later ones read: the small mushrooms (the tube
@@ -206,7 +251,7 @@ final class GardensDress {
     /** dress3: every step in order. */
     void run() {
         int N = mat.length;
-        // the loose blocks' and the kinds' counts, for the offline checks alone
+        // the loose blocks' counts, for the offline checks alone
         boolean counting = TIMING || PROBE != null || plan.patch;
         lap("start");
         byte[] before = counting ? mat.clone() : null;
@@ -245,7 +290,7 @@ final class GardensDress {
         lap("keepMain2");
         if (counting) counts.put("loose vent blocks after scarp", changedVent(before));
         for (int b = 0; b < N; b++) if (mat[b] == AIR && vpart[b] == VP_SKIRT) vpart[b] = 0;
-        tips();
+        tips(ps[8]);
         lap("tips");
         int[] gc = glow(pr[0], pr[1]);
         lap("glow");
@@ -271,7 +316,9 @@ final class GardensDress {
         softF = null;
         lap("mats");
         columnDist(down, up);
-        counts.put("mushrooms", mushrooms(heat, down, up, keepSp, ps[9], ps[8]));
+        GardensGiants giants = new GardensGiants(this, keepSp);
+        counts.put("glow caps", glowCaps(heat, up, giants, ps[8]));
+        if (groves.any()) counts.put("blacklight giants", groves.giants(up, giants));
         lap("colDist+mushrooms");
         counts.put("oil", oil());
         lap("oil");
@@ -295,6 +342,7 @@ final class GardensDress {
         lap("colDist+pointed");
         counts.put("vent foot blackstone", ventFeet(pr[7]));
         lap("ventFeet");
+        if (groves.any()) counts.put("scheelite", groves.ores());
         // 0.20.2: the plant life, last, on the finished rock (plants are air to every step before)
         columnDist(down, up, 0);
         int[] pl = plants(heat, down);
@@ -304,6 +352,9 @@ final class GardensDress {
         counts.put("glowworm threads", pl[3]);
         counts.put("grass", pl[4]);
         counts.put("tall grass", pl[5]);
+        counts.put("blacklight caps", pl[6]);
+        counts.put("blacklight shelves", pl[7]);
+        counts.put("glowworms", pl[8]);
         lap("plants");
         if (!counting) return;
         int[] by = new int[32];
@@ -456,7 +507,8 @@ final class GardensDress {
                         double sv = 0.0;
                         int vn = f.vnear[k][q];
                         if (vn >= 0 && wv > 0.0) sv = vents.get(vn).t[16] > 0.5 ? 1.0 : -1.0;
-                        boolean live = f.hot[q] + f.grow[Math.max(yb, 0)] + 0.35 * sv * wv > LIVE_LO;
+                        // the Blacklight Groves keep the dark to themselves: a chimney in one or beside it is long dead
+                        boolean live = f.hot[q] + f.grow[Math.max(yb, 0)] + 0.35 * sv * wv > LIVE_LO && groves.out(k, q) >= GardensGrove.NEON_BACK;
                         mat[b] = live ? LIVE : DEAD;
                     }
                 }
@@ -556,11 +608,11 @@ final class GardensDress {
     }
 
     /**
-     * dress3._tips: a live spire's tip glows (TIP, its band's colour); a live rim spire's tip is a CROWN in its vent's
-     * colour. The top of a live column with air over it, no live neighbour going higher, one per flat (a column hash
+     * dress3._tips: a live spire's tip glows (TIP, the colour of the garden it stands in); a live rim spire's tip is a CROWN
+     * in its vent's colour. The top of a live column with air over it, no live neighbour going higher, one per flat (a column hash
      * breaks ties). Columns run in order and a lit tip no longer counts as a rival, as in the preview.
      */
-    void tips() {
+    void tips(int[] pcol) {
         for (int i = 2; i < nx - 2; i++)
             for (int j = 2; j < nz - 2; j++) {
                 int q = i * nz + j, base = q * SY;
@@ -585,7 +637,7 @@ final class GardensDress {
                         colour[b] = vcol[vid[b] - 1];
                     } else {
                         mat[b] = TIP;
-                        colour[b] = (byte) TIPC[f.dom[storeyAt(q, y + 1)][q]];
+                        colour[b] = (byte) hue(storeyAt(q, y + 1), q, x0 + i, y, z0 + j, hues(pcol, x0 + i, z0 + j), 0.5);
                     }
                 }
             }
@@ -602,10 +654,7 @@ final class GardensDress {
 
     /** One vent's colour (see {@link #ventColours}); {@code pcol} is the plan's field for it (seed + 1008). */
     static int ventColour(Vent v, int[] pcol, int ox, int oz) {
-        if ((int) v.t[1] == 3) return LIME;
-        int bd = Math.max(0, Math.min(2, (int) v.t[2]));
-        double cn = n2(pcol, (v.cx + ox) / 34.0, (v.cz + oz) / 34.0);
-        return cn < T1[bd] ? MAGENTA : (cn < T2[bd] ? VIOLET : LIGHTBLUE);
+        return v.form() == 3 ? LIME : hue(Math.max(0, Math.min(2, (int) v.t[2])), hues(pcol, v.cx + ox, v.cz + oz));
     }
 
     /** Air of a vent's inside: its den, flue, cracks, doors, adits, hood and throat. */
@@ -1042,7 +1091,7 @@ final class GardensDress {
      * for glow mats") reads the softer light ({@link #matLight}, with the halo's lean), spreads the fade over about twice
      * the light and leans the dither on the hash, so the edge breaks into scattered single blocks and holes reaching
      * further in and out, and a lone spire's mat no longer ends in a straight line; where two colours meet they mix
-     * over a few blocks too.
+     * over a few blocks too. They give out some blocks short of a Blacklight Grove.
      */
     void mats(int[] pm, int[] pcol, int[] pclump) {
         long hs = plan.seed + 5191;
@@ -1051,14 +1100,14 @@ final class GardensDress {
             for (int j = 0; j < nz; j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
                 double jit = 0.5 * n2(pm, wx / 3.5, wz / 3.5);
-                double cn = n2(pcol, wx / 34.0, wz / 34.0);
+                double cn = hues(pcol, wx, wz);
                 double lx = (wx - gv.ox) + 0.5, lz = (wz - gv.oz) + 0.5;
                 Arrays.fill(fac, Double.NaN);
                 for (int y = 1; y < SY - 2; y++) {
                     int b = base + y;
                     if (mat[b] != ROCK || mat[b + 1] != AIR) continue;
                     byte vp = vpart[b];
-                    int k = storeyAt(q, y + 1), bd = f.dom[k][q];
+                    int k = storeyAt(q, y + 1);
                     double side = 1.0;
                     if (vp != 0) {
                         if (vp != VP_SKIRT) continue;
@@ -1076,99 +1125,75 @@ final class GardensDress {
                     if (lt <= 0.0) continue;
                     if (Double.isNaN(fac[k])) fac[k] = haloFac(q, k, lx, lz);
                     lt *= fac[k];
-                    double p = side * ramp(lt * (1.0 + jit) / MAT_LO[bd], MAT_P0, MAT_P1);
+                    double p = side * ramp(lt * (1.0 + jit) / table(MAT_LO, k, q), MAT_P0, MAT_P1) * ramp(groves.out(k, q), GardensGrove.CLEAR, GardensGrove.NEON_BACK);
                     if (p <= 0.0) continue;
                     double d = MAT_HASH * Hashing.unit(Hashing.mix(hs, wx, y, wz)) + (1.0 - MAT_HASH) * (0.5 + 0.5 * n2(pclump, wx / 1.7, wz / 1.7));
                     if (p > d) mat[b] = MAT;
                     else if (p > d - MAT_EDGE) mat[b] = MATE;
                     else continue;
-                    double cd = cn + MAT_COL_DITHER * (Hashing.unit(Hashing.mix(hs + 3, wx, y, wz)) - 0.5);
-                    colour[b] = (byte) (cd < T1[bd] ? 0 : (cd < T2[bd] ? 1 : 3));
+                    double roll = Hashing.unit(Hashing.mix(hs + 3, wx, y, wz));
+                    colour[b] = (byte) hue(k, q, wx, y, wz, cn + MAT_COL_DITHER * (roll - 0.5), roll);
                 }
             }
     }
 
     /**
-     * dress3._mushrooms3: a neon mushroom on the floor at each peak of a slow noise where the light reaches and the
-     * room is tall enough; stem, cap and colour by band (lime only by the ways down). Returns how many.
+     * The giant glow caps (0.48.3; before, the preview's _mushrooms3: a dome at each peak of a noise, every fourth in another
+     * colour than its neighbours'). One to a cell of a lattice, on a floor the vents' light reaches, with room over it: a
+     * tall bell on a straight stem ({@link GardensGiants}), and at the foot of a big one now and then one or two young ones.
+     * They have the garden's own colour. Returns how many.
      */
-    int mushrooms(float[] heat, short[] down, short[] up, boolean[] keepSp, int[] pm, int[] pcol) {
-        double[] fv = new double[nx * nz];
-        for (int i = 0; i < nx; i++)
-            for (int j = 0; j < nz; j++) fv[i * nz + j] = n2(pm, (x0 + i) / 5.5, (z0 + j) / 5.5);
-        List<double[]> deep = new ArrayList<>();
-        for (Vent v : vents) if ((int) v.t[1] == 3) deep.add(new double[]{v.cx, v.cz});
-        int[] four = {sx, -sx, SY, -SY};
+    int glowCaps(float[] heat, short[] up, GardensGiants g, int[] pcol) {
         int n = 0;
-        for (int i = 6; i < nx - 6; i++)
-            for (int j = 6; j < nz - 6; j++) {
-                int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
-                double v0 = fv[q];
-                if (v0 < 0.2) continue;
-                boolean peak = true;
-                for (int a = -3; a <= 3; a++)
-                    for (int c = -3; c <= 3; c++) if ((a != 0 || c != 0) && fv[(i + a) * nz + j + c] > v0) peak = false;
-                if (!peak) continue;
-                double h0 = hash2(plan.seed, wx, wz);
-                boolean nearDeep = false;
-                double lxi = wx - gv.ox, lzi = wz - gv.oz;
-                for (double[] d : deep) {
-                    double dx = lxi - d[0], dz = lzi - d[1];
-                    if (dx * dx + dz * dz < 1600.0) nearDeep = true;
-                }
-                double cn = n2(pcol, wx / 34.0, wz / 34.0);
+        int c0 = (int) Math.floor(x0 / CAP_CELL), c1 = (int) Math.floor((x0 + nx - 1) / CAP_CELL), e0 = (int) Math.floor(z0 / CAP_CELL), e1 = (int) Math.floor((z0 + nz - 1) / CAP_CELL);
+        for (int a = c0; a <= c1; a++)
+            for (int c = e0; c <= e1; c++) {
+                long h = Hashing.mix(plan.seed + 5461, a, c, 0);
+                int i = (int) Math.floor((a + 0.1 + 0.8 * Hashing.unit(h, 8)) * CAP_CELL) - x0, j = (int) Math.floor((c + 0.1 + 0.8 * Hashing.unit(h, 9)) * CAP_CELL) - z0;
+                if (i < 1 || j < 1 || i >= nx - 1 || j >= nz - 1) continue;
+                int q = i * nz + j;
                 for (int y = SEAL + 1; y < SY - 20; y++) {
-                    int b = base + y;
-                    if (mat[b] != AIR || down[b] != 0) continue;
-                    if (vpart[b] != 0 || keepSp[b]) continue;
-                    int k = storeyAt(q, y + 1), bd = f.dom[k][q];
-                    if (f.vw[k][q] >= 1.0) continue;
-                    if (heat[b] < MUSH_LO[bd]) continue;
-                    int room = up[b];
-                    if (room < STEM_MIN + 5) continue;
-                    double h1 = hash2(plan.seed + 7, wx, wz);
-                    int hgt = (int) Math.min((double) (room - 5), STEM_MIN - 2 + (room - STEM_MIN) * (0.1 + 0.55 * h1));
-                    hgt = Math.max(3, Math.min(hgt, (int) STEM_MAX[bd]));
-                    double r = 1.6 + (CAP_R[bd] - 1.6) * Math.min(1.0, Math.max(0.0, (hgt - 3.0) / 9.0) * (0.5 + 0.5 * h0));
-                    int ci = cn < T1[bd] ? 0 : (cn < T2[bd] ? 1 : 3);
-                    if ((int) (h0 * 997.0) % 8 >= 6) ci = ci != 3 ? (ci + 1) % 2 : 1;   // a few caps break from their patch's colour
-                    if (bd == 2 && ci == 3) ci = 1;                                    // light blue stays on the top's crowns and tips
-                    if (nearDeep && bd == 0 && h0 > 0.5) ci = LIME;                     // lime only by the ways down
-                    boolean thick = r >= 3.6;
-                    boolean ok = true;
-                    for (int jj = 0; jj < hgt + 3; jj++) if (mat[b + jj] != AIR || vpart[b + jj] != 0) ok = false;
-                    if (!ok) continue;
-                    for (int jj = 0; jj < hgt; jj++) {
-                        mat[b + jj] = STEM;
-                        if (thick && jj < hgt * 0.7)
-                            for (int d : four) {
-                                int o = b + jj + d;
-                                if (mat[o] == AIR && vpart[o] == 0) mat[o] = STEM;
-                            }
-                    }
-                    int ri = (int) r + 1;
-                    for (int a = -ri; a <= ri; a++)
-                        for (int c = -ri; c <= ri; c++) {
-                            double dd = Math.sqrt(a * a + c * c);
-                            if (dd > r) continue;
-                            double e = dd / r;
-                            int top = y + hgt + (int) Math.rint(1.6 * (1.0 - e * e));
-                            int bot = y + hgt - (dd > r - 1.2 ? 1 : 0);
-                            int xi = i + a, zj = j + c;
-                            if (xi < 0 || zj < 0 || xi >= nx || zj >= nz) continue;
-                            int cb = (xi * nz + zj) * SY;
-                            for (int yy = bot; yy <= top && yy < SY; yy++) {
-                                int o = cb + yy;
-                                if (mat[o] == AIR && vpart[o] == 0 && !keepSp[o]) {
-                                    mat[o] = CAP;
-                                    colour[o] = (byte) ci;
-                                }
-                            }
-                        }
+                    int b = q * SY + y;
+                    if (!g.stands(i, j, y)) continue;
+                    int k = storeyAt(q, y + 1), bd = f.dom[k][q], room = up[b] + 1;
+                    if (Hashing.unit(h, 10) >= CAPS[bd] || room < 9 || f.vw[k][q] >= 1.0 || heat[b] < CAP_LO[bd] || groves.out(k, q) < GardensGrove.NEON_BACK) continue;
+                    int neon = hue(k, q, x0 + i, y, z0 + j, hues(pcol, x0 + i, z0 + j), 0.5);
+                    double u = Hashing.unit(h, 1), v = Hashing.unit(h, 2);
+                    int tall = (int) Math.max(4, Math.min(STEM_MAX[bd], 3.5 + (room - 8) * (0.15 + 0.5 * u)));
+                    double r = 2.2 + (CAP_R[bd] - 2.2) * Math.min(1.0, (tall - 2.5) / 8.0) * (0.6 + 0.4 * v);
+                    while (tall > 4 && tall + bell(r) + 2 > room) tall--;
+                    if (!glowCap(g, i, j, y, tall, r, h, neon)) continue;
                     n++;
+                    int young = r < 3.6 ? 0 : Hashing.unit(h, 11) < 0.35 ? 0 : Hashing.unit(h, 11) < 0.8 ? 1 : 2;
+                    double at = 6.283 * Hashing.unit(h, 12);
+                    for (int o = 0; o < young; o++) {
+                        long ho = Hashing.mix(h, o, 7, 0);
+                        double way = at + o * (1.6 + 2.0 * Hashing.unit(ho, 1)), far = 3.0 + (r - 1.5) * Hashing.unit(ho, 2);
+                        int ii = i + (int) Math.rint(far * Math.cos(way)), jj = j + (int) Math.rint(far * Math.sin(way)), yy = g.ground(ii, jj, y, 2);
+                        if (yy >= 0 && glowCap(g, ii, jj, yy, Math.min(3 + (int) (tall * 0.4 * Hashing.unit(ho, 3)), yy == y ? tall : tall - 1), 1.5 + 0.9 * Hashing.unit(ho, 4), ho, neon)) n++;
+                    }
                 }
             }
         return n;
+    }
+
+    /** How many rows a glow cap {@code r} blocks wide each way rises over its rim. */
+    private static double bell(double r) { return Math.rint(0.4 + 0.68 * r); }
+
+    /**
+     * One glow cap whose rim hangs {@code tall} rows over its foot at row y, {@code r} blocks wide each way, or lower and
+     * smaller where there is no room for that; its stem runs on up into the bell. Returns whether there was room for one.
+     */
+    private boolean glowCap(GardensGiants g, int i, int j, int y, int tall, double r, long h, int neon) {
+        for (double s = r; s >= 1.4; s *= 0.75)
+            for (int t = tall; t >= Math.max(3, tall * 2 / 3); t--) {
+                int hem = s >= 2.6 ? 1 : 0;
+                if (g.crowded(i, j, y + t, s, bell(s), 2.7, hem, 0.05, h) > GardensGiants.CROWDED) continue;
+                if (!g.stem(i, j, y, t + (int) bell(s), SY, 0, 0, s >= 4.4 ? (int) Math.ceil(t * 0.35) : 0)) return false;
+                g.cap(i, j, y + t, s, bell(s), 2.7, hem, 0.05, h, CAP, neon);
+                return true;
+            }
+        return false;
     }
 
     // ================================================================================================ round 3 rock
@@ -1203,8 +1228,7 @@ final class GardensDress {
                     if (below) sc = pt + 0.6 * Math.max(0.0, sq - 0.12);
                     if (above) sc = Math.max(sc, pt + 0.4 * Math.max(0.0, sq - 0.18));
                     if (side) sc = Math.max(sc, 0.55 * pt + 0.45 * n3(pw, wx / 4.0, y / 15.0, wz / 4.0));
-                    int bd = f.dom[storeyAt(q, y + 1)][q];
-                    double m = sc - SKIN_THR[bd] + SKIN_DITHER * (Hashing.unit(Hashing.mix(hs, wx, y, wz)) - 0.5);
+                    double m = sc - table(SKIN_THR, storeyAt(q, y + 1), q) + SKIN_DITHER * (Hashing.unit(Hashing.mix(hs, wx, y, wz)) - 0.5);
                     if (m <= 0.0) continue;
                     mat[b] = SKIN;
                     strong[b] = m > SKIN_DEEP;
@@ -1359,26 +1383,32 @@ final class GardensDress {
      * the glow mats ("On the mats, spilling past"; "Meadows, thick in the middle"; "The mat's colour under it"). Each
      * takes only a floor with open air over it (outside every vent) that no plant has yet. Every choice reads world
      * hashes and noise and the blocks within a few columns, so tiles agree at their seams. Returns the blocks of each:
-     * mushrooms, worms, reeds, threads, grass and tall grass.
+     * mushrooms, worms, reeds, threads, grass and tall grass, the Blacklight Caps on floors and on walls, glowworms.
      */
     int[] plants(float[] heat, short[] down) {
-        int[] out = new int[6];
+        int[] out = new int[9];
         int[][] pp = new int[5][];
         for (int i = 0; i < 5; i++) pp[i] = plan.perm(plan.seed + 5301 + i);
         out[0] = smallMushrooms();
         out[1] = tubeWorms();
         out[2] = reeds(pp[1]);
-        out[3] = threads(heat, down, pp[2]);
+        int[] hung = threads(heat, down, pp[2]);
+        out[3] = hung[0];
+        out[8] = hung[1];
         int[] g = grass(pp[3], pp[4]);
         out[4] = g[0];
         out[5] = g[1];
+        if (groves.any()) {
+            out[6] = groves.caps();
+            out[7] = groves.shelves(down);
+        }
         return out;
     }
 
     /** Whether a plant may stand on block b: whole rock with open air over it, outside every vent. */
     boolean plantFloor(int b) {
         byte m = mat[b];
-        boolean rock = m == ROCK || m == TALUS || m == MAT || m == MATE || m == SKIN || m == SEEP || m == VBASE;
+        boolean rock = m == ROCK || m == TALUS || m == MAT || m == MATE || m == SKIN || m == SEEP || m == VBASE || m == GardensGroves.ORE;
         return rock && mat[b + 1] == AIR && vpart[b + 1] == 0 && (vpart[b] == 0 || vpart[b] == VP_SKIRT);
     }
 
@@ -1389,7 +1419,7 @@ final class GardensDress {
     }
 
     /** Small mushrooms round a giant's stem, within this many columns of its foot, at most this share of floors at 1. */
-    static final double SHROOM_R = 4.2, SHROOM_P = 0.7;
+    static final double SHROOM_R = 4.2, SHROOM_P = 0.6;
 
     /**
      * Small neon mushrooms in each giant's colour (its cap's) round its stem's foot: most likely right by the stem, few by
@@ -1461,6 +1491,8 @@ final class GardensDress {
      * at the second (Taran, 2026-11-23: "mostly on the lower half of vents").
      */
     static final double WORM_HIGH = 0.38, WORM_TOP = 0.6;
+    /** How many of their clumps grow, by band: all round the Vent Domes' vents, few in the Chimney Halls (0.48.3). */
+    static final double[] WORMS = {1, 0.45, 0.2};
     /**
      * The clumps (card pick: "Thick clumps, tallest in the middle"): one middle in each cell of a lattice this big
      * (columns, rows), somewhere in it by a hash, each a ball of its own radius; worms grow where a ball meets the vent's
@@ -1486,6 +1518,7 @@ final class GardensDress {
             int vv = v.idx + 1, ys = (int) v.t[6];
             byte col = vcol[v.idx];
             double htop = Math.max(1.0, v.t[26]);
+            double most = WORMS[Math.max(0, Math.min(2, (int) v.t[2]))];
             int r = (int) v.t[33] + WORM_STEPS + 2;
             int icx = ic(v.cx) + gv.ox - x0, icz = ic(v.cz) + gv.oz - z0;
             int i0 = Math.max(1, icx - r), i1 = Math.min(nx - 2, icx + r), j0 = Math.max(1, icz - r), j1 = Math.min(nz - 2, icz + r);
@@ -1504,7 +1537,7 @@ final class GardensDress {
                             int ii = i + (e == 0 ? 1 : e == 1 ? -1 : 0), jj = j + (e == 2 ? 1 : e == 3 ? -1 : 0), yy = y + (e == 4 ? 1 : e == 5 ? -1 : 0);
                             if (ii < i0 || ii > i1 || jj < j0 || jj > j1 || yy < ya || yy > yb) continue;
                             int l = ((ii - i0) * bz + (jj - j0)) * by + (yy - ya);
-                            if (steps[l] != 0 || !outsideAir((ii * nz + jj) * SY + yy)) continue;
+                            if (steps[l] != 0 || !passable((ii * nz + jj) * SY + yy)) continue;
                             steps[l] = 1;
                             cur.add(l);
                         }
@@ -1517,7 +1550,7 @@ final class GardensDress {
                         int ii = ii0 + (e == 0 ? 1 : e == 1 ? -1 : 0), jj = jj0 + (e == 2 ? 1 : e == 3 ? -1 : 0), yy = y + (e == 4 ? 1 : e == 5 ? -1 : 0);
                         if (ii < i0 || ii > i1 || jj < j0 || jj > j1 || yy < ya || yy > yb) continue;
                         int o = ((ii - i0) * bz + (jj - j0)) * by + (yy - ya);
-                        if (steps[o] != 0 || !outsideAir((ii * nz + jj) * SY + yy)) continue;
+                        if (steps[o] != 0 || !passable((ii * nz + jj) * SY + yy)) continue;
                         steps[o] = (byte) d;
                         nxt.add(o);
                     }
@@ -1550,7 +1583,7 @@ final class GardensDress {
                             }
                         }
                         int wx = x0 + i, wz = z0 + j;
-                        double f = clump(hc, wx, y, wz);
+                        double f = clump(hc, wx, y, wz, most);
                         if (f >= 1.0) continue;
                         double pr = share * (f < 0.55 ? 0.95 : 0.95 - 0.55 * (f - 0.55) / 0.45);
                         if (Hashing.unit(Hashing.mix(hs, wx, y, wz)) >= pr) continue;
@@ -1561,20 +1594,22 @@ final class GardensDress {
         return n;
     }
 
-    /** Open air outside every vent (not its throat or bowl). */
-    private boolean outsideAir(int b) { return mat[b] == AIR && vpart[b] == 0; }
+    /** Open air outside every vent (not its throat or bowl); a plant in it, which grew before, is no bar. */
+    private boolean passable(int b) { return (mat[b] == AIR || GardensField.plant(mat[b])) && vpart[b] == 0; }
 
     /**
      * How deep block (x, y, z) lies in the nearest tube worm clump: its distance from the clump's middle over the clump's
-     * radius, the least of the clumps of the 27 cells round it (1 or more: in none). World hashes only, so tiles agree.
+     * radius, the least of the clumps of the 27 cells round it (1 or more: in none); {@code most} of the cells have one.
+     * World hashes only, so tiles agree.
      */
-    static double clump(long hc, int x, int y, int z) {
+    static double clump(long hc, int x, int y, int z, double most) {
         int cx = (int) Math.floor(x / CLUMP_CELL), cy = (int) Math.floor(y / CLUMP_CELL_Y), cz = (int) Math.floor(z / CLUMP_CELL);
         double best = 9.0, px = x + 0.5, py = y + 0.5, pz = z + 0.5;
         for (int a = -1; a <= 1; a++)
             for (int e = -1; e <= 1; e++)
                 for (int c = -1; c <= 1; c++) {
                     long h = Hashing.mix(hc, cx + a, cy + e, cz + c);
+                    if (most < 1 && Hashing.unit(Hashing.mix(h, 5, 0, 0)) >= most) continue;
                     double mx = (cx + a + Hashing.unit(Hashing.mix(h, 1, 0, 0))) * CLUMP_CELL - px;
                     double my = (cy + e + Hashing.unit(Hashing.mix(h, 2, 0, 0))) * CLUMP_CELL_Y - py;
                     double mz = (cz + c + Hashing.unit(Hashing.mix(h, 3, 0, 0))) * CLUMP_CELL - pz;
@@ -1587,8 +1622,18 @@ final class GardensDress {
     /**
      * Seep reeds along the oil's shores: on a dry floor block beside the oil (eight ways, at the oil's row), and more
      * thinly a block further out, in stands (a noise); a little over half of them two blocks tall where there is room.
-     * Light blue. Returns blocks.
+     * Light blue, and since 0.48.3 mostly the Seep Beds' own ({@link #REEDS}). Returns blocks.
      */
+    /** The share of a shore the reeds take, by band. */
+    static final double[] REEDS = {0.15, 0.4, 1};
+    /** In a Starlit Seep. */
+    static final double REEDS_SEEP = 1.1;
+
+    private double reedShare(int k, int q) {
+        double s = groves.seep(k, q), t = table(REEDS, k, q);
+        return s <= 0 ? t : t + (REEDS_SEEP - t) * s;
+    }
+
     int reeds(int[] pr) {
         long hs = plan.seed + 5331;
         int n = 0;
@@ -1606,7 +1651,7 @@ final class GardensDress {
                             if (mat[b + a * sx + c * SY] == OIL) near = Math.min(near, Math.max(Math.abs(a), Math.abs(c)));
                     if (near > 2) continue;
                     if (stand < -0.5) stand = ramp(n2(pr, wx / 4.0, wz / 4.0), -0.35, 0.2);
-                    double p = (near == 1 ? 0.62 : 0.22) * stand;
+                    double p = (near == 1 ? 0.62 : 0.22) * stand * reedShare(storeyAt(q, y + 1), q);
                     if (Hashing.unit(Hashing.mix(hs, wx, y, wz)) >= p) continue;
                     boolean tall = Hashing.unit(Hashing.mix(hs + 1, wx, y, wz)) < 0.55 && mat[b + 2] == AIR && mat[b + 3] == AIR
                             && vpart[b + 2] == 0;
@@ -1618,21 +1663,43 @@ final class GardensDress {
         return n;
     }
 
-    /** The darkest a ceiling's air may be lit for threads (of the light the glow mats need, MAT_LO); room they keep. */
+    /** The most a ceiling's air may be lit for threads (of the light by band that the glow mats asked before 0.48.3); room they keep. */
     static final double THREAD_DARK = 0.2;
+    private static final double[] THREAD_BAR = {0.0096, 0.012, 0.0168};
     static final int THREAD_ROOM = 6;
     /** The share of a drift's ceiling blocks a thread hangs from, at its thickest (0.22 first: more thread than grass). */
     static final double THREAD_P = 0.12;
+    /** A thread block's colour is how many handfuls of glowworms it holds, less one, or this: a length of thread. */
+    static final int SILK = GardensField.SILK;
+    /**
+     * 0.48.2, the glowworms of the Upper Caves among the threads (Taran: "glowworm threads include the new glowworms that
+     * are in the Upper Caves"): how much of the Glowworm Caverns' sky (GlowwormSky) a drift of threads carries, by band, and
+     * how many threads hang in it. The Seep Beds have the most, over their oil; the Vent Domes, whose floors shine, none but
+     * a few threads (0.48.3).
+     */
+    static final double[] SKY = {0, 0.4, 0.8}, THREADS = {0.35, 0.7, 1};
+    /**
+     * In a Starlit Seep (0.48.6): how much of that sky its ceiling carries, all over, how much of a drift its threads count
+     * as where there is none, and how many blocks longer than elsewhere they get.
+     */
+    static final double SKY_SEEP = 1.0, THREADS_SEEP = 0.4;
+    static final int LONG_SEEP = 5;
+    /** The air a lone light needs under it, to the floor. */
+    static final int LIGHT_ROOM = 4;
+    /** Over a pool every dark ceiling counts as this much of a drift at least. */
+    static final double OVER_OIL = 0.55;
 
     /**
      * Glowworm threads from the ceilings of the dark halls: under whole rock (not on a vent) where the vents' light is
      * under {@link #THREAD_DARK} of what the mats need, in loose drifts (a slow noise), one to six blocks long, mostly
-     * short, always {@link #THREAD_ROOM} rows clear of the floor, so they never hang in anyone's way. Light blue.
-     * Returns blocks.
+     * short, always {@link #THREAD_ROOM} rows clear of the floor, so they never hang in anyone's way. Light blue. The
+     * glowworms that spin them lie at their tops and between them, in the winding bands and clouds of the Glowworm
+     * Caverns' own sky. Returns the blocks of thread and of glowworms.
      */
-    int threads(float[] heat, short[] down, int[] pt) {
+    int[] threads(float[] heat, short[] down, int[] pt) {
         long hs = plan.seed + 5341;
-        int n = 0;
+        int n = 0, lights = 0;
+        GlowwormSky sky = new GlowwormSky(plan.seed);
         for (int i = iFrom(0, 1); i < iTo(0, 1); i++)
             for (int j = jFrom(0, 1); j < jTo(0, 1); j++) {
                 int q = i * nz + j, wx = x0 + i, wz = z0 + j, base = q * SY;
@@ -1643,32 +1710,48 @@ final class GardensDress {
                     if (m != ROCK && m != SKIN && m != DRIP && m != TALUS && m != SEALROCK) continue;
                     if (mat[c - 1] != AIR || vpart[c - 1] != 0 || vpart[c] != 0) continue;
                     int gap = down[c - 1] + 1;
-                    if (gap < THREAD_ROOM + 2) continue;
-                    int k = storeyAt(q, y - gap), bd = f.dom[k][q];
-                    if (heat[c - 1] >= THREAD_DARK * MAT_LO[bd] || heat[c - gap] >= THREAD_DARK * MAT_LO[bd]) continue;
+                    if (gap < LIGHT_ROOM + 1) continue;
+                    int k = storeyAt(q, y - gap);
+                    double dark = THREAD_DARK * THREAD_BAR[f.dom[k][q]], seep = groves.seep(k, q);
+                    if (seep <= 0 && (heat[c - 1] >= dark || heat[c - gap] >= dark)) continue;
                     if (drift < -5) drift = ramp(n2(pt, wx / 11.0, wz / 11.0), 0.0, 0.45);
-                    double p = THREAD_P * drift;
-                    if (Hashing.unit(Hashing.mix(hs, wx, y, wz)) >= p) continue;
+                    // over a pool more of them, as over the caverns' lakes: that is where they are seen twice
+                    double over = (mat[c - gap - 1] == OIL ? Math.max(drift, OVER_OIL) : drift) * table(SKY, k, q);
+                    if (seep > 0) over = Math.max(over, SKY_SEEP * seep);
+                    double share = over <= 0 ? 0 : over * sky.at(wx, y, wz);
+                    long h0 = Hashing.mix(hs + 2, wx, y, wz);
+                    boolean light = Hashing.unit(h0, 1) < share;
+                    // a thread by itself, or one a light has spun
+                    double p = THREAD_P * Math.max(drift * table(THREADS, k, q), seep * (THREADS_SEEP + (1 - THREADS_SEEP) * drift)) + (light ? 0.34 : 0.0);
+                    boolean thread = gap >= THREAD_ROOM + 2 && Hashing.unit(Hashing.mix(hs, wx, y, wz)) < p;
+                    if (light) {
+                        plant(c - 1, THREAD, GlowwormSky.handfuls(share, Hashing.unit(h0, 2)) - 1, false);
+                        lights++;
+                    }
+                    if (!thread) continue;
                     double h = Hashing.unit(Hashing.mix(hs + 1, wx, y, wz));
-                    int len = Math.min(1 + (int) (h * h * 6.0), gap - THREAD_ROOM);
-                    for (int e = 1; e <= len; e++) plant(c - e, THREAD, LIGHTBLUE, false);
-                    n += len;
+                    int len = Math.min(1 + (int) (h * h * (6.0 + LONG_SEEP * seep)), gap - THREAD_ROOM), from = light ? 2 : 1;
+                    for (int e = from; e <= len; e++) plant(c - e, THREAD, SILK, false);
+                    n += Math.max(0, len - from + 1);
                 }
             }
-        return n;
+        return new int[]{n, lights};
     }
 
     /** The glow mats' cover a floor block reads, over this many columns either way and two rows up and down. */
     static final int COVER_R = 3;
+    /** The length of the noise that leaves clearings in the meadows. */
+    static final double CLEARING = 5.5;
 
     /**
      * Filament grass on the glow mats and a little past them, in meadows: each floor block reads the mats' cover round it
      * (the share of the columns within {@link #COVER_R} with a mat near its row, the thin edge mat counting half). On a
-     * mat the grass grows nearly everywhere the cover is high, a meadow's heart; towards a patch's edge it thins, with
-     * bare spots where the mat shows (a fine noise), and on the bare rock past it only stray tufts and a little grass.
+     * mat the grass grows thickest where the cover is high, a meadow's heart; towards a patch's edge it thins. Clearings
+     * lie all through it ({@link #CLEARING}, 0.48.3; before, only near the edges), where the mat shows, and on the bare
+     * rock past a patch only stray tufts and a little grass grow.
      * Its height follows the cover with drifts (a slow noise): tall grass in the hearts, the grass, then tufts. It takes
-     * the colour of the mat under it, or of most mats round it, but within LIME_REACH of a live deep vent (the lime ones,
-     * as the stilt mantises' herds) it is lime. Returns blocks of grass and of tall grass (both halves).
+     * the colour of the mat under it, or of most mats round it (lime by a vent that leads down, as the stilt mantises'
+     * herds there). The tall grass is the Vent Domes' own (0.48.3). Returns blocks of grass and of tall grass (both halves).
      */
     int[] grass(int[] pdrift, int[] pbare) {
         long hs = plan.seed + 5351;
@@ -1681,8 +1764,6 @@ final class GardensDress {
                 for (int y = 0; y < SY; y++) if (mat[base + y] == MAT || mat[base + y] == MATE) { has = 1; break; }
                 sum[(i + 1) * (nz + 1) + j + 1] = has + sum[i * (nz + 1) + j + 1] + sum[(i + 1) * (nz + 1) + j] - sum[i * (nz + 1) + j];
             }
-        List<double[]> limes = new ArrayList<>();
-        for (Vent v : vents) if (v.form() == 3 && v.live()) limes.add(new double[]{v.cx + gv.ox, v.cz + gv.oz, v.site.ys, v.site.H});
         int R = COVER_R, area = (2 * R + 1) * (2 * R + 1), grass = 0, tall = 0;
         double[] votes = new double[4];
         for (int i = iFrom(0, R); i < iTo(0, R); i++)
@@ -1714,10 +1795,10 @@ final class GardensDress {
                     double g = cover / area;
                     if (Double.isNaN(drift)) {
                         drift = n2(pdrift, wx / 7.0, wz / 7.0);
-                        bare = ramp(n2(pbare, wx / 3.2, wz / 3.2), 0.2, 0.55);
+                        bare = ramp(n2(pbare, wx / CLEARING, wz / CLEARING), 0.02, 0.36);
                     }
                     double p = m == MAT ? ramp(g, 0.08, 0.5) : (m == MATE ? 0.8 * ramp(g, 0.15, 0.6) : 0.45 * ramp(g, 0.2, 0.65));
-                    p *= 1.0 - 0.85 * bare * (1.0 - ramp(g, 0.6, 0.95));
+                    p *= 1.0 - 0.9 * bare * (1.0 - 0.35 * ramp(g, 0.6, 0.95));
                     if (Hashing.unit(Hashing.mix(hs, wx, y, wz)) >= p) continue;
                     double h = Hashing.unit(Hashing.mix(hs + 1, wx, y, wz));
                     double score = g + 0.3 * drift + 0.12 * (h - 0.5) - (m == MAT ? 0.0 : 0.25);
@@ -1727,13 +1808,7 @@ final class GardensDress {
                         ci = 0;
                         for (int c = 1; c < 4; c++) if (votes[c] > votes[ci]) ci = c;
                     }
-                    for (double[] v : limes) {
-                        double dx = v[0] - (wx + 0.5), dz = v[1] - (wz + 0.5);
-                        double dy = Math.max(0.0, Math.max(v[2] - (y + 1), (y + 1) - (v[2] + v[3])));
-                        double reach = LIME_REACH - 4.0 + 8.0 * Hashing.unit(Hashing.mix(hs + 2, wx, y, wz));
-                        if (dx * dx + dz * dz + dy * dy <= reach * reach) { ci = LIME; break; }
-                    }
-                    if (score > 0.98 && mat[b + 2] == AIR && mat[b + 3] == AIR && vpart[b + 2] == 0) {
+                    if (score > 0.98 && f.dom[storeyAt(q, y + 1)][q] == 0 && mat[b + 2] == AIR && mat[b + 3] == AIR && vpart[b + 2] == 0) {
                         plant(b + 1, TALLG, ci, false);
                         plant(b + 2, TALLG, ci, false);
                         tall += 2;
@@ -1916,7 +1991,7 @@ final class GardensDress {
                     for (int dx = -1; dx <= 1; dx++)
                         for (int dz = -1; dz <= 1; dz++) if (mat[b - 1 + dx * sx + dz * SY] == OIL) near = true;
                     if (!near) continue;
-                    if (f.dom[storeyAt(q, y)][q] != 2) continue;   // the band of the crust block itself (row y - 1)
+                    if (f.dom[storeyAt(q, y)][q] != 2) continue;      // the band of the crust block itself (row y - 1)
                     mat[b - 1] = SEEP;
                     colour[b - 1] = LIGHTBLUE;
                     n++;

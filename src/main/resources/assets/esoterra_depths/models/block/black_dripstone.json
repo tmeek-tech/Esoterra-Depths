@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "all": "esoterra_depths:block/black_dripstone"
+    "top": "esoterra_depths:block/black_dripstone_end",
+    "side": "esoterra_depths:block/black_dripstone",
+    "bottom": "esoterra_depths:block/black_dripstone_end"
   }
 }

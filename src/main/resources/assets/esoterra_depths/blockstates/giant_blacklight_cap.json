@@ -1,0 +1,204 @@
+{
+  "variants": {
+    "gills=0,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_0"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_0_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_0_3"
+      }
+    ],
+    "gills=0,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3"
+      }
+    ],
+    "gills=1,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_1"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_1_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_1_3"
+      }
+    ],
+    "gills=1,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3"
+      }
+    ],
+    "gills=2,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_2_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_2_3"
+      }
+    ],
+    "gills=2,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3"
+      }
+    ],
+    "gills=3,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_3"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_3_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_3_3"
+      }
+    ],
+    "gills=3,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2"
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3"
+      }
+    ],
+    "gills=4,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_0_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_0_3",
+        "y": 90
+      }
+    ],
+    "gills=4,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3",
+        "y": 90
+      }
+    ],
+    "gills=5,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_1_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_1_3",
+        "y": 90
+      }
+    ],
+    "gills=5,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3",
+        "y": 90
+      }
+    ],
+    "gills=6,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_2_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_2_3",
+        "y": 90
+      }
+    ],
+    "gills=6,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3",
+        "y": 90
+      }
+    ],
+    "gills=7,rim=true": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_3_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_rim_3_3",
+        "y": 90
+      }
+    ],
+    "gills=7,rim=false": [
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/giant_blacklight_cap_3",
+        "y": 90
+      }
+    ]
+  }
+}

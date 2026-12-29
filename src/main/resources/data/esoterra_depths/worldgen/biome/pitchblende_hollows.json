@@ -1,10 +1,10 @@
 {
   "has_precipitation": false,
-  "temperature": 0.5,
-  "downfall": 0.5,
+  "temperature": 1.2,
+  "downfall": 0.0,
   "effects": {
-    "fog_color": 12172914,
-    "sky_color": 12172914,
+    "fog_color": 8026983,
+    "sky_color": 8026983,
     "water_color": 9417970,
     "water_fog_color": 1916810,
     "grass_color": 9672794,
@@ -15,10 +15,16 @@
       "block_search_extent": 8,
       "offset": 2.0
     },
-    "ambient_sound": "esoterra_depths:ambient.gardens.loop",
+    "particle": {
+      "options": {
+        "type": "minecraft:white_ash"
+      },
+      "probability": 0.004
+    },
+    "ambient_sound": "esoterra_depths:ambient.hollows.loop",
     "additions_sound": {
-      "sound": "esoterra_depths:ambient.gardens.additions",
-      "tick_chance": 0.0015
+      "sound": "esoterra_depths:ambient.hollows.additions",
+      "tick_chance": 0.004
     }
   },
   "spawners": {
@@ -74,14 +80,7 @@
     ],
     "creature": [],
     "ambient": [],
-    "underground_water_creature": [
-      {
-        "type": "minecraft:glow_squid",
-        "weight": 10,
-        "minCount": 4,
-        "maxCount": 6
-      }
-    ],
+    "underground_water_creature": [],
     "water_creature": [],
     "water_ambient": [],
     "misc": [],
@@ -101,6 +100,8 @@
     [],
     [],
     [
+      "esoterra_depths:climb_vines",
+      "esoterra_depths:open_way",
       "esoterra_depths:element_caves"
     ]
   ]

@@ -3,16 +3,22 @@ package com.explorationremix.registry;
 import com.explorationremix.block.BlacklightCapBlock;
 import com.explorationremix.block.CobaltBloomBlock;
 import com.explorationremix.block.CobaltCrustBlock;
+import com.explorationremix.block.GiantBlacklightCapBlock;
 import com.explorationremix.block.GlintingClusterBlock;
 import com.explorationremix.block.GreatCrystalBlock;
 import com.explorationremix.block.MineralCrustBlock;
 import com.explorationremix.block.MoltenSeamBlock;
 import com.explorationremix.block.ReactorPitchblendeBlock;
+import com.explorationremix.block.WallBlacklightCapBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.level.block.AmethystBlock;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.RegistryObject;
@@ -111,11 +117,22 @@ public final class ERElements {
     /**
      * A mushroom that gives off ultraviolet (Taran: "Can you also add a mushroom to the Deep Gardens that emits UV
      * light?"): what can be seen of its light is a dim violet; Esoterra: Core shows what the rest of it does to the
-     * minerals round it (the block tag {@code esoterra_core:gives_ultraviolet}).
+     * minerals and the gardens round it (the block tag {@code esoterra_core:gives_ultraviolet}).
      */
-    public static final RegistryObject<Block> BLACKLIGHT_CAP = ERBlocks.block("blacklight_cap",
-            () -> new BlacklightCapBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).noCollission().instabreak().sound(SoundType.FUNGUS)
-                    .pushReaction(PushReaction.DESTROY).lightLevel(s -> 5), Block.box(2, 0, 2, 14, 13, 14)));
+    public static final RegistryObject<Block> BLACKLIGHT_CAP = ERBlocks.BLOCKS.register("blacklight_cap", () -> new BlacklightCapBlock(blacklight()));
+    /** The same in shelves out of a wall (0.48.2). */
+    public static final RegistryObject<Block> WALL_BLACKLIGHT_CAP = ERBlocks.BLOCKS.register("wall_blacklight_cap", () -> new WallBlacklightCapBlock(blacklight()));
+    // one item for both, as a torch's
+    static {
+        ERBlocks.ITEMS.register("blacklight_cap", () -> new StandingAndWallBlockItem(BLACKLIGHT_CAP.get(), WALL_BLACKLIGHT_CAP.get(), new Item.Properties(), Direction.DOWN));
+    }
+    /**
+     * The giant ones' caps, over the Blacklight Groves (0.48.2). They give no ultraviolet of their own (Esoterra: Core
+     * draws each block that does): the small caps round their feet light the grove.
+     */
+    public static final RegistryObject<Block> GIANT_BLACKLIGHT_CAP = ERBlocks.block("giant_blacklight_cap",
+            () -> new GiantBlacklightCapBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).instrument(NoteBlockInstrument.BASS).strength(0.2F)
+                    .sound(SoundType.WOOD).ignitedByLava()));
 
     /** Loads the class, so that its blocks are there when the registry is built. */
     public static void init() {}
@@ -127,6 +144,11 @@ public final class ERElements {
 
     private static BlockBehaviour.Properties great(MapColor color, int light) {
         return rock(color, SoundType.AMETHYST, 1.5F).lightLevel(s -> light).isValidSpawn((s, l, p, e) -> false);
+    }
+
+    private static BlockBehaviour.Properties blacklight() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).noCollission().instabreak().sound(SoundType.FUNGUS)
+                .pushReaction(PushReaction.DESTROY).lightLevel(s -> 5);
     }
 
     private static BlockBehaviour.Properties cluster(MapColor color, SoundType sound, int light) {

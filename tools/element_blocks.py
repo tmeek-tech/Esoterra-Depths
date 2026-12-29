@@ -1,11 +1,12 @@
 """The element caves' blocks (0.47.0): their models, block states and items, in gen_data.BLOCKS' kind "element". Each block
 there names one of the makers below (option make); the textures are tools/element_looks.py's.
 
-The caves are the Blue Reaches' Kunzite Halls and Lepidolite Grottoes, the Deep Gardens' Pitchblende Hollows and the Basalt Galleries'
+The caves are the Blue Reaches' Kunzite Halls and Lepidolite Grottoes, the Ash Hollows' Pitchblende Hollows and the Basalt Galleries'
 Chromite Reefs, Nickel Falls and Cobalt Gardens, each round one or a few chemical elements that nature puts together
-there, and the Deep Gardens' Blacklight Cap, which gives off ultraviolet.
+there, and the Deep Gardens' Blacklight Caps, which give off ultraviolet (blacklight_caps.py).
 """
 import amethyst_looks
+import blacklight_caps
 
 MOD = "esoterra_depths"
 SIDES = ("north", "east", "south", "west")
@@ -85,40 +86,6 @@ def _books(name):
             "elements": [dict(_box(a, b, "#top", "#side", thin, turn), forge_data={"block_light": 9}) for a, b, thin, turn in BOOKS[name]]}
 
 
-def _cap(x, z, stem, height, cap, crown, lean=None):
-    """One Blacklight Cap: a pale stem, a plate of gills that shines all round its rim and beneath, and over it a stepped
-    cap, dark but for its flecks. Sizes in pixels: the stem's width, how high the gills hang, the cap's width, whether
-    it has a crown."""
-    half, w = cap / 2, stem / 2
-    u = 8 - half
-    els = [{"from": [x - w, 0, z - w], "to": [x + w, height, z + w], "faces": {f: face("#stem", (0, 16 - height, stem, 16)) for f in SIDES}}]
-    gills = {"from": [x - half + 0.5, height - 0.5, z - half + 0.5], "to": [x + half - 0.5, height + 0.6, z + half - 0.5],
-             "faces": dict({f: face("#gills", (u + 0.5, 0, u + cap - 0.5, 1)) for f in SIDES}, down=face("#gills", (u + 0.5, u + 0.5, u + cap - 0.5, u + cap - 0.5)))}
-    els += [dict(gills, shade=False, **FULL)]
-    thick = 2 if cap > 6 else 1.5
-    els.append({"from": [x - half, height + 0.6, z - half], "to": [x + half, height + 0.6 + thick, z + half],
-                "faces": dict({f: face("#cap", (u, 0, u + cap, 2)) for f in SIDES}, up=face("#top", (u, u, u + cap, u + cap)),
-                              down=face("#gills", (u, u, u + cap, u + cap)))})
-    if crown:
-        c = half - 2 if cap > 6 else half - 1
-        top = height + 0.6 + thick
-        els.append({"from": [x - c, top, z - c], "to": [x + c, top + 1.5, z + c],
-                    "faces": dict({f: face("#cap", (8 - c, 0, 8 + c, 1.5)) for f in SIDES}, up=face("#top", (8 - c, 8 - c, 8 + c, 8 + c)))})
-        if cap > 8:
-            els.append({"from": [x - 1, top + 1.5, z - 1], "to": [x + 1, top + 2.5, z + 1],
-                        "faces": dict({f: face("#cap", (7, 0, 9, 1)) for f in SIDES}, up=face("#top", (7, 7, 9, 9)))})
-    if lean:
-        for el in els:
-            el["rotation"] = _turn((x, 0, z), *lean)
-    return els
-
-
-CAPS = {
-    "a": _cap(8.5, 8.5, 2, 8, 10, True) + _cap(3, 12.5, 1, 4, 5, True),
-    "b": _cap(6, 6.5, 2, 6, 8, True, ("z", 22.5)) + _cap(12, 11, 1, 4, 6, True) + _cap(12.5, 3.5, 1, 2.5, 4, False),
-    "c": _cap(8, 8, 2, 10, 10, True) + _cap(12.5, 13, 1, 3.5, 5, True, ("x", 22.5)),
-}
-
 TEMPLATES = {
     # rock that never goes quite dark: its own colour shows a little by itself
     **{f"lit_cube_{n}": {"parent": "minecraft:block/block", "textures": {"particle": "#all"},
@@ -130,8 +97,7 @@ TEMPLATES = {
     "cube_and_glow": {"parent": "minecraft:block/block", "textures": {"particle": "#all"},
                       "elements": [_cube({f: "#all" for f in FACES}), _cube({f: "#glow" for f in FACES}, dict(FULL, shade=False))]},
     **{f"mica_books_{k}": _books(k) for k in BOOKS},
-    **{f"blacklight_cap_{k}": {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"particle": "#top"}, "elements": v}
-       for k, v in CAPS.items()},
+    **blacklight_caps.TEMPLATES,
 }
 
 
@@ -243,17 +209,6 @@ def seamed(bid, opts):
     return models, {"variants": {"": [dict({"model": ref(m)}, **({"y": y} if y else {})) for m in models for y in (0, 90, 180, 270)]}}, {"parent": ref(bid)}
 
 
-def cap(bid, opts):
-    """The Blacklight Cap, in three stands of one to three, each turned four ways."""
-    models = {f"{bid}_{k}": {"parent": template(f"blacklight_cap_{k}"), "render_type": "minecraft:cutout",
-                             "textures": {"top": ref(bid + "_top"), "cap": ref(bid + "_side"), "gills": ref(bid + "_gills"), "stem": ref(bid + "_stem")}}
-              for k in CAPS}
-    return models, {"variants": {"": [dict({"model": ref(m)}, **({"y": y} if y else {})) for m in models for y in (0, 90, 180, 270)]}}, \
-        {"parent": "minecraft:item/generated", "loader": "forge:item_layers",
-         "textures": {"layer0": f"{MOD}:item/{bid}", "layer1": f"{MOD}:item/{bid}_glow"},
-         "forge_data": {"layers": {"1": {"block_light": 15, "sky_light": 15}}}}
-
-
 # --------------------------------------------------------------------------------------------------------- blocks
 BLOCKS = {
     # the Kunzite Halls: lithium
@@ -294,7 +249,7 @@ BLOCKS = {
     "cobalt_bloom": ("Cobalt Bloom", "element", {"make": bloom_spray, "looks": 3}),
     "cobalt_crust": ("Cobalt Crust", "element", {"make": bloom_film, "looks": 3}),
     # the Deep Gardens' ultraviolet mushroom
-    "blacklight_cap": ("Blacklight Cap", "element", {"make": cap}),
+    **blacklight_caps.BLOCKS,
 }
 # Rock and ore, which a pickaxe is quickest at, and which /depths census counts as floor and not as growth.
-STONE = [b for b in BLOCKS if b != "blacklight_cap"]
+STONE = [b for b in BLOCKS if b not in blacklight_caps.BLOCKS]

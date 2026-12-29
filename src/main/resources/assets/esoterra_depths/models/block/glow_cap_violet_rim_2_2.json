@@ -1,0 +1,12 @@
+{
+  "parent": "esoterra_depths:block/template/giant_glow_cap_rim",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "skin": "esoterra_depths:block/glow_cap_violet_skin_2",
+    "skin_glow": "esoterra_depths:block/glow_cap_violet_skin_2_glow",
+    "rim": "esoterra_depths:block/glow_cap_violet_rim_2",
+    "rim_lit": "esoterra_depths:block/glow_cap_violet_rim_2_glow",
+    "gills": "esoterra_depths:block/glow_cap_violet_gills_2",
+    "gills_glow": "esoterra_depths:block/glow_cap_violet_gills_2_glow"
+  }
+}

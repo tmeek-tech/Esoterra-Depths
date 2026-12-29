@@ -31,7 +31,7 @@ final class GardensVents {
 
     // block codes (layer.py)
     static final byte AIR = 0, ROCK = 1, TALUS = 2, DEAD = 3, LIVE = 4, THROAT = 5, MAT = 6, STEM = 7, CAP = 8, OIL = 9,
-            SEALROCK = 10, DRIP = 11, VDEAD = 12, VLIVE = 13, CROWN = 14, FISSURE = 15, VGLOW = 16, TVEIN = 17, TIP = 18;
+            SEALROCK = 10, DRIP = 11, VDEAD = 12, VLIVE = 13, CROWN = 14, TIP = 18;
     static final int MAGENTA = 0, VIOLET = 1, LIME = 2, LIGHTBLUE = 3;
     /**
      * Vent parts. In the stamped grid the apron round a vent's foot is VP_SKIRT on ROCK (VP_SKIRT on TALUS is the

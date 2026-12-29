@@ -1,0 +1,85 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#skin"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#skin",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#skin",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#skin",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#skin",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#skin",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#skin",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#skin_glow",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#skin_glow",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#skin_glow",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#skin_glow",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#skin_glow",
+          "cullface": "up"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

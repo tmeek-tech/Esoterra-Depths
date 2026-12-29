@@ -677,6 +677,52 @@ final class GardensPlan {
         return out;
     }
 
+    // ============================================================================================ the groves
+
+    private final Map<Long, Object> groveCells = new ConcurrentHashMap<>();
+
+    /** The Blacklight Grove, or the Starlit Seep, of a cell of a band ({@link GardensGrove}), or null; none in the preview's patch. */
+    GardensGrove grove(boolean seep, int band, int cx, int cz) {
+        long key = cellKey(seep ? 3 + band : band, cx, cz);
+        Object o = groveCells.get(key);
+        if (o == null) {
+            GardensGrove g = GardensGrove.of(this, seep, band, cx, cz);
+            o = g == null ? NONE : g;
+            groveCells.putIfAbsent(key, o);
+        }
+        return o == NONE ? null : (GardensGrove) o;
+    }
+
+    /** The groves and the seeps whose ground comes within {@code pad} of a box: each keeps inside its cell. */
+    List<GardensGrove> grovesNear(double minX, double minZ, double maxX, double maxZ, double pad) {
+        List<GardensGrove> a = grovesNear(false, minX, minZ, maxX, maxZ, pad), b = grovesNear(true, minX, minZ, maxX, maxZ, pad);
+        if (a.isEmpty() || b.isEmpty()) return a.isEmpty() ? b : a;
+        List<GardensGrove> out = new ArrayList<>(a);
+        out.addAll(b);
+        return out;
+    }
+
+    /** The groves alone, or the seeps alone. */
+    List<GardensGrove> grovesNear(boolean seep, double minX, double minZ, double maxX, double maxZ, double pad) {
+        if (patch) return List.of();
+        List<GardensGrove> out = null;
+        for (int band = GardensGrove.DOMES; band <= GardensGrove.BEDS; band++) {
+            double cell = GardensGrove.cell(seep, band);
+            if (cell == 0) continue;
+            int i0 = floorI((minX - pad) / cell), i1 = floorI((maxX + pad) / cell), k0 = floorI((minZ - pad) / cell), k1 = floorI((maxZ + pad) / cell);
+            for (int i = i0; i <= i1; i++)
+                for (int kk = k0; kk <= k1; kk++) {
+                    GardensGrove g = grove(seep, band, i, kk);
+                    if (g == null) continue;
+                    double r = g.R() + pad;
+                    if (g.x + r < minX || g.x - r > maxX || g.z + r < minZ || g.z - r > maxZ) continue;
+                    if (out == null) out = new ArrayList<>(2);
+                    out.add(g);
+                }
+        }
+        return out == null ? List.of() : out;
+    }
+
     /** The 17 points of a site's floor test: the centre, 8 at half the radius, 8 just past it (rotated a sixteenth). */
     static double[][] sitePoints(double cx, double cz, double Rf) {
         double[][] p = new double[17][];

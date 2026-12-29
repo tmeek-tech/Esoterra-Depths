@@ -1,16 +1,804 @@
 {
   "variants": {
-    "neon=magenta": {
-      "model": "esoterra_depths:block/glow_cap_magenta"
-    },
-    "neon=violet": {
-      "model": "esoterra_depths:block/glow_cap_violet"
-    },
-    "neon=lime": {
-      "model": "esoterra_depths:block/glow_cap_lime"
-    },
-    "neon=light_blue": {
-      "model": "esoterra_depths:block/glow_cap_light_blue"
-    }
+    "gills=0,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_0"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_0_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_0_3"
+      }
+    ],
+    "gills=0,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3"
+      }
+    ],
+    "gills=1,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_1"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_1_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_1_3"
+      }
+    ],
+    "gills=1,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3"
+      }
+    ],
+    "gills=2,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_2_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_2_3"
+      }
+    ],
+    "gills=2,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3"
+      }
+    ],
+    "gills=3,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_3"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_3_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_3_3"
+      }
+    ],
+    "gills=3,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3"
+      }
+    ],
+    "gills=4,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_0_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_0_3",
+        "y": 90
+      }
+    ],
+    "gills=4,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_1_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_1_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_2_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_2_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=magenta,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_3_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_rim_3_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=magenta,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_magenta_3",
+        "y": 90
+      }
+    ],
+    "gills=0,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_0"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_0_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_0_3"
+      }
+    ],
+    "gills=0,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3"
+      }
+    ],
+    "gills=1,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_1"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_1_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_1_3"
+      }
+    ],
+    "gills=1,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3"
+      }
+    ],
+    "gills=2,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_2_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_2_3"
+      }
+    ],
+    "gills=2,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3"
+      }
+    ],
+    "gills=3,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_3"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_3_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_3_3"
+      }
+    ],
+    "gills=3,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3"
+      }
+    ],
+    "gills=4,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_0_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_0_3",
+        "y": 90
+      }
+    ],
+    "gills=4,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_1_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_1_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_2_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_2_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=violet,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_3_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_rim_3_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=violet,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_violet",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_violet_3",
+        "y": 90
+      }
+    ],
+    "gills=0,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_0"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_0_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_0_3"
+      }
+    ],
+    "gills=0,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3"
+      }
+    ],
+    "gills=1,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_1"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_1_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_1_3"
+      }
+    ],
+    "gills=1,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3"
+      }
+    ],
+    "gills=2,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_2_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_2_3"
+      }
+    ],
+    "gills=2,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3"
+      }
+    ],
+    "gills=3,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_3"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_3_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_3_3"
+      }
+    ],
+    "gills=3,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3"
+      }
+    ],
+    "gills=4,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_0_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_0_3",
+        "y": 90
+      }
+    ],
+    "gills=4,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_1_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_1_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_2_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_2_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=lime,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_3_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_rim_3_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=lime,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_lime",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_lime_3",
+        "y": 90
+      }
+    ],
+    "gills=0,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_0"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_0_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_0_3"
+      }
+    ],
+    "gills=0,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3"
+      }
+    ],
+    "gills=1,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_1"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_1_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_1_3"
+      }
+    ],
+    "gills=1,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3"
+      }
+    ],
+    "gills=2,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_2_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_2_3"
+      }
+    ],
+    "gills=2,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3"
+      }
+    ],
+    "gills=3,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_3"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_3_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_3_3"
+      }
+    ],
+    "gills=3,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2"
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3"
+      }
+    ],
+    "gills=4,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_0_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_0_3",
+        "y": 90
+      }
+    ],
+    "gills=4,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_1_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_1_3",
+        "y": 90
+      }
+    ],
+    "gills=5,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_2_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_2_3",
+        "y": 90
+      }
+    ],
+    "gills=6,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=light_blue,rim=true": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_3_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_rim_3_3",
+        "y": 90
+      }
+    ],
+    "gills=7,neon=light_blue,rim=false": [
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/glow_cap_light_blue_3",
+        "y": 90
+      }
+    ]
   }
 }

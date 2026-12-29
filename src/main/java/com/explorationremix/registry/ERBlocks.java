@@ -10,6 +10,8 @@ import com.explorationremix.block.CypressKneeBlock;
 import com.explorationremix.block.DenLitterBlock;
 import com.explorationremix.block.DuckweedBlock;
 import com.explorationremix.block.GiantGlowcapBlock;
+import com.explorationremix.block.GlowCapBlock;
+import com.explorationremix.block.GlowwormThreadsBlock;
 import com.explorationremix.block.GlowwormsBlock;
 import com.explorationremix.block.GrazedGrassBlock;
 import com.explorationremix.block.HangingFernBlock;
@@ -669,7 +671,7 @@ public final class ERBlocks {
     /** The glow mat's sparser film, on the outer ring of a patch where it thins out into the bare floor (round 3). */
     public static final RegistryObject<Block> THIN_GLOW_MAT = block("thin_glow_mat", () -> new NeonBlock(onDeepslate().mapColor(ERBlocks::neonMap).lightLevel(s -> 6)));
     /** The giant mushrooms' cap, neon all over with darker specks. */
-    public static final RegistryObject<Block> GLOW_CAP = block("glow_cap", () -> new NeonBlock(mushroomBlock().mapColor(ERBlocks::neonMap).lightLevel(s -> 13)));
+    public static final RegistryObject<Block> GLOW_CAP = block("glow_cap", () -> new GlowCapBlock(mushroomBlock().mapColor(ERBlocks::neonMap)));
     /**
      * The bright mineral rim of a live vent's mouth: crystalline neon crust on blackstone, the brightest of the set. Silent
      * since 0.28.1 (Taran: "remove the vent hissing noises in vents"); from 0.20.9 it hissed and simmered up close.
@@ -711,11 +713,14 @@ public final class ERBlocks {
     static {
         ITEMS.register("tube_worms", () -> new StandingAndWallBlockItem(TUBE_WORMS.get(), WALL_TUBE_WORMS.get(), new Item.Properties(), Direction.DOWN));
     }
-    /** Silk threads beaded with light blue lights, hanging in the dark halls (card pick: "Light blue, in the dark halls"). */
+    /**
+     * Silk threads beaded with light blue lights, hanging in the dark halls (card pick: "Light blue, in the dark halls"),
+     * since 0.48.2 also from the glowworms that spin them.
+     */
     public static final RegistryObject<Block> GLOWWORM_THREADS = BLOCKS.register("glowworm_threads",
-            () -> new HangingVinesBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_PLANT_REF));
+            () -> new GlowwormThreadsBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_PLANT_REF));
     public static final RegistryObject<Block> GLOWWORM_THREADS_PLANT = BLOCKS.register("glowworm_threads_plant",
-            () -> new HangingVinesPlantBlock(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_REF));
+            () -> new GlowwormThreadsBlock.Plant(plant(MapColor.COLOR_LIGHT_BLUE, SoundType.HANGING_ROOTS, 0), ERBlocks.GLOWWORM_THREADS_REF));
     static { item("glowworm_threads", GLOWWORM_THREADS); }
     /** Slender dark reeds along the oil seeps, their heads beaded faint light blue (card pick: "Dark reeds, light blue tips"). */
     public static final RegistryObject<Block> SEEP_REEDS = block("seep_reeds",
