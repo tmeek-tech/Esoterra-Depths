@@ -2006,7 +2006,7 @@ vents that lead down.
   as it is. Without a shader pack: a pack draws its own fog and light.
 
 *What it costs.* Three things slowed the Gardens down in 0.48.2 (Taran: "I get really bad framerate in some places"), and the
-two big ones are mended in Esoterra: Core 0.164.0, which this needs beside it to be fast: the caps' light on the rock was worked
+two big ones are mended in Esoterra: Core 0.166.0, which this needs beside it to be fast: the caps' light on the rock was worked
 out anew for each frame, and the models of one Core machine filled the game's memory until it stopped for a second to clear it. The
 third was that there was simply more to draw: plants and lit blocks had 2 to 5 times the faces of 0.48.1's. In a square of 256 by
 256 blocks a column through all three bands now has 20 faces to draw, 0.48.2 had 27 and 0.48.1 19. In the game (software rendering,
