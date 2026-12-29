@@ -595,7 +595,8 @@ class WastelandFieldTest {
                 if (standNear(v, x, wb, z) == NONE && v.mat(x, wb, z) != NoiseVox.ROCK && v.mat(x, wb + 1, z) != NoiseVox.ROCK) {
                     int d = 0;
                     while (d < 40 && v.mat(x, wb - 1 - d, z) != NoiseVox.ROCK) d++;
-                    if (d >= 5 && ++s.floorHoles <= 4) holeAt.append(String.format(" (%d,%d,%d) sheet %d %d deep", x, wb, z, k, d));
+                    // (the pool of a Pitchblende Hollow is no hole: PitchblendeHollowTest shows that it is held)
+                    if (d >= 5 && t.wasteland.hollowDepth(x, wb - 1, z) >= 0 && ++s.floorHoles <= 4) holeAt.append(String.format(" (%d,%d,%d) sheet %d %d deep", x, wb, z, k, d));
                 }
             }
         }

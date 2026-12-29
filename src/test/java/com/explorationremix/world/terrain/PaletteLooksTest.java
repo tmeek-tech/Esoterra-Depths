@@ -307,7 +307,9 @@ class PaletteLooksTest {
                 Set<Rock> allowed = y <= blend ? GALLERIES_STONE : y > wasteland ? WASTELAND_STONE : JOIN_STONE;
                 assertTrue(allowed.contains(q), q + " in " + b + " at " + x + " " + y + " " + z);
                 Rock i = p.interior(li, x, y, z);
-                assertTrue(allowed.contains(i) || gal && p == t.palette && REEF_STONE.contains(i) && byReef(t, x, z), i + " deep in " + b + " at " + x + " " + y + " " + z);
+                // a Pitchblende Hollow's walls (0.48.6) are its own ore, and nothing but it
+                Rock ore = li == Terrain.WASTELAND ? t.wasteland.hollowStone(x, y, z) : null;
+                assertTrue(ore != null ? i == ore : allowed.contains(i) || gal && p == t.palette && REEF_STONE.contains(i) && byReef(t, x, z), i + " deep in " + b + " at " + x + " " + y + " " + z);
             }
         }
     }
