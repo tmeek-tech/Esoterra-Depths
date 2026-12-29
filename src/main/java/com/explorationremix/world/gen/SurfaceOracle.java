@@ -78,6 +78,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     private static final TagKey<Biome> MOUNTAINS = tag("upper/mountains"), SWAMPS = tag("upper/swamps");
     /** The lands that tell of the caves under them (0.48.1): their ways in stay however the others gather. */
     private static final TagKey<Biome> TELLS = tag("upper/tells");
+    private static final TagKey<Biome> DENSE_WOODS = tag("upper/dense_woods");
     /** The dry lands whose rock lies in painted layers (0.46.3, {@link com.explorationremix.world.terrain.PaintedRock}). */
     private static final TagKey<Biome> PAINTED_SAND = tag("upper/painted_sand"), PAINTED_RED = tag("upper/painted_red");
     /**
@@ -132,7 +133,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
 
     /** {@code host}: the pack's own stone under the biome (see {@link #HOSTS}), null to follow the cover; {@code noHost}: none. */
     private record Info(RootKind kind, boolean wet, boolean sea, boolean noRavine, Cover cover, boolean cold, @Nullable Rock host, boolean noHost,
-                        float softRims, boolean boggy, boolean tells, Paint paint) {}
+                        float softRims, boolean boggy, boolean tells, boolean wooded, Paint paint) {}
 
     /**
      * @param pack   built from the pack's noise settings before the deep world changed them
@@ -207,6 +208,9 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
 
     @Override
     public boolean tells(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).tells; }
+
+    @Override
+    public boolean wooded(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).wooded; }
 
     @Override
     public Paint paint(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).paint; }
@@ -520,7 +524,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         for (int i = 0; i < HOSTS.length && host == null; i++) if (b.is(HOST_TAGS[i])) host = HOSTS[i];
         float soft = b.is(RIMS_SHEER) ? 0.3F : b.is(RIMS_SOFT) ? 1 : 0.7F;
         Paint paint = b.is(PAINTED_RED) ? Paint.RED : b.is(PAINTED_SAND) ? Paint.SAND : Paint.NONE;
-        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, snowy(b), host, b.is(HOST_NONE), soft, !wet && b.is(SWAMPS), b.is(TELLS), paint);
+        return new Info(kind, wet, sea, b.is(NO_RAVINES), cover, snowy(b), host, b.is(HOST_NONE), soft, !wet && b.is(SWAMPS), b.is(TELLS), b.is(DENSE_WOODS), paint);
     }
 
     /**
