@@ -41,7 +41,7 @@ A Forge mod for Minecraft 1.20.1.
 |---|---|---|---|
 | **Upper Caves** | down to y -64 | Your world's own caves, grown richer, with root vaults under the woods, sinkholes, desert oases, frozen grottos and two great set pieces | Mossbacks, Cave Bats |
 | **Blue Reaches** | y -81 to -272 | The Deep Blue Rift, a chasm up to 160 blocks deep, with sapphire geodes beside it and the deep dark's caverns round it, and halls of giant pink crystals, lilac mica and uranium | Skeins, the giant Skein, blue fireflies |
-| **Deep Gardens** | y -289 to -480 | A dry vent field with black dripstone halls and domes round glowing vents, in four kinds of garden that blend into each other: neon mats and meadows, groves of giant caps that give off black light, dark halls of glowworms over pools of oil, and fields of small chimneys | Stilt Mantises, Chimney Spiders, tube worms |
+| **Deep Gardens** | y -289 to -480 | A dry vent field with black dripstone halls and domes round glowing vents, quiet on top and richer on the way down: glowworms over black pools of oil, bare halls with violet gardens round their vents, then broad magenta gardens under giant glow caps, with small groves of caps that give off black light in the upper two | Stilt Mantises, Chimney Spiders, tube worms |
 | **Wasteland** | y -497 to -640 | Tight, winding tunnels of scorched rock, made for close encounters | Heliozoa |
 | **Basalt Galleries** | y -641 to -784 | The biggest caves in the game: domed basalt halls over lava lakes, with ruins on their heights, and some halls whose walls are chromium, nickel or cobalt ore | nothing at all: the danger here is the lava |
 
@@ -117,16 +117,15 @@ and the **Vent Domes** at the bottom, round hollow blackstone vents crowned and 
 worms** grow in clumps on the vents and snap back into their tubes as you come near, the flinch rippling out across the
 colony. About half the deep vents are beaded green: those are the ways down.
 
-It starts quiet and grows richer on the way down, and four kinds of garden take turns across it, running over into each
-other like the land's biomes:
+It starts quiet and grows richer on the way down, and each level has a look of its own:
 
-- **Neon gardens**, the most common: glow mats, meadows of glowing grass and giant glow caps in magenta, violet, lime and
-  light blue.
-- **Blacklight Groves**: dusky ground under giant Blacklight Caps, wide parasols with violet gills, with rings and
-  shelves of small ones round them.
-- **Starlit Seeps**: dark halls of glowworms and long glowing threads over broad pools of oil, and the oil mirrors every
-  light.
-- **Plume Fields**: clusters of small chimneys with glowing tips, tube worms crowding round their feet.
+- **The Seep Beds** are dark: glowworms and long glowing threads hang over the oil, and the oil mirrors every light.
+- **The Chimney Halls** are bare and black, with small gardens of violet or light blue glow mats and grass close round the
+  live vents, and the first small glow caps.
+- **The Vent Domes** have broad gardens of glowing grass in magenta and violet under giant glow caps, tall neon bells one can
+  look up into. Round the green vents they are lime.
+- **Blacklight Groves** are small places in the upper two levels, well away from the vents, where giant Blacklight Caps have the
+  dark to themselves: wide, dark parasols with violet gills over rings and shelves of small ones.
 
 The **Pitchblende Hollows** lie among the vents, about one in every 600 by 600 blocks, open to the caves round them: black
 uranium ore with orange and yellow crusts, glowing yellow needles and green plates, round the only water in the layer. In
