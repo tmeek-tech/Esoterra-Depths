@@ -25,6 +25,7 @@ import com.explorationremix.world.terrain.PaintedRock;
 import com.explorationremix.world.terrain.RiverField;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.explorationremix.world.terrain.Terrain;
+import com.explorationremix.world.terrain.WetCaves;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -193,6 +194,8 @@ public final class DeepWorldInstaller {
         DeepWorld.setHost(upperOn && cfg.upperHostRock.get() ? new HostRock(seed, oracle) : null);
         boolean painted = cfg.upperPaintedCaves.get(), glowworms = cfg.upperGlowwormCaverns.get();
         DeepWorld.setLandCaves(upperOn && (painted || glowworms) ? new LandCaves(seed, new PaintedRock(seed, currentMin, oracle), painted, glowworms) : null);
+        boolean bogs = cfg.upperFoxfireHollows.get(), rivers = cfg.upperRiverwornCaves.get();
+        DeepWorld.setWetCaves(upperOn && (bogs || rivers) ? new WetCaves(seed, oracle, bogs, rivers) : null);
         if (upperOn) DeepBiomes.keepWithoutDeepDark(biomeSource);
         DeepMaterials.resolve();
         GardensBlocks.resolve();

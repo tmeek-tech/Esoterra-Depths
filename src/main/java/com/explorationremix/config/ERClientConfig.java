@@ -19,6 +19,8 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue caveLight;
     /** The glowworms' lights mirrored on the lakes under them (client.render.GlowwormMirror, 0.46.3). */
     public final ForgeConfigSpec.BooleanValue glowwormReflections;
+    /** How much water drips from the ceilings of the caves close under swamps and along rivers, and how loud (client.CaveDrips, 0.49.3). */
+    public final ForgeConfigSpec.DoubleValue drips, dripVolume;
     /**
      * Vary the green of neighbouring crowns in woodland, mountain and dry biomes (client.LeafTints).
      */
@@ -159,6 +161,9 @@ public final class ERClientConfig {
         glowwormReflections = b.comment("Mirror the glowworms' lights on the dark lakes under them, and theirs and the glowworm threads' on the Deep Gardens' oil pools.",
                 "(With a shader pack on only the oil: the pack's water has reflections of its own.)")
                 .define("glowwormReflections", true);
+        drips = b.comment("How much water drips from the ceilings of the caves close under swamps and along rivers, and in Tectonic's underground",
+                "rivers: 1 is the usual, 0 none.").defineInRange("drips", 1.0, 0.0, 4.0);
+        dripVolume = b.comment("How loud the drops are where they land: 0 to only see them fall.").defineInRange("dripVolume", 1.0, 0.0, 2.0);
         b.pop();
         b.comment("How the lands on the surface look.").push("lands");
         leafShades = b.comment("Vary the greens of neighbouring crowns in temperate woods, mountain conifers, acacias and palms.",

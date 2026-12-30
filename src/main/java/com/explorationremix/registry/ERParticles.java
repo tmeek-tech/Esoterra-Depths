@@ -78,6 +78,14 @@ public final class ERParticles {
      * colour (0 to 1 each) rides in the speed's three numbers, as the spore's.
      */
     public static final RegistryObject<SimpleParticleType> GLINT = PARTICLES.register("glint", () -> new SimpleParticleType(false));
+    /**
+     * 0.49.3: water dripping in the caves close under swamps and along rivers (client.CaveDrips, which counts and thins it
+     * itself): a drop, the rings it makes on still water, a bead of what it breaks into on rock. The drop's three numbers
+     * are how far under it it lands, whether on water (1) or rock (0), and the ticks it takes to gather.
+     */
+    public static final RegistryObject<SimpleParticleType> CAVE_DRIP = PARTICLES.register("cave_drip", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> DRIP_RING = PARTICLES.register("drip_ring", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> DRIP_BEAD = PARTICLES.register("drip_bead", () -> new SimpleParticleType(false));
     /** 0.43.3: a bank of mist lying over the cypress swamps' water (client.SwampMist, which counts and thins them itself). */
     public static final RegistryObject<SimpleParticleType> SWAMP_MIST = PARTICLES.register("swamp_mist", () -> new SimpleParticleType(true));
     /** 0.44.1: a firefly over the Mistfens at night (client.FenFireflies). */

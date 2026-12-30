@@ -37,6 +37,12 @@ public final class ERTags {
     /** 0.46.3: what lies on the Painted Caves' floors, which the sand along their pools takes the place of. */
     public static final TagKey<Block> PAINTED_GROUND = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "painted_ground"));
 
+    /** Natural rock and soil that plants, crystals and springs may grow on or out of; and since 0.49.3 that water drips from. */
+    public static final TagKey<Block> CAVE_ROCK = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "cave_rock"));
+
+    /** 0.49.3: the rock and soil that the peat and the marble of the caves under swamps and along rivers take the place of. */
+    public static final TagKey<Block> WET_CAVE_ROCK = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "wet_cave_rock"));
+
     /**
      * 0.34.6: the biomes whose gravel generation makes nether gravel ({@code world.nether.NetherGravel}): every Nether
      * biome ({@code #minecraft:is_nether}).

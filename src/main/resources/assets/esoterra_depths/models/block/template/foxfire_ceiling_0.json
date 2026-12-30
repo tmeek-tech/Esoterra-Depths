@@ -1,0 +1,385 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#caps"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        15.9,
+        0
+      ],
+      "to": [
+        16,
+        15.9,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#threads",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        15.9,
+        0
+      ],
+      "to": [
+        16,
+        15.9,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#threads_glow",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        4.0,
+        14,
+        5.0
+      ],
+      "to": [
+        6.0,
+        16,
+        7.0
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            14,
+            4,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "uv": [
+            2,
+            14,
+            4,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "south": {
+          "uv": [
+            2,
+            14,
+            4,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "west": {
+          "uv": [
+            2,
+            14,
+            4,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            2,
+            8,
+            4,
+            9
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 14,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        8.5,
+        13,
+        7.5
+      ],
+      "to": [
+        11.5,
+        16,
+        10.5
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            14,
+            5,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "uv": [
+            2,
+            14,
+            5,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "south": {
+          "uv": [
+            2,
+            14,
+            5,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "west": {
+          "uv": [
+            2,
+            14,
+            5,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            2,
+            8,
+            5,
+            9
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 14,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        15,
+        11.5
+      ],
+      "to": [
+        7.5,
+        16,
+        12.5
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            14,
+            3,
+            15
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "uv": [
+            2,
+            14,
+            3,
+            15
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "south": {
+          "uv": [
+            2,
+            14,
+            3,
+            15
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "west": {
+          "uv": [
+            2,
+            14,
+            3,
+            15
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            2,
+            8,
+            3,
+            9
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 14,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        11.5,
+        14,
+        3.5
+      ],
+      "to": [
+        12.5,
+        16,
+        4.5
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            14,
+            3,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "uv": [
+            2,
+            14,
+            3,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "south": {
+          "uv": [
+            2,
+            14,
+            3,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "west": {
+          "uv": [
+            2,
+            14,
+            3,
+            16
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 12,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            2,
+            8,
+            3,
+            9
+          ],
+          "texture": "#caps",
+          "forge_data": {
+            "block_light": 14,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    }
+  ]
+}

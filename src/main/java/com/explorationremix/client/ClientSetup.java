@@ -150,6 +150,10 @@ public final class ClientSetup {
             int land = net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos);
             return greened(land, 0.18F, 0.32F, 0.88F, land);
         }, ERBlocks.FAN_PALM.get());
+        // 0.49.3: the water running down the wet caves' walls, paler than what it runs into, as a thin film of it is
+        event.register((state, level, pos, tint) -> level == null || pos == null ? 0xFFD6E4F2
+                : paler(net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos), 0.62F),
+                com.explorationremix.registry.ERWetCaves.TRICKLE.get());
         // 0.44.2: the olive weeping ivy hangs a deep green in the lush caves under the jungles, olive in the Root Vaults
         event.register((state, level, pos, tint) -> level == null || pos == null ? -1
                 : greened(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), 0.26F, 0.31F, 1, 0x86FFD8),
@@ -164,6 +168,12 @@ public final class ClientSetup {
         float light = (0.299F * (land >> 16 & 255) + 0.587F * (land >> 8 & 255) + 0.114F * (land & 255)) / full;
         int grey = (int) (255 * Math.max(0.5F, Math.min(1, light)));
         return 0xFF000000 | grey << 16 | grey << 8 | grey;
+    }
+
+    /** A colour part of the way to white. */
+    static int paler(int colour, float share) {
+        int r = colour >> 16 & 255, g = colour >> 8 & 255, b = colour & 255;
+        return 0xFF000000 | (int) (r + (255 - r) * share) << 16 | (int) (g + (255 - g) * share) << 8 | (int) (b + (255 - b) * share);
     }
 
     /**
@@ -230,6 +240,10 @@ public final class ClientSetup {
         event.registerSpriteSet(ERParticles.CAP_SPORE.get(), CaveParticles.CapSpore.Provider::new);
         // 0.47.0: light catching on the element caves' crystals
         event.registerSpriteSet(ERParticles.GLINT.get(), CaveParticles.Glint.Provider::new);
+        // 0.49.3: the drops falling in the caves under swamps and along rivers
+        event.registerSpriteSet(ERParticles.CAVE_DRIP.get(), CaveDrips.Drop.Provider::new);
+        event.registerSpriteSet(ERParticles.DRIP_RING.get(), CaveDrips.Ring.Provider::new);
+        event.registerSpriteSet(ERParticles.DRIP_BEAD.get(), CaveDrips.Bead.Provider::new);
         // 0.39.9: wisteria's petals, drifting as a cherry's do
         event.registerSpriteSet(ERParticles.WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);
         event.registerSpriteSet(ERParticles.WHITE_WISTERIA_PETALS.get(), WisteriaPetals.Provider::new);

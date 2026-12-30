@@ -33,7 +33,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue upperRegions;
     /** The Upper Caves grown from noise (0.13): the switch for all of it, one per shape, and vanilla's worm tunnels. */
     public final ForgeConfigSpec.BooleanValue upperNoise, upperWarrens, upperRifts, upperHalls, upperSinkholes, upperWormTunnels, upperHostRock, upperDenRifts,
-            upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas, upperPaintedCaves, upperGlowwormCaverns, upperGatherEntrances;
+            upperMerge, upperKeepOffRivers, upperPlantCavesInRivers, upperKeepOffSeas, upperPaintedCaves, upperGlowwormCaverns, upperFoxfireHollows, upperRiverwornCaves, upperGatherEntrances;
     /** How many of the sinkholes open, 0 to 1 (0.48.1). */
     public final ForgeConfigSpec.DoubleValue upperSinkholeShare;
     public final ForgeConfigSpec.BooleanValue upperSurfaceRavines;
@@ -231,6 +231,12 @@ public final class ERConfig {
         upperGlowwormCaverns = b.comment("The wide halls at the bottom of the Upper Caves, most of them with a lake in them, are the Glowworm Caverns:",
                         "colonies of tiny light blue lights on their ceilings. Off: bare dark halls, as before 0.46.3.")
                 .define("glowwormCaverns", true);
+        upperFoxfireHollows = b.comment("The caves close under the swamps, down to about 50 blocks under the water, are the Foxfire Hollows: dark peat over beds of",
+                        "clay, still dark pools, hanging moss, and pale green foxfire for light. Off: Root Vaults, lush caves or bare stone.")
+                .define("foxfireHollows", true);
+        upperRiverwornCaves = b.comment("The caves under the rivers and their banks, as far down, are the Riverworn Caves: swirled bands of white and blue-grey",
+                        "marble, clear light blue pools with glowing flowers on them, and water running down the walls. Off: bare stone.")
+                .define("riverwornCaves", true);
         upperDenRifts = b.comment("Each Mossback den gate is a deep rift: a ferny crack from the den's ledge on the old floor down into the Blue",
                         "Reaches, with a walkable floor, and the band between the two layers is plain rock you can dig. Off: the den gates' old",
                         "passages through an unbreakable band.")

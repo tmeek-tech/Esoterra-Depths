@@ -1,0 +1,9 @@
+{
+  "parent": "esoterra_depths:block/template/foxfire_ceiling_1",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "caps": "esoterra_depths:block/foxfire",
+    "threads": "esoterra_depths:block/foxfire_threads_2",
+    "threads_glow": "esoterra_depths:block/foxfire_threads_2_glow"
+  }
+}

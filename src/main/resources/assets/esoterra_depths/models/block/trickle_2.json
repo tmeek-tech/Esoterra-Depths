@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/trickle",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "water": "esoterra_depths:block/trickle_2"
+  }
+}

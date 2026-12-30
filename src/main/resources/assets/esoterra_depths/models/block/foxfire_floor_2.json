@@ -1,0 +1,7 @@
+{
+  "parent": "esoterra_depths:block/template/foxfire_floor_2",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "caps": "esoterra_depths:block/foxfire"
+  }
+}
