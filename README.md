@@ -382,9 +382,10 @@ replace the same attack.
 - `config/esoterra_depths-world.toml`, for the world and the server: the layers' shape, the lava cycle's timing,
   quakes and eruptions, the monster groups and how monsters fight (each with a switch that brings vanilla's back),
   health coming back, players' bodies, the nether gravel and the ruins on the surface.
-- `config/esoterra_depths-client.toml`, for each player: fog and particles, the screen shake, the crickets, the
-  monsters' poses, the players' moves and how big they are, ragdolls and the death view, blades through plants, and
-  how the deep layers look far away with Distant Horizons.
+- `config/esoterra_depths-client.toml`, for each player: fog and particles, the screen shake, the crickets, how loud
+  the wind, the night and the water are on the surface, the monsters' poses, the players' moves and how big they
+  are, ragdolls and the death view, blades through plants, and how the deep layers look far away with Distant
+  Horizons.
 - `serverconfig/esoterra_depths-runes.toml`, in each world: the runes' limits, and whether runes can hurt other
   players.
 

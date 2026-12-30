@@ -1,7 +1,8 @@
 """Esoterra: Depths' sound events: assets/esoterra_depths/sounds.json. Called by gen_data.py.
 
 The ambient loops are the mod's own recordings, made by synth_sounds.py and (0.20.9, each layer's own ambience)
-synth_layer_sounds.py into assets/esoterra_depths/sounds/ambient/.
+synth_layer_sounds.py into assets/esoterra_depths/sounds/ambient/, and for the lands on the surface (0.49.2) by
+synth_surface_sounds.py into sounds/land/.
 One-shot additions mix those with vanilla sounds, which are only referenced, never copied.
 The event ids must match ERSounds.java.
 """
@@ -101,6 +102,47 @@ SUBTITLES = {
     "ambient.wasteland.loop": "The rock rumbles below", "ambient.wasteland.additions": "A distant rumble",
     "ambient.hollows.loop": "The rock rumbles far off", "ambient.hollows.additions": "A distant rumble",
     "ambient.crystals.loop": "Crystals hum", "ambient.crystals.additions": "A crystal rings",
+}
+
+
+# 0.49.2, the lands on the surface (Taran: "Can you add subtle atmospheric sounds to overworld biomes?";
+# synth_surface_sounds.py makes the files), played by each client (LandSounds.java and LandCalls.java), not by a biome:
+# up to four loops at a time, each as loud as there is of what makes it round the player, and the small sounds set where
+# they happen. The volumes here are how loud each is at its fullest, a gust or a chorus all round: at the ear about 45
+# dB(A) under full scale (the sea and the heights 43), which is 3 dB softer than the crickets in a small upper cave and 9
+# softer than in a big one. Between the gusts the wind is mostly 5 to 6 dB under that again, and 12 in a lull.
+def land(name, volume=1.0, stream=False, attenuation_distance=None):
+    e = {"name": f"{MOD}:land/{name}", "volume": volume}
+    if stream: e["stream"] = True
+    if attenuation_distance: e["attenuation_distance"] = attenuation_distance
+    return e
+
+
+LAND_EVENTS = {
+    "ambient.land.breeze": [land("breeze", 0.23, stream=True)],
+    "ambient.land.leaves": [land("leaves", 0.24, stream=True)],
+    "ambient.land.pines": [land("pines", 0.26, stream=True)],
+    "ambient.land.heights": [land("heights", 0.33, stream=True)],
+    "ambient.land.dry": [land("dry", 0.24, stream=True)],
+    "ambient.land.crickets": [land("crickets", 0.25, stream=True)],
+    "ambient.land.jungle": [land("jungle", 0.3, stream=True)],
+    "ambient.land.frogs": [land("frogs", 0.27, stream=True)],
+    "ambient.land.surf": [land("surf", 0.33, stream=True)],
+    "ambient.land.wave": [land(f"wave{i}", 0.35, attenuation_distance=32) for i in range(1, 6)],
+    "ambient.land.lap": [land(f"lap{i}", 0.25, attenuation_distance=16) for i in range(1, 9)],
+    "ambient.land.creak": [land(f"creak{i}", 0.28, attenuation_distance=40) for i in range(1, 6)],
+    "ambient.land.call": [land(f"call{i}", 0.27, attenuation_distance=96) for i in range(1, 4)],
+    "ambient.land.snow": [land(f"snow{i}", 0.27, attenuation_distance=24) for i in range(1, 5)],
+    "ambient.land.cricket": [land(f"cricket{i}", 0.2, attenuation_distance=24) for i in range(1, 5)],
+}
+LAND_SUBTITLES = {
+    "ambient.land.breeze": "A breeze blows", "ambient.land.leaves": "Leaves rustle", "ambient.land.pines": "Wind sighs in the firs",
+    "ambient.land.heights": "Wind blows over the heights", "ambient.land.dry": "Dry air stirs",
+    "ambient.land.crickets": "Crickets chirp far off", "ambient.land.jungle": "Insects hum in the trees",
+    "ambient.land.frogs": "Frogs croak far off", "ambient.land.surf": "The sea washes ashore",
+    "ambient.land.wave": "A wave breaks", "ambient.land.lap": "Water laps", "ambient.land.creak": "Old wood creaks",
+    "ambient.land.call": "Something calls far off", "ambient.land.snow": "Snow slides off a branch",
+    "ambient.land.cricket": "A cricket chirps",
 }
 
 
@@ -445,8 +487,8 @@ CREATURE_SUBTITLES.update(DRIP_SUBTITLES)
 def write_all(assets_dir, write):
     out = {}
     lang = {}
-    subtitles = {**SUBTITLES, **LAVA_SUBTITLES, **QUAKE_SUBTITLES, **REACTOR_SUBTITLES, **CREATURE_SUBTITLES}
-    for ev, sounds in {**EVENTS, **LAVA_EVENTS, **QUAKE_EVENTS, **REACTOR_EVENTS, **CREATURE_EVENTS}.items():
+    subtitles = {**SUBTITLES, **LAND_SUBTITLES, **LAVA_SUBTITLES, **QUAKE_SUBTITLES, **REACTOR_SUBTITLES, **CREATURE_SUBTITLES}
+    for ev, sounds in {**EVENTS, **LAND_EVENTS, **LAVA_EVENTS, **QUAKE_EVENTS, **REACTOR_EVENTS, **CREATURE_EVENTS}.items():
         sub = f"subtitles.{MOD}.{ev}"
         out[ev] = {"sounds": sounds, "subtitle": sub}
         lang[sub] = subtitles[ev]

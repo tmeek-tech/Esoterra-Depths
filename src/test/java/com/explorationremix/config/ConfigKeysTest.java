@@ -243,6 +243,18 @@ class ConfigKeysTest {
         assertFalse(near.test(3));
     }
 
+    /** 0.49.2, the sounds of the lands on the surface: on, each kind as loud as made, down to none and up to twice that. */
+    @Test
+    void theLandsAreHeardAsMade() {
+        assertEquals(true, spec(CLIENT, "sounds.landSounds").getDefault());
+        for (String k : List.of("landWindVolume", "landCreaturesVolume", "landWaterVolume")) {
+            ForgeConfigSpec.ValueSpec v = spec(CLIENT, "sounds." + k);
+            assertEquals(1.0, v.getDefault(), k);
+            assertTrue(v.test(0.0) && v.test(2.0), k);
+            assertFalse(v.test(-0.1) || v.test(2.1), k);
+        }
+    }
+
     /**
      * The Nether's armed mobs (0.34.0) are turned on and off in a list of their own, so a file written before, whose
      * "kinds" list was written out in full, has them on; each list takes only its own kinds.
