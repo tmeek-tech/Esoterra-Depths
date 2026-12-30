@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_jungle",
+    "esoterra_depths:jungle_river",
+    "esoterra_depths:fern_cliffs"
+  ]
+}

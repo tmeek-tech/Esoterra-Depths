@@ -27,7 +27,8 @@ This module writes:
   - from Phase 5 (0.43.0), the wet lands (surface_wet.py: cypress swamps, marshes and mangroves; 0.44.0,
     surface_jungle.py: jungles; 0.44.1, surface_fens.py: fens, the open swamp and the mushroom lands);
   - from Phase 6 (0.45.0), the coasts and the water (surface_coasts.py);
-  - from 0.46.0, which land lies where (surface_layout.py): the chart that takes the game's own table's place.
+  - from 0.46.0, which land lies where (surface_layout.py): the chart that takes the game's own table's place;
+  - from 0.49.2, which lands sound like what (surface_sounds.py).
 """
 import os
 
@@ -83,6 +84,7 @@ import surface_jungle  # noqa: E402
 import surface_fens  # noqa: E402
 import surface_coasts  # noqa: E402
 import surface_layout  # noqa: E402
+import surface_sounds  # noqa: E402
 from surface_temperate import floats, ints, land_id, tree  # noqa: E402
 SUB_BIOMES = surface_temperate.sub_biome_entries()
 SUB_BIOMES += surface_temperate.sub_biome_entries(surface_cold.SUBS)
@@ -239,6 +241,7 @@ def write_all(res_dir, write, tag):
         tag(MOD, "worldgen/biome", "family/" + fam, ["minecraft:" + b for b in bs])
     for rock, bs in ROCKS.items():
         tag(MOD, "worldgen/biome", "rock/" + rock, bs)
+    surface_sounds.write_all(tag, {"minecraft:" + b for b in VANILLA_SURFACE} | {f"{MOD}:{name}" for name, _ in SUB_BIOMES})
     for name, fields in SUB_BIOMES:
         write(os.path.join(data, MOD, MOD, "sub_biome", name + ".json"), {"biome": f"{MOD}:{name}", **fields})
     # one modifier gives every sub-biome its parent's own settings (world.surface.SubBiomeModifier)

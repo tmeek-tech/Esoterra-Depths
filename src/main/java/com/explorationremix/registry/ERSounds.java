@@ -85,6 +85,27 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> HOLLOWS_LOOP = register("ambient.hollows.loop");
     public static final RegistryObject<SoundEvent> HOLLOWS_ADDITIONS = register("ambient.hollows.additions");
 
+    /**
+     * The lands on the surface (0.49.2, client.LandSounds; tools/synth_surface_sounds.py makes them): loops round the
+     * listener, the wind in open grass, broad leaves, needles, over the heights and in the dry lands, the night's crickets
+     * and frogs, the jungle's insects and the sea; and the small sounds set where they happen (client.LandCalls).
+     */
+    public static final RegistryObject<SoundEvent> LAND_BREEZE = register("ambient.land.breeze");
+    public static final RegistryObject<SoundEvent> LAND_LEAVES = register("ambient.land.leaves");
+    public static final RegistryObject<SoundEvent> LAND_PINES = register("ambient.land.pines");
+    public static final RegistryObject<SoundEvent> LAND_HEIGHTS = register("ambient.land.heights");
+    public static final RegistryObject<SoundEvent> LAND_DRY = register("ambient.land.dry");
+    public static final RegistryObject<SoundEvent> LAND_CRICKETS = register("ambient.land.crickets");
+    public static final RegistryObject<SoundEvent> LAND_JUNGLE = register("ambient.land.jungle");
+    public static final RegistryObject<SoundEvent> LAND_FROGS = register("ambient.land.frogs");
+    public static final RegistryObject<SoundEvent> LAND_SURF = register("ambient.land.surf");
+    public static final RegistryObject<SoundEvent> LAND_WAVE = register("ambient.land.wave");
+    public static final RegistryObject<SoundEvent> LAND_LAP = register("ambient.land.lap");
+    public static final RegistryObject<SoundEvent> LAND_CREAK = register("ambient.land.creak");
+    public static final RegistryObject<SoundEvent> LAND_CALL = register("ambient.land.call");
+    public static final RegistryObject<SoundEvent> LAND_SNOW = register("ambient.land.snow");
+    public static final RegistryObject<SoundEvent> LAND_CRICKET = register("ambient.land.cricket");
+
     // The Mossback (creature.MossbackEntity): its call, heavy steps, the hiss when it sees you, the snap of its jaws,
     // the growl while it shakes its catch, hurt and death. The mod's own recordings (tools/synth_creature_sounds.py).
     public static final RegistryObject<SoundEvent> MOSSBACK_CALL = register("mossback.call");

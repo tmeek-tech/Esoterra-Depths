@@ -52,6 +52,9 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.EnumValue<Crickets> crickets;
     /** A cricket near the player (two in a big cave) sings now and then and goes quiet as they come close (0.20.9). */
     public final ForgeConfigSpec.BooleanValue nearCrickets;
+    /** The soft sounds of the lands on the surface (client.LandSounds, 0.49.2), and how loud each kind of them is, 0 to 2. */
+    public final ForgeConfigSpec.BooleanValue landSounds;
+    public final ForgeConfigSpec.DoubleValue landWind, landCreatures, landWater;
     /** Vanilla hostiles' bodies posed for their wind-ups, blows, flinches, reels and walks (client.foes, 0.23.8). */
     public final ForgeConfigSpec.BooleanValue foePoses;
     /** A vanilla mob killed (a monster, an animal, a villager, a golem, a fish) falls as a ragdoll, limp at its joints, and lies a while before its puff (client.ragdoll, 0.32.x). */
@@ -203,7 +206,17 @@ public final class ERClientConfig {
         // 0.28.1 to 0.30.4 left this key out: the near crickets were taken for the bird noises Taran asked to be rid of,
         // which were the upper caves' water drips. An older file keeps its value; one written then takes the default again
         nearCrickets = b.comment("Let a cricket (two in a big cave) sing now and then from the rock near you while the chorus plays.",
-                "Each goes quiet when you come within a few blocks and sings again once you have passed.").define("nearCrickets", true);
+                "Each goes quiet when you come within a few blocks and sings again once you have passed. The same for the one in the",
+                "grass now and then on a warm night.").define("nearCrickets", true);
+        landSounds = b.comment("Soft sounds of the land on the surface, from what is round you, the hour and the weather: wind in the grass, in leaves",
+                "and firs and over the heights, a far chorus of crickets on warm nights, frogs in the swamps, the jungle's insects, the sea",
+                "at its shores, lakes and rivers lapping, and now and then an old tree creaking or snow sliding off a bough. They fade",
+                "away indoors and underground. The game's Ambient/Environment volume turns them up and down too.").define("landSounds", true);
+        landWind = b.comment("How loud the wind is, the creak of old trees and the slide of snow with it (1 as made, 0 off, 2 twice as loud).")
+                .defineInRange("landWindVolume", 1.0, 0.0, 2.0);
+        landCreatures = b.comment("How loud the crickets, the frogs, the jungle's insects and the far call over the deep swamps are.")
+                .defineInRange("landCreaturesVolume", 1.0, 0.0, 2.0);
+        landWater = b.comment("How loud the sea is, and the lapping of lakes and rivers.").defineInRange("landWaterVolume", 1.0, 0.0, 2.0);
         b.pop();
         b.push("lavaCycle");
         screenShake = b.comment("Shake the view in the Basalt Galleries while the lava is about to rise and rising, in quakes and tremors, and",

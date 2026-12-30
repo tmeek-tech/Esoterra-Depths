@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:is_swamp",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "esoterra_depths:reed_banks",
+    "esoterra_depths:savanna_wetland",
+    "esoterra_depths:spruce_bogs",
+    "esoterra_depths:oasis"
+  ]
+}
