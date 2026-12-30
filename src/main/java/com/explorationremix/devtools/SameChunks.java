@@ -45,26 +45,31 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * {@code /depths samechunks [count] [whole]} (0.45.7): makes {@code count} chunks' biomes, rock and ground both the game's
- * own way and with this mod's short cuts, in rising rings round you and outside the world, and compares them block for
- * block, with their biomes, heights and the fluids they leave to flow; and tells how long each way took. They are made as
- * Distant Horizons' far land, from the pack's floor up; with {@code whole} (slow: each must plan its deep layers) every
- * row, and the far land seen from the surface and from each deep layer against those too. No structures stand in them.
+ * {@code /depths samechunks [count] [here|whole]} (0.45.7): makes {@code count} chunks' biomes, rock and ground both the game's
+ * own way and with this mod's short cuts, in rising rings round you ({@code here}: side by side) and outside the world,
+ * and compares them block for block, with their biomes, heights and the fluids they leave to flow; and tells how long
+ * each way took. They are made as Distant Horizons' far land, from the pack's floor up; with {@code whole} (slow: each
+ * must plan its deep layers) every row, and the far land seen from the surface and from each deep layer against those
+ * too. The ground is shaped for the buildings that stand there (0.49.4), but none of them is built.
  */
 final class SameChunks {
     private SameChunks() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
-        return Commands.literal("samechunks").executes(c -> tried(c.getSource(), 16, false))
+        return Commands.literal("samechunks").executes(c -> tried(c.getSource(), 16, APART, false))
                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 1024))
-                        .executes(c -> tried(c.getSource(), IntegerArgumentType.getInteger(c, "count"), false))
-                        .then(Commands.literal("whole").executes(c -> tried(c.getSource(), IntegerArgumentType.getInteger(c, "count"), true))));
+                        .executes(c -> tried(c.getSource(), IntegerArgumentType.getInteger(c, "count"), APART, false))
+                        .then(Commands.literal("here").executes(c -> tried(c.getSource(), IntegerArgumentType.getInteger(c, "count"), CLOSE, false)))
+                        .then(Commands.literal("whole").executes(c -> tried(c.getSource(), IntegerArgumentType.getInteger(c, "count"), APART, true))));
     }
 
+    /** How far apart the chunks lie, in chunks: all over the land round you, or side by side. */
+    private static final double APART = 40, CLOSE = 1.2;
+
     /** The game only says that a command failed, not why. */
-    private static int tried(CommandSourceStack source, int count, boolean whole) {
+    private static int tried(CommandSourceStack source, int count, double apart, boolean whole) {
         try {
-            return run(source, count, whole);
+            return run(source, count, apart, whole);
         } catch (RuntimeException e) {
             ExplorationRemix.LOGGER.error("[samechunks] failed", e);
             throw e;
@@ -77,7 +82,7 @@ final class SameChunks {
     /** One chunk and the nanoseconds its biomes, rock and ground took. */
     private record Made(ProtoChunk chunk, long[] took) {}
 
-    private static int run(CommandSourceStack source, int count, boolean whole) {
+    private static int run(CommandSourceStack source, int count, double apart, boolean whole) {
         ServerLevel level = source.getLevel();
         FarRows rows = FarLand.surfaceRows();
         if (rows == null || !(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator gen)) {
@@ -97,12 +102,14 @@ final class SameChunks {
         ways.add(new Way("far land, with short cuts", true, rows));
         ChunkPos at = new ChunkPos(BlockPos.containing(source.getPosition()));
         long[][] took = new long[ways.size()][3];
+        long[] first = new long[3];
         int same = 0;
         for (int i = 0; i < count; i++) {
-            double a = i * 2.399963, r = 40 * Math.sqrt(i + 1);
+            double a = i * 2.399963, r = apart * Math.sqrt(i + 1);
             ChunkPos pos = new ChunkPos(at.x + (int) Math.round(r * Math.cos(a)), at.z + (int) Math.round(r * Math.sin(a)));
-            // the first to come here also works out the land around, which neighbours share: that one is not timed
-            make(level, gen, pos, ways.get(ways.size() - 1));
+            // the first to come here also works out the land around, which neighbours share: that one is timed on its own
+            Made cold = make(level, gen, pos, ways.get(ways.size() - 1));
+            for (int s = 0; s < 3; s++) first[s] += cold.took[s];
             Made[] made = new Made[ways.size()];
             for (int k = 0; k < made.length; k++) {
                 int way = (i + k) % made.length;
@@ -118,11 +125,14 @@ final class SameChunks {
             }
             if (ok) same++;
         }
-        for (int way = 0; way < took.length; way++)
-            tell(source, String.format(Locale.ROOT, "%s: biomes %.1f ms, rock %.1f ms, ground %.1f ms a chunk", ways.get(way).name,
-                    took[way][0] / 1e6 / count, took[way][1] / 1e6 / count, took[way][2] / 1e6 / count), ChatFormatting.GRAY);
+        for (int way = 0; way < took.length; way++) tell(source, times(ways.get(way).name, took[way], count), ChatFormatting.GRAY);
+        tell(source, times("the same the first time there", first, count), ChatFormatting.GRAY);
         tell(source, same + " of " + count + " chunks are the same every way", ChatFormatting.WHITE);
         return same;
+    }
+
+    private static String times(String name, long[] took, int count) {
+        return String.format(Locale.ROOT, "%s: biomes %.1f ms, rock %.1f ms, ground %.1f ms a chunk", name, took[0] / 1e6 / count, took[1] / 1e6 / count, took[2] / 1e6 / count);
     }
 
     private static void tell(CommandSourceStack source, String line, ChatFormatting colour) {
@@ -133,9 +143,13 @@ final class SameChunks {
     private static Made make(ServerLevel level, NoiseBasedChunkGenerator gen, ChunkPos pos, Way way) {
         RandomState random = level.getChunkSource().randomState();
         Registry<Biome> biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
-        StructureManager none = new StructureManager(level, level.getServer().getWorldData().worldGenOptions(), null) {
+        // (asked for here: from the threads the chunk is made on the game would wait for this one)
+        List<StructureStart> built = level.structureManager().startsForStructure(pos, s -> true);
+        StructureManager there = new StructureManager(level, level.getServer().getWorldData().worldGenOptions(), null) {
             @Override
-            public List<StructureStart> startsForStructure(ChunkPos p, Predicate<Structure> which) { return List.of(); }
+            public List<StructureStart> startsForStructure(ChunkPos p, Predicate<Structure> which) {
+                return p.equals(pos) ? built.stream().filter(s -> which.test(s.getStructure())).toList() : List.of();
+            }
 
             @Override
             public List<StructureStart> startsForStructure(SectionPos p, Structure s) { return List.of(); }
@@ -153,13 +167,13 @@ final class SameChunks {
         RouterTemplate.enabled = CellSpans.enabled = way.shortCuts;
         try {
             long t0 = System.nanoTime();
-            gen.createBiomes(Runnable::run, random, Blender.empty(), none, chunk).join();
+            gen.createBiomes(Runnable::run, random, Blender.empty(), there, chunk).join();
             chunk.setStatus(ChunkStatus.BIOMES);
             long t1 = System.nanoTime();
-            gen.fillFromNoise(Runnable::run, Blender.empty(), random, none, chunk).join();
+            gen.fillFromNoise(Runnable::run, Blender.empty(), random, there, chunk).join();
             chunk.setStatus(ChunkStatus.NOISE);
             long t2 = System.nanoTime();
-            gen.buildSurface(chunk, new WorldGenerationContext(gen, level), random, none, land, biomes, Blender.empty());
+            gen.buildSurface(chunk, new WorldGenerationContext(gen, level), random, there, land, biomes, Blender.empty());
             return new Made(chunk, new long[]{t1 - t0, t2 - t1, System.nanoTime() - t2});
         } finally {
             RouterTemplate.enabled = CellSpans.enabled = true;

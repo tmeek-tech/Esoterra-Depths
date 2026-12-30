@@ -95,6 +95,9 @@ public abstract class NoiseChunkMixin implements CellSpans.Noise {
     @Override
     public int er$width() { return cellCountXZ * cellWidth; }
 
+    @Override
+    public DensityFunctions.BeardifierOrMarker er$beard() { return beardifier; }
+
     @Inject(method = "selectCellYZ", at = @At("HEAD"), cancellable = true)
     private void er$sortCell(int y, int z, CallbackInfo ci) {
         if (!er$spansAsked) {

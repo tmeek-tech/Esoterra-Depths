@@ -39,6 +39,9 @@ public final class CellSpans {
     public interface Noise {
         /** How many blocks across it reaches: a column asked about on its own is no chunk. */
         int er$width();
+
+        /** What structures do to its ground. */
+        DensityFunctions.BeardifierOrMarker er$beard();
     }
 
     /** What a cell holds. */
@@ -66,6 +69,12 @@ public final class CellSpans {
         this.minCell = minCell;
         this.cellHeight = cellHeight;
         boolean known = beardifier == DensityFunctions.BeardifierMarker.INSTANCE;
+        if (beardifier instanceof GroundBeard g) {
+            feetTo = g.rockTo();
+            reachFrom = g.openFrom();
+            reachTo = g.openTo();
+            beardifier = g.others();
+        }
         if (beardifier.getClass() == Beardifier.class) {
             structures((BeardifierAccessor) beardifier);
             known = true;

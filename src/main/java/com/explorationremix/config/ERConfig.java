@@ -59,7 +59,7 @@ public final class ERConfig {
     public final ForgeConfigSpec.BooleanValue resetEnabled;
     public final ForgeConfigSpec.BooleanValue terrainSlabs;
     /** 0.38.7: the surface ruins, pockets of a fallen civilization (world.terrain.SurfaceRuins). */
-    public final ForgeConfigSpec.BooleanValue surfaceRuins, surfaceSubBiomes, surfaceLayout, surfaceLands;
+    public final ForgeConfigSpec.BooleanValue surfaceRuins, surfaceSubBiomes, surfaceLayout, surfaceLands, surfaceBuildingSlopes;
     // 0.33.9: Create's layered stone bands out of the Nether (nether.createBands), read when a server starts. 0.36.2: the
     // quartz veins and their keys (quartzVeins, quartzScatter) moved to Esoterra: Core, which draws them.
     public final ForgeConfigSpec.BooleanValue netherCreateBands;
@@ -475,6 +475,11 @@ public final class ERConfig {
                         "that is installed. Off: the lands keep vanilla's features and the pack's. Read on server start. Changes",
                         "affect new chunks.")
                 .define("lands", true);
+        surfaceBuildingSlopes = b.comment("Set villages, outposts and whatever else is put together from pieces on the ground into the land (from 0.49.4): the",
+                        "land runs up to their walls in slopes of its own soil and plants, up to 23 blocks long, and a house goes up or down",
+                        "with its plot. Off: the game's own way, houses on mounds and plinths of bare rock with sheer sides. No effect with",
+                        "noiseShapes or mergeWithPackCaves off.")
+                .define("buildingSlopes", true);
         b.pop();
 
         b.comment("Fixes where other mods meet. Changes apply to newly generated chunks.").push("compat");

@@ -3,6 +3,7 @@ package com.explorationremix.mixin;
 import com.explorationremix.mixin.accessor.FluidStatusAccessor;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.density.CellSpans;
+import com.explorationremix.world.density.GroundBeard;
 import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.gen.DeepMaterials;
 import com.explorationremix.world.gen.FarRows;
@@ -107,6 +108,13 @@ public abstract class NoiseBasedAquiferMixin implements FarRows.Fluids, CellSpan
             // to lie below sea level.
             if (density <= 0.0) {
                 if (y >= er$skyline()) {
+                    this.shouldScheduleFluidUpdate = false;
+                    cir.setReturnValue(DeepMaterials.AIR);
+                    return;
+                }
+                // where the land was cut back for a building there is no water left of what the rock held (0.49.4)
+                GroundBeard ground = GroundBeard.of(noiseChunk);
+                if (ground != null && ground.cleared(ctx.blockX(), y, ctx.blockZ())) {
                     this.shouldScheduleFluidUpdate = false;
                     cir.setReturnValue(DeepMaterials.AIR);
                     return;

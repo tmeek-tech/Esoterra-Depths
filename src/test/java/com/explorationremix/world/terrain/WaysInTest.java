@@ -294,6 +294,31 @@ class WaysInTest {
     }
 
     /**
+     * What is built stands on the land as it is seen from above (0.49.4): on the roof of a cave that runs close under it and not on that cave's floor,
+     * on a crag's top and on the floor of a tall open cave, however far off the guess lies, and nowhere where there is no ground.
+     */
+    @Test
+    void theGroundSeenFromAboveIsTheRealOne() {
+        UpperShapes.Pack land = (x, y, z) -> {
+            double under = realGround(x, z) + shift(x) - y;
+            // a cave 9 blocks high under 3 of rock
+            return Mth.clamp((x < 0 ? Math.min(under, Math.abs(under - 7.5) - 4.5) : under) / 8, -1, 1);
+        };
+        UpperShapes s = new UpperShapes(8675309L, PACK_FLOOR, SOFT, null, land);
+        int floors = 0;
+        for (int x = -HALF; x < HALF; x += 3) for (int z = -HALF; z < HALF; z += 3) {
+            if (shift(x) < -100) assertTrue(Double.isNaN(s.groundTop(x, z)), "ground at " + x + " " + z);
+            else assertEquals(realGround(x, z) + shift(x) + 0.5, s.groundTop(x, z), 1e-6, "at " + x + " " + z);
+            if (x < 0 && s.landLevel(x, z) < realGround(x, z) - 2) floors++;
+        }
+        System.out.printf("%d of %d columns took the cave's floor for the land before%n", floors, (HALF / 3) * (2 * HALF / 3));
+        assertTrue(floors > 100, floors + "");
+    }
+
+    /** How far over the land the ground lies there: as it is, up a crag, down in a tall cave, none at all. */
+    private static double shift(int x) { return x < 100 ? 0 : x < 200 ? 25 : x < 300 ? -40 : -200; }
+
+    /**
      * Over a mouth's open way nothing is left up to {@link UpperShapes#WAY_SKY} blocks over the ground the shapes follow, as
      * the pack's own often lies higher, but for a lip of turf along its edge, and where the way has a roof it is a thick one:
      * skins of turf hung over the ways before. And the game cuts the ways, the banks and the slumps as they are worked out here: it blends the cut between
