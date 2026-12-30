@@ -1,0 +1,166 @@
+{
+  "variants": {
+    "facing=north": [
+      {
+        "model": "esoterra_depths:block/foxfire_wall_0"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_1"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_2"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_3"
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "esoterra_depths:block/foxfire_wall_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_3",
+        "y": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "esoterra_depths:block/foxfire_wall_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_3",
+        "y": 180
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "esoterra_depths:block/foxfire_wall_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_wall_3",
+        "y": 270
+      }
+    ],
+    "facing=up": [
+      {
+        "model": "esoterra_depths:block/foxfire_floor_0"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_1"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_2"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_floor_2",
+        "y": 270
+      }
+    ],
+    "facing=down": [
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_0"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_1"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_2"
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/foxfire_ceiling_2",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/peat"
+      },
+      {
+        "model": "esoterra_depths:block/peat",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/peat",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/peat",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/peat_2"
+      },
+      {
+        "model": "esoterra_depths:block/peat_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/peat_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/peat_2",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/peat_3"
+      },
+      {
+        "model": "esoterra_depths:block/peat_3",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/peat_3",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/peat_3",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/peat_4"
+      },
+      {
+        "model": "esoterra_depths:block/peat_4",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/peat_4",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/peat_4",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -12,6 +12,7 @@ import com.explorationremix.world.terrain.Shape;
 import com.explorationremix.world.terrain.Terrain;
 import com.explorationremix.world.terrain.TerrainSettings;
 import com.explorationremix.world.terrain.UpperShapes;
+import com.explorationremix.world.terrain.WetCaves;
 import net.minecraft.world.level.biome.BiomeSource;
 
 import javax.annotation.Nullable;
@@ -37,6 +38,7 @@ public final class DeepWorld {
     private static volatile com.explorationremix.world.surface.HeightBands bands;
     private static volatile HostRock host;
     private static volatile LandCaves landCaves;
+    private static volatile WetCaves wetCaves;
     private static volatile boolean installed = false;
     private static final Set<BiomeSource> DEEP_SOURCES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Object> DEEP_GENERATORS = Collections.newSetFromMap(new WeakHashMap<>());
@@ -89,6 +91,12 @@ public final class DeepWorld {
     public static PaintedRock painted() { LandCaves l = landCaves(); return l == null ? null : l.paintedRock(); }
 
     public static void setLandCaves(@Nullable LandCaves l) { landCaves = l; }
+
+    /** The caves close under the swamps and along the rivers (0.49.3), or null when both are switched off or before install. */
+    @Nullable
+    public static WetCaves wetCaves() { return installed ? wetCaves : null; }
+
+    public static void setWetCaves(@Nullable WetCaves w) { wetCaves = w; }
 
     /** What is over each column of the running world (the pack's ground and surface biome), or null before install. */
     @Nullable
@@ -163,5 +171,6 @@ public final class DeepWorld {
         bands = null;
         host = null;
         landCaves = null;
+        wetCaves = null;
     }
 }

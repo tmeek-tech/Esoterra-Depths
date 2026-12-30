@@ -471,6 +471,18 @@ STONE_CHEST_SUBTITLES = {"block.stone_chest.open": "Stone chest grinds open", "b
 CREATURE_EVENTS.update(STONE_CHEST_EVENTS)
 CREATURE_SUBTITLES.update(STONE_CHEST_SUBTITLES)
 
+# Water dripping in the caves close under swamps and along rivers (0.49.3; client.CaveDrips), each drop heard where it is
+# seen to land and nowhere else: vanilla's own dripstone drips, played by reference, on water as loud as under vanilla's
+# dripstone and softer on rock. (The upper caves' ambient drips that Taran had taken out, 0.38.3, came from nowhere, and
+# rang like birds before 0.31.2.)
+DRIP_EVENTS = {
+    "cave_drip.water": [{"name": "minecraft:block.pointed_dripstone.drip_water", "type": "event", "volume": 0.8}],
+    "cave_drip.rock": [{"name": "minecraft:block.pointed_dripstone.drip_water", "type": "event", "volume": 0.5, "pitch": 0.85}],
+}
+DRIP_SUBTITLES = {"cave_drip.water": "Water drips", "cave_drip.rock": "Water drips"}
+CREATURE_EVENTS.update(DRIP_EVENTS)
+CREATURE_SUBTITLES.update(DRIP_SUBTITLES)
+
 
 def write_all(assets_dir, write):
     out = {}

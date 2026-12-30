@@ -602,3 +602,80 @@ def _glint(arms):
 
 for i, arms in enumerate(GLINTS):
     PAINTERS[f"particle/glint_{i}"] = (lambda a=arms: _glint(a))
+
+
+# ------------------------------------------------------------------------------------------------- drips (0.49.3)
+# The water dripping from the wet caves' ceilings (client.CaveDrips): a bead gathering, the drop it hangs in before it
+# falls, the streak it falls as, the rings it makes on still water and the beads it breaks into on rock. Near white: the
+# particle tints them toward the colour of the water there.
+DRIP = {"w": (255, 255, 255, 255), "l": (226, 238, 250, 240), "m": (186, 208, 232, 225), "d": (138, 166, 200, 205), "s": (110, 138, 176, 150)}
+DRIPS = {
+    "drip_0": ["........",
+               "...ll...",
+               "..mlld..",
+               "..mwld..",
+               "..dmmd..",
+               "...dd...",
+               "........",
+               "........"],
+    "drip_1": ["...ss...",
+               "...md...",
+               "..mlmd..",
+               ".mwllmd.",
+               ".mwllmd.",
+               ".dlllmd.",
+               "..dmmd..",
+               "...dd..."],
+    "drip_2": ["....s...",
+               "...sm...",
+               "...ml...",
+               "...ll...",
+               "..mwld..",
+               "..mwld..",
+               "..mlld..",
+               "...md..."],
+    "drip_bead": ["........",
+                  "........",
+                  "...ll...",
+                  "..lwmd..",
+                  "..lmmd..",
+                  "...dd...",
+                  "........",
+                  "........"],
+}
+
+
+def _drip(rows):
+    img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    px = img.load()
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".": px[x, y] = DRIP[c]
+    return img
+
+
+for _n, _rows in DRIPS.items():
+    PAINTERS["particle/" + _n] = (lambda r=_rows: _drip(r))
+
+# The rings spreading over a block of water, frame by frame: how far each has come (in pixels), a second one after it, and
+# how strong they are. The side away from the light is the darker one.
+RINGS = [((1.2, 255), (0, 200)), ((2.7, 235), (0, 0)), ((4.2, 200), (1.3, 150)), ((5.6, 150), (2.9, 120)), ((6.7, 100), (4.4, 80)), ((7.6, 55), (5.8, 45))]
+
+
+def _ring(rings):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            d = math.hypot(dx, dy)
+            for reach, alpha in rings:
+                if alpha and abs(d - reach) <= (0.75 if reach else 0.8):
+                    lit = dx + dy < 0
+                    px[x, y] = ((255, 255, 255) if lit else (196, 214, 236)) + (alpha if lit else int(alpha * 0.8),)
+                    break
+    return img
+
+
+for i, _r in enumerate(RINGS):
+    PAINTERS[f"particle/drip_ring_{i}"] = (lambda r=_r: _ring(r))

@@ -1,0 +1,325 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#leaves"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        -1.66,
+        0
+      ],
+      "to": [
+        16,
+        -1.66,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#leaves"
+        },
+        "down": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": "#leaves"
+        }
+      }
+    },
+    {
+      "from": [
+        4.0,
+        -1.28,
+        3.0
+      ],
+      "to": [
+        9.0,
+        -1.28,
+        8.0
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            0,
+            5,
+            5,
+            0
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      },
+      "rotation": {
+        "origin": [
+          6.5,
+          -1.28,
+          5.5
+        ],
+        "axis": "y",
+        "angle": 0
+      }
+    },
+    {
+      "from": [
+        10.0,
+        -1.06,
+        5.5
+      ],
+      "to": [
+        14.0,
+        -1.06,
+        9.5
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            0,
+            10,
+            4
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            6,
+            4,
+            10,
+            0
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      },
+      "rotation": {
+        "origin": [
+          12,
+          -1.28,
+          7.5
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        1.5,
+        -0.84,
+        10.5
+      ],
+      "to": [
+        5.5,
+        -0.84,
+        14.5
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            0,
+            10,
+            4
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            6,
+            4,
+            10,
+            0
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      },
+      "rotation": {
+        "origin": [
+          3.5,
+          -1.28,
+          12.5
+        ],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        8.0,
+        -0.62,
+        12.0
+      ],
+      "to": [
+        11.0,
+        -0.62,
+        15.0
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            0,
+            14,
+            3
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "down": {
+          "uv": [
+            11,
+            3,
+            14,
+            0
+          ],
+          "texture": "#flowers",
+          "forge_data": {
+            "block_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.5,
+          -1.28,
+          13.5
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        0,
+        -15.78,
+        8
+      ],
+      "to": [
+        16,
+        -1.78,
+        8
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            14
+          ],
+          "texture": "#strands"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            14
+          ],
+          "texture": "#strands"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -15.78,
+        8
+      ],
+      "to": [
+        16,
+        -1.78,
+        8
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            14
+          ],
+          "texture": "#strands"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            14
+          ],
+          "texture": "#strands"
+        }
+      }
+    }
+  ]
+}

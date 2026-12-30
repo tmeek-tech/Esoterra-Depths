@@ -1,0 +1,9 @@
+{
+  "parent": "esoterra_depths:block/template/river_crowfoot_2",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "leaves": "esoterra_depths:block/river_crowfoot_leaves_3",
+    "flowers": "esoterra_depths:block/river_crowfoot_flowers",
+    "strands": "esoterra_depths:block/river_crowfoot_strands"
+  }
+}

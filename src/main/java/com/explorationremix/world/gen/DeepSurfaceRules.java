@@ -149,6 +149,8 @@ public final class DeepSurfaceRules {
             Holder<Biome> fernRift = DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT), rootCavern = DeepBiomes.holder(DeepBiome.IVORY_ROOT_CAVERN);
             Holder<Biome> lushRift = DeepBiomes.lushRift(), lushCavern = DeepBiomes.lushCavern();
             Holder<Biome> paintedCaves = DeepBiomes.paintedCaves(), glowworms = DeepBiomes.glowwormCaverns();
+            Holder<Biome> hollows = DeepBiomes.foxfireHollows(), riverworn = DeepBiomes.riverwornCaves();
+            BlockState stone = DeepMaterials.state(Rock.STONE);
             PaintedRock paint = DeepWorld.painted();
             LandCaves lands = DeepWorld.landCaves();
             ChunkAccess chunk = a.er$chunk();
@@ -235,6 +237,9 @@ public final class DeepSurfaceRules {
                     Rock r = t.palette.painted(x, y, z, above, below, wet, paint.paint(x, y, z));
                     if (r != null) return DeepMaterials.state(r);
                 }
+                // 0.49.3: under swamps and along rivers the rock is laid once the ores are in it (WetCaveRockFeature). Until
+                // then the floors are plain stone: the pack's rules, which take them for the land's, would put grass there
+                if (above <= 3 && y > HostRock.MIN_Y && b != null && (b == hollows || b == riverworn)) return stone;
                 Rock layer = low(paint, x, y, z);
                 if (layer != null) return DeepMaterials.state(layer);
                 if (b == glowworms && lands != null) return DeepMaterials.state(t.palette.glowworms(x, y, z, above, below, wet, lands.layers()));

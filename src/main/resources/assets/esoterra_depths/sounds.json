@@ -1824,5 +1824,26 @@
       }
     ],
     "subtitle": "subtitles.esoterra_depths.block.stone_chest.close"
+  },
+  "cave_drip.water": {
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water",
+        "type": "event",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.esoterra_depths.cave_drip.water"
+  },
+  "cave_drip.rock": {
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.85
+      }
+    ],
+    "subtitle": "subtitles.esoterra_depths.cave_drip.rock"
   }
 }

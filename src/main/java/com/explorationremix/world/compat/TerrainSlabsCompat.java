@@ -435,6 +435,20 @@ public final class TerrainSlabsCompat {
         };
     }
 
+    /**
+     * As {@link #laidOn}, for every slab of Terrain Slabs' own kinds, those it turned beside an ore and left without its mark
+     * too: for what reads a cave's shape as it was before the slabs, while the world is made (nothing else lays one then).
+     */
+    @Nullable
+    public static Direction stepOf(BlockState s) {
+        if (!(s.getBlock() instanceof SlabBlock) || !(SLAB_COPY == null ? laid(s) : SLAB_COPY.isInstance(s.getBlock()))) return null;
+        return switch (s.getValue(SlabBlock.TYPE)) {
+            case BOTTOM -> Direction.DOWN;
+            case TOP -> Direction.UP;
+            case DOUBLE -> null;
+        };
+    }
+
     /** A slab Terrain Slabs laid while generating the world (its own "generated" mark). */
     static boolean laid(BlockState s) {
         Object p = GENERATED.computeIfAbsent(s.getBlock(), TerrainSlabsCompat::generatedProperty);

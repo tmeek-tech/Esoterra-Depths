@@ -81,8 +81,8 @@ public final class UpperCaveSounds {
     private UpperCaveSounds() {}
 
     /**
-     * The mod's own upper caves where crickets sing, by their ids: all but the frozen ones and the glowworms' dark halls
-     * (0.46.3), where only the water is heard.
+     * The mod's own upper caves where crickets sing, by their ids: all but the frozen ones, the glowworms' dark halls
+     * (0.46.3) and the caves close under swamps and along rivers (0.49.3), where only the water is heard.
      */
     private static final Set<String> WARM = Set.of("rootvaults", "silver_fern_rift", "ivory_root_cavern", "sinkhole", "oasis_hollow",
             "lush_fern_rift", "lush_root_cavern", "painted_caves");

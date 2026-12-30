@@ -40,12 +40,16 @@ public final class DeepBiomes {
     public static final ResourceLocation PAINTED_CAVES = new ResourceLocation(ExplorationRemix.MOD_ID, "painted_caves");
     public static final ResourceLocation GLOWWORM_CAVERNS = new ResourceLocation(ExplorationRemix.MOD_ID, "glowworm_caverns");
 
+    /** The caves close under the swamps, and those along the rivers (0.49.3). */
+    public static final ResourceLocation FOXFIRE_HOLLOWS = new ResourceLocation(ExplorationRemix.MOD_ID, "foxfire_hollows");
+    public static final ResourceLocation RIVERWORN_CAVES = new ResourceLocation(ExplorationRemix.MOD_ID, "riverworn_caves");
+
     private static final EnumMap<DeepBiome, Holder<Biome>> HOLDERS = new EnumMap<>(DeepBiome.class);
     private static Set<Holder<Biome>> all = Set.of();
     @Nullable private static Holder<Biome> fallback;
     @Nullable private static Holder<Biome> rootvaults;
     private static final EnumMap<Entrances.Area, Holder<Biome>> AREAS = new EnumMap<>(Entrances.Area.class);
-    @Nullable private static Holder<Biome> frostGrotto, lushCaves, lushRift, lushCavern, paintedCaves, glowwormCaverns, none;
+    @Nullable private static Holder<Biome> frostGrotto, lushCaves, lushRift, lushCavern, paintedCaves, glowwormCaverns, foxfireHollows, riverwornCaves, none;
     private static boolean replaceCaveBiomes = true;
     /** Placements of the surface biome's ores let into the Upper Caves' biomes since the world loaded (for checks). */
     public static final java.util.concurrent.atomic.AtomicLong SURFACE_ORES = new java.util.concurrent.atomic.AtomicLong();
@@ -106,6 +110,12 @@ public final class DeepBiomes {
             ExplorationRemix.LOGGER.error("Biome {} or {} is missing; those caves keep the pack's biomes", PAINTED_CAVES, GLOWWORM_CAVERNS);
         if (paintedCaves != null && replaceCaveBiomes) set.add(paintedCaves);
         if (glowwormCaverns != null && replaceCaveBiomes) set.add(glowwormCaverns);
+        foxfireHollows = registry.getHolder(ResourceKey.create(Registries.BIOME, FOXFIRE_HOLLOWS)).orElse(null);
+        riverwornCaves = registry.getHolder(ResourceKey.create(Registries.BIOME, RIVERWORN_CAVES)).orElse(null);
+        if (foxfireHollows == null || riverwornCaves == null)
+            ExplorationRemix.LOGGER.error("Biome {} or {} is missing; the caves under swamps or along rivers keep their usual look", FOXFIRE_HOLLOWS, RIVERWORN_CAVES);
+        if (foxfireHollows != null && replaceCaveBiomes) set.add(foxfireHollows);
+        if (riverwornCaves != null && replaceCaveBiomes) set.add(riverwornCaves);
         set.addAll(surface); // the sub-biomes, after the deep biomes: their features are placed too
         all = Collections.unmodifiableSet(set); // insertion order: see union()
         lastBase = null;
@@ -150,6 +160,14 @@ public final class DeepBiomes {
     @Nullable
     public static Holder<Biome> glowwormCaverns() { return replaceCaveBiomes ? glowwormCaverns : null; }
 
+    /** The Foxfire Hollows close under the swamps, or null when switched off or missing. */
+    @Nullable
+    public static Holder<Biome> foxfireHollows() { return replaceCaveBiomes ? foxfireHollows : null; }
+
+    /** The Riverworn Caves along the rivers, or null when switched off or missing. */
+    @Nullable
+    public static Holder<Biome> riverwornCaves() { return replaceCaveBiomes ? riverwornCaves : null; }
+
     /** The Void: no biome of the overworld, for the rows a chunk of far land leaves out ({@link FarRows}), or null. */
     @Nullable
     public static Holder<Biome> none() { return none; }
@@ -160,12 +178,13 @@ public final class DeepBiomes {
 
     /**
      * True for the biomes the Upper Caves give the pack's caves and the rock round them, in place of the surface biome
-     * carried underground: the entrances' biomes, the Frost Fern Grotto, lush caves, the Painted Caves and the Glowworm
-     * Caverns.
+     * carried underground: the entrances' biomes, the Frost Fern Grotto, lush caves, the Painted Caves, the Glowworm
+     * Caverns, the Foxfire Hollows and the Riverworn Caves.
      */
     public static boolean upperCave(Holder<Biome> h) {
         if (!replaceCaveBiomes) return false;
-        return h == frostGrotto || h == lushCaves || h == paintedCaves || h == glowwormCaverns || h.is(Biomes.LUSH_CAVES) || AREAS.containsValue(h);
+        return h == frostGrotto || h == lushCaves || h == paintedCaves || h == glowwormCaverns || h == foxfireHollows || h == riverwornCaves
+                || h.is(Biomes.LUSH_CAVES) || AREAS.containsValue(h);
     }
 
     /**
@@ -226,6 +245,8 @@ public final class DeepBiomes {
             lushCavern = null;
             paintedCaves = null;
             glowwormCaverns = null;
+            foxfireHollows = null;
+            riverwornCaves = null;
             none = null;
             lastBase = null;
             lastUnion = null;

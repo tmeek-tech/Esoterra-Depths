@@ -1,0 +1,62 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/trickle"
+        },
+        {
+          "model": "esoterra_depths:block/trickle_2"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/trickle",
+          "y": 90
+        },
+        {
+          "model": "esoterra_depths:block/trickle_2",
+          "y": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/trickle",
+          "y": 180
+        },
+        {
+          "model": "esoterra_depths:block/trickle_2",
+          "y": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": [
+        {
+          "model": "esoterra_depths:block/trickle",
+          "y": 270
+        },
+        {
+          "model": "esoterra_depths:block/trickle_2",
+          "y": 270
+        }
+      ]
+    }
+  ]
+}

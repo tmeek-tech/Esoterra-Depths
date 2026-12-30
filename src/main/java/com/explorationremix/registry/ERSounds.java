@@ -49,6 +49,13 @@ public final class ERSounds {
     public static final RegistryObject<SoundEvent> LAVA_BOMB_BURST = register("lava_bomb.burst");
     public static final RegistryObject<SoundEvent> LAVA_BOMB_FIZZ = register("lava_bomb.fizz");
 
+    /**
+     * A drop landing on still water and on rock, in the caves close under swamps and along rivers (client.CaveDrips, 0.49.3):
+     * each heard where it is seen to land, in vanilla's own dripstone drips.
+     */
+    public static final RegistryObject<SoundEvent> DRIP_WATER = register("cave_drip.water");
+    public static final RegistryObject<SoundEvent> DRIP_ROCK = register("cave_drip.rock");
+
     // Each layer's own ambience (0.20.9; tools/synth_layer_sounds.py makes the new files, tools/sounds.py says which).
     // The Upper Caves: crickets, played by the client (client.UpperCaveSounds) in the mod's upper caves, a stereo bed and a
     // cricket (two in a big cave) singing now and then on the rock near the player, which goes quiet as they come close

@@ -20,6 +20,7 @@ import dry_tiles
 import wet_tiles
 import plants_jungle
 import element_blocks
+import wet_caves
 import glowcaps
 import glowworms
 import surface
@@ -396,8 +397,13 @@ BLOCKS = {
     "glowworms": ("Glowworms", "glowworms", {"glow_under": True}),
     # 0.47.0, the element caves' rocks, crystals and blooms (element_blocks.py), and the Deep Gardens' Blacklight Caps
     **element_blocks.BLOCKS,
+    # 0.49.3, the caves close under swamps and along rivers: their rock, what glows in them, and the water running down
+    # their walls (wet_caves.py)
+    **wet_caves.BLOCKS,
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
+           # 0.49.3: water running down a wall
+           "trickle",
            # 0.28.6: a den's bedding, as the den itself
            "mossback_nest",
            # 0.27.2: like budding amethyst, budding sapphire drops nothing, even to Silk Touch
@@ -410,7 +416,8 @@ VENT_FIELD_BLOCKS = {"black_dripstone", "pointed_black_dripstone", "pale_stem", 
 NOT_PLANTS = NO_DROP | {"steam_vent", "golden_spring_mat", "amber_spring_mat", "chalk", "flinty_chalk",
                         "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust",
                         "frost_moss", "ember_crust", "smooth_ember_crust", "sapphire_block", "rift_trophy",
-                        "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS | set(element_blocks.STONE)
+                        "waterfall_ice", "nether_gravel", "nether_gravel_slab"} | VENT_FIELD_BLOCKS | set(element_blocks.STONE) \
+    | set(wet_caves.ROCKS)
 
 # Blocks in vanilla tags: vines climb like weeping vines.
 BLOCK_TAGS = {
@@ -426,7 +433,7 @@ BLOCK_TAGS = {
                                  "thick_blue_lichen"],
     # Frost moss is ground, as vanilla's moss is: ferns, flowers and saplings grow on it (Immersive Weathering's frosty
     # ferns only grow on #minecraft:dirt), and moss patches may spread over it.
-    ("minecraft", "dirt"): ["frost_moss"],
+    ("minecraft", "dirt"): ["frost_moss", "peat"],
     ("minecraft", "mineable/hoe"): ["golden_spring_mat", "amber_spring_mat", "frost_moss", "frost_moss_carpet",
                                     # 0.28.6: a den's heaped moss, as vanilla's moss
                                     "moss_heap", "frost_moss_heap",
@@ -436,6 +443,8 @@ BLOCK_TAGS = {
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         # 0.47.0: the element caves' rocks and crystals
                                         *element_blocks.STONE,
+                                        # 0.49.3: the river caves' marble
+                                        *wet_caves.MARBLE,
                                         # 0.46.3: the Painted Caves' selenite
                                         "small_selenite_bud", "medium_selenite_bud", "large_selenite_bud", "selenite_cluster",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock
@@ -450,7 +459,7 @@ BLOCK_TAGS = {
                                         *stone_chest.CHESTS,
                                         # 0.38.7: the surface ruins' glyph stones, as their stones
                                         *surface_ruins.GLYPHS_IDS],
-    ("minecraft", "mineable/axe"): ["ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
+    ("minecraft", "mineable/axe"): ["foxfire", "ivory_bracket", "jellyfish_cap", "blue_lichen", "thick_blue_lichen", "smoulder_lichen",
                                     # Deep Gardens round 2: the giant mushrooms
                                     "pale_stem", "glow_cap", "giant_blacklight_cap",
                                     # 0.39.9: the temperate woods' bracket fungus, as the Ivory Bracket
@@ -471,7 +480,7 @@ BLOCK_TAGS = {
     # dimension: the Nether's and the End's infiniburn tags take in the overworld's), and is in gravel's other tags
     # (endermen carry it, bamboo grows on it, sculk spreads over it)
     # (0.36.1: its slab too, which is a slab to the game as Terrain Slabs' gravel slab is)
-    ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab"],
+    ("minecraft", "mineable/shovel"): ["nether_gravel", "nether_gravel_slab", "peat"],
     ("minecraft", "infiniburn_overworld"): ["nether_gravel", "nether_gravel_slab"],
     ("minecraft", "enderman_holdable"): ["nether_gravel"],
     ("minecraft", "bamboo_plantable_on"): ["nether_gravel"],
@@ -833,6 +842,7 @@ def _mushrooms(count, glow=True):
 
 TEMPLATES = {
     **element_blocks.TEMPLATES,
+    **wet_caves.TEMPLATES,
     **vent_caps.TEMPLATES,
     **plants_jungle.TEMPLATES,
     **glowworms.TEMPLATES,
@@ -2002,6 +2012,10 @@ PARTICLES = {
     "cap_spore": [f"{MOD}:spore_{i}" for i in range(2)],
     # 0.47.0: light catching on the element caves' crystals, from a dot to a four-pointed star (CaveParticles.Glint)
     "glint": [f"{MOD}:glint_{i}" for i in range(3)],
+    # 0.49.3: water dripping in the caves under swamps and along rivers (client.CaveDrips)
+    "cave_drip": [f"{MOD}:drip_{i}" for i in range(3)],
+    "drip_ring": [f"{MOD}:drip_ring_{i}" for i in range(6)],
+    "drip_bead": [f"{MOD}:drip_bead"],
     # 0.39.9: the petals drifting down from wisteria, as a cherry tree's (client.WisteriaPetals), painted by
     # tools/plants_temperate.py
     "wisteria_petals": [f"{MOD}:wisteria_petal_{i}" for i in range(8)],

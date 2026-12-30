@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "esoterra_depths:frost_moss"
+    "esoterra_depths:frost_moss",
+    "esoterra_depths:peat"
   ]
 }

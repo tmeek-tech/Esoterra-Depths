@@ -22,7 +22,9 @@ UPPER = ["rootvaults", "silver_fern_rift", "ivory_root_cavern",
          # 0.44.2: the rift and the cavern under jungles (caves_lush.py)
          "lush_fern_rift", "lush_root_cavern",
          # 0.46.3: the caves that take the look of their land (caves_land.py)
-         "painted_caves", "glowworm_caverns"]
+         "painted_caves", "glowworm_caverns",
+         # 0.49.3: the caves close under the swamps and along the rivers (caves_wet.py)
+         "foxfire_hollows", "riverworn_caves"]
 # The entrances' biomes, whose features aim at their chambers (layer_range's grottos focus).
 ENTRANCE_BIOMES = {"rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow"}
 # Since 0.5 the old bottom layer is the Wasteland (its look: basalt columns, ash ferns and cinder blooms) over a band and
@@ -55,6 +57,7 @@ NAMES = {
     "frozen_rootvaults": "Frozen Root Vaults", "sinkhole": "Sinkhole", "oasis_hollow": "Oasis Hollow", "frost_fern_grotto": "Frost Fern Grotto",
     "lush_fern_rift": "Lush Fern Rift", "lush_root_cavern": "Lush Root Cavern",
     "painted_caves": "Painted Caves", "glowworm_caverns": "Glowworm Caverns",
+    "foxfire_hollows": "Foxfire Hollows", "riverworn_caves": "Riverworn Caves",
     "lantern_lake": "Lantern Lake", "ember_gardens": "Ember Gardens", "rust_springs": "Rust Springs",
     "deep_blue_rift": "Deep Blue Rift", "asurine_geodes": "Sapphire Geodes",   # 0.27.2: sapphire (id kept)
     "basalt_galleries": "Basalt Galleries", "obsidian_tubes": "Obsidian Tubes",
@@ -68,6 +71,7 @@ NAMES = {
 LAYER = {"rootvaults": "upper", "silver_fern_rift": "upper", "ivory_root_cavern": "upper",
          "frozen_rootvaults": "upper", "sinkhole": "upper", "oasis_hollow": "upper", "frost_fern_grotto": "upper",
          "lush_fern_rift": "upper", "lush_root_cavern": "upper", "painted_caves": "upper", "glowworm_caverns": "upper",
+         "foxfire_hollows": "upper", "riverworn_caves": "upper",
          "lantern_lake": "deep_gardens", "ember_gardens": "deep_gardens", "rust_springs": "deep_gardens",
          "deep_blue_rift": "blue_reaches", "asurine_geodes": "blue_reaches",
          "basalt_galleries": "basalt_galleries", "obsidian_tubes": "basalt_galleries",
@@ -102,6 +106,10 @@ LOOKS = {
     # lakes run on into the Fern Rifts' streams without a change of colour
     "painted_caves":     ("#d6b08e", "#5c9af0", "#164070", "#8ab54a", "#6fa83a"),
     "glowworm_caverns":  ("#2c4c80", "#3a70c0", "#0a1c44", "#7a9c80", "#6a8c70"),
+    # 0.49.3: under the swamps a thin green dusk over water as dark as theirs, stained by the peat; along the rivers clear
+    # air the grey-blue of their marble, and the clearest light blue water
+    "foxfire_hollows":   ("#4b5a3c", "#37524c", "#0d1712", "#66733c", "#5a6836"),
+    "riverworn_caves":   ("#a3b7c9", "#62a8f2", "#174a7e", "#7fa86a", "#6f985a"),
     # 0.20.1 (Taran: light blue, never cyan): the grotto's water a pale light blue to match its ice, not turquoise.
     "frost_fern_grotto": ("#a9c8e0", "#7ab4f0", "#163f70", "#86aebd", "#6f98a8"),
     "lantern_lake":      ("#5f7fb2", "#3bd0c4", "#12655f", "#a89a6a", "#988a5a"),
@@ -196,6 +204,9 @@ SOUNDS = {
     "lush_root_cavern": UPPER_QUIET,
     "painted_caves": UPPER_QUIET,
     "glowworm_caverns": UPPER_QUIET,
+    # (their drips are the client's, each heard where it falls: client.CaveDrips)
+    "foxfire_hollows": UPPER_QUIET,
+    "riverworn_caves": UPPER_QUIET,
     "frozen_rootvaults": FROZEN,
     "sinkhole": UPPER_QUIET,
     "oasis_hollow": UPPER_QUIET,
@@ -262,7 +273,10 @@ ROOTVAULTS_VANILLA = [
 # through their lakes or the painted caves' pools.
 VANILLA_LEFT_OUT = {"frozen_rootvaults": {"minecraft:glow_lichen"}, "frost_fern_grotto": {"minecraft:glow_lichen", "minecraft:ore_dirt"},
                     "glowworm_caverns": {"minecraft:glow_lichen", "minecraft:underwater_magma"},
-                    "painted_caves": {"minecraft:underwater_magma"}}
+                    "painted_caves": {"minecraft:underwater_magma"},
+                    # 0.49.3: the hollows are lit by their foxfire alone
+                    "foxfire_hollows": {"minecraft:glow_lichen", "minecraft:underwater_magma"},
+                    "riverworn_caves": {"minecraft:underwater_magma"}}
 # What a cave takes over from vanilla's list for the land over it, before the rest of its step (as in vanilla's list, whose
 # order every biome must keep): the deserts' fossils, which the Painted Caves lie in the way of (0.46.3).
 VANILLA_KEPT = {("painted_caves", "underground_structures"): ["minecraft:fossil_upper"]}
@@ -1380,6 +1394,8 @@ def build_features():
     caves_lush.build_features()
     import caves_land
     caves_land.build_features()
+    import caves_wet
+    caves_wet.build_features()
 
 
 # The vanilla deep dark, moved down into the Blue Reaches: its sculk, which vanilla only places relative to the old
@@ -1550,12 +1566,21 @@ BLOCK_TAGS = {
                  # 0.46.3: the dry lands' painted layers
                  + [f"#{MOD}:painted_rock"]
                  # 0.47.0: the elements' caves
-                 + [f"#{MOD}:element_rock"],
+                 + [f"#{MOD}:element_rock"]
+                 # 0.49.3: the caves' under swamps and along rivers
+                 + [f"#{MOD}:wet_rock"],
     # 0.47.0: the rocks of the elements' caves, the Basalt Galleries' reefs of metal (reef_rock) and all of them
     "reef_rock": [f"{MOD}:{b}" for b in ("chromitite", "anorthosite", "platinum_reef", "pentlandite", "molten_pentlandite", "cobaltite_ore")],
     "element_rock": [f"{MOD}:{b}" for b in ("cleavelandite", "graphic_granite", "lepidolite", "pollucite", "pitchblende", "gummite",
                                             "reactor_pitchblende")] + [f"#{MOD}:reef_rock"],
     "painted_rock": PAINTED_ROCK + optional(["create:ochrum"]),
+    # 0.49.3: the rock and soil round the caves under swamps and along rivers, which WetCaveRockFeature lays their peat and
+    # marble in place of wherever it shows. Not an ore, nor what other hands or features have made (cobblestone, bricks, a
+    # geode's shell), nor the rooted dirt under the trees.
+    "wet_cave_rock": ["#minecraft:base_stone_overworld", "minecraft:cobbled_deepslate", "minecraft:dirt", "minecraft:coarse_dirt",
+                      "minecraft:grass_block", "minecraft:podzol", "minecraft:mud", "minecraft:gravel", "minecraft:sand", "minecraft:red_sand",
+                      "minecraft:basalt", "minecraft:clay"] + STAND_INS + optional(CREATE_STONES) + [f"#{MOD}:painted_rock"],
+    "wet_rock": [f"{MOD}:{b}" for b in ("peat", "pale_river_marble", "river_marble", "dark_river_marble")] + ["minecraft:mud"],
     # what lies on the Painted Caves' floors, that their shores' sand may take the place of (ERTags.PAINTED_GROUND)
     "painted_ground": [f"#{MOD}:painted_rock", "#minecraft:terracotta", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:sand",
                        "minecraft:red_sand"],
@@ -1691,7 +1716,7 @@ def write_all(data_dir, res_dir, write):
     wg = os.path.join(data_dir, "worldgen")
     per_biome = {b: [[] for _ in STEPS] for b in OURS}
     for b, steps in [(b, ROOTVAULTS_VANILLA) for b in ("rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow", "frost_fern_grotto",
-                                                             "painted_caves", "glowworm_caverns")]:
+                                                             "painted_caves", "glowworm_caverns", "foxfire_hollows", "riverworn_caves")]:
         for i, ids in enumerate(steps):
             per_biome[b][i].extend(VANILLA_KEPT.get((b, STEPS[i]), []))
             per_biome[b][i].extend(f for f in ids if f not in VANILLA_LEFT_OUT.get(b, ()))

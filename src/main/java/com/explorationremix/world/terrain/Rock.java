@@ -108,7 +108,13 @@ public enum Rock {
     PLATINUM_REEF(0x55575f),
     PENTLANDITE(0xb5a58c),
     COBALTITE_ORE(0x75706f),
-    MOLTEN_PENTLANDITE(0xd08a4c);
+    MOLTEN_PENTLANDITE(0xd08a4c),
+    // ---- 0.49.3: the caves close under swamps and along rivers (WetCaves; registry.ERWetCaves)
+    MUD(0x3c3a3d),
+    PEAT(0x392b21),
+    PALE_RIVER_MARBLE(0xb6bfc2),
+    RIVER_MARBLE(0x909a9f),
+    DARK_RIVER_MARBLE(0x6b767f);
 
     public final int color;
 
