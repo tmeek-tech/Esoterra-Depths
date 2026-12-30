@@ -33,6 +33,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.PushReaction;
@@ -940,7 +941,9 @@ public class BatColony extends Entity {
 
     /**
      * Plans its way to the sky from home ({@link MouthRoute}) and keeps it. Only loaded blocks are read: when the
-     * unloaded world may have hidden a mouth, a way not found is looked for again after {@link #WAY_RETRY}.
+     * unloaded world may have hidden a mouth, a way not found is looked for again after {@link #WAY_RETRY}. A chunk that is
+     * still being made counts as not loaded: {@code isLoaded} says it is, but reading it held the whole server up until it
+     * was done, in new land at nightfall for a minute and more (0.49.2).
      */
     private void planWay(long t) {
         lastWayPlan = t;
@@ -948,13 +951,14 @@ public class BatColony extends Entity {
         boolean[] hidden = {false};
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         FleeRoute.Air air = (x, y, z) -> {
-            q.set(x, y, z);
-            if (!level.isLoaded(q)) { hidden[0] = true; return false; }
-            return open(level, q);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (chunk == null) { hidden[0] = true; return false; }
+            return open(chunk, q.set(x, y, z));
         };
         MouthRoute.Ground ground = (x, z) -> {
-            if (!level.hasChunk(x >> 4, z >> 4)) { hidden[0] = true; return level.getMaxBuildHeight(); }
-            return level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (chunk == null) { hidden[0] = true; return level.getMaxBuildHeight(); }
+            return chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1;
         };
         Vec3 r = roostPoint(home);
         MouthRoute.Way w = MouthRoute.plan(air, ground, new FleeRoute.Point(r.x, r.y, r.z));
@@ -1414,7 +1418,7 @@ public class BatColony extends Entity {
         boolean inside = !FLEE_OUTSIDE && !inTheOpen(c);
         FleeRoute.Air air = (x, y, z) -> {
             q.set(x, y, z);
-            return level().isLoaded(q) && open(level(), q) && runs(q) && !(inside && openSky(x, y, z));
+            return level().isLoaded(q) && runs(q) && open(level(), q) && !(inside && openSky(x, y, z));
         };
         for (FleeRoute.Point p : FleeRoute.plan(air, point(c), point(from), point(startledFrom), goal)) route.add(new Vec3(p.x(), p.y(), p.z()));
         if (route.isEmpty()) note("no way out through the cave: it flies off hop by hop");

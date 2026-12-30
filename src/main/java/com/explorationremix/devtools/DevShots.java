@@ -567,6 +567,12 @@ public final class DevShots {
             case "bats" -> com.explorationremix.client.render.BatColonyRenderer.devLog(mc);
             // "! crickets": the biome the tester stands in, the land over it, and how loud the crickets are there, to the log
             case "crickets" -> com.explorationremix.client.UpperCaveSounds.devLog(mc);
+            // "! land_sounds": what lies round the tester on the surface and which of its sounds play how loud, to the log;
+            // "! land_sounds soon": the small sounds that come minutes apart are due now, each where something can make it
+            case "land_sounds" -> {
+                if (arg.equals("soon")) com.explorationremix.client.LandCalls.devSoon();
+                else com.explorationremix.client.LandSounds.devLog(mc);
+            }
             case "aura" -> {
                 if (s.length < 4) return false;
                 String value = s[3];

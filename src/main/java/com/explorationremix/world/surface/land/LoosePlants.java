@@ -72,16 +72,22 @@ public final class LoosePlants {
                     n += sweep(level, region.getChunk(at.x + dx, at.z + dz), dx < 0 ? 15 : 0, dz < 0 ? 15 : 0, dx > 0 ? 0 : 15, dz > 0 ? 0 : 15, bottom, again);
                 }
         }
-        // what hung on those, up and down a strand or a stem
+        n += follow(level, at, again);
+        if (n > 0) TAKEN.addAndGet(n);
+        CHUNKS.incrementAndGet();
+        NANOS.addAndGet(System.nanoTime() - from);
+    }
+
+    /** Asks the plants at {@code again}, and what hung on those that go, up and down a strand or a stem. How many went. */
+    static int follow(WorldGenLevel level, ChunkPos at, LongArrayFIFOQueue again) {
+        int n = 0;
         while (!again.isEmpty()) {
             BlockPos p = BlockPos.of(again.dequeueLong());
             if (Math.abs((p.getX() >> 4) - at.x) > 1 || Math.abs((p.getZ() >> 4) - at.z) > 1) continue;
             BlockState s = level.getBlockState(p);
             if (PLANT.test(s) && settle(level, p, s, again)) n++;
         }
-        if (n > 0) TAKEN.addAndGet(n);
-        CHUNKS.incrementAndGet();
-        NANOS.addAndGet(System.nanoTime() - from);
+        return n;
     }
 
     private static int sweep(WorldGenLevel level, ChunkAccess chunk, int x0, int z0, int x1, int z1, int bottom, LongArrayFIFOQueue again) {
@@ -119,7 +125,10 @@ public final class LoosePlants {
             to = s.getFluidState().createLegacyBlock();
         }
         level.setBlock(p, to, Block.UPDATE_CLIENTS);
-        if (to.getBlock() == s.getBlock()) return false;
+        // A chunk that was finished and saved before the game stopped takes no change from one beside it that has to be made
+        // again, and says nothing about it. What stayed is not gone: two such plants side by side would have each other
+        // asked again for ever, and no more land would be made there (0.49.2).
+        if (to.getBlock() == s.getBlock() || level.getBlockState(p) == s) return false;
         for (Direction d : Direction.values()) again.enqueue(p.relative(d).asLong());
         return true;
     }

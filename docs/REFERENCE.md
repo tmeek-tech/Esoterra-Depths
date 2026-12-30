@@ -351,7 +351,9 @@ creatures had the old mod id.
     one bat after another, and pours along that way as a long ribbon, out of the cave's mouth and up across the evening
     sky (clear of the hillside and the trees), where its bats spread out each its own way; by morning they gather in
     from across the sky, stream back in through the mouth and hang at home again, so a stream of bats at dusk or dawn
-    shows you a way in. Where no player is near to see it go or come, a colony is simply out, or home. A Mossback lying
+    shows you a way in. (The way is planned from ground that is already made: until 0.49.2 a colony at nightfall in new
+    land held the whole world up while the ground round it was made, a minute and more on a slow computer.)
+    Where no player is near to see it go or come, a colony is simply out, or home. A Mossback lying
     still in the plants by a stream's way may snap a bat out of it as it goes by (half the time it tries, once a pass):
     its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
@@ -458,6 +460,8 @@ creatures had the old mod id.
   chirps, and 0.30.5 the bat roosts' chitter (a hanging colony squeaked as vanilla bats do instead); the chirps were
   the drips, so the near crickets sing again and the roosts chitter again (0.36.4). The Blue Reaches' drips echoing off far walls are splashes
   too since 0.31.2.
+* **The lands on the surface** (0.49.2) have soft sounds of their own: wind in the grass, the leaves and the firs, crickets and frogs at
+  night, the sea at its shores. See "What the lands sound like".
 * **Lake ice** (0.28.1): over any frozen lake, river or sea, in the cold caves or under the sky, the ice talks. Standing
   on it, or up to three blocks over it, you hear it crack now and then a few blocks off (every 12 to 30 seconds), twice
   as often while you walk or run on it, and under you, deeper, when you drop onto it; every minute or two it sings
@@ -1130,7 +1134,10 @@ next one shapes its ground, and world generation sends no neighbour updates, so 
 in the air. Once all of a chunk's features have run, every plant on the surface in it and in the row of blocks
 round it is asked whether what it grows on is still there. Vines under a bough stay, whatever side they show. In
 chunks made before, a hanging fern with no rock behind it falls away by itself when it gets a random tick, within
-minutes of someone being near.
+minutes of someone being near. A chunk that is finished and saved takes no more changes from its neighbours, so where
+the game had stopped before the chunk next door was saved too, the pass over that one, made again, asked two plants
+after each other for ever: no more land came up there, and the world would not close. Since 0.49.2 what stays is not
+asked about again.
 
 The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). WWOO shades the jungle's grass as
 a dark forest's, which dulled its green until 0.44.1 turned that off. The clouds between the Cloud Forest's
@@ -1930,6 +1937,70 @@ On seed `8675309`, spectator:
 | `/tp @s -2397.5 69 7417.5 150 6` | Low over the open swamp's water |
 | `/tp @s -2645 100 7275 180 38` | The hill's foot where the turquoise band was |
 
+### What the lands sound like (0.49.2)
+
+Taran, 30 Dec 2026: "Can you add subtle atmospheric sounds to overworld biomes?" Nothing in the pack gave the surface a sound of
+its own but the rain's. Now each land has a soft one, from what stands round you rather than from its name on the map: the leaves are as
+loud as there are leaves near, the sea as near as it is. So one land fades into the next as you walk, and a clearing, a
+village or a wood you planted sounds like what it is. Other mods' lands work the same way.
+
+**What plays, and where**
+
+| Sound | Where and when |
+|---|---|
+| A breeze, and grass stirring in it | Open land: plains, meadows, prairie, savanna, tundra |
+| Leaves rustling | Under and beside any broadleaved trees, and bamboo |
+| The deeper sigh of needles | Among firs and spruces |
+| Broad wind | High up on open slopes, ridges and peaks, and at the bare edge of a cliff or a hill |
+| Still, warm air | Deserts and badlands, their cliffs and rivers |
+| A far chorus of crickets | Dry nights in every land from the birch woods to the savannas. None in the firs, the moors and the snow, none in the rain |
+| Frogs far off | Swamps, marshes, fens, mangroves, bogs and oases at night, and more softly on a rainy day |
+| Insects in the trees | Jungles, day and night, most at night |
+| The sea, and waves running up the shore | Along every coast, thinner inland, and only a wash out on the open water |
+| Water lapping at the bank | Lakes and rivers within about 15 blocks. Never at a ditch or a well |
+
+And now and then, each set where it happens:
+
+* An old tree creaks as a gust leans on it: dark forests, old growth, Old Oakwood, cypress swamps, the Mistfens, windbent pines.
+* Snow slides off a bough near you, and a little of it is seen to sift down.
+* Something big booms far off over a cypress swamp or the Mistfens at night, once in a minute or three.
+* One cricket sings from the grass on a warm night, and goes quiet when you walk up to it, as in the caves (`nearCrickets`).
+
+**The wind.** All the winds rise and sink with the same gusts, the same for everyone in a world. A gust takes several seconds to come,
+half a minute or more lies between two, and at times the air lies all but still. Rain and storms make it blow harder, snow on
+the ground and the boughs takes the edge off it.
+
+**Indoors and underground.** Forty-four ways up from your head are looked along, two a tick, to see how much of the sky is open to you.
+Behind walls the sounds fade away, but for a little of the deep ones (the sea, the heights, the desert) wherever daylight gets in. A
+wood's leaves let everything through. Under the ground and under water there is nothing of them.
+
+**How soft.** At their fullest in fair weather, in a gust or with a chorus all round, they are softer than the crickets in a small
+Upper Cave, and about half as loud to the ear as those in a big one. Between the gusts the wind is softer again, and in a lull it
+all but goes. A storm makes it some 4 dB louder, under the game's own rain.
+The loops are 40 to 60 seconds long and have no ends to hear. Nothing in them whistles, hisses or chirps by itself.
+
+| In dB(A) under full scale, worked out from the files and checked against recordings made in the game | |
+|---|---|
+| A wood by day, in a lull, mostly, in a gust | 58, 51, 46 |
+| Crickets, frogs or insects at night | 46 to 44 |
+| The heights, mostly and in a gust | 48, 44 |
+| The sea at the waterline | 43 |
+| For comparison: the caves' crickets, in a small cave and in a big one | 42, 36 |
+
+**Settings**, in `esoterra_depths-client.toml` under `sounds`: `landSounds` turns them all off; `landWindVolume`,
+`landCreaturesVolume` and `landWaterVolume` set how loud the wind, the crickets, frogs, insects and the far call, and the sea and the lakes are
+(0 none, 1 as made, 2 twice that). The game's own Ambient/Environment slider holds all of them.
+
+**For pack makers.** Seven biome tags, `esoterra_depths:sounds/…`, say what blocks cannot: `dry`, `jungle`, `frogs`, `old_woods`,
+`deep_swamp`, `sea` (its water has surf) and `quiet_nights` (warm, but no crickets). A sub-biome joins its parent's. The block
+tag `esoterra_depths:needle_leaves` holds the leaves that sigh instead of rustling. `tools/surface_sounds.py` writes them all.
+
+**How it works.** `client.LandSurvey` looks at 150 columns round you in a fixed pattern out to 62 blocks, five of them a tick;
+`client.LandMix` turns what it finds, the hour and the weather into volumes, never more than four loops at once, as the game can
+stream only eight sounds; `client.LandSounds` plays the loops and `client.LandCalls` the small sounds. All of it runs on each player's own
+game. The files are the mod's own, made by `tools/synth_surface_sounds.py` and measured against public domain recordings of
+real wind, surf and frogs, none of which is in the mod.
+
 ### The caves take after the land over them (0.46.3)
 
 Taran, 28 Dec 2026: "Can you please give some more focus to the upper caves now that the biome overhauls are done? I
@@ -2619,6 +2690,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 python3 tools/gen_data.py       # regenerates every datapack JSON, model, texture and lang file from tools/*.py
 python3 tools/synth_sounds.py   # regenerates the drips (plops and splashes), the Deep Blue Rift's roar and the rolls of distant rumbling
 python3 tools/synth_layer_sounds.py  # regenerates each layer's own ambience (crickets, cold draft, vents, the Galleries' rumble) and the lake ice
+python3 tools/synth_surface_sounds.py  # regenerates the lands' sounds on the surface (a name or two after it: only those)
 python3 tools/synth_lava_sounds.py  # regenerates the lava cycle's rumbles and surge
 python3 tools/synth_swing_sounds.py # regenerates the swings' and the hunters' wind-up sounds
 ```
