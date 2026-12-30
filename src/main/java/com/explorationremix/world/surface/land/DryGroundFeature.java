@@ -629,7 +629,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
         }).defaultBlockState();
     }
 
-    /** Every piece of the surface structures that could stand within reach of a chunk: their starts are known 8 chunks round it. */
+    /** The room of every piece of the surface structures that could stand within reach of a chunk ({@link Shelter#room}): their starts are known 8 chunks round it. */
     static List<BoundingBox> structures(WorldGenLevel level, int x0, int z0) {
         List<BoundingBox> out = new ArrayList<>();
         int cx = x0 >> 4, cz = z0 >> 4;
@@ -644,7 +644,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                     if (!start.isValid() || type == StructureType.MINESHAFT || type == StructureType.STRONGHOLD) continue;
                     BoundingBox all = start.getBoundingBox();
                     if (all.maxX() < x0 - 30 || all.minX() > x0 + 45 || all.maxZ() < z0 - 30 || all.minZ() > z0 + 45) continue;
-                    for (StructurePiece piece : start.getPieces()) out.add(piece.getBoundingBox());
+                    for (StructurePiece piece : start.getPieces()) out.add(Shelter.room(piece));
                 }
             }
         }

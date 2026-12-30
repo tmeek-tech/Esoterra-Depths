@@ -1,7 +1,9 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.world.structure.KeepOff;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 import java.util.List;
 
@@ -12,6 +14,16 @@ import java.util.List;
  */
 record Shelter(List<BoundingBox> built) {
     static Shelter round(WorldGenLevel level, int x0, int z0) { return new Shelter(DryGroundFeature.structures(level, x0, z0)); }
+
+    /**
+     * What a piece of a structure takes up: its box, and all over and under it where it learns its height only once it is built. A temple on high ground
+     * lay at 64 until then, too deep to keep a dune off: the chunks made before it had theirs in full and the ones after it none, with a wall of
+     * sand 8 blocks high between them, right through the temple (0.49.5).
+     */
+    static BoundingBox room(StructurePiece piece) {
+        BoundingBox b = piece.getBoundingBox();
+        return KeepOff.heightLater(piece) ? new BoundingBox(b.minX(), Integer.MIN_VALUE, b.minZ(), b.maxX(), Integer.MAX_VALUE, b.maxZ()) : b;
+    }
 
     /** 0 beside a structure that reaches the ground here, 1 from 28 blocks off it. */
     double at(int x, int y, int z) {
