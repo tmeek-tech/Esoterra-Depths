@@ -1,8 +1,10 @@
 package com.explorationremix.mixin;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.density.GroundBeard;
 import com.explorationremix.world.terrain.UpperShapes;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -21,10 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>0.45.9: under high mountains it is the other way round. The game's guess at the ground there leaves out what makes the
  * peaks high, so it lies far under them, and grass, earth and snow were laid on the floors of our caves deep inside. There the
  * land's ground ends over their roofs ({@link UpperShapes#landEnds}).
+ *
+ * <p>0.49.4: and where a hill was cut back for a house, its ground goes down with the cut ({@link GroundBeard#soilTo}).
  */
 @Mixin(SurfaceRules.Context.class)
 public abstract class SurfaceContextMixin {
     @Shadow @Final private ChunkAccess chunk;
+    @Shadow @Final private NoiseChunk noiseChunk;
     @Shadow private int blockX;
     @Shadow private int blockZ;
     @Shadow private int minSurfaceLevel;
@@ -38,5 +43,7 @@ public abstract class SurfaceContextMixin {
         if (ends > minSurfaceLevel) minSurfaceLevel = ends;
         int reach = shapes.landReaches(blockX, blockZ);
         if (reach != Integer.MIN_VALUE && reach < minSurfaceLevel) minSurfaceLevel = reach;
+        GroundBeard ground = GroundBeard.of(noiseChunk);
+        if (ground != null) minSurfaceLevel = Math.min(minSurfaceLevel, ground.soilTo(blockX, blockZ));
     }
 }

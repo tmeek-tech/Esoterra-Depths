@@ -4,8 +4,11 @@ import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.gen.DeepBiomeResolver;
 import com.explorationremix.world.gen.FarRows;
+import com.explorationremix.world.density.GroundBeard;
 import com.explorationremix.world.nether.NetherGravel;
+import com.explorationremix.world.structure.BuildingLand;
 import net.minecraft.core.Registry;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -16,6 +19,7 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseChunk;
@@ -40,7 +44,8 @@ import java.util.function.Predicate;
 /**
  * Routes biome placement below the pack's floor through the deep terrain, and the Upper Caves' own biomes above it; keeps
  * whole-column scans and height probes for structure placement above the pack's floor; and (0.34.6) turns the Nether's
- * surface gravel into nether gravel as soon as a chunk's surface is built.
+ * surface gravel into nether gravel as soon as a chunk's surface is built. The ground round villages and outposts comes from
+ * {@link BuildingLand} (0.49.4).
  */
 @Mixin(NoiseBasedChunkGenerator.class)
 public abstract class NoiseBasedChunkGeneratorMixin {
@@ -50,13 +55,23 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         NoiseBasedChunkGenerator self = (NoiseBasedChunkGenerator) (Object) this;
         com.explorationremix.world.terrain.Terrain terrain = DeepWorld.terrain();
         if (terrain != null && DeepWorld.installed() && DeepWorld.isDeepGenerator(self)) {
-            chunk.fillBiomesFromNoise(new DeepBiomeResolver(resolver, terrain), sampler);
+            // (its noise is there already)
+            GroundBeard ground = GroundBeard.of(chunk.getOrCreateNoiseChunk(c -> null));
+            chunk.fillBiomesFromNoise(new DeepBiomeResolver(resolver, terrain, ground), sampler);
         } else {
             chunk.fillBiomesFromNoise(resolver, sampler);
         }
         // the sections a chunk of far land leaves out
         FarRows rows = FarRows.of(chunk);
         if (rows != null) rows.leaveBare(chunk, sampler);
+    }
+
+    /** Buildings that stand in the land have its ground run up to them, not rock heaped up under them. */
+    @Redirect(method = "createNoiseChunk", require = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/levelgen/Beardifier;forStructuresInChunk(Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/world/level/levelgen/Beardifier;"))
+    private Beardifier er$buildingsInTheLand(StructureManager structures, ChunkPos at) {
+        Beardifier ground = BuildingLand.beard((ChunkGenerator) (Object) this, structures, at);
+        return ground != null ? ground : Beardifier.forStructuresInChunk(structures, at);
     }
 
     /**

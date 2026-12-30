@@ -1,6 +1,7 @@
 package com.explorationremix.devtools;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.structure.BuildingLand;
 import com.explorationremix.world.structure.KeepOff;
 import com.explorationremix.world.structure.RuinPiece;
 import com.explorationremix.world.terrain.RimGap;
@@ -54,6 +55,8 @@ final class BuildingScan {
         int is, was, pieces, piecesWas, near, nearWas;
         double least = UpperShapes.SOLID, leastWas = UpperShapes.SOLID;
         long nanos, nanosWas;
+        /** How far the land is heaped up and cut for each house (0.49.4). */
+        final List<double[]> moved = new ArrayList<>();
     }
 
     static int run(CommandContext<CommandSourceStack> c, int radius, String only) {
@@ -112,15 +115,20 @@ final class BuildingScan {
             s.least = Math.min(s.least, is[2]);
             s.leastWas = Math.min(s.leastWas, was[2]);
             BoundingBox b = (f.is.isValid() ? f.is : f.was).getBoundingBox();
-            out.append(String.format(Locale.ROOT, "%s at %d %d: %d pieces, %d within %d of an opening, the nearest %.1f; without the rule %d, %d, %.1f%s%n", f.name,
+            List<double[]> moved = f.is.isValid() ? BuildingLand.moved(f.is, level.getChunkSource().getGenerator()) : List.of();
+            s.moved.addAll(moved);
+            out.append(String.format(Locale.ROOT, "%s at %d %d: %d pieces, %d within %d of an opening, the nearest %.1f; without the rule %d, %d, %.1f%s%s%n", f.name,
                     b.getCenter().getX(), b.getCenter().getZ(), (int) is[0], (int) is[1], RimGap.GAP, is[2], (int) was[0], (int) was[1], was[2],
-                    was[1] > 0 ? String.format(Locale.ROOT, " (at %d %d)", (int) was[3], (int) was[4]) : ""));
+                    was[1] > 0 ? String.format(Locale.ROOT, " (at %d %d)", (int) was[3], (int) was[4]) : "",
+                    moved.isEmpty() ? "" : String.format(Locale.ROOT, "; %d houses, the land heaped up %s and cut %s", moved.size(), most(moved, 2), most(moved, 3))));
         }
         String sum = sums.entrySet().stream().map(e -> {
             Sum s = e.getValue();
             return String.format(Locale.ROOT, "%s: %d (without the rule %d), pieces %d (%d), too near an opening %d (%d), the nearest %.1f (%.1f), %.0f ms each (%.0f)", e.getKey(), s.is, s.was,
                     s.pieces, s.piecesWas, s.near, s.nearWas, s.least, s.leastWas, s.nanos / 1e6 / Math.max(1, Math.max(s.is, s.was)), s.nanosWas / 1e6 / Math.max(1, Math.max(s.is, s.was)));
         }).collect(Collectors.joining("\n"));
+        for (Map.Entry<String, Sum> e : sums.entrySet()) if (!e.getValue().moved.isEmpty())
+            sum += String.format(Locale.ROOT, "\n%s: %d houses, the land beside them heaped up %s, cut %s", e.getKey(), e.getValue().moved.size(), share(e.getValue().moved, 2), share(e.getValue().moved, 3));
         File file = new File(c.getSource().getServer().getServerDirectory(), "remix_land/buildings_" + mid.getMiddleBlockX() + "_" + mid.getMiddleBlockZ() + "_" + radius + (only.isEmpty() ? "" : "_" + only) + ".txt");
         file.getParentFile().mkdirs();
         try {
@@ -133,6 +141,18 @@ final class BuildingScan {
         String done = String.format(Locale.ROOT, "%d buildings in %.1f s, in %s", all.size(), (System.nanoTime() - t0) / 1e9, file.getPath());
         c.getSource().sendSuccess(() -> Component.literal(done).withStyle(ChatFormatting.GRAY), false);
         return all.size();
+    }
+
+    /** How far the land is moved at most, and for which house. */
+    private static String most(List<double[]> moved, int k) {
+        double[] m = Collections.max(moved, java.util.Comparator.comparingDouble(a -> a[k]));
+        return String.format(Locale.ROOT, "up to %.0f (at %.0f %.0f)", m[k], m[0], m[1]);
+    }
+
+    /** For how many of the houses the land is moved far. */
+    private static String share(List<double[]> moved, int k) {
+        return String.format(Locale.ROOT, "4 or more for %d, 8 or more for %d, 16 or more for %d", moved.stream().filter(a -> a[k] >= 4).count(),
+                moved.stream().filter(a -> a[k] >= 8).count(), moved.stream().filter(a -> a[k] >= 16).count());
     }
 
     /** What the game would start in a chunk of a set's, as its generator picks it (ChunkGenerator.createStructures). */

@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.world.structure.BuildingLand;
 import com.explorationremix.world.terrain.Perlin;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -67,6 +68,9 @@ public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config>
                 for (int k = 0; k < 4 && !steep[i][j]; k++) {
                     int ni = i + (k == 0 ? 2 : k == 1 ? -2 : 0), nj = j + (k == 2 ? 2 : k == 3 ? -2 : 0);
                     if (Math.abs(h[ni][nj] - h[i][j]) < c.slope()) continue;
+                    // (0.49.4) nor is a tower or a house that stands in the chunk next door already: a strip of bare stone lay along its wall
+                    if (h[ni][nj] > h[i][j] && (ni < 2 || ni > 17 || nj < 2 || nj > 17)
+                            && BuildingLand.taken(level, x0 + ni - 2, z0 + nj - 2, x0 + ni - 2, z0 + nj - 2)) continue;
                     // (0.45.8) a way into the caves is no cliff: neither its rim nor its floor turns to bare rock
                     int li = h[ni][nj] < h[i][j] ? ni : i, lj = h[ni][nj] < h[i][j] ? nj : j;
                     steep[i][j] = !CaveMouths.sunken(level, x0 + li - 2, z0 + lj - 2, h[li][lj]);

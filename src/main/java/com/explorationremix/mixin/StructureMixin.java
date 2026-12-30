@@ -2,6 +2,7 @@ package com.explorationremix.mixin;
 
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.DeepBiomes;
+import com.explorationremix.world.structure.BuildingLand;
 import com.explorationremix.world.structure.KeepOff;
 import com.explorationremix.world.terrain.DeepBiome;
 import com.explorationremix.world.terrain.Network;
@@ -61,6 +62,8 @@ public abstract class StructureMixin {
                             ChunkPos chunk, int references, LevelHeightAccessor heights, Predicate<Holder<Biome>> valid, CallbackInfoReturnable<StructureStart> cir) {
         StructureStart is = cir.getReturnValue();
         StructureStart to = KeepOff.settle((Structure) (Object) this, is, at -> new Structure.GenerationContext(registries, generator, biomes, noise, templates, seed, at, heights, valid));
+        // (0.49.4) and each house at the height that suits its plot
+        to = BuildingLand.settle(to, generator);
         if (to != is) cir.setReturnValue(to);
     }
 

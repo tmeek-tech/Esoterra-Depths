@@ -423,8 +423,8 @@ creatures had the old mod id.
   Distant Horizons shows before it has chunks (a height and a biome a column) is found about thirty times as fast
   (`world.density.RockProbe`). `/depths farland` sets the rows by hand for a test, and `/depths samerough` checks the
   rough ground.
-* **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [whole]`
-  makes chunks both ways and compares them.
+* **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
+  makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole
     of it; what only depends on the column is worked out once a column (`world.density.RouterTemplate`, `ColumnMemo`).
   - Cells of 4 by 8 by 4 blocks that can only be open sky or only be rock are told from their corners and not worked out
@@ -2360,6 +2360,73 @@ On seed `8675309`, spectator, from the top down:
 | `-43.5 -459 -55.5 0 -4` | a Starlit Seep in the Vent Domes (0.48.6) |
 | `-194.5 -396 -53.5 60 -6` | one in the Chimney Halls |
 
+## Outposts and villages in the land
+
+Since 0.49.4 (Taran, 30 Dec 2026, on a card about what should feel like part of the landscape next, picked "Outposts and villages:
+outposts on sheer stone mounds and houses on stone plinths get slopes of the land's own ground round them").
+
+The game sets a building down by the height of the land at one spot, mostly its door, and then shapes the ground no farther than
+12 blocks round it: bare rock is heaped up under it, and the hill over it cut back, whatever the land does farther out. On
+Tectonic's hillsides that left outposts on round, sheer mounds up to 8 blocks high, and houses on plinths with a rock wall as
+sheer behind them.
+
+Now the land itself is moved (`world.terrain.BuildingGround`, `world.structure.BuildingLand`):
+
+* **The ground** is level with a building's foot up to one block from its walls, here and there up to three. From there the
+  land goes on as it was, but higher or lower by as much as the building needed on that side, less and less, until it is the
+  land's own again: after 2.7 blocks for each block it was moved, 22 at most. So a hill keeps its shape, its bumps and its
+  crags, and is only a little steeper near the wall. The slopes' lines wander, as a straight wall came out as a flight of even
+  steps.
+* **It is the land's ground** down to the wall: its soil, grass, flowers and trees, its snow or sand, and its biome. Rock shows
+  where the land's own rule puts it, where it is too steep for soil.
+* **A house goes up or down with its plot** (`BuildingGround.heights`) where the spot it was set by was no fair one, a door in a
+  cleft or on a crag: by what is more than 3 blocks amiss, 16 at most. Houses side by side come within a few steps of each
+  other. Lamps, trees, hay and golems stand on the ground as it will be; the streets follow it as they always did.
+* **Nobody builds on the face of a cliff** (`Built.sheer`): a house is left out where the ground falls more than 15 blocks, and
+  0.8 for each block of its length, from one side of it to the other. A tower on a cliff's edge stands right at the edge.
+* **People clear the ground they build on** (`world.surface.land.Plots`): the land's boulders, crags, knolls and pools keep two
+  blocks off houses and streets. They are laid before anything is built, and stood in the streets and before the doors.
+* **A wall is no cliff.** The rules that lay rock bare on steep land took a tower that stood in the chunk next door for one, and
+  left a strip of bare stone along its foot.
+* No ground is heaped up over an opening of the caves, none is cut to under the sea's level, and none is moved for what hangs
+  in the air or lies deep in the rock. The land's height is that of the ground as it is seen from above
+  (`UpperShapes.groundTop`): on a steep crag's real top, and on the roof of a cave that runs close under the land. The guess that
+  the ways in go by lies 15 blocks off and more there, and left thin posts of rock.
+
+This holds for whatever is put together from pieces on the ground and asks the game to shape it (`beard_thin` or `beard_box`, in the
+step `surface_structures`): villages, outposts, and other mods' and packs' buildings of that kind. Temples, huts, igloos and
+mansions are set down in the game's own way.
+
+**How it is built.** A start's pieces are grouped into houses once they are chosen (`StructureMixin`), and moved to their heights
+before anything of them is saved. A chunk's noise then gets the ground from a table (`world.density.GroundBeard`) in place of what
+the game would heap up for these buildings, and is told of every building whose slopes reach it, 23 blocks off and not 12
+(`ChunkGeneratorMixin`). Biomes, soil, water in the rock and the short cuts of `CellSpans` ask the same table. The heights of the
+land come from `UpperShapes`, so all this needs `noiseShapes` and `mergeWithPackCaves`.
+
+**Numbers.** Within 2,500 blocks of the start on two seeds stand 46 villages with 636 houses, 4 more were left out for the cliff they would
+hang on. The land is moved by 8 blocks or more for about one house in six, and by 16 or more for 14. Steps of 3 blocks and more within 12
+blocks of a house went from 42 a house to 15 in the middle of a savanna village on a steep hill, from 46 to 16 and from 24 to 1 on two plains.
+
+* `/depths land buildings [radius] [set]` tells for every village and outpost how far the land is heaped up and cut for its houses, and
+  `/depths samechunks [count] here` makes the chunks round you, a village's say, with its ground both ways.
+* `BuildingGroundTest` holds the shapes: level at the walls, no wall and no needle on the slope, no straight line, what goes with
+  what, and the same ground after a village was saved.
+
+Setting: `buildingSlopes` under `[surface]` in `esoterra_depths-world.toml` (on), for chunks made from then on; off gives the game's
+mounds back.
+
+On seed `8675309`:
+
+| Where | What |
+|---|---|
+| `/tp @s -1159 131 5403 67 20` | an outpost on the very edge of a cliff |
+| `/tp @s 155.5 213.8 4936.5 90 32` | one on a steep mountain |
+| `/tp @s 344.3 129.4 1798 -162 25` | a savanna village on a steep hill: a house with grass up to its walls |
+| `/tp @s 317.9 136.4 1702.2 -18 32` | the same village from above |
+| `/tp @s 876.5 117.4 1371 90 15` | a plains village on a hill |
+| `/tp @s -839.5 71.4 2272.5 -180 25` | a village out on the sea, an islet to each house |
+| `/tp @s -513.3 147.4 5065.3 -36 25` | a snowy one on a mountain |
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in
@@ -2710,7 +2777,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths land census [radius] [step]` | the land round you (3000 blocks, a column every 16, if not given): each biome's ground heights over the sea (least, 5th to 95th percentile, most) and mean temperature, the heights in 10-block bins with their commonest biomes, the bands' shares and the sub-biomes' columns, in `remix_land/`; makes no chunk (about 15 s for 4000) |
 | `/depths land map [radius] [scale]` | a picture of the land round you from above (1500 blocks, a pixel every 4, if not given): the sea by its depth, the land by height band (lowland green, foothills olive, montane dark green, alpine grey, snow white), sub-biomes lighter, biome borders dark; in `remix_land/` |
 | `/depths land entrances [radius] [step]` | the ways into the caves round you (2000 blocks, a column every 4, if not given), by the land they lie in: each one's kind, middle, ground, length and width, and how many each land has for its size; writes them to `remix_land/`; works from the server console with `execute positioned` and takes about a minute |
-| `/depths land buildings [radius] [set]` | what would be built on the land round you (2000 blocks if not given; with `set` only the structure sets with that in their names, `mansions` say) and how near it comes to a way into the caves, each kind counted with and without the rule that keeps it off; every building and its least distance in `remix_land/`; makes no chunk, and holds the server while it runs (about 90 s for 2000) |
+| `/depths land buildings [radius] [set]` | what would be built on the land round you (2000 blocks if not given; with `set` only the structure sets with that in their names, `mansions` say) and how near it comes to a way into the caves, each kind counted with and without the rule that keeps it off; for villages and outposts how far the land is heaped up and cut back for their houses (0.49.4); every building and its least distance in `remix_land/`; makes no chunk, and holds the server while it runs (about 90 s for 2000) |
 | `/depths shapes <kind> [n] [view]` | the nearest of one kind of the Upper Caves' shapes within 640 blocks (`warrens`, `mouth`, `rifts`, `halls`, `sinkholes`, `hollows`, `bulbs`, since 0.45.9 `cliffs` and `pools`, and more), and with `view` you are set down before the `n`th nearest; without a kind, everything the shapes know of the column you stand in |
 | `/depths land offline <radius>` | the ground and the pack's rock round you as one file in `remix_land/`, to work the caves' shapes out on without the game |
 | `/depths land dump <radius> <step>` | the ground's height, the land and the sub-biome of every column round you, and since 0.46.0 its climate, as one binary file in `remix_land/` for offline maps and measurements; makes no chunk |

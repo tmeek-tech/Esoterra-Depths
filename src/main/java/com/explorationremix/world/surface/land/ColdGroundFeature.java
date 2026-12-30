@@ -10,6 +10,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import com.explorationremix.world.structure.BuildingLand;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.world.level.WorldGenLevel;
@@ -107,6 +108,9 @@ public final class ColdGroundFeature extends Feature<ColdGroundFeature.Config> {
                 // (0.45.8) a way into the caves is no cliff: neither its rim nor its floor turns to bare rock
                 if (there - y >= 6 && CaveMouths.sunken(level, x, z, y)
                         || y - there >= 6 && CaveMouths.sunken(level, x0 + ni - margin, z0 + nj - margin, there)) there = y;
+                // (0.49.4) nor is a house that stands in the chunk next door already
+                if (there - y >= 6 && (ni < margin || ni >= 16 + margin || nj < margin || nj >= 16 + margin)
+                        && BuildingLand.taken(level, x0 + ni - margin, z0 + nj - margin, x0 + ni - margin, z0 + nj - margin)) there = y;
                 high = Math.max(high, there);
                 low = Math.min(low, there);
             }

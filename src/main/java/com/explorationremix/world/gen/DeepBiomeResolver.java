@@ -1,6 +1,7 @@
 package com.explorationremix.world.gen;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.density.GroundBeard;
 import com.explorationremix.world.terrain.DeepBiome;
 import com.explorationremix.world.terrain.Entrances;
 import com.explorationremix.world.terrain.LandCaves;
@@ -48,9 +49,17 @@ public final class DeepBiomeResolver implements BiomeResolver {
     private final WetCaves wet;
     private final Holder<Biome> frost, lush, lushRift, lushCavern, painted, glowworms, hollows, riverworn;
     private final boolean replace;
+    /** The ground round the buildings near the chunk, null where none stands in its land. */
+    @javax.annotation.Nullable
+    private final GroundBeard ground;
 
-    public DeepBiomeResolver(BiomeResolver inner, Terrain terrain) {
+    /** For places asked about on their own (tools): as if no building stood there. */
+    public DeepBiomeResolver(BiomeResolver inner, Terrain terrain) { this(inner, terrain, null); }
+
+    /** @param ground the ground round the buildings near the chunk that is made, null for none */
+    public DeepBiomeResolver(BiomeResolver inner, Terrain terrain, @javax.annotation.Nullable GroundBeard ground) {
         this.inner = inner;
+        this.ground = ground;
         this.terrain = terrain;
         this.entrances = DeepWorld.entrances();
         this.shapes = DeepWorld.shapes();
@@ -82,7 +91,8 @@ public final class DeepBiomeResolver implements BiomeResolver {
                 if (h != null) return h;
             }
         }
-        if (swampSkin(x, y, z) || shapes != null && DeepWorld.oracle() != null && shapes.landHolds(x, y, z)) return DeepWorld.oracle().biome(x, z);
+        if (swampSkin(x, y, z) || shapes != null && DeepWorld.oracle() != null && (shapes.landHolds(x, y, z) || ground != null && ground.landHolds(x, y, z)))
+            return DeepWorld.oracle().biome(x, z);
         if (shapes != null && replace) {
             // The noise shapes: a rift takes the Silver Fern Rift's biome, a hall the Ivory Root Cavern's (the Frost Fern
             // Grotto's under cold ground, their lush kin under jungles, 0.44.2); the warrens and sinkholes their
