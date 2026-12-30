@@ -351,7 +351,9 @@ creatures had the old mod id.
     one bat after another, and pours along that way as a long ribbon, out of the cave's mouth and up across the evening
     sky (clear of the hillside and the trees), where its bats spread out each its own way; by morning they gather in
     from across the sky, stream back in through the mouth and hang at home again, so a stream of bats at dusk or dawn
-    shows you a way in. Where no player is near to see it go or come, a colony is simply out, or home. A Mossback lying
+    shows you a way in. (The way is planned from ground that is already made: until 0.49.2 a colony at nightfall in new
+    land held the whole world up while the ground round it was made, a minute and more on a slow computer.)
+    Where no player is near to see it go or come, a colony is simply out, or home. A Mossback lying
     still in the plants by a stream's way may snap a bat out of it as it goes by (half the time it tries, once a pass):
     its jaws shoot open with a squeak and a snap, it shakes the bat and holds it up a moment, and the stream bursts away
     from it; a den's roamer then carries the bat home in its jaws, any other Mossback eats it there. A colony a bat
