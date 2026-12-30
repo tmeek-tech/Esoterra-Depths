@@ -1134,7 +1134,10 @@ next one shapes its ground, and world generation sends no neighbour updates, so 
 in the air. Once all of a chunk's features have run, every plant on the surface in it and in the row of blocks
 round it is asked whether what it grows on is still there. Vines under a bough stay, whatever side they show. In
 chunks made before, a hanging fern with no rock behind it falls away by itself when it gets a random tick, within
-minutes of someone being near.
+minutes of someone being near. A chunk that is finished and saved takes no more changes from its neighbours, so where
+the game had stopped before the chunk next door was saved too, the pass over that one, made again, asked two plants
+after each other for ever: no more land came up there, and the world would not close. Since 0.49.2 what stays is not
+asked about again.
 
 The three jungles' leaves have shades of their own (`wet` in `leaf_tints.json`). WWOO shades the jungle's grass as
 a dark forest's, which dulled its green until 0.44.1 turned that off. The clouds between the Cloud Forest's
