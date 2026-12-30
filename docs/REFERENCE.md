@@ -806,7 +806,9 @@ and the column alone, so it runs on over chunk borders whichever chunk is made f
   has a long gentle back and a short steep slip face. Crests rise and fall along their length, typically 10 blocks and
   up to about 17 on this pack (24 at the very most). Small dunes a block or two high cross the troughs in stretches.
   The dunes fade out over the last blocks before the Dune Sea's border, stand back from pits and water so nothing
-  spills in, and lie low round a village or temple. Nothing grows on them.
+  spills in, and lie low round a village or temple. Nothing grows on them. (A temple learns its height only once it is
+  built. Until 0.49.5 the chunks made before that took one on high ground for something deep in the rock and raised
+  their dunes in full, up to a sheer wall of sand right through it; `Shelter.room`, `KeepOff.heightLater`.)
 * **Rocky Desert** (desert). Plates of stone lie flush in the sand: sandstone, smooth sandstone and pale patches of
   limestone (Create's, or calcite without Create), with joints of open sand between them and a little grit along some
   plates' rims. Benches of sandstone stand one to four blocks over the plain, capped with the pale stone more often

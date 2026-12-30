@@ -21,6 +21,8 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.structures.IglooPieces;
+import net.minecraft.world.level.levelgen.structure.structures.OceanRuinPieces;
+import net.minecraft.world.level.levelgen.structure.structures.ShipwreckPieces;
 import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructure;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.BooleanOp;
@@ -99,11 +101,20 @@ public final class KeepOff {
         return null;
     }
 
-    /** Whether a piece of a building stands on the ground. Temples, huts and igloos learn their height only once they are built. */
+    /** Whether a piece of a building stands on the ground. */
     public static boolean onGround(UpperShapes sh, StructurePiece piece) {
         BoundingBox b = piece.getBoundingBox();
-        return piece instanceof ScatteredFeaturePiece || piece instanceof IglooPieces.IglooPiece
-                || b.maxY() >= sh.landLevel(b.getCenter().getX(), b.getCenter().getZ()) - 2;
+        return heightLater(piece) || b.maxY() >= sh.landLevel(b.getCenter().getX(), b.getCenter().getZ()) - 2;
+    }
+
+    /**
+     * Whether a piece learns its height only once it is built, as temples, huts, igloos and what lies on the sea's floor do. It stands on the ground,
+     * but until then its box lies wherever the game first put it, and after that at its own height: a rule that went by it would hold for the
+     * chunks made before and not for the ones made after.
+     */
+    public static boolean heightLater(StructurePiece piece) {
+        return piece instanceof ScatteredFeaturePiece || piece instanceof IglooPieces.IglooPiece || piece instanceof ShipwreckPieces.ShipwreckPiece
+                || piece instanceof OceanRuinPieces.OceanRuinPiece;
     }
 
     /** Whether a piece of a building stands on the ground and comes too near an opening. */
