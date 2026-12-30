@@ -1722,7 +1722,27 @@ Where to look (seed 8675309; build with Tectonic, fly first with `/gamemode spec
 | `/tp @s -1120 87 10818 -130 0` | Badlands: two caves in the bands of clay, red sand up to both |
 | `/tp @s -758 191 10479 -43 -14` | Lone Monoliths: where sandstone and clay meet |
 | `/tp @s -3122 71 6959 45 36` | Bamboo Jungle: a sunken way, its banks slumped |
-| `/tp @s -4415 70 6959 130 27` | Plains: a sinkhole, its rim run down on three sides |
+| `/tp @s -4408 74 6936 65 30` | Plains: a sinkhole, the grass run down into it all round |
+
+**The slopes meet the land (0.49.0).** Checking that last spot showed two flaws that 0.48.9 had left. All round the dip stood a step of
+bare soil two or three blocks high, and round the shaft lay a ring of gravel.
+
+* *The step* came from a guess. The shapes follow a height read once for every 4 by 4 columns, without the blend the game makes between
+  its noise cells, and took the real ground to lie a block and a half over it. In that spot it lies up to three over it, elsewhere from
+  four under it to nine over it, and the slopes ran out where the guess was. Now they ask the pack's own density where its ground ends
+  (`UpperShapes.land`), which is the top block of the finished world in 94 of 100 columns there, the rest being ponds and boulders laid
+  later. Only the columns on a slope or within six blocks of one ask, so it costs no time that can be measured. The same holds for the
+  banks beside the sunken ways and for what dresses the rims (`landLevel`).
+* *In low land* a slope used to run as deep as elsewhere and end on a flat shelf just over the sea's level. Now the whole slope is the
+  shallower for it.
+* *The ring* was the sinkhole's own floor, which took the last two blocks of the slope before the shaft
+  (`UpperShapes.openWall`). The land's soil lies there now, three deep, right to the edge.
+
+Of the edge of that dip, 91 blocks in 100 are a step of one block now (4 before). Over a square of 1848 blocks round the first
+of Taran's two pictures the edges of the sunken ways went from 21 in 100 to 34, and of those that still fall five blocks or more
+nine in ten are brows, with the cave running on in under them. `WaysInTest.slopesRunOutAtTheRealGround` keeps it so, over land that
+lies up to three blocks under the guess and seven over it.
+
 ### Gravel for shingle, and no azalea trees (0.48.7)
 
 Taran: "Can you replace shingle with gravel everywhere and remove shingle from the game?" The beaches, river bars, sea

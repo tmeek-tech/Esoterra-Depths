@@ -427,6 +427,8 @@ public final class UpperShapes {
         Overhead.Surface s;
         /** The ground followed at block scale, at 16-block scale, and the lowest ground nearby (all continuous). */
         double gF, gC, low;
+        /** Where the pack's real ground ends there ({@link #land(Col)}), NaN before it is worked out. */
+        double land = Double.NaN;
         boolean wet, cold, forest, plains, desert, red, tropical;
         /** Whether it lies deep under a jungle ({@link #underJungle}): 0 not worked out yet, 1 no, 2 yes. */
         byte jungle;
@@ -581,7 +583,7 @@ public final class UpperShapes {
         ground(c);
         c.jungle = 0;
         c.way = c.lip = 0;
-        c.bkY = c.skY = c.skin = Double.NaN;
+        c.land = c.bkY = c.skY = c.skin = Double.NaN;
         c.lean = lean(x, z);
         c.lo = 1e9;
         c.hi = -1e9;
@@ -2998,6 +3000,8 @@ public final class UpperShapes {
     static final double SLUMP_JOIN = 2.5;
     /** The thinnest a slumped rim's lip is left over its shaft, in blocks. */
     private static final int SLUMP_LIP = 3;
+    /** How deep the land's own soil lies on a slumped rim's slope where it breaks off over the shaft. */
+    private static final int SLUMP_SOIL = 3;
     /** The same beside the Root Vaults' mouths ({@link #bankFloor}): how far out at most, and from how open a mouth on. */
     static final double BANK_WIDTH = 9, BANK_FROM = 0.7;
     /** How far over the ground a mouth's open way is cut (0.45.8, {@link #wayDist}; a pit's shaft: {@link #PIT_SKY}). */
@@ -3013,8 +3017,10 @@ public final class UpperShapes {
      */
     private static final double LIP = 1.5;
     private static final int LIP_HELD = 2;
-    /** How far over the ground the shapes follow the pack's real ground lies, about: where a slump runs out level with it. */
+    /** How far over the ground the shapes follow the pack's real ground lies, about, where nothing better is known ({@link #land(Col)}). */
     static final double REAL_GROUND = 1.5;
+    /** How far over or under the ground the shapes follow the pack's real ground is looked for, in blocks. */
+    static final int LAND_OFF = 14;
     /** How far past a slope's end its distance is still handed out ({@link #pastSlope}). */
     private static final double SLOPE_NEAR = 6;
     /** Angles round a pit's outline in its tables. */
@@ -3633,9 +3639,10 @@ public final class UpperShapes {
             v = Math.max(v, K2 * sA.noise2((wx - k * SLUMP_JOIN * c.wNz[0]) / 18.0 + 57, (wz + k * SLUMP_JOIN * c.wNx[0]) / 18.0 - 57));
         double patch = smooth((v - 0.22 + 0.95 * soft) / 0.5);
         double width = Math.min(BANK_WIDTH, 3.2 + 0.9 * c.wHw[0]) * open * patch * (0.85 + 0.35 * K2 * sB.noise2(wx / 5.0 + 90, wz / 5.0 - 90));
-        // no deeper than a block over the way's floor
-        double depth = Math.min(0.9 * width, c.gF + REAL_GROUND - (c.wYc[0] - 0.6 * c.wHh[0]) - 1);
-        if (width < 1.5 || depth <= 0) return r;
+        if (width < 1.5) return r;
+        // no deeper than a block over the way's floor (asked only where the slope lies near enough to be cut)
+        double depth = out - width >= SLOPE_NEAR ? 1 : Math.min(0.9 * width, land(c) - (c.wYc[0] - 0.6 * c.wHh[0]) - 1);
+        if (depth <= 0) return r;
         c.bkOut = out - width;
         return out >= width ? r : (c.bkY = slope(c, out, width, depth));
     }
@@ -3683,7 +3690,7 @@ public final class UpperShapes {
         else if (yy > c.gF + REAL_GROUND - ROOF_OPEN && (sky < -LIP || !lipHeld(c))) w = Math.min(w, Math.max(sky, c.wYc[0] - 0.6 * c.wHh[0] - yy));
         if (c.mouth <= BANK_FROM) return w;
         double slope = bankFloor(c) - yy;
-        if (c.bkOut >= 0) return Math.min(w, pastSlope(c, c.bkOut, yy));
+        if (c.bkOut >= 0) return c.bkOut < SLOPE_NEAR ? Math.min(w, pastSlope(c, c.bkOut, yy)) : w;
         // a shelf the bank left too thin over the side of the way came down with it (as a slump's, pitWallDist)
         if (w >= 0 && slope >= 0 && slope <= SLUMP_LIP)
             for (int k = 1; k <= SLUMP_LIP - (int) slope; k++) if ((sky < 0 || yy - k < roof) && vaultDist(c, 0, x, y - k, z) < 0) return -0.05;
@@ -3719,8 +3726,8 @@ public final class UpperShapes {
         return d;
     }
 
-    /** About where the pack's real ground lies at a column (its top block), whatever opens there. */
-    public double landLevel(int x, int z) { return fineGround(x, z) + REAL_GROUND - 1; }
+    /** Where the pack's real ground lies at a column (its top block, within half a block), whatever opens there. */
+    public double landLevel(int x, int z) { return land(column(x, z)) - 1; }
 
     /** Whether a pit is open just inside its rim at a column's angle. */
     private boolean pitOpensToward(Col c, double rim) {
@@ -3786,7 +3793,7 @@ public final class UpperShapes {
     public int landReaches(int x, int z) {
         if (sinkholes && pitsNearCell(x >> 2, z >> 2).length > 0) {
             Col c = column(x, z);
-            if (c.sOn && slumpFloor(c) < c.gF + 1) return (int) Math.floor(slumpFloor(c)) - 3;
+            if (c.sOn && slumpFloor(c) < c.gF + 1) return (int) Math.floor(slumpFloor(c)) - SLUMP_SOIL;
         }
         if (cliffs.near(x >> 2, z >> 2).length > 0) {
             double ground = cliffs.ground(column(x, z).cliff);
@@ -4069,12 +4076,10 @@ public final class UpperShapes {
     /** Signed distance across to the pit's wall at a block (negative inside): its shaft's, or its slumped rim's slope. */
     private double pitWallDist(Col c, int x, int y, int z) {
         double yy = y + 0.5, shaft = shaftDist(c, x, y, z);
-        if (shaft < 0 || yy < c.gF - SLUMP_DEPTH - SLUMP_LIP) return shaft;
-        double floor = slumpFloor(c);
-        if (c.slOut >= 0) return Math.min(shaft, pastSlope(c, c.slOut, yy));
-        if (floor > c.gF + REAL_GROUND) return shaft;
+        if (shaft < 0) return shaft;
         // over a slumped stretch of the rim the ground is open down to its slope
-        double slope = floor - yy;
+        double slope = slumpFloor(c) - yy;
+        if (c.slOut >= 0) return c.slOut < SLOPE_NEAR ? Math.min(shaft, pastSlope(c, c.slOut, yy)) : shaft;
         if (slope < 0 || slope > SLUMP_LIP) return Math.min(slope, shaft);
         // a lip the slope left too thin over the shaft came down with it, so no crumb of it hangs there
         for (int k = 1; k <= SLUMP_LIP - (int) slope; k++) if (shaftDist(c, x, y - k, z) < 0) return -0.05;
@@ -4113,12 +4118,36 @@ public final class UpperShapes {
     }
 
     /**
+     * Where the pack's real ground ends at a column (0.49.0): the blocks whose middle lies at or under it are the land's. The ground
+     * the shapes follow is read once for every 4 by 4 columns and without the game's blend between its noise cells, so the real one
+     * lies up to some blocks over it or under it. The slopes round the ways in ran out at the guess, and where the land stood
+     * higher a step of bare soil ran all round them. So here the pack's density itself says where it is; only the columns on a
+     * slope or right beside one ask. About {@link #REAL_GROUND} over the guess where there is no pack to ask, or no ground near it.
+     */
+    private double land(Col c) {
+        if (c.land == c.land) return c.land;
+        double about = c.gF + REAL_GROUND;
+        if (pack == null) return c.land = about;
+        int y = (int) Math.floor(about);
+        double d = pack.density(c.x, y, c.z);
+        int up = d > 0 ? 1 : -1;
+        for (int k = 0; k < LAND_OFF; k++) {
+            double e = pack.density(c.x, y + up, c.z);
+            // rock over 0, air under it: the ground's top block is the last one over it, and it runs on smoothly from block to block
+            if (e > 0 != d > 0) return c.land = (up > 0 ? y + d / (d - e) : y - 1 + e / (e - d)) + 0.5;
+            y += up;
+            d = e;
+        }
+        return c.land = about;
+    }
+
+    /**
      * How far a block lies from what a slope leaves open, {@code out} blocks past the slope's end, where it comes up level
      * with the land. The game blends the cut between every fourth block and works it out only near an opening, so without
      * it the slopes ended a few blocks short, in a step.
      */
-    private static double pastSlope(Col c, double out, double yy) {
-        double under = c.gF + REAL_GROUND - yy;
+    private double pastSlope(Col c, double out, double yy) {
+        double under = land(c) - yy;
         return under <= 0 ? out : Math.sqrt(out * out + under * under);
     }
 
@@ -4126,11 +4155,12 @@ public final class UpperShapes {
      * The height of a slumped slope {@code out} blocks out from the wall it slid in over: from {@code depth} under the land
      * there up to the land {@code width} blocks out, steeper the nearer the wall. Its steps wander in and out (less than a
      * block for each block out, so it always falls toward the wall and no hollow lies apart in it). It never runs down to
-     * the sea's level, so no river or sea beside it breaks in over it.
+     * the sea's level, so no river or sea beside it breaks in over it: in low land the whole slope is the shallower for it
+     * (0.49.0; until then it ran as deep as elsewhere and ended on a flat shelf right over the sea's level, all round the shaft).
      */
     private double slope(Col c, double out, double width, double depth) {
-        double t = clamp(1 - Math.max(0, out + 0.75 * K2 * sB.noise2(c.x / 3.5 - 60, c.z / 3.5 + 60)) / width, 0, 1);
-        return Math.max(c.gF + REAL_GROUND - depth * Math.pow(t, 1.4), overhead.seaLevel() + 0.5);
+        double t = clamp(1 - Math.max(0, out + 0.75 * K2 * sB.noise2(c.x / 3.5 - 60, c.z / 3.5 + 60)) / width, 0, 1), land = land(c);
+        return land - clamp(land - overhead.seaLevel() - 0.5, 0, depth) * Math.pow(t, 1.4);
     }
 
     /**
@@ -5295,8 +5325,10 @@ public final class UpperShapes {
     public boolean openWall(int x, int y, int z) {
         Col c = column(x, z);
         if (!c.sOn || y > c.gF - 2 || y < c.sLake - 3) return false;
-        // (0.45.8) a slumped rim's slope is the land's own ground
-        if (slumpFloor(c) < c.gF + 1 && shaftDist(c, x, y, z) >= 2) return false;
+        // (0.45.8) a slumped rim's slope is the land's own ground, since 0.49.0 right to where it breaks off over the shaft: the
+        // last two blocks of it took the cave's floor before, a ring of gravel and moss round the hole
+        double slope = slumpFloor(c);
+        if (slope < c.gF + 1 && (y + 0.5 > slope - SLUMP_SOIL || shaftDist(c, x, y, z) >= 2)) return false;
         return sinkDist(c, x, y, z) < 2;
     }
 
