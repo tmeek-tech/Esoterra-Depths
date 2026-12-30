@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *     <li>a rim is measured the same from either side: under 0 over an opening, over 0 beside it, without jumps;</li>
  *     <li>slumped rims and banks are slopes: open to the sky all the way up, never under the way's floor, and a soft
  *     world has many of them where a sheer one has none;</li>
+ *     <li>a slope runs out level with the land also where the pack's real ground lies higher or lower than the shapes take it
+ *     for, and what lies on it is the land's right to its edge;</li>
  *     <li>how far something built stands off a way in counts the slopes too, so {@code KeepOff} leaves whole ground between;</li>
  *     <li>a way lies open to the sky or has a thick roof, also where the pack's ground lies higher than the shapes take it
  *     for, and the game's blend between its noise cells cuts all of it as worked out.</li>
@@ -241,6 +243,54 @@ class WaysInTest {
         }
         System.out.printf("%d columns of slopes in low land, %d where it lies under 70%n", slopes, low);
         assertTrue(slopes > 500 && low > 100, slopes + " and " + low);
+    }
+
+    /** A pack whose real ground lies from 3 blocks under to 7 over what the shapes take it for, as smooth as the game's own. */
+    private static double realGround(int x, int z) {
+        return 92 + 6 * Math.sin(x / 47.0) + 5 * Math.cos(z / 39.0) + 2 * Math.sin((x + z) / 13.0) + 4 * Math.sin(x / 31.0) * Math.cos(z / 27.0) + Math.sin((x - z) / 9.0);
+    }
+
+    /** How many blocks of the real ground's top are gone at a column. */
+    private static int cut(UpperShapes s, int x, int z) {
+        int y = (int) Math.ceil(realGround(x, z)) - 1, n = 0;
+        while (n < 40 && s.carve(x, y - n, z) < 0) n++;
+        return n;
+    }
+
+    /**
+     * A slope runs out level with the land wherever that lies (0.49.0): the ground the shapes follow is a guess, and until then a
+     * step of bare soil as high as the guess was off ran all round the slopes of sinkholes and sunken ways. What lies on the slope is
+     * the land's own right to where it breaks off over a shaft, never the cave's floor.
+     */
+    @Test
+    void slopesRunOutAtTheRealGround() {
+        UpperShapes.Pack land = (x, y, z) -> Mth.clamp((realGround(x, z) - y) / 8, -1, 1);
+        UpperShapes sheer = new UpperShapes(8675309L, PACK_FLOOR, SHEER, null, land), soft = new UpperShapes(8675309L, PACK_FLOOR, SOFT, null, land);
+        int slopes = 0, edge = 0, steps = 0, high = 0, floors = 0;
+        for (int x = -HALF; x < HALF; x++) for (int z = -HALF; z < HALF; z++) {
+            assertEquals(realGround(x, z) - 0.5, soft.openingOut(x, z) < 6 ? soft.landLevel(x, z) : realGround(x, z) - 0.5, 1e-6);
+            if (soft.openingOut(x, z) > 1.5) continue;
+            int b = cut(soft, x, z);
+            if (b == 0 || cut(sheer, x, z) > 0) continue;
+            // (over a way or a shaft the last of its roof comes down with the slope: there the land ends in a brow)
+            Col c = soft.column(x, z);
+            int top = (int) Math.ceil(realGround(x, z)) - 1 - b;
+            if (top + 1 < (c.sNear && c.slOut < 0 ? c.slY : c.bkY) - 1) continue;
+            slopes++;
+            for (int y = top; y > top - 2; y--) if (soft.openWall(x, y, z)) floors++;
+            for (int k = 0; k < 4; k++) {
+                if (cut(soft, x + (k == 0 ? 1 : k == 1 ? -1 : 0), z + (k == 2 ? 1 : k == 3 ? -1 : 0)) > 0) continue;
+                edge++;
+                if (b > 1) steps++;
+                if (b > 2) high++;
+            }
+        }
+        System.out.printf("%d columns of slopes, their edge %d blocks long: %d of it a step of 2 blocks or more, %d of 3 or more; %d blocks of a cave's floor on them%n",
+                slopes, edge, steps, high, floors);
+        assertTrue(slopes > 5000 && edge > 1000, slopes + " and " + edge);
+        assertTrue(steps < 0.2 * edge, steps + " of " + edge);
+        assertTrue(high < 0.08 * edge, high + " of " + edge);
+        assertEquals(0, floors);
     }
 
     /**
