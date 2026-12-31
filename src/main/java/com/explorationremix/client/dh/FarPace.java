@@ -13,6 +13,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -31,6 +33,9 @@ import java.util.function.LongSupplier;
  * fast flight are left behind before they are done, so there they wait. But a server is behind as soon as two of its last
  * hundred ticks took 50 ms, all on one thread, with most of the computer idle, and the land near a player who stays would
  * stay rough: there chunks go on being made on the idle cores ({@link #atOnce}, 0.50.0).
+ *
+ * <p>Nor are more made than that while the game itself still makes chunks in the player's view (0.50.5). Its server used to
+ * be behind then in any case; now that it need not be, far land's chunks took the computer from those the player stands on.
  */
 final class FarPace {
     /** Distant Horizons' own limit, in blocks a second (ThreadPoolUtil). */
@@ -62,7 +67,7 @@ final class FarPace {
         // a deep layer's far land needs its caves, and rough land is rock all the way down
         if (broken || !ERClientConfig.INSTANCE.dhWideFirst.get() || !FarCaves.surfaceOnly() || !inDeepWorld()) return Pace.NEAR_FIRST;
         try {
-            return choose(ClientApi.INSTANCE.getAvgCameraSpeed(), Config.Common.WorldGenerator.pauseIfMovingQuickly.get(), behind());
+            return choose(ClientApi.INSTANCE.getAvgCameraSpeed(), Config.Common.WorldGenerator.pauseIfMovingQuickly.get(), behind(), bare());
         } catch (RuntimeException | LinkageError e) {
             broken = true;
             ExplorationRemix.LOGGER.warn("Could not see how fast the player moves; Distant Horizons makes far land in its own order from now on", e);
@@ -85,10 +90,26 @@ final class FarPace {
         return here != null && own != null && FarGround.of(own.getLevel(here.dimension())) != null;
     }
 
-    /** The rule: the camera's speed in blocks a second, Distant Horizons' own setting to pause above its limit, and whether the server is behind. */
-    static Pace choose(double speed, boolean pauses, boolean behind) { return speed > FAST && (pauses || behind) ? Pace.ROUGH_ONLY : behind ? Pace.IDLE_CORES : Pace.WIDE_FIRST; }
+    /** The rule: the camera's speed in blocks a second, Distant Horizons' own setting to pause above its limit, whether the server is behind, and whether the game still lacks chunks in the player's view. */
+    static Pace choose(double speed, boolean pauses, boolean behind, boolean bare) {
+        return speed > FAST && (pauses || behind) ? Pace.ROUGH_ONLY : behind || bare ? Pace.IDLE_CORES : Pace.WIDE_FIRST;
+    }
 
-    /** How many pieces may be made of chunks at once while the server is behind, where {@code making} are now (asked for with every piece). */
+    /** Whether the player's game still lacks chunks in their view, but for its outermost two rings. */
+    private static boolean bare() {
+        Minecraft game = Minecraft.getInstance();
+        LocalPlayer own = game.player;
+        ClientLevel here = game.level;
+        if (own == null || here == null) return false;
+        int reach = Math.max(1, game.options.getEffectiveRenderDistance() - 2);
+        ChunkPos at = own.chunkPosition();
+        for (int i = -reach; i <= reach; i++)
+            for (int j = -reach; j <= reach; j++)
+                if (i * i + j * j <= reach * reach && here.getChunkSource().getChunk(at.x + i, at.z + j, ChunkStatus.FULL, false) == null) return true;
+        return false;
+    }
+
+    /** How many pieces may be made of chunks at once while the server is behind or the game makes its own, where {@code making} are now (asked for with every piece). */
     static int atOnce(int making) {
         return ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean computer
                 ? ROOM.at(System.nanoTime(), making, Runtime.getRuntime().availableProcessors(), computer::getProcessCpuTime, computer::getCpuLoad) : 0;

@@ -3,6 +3,7 @@ package com.explorationremix.creature;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Route;
 import com.explorationremix.world.terrain.Terrain;
@@ -179,7 +180,7 @@ public final class GiantSkeins extends SavedData {
     /** The rifts near a player in the Blue Reaches that have had no giant yet get theirs, where a spot will do now. */
     private static void lookRound(ServerLevel level, ServerPlayer p) {
         Terrain t = DeepWorld.terrain();
-        if (t == null || p.isSpectator() || !level.isLoaded(p.blockPosition())) return;
+        if (t == null || p.isSpectator() || !MadeLand.at(level, p.blockPosition())) return;
         if (p.getY() > t.shape.top(Terrain.BLUE) + 40 || p.getY() < t.shape.bottom(Terrain.BLUE) - 10) return;
         GiantSkeins rec = get(level);
         for (Route r : t.network.riftsNear(p.getX(), p.getZ(), NEAR)) {
@@ -249,7 +250,7 @@ public final class GiantSkeins extends SavedData {
         if (w == null) return null;
         BlockPos at = BlockPos.containing(w);
         if (!level.isPositionEntityTicking(at)
-                || !level.hasChunksAt(at.getX() - LOADED, at.getZ() - LOADED, at.getX() + LOADED, at.getZ() + LOADED)) return null;
+                || !MadeLand.within(level, at.getX() - LOADED, at.getZ() - LOADED, at.getX() + LOADED, at.getZ() + LOADED)) return null;
         if (level.getBiome(at).is(SkeinEntity.REFUGE)) return null;
         if (!anyway && nearestPlayer(level, w) < CLEAR) return null;
         GiantSkeinEntity.Placement p = wallNode(level, w);

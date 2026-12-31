@@ -5,6 +5,7 @@ import com.explorationremix.creature.firefly.Perches;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.feature.FirefliesFeature;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
@@ -554,7 +555,7 @@ public class FireflySwarm extends Entity {
         BlockPos h = BlockPos.containing(home != null ? home : centre());
         if (!t.inRiftChasm(h.getX(), h.getY(), h.getZ())) { chasmChecked = true; return; }
         int reach = FireflyHomes.DRAW_REACH;
-        if (!level().hasChunksAt(h.getX() - reach, h.getZ() - reach, h.getX() + reach, h.getZ() + reach)) return;
+        if (!MadeLand.within(level(), h.getX() - reach, h.getZ() - reach, h.getX() + reach, h.getZ() + reach)) return;
         // the rift's own swarms only, as when the world is made: a geode's whose hall opens into the chasm is not the
         // chasm's to judge (since 0.27.6 it leaves as every geode swarm does, livesWhereNoneLive)
         if (BlueReachesSpawner.placeAt(sl, h) != BlueSpawnRules.Place.RIFT) { chasmChecked = true; return; }
@@ -570,7 +571,7 @@ public class FireflySwarm extends Entity {
     @Nullable
     public BlueSpawnRules.Place livesWhereNoneLive() {
         BlockPos p = BlockPos.containing(home != null ? home : centre());
-        if (!level().isLoaded(p)) return null;
+        if (!MadeLand.at(level(), p)) return null;
         BlueSpawnRules.Place place = BlueSpawnRules.place(level().getBiome(p).unwrapKey().map(k -> k.location().toString()).orElse(""));
         return place == BlueSpawnRules.Place.DEEP_DARK || place == BlueSpawnRules.Place.GEODES ? place : null;
     }
@@ -696,7 +697,7 @@ public class FireflySwarm extends Entity {
             double score = t.distanceTo(threat);
             if (score <= bestScore) continue;
             BlockPos tp = BlockPos.containing(t);
-            if (!level().isLoaded(tp) || !roomy(level(), tp) || !inHomeBiome(tp) || !clear(c, t)) continue;
+            if (!MadeLand.at(level(), tp) || !roomy(level(), tp) || !inHomeBiome(tp) || !clear(c, t)) continue;
             best = t;
             bestScore = score;
         }
@@ -866,7 +867,7 @@ public class FireflySwarm extends Entity {
         Perch best = null;
         double bestScore = 2.5;
         for (BlockPos p : blocks) {
-            if (!level.isLoaded(p) || !open(level, p)) continue;
+            if (!MadeLand.at(level, p) || !open(level, p)) continue;
             List<Direction> rock = new ArrayList<>(6);
             for (Direction d : Direction.values()) if (sturdy(level, p, d)) rock.add(d);
             if (rock.isEmpty()) continue;
@@ -900,7 +901,7 @@ public class FireflySwarm extends Entity {
 
     /** Whether its patch is still there: the anchor open, its rock still a face to sit on. */
     private boolean perchHolds(BlockPos pos, Direction rock) {
-        return !level().isLoaded(pos) || (open(level(), pos) && sturdy(level(), pos, rock));
+        return !MadeLand.at(level(), pos) || (open(level(), pos) && sturdy(level(), pos, rock));
     }
 
     /**
@@ -961,7 +962,7 @@ public class FireflySwarm extends Entity {
     /** Whether t is open, roomy air in its home biome (and loaded) that it can see from c. */
     private boolean canDriftTo(Vec3 c, Vec3 t) {
         BlockPos tp = BlockPos.containing(t);
-        return level().isLoaded(tp) && roomy(level(), tp) && inHomeBiome(tp) && clear(c, t);
+        return MadeLand.at(level(), tp) && roomy(level(), tp) && inHomeBiome(tp) && clear(c, t);
     }
 
     private boolean withinLeash(Vec3 p) {

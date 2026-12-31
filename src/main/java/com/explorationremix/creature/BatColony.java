@@ -8,6 +8,7 @@ import com.explorationremix.creature.bat.Roosts;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.feature.CaveBatsFeature;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
@@ -763,7 +764,7 @@ public class BatColony extends Entity {
     private boolean inSightLoaded(Vec3 a, Vec3 b) {
         BlockPos lo = BlockPos.containing(Math.min(a.x, b.x), Math.min(a.y, b.y) - 3.0, Math.min(a.z, b.z));
         BlockPos hi = BlockPos.containing(Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z));
-        if (!level().hasChunksAt(lo, hi)) return false;
+        if (!MadeLand.within(level(), lo, hi)) return false;
         if (clear(a, b)) return true;
         Vec3 a2 = a.add(0.0, -2.5, 0.0), b2 = b.add(0.0, -2.5, 0.0);
         return open(level(), BlockPos.containing(a2)) && open(level(), BlockPos.containing(b2)) && clear(a2, b2);
@@ -771,7 +772,7 @@ public class BatColony extends Entity {
 
     private void goHomeUnseen() {
         note("nobody near: home unseen");
-        if (home != null && level().isLoaded(home) && ceiling(level(), home)) {
+        if (home != null && MadeLand.at(level(), home) && ceiling(level(), home)) {
             clearFlight();
             hangAt(home);
             path.clear();
@@ -779,7 +780,7 @@ public class BatColony extends Entity {
             return;
         }
         if (landed()) return;
-        if (home != null && !level().isLoaded(home) && inTheOpen(centre())) {
+        if (home != null && !MadeLand.at(level(), home) && inTheOpen(centre())) {
             // far out over the land with its home not loaded (loaded in the air out there): out of sight now, and home
             // once the world runs there and nobody is near it
             note("out in the open, its home not loaded: out of sight till it can be home unseen");
@@ -867,7 +868,7 @@ public class BatColony extends Entity {
 
     /** Home is safe: no Mossback near it (still or not: one lying in wait keeps it away), no player right under it. */
     private boolean homeSafe() {
-        if (home == null || !level().isLoaded(home) || !ceiling(level(), home)) return false;
+        if (home == null || !MadeLand.at(level(), home) || !ceiling(level(), home)) return false;
         Vec3 h = roostPoint(home);
         if (mossbackAround(h, HOME_CLEAR + extent())) return false;
         Player p = level().getNearestPlayer(h.x, h.y, h.z, HOME_PLAYER + 2.0, EntitySelector.NO_SPECTATORS);
@@ -1005,7 +1006,7 @@ public class BatColony extends Entity {
     /** A player near its home ({@link #STRAY_UNSEEN}), or with its home in clear sight. */
     private boolean homeWatched() {
         Vec3 h = roostPoint(home);
-        return playerNear(h, STRAY_UNSEEN) || (level() instanceof ServerLevel l && level().isLoaded(home) && BatSpawner.seenByAnyone(l, h));
+        return playerNear(h, STRAY_UNSEEN) || (level() instanceof ServerLevel l && MadeLand.at(level(), home) && BatSpawner.seenByAnyone(l, h));
     }
 
     /** Out for the night: off along its way where a player may see it go (or always, {@code seen}), else out at once. */
@@ -1104,7 +1105,7 @@ public class BatColony extends Entity {
         clearFlight();
         strayed = false;
         entityData.set(DATA_OUT, false);
-        if (home != null && level().isLoaded(home) && ceiling(level(), home)) {
+        if (home != null && MadeLand.at(level(), home) && ceiling(level(), home)) {
             hangAt(home);
             path.clear();
             awayTicks = 0;
@@ -1418,7 +1419,7 @@ public class BatColony extends Entity {
         boolean inside = !FLEE_OUTSIDE && !inTheOpen(c);
         FleeRoute.Air air = (x, y, z) -> {
             q.set(x, y, z);
-            return level().isLoaded(q) && runs(q) && open(level(), q) && !(inside && openSky(x, y, z));
+            return MadeLand.at(level(), q) && runs(q) && open(level(), q) && !(inside && openSky(x, y, z));
         };
         for (FleeRoute.Point p : FleeRoute.plan(air, point(c), point(from), point(startledFrom), goal)) route.add(new Vec3(p.x(), p.y(), p.z()));
         if (route.isEmpty()) note("no way out through the cave: it flies off hop by hop");
@@ -1501,7 +1502,7 @@ public class BatColony extends Entity {
             double score = gain + FROM_WEIGHT * (t.distanceTo(from) - out);
             if (score <= bestScore) continue;
             BlockPos tp = BlockPos.containing(t);
-            if (!level().isLoaded(tp) || !runs(tp) || !roomy(level(), tp) || (inside && inTheOpen(t)) || !clear(c, t)) continue;
+            if (!MadeLand.at(level(), tp) || !runs(tp) || !roomy(level(), tp) || (inside && inTheOpen(t)) || !clear(c, t)) continue;
             best = t;
             bestScore = score;
         }
@@ -1527,7 +1528,7 @@ public class BatColony extends Entity {
             if (dir.lengthSqr() < 1.0E-6) continue;
             Vec3 t = c.add(dir.normalize().scale(HOP_MIN + random.nextDouble() * (HOP_MAX - HOP_MIN)));
             BlockPos tp = BlockPos.containing(t);
-            if (level().isLoaded(tp) && runs(tp) && roomy(level(), tp) && !(inside && inTheOpen(t)) && clear(c, t)
+            if (MadeLand.at(level(), tp) && runs(tp) && roomy(level(), tp) && !(inside && inTheOpen(t)) && clear(c, t)
                     && hunterNear(t, BatRules.HUNTER) == null) return t;
         }
         return null;
@@ -1603,7 +1604,7 @@ public class BatColony extends Entity {
             outNow();
             return;
         }
-        if (home != null && level().isLoaded(home) && ceiling(level(), home)) {
+        if (home != null && MadeLand.at(level(), home) && ceiling(level(), home)) {
             note("out in the open where the world stops running: home now");
             clearFlight();
             strayed = false;
@@ -1714,7 +1715,7 @@ public class BatColony extends Entity {
             double d = t.distanceToSqr(home);
             if (d >= bestD) continue;
             BlockPos tp = BlockPos.containing(t);
-            if (!level().isLoaded(tp) || !runs(tp) || !roomy(level(), tp) || (inside && inTheOpen(t)) || !clear(c, t)) continue;
+            if (!MadeLand.at(level(), tp) || !runs(tp) || !roomy(level(), tp) || (inside && inTheOpen(t)) || !clear(c, t)) continue;
             best = t;
             bestD = d;
         }
@@ -1847,7 +1848,7 @@ public class BatColony extends Entity {
 
     /** Whether its roost still holds: the anchor open, the ceiling over it still rock (or not loaded, so unknown). */
     private boolean roostHolds(BlockPos anchor) {
-        return !level().isLoaded(anchor) || ceiling(level(), anchor);
+        return !MadeLand.at(level(), anchor) || ceiling(level(), anchor);
     }
 
     /**
@@ -1869,7 +1870,7 @@ public class BatColony extends Entity {
             int x = at.getX() + random.nextInt(2 * reach + 1) - reach, z = at.getZ() + random.nextInt(2 * reach + 1) - reach;
             int y0 = at.getY() - 3 + random.nextInt(4);
             q.set(x, y0, z);
-            if (!level.isLoaded(q) || !open(level, q)) continue;
+            if (!MadeLand.at(level, q) || !open(level, q)) continue;
             // up to the rock above
             int k = 0;
             while (k < ROOST_UP && open(level, q.move(Direction.UP))) k++;
@@ -1920,8 +1921,8 @@ public class BatColony extends Entity {
      */
     static int shelter(Level level, BlockPos anchor, Heightmap.Types type) {
         int x = anchor.getX(), z = anchor.getZ(), r = BatHomes.ROUND;
-        if (!level.hasChunkAt(x, z) || !level.hasChunkAt(x + r, z) || !level.hasChunkAt(x - r, z) || !level.hasChunkAt(x, z + r)
-                || !level.hasChunkAt(x, z - r)) return UNKNOWN;
+        if (!MadeLand.at(level, x, z) || !MadeLand.at(level, x + r, z) || !MadeLand.at(level, x - r, z) || !MadeLand.at(level, x, z + r)
+                || !MadeLand.at(level, x, z - r)) return UNKNOWN;
         return BatHomes.sheltered((hx, hz) -> level.getHeight(type, hx, hz), x, anchor.getY(), z) ? SHELTERED : IN_THE_OPEN;
     }
 
@@ -1937,7 +1938,7 @@ public class BatColony extends Entity {
     /** Out in the open: nothing of the land (leaves aside) over {@code p}. False where its column is not loaded. */
     private boolean inTheOpen(Vec3 p) {
         int x = Mth.floor(p.x), z = Mth.floor(p.z);
-        return level().hasChunkAt(x, z) && p.y >= level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        return MadeLand.at(level(), x, z) && p.y >= level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
     }
 
     /** The block (x, y, z), in a loaded chunk, has nothing of the land (leaves aside) over it: open sky. */
@@ -2010,7 +2011,7 @@ public class BatColony extends Entity {
             double a = random.nextDouble() * Math.PI * 2.0, r = 4.0 + random.nextDouble() * (HOUSE_REACH - 4.0);
             int x = Mth.floor(around.x + Math.cos(a) * r), z = Mth.floor(around.z + Math.sin(a) * r);
             // all the rock it reads round the column loaded (reading past it would make the chunks there)
-            if (!level.hasChunksAt(x - 8, z - 8, x + 8, z + 8)) continue;
+            if (!MadeLand.within(level, x - 8, z - 8, x + 8, z + 8)) continue;
             int top = Math.min(surface.applyAsInt(x, z) - BatHomes.COVER, Mth.floor(around.y) + 24);
             int bottom = Math.max(floor, Mth.floor(around.y) - 96);
             CaveBatsFeature.Site s = CaveBatsFeature.site(level, x, z, top, bottom, surface);

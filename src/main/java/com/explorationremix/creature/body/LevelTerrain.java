@@ -1,5 +1,6 @@
 package com.explorationremix.creature.body;
 
+import com.explorationremix.world.MadeLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
@@ -42,7 +43,7 @@ public final class LevelTerrain implements Terrain {
             if (cx != lastX || cz != lastZ) {
                 lastX = cx;
                 lastZ = cz;
-                lastLoaded = loaded.hasChunk(cx, cz);
+                lastLoaded = MadeLand.chunk(loaded, cx, cz);
             }
             if (!lastLoaded) return;
         }

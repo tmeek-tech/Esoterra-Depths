@@ -10,6 +10,7 @@ import com.explorationremix.creature.body.TerrainPatch;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -560,7 +561,7 @@ public class StiltMantisEntity extends PathfinderMob {
             int x = Mth.floor(getX() + fx * ahead - fz * across), z = Mth.floor(getZ() + fz * ahead + fx * across);
             for (int dy = 1; dy >= -1; dy--) {
                 p.set(x, getBlockY() + dy, z);
-                if (!level().hasChunkAt(p)) return;
+                if (!MadeLand.column(level(), p)) return;
                 if (GrazedGrassBlock.crop(level(), p, level().getBlockState(p))) return;
             }
         }
@@ -639,7 +640,7 @@ public class StiltMantisEntity extends PathfinderMob {
     @Nullable
     public static BlockPos stand(BlockGetter level, int x, int y, int z, int reach) {
         // never a column in a chunk that is not loaded (asking would make the server load or make it on the spot)
-        if (level instanceof net.minecraft.world.level.LevelReader r && !r.hasChunkAt(new BlockPos(x, y, z))) return null;
+        if (level instanceof net.minecraft.world.level.LevelReader r && !MadeLand.column(r, new BlockPos(x, y, z))) return null;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int k = 0; k <= 2 * reach; k++) {
             int yy = y + ((k & 1) == 0 ? k / 2 : -(k + 1) / 2);

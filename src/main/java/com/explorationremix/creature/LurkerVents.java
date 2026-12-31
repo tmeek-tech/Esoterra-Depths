@@ -8,6 +8,7 @@ import com.explorationremix.creature.body.LurkerRig;
 import com.explorationremix.creature.body.LurkerSpec;
 import com.explorationremix.creature.body.Terrain;
 import com.explorationremix.creature.body.TerrainPatch;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.terrain.GardensField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -148,7 +149,7 @@ public final class LurkerVents {
     /** For /depths lurker trial: its way down and back from its home's side, run as trials over the level's loaded rock, and how they went. */
     public static String trial(LevelReader level, Home h) {
         Terrain rock = loaded(level);
-        Readable readable = (x, z) -> level.hasChunk(x >> 4, z >> 4);
+        Readable readable = (x, z) -> MadeLand.chunk(level, x >> 4, z >> 4);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         Solid solid = (x, y, z) -> solid(level, p.set(x, y, z));
         Vector3d crest = crest(solid, readable, h, h.azimuth());
@@ -319,7 +320,7 @@ public final class LurkerVents {
     @Nullable
     public static Vector3d crest(LevelReader level, Home h, double th) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        return crest((x, y, z) -> solid(level, p.set(x, y, z)), (x, z) -> level.hasChunk(x >> 4, z >> 4), h, th);
+        return crest((x, y, z) -> solid(level, p.set(x, y, z)), (x, z) -> MadeLand.chunk(level, x >> 4, z >> 4), h, th);
     }
 
     // ------------------------------------------------------------------------------------------------ its home
@@ -550,7 +551,7 @@ public final class LurkerVents {
     @Nullable
     public static java.util.List<Vector3d> flueWay(LevelReader level, Home h) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        return flueWay((x, y, z) -> solid(level, p.set(x, y, z)), (x, z) -> level.hasChunk(x >> 4, z >> 4), h);
+        return flueWay((x, y, z) -> solid(level, p.set(x, y, z)), (x, z) -> MadeLand.chunk(level, x >> 4, z >> 4), h);
     }
 
     /** How its way over the rim goes, tick by tick. */
@@ -670,7 +671,7 @@ public final class LurkerVents {
     public static Terrain loaded(LevelReader level) {
         LevelTerrain t = new LevelTerrain(level);
         return (x, y, z, sink) -> {
-            if (level.hasChunk(x >> 4, z >> 4)) t.boxes(x, y, z, sink);
+            if (MadeLand.chunk(level, x >> 4, z >> 4)) t.boxes(x, y, z, sink);
         };
     }
 

@@ -1,8 +1,15 @@
 package com.explorationremix.world.gen;
 
+import com.explorationremix.mixin.accessor.NoiseBasedChunkGeneratorAccessor;
+import com.explorationremix.world.DeepWorld;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseSettings;
+import net.minecraft.world.level.levelgen.RandomState;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
 
 /**
@@ -29,6 +36,42 @@ public final class ColumnQuery {
 
     private ColumnQuery() {}
 
+    /** A search's block test that ends it under the row {@code lowest}: the game asks it once a row, from the top down. */
+    static final class Down implements Predicate<BlockState> {
+        final Predicate<BlockState> stop;
+        final int lowest;
+        int y;
+        boolean under;
+
+        Down(Predicate<BlockState> stop, int top, int lowest) {
+            this.stop = stop;
+            this.lowest = lowest;
+            this.y = top;
+        }
+
+        @Override
+        public boolean test(BlockState state) { return (under = --y < lowest) || stop.test(state); }
+    }
+
+    /**
+     * One over the first block {@code stop} accepts from the top down, as the game's own search tells it, or none if it
+     * lies under the row {@code lowest}: for a search whose asker turns deeper ones away (0.50.5). In the deep world only
+     * the rows from the pack's floor up have their noise worked out, and nothing under {@code lowest} is looked at, so
+     * no layer down there is planned round a place nobody has been to. The rows looked at are the blocks a chunk there
+     * holds (their fluids are told they belong to the deep world, as far land's are, {@link FarRows}).
+     */
+    public static OptionalInt downTo(int lowest, NoiseBasedChunkGenerator generator, LevelHeightAccessor level, RandomState random, int x, int z,
+                                     Predicate<BlockState> stop) {
+        LevelHeightAccessor rows = level;
+        int floor = Math.floorDiv(DeepWorld.packFloor(), 16) * 16;
+        if (DeepWorld.installed() && DeepWorld.isDeepGenerator(generator) && level.getMinBuildHeight() < floor && level.getMaxBuildHeight() > floor && lowest >= floor)
+            rows = new FarRows(floor, level.getMaxBuildHeight());
+        NoiseSettings noise = generator.generatorSettings().value().noiseSettings().clampToHeightAccessor(rows);
+        Down down = new Down(stop, noise.minY() + noise.height(), lowest);
+        OptionalInt found = ((NoiseBasedChunkGeneratorAccessor) (Object) generator).er$iterateNoiseColumn(rows, random, x, z, null, down);
+        return down.under ? OptionalInt.empty() : found;
+    }
+
     /**
      * Whether a search for the first block {@code stop} accepts finds the same block with the Deep Gardens read as
      * rock: it accepts none of the blocks the noise can put, either way, in the rows read differently (the Gardens' own
@@ -37,6 +80,7 @@ public final class ColumnQuery {
      * the same blocks above and below them. Alex's Mobs' water search passes; a heightmap's probe does not.
      */
     public static boolean passes(Predicate<BlockState> stop, BlockState defaultBlock) {
+        if (stop instanceof Down) return false;         // never gets there, and must be asked for its own rows alone
         Verdict v = last;
         if (v != null && v.stop == stop && v.base == defaultBlock) return v.passes;
         boolean p = acceptsNone(stop, defaultBlock);

@@ -11,21 +11,28 @@ class FarPaceTest {
 
     @Test
     void aNewViewComesWideFirst() {
-        for (double speed : new double[]{0, SPRINT_JUMPING, FLIGHT}) assertEquals(Pace.WIDE_FIRST, FarPace.choose(speed, true, false));
+        for (double speed : new double[]{0, SPRINT_JUMPING, FLIGHT}) assertEquals(Pace.WIDE_FIRST, FarPace.choose(speed, true, false, false));
     }
 
     /** What is made of chunks in fast flight is left behind before it is done. */
     @Test
     void inFastFlightOnlyRoughLandIsMade() {
         for (double speed : new double[]{SPRINT_FLIGHT, ROCKETS}) {
-            assertEquals(Pace.ROUGH_ONLY, FarPace.choose(speed, true, false));
-            for (boolean pauses : new boolean[]{true, false}) assertEquals(Pace.ROUGH_ONLY, FarPace.choose(speed, pauses, true));
+            assertEquals(Pace.ROUGH_ONLY, FarPace.choose(speed, true, false, false));
+            for (boolean pauses : new boolean[]{true, false}) assertEquals(Pace.ROUGH_ONLY, FarPace.choose(speed, pauses, true, false));
         }
     }
 
     @Test
     void whileTheServerIsBehindTheNearLandGoesOnOnIdleCores() {
-        for (double speed : new double[]{0, SPRINT_JUMPING, FLIGHT}) for (boolean pauses : new boolean[]{true, false}) assertEquals(Pace.IDLE_CORES, FarPace.choose(speed, pauses, true));
+        for (double speed : new double[]{0, SPRINT_JUMPING, FLIGHT}) for (boolean pauses : new boolean[]{true, false}) assertEquals(Pace.IDLE_CORES, FarPace.choose(speed, pauses, true, false));
+    }
+
+    /** The game's own chunks come before those of far land. */
+    @Test
+    void chunksInThePlayersViewComeFirst() {
+        for (double speed : new double[]{0, SPRINT_JUMPING, FLIGHT}) for (boolean pauses : new boolean[]{true, false}) assertEquals(Pace.IDLE_CORES, FarPace.choose(speed, pauses, false, true));
+        assertEquals(Pace.ROUGH_ONLY, FarPace.choose(SPRINT_FLIGHT, true, false, true));
     }
 
     private static final long SECOND = 1_000_000_001L;
@@ -102,6 +109,6 @@ class FarPaceTest {
     /** With its own pause turned off, Distant Horizons makes chunks in flight too. */
     @Test
     void aPlayerWhoTurnedThePauseOffGetsChunksToo() {
-        assertEquals(Pace.WIDE_FIRST, FarPace.choose(SPRINT_FLIGHT, false, false));
+        assertEquals(Pace.WIDE_FIRST, FarPace.choose(SPRINT_FLIGHT, false, false, false));
     }
 }

@@ -234,8 +234,9 @@ public final class RemixCommands {
      * {@code /depths columns [count]} (0.39.5): the search another mod makes down whole columns, as Alex's Mobs looks for
      * a pupfish pond's water down 40 far columns when a world starts: {@code count} columns 640 blocks apart round you,
      * each searched from the top for water as that search does (the Deep Gardens read as rock, world.gen.ColumnQuery),
-     * then worked out whole, every row as the chunk would hold it, and the two answers compared. Both are timed: the
-     * whole column is what each such search cost before.
+     * then worked out whole, every row as the chunk would hold it, and the two answers compared. All are timed: the
+     * whole column is what each such search cost before. Since 0.50.5 that search ends where Alex's Mobs would turn the
+     * water away (world.compat.PupfishPond): it goes first, over ground nobody has asked about, as in the game.
      */
     private static int columns(CommandContext<CommandSourceStack> c, int count) {
         ServerLevel level = c.getSource().getLevel();
@@ -248,10 +249,12 @@ public final class RemixCommands {
         java.util.function.Predicate<BlockState> water = s -> s.is(Blocks.WATER);
         Vec3 at = c.getSource().getPosition();
         int agree = 0;
-        long searchNs = 0, wholeNs = 0;
+        long pondNs = 0, longest = 0, searchNs = 0, wholeNs = 0;
         for (int i = 0; i < count; i++) {
             double a = i * 2.399963;
             int x = (int) Math.floor(at.x + 640 * (1 + i / 8) * Math.cos(a)), z = (int) Math.floor(at.z + 640 * (1 + i / 8) * Math.sin(a));
+            long t = System.nanoTime();
+            java.util.OptionalInt pond = com.explorationremix.world.gen.ColumnQuery.downTo(com.explorationremix.world.compat.PupfishPond.LOWEST, gen, level, random, x, z, water);
             long t0 = System.nanoTime();
             java.util.OptionalInt found = acc.er$iterateNoiseColumn(level, random, x, z, null, water);
             long t1 = System.nanoTime();
@@ -264,21 +267,24 @@ public final class RemixCommands {
                     whole = java.util.OptionalInt.of(y + 1);
                     break;
                 }
-            boolean same = found.equals(whole);
+            boolean taken = whole.isPresent() && whole.getAsInt() > com.explorationremix.world.compat.PupfishPond.LOWEST;
+            boolean same = found.equals(whole) && pond.equals(taken ? whole : java.util.OptionalInt.empty());
             if (same) agree++;
+            pondNs += t0 - t;
+            longest = Math.max(longest, t0 - t);
             searchNs += t1 - t0;
             wholeNs += t2 - t1;
-            String line = String.format(Locale.ROOT, "%d %d: water up to %s, whole column %s (%s), searched in %.0f ms, worked out whole in %.0f ms",
-                    x, z, found.isPresent() ? String.valueOf(found.getAsInt()) : "none", whole.isPresent() ? String.valueOf(whole.getAsInt()) : "none",
-                    same ? "same" : "DIFFERENT", (t1 - t0) / 1e6, (t2 - t1) / 1e6);
+            String line = String.format(Locale.ROOT, "%d %d: water up to %s, a pond's %s, whole column %s (%s), looked for a pond in %.0f ms, searched in %.0f ms, worked out whole in %.0f ms",
+                    x, z, found.isPresent() ? String.valueOf(found.getAsInt()) : "none", pond.isPresent() ? String.valueOf(pond.getAsInt()) : "none",
+                    whole.isPresent() ? String.valueOf(whole.getAsInt()) : "none", same ? "same" : "DIFFERENT", (t0 - t) / 1e6, (t1 - t0) / 1e6, (t2 - t1) / 1e6);
             ExplorationRemix.LOGGER.info("[columns] {}", line);
             c.getSource().sendSuccess(() -> Component.literal(line).withStyle(same ? ChatFormatting.GRAY : ChatFormatting.RED), false);
         }
         BlockState base = gen.generatorSettings().value().defaultBlock();
         boolean rockWater = com.explorationremix.world.gen.ColumnQuery.passes(water, base);
         boolean rockProbe = com.explorationremix.world.gen.ColumnQuery.passes(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG.isOpaque(), base);
-        String sum = String.format(Locale.ROOT, "%d of %d columns agree; the searches took %.1f s, the whole columns %.1f s (water searches read the Deep Gardens as rock: %s; heightmap probes: %s)",
-                agree, count, searchNs / 1e9, wholeNs / 1e9, rockWater ? "yes" : "no", rockProbe ? "yes" : "no");
+        String sum = String.format(Locale.ROOT, "%d of %d columns agree; the pond searches took %.2f s (the longest %.0f ms), the searches down to the floor after them %.1f s, the whole columns %.1f s (water searches read the Deep Gardens as rock: %s; heightmap probes: %s)",
+                agree, count, pondNs / 1e9, longest / 1e6, searchNs / 1e9, wholeNs / 1e9, rockWater ? "yes" : "no", rockProbe ? "yes" : "no");
         ExplorationRemix.LOGGER.info("[columns] {}", sum);
         c.getSource().sendSuccess(() -> Component.literal(sum), false);
         return agree;

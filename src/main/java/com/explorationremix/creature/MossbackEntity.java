@@ -18,6 +18,7 @@ import com.explorationremix.creature.body.Steps;
 import com.explorationremix.creature.body.TerrainPatch;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.registry.ERTags;
+import com.explorationremix.world.MadeLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -1034,7 +1035,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
     private Vec3 walkableNear(BlockPos c) {
         if (!loadedAround(c)) return null;
         BlockPos n = nearestWalkable(c, 6);
-        if (n == null || !level().isLoaded(n) || isRefuge(n) || belowDen(n) || shunned(n)) return null;
+        if (n == null || !MadeLand.at(level(), n) || isRefuge(n) || belowDen(n) || shunned(n)) return null;
         return new Vec3(n.getX() + 1.0, n.getY(), n.getZ() + 1.0);
     }
 
@@ -1067,7 +1068,7 @@ public class MossbackEntity extends Monster implements ClimbMoveControl.Climber,
 
     /** Whether the columns a node test round {@code c} reads are all loaded (reading others would load them). */
     private boolean loadedAround(BlockPos c) {
-        return level().hasChunksAt(c.getX() - 1, c.getZ() - 1, c.getX() + 2, c.getZ() + 2);
+        return MadeLand.within(level(), c.getX() - 1, c.getZ() - 1, c.getX() + 2, c.getZ() + 2);
     }
 
     @Nullable

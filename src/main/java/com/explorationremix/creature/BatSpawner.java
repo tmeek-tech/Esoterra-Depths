@@ -3,6 +3,7 @@ package com.explorationremix.creature;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.creature.bat.BatRules;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.feature.CaveBatsFeature;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
@@ -64,7 +65,7 @@ public final class BatSpawner {
         Terrain t = DeepWorld.terrain();
         if (t == null || p.isSpectator() || p.isCreative()) return;
         BlockPos at = p.blockPosition();
-        if (!level.isLoaded(at)) return;
+        if (!MadeLand.at(level, at)) return;
         // in the Upper Caves: over the pack's floor, under the ground
         if (at.getY() < t.shape.packFloor + 2 || at.getY() > level.getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) - 6) return;
         if (!level.getEntitiesOfClass(BatColony.class, new AABB(p.position(), p.position()).inflate(KEEP)).isEmpty()) return;
@@ -86,7 +87,7 @@ public final class BatSpawner {
             double a = level.random.nextDouble() * Math.PI * 2.0, r = NEAR + level.random.nextDouble() * (FAR - NEAR);
             int x = Mth.floor(p.getX() + Math.cos(a) * r), z = Mth.floor(p.getZ() + Math.sin(a) * r);
             // all the rock it reads round the column loaded (reading past it would make the chunks there)
-            if (!level.hasChunksAt(x - 8, z - 8, x + 8, z + 8)) continue;
+            if (!MadeLand.within(level, x - 8, z - 8, x + 8, z + 8)) continue;
             int top = Math.min(surface.applyAsInt(x, z) - BatHomes.COVER, Mth.floor(p.getY()) + SCAN);
             int bottom = Math.max(floor, Mth.floor(p.getY()) - SCAN);
             CaveBatsFeature.Site s = CaveBatsFeature.site(level, x, z, top, bottom, surface);

@@ -10,6 +10,7 @@ import com.explorationremix.creature.body.TerrainPatch;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.rune.effect.RuneFx;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.terrain.GardensField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -335,7 +336,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
             if (d >= 40.0 * 40.0 || !LurkerVents.fits(v)) continue;
             if (!level.getEntitiesOfClass(ChimneyLurkerEntity.class, new AABB(v.x() - 24, getY() - 48, v.z() - 24, v.x() + 24, getY() + 48, v.z() + 24),
                     e -> e != this && e.home != null && e.home.key() == v.key()).isEmpty()) continue;
-            best = LurkerVents.find(level, v, bottom, (x, z) -> level.hasChunk(x >> 4, z >> 4));
+            best = LurkerVents.find(level, v, bottom, (x, z) -> MadeLand.chunk(level, x >> 4, z >> 4));
             if (best != null) break;
         }
         if (best == null) return;
@@ -783,7 +784,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
         for (int k = 0; k < 12; k++) {
             double a = k * Math.PI / 6.0, r = home.mouth() + 0.7;
             int bx = Mth.floor(home.x() + Math.cos(a) * r), bz = Mth.floor(home.z() + Math.sin(a) * r);
-            if (!level().hasChunkAt(m.set(bx, top, bz))) return true;
+            if (!MadeLand.column(level(), m.set(bx, top, bz))) return true;
             for (int y = top - 3; y <= top + 2; y++) if (LurkerVents.solid(level(), m.set(bx, y, bz))) { held++; break; }
         }
         return held >= 7;
@@ -801,7 +802,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
             int bottom = t.shape.bottom(com.explorationremix.world.terrain.Terrain.GARDENS);
             for (GardensField.LiveVent v : t.gardens.liveVents(home.x() - 2, home.z() - 2, home.x() + 2, home.z() + 2)) {
                 if (v.key() != home.key()) continue;
-                LurkerVents.Home h = LurkerVents.find(l, v, bottom, (x, z) -> l.hasChunk(x >> 4, z >> 4));
+                LurkerVents.Home h = LurkerVents.find(l, v, bottom, (x, z) -> MadeLand.chunk(l, x >> 4, z >> 4));
                 if (h != null) { home = h; return; }
             }
         }
@@ -929,7 +930,7 @@ public class ChimneyLurkerEntity extends Monster implements WindUp {
                 boolean inRock = false;
                 for (double r = 0.5; r <= reach; r += 0.5) {
                     m.set(Mth.floor(home.x() + ux * r), row, Mth.floor(home.z() + uz * r));
-                    if (!level().hasChunkAt(m)) return null;
+                    if (!MadeLand.column(level(), m)) return null;
                     if (LurkerVents.solid(level(), m)) inRock = true;
                     else if (inRock) return new Vec3(home.x() + ux * (r + 0.25), row + 1.6, home.z() + uz * (r + 0.25));
                 }

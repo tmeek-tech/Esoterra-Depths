@@ -1,6 +1,7 @@
 package com.explorationremix.block;
 
 import com.explorationremix.registry.ERParticles;
+import com.explorationremix.world.MadeLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -92,7 +93,7 @@ public class GiantGlowcapBlock extends Block {
         boolean lit = !state.getValue(LIT);
         level.setBlock(pos, state.setValue(LIT, lit), Block.UPDATE_CLIENTS);
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
-            if (!level.isLoaded(p)) continue;
+            if (!MadeLand.at(level, p)) continue;
             BlockState s = level.getBlockState(p);
             if (s.is(this) && s.getValue(LIT) != lit) level.scheduleTick(p.immutable(), this, 2 + random.nextInt(3));
         }

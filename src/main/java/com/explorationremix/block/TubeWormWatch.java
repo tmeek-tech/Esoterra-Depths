@@ -1,6 +1,7 @@
 package com.explorationremix.block;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.world.MadeLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +39,7 @@ public final class TubeWormWatch {
         double reach = sneaking ? TubeWormsBlock.REACH_SNEAK : TubeWormsBlock.REACH;
         int r = (int) Math.ceil(reach);
         BlockPos at = p.blockPosition();
+        if (!MadeLand.within(level, at.getX() - r, at.getZ() - r, at.getX() + r, at.getZ() + r)) return;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         BlockPos first = null;
         for (int dy = -r; dy <= 2; dy++)

@@ -16,6 +16,7 @@ import com.explorationremix.creature.climb.ClimbNodeEvaluator;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.rune.effect.RuneFx;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.terrain.Network;
 import com.explorationremix.world.terrain.Route;
 import com.explorationremix.world.terrain.Terrain;
@@ -1007,7 +1008,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     /** The Asurine Geodes are the Blue Reaches' refuge: no hunter goes there. */
     public boolean isRefuge(BlockPos p) {
-        return level().isLoaded(p) && level().getBiome(p).is(SkeinEntity.REFUGE);
+        return MadeLand.at(level(), p) && level().getBiome(p).is(SkeinEntity.REFUGE);
     }
 
     // ------------------------------------------------------------------------------------------------ the mind
@@ -2506,7 +2507,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
         for (int dx = -r; dx <= r; dx++)
             for (int dz = -r; dz <= r; dz++) {
                 int x = bx + dx, z = bz + dz;
-                if (!level().hasChunksAt(x - 1, z - 1, x + 4, z + 4)) continue;
+                if (!MadeLand.within(level(), x - 1, z - 1, x + 4, z + 4)) continue;
                 for (int dy = -r - 1; dy <= r; dy++) {
                     int y = by + dy;
                     double d = Mth.square(x + 1.5 - p.x) + Mth.square(y + 0.6 - p.y) + Mth.square(z + 1.5 - p.z);
@@ -2792,7 +2793,7 @@ public class GiantSkeinEntity extends Monster implements ClimbMoveControl.Climbe
 
     @SuppressWarnings("deprecation")
     static boolean loaded(LevelReader level, BlockPos p) {
-        return level instanceof Level l ? l.isLoaded(p) : level.hasChunkAt(p);
+        return level instanceof Level l ? MadeLand.at(l, p) : MadeLand.column(level, p);
     }
 
     // ------------------------------------------------------------------------------------------------ saving

@@ -14,7 +14,7 @@ players' words, is the [README](../README.md). Esoterra: Depths was called Explo
 | Immersive Weathering | 1.20.1-2.0.5 or later, required: the cold caves grow its frosty ferns, frost and icicles, and its frost on the snowy surface gives way to the mod's hoarfrost |
 | Create | optional: its stones (asurine, crimsite, ochrum, veridium, limestone, scoria, scorchia) build the layers; vanilla stones stand in without it |
 | Distant Horizons (mod id `distanthorizons`) | optional, client only, 3.3.0 or later (its API 7.1.0): (0.38.9, working on 3.3.3 since 0.39.3) draws the deep layers far away as they are, caves open, under the cave fog (see **Distant Horizons** under the world below). Older versions are left to draw as they do |
-| Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures. (0.39.0) Its skreechers are kept few in the Deep Dark (see **Alex's Mobs' skreechers** under hostile mobs in groups). (0.39.5) Its search for a pupfish pond as a world starts, water down 40 far columns, reads the Deep Gardens as plain rock (they hold no water): the same pond, without a minute's hold-up of the server (see **Searches down a column** under the world below) |
+| Alex's Mobs (mod id `alexsmobs`, with Citadel, `citadel`) | optional, client side for the ragdolls, made against 1.22.9 (Citadel 2.6): (0.39.0) its creatures fall as ragdolls when they die (see **Ragdolls** under how hostile mobs fight). Its creatures spawn where it puts them: its cave creatures in the caves above the layers (they keep to `minecraft:is_overworld` biomes, which the deep layers are not), and the deep layers keep to their own creatures. (0.39.0) Its skreechers are kept few in the Deep Dark (see **Alex's Mobs' skreechers** under hostile mobs in groups). (0.39.5) Its search for a pupfish pond as a world starts, water down a hundred and more far columns, reads the Deep Gardens as plain rock (they hold no water), and since 0.50.5 looks no deeper than it would take a pond, beside the server: the same pond, without holding the server up (see **Searches down a column** under the world below) |
 | Esoterra: Core (mod id `esoterra_core`) | optional, and made to be played with it: (0.42.0 and later) its real ores in the layers' veins, each in the rock round it: gold quartz in Lantern Lake, the Ember Gardens and the Wasteland (none in the lower Galleries since 0.25.9, and none above the first band since 0.28.7, where its shallow gold veins are taken out), chalcopyrite in the Silver Fern Rift, hematite in the Ivory Root Cavern, and (0.44.0 and later) diamonds in kimberlite in the Deep Blue Rift. Vanilla's ores stand in without it |
 
 **New worlds only.** The overworld is extended to y -784 when a world is created, and the layers generate only in
@@ -678,7 +678,7 @@ creatures had the old mod id.
     64 % of the rough land lie under leaves, of the finished 29, 45 and 67 %; 87, 85 and 89 % of the columns are under leaves
     or open in both; and the trees' tops are 0.4, 2.1 and 2.1 blocks off.
   - `dhFarTrees` (`[distantHorizons]`, on) turns them off. A piece costs about twice as much with them: on the test rig the
-    whole view stands at its own width 54 seconds after the first land, and 33 without.
+    whole view stands at its own width 47 to 54 seconds after the first land, and 28 to 35 without.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole
@@ -706,8 +706,43 @@ creatures had the old mod id.
   generator's default block). It then finds the same block without the vent field's planning round the column, which
   in ground not visited yet costs seconds a column. Alex's Mobs' water search is one; a heightmap's probe, which stops
   at rock, is not, and reads the layer as it is (it seldom reaches it: probes read from the floor up first). Chunks
-  and base columns are untouched. `/depths columns [count]` checks it: that many far columns round you, searched as
-  the water search does and worked out whole, compared and timed.
+  and base columns are untouched. A search that takes nothing under some row can say so (`ColumnQuery.downTo`, 0.50.5):
+  it reads only the pack's own rows and ends there, before any deep layer is planned. Alex's Mobs' takes no water under
+  y 31, so its search is of that kind now, 0.16 seconds a column on the test rig where the look down to the floor took
+  another 0.34. It is taken on a thread of its own (`world.compat.PupfishPond`), and until it is done the search turns
+  to the same chunk again, so it ends at the same pond after the same number of chunks. Before, it held the server up
+  for up to 3.4 seconds at a time in the first minute of a new world. `/depths columns [count]` checks both: that many
+  far columns round you, searched as the pond's and the water search do and worked out whole, compared and timed.
+* **A server that waits for no land** (0.50.5). The players' steps, the creatures and all else are worked through on one
+  thread, the server's. Who asks there for a block of a chunk that is not made yet holds all of it up until the chunk is
+  whole, in a deep world half a second and more. Two things did, besides that pond search:
+  - **Flying over new land.** Forge asks for the chunk of every step an entity takes, and the game's own looks for water,
+    walls and the end of a fall ask for blocks. In a minute's sprint flight (22 blocks a second) the test rig's server went
+    from one such wait to the next: it finished no tick in that time, was 967 blocks behind the player at the end and still
+    690 a minute later. Now a chunk near a player that is not made reads as open air while the server works through that
+    player's own step or tick, or sends them somewhere (`/tp`), if they are 32 blocks or more over the highest ground it
+    will have (`world.gen.HighFlight`, the ground from `SurfaceOracle.built`); 4 are enough in creative flight, where nobody
+    falls, and a spectator, who can't touch anything, may be at any height. The server keeps up all the way, its slowest
+    tick 0.1 seconds, and a `/tp` to new land is answered at once where the rig stood still for 30 seconds. Lower down it
+    waits as the game does, so nobody ends up inside a hill.
+  - **The mod's own creatures.** On the server `isLoaded`, `hasChunk` and `hasChunksAt` go by what the players' view lets
+    in, and say yes long before a chunk is made. A look at its blocks or its biome then waits, once 39 seconds for a Skein's
+    place. All that looks round the creatures asks `world.MadeLand` now, and new code should: on the server's thread only
+    `getChunkNow` tells what is there.
+* **The land next to you first** (0.50.5):
+  - The game works on four places of a player's view at a time, each until the 25 chunks round it are whole, and takes the
+    nearest of those it knows of. But as a player arrives somewhere it is told of their whole view in no order, and went for
+    the first four it heard of, often at the view's edge. It is told of the nearest first now (`PlayerTicketsMixin`):
+    where the test rig stops after a fast flight the first chunk comes after 20 to 29 seconds, and came after 50.
+  - A player may fly faster than their computer makes chunks. The game begins those next to them all the same, leaves each
+    behind before it is done, and makes them to the end: after a minute of that the test rig took 81 seconds to leave the
+    world. So once nothing within 2 chunks of a player has come for 2 seconds, who flies high over the land at 8 blocks a
+    second or more, no more are begun for them (`world.gen.Outrun`). They see far land there in any case, and it comes
+    quicker. As soon as they slow down or near land that was made before the chunks come again, and once a minute it is
+    tried anew. Leaving the world takes 8 to 11 seconds, as after no flight at all.
+  - While the game still lacks chunks in the player's view, but for its outermost two rings, Distant Horizons makes chunks for
+    far land only on cores that are idle (`client.dh.FarPace`), as it did while the server was behind. Now that the server
+    keeps up, they would have taken the computer from those the player stands on.
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
@@ -3046,7 +3081,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths land dump <radius> <step>` | the ground's height, the land and the sub-biome of every column round you, and since 0.46.0 its climate, as one binary file in `remix_land/` for offline maps and measurements; makes no chunk |
 | `/depths land pack <radius>` | everything a coast's shapes read of the pack's land round you (ground, lands, warmth, rock and hidden sites), for drawing a coast without the game |
 | `/depths slice [x\|z] [half width]` | a picture of the blocks under you, in `remix_slices/` |
-| `/depths columns [count]` | the search for water another mod makes down far columns (Alex's Mobs', for a pupfish pond), against each column worked out whole: `count` columns (8 if not given, at most 64) 640 blocks and more round you, each answer compared and both timed (see **Searches down a column**); holds the server while it runs |
+| `/depths columns [count]` | the search for water another mod makes down far columns (Alex's Mobs', for a pupfish pond), down to the last row it would take a pond in and down to the floor, against each column worked out whole: `count` columns (8 if not given, at most 64) 640 blocks and more round you, each answer compared and all timed (see **Searches down a column**); holds the server while it runs |
 | `/depths census [radius]` | how overgrown and lit the caves around you are, per biome |
 | `/depths lava` | the Basalt Galleries' lava cycle: its phase, the time left in it, the lava's height, how many chunks round the players are still catching up, and what the flood costs per tick |
 | `/depths lava set <phase> [seconds]` | jumps the cycle to that far into `calm`, `warning` (the quakes' build-up), `rise`, `full` or `drain` |
