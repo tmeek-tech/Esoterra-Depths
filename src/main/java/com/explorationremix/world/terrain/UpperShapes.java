@@ -429,8 +429,6 @@ public final class UpperShapes {
         double gF, gC, low;
         /** Where the pack's real ground ends there ({@link #land(Col)}), NaN before it is worked out. */
         double land = Double.NaN;
-        /** Where it ends as it is seen from above ({@link #groundTop}), infinite where there is none, NaN before that is worked out. */
-        double seen = Double.NaN;
         boolean wet, cold, forest, plains, desert, red, tropical;
         /** Whether it lies deep under a jungle ({@link #underJungle}): 0 not worked out yet, 1 no, 2 yes. */
         byte jungle;
@@ -585,7 +583,7 @@ public final class UpperShapes {
         ground(c);
         c.jungle = 0;
         c.way = c.lip = 0;
-        c.land = c.seen = c.bkY = c.skY = c.skin = Double.NaN;
+        c.land = c.bkY = c.skY = c.skin = Double.NaN;
         c.lean = lean(x, z);
         c.lo = 1e9;
         c.hi = -1e9;
@@ -3728,8 +3726,37 @@ public final class UpperShapes {
         return d;
     }
 
+    /**
+     * Where the pack's ground lies in the columns asked for last, for those who ask nothing else of them (0.50.8): what builds villages does, some
+     * thousand times for each, and all the caves in a column take a hundred times as long to plan.
+     */
+    private static final class Grounds {
+        private final long[] at = new long[1024];
+        /** As {@link #land} and {@link #groundTop} have it, NaN before that is worked out; the latter infinite where there is no ground. */
+        final double[] land = new double[1024], seen = new double[1024];
+
+        Grounds() { java.util.Arrays.fill(at, Long.MIN_VALUE); }
+
+        int of(int x, int z) {
+            int k = (x & 31) << 5 | z & 31;
+            long column = (long) x << 32 | z & 0xFFFFFFFFL;
+            if (at[k] != column) {
+                at[k] = column;
+                land[k] = seen[k] = Double.NaN;
+            }
+            return k;
+        }
+    }
+
+    private final ThreadLocal<Grounds> grounds = ThreadLocal.withInitial(Grounds::new);
+
     /** Where the pack's real ground lies at a column (its top block, within half a block), whatever opens there. */
-    public double landLevel(int x, int z) { return land(column(x, z)) - 1; }
+    public double landLevel(int x, int z) {
+        Grounds g = grounds.get();
+        int k = g.of(x, z);
+        if (g.land[k] != g.land[k]) g.land[k] = land(x, z, fineGround(x, z));
+        return g.land[k] - 1;
+    }
 
     /**
      * Where the land's ground ends at a column for what is built on it (0.49.4): as {@link #landLevel} plus 1 has it, but as far over or under the
@@ -3737,10 +3764,11 @@ public final class UpperShapes {
      * there is no ground at all.
      */
     public double groundTop(int x, int z) {
-        Col c = column(x, z);
-        if (c.seen != c.seen) {
-            int guess = (int) Math.floor(c.gF + REAL_GROUND), end = guess + LAND_OFF;
-            double top = pack == null ? land(c) : groundFrom(x, guess, z, LAND_FAR);
+        Grounds g = grounds.get();
+        int k = g.of(x, z);
+        if (g.seen[k] != g.seen[k]) {
+            int guess = (int) Math.floor(fineGround(x, z) + REAL_GROUND), end = guess + LAND_OFF;
+            double top = pack == null ? landLevel(x, z) + 1 : groundFrom(x, guess, z, LAND_FAR);
             if (pack != null) for (int y = top > guess ? (int) Math.floor(top + 0.5) + 1 : guess + 1; y < end; y += 2) {
                 double d = pack.density(x, y, z);
                 // rock again: the ground is where that ends, if it does near enough
@@ -3750,9 +3778,9 @@ public final class UpperShapes {
                     d = e;
                 }
             }
-            c.seen = top == top ? top : Double.POSITIVE_INFINITY;
+            g.seen[k] = top == top ? top : Double.POSITIVE_INFINITY;
         }
-        return c.seen == Double.POSITIVE_INFINITY ? Double.NaN : c.seen;
+        return g.seen[k] == Double.POSITIVE_INFINITY ? Double.NaN : g.seen[k];
     }
 
     /** Whether a pit is open just inside its rim at a column's angle. */
@@ -4150,10 +4178,11 @@ public final class UpperShapes {
      * higher a step of bare soil ran all round them. So here the pack's density itself says where it is; only the columns on a
      * slope or right beside one ask. About {@link #REAL_GROUND} over the guess where there is no pack to ask, or no ground near it.
      */
-    private double land(Col c) {
-        if (c.land == c.land) return c.land;
-        double about = c.gF + REAL_GROUND, found = pack == null ? Double.NaN : groundFrom(c.x, (int) Math.floor(about), c.z, LAND_OFF);
-        return c.land = found == found ? found : about;
+    private double land(Col c) { return c.land == c.land ? c.land : (c.land = land(c.x, c.z, c.gF)); }
+
+    private double land(int x, int z, double ground) {
+        double about = ground + REAL_GROUND, found = pack == null ? Double.NaN : groundFrom(x, (int) Math.floor(about), z, LAND_OFF);
+        return found == found ? found : about;
     }
 
     /** Where the pack's ground ends on from a block, up through rock or down through the open, or NaN if not within so many blocks. */

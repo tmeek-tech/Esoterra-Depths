@@ -679,6 +679,31 @@ creatures had the old mod id.
     or open in both; and the trees' tops are 0.4, 2.1 and 2.1 blocks off.
   - `dhFarTrees` (`[distantHorizons]`, on) turns them off. A piece costs about twice as much with them: on the test rig the
     whole view stands at its own width 47 to 54 seconds after the first land, and 28 to 35 without.
+
+  0.50.8 puts the villages on it, and the outposts, the ruin towns, the portals and all else that stands on the land. They had
+  popped up once their chunks were made, some 400 blocks from the player. Where one stands and what it is put together from
+  follows from the seed and the land alone, so the game's own code tells it without a chunk, this mod's rules for buildings
+  included (`FarBuildings`): it picks the place, plans the pieces and builds them on a stand-in for a world that holds the
+  ground round that one building (`SiteLand`). What is built is kept as the blocks over each column, and joined to columns 2
+  to 16 blocks wide as Distant Horizons joins finished land.
+  - A plan asks for the ground's height at each house and street, and one that is a block off changes how the rest of the
+    village is laid out. The game works a whole column of noise out for each, 0.1 seconds on the test rig with all its caves.
+    `SurfaceOracle.top` tells the same height in 0.1 milliseconds: it reads the pack's noise at the corners of the cells
+    round the ground and goes on straight lines between them, as a chunk does (at 397 of 400 columns the very same).
+  - Buildings keep off the ways into the caves, and to find those takes longer than all else about a village. In columns up
+    to 2 blocks wide, within 768 blocks of the player, that is done, so that nothing jumps once the chunks are made. Those
+    farther off are planned as if no caves opened there (`RoughColumns`), in a twentieth of a second and not a third.
+  - The ground round a building is moved as it is in the game (`BuildingLand.Slopes`), paths and yards lie on it, and no
+    trees grow where something stands.
+  - The wide pieces that show new land a few seconds sooner go without, and so do columns 32 blocks wide or wider, where a
+    house is a speck. A structure of another mod that asks for more of the world than its ground is left out with a line in
+    the log and shows only in finished chunks.
+  - Far land that a world has kept from an earlier version stays as it is until its chunks are made.
+  - `/depths samebuildings [radius] [most] [chunks]` holds them against the game's own, piece by piece, and with `chunks`
+    block by block. Of 40 round 1336 1888 (seed 8675309) all stand where the game puts one, and 38 are the same in every
+    piece. Two outposts and a ruin town are the same in all but one of 2,819 blocks; round a ruined portal the netherrack
+    is strewn otherwise.
+  - `dhFarBuildings` (`[distantHorizons]`, on) turns them off.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

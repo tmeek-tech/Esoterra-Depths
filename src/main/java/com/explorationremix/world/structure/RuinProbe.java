@@ -2,6 +2,7 @@ package com.explorationremix.world.structure;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.RoughColumns;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.terrain.Entrances;
 import com.explorationremix.world.terrain.Overhead;
@@ -43,6 +44,8 @@ final class RuinProbe implements SurfaceRuins.Probe {
     @Nullable private final Entrances entrances;
     @Nullable private final UpperShapes shapes;
     private final int sea;
+    /** Seen from far off, no caves are looked for under them ({@link RoughColumns}). */
+    private final boolean blind = RoughColumns.noOpenings();
     private final Long2IntOpenHashMap grounds = new Long2IntOpenHashMap();
     private final Long2ObjectOpenHashMap<NoiseColumn> columns = new Long2ObjectOpenHashMap<>();
 
@@ -102,12 +105,13 @@ final class RuinProbe implements SurfaceRuins.Probe {
     }
 
     @Override
-    public double opening(int x, int z) { return shapes != null && !KeepOff.IDLE.get() ? shapes.openingOut(x, z) : FAR; }
+    public double opening(int x, int z) { return shapes != null && !blind && !KeepOff.IDLE.get() ? shapes.openingOut(x, z) : FAR; }
 
     @Override
     public boolean solid(int x, int y, int z) {
         if (oracle != null) {
             if (oracle.packDensity(x, y, z) <= 0) return false;
+            if (blind) return true;
             // the Upper Caves' carving, as UpperCarve takes it out of the pack's rock
             double d = terrain != null ? terrain.upperCarve(x, y, z) : 1;
             if (entrances != null) d = Math.min(d, entrances.carve(x, y, z));

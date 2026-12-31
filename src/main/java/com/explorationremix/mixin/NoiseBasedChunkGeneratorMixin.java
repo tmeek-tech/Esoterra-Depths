@@ -5,6 +5,7 @@ import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.gen.DeepBiomeResolver;
 import com.explorationremix.world.gen.FarRows;
 import com.explorationremix.world.gen.GardensSoon;
+import com.explorationremix.world.gen.RoughColumns;
 import com.explorationremix.world.density.GroundBeard;
 import com.explorationremix.world.nether.NetherGravel;
 import com.explorationremix.world.structure.BuildingLand;
@@ -121,6 +122,13 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         return LevelHeightAccessor.create(floor, height.getMaxBuildHeight() - floor);
     }
 
+    /** A building worked out for the rough far land is told the rough land's columns ({@link RoughColumns}, 0.50.8). */
+    @Inject(method = "getBaseColumn", at = @At("HEAD"), cancellable = true)
+    private void er$roughColumn(int x, int z, LevelHeightAccessor height, RandomState random, CallbackInfoReturnable<NoiseColumn> cir) {
+        NoiseColumn rough = DeepWorld.installed() && DeepWorld.isDeepGenerator(this) ? RoughColumns.column(x, z, height) : null;
+        if (rough != null) cir.setReturnValue(rough);
+    }
+
     @Shadow
     private OptionalInt iterateNoiseColumn(LevelHeightAccessor height, RandomState random, int x, int z,
                                            @Nullable MutableObject<NoiseColumn> column, @Nullable Predicate<BlockState> stop) {
@@ -165,6 +173,11 @@ public abstract class NoiseBasedChunkGeneratorMixin {
     private void er$baseHeightAboveFloor(int x, int z, Heightmap.Types type, LevelHeightAccessor height, RandomState random,
                                          CallbackInfoReturnable<Integer> cir) {
         if (!DeepWorld.installed() || !DeepWorld.isDeepGenerator(this)) return;
+        int rough = RoughColumns.height(x, z, type);
+        if (rough != Integer.MIN_VALUE) {
+            cir.setReturnValue(rough);
+            return;
+        }
         int floor = DeepWorld.packFloor();
         if (height.getMinBuildHeight() >= floor || height.getMaxBuildHeight() <= floor) return;
         OptionalInt top = iterateNoiseColumn(LevelHeightAccessor.create(floor, height.getMaxBuildHeight() - floor), random, x, z, null, type.isOpaque());

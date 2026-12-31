@@ -256,6 +256,9 @@ public final class BuildingGround {
         return out;
     }
 
+    /** Whether the land may be moved at a column. */
+    public boolean near(int x, int z) { return out(x, z) < REACH; }
+
     /** How much farther out than its yard a building's level ground goes near a column. */
     private double lag(int x, int z) { return LAG * UpperShapes.clamp(0.5 + 1.2 * UpperShapes.K2 * wander.noise2(x / 8.0 + 120, z / 8.0 + 120), 0, 1); }
 

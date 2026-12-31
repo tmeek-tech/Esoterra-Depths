@@ -1,6 +1,7 @@
 package com.explorationremix.world.structure;
 
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.RoughColumns;
 import com.explorationremix.world.terrain.RimGap;
 import com.explorationremix.world.terrain.UpperShapes;
 import net.minecraft.core.registries.Registries;
@@ -72,7 +73,7 @@ public final class KeepOff {
         UpperShapes sh = shapes(g);
         // (another mod may keep that room in a shape of its own kind, which can't be cut; and only what stands on the ground: a city deep down may
         // well lie under a sinkhole)
-        if (sh == null || free.isEmpty() || !free.getClass().getName().startsWith("net.minecraft.") || !onGround(sh, first)) return free;
+        if (sh == null || RoughColumns.noOpenings() || free.isEmpty() || !free.getClass().getName().startsWith("net.minecraft.") || !onGround(sh, first)) return free;
         AABB all = free.bounds();
         BoundingBox b = first.getBoundingBox();
         int[] to = clearGround(sh, b);
@@ -138,7 +139,7 @@ public final class KeepOff {
         ChunkPos at = start.getChunkPos();
         Structure.GenerationContext here = from.apply(at);
         UpperShapes sh = shapes(here.chunkGenerator());
-        if (sh == null || start.getPieces().stream().noneMatch(p -> crowds(sh, p))) return start;
+        if (sh == null || RoughColumns.noOpenings() || start.getPieces().stream().noneMatch(p -> crowds(sh, p))) return start;
         if (start.getPieces().get(0) instanceof PoolElementStructurePiece first) {
             if (!here.registryAccess().registryOrThrow(Registries.STRUCTURE).wrapAsHolder(structure).is(StructureTags.VILLAGE)) return start;
             return new StructureStart(structure, at, start.getReferences(), new PiecesContainer(start.getPieces().stream().filter(p -> p == first || !crowds(sh, p)).toList()));

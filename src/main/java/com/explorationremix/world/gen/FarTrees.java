@@ -202,14 +202,15 @@ public final class FarTrees {
         return ground == null ? null : new FarTrees(level, ground, DeepWorld.oracle());
     }
 
-    /** The trees on a piece. */
-    public Trees over(RoughPiece piece) {
+    /** The trees on a piece, none where something is {@code built}. */
+    public Trees over(RoughPiece piece, @Nullable FarBuildings.Standing built) {
         int step = piece.step(), n = piece.width();
         boolean close = step <= CLOSE;
         int out = close ? (REACH + step - 1) / step : 0;
         Trees trees = new Trees(n * n);
         RoughPiece all = close ? ground.piece(piece.x0() - out * step, piece.z0() - out * step, step, n + 2 * out) : piece;
-        TreeLand land = new TreeLand(level, oracle, all, ground.lands(all), (corner, biome) -> footing(all, corner, biome), close);
+        if (close && built != null) built.settle(all);
+        TreeLand land = new TreeLand(level, oracle, all, ground.lands(all), (corner, biome) -> footing(all, corner, biome), close, built);
         for (int j = 0; j < n; j++) System.arraycopy(land.biomes, out + land.side * (j + out), trees.lands, n * j, n);
         if (close) land.layGround();
         run(land, trees);
@@ -307,6 +308,7 @@ public final class FarTrees {
 
     /** Puts a tree at a place, on each rough column that it reaches over. */
     private void stand(TreeLand land, Trees trees, Wood wood, RandomSource random, BlockPos p) {
+        if (land.built(p.getX(), p.getZ())) return;
         Tree t = wood.at(land.footing(p.getX(), p.getZ()), random, p.getX(), p.getZ());
         if (t == null) return;
         int x = p.getX() - land.x0, z = p.getZ() - land.z0, y = land.piece.at(x, z), step = land.step, bare = step >= COARSE ? 1 : 0;
@@ -331,7 +333,7 @@ public final class FarTrees {
         for (int c = 0; c < n * n; c++) corners[c] = corners[Mth.clamp(c % n, from, to) + n * Mth.clamp(c / n, from, to)];
         @SuppressWarnings("unchecked") Holder<Biome>[] lands = new Holder[side * side];
         Arrays.fill(lands, foot.land);
-        TreeLand bed = new TreeLand(level, oracle, new RoughPiece(x0, z0, LAID, side, corners), lands, (corner, biome) -> foot, true);
+        TreeLand bed = new TreeLand(level, oracle, new RoughPiece(x0, z0, LAID, side, corners), lands, (corner, biome) -> foot, true, null);
         bed.layGround();
         WorldgenRandom random = dice();
         for (Grower g : growers.computeIfAbsent(foot.land, this::growersOf)) {
