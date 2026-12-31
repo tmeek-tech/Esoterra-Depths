@@ -1,0 +1,23 @@
+{
+  "type": "esoterra_depths:blown_sand",
+  "config": {
+    "slopes": [
+      "minecraft:desert",
+      "esoterra_depths:dune_sea",
+      "esoterra_depths:rocky_desert",
+      "esoterra_depths:oasis",
+      "esoterra_depths:salt_flats",
+      "esoterra_depths:thorn_scrub",
+      "minecraft:badlands",
+      "minecraft:eroded_badlands",
+      "minecraft:wooded_badlands",
+      "esoterra_depths:lone_monoliths"
+    ],
+    "sheets": [
+      "minecraft:badlands",
+      "minecraft:eroded_badlands",
+      "minecraft:wooded_badlands",
+      "esoterra_depths:lone_monoliths"
+    ]
+  }
+}

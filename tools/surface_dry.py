@@ -247,6 +247,12 @@ feature("dry_steep_ground", LOCAL, own("steep_ground", {
                "scree": weighted(("minecraft:red_sand", 3), ("minecraft:terracotta", 1))}],
     "rock": weighted(("minecraft:stone", 5), ("minecraft:andesite", 2)),
     "scree": weighted(("minecraft:gravel", 3), ("minecraft:stone", 1), ("minecraft:coarse_dirt", 1)), "slope": 5, "scree_cover": 0.5}), [])
+# 0.50.8: the wind lays the sand in slopes where it only had steps of a block, and red sand in sheets over the badlands' bare rock.
+# What is thinner than a block (Immersive Weathering's layers) comes last of all: nothing would grow in it
+RED_LANDS = [*BADLANDS, land_id("lone_monoliths")]
+feature("blown_sand", LOCAL, own("blown_sand", {
+    "slopes": ["minecraft:desert", land_id("dune_sea"), land_id("rocky_desert"), land_id("oasis"), land_id("salt_flats"), land_id("thorn_scrub"), *RED_LANDS],
+    "sheets": RED_LANDS}), [])
 feature("wetland_pools", LOCAL, own("waterhole", {}), [count(3), *FLOOR])
 # a pool or two just outside the wetland (0.46.2), where it used to end between one pool and the next
 feature("stray_pools", LOCAL, L("wetland_pools"), [rarity(2), IN_SQUARE, near_part(44, "savanna_wetland"), heightmap("WORLD_SURFACE_WG"), BIOME])
@@ -312,6 +318,7 @@ feature("river_tufts", PLANTS, L("oasis_tufts"), spots(3) + [near_water(4), near
 # loose flint on the badlands' ground (the flint card's first option), in Esoterra: Core's own block
 feature("badlands_flint", TOP, own("surface_flint", {"block": "esoterra_core:loose_flint", "pieces": ints(1, 3), "spread": 3,
                                                      "ground": f"{MOD}:flint_ground"}), spots("r2"))
+feature("fine_sand", TOP, own("fine_sand", {}), [])
 
 # ----------------------------------------------------------------------------------------------- the lands
 LANDS = {}
@@ -395,8 +402,8 @@ def write_all(res_dir, write, tag):
     for name, features in LANDS.items():
         assert len(features) == len(set(features)), f"{name} lists a feature twice"
         by_step = {}
-        soil = name in STEEP
-        for key in sorted(["dry_ground", *(["dry_steep_ground"] if soil else []), *features], key=order.index):
+        soil, sand = name in STEEP, land_id(name) in EXTRA["blown_sand"][1]["config"]["slopes"]
+        for key in sorted(["dry_ground", *(["dry_steep_ground"] if soil else []), *(["blown_sand", "fine_sand"] if sand else []), *features], key=order.index):
             by_step.setdefault(steps[key], []).append(L(key))
         lands.append({"biomes": land_id(name), "features": by_step})
     mods = os.path.join(data, "forge", "biome_modifier")

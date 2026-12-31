@@ -1405,7 +1405,11 @@
         ],
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
-          "esoterra_depths:land/dry_blend"
+          "esoterra_depths:land/dry_blend",
+          "esoterra_depths:land/blown_sand"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1414,7 +1418,11 @@
       "features": {
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
-          "esoterra_depths:land/dry_blend"
+          "esoterra_depths:land/dry_blend",
+          "esoterra_depths:land/blown_sand"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1432,7 +1440,11 @@
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
           "esoterra_depths:land/dry_blend",
+          "esoterra_depths:land/blown_sand",
           "esoterra_depths:land/sandstone_boulders"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1450,7 +1462,11 @@
           "esoterra_depths:land/grass"
         ],
         "local_modifications": [
-          "esoterra_depths:land/dry_ground"
+          "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/blown_sand"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1459,7 +1475,11 @@
       "features": {
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/blown_sand",
           "esoterra_depths:land/salt_rocks"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1628,8 +1648,12 @@
           "esoterra_depths:land/dry_ground",
           "esoterra_depths:land/dry_blend",
           "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/blown_sand",
           "esoterra_depths:land/sandstone_boulders",
           "esoterra_depths:land/termite_mounds"
+        ],
+        "top_layer_modification": [
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1639,6 +1663,7 @@
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
           "esoterra_depths:land/dry_blend",
+          "esoterra_depths:land/blown_sand",
           "esoterra_depths:land/red_boulders"
         ],
         "vegetal_decoration": [
@@ -1646,7 +1671,8 @@
           "esoterra_depths:land/dead_bushes"
         ],
         "top_layer_modification": [
-          "esoterra_depths:land/badlands_flint"
+          "esoterra_depths:land/badlands_flint",
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1655,13 +1681,15 @@
       "features": {
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
-          "esoterra_depths:land/dry_blend"
+          "esoterra_depths:land/dry_blend",
+          "esoterra_depths:land/blown_sand"
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/dead_bushes"
         ],
         "top_layer_modification": [
-          "esoterra_depths:land/badlands_flint"
+          "esoterra_depths:land/badlands_flint",
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1678,10 +1706,12 @@
           "esoterra_depths:land/dry_ground",
           "esoterra_depths:land/dry_blend",
           "esoterra_depths:land/dry_steep_ground",
+          "esoterra_depths:land/blown_sand",
           "esoterra_depths:land/red_boulders"
         ],
         "top_layer_modification": [
-          "esoterra_depths:land/badlands_flint"
+          "esoterra_depths:land/badlands_flint",
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },
@@ -1690,13 +1720,15 @@
       "features": {
         "local_modifications": [
           "esoterra_depths:land/dry_ground",
+          "esoterra_depths:land/blown_sand",
           "esoterra_depths:land/red_boulders"
         ],
         "vegetal_decoration": [
           "esoterra_depths:land/dead_bushes"
         ],
         "top_layer_modification": [
-          "esoterra_depths:land/badlands_flint"
+          "esoterra_depths:land/badlands_flint",
+          "esoterra_depths:land/fine_sand"
         ]
       }
     },

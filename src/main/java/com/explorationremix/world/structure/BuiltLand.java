@@ -2,6 +2,7 @@ package com.explorationremix.world.structure;
 
 import com.explorationremix.world.gen.FarGround;
 import com.explorationremix.world.surface.land.DuneField;
+import com.explorationremix.world.surface.land.FineSand;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -34,13 +35,18 @@ import java.util.function.DoubleBinaryOperator;
 public final class BuiltLand {
     private BuiltLand() {}
 
-    /** A town near a place. Both are asked for a column's x and z. */
-    public record Town(DoubleBinaryOperator outside, DoubleBinaryOperator ground) {
+    /** A town near a place. All are asked for a column's x and z. */
+    public record Town(DoubleBinaryOperator outside, DoubleBinaryOperator ground, DoubleBinaryOperator deep) {
+        public Town(DoubleBinaryOperator outside, DoubleBinaryOperator ground) { this(outside, ground, (x, z) -> 0); }
+
         /** How many blocks a column lies outside what the town builds on, less than nothing within it. */
         public double outside(int x, int z) { return outside.applyAsDouble(x, z); }
 
         /** The top block of the land itself there, as it lies under the town. */
         public int ground(int x, int z) { return (int) Math.floor(ground.applyAsDouble(x, z)); }
+
+        /** How deep it lies in sand (0.50.8), as a share of what a town in the middle of a desert does: 0 to 1. */
+        public double sand() { return deep.applyAsDouble(0, 0); }
     }
 
     private record Teller(ResourceLocation structure, BiFunction<ServerLevel, BoundingBox, DoubleBinaryOperator[]> who) {}
@@ -51,8 +57,8 @@ public final class BuiltLand {
      * For the mod that builds.
      *
      * @param structure the type of structure its towns are to the game: the boxes of that one's pieces no longer count, as the town itself is known
-     * @param who       answers for a level and a box of columns (its heights mean nothing) with what makes a {@link Town} if one reaches into the box,
-     *                  else null. The same answer every time, on any thread
+     * @param who       answers for a level and a box of columns (its heights mean nothing) with what makes a {@link Town} if one reaches into the box, two
+     *                  of them or all three, else null. The same answer every time, on any thread
      */
     public static void tell(ResourceLocation structure, BiFunction<ServerLevel, BoundingBox, DoubleBinaryOperator[]> who) { TOLD.add(new Teller(structure, who)); }
 
@@ -69,7 +75,7 @@ public final class BuiltLand {
     public static Town near(ServerLevel level, int x0, int z0, int x1, int z1) {
         for (Teller t : TOLD) {
             DoubleBinaryOperator[] of = t.who.apply(level, new BoundingBox(x0, 0, z0, x1, 0, z1));
-            if (of != null) return new Town(of[0], of[1]);
+            if (of != null) return of.length > 2 ? new Town(of[0], of[1], of[2]) : new Town(of[0], of[1]);
         }
         return null;
     }
@@ -122,6 +128,12 @@ public final class BuiltLand {
 
     /** For the mod that builds: the way the wind blows that heaped up our dunes, as a unit vector (x, z). */
     public static double[] wind(ServerLevel level) { return new DuneField(level.getSeed()).wind(); }
+
+    /**
+     * For the mod that builds (0.50.8): how far thin layers of sand will reach over the top block of a column, in blocks, in the chunk whose features
+     * this thread lays. They are laid after everything else, so there is nothing to be seen of them yet.
+     */
+    public static double fine(int x, int z) { return FineSand.over(x, z); }
 
     /** The town that reaches into a square of land in a level being made, or null. */
     @Nullable

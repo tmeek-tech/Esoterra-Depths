@@ -88,6 +88,12 @@ final class LandBlocks {
         return y < level.getMinBuildHeight() ? now : y;
     }
 
+    /** The same for any column, its own chunk's too (0.50.8). */
+    static int before(WorldGenLevel level, int x, int z) {
+        int y = before(level, x, z, Integer.MIN_VALUE);
+        return y == Integer.MIN_VALUE ? ground(level, x, z).getY() : y;
+    }
+
     /**
      * How high the ground of a column lies whose chunk is not made yet: as high as that of the nearest column beside it
      * that is (0.49.7). Distant Horizons makes the chunks of its far land three by three, with nothing round them, and each

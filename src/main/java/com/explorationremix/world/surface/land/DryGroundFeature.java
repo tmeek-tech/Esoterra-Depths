@@ -19,6 +19,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -197,6 +198,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
     public boolean place(FeaturePlaceContext<Config> ctx) {
         SurfaceOracle oracle = DeepWorld.subBiomeOracle();
         if (oracle == null || !oracle.isSourceOf(ctx.chunkGenerator().getBiomeSource()) || oracle.subBiomes() == null) return false;
+        FineSand.begin(new ChunkPos(ctx.origin()));
         return new Work(ctx, oracle).run();
     }
 
@@ -332,28 +334,9 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             return null;
         }
 
-        /** Lays up to n blocks on a column, stopping under anything that is no plant, and clears what grew on it. */
-        int raise(BlockPos top, int n, BlockState with) {
-            int done = 0;
-            for (int k = 1; k <= n; k++) {
-                BlockPos p = top.above(k);
-                if (!gives(level.getBlockState(p))) break;
-                level.setBlock(p, with, Block.UPDATE_CLIENTS);
-                done++;
-            }
-            if (done > 0) clearPlants(top.above(done));
-            return done;
-        }
+        int raise(BlockPos top, int n, BlockState with) { return DryGroundFeature.raise(level, top, n, with); }
 
-        /** What stood on the old ground and now hangs over the new: a cactus or cane's stem, a plant's other half. */
-        void clearPlants(BlockPos support) {
-            BlockPos p = support.above();
-            for (int k = 0; k < 4; k++, p = p.above()) {
-                BlockState s = level.getBlockState(p);
-                if (s.isAir() || !plant(s) || s.canSurvive(level, p)) break;
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-        }
+        void clearPlants(BlockPos support) { DryGroundFeature.clearPlants(level, support); }
 
         // ------------------------------------------------------------------------------------------ the Dune Sea
 
@@ -361,10 +344,18 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             if (!sandy(state)) return false;
             double m = DuneField.smooth((share(Land.DUNES, i, j) - 0.42) / 0.43);
             if (m <= 0) return false;
-            double height = dunes(seed).height(top.getX(), top.getZ()) * m * shelter(top.getX(), top.getY(), top.getZ());
-            int n = (int) Math.round(Math.min(height, room(i, j)));
-            if (n <= 0) return false;
-            return raise(top, n, Blocks.SAND.defaultBlockState()) > 0;
+            double height = Math.min(room(i, j), dunes(seed).height(top.getX(), top.getZ()) * m * shelter(top.getX(), top.getY(), top.getZ()));
+            if (height <= 0) return false;
+            int n = (int) Math.round(height), over = 0;
+            if (FineSand.known()) {
+                // 0.50.8: a dune's slope climbs by eighths of a block, and so do the ledges of the ground under it
+                int eighths = (int) Math.floor(8 * (height + BlownSand.lean(lay, i + M, j + M)));
+                n = eighths >> 3;
+                over = eighths & 7;
+            }
+            int done = raise(top, n, Blocks.SAND.defaultBlockState());
+            if (over > 0 && done == n) FineSand.of(new ChunkPos(top)).lay(top.above(n), over, false);
+            return done > 0;
         }
 
         // ------------------------------------------------------------------------------------------ the Rocky Desert
@@ -688,6 +679,29 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
         }
     }
 
+    /** Lays up to n blocks on a column, stopping under anything that is no plant, and clears what grew on it. */
+    static int raise(WorldGenLevel level, BlockPos top, int n, BlockState with) {
+        int done = 0;
+        for (int k = 1; k <= n; k++) {
+            BlockPos p = top.above(k);
+            if (!gives(level.getBlockState(p))) break;
+            level.setBlock(p, with, Block.UPDATE_CLIENTS);
+            done++;
+        }
+        if (done > 0) clearPlants(level, top.above(done));
+        return done;
+    }
+
+    /** What stood on the old ground and now hangs over the new: a cactus or cane's stem, a plant's other half. */
+    private static void clearPlants(WorldGenLevel level, BlockPos support) {
+        BlockPos p = support.above();
+        for (int k = 0; k < 4; k++, p = p.above()) {
+            BlockState s = level.getBlockState(p);
+            if (s.isAir() || !plant(s) || s.canSurvive(level, p)) break;
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     private static BlockState stone(MonolithShape.Rock rock) {
         return (switch (rock) {
             case SMOOTH -> Blocks.SMOOTH_RED_SANDSTONE;
@@ -737,7 +751,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
         return s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.SAND) || LandBlocks.soil(s) || s.is(Blocks.GRAVEL) || s.is(Blocks.SANDSTONE);
     }
 
-    private static boolean plant(BlockState s) {
+    static boolean plant(BlockState s) {
         return s.is(Blocks.CACTUS) || s.is(Blocks.SUGAR_CANE) || s.getBlock() instanceof BushBlock;
     }
 

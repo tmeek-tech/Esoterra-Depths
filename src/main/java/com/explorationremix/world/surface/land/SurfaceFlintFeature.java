@@ -62,6 +62,8 @@ public final class SurfaceFlintFeature extends Feature<SurfaceFlintFeature.Confi
             BlockPos ground = LandBlocks.ground(level, x, z);
             BlockState under = level.getBlockState(ground);
             if (!under.is(config.ground()) || !under.isFaceSturdy(level, ground, Direction.UP) || !level.isEmptyBlock(ground.above())) continue;
+            // sand that will lie as deep covers it (0.50.8)
+            if (FineSand.over(x, z) >= 0.5) continue;
             level.setBlock(ground.above(), state(flint, r), Block.UPDATE_CLIENTS);
             laid++;
         }

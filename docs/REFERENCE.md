@@ -1166,6 +1166,33 @@ ended in a straight line at the chunk's edge if the chunk beside it was made fir
   the largest of three sizes that fits there with its whole foot inside its own landscape. A site that is all
   hillside, or too small, has no rock: on a slope it stood over the low side as a tower.
 
+#### How the wind lays the sand (0.50.8)
+
+The cities of Esoterra: Spires lie buried in dunes that climb an eighth of a block at a time, and in the badlands in red sand,
+while the land round them went up in steps of a whole block and was bare clay. Taran asked for the land to match the cities
+and not the other way round (31 Dec 2026: "It might have been better to change the terrain generation to match the cities
+instead").
+
+* **Sand in slopes**, in the desert's lands, the thorn scrub and the badlands. The wind has filled every step: from the foot of
+  one ledge to the next the sand climbs in layers of an eighth of a block, over at most 8 blocks (`BlownSand.lean`). The Dune
+  Sea's crests go up and down the same way.
+* **Red sand over the badlands.** Sheets of it lie on the bare clay in long tongues down the wind (`BlownSand.sheet`), thin on
+  the flats, deeper in the hollows and under the cliffs, with nothing on crests and brinks (`BlownSand.hollow`). They cover
+  about a fifth of level rock and four fifths of the hollows (`BlownSandTest`), so the red rock stays what one sees. They thin
+  out over the last blocks before another land, and Distant Horizons' first rough land has them too (`LaysGround`).
+* **Close to a buried city** the sheets run together: all but closed for the first 30 blocks, then less and less until 90
+  blocks from its walls (`BlownSand.round`).
+* **How it is made.** `esoterra_depths:blown_sand` runs once a chunk after the land's other ground is laid, and goes by how the
+  land lay before any of it (`LandBlocks.before`), so slopes run on over chunk borders whichever chunk is made first. It leaves
+  alone what a structure stands on, and any column whose ground was moved since: a pool, a bench, a gully. It lays whole blocks
+  of sand at once. Nothing takes root in a thin layer, though, so what is left over is only noted for the chunk (`FineSand`),
+  the dunes' own as well, and `esoterra_depths:fine_sand` lays it at the very last step, when everything has grown and been
+  built: on open sand or clay alone, and in the place of a half block of Terrain Slabs where one lies there. A plant that would
+  stand half a block or more under the sand round it gets a block of sand under it instead of a hole, and a cactus already
+  where two layers would lie, for it breaks where anything firm lies against it (beside one there is one layer at most).
+* **The layers are Immersive Weathering's** (`sand_layer_block`, `red_sand_layer_block`), found by name. Without that mod the
+  desert keeps its steps, and red sand lies in whole blocks where it would be most of one deep.
+
 #### The savannas
 
 * **Baobab Woodland** (savanna, foothills and up). Baobabs of grey acacia wood stand well apart over the grass: a
@@ -2766,16 +2793,21 @@ Now the two tell each other (`world.structure.BuiltLand`):
 * **It tells us where it builds**: how far any column lies outside a city, and the top block of the land itself under it.
 * **What has a shape gives it room**, as it does a temple (`Shelter`): dunes, benches, pools, crags and gullies run out between 28 and
   5 blocks from the limits, and a monolith that would be cut in two does not stand.
-* **What only lays another block on top of the land goes on through the streets**: bare rock and scree, pavement, gravel, patches of
+* **What only lays another block on top of the land goes on up to the city**: bare rock and scree, pavement, gravel, patches of
   soil, and the salt crust, which there lies on the ground as it is and has no brine. An oasis under a city is only green ground.
+* **Sand goes on from the city's into the land's** (0.50.8): the deserts' sand lies in the same thin layers as a buried city's, and
+  red sand all but closes over the badlands round a city that is buried in that
+  ([How the wind lays the sand](#how-the-wind-lays-the-sand-0508)). For this the other mod tells how deep in sand its city lies.
 * **A roof is no cliff.** A chunk that looks at the ground next door for how steep the land is hears the land's own height there
   (`LandBlocks.ground`), whichever of the two chunks was made first. Which chunk a thread lays features on is told when it begins
   (`ChunkGeneratorMixin`), not read off its region: Distant Horizons lays those of nine chunks in one.
 * **We tell it** the block on top of our land at any column, before that is made (`FarGround.Columns`: the surface rules for that
-  column's own biome and height, then what our features lay there), and the way the wind blows that heaped up our dunes.
+  column's own biome and height, then what our features lay there), the way the wind blows that heaped up our dunes, and, in the
+  chunk whose features are being laid, how far thin sand will reach over a column's top block once it is laid (`fine`, 0.50.8).
 
-The other mod finds all this by name, so neither needs the other to be built. The methods `tell`, `tops` and `wind` may not change their
-shape (`ShelterTest`). Without such a mod nothing here does anything, and the land is block for block what it was.
+The other mod finds all this by name, so neither needs the other to be built. The methods `tell`, `tops`, `wind` and `fine` may not
+change their shape (`ShelterTest`). `tell` takes two answers for a town (how far outside, how high the land) or three (how deep in
+sand), so a Spires from before 0.4.0 still works. Without such a mod nothing here does anything, and the land is block for block what it was.
 
 ## Ruins on the surface
 
