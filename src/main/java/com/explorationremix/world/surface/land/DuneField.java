@@ -63,6 +63,42 @@ public final class DuneField {
         return Math.min(MAX, Math.max(0, base + main + small));
     }
 
+    /** So far round a column a cliff, a pit or water is felt. */
+    static final int NEAR = 8;
+    /** What lies so much lower and takes no sand is a pit. */
+    private static final int PIT = 5;
+    /** How far off the columns of that square are, row by row. */
+    private static final double[] FAR = new double[(2 * NEAR + 1) * (2 * NEAR + 1)];
+
+    static { for (int k = 0; k < FAR.length; k++) FAR[k] = Math.hypot(k / (2 * NEAR + 1) - NEAR, k % (2 * NEAR + 1) - NEAR); }
+
+    /**
+     * How high a dune stands on a column with the land round it in mind (0.50.8): it runs out toward water and the brink of a pit, and climbs back from
+     * the edge of a cliff in a slope. Down a hillside it goes on whole, as what lies lower there has a dune on it too. Until then any place five blocks
+     * lower held it down, and wherever the desert sloped it lay in trenches up to six blocks deep along the slope.
+     *
+     * @param height how high the dune would stand on open ground
+     * @param lay    how high the land lies round the column, {@link #NEAR} columns to each side at least
+     * @param wet    where water lies
+     * @param bare   where the ground is none that a dune lies on
+     */
+    static double beside(double height, int[][] lay, boolean[][] wet, boolean[][] bare, int a, int b) {
+        double most = height;
+        for (int da = -NEAR, k = 0; da <= NEAR; da++) {
+            for (int db = -NEAR; db <= NEAR; db++, k++) {
+                boolean water = wet[a + da][b + db];
+                int down = lay[a][b] - lay[a + da][b + db];
+                double d = FAR[k];
+                if (down <= 2 && !water || d > NEAR + 0.5) continue;
+                // as steep as sand lies, up to a block down for every block along and one more, a dune follows the ground
+                double follows = water || down >= PIT && bare[a + da][b + db] ? 0 : height - Math.max(0, down - 1 - d);
+                double off = Math.max(0, d - (water ? 1.5 : 0.5));
+                most = Math.min(most, Math.max(follows, off * (1.1 + 0.06 * off)));
+            }
+        }
+        return Math.max(0, most);
+    }
+
     private static double clamp(double v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
     static double smooth(double v) {

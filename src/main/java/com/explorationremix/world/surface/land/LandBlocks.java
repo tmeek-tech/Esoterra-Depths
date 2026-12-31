@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.function.IntBinaryOperator;
@@ -76,17 +75,18 @@ final class LandBlocks {
     }
 
     /**
-     * How high the land lay at a column next door before any feature touched it (0.50.7), where that chunk still knows: the same whether it is done already or
-     * not. A dune that looked at the raised ground there found no pit to stop short of, and ended in a straight line at the chunk's edge.
+     * How high the land lay at a column, its own chunk's or one's next door, before any feature touched it (0.50.7): the same whether that chunk is done
+     * already or not ({@link LandBefore}). A dune that looked at the raised ground there found no pit to stop short of, and ended in a straight line at the
+     * chunk's edge.
      *
-     * @param now how high it lies by now, for a chunk that has forgotten: one read from a file, or finished
+     * @param now how high it lies by now, for a chunk that nothing is known of any more
      */
     static int before(WorldGenLevel level, int x, int z, int now) {
-        ChunkAccess chunk = level.getChunk(x >> 4, z >> 4);
-        if (!chunk.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE_WG)) return now;
-        int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
+        int y = LandBefore.at(level, x, z);
         return y < level.getMinBuildHeight() ? now : y;
     }
+
+    static int before(WorldGenLevel level, int x, int z) { return before(level, x, z, ground(level, x, z).getY()); }
 
     /**
      * How high the ground of a column lies whose chunk is not made yet: as high as that of the nearest column beside it
