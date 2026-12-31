@@ -3,6 +3,7 @@ package com.explorationremix.world.surface.land;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.SurfaceOracle;
+import com.explorationremix.world.structure.BuiltLand;
 import com.explorationremix.world.surface.SubBiomes;
 import com.explorationremix.world.terrain.CliffCaves;
 import com.explorationremix.world.terrain.Hashing;
@@ -209,6 +210,8 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
         final int x0, z0;
         final long seed;
         final int[][] h = new int[W][W];
+        /** The same, but next door without that chunk's own dunes: what a dune goes by, or it would depend on which chunk came first (0.50.7). */
+        final int[][] lay = new int[W][W];
         final boolean[][] wet = new boolean[W][W];
         final Land[][] lat = new Land[LAT][LAT];
         final Perlin wide, narrow, wide2, narrow2;
@@ -246,11 +249,13 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             for (int a = 0; a < W; a++) {
                 for (int b = 0; b < W; b++) {
                     BlockPos p = LandBlocks.ground(level, x0 + a - M, z0 + b - M);
+                    boolean ours = a >= M && a < M + 16 && b >= M && b < M + 16;
                     h[a][b] = p.getY();
+                    lay[a][b] = ours ? h[a][b] : Math.min(h[a][b], LandBlocks.before(level, p.getX(), p.getZ(), h[a][b]));
                     wet[a][b] = !level.getFluidState(p).isEmpty();
                     rough |= wet[a][b];
-                    low = Math.min(low, h[a][b]);
-                    high = Math.max(high, h[a][b]);
+                    low = Math.min(low, lay[a][b]);
+                    high = Math.max(high, lay[a][b]);
                 }
             }
             rough |= high - low >= 5;
@@ -306,7 +311,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             double room = Double.MAX_VALUE;
             for (int da = -7; da <= 7; da++) {
                 for (int db = -7; db <= 7; db++) {
-                    if (!wet[a0 + da][b0 + db] && h[a0 + da][b0 + db] > y - 5) continue;
+                    if (!wet[a0 + da][b0 + db] && lay[a0 + da][b0 + db] > y - 5) continue;
                     room = Math.min(room, 0.8 * Math.max(0, Math.hypot(da, db) - 1.5));
                 }
             }
@@ -508,13 +513,16 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             int a = i + M, b = j + M, floor = salt.floor[a][b];
             if (floor == Integer.MIN_VALUE) return false;
             int x = top.getX(), z = top.getZ(), y = top.getY();
-            if (shelter(x, y, z) < 1) return false;
-            BlockPos at = ease(top, floor, salt.share[a][b]);
+            double safe = shelter(x, y, z);
+            // the crust goes on through a town that stands on the flat (0.50.7), on the ground as it is there: without the levelling and the brine
+            boolean town = safe < 1 && shelter.town(x, z);
+            if (safe < 1 && !town) return false;
+            BlockPos at = ease(top, floor, salt.share[a][b] * safe);
             int t = at.getY();
             // the crust thins out where the ground climbs away from the flat, as it does toward the rim
             double w = salt.share[a][b] * (1 - LevelGround.climb(y - floor));
             double pool = brine(seed, x, z);
-            boolean flat = salt.held(a, b, floor);
+            boolean flat = !town && salt.held(a, b, floor);
             // brine, flush with the crust, on a bed of smooth salt
             if (pool > POOL && flat && fill(at, pool > POOL + 0.2 ? 2 : 1, ERBlocks.SALT_PAN.get().defaultBlockState()) > 0) return true;
             // toward the rim the crust breaks up into the sand, in patches
@@ -553,10 +561,12 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             if (basin == null) basin = new Flat(Land.OASIS);
             int a = i + M, b = j + M, floor = basin.floor[a][b];
             double d = Math.hypot(x - site.x(), z - site.z());
+            // under a town (0.50.7) an oasis is only green ground
+            double safe = shelter.town(x, z) ? shelter(x, top.getY(), z) : 1;
             BlockPos at = top;
             boolean changed = false;
             if (floor != Integer.MIN_VALUE) {
-                at = ease(top, floor, basin.share[a][b]);
+                at = ease(top, floor, basin.share[a][b] * safe);
                 if (at.getY() != top.getY()) {
                     changed = true;
                     state = level.getBlockState(at);
@@ -568,7 +578,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             double clump = narrow2.noise3(x / 7.0 + 500, 0, z / 7.0);
             // Broad sandy breaks continue into the shallows. Keep those approaches clear of cattails.
             double cove = wide2.noise3(x / 15.0 + 400, 0, z / 15.0) + 0.24 * clump;
-            if (pool > 0 && floor != Integer.MIN_VALUE && basin.held(a, b, floor)) {
+            if (safe == 1 && pool > 0 && floor != Integer.MIN_VALUE && basin.held(a, b, floor)) {
                 BlockState bed = (clump > 0.2 ? Blocks.CLAY : Blocks.SAND).defaultBlockState();
                 int deep = fill(at, pool > 0.5 ? 3 : pool > 0.2 ? 2 : 1, bed);
                 if (deep > 0) {
@@ -591,7 +601,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
                 if (level.getBlockState(q).is(BlockTags.SAND)) level.setBlock(q, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
             // cattails on the bank too, a step or two from the water
-            if (pool > -0.16 && cove > -0.1 && clump > -0.06 && random.nextFloat() < 0.3F && level.isEmptyBlock(at.above()))
+            if (safe == 1 && pool > -0.16 && cove > -0.1 && clump > -0.06 && random.nextFloat() < 0.3F && level.isEmptyBlock(at.above()))
                 WaterholeFeature.cattails(level, at.above(), random, false);
             return true;
         }
@@ -637,11 +647,19 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
                         if (ROCKS.size() > 48) ROCKS.clear();
                         MonolithShape shape = ROCKS.computeIfAbsent(key, k -> new MonolithShape(seed, site.x(), site.z(), site.radius(),
                                 (gx, gz) -> oracle.at(gx, gz).y(), (lx, lz) -> region.biomes().contains(oracle.biome(lx, lz))));
-                        if (shape.standing && Math.hypot(shape.midX - x0 - 8, shape.midZ - z0 - 8) <= shape.reach() + 24) out.add(shape);
+                        // nor does a rock stand where a town would cut it in two (0.50.7): asked at the rock, so every chunk of it hears the same
+                        if (shape.standing && Math.hypot(shape.midX - x0 - 8, shape.midZ - z0 - 8) <= shape.reach() + 24 && !crowded(shape)) out.add(shape);
                     }
                 }
             }
             return out;
+        }
+
+        /** Whether a town stands so near a rock that part of the rock would have to give way to it. */
+        boolean crowded(MonolithShape m) {
+            int x = m.midX, z = m.midZ, r = (int) Math.ceil(m.reach()) + Shelter.FAR;
+            BuiltLand.Town t = BuiltLand.near(level, x - r, z - r, x + r, z + r);
+            return t != null && t.outside(x, z) < r;
         }
 
         /** Builds a column of a rock, or lays its skirt of red sand; true when the column is the rock's. */
@@ -692,7 +710,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
                 for (Map.Entry<Structure, StructureStart> e : chunk.getAllStarts().entrySet()) {
                     StructureStart start = e.getValue();
                     StructureType<?> type = e.getKey().type();
-                    if (!start.isValid() || type == StructureType.MINESHAFT || type == StructureType.STRONGHOLD) continue;
+                    if (!start.isValid() || type == StructureType.MINESHAFT || type == StructureType.STRONGHOLD || BuiltLand.told(type)) continue;
                     BoundingBox all = start.getBoundingBox();
                     if (all.maxX() < x0 - 30 || all.minX() > x0 + 45 || all.maxZ() < z0 - 30 || all.minZ() > z0 + 45) continue;
                     for (StructurePiece piece : start.getPieces()) out.add(Shelter.room(piece));
