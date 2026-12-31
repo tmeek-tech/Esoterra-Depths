@@ -2767,7 +2767,8 @@ Now the two tell each other (`world.structure.BuiltLand`):
 * **What only lays another block on top of the land goes on through the streets**: bare rock and scree, pavement, gravel, patches of
   soil, and the salt crust, which there lies on the ground as it is and has no brine. An oasis under a city is only green ground.
 * **A roof is no cliff.** A chunk that looks at the ground next door for how steep the land is hears the land's own height there
-  (`LandBlocks.ground`), whichever of the two chunks was made first.
+  (`LandBlocks.ground`), whichever of the two chunks was made first. Which chunk a thread lays features on is told when it begins
+  (`ChunkGeneratorMixin`), not read off its region: Distant Horizons lays those of nine chunks in one.
 * **We tell it** the block on top of our land at any column, before that is made (`FarGround.Columns`: the surface rules for that
   column's own biome and height, then what our features lay there), and the way the wind blows that heaped up our dunes.
 

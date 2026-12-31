@@ -58,7 +58,7 @@ final class LandBlocks {
      * Where a town of another mod's stands in the chunk next door (0.50.7) it is the land's ground and not a roof.
      */
     static BlockPos ground(LevelReader level, int x, int z) {
-        int under = BuiltLand.beside(level, x, z);
+        int under = BuiltLand.beside(x, z);
         if (under != Integer.MIN_VALUE) return new BlockPos(x, under, z);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         int bottom = level.getMinBuildHeight();

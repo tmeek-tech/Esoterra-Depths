@@ -5,9 +5,7 @@ import com.explorationremix.world.surface.land.DuneField;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -76,22 +74,38 @@ public final class BuiltLand {
         return null;
     }
 
-    /** The town near the chunk a thread is at work on, which is asked for with every column that chunk looks at beyond its own edge. */
-    private record Next(LevelReader level, long chunk, @Nullable Town town) {}
+    /** The chunk whose features a thread lays, and the town near it, which is asked for once if one of them looks beyond the chunk's edge. */
+    private static final class Next {
+        final ServerLevel level;
+        final ChunkPos chunk;
+        boolean asked;
+        @Nullable Town town;
+
+        Next(ServerLevel level, ChunkPos chunk) {
+            this.level = level;
+            this.chunk = chunk;
+        }
+    }
 
     private static final ThreadLocal<Next> NEXT = new ThreadLocal<>();
 
+    /** Told when a thread begins to lay the features of a chunk. The middle of its region does not say which: Distant Horizons lays those of nine in one. */
+    public static void begins(WorldGenLevel level, ChunkPos chunk) { if (!TOLD.isEmpty()) NEXT.set(new Next(level.getLevel(), chunk)); }
+
+    /** And when it is done with them. */
+    public static void done() { if (!TOLD.isEmpty()) NEXT.remove(); }
+
     /**
-     * How high the land lies at a column of a chunk next to the one being made, if a town stands or will stand there: the land's own top block and not
-     * its roofs, whichever of the two chunks was made first. Integer.MIN_VALUE where there is none, and in the chunk itself.
+     * How high the land lies at a column of a chunk next to the one whose features this thread lays, if a town stands or will stand there: the land's own
+     * top block and not its roofs, whichever of the two chunks was made first. Integer.MIN_VALUE where there is none, and in the chunk itself.
      */
-    public static int beside(LevelReader level, int x, int z) {
-        if (TOLD.isEmpty() || !(level instanceof WorldGenRegion region)) return Integer.MIN_VALUE;
-        ChunkPos c = region.getCenter();
-        if (x >> 4 == c.x && z >> 4 == c.z) return Integer.MIN_VALUE;
-        Next n = NEXT.get();
-        if (n == null || n.level != level || n.chunk != c.toLong())
-            NEXT.set(n = new Next(level, c.toLong(), near(region.getLevel(), c.getMinBlockX() - 16, c.getMinBlockZ() - 16, c.getMaxBlockX() + 16, c.getMaxBlockZ() + 16)));
+    public static int beside(int x, int z) {
+        Next n = TOLD.isEmpty() ? null : NEXT.get();
+        if (n == null || x >> 4 == n.chunk.x && z >> 4 == n.chunk.z) return Integer.MIN_VALUE;
+        if (!n.asked) {
+            n.town = near(n.level, n.chunk.getMinBlockX() - 16, n.chunk.getMinBlockZ() - 16, n.chunk.getMaxBlockX() + 16, n.chunk.getMaxBlockZ() + 16);
+            n.asked = true;
+        }
         return n.town == null || n.town.outside(x, z) > 3 ? Integer.MIN_VALUE : n.town.ground(x, z);
     }
 
