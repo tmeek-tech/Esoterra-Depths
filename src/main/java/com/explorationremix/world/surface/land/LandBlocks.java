@@ -73,9 +73,9 @@ final class LandBlocks {
     /**
      * How high the ground of a column lies whose chunk is not made yet: as high as that of the nearest column beside it
      * that is (0.49.7). Distant Horizons makes the chunks of its far land three by three, with nothing round them, and each
-     * rule that looks about a column took the edge of what was made for a drop to the world's floor: two blocks of bare
-     * rock along the edges of every such square, a sixth of the far land near the player, in straight grey strips (six
-     * blocks in the cold lands), and trenches as straight through its dunes.
+     * rule that looks about a column took the edge of what was made for a drop to the world's floor: straight grey strips
+     * of bare rock along the edges of every such square, two blocks wide and six in the cold lands, over a fifth of the
+     * grass near the player, and trenches as straight through the dunes.
      *
      * @param height the heightmap's first free block over a column, no higher than {@code bottom} where nothing is made
      */
