@@ -72,8 +72,14 @@ public final class FarLand {
 
     public static boolean trees() { return trees.getAsBoolean(); }
 
+    private static final ThreadLocal<Boolean> MAKING = new ThreadLocal<>();
+
+    /** Whether this thread is making chunks of Distant Horizons' own, which never join the world. */
+    public static boolean making() { return MAKING.get() != null; }
+
     /** Distant Horizons is about to make the chunks of {@code event} on this thread. */
     public static void begin(Object event) {
+        MAKING.set(true);
         Function<Object, FarRows> c = chooser;
         FarRows rows = null;
         try {
@@ -86,7 +92,10 @@ public final class FarLand {
     }
 
     /** ...and has made them. */
-    public static void end() { FarRows.end(); }
+    public static void end() {
+        MAKING.remove();
+        FarRows.end();
+    }
 
     /** The pack's own world: every row from its floor up. Null without a deep world. */
     @Nullable

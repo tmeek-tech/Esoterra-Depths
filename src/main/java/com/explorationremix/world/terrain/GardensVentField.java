@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import static com.explorationremix.world.terrain.GardensBits.W;
 import static com.explorationremix.world.terrain.GardensPlan.SY;
 import static com.explorationremix.world.terrain.GardensVents.*;
 
@@ -20,10 +21,9 @@ final class GardensVentField {
     final GardensVents gv;
     final Bands bands;
     final CeilBelow cl;
-    final GardensRock.Gates gates;
     final int x0, z0, nx, nz;
     /** The rock under the vents over the window, in {@link GardensRock}'s layout. */
-    final boolean[] solid, talus;
+    private final long[] solid, talus, clear;
 
     /** The last stamp round's vents, doors and blocks. */
     List<Vent> vents;
@@ -39,6 +39,8 @@ final class GardensVentField {
     /** Per step wall time (ms, summed over rounds), when {@link GardensDress#TIMING} is on. */
     final Map<String, Long> times = new java.util.LinkedHashMap<>();
     private long t0;
+    /** Whether the grid holds an earlier round's vents. */
+    private boolean stamped;
 
     private void lap(String name) {
         if (!GardensDress.TIMING) return;
@@ -47,19 +49,19 @@ final class GardensVentField {
         t0 = t;
     }
 
-    GardensVentField(GardensPlan plan, GardensVents gv, Bands bands, CeilBelow cl, GardensRock.Gates gates, int x0, int z0,
-                     int nx, int nz, boolean[] solid, boolean[] talus) {
+    /** The vents of the window {@code rock} was made for. */
+    GardensVentField(GardensPlan plan, GardensVents gv, Bands bands, CeilBelow cl, GardensRock rock) {
         this.plan = plan;
         this.gv = gv;
         this.bands = bands;
         this.cl = cl;
-        this.gates = gates;
-        this.x0 = x0;
-        this.z0 = z0;
-        this.nx = nx;
-        this.nz = nz;
-        this.solid = solid;
-        this.talus = talus;
+        x0 = rock.x0;
+        z0 = rock.z0;
+        nx = rock.nx;
+        nz = rock.nz;
+        solid = rock.solid;
+        talus = rock.talus;
+        clear = rock.kept;
         grid = new Grid(x0, z0, nx, nz);
     }
 
@@ -140,20 +142,23 @@ final class GardensVentField {
             v.t[39] = v.tab.length;
         }
         byte[] mat = grid.mat, vpart = grid.vpart;
-        int[] vid = grid.vid;
-        int N = mat.length;
-        for (int b = 0; b < N; b++) {
-            mat[b] = solid[b] ? (talus[b] ? TALUS : ROCK) : AIR;
-            vpart[b] = 0;
-            vid[b] = 0;
+        short[] vid = grid.vid;
+        for (int w = 0; w < solid.length; w++) {
+            long s = solid[w], t = talus[w];
+            int b = w << 6;
+            if (t == 0 && (s == 0 || s == -1L)) java.util.Arrays.fill(mat, b, b + 64, s == 0 ? AIR : ROCK);
+            else for (int y = 0; y < 64; y++) mat[b + y] = (s >>> y & 1) == 0 ? AIR : (t >>> y & 1) == 0 ? ROCK : TALUS;
         }
+        if (stamped) {
+            java.util.Arrays.fill(vpart, (byte) 0);
+            java.util.Arrays.fill(vid, (short) 0);
+        }
+        stamped = true;
         lap("stamp: table+init");
         gv.stamp(grid, vents, doorOk, cl, x0, z0, x0 + nx, z0 + nz);
         lap("stamp: stamp");
         rubble = gv.rubble(grid, vents, doorOk);
         lap("stamp: rubble");
-        boolean[] doors = gv.doorMask(grid, vents, doorOk);
-        lap("stamp: doorMask");
         // the settling's region: the vents' bound discs
         boolean[] reg2 = new boolean[nx * nz];
         for (Vent v : vents) {
@@ -167,16 +172,12 @@ final class GardensVentField {
                 }
             }
         }
-        // kept from rubble: the vents' own parts (not skirts), their doors, round the gate landings, and a moat of two
-        // blocks round the walls above the foot, so rubble from a ledge beside a vent never ramps up onto it
-        boolean[] keep = new boolean[N];
-        for (int b = 0; b < N; b++) keep[b] = (vpart[b] != 0 && vpart[b] != VP_SKIRT) || doors[b];
-        for (int i = 0; i < nx; i++)
-            for (int j = 0; j < nz; j++) {
-                if (!gates.near(x0 + i, z0 + j)) continue;
-                int base = (i * nz + j) * SY;
-                for (int y = 0; y < SY; y++) if (gates.keep(x0 + i, y, z0 + j)) keep[base + y] = true;
-            }
+        // kept from rubble: the vents' own parts (not skirts), their doors, round the gate landings, everything outside
+        // the region, and a moat of two blocks round the walls above the foot, so rubble from a ledge beside a vent
+        // never ramps up onto it
+        long[] parts = GardensBits.neither(vpart, (byte) 0, VP_SKIRT), keep = parts.clone();
+        gv.doorMask(grid, vents, doorOk, keep);
+        lap("stamp: doorMask");
         int[] ysCol = new int[nx * nz];
         java.util.Arrays.fill(ysCol, 9999);
         for (Vent v : vents) {
@@ -187,45 +188,37 @@ final class GardensVentField {
             for (int i = ia; i < ib; i++)
                 for (int j = ja; j < jb; j++) ysCol[i * nz + j] = Math.min(ysCol[i * nz + j], (int) v.t[6] + 2);
         }
+        long[] wall = wallParts(vpart), moat = GardensBits.spread(wall, nx, nz, 2.0);
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++) {
-                int base = (i * nz + j) * SY;
-                for (int y = ysCol[i * nz + j] + 1; y < SY; y++) {
-                    int b = base + y;
-                    if (isWallPart(vpart[b])) continue;
-                    boolean m = false;
-                    for (int di = -2; di <= 2 && !m; di++)
-                        for (int dj = -2; dj <= 2 && !m; dj++) {
-                            if (di * di + dj * dj > 4) continue;
-                            int ii = i + di, jj = j + dj;
-                            if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
-                            if (isWallPart(vpart[(ii * nz + jj) * SY + y])) m = true;
-                        }
-                    if (m) keep[b] = true;
+                int q = i * nz + j, o = q * W;
+                if (!reg2[q]) {
+                    java.util.Arrays.fill(keep, o, o + W, -1L);
+                    continue;
                 }
+                for (int w = 0; w < W; w++) keep[o + w] |= clear[o + w] | moat[o + w] & ~wall[o + w] & GardensBits.from(w, ysCol[q] + 1);
             }
         lap("stamp: keep+moat");
-        boolean[] sol2 = new boolean[N], nosrc = new boolean[N];
-        for (int b = 0; b < N; b++) {
-            sol2[b] = mat[b] != AIR && mat[b] != OIL;
-            nosrc[b] = vpart[b] != 0 && vpart[b] != VP_SKIRT;
-            if (!reg2[b / SY]) keep[b] = true;
-        }
-        boolean[] before = sol2.clone();
-        GardensRock.talusRounds(sol2, keep, nosrc, 12, 3, 80, nx, nz);
+        long[] now = GardensBits.neither(mat, AIR, OIL), was = now.clone();
+        GardensRock.talusRounds(now, keep, parts, 12, 3, 80, nx, nz);
         talusAfter = 0;
-        for (int b = 0; b < N; b++)
-            if (sol2[b] && !before[b]) {
+        for (int w = 0; w < now.length; w++)
+            for (long m = now[w] & ~was[w]; m != 0; m &= m - 1) {
+                int b = (w << 6) + Long.numberOfTrailingZeros(m);
                 talusAfter++;
                 if (mat[b] == AIR) mat[b] = TALUS;
+                else now[w] &= ~(m & -m);
             }
         lap("stamp: talus");
-        byte[] was = mat.clone();
-        looseAll = keepRuns(mat, nx, nz, !plan.patch);
+        was = now.clone();
+        looseAll = keepRuns(now, nx, nz, !plan.patch);
         lap("stamp: keepMain");
+        System.arraycopy(now, 0, grid.solid, 0, now.length);
         looseVent = 0;
-        for (int b = 0; b < N; b++)
-            if (was[b] != mat[b]) {
+        for (int w = 0; w < now.length; w++)
+            for (long m = was[w] & ~now[w]; m != 0; m &= m - 1) {
+                int b = (w << 6) + Long.numberOfTrailingZeros(m);
+                mat[b] = AIR;
                 if (vpart[b] != 0) looseVent++;
                 vpart[b] = 0;
                 vid[b] = 0;
@@ -235,19 +228,17 @@ final class GardensVentField {
     /** A vent's walls in the stamped grid, and its root under them (spires and the moat keep off both). */
     static boolean isWallPart(byte p) { return p == VP_BODY || p == VP_HOOD || p == VP_RIM || p == VP_ROOT; }
 
-    /**
-     * dress2._keep_main: solid bits not joined face to face to the window's largest piece of rock turn back to air.
-     * Returns how many blocks.
-     */
-    static int keepMain(byte[] mat, int nx, int nz) { return keepRuns(mat, nx, nz, false); }
+    /** {@link #isWallPart} of every block. */
+    static long[] wallParts(byte[] vpart) { return GardensBits.oneOf(vpart, VP_BODY, VP_HOOD, VP_RIM, VP_ROOT); }
 
     /**
-     * Keep-main on each column's vertical runs of solid (not air or oil): runs in neighbouring columns that share a row
-     * are joined, which is the blocks' face-to-face joining. With {@code touching} false the largest piece stays (the
-     * preview's rule over its patch); with it true every piece that reaches the window's sides, top or bottom row stays
-     * (the game's rule over a tile's window: such a piece is taken to join the rock beyond). Returns blocks cleared.
+     * dress2._keep_main: the solid blocks not joined face to face to the rock turn back to air. Told by each column's
+     * vertical runs of solid: runs in neighbouring columns that share a row are joined, which is the blocks'
+     * face-to-face joining. With {@code touching} false the largest piece stays (the preview's rule over its patch);
+     * with it true every piece that reaches the window's sides, top or bottom row stays (the game's rule over a tile's
+     * window: such a piece is taken to join the rock beyond). Clears the loose blocks' bits and returns how many.
      */
-    static int keepRuns(byte[] mat, int nx, int nz, boolean touching) {
+    static int keepRuns(long[] solid, int nx, int nz, boolean touching) {
         int nc = nx * nz;
         int[] start = new int[nc + 1];
         int cap = Math.max(16, nc * 4);
@@ -255,23 +246,16 @@ final class GardensVentField {
         int r = 0;
         for (int q = 0; q < nc; q++) {
             start[q] = r;
-            int base = q * SY;
-            int y = 0;
-            while (y < SY) {
-                byte m = mat[base + y];
-                if (m == AIR || m == OIL) {
-                    y++;
-                    continue;
-                }
-                int a = y;
-                while (y < SY && mat[base + y] != AIR && mat[base + y] != OIL) y++;
+            int o = q * W;
+            for (int y = GardensBits.first(solid, o, 0, SY - 1); y >= 0; ) {
+                int e = GardensBits.firstOpen(solid, o, y + 1);
                 if (r == y0.length) {
                     y0 = java.util.Arrays.copyOf(y0, r * 2);
                     y1 = java.util.Arrays.copyOf(y1, r * 2);
                 }
-                y0[r] = a;
-                y1[r] = y - 1;
-                r++;
+                y0[r] = y;
+                y1[r++] = e - 1;
+                y = GardensBits.first(solid, o, e, SY - 1);
             }
         }
         start[nc] = r;
@@ -308,8 +292,7 @@ final class GardensVentField {
         for (int q = 0; q < nc; q++)
             for (int k = start[q]; k < start[q + 1]; k++) {
                 if (keep[find(parent, k)]) continue;
-                int base = q * SY;
-                for (int y = y0[k]; y <= y1[k]; y++) mat[base + y] = AIR;
+                GardensBits.fill(solid, q * W, y0[k], y1[k], false);
                 loose += y1[k] - y0[k] + 1;
             }
         return loose;
@@ -458,7 +441,7 @@ final class GardensVentField {
     Map<Integer, List<String>> check() {
         Map<Integer, List<String>> out = new TreeMap<>();
         byte[] mat = grid.mat, vpart = grid.vpart;
-        int[] vid = grid.vid;
+        short[] vid = grid.vid;
         Geom g = new Geom();
         for (Vent v : vents) {
             int vi = v.idx;

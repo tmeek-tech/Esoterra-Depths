@@ -99,6 +99,8 @@ final class GardensVents {
         double[][] tab;
         /** How far under its sill the chamber's flat bottom lies, at most ({@link GardensVents#bowlDepth}). */
         double bowl;
+        /** The way its outline is drawn out (t42's cosine and sine), and where its own lumps lie in the noise. */
+        double ce, se, s1, s2;
 
         Vent(GardensSites.Site s) {
             site = s;
@@ -326,6 +328,11 @@ final class GardensVents {
             t[46] = (float) (8 + 10 * u(k24, 34));
             t[47] = (float) routMax;
             w.k24 = k24;
+            // numba takes cos and sin of a float32 in float32
+            w.ce = (float) Math.cos(t[42]);
+            w.se = (float) Math.sin(t[42]);
+            w.s1 = 100.0 * u(k24, 14);
+            w.s2 = 100.0 * u(k24, 15);
             // the preview measured from its float32 table; the game keeps the site's own doubles
             w.cx = plan.patch ? t[4] : v.x;
             w.cz = plan.patch ? t[5] : v.z;
@@ -359,14 +366,12 @@ final class GardensVents {
         double yp = y - ys, ypc = Math.max(yp, 0.0);
         double ax = v.cx + T[14] * ypc, az = v.cz + T[15] * ypc;
         double dx = (x - ox) + 0.5 - ax, dz = (z - oz) + 0.5 - az;
-        // numba takes cos and sin of a float32 in float32
-        double ce = (float) Math.cos(T[42]), se = (float) Math.sin(T[42]);
-        double a = dx * ce + dz * se, b = -dx * se + dz * ce;
+        double a = dx * v.ce + dz * v.se, b = -dx * v.se + dz * v.ce;
         double e = T[41];
         double rhoE = Math.sqrt(e * a * a + b * b / e);
         double rho = Math.sqrt(dx * dx + dz * dz);
         double th = Math.atan2(dz, dx), c = Math.cos(th), s = Math.sin(th);
-        double s1 = 100.0 * u(v.k24, 14), s2 = 100.0 * u(v.k24, 15);
+        double s1 = v.s1, s2 = v.s2;
         double t = Math.min(1.0, Math.max(0.0, yp / H));
         double body = profile(form, R, t, T[43], T[44], T[45]);
         double A = form == 0 ? 0.1 * R + 0.2 : 0.1 * R + 0.3;
@@ -418,9 +423,30 @@ final class GardensVents {
      * round the axis that wander with the row (0.2 to 1 of it).
      */
     double rootSpread(Vent v, double th, double y) {
-        double s1 = 100.0 * u(v.k24, 14), s2 = 100.0 * u(v.k24, 15);
-        double lobe = 0.6 + 0.4 * n3(proot, 1.3 * Math.cos(th) + s2, y / 5.0, 1.3 * Math.sin(th) + s1);
+        double lobe = 0.6 + 0.4 * n3(proot, 1.3 * Math.cos(th) + v.s2, y / 5.0, 1.3 * Math.sin(th) + v.s1);
         return ROOT_K / v.t[31] * (v.t[6] - y) * Math.max(0.2, Math.min(1.0, lobe));
+    }
+
+    /**
+     * Whether anything of a vent over its sill can lie in a column: {@link #part}'s own first test, for all its rows at
+     * once (its axis leans no farther than over its whole height), and a hair wider.
+     */
+    private boolean reachesOver(Vent v, int x, int z) {
+        float[] T = v.t;
+        double dx = (x - ox) + 0.5 - v.cx, dz = (z - oz) + 0.5 - v.cz, lean = Math.sqrt((double) T[14] * T[14] + (double) T[15] * T[15]) * (T[8] + 14.0);
+        double near = Math.max(0.0, Math.sqrt(dx * dx + dz * dz) - lean);
+        return near * near * T[41] < (double) T[47] * T[47] * (1 + 1e-6) + 1e-6;
+    }
+
+    /**
+     * How many rows under a vent's sill the highest one lies where its root or its sunken chamber can reach a column (1
+     * at least; over 40 where none does): the same test, for the rows under the sill, where its reach grows row by row.
+     */
+    private int rootRows(Vent v, int x, int z) {
+        float[] T = v.t;
+        double dx = (x - ox) + 0.5 - v.cx, dz = (z - oz) + 0.5 - v.cz;
+        double past = Math.sqrt((dx * dx + dz * dz) * T[41]) - T[47];
+        return past <= 0 ? 1 : (int) Math.max(1.0, Math.min(41.0, Math.floor(past / (ROOT_K / T[31]) - 1e-3)));
     }
 
     /**
@@ -560,7 +586,9 @@ final class GardensVents {
     static final class Grid {
         final int x0, z0, nx, nz;
         final byte[] mat, vpart;
-        final int[] vid;
+        final short[] vid;
+        /** The blocks that are neither air nor oil ({@link GardensBits}), once the vents are stamped. */
+        final long[] solid;
 
         Grid(int x0, int z0, int nx, int nz) {
             this.x0 = x0;
@@ -569,7 +597,8 @@ final class GardensVents {
             this.nz = nz;
             mat = new byte[nx * nz * SY];
             vpart = new byte[nx * nz * SY];
-            vid = new int[nx * nz * SY];
+            vid = new short[nx * nz * SY];
+            solid = new long[nx * nz * GardensBits.W];
         }
 
         int at(int x, int y, int z) { return ((x - x0) * nz + (z - z0)) * SY + y; }
@@ -583,8 +612,8 @@ final class GardensVents {
     }
 
     /** _floor_under: the first solid row at or under y0 within depth, or -999. */
-    static int floorUnder(boolean[] solid, int base, int y0, int depth) {
-        for (int y = y0; y > Math.max(0, y0 - depth); y--) if (solid[base + y]) return y;
+    static int floorUnder(long[] solid, int base, int y0, int depth) {
+        for (int y = y0; y > Math.max(0, y0 - depth); y--) if (GardensBits.get(solid, base + y)) return y;
         return -999;
     }
 
@@ -593,7 +622,7 @@ final class GardensVents {
      * every other vent's walls, and the floor under at least 90% of its columns lies within 12 under the sill. Returns
      * per vent per crack: -1 none, 0 drop, 1 keep. {@code solid} and {@code talus} cover the window {@code w}.
      */
-    int[][] doorTest(List<Vent> vents, boolean[] solid, boolean[] talus, Grid w, CeilBelow cl, double share) {
+    int[][] doorTest(List<Vent> vents, long[] solid, long[] talus, Grid w, CeilBelow cl, double share) {
         int n = vents.size();
         int[][] res = new int[n][3];
         Geom g = new Geom(), g2 = new Geom();
@@ -617,7 +646,7 @@ final class GardensVents {
                             if (!doorRows(v, i, y)) continue;
                             incol = true;
                             tot++;
-                            boolean ok = !solid[base + y] || talus[base + y];
+                            boolean ok = !GardensBits.get(solid, base + y) || GardensBits.get(talus, base + y);
                             if (ok)
                                 for (Vent o : tileList(vents, x, z)) {
                                     if (o == v) continue;
@@ -762,8 +791,7 @@ final class GardensVents {
         geom(v, x, ys, z, ys, g);
         double d = g.rhoE - g.rout;
         if (d < 0) return ys - 1;
-        double s1 = 100.0 * u(v.k24, 14), s2 = 100.0 * u(v.k24, 15);
-        double a = Math.max(0.0, Math.min(1.0, 0.5 + 0.5 * n2(papron, 1.1 * Math.cos(g.th) - s2, 1.1 * Math.sin(g.th) + s1)));
+        double a = Math.max(0.0, Math.min(1.0, 0.5 + 0.5 * n2(papron, 1.1 * Math.cos(g.th) - v.s2, 1.1 * Math.sin(g.th) + v.s1)));
         double L = dy / T[31] * (0.75 + 0.5 * a);
         double s = t0 + dy * Math.exp(-d / L);
         double c = 0;
@@ -786,9 +814,17 @@ final class GardensVents {
     void stamp(Grid w, List<Vent> vents, int[][] doorOk, CeilBelow cl, int xa, int za, int xb, int zb) {
         Geom g = new Geom();
         boolean[] dcol = new boolean[48];
+        float[] ceilLo = new float[16];
+        int[] foot = new int[16];
+        boolean[] over = new boolean[16];
+        // the vents of each 16-block tile, listed once
+        int ta = Math.floorDiv(xa - ox, TILE), tb = Math.floorDiv(za - oz, TILE), nb = Math.floorDiv(zb - 1 - oz, TILE) - tb + 1;
+        List<List<Vent>> lists = new ArrayList<>();
+        for (int x = ta; x <= Math.floorDiv(xb - 1 - ox, TILE); x++)
+            for (int z = tb; z < tb + nb; z++) lists.add(tileList(vents, x * TILE + ox, z * TILE + oz));
         for (int x = xa; x < xb; x++)
             for (int z = za; z < zb; z++) {
-                List<Vent> list = tileList(vents, x, z);
+                List<Vent> list = lists.get((Math.floorDiv(x - ox, TILE) - ta) * nb + Math.floorDiv(z - oz, TILE) - tb);
                 if (list.isEmpty()) continue;
                 int base = ((x - w.x0) * w.nz + (z - w.z0)) * SY;
                 int ylo = SY, yhi = 0;
@@ -819,14 +855,43 @@ final class GardensVents {
                     Vent v = list.get(li);
                     for (int i = 0; i < 3; i++) dcol[li * 3 + i] = doorOk[v.idx][i] == 1 && doorCol(v, i, x, z, g);
                 }
-                for (int y = ylo; y < yhi; y++) {
+                // no row past the last that a vent, a door or the apron can reach here is looked at, nor one under the first
+                if (foot.length < nl) {
+                    ceilLo = new float[nl];
+                    foot = new int[nl];
+                    over = new boolean[nl];
+                }
+                int from = SY, to = 0;
+                if (sv != null && stop > colfloor) {
+                    from = colfloor + 1;
+                    to = stop + 1;
+                }
+                for (int li = 0; li < nl; li++) {
+                    Vent v = list.get(li);
+                    ceilLo[li] = cl.at(v.k(), x, z);
+                    int ys = (int) v.t[6];
+                    over[li] = reachesOver(v, x, z);
+                    foot[li] = ys - rootRows(v, x, z);
+                    if (foot[li] > ys - 41) {
+                        from = ylo;
+                        to = Math.max(to, foot[li] + 1);
+                    }
+                    boolean door = dcol[li * 3] || dcol[li * 3 + 1] || dcol[li * 3 + 2];
+                    if (over[li] || door) {
+                        from = Math.min(from, ys);
+                        to = Math.max(to, over[li] ? yhi : (int) (v.t[6] + v.t[20] + 1) + 1);
+                    }
+                }
+                from = Math.max(from, ylo);
+                to = Math.min(to, yhi);
+                for (int y = from; y < to; y++) {
                     byte m0 = w.mat[base + y];
                     Vent wallV = null, airV = null, aditV = null, flareV = null, rootV = null, doorV = null, bowlV = null, lineV = null;
                     int wallCode = 0, airPart = 0;
                     boolean door = false;
                     for (int li = 0; li < nl; li++) {
                         Vent v = list.get(li);
-                        int p = part(v, x, y, z, cl.at(v.k(), x, z), g);
+                        int p = y < v.t[6] ? y > foot[li] ? 0 : part(v, x, y, z, ceilLo[li], g) : over[li] ? part(v, x, y, z, ceilLo[li], g) : 0;
                         if (p == VP_BODY || p == VP_HOOD || p == VP_RIM) {
                             if (wallV == null || v.idx < wallV.idx) {
                                 wallV = v;
@@ -916,7 +981,7 @@ final class GardensVents {
                     if (out != m0 || op != 0) {
                         w.mat[base + y] = out;
                         w.vpart[base + y] = (byte) op;
-                        w.vid[base + y] = ov == null ? 0 : ov.idx + 1;
+                        w.vid[base + y] = (short) (ov == null ? 0 : ov.idx + 1);
                     }
                 }
                 for (Vent v : list) {
@@ -928,7 +993,7 @@ final class GardensVents {
                         if (tubeAir(v, x, y, z) >= 0) {
                             w.mat[base + y] = AIR;
                             w.vpart[base + y] = VP_TUBE;
-                            w.vid[base + y] = v.idx + 1;
+                            w.vid[base + y] = (short) (v.idx + 1);
                         }
                     }
                 }
@@ -972,7 +1037,7 @@ final class GardensVents {
                     if (isDoor || w.vpart[base + yy] != 0) continue;
                     w.mat[base + yy] = TALUS;
                     w.vpart[base + yy] = VP_SKIRT;
-                    w.vid[base + yy] = v.idx + 1;
+                    w.vid[base + yy] = (short) (v.idx + 1);
                     placed++;
                     cnt++;
                 }
@@ -981,9 +1046,8 @@ final class GardensVents {
         return cnt;
     }
 
-    /** vents.door_mask: every kept door box, over the window. */
-    boolean[] doorMask(Grid w, List<Vent> vents, int[][] doorOk) {
-        boolean[] m = new boolean[w.nx * w.nz * SY];
+    /** vents.door_mask: every kept door box, over the window, set in {@code m} ({@link GardensBits}). */
+    void doorMask(Grid w, List<Vent> vents, int[][] doorOk, long[] m) {
         Geom g = new Geom();
         for (Vent v : vents) {
             int ys = (int) v.t[6];
@@ -996,16 +1060,14 @@ final class GardensVents {
                         if (!w.has(x, z) || !doorCol(v, i, x, z, g)) continue;
                         int base = ((x - w.x0) * w.nz + (z - w.z0)) * SY;
                         for (int y = ys; y < Math.min(SY, (int) (ys + (double) v.t[20] + 1) + 1); y++)
-                            if (doorRows(v, i, y)) m[base + y] = true;
+                            if (doorRows(v, i, y)) GardensBits.set(m, base + y);
                     }
             }
         }
-        return m;
     }
 
     /** vents.porch_mask: in front of every kept door, out to rout + reach, from ys - below to the top of the door. */
-    boolean[] porchMask(Grid w, List<Vent> vents, int[][] doorOk, double reach, int below) {
-        boolean[] m = new boolean[w.nx * w.nz * SY];
+    void porchMask(Grid w, List<Vent> vents, int[][] doorOk, double reach, int below, long[] m) {
         Geom g = new Geom();
         for (Vent v : vents) {
             int ys = (int) v.t[6];
@@ -1021,11 +1083,10 @@ final class GardensVents {
                         if (g.rhoE < g.rout || g.rhoE > g.rout + reach) continue;
                         if (Math.abs(wrap(g.th - al)) * g.rhoE >= v.t[19] + 1.35) continue;
                         int base = ((x - w.x0) * w.nz + (z - w.z0)) * SY;
-                        for (int y = Math.max(0, ys - below); y < Math.min(SY, (int) (ys + (double) v.t[20] + 1) + 1); y++) m[base + y] = true;
+                        GardensBits.fill(m, base >> 6, Math.max(0, ys - below), Math.min(SY, (int) (ys + (double) v.t[20] + 1) + 1) - 1, true);
                     }
             }
         }
-        return m;
     }
 
     /**
@@ -1041,12 +1102,11 @@ final class GardensVents {
                     double dx = (x - ox) + 0.5 - v.cx, dz = (z - oz) + 0.5 - v.cz;
                     double lim = v.t[10] + 4 + 1.35 * v.t[46] + 3;
                     if (dx * dx + dz * dz > lim * lim) continue;
-                    double ce = (float) Math.cos(v.t[42]), se = (float) Math.sin(v.t[42]);
-                    double a = dx * ce + dz * se, b = -dx * se + dz * ce;
+                    double a = dx * v.ce + dz * v.se, b = -dx * v.se + dz * v.ce;
                     double e = v.t[41];
                     double rhoE = Math.sqrt(e * a * a + b * b / e);
                     double th = Math.atan2(dz, dx);
-                    double s1 = 100.0 * u(v.k24, 14), s2 = 100.0 * u(v.k24, 15);
+                    double s1 = v.s1, s2 = v.s2;
                     double nv = n2(pvn, 1.3 * Math.cos(th) + s1, 1.3 * Math.sin(th) + s2);
                     double nv2 = n2(pvn, 0.9 * Math.cos(th) + s2, 0.9 * Math.sin(th) - s1);
                     double rin = v.t[10] + 1.0 + 2.0 * nv;

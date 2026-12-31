@@ -18,9 +18,9 @@ final class GardensGiants {
     private final int nx, nz;
     private final byte[] mat, vpart;
     /** Where nothing may stand: the vents' walls, their porches, the gates' rooms. */
-    private final boolean[] keep;
+    private final long[] keep;
 
-    GardensGiants(GardensDress d, boolean[] keep) {
+    GardensGiants(GardensDress d, long[] keep) {
         this.d = d;
         this.keep = keep;
         nx = d.nx;
@@ -37,7 +37,7 @@ final class GardensGiants {
     boolean clear(int i, int j, int y) {
         if (y < 0 || y >= SY - SEAL || !inside(i, j)) return false;
         int b = at(i, j, y);
-        return mat[b] == AIR && vpart[b] == 0 && !keep[b];
+        return mat[b] == AIR && vpart[b] == 0 && !GardensBits.get(keep, b);
     }
 
     /** Whether a giant can stand at row y of column (i, j): on the ground, not on another's cap or stem. */
@@ -66,13 +66,19 @@ final class GardensGiants {
             if (!(s < bend ? clear(i, j, y + s) : clear(i + di, j + dj, y + s))) return false;
         }
         for (int s = 0; s < tall; s++) {
-            if (s == bend) mat[at(i + di, j + dj, y + s - 1)] = STEM;
-            mat[s < bend ? at(i, j, y + s) : at(i + di, j + dj, y + s)] = STEM;
+            if (s == bend) stem(at(i + di, j + dj, y + s - 1));
+            stem(s < bend ? at(i, j, y + s) : at(i + di, j + dj, y + s));
             if (s >= foot) continue;
             for (int[] e : FOUR)
-                if (clear(i + e[0], j + e[1], y + s) && (s > 0 || GardensField.holds(mat[at(i + e[0], j + e[1], y) - 1]))) mat[at(i + e[0], j + e[1], y + s)] = STEM;
+                if (clear(i + e[0], j + e[1], y + s) && (s > 0 || GardensField.holds(mat[at(i + e[0], j + e[1], y) - 1]))) stem(at(i + e[0], j + e[1], y + s));
         }
         return true;
+    }
+
+    private void stem(int b) {
+        d.lay(b, STEM);
+        if (d.stems == null) d.stems = new long[d.solid.length];
+        GardensBits.set(d.stems, b);
     }
 
     /**
@@ -110,7 +116,7 @@ final class GardensGiants {
                     }
                     if (!room) continue;
                     int o = at(ci + a, cj + c, yy);
-                    mat[o] = code;
+                    d.lay(o, code);
                     d.colour[o] = (byte) (code == CAP ? colour | gills(a, c) << GILLS_AT : gills(a, c));
                 }
             }
