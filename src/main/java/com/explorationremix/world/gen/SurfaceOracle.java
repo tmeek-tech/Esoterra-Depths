@@ -218,6 +218,19 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     /** The surface biome over a column: the sub-biome that takes the land's place there, else the land. */
     public Holder<Biome> biome(int x, int z) { return entry(x >> 2, z >> 2).biome; }
 
+    /**
+     * The surface biome over a column whose ground is told to be at {@code y}: as {@link #biome(int, int)}, by the same rules,
+     * without looking for the ground itself, which is nine tenths of the work (0.50.1). For land seen from afar, whose
+     * columns stand on straight lines between the few that were looked at.
+     */
+    public Holder<Biome> biome(int x, int y, int z) {
+        int qx = x >> 2, qz = z >> 2;
+        Climate.TargetPoint t = sampler.sample(qx, 0, qz);
+        Holder<Biome> land = multiNoise != null ? landOf(t, qx, qz) : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
+        SubBiomes s = subs;
+        return s == null ? land : s.resolve(land, QuartPos.toBlock(qx) + 2, QuartPos.toBlock(qz) + 2, y - seaLevel, (float) Climate.unquantizeCoord(t.temperature()));
+    }
+
     /** The land over a column, the parent of whatever sub-biome lies there: the chart's, or the pack's own biome without one. */
     public Holder<Biome> parent(int x, int z) { return entry(x >> 2, z >> 2).parent; }
 

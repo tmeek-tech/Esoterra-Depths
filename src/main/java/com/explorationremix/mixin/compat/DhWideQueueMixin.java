@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Collections;
@@ -28,8 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Of the pieces of far land waiting to be made, Distant Horizons takes the nearest; here the nearest of those that bring
- * land to a place that shows none, then the others, and while only rough land is made none that already shows as much as
- * that can ({@link WideFirst}, 0.49.9). Optional: applied only when Distant Horizons is installed (CompatMixinPlugin), and
+ * land to a place that shows none, then the other rough ones, and last those that only chunks can add to, none of them while
+ * nothing is made of chunks ({@link WideFirst#turn}, 0.49.9). Optional: applied only when Distant Horizons is installed (CompatMixinPlugin), and
  * without it the order is its own.
  */
 @Pseudo
@@ -64,16 +65,26 @@ public abstract class DhWideQueueMixin {
             target = "Lcom/seibel/distanthorizons/core/generation/queues/WorldGenerationQueue$TaskDistancePair;<init>(Lcom/seibel/distanthorizons/core/generation/tasks/DataSourceRetrievalTask;I)V"),
             index = 1, remap = false, require = 0)
     private static int er$wideOnesFirst(DataSourceRetrievalTask task, int distance) {
-        Pace pace = FarLand.pace();
-        if (pace == Pace.NEAR_FIRST || WideFirst.isFirst(task.pos)) return distance;
-        return distance + (pace.isPause() && er$forChunks.contains(task) ? 2 * ER$AFTER : ER$AFTER);
+        if (!WideFirst.on() || WideFirst.isFirst(task.pos)) return distance;
+        return distance + (er$forChunks.contains(task) ? 2 * ER$AFTER : ER$AFTER);
+    }
+
+    /** Land has come to a piece while it waited, of chunks that the game itself has made: it waits on, among those that only chunks can add to. */
+    @Inject(method = "startWorldGenTaskGroup", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void er$lookAgain(DataSourceRetrievalTask task, CallbackInfo ci) {
+        if (!WideFirst.on() || DhSectionPos.getDetailLevel(task.pos) > WideFirst.FINEST || er$forChunks.contains(task) || !WideFirst.isWhole(level, task.pos)) return;
+        er$forChunks.add(task);
+        waitingTaskByPos.put(task.pos, task);
+        ci.cancel();
     }
 
     /** While Distant Horizons would make nothing, no chunks are made, or no more than there are idle cores for... */
     @Inject(method = "tryStartNextWorldGenTask", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$fewChunksNow(DhBlockPos2D around, CallbackInfoReturnable<Boolean> cir) {
         Pace pace = FarLand.pace();
-        if (!pace.isPause() || er$canBeRough() > 0) return;
+        int rough = pace == Pace.NEAR_FIRST ? 0 : er$canBeRough();
+        if (WideFirst.here(level)) WideFirst.rough(rough);
+        if (!pace.isPause() || rough > 0) return;
         int making = (int) inProgressGenTasksByLodPos.values().stream().filter(er$forChunks::contains).count();
         if (pace == Pace.ROUGH_ONLY || making >= FarLand.atOnce(making)) cir.setReturnValue(false);
     }

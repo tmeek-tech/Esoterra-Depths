@@ -19,9 +19,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
 
 /**
- * While nothing is made of chunks, a piece of Distant Horizons' finest far land is made rough for now, as the wider ones
- * are ({@link WideFirst#roughForNow}, 0.49.9). Optional: applied only when Distant Horizons is installed
- * (CompatMixinPlugin), and without it such a piece is always made of chunks.
+ * A piece of Distant Horizons' finest far land is made rough at first, as the wider ones are ({@link WideFirst#roughForNow},
+ * 0.49.9), and one that is all there by the time its turn comes is not made again (0.50.1): the game makes the chunks round
+ * the player too, and Distant Horizons takes those over. Optional: applied only when Distant Horizons is installed
+ * (CompatMixinPlugin), and without it such pieces are always made of chunks.
  */
 @Pseudo
 @Mixin(targets = "com.seibel.distanthorizons.core.generation.DhWorldGenerator", remap = false)
@@ -32,7 +33,14 @@ public abstract class DhRoughForNowMixin {
     @Inject(method = "generateLod", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$roughForNow(int chunkX, int chunkZ, int x, int z, byte detail, IDhApiFullDataSource piece, EDhApiDistantGeneratorMode mode,
                                 ExecutorService threads, Consumer<IDhApiFullDataSource> made, CallbackInfoReturnable<CompletableFuture<Void>> cir) {
-        if (detail != 0 || roughGenerator == null || !(piece instanceof FullDataSourceV2 land) || !WideFirst.roughForNow(serverLevel, land.getPos())) return;
+        if (detail != 0 || !(piece instanceof FullDataSourceV2 land)) return;
+        if (WideFirst.isMade(serverLevel, land.getPos())) {
+            // nothing new in it, so nothing of what is there changes
+            made.accept(piece);
+            cir.setReturnValue(CompletableFuture.completedFuture(null));
+            return;
+        }
+        if (roughGenerator == null || !WideFirst.roughForNow(serverLevel, land.getPos())) return;
         // the second pass is to make it of chunks if the player has gone by then
         land.regenerateLeaf = true;
         cir.setReturnValue(CompletableFuture.runAsync(() -> roughGenerator.generateSurface(chunkX, chunkZ, x, z, detail, piece, mode, made), threads));

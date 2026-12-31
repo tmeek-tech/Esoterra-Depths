@@ -22,6 +22,7 @@
   "client": [
     "OculusBlockIdsMixin",
     "DhColumnsMixin",
+    "DhEmptyPieceMixin",
     "DhFadeMixin",
     "DhHolesMixin",
     "DhNapMixin",

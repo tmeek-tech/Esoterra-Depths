@@ -25,6 +25,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,8 +41,8 @@ import java.util.stream.Stream;
  * inside it is made with all that grows and lies on it, and the block on each column's ground is held against the one the
  * rough land shows there, by its colour on a map. Once with the block that tops most of the land alone, then with what the
  * land's own features lay, for rough columns 4 and 16 blocks apart; for those also how far the two are from each other in how
- * much they show of each colour, wherever it lies. The chunks are the world's own: run it in a world of its own, near ground
- * not made yet, and without structures it takes half the time.
+ * much they show of each colour, wherever it lies. Last, what whole rough pieces round here cost. The chunks are the world's
+ * own: run it in a world of its own, near ground not made yet, and without structures it takes half the time.
  */
 final class SameGround {
     /** How far apart the columns are that look for lands, and how far round the chunks the land has to reach. */
@@ -113,6 +114,7 @@ final class SameGround {
         String sum = String.format(Locale.ROOT, "%d lands, %d columns: the ground's colour is the same in %.1f%% by each land's commonest block, in %.1f%% (rough columns %d blocks apart) and "
                         + "%.1f%% (%d apart) with what its features lay; land by land in the log", lines.values().stream().mapToInt(List::size).sum(), all.columns, 100.0 * all.plain / Math.max(1, all.columns),
                 all.share(0), STEPS[0], all.share(1), STEPS[1]);
+        time(ground, oracle, at);
         ExplorationRemix.LOGGER.info("[sameground] {}", sum);
         source.sendSuccess(() -> Component.literal(sum), false);
         return all.columns;
@@ -153,7 +155,7 @@ final class SameGround {
         }
         for (int k = 0; k < STEPS.length; k++) {
             int step = STEPS[k], x0 = (fromX << 4) + 8 * side - step * WIDTH / 2, z0 = (fromZ << 4) + 8 * side - step * WIDTH / 2;
-            RoughPiece piece = new RoughPiece(x0, z0, step, WIDTH, heights(ground, x0, z0, step));
+            RoughPiece piece = new RoughPiece(x0, z0, step, WIDTH, heights(ground, x0, z0, step, WIDTH));
             BlockState[] rough = new BlockState[WIDTH * WIDTH], plain = new BlockState[WIDTH * WIDTH];
             for (int c = 0; c < 256; c++) {
                 int x = (cx << 4) + (c & 15), z = (cz << 4) + (c >> 4), i = (x - x0) / step, j = (z - z0) / step, q = i + WIDTH * j;
@@ -161,7 +163,7 @@ final class SameGround {
                 p.set(x0 + i * step, (int) piece.heights().getLong(q) - 1, z0 + j * step);
                 if (ground.sunk(p.getY())) continue;
                 if (rough[q] == null) {
-                    Holder<Biome> b = oracle.biome(p.getX(), p.getZ());
+                    Holder<Biome> b = ground.biome(p.getX(), p.getY(), p.getZ(), step);
                     FarGround.Tops t = tops.computeIfAbsent(b, n -> ground.tops(n, p.getX(), p.getZ()));
                     if (t == null) continue;
                     rough[q] = t.land(piece.column(level.getSeed(), i, j, p.getY()));
@@ -181,12 +183,39 @@ final class SameGround {
     }
 
     /** Found for one column in four, as Distant Horizons does, and between them on straight lines. */
-    private static LongArrayList heights(FarGround ground, int x0, int z0, int step) {
-        LongArrayList h = new LongArrayList(new long[WIDTH * WIDTH]);
-        for (int j = 0; j < WIDTH; j += 2) for (int i = 0; i < WIDTH; i += 2) h.set(i + WIDTH * j, ground.above(x0 + i * step, z0 + j * step));
-        for (int j = 0; j < WIDTH; j += 2) for (int i = 1; i < WIDTH; i += 2) h.set(i + WIDTH * j, between(h, i - 1 + WIDTH * j, i + 1 < WIDTH ? i + 1 + WIDTH * j : -1));
-        for (int j = 1; j < WIDTH; j += 2) for (int i = 0; i < WIDTH; i++) h.set(i + WIDTH * j, between(h, i + WIDTH * (j - 1), j + 1 < WIDTH ? i + WIDTH * (j + 1) : -1));
+    private static LongArrayList heights(FarGround ground, int x0, int z0, int step, int width) {
+        LongArrayList h = new LongArrayList(new long[width * width]);
+        for (int j = 0; j < width; j += 2) for (int i = 0; i < width; i += 2) h.set(i + width * j, ground.above(x0 + i * step, z0 + j * step));
+        for (int j = 0; j < width; j += 2) for (int i = 1; i < width; i += 2) h.set(i + width * j, between(h, i - 1 + width * j, i + 1 < width ? i + 1 + width * j : -1));
+        for (int j = 1; j < width; j += 2) for (int i = 0; i < width; i++) h.set(i + width * j, between(h, i + width * (j - 1), j + 1 < width ? i + width * (j + 1) : -1));
         return h;
+    }
+
+    /**
+     * What whole pieces of 64 by 64 rough columns cost round a place: their heights, and their lands as they are told and as
+     * their own ground would tell them; the middle one of nine side by side. And how many columns get the same land by both.
+     */
+    private static void time(FarGround ground, SurfaceOracle oracle, BlockPos at) {
+        for (int step = 1; step <= 64; step *= 2) {
+            double[] high = new double[9], told = new double[9], own = new double[9];
+            int same = 0;
+            for (int k = 0; k < 9; k++) {
+                int x0 = (at.getX() & -1024) + (k % 3 - 1) * 64 * step, z0 = (at.getZ() & -1024) + (k / 3 - 1) * 64 * step;
+                List<Holder<Biome>> lands = new ArrayList<>();
+                long a = System.nanoTime();
+                LongArrayList heights = heights(ground, x0, z0, step, 64);
+                long b = System.nanoTime();
+                for (int q = 0; q < 64 * 64; q++) lands.add(ground.biome(x0 + q % 64 * step, (int) heights.getLong(q) - 1, z0 + q / 64 * step, step));
+                long c = System.nanoTime();
+                for (int q = 0; q < 64 * 64; q++) if (lands.get(q).equals(oracle.biome(x0 + q % 64 * step, z0 + q / 64 * step))) same++;
+                high[k] = (b - a) / 1e6;
+                told[k] = (c - b) / 1e6;
+                own[k] = (System.nanoTime() - c) / 1e6;
+            }
+            Stream.of(high, told, own).forEach(Arrays::sort);
+            ExplorationRemix.LOGGER.info("[sameground] {}", String.format(Locale.ROOT, "a piece of 64 by 64 columns %d apart: %.1f ms for its heights, %.1f ms for its lands (%.1f by their own ground), the same in %.1f%%",
+                    step, high[4], told[4], own[4], 100.0 * same / (9 * 64 * 64)));
+        }
     }
 
     private static long between(LongArrayList heights, int a, int b) {

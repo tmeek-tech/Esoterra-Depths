@@ -3,8 +3,10 @@ package com.explorationremix.world.gen;
 import com.explorationremix.world.DeepWorld;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -12,6 +14,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.dimension.DimensionType;
 
 import javax.annotation.Nullable;
+import java.util.Set;
 
 /**
  * The rows of height a chunk made only to be seen from far away is built in (0.45.7). Distant Horizons makes its far land
@@ -86,6 +89,16 @@ public final class FarRows implements LevelHeightAccessor {
     }
 
     public boolean holds(int y) { return y >= min && y < max; }
+
+    /** Fills {@code biomes} with those in the rows of a chunk and of the eight round it, which the game asks for features. */
+    public void biomesRound(Set<Holder<Biome>> biomes, LevelReader level, ChunkPos at) {
+        biomes.clear();
+        ChunkPos.rangeClosed(at, 1).forEach(p -> {
+            ChunkAccess chunk = level.getChunk(p.x, p.z);
+            LevelChunkSection[] sections = chunk.getSections();
+            for (int i = 0; i < sections.length; i++) if (holds(chunk.getSectionYFromSectionIndex(i) << 4)) sections[i].getBiomes().getAll(biomes::add);
+        });
+    }
 
     /**
      * Gives the sections outside the rows a biome that no feature of the overworld belongs to. They are never filled, so
