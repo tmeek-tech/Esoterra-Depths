@@ -365,6 +365,7 @@ public final class FarBuildings {
             Structure s = picked.structure().value();
             StructureStart start = shows(s) ? start(s, at, close) : null;
             if (start != null) return start;
+            if (broken.contains(s)) return null;
             if (!shows(s) && RoughColumns.with(oracle, close, () -> s.findValidGenerationPoint(context(s, at)).isPresent())) return null;
             all -= picked.weight();
         }
@@ -378,9 +379,20 @@ public final class FarBuildings {
 
     @Nullable
     private StructureStart start(Structure s, ChunkPos at, boolean close) {
-        StructureStart start = RoughColumns.with(oracle, close, () -> s.generate(level.registryAccess(), generator, generator.getBiomeSource(), state.randomState(),
-                level.getStructureManager(), state.getLevelSeed(), at, 0, level, s.biomes()::contains));
-        return start.isValid() ? start : null;
+        if (broken.contains(s)) return null;
+        try {
+            StructureStart start = RoughColumns.with(oracle, close, () -> s.generate(level.registryAccess(), generator, generator.getBiomeSource(), state.randomState(),
+                    level.getStructureManager(), state.getLevelSeed(), at, 0, level, s.biomes()::contains));
+            return start.isValid() ? start : null;
+        } catch (RuntimeException | LinkageError e) {
+            leaveOut(s, e);
+            return null;
+        }
+    }
+
+    private void leaveOut(Structure s, Throwable e) {
+        if (broken.add(s)) ExplorationRemix.LOGGER.warn("{} needs more of the world than the rough far land has, so that shows it only once it is made of chunks",
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(s), e);
     }
 
     /** Builds what a start plans; null where nothing of it shows. */
@@ -402,8 +414,7 @@ public final class FarBuildings {
             Layer blocks = blocks(land);
             return blocks == null ? null : new Building(start, moved, blocks, close);
         } catch (RuntimeException | LinkageError e) {
-            broken.add(s);
-            ExplorationRemix.LOGGER.warn("{} needs more of the world than the rough far land has, so that shows it only once it is made of chunks", level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(s), e);
+            leaveOut(s, e);
             return null;
         }
     }

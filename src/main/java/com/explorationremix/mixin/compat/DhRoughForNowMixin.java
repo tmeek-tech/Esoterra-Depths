@@ -1,5 +1,6 @@
 package com.explorationremix.mixin.compat;
 
+import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.compat.RoughBuildings;
 import com.explorationremix.world.compat.WideFirst;
 import com.explorationremix.world.gen.FarBuildings;
@@ -50,8 +51,7 @@ public abstract class DhRoughForNowMixin {
         if (!(piece instanceof FullDataSourceV2 land)) return;
         if (WideFirst.isBuilding(land.getPos())) {
             cir.setReturnValue(CompletableFuture.runAsync(() -> {
-                FarBuildings buildings = er$buildings();
-                if (buildings != null) RoughBuildings.raise(buildings, serverLevel, land);
+                er$raise(buildings -> RoughBuildings.raise(buildings, serverLevel, land));
                 made.accept(piece);
             }, threads));
             return;
@@ -80,11 +80,26 @@ public abstract class DhRoughForNowMixin {
 
     @Unique
     private void er$buildAtOnce(FullDataSourceV2 land) {
-        if (!WideFirst.buildsAtOnce(land.getPos())) return;
-        FarBuildings buildings = er$buildings();
-        if (buildings == null) return;
-        RoughBuildings.raise(buildings, serverLevel.getServerLevelWrapper(), land, land);
-        WideFirst.built(land.getPos());
+        if (WideFirst.buildsAtOnce(land.getPos())) er$raise(buildings -> {
+            RoughBuildings.raise(buildings, serverLevel.getServerLevelWrapper(), land, land);
+            WideFirst.built(land.getPos());
+        });
+    }
+
+    /**
+     * Whatever goes wrong about the buildings, the land has to come: a piece that fails keeps one of the few places for those being made for good, and is
+     * never asked for again.
+     */
+    @Unique
+    private void er$raise(Consumer<FarBuildings> how) {
+        if (!WideFirst.builds()) return;
+        try {
+            FarBuildings buildings = er$buildings();
+            if (buildings != null) how.accept(buildings);
+        } catch (RuntimeException | LinkageError e) {
+            WideFirst.builds(false);
+            ExplorationRemix.LOGGER.warn("Some buildings could not be laid on the rough far land, so it gets none from here on", e);
+        }
     }
 
     @Unique

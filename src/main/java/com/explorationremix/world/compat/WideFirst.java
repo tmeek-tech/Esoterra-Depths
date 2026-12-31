@@ -126,6 +126,8 @@ public final class WideFirst {
     /** From here on rough land gets buildings, or none: Distant Horizons 3.5 has some of its own. */
     public static void builds(boolean any) { builds = any; }
 
+    public static boolean builds() { return builds; }
+
     private static boolean lacksBuildings(long piece) { return builds && FarLand.buildings() && !built.contains(piece) && FarBuildings.shows(RoughBuildings.step(piece)); }
 
     /** Whether a piece asked for is there and only gets its buildings. */
