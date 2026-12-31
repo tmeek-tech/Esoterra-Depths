@@ -1,6 +1,7 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.registry.ERBlocks;
+import com.explorationremix.world.structure.BuiltLand;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.function.IntBinaryOperator;
@@ -54,8 +56,11 @@ final class LandBlocks {
      * whatever trees left there, logs, leaves, huge mushrooms, bee nests and the plants and shelves on them. A tree a
      * chunk next door grew over the column reaches the heightmap before this chunk's own features run, so the heightmap
      * alone stands on its branches (0.39.9: the steep ground then took the ground round every such crown for a cliff).
+     * Where a town of another mod's stands in the chunk next door (0.50.7) it is the land's ground and not a roof.
      */
     static BlockPos ground(LevelReader level, int x, int z) {
+        int under = BuiltLand.beside(x, z);
+        if (under != Integer.MIN_VALUE) return new BlockPos(x, under, z);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         int bottom = level.getMinBuildHeight();
         if (p.getY() < bottom) {
@@ -68,6 +73,19 @@ final class LandBlocks {
             p.move(Direction.DOWN);
         }
         return p.immutable();
+    }
+
+    /**
+     * How high the land lay at a column next door before any feature touched it (0.50.7), where that chunk still knows: the same whether it is done already or
+     * not. A dune that looked at the raised ground there found no pit to stop short of, and ended in a straight line at the chunk's edge.
+     *
+     * @param now how high it lies by now, for a chunk that has forgotten: one read from a file, or finished
+     */
+    static int before(WorldGenLevel level, int x, int z, int now) {
+        ChunkAccess chunk = level.getChunk(x >> 4, z >> 4);
+        if (!chunk.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE_WG)) return now;
+        int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15);
+        return y < level.getMinBuildHeight() ? now : y;
     }
 
     /**

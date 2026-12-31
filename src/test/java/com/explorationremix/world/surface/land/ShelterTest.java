@@ -1,9 +1,12 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.world.structure.BuiltLand;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -11,6 +14,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
@@ -18,6 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,7 +45,7 @@ class ShelterTest {
     }
 
     private static double[] round(StructurePiece piece) {
-        Shelter s = new Shelter(List.of(Shelter.room(piece)));
+        Shelter s = new Shelter(List.of(Shelter.room(piece)), null);
         double[] all = new double[60];
         for (int k = 0; k < all.length; k++) all[k] = s.at(piece.getBoundingBox().minX() - k, HIGH, piece.getBoundingBox().minZ() + 5);
         return all;
@@ -62,6 +67,49 @@ class ShelterTest {
     void whatLiesDeepInTheRockKeepsNoDuneOff() {
         assertEquals(1, round(deep(60))[0]);
         assertEquals(0, round(deep(HIGH - 5))[0], "but what stands on the ground does");
+    }
+
+    /** A town of another mod's (0.50.7), round, its walls 100 blocks from the middle at 0 0. */
+    private static final BuiltLand.Town TOWN = new BuiltLand.Town((x, z) -> Math.hypot(x, z) - 100, (x, z) -> 70.9);
+
+    @Test
+    void theLandTakesItsOwnShapeAgainOutsideATown() {
+        Shelter s = new Shelter(List.of(), TOWN);
+        for (int y : new int[]{60, HIGH, 250}) {
+            assertEquals(0, s.at(0, y, 0), "no dune in its streets, however high");
+            assertEquals(0, s.at(105, y, 0), "nor at its walls");
+            assertEquals(1, s.at(128, y, 0), "and the land's own shape a little way off");
+        }
+        for (int x = 105; x < 128; x++) assertTrue(s.at(x + 1, 70, 0) >= s.at(x, 70, 0) && s.at(x + 1, 70, 0) - s.at(x, 70, 0) < 0.1, "it rises in a gentle slope: " + x);
+    }
+
+    @Test
+    void whatOnlyLiesOnTheLandGoesOnThroughATown() {
+        Shelter s = new Shelter(List.of(), TOWN);
+        assertTrue(s.town(0, 0) && s.town(100, 0) && s.town(127, 0));
+        assertFalse(s.town(128, 0));
+        assertFalse(new Shelter(List.of(), null).town(0, 0));
+        assertEquals(1, new Shelter(List.of(), null).at(0, HIGH, 0), "without a town nothing is held back");
+        assertEquals(70, TOWN.ground(3, 4), "the land's top block is a whole number");
+    }
+
+    /** The other mod finds these by name: they may not change their shape. */
+    @Test
+    void anotherModFindsUsByName() throws Exception {
+        Class<?> b = Class.forName("com.explorationremix.world.structure.BuiltLand");
+        assertSame(void.class, b.getMethod("tell", ResourceLocation.class, BiFunction.class).getReturnType());
+        assertSame(BiFunction.class, b.getMethod("tops", ServerLevel.class).getReturnType());
+        assertSame(double[].class, b.getMethod("wind", ServerLevel.class).getReturnType());
+    }
+
+    @Test
+    void aTownWeWereToldOfIsNoStructureAmongOthers() {
+        assertFalse(BuiltLand.told(StructureType.JIGSAW));
+        // null for every place, so nothing else that runs in this JVM meets a town
+        BuiltLand.tell(new ResourceLocation("minecraft", "jigsaw"), (level, box) -> null);
+        assertTrue(BuiltLand.told(StructureType.JIGSAW));
+        assertFalse(BuiltLand.told(StructureType.DESERT_PYRAMID));
+        assertNull(BuiltLand.near((ServerLevel) null, 0, 0, 15, 15));
     }
 
     /** A piece whose height is known from the start. */

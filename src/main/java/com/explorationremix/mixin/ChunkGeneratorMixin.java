@@ -4,6 +4,7 @@ import com.explorationremix.world.gen.FarRows;
 import com.explorationremix.world.gen.GardensSoon;
 import com.explorationremix.world.nether.NetherGravel;
 import com.explorationremix.world.structure.BuildingLand;
+import com.explorationremix.world.structure.BuiltLand;
 import com.explorationremix.world.surface.land.LoosePlants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -36,13 +37,19 @@ import java.util.Set;
  * whole layer round the chunk first: seconds of work for nothing.
  *
  * <p>0.50.6: a new chunk that begins has the Deep Gardens' shapes it will stand in begun, too ({@link GardensSoon}).
+ *
+ * <p>0.50.7: and while its features are laid, those that look beyond its edge are told which chunk it is ({@link BuiltLand}).
  */
 @Mixin(ChunkGenerator.class)
 public abstract class ChunkGeneratorMixin {
+    @Inject(method = "applyBiomeDecoration", at = @At("HEAD"))
+    private void er$whichChunk(WorldGenLevel level, ChunkAccess chunk, StructureManager structures, CallbackInfo ci) { BuiltLand.begins(level, chunk.getPos()); }
+
     @Inject(method = "applyBiomeDecoration", at = @At("RETURN"))
     private void er$netherGravel(WorldGenLevel level, ChunkAccess chunk, StructureManager structures, CallbackInfo ci) {
         NetherGravel.afterFeatures(level, chunk, ((ChunkGenerator) (Object) this).getBiomeSource());
         LoosePlants.afterFeatures(level, chunk);
+        BuiltLand.done();
     }
 
     @Redirect(method = "applyBiomeDecoration", at = @At(value = "INVOKE", target = "Ljava/util/Set;retainAll(Ljava/util/Collection;)Z"))
