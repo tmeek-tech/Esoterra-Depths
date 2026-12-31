@@ -3,6 +3,7 @@ package com.explorationremix.world.gen;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.mixin.accessor.SurfaceContextAccessor;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.compat.RoughPiece;
 import com.explorationremix.world.surface.land.LaysGround;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -32,7 +33,7 @@ import java.util.Map;
  * <p>Left to itself, Distant Horizons looks for the ground eight blocks at a time from the top of the world down, some
  * forty looks at the pack's noise a column, and before it draws a biome new to it, it makes 16 chunks to see which block
  * tops most of it. Together that made the rough land no quicker than the chunks it stands in for. The surface oracle
- * finds the same ground from where the pack's depth says it is, with a handful of looks, and as the pack made it: without
+ * finds the ground from where the pack's depth says it is, with a handful of looks, and as the pack made it: without
  * the caves that open into it, so a far hill has no single columns sunk to a cave's floor. And the pack's own surface
  * rules tell the block without any chunk.
  */
@@ -57,17 +58,20 @@ public final class FarGround {
         return o != null && o.isSourceOf(level.getChunkSource().getGenerator().getBiomeSource()) ? new FarGround(o, level) : null;
     }
 
-    /** The height just above the top block of the land, water not counted. */
-    public int above(int x, int z) { return oracle.packGround(x, z) + 1; }
+    /** The height just above the top block of the land as its chunk will build it, water not counted. */
+    public int above(int x, int z) { return oracle.built(x, z) + 1; }
 
-    /** Columns this far apart and more are given their land by the height they are shown at. */
-    private static final int WIDE = 4;
+    /** A piece of rough land. */
+    public RoughPiece piece(int x0, int z0, int step, int width) { return RoughPiece.of(x0, z0, step, width, this::above); }
 
     /**
-     * The land on a column with its top block at {@code y}, in a piece whose columns are {@code step} blocks apart: close by
-     * the one that its chunk will have, further off the one that belongs to the height shown.
+     * The land at a corner of a piece's columns: close by the one that its chunk will have, where they are wide the one that
+     * belongs to the height shown.
      */
-    public Holder<Biome> biome(int x, int y, int z, int step) { return step < WIDE ? oracle.biome(x, z) : oracle.biome(x, y, z); }
+    public Holder<Biome> biome(RoughPiece piece, int corner) {
+        int x = piece.x(corner), z = piece.z(corner);
+        return piece.step() < RoughPiece.WIDE ? oracle.biome(x, z) : oracle.biome(x, piece.ground()[corner] - 1, z, piece.step());
+    }
 
     /**
      * What lies on top of a biome's land, and on the sea's floor where the biome reaches into it (dirt or gravel under

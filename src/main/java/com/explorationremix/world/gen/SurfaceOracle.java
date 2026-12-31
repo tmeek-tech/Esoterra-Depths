@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
@@ -221,14 +222,18 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     /**
      * The surface biome over a column whose ground is told to be at {@code y}: as {@link #biome(int, int)}, by the same rules,
      * without looking for the ground itself, which is nine tenths of the work (0.50.1). For land seen from afar, whose
-     * columns stand on straight lines between the few that were looked at.
+     * columns stand {@code apart} blocks from each other, on straight lines between the few that were looked at: the lands
+     * round it are those of the columns next to it, so that each is worked out once (0.50.2).
      */
-    public Holder<Biome> biome(int x, int y, int z) {
+    public Holder<Biome> biome(int x, int y, int z, int apart) {
         int qx = x >> 2, qz = z >> 2;
         Climate.TargetPoint t = sampler.sample(qx, 0, qz);
         Holder<Biome> land = multiNoise != null ? landOf(t, qx, qz) : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
         SubBiomes s = subs;
-        return s == null ? land : s.resolve(land, QuartPos.toBlock(qx) + 2, QuartPos.toBlock(qz) + 2, y - seaLevel, (float) Climate.unquantizeCoord(t.temperature()));
+        if (s == null) return land;
+        if (multiNoise != null) remember(qx, qz, land);
+        int cx = QuartPos.toBlock(qx) + 2, cz = QuartPos.toBlock(qz) + 2, half = apart / 2;
+        return s.resolve(land, cx, cz, y - seaLevel, (float) Climate.unquantizeCoord(t.temperature()), (i, j) -> land(i - 2 + half & -apart, j - 2 + half & -apart));
     }
 
     /** The land over a column, the parent of whatever sub-biome lies there: the chart's, or the pack's own biome without one. */
@@ -244,13 +249,19 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     public Holder<Biome> land(int x, int z) {
         int qx = x >> 2, qz = z >> 2;
         long key = ((long) qx << 32) ^ (qz & 0xffffffffL);
-        int i = (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - LAND_BITS));
-        LandEntry e = lands.get(i);
+        LandEntry e = lands.get(landSlot(key));
         if (e != null && e.key == key) return e.land;
-        Holder<Biome> b = multiNoise != null ? landOf(sampler.sample(qx, 0, qz), qx, qz)
-                : source.getNoiseBiome(qx, QuartPos.fromBlock(seaLevel), qz, packSampler);
-        lands.set(i, new LandEntry(key, b));
-        return b;
+        return remember(qx, qz, multiNoise != null ? landOf(sampler.sample(qx, 0, qz), qx, qz)
+                : source.getNoiseBiome(qx, QuartPos.fromBlock(seaLevel), qz, packSampler));
+    }
+
+    private static int landSlot(long key) { return (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - LAND_BITS)); }
+
+    /** Keeps the land over a 4x4 column for {@link #land}. */
+    private Holder<Biome> remember(int qx, int qz, Holder<Biome> land) {
+        long key = ((long) qx << 32) ^ (qz & 0xffffffffL);
+        lands.set(landSlot(key), new LandEntry(key, land));
+        return land;
     }
 
     /**
@@ -435,6 +446,21 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
             }
         }
         return Overhead.topBetween(y, h, d, up);
+    }
+
+    /**
+     * The top solid block of the pack's terrain at a column as its chunk will build it: the noise is told at the corners of
+     * the cells, and between them the ground runs nearly straight (0.50.2). {@link #packGround} asks the noise at the very
+     * column, which is most of 2 blocks off that.
+     */
+    public int built(int x, int z) {
+        if (!linearDepth) return packGround(x, z);
+        int dx = Math.floorMod(x, cellW), dz = Math.floorMod(z, cellW), x0 = x - dx, z0 = z - dz;
+        double u = dx / (double) cellW, v = dz / (double) cellW;
+        double near = dx == 0 ? corner(x0, z0) : Mth.lerp(u, corner(x0, z0), corner(x0 + cellW, z0));
+        if (dz == 0) return (int) Math.round(near);
+        double far = dx == 0 ? corner(x0, z0 + cellW) : Mth.lerp(u, corner(x0, z0 + cellW), corner(x0 + cellW, z0 + cellW));
+        return (int) Math.round(Mth.lerp(v, near, far));
     }
 
     /** The pack's own final density at a block: positive in rock, negative in its caves and in the open air. */
