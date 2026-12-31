@@ -8,7 +8,7 @@ import java.util.IdentityHashMap;
 
 /**
  * What the blocks of a far column are, for ColumnSimplifier (0.39.3): read from the data source's own mapping of ids to
- * blocks, which Distant Horizons' API does not offer, so this names its classes (the same from 3.3.0 to 3.4.1). Called
+ * blocks, which Distant Horizons' API does not offer, so this names its classes (the same from 3.3.0 to 3.5.0). Called
  * only from client.dh.DhColumns on Distant Horizons' builder threads, which catches anything this throws and stops
  * using it.
  */

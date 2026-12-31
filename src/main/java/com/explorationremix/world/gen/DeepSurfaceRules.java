@@ -27,6 +27,8 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
+import javax.annotation.Nullable;
+
 /**
  * Surface rules for the deepened overworld. Before the pack's own: the deep layers' rock near open space (per biome, see
  * {@code Palette.shell}), deepslate where the pack's bedrock floor used to be, the set pieces' rock, the floors of the
@@ -83,6 +85,7 @@ public final class DeepSurfaceRules {
             SurfaceOracle oracle = DeepWorld.oracle();
             Holder<Biome> frost = DeepBiomes.frostGrotto();
             ChunkAccess chunk = a.er$chunk();
+            if (chunk == null) return (x, y, z) -> y <= packFloor + 5 ? null : bare(host, paint, x, y, z);
             BlockState dirt = Blocks.DIRT.defaultBlockState(), rooted = Blocks.ROOTED_DIRT.defaultBlockState();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             // per column: its top block, whether that is soil, the soil's depth and whether trees root it
@@ -115,6 +118,18 @@ public final class DeepSurfaceRules {
             };
         }
 
+        /**
+         * The rock of a mountainside or a cliff for whoever asks without a chunk: Distant Horizons, for the top of its first
+         * rough far land (3.5.0 on; 0.49.6). As under the soil below, without what needs the column's own blocks.
+         */
+        @Nullable
+        private static BlockState bare(@Nullable HostRock host, @Nullable PaintedRock paint, int x, int y, int z) {
+            Rock layer = paint == null || host != null && y < HostRock.MIN_Y ? null : paint.at(x, y, z);
+            if (host == null || y < HostRock.MIN_Y) return DeepMaterials.state(layer);
+            Rock r = host.at(x, y, z);
+            return DeepMaterials.state(layer == null ? r : r == Rock.OCHRUM ? paint.ochre(x, y, z) : layer);
+        }
+
         private static Perlin soil(long seed) {
             Perlin p = soilN;
             if (p == null || soilSeed != seed) {
@@ -138,7 +153,9 @@ public final class DeepSurfaceRules {
         public SurfaceRules.SurfaceRule apply(SurfaceRules.Context ctx) {
             SurfaceContextAccessor a = (SurfaceContextAccessor) (Object) ctx;
             Terrain t = DeepWorld.terrain();
-            if (t == null) return (x, y, z) -> null;
+            // Distant Horizons (3.5.0 on) asks for the top block of its first rough far land without a chunk (0.49.6). Of what
+            // is laid here none is the land's own top block, so the pack's rules have it to themselves.
+            if (t == null || a.er$chunk() == null) return (x, y, z) -> null;
             int packFloor = t.shape.packFloor;
             BlockState deepslate = DeepMaterials.state(Rock.DEEPSLATE), bandStone = DeepMaterials.state(Rock.BAND_STONE);
             Holder<Biome> vaults = DeepBiomes.area(Entrances.Area.ROOTVAULTS), frozen = DeepBiomes.area(Entrances.Area.FROZEN_ROOTVAULTS);

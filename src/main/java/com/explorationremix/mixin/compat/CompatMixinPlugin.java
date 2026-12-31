@@ -1,6 +1,8 @@
 package com.explorationremix.mixin.compat;
 
+import com.explorationremix.world.compat.SlabScan;
 import net.minecraftforge.fml.loading.LoadingModList;
+import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -25,7 +27,12 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
             return installed("oculus");
         }
         if (mixinClassName.contains(".Dh")) {
-            return installed("distanthorizons");
+            if (!installed("distanthorizons")) return false;
+            // the ground of its first rough far land is found by one class up to 3.4, and by another from 3.5 on, which also
+            // has ways of its own to load a piece only once for many changes and to look again for what is missing
+            boolean old = new DefaultArtifactVersion(version("distanthorizons")).compareTo(new DefaultArtifactVersion("3.5")) < 0;
+            if (mixinClassName.endsWith(".DhRoughLandMixin") || mixinClassName.endsWith(".DhReloadsMixin") || mixinClassName.endsWith(".DhHolesMixin")) return old;
+            return !mixinClassName.endsWith(".DhRoughHeightMixin") || !old;
         }
         if (mixinClassName.endsWith(".CitadelPartMixin")) {
             return installed("citadel");
@@ -33,11 +40,18 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".LithostitchedJigsawMixin")) {
             return installed("lithostitched");
         }
+        if (mixinClassName.endsWith(".SlabScanMixin")) {
+            return installed("terrain_slabs") && version("terrain_slabs").equals(SlabScan.VERSION);
+        }
         return true;
     }
 
     private static boolean installed(String modId) {
         return LoadingModList.get() != null && LoadingModList.get().getModFileById(modId) != null;
+    }
+
+    private static String version(String modId) {
+        return LoadingModList.get().getModFileById(modId).versionString();
     }
 
     @Override
