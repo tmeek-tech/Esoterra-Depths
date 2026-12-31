@@ -20,7 +20,7 @@ interface GardensGates {
         int bottom = shape.bottom(Terrain.GARDENS);
         // the landings of the nine cells round the last cell asked, per thread: every column of a tile asks round the
         // same cell, and looking them up again was a fifth of a column's work (0.39.5)
-        ThreadLocal<Ring> rings = ThreadLocal.withInitial(Ring::new);
+        PerThread<Ring> rings = PerThread.withInitial(Ring::new);
         return (x, z, r) -> {
             List<Gate> out = new ArrayList<>(2);
             int cx = plans.cellOf(x), cz = plans.cellOf(z);

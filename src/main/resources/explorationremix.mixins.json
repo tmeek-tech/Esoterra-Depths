@@ -11,6 +11,7 @@
     "accessor.NoiseGeneratorSettingsAccessor",
     "accessor.NoiseBasedChunkGeneratorAccessor",
     "accessor.SurfaceContextAccessor",
+    "accessor.PalettedContainerAccessor",
     "accessor.SurfaceSystemBands",
     "accessor.MultiNoiseBiomeSourceAccessor",
     "accessor.ProjectileAccessor",

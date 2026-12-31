@@ -124,11 +124,12 @@ public final class FallSites {
         if (k) {
             long seed = t.seed;
             int x = x(seed, s, i, j), z = z(seed, s, i, j), r = (int) Math.ceil(s.spacing() / s.grid()) + 1;
-            double p = priority(seed, s, i, j);
+            double p = priority(seed, s, i, j), apart = s.spacing() * s.spacing();
             for (int di = -r; di <= r && k; di++) for (int dj = -r; dj <= r && k; dj++) {
                 if (di == 0 && dj == 0) continue;
                 int ni = i + di, nj = j + dj;
-                if (Math.hypot(x(seed, s, ni, nj) - x, z(seed, s, ni, nj) - z) >= s.spacing()) continue;
+                double dx = x(seed, s, ni, nj) - x, dz = z(seed, s, ni, nj) - z;
+                if (dx * dx + dz * dz >= apart) continue;
                 double q = priority(seed, s, ni, nj);
                 if (q < p || (q == p && (ni < i || (ni == i && nj < j)))) continue;
                 if (kept(t, s, ni, nj)) k = false;   // rising priority: the chain ends

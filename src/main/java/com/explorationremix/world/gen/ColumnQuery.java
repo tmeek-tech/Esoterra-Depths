@@ -2,6 +2,7 @@ package com.explorationremix.world.gen;
 
 import com.explorationremix.mixin.accessor.NoiseBasedChunkGeneratorAccessor;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.terrain.PerThread;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -27,8 +28,13 @@ import java.util.function.Predicate;
  * leaves nothing behind that could change a chunk.
  */
 public final class ColumnQuery {
-    private static final ThreadLocal<Boolean> ASKING = new ThreadLocal<>();
-    private static final ThreadLocal<Object> CHUNK = new ThreadLocal<>();
+    /** The search a thread is at: whether it keeps no column, and then its noise chunk once that is made. */
+    private static final class Search {
+        boolean keepsNone;
+        Object chunk;
+    }
+    /** (Every block of the deep rock asks whether it is a search's, so it has to be found at once.) */
+    private static final PerThread<Search> SEARCH = PerThread.withInitial(Search::new);
 
     /** The last search's block test and default block, and whether it passes (the game's tests are mostly constants). */
     private record Verdict(Predicate<BlockState> stop, BlockState base, boolean passes) {}
@@ -101,27 +107,26 @@ public final class ColumnQuery {
 
     /** At a column search's start: whether it is one that keeps no column and may read the Gardens as rock. */
     public static void begin(boolean keepsNoColumn) {
-        ASKING.set(keepsNoColumn);
-        CHUNK.remove();
+        Search s = SEARCH.get();
+        s.keepsNone = keepsNoColumn;
+        s.chunk = null;
     }
 
     /** The search's own noise chunk, as it is made. */
     public static void bind(Object noiseChunk) {
-        if (Boolean.TRUE.equals(ASKING.get())) CHUNK.set(noiseChunk);
+        Search s = SEARCH.get();
+        if (s.keepsNone) s.chunk = noiseChunk;
     }
 
     /** At the search's end. */
-    public static void end() {
-        ASKING.remove();
-        CHUNK.remove();
-    }
+    public static void end() { begin(false); }
 
     /** This thread's searching noise chunk, or null (look once, then compare contexts with {@code ==}). */
-    public static Object current() { return CHUNK.get(); }
+    public static Object current() { return SEARCH.get().chunk; }
 
     /** Whether a density or aquifer context is a column search's that keeps no column. */
     public static boolean asking(Object ctx) {
-        Object c = CHUNK.get();
+        Object c = SEARCH.get().chunk;
         return c != null && c == ctx;
     }
 }

@@ -1205,7 +1205,7 @@ final class NetPlanner {
                 if (v == null) {
                     NetDark.Region ra = region(a), rb = region(b);
                     double best = 1e9;
-                    for (int c : ra.boundary) best = Math.min(best, n.dark.distTo(rb, n.dark.px(c / n.dark.N), n.dark.pz(c % n.dark.N)));
+                    for (int i = 0; i < ra.edgeX.length; i++) best = Math.min(best, n.dark.distTo(rb, ra.edgeX[i], ra.edgeZ[i]));
                     v = best;
                     darkGap.put(key, v);
                 }

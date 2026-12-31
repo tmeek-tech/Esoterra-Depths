@@ -292,15 +292,11 @@ public final class UpperShapes {
     /** The swamps' pools that lead down to a room of the warrens (0.45.9). */
     final SwampPools pools;
 
-    private final ThreadLocal<Col[]> cols = ThreadLocal.withInitial(() -> {
-        Col[] a = new Col[1024];
-        for (int i = 0; i < a.length; i++) a[i] = new Col();
-        return a;
-    });
-    private final ThreadLocal<double[]> grads = ThreadLocal.withInitial(() -> new double[2]);
+    private final PerThread<Cols> cols = PerThread.withInitial(Cols::new);
+    private final PerThread<double[]> grads = PerThread.withInitial(() -> new double[2]);
     /** Per thread, a wall's normal for the roots (strand). */
-    private final ThreadLocal<double[]> normals = ThreadLocal.withInitial(() -> new double[3]);
-    private final ThreadLocal<Cells> cells = ThreadLocal.withInitial(Cells::new);
+    private final PerThread<double[]> normals = PerThread.withInitial(() -> new double[3]);
+    private final PerThread<Cells> cells = PerThread.withInitial(Cells::new);
 
     public UpperShapes(long seed, int packFloor, Overhead overhead, Dens dens, Pack pack, boolean warrens, boolean rifts, boolean halls,
                        boolean sinkholes, boolean wormTunnels) {
@@ -560,10 +556,15 @@ public final class UpperShapes {
         RiverField.Tile rv;
     }
 
+    /** A thread's columns: its own, or for a while those of a search beside them ({@link #findFall}). */
+    private static final class Cols {
+        Col[] now = new Col[1024];
+        Cols() { for (int i = 0; i < now.length; i++) now[i] = new Col(); }
+    }
+
     /** The column's cached answers (package-private for the tests). */
     Col column(int x, int z) {
-        Col[] arr = cols.get();
-        Col c = arr[((x & 31) << 5) | (z & 31)];
+        Col c = cols.get().now[((x & 31) << 5) | (z & 31)];
         if (c.valid && c.x == x && c.z == z) return c;
         c.x = x;
         c.z = z;
@@ -1067,7 +1068,7 @@ public final class UpperShapes {
     }
 
     /** Per thread: what {@link #seaAt} gives back. */
-    private final ThreadLocal<double[]> seaOut = ThreadLocal.withInitial(() -> new double[3]);
+    private final PerThread<double[]> seaOut = PerThread.withInitial(() -> new double[3]);
 
     /** {@link #seaColumn}'s distance to the sea and its slope at a column, as {distance, slope along x, along z} (reused per thread). */
     private double[] seaAt(int x, int z) {
@@ -1316,7 +1317,7 @@ public final class UpperShapes {
 
     private static final int SIDE_SLOTS = 16;
     /** Per thread, the columns beside the ones asked about, for the roots (side), apart from the main cache. */
-    private final ThreadLocal<Col[]> sides = ThreadLocal.withInitial(() -> {
+    private final PerThread<Col[]> sides = PerThread.withInitial(() -> {
         Col[] a = new Col[SIDE_SLOTS];
         for (int k = 0; k < a.length; k++) a[k] = new Col();
         return a;
@@ -2803,14 +2804,14 @@ public final class UpperShapes {
     static final double FALL_SITE_SHARE = 0.75;
 
     /** The falls found so far, per thread, by square: a direct-mapped cache of squares' keys and their falls {x, z, way, width}. */
-    private final ThreadLocal<long[]> fallKeys = ThreadLocal.withInitial(() -> {
+    private final PerThread<long[]> fallKeys = PerThread.withInitial(() -> {
         long[] a = new long[SPRING_SLOTS];
         java.util.Arrays.fill(a, Long.MIN_VALUE);
         return a;
     });
-    private final ThreadLocal<int[]> fallAt = ThreadLocal.withInitial(() -> new int[4 * SPRING_SLOTS]);
+    private final PerThread<int[]> fallAt = PerThread.withInitial(() -> new int[4 * SPRING_SLOTS]);
     /** Per thread, a cache of its own for the falls' search, so working columns out there never pushes out an asker's. */
-    private final ThreadLocal<Col[]> fallCols = ThreadLocal.withInitial(() -> {
+    private final PerThread<Col[]> fallCols = PerThread.withInitial(() -> {
         Col[] a = new Col[1024];
         for (int i = 0; i < a.length; i++) a[i] = new Col();
         return a;
@@ -2879,8 +2880,9 @@ public final class UpperShapes {
     private int[] findFall(int sx, int sz) {
         long h = Hashing.mix(seed ^ 0x46414C4CL, sx, sz, 5);
         if (Hashing.unit(h) >= FALL_SITE_SHARE) return null;
-        Col[] saved = cols.get();
-        cols.set(fallCols.get());
+        Cols mine = cols.get();
+        Col[] saved = mine.now;
+        mine.now = fallCols.get();
         try {
             for (int t = 0; t < FALL_TRIES; t++) {
                 int x = sx * FALL_CELL + 3 + (int) (Hashing.unit(Hashing.mix(h, 1, t, 0)) * (FALL_CELL - 6));
@@ -2893,7 +2895,7 @@ public final class UpperShapes {
             }
             return null;
         } finally {
-            cols.set(saved);
+            mine.now = saved;
         }
     }
 
@@ -3103,21 +3105,21 @@ public final class UpperShapes {
 
     /** Per thread: the pit field's peaks in each square ({@link #PIT_REGION}), direct-mapped by square. */
     private static final int REGION_SLOTS = 512;
-    private final ThreadLocal<long[]> regionKeys = ThreadLocal.withInitial(() -> {
+    private final PerThread<long[]> regionKeys = PerThread.withInitial(() -> {
         long[] a = new long[REGION_SLOTS];
         java.util.Arrays.fill(a, Long.MIN_VALUE);
         return a;
     });
-    private final ThreadLocal<long[][]> regionPeaks = ThreadLocal.withInitial(() -> new long[REGION_SLOTS][]);
+    private final PerThread<long[][]> regionPeaks = PerThread.withInitial(() -> new long[REGION_SLOTS][]);
     /**
      * Per thread: the pits made so far by peak ({@link Pit#NONE} where a peak makes none), the most recently used kept;
      * the pits each peak would make on its own (before a bigger pit beside it gives way to none), the same.
      */
-    private final ThreadLocal<java.util.LinkedHashMap<Long, Pit>> pitMap = ThreadLocal.withInitial(() -> new java.util.LinkedHashMap<>(256, 0.75f, true) {
+    private final PerThread<java.util.LinkedHashMap<Long, Pit>> pitMap = PerThread.withInitial(() -> new java.util.LinkedHashMap<>(256, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(java.util.Map.Entry<Long, Pit> e) { return size() > 2048; }
     });
-    private final ThreadLocal<java.util.LinkedHashMap<Long, Pit>> candidateMap = ThreadLocal.withInitial(() -> new java.util.LinkedHashMap<>(256, 0.75f, true) {
+    private final PerThread<java.util.LinkedHashMap<Long, Pit>> candidateMap = PerThread.withInitial(() -> new java.util.LinkedHashMap<>(256, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(java.util.Map.Entry<Long, Pit> e) { return size() > 4096; }
     });
@@ -3126,12 +3128,12 @@ public final class UpperShapes {
     /** Per thread: the pits whose reach may take in a column of each 4x4 cell, direct-mapped by cell. */
     private static final int CELL_SLOTS = 1024;
     private static final Pit[] NO_PITS = new Pit[0];
-    private final ThreadLocal<long[]> cellKeys = ThreadLocal.withInitial(() -> {
+    private final PerThread<long[]> cellKeys = PerThread.withInitial(() -> {
         long[] a = new long[CELL_SLOTS];
         java.util.Arrays.fill(a, Long.MIN_VALUE);
         return a;
     });
-    private final ThreadLocal<Pit[][]> cellPits = ThreadLocal.withInitial(() -> new Pit[CELL_SLOTS][]);
+    private final PerThread<Pit[][]> cellPits = PerThread.withInitial(() -> new Pit[CELL_SLOTS][]);
 
     /** The peaks of the pit field's slow part in a square, as lattice steps {i, j} packed i high; each lies in one square. */
     private long[] regionPeaks(int rx, int rz) {
@@ -3748,7 +3750,7 @@ public final class UpperShapes {
         }
     }
 
-    private final ThreadLocal<Grounds> grounds = ThreadLocal.withInitial(Grounds::new);
+    private final PerThread<Grounds> grounds = PerThread.withInitial(Grounds::new);
 
     /** Where the pack's real ground lies at a column (its top block, within half a block), whatever opens there. */
     public double landLevel(int x, int z) {
@@ -4420,7 +4422,7 @@ public final class UpperShapes {
     }
 
     /** Per thread, light columns that know only their ground and the pit near them ({@link #pitColumn}), apart from the main cache. */
-    private final ThreadLocal<Col[]> pitCols = ThreadLocal.withInitial(() -> {
+    private final PerThread<Col[]> pitCols = PerThread.withInitial(() -> {
         Col[] a = new Col[1024];
         for (int i = 0; i < a.length; i++) a[i] = new Col();
         return a;
@@ -4450,12 +4452,12 @@ public final class UpperShapes {
 
     /** The springs found so far, per thread, by pit: a direct-mapped cache of pits' keys and their springs {x, y, z}. */
     private static final int SPRING_SLOTS = 64;
-    private final ThreadLocal<long[]> springKeys = ThreadLocal.withInitial(() -> {
+    private final PerThread<long[]> springKeys = PerThread.withInitial(() -> {
         long[] a = new long[SPRING_SLOTS];
         java.util.Arrays.fill(a, Long.MIN_VALUE);
         return a;
     });
-    private final ThreadLocal<int[]> springAt = ThreadLocal.withInitial(() -> new int[3 * SPRING_SLOTS]);
+    private final PerThread<int[]> springAt = PerThread.withInitial(() -> new int[3 * SPRING_SLOTS]);
 
     /**
      * A sinkhole's spring (0.18.6): about one pit in six has one ({@link #TRAIT_FALL}), high on the wall of the shaft,
@@ -5002,8 +5004,8 @@ public final class UpperShapes {
     public int formation(int x, int y, int z) {
         Col c = column(x, z);
         if (y < c.lo || y > c.hi) return 0;
-        boolean roots = c.forest && warrens && (c.wOn[0] || c.wOn[1] || c.bulb[0] != null || c.bulb[1] != null);
-        if (c.fKind == 0 && Double.isNaN(c.stalBottom) && c.miteTop == NO_Y && !roots) return 0;
+        boolean roots = rooted(c);
+        if (!roots && !formed(c)) return 0;
         // none in the rock a river keeps: a formation is sealed rock, and would stand in the river where it reached in
         if (riverDist(c, y) < RIVER_DRY) return 0;
         double d = SOLID;
@@ -5029,6 +5031,16 @@ public final class UpperShapes {
         }
         return formationOf(c, owner, x, y, z);
     }
+
+    /** Whether a column has a formation at any height: {@link #formation} finds none in one that has not. */
+    public boolean formed(int x, int z) {
+        Col c = column(x, z);
+        return rooted(c) || formed(c);
+    }
+
+    private boolean rooted(Col c) { return c.forest && warrens && (c.wOn[0] || c.wOn[1] || c.bulb[0] != null || c.bulb[1] != null); }
+
+    private static boolean formed(Col c) { return c.fKind != 0 || !Double.isNaN(c.stalBottom) || c.miteTop != NO_Y; }
 
     /**
      * Where the pack's own caves must stay shut: the formations, which they would otherwise cut loose; the ground the ways in

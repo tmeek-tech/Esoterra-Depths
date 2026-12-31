@@ -1140,13 +1140,21 @@ public final class Palette {
      * 2026-11-12): the soil's rooted dirt over the top ones and the host rock round them ({@code HostRule}), so nothing
      * here lines them.
      */
-    public Rock rootvaults(int look, boolean tropical, int x, int y, int z, int above, int below, boolean wet, double shell) {
+    public Rock rootvaults(int look, boolean tropical, int x, int y, int z, int above, int below, boolean wet) {
         if (above > 1) return null;
         double n = patch(x, y, z);
         if (wet) return n > 0.05 ? Rock.GRAVEL : null;
         if (look == Entrances.RAVINE) return n > -0.2 ? Rock.MOSS : (n > -0.4 ? Rock.GRAVEL : null);
         return n > -0.1 ? Rock.MOSS : (n > -0.3 ? Rock.GRAVEL : null);
     }
+
+    /**
+     * How deep in the rock a block lies, by the open space of the shapes round it ({@link UpperShapes#shell}). That looks at
+     * five columns and at the pack's own caves beside them, so it is asked only for a wall that something would lie on
+     * (0.51.0): the rock is asked about block by block to its very middle.
+     */
+    @FunctionalInterface
+    public interface Depth { double at(int x, int y, int z); }
 
     /**
      * How far past the snowy zone round its openings a frozen Root Vault is still snowed in all over (0.20.1, Taran: "Make
@@ -1164,11 +1172,10 @@ public final class Palette {
      * the ground between; the ice on the walls and ceilings keeps on all through. Pool beds are gravel (a feature lays
      * ice on the still water). Everything else is the ground the vaults are carved into ({@code HostRule}).
      */
-    public Rock frozenVaults(int look, double chill, int x, int y, int z, int above, int below, boolean wet, double shell) {
+    public Rock frozenVaults(int look, double chill, int x, int y, int z, int above, int below, boolean wet, Depth depth) {
         boolean top = above <= 1;
         boolean floor = above <= 3;
         boolean ceil = !floor && below <= 2;
-        if (!floor && !ceil && shell > 3) return null;
         double n = patch(x, y, z);
         // 0 in the snowy zone, 1 deep inside
         double t = chill <= 0 ? 0 : Math.min(1, chill / VAULT_SNOW_REACH);
@@ -1182,8 +1189,8 @@ public final class Palette {
             return t < 0.6 && n > -0.1 + 0.4 * t ? Rock.SNOW : null; // drifts
         }
         if (ceil) return n > 0.25 + 0.1 * t ? iceSpeck(x, y, z) : null;
-        if (n > 0.42 + 0.06 * t) return Rock.PACKED_ICE;
-        return t < 0.7 && n > 0.2 + 0.15 * t ? Rock.SNOW : null;
+        Rock wall = n > 0.42 + 0.06 * t ? Rock.PACKED_ICE : t < 0.7 && n > 0.2 + 0.15 * t ? Rock.SNOW : null;
+        return wall == null || depth.at(x, y, z) > 3 ? null : wall;
     }
 
     /** Packed ice with specks of blue ice. */
@@ -1196,14 +1203,10 @@ public final class Palette {
      * blobs). Until 0.37.9 the bare patches were cobblestone and mossy cobblestone, a dungeon's floor (Taran, 3 Dec: "the
      * walls and floor make them look like structures"); now they are the walls' own rock, fallen, with gravel in it.
      */
-    public Rock sinkhole(int x, int y, int z, int above, int below, boolean wet, double shell, boolean cold) {
-        boolean top = above <= 1;
-        boolean floor = above <= 3;
-        boolean ceil = !floor && below <= 2;
-        if (!floor && !ceil && shell > 3) return null;
-        double n = patch(x, y, z);
-        if (floor) {
-            if (!top) return null;
+    public Rock sinkhole(int x, int y, int z, int above, int below, boolean wet, Depth depth, boolean cold) {
+        if (above <= 3) {
+            if (above > 1) return null;
+            double n = patch(x, y, z);
             if (wet) return n > 0.15 ? Rock.CLAY : (n > -0.2 ? Rock.SAND : Rock.GRAVEL);
             if (cold && n > -0.3) return Rock.SNOW;
             if (n > 0.3) return Rock.MOSS;
@@ -1211,7 +1214,7 @@ public final class Palette {
             if (n > -0.25) return Rock.GRAVEL;
             return speck(x, y, z) < 0.3 ? Rock.GRAVEL : null;
         }
-        return cold && !ceil && n > 0.45 ? Rock.PACKED_ICE : null;
+        return cold && below > 2 && patch(x, y, z) > 0.45 && depth.at(x, y, z) <= 3 ? Rock.PACKED_ICE : null;
     }
 
     /**
@@ -1220,7 +1223,7 @@ public final class Palette {
      * ({@code HostRule}): the desert's sandstone near the top, then ochrum in big blobs (sandstone before 0.33.1),
      * terracotta under badlands.
      */
-    public Rock oasis(int x, int y, int z, int above, int below, boolean wet, double shell, boolean red) {
+    public Rock oasis(int x, int y, int z, int above, int below, boolean wet, boolean red) {
         if (above > 1 || below <= 1) return null;
         double n = patch(x, y, z);
         if (wet) return n > 0.0 ? Rock.CLAY : (red ? Rock.RED_SAND : Rock.SAND);

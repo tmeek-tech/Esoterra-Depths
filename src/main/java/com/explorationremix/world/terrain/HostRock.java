@@ -41,7 +41,7 @@ public final class HostRock {
         final Rock[] rock = new Rock[MAX];
     }
 
-    private final ThreadLocal<Col[]> cols = ThreadLocal.withInitial(() -> {
+    private final PerThread<Col[]> cols = PerThread.withInitial(() -> {
         Col[] a = new Col[1024];
         for (int i = 0; i < a.length; i++) a[i] = new Col();
         return a;

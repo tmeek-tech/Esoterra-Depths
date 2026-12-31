@@ -72,7 +72,7 @@ public final class Entrances {
     private final PlantCaves plants;
     private final ConcurrentHashMap<Long, Object> sites = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Tunnel[]> tunnels = new ConcurrentHashMap<>();
-    private final ThreadLocal<Col[]> cols = ThreadLocal.withInitial(() -> {
+    private final PerThread<Col[]> cols = PerThread.withInitial(() -> {
         Col[] a = new Col[1024];
         for (int i = 0; i < a.length; i++) a[i] = new Col();
         return a;

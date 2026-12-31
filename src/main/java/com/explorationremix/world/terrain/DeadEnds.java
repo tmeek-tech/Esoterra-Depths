@@ -66,23 +66,28 @@ public final class DeadEnds {
         public int blockY(int j) { return y0 + j * CELL + 1; }
         public int blockZ(int k) { return z0 + k * CELL + 1; }
 
-        /** Steps (6 ways) from each open cell to the nearest rock, at most 7. */
+        /**
+         * Steps (6 ways) from each open cell to the nearest rock, at most 7. A walk goes round nothing (rock is where it
+         * starts, and every other cell may be crossed), so once over the window and once back finds them all (0.51.0).
+         */
         void distances() {
-            Arrays.fill(dist, (byte) 7);
-            int[] queue = new int[kind.length];
-            int head = 0, tail = 0;
-            for (int n = 0; n < kind.length; n++) if (kind[n] == ROCK) { dist[n] = 0; queue[tail++] = n; }
-            while (head < tail) {
-                int n = queue[head++];
-                int d = dist[n];
-                if (d >= 6) continue;
-                int i = n % nx, k = (n / nx) % nz, j = n / (nx * nz);
-                for (int[] o : SIX) {
-                    int a = i + o[0], b = j + o[1], c = k + o[2];
-                    if (!inside(a, b, c)) continue;
-                    int m = index(a, b, c);
-                    if (dist[m] > d + 1) { dist[m] = (byte) (d + 1); queue[tail++] = m; }
+            int row = nx, layer = nx * nz;
+            for (int n = 0, j = 0; j < ny; j++) for (int k = 0; k < nz; k++) for (int i = 0; i < nx; i++, n++) {
+                int d = kind[n] == ROCK ? 0 : 7;
+                if (d != 0) {
+                    if (i > 0) d = Math.min(d, dist[n - 1] + 1);
+                    if (k > 0) d = Math.min(d, dist[n - row] + 1);
+                    if (j > 0) d = Math.min(d, dist[n - layer] + 1);
                 }
+                dist[n] = (byte) d;
+            }
+            for (int n = kind.length - 1, j = ny - 1; j >= 0; j--) for (int k = nz - 1; k >= 0; k--) for (int i = nx - 1; i >= 0; i--, n--) {
+                int d = dist[n];
+                if (d == 0) continue;
+                if (i < nx - 1) d = Math.min(d, dist[n + 1] + 1);
+                if (k < nz - 1) d = Math.min(d, dist[n + row] + 1);
+                if (j < ny - 1) d = Math.min(d, dist[n + layer] + 1);
+                dist[n] = (byte) d;
             }
         }
     }
@@ -108,8 +113,8 @@ public final class DeadEnds {
         for (int j = 1; j < g.ny - 1; j++) for (int k = k0; k <= k1; k++) for (int i = i0; i <= i1; i++) {
             int n = g.index(i, j, k);
             if (g.kind[n] != AIR || !medial(g, i, j, k)) continue;
-            if (!ball.measure(i, j, k)) continue;
-            if (ball.exits != 1 || ball.volume > NARROW * Ball.FULL) continue;
+            // (a walk that finds more than a blind end holds is in no blind end, wherever it goes on to)
+            if (!ball.measure(i, j, k, NARROW * Ball.FULL) || ball.exits != 1) continue;
             double ox = i - ball.cx, oy = j - ball.cy, oz = k - ball.cz, off = Math.sqrt(ox * ox + oy * oy + oz * oz);
             if (off < 1.0) continue;
             found.add(new double[]{n, off, ox / off, oy / off, oz / off});
@@ -122,7 +127,7 @@ public final class DeadEnds {
             int n = (int) f[0];
             if (claimed[n]) continue;
             int i = n % g.nx, k = (n / g.nx) % g.nz, j = n / (g.nx * g.nz);
-            ball.measure(i, j, k);
+            ball.measure(i, j, k, Ball.FULL * 2);
             for (int v = 0; v < ball.count; v++) claimed[ball.cells[v]] = true;
             out.add(new Tip(i, j, k, f[2], f[3], f[4]));
         }
@@ -144,7 +149,7 @@ public final class DeadEnds {
         static final double FULL = 4.0 / 3.0 * Math.PI * R * R * R;
         final Grid g;
         final int[] stamp, exitStamp;
-        final int[] cells;
+        final int[] cells, rim, queue;
         int mark, count, exits;
         double volume, cx, cy, cz;
 
@@ -153,47 +158,50 @@ public final class DeadEnds {
             stamp = new int[g.kind.length];
             exitStamp = new int[g.kind.length];
             cells = new int[(2 * R + 1) * (2 * R + 1) * (2 * R + 1)];
+            rim = new int[cells.length];
+            queue = new int[cells.length];
         }
 
-        /** Walks the sphere round a cell; false if it is not open. */
-        boolean measure(int i0, int j0, int k0) {
+        /** Walks the sphere round a cell; false if it is not open, or as soon as more than {@code most} cells are. */
+        boolean measure(int i0, int j0, int k0, double most) {
+            byte[] kind = g.kind;
+            int nx = g.nx, ny = g.ny, nz = g.nz, layer = nx * nz;
             int start = g.index(i0, j0, k0);
-            if (!Grid.open(g.kind[start])) return false;
+            if (!Grid.open(kind[start])) return false;
             mark++;
             count = 0;
             cells[count++] = start;
             stamp[start] = mark;
             double sx = 0, sy = 0, sz = 0;
-            int r2 = R * R, shell = (R - 1) * (R - 1);
-            List<Integer> rim = new ArrayList<>();
+            int r2 = R * R, shell = (R - 1) * (R - 1), rims = 0;
             for (int h = 0; h < count; h++) {
+                if (count > most) return false;
                 int n = cells[h];
-                int i = n % g.nx, k = (n / g.nx) % g.nz, j = n / (g.nx * g.nz);
+                int j = n / layer, k = (n - j * layer) / nx, i = n - j * layer - k * nx;
                 sx += i;
                 sy += j;
                 sz += k;
-                int d2 = sq(i - i0) + sq(j - j0) + sq(k - k0);
-                boolean edge = i == 0 || j == 0 || k == 0 || i == g.nx - 1 || j == g.ny - 1 || k == g.nz - 1;
-                if (d2 >= shell || g.kind[n] == OUTSIDE || edge) rim.add(n);
-                if (g.kind[n] == OUTSIDE || edge) continue; // the way out goes on past it
-                for (int[] o : SIX) {
-                    int a = i + o[0], b = j + o[1], c = k + o[2];
-                    if (!g.inside(a, b, c) || sq(a - i0) + sq(b - j0) + sq(c - k0) > r2) continue;
-                    int m = g.index(a, b, c);
-                    if (stamp[m] == mark || !Grid.open(g.kind[m])) continue;
-                    stamp[m] = mark;
-                    cells[count++] = m;
-                }
+                int di = i - i0, dj = j - j0, dk = k - k0, d2 = di * di + dj * dj + dk * dk;
+                boolean out = kind[n] == OUTSIDE || i == 0 || j == 0 || k == 0 || i == nx - 1 || j == ny - 1 || k == nz - 1;
+                if (d2 >= shell || out) rim[rims++] = n;
+                if (out) continue; // the way out goes on past it
+                // the six cells beside it, in the order of SIX, each inside the window as this one is not at its edge
+                if (d2 + 2 * di + 1 <= r2) step(kind, n + 1);
+                if (d2 - 2 * di + 1 <= r2) step(kind, n - 1);
+                if (d2 + 2 * dj + 1 <= r2) step(kind, n + layer);
+                if (d2 - 2 * dj + 1 <= r2) step(kind, n - layer);
+                if (d2 + 2 * dk + 1 <= r2) step(kind, n + nx);
+                if (d2 - 2 * dk + 1 <= r2) step(kind, n - nx);
             }
             volume = count;
             cx = sx / count;
             cy = sy / count;
             cz = sz / count;
             // Count the places the walk leaves the sphere: groups of rim cells touching each other (26 ways).
-            for (int n : rim) exitStamp[n] = mark;
+            for (int v = 0; v < rims; v++) exitStamp[rim[v]] = mark;
             exits = 0;
-            int[] queue = new int[rim.size()];
-            for (int n : rim) {
+            for (int v = 0; v < rims; v++) {
+                int n = rim[v];
                 if (exitStamp[n] != mark) continue;
                 exits++;
                 int head = 0, tail = 0;
@@ -201,7 +209,7 @@ public final class DeadEnds {
                 exitStamp[n] = -mark;
                 while (head < tail) {
                     int m = queue[head++];
-                    int i = m % g.nx, k = (m / g.nx) % g.nz, j = m / (g.nx * g.nz);
+                    int i = m % nx, k = (m / nx) % nz, j = m / layer;
                     for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) {
                         if (!g.inside(i + a, j + b, k + c)) continue;
                         int q = g.index(i + a, j + b, k + c);
@@ -210,6 +218,12 @@ public final class DeadEnds {
                 }
             }
             return true;
+        }
+
+        private void step(byte[] kind, int m) {
+            if (stamp[m] == mark || !Grid.open(kind[m])) return;
+            stamp[m] = mark;
+            cells[count++] = m;
         }
     }
 

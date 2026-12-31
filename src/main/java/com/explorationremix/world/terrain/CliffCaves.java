@@ -83,12 +83,12 @@ public final class CliffCaves {
     /** Per thread: the caves in reach of each 4x4 cell, direct-mapped by cell (as the sinkholes'). */
     private static final int CELL_BITS = 10;
     private static final Cave[] NONE = new Cave[0];
-    private final ThreadLocal<long[]> cellKeys = ThreadLocal.withInitial(() -> {
+    private final PerThread<long[]> cellKeys = PerThread.withInitial(() -> {
         long[] a = new long[1 << CELL_BITS];
         java.util.Arrays.fill(a, Long.MIN_VALUE);
         return a;
     });
-    private final ThreadLocal<Cave[][]> cellCaves = ThreadLocal.withInitial(() -> new Cave[1 << CELL_BITS][]);
+    private final PerThread<Cave[][]> cellCaves = PerThread.withInitial(() -> new Cave[1 << CELL_BITS][]);
 
     CliffCaves(UpperShapes shapes, long s) {
         this.shapes = shapes;

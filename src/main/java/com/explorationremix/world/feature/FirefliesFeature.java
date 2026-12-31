@@ -6,11 +6,14 @@ import com.explorationremix.creature.FireflySwarm;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.ChunkBiomes;
 import com.explorationremix.world.terrain.Terrain;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -18,8 +21,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -70,6 +75,10 @@ public final class FirefliesFeature extends Feature<NoneFeatureConfiguration> {
         int span = 16 - 2 * FireflyHomes.EDGE;
         List<BlockPos> homes = new ArrayList<>(), rests = new ArrayList<>();
         double most = FireflyHomes.maxChance();
+        // thousands of tries ask for their biome, all in this chunk (0.51.0)
+        BiomeManager biomes = ChunkBiomes.of(level.getBiomeManager(), level.getChunk(cp.x, cp.z));
+        Holder<Biome> last = null;
+        BlueSpawnRules.Place place = null;
         for (int i = 0; i < FireflyHomes.TRIES && homes.size() < FireflyHomes.MAX_PER_CHUNK; i++) {
             // the same draws for every try, whatever comes of it (what a home needs more is drawn from the try's own
             // seed), so where one try's swarm went never moves the next
@@ -80,7 +89,8 @@ public final class FirefliesFeature extends Feature<NoneFeatureConfiguration> {
             long own = r.nextLong();
             if (roll >= most) continue;
             BlockPos at = new BlockPos(x, y, z);
-            BlueSpawnRules.Place place = BlueSpawnRules.place(level.getBiome(at).unwrapKey().map(k -> k.location().toString()).orElse(""));
+            Holder<Biome> biome = biomes.getBiome(at);
+            if (biome != last) place = placeOf(last = biome);
             if (roll >= FireflyHomes.chance(place, true)) continue;         // no home here even by water
             LOOKED.incrementAndGet();
             // open air round it (no floor near wanted, unlike a swarm the spawner brings out: it rests on rock in reach
@@ -117,19 +127,45 @@ public final class FirefliesFeature extends Feature<NoneFeatureConfiguration> {
         return !homes.isEmpty();
     }
 
+    private static BlueSpawnRules.Place placeOf(Holder<Biome> biome) {
+        return BlueSpawnRules.place(biome.unwrapKey().map(k -> k.location().toString()).orElse(""));
+    }
+
+    /** What draws the fireflies: water, and glowbells. */
+    private static boolean draws(BlockState s) { return s.is(ERBlocks.GLOWBELL.get()) || s.getFluidState().is(FluidTags.WATER); }
+
     /** Whether water or a glowbell lies within {@link FireflyHomes#DRAW_REACH} of {@code at} (and its reach down and up). */
     public static boolean drawn(BlockGetter level, BlockPos at) {
-        Block glowbell = ERBlocks.GLOWBELL.get();
+        if (level instanceof WorldGenRegion region) return drawnIn(region, at);
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         int reach = FireflyHomes.DRAW_REACH;
         for (int dy = -FireflyHomes.DRAW_DOWN; dy <= FireflyHomes.DRAW_UP; dy++)
             for (int dx = -reach; dx <= reach; dx++)
                 for (int dz = -reach; dz <= reach; dz++) {
                     if (dx * dx + dz * dz > reach * reach) continue;
-                    q.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
-                    BlockState s = level.getBlockState(q);
-                    if (s.is(glowbell) || s.getFluidState().is(FluidTags.WATER)) return true;
+                    if (draws(level.getBlockState(q.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz)))) return true;
                 }
+        return false;
+    }
+
+    /** {@link #drawn} while a chunk is made (0.51.0): looks only into the sections that have water or a glowbell at all, mostly none. */
+    private static boolean drawnIn(WorldGenRegion level, BlockPos at) {
+        int reach = FireflyHomes.DRAW_REACH, x = at.getX(), y = at.getY(), z = at.getZ();
+        int low = y - FireflyHomes.DRAW_DOWN, high = y + FireflyHomes.DRAW_UP;
+        for (int cx = x - reach >> 4; cx <= x + reach >> 4; cx++)
+            for (int cz = z - reach >> 4; cz <= z + reach >> 4; cz++) {
+                ChunkAccess chunk = level.getChunk(cx, cz);
+                for (int sy = low >> 4; sy <= high >> 4; sy++) {
+                    int i = chunk.getSectionIndexFromSectionY(sy);
+                    if (i < 0 || i >= chunk.getSectionsCount()) continue;
+                    LevelChunkSection section = chunk.getSection(i);
+                    if (section.hasOnlyAir() || !section.maybeHas(FirefliesFeature::draws)) continue;
+                    for (int by = Math.max(low, sy << 4); by <= Math.min(high, sy << 4 | 15); by++)
+                        for (int bz = Math.max(z - reach, cz << 4); bz <= Math.min(z + reach, cz << 4 | 15); bz++)
+                            for (int bx = Math.max(x - reach, cx << 4); bx <= Math.min(x + reach, cx << 4 | 15); bx++)
+                                if ((bx - x) * (bx - x) + (bz - z) * (bz - z) <= reach * reach && draws(section.getBlockState(bx & 15, by & 15, bz & 15))) return true;
+                }
+            }
         return false;
     }
 

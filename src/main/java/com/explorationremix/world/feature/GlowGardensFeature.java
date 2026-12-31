@@ -4,6 +4,7 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.compat.TerrainSlabsCompat;
+import com.explorationremix.world.gen.SectionReader;
 import com.explorationremix.world.terrain.Terrain;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Reference2ByteOpenHashMap;
@@ -84,25 +85,26 @@ public final class GlowGardensFeature extends Feature<NoneFeatureConfiguration> 
         GlowGardens.Rock rock = new GlowGardens.Rock(x0, bottom, z0, rows);
         Reference2ByteOpenHashMap<BlockState> kinds = new Reference2ByteOpenHashMap<>();
         kinds.defaultReturnValue((byte) -1);
+        SectionReader.Kinds kind = s -> {
+            byte k = kinds.getByte(s);
+            if (k < 0) kinds.put(s, k = kind(s));
+            return k;
+        };
+        SectionReader reader = SectionReader.get();
+        byte[] own = new byte[SectionReader.SIZE];
         for (int cx = cp.x - 1; cx <= cp.x + 1; cx++) for (int cz = cp.z - 1; cz <= cp.z + 1; cz++) {
             if (!level.hasChunk(cx, cz)) continue;
             ChunkAccess chunk = level.getChunk(cx, cz);
             int ax = Math.max(x0 - reach, SectionPos.sectionToBlockCoord(cx)), bx = Math.min(x0 + 15 + reach, SectionPos.sectionToBlockCoord(cx, 15));
             int az = Math.max(z0 - reach, SectionPos.sectionToBlockCoord(cz)), bz = Math.min(z0 + 15 + reach, SectionPos.sectionToBlockCoord(cz, 15));
+            boolean whole = cx == cp.x && cz == cp.z;
             for (int sy = SectionPos.blockToSectionCoord(bottom); sy <= SectionPos.blockToSectionCoord(bottom + rows - 1); sy++) {
                 LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
                 int ay = Math.max(bottom, SectionPos.sectionToBlockCoord(sy)), by = Math.min(bottom + rows - 1, SectionPos.sectionToBlockCoord(sy, 15));
-                BlockState last = null;
-                byte kind = GlowGardens.OPEN;
-                for (int y = ay; y <= by; y++) for (int z = az; z <= bz; z++) for (int x = ax; x <= bx; x++) {
-                    BlockState s = section.getBlockState(x & 15, y & 15, z & 15);
-                    if (s != last) {
-                        last = s;
-                        kind = kinds.getByte(s);
-                        if (kind < 0) kinds.put(s, kind = kind(s));
-                    }
-                    rock.set(x, y, z, kind);
-                }
+                // (of the chunks beside it only the edge is wanted)
+                int all = whole ? reader.read(section, kind, own) : reader.list(section, kind);
+                for (int y = ay; y <= by; y++) for (int z = az; z <= bz; z++) for (int x = ax, row = (y & 15) << 8 | (z & 15) << 4; x <= bx; x++)
+                    rock.set(x, y, z, (byte) (all != SectionReader.MIXED ? all : whole ? own[row | x & 15] : reader.kindAt(row | x & 15)));
             }
         }
         return rock;

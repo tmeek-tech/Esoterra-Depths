@@ -1,5 +1,6 @@
 package com.explorationremix.world.gen;
 
+import com.explorationremix.world.terrain.PerThread;
 import com.explorationremix.world.terrain.UpperShapes;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -79,7 +80,7 @@ public final class PackProbe implements UpperShapes.Pack {
     /** An interpolated part: straight between the values at its noise cell's eight corners. */
     private final class Interp implements DensityFunction {
         private final DensityFunction inner;
-        private final ThreadLocal<DensityTable> corners = ThreadLocal.withInitial(() -> new DensityTable(13));
+        private final PerThread<DensityTable> corners = PerThread.withInitial(() -> new DensityTable(13));
 
         Interp(DensityFunction inner) { this.inner = inner; }
 
@@ -123,7 +124,7 @@ public final class PackProbe implements UpperShapes.Pack {
     /** A flat cache: what it wraps at y 0 on the block's quart corner, kept per thread by quart column. */
     private static final class Flat implements DensityFunction {
         private final DensityFunction inner;
-        private final ThreadLocal<DensityTable> columns = ThreadLocal.withInitial(() -> new DensityTable(10));
+        private final PerThread<DensityTable> columns = PerThread.withInitial(() -> new DensityTable(10));
 
         Flat(DensityFunction inner) { this.inner = inner; }
 
