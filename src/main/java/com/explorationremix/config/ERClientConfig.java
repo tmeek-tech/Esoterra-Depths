@@ -42,6 +42,7 @@ public final class ERClientConfig {
     /** With Distant Horizons: the whole view of new land at once in wide, rough pieces, before any of it is made finely (client.dh.FarPace, 0.49.9). */
     public final ForgeConfigSpec.BooleanValue dhWideFirst;
     public final ForgeConfigSpec.BooleanValue dhFarTrees;
+    public final ForgeConfigSpec.BooleanValue dhFarBuildings;
     /**
      * The view shakes in the Basalt Galleries while the lava is about to rise and rising (client.LavaWarnings), in quakes
      * and tremors and when an eruption bursts nearby (0.9.0).
@@ -204,6 +205,8 @@ public final class ERClientConfig {
                 "dhOnlySeenLayers on.").define("dhWideFirst", true);
         dhFarTrees = b.comment("Trees on the first rough far land, where the land's own will stand once it is made finely. Off, it is bare until",
                 "then, and comes sooner.").define("dhFarTrees", true);
+        dhFarBuildings = b.comment("Villages, outposts, ruins and other buildings on the rough far land, where they stand. Off, each shows only once you",
+                "come within some 400 blocks of it and its land is made finely.").define("dhFarBuildings", true);
         b.pop();
         b.comment("How finely things are drawn. Lighter settings help a slower computer.").push("detail");
         creatureDetail = b.comment("How finely the busiest creatures are drawn far from you. FULL: every piece at every distance. BALANCED:",

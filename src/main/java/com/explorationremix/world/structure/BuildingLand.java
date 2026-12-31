@@ -3,6 +3,7 @@ package com.explorationremix.world.structure;
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.density.GroundBeard;
+import com.explorationremix.world.gen.RoughColumns;
 import com.explorationremix.world.terrain.BuildingGround;
 import com.explorationremix.world.terrain.UpperShapes;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -75,7 +76,7 @@ public final class BuildingLand {
                 && (s.terrainAdaptation() == TerrainAdjustment.BEARD_THIN || s.terrainAdaptation() == TerrainAdjustment.BEARD_BOX);
     }
 
-    private static BuildingGround.Land land(UpperShapes sh) { return sh::groundTop; }
+    private static BuildingGround.Land land(UpperShapes sh) { return RoughColumns.noOpenings() ? RoughColumns::ground : sh::groundTop; }
 
     /** What a start is put together from, or null where that is not all pieces of the game's own kind. */
     @Nullable
@@ -124,6 +125,35 @@ public final class BuildingLand {
         return g == null ? List.of() : g.moved();
     }
 
+    /**
+     * How the land lies round what a start builds, for those who show the land without a chunk (world.gen.FarBuildings, 0.50.9). Null where its
+     * ground is the game's to shape.
+     */
+    @Nullable
+    public static Slopes slopes(StructureStart start, ChunkGenerator generator) {
+        UpperShapes sh = shapes(generator);
+        BuildingGround g = sh == null ? null : ground(start, sh);
+        return g == null ? null : new Slopes(g, sh);
+    }
+
+    /** The land round a building, as it was moved for it. */
+    public record Slopes(BuildingGround ground, UpperShapes shapes) {
+        /** Where the land's first free block is right by a building, level with its foot; {@link Integer#MIN_VALUE} off its yard. */
+        public int foot(int x, int z) {
+            BuildingGround.Pad pad = ground.on(x, z);
+            return pad == null ? Integer.MIN_VALUE : pad.foot();
+        }
+
+        /** Whether the land may be moved at a column. */
+        public boolean near(int x, int z) { return ground.near(x, z); }
+
+        /** How far up the land's end is moved at a column, down where that is negative. */
+        public double moved(int x, int z) {
+            double own = land(shapes).top(x, z);
+            return own != own ? 0 : top(List.of(ground), shapes, x, z) - own;
+        }
+    }
+
     /** What is built where the game would build {@code start}: the same, each part of it at the height that suits its plot. */
     public static StructureStart settle(StructureStart start, ChunkGenerator generator) {
         if (!start.isValid() || !kind(start.getStructure()) || KeepOff.IDLE.get()) return start;
@@ -170,7 +200,7 @@ public final class BuildingLand {
 
     /** Where the ground ends at a column with these buildings on the land. No ground is heaped up over an opening. */
     private static double top(List<BuildingGround> all, UpperShapes sh, int x, int z) {
-        return BuildingGround.top(all, land(sh), (px, pz) -> UpperShapes.smooth((sh.openingOut(px, pz) - RIM) / (CLEAR - RIM)), sh.overhead.seaLevel(), x, z);
+        return BuildingGround.top(all, land(sh), (px, pz) -> RoughColumns.noOpenings() ? 1 : UpperShapes.smooth((sh.openingOut(px, pz) - RIM) / (CLEAR - RIM)), sh.overhead.seaLevel(), x, z);
     }
 
     /** How deep the rock lies at least under ground that was cut into and under a building, whatever cave ran there; and how far into the land's own that heaped up goes. */

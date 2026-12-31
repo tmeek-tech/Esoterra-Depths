@@ -86,6 +86,7 @@ final class FarCaves {
         FarLand.pace(FarPace::now, FarPace::atOnce);
         FarLand.whereabouts(FarPace::whereIs);
         FarLand.trees(ERClientConfig.INSTANCE.dhFarTrees::get);
+        FarLand.buildings(ERClientConfig.INSTANCE.dhFarBuildings::get);
     }
 
     /** Whether far land is made in the surface's rows alone: no deep layer's can be seen. */

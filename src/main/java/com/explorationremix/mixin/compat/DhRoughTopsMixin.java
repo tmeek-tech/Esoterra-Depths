@@ -29,6 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -57,12 +58,15 @@ public abstract class DhRoughTopsMixin {
     @Unique private Map<Object, FarGround.Tops> er$tops;
     @Unique private Map<BlockState, IBlockStateWrapper> er$blocks;
     @Unique private FarTrees er$trees;
+    /** Whether it lays its land where {@link #er$raiseTheTrees} puts trees on it: 3.5.0 lays it elsewhere, with trees of its own. */
+    @Unique private boolean er$lays;
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
     private void er$rememberTheLevel(@Coerce Object level, @Coerce Object chunks, CallbackInfo ci) {
         er$level = (IDhApiLevelWrapper) level;
         er$tops = new ConcurrentHashMap<>();
         er$blocks = new ConcurrentHashMap<>();
+        er$lays = Arrays.stream(getClass().getDeclaredMethods()).anyMatch(m -> m.getName().equals("populateApiDataPoints"));
     }
 
     @SuppressWarnings("unchecked")
@@ -92,7 +96,7 @@ public abstract class DhRoughTopsMixin {
                                  Consumer<IDhApiFullDataSource> done, CallbackInfo ci) {
         FarGround ground = er$groundOf(er$level);
         RoughPiece piece = ground == null ? null : ground.piece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns());
-        FarTrees.Trees trees = piece == null || !FarLand.trees() ? null : er$growing().over(piece);
+        FarTrees.Trees trees = piece == null || !er$lays || !FarLand.trees() ? null : er$growing().over(piece);
         er$PIECE.set(piece);
         er$TREES.set(trees);
         er$LANDS.set(trees != null ? trees.lands() : piece != null ? ground.lands(piece) : null);

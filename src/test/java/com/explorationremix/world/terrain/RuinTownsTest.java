@@ -181,6 +181,27 @@ class RuinTownsTest {
         assertTrue(milestones > waysides * 0.25 && milestones < waysides * 0.6, "milestones among the remains: " + milestones + " of " + waysides);
     }
 
+    /** For land seen from afar a town is planned without its paths and roads, which are most of the work (0.50.9): its ruins are the very same. */
+    @Test
+    void aTownWithoutItsRoadsIsTheSame() {
+        SurfaceRuins.Probe afar = new SurfaceRuins.Probe() {
+            @Override public int ground(int x, int z) { return LAND.ground(x, z); }
+            @Override public int land(int x, int z) { return LAND.land(x, z); }
+            @Override public boolean solid(int x, int y, int z) { return LAND.solid(x, y, z); }
+            @Override public boolean ways() { return false; }
+        };
+        int ways = 0;
+        for (RuinTowns.Site site : sites(20)) {
+            Map<Integer, SurfaceRuins.Pocket> near = plan(site), far = plan(site, afar);
+            assertEquals(near.keySet(), far.keySet());
+            for (int t : near.keySet()) {
+                ways += near.get(t).sites().size() - near.get(t).town().size();
+                assertEquals(near.get(t).town().stream().map(SurfaceRuins.Site::describe).toList(), far.get(t).sites().stream().map(SurfaceRuins.Site::describe).toList());
+            }
+        }
+        assertTrue(ways > 100, "paths, roads and what stands by them, planned for those near by: " + ways);
+    }
+
     /** How far a place lies from the nearest way into the caves of a land full of them: a pit or a long mouth to about every 100 chunks. */
     static double opening(int x, int z) {
         double best = SurfaceRuins.Probe.FAR;

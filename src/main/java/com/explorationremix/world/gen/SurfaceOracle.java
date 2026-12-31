@@ -107,6 +107,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
      */
     private final Climate.Sampler packSampler, sampler;
     private final DensityFunction density;
+    /** The same as the blocks of a chunk are told it: what is worked out at the corners of the noise cells only runs straight between them (0.50.9). */
+    private final DensityFunction blocks;
     private final BiomeSource source;
     @Nullable private final MultiNoiseBiomeSource multiNoise;
     private final int seaLevel, minY, maxY, cellW, cellH;
@@ -145,6 +147,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
         FlatCachesAtY0 flat = new FlatCachesAtY0();
         NoiseRouter r = pack.router();
         this.density = r.finalDensity().mapAll(flat);
+        this.blocks = r.finalDensity().mapAll(flat.between(Math.max(4, cellW & ~3), Math.max(1, cellH)));
         this.packSampler = pack.sampler();
         this.sampler = new Climate.Sampler(r.temperature().mapAll(flat), r.vegetation().mapAll(flat), r.continents().mapAll(flat),
                 r.erosion().mapAll(flat), r.depth().mapAll(flat), r.ridges().mapAll(flat), packSampler.spawnTarget());
@@ -486,6 +489,22 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
         return (int) Math.round(Mth.lerp(v, near, far));
     }
 
+    /**
+     * The top solid block of the pack's terrain at a column just as its chunk has it, whatever cave of the pack's own opens there (0.50.9);
+     * {@link #built} is a block off that at one column in twelve. This mod's own caves are not in it.
+     */
+    public int top(int x, int z) {
+        if (!linearDepth) return packGround(x, z);
+        int dx = Math.floorMod(x, cellW), dz = Math.floorMod(z, cellW), x0 = x - dx, z0 = z - dz, high = corner(x0, z0);
+        if (dx > 0) high = Math.max(high, corner(x0 + cellW, z0));
+        if (dz > 0) high = Math.max(high, corner(x0, z0 + cellW));
+        if (dx > 0 && dz > 0) high = Math.max(high, corner(x0 + cellW, z0 + cellW));
+        // (over the highest corner's ground there is none between them either)
+        int from = minY + (Math.floorDiv(high - minY, cellH) + 1) * cellH;
+        for (int y = from; y > from - 128 && y >= minY; y--) if (blocks.compute(new DensityFunction.SinglePointContext(x, y, z)) > 0) return y;
+        return built(x, z);
+    }
+
     /** The pack's own final density at a block: positive in rock, negative in its caves and in the open air. */
     @Override
     public double packDensity(int x, int y, int z) { return density.compute(new DensityFunction.SinglePointContext(x, y, z)); }
@@ -516,6 +535,19 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
                 }
                 case CacheOnce -> once.computeIfAbsent(m.wrapped(), OnceABlock::new);
                 default -> m.wrapped();
+            };
+        }
+
+        /** The same, but what a noise chunk works out at the corners of its cells only is told between them as it tells it. */
+        DensityFunction.Visitor between(int w, int h) {
+            Map<DensityFunction, BetweenCorners> cells = new HashMap<>();
+            int[] before = {seen};
+            return f -> {
+                if (f instanceof DensityFunctions.Marker m && m.type() == DensityFunctions.Marker.Type.Interpolated)
+                    return cells.computeIfAbsent(m.wrapped(), k -> new BetweenCorners(k, w, h));
+                DensityFunction to = apply(f);
+                seen = before[0];
+                return to;
             };
         }
     }
@@ -553,6 +585,66 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
 
         @Override
         public DensityFunction mapAll(Visitor v) { return v.apply(new OnceABlock(wrapped.mapAll(v))); }
+
+        @Override
+        public double minValue() { return wrapped.minValue(); }
+
+        @Override
+        public double maxValue() { return wrapped.maxValue(); }
+
+        @Override
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KeyDispatchDataCodec.of(MapCodec.unit(this)); }
+    }
+
+    /**
+     * A part that the world works out at the corners of its noise cells only, told at any block as a noise chunk tells it: straight between them,
+     * up first, then along x, then along z. The corners are kept per thread.
+     */
+    private static final class BetweenCorners implements DensityFunction {
+        private final DensityFunction wrapped;
+        private final int w, h;
+        private final ThreadLocal<DensityTable> corners = ThreadLocal.withInitial(() -> new DensityTable(FLAT_BITS));
+
+        BetweenCorners(DensityFunction wrapped, int w, int h) {
+            this.wrapped = wrapped;
+            this.w = w;
+            this.h = h;
+        }
+
+        private double corner(DensityTable t, int x, int y, int z) {
+            long k = BlockPos.asLong(x, y, z);
+            int i = (int) (k * 0x9E3779B97F4A7C15L >>> 64 - FLAT_BITS);
+            if (t.key[i] == k) return t.value[i];
+            double v = wrapped.compute(new SinglePointContext(x, y, z));
+            t.key[i] = k;
+            t.value[i] = v;
+            return v;
+        }
+
+        private double edge(DensityTable t, double up, int x, int y, int z) {
+            double low = corner(t, x, y, z);
+            return up == 0 ? low : Mth.lerp(up, low, corner(t, x, y + h, z));
+        }
+
+        @Override
+        public double compute(FunctionContext c) {
+            int dx = Math.floorMod(c.blockX(), w), dy = Math.floorMod(c.blockY(), h), dz = Math.floorMod(c.blockZ(), w);
+            int x = c.blockX() - dx, y = c.blockY() - dy, z = c.blockZ() - dz;
+            double u = dy / (double) h, v = dx / (double) w;
+            DensityTable t = corners.get();
+            double near = edge(t, u, x, y, z);
+            if (dx > 0) near = Mth.lerp(v, near, edge(t, u, x + w, y, z));
+            if (dz == 0) return near;
+            double far = edge(t, u, x, y, z + w);
+            if (dx > 0) far = Mth.lerp(v, far, edge(t, u, x + w, y, z + w));
+            return Mth.lerp(dz / (double) w, near, far);
+        }
+
+        @Override
+        public void fillArray(double[] a, ContextProvider p) { p.fillAllDirectly(a, this); }
+
+        @Override
+        public DensityFunction mapAll(Visitor v) { return v.apply(new BetweenCorners(wrapped.mapAll(v), w, h)); }
 
         @Override
         public double minValue() { return wrapped.minValue(); }

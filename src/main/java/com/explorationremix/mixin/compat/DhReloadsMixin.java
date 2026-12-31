@@ -2,6 +2,7 @@ package com.explorationremix.mixin.compat;
 
 import com.explorationremix.world.compat.LandShown;
 import com.explorationremix.world.compat.PieceLand;
+import com.explorationremix.world.compat.RoughBuildings;
 import com.explorationremix.world.compat.WideFirst;
 import com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector;
 import com.seibel.distanthorizons.core.pos.DhSectionPos;
@@ -52,10 +53,15 @@ public abstract class DhReloadsMixin {
     @Unique private final Set<Long> er$own = ConcurrentHashMap.newKeySet();
     @Unique private volatile boolean er$told;
 
-    @Inject(method = "queuePosToReload", at = @At("HEAD"), remap = false, require = 0)
+    /** It loads the four pieces round a changed one again too, which buildings in the midst of it have no need of (0.50.9). */
+    @Inject(method = "queuePosToReload", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$itsOwnChange(long pos, CallbackInfo ci) {
-        er$own.add(pos);
+        RoughBuildings.Seen what = WideFirst.changed(pos);
+        if (what != RoughBuildings.Seen.NOTHING) er$own.add(pos);
         er$told = true;
+        if (what == null || what == RoughBuildings.Seen.EDGES) return;
+        if (what == RoughBuildings.Seen.INSIDE) sectionsToReload.add(pos);
+        ci.cancel();
     }
 
     /** Holds back the pieces whose time has not come, before it goes through the queue of those to load again. */

@@ -679,6 +679,49 @@ creatures had the old mod id.
     or open in both; and the trees' tops are 0.4, 2.1 and 2.1 blocks off.
   - `dhFarTrees` (`[distantHorizons]`, on) turns them off. A piece costs about twice as much with them: on the test rig the
     whole view stands at its own width 47 to 54 seconds after the first land, and 28 to 35 without.
+
+  0.50.9 puts the villages on it, and the outposts, the ruin towns, the portals and all else that stands on the land. They had
+  popped up once their chunks were made, some 400 blocks from the player. Where one stands and what it is put together from
+  follows from the seed and the land alone, so the game's own code tells it without a chunk, this mod's rules for buildings
+  included (`FarBuildings`): it picks the place, plans the pieces and builds them on a stand-in for a world that holds the
+  ground round that one building (`SiteLand`). What is built is kept as the blocks over each column, and joined to columns 2
+  to 16 blocks wide as Distant Horizons joins finished land.
+  - To plan and build what stands in a view takes two fifths as long as all its land. So new land comes without it, as quickly
+    as before, and when no more is missing each piece is asked for once more, the nearest first and all of them before any is
+    made of chunks (`WideFirst.look`, `turn`). The land that is stored is read again, only the columns on which something
+    stands or whose ground was moved for it are laid anew (`RoughBuildings`, `BuiltColumn`), and only a piece that looks
+    otherwise than before is loaded again. Far land that a world has kept from an earlier version gets its buildings in the
+    same way.
+  - Distant Horizons stores for each column how far its making has come. Between rough and finished it knows two steps that
+    none of its own columns ever has: here one tells the columns laid for a building, and the other, on any one column, that
+    the whole piece has been looked at, so that a world is looked through only once. One column in each square of 16 by 16
+    has it, as chunks take the place of a part of a piece, and a piece is stored for it even where no block has changed
+    (`DhKeepLandMixin`), which Distant Horizons would not do. Both count as rough land, which chunks take the place of.
+  - Where a wider or a finer piece shows its buildings already, as the player comes nearer or goes, a piece gets them with
+    its land. Otherwise a village would vanish while someone flies up to it, and come back.
+  - A plan asks for the ground's height at each house and street, and one that is a block off changes how the rest of the
+    village is laid out. The game works a whole column of noise out for each, 0.1 seconds on the test rig with all its caves.
+    `SurfaceOracle.top` tells the same height in 0.1 milliseconds: it reads the pack's noise at the corners of the cells
+    round the ground and goes on straight lines between them, as a chunk does (at 397 of 400 columns the very same).
+  - Buildings keep off the ways into the caves, and to find those takes longer than all else about a village. In columns a
+    block wide, within 384 blocks of the player, that is done, as their chunks need it anyway, and so nothing jumps once
+    those are made. Farther off a building is planned as if no caves opened there (`RoughColumns`), its ground is the rough
+    land's own, and a ruin town has no roads, which came last in its plan and were most of the work: a tenth of the time in all.
+  - The ground round a building is moved as it is in the game (`BuildingLand.Slopes`), paths and yards lie on it, and no
+    trees grow where something stands.
+  - Columns 32 blocks wide or wider show none, as a house is a speck in them. A structure of another mod that asks for more
+    of the world than its ground is left out with a line in the log and shows only in finished chunks.
+  - That stand-in is neither the world nor the region round a chunk, by which another mod's structure can tell that it is only
+    looked at. The cities of Esoterra: Spires lay their outline then, as far as 114 blocks from the middle; the rest comes
+    with their chunks. Some twenty of them lie in a view of 256 chunks, and each takes the test rig two seconds to plan.
+  - Distant Horizons 3.5 has some buildings of its own on its rough land, in columns up to 4 blocks wide, so there this does
+    nothing (`WideFirst.builds`).
+  - `/depths samebuildings [radius] [most] [chunks]` holds them against the game's own, piece by piece, and with `chunks`
+    block by block. Of 40 round 1336 1888 (seed 8675309) all stand where the game puts one. Those near by are the same in
+    every piece in 37 cases and in all but one piece in two more (the last is an igloo, whose shaft the game sinks only when
+    it builds it); of those far off 31 are the same to a block of height. Two outposts and a ruin town are the same in all
+    but one of 2,819 blocks; round a ruined portal the netherrack is strewn otherwise.
+  - `dhFarBuildings` (`[distantHorizons]`, on) turns them off.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

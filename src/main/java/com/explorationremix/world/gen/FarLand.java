@@ -39,7 +39,7 @@ public final class FarLand {
     private static volatile Supplier<Pace> pace = () -> Pace.NEAR_FIRST;
     private static volatile IntUnaryOperator atOnce = making -> 0;
     private static volatile Function<ServerPlayer, Vec3> whereabouts = player -> null;
-    private static volatile BooleanSupplier trees = () -> true;
+    private static volatile BooleanSupplier trees = () -> true, buildings = () -> true;
 
     private FarLand() {}
 
@@ -71,6 +71,11 @@ public final class FarLand {
     public static void trees(BooleanSupplier by) { trees = by; }
 
     public static boolean trees() { return trees.getAsBoolean(); }
+
+    /** The same for villages, ruins and all else that is built there ({@link FarBuildings}, 0.50.9). */
+    public static void buildings(BooleanSupplier by) { buildings = by; }
+
+    public static boolean buildings() { return buildings.getAsBoolean(); }
 
     private static final ThreadLocal<Boolean> MAKING = new ThreadLocal<>();
 
