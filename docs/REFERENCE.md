@@ -491,8 +491,8 @@ creatures had the old mod id.
   - Wide land is copied down into every finer piece under it (340 for one of 1024 blocks) only when no new land is missing in
     view. Only the making of the distance of chunks needs those copies, and they were a good part of all the work
     (`DhHandDownMixin`).
-  - Where Distant Horizons would pause, rough land goes on, the pieces of 64 blocks too for now; those are made of chunks
-    when the pause is over (`DhPauseMixin`, `DhRoughForNowMixin`, `client.dh.FarPace`).
+  - Where Distant Horizons would pause, rough land goes on; the pieces of 64 blocks are made of chunks when the pause is over
+    (`DhPauseMixin`, `client.dh.FarPace`).
   - While there are places that show nothing, making land goes before taking over the game's own chunks and passing changes
     on (`DhThreadsMixin`); loading land that is there still goes before all.
   - Pieces that wait to be made and that the view no longer wants, as the player has moved on, are dropped, and asked for anew
@@ -555,6 +555,38 @@ creatures had the old mod id.
   test rig had 484 of its 625 own chunks after two minutes and not 563. In fast flight near land still waits, as such a piece
   would be left behind before it is done. On the test rig (four cores) with a server slowed to 31 ms a tick, 33 % of the
   nearest 384 blocks were made of chunks two minutes after arriving, where the 7 % stayed that the game had made itself.
+
+  0.50.1 makes that first view sharp within seconds. The wide pieces are up to four times as coarse as their place is seen, and
+  on a computer that is busy they stayed so for minutes: the nearest 144 pieces went first, each of 16 chunks, which takes as
+  long as some fifty rough ones. Now:
+  - All that is rough goes before all that is made of chunks, at any pace: the wide pieces, then every place at the width it
+    is seen at, the pieces of 64 blocks too. Only then are those made of chunks, from near to far (`WideFirst.turn`,
+    `DhWideQueueMixin`, `DhRoughForNowMixin`). One that the game's own chunks have filled meanwhile is not made again.
+  - The land of a column goes by the height it is shown at (`FarGround.biome`). Each kind of land lies in its band of heights,
+    so to tell one the ground under it is worked out, some twenty looks at the pack's noise, though in rough land three
+    columns in four only stand on straight lines between the others. This was nine tenths of what a wide piece cost: one with
+    columns 16 blocks apart now takes 79 ms and not 331, one 8 apart 55 and not 290, and 99.4 to 99.9 % of their columns get
+    the same land as before (`/depths sameground` ends with these times). Close by, with columns 1 or 2 blocks apart, all is
+    as it was.
+  - A load that has nothing for the graphics card does not wait for the next frame (`DhEmptyPieceMixin`). Distant Horizons
+    looks what is missing in a piece only once it has loaded it, and a load keeps one of its few threads until the graphics
+    card has been given the land: so every new place began with some 570 loads of nothing at all, three to six a frame.
+  - Rough land is not handed on into wider pieces that have land there already (`DhKeepLandMixin`). Each new piece was written
+    into five or six wider ones, up to the widest, and those were loaded again.
+  - While rough land is missing, all of Distant Horizons' threads but one may make it (`DhThreadsMixin`). It shares them out
+    by how long each kind of work has run so far, so after the first view the other kinds had them all for most of a minute.
+
+  On the test rig with settings as players have them, 0.50.0 had 17 % of the 350 places in view at their own width after two
+  minutes. Now it is 89 % after 30 seconds and all of them after a minute, and as much land near the player is made of chunks as
+  before.
+
+  Far chunks next to land that a player has been to are made faster, too. A far chunk made in the upper rows alone took the
+  features of every layer where it touches chunks of the game's own, which hold them all. They put nothing there, but some
+  plan their layer round the chunk before they look: the herds of the Stilt Mantis had the vent field worked out under it, 16
+  seconds for each of the first pieces on the rig, and in 26 of 36 looks at the threads that make far land they were at such
+  features. Now it takes the features of the biomes in its own rows (`FarRows.biomesRound`). With the computer left to Distant
+  Horizons, 36 % of the nearest 384 blocks were made of chunks after a minute (0.49.9: 33 %) and 81 % after two (90 %): all
+  the rough land goes first now, and on a rig without a graphics card the finer view also takes longer to draw.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

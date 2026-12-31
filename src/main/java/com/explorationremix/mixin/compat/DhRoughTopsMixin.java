@@ -126,6 +126,21 @@ public abstract class DhRoughTopsMixin {
         if (ground != null) cir.setReturnValue(ground.above(x, z));
     }
 
+    /**
+     * It asks the game for the land of every column, which looks for the ground there to tell, though here three columns in
+     * four only stand on a line between their neighbours: told by the height they have ({@link FarGround#biome}, 0.50.1).
+     */
+    @Inject(method = "getBiomeAtBlockPos(Lcom/seibel/distanthorizons/common/wrappers/worldGeneration/DhRoughSurfaceGenerator$GenParams_forge;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IServerLevelWrapper;III)Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;",
+            at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private static void er$tellTheLand(@Coerce Object world, @Coerce Object level, int x, int above, int z, CallbackInfoReturnable<IBiomeWrapper> cir) {
+        RoughPiece piece = er$PIECE.get();
+        IDhApiLevelWrapper own = (IDhApiLevelWrapper) level;
+        FarGround ground = piece == null ? null : er$groundOf(own);
+        if (ground == null) return;
+        int y = above - 1 + ((ServerLevel) own.getWrappedMcObject()).getMinBuildHeight();
+        cir.setReturnValue((IBiomeWrapper) DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{ground.biome(x, y, z, piece.step())}, own));
+    }
+
     @Unique
     private static FarGround er$groundOf(IDhApiLevelWrapper level) {
         return level.getWrappedMcObject() instanceof ServerLevel l ? FarGround.of(l) : null;

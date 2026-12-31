@@ -21,8 +21,10 @@ import java.util.List;
 /**
  * When a finer piece of far land has changed, Distant Horizons writes the whole of it into its quarter of the wider one, and
  * so wipes out land the wider one has where the finer has none yet. Now those columns keep what they have
- * (world.compat.WideFirst, 0.49.9), and also where the finer piece only has a copy of the wider one's. Optional: applied
- * only when Distant Horizons is installed (CompatMixinPlugin), and without it holes come and go in new far land.
+ * (world.compat.WideFirst, 0.49.9), and also where the finer piece only has a copy of the wider one's. And rough land is not
+ * written over land that is there: it was handed on all the same up to the widest piece, five or six in all, which was a good
+ * part of the work after the first view (0.50.1). Optional: applied only when Distant Horizons is installed
+ * (CompatMixinPlugin), and without it holes come and go in new far land.
  */
 @Pseudo
 @Mixin(targets = "com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2", remap = false)
@@ -42,11 +44,16 @@ public abstract class DhKeepLandMixin {
     @Unique private List<LongArrayList> er$keptLand;
     @Unique private ByteArrayList er$keptSteps;
 
-    @Inject(method = "updateFromOneBelowDetailLevel", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "updateFromOneBelowDetailLevel", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$keepLand(FullDataSourceV2 finer, int[] ids, CallbackInfoReturnable<Boolean> cir) {
         er$kept = null;
         int half = FullDataSourceV2.WIDTH / 2;
         int x0 = (DhSectionPos.getX(finer.getPos()) & 1) * half, z0 = (DhSectionPos.getZ(finer.getPos()) & 1) * half;
+        if (er$addsNothing(finer, x0, z0, half)) {
+            // unchanged, so nothing is handed on from it
+            cir.setReturnValue(false);
+            return;
+        }
         for (int x = 0; x < half; x++) for (int z = 0; z < half; z++) {
             int at = relativePosToIndex(x0 + x, z0 + z);
             if (columnGenerationSteps.getByte(at) <= EDhApiWorldGenerationStep.EMPTY.value || dataPoints[at] == null) continue;
@@ -63,6 +70,17 @@ public abstract class DhKeepLandMixin {
             er$keptSteps.add(columnGenerationSteps.getByte(at));
             er$keptSteps.add(columnWorldCompressionMode.getByte(at));
         }
+    }
+
+    /** Whether a finer piece is all rough, or has nothing, and its whole quarter of this one is land already. */
+    @Unique
+    private boolean er$addsNothing(FullDataSourceV2 finer, int x0, int z0, int half) {
+        for (int i = 0; i < finer.columnGenerationSteps.size(); i++) if (finer.columnGenerationSteps.getByte(i) >= EDhApiWorldGenerationStep.FEATURES.value) return false;
+        for (int x = 0; x < half; x++) for (int z = 0; z < half; z++) {
+            int at = relativePosToIndex(x0 + x, z0 + z);
+            if (columnGenerationSteps.getByte(at) <= EDhApiWorldGenerationStep.EMPTY.value || dataPoints[at] == null) return false;
+        }
+        return true;
     }
 
     @Inject(method = "updateFromOneBelowDetailLevel", at = @At("RETURN"), remap = false, require = 0)

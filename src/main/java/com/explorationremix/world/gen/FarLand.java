@@ -24,11 +24,11 @@ public final class FarLand {
     public enum Pace {
         /** As Distant Horizons has it: each place at the width it is seen at, the nearest first, those near the player of chunks. */
         NEAR_FIRST,
-        /** The whole view in a few wide, rough pieces before that. */
+        /** The whole view in a few wide, rough pieces, then rough at the width it is seen at, then the land near the player of chunks. */
         WIDE_FIRST,
-        /** Rough land goes before all else, and only once there is none left to make come chunks, for as many pieces at a time as the computer has room for ({@link #atOnce}, 0.50.0). */
+        /** The same, with chunks for no more pieces at a time than the computer has room for ({@link #atOnce}, 0.50.0). */
         IDLE_CORES,
-        /** For now nothing is made of chunks. */
+        /** The same without the chunks for now. */
         ROUGH_ONLY;
 
         /** Whether Distant Horizons would make nothing now. */

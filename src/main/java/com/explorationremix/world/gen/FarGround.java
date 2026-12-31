@@ -60,6 +60,15 @@ public final class FarGround {
     /** The height just above the top block of the land, water not counted. */
     public int above(int x, int z) { return oracle.packGround(x, z) + 1; }
 
+    /** Columns this far apart and more are given their land by the height they are shown at. */
+    private static final int WIDE = 4;
+
+    /**
+     * The land on a column with its top block at {@code y}, in a piece whose columns are {@code step} blocks apart: close by
+     * the one that its chunk will have, further off the one that belongs to the height shown.
+     */
+    public Holder<Biome> biome(int x, int y, int z, int step) { return step < WIDE ? oracle.biome(x, z) : oracle.biome(x, y, z); }
+
     /**
      * What lies on top of a biome's land, and on the sea's floor where the biome reaches into it (dirt or gravel under
      * plains, not grass). The mountains' bare rock and scree and some lands' pavement are laid by features, which run after
