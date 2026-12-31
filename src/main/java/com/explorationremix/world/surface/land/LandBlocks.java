@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.function.IntBinaryOperator;
+
 /** What the biome overhaul's land features share (Phase 2, 0.39.9): the ground, soil, and seeded noise. */
 final class LandBlocks {
     private LandBlocks() {}
@@ -56,12 +58,39 @@ final class LandBlocks {
     static BlockPos ground(LevelReader level, int x, int z) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         int bottom = level.getMinBuildHeight();
+        if (p.getY() < bottom) {
+            return p.setY(beyond(x, z, bottom, (a, b) -> level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, a, b),
+                    (a, b) -> ground(level, a, b).getY())).immutable();
+        }
         for (int k = 0; k < 64 && p.getY() > bottom; k++) {
             BlockState s = level.getBlockState(p);
             if (!s.getFluidState().isEmpty() || !growth(s) && s.isFaceSturdy(level, p, Direction.UP)) break;
             p.move(Direction.DOWN);
         }
         return p.immutable();
+    }
+
+    /**
+     * How high the ground of a column lies whose chunk is not made yet: as high as that of the nearest column beside it
+     * that is (0.49.7). Distant Horizons makes the chunks of its far land three by three, with nothing round them, and each
+     * rule that looks about a column took the edge of what was made for a drop to the world's floor: straight grey strips
+     * of bare rock along the edges of every such square, two blocks wide and six in the cold lands, over a fifth of the
+     * grass near the player, and trenches as straight through the dunes.
+     *
+     * @param height the heightmap's first free block over a column, no higher than {@code bottom} where nothing is made
+     */
+    static int beyond(int x, int z, int bottom, IntBinaryOperator height, IntBinaryOperator ground) {
+        int west = x >> 4 << 4, north = z >> 4 << 4, best = Integer.MAX_VALUE, y = bottom - 1;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int nx = dx == 0 ? x : dx < 0 ? west - 1 : west + 16, nz = dz == 0 ? z : dz < 0 ? north - 1 : north + 16;
+                int far = Math.abs(nx - x) + Math.abs(nz - z);
+                if (far == 0 || far >= best || height.applyAsInt(nx, nz) <= bottom) continue;
+                best = far;
+                y = ground.applyAsInt(nx, nz);
+            }
+        }
+        return y;
     }
 
     /** What a tree leaves over the ground: logs and wood, leaves, huge mushrooms' blocks and bee nests. */

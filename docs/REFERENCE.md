@@ -457,6 +457,14 @@ creatures had the old mod id.
   minutes after a jump to a second new place 3,000 blocks off, 92 % of the nearest 384 blocks were there. With 0.49.5 it was
   7 %: of the 297 pieces it made in those two minutes, 272 lay round the place that had been left.
 
+  0.49.7 takes straight grey strips out of the far land, like streets, and square trenches out of its dunes. They lay along the
+  edges at which Distant Horizons joins its chunks, at 0, 46 and 62 blocks across each of its finest pieces, and had turned a
+  fifth of the grass there to bare rock since 0.39.9. It makes the 16 chunks of such a piece in squares of 3 by 3 with nothing
+  round them, and the lands' rules that look about a column (`steep_ground` two blocks, the cold lands six, the dunes seven)
+  took the edge of what was made so far for a drop to the world's floor. Past that edge the ground now goes on as high as at
+  it (`LandBlocks.ground`), so a new rule that looks about a column asks there too, never the heightmap itself. The game's own
+  chunks always have their neighbours, so nothing changes in them. The test rig's `tools/perf/seams.py` finds such lines.
+
   Distant Horizons 3.5.0 has its own ways round the holes and the loads, so those two parts stand aside there. It draws trees
   in the rough land, which takes longer to make for it (12 to 15 pieces a second). New far land came without errors on it;
   the deep layers' far caves, fog and fade have not been looked at with it yet.
