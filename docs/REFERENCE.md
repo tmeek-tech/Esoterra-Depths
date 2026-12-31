@@ -424,17 +424,40 @@ creatures had the old mod id.
   (`world.density.RockProbe`). `/depths farland` sets the rows by hand for a test, and `/depths samerough` checks the
   rough ground.
 
-  0.49.6 makes that rough land come at once. It is the first thing Distant Horizons shows of the whole view, and it came
-  no sooner than the finished land it stands in for: Distant Horizons looks for the ground of each column with some forty
-  looks at the pack's noise, and for each biome it has not met it makes 16 chunks to see which block tops most of it. In
-  the deep world it is now told both (`world.gen.FarGround`): the ground as the pack made it, without the caves that open
-  into it, so far hills have no single columns sunk to a cave's floor, and the block the surface rules lay on it. It also
-  evens out single low columns under the sea by the heights round each, and never emptied the list of those between one
-  column and the next (3.3.0 to 3.5.0), so over a sea it sorted thousands of heights for every column; that list is
-  emptied now. On the test rig, with three threads for Distant Horizons, it makes 40 to 62 pieces of 64 by 64 columns a
-  second, and made 3 before. `/depths samerough` holds the ground and blocks it is told against those of whole chunks: at
-  four places the ground was within 2 blocks in 79 to 86 % of the columns (81 to 92 % by Distant Horizons' own search, for
-  a chunk blends its noise between places 4 and 8 blocks apart), and the block the right one in 91 to 97 %.
+  0.49.6 makes new far land come sooner in play (Taran, 30 Dec 2026: "Distant horizons just seems to be taking a long time
+  to load new terrain"). Distant Horizons works outward from you. Its finest pieces (64 by 64 blocks, within 384 blocks at
+  its MEDIUM quality) it makes straight from 16 chunks each, the wider ones beyond them first as rough land, and in the end
+  every piece again from chunks, nearest first.
+  - Up to 3.3.3 it looks once for the pieces that are missing, and not again until it has asked for every one of them,
+    waiting whenever its queue is full. Those that could not be drawn yet at that first look stayed square holes in the
+    land, up to 512 blocks wide, for as long as that took (many minutes), and when you moved on, the land round the place
+    you had left still came first. Now it stops where it would wait and looks again in its next tick, from where you are by
+    then (`mixin.compat.DhHolesMixin`), as 3.4.1 does itself.
+  - A far chunk costs about half of what it did, since Terrain Slabs no longer searches down to the deep world's floor
+    (see **Quicker chunks** below).
+  - The rough land came no sooner than the finished land it stands in for: Distant Horizons looks for the ground of each
+    column with some forty looks at the pack's noise, and for each biome it has not met it makes 16 chunks to see which
+    block tops most of it. In the deep world it is now told both (`world.gen.FarGround`): the ground as the pack made it,
+    without the caves that open into it, so far hills have no single columns sunk to a cave's floor, and the block the
+    surface rules lay on it. It also evens out single low columns under the sea by the heights round each, and never
+    emptied the list of those between one column and the next (3.3.0 to 3.5.0), so over a sea it sorted thousands of
+    heights for every column; that list is emptied now. The making alone, on the test rig with three threads for Distant
+    Horizons, went from 3 to 40 to 62 pieces of 64 by 64 columns a second. `/depths samerough` holds the ground and blocks
+    it is told against those of whole chunks: at four places the ground was within 2 blocks in 79 to 86 % of the columns
+    (81 to 92 % by Distant Horizons' own search, for a chunk blends its noise between places 4 and 8 blocks apart), and
+    the block the right one in 91 to 97 %.
+  - Up to 3.4.1 it loads a piece again for every change of it or of one of the four round it, and passes each change on to
+    all the wider pieces it lies in, drawn or not: some thirty loads for each new piece, which its threads do before they
+    make any more, each load waiting for the next frame. Now a piece that changed again waits until a second has passed
+    since it was last loaded, ten where it is not drawn (`mixin.compat.DhReloadsMixin`): some ten loads for each.
+
+  All of it together, in a player's own game on the test rig (4 cores that also draw, no graphics card, three threads for
+  Distant Horizons 3.3.3) in a new place, 1336 1888 on seed 8675309: the whole view of 256 chunks was there 4 minutes and
+  50 seconds after joining. With 0.49.5 a tenth of it was there after 5 minutes, with holes close by.
+
+  It still makes no far land while you fly faster than 20 blocks a second (`pauseIfMovingQuickly`), nor in single player
+  while the server's last 100 ticks took 25 ms or more on average or two of them 50 ms (`limitIfServerUnhealthy`), as in
+  the first minute after you join or teleport into new land.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

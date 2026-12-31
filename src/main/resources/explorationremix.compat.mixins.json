@@ -16,6 +16,7 @@
     "OculusBlockIdsMixin",
     "DhColumnsMixin",
     "DhFadeMixin",
+    "DhHolesMixin",
     "DhReloadsMixin",
     "CitadelPartMixin"
   ],

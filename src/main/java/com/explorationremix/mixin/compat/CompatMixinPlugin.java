@@ -29,9 +29,9 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.contains(".Dh")) {
             if (!installed("distanthorizons")) return false;
             // the ground of its first rough far land is found by one class up to 3.4, and by another from 3.5 on, which also
-            // has a way of its own to load a piece only once for many changes
+            // has ways of its own to load a piece only once for many changes and to look again for what is missing
             boolean old = new DefaultArtifactVersion(version("distanthorizons")).compareTo(new DefaultArtifactVersion("3.5")) < 0;
-            if (mixinClassName.endsWith(".DhRoughLandMixin") || mixinClassName.endsWith(".DhReloadsMixin")) return old;
+            if (mixinClassName.endsWith(".DhRoughLandMixin") || mixinClassName.endsWith(".DhReloadsMixin") || mixinClassName.endsWith(".DhHolesMixin")) return old;
             return !mixinClassName.endsWith(".DhRoughHeightMixin") || !old;
         }
         if (mixinClassName.endsWith(".CitadelPartMixin")) {
