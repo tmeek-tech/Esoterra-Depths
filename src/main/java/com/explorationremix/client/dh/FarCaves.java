@@ -83,7 +83,7 @@ final class FarCaves {
 
     static void start() {
         FarLand.choose(FarCaves::rows);
-        FarLand.pace(FarPace::now);
+        FarLand.pace(FarPace::now, FarPace::atOnce);
         FarLand.whereabouts(FarPace::whereIs);
     }
 

@@ -118,6 +118,8 @@ import java.util.Locale;
  *     way, block for block, timed (SameChunks, 0.45.7)</li>
  *     <li>{@code /depths samerough [columns]}: the ground and biomes of Distant Horizons' first rough far land found both
  *     ways, timed (SameRough, 0.45.7)</li>
+ *     <li>{@code /depths sameground [chunks] [radius]}: the ground its first rough far land shows against finished chunks',
+ *     land by land (SameGround, 0.50.0)</li>
  *     <li>{@code /depths farland whole|surface|from <y>|auto}: the rows Distant Horizons' far chunks are made in, for tests
  *     (FarLandCommands, 0.45.7)</li>
  *     <li>{@code /depths shapes}: what the Upper Caves' noise shapes hold over your column and whether you stand in one</li>
@@ -142,6 +144,7 @@ public final class RemixCommands {
                 .then(FarLandCommands.command())
                 .then(SameChunks.command())
                 .then(SameRough.command())
+                .then(SameGround.command())
                 .then(LandScan.command())                                               // the biome overhaul's land (0.39.8)
                 .then(LavaCommands.command())
                 .then(com.explorationremix.world.quake.Quakes.command())

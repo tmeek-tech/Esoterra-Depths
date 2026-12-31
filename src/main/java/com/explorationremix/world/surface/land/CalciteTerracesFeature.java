@@ -4,9 +4,11 @@ import com.explorationremix.world.terrain.Perlin;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,7 +29,7 @@ import java.util.ArrayList;
  * over the next, and a pool of fewer than {@link #LEAST_POOL} columns is filled as calcite. Only on a slope: where the
  * ground over the disc falls less than {@code least_fall} blocks, nothing.
  */
-public final class CalciteTerracesFeature extends Feature<CalciteTerracesFeature.Config> {
+public final class CalciteTerracesFeature extends Feature<CalciteTerracesFeature.Config> implements LaysGround<CalciteTerracesFeature.Config> {
     /** How far the ground is smoothed for the contours, and the smallest pool kept as water. */
     static final int SMOOTH = 2, LEAST_POOL = 4;
 
@@ -41,6 +43,13 @@ public final class CalciteTerracesFeature extends Feature<CalciteTerracesFeature
     }
 
     public CalciteTerracesFeature() { super(Config.CODEC); }
+
+    /** Its discs lie at random, over about four fifths of the land: patches of about their size stand for them. */
+    @Override
+    public BlockState laid(Config c, Holder<Biome> biome, BlockState top, Column at) {
+        if (!LandBlocks.soil(top) || LandBlocks.noise(at.seed(), 4).noise2(at.x() / 14.0 + 300, at.z() / 14.0 + 300) < -0.22) return top;
+        return c.stone().getState(RandomSource.create(at.seed()), new BlockPos(at.x(), at.y(), at.z()));
+    }
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {

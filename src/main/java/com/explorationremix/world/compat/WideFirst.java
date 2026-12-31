@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <li>wide land is handed down to the finer pieces, which only the making of the distance of chunks needs, once no new
  *     land is missing (DhHandDownMixin): that was a good part of all the work,
  * <li>while there are places that show nothing, making land goes before Distant Horizons' other work (DhThreadsMixin),
- * <li>rough land goes on being made where Distant Horizons would make none ({@link Pace#ROUGH_ONLY}, DhPauseMixin).
+ * <li>rough land goes on being made where Distant Horizons would make none ({@link Pace#isPause}, DhPauseMixin).
  * </ul>
  *
  * <p>Only on the surface of the player's own deep world, for Distant Horizons' plan of rough land before chunks. This
@@ -89,7 +89,7 @@ public final class WideFirst {
      * chunks again, it is asked for once more ({@link #isDue}).
      */
     public static boolean roughForNow(IDhServerLevel level, long piece) {
-        if (FarLand.pace() != Pace.ROUGH_ONLY || DhSectionPos.getDetailLevel(piece) > FINEST || !here(level)) return false;
+        if (!FarLand.pace().isPause() || DhSectionPos.getDetailLevel(piece) > FINEST || !here(level) || isWhole(level, piece)) return false;
         forNow.add(piece);
         return true;
     }
@@ -158,6 +158,6 @@ public final class WideFirst {
     public static boolean handDownLater() {
         Pace pace = FarLand.pace();
         long now = System.nanoTime();
-        return pace == Pace.ROUGH_ONLY || pace == Pace.WIDE_FIRST && left > 0 && now - looked < LOOKED && now - came < CAME;
+        return pace.isPause() || pace == Pace.WIDE_FIRST && left > 0 && now - looked < LOOKED && now - came < CAME;
     }
 }

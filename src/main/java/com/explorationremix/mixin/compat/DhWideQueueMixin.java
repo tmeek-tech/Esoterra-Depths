@@ -42,6 +42,7 @@ public abstract class DhWideQueueMixin {
 
     @Shadow(remap = false) @Final private IDhServerLevel level;
     @Shadow(remap = false) @Final private ConcurrentHashMap<Long, DataSourceRetrievalTask> waitingTaskByPos;
+    @Shadow(remap = false) @Final private ConcurrentHashMap<Long, DataSourceRetrievalTask> inProgressGenTasksByLodPos;
 
     @Inject(method = "submitRetrievalTask", at = @At("RETURN"), remap = false, require = 0)
     private void er$noteTask(long piece, byte detail, CallbackInfoReturnable<CompletableFuture<DataSourceRetrievalResult>> cir) {
@@ -65,24 +66,28 @@ public abstract class DhWideQueueMixin {
     private static int er$wideOnesFirst(DataSourceRetrievalTask task, int distance) {
         Pace pace = FarLand.pace();
         if (pace == Pace.NEAR_FIRST || WideFirst.isFirst(task.pos)) return distance;
-        return distance + (pace == Pace.ROUGH_ONLY && er$forChunks.contains(task) ? 2 * ER$AFTER : ER$AFTER);
+        return distance + (pace.isPause() && er$forChunks.contains(task) ? 2 * ER$AFTER : ER$AFTER);
     }
 
+    /** While Distant Horizons would make nothing, no chunks are made, or no more than there are idle cores for... */
     @Inject(method = "tryStartNextWorldGenTask", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private void er$noChunksNow(DhBlockPos2D around, CallbackInfoReturnable<Boolean> cir) {
-        if (FarLand.pace() == Pace.ROUGH_ONLY && er$canBeRough() == 0) cir.setReturnValue(false);
+    private void er$fewChunksNow(DhBlockPos2D around, CallbackInfoReturnable<Boolean> cir) {
+        Pace pace = FarLand.pace();
+        if (!pace.isPause() || er$canBeRough() > 0) return;
+        int making = (int) inProgressGenTasksByLodPos.values().stream().filter(er$forChunks::contains).count();
+        if (pace == Pace.ROUGH_ONLY || making >= FarLand.atOnce(making)) cir.setReturnValue(false);
     }
 
     /** ...nor is a second pass asked for, which makes rough land again of chunks... */
     @Inject(method = "getCanRegenerate", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$noSecondPass(CallbackInfoReturnable<Boolean> cir) {
-        if (FarLand.pace() == Pace.ROUGH_ONLY) cir.setReturnValue(false);
+        if (FarLand.pace().isPause()) cir.setReturnValue(false);
     }
 
     /** ...and the pieces that wait for that to be over take no room from the others (the second pass, which asks while there is room, is off). */
     @Inject(method = "getWaitingTaskCount", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$roomForRoughLand(CallbackInfoReturnable<Integer> cir) {
-        if (FarLand.pace() == Pace.ROUGH_ONLY) cir.setReturnValue(er$canBeRough());
+        if (FarLand.pace().isPause()) cir.setReturnValue(er$canBeRough());
     }
 
     @Unique

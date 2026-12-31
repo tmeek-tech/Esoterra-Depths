@@ -1,7 +1,9 @@
 package com.explorationremix.mixin.compat;
 
+import com.explorationremix.world.compat.RoughPiece;
 import com.explorationremix.world.gen.FarGround;
 import com.seibel.distanthorizons.api.DhApi;
+import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiDistantGeneratorMode;
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
 import com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint;
 import com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource;
@@ -26,11 +28,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * Distant Horizons 3.3 and 3.4 are told the ground of their first rough far land in the deep world, and the block on top
  * of each biome ({@link FarGround}, 0.49.6), where they look for the one with some forty looks at the noise a column and
- * make 16 chunks for the other. 3.5.0 finds both elsewhere ({@link DhRoughHeightMixin}). Optional: applied only when
+ * make 16 chunks for the other. Lands whose rock, scree or pavement is laid by their own features show it (0.50.0): made
+ * without features, those chunks told green grass for a bare mountain. 3.5.0 finds both elsewhere ({@link DhRoughHeightMixin}). Optional: applied only when
  * Distant Horizons is installed (CompatMixinPlugin), each part skipped where the version has no such method, and without
  * it that land is only slower.
  */
@@ -38,49 +42,82 @@ import java.util.concurrent.ConcurrentHashMap;
 @Mixin(targets = {"com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator_forge",
         "com.seibel.distanthorizons.common.wrappers.worldGeneration.DhRoughSurfaceGenerator"}, remap = false)
 public abstract class DhRoughTopsMixin {
+    /** The piece each thread is at, told apart from the others by its heights. */
+    @Unique private static final ThreadLocal<RoughPiece> er$PIECE = new ThreadLocal<>();
+
     @Unique private IDhApiLevelWrapper er$level;
-    /** The blocks on top of each biome met so far, on land and under the sea, or null once they could not be told. */
-    @Unique private Map<Object, IBlockStateWrapper[]> er$tops;
+    /** What lies on top of each biome met so far, or null once it could not be told. */
+    @Unique private Map<Object, FarGround.Tops> er$tops;
+    @Unique private Map<BlockState, IBlockStateWrapper> er$blocks;
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
     private void er$rememberTheLevel(@Coerce Object level, @Coerce Object chunks, CallbackInfo ci) {
         er$level = (IDhApiLevelWrapper) level;
         er$tops = new ConcurrentHashMap<>();
+        er$blocks = new ConcurrentHashMap<>();
     }
 
     @SuppressWarnings("unchecked")
     @Inject(method = "getSurfaceBlockState(Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;II)Lcom/seibel/distanthorizons/core/wrapperInterfaces/block/IBlockStateWrapper;",
             at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$tellTheTop(IBiomeWrapper biome, int x, int z, CallbackInfoReturnable<IBlockStateWrapper> cir) {
-        Map<Object, IBlockStateWrapper[]> met = er$tops;
+        Map<Object, FarGround.Tops> met = er$tops;
         if (met == null) return;
-        IBlockStateWrapper[] tops = met.get(biome);
+        FarGround.Tops tops = met.get(biome);
         if (tops == null) {
             FarGround ground = er$groundOf(er$level);
             if (ground == null) return;
-            FarGround.Tops told = ground.tops((Holder<Biome>) biome.getWrappedMcObject(), x, z);
-            if (told == null) {
+            tops = ground.tops((Holder<Biome>) biome.getWrappedMcObject(), x, z);
+            if (tops == null) {
                 er$tops = null;
                 return;
             }
-            met.put(biome, tops = new IBlockStateWrapper[]{er$wrapped(told.land()), er$wrapped(told.seaFloor())});
+            met.put(biome, tops);
         }
-        cir.setReturnValue(tops[0]);
+        cir.setReturnValue(er$wrapped(tops.land()));
+    }
+
+    /** A piece begins: where it lies, and how far apart its columns are. Its heights are only known once all are found. */
+    @Inject(method = "generateSurface(IIIIBLcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Lcom/seibel/distanthorizons/api/enums/worldGeneration/EDhApiDistantGeneratorMode;Ljava/util/function/Consumer;)V",
+            at = @At("HEAD"), remap = false, require = 0)
+    private void er$aPieceBegins(int chunkX, int chunkZ, int posX, int posZ, byte detail, IDhApiFullDataSource source, EDhApiDistantGeneratorMode mode,
+                                 Consumer<IDhApiFullDataSource> done, CallbackInfo ci) {
+        er$PIECE.set(new RoughPiece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns(), null));
+    }
+
+    @Inject(method = "smoothUnderwaterSpikes", at = @At("HEAD"), remap = false, require = 0)
+    private static void er$itsHeights(int width, LongArrayList heights, LongArrayList before, LongArrayList round, int sea, int most, CallbackInfo ci) {
+        RoughPiece piece = er$PIECE.get();
+        er$PIECE.set(piece == null || piece.width() != width ? null : new RoughPiece(piece.x0(), piece.z0(), piece.step(), width, heights));
+    }
+
+    /** It lays snow on all dry ground of a cold land itself, but some of ours are swept bare by the wind. */
+    @ModifyVariable(method = "populateApiDataPoints(Lcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Ljava/util/ArrayList;IIZLcom/seibel/distanthorizons/core/wrapperInterfaces/block/IBlockStateWrapper;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;III)V",
+            at = @At("HEAD"), argsOnly = true, remap = false, require = 0)
+    private boolean er$tellTheSnow(boolean cold, IDhApiFullDataSource source, ArrayList<DhApiTerrainDataPoint> points, int waterHeight, int surfaceHeight, boolean same,
+                                   IBlockStateWrapper block, IBiomeWrapper biome, int maxHeight, int x, int z) {
+        Map<Object, FarGround.Tops> met = er$tops;
+        FarGround.Tops tops = !cold || waterHeight != Integer.MIN_VALUE || met == null ? null : met.get(biome);
+        return cold && (tops == null || tops.snowed());
     }
 
     /** It asks for a column's block without its height, and only here has both. */
     @ModifyVariable(method = "populateApiDataPoints(Lcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Ljava/util/ArrayList;IIZLcom/seibel/distanthorizons/core/wrapperInterfaces/block/IBlockStateWrapper;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;III)V",
             at = @At("HEAD"), argsOnly = true, remap = false, require = 0)
-    private IBlockStateWrapper er$tellTheSeaFloor(IBlockStateWrapper block, IDhApiFullDataSource source, ArrayList<DhApiTerrainDataPoint> points, int waterHeight,
-                                                  int surfaceHeight, boolean cold, IBlockStateWrapper same, IBiomeWrapper biome, int maxHeight, int x, int z) {
-        Map<Object, IBlockStateWrapper[]> met = er$tops;
-        IBlockStateWrapper[] tops = waterHeight == Integer.MIN_VALUE || met == null ? null : met.get(biome);
-        return tops == null ? block : tops[1];
+    private IBlockStateWrapper er$tellTheColumn(IBlockStateWrapper block, IDhApiFullDataSource source, ArrayList<DhApiTerrainDataPoint> points, int waterHeight,
+                                                int surfaceHeight, boolean cold, IBlockStateWrapper same, IBiomeWrapper biome, int maxHeight, int x, int z) {
+        Map<Object, FarGround.Tops> met = er$tops;
+        FarGround.Tops tops = met == null ? null : met.get(biome);
+        if (tops == null) return block;
+        if (waterHeight != Integer.MIN_VALUE) return er$wrapped(tops.seaFloor());
+        RoughPiece piece = er$PIECE.get();
+        if (tops.snowed() || tops.laid().isEmpty() || piece == null || piece.heights() == null || !(er$level.getWrappedMcObject() instanceof ServerLevel level)) return block;
+        return er$wrapped(tops.land(piece.column(level.getSeed(), x, z, surfaceHeight - 1 + level.getMinBuildHeight())));
     }
 
     @Unique
     private IBlockStateWrapper er$wrapped(BlockState block) {
-        return (IBlockStateWrapper) DhApi.Delayed.wrapperFactory.getBlockStateWrapper(new Object[]{block}, er$level);
+        return er$blocks.computeIfAbsent(block, b -> (IBlockStateWrapper) DhApi.Delayed.wrapperFactory.getBlockStateWrapper(new Object[]{b}, er$level));
     }
 
     @Inject(method = "findSurfaceHeight", at = @At("HEAD"), cancellable = true, remap = false, require = 0)

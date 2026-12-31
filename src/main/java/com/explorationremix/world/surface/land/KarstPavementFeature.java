@@ -1,5 +1,6 @@
 package com.explorationremix.world.surface.land;
 
+import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -25,7 +26,7 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvi
  * two to four blocks deep, mossy at the bottom and grown with ferns; patches of grass stay between. One run a chunk,
  * over the columns of the {@code biomes} it lies in; a column whose top is not soil (a sinkhole's drop, a pool) stays.
  */
-public final class KarstPavementFeature extends Feature<KarstPavementFeature.Config> {
+public final class KarstPavementFeature extends Feature<KarstPavementFeature.Config> implements LaysGround<KarstPavementFeature.Config> {
     public record Config(HolderSet<Biome> biomes, BlockStateProvider stone, BlockStateProvider floor, BlockStateProvider plant,
                          float plantChance, float cover) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -40,6 +41,19 @@ public final class KarstPavementFeature extends Feature<KarstPavementFeature.Con
 
     public KarstPavementFeature() { super(Config.CODEC); }
 
+    /** Where the pavement lies: over the cover's line ({@link #cut}), a share of the ground, the rest grass. */
+    private static double patch(Perlin patch, int x, int z) {
+        return patch.noise2(x / 38.0, z / 38.0) + 0.45 * patch.noise2(x / 11.0 + 40, z / 11.0 + 40);
+    }
+
+    private static double cut(Config c) { return 0.55 - 1.1 * c.cover(); }
+
+    @Override
+    public BlockState laid(Config c, Holder<Biome> biome, BlockState top, Column at) {
+        if (!c.biomes().contains(biome) || !LandBlocks.soil(top) || patch(LandBlocks.noise(at.seed(), 0), at.x(), at.z()) < cut(c)) return top;
+        return c.stone().getState(RandomSource.create(Hashing.mix(at.seed(), 0xCA257, at.x(), at.z())), new BlockPos(at.x(), at.y(), at.z()));
+    }
+
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
         WorldGenLevel level = ctx.level();
@@ -49,8 +63,7 @@ public final class KarstPavementFeature extends Feature<KarstPavementFeature.Con
         Perlin patch = LandBlocks.noise(seed, 0), crackA = LandBlocks.noise(seed, 1), crackB = LandBlocks.noise(seed, 2), depthN = LandBlocks.noise(seed, 3);
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
         boolean any = false;
-        // the cover's line: a share of the ground under pavement, the rest grass
-        double cut = 0.55 - 1.1 * c.cover();
+        double cut = cut(c);
         for (int x = x0; x < x0 + 16; x++) {
             for (int z = z0; z < z0 + 16; z++) {
                 BlockPos g = LandBlocks.ground(level, x, z);
@@ -58,7 +71,7 @@ public final class KarstPavementFeature extends Feature<KarstPavementFeature.Con
                 if (!c.biomes().contains(b)) continue;
                 BlockState top = level.getBlockState(g);
                 if (!LandBlocks.soil(top)) continue;
-                double p = patch.noise2(x / 38.0, z / 38.0) + 0.45 * patch.noise2(x / 11.0 + 40, z / 11.0 + 40);
+                double p = patch(patch, x, z);
                 if (p < cut) continue;
                 // the pavement: the soil down to the rock turned to limestone, flush with the ground
                 int soilDepth = 0;
