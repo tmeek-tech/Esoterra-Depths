@@ -19,8 +19,11 @@ import net.minecraft.world.level.levelgen.RandomState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -66,7 +69,9 @@ class FarBuildingsTest {
     private static long run(int from, int to, int block) { return (long) block << 32 | FarBuildings.run(from, to, Blocks.AIR.defaultBlockState()); }
 
     private static FarBuildings.Layer layer(int x0, int z0, int nx, int nz, long[]... columns) {
-        return FarBuildings.layer(0, x0, z0, nx, nz, columns, Arrays.stream(columns).mapToInt(c -> c == null ? 0 : c.length).sum(), new BlockState[nx * nz]);
+        int[] ground = new int[nx * nz];
+        Arrays.setAll(ground, q -> 60 + q % 4);
+        return FarBuildings.layer(0, x0, z0, nx, nz, columns, Arrays.stream(columns).mapToInt(c -> c == null ? 0 : c.length).sum(), new BlockState[nx * nz], ground);
     }
 
     private static long[] column(FarBuildings.Layer l, int x, int z) { return Arrays.copyOfRange(l.runs(), l.first()[l.column(x, z)], l.first()[l.column(x, z) + 1]); }
@@ -88,6 +93,7 @@ class FarBuildingsTest {
                 new long[]{run(70, 73, PLANKS)}, null));
         assertEquals(1, l.width());
         assertArrayEquals(new long[]{run(70, 72, PLANKS), run(72, 74, STONE), run(75, 76, GLASS)}, column(l, 0, 0));
+        assertArrayEquals(new int[]{63}, l.ground(), "the ground is as high as its highest block");
     }
 
     /** A wall one block thick stays in columns of any width, and at its place, whether the land there is counted up or down. */
@@ -103,5 +109,63 @@ class FarBuildingsTest {
             assertEquals(7 >> width, l.z0());
             for (int x = -5 >> width; x <= 1 >> width; x++) assertArrayEquals(new long[]{run(64, 69, STONE)}, column(l, x, 7 >> width), "columns " + (1 << width) + " wide, at " + x);
         }
+    }
+
+    private static final int BOTTOM = -64, SEA = 63 - BOTTOM, SKY = 384;
+    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState(), SAND = Blocks.SAND.defaultBlockState(), LEAVES = Blocks.OAK_LEAVES.defaultBlockState(),
+            WALL = Blocks.COBBLESTONE.defaultBlockState(), ROOF = Blocks.OAK_PLANKS.defaultBlockState(), PATH = Blocks.DIRT_PATH.defaultBlockState(), SNOW = Blocks.SNOW_BLOCK.defaultBlockState();
+
+    /** A column of rough land, by the heights at which each block ends; null for air. */
+    private static List<BuiltColumn.Slab> land(Object... ends) {
+        List<BuiltColumn.Slab> all = new ArrayList<>();
+        for (int k = 0; k < ends.length; k += 2) all.add(new BuiltColumn.Slab(k == 0 ? 0 : (int) ends[k - 1], (int) ends[k + 1], (BlockState) ends[k], 15));
+        return all;
+    }
+
+    /** The same of a column with something built on it, which has to be told from the world's bottom to its top without a gap. */
+    private static Object[] ends(List<BuiltColumn.Slab> column) {
+        assertEquals(0, column.get(0).from());
+        for (int k = 1; k < column.size(); k++) assertEquals(column.get(k - 1).to(), column.get(k).from(), "a gap in " + column);
+        assertEquals(SKY, column.get(column.size() - 1).to());
+        return column.stream().flatMap(s -> Stream.of(s.block() == null ? "air" : s.block(), s.to())).toArray();
+    }
+
+    /** Walls to their roof, the room between, and nothing of the tree that stood there; the ground is where the house's yard is. */
+    @Test
+    void aHouseStandsOnRoughLand() {
+        BuiltColumn wood = new BuiltColumn(land(GRASS, 130, null, 134, LEAVES, 138, null, SKY));
+        assertEquals(130, wood.ground());
+        assertTrue(wood.hasLeaves());
+        long[] house = {FarBuildings.run(68, 69, WALL), FarBuildings.run(72, 74, ROOF)};
+        assertArrayEquals(new Object[]{GRASS, 132, WALL, 133, "air", 136, ROOF, 138, "air", SKY}, ends(wood.with(132, SEA, null, null, house, BOTTOM, false)));
+        assertArrayEquals(new Object[]{PATH, 131, "air", SKY}, ends(wood.with(131, SEA, null, PATH, new long[0], BOTTOM, false)));
+    }
+
+    /** Where only the ground was moved the crown over it moves along. */
+    @Test
+    void treesStayOnTheirGround() {
+        BuiltColumn wood = new BuiltColumn(land(GRASS, 130, null, 134, LEAVES, 138, null, SKY));
+        assertArrayEquals(new Object[]{GRASS, 127, "air", 131, LEAVES, 135, "air", SKY}, ends(wood.with(127, SEA, null, null, new long[0], BOTTOM, true)));
+    }
+
+    /** A jetty's posts stand in the sea, where only the water shows; land that is moved out of it is topped as land, and the other way round. */
+    @Test
+    void theSeaIsNoGround() {
+        BuiltColumn sea = new BuiltColumn(land(SAND, SEA - 5, Blocks.WATER.defaultBlockState(), SEA, null, SKY));
+        assertEquals(SEA - 5, sea.ground());
+        long[] jetty = {FarBuildings.run(SEA - 5 + BOTTOM, SEA + 1 + BOTTOM, ROOF)};
+        assertArrayEquals(new Object[]{SAND, SEA - 5, Blocks.WATER.defaultBlockState(), SEA, ROOF, SEA + 1, "air", SKY}, ends(sea.with(SEA - 5, SEA, null, null, jetty, BOTTOM, false)));
+        assertArrayEquals(new Object[]{GRASS, SEA + 1, "air", SKY}, ends(sea.with(SEA + 1, SEA, GRASS, null, new long[0], BOTTOM, true)));
+        BuiltColumn shore = new BuiltColumn(land(GRASS, SEA + 2, null, SKY));
+        assertArrayEquals(new Object[]{SAND, SEA - 1, Blocks.WATER.defaultBlockState(), SEA, "air", SKY}, ends(shore.with(SEA - 1, SEA, SAND, null, new long[0], BOTTOM, true)));
+    }
+
+    /** In a land under snow it lies on the roofs and the paths too. */
+    @Test
+    void snowLiesOnRoofs() {
+        BuiltColumn cold = new BuiltColumn(land(SNOW, 140, null, SKY));
+        long[] house = {FarBuildings.run(76, 80, ROOF)};
+        assertArrayEquals(new Object[]{SNOW, 140, ROOF, 144, SNOW, 145, "air", SKY}, ends(cold.with(140, SEA, null, null, house, BOTTOM, false)));
+        assertArrayEquals(new Object[]{SNOW, 140, "air", SKY}, ends(cold.with(140, SEA, null, PATH, new long[0], BOTTOM, false)));
     }
 }

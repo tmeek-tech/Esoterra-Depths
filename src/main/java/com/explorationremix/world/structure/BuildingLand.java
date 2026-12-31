@@ -76,7 +76,7 @@ public final class BuildingLand {
                 && (s.terrainAdaptation() == TerrainAdjustment.BEARD_THIN || s.terrainAdaptation() == TerrainAdjustment.BEARD_BOX);
     }
 
-    private static BuildingGround.Land land(UpperShapes sh) { return sh::groundTop; }
+    private static BuildingGround.Land land(UpperShapes sh) { return RoughColumns.noOpenings() ? RoughColumns::ground : sh::groundTop; }
 
     /** What a start is put together from, or null where that is not all pieces of the game's own kind. */
     @Nullable
@@ -149,7 +149,7 @@ public final class BuildingLand {
 
         /** How far up the land's end is moved at a column, down where that is negative. */
         public double moved(int x, int z) {
-            double own = shapes.groundTop(x, z);
+            double own = land(shapes).top(x, z);
             return own != own ? 0 : top(List.of(ground), shapes, x, z) - own;
         }
     }

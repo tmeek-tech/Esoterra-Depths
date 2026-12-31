@@ -47,6 +47,9 @@ public final class RoughColumns {
         return a != null && !a.openings;
     }
 
+    /** Where the ground ends at a column for a building planned without the openings: as the rough land has it, which costs next to nothing there. */
+    public static double ground(int x, int z) { return ASKED.get().land.built(x, z) + 1; }
+
     /** Out to so many blocks from a way into the caves the ground may be another than the pack's own. */
     private static final double BY_AN_OPENING = 4;
 

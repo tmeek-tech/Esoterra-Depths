@@ -44,7 +44,7 @@ final class RuinProbe implements SurfaceRuins.Probe {
     @Nullable private final Entrances entrances;
     @Nullable private final UpperShapes shapes;
     private final int sea;
-    /** Seen from far off, no caves are looked for under them ({@link RoughColumns}). */
+    /** For those seen from far off no caves are looked for under them, nor any roads, which take half of all the work ({@link RoughColumns}). */
     private final boolean blind = RoughColumns.noOpenings();
     private final Long2IntOpenHashMap grounds = new Long2IntOpenHashMap();
     private final Long2ObjectOpenHashMap<NoiseColumn> columns = new Long2ObjectOpenHashMap<>();
@@ -106,6 +106,9 @@ final class RuinProbe implements SurfaceRuins.Probe {
 
     @Override
     public double opening(int x, int z) { return shapes != null && !blind && !KeepOff.IDLE.get() ? shapes.openingOut(x, z) : FAR; }
+
+    @Override
+    public boolean ways() { return !blind; }
 
     @Override
     public boolean solid(int x, int y, int z) {

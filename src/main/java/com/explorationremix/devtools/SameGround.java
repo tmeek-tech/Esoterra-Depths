@@ -235,7 +235,7 @@ final class SameGround {
                 own[k] = (System.nanoTime() - c) / 1e6;
                 RoughPiece next = ground.piece(x0 + 3 * 64 * step, z0, step, 64);
                 long d = System.nanoTime();
-                trees.over(next, null);
+                trees.over(next);
                 wood[k] = (System.nanoTime() - d) / 1e6;
             }
             Stream.of(high, told, own, wood).forEach(Arrays::sort);
@@ -272,7 +272,7 @@ final class SameGround {
             int step = TREE_STEPS[k], w = n / step, finished = 0, rough = 0, both = 0, same = 0;
             RoughPiece piece = ground.piece(x0, z0, step, w);
             long t = System.nanoTime();
-            FarTrees.Trees told = trees.over(piece, null);
+            FarTrees.Trees told = trees.over(piece);
             double took = (System.nanoTime() - t) / 1e6, higher = 0;
             for (int q = 0; q < w * w; q++) {
                 int real = Integer.MIN_VALUE;

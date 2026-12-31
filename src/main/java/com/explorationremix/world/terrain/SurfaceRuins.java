@@ -144,6 +144,9 @@ public final class SurfaceRuins {
 
         /** The sea level: ground lower than a block under it lies under water. */
         default int seaLevel() { return 63; }
+
+        /** Whether the paths and roads between the ruins are wanted too. They come last, so without them the ruins are the same (0.50.8). */
+        default boolean ways() { return true; }
     }
 
     /** One ruin of a pocket (or a path between two), as the game builds it. */
@@ -327,8 +330,10 @@ public final class SurfaceRuins {
 
             chests();
             glyphs();
-            if (s.paths()) paths();
-            for (int i = 0; i < roads.size(); i++) road(i);
+            if (probe.ways()) {
+                if (s.paths()) paths();
+                for (int i = 0; i < roads.size(); i++) road(i);
+            }
             return new Pocket(hx, hy, hz, List.copyOf(sites));
         }
 

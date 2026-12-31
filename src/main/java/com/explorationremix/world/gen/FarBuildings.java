@@ -2,7 +2,6 @@ package com.explorationremix.world.gen;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.DeepWorld;
-import com.explorationremix.world.compat.RoughPiece;
 import com.explorationremix.world.structure.BuildingLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -38,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.LongStream;
 
@@ -47,7 +47,7 @@ import java.util.stream.LongStream;
  * without a chunk, and its pieces are built on a level that holds nothing but the rough ground ({@link SiteLand}).
  *
  * <p>A building is worked out once, by the first piece of far land it reaches into, and remembered as what Distant Horizons would keep of it: the
- * blocks of each column, and those joined to columns 2, 4, 8 and 16 blocks wide by its own rule.
+ * blocks of each column, and those joined to columns 2, 4, 8 and 16 blocks wide by its own rule. world.compat.RoughBuildings lays them on the land.
  */
 public final class FarBuildings {
     /** Places are looked for in squares of so many chunks. */
@@ -57,11 +57,11 @@ public final class FarBuildings {
     /** How many widths of columns a building is remembered in: up to 16 blocks. */
     private static final int WIDTHS = 5;
     /**
-     * In columns up to so many blocks wide (within 768 blocks of the player at Distant Horizons' MEDIUM quality) buildings keep off the ways into the
+     * In columns up to so many blocks wide (within 384 blocks of the player at Distant Horizons' MEDIUM quality) buildings keep off the ways into the
      * caves as they do in the game, so that none jumps once its land is made of chunks. Those farther off are planned as if there were none ({@link
      * RoughColumns}), in a quarter of the time; most of them are the same.
      */
-    private static final int CLOSE = 2;
+    private static final int CLOSE = 1;
     /** Added to heights where they are packed. */
     private static final int OVER = 1 << 14;
 
@@ -71,6 +71,7 @@ public final class FarBuildings {
         public final ChunkPos at;
         /** What stands here just as the game builds it, and what is as good far off. */
         private final Kept close = new Kept(), far = new Kept();
+        private final ReentrantLock busy = new ReentrantLock();
 
         Site(StructureSet set, ChunkPos at) {
             this.set = set;
@@ -81,16 +82,45 @@ public final class FarBuildings {
         @Nullable
         public StructureStart start(boolean close) { return FarBuildings.this.start(set, at, close); }
 
+        /** Works out what stands here unless another thread is at it. */
+        void prepare(boolean close) {
+            if (!busy.tryLock()) return;
+            try {
+                building(close);
+            } finally {
+                busy.unlock();
+            }
+        }
+
         /** What stands here, null where nothing does, or nothing that shows on the land; {@code close} by, what the game will build to the block. */
         @Nullable
-        public synchronized Building building(boolean close) {
+        public Building building(boolean close) {
+            busy.lock();
+            try {
+                return worked(close);
+            } finally {
+                busy.unlock();
+            }
+        }
+
+        @Nullable
+        private Building worked(boolean close) {
             Building b = this.close.get();
             if (b != null || this.close.known) return b;
+            // where nothing stands if no caves opened into the land, nothing does with them, and most places are such: to look for the caves is most of the work there
+            if (far.known) return null;
             Kept its = close ? this.close : far;
             b = its.get();
-            if (b != null || its.known) return b;
-            StructureStart start = start(close);
-            return its.keep(start == null ? null : raise(start, close));
+            if (b != null) return b;
+            long t = System.nanoTime(); // TRIAL
+            StructureStart start = start(false);
+            tally(start == null ? "empty" : "plan far", t); t = System.nanoTime(); // TRIAL
+            if (start != null && close) start = start(true);
+            else if (start == null) its = far;
+            if (close && start != null) tally("plan close", t); t = System.nanoTime(); // TRIAL
+            Building raised = start == null ? null : raise(start, close);
+            if (start != null) tally(close ? "build close" : "build far", t); // TRIAL
+            return its.keep(raised);
         }
     }
 
@@ -113,9 +143,9 @@ public final class FarBuildings {
     /**
      * The blocks over the ground in a square of columns, each {@code 1 << width} blocks wide: {@code x0}, {@code z0} is where the first one
      * lies, counted in such columns, {@code first} where each one's blocks begin in {@code runs} (the place over x first), those from the lowest up.
-     * {@code top} is what tops the land itself there, null where nothing was laid.
+     * {@code top} is what tops the land itself there, null where nothing was laid, and {@code ground} the first height over it, where it is highest.
      */
-    record Layer(int width, int x0, int z0, int nx, int nz, int[] first, long[] runs, BlockState[] top) {
+    record Layer(int width, int x0, int z0, int nx, int nz, int[] first, long[] runs, BlockState[] top, int[] ground) {
         boolean holds(int x, int z) { return x >= x0 && z >= z0 && x < x0 + nx && z < z0 + nz; }
 
         int column(int x, int z) { return x - x0 + nx * (z - z0); }
@@ -150,31 +180,42 @@ public final class FarBuildings {
             return l.holds(x, z) ? Arrays.stream(l.runs, l.first[l.column(x, z)], l.first[l.column(x, z) + 1]) : LongStream.empty();
         }
 
-        /** Whether anything of it stands or lies on a block's column. */
-        boolean on(int x, int z) {
-            Layer l = layers[0];
-            if (!l.holds(x, z)) return false;
-            int c = l.column(x, z);
-            return l.first[c + 1] > l.first[c] || l.top[c] != null;
+        /** Whether a column {@code step} blocks wide may be otherwise than without it. */
+        boolean reaches(int x, int z, int step) { return x <= x1 && z <= z1 && x + step >= x0 && z + step >= z0; }
+
+        /** How high the ground of a column {@code step} blocks wide is, where it is highest, if it was at {@code land} before. */
+        int moved(int x, int z, int step, int land) {
+            if (!reaches(x, z, step)) return land;
+            int its = ground.above(x, z, land);
+            return step == 1 ? its : Math.max(Math.max(its, ground.above(x + step, z, land)), Math.max(ground.above(x, z + step, land), ground.above(x + step, z + step, land)));
         }
     }
 
-    /** What stands on a piece of rough land. */
+    private static final Map<String, long[]> TALLY = new java.util.TreeMap<>(); // TRIAL
+    static void tally(String what, long since) { synchronized (TALLY) { long[] a = TALLY.computeIfAbsent(what, k -> new long[2]); a[0]++; a[1] += System.nanoTime() - since; } } // TRIAL
+    public static String tallied() { synchronized (TALLY) { StringBuilder b = new StringBuilder(); TALLY.forEach((k, a) -> b.append(k).append(' ').append(a[0]).append(" in ").append(a[1] / 1000000).append(" ms, ")); return b.toString(); } } // TRIAL
+
+    /** What stands on a piece of rough land: {@code width} by {@code width} columns, each {@code step} blocks wide, told by their place over x first. */
     public static final class Standing {
         private final List<Building> all;
-        /** By column, the place over x first: in which layer what stands there is, null where nothing does, and in which of its columns. */
+        private final int x0, z0, step, width;
+        /** By column in which layer what stands there is, null where nothing does, and in which of its columns. */
         private final Layer[] of;
         private final int[] at;
 
-        private Standing(RoughPiece piece, List<Building> all) {
+        private Standing(int x0, int z0, int step, int width, List<Building> all) {
             this.all = all;
-            int n = piece.width(), k = Integer.numberOfTrailingZeros(piece.step()), x0 = piece.x0() >> k, z0 = piece.z0() >> k;
-            of = new Layer[n * n];
-            at = new int[n * n];
-            for (Building b : all) {
-                Layer l = b.layer(k);
-                for (int z = Math.max(z0, l.z0); z < Math.min(z0 + n, l.z0 + l.nz); z++) for (int x = Math.max(x0, l.x0); x < Math.min(x0 + n, l.x0 + l.nx); x++) {
-                    int c = l.column(x, z), q = x - x0 + n * (z - z0);
+            this.x0 = x0;
+            this.z0 = z0;
+            this.step = step;
+            this.width = width;
+            of = new Layer[width * width];
+            at = new int[width * width];
+            int k = Integer.numberOfTrailingZeros(step), a = x0 >> k, b = z0 >> k;
+            for (Building it : all) {
+                Layer l = it.layer(k);
+                for (int z = Math.max(b, l.z0); z < Math.min(b + width, l.z0 + l.nz); z++) for (int x = Math.max(a, l.x0); x < Math.min(a + width, l.x0 + l.nx); x++) {
+                    int c = l.column(x, z), q = x - a + width * (z - b);
                     if (l.first[c + 1] == l.first[c] && l.top[c] == null) continue;
                     of[q] = l;
                     at[q] = c;
@@ -185,43 +226,48 @@ public final class FarBuildings {
         /** Whether anything stands on a column, or lies there. */
         public boolean on(int column) { return of[column] != null; }
 
+        /** Whether anything stands on a column, or its ground may have been moved for what stands near it. */
+        public boolean reaches(int column) {
+            if (of[column] != null) return true;
+            int x = x0 + column % width * step, z = z0 + column / width * step;
+            for (Building b : all) if (b.reaches(x, z, step)) return true;
+            return false;
+        }
+
         /** What tops the ground of a column in place of the land's own, null where that does. */
         @Nullable
         public BlockState top(int column) { return of[column] == null ? null : of[column].top[at[column]]; }
 
         /** The blocks over the ground of a column, from the lowest up ({@link #from}, {@link #to}, {@link #block}); some may lie in it, where that is higher elsewhere in the column. */
-        public LongStream runs(int column) {
+        public long[] runs(int column) {
             Layer l = of[column];
-            return l == null ? LongStream.empty() : Arrays.stream(l.runs, l.first[at[column]], l.first[at[column] + 1]);
+            return l == null ? NONE : Arrays.copyOfRange(l.runs, l.first[at[column]], l.first[at[column] + 1]);
         }
 
-        /** Whether anything stands on a block's column, or lies there. */
-        boolean on(int x, int z) {
-            for (Building b : all) if (b.on(x, z)) return true;
-            return false;
-        }
-
-        /** Moves the ground of a piece as it was moved for them. */
-        void settle(RoughPiece piece) {
-            int[] g = piece.ground();
-            for (Building b : all) for (int c = 0; c < g.length; c++) g[c] = b.ground.above(piece.x(c), piece.z(c), g[c]);
+        /** Where the first free block over the ground of a column is, which was at {@code land} before anything was built. */
+        public int ground(int column, int land) {
+            if (of[column] != null) return of[column].ground[at[column]];
+            int x = x0 + column % width * step, z = z0 + column / width * step;
+            for (Building b : all) land = b.moved(x, z, step, land);
+            return land;
         }
     }
 
-    /**
-     * What stands on a piece of rough land, whose ground is moved for it; null where nothing does. In columns wider than 16 blocks a house is no
-     * more than a speck, so none are looked for.
-     */
+    private static final long[] NONE = {};
+
+    /** What stands on so many columns each way of rough land from its corner on; null where nothing does. In columns wider than 16 blocks a house is no more than a speck, so none are looked for. */
     @Nullable
-    public Standing over(RoughPiece piece) {
-        int blocks = piece.width() * piece.step();
-        if (piece.step() >= 1 << WIDTHS) return null;
-        List<Building> here = near(piece.x0(), piece.z0(), piece.x0() + blocks, piece.z0() + blocks, piece.step() <= CLOSE);
-        if (here.isEmpty()) return null;
-        Standing all = new Standing(piece, here);
-        all.settle(piece);
-        return all;
+    public Standing over(int x0, int z0, int step, int width) {
+        if (!shows(step)) return null;
+        List<Building> here = near(x0, z0, x0 + width * step, z0 + width * step, step <= CLOSE);
+        return here.isEmpty() ? null : new Standing(x0, z0, step, width, here);
     }
+
+    /** Where the first free block over the sea is. */
+    public int seaLevel() { return oracle.seaLevel(); }
+
+    /** Whether columns {@code step} blocks wide show buildings at all. */
+    public static boolean shows(int step) { return step < 1 << WIDTHS; }
 
     /** Blocks of one kind one over another, from the first to before the last. */
     static long run(int from, int to, BlockState b) { return (long) Block.getId(b) << 32 | (long) (from + OVER) << 16 | to + OVER; }
@@ -290,14 +336,18 @@ public final class FarBuildings {
 
     /** What stands anywhere in a square of blocks, both ends counted. */
     private List<Building> near(int x0, int z0, int x1, int z1, boolean close) {
-        List<Building> found = new ArrayList<>();
+        List<Site> sites = new ArrayList<>();
         int a = Math.floorDiv(x0 - REACH - 15 >> 4, CELL), b = Math.floorDiv(x1 + REACH >> 4, CELL), c = Math.floorDiv(z0 - REACH - 15 >> 4, CELL), d = Math.floorDiv(z1 + REACH >> 4, CELL);
         for (int cx = a; cx <= b; cx++) for (int cz = c; cz <= d; cz++)
-            for (Site s : sites(cx, cz)) {
-                if (s.at.getMaxBlockX() + REACH < x0 || s.at.getMinBlockX() - REACH > x1 || s.at.getMaxBlockZ() + REACH < z0 || s.at.getMinBlockZ() - REACH > z1) continue;
-                Building it = s.building(close);
-                if (it != null && it.x1 >= x0 && it.x0 <= x1 && it.z1 >= z0 && it.z0 <= z1) found.add(it);
-            }
+            for (Site s : sites(cx, cz))
+                if (s.at.getMaxBlockX() + REACH >= x0 && s.at.getMinBlockX() - REACH <= x1 && s.at.getMaxBlockZ() + REACH >= z0 && s.at.getMinBlockZ() - REACH <= z1) sites.add(s);
+        // pieces side by side, which the same buildings reach into, are made at the same time: each thread begins with what no other is at
+        for (Site s : sites) s.prepare(close);
+        List<Building> found = new ArrayList<>();
+        for (Site s : sites) {
+            Building it = s.building(close);
+            if (it != null && it.x1 >= x0 && it.x0 <= x1 && it.z1 >= z0 && it.z0 <= z1) found.add(it);
+        }
         return found;
     }
 
@@ -342,7 +392,7 @@ public final class FarBuildings {
         try {
             BuildingLand.Slopes slopes = RoughColumns.with(oracle, close, () -> BuildingLand.slopes(start, generator));
             SiteGround moved = new SiteGround(slopes, start.getBoundingBox(), oracle, close);
-            SiteLand land = new SiteLand(level, oracle, moved, this::soil);
+            SiteLand land = new SiteLand(level, oracle, close, moved, this::soil);
             WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(0));
             random.setDecorationSeed(level.getSeed(), start.getChunkPos().getMinBlockX(), start.getChunkPos().getMinBlockZ());
             BoundingBox box = start.getBoundingBox(), all = new BoundingBox(box.minX() - 16, level.getMinBuildHeight() + 1, box.minZ() - 16, box.maxX() + 16, level.getMaxBuildHeight() - 1, box.maxZ() + 16);
@@ -359,7 +409,8 @@ public final class FarBuildings {
         }
     }
 
-    private BlockState soil(int x, int above, int z) {
+    /** What tops the land's own ground at a place where that ends there. */
+    public BlockState soil(int x, int above, int z) {
         Holder<Biome> land = oracle.biome(x, above - 1, z, 16);
         FarGround.Tops t = tops.get(land);
         if (t == null && (t = ground.tops(land, x, z)) != null) tops.put(land, t);
@@ -381,10 +432,14 @@ public final class FarBuildings {
         int nx = x1 - x0 + 1, nz = z1 - z0 + 1, n = 0, low = land.getMinBuildHeight();
         long[][] columns = new long[nx * nz][];
         BlockState[] top = new BlockState[nx * nz];
+        int[] ground = new int[nx * nz];
+        Arrays.fill(ground, Integer.MIN_VALUE);
         long[] runs = new long[64];
-        for (SiteLand.Tile t : land.tiles())
+        for (SiteLand.Tile t : land.tiles()) {
+            if (t.x0 < x0 || t.x0 > x1 || t.z0 < z0 || t.z0 > z1) continue;
             for (int c = 0; c < 256; c++) {
                 int g = t.ground[c], m = 0, q = t.x0 - x0 + (c & 15) + nx * (t.z0 - z0 + (c >> 4)), from = 0;
+                ground[q] = g;
                 BlockState it = null;
                 for (int k = Math.max(0, g - low >> 4); k <= t.set.length; k++) {
                     if (m + 18 > runs.length) runs = Arrays.copyOf(runs, 2 * runs.length);
@@ -407,10 +462,11 @@ public final class FarBuildings {
                 if (m > 0) columns[q] = Arrays.copyOf(runs, m);
                 n += m;
             }
-        return n == 0 && Arrays.stream(top).allMatch(b -> b == null) ? null : layer(0, x0, z0, nx, nz, columns, n, top);
+        }
+        return n == 0 && Arrays.stream(top).allMatch(b -> b == null) ? null : layer(0, x0, z0, nx, nz, columns, n, top, ground);
     }
 
-    static Layer layer(int width, int x0, int z0, int nx, int nz, long[][] columns, int n, BlockState[] top) {
+    static Layer layer(int width, int x0, int z0, int nx, int nz, long[][] columns, int n, BlockState[] top, int[] ground) {
         int[] first = new int[nx * nz + 1];
         long[] all = new long[n];
         for (int q = 0; q < columns.length; q++) {
@@ -418,7 +474,7 @@ public final class FarBuildings {
             if (m > 0) System.arraycopy(columns[q], 0, all, first[q], m);
             first[q + 1] = first[q] + m;
         }
-        return new Layer(width, x0, z0, nx, nz, first, all, top);
+        return new Layer(width, x0, z0, nx, nz, first, all, top, ground);
     }
 
     /**
@@ -429,7 +485,8 @@ public final class FarBuildings {
         int x0 = l.x0 >> 1, z0 = l.z0 >> 1, nx = (l.x0 + l.nx - 1 >> 1) - x0 + 1, nz = (l.z0 + l.nz - 1 >> 1) - z0 + 1, n = 0;
         long[][] columns = new long[nx * nz][];
         BlockState[] top = new BlockState[nx * nz];
-        int[] at = new int[4], end = new int[4], cuts = new int[64], has = new int[4];
+        int[] ground = new int[nx * nz], at = new int[4], end = new int[4], cuts = new int[64], has = new int[4];
+        Arrays.fill(ground, Integer.MIN_VALUE);
         long[] runs = new long[64];
         for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++) {
             int c = 0, m = 0;
@@ -440,6 +497,7 @@ public final class FarBuildings {
                 if (!l.holds(x, z)) continue;
                 int q = l.column(x, z);
                 tops[k] = l.top[q];
+                ground[i + nx * j] = Math.max(ground[i + nx * j], l.ground[q]);
                 at[k] = l.first[q];
                 end[k] = l.first[q + 1];
                 if (c + 2 * (end[k] - at[k]) > cuts.length) cuts = Arrays.copyOf(cuts, 2 * (c + 2 * (end[k] - at[k])));
@@ -469,7 +527,7 @@ public final class FarBuildings {
             columns[i + nx * j] = Arrays.copyOf(runs, m);
             n += m;
         }
-        return layer(l.width + 1, x0, z0, nx, nz, columns, n, top);
+        return layer(l.width + 1, x0, z0, nx, nz, columns, n, top, ground);
     }
 
     /** What most of four blocks are, 0 (air) only where all are, the first of them where none is there more often. */

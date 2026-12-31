@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Of the pieces of far land waiting to be made, Distant Horizons takes the nearest; here the nearest of those that bring
- * land to a place that shows none, then the other rough ones, and last those that only chunks can add to, none of them while
+ * land to a place that shows none, then the other rough ones, then those that get their buildings, and last those that only chunks can add to, none of them while
  * nothing is made of chunks ({@link WideFirst#turn}, 0.49.9). Optional: applied only when Distant Horizons is installed (CompatMixinPlugin), and
  * without it the order is its own.
  */
@@ -49,7 +49,7 @@ public abstract class DhWideQueueMixin {
     private void er$noteTask(long piece, byte detail, CallbackInfoReturnable<CompletableFuture<DataSourceRetrievalResult>> cir) {
         DataSourceRetrievalTask task = waitingTaskByPos.get(piece);
         if (task == null) return;
-        if (DhSectionPos.getDetailLevel(piece) <= WideFirst.FINEST && WideFirst.isWhole(level, piece)) er$forChunks.add(task);
+        if (DhSectionPos.getDetailLevel(piece) <= WideFirst.FINEST && !WideFirst.isBuilding(piece) && WideFirst.isWhole(level, piece)) er$forChunks.add(task);
         task.future.thenRun(() -> WideFirst.made(piece));
     }
 
@@ -66,13 +66,13 @@ public abstract class DhWideQueueMixin {
             index = 1, remap = false, require = 0)
     private static int er$wideOnesFirst(DataSourceRetrievalTask task, int distance) {
         if (!WideFirst.on() || WideFirst.isFirst(task.pos)) return distance;
-        return distance + (er$forChunks.contains(task) ? 2 * ER$AFTER : ER$AFTER);
+        return distance + (er$forChunks.contains(task) ? 3 : WideFirst.isBuilding(task.pos) ? 2 : 1) * ER$AFTER;
     }
 
     /** Land has come to a piece while it waited, of chunks that the game itself has made: it waits on, among those that only chunks can add to. */
     @Inject(method = "startWorldGenTaskGroup", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$lookAgain(DataSourceRetrievalTask task, CallbackInfo ci) {
-        if (!WideFirst.on() || DhSectionPos.getDetailLevel(task.pos) > WideFirst.FINEST || er$forChunks.contains(task) || !WideFirst.isWhole(level, task.pos)) return;
+        if (!WideFirst.on() || DhSectionPos.getDetailLevel(task.pos) > WideFirst.FINEST || er$forChunks.contains(task) || WideFirst.isBuilding(task.pos) || !WideFirst.isWhole(level, task.pos)) return;
         er$forChunks.add(task);
         waitingTaskByPos.put(task.pos, task);
         ci.cancel();

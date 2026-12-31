@@ -1,8 +1,6 @@
 package com.explorationremix.mixin.compat;
 
 import com.explorationremix.world.compat.RoughPiece;
-import com.explorationremix.world.compat.WideFirst;
-import com.explorationremix.world.gen.FarBuildings;
 import com.explorationremix.world.gen.FarGround;
 import com.explorationremix.world.gen.FarLand;
 import com.explorationremix.world.gen.FarTrees;
@@ -11,7 +9,6 @@ import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiDistantGenerat
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
 import com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint;
 import com.seibel.distanthorizons.api.objects.data.IDhApiFullDataSource;
-import com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2;
 import com.seibel.distanthorizons.core.wrapperInterfaces.block.IBlockStateWrapper;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.IBiomeWrapper;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -53,25 +50,23 @@ public abstract class DhRoughTopsMixin {
     @Unique private static final ThreadLocal<RoughPiece> er$PIECE = new ThreadLocal<>();
     /** The lands of its columns, the place over x first. */
     @Unique private static final ThreadLocal<Holder<Biome>[]> er$LANDS = new ThreadLocal<>();
-    /** What grows on it and what is built there, null where nothing is to. */
+    /** What stands on it, null where nothing is to. */
     @Unique private static final ThreadLocal<FarTrees.Trees> er$TREES = new ThreadLocal<>();
-    @Unique private static final ThreadLocal<FarBuildings.Standing> er$BUILT = new ThreadLocal<>();
 
     @Unique private IDhApiLevelWrapper er$level;
     /** What lies on top of each biome met so far, or null once it could not be told. */
     @Unique private Map<Object, FarGround.Tops> er$tops;
     @Unique private Map<BlockState, IBlockStateWrapper> er$blocks;
     @Unique private FarTrees er$trees;
-    @Unique private FarBuildings er$buildings;
-    /** Whether its columns are laid here ({@link #er$raiseWhatStands}): 3.5 lays them elsewhere, with trees and buildings of its own. */
+    /** Whether it lays its land where {@link #er$raiseTheTrees} puts trees on it: 3.5.0 lays it elsewhere, with trees of its own. */
     @Unique private boolean er$lays;
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
     private void er$rememberTheLevel(@Coerce Object level, @Coerce Object chunks, CallbackInfo ci) {
-        er$lays = Arrays.stream(getClass().getDeclaredMethods()).anyMatch(m -> m.getName().equals("populateApiDataPoints"));
         er$level = (IDhApiLevelWrapper) level;
         er$tops = new ConcurrentHashMap<>();
         er$blocks = new ConcurrentHashMap<>();
+        er$lays = Arrays.stream(getClass().getDeclaredMethods()).anyMatch(m -> m.getName().equals("populateApiDataPoints"));
     }
 
     @SuppressWarnings("unchecked")
@@ -94,22 +89,15 @@ public abstract class DhRoughTopsMixin {
         cir.setReturnValue(er$wrapped(tops.land()));
     }
 
-    /**
-     * A piece begins, and all its ground is told at once, and the lands on it, their trees and what is built there. The wide pieces that only
-     * show new land a few seconds sooner ({@link WideFirst}) go without buildings: those are as much work as all else.
-     */
+    /** A piece begins, and all its ground is told at once, and the lands on it and their trees. */
     @Inject(method = "generateSurface(IIIIBLcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Lcom/seibel/distanthorizons/api/enums/worldGeneration/EDhApiDistantGeneratorMode;Ljava/util/function/Consumer;)V",
             at = @At("HEAD"), remap = false, require = 0)
     private void er$aPieceBegins(int chunkX, int chunkZ, int posX, int posZ, byte detail, IDhApiFullDataSource source, EDhApiDistantGeneratorMode mode,
                                  Consumer<IDhApiFullDataSource> done, CallbackInfo ci) {
         FarGround ground = er$groundOf(er$level);
         RoughPiece piece = ground == null ? null : ground.piece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns());
+        FarTrees.Trees trees = piece == null || !er$lays || !FarLand.trees() ? null : er$growing().over(piece);
         er$PIECE.set(piece);
-        if (!er$lays) return;
-        FarBuildings buildings = piece == null || !FarLand.buildings() || source instanceof FullDataSourceV2 land && WideFirst.isFirst(land.getPos()) ? null : er$built();
-        FarBuildings.Standing built = buildings == null ? null : buildings.over(piece);
-        FarTrees.Trees trees = piece == null || !FarLand.trees() ? null : er$growing().over(piece, built);
-        er$BUILT.set(built);
         er$TREES.set(trees);
         er$LANDS.set(trees != null ? trees.lands() : piece != null ? ground.lands(piece) : null);
     }
@@ -118,12 +106,6 @@ public abstract class DhRoughTopsMixin {
     private synchronized FarTrees er$growing() {
         if (er$trees == null) er$trees = FarTrees.of((ServerLevel) er$level.getWrappedMcObject());
         return er$trees;
-    }
-
-    @Unique
-    private synchronized FarBuildings er$built() {
-        if (er$buildings == null) er$buildings = FarBuildings.of((ServerLevel) er$level.getWrappedMcObject());
-        return er$buildings;
     }
 
     /**
@@ -159,41 +141,33 @@ public abstract class DhRoughTopsMixin {
         FarGround.Tops tops = met == null ? null : met.get(biome);
         if (tops == null) return block;
         if (waterHeight != Integer.MIN_VALUE) return er$wrapped(tops.seaFloor());
-        FarBuildings.Standing built = er$BUILT.get();
-        BlockState laid = built == null ? null : built.top(x + source.getWidthInDataColumns() * z);
-        if (laid != null) return er$wrapped(laid);
         RoughPiece piece = er$PIECE.get();
         if (tops.snowed() || tops.laid().isEmpty() || piece == null || !(er$level.getWrappedMcObject() instanceof ServerLevel level)) return block;
         return er$wrapped(tops.land(piece.column(level.getSeed(), piece.corner(x, z))));
     }
 
-    /** Buildings and trees stand on the ground, where it lays nothing but air: of a tree the wood up to the lowest leaves, and those as one slab. */
+    /** Its trees stand on the ground, where it lays nothing but air: the wood up to the lowest leaves, and those as one slab. */
     @Inject(method = "populateApiDataPoints(Lcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Ljava/util/ArrayList;IIZLcom/seibel/distanthorizons/core/wrapperInterfaces/block/IBlockStateWrapper;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;III)V",
             at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;setApiDataPointColumn(IILcom/seibel/distanthorizons/api/enums/worldGeneration/EDhApiWorldGenerationStep;Ljava/util/List;)Ljava/util/List;"),
             remap = false, require = 0)
-    private void er$raiseWhatStands(IDhApiFullDataSource source, ArrayList<DhApiTerrainDataPoint> points, int waterHeight, int surfaceHeight, boolean cold,
-                                    IBlockStateWrapper block, IBiomeWrapper biome, int maxHeight, int x, int z, CallbackInfo ci) {
+    private void er$raiseTheTrees(IDhApiFullDataSource source, ArrayList<DhApiTerrainDataPoint> points, int waterHeight, int surfaceHeight, boolean cold,
+                                  IBlockStateWrapper block, IBiomeWrapper biome, int maxHeight, int x, int z, CallbackInfo ci) {
         FarTrees.Trees trees = er$TREES.get();
-        FarBuildings.Standing built = er$BUILT.get();
-        if (points.isEmpty()) return;
+        if (trees == null || points.isEmpty()) return;
         int q = x + source.getWidthInDataColumns() * z;
-        long leaves = trees == null ? 0 : trees.leaves()[q], wood = trees == null ? 0 : trees.wood()[q];
-        boolean house = built != null && built.on(q);
-        if ((leaves | wood) == 0 && !house) return;
+        long leaves = trees.leaves()[q], wood = trees.wood()[q];
+        if ((leaves | wood) == 0) return;
         DhApiTerrainDataPoint sky = points.remove(points.size() - 1);
-        int up = sky.bottomYBlockPos, foot = up;
-        if (house) {
-            int bottom = ((ServerLevel) er$level.getWrappedMcObject()).getMinBuildHeight(); // told from the world's bottom up
-            for (long run : built.runs(q).toArray()) up = er$slab(points, up, FarBuildings.from(run) - bottom, FarBuildings.to(run) - bottom, FarBuildings.block(run), sky, FarTrees.SHADE);
-        }
         int low = surfaceHeight + Long.numberOfTrailingZeros(leaves), high = surfaceHeight + Long.SIZE - Long.numberOfLeadingZeros(leaves);
+        int up = sky.bottomYBlockPos;
         if (wood != 0) {
             int top = surfaceHeight + Long.SIZE - Long.numberOfLeadingZeros(wood);
             up = er$slab(points, up, surfaceHeight + Long.numberOfTrailingZeros(wood), leaves == 0 ? top : Math.min(top, low), trees.log()[q], sky, leaves == 0 ? 15 : FarTrees.SHADE);
         }
-        if (leaves != 0) up = er$slab(points, up, low, high, trees.leaf()[q], sky, FarTrees.SHADE);
-        // snow lies on roofs and crowns
-        if (cold && up > foot && (leaves != 0 || house) && waterHeight == Integer.MIN_VALUE) up = er$slab(points, up, up, up + 1, Blocks.SNOW_BLOCK.defaultBlockState(), sky, 15);
+        if (leaves != 0) {
+            up = er$slab(points, up, low, high, trees.leaf()[q], sky, FarTrees.SHADE);
+            if (cold && waterHeight == Integer.MIN_VALUE) up = er$slab(points, up, up, up + 1, Blocks.SNOW_BLOCK.defaultBlockState(), sky, 15);
+        }
         points.add(DhApiTerrainDataPoint.create((byte) 0, 0, 15, up, Math.max(up + 1, sky.topYBlockPos), sky.blockStateWrapper, sky.biomeWrapper));
     }
 

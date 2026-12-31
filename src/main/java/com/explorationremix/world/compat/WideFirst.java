@@ -1,5 +1,6 @@
 package com.explorationremix.world.compat;
 
+import com.explorationremix.world.gen.FarBuildings;
 import com.explorationremix.world.gen.FarGround;
 import com.explorationremix.world.gen.FarLand;
 import com.explorationremix.world.gen.FarLand.Pace;
@@ -12,6 +13,8 @@ import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.server.level.ServerLevel;
 
+import javax.annotation.Nullable;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * done. Here a place that shows nothing yet is first made four times as wide and rough, in a sixteenth of the pieces (some
  * 80 for the whole view). Its own pieces follow from near to far, rough as well, and only then are the finest made of
  * chunks, which takes some fifty times as long ({@link #turn}, 0.50.1; until then those near the player kept the others
- * waiting). What goes with it:
+ * waiting). Between the two, each piece whose rough land is there gets the villages and ruins on it ({@link RoughBuildings}, 0.50.8). What goes with it:
  * <ul>
  * <li>the wide piece is drawn until all the finer ones over it are there (mixin.compat.DhShowsWiderMixin),
  * <li>a finer piece that is only partly made does not wipe out the rest of the wide one (DhKeepLandMixin),
@@ -56,6 +59,12 @@ public final class WideFirst {
     private static final Set<Long> forNow = ConcurrentHashMap.newKeySet(), again = ConcurrentHashMap.newKeySet();
     /** Pieces asked for that only chunks can add to. */
     private static final Set<Long> forChunks = ConcurrentHashMap.newKeySet();
+    /** Pieces asked for whose rough land is there and gets its buildings now, and those that have theirs, or have been looked at for them. */
+    private static final Set<Long> building = ConcurrentHashMap.newKeySet(), built = ConcurrentHashMap.newKeySet();
+    /** What a piece's buildings change of it, while it is stored. */
+    private static final Map<Long, RoughBuildings.Seen> changes = new ConcurrentHashMap<>();
+    /** Whether rough land gets any buildings from this mod. */
+    private static volatile boolean builds;
     private static final int MANY = 4096;
     private static volatile int left, rough;
     private static volatile long looked, came, wideCame;
@@ -111,15 +120,56 @@ public final class WideFirst {
         return true;
     }
 
-    /** Whether a piece in view was made rough for now and can be made of chunks at last: told once. */
-    public static boolean isDue(long piece) { return !again.isEmpty() && FarLand.pace() != Pace.ROUGH_ONLY && again.remove(piece); }
+    /** Whether a piece in view that was made rough can get its buildings now, or be made of chunks at last: told once for each. */
+    public static boolean isDue(long piece) { return again.contains(piece) && (FarLand.pace() != Pace.ROUGH_ONLY || lacksBuildings(piece)) && again.remove(piece); }
+
+    /** From here on rough land gets buildings, or none: Distant Horizons 3.5 has some of its own. */
+    public static void builds(boolean any) { builds = any; }
+
+    private static boolean lacksBuildings(long piece) { return builds && FarLand.buildings() && !built.contains(piece) && FarBuildings.shows(RoughBuildings.step(piece)); }
+
+    /** Whether a piece asked for is there and only gets its buildings. */
+    public static boolean isBuilding(long piece) { return building.contains(piece); }
+
+    /**
+     * Whether a piece that is made rough gets its buildings with its land: where a wider or a finer one shows them already, they would vanish when this one is
+     * drawn in its place, and come back a little later.
+     */
+    public static boolean buildsAtOnce(long piece) {
+        if (!lacksBuildings(piece) || isFirst(piece)) return false;
+        boolean seen = !on();
+        long wide = piece;
+        for (int up = 0; up <= STEPS; up++) seen |= built.contains(wide = DhSectionPos.getParentPos(wide));
+        if (DhSectionPos.getDetailLevel(piece) > FINEST) for (int k = 0; k < 4; k++) seen |= built.contains(DhSectionPos.getChildByIndex(piece, k));
+        return seen;
+    }
+
+    /** A piece has its buildings now. */
+    public static void built(long piece) {
+        if (built.size() > MANY) built.clear();
+        built.add(piece);
+    }
+
+    /** What the land that is about to be stored for a piece changes of it. */
+    static void changes(long piece, RoughBuildings.Seen what) { changes.put(piece, what); }
+
+    /** What there is to be seen of the change of a piece, null where that is not known. */
+    @Nullable
+    public static RoughBuildings.Seen changed(long piece) { return changes.get(piece); }
 
     /** Whether the place of {@code piece} is all land in {@code wide}, {@code up} steps wider. */
     private static boolean shows(FullDataSourceV2Repo stored, long wide, long piece, int up) {
-        if (!stored.existsWithKey(wide)) return false;
+        ByteArrayList steps = steps(stored, wide);
+        return steps != null && PieceLand.of(steps).covers(up, within(piece, up, DhSectionPos.getX(piece)), within(piece, up, DhSectionPos.getZ(piece)));
+    }
+
+    /** How far the making of each of a piece's columns has come, null for one that is not there. */
+    @Nullable
+    private static ByteArrayList steps(FullDataSourceV2Repo stored, long piece) {
+        if (!stored.existsWithKey(piece)) return null;
         ByteArrayList steps = new ByteArrayList(FullDataSourceV2.WIDTH * FullDataSourceV2.WIDTH);
-        stored.getColumnGenerationStepForPos(wide, steps);
-        return steps.size() == PieceLand.SIDE * PieceLand.SIDE && PieceLand.of(steps).covers(up, within(piece, up, DhSectionPos.getX(piece)), within(piece, up, DhSectionPos.getZ(piece)));
+        stored.getColumnGenerationStepForPos(piece, steps);
+        return steps.size() == PieceLand.SIDE * PieceLand.SIDE ? steps : null;
     }
 
     /** Which of the pieces of its width it is, along one side of the piece {@code up} steps wider. */
@@ -127,19 +177,39 @@ public final class WideFirst {
 
     public static void ask(long wide) { if (asked.add(wide)) wideCame = System.nanoTime(); }
 
-    /** The view is about to ask for a piece: whether only chunks can add to it is looked up once here, for {@link #turn}. */
-    public static void look(IDhServerLevel level, long piece) {
-        if (DhSectionPos.getDetailLevel(piece) > FINEST) return;
+    /**
+     * The view is about to ask for a piece: what can still be added to it is looked up once here, for {@link #turn}. Whether its rough land is there and lacks its
+     * buildings, which Distant Horizons knows nothing of, so that it is to be asked for all the same.
+     */
+    public static boolean look(IDhServerLevel level, long piece) {
+        boolean finest = DhSectionPos.getDetailLevel(piece) <= FINEST && on(), lacks = lacksBuildings(piece) && level.getFullDataProvider().getGeneratorPlan().surfaceGenEnabled;
+        ByteArrayList steps = (finest || lacks) && here(level) ? steps(level.getFullDataProvider().repo, piece) : null;
         if (forChunks.size() > MANY) forChunks.clear();
-        if (on() && isWhole(level, piece)) forChunks.add(piece);
+        if (finest && steps != null && PieceLand.of(steps).whole()) forChunks.add(piece);
         else forChunks.remove(piece);
+        if (!lacks || steps == null) return false;
+        switch (RoughBuildings.told(steps)) {
+            case ROUGH -> building.add(piece);
+            case LOOKED_AT -> built(piece);
+            default -> {}
+        }
+        return building.contains(piece);
     }
 
-    /** When a piece that the view asked for has its turn: 0 if it brings land to a place that shows none, 1 for other rough land, 2 where only chunks can add to what is there. */
-    public static int turn(long piece) { return isFirst(piece) ? 0 : forChunks.contains(piece) ? 2 : 1; }
+    /** So many turns there are for pieces that need no chunks. */
+    public static final int ROUGH_TURNS = 3;
+
+    /**
+     * When a piece that the view asked for has its turn: 0 if it brings land to a place that shows none, 1 for other rough land, 2 for the buildings on it, {@link
+     * #ROUGH_TURNS} where only chunks can add to what is there.
+     */
+    public static int turn(long piece) { return isFirst(piece) ? 0 : isBuilding(piece) ? 2 : forChunks.contains(piece) ? ROUGH_TURNS : 1; }
 
     /** A piece is not wanted any more. */
-    public static void drop(long piece) { asked.remove(piece); }
+    public static void drop(long piece) {
+        asked.remove(piece);
+        building.remove(piece);
+    }
 
     /** Whether there are places in view that show nothing yet, and land for them is on its way. */
     public static boolean isComing() { return !asked.isEmpty() && on() && System.nanoTime() - wideCame < CAME; }
@@ -156,8 +226,11 @@ public final class WideFirst {
     /** A piece has been made. */
     public static void made(long piece) {
         if (asked.remove(piece)) wideCame = System.nanoTime();
+        changes.remove(piece);
+        boolean stands = building.remove(piece);
+        if (stands) built(piece);
         if (again.size() > MANY) again.clear();
-        if (forNow.remove(piece)) again.add(piece);
+        if (forNow.remove(piece) || lacksBuildings(piece) || stands && DhSectionPos.getDetailLevel(piece) <= FINEST) again.add(piece);
         if (fresh.size() > MANY) fresh.clear();
         fresh.add(piece);
     }
@@ -176,6 +249,9 @@ public final class WideFirst {
         forNow.clear();
         again.clear();
         forChunks.clear();
+        building.clear();
+        built.clear();
+        changes.clear();
         left = rough = 0;
     }
 

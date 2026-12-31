@@ -117,7 +117,7 @@ public abstract class DhWideFirstMixin {
     @Inject(method = "tryQueuePosForRetrieval", at = @At("HEAD"), remap = false, require = 0)
     private void er$askWide(long piece, CallbackInfo ci) {
         if (!(level instanceof IDhServerLevel own)) return;
-        WideFirst.look(own, piece);
+        if (WideFirst.look(own, piece) && !queuedGenerationPosSet.contains(piece)) missingGenerationPosSet.add(piece);
         long wide = WideFirst.before(own, piece);
         if (wide == 0) return;
         WideFirst.ask(wide);
@@ -130,7 +130,7 @@ public abstract class DhWideFirstMixin {
         // some are made while it sorts
         Map<Long, Integer> turns = new HashMap<>();
         for (Long piece : missing) turns.put(piece, WideFirst.turn(piece));
-        er$roughAhead = (int) turns.values().stream().filter(turn -> turn < 2).count();
+        er$roughAhead = (int) turns.values().stream().filter(turn -> turn < WideFirst.ROUGH_TURNS).count();
         // then what is under one wide piece, nearest first, as it is drawn once all of it is there
         missing.sort(WideFirst.on() ? Comparator.<Long, Integer>comparing(turns::get).thenComparing(WideFirst::over, nearest).thenComparing(nearest) : nearest);
         if (level instanceof IDhServerLevel own && WideFirst.here(own)) WideFirst.left(missing.size() + queuedGenerationPosSet.size());

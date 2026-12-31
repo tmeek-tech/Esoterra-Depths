@@ -2,6 +2,8 @@ package com.explorationremix.devtools;
 
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.gen.FarBuildings;
+import com.explorationremix.world.structure.RuinPiece;
+import com.explorationremix.world.terrain.SurfaceRuins;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
@@ -29,7 +31,8 @@ import java.util.stream.Collectors;
 /**
  * {@code /depths samebuildings [radius] [most] [chunks]} (0.50.8): whether the villages, ruins and other buildings of the first rough far land
  * ({@link FarBuildings}) are the ones that the game will build. The nearest of them are planned both ways, as the rough land plans
- * them close by and far off, and held against the plans of the world's own chunks, piece by piece. With {@code chunks} the blocks of those
+ * them close by and far off, and held against the plans of the world's own chunks, piece by piece. Those far off may lie a block higher or lower, and have
+ * none of the roads between the ruins. With {@code chunks} the blocks of those
  * that reach over no more chunks than that are held against finished ones too, which takes a second for each. Run it in a world of its own.
  */
 final class SameBuildings {
@@ -110,7 +113,7 @@ final class SameBuildings {
         all.plan += planned - t;
         s.building(close);
         all.build += System.nanoTime() - planned;
-        List<StructurePiece> a = ours.getPieces(), b = its.getPieces();
+        List<StructurePiece> a = ours.getPieces(), b = its.getPieces().stream().filter(p -> close || !byTheRoad(p)).toList();
         int there = 0, level0 = 0;
         for (StructurePiece p : a)
             for (StructurePiece q : b) {
@@ -118,13 +121,15 @@ final class SameBuildings {
                 // (a village comes back from a saved world without the room over its pieces that their boxes had)
                 if (i.minX() != j.minX() || i.minZ() != j.minZ() || i.maxX() != j.maxX() || i.maxZ() != j.maxZ() || !kind(p).equals(kind(q))) continue;
                 there++;
-                if (i.minY() == j.minY()) level0++;
+                if (Math.abs(i.minY() - j.minY()) <= (close ? 0 : 1)) level0++;
                 break;
             }
         if (level0 == a.size() && a.size() == b.size()) all.same++;
         else tell(String.format(Locale.ROOT, "%s %s: %d pieces and the game's %d, %d of them at the same place and %d as high too", which, name(level, ours), a.size(), b.size(), there, level0));
         return true;
     }
+
+    private static boolean byTheRoad(StructurePiece p) { return p instanceof RuinPiece r && (r.site().kind.way() || r.site().has(SurfaceRuins.WAYSIDE)); }
 
     private static String kind(StructurePiece p) { return p instanceof PoolElementStructurePiece q ? q.getElement() + " " + q.getRotation() : p.getClass().getName(); }
 

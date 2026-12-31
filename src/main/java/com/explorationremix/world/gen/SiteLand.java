@@ -41,7 +41,10 @@ final class SiteLand extends RoughLevel {
             x0 = cx << 4;
             z0 = cz << 4;
             Arrays.fill(top, Integer.MIN_VALUE);
-            for (int c = 0; c < 256; c++) ground[c] = moved.above(x0 + (c & 15), z0 + (c >> 4), oracle.top(x0 + (c & 15), z0 + (c >> 4)) + 1);
+            for (int c = 0; c < 256; c++) {
+                int x = x0 + (c & 15), z = z0 + (c >> 4);
+                ground[c] = moved.above(x, z, (exact ? oracle.top(x, z) : oracle.built(x, z)) + 1);
+            }
         }
 
         @Nullable
@@ -73,15 +76,18 @@ final class SiteLand extends RoughLevel {
     interface Soils { BlockState at(int x, int above, int z); }
 
     private final SurfaceOracle oracle;
+    /** Whether the ground is told as its chunks will have it, and not as the rough land has it, which is a block off that here and there. */
+    private final boolean exact;
     private final SiteGround moved;
     private final Soils soils;
     private final Long2ObjectOpenHashMap<Tile> tiles = new Long2ObjectOpenHashMap<>();
     /** The one asked for last. */
     private Tile last;
 
-    SiteLand(ServerLevel level, SurfaceOracle oracle, SiteGround moved, Soils soils) {
+    SiteLand(ServerLevel level, SurfaceOracle oracle, boolean exact, SiteGround moved, Soils soils) {
         super(level, oracle.seaLevel());
         this.oracle = oracle;
+        this.exact = exact;
         this.moved = moved;
         this.soils = soils;
     }

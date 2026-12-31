@@ -44,8 +44,6 @@ final class TreeLand extends RoughLevel implements LandPlan {
     /** By corner of the rough columns, what trees stand on there, as far as any was asked for. */
     private final FarTrees.Footing[] footings;
     private final Soils soils;
-    /** What is built there: nothing grows on that. */
-    @Nullable private final FarBuildings.Standing built;
     /** By block, its place over x first: the height just above the ground, and whether a slab of Terrain Slabs or petals lie on it; none in a land that remembers no trees. */
     final int[] ground;
     private final boolean[] slab, petals;
@@ -63,7 +61,7 @@ final class TreeLand extends RoughLevel implements LandPlan {
     /** What trees stand on at a corner of the rough columns, where a land lies there. */
     interface Soils { FarTrees.Footing at(int corner, Holder<Biome> land); }
 
-    TreeLand(ServerLevel level, SurfaceOracle oracle, RoughPiece piece, Holder<Biome>[] biomes, Soils soils, boolean trees, @Nullable FarBuildings.Standing built) {
+    TreeLand(ServerLevel level, SurfaceOracle oracle, RoughPiece piece, Holder<Biome>[] biomes, Soils soils, boolean trees) {
         super(level, oracle.seaLevel());
         this.oracle = oracle;
         this.piece = piece;
@@ -76,7 +74,6 @@ final class TreeLand extends RoughLevel implements LandPlan {
         for (int c = 0; c < rough.length; c++) rough[c] = piece.ground()[piece.corner(c % side, c / side)];
         this.biomes = biomes;
         this.soils = soils;
-        this.built = built;
         footings = new FarTrees.Footing[(side + 1) * (side + 1)];
         int n = trees ? width * width : 0;
         ground = trees ? new int[n] : null;
@@ -90,9 +87,6 @@ final class TreeLand extends RoughLevel implements LandPlan {
     }
 
     boolean holdsTrees() { return leaves != null; }
-
-    /** Whether a house, a street or the like is on a block's column. */
-    boolean built(int x, int z) { return built != null && built.on(x, z); }
 
     /** Lays the ground of each block, and the slabs on it. */
     void layGround() {
@@ -159,7 +153,7 @@ final class TreeLand extends RoughLevel implements LandPlan {
     @Override
     public BlockState getBlockState(BlockPos p) {
         int b = leaves == null ? 0 : block(p.getX(), p.getZ()), up = p.getY() - ground(p.getX(), p.getZ());
-        if (up < 0) return up < -4 || built(p.getX(), p.getZ()) ? STONE : up == -1 ? footing(p.getX(), p.getZ()).soil() : DIRT;
+        if (up < 0) return up == -1 ? footing(p.getX(), p.getZ()).soil() : up >= -4 ? DIRT : STONE;
         if (leaves != null && up < HIGH) {
             if ((wood[b] >>> up & 1) != 0) return kinds.get(log[b]);
             if ((leaves[b] >>> up & 1) != 0) return kinds.get(leaf[b]);
