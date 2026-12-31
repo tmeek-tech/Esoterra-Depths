@@ -3,18 +3,26 @@ package com.explorationremix.world.gen;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.mixin.accessor.SurfaceContextAccessor;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.surface.land.LaysGround;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -52,8 +60,42 @@ public final class FarGround {
     /** The height just above the top block of the land, water not counted. */
     public int above(int x, int z) { return oracle.packGround(x, z) + 1; }
 
-    /** What lies on top of a biome's land, and on the sea's floor where the biome reaches into it (dirt or gravel under plains, not grass). */
-    public record Tops(BlockState land, BlockState seaFloor) {}
+    /**
+     * What lies on top of a biome's land, and on the sea's floor where the biome reaches into it (dirt or gravel under
+     * plains, not grass). The mountains' bare rock and scree and some lands' pavement are laid by features, which run after
+     * the rules: {@code laid} are those of the biome, in the order they run in (0.50.0). {@code snowed}: all of it lies
+     * under snow, the features' own ground too.
+     */
+    public record Tops(Holder<Biome> biome, BlockState land, BlockState seaFloor, List<Laid<?>> laid, boolean snowed) {
+        /** What lies on a column of its land. */
+        public BlockState land(LaysGround.Column at) {
+            if (snowed) return Blocks.SNOW_BLOCK.defaultBlockState();
+            BlockState top = land;
+            for (Laid<?> l : laid) top = l.on(biome, top, at);
+            return top;
+        }
+    }
+
+    /** Colder than this, a land is under snow at any height ({@link Biome#getBaseTemperature}). */
+    private static final float SNOWS = 0.1f;
+
+    private record Laid<C extends FeatureConfiguration>(LaysGround<C> feature, C config) {
+        BlockState on(Holder<Biome> biome, BlockState top, LaysGround.Column at) { return feature.laid(config, biome, top, at); }
+
+        boolean drifts(Holder<Biome> biome) { return feature.drifts(config, biome); }
+
+        /** The biome's features that lay ground, one for each of its steps' order. */
+        @SuppressWarnings("unchecked")
+        static List<Laid<?>> of(Holder<Biome> biome) {
+            List<Laid<?>> laid = new ArrayList<>();
+            for (HolderSet<PlacedFeature> step : biome.value().getGenerationSettings().features())
+                for (Holder<PlacedFeature> placed : step) {
+                    ConfiguredFeature<?, ?> f = placed.value().feature().value();
+                    if (f.feature() instanceof LaysGround<?> g) laid.add(new Laid<>((LaysGround<FeatureConfiguration>) g, f.config()));
+                }
+            return List.copyOf(laid);
+        }
+    }
 
     /**
      * The blocks on top of most of a biome round a column, before anything grows on it, or null where this world's rules
@@ -82,7 +124,8 @@ public final class FarGround {
             // where all of it there is land, or all sea, the other as it would be a little lower or higher
             if (land.isEmpty()) land.put(top(rule, at, x, oracle.seaLevel() + 2, z, settings.defaultBlock()), 1);
             if (floor.isEmpty()) floor.put(top(rule, at, x, oracle.seaLevel() - 8, z, settings.defaultBlock()), 1);
-            return new Tops(most(land), most(floor));
+            List<Laid<?>> laid = Laid.of(biome);
+            return new Tops(biome, most(land), most(floor), laid, biome.value().getBaseTemperature() < SNOWS && laid.stream().noneMatch(l -> l.drifts(biome)));
         } catch (RuntimeException | LinkageError e) {
             ExplorationRemix.LOGGER.warn("Could not ask the surface rules for the top of {}; Distant Horizons looks for it itself", biome, e);
             return null;

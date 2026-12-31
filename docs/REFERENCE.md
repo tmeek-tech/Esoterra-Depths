@@ -523,6 +523,38 @@ creatures had the old mod id.
   over them and takes all such land for plains, so land that a player had been to had the plains' grass, leaves and water
   from afar (`DhSavedBiomesMixin`, `SavedBiomes`). What it has read before stays so until the player comes by again, or
   until `data/DistantHorizons.sqlite` of the closed world is deleted.
+
+  0.50.0 gives the rough land each land's own ground. Distant Horizons lays one block on all of a biome, the one the surface
+  rules lay on most of it (`FarGround`), but the bare rock and scree of the mountains, limestone pavement, sandstone plates,
+  salt and the rock of steep ground are laid by features, which run after those rules. So a bare mountain was a green hill,
+  and a sandstone cliff a dune, until its chunks were made. Now each feature that lays the top of whole lands also tells what
+  it leaves on a column with no world round it, from the same code (`LaysGround`: `cold_ground`, `steep_ground`,
+  `coast_ground`, `dry_ground`, `karst_pavement`, `calcite_terraces`), and the rough land asks those of the biome in turn
+  (`FarGround.Tops`). A new feature of that kind has to tell it too, or its land shows from afar without it.
+  - Those rules look at how steep the land is, and the rough land only knows its height every 2 to 32 blocks (`RoughPiece`).
+    Straight lines between those are gentler than the land, so their slopes are raised by as much as makes the same share of
+    it steep: 1.15 times the columns' distance to the power of 0.22, over the reach to the power of 0.12, measured on 4,800
+    chunks in 75 kinds of land. A die for each column moves it a little up or down, so that an even hillside just at a limit
+    is not all rock.
+  - Wind-swept cold lands (`tundra_drifts`) show their snow in drifts and the ground between, where all of it was white.
+  - `/depths sameground [chunks] [radius]` makes a square of finished chunks in each land round you and holds the rough
+    ground against it by its colour on a map. In 38 lands (148,939 columns) the colour is the same on 80 % of them with columns
+    4 blocks apart and on 76 % 16 apart, where each biome's one block had 70 %: stony scree 98 % where it was 1 %, gravel
+    beaches 84 for 1, stony shores 88 for 11, andesite highlands 80 for 19, limestone pavement 77 for 49, the old pine and
+    spruce woods 52 for 20 and 5, and at another place sandstone cliffs 96 for 3.
+    Still other than up close: the loam and permafrost that Immersive Weathering lays under trees, the mats round hot springs
+    and the moss of the fern gullies.
+
+  And while the game's server is behind, the land near you goes on being made of chunks where the computer has cores idle
+  (`FarLand.Pace.IDLE_CORES`). Distant Horizons takes the server for one that is behind as soon as two of its last hundred
+  ticks took 50 ms, and those ticks run on one thread, so most of a computer may have nothing to do. Now, once no rough land is
+  missing, as many pieces of 64 blocks are made at once as there are cores idle by the load of the last second, a quarter of
+  them left free (`client.dh.FarPace.Room`). That load is the game's own processor time and a slow average of what else runs:
+  what Java tells of the whole computer is the load since anyone last asked, and Quantified API, in the pack, asks too. While
+  the game makes its own chunks every core is at work, and those still go first: with one thread that went on regardless, the
+  test rig had 484 of its 625 own chunks after two minutes and not 563. In fast flight near land still waits, as such a piece
+  would be left behind before it is done. On the test rig (four cores) with a server slowed to 31 ms a tick, 33 % of the
+  nearest 384 blocks were made of chunks two minutes after arriving, where the 7 % stayed that the game had made itself.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

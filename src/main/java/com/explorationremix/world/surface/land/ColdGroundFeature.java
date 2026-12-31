@@ -1,32 +1,35 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.registry.ERBlocks;
-import com.mojang.serialization.Codec;
-import net.minecraft.core.BlockPos;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
-import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.SnowLayerBlock;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import com.explorationremix.world.structure.BuildingLand;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /** The surface before boulders and trees, then the drifts after vanilla has put down its snow.
  * Every chunk writes exactly its own 16 by 16 columns. Both passes read the biome at ground level. */
-public final class ColdGroundFeature extends Feature<ColdGroundFeature.Config> {
+public final class ColdGroundFeature extends Feature<ColdGroundFeature.Config> implements LaysGround<ColdGroundFeature.Config> {
     public enum Land implements StringRepresentable {
         WOOD, BOG, TUNDRA, MEADOW, SCREE, GRANITE, ANDESITE, DEEPSLATE, BASALT, FOREST, SNOW;
 
@@ -71,7 +74,76 @@ public final class ColdGroundFeature extends Feature<ColdGroundFeature.Config> {
 
     public ColdGroundFeature() { super(Config.CODEC); }
 
+    /** How far off the ground is read to tell a slope. */
     private static final int M = 6;
+    /** Ground that rises or falls so far within {@link #M} blocks is a face of bare rock. */
+    private static final int STEEP = 6;
+
+    /** What lies on top of a column of a land, where {@code s} lay before, or null where it keeps that. {@code dx} and {@code dz}: how far the ground falls across it. */
+    @Nullable
+    private static Block surface(Land land, BlockState s, int x, int z, Perlin wide, Perlin narrow, double pick, double rise, double fall, double dx, double dz,
+                                 BooleanSupplier onSolidGround) {
+        double field = wide.noise2(x / 24.0, z / 24.0);
+        double detail = narrow.noise2(x / 6.0, z / 6.0);
+        boolean steep = Math.max(rise, fall) >= STEEP;
+        Block face = land.stone();
+        if (land == Land.SNOW) return steep && field + detail * 0.5 > 0 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK;
+        if (land == Land.BASALT) {
+            double flow = wide.noise2(x / 12.0, z / 42.0) + 0.28 * detail;
+            if (Math.abs(flow) < 0.068) return pick < 0.038 ? ERBlocks.STEAM_VENT.get() : Blocks.BLACKSTONE;
+            return flow > 0.02 ? Blocks.SMOOTH_BASALT : Blocks.BASALT;
+        }
+        if (land == Land.SCREE) {
+            // Blend continuous fields along the fall line. Varying the noise scale with
+            // the slope would break up the fans far from the world origin.
+            double wx = dx + 1.0, wz = dz + 1.0;
+            double tongue = (wx * narrow.noise2(x / 27.0, z / 6.5) + wz * narrow.noise2(x / 6.5, z / 27.0)) / (wx + wz);
+            double fan = field * 0.5 + tongue + 0.055 * rise + 0.21 * (pick - 0.5);
+            if (steep && fall >= STEEP) return face;
+            // Gravel has to rest on solid stone, never over a shaft.
+            if (fan > -0.1) return pick < 0.38 && onSolidGround.getAsBoolean() ? Blocks.GRAVEL : pick < 0.64 ? Blocks.COBBLESTONE : Blocks.ANDESITE;
+            return fan < -0.32 ? Blocks.GRASS_BLOCK : Blocks.STONE;
+        }
+        if (land == Land.GRANITE || land == Land.ANDESITE || land == Land.DEEPSLATE) {
+            double flank = field + detail * 0.3 + 0.065 * (fall - rise);
+            boolean bare = steep || flank > (land == Land.GRANITE ? 0.24 : -0.02);
+            if (bare && rise >= 3 && fall < 4 && land == Land.DEEPSLATE && pick < 0.45) return Blocks.COBBLED_DEEPSLATE;
+            return bare ? face : Blocks.GRASS_BLOCK;
+        }
+        if (steep) return face;
+        // Pools add their own unbroken moss margins. Keep the drier ground between
+        // those margins in broad patches of cooler grass.
+        if (land == Land.BOG) return field + detail * 0.5 > 0.06 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
+        if (land == Land.TUNDRA || land == Land.FOREST && LandBlocks.soil(s)) return land == Land.FOREST && detail > 0.15 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
+        if (land == Land.WOOD && (s.is(Blocks.PODZOL) || s.is(Blocks.COARSE_DIRT)) && field > -0.28) return detail > 0.06 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
+        return land == Land.MEADOW && s.is(Blocks.STONE) ? face : null;
+    }
+
+    private static double pick(long seed, int x, int z) { return Hashing.unit(Hashing.mix(seed, 0x5CEEE, x, z)); }
+
+    /** How the wind blows on a column, for the drifts. */
+    private static double wind(int x, int z, Perlin wide, Perlin narrow) {
+        return wide.noise2((x + 0.56 * z) / 8.0, z / 29.0) + 0.45 * narrow.noise2(x / 6.0, z / 6.0);
+    }
+
+    @Override
+    public boolean drifts(Config config, Holder<Biome> biome) { return config.snow() && config.at(biome) != null; }
+
+    @Override
+    public BlockState laid(Config config, Holder<Biome> biome, BlockState top, Column at) {
+        Land land = config.at(biome);
+        if (land == null) return top;
+        Perlin wide = LandBlocks.noise(at.seed(), 20), narrow = LandBlocks.noise(at.seed(), 21);
+        if (config.snow()) {
+            if (land == Land.BASALT || top.is(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON)
+                    || land != Land.TUNDRA && land != Land.SNOW && !biome.value().coldEnoughToSnow(new BlockPos(at.x(), at.y() + 1, at.z()))) return top;
+            return land.layers(wind(at.x(), at.z(), wide, narrow)) > 0 ? Blocks.SNOW_BLOCK.defaultBlockState() : top;
+        }
+        if (!LandBlocks.earth(top)) return top;
+        Block surface = surface(land, top, at.x(), at.z(), wide, narrow, pick(at.seed(), at.x(), at.z()),
+                at.rise(M), at.fall(M), Math.abs(at.round().over(M, 0) - at.round().over(-M, 0)), Math.abs(at.round().over(0, M) - at.round().over(0, -M)), () -> true);
+        return surface == null || top.is(surface) ? top : surface.defaultBlockState();
+    }
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
@@ -93,12 +165,9 @@ public final class ColdGroundFeature extends Feature<ColdGroundFeature.Config> {
             BlockState s = level.getBlockState(top);
             Land land = config.at(level.getBiome(top.above()));
             if (land == null) continue;
-            double pick = Hashing.unit(Hashing.mix(seed, 0x5CEEE, x, z));
-            double field = wide.noise2(x / 24.0, z / 24.0);
-            double detail = narrow.noise2(x / 6.0, z / 6.0);
+            double pick = pick(seed, x, z);
             if (config.snow) {
-                double gust = wide.noise2((x + 0.56 * z) / 8.0, z / 29.0);
-                changed |= drift(level, top, s, land, gust + 0.45 * detail, pick);
+                changed |= drift(level, top, s, land, wind(x, z, wide, narrow), pick);
                 continue;
             }
             if (!LandBlocks.earth(s) || !level.getFluidState(top.above()).isEmpty()) continue;
@@ -115,56 +184,19 @@ public final class ColdGroundFeature extends Feature<ColdGroundFeature.Config> {
                 low = Math.min(low, there);
             }
             int rise = high - y, fall = y - low;
-            boolean steep = Math.max(rise, fall) >= 6;
+            boolean steep = Math.max(rise, fall) >= STEEP;
             Block face = land.stone();
-            Block surface = null;
-            int depth = 1;
-            if (land == Land.SNOW) {
-                surface = steep && field + detail * 0.5 > 0 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK;
+            Block surface = surface(land, s, x, z, wide, narrow, pick, rise, fall, Math.abs(h[i+M][j] - h[i-M][j]), Math.abs(h[i][j+M] - h[i][j-M]),
+                    () -> level.getBlockState(top.below()).isSolid());
+            int depth = switch (land) {
                 // Above steep cuts a thin stone veneer exposes the original dirt underneath.
                 // Replace the full soil horizon, preserving snow drifts and ore seams.
-                depth = Math.min(14, 5 + Math.max(0, fall));
-            } else if (land == Land.BASALT) {
-                double flow = wide.noise2(x / 12.0, z / 42.0) + 0.28 * detail;
-                surface = flow > 0.02 ? Blocks.SMOOTH_BASALT : Blocks.BASALT;
-                if (Math.abs(flow) < 0.068) surface = pick < 0.038 ? ERBlocks.STEAM_VENT.get() : Blocks.BLACKSTONE;
-                depth = 6;
-            } else if (land == Land.SCREE) {
-                // Blend continuous fields along the fall line. Varying the noise scale with
-                // the slope would break up the fans far from the world origin.
-                double dx = Math.abs(h[i+M][j] - h[i-M][j]) + 1.0;
-                double dz = Math.abs(h[i][j+M] - h[i][j-M]) + 1.0;
-                double tongue = (dx * narrow.noise2(x / 27.0, z / 6.5)
-                        + dz * narrow.noise2(x / 6.5, z / 27.0)) / (dx + dz);
-                double fan = field * 0.5 + tongue + 0.055 * rise + 0.21 * (pick - 0.5);
-                if (steep && fall >= 6) surface = face;
-                else if (fan > -0.1) {
-                    // Gravel has to rest on solid stone, never over a shaft.
-                    surface = pick < 0.38 && level.getBlockState(top.below()).isSolid()
-                            ? Blocks.GRAVEL : pick < 0.64 ? Blocks.COBBLESTONE : Blocks.ANDESITE;
-                } else surface = fan < -0.32 ? Blocks.GRASS_BLOCK : Blocks.STONE;
-                depth = 5;
-            } else if (land == Land.GRANITE || land == Land.ANDESITE || land == Land.DEEPSLATE) {
-                double flank = field + detail * 0.3 + 0.065 * (fall - rise);
-                boolean bare = steep || flank > (land == Land.GRANITE ? 0.24 : -0.02);
-                surface = bare ? face : Blocks.GRASS_BLOCK;
-                if (bare && rise >= 3 && fall < 4 && land == Land.DEEPSLATE && pick < 0.45)
-                    surface = Blocks.COBBLED_DEEPSLATE;
-                depth = Math.min(14, 4 + Math.max(0, fall));
-            } else if (steep) {
-                surface = face;
-                depth = Math.min(14, 3 + Math.max(0, fall));
-            } else if (land == Land.BOG) {
-                // Pools add their own unbroken moss margins. Keep the drier ground between
-                // those margins in broad patches of cooler grass.
-                surface = field + detail * 0.5 > 0.06 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
-            } else if (land == Land.TUNDRA || land == Land.FOREST && LandBlocks.soil(s)) {
-                surface = land == Land.FOREST && detail > 0.15 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
-            } else if (land == Land.WOOD && (s.is(Blocks.PODZOL) || s.is(Blocks.COARSE_DIRT)) && field > -0.28) {
-                surface = detail > 0.06 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
-            } else if (land == Land.MEADOW && s.is(Blocks.STONE)) {
-                surface = face;
-            }
+                case SNOW -> Math.min(14, 5 + Math.max(0, fall));
+                case BASALT -> 6;
+                case SCREE -> 5;
+                case GRANITE, ANDESITE, DEEPSLATE -> Math.min(14, 4 + Math.max(0, fall));
+                default -> steep ? Math.min(14, 3 + Math.max(0, fall)) : 1;
+            };
             if (surface == null) continue;
             for (int k = 0; k < depth; k++) {
                 BlockPos q = top.below(k);

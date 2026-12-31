@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 
 /**
  * {@code esoterra_depths:dry_ground} (biome overhaul, Phase 4, 0.42.0): the dry lands' ground, shaped before anything
@@ -64,7 +65,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * ever raised where it rests on ground, and it keeps away from structures (known before any chunk near them is made),
  * from water, and from the mouths of pits and the feet of cliffs, so no sand hangs over a hole or buries a village.
  */
-public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
+public final class DryGroundFeature extends Feature<DryGroundFeature.Config> implements LaysGround<DryGroundFeature.Config> {
     public enum Land implements StringRepresentable {
         DUNES, PAVEMENT, SALT, OASIS, MONOLITH, WOODED;
 
@@ -112,6 +113,74 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
     private static volatile DuneField dunes;
     private static volatile long dunesSeed;
     private static final Map<Long, MonolithShape> ROCKS = new ConcurrentHashMap<>();
+
+    /** Over this, the Rocky Desert steps up into a bench. */
+    private static final double BENCH = 0.16;
+
+    private static double bench(long seed, int x, int z) {
+        return LandBlocks.noise(seed, 24).noise2(x / 52.0, z / 52.0) + 0.28 * LandBlocks.noise(seed, 25).noise2(x / 11.0, z / 11.0);
+    }
+
+    /** How far inside a plate of the Rocky Desert's stone a column lies. */
+    private static double inPlate(long seed, int x, int z) {
+        return LandBlocks.noise(seed, 26).noise2(x / 34.0, z / 34.0) + 0.3 * LandBlocks.noise(seed, 25).noise2(x / 8.0 + 50, z / 8.0);
+    }
+
+    /** The sand between those plates and in their joints, on ground no bench stands on. */
+    private static boolean openSand(long seed, int x, int z) {
+        // a slice of the 3D field: the 2D field is zero along whole edges of its lattice, which drew joints ruler straight
+        return inPlate(seed, x, z) < -0.08 || Math.abs(LandBlocks.noise(seed, 27).noise3(x / 12.0, 0, z / 12.0)) < 0.05;
+    }
+
+    /**
+     * The stone of a plate: whole patches of each kind with edges a little ragged, not a speckle of single blocks. The pale
+     * stone is the harder: it caps the benches more than it lies on the level ground. Grit gathers along some plates' rims,
+     * where the open sand begins, and only on level ground: on a hillside it showed as grey spots in the pale rock.
+     */
+    private static BlockState plate(Config config, RandomSource random, BlockPos top, long seed, double bench, boolean lifted, BooleanSupplier gentle, double pick) {
+        int x = top.getX(), z = top.getZ();
+        double tone = LandBlocks.noise(seed, 24).noise2(x / 19.0 + 200, z / 19.0) + 0.12 * (pick - 0.5) + 0.5 * Math.max(-0.3, Math.min(0.5, bench - BENCH));
+        if (!lifted && inPlate(seed, x, z) < 0.0 && LandBlocks.noise(seed, 27).noise2(x / 9.0 + 310, z / 9.0) > 0.12 && gentle.getAsBoolean()) return Blocks.GRAVEL.defaultBlockState();
+        if (tone > (lifted ? 0.16 : 0.29)) return config.pale().getState(random, top);
+        return (tone < -0.3 ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE).defaultBlockState();
+    }
+
+    /** The Salt Flats' lows: pools over {@link #POOL}, crusts and pans round them. */
+    private static double brine(long seed, int x, int z) {
+        return 0.8 * LandBlocks.noise(seed, 24).noise2(x / 30.0 + 400, z / 30.0) + 0.3 * LandBlocks.noise(seed, 25).noise2(x / 8.0 + 400, z / 8.0)
+                + 0.3 * LandBlocks.noise(seed, 26).noise2(x / 77.0 + 300, z / 77.0);
+    }
+
+    /** Whether an oak grove of the wooded badlands stands on a column (over 0), and how far inside it that lies. */
+    private static double grove(long seed, int x, int z) {
+        return LandBlocks.noise(seed, 8).fbm2(x / 56.0, z / 56.0, 2) + 0.09 * LandBlocks.noise(seed, 25).noise3(x / 7.0 + 60, 0, z / 7.0);
+    }
+
+    private static Block soil(double grove, double pick) { return grove + 0.05 * (pick - 0.5) > 0.05 ? Blocks.GRASS_BLOCK : Blocks.COARSE_DIRT; }
+
+    private static double pick(long seed, int x, int z) { return Hashing.unit(Hashing.mix(seed, 0xD27, x, z)); }
+
+    /** The Rocky Desert's plates, the Salt Flats' crust with the smooth pans in its lows, and the soil under the wooded badlands' groves. */
+    @Override
+    public BlockState laid(Config config, Holder<Biome> biome, BlockState top, Column at) {
+        Land land = config.at(biome);
+        if (land == null || !sandy(top)) return top;
+        int x = at.x(), z = at.z();
+        long seed = at.seed();
+        return switch (land) {
+            case PAVEMENT -> {
+                double bench = bench(seed, x, z);
+                yield bench <= BENCH && openSand(seed, x, z) ? top
+                        : plate(config, RandomSource.create(seed), new BlockPos(x, at.y(), z), seed, bench, bench > BENCH, () -> Math.max(at.rise(2), at.fall(2)) <= 1, pick(seed, x, z));
+            }
+            case SALT -> (brine(seed, x, z) > POOL - 0.2 ? ERBlocks.SALT_PAN : ERBlocks.SALT_CRUST).get().defaultBlockState();
+            case WOODED -> {
+                double grove = top.is(BlockTags.SAND) ? grove(seed, x, z) : -1;
+                yield grove < 0 ? top : soil(grove, pick(seed, x, z)).defaultBlockState();
+            }
+            default -> top;
+        };
+    }
 
     static DuneField dunes(long seed) {
         DuneField d = dunes;
@@ -199,7 +268,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
                     Land land = config.at(level.getBiome(top.above()));
                     if (land == null) continue;
                     BlockState state = level.getBlockState(top);
-                    double pick = Hashing.unit(Hashing.mix(seed, 0xD27, x, z));
+                    double pick = pick(seed, x, z);
                     switch (land) {
                         case DUNES -> changed |= dune(top, state, i, j);
                         case PAVEMENT -> changed |= pavement(top, state, i, j, pick);
@@ -298,28 +367,15 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
         boolean pavement(BlockPos top, BlockState state, int i, int j, double pick) {
             if (!sandy(state)) return false;
             int x = top.getX(), z = top.getZ();
-            double bench = wide.noise2(x / 52.0, z / 52.0) + 0.28 * narrow.noise2(x / 11.0, z / 11.0);
-            int lift = bench > 0.16 ? Math.min(4, 1 + (int) ((bench - 0.16) * 10)) : 0;
+            double bench = bench(seed, x, z);
+            int lift = bench > BENCH ? Math.min(4, 1 + (int) ((bench - BENCH) * 10)) : 0;
             if (lift > 0) {
                 double m = DuneField.smooth((share(Land.PAVEMENT, i, j) - 0.42) / 0.43);
                 lift = (int) Math.floor(Math.min(lift * m * shelter(x, top.getY(), z), room(i, j)));
             }
-            double plate = wide2.noise2(x / 34.0, z / 34.0) + 0.3 * narrow.noise2(x / 8.0 + 50, z / 8.0);
-            // open sand between the plates
-            if (lift <= 0 && plate < -0.08) return false;
-            // a slice of the 3D field: the 2D field is zero along whole edges of its lattice, which drew joints ruler straight
-            double joint = Math.abs(narrow2.noise3(x / 12.0, 0, z / 12.0));
-            if (lift <= 0 && joint < 0.05) return false;
+            if (lift <= 0 && openSand(seed, x, z)) return false;
             if (lift > 0) top = top.above(raise(top, lift, Blocks.SANDSTONE.defaultBlockState()));
-            BlockState surface;
-            // whole patches of each stone with edges a little ragged, not a speckle of single blocks. The pale stone is the
-            // harder: it caps the benches more than it lies on the level ground. Grit gathers along some plates' rims, where
-            // the open sand begins, and only on level ground: on a hillside it showed as grey spots in the pale rock.
-            double tone = wide.noise2(x / 19.0 + 200, z / 19.0) + 0.12 * (pick - 0.5) + 0.5 * Math.max(-0.3, Math.min(0.5, bench - 0.16));
-            if (lift <= 0 && plate < 0.0 && narrow2.noise2(x / 9.0 + 310, z / 9.0) > 0.12 && gentle(i, j)) surface = Blocks.GRAVEL.defaultBlockState();
-            else if (tone > (lift > 0 ? 0.16 : 0.29)) surface = config.pale().getState(random, top);
-            else if (tone < -0.3) surface = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
-            else surface = Blocks.SANDSTONE.defaultBlockState();
+            BlockState surface = plate(config, random, top, seed, bench, lift > 0, () -> gentle(i, j), pick);
             level.setBlock(top, surface, Block.UPDATE_CLIENTS);
             // a plate is stone a block or two down, so a step in the ground shows rock and not loose sand
             for (int k = 1; k <= 2; k++) {
@@ -457,8 +513,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             int t = at.getY();
             // the crust thins out where the ground climbs away from the flat, as it does toward the rim
             double w = salt.share[a][b] * (1 - LevelGround.climb(y - floor));
-            double pool = 0.8 * wide.noise2(x / 30.0 + 400, z / 30.0) + 0.3 * narrow.noise2(x / 8.0 + 400, z / 8.0)
-                    + 0.3 * wide2.noise2(x / 77.0 + 300, z / 77.0);
+            double pool = brine(seed, x, z);
             boolean flat = salt.held(a, b, floor);
             // brine, flush with the crust, on a bed of smooth salt
             if (pool > POOL && flat && fill(at, pool > POOL + 0.2 ? 2 : 1, ERBlocks.SALT_PAN.get().defaultBlockState()) > 0) return true;
@@ -551,17 +606,16 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
         boolean wooded(BlockPos top, BlockState state, double pick) {
             if (!state.is(BlockTags.SAND)) return false;
             int x = top.getX(), z = top.getZ();
-            double grove = grove(x, z);
+            double grove = grove(seed, x, z);
             // the ground in the hollow before a cave is that of the land it opens on: turf or red sand all over (0.48.9; strips of
             // turf lay across the red sand before a mouth). None in the other ways in
             UpperShapes sh = CaveMouths.shapes(level);
             CliffCaves.At by = null;
             if (sh != null) for (CliffCaves.At at = sh.cliffAt(x, z); at != null; at = at.next()) if (at.out() < 1.5 && (by == null || at.out() < by.out())) by = at;
-            if (by != null) grove = config.at(oracle.biome(by.beforeX(), by.beforeZ())) == Land.WOODED ? grove(by.beforeX(), by.beforeZ()) : -1;
+            if (by != null) grove = config.at(oracle.biome(by.beforeX(), by.beforeZ())) == Land.WOODED ? grove(seed, by.beforeX(), by.beforeZ()) : -1;
             else if (sh != null && sh.sunken(x, z, top.getY())) return false;
             if (grove < 0) return false;
-            Block soil = grove + 0.05 * (pick - 0.5) > 0.05 ? Blocks.GRASS_BLOCK : Blocks.COARSE_DIRT;
-            level.setBlock(top, soil.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(top, soil(grove, pick).defaultBlockState(), Block.UPDATE_CLIENTS);
             for (int k = 1; k <= 2; k++) {
                 BlockPos q = top.below(k);
                 if (level.getBlockState(q).is(BlockTags.SAND)) level.setBlock(q, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -569,9 +623,6 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> {
             LandBlocks.checkPlants(level, top);
             return true;
         }
-
-        /** Whether an oak grove of the badlands stands on a column (over 0), and how far inside it that lies. */
-        private double grove(int x, int z) { return LandBlocks.noise(seed, 8).fbm2(x / 56.0, z / 56.0, 2) + 0.09 * narrow.noise3(x / 7.0 + 60, 0, z / 7.0); }
 
         // ------------------------------------------------------------------------------------------ the Lone Monoliths
 

@@ -1,6 +1,7 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.world.structure.BuildingLand;
+import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -26,7 +27,7 @@ import java.util.List;
  * soil goes and the land's rock shows ({@code rocks}: the first whose biomes hold the column, else {@code rock}); at the
  * foot of such a face the grass gives way to scree in ragged fans. Placed before the plants, so nothing grows on the rock.
  */
-public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config> {
+public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config> implements LaysGround<SteepGroundFeature.Config> {
     /** A land's own rock and scree. */
     public record Rock(HolderSet<Biome> biomes, BlockStateProvider rock, BlockStateProvider scree) {
         public static final Codec<Rock> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -49,6 +50,16 @@ public final class SteepGroundFeature extends Feature<SteepGroundFeature.Config>
     }
 
     public SteepGroundFeature() { super(Config.CODEC); }
+
+    /** How far off the ground is read to tell a face. */
+    private static final int REACH = 2;
+
+    @Override
+    public BlockState laid(Config c, Holder<Biome> biome, BlockState top, Column at) {
+        if (!LandBlocks.soil(top) || !c.biomes().contains(biome) || Math.max(at.rise(REACH), at.fall(REACH)) < c.slope()) return top;
+        Rock rock = rock(c, biome);
+        return (rock != null ? rock.rock() : c.rock()).getState(RandomSource.create(Hashing.mix(at.seed(), 0x57EE9, at.x(), at.z())), new BlockPos(at.x(), at.y(), at.z()));
+    }
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {

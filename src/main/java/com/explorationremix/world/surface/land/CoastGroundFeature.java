@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.DoubleSupplier;
 
 /**
  * {@code esoterra_depths:coast_ground} (biome overhaul, Phase 6, 0.45.0): the ground along the sea, shaped before anything
@@ -44,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * cliffs are weathered as {@link CliffShape} has them, the pillars off them are {@link SeaStacks}', and the beaches' sand
  * and gravel {@link ShoreSand}'s.
  */
-public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config> {
+public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config> implements LaysGround<CoastGroundFeature.Config> {
     public enum Land implements StringRepresentable {
         /** Sand, and its cold kin under snow. */
         BEACH, SNOWY,
@@ -91,6 +92,35 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
     private static final TagKey<Block> CAVE_ROCK = BlockTags.create(new ResourceLocation(ExplorationRemix.MOD_ID, "cave_rock"));
     private static final Map<Long, SeaStacks> STACKS = new ConcurrentHashMap<>();
     private static final int KINDS = Land.values().length;
+    /** The world's noise the coast's skin follows. */
+    private static final int SKIN = 56;
+    /** So far over the sea turf, moss and sand begin to lie on the cliffs. */
+    private static final int COVERED = 3;
+
+    /** The cliffs' tops under their turf, moss or sand, and the rock of what is too steep for it; the gravel of the beaches that have it. */
+    @Override
+    public BlockState laid(Config config, Holder<Biome> biome, BlockState top, Column at) {
+        Land land = config.at(biome);
+        SurfaceOracle oracle = DeepWorld.subBiomeOracle();
+        if (land == null || land.rock == null && land != Land.CHALK && land != Land.GRAVEL || oracle == null) return top;
+        CliffShape cliffs = new CliffShape(at.seed());
+        Perlin skin = LandBlocks.noise(at.seed(), SKIN);
+        int x = at.x(), z = at.z(), y = at.y() - oracle.seaLevel();
+        if (land == Land.GRAVEL) return top.is(BlockTags.SAND) ? loose(skin, x, z, y <= 0, true, land).defaultBlockState() : top;
+        double most = Math.max(at.fall(1), at.fall(3)), rise = Math.max(at.rise(1), at.rise(3));
+        if (land.rock == null) return (at.fall(1) <= 2 && most < 12 ? Blocks.GRASS_BLOCK : cliffs.chalk(x, y, z)).defaultBlockState();
+        int fall = rise >= 4 && most >= 2 ? 99 : (int) Math.round(most);
+        Block cover = y < COVERED ? null : cover(land.rock, skin, x, z, fall, turf(skin, x, y, z, fall, false), () -> oracle.temperature(x, z));
+        return (cover != null ? cover : cliffs.stone(land.rock, x, y, z)).defaultBlockState();
+    }
+
+    /** What lies loose along the sea: sand, or gravel with patches of sand by the water, or both on the cold beaches. */
+    private static Block loose(Perlin skin, int x, int z, boolean byTheWater, boolean stones, @Nullable Land here) {
+        double patch = skin.noise3(x / 13.0 + 70, 0.41, z / 13.0) + 0.3 * skin.noise3(x / 4.0, 0.41, z / 4.0);
+        if (stones) return patch < -0.34 && byTheWater ? Blocks.SAND : Blocks.GRAVEL;
+        if (here == Land.SNOWY) return patch > 0.12 ? Blocks.GRAVEL : Blocks.SAND;
+        return Blocks.SAND;
+    }
 
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
@@ -134,7 +164,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             this.shelter = shelter;
             cliffs = new CliffShape(seed);
             sands = new ShoreSand(seed);
-            skin = LandBlocks.noise(seed, 56);
+            skin = LandBlocks.noise(seed, SKIN);
             bands = coast.has(Land.RED_CLIFFS) && level.getLevel() != null && level.getLevel().getChunkSource().randomState().surfaceSystem() instanceof SurfaceSystemBands b ? b : null;
         }
 
@@ -540,7 +570,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                         if (natural(get(x, y + 1, z))) clear(x, y + 1, z);
                     }
                     if (!natural(s)) { covered = true; continue; }
-                    Block cover = top && !covered && y >= sea + 3 ? cover(rock, x, y, z, i, j, fall, inside, pillar) : null;
+                    Block cover = top && !covered && y >= sea + COVERED ? cover(rock, skin, x, z, fall, turf(x, y, z, i, j, fall, inside, pillar), () -> land.temperature(x, z)) : null;
                     if (cover != null && cover != Blocks.GRASS_BLOCK) {
                         // sand lies on whole rock, so that none of it hangs in a face
                         if (cover instanceof net.minecraft.world.level.block.FallingBlock && !now[i][j][k - 1]) cover = cliffs.stone(rock, x, y - sea, z);
@@ -587,40 +617,15 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
                 return 0;
             }
 
-            /** What lies on a cliff's top: turf, moss or sand, or null for its bare rock. */
-            @Nullable
-            Block cover(CliffShape.Rock rock, int x, int y, int z, int i, int j, int fall, double inside, boolean pillar) {
-                return switch (rock) {
-                    case GREY, SNOWY -> turf(x, y, z, i, j, fall, inside, pillar) ? Blocks.GRASS_BLOCK : null;
-                    case MOSSY -> !turf(x, y, z, i, j, fall, inside, pillar) && fall > 2 ? null
-                            : skin.noise3(x / 9.0 + 160, 0, z / 9.0) + 0.4 * skin.noise3(x / 3.5 + 160, 0, z / 3.5) > 0.16 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
-                    case RED -> sandy(x, y, z, fall) ? Blocks.RED_SAND : null;
-                    case SUN -> {
-                        // grass by a savanna, thinning out to sand on the way to a desert
-                        double dry = DuneField.smooth((land.temperature(x, z) - 0.4) / 0.13), patch = skin.noise3(x / 15.0 + 90, 0, z / 15.0) + 0.3 * skin.noise3(x / 5.0, 0, z / 5.0);
-                        yield turf(x, y, z, i, j, fall, inside, pillar) && patch > 1.5 * dry - 0.75 ? Blocks.GRASS_BLOCK : sandy(x, y, z, fall) ? Blocks.SAND : null;
-                    }
-                };
-            }
-
-            /** Whether sand lies on a cliff's top: over most of its level ground, and never where it would show in a face. */
-            boolean sandy(int x, int y, int z, int fall) {
-                return fall <= 2 && skin.noise3(x / 18.0 + 210, 0, z / 18.0) + 0.3 * skin.noise3(x / 5.0 + 210, 0, z / 5.0) > (fall == 0 ? -0.3 : -0.08);
-            }
-
             /** Whether a top block is under grass: most of the level ground is, less of it by the edge, and tufts on the ledges. */
             boolean turf(int x, int y, int z, int i, int j, int fall, double inside, boolean pillar) {
-                double patch = skin.noise3(x / 21.0, 0, z / 21.0) + 0.28 * skin.noise3(x / 6.0 + 40, 0, z / 6.0);
                 if (inside > 0.5) {
                     // right up to the edge of the downs, but for the last block; and in patches over old slides
                     int t = top(i, j);
                     for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (t - top(i + a, j + b) > 2) return false;
-                    return off[i][j] < -1.5 ? fall < 12 : fall <= 5 && patch > 0.05;
+                    return off[i][j] < -1.5 ? fall < 12 : fall <= 5 && patch(skin, x, z) > 0.05;
                 }
-                if (fall > 4) return false;
-                double salt = Math.max(0, 9 - (y - sea)) * 0.09;
-                // never on a rim or a ledge: from the sea those would be bands of brown soil
-                return patch + (fall <= 1 ? 0.55 : fall <= 3 ? 0.3 : 0.05) - salt > (pillar ? 0.08 : 0);
+                return CoastGroundFeature.turf(skin, x, y - sea, z, fall, pillar);
             }
         }
 
@@ -676,10 +681,7 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
         double share(Land kind, int x, int z) { return coast.has(kind) ? DuneField.smooth((coast.near(kind, x, z) - 0.2) / 0.6) : 0; }
 
         Block loose(int x, int z, double inland, boolean stones, @Nullable Land here) {
-            double patch = skin.noise3(x / 13.0 + 70, 0.41, z / 13.0) + 0.3 * skin.noise3(x / 4.0, 0.41, z / 4.0);
-            if (stones) return patch < -0.34 && inland < 6 ? Blocks.SAND : Blocks.GRAVEL;
-            if (here == Land.SNOWY) return patch > 0.12 ? Blocks.GRAVEL : Blocks.SAND;
-            return Blocks.SAND;
+            return CoastGroundFeature.loose(skin, x, z, inland < 6, stones, here);
         }
 
         /** The bed off a beach, raised so that it shelves away slowly. */
@@ -708,6 +710,36 @@ public final class CoastGroundFeature extends Feature<CoastGroundFeature.Config>
             return null;
         }
     }
+
+    /** What lies on a cliff's top: turf, moss or sand, or null for its bare rock. {@code turf} tells whether the grey ones have grass there. */
+    @Nullable
+    private static Block cover(CliffShape.Rock rock, Perlin skin, int x, int z, int fall, boolean turf, DoubleSupplier temperature) {
+        return switch (rock) {
+            case GREY, SNOWY -> turf ? Blocks.GRASS_BLOCK : null;
+            case MOSSY -> !turf && fall > 2 ? null
+                    : skin.noise3(x / 9.0 + 160, 0, z / 9.0) + 0.4 * skin.noise3(x / 3.5 + 160, 0, z / 3.5) > 0.16 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK;
+            case RED -> sandy(skin, x, z, fall) ? Blocks.RED_SAND : null;
+            case SUN -> {
+                // grass by a savanna, thinning out to sand on the way to a desert
+                double dry = DuneField.smooth((temperature.getAsDouble() - 0.4) / 0.13), patch = skin.noise3(x / 15.0 + 90, 0, z / 15.0) + 0.3 * skin.noise3(x / 5.0, 0, z / 5.0);
+                yield turf && patch > 1.5 * dry - 0.75 ? Blocks.GRASS_BLOCK : sandy(skin, x, z, fall) ? Blocks.SAND : null;
+            }
+        };
+    }
+
+    /** Whether sand lies on a cliff's top: over most of its level ground, and never where it would show in a face. */
+    private static boolean sandy(Perlin skin, int x, int z, int fall) {
+        return fall <= 2 && skin.noise3(x / 18.0 + 210, 0, z / 18.0) + 0.3 * skin.noise3(x / 5.0 + 210, 0, z / 5.0) > (fall == 0 ? -0.3 : -0.08);
+    }
+
+    /** Whether grass lies on a rocky cliff's top {@code y} blocks over the sea: never on a rim or a ledge, from the sea those would be bands of brown soil. */
+    private static boolean turf(Perlin skin, int x, int y, int z, int fall, boolean pillar) {
+        if (fall > 4) return false;
+        double salt = Math.max(0, 9 - y) * 0.09;
+        return patch(skin, x, z) + (fall <= 1 ? 0.55 : fall <= 3 ? 0.3 : 0.05) - salt > (pillar ? 0.08 : 0);
+    }
+
+    private static double patch(Perlin skin, int x, int z) { return skin.noise3(x / 21.0, 0, z / 21.0) + 0.28 * skin.noise3(x / 6.0 + 40, 0, z / 6.0); }
 
     /** Natural ground a cliff may be cut from: rock, soil, loose ground, ores and the caves' own stones; nothing that was built. */
     static boolean natural(BlockState s) {

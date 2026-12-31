@@ -196,10 +196,10 @@ public final class ERClientConfig {
                 "with dhLayers on. Off, far land is made the whole height of the world at once: slower everywhere, but a deep",
                 "layer's far caves are there the moment you come down.").define("dhOnlySeenLayers", true);
         dhWideFirst = b.comment("Show the whole far view of new land at once in a few wide, rough pieces (the shape of the land and its ground, no",
-                "trees), work it out finely after that, from near to far, and go on with rough land while you fly fast or the game",
-                "is busy. Off, it comes as Distant Horizons makes it: everything within some 400 blocks finely before the land",
-                "beyond it, and none at all while you fly fast or the game is busy. In your own worlds only (not opened to LAN), with",
-                "Distant Horizons 3.3, and only with dhLayers and dhOnlySeenLayers on.").define("dhWideFirst", true);
+                "trees), then work it out finely, from near to far: not while you fly fast, and while the game is busy only on the",
+                "cores that have nothing else to do. Off, it comes as Distant Horizons makes it: everything within some 400 blocks",
+                "finely before the land beyond it, and none at all while you fly fast or the game is busy. In your own worlds only",
+                "(not opened to LAN), with Distant Horizons 3.3, and only with dhLayers and dhOnlySeenLayers on.").define("dhWideFirst", true);
         b.pop();
         b.comment("How finely things are drawn. Lighter settings help a slower computer.").push("detail");
         creatureDetail = b.comment("How finely the busiest creatures are drawn far from you. FULL: every piece at every distance. BALANCED:",

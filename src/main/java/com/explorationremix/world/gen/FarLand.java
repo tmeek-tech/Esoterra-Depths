@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 /**
@@ -25,11 +26,17 @@ public final class FarLand {
         NEAR_FIRST,
         /** The whole view in a few wide, rough pieces before that. */
         WIDE_FIRST,
-        /** The same, and for now nothing is made of chunks. */
-        ROUGH_ONLY
+        /** Rough land goes before all else, and only once there is none left to make come chunks, for as many pieces at a time as the computer has room for ({@link #atOnce}, 0.50.0). */
+        IDLE_CORES,
+        /** For now nothing is made of chunks. */
+        ROUGH_ONLY;
+
+        /** Whether Distant Horizons would make nothing now. */
+        public boolean isPause() { return this == IDLE_CORES || this == ROUGH_ONLY; }
     }
 
     private static volatile Supplier<Pace> pace = () -> Pace.NEAR_FIRST;
+    private static volatile IntUnaryOperator atOnce = making -> 0;
     private static volatile Function<ServerPlayer, Vec3> whereabouts = player -> null;
 
     private FarLand() {}
@@ -40,10 +47,16 @@ public final class FarLand {
     @Nullable
     public static Function<Object, FarRows> chooser() { return chooser; }
 
-    /** From here on {@code by} says how new far land comes (called often, on Distant Horizons' threads). */
-    public static void pace(Supplier<Pace> by) { pace = by; }
+    /** From here on {@code by} says how new far land comes, and {@code room} for how many pieces at once (both called often, on Distant Horizons' threads). */
+    public static void pace(Supplier<Pace> by, IntUnaryOperator room) {
+        pace = by;
+        atOnce = room;
+    }
 
     public static Pace pace() { return pace.get(); }
+
+    /** How many pieces may be made of chunks at once at the pace {@link Pace#IDLE_CORES}, where {@code making} are now. */
+    public static int atOnce(int making) { return atOnce.applyAsInt(making); }
 
     /** From here on {@code by} says where the server's players really are (called often, on Distant Horizons' threads). */
     public static void whereabouts(Function<ServerPlayer, Vec3> by) { whereabouts = by; }
