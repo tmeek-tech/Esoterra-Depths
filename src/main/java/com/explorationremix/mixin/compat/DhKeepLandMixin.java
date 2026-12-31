@@ -1,5 +1,7 @@
 package com.explorationremix.mixin.compat;
 
+import com.explorationremix.world.compat.RoughBuildings;
+import com.explorationremix.world.compat.WideFirst;
 import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep;
 import com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2;
 import com.seibel.distanthorizons.core.pos.DhSectionPos;
@@ -23,8 +25,8 @@ import java.util.List;
  * so wipes out land the wider one has where the finer has none yet. Now those columns keep what they have
  * (world.compat.WideFirst, 0.49.9), and also where the finer piece only has a copy of the wider one's. And rough land is not
  * written over land that is there: it was handed on all the same up to the widest piece, five or six in all, which was a good
- * part of the work after the first view (0.50.1). Optional: applied only when Distant Horizons is installed
- * (CompatMixinPlugin), and without it holes come and go in new far land.
+ * part of the work after the first view (0.50.1). And a piece that was looked through for buildings is stored even if it got none (0.50.8).
+ * Optional: applied only when Distant Horizons is installed (CompatMixinPlugin), and without it holes come and go in new far land.
  */
 @Pseudo
 @Mixin(targets = "com.seibel.distanthorizons.core.dataObjects.fullData.sources.FullDataSourceV2", remap = false)
@@ -95,5 +97,14 @@ public abstract class DhKeepLandMixin {
         er$kept = null;
         er$keptLand = null;
         er$keptSteps = null;
+    }
+
+    /**
+     * Distant Horizons stores a piece only if a block in it changed. Where nothing is built only the mark is new that tells so ({@link RoughBuildings}), and
+     * without that the piece would be looked through again whenever the world is loaded.
+     */
+    @Inject(method = "updateFromSameDetailLevel", at = @At("RETURN"), cancellable = true, remap = false, require = 0)
+    private void er$keepTheMark(FullDataSourceV2 its, int[] ids, CallbackInfoReturnable<Boolean> cir) {
+        if (WideFirst.changed(getPos()) != null) cir.setReturnValue(true);
     }
 }
