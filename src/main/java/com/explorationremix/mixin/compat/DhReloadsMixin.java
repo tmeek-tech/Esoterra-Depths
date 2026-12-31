@@ -23,6 +23,7 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -30,22 +31,32 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * and hand each change on to the wider pieces it lies in, up to the widest, which are loaded again as often though none
  * of them is drawn. That came to some thirty loads for each piece of new far land, and its threads do those before they
  * make any more land. Now a piece that changes again waits a while from when it was last loaded again, so that one load
- * takes in all that came meanwhile (0.49.6): a second where it is drawn, longer where nobody sees the difference (0.49.9,
- * er$wait). The first change is shown at once as before, and so is a piece's land when it has just been made (0.49.9,
- * {@link WideFirst}). 3.5 has its own way of doing the same. Optional: applied only when Distant Horizons is installed
- * (CompatMixinPlugin), and without it far land only comes later.
+ * takes in all that came meanwhile (0.49.6): a second where it is drawn, longer where nobody sees the difference (0.49.9)
+ * and while more land is coming (0.50.3, er$wait). The first change is shown at once as before, and so is a piece's land
+ * when it has just been made (0.49.9, {@link WideFirst}). One that shows nothing yet waits for land of its own and is not
+ * loaded for that of its neighbours (0.50.3). 3.5 has its own way of doing the same. Optional: applied only when Distant
+ * Horizons is installed (CompatMixinPlugin), and without it far land only comes later.
  */
 @Pseudo
 @Mixin(targets = "com.seibel.distanthorizons.core.render.QuadTree.LodQuadTree", remap = false)
 public abstract class DhReloadsMixin {
     /** How long a piece waits to be loaded again, in ms ({@link #er$wait}). */
-    @Unique private static final int ER$DRAWN = 1000, ER$STANDS_IN = 3000, ER$HIDDEN = 10000, ER$BEHIND = 60000;
+    @Unique private static final int ER$DRAWN = 1000, ER$STANDS_IN = 3000, ER$COMING = 5000, ER$HIDDEN = 10000, ER$BEHIND = 60000;
     @Unique private static final int ER$MANY = 4096;
 
     @Shadow(remap = false) @Final private ConcurrentLinkedQueue<Long> sectionsToReload;
     /** The pieces changed and not yet loaded again, and when each was last; only read and written in the tree's own tick. */
     @Unique private Set<Long> er$changed;
     @Unique private Map<Long, Long> er$loaded;
+    /** Those among them that changed themselves, and not only one of the four round them; and whether that is told at all. */
+    @Unique private final Set<Long> er$own = ConcurrentHashMap.newKeySet();
+    @Unique private volatile boolean er$told;
+
+    @Inject(method = "queuePosToReload", at = @At("HEAD"), remap = false, require = 0)
+    private void er$itsOwnChange(long pos, CallbackInfo ci) {
+        er$own.add(pos);
+        er$told = true;
+    }
 
     /** Holds back the pieces whose time has not come, before it goes through the queue of those to load again. */
     @Inject(method = "reloadQueuedSections", at = @At("HEAD"), remap = false, require = 0)
@@ -65,9 +76,10 @@ public abstract class DhReloadsMixin {
                 // a load under way can have read the land before it changed
                 if (piece.gpuUploadInProgress()) continue;
                 // one not loaded yet is about to be, with all that has come
-                if (piece.gpuUploadComplete()) {
+                PieceLand land = piece instanceof LandShown shown ? shown.er$land() : null;
+                boolean waitsForItsOwn = land != null && land.none() && er$told && !er$own.contains(pos);
+                if (piece.gpuUploadComplete() && !waitsForItsOwn) {
                     Long last = er$loaded.get(pos);
-                    PieceLand land = piece instanceof LandShown shown ? shown.er$land() : null;
                     boolean fresh = WideFirst.isFresh(pos, land == null || land.whole());
                     if (!fresh && last != null && now - last < er$wait(pos, piece.getRenderingEnabled(), middle, game)) continue;
                     er$loaded.put(pos, now);
@@ -75,6 +87,7 @@ public abstract class DhReloadsMixin {
                 }
             }
             left.remove();
+            er$own.remove(pos);
         }
         if (er$loaded.size() > ER$MANY) er$loaded.values().removeIf(last -> now - last > ER$BEHIND);
     }
@@ -86,9 +99,11 @@ public abstract class DhReloadsMixin {
         boolean wide = width - DhSectionPos.SECTION_MINIMUM_DETAIL_LEVEL > ((LodQuadTree) (Object) this).calcExpectedDetailLevel(player, pos);
         // finer ones are drawn over it; should it come to be drawn itself, its time has come as well
         if (!drawn) return wide ? ER$BEHIND : ER$HIDDEN;
-        // drawn while the finer ones are not all there
-        if (wide) return ER$STANDS_IN;
         // under the game's own land it changes with every chunk the game makes there, and is hardly seen
-        return width <= WideFirst.FINEST && DhSectionPos.getChebyshevSignedBlockDistance(pos, player) < game ? ER$HIDDEN : ER$DRAWN;
+        if (width <= WideFirst.FINEST && DhSectionPos.getChebyshevSignedBlockDistance(pos, player) < game) return ER$HIDDEN;
+        // the land round it is on its way as well
+        if (WideFirst.isRoughComing()) return ER$COMING;
+        // drawn while the finer ones are not all there
+        return wide ? ER$STANDS_IN : ER$DRAWN;
     }
 }

@@ -126,8 +126,8 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      */
     private record Entry(long key, Surface surface, int low, Holder<Biome> biome, Holder<Biome> parent, float temperature, @Nullable Rock host) {}
 
-    /** The land over one 4x4 column, from its climate alone. */
-    private record LandEntry(long key, Holder<Biome> land) {}
+    /** The land over one 4x4 column and its temperature as in {@link Entry}, from its climate alone. */
+    private record LandEntry(long key, Holder<Biome> land, float temperature) {}
 
     /** The ground in one noise-cell corner column. */
     private record Corner(long key, int ground) {}
@@ -227,13 +227,12 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      */
     public Holder<Biome> biome(int x, int y, int z, int apart) {
         int qx = x >> 2, qz = z >> 2;
-        Climate.TargetPoint t = sampler.sample(qx, 0, qz);
-        Holder<Biome> land = multiNoise != null ? landOf(t, qx, qz) : source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
+        if (multiNoise == null) return source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
+        LandEntry e = landEntry(qx, qz);
         SubBiomes s = subs;
-        if (s == null) return land;
-        if (multiNoise != null) remember(qx, qz, land);
-        int cx = QuartPos.toBlock(qx) + 2, cz = QuartPos.toBlock(qz) + 2, half = apart / 2;
-        return s.resolve(land, cx, cz, y - seaLevel, (float) Climate.unquantizeCoord(t.temperature()), (i, j) -> land(i - 2 + half & -apart, j - 2 + half & -apart));
+        if (s == null) return e.land;
+        int cx = QuartPos.toBlock(qx) + 2, cz = QuartPos.toBlock(qz) + 2, wide = Math.max(4, apart), half = wide / 2;
+        return s.resolve(e.land, cx, cz, y - seaLevel, e.temperature, (i, j) -> land(i - 2 + half & -wide, j - 2 + half & -wide));
     }
 
     /** The land over a column, the parent of whatever sub-biome lies there: the chart's, or the pack's own biome without one. */
@@ -246,22 +245,23 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      * The land over a column from its climate alone, without working out the ground: the sub-biomes' edges and hidden sites
      * ask it for many columns round each. Without a multi-noise biome source, the biome at sea level.
      */
-    public Holder<Biome> land(int x, int z) {
-        int qx = x >> 2, qz = z >> 2;
+    public Holder<Biome> land(int x, int z) { return landEntry(x >> 2, z >> 2).land; }
+
+    private LandEntry landEntry(int qx, int qz) {
         long key = ((long) qx << 32) ^ (qz & 0xffffffffL);
         LandEntry e = lands.get(landSlot(key));
-        if (e != null && e.key == key) return e.land;
-        return remember(qx, qz, multiNoise != null ? landOf(sampler.sample(qx, 0, qz), qx, qz)
-                : source.getNoiseBiome(qx, QuartPos.fromBlock(seaLevel), qz, packSampler));
+        return e != null && e.key == key ? e : remember(qx, qz, sampler.sample(qx, 0, qz));
     }
 
     private static int landSlot(long key) { return (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - LAND_BITS)); }
 
-    /** Keeps the land over a 4x4 column for {@link #land}. */
-    private Holder<Biome> remember(int qx, int qz, Holder<Biome> land) {
+    /** Keeps the land over a 4x4 column of this climate for {@link #land}. */
+    private LandEntry remember(int qx, int qz, Climate.TargetPoint t) {
         long key = ((long) qx << 32) ^ (qz & 0xffffffffL);
-        lands.set(landSlot(key), new LandEntry(key, land));
-        return land;
+        Holder<Biome> land = multiNoise != null ? landOf(t, qx, qz) : source.getNoiseBiome(qx, QuartPos.fromBlock(seaLevel), qz, packSampler);
+        LandEntry e = new LandEntry(key, land, (float) Climate.unquantizeCoord(t.temperature()));
+        lands.set(landSlot(key), e);
+        return e;
     }
 
     /**
@@ -409,12 +409,16 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     }
 
     /** The ground in the noise-cell corner column at (x, z), cached: each corner serves four columns. */
-    private int corner(int x, int z) {
+    private int corner(int x, int z) { return corner(x, z, false); }
+
+    private int corner(int x, int z, boolean land) {
         long key = ((long) x << 32) ^ (z & 0xffffffffL);
         int i = (int) ((key * 0x9E3779B97F4A7C15L) >>> (64 - CORNER_BITS));
         Corner c = corners.get(i);
         if (c != null && c.key == key) return c.ground;
-        int g = cornerGround(x, z, levelOf(sampler.sample(QuartPos.fromBlock(x), 0, QuartPos.fromBlock(z))));
+        Climate.TargetPoint t = sampler.sample(QuartPos.fromBlock(x), 0, QuartPos.fromBlock(z));
+        if (land) remember(QuartPos.fromBlock(x), QuartPos.fromBlock(z), t);
+        int g = cornerGround(x, z, levelOf(t));
         corners.set(i, new Corner(key, g));
         return g;
     }
@@ -453,13 +457,19 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      * the cells, and between them the ground runs nearly straight (0.50.2). {@link #packGround} asks the noise at the very
      * column, which is most of 2 blocks off that.
      */
-    public int built(int x, int z) {
+    public int built(int x, int z) { return built(x, z, false); }
+
+    /**
+     * The same for land seen from afar, whose lands are asked for next: a corner's climate tells both, so they are kept for
+     * {@link #biome(int, int, int, int)} ({@code land}, 0.50.3).
+     */
+    public int built(int x, int z, boolean land) {
         if (!linearDepth) return packGround(x, z);
         int dx = Math.floorMod(x, cellW), dz = Math.floorMod(z, cellW), x0 = x - dx, z0 = z - dz;
         double u = dx / (double) cellW, v = dz / (double) cellW;
-        double near = dx == 0 ? corner(x0, z0) : Mth.lerp(u, corner(x0, z0), corner(x0 + cellW, z0));
+        double near = dx == 0 ? corner(x0, z0, land) : Mth.lerp(u, corner(x0, z0, land), corner(x0 + cellW, z0, land));
         if (dz == 0) return (int) Math.round(near);
-        double far = dx == 0 ? corner(x0, z0 + cellW) : Mth.lerp(u, corner(x0, z0 + cellW), corner(x0 + cellW, z0 + cellW));
+        double far = dx == 0 ? corner(x0, z0 + cellW, land) : Mth.lerp(u, corner(x0, z0 + cellW, land), corner(x0 + cellW, z0 + cellW, land));
         return (int) Math.round(Mth.lerp(v, near, far));
     }
 
@@ -472,18 +482,73 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      * however many places in the pack's trees name it (Tectonic's splines read its continents, erosion and ridges in many
      * places, each its own copy once the tree is mapped), so each is worked out once per quart column rather than once
      * per place. The trees' parts compare by what they are, so equal parts made apart from each other share one.
+     *
+     * <p>And since 0.50.3 what the pack wants worked out once at a block is too ({@link OnceABlock}), and names and marks that
+     * only stand for what is in them are left out, as a noise chunk leaves them out.
      */
     private static final class FlatCachesAtY0 implements DensityFunction.Visitor {
         private final Map<DensityFunction, FlatAtY0> made = new HashMap<>();
+        private final Map<DensityFunction, OnceABlock> once = new HashMap<>();
         /** How many flat caches the mapped trees named. */
         int seen;
 
         @Override
         public DensityFunction apply(DensityFunction f) {
-            if (!(f instanceof DensityFunctions.Marker m) || m.type() != DensityFunctions.Marker.Type.FlatCache) return f;
-            seen++;
-            return made.computeIfAbsent(m.wrapped(), FlatAtY0::new);
+            if (f instanceof DensityFunctions.HolderHolder named) return named.function().value();
+            if (!(f instanceof DensityFunctions.Marker m)) return f;
+            return switch (m.type()) {
+                case FlatCache -> {
+                    seen++;
+                    yield made.computeIfAbsent(m.wrapped(), FlatAtY0::new);
+                }
+                case CacheOnce -> once.computeIfAbsent(m.wrapped(), OnceABlock::new);
+                default -> m.wrapped();
+            };
         }
+    }
+
+    /**
+     * A part that several places in the pack's trees ask for at the same block, kept for the block asked last, per thread:
+     * Tectonic's terrain stands in the formula of its caves again, with a 3D noise of up to forty octaves in it.
+     */
+    private static final class OnceABlock implements DensityFunction {
+        /** What was asked last, and the answer. */
+        private static final class Last {
+            private int x = Integer.MIN_VALUE, y, z;
+            private double value;
+        }
+
+        private final DensityFunction wrapped;
+        private final ThreadLocal<Last> last = ThreadLocal.withInitial(Last::new);
+
+        OnceABlock(DensityFunction wrapped) { this.wrapped = wrapped; }
+
+        @Override
+        public double compute(FunctionContext c) {
+            int x = c.blockX(), y = c.blockY(), z = c.blockZ();
+            Last l = last.get();
+            if (l.x == x && l.y == y && l.z == z) return l.value;
+            double v = wrapped.compute(c);
+            l.x = x;
+            l.y = y;
+            l.z = z;
+            return l.value = v;
+        }
+
+        @Override
+        public void fillArray(double[] a, ContextProvider p) { p.fillAllDirectly(a, this); }
+
+        @Override
+        public DensityFunction mapAll(Visitor v) { return v.apply(new OnceABlock(wrapped.mapAll(v))); }
+
+        @Override
+        public double minValue() { return wrapped.minValue(); }
+
+        @Override
+        public double maxValue() { return wrapped.maxValue(); }
+
+        @Override
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() { return KeyDispatchDataCodec.of(MapCodec.unit(this)); }
     }
 
     /**

@@ -33,6 +33,8 @@ class PieceLandTest {
     @Test
     void onlyTheLandUnderThePieceCounts() {
         PieceLand corner = land((x, z) -> x >= 48 && z < 16 ? SURFACE : 0); // the place of the finer piece 3, 0 two steps down
+        assertFalse(corner.none());
+        assertTrue(NONE.none());
         for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) {
             assertEquals(x == 3 && z == 0, NONE.lacks(corner, 2, x, z), x + " " + z);
             assertEquals(x == 3 && z == 0, corner.covers(2, x, z), x + " " + z);

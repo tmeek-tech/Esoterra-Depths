@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
+import java.util.function.IntFunction;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -83,5 +84,33 @@ class RoughPieceTest {
             assertEquals(step < RoughPiece.WIDE ? 65 * 65 : 33 * 33, looks[0], "step " + step);
             assertEquals(looks[0], seen.size(), "step " + step);
         }
+    }
+
+    /**
+     * A wide piece asks for its lands at one corner in four, once each, and between lands also at the corners along the border: each
+     * column still gets the land of the corner that tells of it, wherever a border runs straight, lies at a height or is the shore.
+     */
+    @Test
+    void theLandsAreAskedForWhereTheGroundWasLookedAt() {
+        IntBinaryOperator hill = (x, z) -> (int) (75 + 40 * Math.sin(x / 210.0) + 30 * Math.cos(z / 170.0));
+        for (int step = 1; step <= 64; step *= 2) {
+            int s = step;
+            RoughPiece flat = RoughPiece.of(0, 0, s, WIDTH, (x, z) -> 70), rolling = RoughPiece.of(0, 0, s, WIDTH, hill);
+            assertEquals(s == 1 ? 64 * 64 : 33 * 33, asked(flat, c -> "meadow"), "step " + s);
+            int along = asked(flat, c -> 2 * flat.x(c) + flat.z(c) < 81 * s ? "wood" : "meadow");
+            assertTrue(s == 1 || along > 33 * 33 && along < 33 * 33 + 200, "step " + s + " asked " + along);
+            asked(rolling, c -> rolling.ground()[c] < 63 ? "sea" : rolling.x(c) < 21 * s ? "wood" : "meadow");
+        }
+    }
+
+    /** How often a piece asks for a land, once it has told them all: each as its column's corner has it, and no corner twice. */
+    private static int asked(RoughPiece p, IntFunction<String> at) {
+        Set<Integer> seen = new HashSet<>();
+        String[] lands = p.lands(63, c -> {
+            assertTrue(seen.add(c), "corner " + c + " asked twice");
+            return at.apply(c);
+        }, new String[WIDTH * WIDTH]);
+        for (int j = 0; j < WIDTH; j++) for (int i = 0; i < WIDTH; i++) assertEquals(at.apply(p.corner(i, j)), lands[i + WIDTH * j], "step " + p.step() + " column " + i + " " + j);
+        return seen.size();
     }
 }

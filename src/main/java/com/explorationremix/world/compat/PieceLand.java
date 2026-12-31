@@ -26,6 +26,8 @@ public final class PieceLand {
 
     public boolean whole() { return count == SIDE * SIDE; }
 
+    public boolean none() { return count == 0; }
+
     /**
      * Whether {@code wider} has land where this piece has none. It is 2^{@code up} times as wide, and this piece the
      * {@code x}th and {@code z}th of its width in it, from 0.
