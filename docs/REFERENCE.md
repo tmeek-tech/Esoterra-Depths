@@ -465,6 +465,11 @@ creatures had the old mod id.
   it (`LandBlocks.ground`), so a new rule that looks about a column asks there too, never the heightmap itself. The game's own
   chunks always have their neighbours, so nothing changes in them. The test rig's `tools/perf/seams.py` finds such lines.
 
+  0.49.8 fills the bare band, a chunk wide, round land that a player has been to. The game saves a ring of chunks there that it
+  only made the bare ground of, and Distant Horizons (up to 3.5.0) takes every saved chunk with blocks in it for a finished
+  one: no trees, plants, slabs or cliffs. Now it makes those itself, as if they were not saved (`HalfMade`,
+  `DhHalfMadeMixin`), unless it is set to show saved chunks only.
+
   Distant Horizons 3.5.0 has its own ways round the holes and the loads, so those two parts stand aside there. It draws trees
   in the rough land, which takes longer to make for it (12 to 15 pieces a second). New far land came without errors on it;
   the deep layers' far caves, fog and fade have not been looked at with it yet.
