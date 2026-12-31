@@ -694,8 +694,9 @@ creatures had the old mod id.
     same way.
   - Distant Horizons stores for each column how far its making has come. Between rough and finished it knows two steps that
     none of its own columns ever has: here one tells the columns laid for a building, and the other, on any one column, that
-    the whole piece has been looked at, so that a world is looked through only once (one column in each square of 16 by 16
-    has it, as chunks take the place of a part of a piece). Both count as rough land, which chunks take the place of.
+    the whole piece has been looked at, so that a world is looked through only once. One column in each square of 16 by 16
+    has it, as chunks take the place of a part of a piece, and a piece is stored for it even where no block has changed
+    (`DhKeepLandMixin`), which Distant Horizons would not do. Both count as rough land, which chunks take the place of.
   - Where a wider or a finer piece shows its buildings already, as the player comes nearer or goes, a piece gets them with
     its land. Otherwise a village would vanish while someone flies up to it, and come back.
   - A plan asks for the ground's height at each house and street, and one that is a block off changes how the rest of the
