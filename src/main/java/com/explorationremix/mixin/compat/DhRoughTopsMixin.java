@@ -44,6 +44,8 @@ import java.util.function.Consumer;
 public abstract class DhRoughTopsMixin {
     /** The piece each thread is at, told apart from the others by its heights. */
     @Unique private static final ThreadLocal<RoughPiece> er$PIECE = new ThreadLocal<>();
+    /** The lands of its columns, the place over x first. */
+    @Unique private static final ThreadLocal<Holder<Biome>[]> er$LANDS = new ThreadLocal<>();
 
     @Unique private IDhApiLevelWrapper er$level;
     /** What lies on top of each biome met so far, or null once it could not be told. */
@@ -77,13 +79,15 @@ public abstract class DhRoughTopsMixin {
         cir.setReturnValue(er$wrapped(tops.land()));
     }
 
-    /** A piece begins, and all its ground is told at once. */
+    /** A piece begins, and all its ground is told at once, and the lands on it. */
     @Inject(method = "generateSurface(IIIIBLcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Lcom/seibel/distanthorizons/api/enums/worldGeneration/EDhApiDistantGeneratorMode;Ljava/util/function/Consumer;)V",
             at = @At("HEAD"), remap = false, require = 0)
     private void er$aPieceBegins(int chunkX, int chunkZ, int posX, int posZ, byte detail, IDhApiFullDataSource source, EDhApiDistantGeneratorMode mode,
                                  Consumer<IDhApiFullDataSource> done, CallbackInfo ci) {
         FarGround ground = er$groundOf(er$level);
-        er$PIECE.set(ground == null ? null : ground.piece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns()));
+        RoughPiece piece = ground == null ? null : ground.piece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns());
+        er$PIECE.set(piece);
+        er$LANDS.set(piece == null ? null : ground.lands(piece));
     }
 
     /**
@@ -137,8 +141,7 @@ public abstract class DhRoughTopsMixin {
 
     /**
      * It asks the game for the land of every column, which looks for the ground there to tell, though here three columns in
-     * four only stand on a line between their neighbours: told by the height they have ({@link FarGround#biome}, 0.50.1), at
-     * the place that tells it.
+     * four only stand on a line between their neighbours: told by the height they have ({@link FarGround#lands}, 0.50.1).
      */
     @Inject(method = "getBiomeAtBlockPos(Lcom/seibel/distanthorizons/common/wrappers/worldGeneration/DhRoughSurfaceGenerator$GenParams_forge;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IServerLevelWrapper;III)Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;",
             at = @At("HEAD"), cancellable = true, remap = false, require = 0)
@@ -147,7 +150,7 @@ public abstract class DhRoughTopsMixin {
         IDhApiLevelWrapper own = (IDhApiLevelWrapper) level;
         FarGround ground = piece == null ? null : er$groundOf(own);
         if (ground == null) return;
-        Holder<Biome> land = ground.biome(piece, piece.corner((x - piece.x0()) / piece.step(), (z - piece.z0()) / piece.step()));
+        Holder<Biome> land = er$LANDS.get()[(x - piece.x0()) / piece.step() + piece.width() * ((z - piece.z0()) / piece.step())];
         cir.setReturnValue((IBiomeWrapper) DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{land}, own));
     }
 

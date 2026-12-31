@@ -614,6 +614,38 @@ creatures had the old mod id.
   (`SurfaceOracle.biome`). One with columns 1 block apart takes 9 ms and not 24, one 8 apart 33 and not 55, one 16 apart 38
   and not 79. On the test rig with settings as players have them, 211 of the 350 places in view are sharp after 10 seconds
   (0.50.1: 153) and all of them after 30 (313).
+
+  0.50.3 lets Distant Horizons' threads work while others wait for a frame. They are one number for all its kinds of work
+  (`numberOfThreads`), and loads go before the rest. A load reads a piece of land, makes of it what the graphics card draws,
+  and stands until the next frame has taken that. It counted as at work all the while, some three times for each new piece:
+  on the test rig 46 of a load's 54 ms. So two of three threads stood waiting and one made land, however little a piece
+  cost. Now:
+  - A load that waits for a frame leaves its place to other work until the frame has come (`world.compat.LodThreads`,
+    `DhFrameWaitMixin`, `DhThreadsMixin`). No more threads work at a time than the settings say.
+  - Twelve pieces can be ready for a frame, and not one for each thread (`DhLoadsMixin`), so that a computer which draws few
+    frames shows land as fast as it is made. A frame still takes as many as fit in half its time.
+  - The places at work no longer tell whether one of the loads' own threads is free, so what they begin is counted. Distant
+    Horizons hands its clouds and beacons to them past the shared queue, and those don't count. Should the count ever be
+    off, it is put right after five seconds without a load.
+  - A piece is loaded less often for the land next to it, which it has to know for its edges (`DhReloadsMixin`). While more
+    land is on its way, one that is drawn waits five seconds from its last load and not one, so that a single load takes in
+    all its neighbours, and one that shows nothing yet waits for land of its own. That spares a third of the loads.
+
+  A rough piece costs a third less, and every other search for the ground with it, new chunks' too. Half of a piece's time in
+  a played game was the search for the ground's height and a quarter its lands. Now:
+  - The pack's terrain is worked out once at each look and not twice. Tectonic's formula names its terrain in two places, for
+    the land and for the caves in it, and marks it to be kept for the block asked last (`cache_once`). A chunk does that, but
+    the search for the ground passed over the mark, so the 3D noise of forty octaves in it was worked out for each
+    (`SurfaceOracle.OnceABlock`). A look takes 4.2 µs and not 6.5, and gives the same number, at all 122,880 places compared.
+  - The lands of a wide piece are told at the corners where its ground was looked at, as the climate that tells the height
+    tells the land as well (`SurfaceOracle.built` keeps it). A corner between others of one land is of that land too, unless
+    it stands 12 blocks higher or lower than one of them or the shore runs between them (`RoughPiece.lands`). It had been
+    asked for with a climate of its own at every column. 97 to 100 % of the columns get the land that their own ground would
+    tell, and the ground's colour is right as often as before (`/depths sameground`).
+
+  On the test rig with settings as players have them, the whole view stood at its own width 28 to 35 seconds after the first
+  land and half of it after 19 to 27, in six plays; 0.50.2 took 41 to 60 and 30 to 41, in three. The rig draws in software
+  on the same four cores that make the land, so it shows as many frames meanwhile as before or up to a third fewer.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

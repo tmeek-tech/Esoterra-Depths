@@ -165,6 +165,7 @@ final class SameGround {
         for (int k = 0; k < STEPS.length; k++) {
             int step = STEPS[k], width = Math.max(16, 16 * side / step), off = (step * width - 16 * side) / 2;
             RoughPiece piece = ground.piece((fromX << 4) - off, (fromZ << 4) - off, step, width);
+            Holder<Biome>[] lands = ground.lands(piece);
             for (int j = 0; j < 16; j += step) for (int i = 0; i < 16; i += step) {
                 int high = Integer.MIN_VALUE;
                 for (int c = 0; c < step * step; c++) high = Math.max(high, above[i + c % step + 16 * (j + c / step)]);
@@ -173,13 +174,13 @@ final class SameGround {
                     int b = i + c % step + 16 * (j + c / step);
                     if (above[b] == high && made[b] != null) shown.merge(name[b], 1, Integer::sum);
                 }
-                int corner = piece.corner(((cx << 4) + i - piece.x0()) / step, ((cz << 4) + j - piece.z0()) / step), y = piece.ground()[corner] - 1;
+                int a = ((cx << 4) + i - piece.x0()) / step, d = ((cz << 4) + j - piece.z0()) / step, corner = piece.corner(a, d), y = piece.ground()[corner] - 1;
                 if (shown.isEmpty() || ground.sunk(y)) continue;
                 String block = shown.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
                 MapColor colour = null;
                 for (int c = 0; colour == null; c++) if (block.equals(name[i + c % step + 16 * (j + c / step)])) colour = made[i + c % step + 16 * (j + c / step)];
                 p.set(piece.x(corner), y, piece.z(corner));
-                Holder<Biome> b = ground.biome(piece, corner);
+                Holder<Biome> b = lands[a + width * d];
                 FarGround.Tops t = tops.computeIfAbsent(b, n -> ground.tops(n, p.getX(), p.getZ()));
                 if (t == null) continue;
                 BlockState rough = t.land(piece.column(level.getSeed(), corner));
@@ -209,15 +210,14 @@ final class SameGround {
             int same = 0;
             for (int k = 0; k < 9; k++) {
                 int x0 = (at.getX() & -1024) + (k % 3 - 1) * 64 * step, z0 = (at.getZ() & -1024) + (k / 3 - 1) * 64 * step;
-                List<Holder<Biome>> lands = new ArrayList<>();
                 long a = System.nanoTime();
                 RoughPiece piece = ground.piece(x0, z0, step, 64);
                 long b = System.nanoTime();
-                for (int q = 0; q < 64 * 64; q++) lands.add(ground.biome(piece, piece.corner(q % 64, q / 64)));
+                Holder<Biome>[] lands = ground.lands(piece);
                 long c = System.nanoTime();
                 for (int q = 0; q < 64 * 64; q++) {
                     int corner = piece.corner(q % 64, q / 64);
-                    if (lands.get(q).equals(oracle.biome(piece.x(corner), piece.z(corner)))) same++;
+                    if (lands[q].equals(oracle.biome(piece.x(corner), piece.z(corner)))) same++;
                 }
                 high[k] = (b - a) / 1e6;
                 told[k] = (c - b) / 1e6;

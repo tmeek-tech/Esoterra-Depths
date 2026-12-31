@@ -62,15 +62,18 @@ public final class FarGround {
     public int above(int x, int z) { return oracle.built(x, z) + 1; }
 
     /** A piece of rough land. */
-    public RoughPiece piece(int x0, int z0, int step, int width) { return RoughPiece.of(x0, z0, step, width, this::above); }
+    public RoughPiece piece(int x0, int z0, int step, int width) { return RoughPiece.of(x0, z0, step, width, (x, z) -> oracle.built(x, z, step > 1) + 1); }
 
     /**
-     * The land at a corner of a piece's columns: close by the one that its chunk will have, where they are wide the one that
-     * belongs to the height shown.
+     * The lands of a piece's columns, the place over x first: where they are a block wide those that their chunks will have, else
+     * what belongs to the height shown (0.50.1). Where the ground was looked at its climate is known, and so is the land there;
+     * to ask each column's own climate was half of what a piece cost (0.50.3).
      */
-    public Holder<Biome> biome(RoughPiece piece, int corner) {
-        int x = piece.x(corner), z = piece.z(corner);
-        return piece.step() < RoughPiece.WIDE ? oracle.biome(x, z) : oracle.biome(x, piece.ground()[corner] - 1, z, piece.step());
+    @SuppressWarnings("unchecked")
+    public Holder<Biome>[] lands(RoughPiece piece) {
+        int step = piece.step();
+        return piece.lands(oracle.seaLevel(), c -> step == 1 ? oracle.biome(piece.x(c), piece.z(c)) : oracle.biome(piece.x(c), piece.ground()[c] - 1, piece.z(c), step),
+                new Holder[piece.width() * piece.width()]);
     }
 
     /**

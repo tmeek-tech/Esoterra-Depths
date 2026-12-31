@@ -15,8 +15,8 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
     /** For Distant Horizons before 3.5 only. */
     private static final Set<String> OLD_DH = Set.of("DhRoughLandMixin", "DhReloadsMixin", "DhHolesMixin");
     /** All or none of these (world.compat.WideFirst), so only for 3.3, which they were tried on. */
-    private static final Set<String> WIDE_FIRST = Set.of("DhHandDownMixin", "DhKeepLandMixin", "DhPauseMixin", "DhRoughForNowMixin",
-            "DhShowsWiderMixin", "DhThreadsMixin", "DhWideFirstMixin", "DhWideQueueMixin");
+    private static final Set<String> WIDE_FIRST = Set.of("DhFrameWaitMixin", "DhHandDownMixin", "DhKeepLandMixin", "DhLoadsMixin", "DhPauseMixin",
+            "DhRoughForNowMixin", "DhShowsWiderMixin", "DhThreadsMixin", "DhWideFirstMixin", "DhWideQueueMixin");
 
     @Override
     public void onLoad(String mixinPackage) {
