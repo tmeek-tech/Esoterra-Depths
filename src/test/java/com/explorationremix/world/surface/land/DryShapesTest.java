@@ -72,6 +72,58 @@ class DryShapesTest {
         assertTrue(differ > 500, "another seed's dunes are the same: " + differ);
     }
 
+    /** A strip of land that rises along a, 60 columns of it, with nothing but sand on it, and a dune of one height all over. */
+    private static double[] sandOn(java.util.function.IntUnaryOperator land, java.util.function.IntPredicate water, java.util.function.IntPredicate rock, double dune) {
+        int n = 60, wide = 2 * DuneField.NEAR + 1;
+        int[][] lay = new int[n][wide];
+        boolean[][] wet = new boolean[n][wide], bare = new boolean[n][wide];
+        for (int a = 0; a < n; a++)
+            for (int b = 0; b < wide; b++) {
+                lay[a][b] = land.applyAsInt(a);
+                wet[a][b] = water.test(a);
+                bare[a][b] = rock.test(a);
+            }
+        double[] top = new double[n];
+        for (int a = DuneField.NEAR; a < n - DuneField.NEAR; a++)
+            top[a] = lay[a][0] + (wet[a][0] || bare[a][0] ? 0 : DuneField.beside(dune, lay, wet, bare, a, DuneField.NEAR));
+        return top;
+    }
+
+    /** Down a hillside the dunes go on whole, however the slope is stepped; there is no trench along it (0.50.8). */
+    @Test
+    void dunesFollowAHillside() {
+        for (double slope : new double[]{0.2, 0.5, 0.72, 0.8, 1}) {
+            double[] top = sandOn(a -> 70 + (int) (a * slope), a -> false, a -> false, 9);
+            for (int a = DuneField.NEAR; a < 60 - DuneField.NEAR; a++) assertEquals(79 + (int) (a * slope), top[a], 1e-9, "slope " + slope + " at " + a);
+        }
+    }
+
+    /** At a cliff's edge the sand starts from nothing and climbs back in a slope, on a low ledge it only comes down a little, and nowhere is a trench. */
+    @Test
+    void dunesClimbBackFromTheEdgeOfACliff() {
+        for (int cliff = 1; cliff <= 24; cliff++) {
+            int drop = cliff;
+            double[] top = sandOn(a -> a < 30 ? 70 : 70 + drop, a -> false, a -> false, 9);
+            assertEquals(79, top[29], 1e-9, "the foot of a cliff keeps its dune");
+            assertTrue(top[30] - top[29] <= Math.max(2, drop - 9 + 1), drop + " high: a wall of " + (top[30] - top[29]));
+            for (int a = 30; a < 60 - DuneField.NEAR - 1; a++) {
+                assertTrue(top[a + 1] >= top[a] - 1e-9, drop + " high: a trench at " + a);
+                assertTrue(top[a + 1] - top[a] < 2.6, drop + " high: a step of " + (top[a + 1] - top[a]) + " at " + a);
+            }
+            assertEquals(79 + drop, top[45], 1e-9, "the dune is whole again further back");
+        }
+    }
+
+    /** Beside water the first block stays bare, and no sand stands over a pit in the rock. */
+    @Test
+    void dunesStandBackFromWaterAndPits() {
+        double[] shore = sandOn(a -> 70, a -> a < 30, a -> false, 9), pit = sandOn(a -> a < 30 ? 60 : 70, a -> false, a -> a < 30, 9);
+        assertEquals(70, shore[30], 1e-9);
+        assertTrue(shore[31] < 71 && pit[30] < 71, shore[31] + " and " + pit[30]);
+        assertEquals(79, shore[42], 1e-9);
+        assertEquals(79, pit[42], 1e-9);
+    }
+
     private static final MonolithShape.Ground FLAT = (x, z) -> 70;
     private static final MonolithShape.Land EVERYWHERE = (x, z) -> true;
 

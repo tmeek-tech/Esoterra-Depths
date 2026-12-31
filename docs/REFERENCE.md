@@ -1132,9 +1132,11 @@ ended in a straight line at the chunk's edge if the chunk beside it was made fir
   has a long gentle back and a short steep slip face. Crests rise and fall along their length, typically 10 blocks and
   up to about 17 on this pack (24 at the very most). Small dunes a block or two high cross the troughs in stretches.
   The dunes fade out over the last blocks before the Dune Sea's border, stand back from pits and water so nothing
-  spills in, and lie low round a village or temple. Nothing grows on them. (A temple learns its height only once it is
-  built. Until 0.49.5 the chunks made before that took one on high ground for something deep in the rock and raised
-  their dunes in full, up to a sheer wall of sand right through it; `Shelter.room`, `KeepOff.heightLater`.)
+  spills in, and lie low round a village or temple. Down a hillside they go on whole, and from a cliff's edge they climb
+  back in a slope (`DuneField.beside`, 0.50.8); until then any place five blocks lower held them down, and a desert that
+  slopes had trenches in its dunes, up to six blocks deep, all along the slope. Nothing grows on them. (A temple learns its
+  height only once it is built. Until 0.49.5 the chunks made before that took one on high ground for something deep in the
+  rock and raised their dunes in full, up to a sheer wall of sand right through it; `Shelter.room`, `KeepOff.heightLater`.)
 * **Rocky Desert** (desert). Plates of stone lie flush in the sand: sandstone, smooth sandstone and pale patches of
   limestone (Create's, or calcite without Create), with joints of open sand between them and a little grit along some
   plates' rims. Benches of sandstone stand one to four blocks over the plain, capped with the pale stone more often
@@ -1178,12 +1180,15 @@ instead").
   Sea's crests go up and down the same way.
 * **Red sand over the badlands.** Sheets of it lie on the bare clay in long tongues down the wind (`BlownSand.sheet`), thin on
   the flats, deeper in the hollows and under the cliffs, with nothing on crests and brinks (`BlownSand.hollow`). They cover
-  about a fifth of level rock and four fifths of the hollows (`BlownSandTest`), so the red rock stays what one sees. They thin
-  out over the last blocks before another land, and Distant Horizons' first rough land has them too (`LaysGround`).
+  about a fifth of level rock and four fifths of the hollows (`BlownSandTest`), in all 36 % of the land round a lone monolith
+  (seed 8675309, 6450 -2820), so the red rock stays what one sees. They thin out over the last blocks before another land, and
+  Distant Horizons' first rough land has them too (`LaysGround`).
 * **Close to a buried city** the sheets run together: all but closed for the first 30 blocks, then less and less until 90
   blocks from its walls (`BlownSand.round`).
 * **How it is made.** `esoterra_depths:blown_sand` runs once a chunk after the land's other ground is laid, and goes by how the
-  land lay before any of it (`LandBlocks.before`), so slopes run on over chunk borders whichever chunk is made first. It leaves
+  land lay before any of it (`LandBlocks.before`), so slopes run on over chunk borders whichever chunk is made first. A
+  chunk's own heightmap counts whatever was laid on it since, so how its land lay is kept apart (`LandBefore`): in memory for
+  the last 8,192 chunks, and in the file of a chunk that sand was heaped up in. It leaves
   alone what a structure stands on, and any column whose ground was moved since: a pool, a bench, a gully. It lays whole blocks
   of sand at once. Nothing takes root in a thin layer, though, so what is left over is only noted for the chunk (`FineSand`),
   the dunes' own as well, and `esoterra_depths:fine_sand` lays it at the very last step, when everything has grown and been

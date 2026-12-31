@@ -102,7 +102,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
     public DryGroundFeature() { super(Config.CODEC); }
 
     /** How far round the chunk the ground is read: far enough to see a pit or a pool a dune must stop short of. */
-    private static final int M = 8, W = 16 + 2 * M;
+    private static final int M = Math.max(DuneField.NEAR, BlownSand.REACH), W = 16 + 2 * M;
     /** The lattice the lands' shares are read on: every 8 blocks, three points out from the chunk on every side. */
     private static final int STEP = 8, OUT = 3, LAT = 2 + 2 * OUT + 1;
     /** The Salt Flats are level this far in from their rim. */
@@ -306,6 +306,18 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             return sum == 0 ? 0 : hit / sum;
         }
 
+        @Nullable
+        private boolean[][] bare;
+
+        /** Where the ground round the chunk is none that a dune lies on: the same before a chunk next door has its dunes and after. */
+        boolean[][] bare() {
+            if (bare == null) {
+                bare = new boolean[W][W];
+                for (int a = 0; a < W; a++) for (int b = 0; b < W; b++) bare[a][b] = !sandy(level.getBlockState(new BlockPos(x0 + a - M, h[a][b], z0 + b - M)));
+            }
+            return bare;
+        }
+
         /** How far a column may be raised so near a pit, a cliff's foot or water, so nothing spills into them. */
         double room(int i, int j) {
             if (!rough) return Double.MAX_VALUE;
@@ -344,7 +356,8 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             if (!sandy(state)) return false;
             double m = DuneField.smooth((share(Land.DUNES, i, j) - 0.42) / 0.43);
             if (m <= 0) return false;
-            double height = Math.min(room(i, j), dunes(seed).height(top.getX(), top.getZ()) * m * shelter(top.getX(), top.getY(), top.getZ()));
+            double height = dunes(seed).height(top.getX(), top.getZ()) * m * shelter(top.getX(), top.getY(), top.getZ());
+            if (height > 0 && rough) height = DuneField.beside(height, lay, wet, bare(), i + M, j + M);
             if (height <= 0) return false;
             int n = (int) Math.round(height), over = 0;
             if (FineSand.known()) {
@@ -688,7 +701,10 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             level.setBlock(p, with, Block.UPDATE_CLIENTS);
             done++;
         }
-        if (done > 0) clearPlants(level, top.above(done));
+        if (done > 0) {
+            clearPlants(level, top.above(done));
+            LandBefore.raised(level, top);
+        }
         return done;
     }
 
