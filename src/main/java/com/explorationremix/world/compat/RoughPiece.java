@@ -2,28 +2,59 @@ package com.explorationremix.world.compat;
 
 import com.explorationremix.world.surface.land.LaysGround;
 import com.explorationremix.world.terrain.Hashing;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.util.Mth;
+
+import java.util.function.IntBinaryOperator;
 
 /**
  * A piece of rough far land while Distant Horizons makes it (DhRoughTopsMixin, 0.50.0): a square of {@code width} by
- * {@code width} columns {@code step} blocks apart, whose heights tell the lie of the land round each, for the lands that
- * lay bare rock where it is steep. Distant Horizons finds the height of every other column and lays the ones between on
- * straight lines, so the piece is smoother than the land.
+ * {@code width} columns {@code step} blocks apart. {@code ground} is how high the land stands at the columns' corners, the
+ * first block over it, row by row and one more each way than there are columns.
+ *
+ * <p>Distant Horizons joins four columns of finished land into a wider one as high as the highest of them, with what lies
+ * there. So a rough column is told by the highest of its four corners (0.50.2): told by one place in it, land with columns
+ * 8 blocks wide stood 2 blocks lower than it does once it is made of chunks, and with columns 64 blocks wide 16 blocks.
  */
-public record RoughPiece(int x0, int z0, int step, int width, LongArrayList heights) {
-    /**
-     * A column of it. {@code y} is its top block. What a slope of these lines hides is not the same everywhere: a die for each
-     * column, near 1, makes it a little steeper or gentler, so that a long even hillside just at a land's limit shows some rock,
-     * as it does close by, and is not all rock or all grass.
-     */
-    public LaysGround.Column column(long seed, int i, int j, int y) {
-        int x = x0 + i * step, z = z0 + j * step;
-        double u = Hashing.unit(Hashing.mix(seed, 0x51093, x, z)), die = Math.pow(u / (1 - u), 0.2);
-        return new LaysGround.Column(seed, x, y, z, (dx, dz) -> die * (along(i, j, 1, 0, dx) + along(i, j, 0, 1, dz)));
+public record RoughPiece(int x0, int z0, int step, int width, int[] ground) {
+    /** Where the columns are this far apart, the ground is looked for at every second corner, as Distant Horizons does, and lies on straight lines between them. */
+    public static final int WIDE = 4;
+
+    /** A piece whose land stands {@code above} the blocks. */
+    public static RoughPiece of(int x0, int z0, int step, int width, IntBinaryOperator above) {
+        int n = width + 1, apart = step < WIDE ? 1 : 2;
+        int[] g = new int[n * n];
+        for (int j = 0; j < n; j += apart) for (int i = 0; i < n; i += apart) g[i + n * j] = above.applyAsInt(x0 + i * step, z0 + j * step);
+        if (apart > 1) {
+            for (int j = 0; j < n; j += 2) for (int i = 1; i < n; i += 2) g[i + n * j] = Math.round((g[i - 1 + n * j] + g[i + 1 + n * j]) / 2f);
+            for (int j = 1; j < n; j += 2) for (int i = 0; i < n; i++) g[i + n * j] = Math.round((g[i + n * (j - 1)] + g[i + n * (j + 1)]) / 2f);
+        }
+        return new RoughPiece(x0, z0, step, width, g);
     }
 
-    /** How much higher the ground is {@code blocks} off a column, one way or the other: on the straight line from each column to the next. */
+    /** The corner that tells of a column. */
+    public int corner(int i, int j) {
+        int n = width + 1, own = i + n * j;
+        if (step == 1) return own;
+        int best = ground[own + 1] > ground[own] ? own + 1 : own, next = ground[own + n + 1] > ground[own + n] ? own + n + 1 : own + n;
+        return ground[next] > ground[best] ? next : best;
+    }
+
+    public int x(int corner) { return x0 + corner % (width + 1) * step; }
+
+    public int z(int corner) { return z0 + corner / (width + 1) * step; }
+
+    /**
+     * The land at a corner. What a slope of these lines hides is not the same everywhere: a die for each
+     * corner, near 1, makes it a little steeper or gentler, so that a long even hillside just at a land's limit shows some rock,
+     * as it does close by, and is not all rock or all grass.
+     */
+    public LaysGround.Column column(long seed, int corner) {
+        int i = corner % (width + 1), j = corner / (width + 1), x = x(corner), z = z(corner);
+        double u = Hashing.unit(Hashing.mix(seed, 0x51093, x, z)), die = Math.pow(u / (1 - u), 0.2);
+        return new LaysGround.Column(seed, x, ground[corner] - 1, z, (dx, dz) -> die * (along(i, j, 1, 0, dx) + along(i, j, 0, 1, dz)));
+    }
+
+    /** How much higher the ground is {@code blocks} off a corner, one way or the other: on the straight line from each to the next. */
     private double along(int i, int j, int di, int dj, int blocks) {
         if (blocks == 0) return 0;
         int side = blocks > 0 ? 1 : -1, off = Math.abs(blocks), whole = off / step;
@@ -43,10 +74,10 @@ public record RoughPiece(int x0, int z0, int step, int width, LongArrayList heig
 
     /** Past the piece's edge the last slope goes on. */
     private double height(int i, int j) {
-        int a = Mth.clamp(i, 0, width - 1), b = Mth.clamp(j, 0, width - 1);
-        double h = heights.getLong(a + width * b);
-        if (a != i) h += (h - heights.getLong((a == 0 ? 1 : a - 1) + width * b)) * Math.abs(i - a);
-        if (b != j) h += (h - heights.getLong(a + width * (b == 0 ? 1 : b - 1))) * Math.abs(j - b);
+        int n = width + 1, a = Mth.clamp(i, 0, width), b = Mth.clamp(j, 0, width);
+        double h = ground[a + n * b];
+        if (a != i) h += (h - ground[(a == 0 ? 1 : a - 1) + n * b]) * Math.abs(i - a);
+        if (b != j) h += (h - ground[a + n * (b == 0 ? 1 : b - 1)]) * Math.abs(j - b);
         return h;
     }
 }

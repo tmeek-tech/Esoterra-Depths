@@ -7,7 +7,6 @@ import com.explorationremix.world.gen.FarGround;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -38,18 +37,18 @@ import java.util.stream.Stream;
 /**
  * {@code /depths sameground [chunks] [radius]} (0.50.0): how near the ground of the first rough far land ({@link FarGround})
  * comes to that of finished chunks, land by land: for each one within the radius, a square of so many chunks a side well
- * inside it is made with all that grows and lies on it, and the block on each column's ground is held against the one the
- * rough land shows there, by its colour on a map. Once with the block that tops most of the land alone, then with what the
- * land's own features lay, for rough columns 4 and 16 blocks apart; for those also how far the two are from each other in how
- * much they show of each colour, wherever it lies. Last, what whole rough pieces round here cost. The chunks are the world's
- * own: run it in a world of its own, near ground not made yet, and without structures it takes half the time.
+ * inside it is made with all that grows and lies on it, and what it shows in rough columns 1, 4 and 16 blocks wide, the top
+ * of the highest ground in each, is held against what the rough land shows there, by its colour on a map and by its height
+ * (0.50.2). Once with the block that tops most of the land alone, then with what the land's own features lay; and for that
+ * also how far the two are from each other in how much they show of each colour, wherever it lies. Last, what whole rough
+ * pieces round here cost. The chunks are the world's own: run it in a world of its own, near ground not made yet, and
+ * without structures it takes half the time.
  */
 final class SameGround {
     /** How far apart the columns are that look for lands, and how far round the chunks the land has to reach. */
     private static final int LOOK = 64, INSIDE = 8;
-    private static final int[] STEPS = {4, 16};
-    /** Rough columns along a piece's side. */
-    private static final int WIDTH = 16;
+    /** How wide the rough columns are. */
+    private static final int[] STEPS = {1, 4, 16};
 
     private SameGround() {}
 
@@ -64,7 +63,9 @@ final class SameGround {
     private static final class Tally {
         int columns, plain;
         final int[] of = new int[STEPS.length], laid = new int[STEPS.length];
-        final Map<String, Integer> off = new HashMap<>(), real = new HashMap<>();
+        /** How much higher the finished land stands, and how far off the rough one is, in blocks. */
+        final long[] higher = new long[STEPS.length], off = new long[STEPS.length];
+        final Map<String, Integer> other = new HashMap<>(), real = new HashMap<>();
         /** At each step, by colour, how many more columns the rough land shows in it than the finished one. */
         final List<Map<MapColor, Integer>> more = Stream.generate(HashMap<MapColor, Integer>::new).limit(STEPS.length).collect(Collectors.toList());
 
@@ -97,23 +98,28 @@ final class SameGround {
         Map<Holder<Biome>, FarGround.Tops> tops = new HashMap<>();
         spots.forEach((biome, spot) -> {
             Tally l = new Tally();
-            for (int i = 0; i < side * side; i++) hold(level, ground, oracle, tops, l, spot[0], spot[1], spot[0] + i % side, spot[1] + i / side, side);
+            // what grows in one chunk reaches into the next
+            for (int i = 0; i < side * side; i++) level.getChunk(spot[0] + i % side, spot[1] + i / side, ChunkStatus.FEATURES);
+            for (int i = 0; i < side * side; i++) hold(level, ground, tops, l, spot[0], spot[1], spot[0] + i % side, spot[1] + i / side, side);
             if (l.columns == 0) return;
             StringBuilder s = new StringBuilder(String.format(Locale.ROOT, "%-34s %5d columns: %5.1f%%", LandScan.id(biome), l.columns, 100.0 * l.plain / l.columns));
             for (int k = 0; k < STEPS.length; k++) {
                 all.of[k] += l.of[k];
                 all.laid[k] += l.laid[k];
-                s.append(String.format(Locale.ROOT, " %5.1f%% (%.0f)", l.share(k), l.apart(k)));
+                all.higher[k] += l.higher[k];
+                all.off[k] += l.off[k];
+                s.append(String.format(Locale.ROOT, "; %d: %.1f%% (%.0f) %+.1f", STEPS[k], l.share(k), l.apart(k), l.higher[k] / (double) Math.max(1, l.of[k])));
             }
             all.columns += l.columns;
             all.plain += l.plain;
-            s.append("; made: ").append(most(l.real, 4)).append("; off: ").append(most(l.off, 4)).append("; at ").append(spot[0] << 4).append(' ').append(spot[1] << 4);
+            s.append("; made: ").append(most(l.real, 4)).append("; off: ").append(most(l.other, 4)).append("; at ").append(spot[0] << 4).append(' ').append(spot[1] << 4);
             ExplorationRemix.LOGGER.info("[sameground] {}", s);
             lines.computeIfAbsent(l.share(0), k -> new ArrayList<>()).add(s.toString());
         });
-        String sum = String.format(Locale.ROOT, "%d lands, %d columns: the ground's colour is the same in %.1f%% by each land's commonest block, in %.1f%% (rough columns %d blocks apart) and "
-                        + "%.1f%% (%d apart) with what its features lay; land by land in the log", lines.values().stream().mapToInt(List::size).sum(), all.columns, 100.0 * all.plain / Math.max(1, all.columns),
-                all.share(0), STEPS[0], all.share(1), STEPS[1]);
+        StringBuilder wide = new StringBuilder();
+        for (int k = 0; k < STEPS.length; k++) wide.append(String.format(Locale.ROOT, "%s %.1f%%, %.1f blocks off, %.1f too low (%d apart)", k == 0 ? "" : ";", all.share(k), all.off[k] / (double) Math.max(1, all.of[k]), all.higher[k] / (double) Math.max(1, all.of[k]), STEPS[k]));
+        String sum = String.format(Locale.ROOT, "%d lands, %d columns: the ground's colour is the same in %.1f%% by each land's commonest block; with what its features lay and by how wide the rough columns are:%s; land by land in the log",
+                lines.values().stream().mapToInt(List::size).sum(), all.columns, 100.0 * all.plain / Math.max(1, all.columns), wide);
         time(ground, oracle, at);
         ExplorationRemix.LOGGER.info("[sameground] {}", sum);
         source.sendSuccess(() -> Component.literal(sum), false);
@@ -134,10 +140,12 @@ final class SameGround {
         return s.toString();
     }
 
-    private static void hold(ServerLevel level, FarGround ground, SurfaceOracle oracle, Map<Holder<Biome>, FarGround.Tops> tops, Tally land, int fromX, int fromZ, int cx, int cz, int side) {
+    /** Holds a chunk against the rough land over it, by what each of its columns shows once Distant Horizons has joined the chunk's own to one so wide. */
+    private static void hold(ServerLevel level, FarGround ground, Map<Holder<Biome>, FarGround.Tops> tops, Tally land, int fromX, int fromZ, int cx, int cz, int side) {
         ChunkAccess chunk = level.getChunk(cx, cz, ChunkStatus.FEATURES);
         MapColor[] made = new MapColor[256];
         String[] name = new String[256];
+        int[] above = new int[256];
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int c = 0; c < 256; c++) {
             int x = (cx << 4) + (c & 15), z = (cz << 4) + (c >> 4);
@@ -145,50 +153,50 @@ final class SameGround {
             BlockState s = chunk.getBlockState(p);
             boolean snow = false;
             // down through all that grows on the ground, but snow hides it
-            while (p.getY() > level.getMinBuildHeight() && !snow && (s.isAir() || plant(s, level, p))) {
-                snow = s.is(Blocks.SNOW);
-                if (!snow) s = chunk.getBlockState(p.move(0, -1, 0));
+            while (p.getY() > level.getMinBuildHeight() && (s.isAir() || plant(s, level, p))) {
+                snow |= s.is(Blocks.SNOW);
+                s = chunk.getBlockState(p.move(0, -1, 0));
             }
+            above[c] = p.getY() + 1;
             if (!s.getFluidState().isEmpty()) continue;
             made[c] = snow ? MapColor.SNOW : s.getMapColor(level, p);
             name[c] = snow ? "snow" : BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
         }
         for (int k = 0; k < STEPS.length; k++) {
-            int step = STEPS[k], x0 = (fromX << 4) + 8 * side - step * WIDTH / 2, z0 = (fromZ << 4) + 8 * side - step * WIDTH / 2;
-            RoughPiece piece = new RoughPiece(x0, z0, step, WIDTH, heights(ground, x0, z0, step, WIDTH));
-            BlockState[] rough = new BlockState[WIDTH * WIDTH], plain = new BlockState[WIDTH * WIDTH];
-            for (int c = 0; c < 256; c++) {
-                int x = (cx << 4) + (c & 15), z = (cz << 4) + (c >> 4), i = (x - x0) / step, j = (z - z0) / step, q = i + WIDTH * j;
-                if (made[c] == null) continue;
-                p.set(x0 + i * step, (int) piece.heights().getLong(q) - 1, z0 + j * step);
-                if (ground.sunk(p.getY())) continue;
-                if (rough[q] == null) {
-                    Holder<Biome> b = ground.biome(p.getX(), p.getY(), p.getZ(), step);
-                    FarGround.Tops t = tops.computeIfAbsent(b, n -> ground.tops(n, p.getX(), p.getZ()));
-                    if (t == null) continue;
-                    rough[q] = t.land(piece.column(level.getSeed(), i, j, p.getY()));
-                    plain[q] = b.value().getBaseTemperature() < 0.1f ? Blocks.SNOW_BLOCK.defaultBlockState() : t.land();
+            int step = STEPS[k], width = Math.max(16, 16 * side / step), off = (step * width - 16 * side) / 2;
+            RoughPiece piece = ground.piece((fromX << 4) - off, (fromZ << 4) - off, step, width);
+            for (int j = 0; j < 16; j += step) for (int i = 0; i < 16; i += step) {
+                int high = Integer.MIN_VALUE;
+                for (int c = 0; c < step * step; c++) high = Math.max(high, above[i + c % step + 16 * (j + c / step)]);
+                Map<String, Integer> shown = new HashMap<>();
+                for (int c = 0; c < step * step; c++) {
+                    int b = i + c % step + 16 * (j + c / step);
+                    if (above[b] == high && made[b] != null) shown.merge(name[b], 1, Integer::sum);
                 }
+                int corner = piece.corner(((cx << 4) + i - piece.x0()) / step, ((cz << 4) + j - piece.z0()) / step), y = piece.ground()[corner] - 1;
+                if (shown.isEmpty() || ground.sunk(y)) continue;
+                String block = shown.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+                MapColor colour = null;
+                for (int c = 0; colour == null; c++) if (block.equals(name[i + c % step + 16 * (j + c / step)])) colour = made[i + c % step + 16 * (j + c / step)];
+                p.set(piece.x(corner), y, piece.z(corner));
+                Holder<Biome> b = ground.biome(piece, corner);
+                FarGround.Tops t = tops.computeIfAbsent(b, n -> ground.tops(n, p.getX(), p.getZ()));
+                if (t == null) continue;
+                BlockState rough = t.land(piece.column(level.getSeed(), corner));
                 land.of[k]++;
-                land.more.get(k).merge(rough[q].getMapColor(level, p), 1, Integer::sum);
-                land.more.get(k).merge(made[c], -1, Integer::sum);
-                if (rough[q].getMapColor(level, p) == made[c]) land.laid[k]++;
-                else if (k == 0) land.off.merge(name[c] + " as " + BuiltInRegistries.BLOCK.getKey(rough[q].getBlock()).getPath(), 1, Integer::sum);
+                land.higher[k] += high - 1 - y;
+                land.off[k] += Math.abs(high - 1 - y);
+                land.more.get(k).merge(rough.getMapColor(level, p), 1, Integer::sum);
+                land.more.get(k).merge(colour, -1, Integer::sum);
+                if (rough.getMapColor(level, p) == colour) land.laid[k]++;
+                else if (k == 0) land.other.merge(block + " as " + BuiltInRegistries.BLOCK.getKey(rough.getBlock()).getPath(), 1, Integer::sum);
                 if (k > 0) continue;
                 land.columns++;
-                land.real.merge(name[c], 1, Integer::sum);
-                if (plain[q].getMapColor(level, p) == made[c]) land.plain++;
+                land.real.merge(block, 1, Integer::sum);
+                BlockState plain = b.value().getBaseTemperature() < 0.1f ? Blocks.SNOW_BLOCK.defaultBlockState() : t.land();
+                if (plain.getMapColor(level, p) == colour) land.plain++;
             }
         }
-    }
-
-    /** Found for one column in four, as Distant Horizons does, and between them on straight lines. */
-    private static LongArrayList heights(FarGround ground, int x0, int z0, int step, int width) {
-        LongArrayList h = new LongArrayList(new long[width * width]);
-        for (int j = 0; j < width; j += 2) for (int i = 0; i < width; i += 2) h.set(i + width * j, ground.above(x0 + i * step, z0 + j * step));
-        for (int j = 0; j < width; j += 2) for (int i = 1; i < width; i += 2) h.set(i + width * j, between(h, i - 1 + width * j, i + 1 < width ? i + 1 + width * j : -1));
-        for (int j = 1; j < width; j += 2) for (int i = 0; i < width; i++) h.set(i + width * j, between(h, i + width * (j - 1), j + 1 < width ? i + width * (j + 1) : -1));
-        return h;
     }
 
     /**
@@ -203,11 +211,14 @@ final class SameGround {
                 int x0 = (at.getX() & -1024) + (k % 3 - 1) * 64 * step, z0 = (at.getZ() & -1024) + (k / 3 - 1) * 64 * step;
                 List<Holder<Biome>> lands = new ArrayList<>();
                 long a = System.nanoTime();
-                LongArrayList heights = heights(ground, x0, z0, step, 64);
+                RoughPiece piece = ground.piece(x0, z0, step, 64);
                 long b = System.nanoTime();
-                for (int q = 0; q < 64 * 64; q++) lands.add(ground.biome(x0 + q % 64 * step, (int) heights.getLong(q) - 1, z0 + q / 64 * step, step));
+                for (int q = 0; q < 64 * 64; q++) lands.add(ground.biome(piece, piece.corner(q % 64, q / 64)));
                 long c = System.nanoTime();
-                for (int q = 0; q < 64 * 64; q++) if (lands.get(q).equals(oracle.biome(x0 + q % 64 * step, z0 + q / 64 * step))) same++;
+                for (int q = 0; q < 64 * 64; q++) {
+                    int corner = piece.corner(q % 64, q / 64);
+                    if (lands.get(q).equals(oracle.biome(piece.x(corner), piece.z(corner)))) same++;
+                }
                 high[k] = (b - a) / 1e6;
                 told[k] = (c - b) / 1e6;
                 own[k] = (System.nanoTime() - c) / 1e6;
@@ -216,10 +227,6 @@ final class SameGround {
             ExplorationRemix.LOGGER.info("[sameground] {}", String.format(Locale.ROOT, "a piece of 64 by 64 columns %d apart: %.1f ms for its heights, %.1f ms for its lands (%.1f by their own ground), the same in %.1f%%",
                     step, high[4], told[4], own[4], 100.0 * same / (9 * 64 * 64)));
         }
-    }
-
-    private static long between(LongArrayList heights, int a, int b) {
-        return b < 0 ? heights.getLong(a) : (heights.getLong(a) + heights.getLong(b)) / 2;
     }
 
     /** What stands on the ground: plants, trees, and all one can walk through. */

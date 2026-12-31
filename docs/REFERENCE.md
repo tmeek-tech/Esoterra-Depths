@@ -587,6 +587,33 @@ creatures had the old mod id.
   features. Now it takes the features of the biomes in its own rows (`FarRows.biomesRound`). With the computer left to Distant
   Horizons, 36 % of the nearest 384 blocks were made of chunks after a minute (0.49.9: 33 %) and 81 % after two (90 %): all
   the rough land goes first now, and on a rig without a graphics card the finer view also takes longer to draw.
+
+  0.50.2 puts that first land at the height it will have. Distant Horizons joins four columns of finished land into a wider
+  one that is as high as the highest of them, so a column 16 blocks wide shows the highest of 256 blocks. A rough column was
+  told by one block at its corner, and by the pack's noise at that very block, while a chunk is built on straight lines
+  between the noise at places 4 and 8 blocks apart. So new land stood too low, the more so the wider its columns. It rose
+  when its chunks were made, and until then finished land beside it ended in a step. Now (`world.compat.RoughPiece`):
+  - The ground is told as its chunk will build it, from the noise at the corners of the cells (`SurfaceOracle.built`). That
+    also looks twice as far up. The search had stopped 64 blocks over what the pack's depth says, so sharp summits were cut
+    off flat, the one east of 1336 1888 up to 31 blocks too low. Along its ridge the rough land is 0.9 blocks off now (16
+    before).
+  - A column 2 blocks wide or more is as high as the highest of its four corners, and the land and the block on it are told
+    there. The ground is looked for at every second corner of the wide ones as before, and one row further: the last two
+    columns of each piece had been equally high, which showed as a step along its edge.
+  - Single low places under the sea are not evened out any more, as finished land shows its trenches too.
+
+  Held against finished chunks as Distant Horizons shows them (`/depths sameground`, which now does that and tells the
+  heights too), in 36 lands: with columns 1 block wide the rough land is 0.5 blocks off (2.0 before), with 4 blocks 1.0 (2.8)
+  and with 16 blocks 2.6 (6.9). Told from the heights of eight squares of 4,096 blocks, land with columns 32 and 64 blocks
+  wide stood 9 and 16 blocks too low on average, and now 3 and 6. The ground's colour is right as often as before.
+  In a played game 89 % of the finest land is within a block of its rough height once it is made of chunks (44 % before), and
+  77 % of that with columns 4 to 16 blocks wide (21 to 27 %).
+
+  A rough piece costs about half, too: one corner of the noise serves the columns round it, and the lands round a column,
+  which tell how near the next one is, are asked for at the columns next to it, so that each is worked out once
+  (`SurfaceOracle.biome`). One with columns 1 block apart takes 9 ms and not 24, one 8 apart 33 and not 55, one 16 apart 38
+  and not 79. On the test rig with settings as players have them, 211 of the 350 places in view are sharp after 10 seconds
+  (0.50.1: 153) and all of them after 30 (313).
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

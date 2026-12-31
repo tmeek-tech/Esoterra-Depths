@@ -77,18 +77,27 @@ public abstract class DhRoughTopsMixin {
         cir.setReturnValue(er$wrapped(tops.land()));
     }
 
-    /** A piece begins: where it lies, and how far apart its columns are. Its heights are only known once all are found. */
+    /** A piece begins, and all its ground is told at once. */
     @Inject(method = "generateSurface(IIIIBLcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Lcom/seibel/distanthorizons/api/enums/worldGeneration/EDhApiDistantGeneratorMode;Ljava/util/function/Consumer;)V",
             at = @At("HEAD"), remap = false, require = 0)
     private void er$aPieceBegins(int chunkX, int chunkZ, int posX, int posZ, byte detail, IDhApiFullDataSource source, EDhApiDistantGeneratorMode mode,
                                  Consumer<IDhApiFullDataSource> done, CallbackInfo ci) {
-        er$PIECE.set(new RoughPiece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns(), null));
+        FarGround ground = er$groundOf(er$level);
+        er$PIECE.set(ground == null ? null : ground.piece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns()));
     }
 
-    @Inject(method = "smoothUnderwaterSpikes", at = @At("HEAD"), remap = false, require = 0)
+    /**
+     * It looks for the height of one column in four, by one corner of it, evens out single low ones under the sea, and lays
+     * the others on lines between them, but for the last ones each way, which are as high as the ones before: those showed as
+     * steps along the edges of the wide pieces. Now each column stands as high as it will ({@link RoughPiece}, 0.50.2).
+     */
+    @Inject(method = "smoothUnderwaterSpikes", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private static void er$itsHeights(int width, LongArrayList heights, LongArrayList before, LongArrayList round, int sea, int most, CallbackInfo ci) {
         RoughPiece piece = er$PIECE.get();
-        er$PIECE.set(piece == null || piece.width() != width ? null : new RoughPiece(piece.x0(), piece.z0(), piece.step(), width, heights));
+        if (piece == null || piece.width() != width) return;
+        long bottom = heights.getLong(0) - piece.ground()[0]; // told from the world's bottom up
+        for (int j = 0; j < width; j++) for (int i = 0; i < width; i++) heights.set(i + width * j, piece.ground()[piece.corner(i, j)] + bottom);
+        ci.cancel();
     }
 
     /** It lays snow on all dry ground of a cold land itself, but some of ours are swept bare by the wind. */
@@ -111,8 +120,8 @@ public abstract class DhRoughTopsMixin {
         if (tops == null) return block;
         if (waterHeight != Integer.MIN_VALUE) return er$wrapped(tops.seaFloor());
         RoughPiece piece = er$PIECE.get();
-        if (tops.snowed() || tops.laid().isEmpty() || piece == null || piece.heights() == null || !(er$level.getWrappedMcObject() instanceof ServerLevel level)) return block;
-        return er$wrapped(tops.land(piece.column(level.getSeed(), x, z, surfaceHeight - 1 + level.getMinBuildHeight())));
+        if (tops.snowed() || tops.laid().isEmpty() || piece == null || !(er$level.getWrappedMcObject() instanceof ServerLevel level)) return block;
+        return er$wrapped(tops.land(piece.column(level.getSeed(), piece.corner(x, z))));
     }
 
     @Unique
@@ -128,7 +137,8 @@ public abstract class DhRoughTopsMixin {
 
     /**
      * It asks the game for the land of every column, which looks for the ground there to tell, though here three columns in
-     * four only stand on a line between their neighbours: told by the height they have ({@link FarGround#biome}, 0.50.1).
+     * four only stand on a line between their neighbours: told by the height they have ({@link FarGround#biome}, 0.50.1), at
+     * the place that tells it.
      */
     @Inject(method = "getBiomeAtBlockPos(Lcom/seibel/distanthorizons/common/wrappers/worldGeneration/DhRoughSurfaceGenerator$GenParams_forge;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IServerLevelWrapper;III)Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;",
             at = @At("HEAD"), cancellable = true, remap = false, require = 0)
@@ -137,8 +147,8 @@ public abstract class DhRoughTopsMixin {
         IDhApiLevelWrapper own = (IDhApiLevelWrapper) level;
         FarGround ground = piece == null ? null : er$groundOf(own);
         if (ground == null) return;
-        int y = above - 1 + ((ServerLevel) own.getWrappedMcObject()).getMinBuildHeight();
-        cir.setReturnValue((IBiomeWrapper) DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{ground.biome(x, y, z, piece.step())}, own));
+        Holder<Biome> land = ground.biome(piece, piece.corner((x - piece.x0()) / piece.step(), (z - piece.z0()) / piece.step()));
+        cir.setReturnValue((IBiomeWrapper) DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{land}, own));
     }
 
     @Unique

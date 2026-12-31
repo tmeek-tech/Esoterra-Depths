@@ -68,6 +68,15 @@ public final class SubBiomes {
     static final double WARP_SCALE = 58.0;
     /** The edge test's rings: every this many blocks out from the column, to the widest edge. */
     static final int EDGE_STEP = 8;
+    /** The sixteen directions they look in. */
+    private static final double[] COS = new double[16], SIN = new double[16];
+
+    static {
+        for (int k = 0; k < COS.length; k++) {
+            COS[k] = Math.cos(k * (2 * Math.PI / COS.length));
+            SIN[k] = Math.sin(k * (2 * Math.PI / SIN.length));
+        }
+    }
 
     private final long seed;
     private final Land land;
@@ -231,7 +240,13 @@ public final class SubBiomes {
      * @param above       the ground's height above sea level
      * @param temperature the climate's temperature parameter there
      */
-    public Holder<Biome> resolve(Holder<Biome> b, int x, int z, int above, double temperature) {
+    public Holder<Biome> resolve(Holder<Biome> b, int x, int z, int above, double temperature) { return resolve(b, x, z, above, temperature, land); }
+
+    /**
+     * The same with the lands round the column as {@code round} tells them: land seen from afar needs its edges no finer than
+     * its own columns are, and most of what an edge costs is asking for lands that nobody else asks for (0.50.2).
+     */
+    public Holder<Biome> resolve(Holder<Biome> b, int x, int z, int above, double temperature, Land round) {
         Rules r = byLand.get(b);
         if (r == null) return b;
         double level = r.needsLevel ? bands.level(x, z, above, temperature) : 0;
@@ -242,7 +257,7 @@ public final class SubBiomes {
         for (Edge e : r.edges) {
             if (r.needsLevel && !e.s.fits(level)) continue;
             int reach = edgeWidth(e.s, x, z);
-            if (reach > 0 && nearest(b, e.with, x, z, reach, true) >= 0) return e.s.biome();
+            if (reach > 0 && nearest(b, e.with, x, z, reach, true, round) >= 0) return e.s.biome();
         }
         for (Tell t : r.tells) {
             if (r.needsLevel && !t.s.fits(level)) continue;
@@ -350,21 +365,21 @@ public final class SubBiomes {
      * ring meets such land, the border is sought back toward the column two blocks at a time.
      */
     public int nearest(Holder<Biome> b, HolderSet<Biome> with, int x, int z, int reach) {
-        return nearest(b, with, x, z, reach, false);
+        return nearest(b, with, x, z, reach, false, land);
     }
 
     // Resolving a biome needs only a hit. For placement, check the rest of the first ring that hits: a diagonal
     // can meet the border several blocks farther away than a straight ray in that same ring.
-    private int nearest(Holder<Biome> b, HolderSet<Biome> with, int x, int z, int reach, boolean anyHit) {
+    private static int nearest(Holder<Biome> b, HolderSet<Biome> with, int x, int z, int reach, boolean anyHit, Land lands) {
         for (int r = EDGE_STEP; r <= reach + EDGE_STEP - 1; r += EDGE_STEP) {
             int n = r <= 48 ? 8 : 16;
             int best = -1;
             for (int k = 0; k < n; k++) {
-                double a = k * (2 * Math.PI / n), cx = Math.cos(a), cz = Math.sin(a);
-                if (!lines(b, with, x + (int) Math.round(r * cx), z + (int) Math.round(r * cz))) continue;
+                double cx = COS[k * COS.length / n], cz = SIN[k * SIN.length / n];
+                if (!lines(lands, b, with, x + (int) Math.round(r * cx), z + (int) Math.round(r * cz))) continue;
                 int d = r;
                 for (int s = r - EDGE_STEP + 2; s < r; s += 2) {
-                    if (lines(b, with, x + (int) Math.round(s * cx), z + (int) Math.round(s * cz))) {
+                    if (lines(lands, b, with, x + (int) Math.round(s * cx), z + (int) Math.round(s * cz))) {
                         d = s;
                         break;
                     }
@@ -379,8 +394,8 @@ public final class SubBiomes {
     }
 
     /** Whether the land at a column is one an edge of {@code b} lines: another land, one of {@code with}. */
-    private boolean lines(Holder<Biome> b, HolderSet<Biome> with, int x, int z) {
-        Holder<Biome> o = land.land(x, z);
+    private static boolean lines(Land lands, Holder<Biome> b, HolderSet<Biome> with, int x, int z) {
+        Holder<Biome> o = lands.land(x, z);
         return o != b && with.contains(o);
     }
 
@@ -515,7 +530,7 @@ public final class SubBiomes {
     /** Whether a hidden site's middle may lie at a column of the land {@code l}: the land first, what lies round it, then the heights. */
     private boolean seated(SubBiome s, SubBiome.Seat seat, Holder<Biome> l, int x, int z, double radius) {
         if (seat.lands().isPresent() && !seat.lands().get().contains(l)) return false;
-        if (seat.beside().isPresent() && nearest(l, seat.beside().get(), x, z, seat.reach(), true) < 0) return false;
+        if (seat.beside().isPresent() && nearest(l, seat.beside().get(), x, z, seat.reach(), true, land) < 0) return false;
         if (seat.room() > 0 && !roomy(s, x, z, seat.room())) return false;
         if (seat.measures()) {
             int y = land.ground(x, z);
