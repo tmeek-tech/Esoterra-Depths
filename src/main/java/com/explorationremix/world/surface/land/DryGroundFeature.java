@@ -210,6 +210,8 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
         final int x0, z0;
         final long seed;
         final int[][] h = new int[W][W];
+        /** The same, but next door without that chunk's own dunes: what a dune goes by, or it would depend on which chunk came first (0.50.7). */
+        final int[][] lay = new int[W][W];
         final boolean[][] wet = new boolean[W][W];
         final Land[][] lat = new Land[LAT][LAT];
         final Perlin wide, narrow, wide2, narrow2;
@@ -247,11 +249,13 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             for (int a = 0; a < W; a++) {
                 for (int b = 0; b < W; b++) {
                     BlockPos p = LandBlocks.ground(level, x0 + a - M, z0 + b - M);
+                    boolean ours = a >= M && a < M + 16 && b >= M && b < M + 16;
                     h[a][b] = p.getY();
+                    lay[a][b] = ours ? h[a][b] : Math.min(h[a][b], LandBlocks.before(level, p.getX(), p.getZ(), h[a][b]));
                     wet[a][b] = !level.getFluidState(p).isEmpty();
                     rough |= wet[a][b];
-                    low = Math.min(low, h[a][b]);
-                    high = Math.max(high, h[a][b]);
+                    low = Math.min(low, lay[a][b]);
+                    high = Math.max(high, lay[a][b]);
                 }
             }
             rough |= high - low >= 5;
@@ -307,7 +311,7 @@ public final class DryGroundFeature extends Feature<DryGroundFeature.Config> imp
             double room = Double.MAX_VALUE;
             for (int da = -7; da <= 7; da++) {
                 for (int db = -7; db <= 7; db++) {
-                    if (!wet[a0 + da][b0 + db] && h[a0 + da][b0 + db] > y - 5) continue;
+                    if (!wet[a0 + da][b0 + db] && lay[a0 + da][b0 + db] > y - 5) continue;
                     room = Math.min(room, 0.8 * Math.max(0, Math.hypot(da, db) - 1.5));
                 }
             }

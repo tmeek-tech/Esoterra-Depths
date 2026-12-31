@@ -1123,7 +1123,9 @@ the one file `temperate_lands.json`.
 
 A dry land is mostly its ground, so one feature shapes it before anything grows: `esoterra_depths:dry_ground`
 (`DryGroundFeature`), one run a chunk at the local modifications step. Every shape is worked out from the world's seed
-and the column alone, so it runs on over chunk borders whichever chunk is made first.
+and the column alone, so it runs on over chunk borders whichever chunk is made first. Where a dune stops short of a pit
+or a cliff's foot it goes by the ground next door as it lay before that chunk's own dunes (0.50.7); until then such a dune
+ended in a straight line at the chunk's edge if the chunk beside it was made first.
 
 * **Dune Sea** (desert). Tectonic has no dunes, so they are sand raised on the desert's own floor (`DuneField`): long
   winding crests about 64 blocks apart lying across the world's wind, the same wind the windbent trees lean with. Each
