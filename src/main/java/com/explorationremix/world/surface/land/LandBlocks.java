@@ -1,6 +1,7 @@
 package com.explorationremix.world.surface.land;
 
 import com.explorationremix.registry.ERBlocks;
+import com.explorationremix.world.structure.BuiltLand;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,8 +55,11 @@ final class LandBlocks {
      * whatever trees left there, logs, leaves, huge mushrooms, bee nests and the plants and shelves on them. A tree a
      * chunk next door grew over the column reaches the heightmap before this chunk's own features run, so the heightmap
      * alone stands on its branches (0.39.9: the steep ground then took the ground round every such crown for a cliff).
+     * Where a town of another mod's stands in the chunk next door (0.50.7) it is the land's ground and not a roof.
      */
     static BlockPos ground(LevelReader level, int x, int z) {
+        int under = BuiltLand.beside(level, x, z);
+        if (under != Integer.MIN_VALUE) return new BlockPos(x, under, z);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
         int bottom = level.getMinBuildHeight();
         if (p.getY() < bottom) {

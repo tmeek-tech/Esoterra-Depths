@@ -2725,6 +2725,27 @@ On seed `8675309`:
 | `/tp @s -839.5 71.4 2272.5 -180 25` | a village out on the sea, an islet to each house |
 | `/tp @s -513.3 147.4 5065.3 -36 25` | a snowy one on a mountain |
 
+## Cities of another mod in the land
+
+Since 0.50.7 (Taran, 31 Dec 2026: "Can you get Spires and Depth to agree on details?"). The cities of Esoterra: Spires are 400 to 500
+blocks across and are laid by a feature, chunk by chunk, so nothing here could see one coming: the dunes and patches of rock had to be
+kept out of a city's chunks from its side, and stopped in straight lines some 22 blocks before its walls.
+
+Now the two tell each other (`world.structure.BuiltLand`):
+
+* **It tells us where it builds**: how far any column lies outside a city, and the top block of the land itself under it.
+* **What has a shape gives it room**, as it does a temple (`Shelter`): dunes, benches, pools, crags and gullies run out between 28 and
+  5 blocks from the limits, and a monolith that would be cut in two does not stand.
+* **What only lays another block on top of the land goes on through the streets**: bare rock and scree, pavement, gravel, patches of
+  soil, and the salt crust, which there lies on the ground as it is and has no brine. An oasis under a city is only green ground.
+* **A roof is no cliff.** A chunk that looks at the ground next door for how steep the land is hears the land's own height there
+  (`LandBlocks.ground`), whichever of the two chunks was made first.
+* **We tell it** the block on top of our land at any column, before that is made (`FarGround.Columns`: the surface rules for that
+  column's own biome and height, then what our features lay there), and the way the wind blows that heaped up our dunes.
+
+The other mod finds all this by name, so neither needs the other to be built. The methods `tell`, `tops` and `wind` may not change their
+shape (`ShelterTest`). Without such a mod nothing here does anything, and the land is block for block what it was.
+
 ## Ruins on the surface
 
 Since 0.38.7 the overworld's land holds ruins, all that is left of a fallen old people; since 0.39.1 they stand in

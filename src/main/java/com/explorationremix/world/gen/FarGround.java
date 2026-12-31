@@ -155,6 +155,51 @@ public final class FarGround {
         }
     }
 
+    /** What tells the top of the land column by column (0.50.7), or null where this world's rules cannot be asked without a chunk. */
+    @Nullable
+    public Columns columns() {
+        if (!(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator generator)) return null;
+        try {
+            return new Columns(generator);
+        } catch (RuntimeException | LinkageError e) {
+            ExplorationRemix.LOGGER.warn("Could not ask the surface rules what lies on top of the land", e);
+            return null;
+        }
+    }
+
+    /**
+     * What lies on top of the land at single columns, each by its own biome and height, where {@link Tops} tells what lies on most of a biome. Before
+     * anything grows there and before any snow falls. One thread at a time.
+     */
+    public final class Columns {
+        private final BlockState rock;
+        private final SurfaceContextAccessor at;
+        private final SurfaceRules.SurfaceRule rule;
+        private final Map<Holder<Biome>, List<Laid<?>>> laid = new HashMap<>();
+        private Holder<Biome> here;
+
+        private Columns(NoiseBasedChunkGenerator generator) {
+            NoiseGeneratorSettings settings = generator.generatorSettings().value();
+            RandomState random = level.getChunkSource().randomState();
+            SurfaceRules.Context context = SurfaceContextAccessor.er$create(random.surfaceSystem(), random, null, null, pos -> here, null, new WorldGenerationContext(generator, level));
+            this.rock = settings.defaultBlock();
+            this.at = (SurfaceContextAccessor) (Object) context;
+            at.er$steep(() -> false);
+            at.er$abovePreliminarySurface(() -> true);
+            this.rule = settings.surfaceRule().apply(context);
+        }
+
+        public BlockState top(int x, int z) {
+            here = oracle.biome(x, z);
+            int y = oracle.packGround(x, z);
+            BlockState top = FarGround.this.top(rule, at, x, y, z, rock);
+            if (sunk(y)) return top;
+            LaysGround.Column c = new LaysGround.Column(level.getSeed(), x, y, z, (dx, dz) -> oracle.packGround(x + dx, z + dz) - y);
+            for (Laid<?> l : laid.computeIfAbsent(here, Laid::of)) if (!l.drifts(here)) top = l.on(here, top, c);
+            return top;
+        }
+    }
+
     /** Whether the sea stands over ground this high. */
     public boolean sunk(int y) { return y < oracle.seaLevel() - 1; }
 
