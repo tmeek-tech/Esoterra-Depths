@@ -4,6 +4,7 @@ import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.gen.ColumnQuery;
 import com.explorationremix.world.gen.DeepBiomeResolver;
 import com.explorationremix.world.gen.FarRows;
+import com.explorationremix.world.gen.GardensSoon;
 import com.explorationremix.world.density.GroundBeard;
 import com.explorationremix.world.nether.NetherGravel;
 import com.explorationremix.world.structure.BuildingLand;
@@ -39,7 +40,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.Nullable;
 import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Routes biome placement below the pack's floor through the deep terrain, and the Upper Caves' own biomes above it; keeps
@@ -64,6 +69,18 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         // the sections a chunk of far land leaves out
         FarRows rows = FarRows.of(chunk);
         if (rows != null) rows.leaveBare(chunk, sampler);
+    }
+
+    /**
+     * 0.50.6: a chunk whose shapes in the Deep Gardens are not made yet has its blocks filled in once they are; its thread
+     * takes the next one meanwhile instead of waiting ({@link GardensSoon}).
+     */
+    @Redirect(method = "fillFromNoise", require = 0, at = @At(value = "INVOKE",
+            target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
+    private CompletableFuture<ChunkAccess> er$onceTheGardensAreThere(Supplier<ChunkAccess> fill, Executor pool, Executor back, Blender blender,
+                                                                     RandomState random, StructureManager structures, ChunkAccess chunk) {
+        CompletableFuture<?> shapes = pool instanceof ExecutorService ? GardensSoon.shapes(this, chunk) : null;
+        return shapes == null ? CompletableFuture.supplyAsync(fill, pool) : shapes.thenApplyAsync(made -> fill.get(), pool);
     }
 
     /** Buildings that stand in the land have its ground run up to them, not rock heaped up under them. */

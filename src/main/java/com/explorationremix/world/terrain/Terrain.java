@@ -468,6 +468,24 @@ public final class Terrain {
                 double[] b = passBox(ex);
                 return wx >= b[0] && wz >= b[1] && wx <= b[2] && wz <= b[3];
             }
+
+            @Override
+            public boolean near(int xa, int za, int xb, int zb) {
+                // the same boxes, of every cell the window lies in
+                for (int cx = plans.cellOf(xa); cx <= plans.cellOf(xb); cx++)
+                    for (int cz = plans.cellOf(za); cz <= plans.cellOf(zb); cz++) {
+                        Plans.Gate en = plans.gate(2, cx, cz), ex = plans.gate(3, cx, cz);
+                        double a = en.landR + 12, b = ex.landR + 12;
+                        if (en.lx - a < xb && en.lx + a > xa && en.lz - a < zb && en.lz + a > za) return true;
+                        if (ex.ux - b < xb && ex.ux + b > xa && ex.uz - b < zb && ex.uz + b > za) return true;
+                        if (meets(passBox(en), xa, za, xb, zb) || down && meets(passBox(ex), xa, za, xb, zb)) return true;
+                    }
+                return false;
+            }
+
+            private boolean meets(double[] box, int xa, int za, int xb, int zb) {
+                return box[0] <= xb && box[2] >= xa && box[1] <= zb && box[3] >= za;
+            }
         };
     }
 

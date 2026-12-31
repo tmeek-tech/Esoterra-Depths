@@ -104,7 +104,7 @@ final class GardensGroves {
      * The giants: one to a cell of a lattice, where the floor holds it. They need no light. The stem is thin and bends once
      * on its way up; the cap is flat and wide. Now and then a tall one carries a collar halfway. Returns how many.
      */
-    int giants(short[] up, GardensGiants g) {
+    int giants(GardensGiants g) {
         int n = 0;
         int c0 = (int) Math.floor(d.x0 / GIANT), c1 = (int) Math.floor((d.x0 + nx - 1) / GIANT), e0 = (int) Math.floor(d.z0 / GIANT), e1 = (int) Math.floor((d.z0 + nz - 1) / GIANT);
         for (int a = c0; a <= c1; a++)
@@ -117,8 +117,8 @@ final class GardensGroves {
                     int b = q * SY + y;
                     if (!g.stands(i, j, y)) continue;
                     int k = d.storeyAt(q, y + 1);
-                    if (!in(k, q) || out(k, q) > -2 || up[b] + 1 < GIANT_ROOM) continue;
-                    if (grow(g, i, j, y, up[b] + 1, ramp(-out(k, q), 2, 13), h)) n++;
+                    if (!in(k, q) || out(k, q) > -2 || d.up(b) + 1 < GIANT_ROOM) continue;
+                    if (grow(g, i, j, y, d.up(b) + 1, ramp(-out(k, q), 2, 13), h)) n++;
                 }
             }
         return n;
@@ -233,7 +233,7 @@ final class GardensGroves {
      * Shelves of caps on walls: up the dead chimneys, the pillars, the black dripstone and the giants' own stems, in climbing
      * clumps, up to {@code 14} rows over a floor. Returns blocks.
      */
-    int shelves(short[] down) {
+    int shelves() {
         long hs = seed + 5441;
         int n = 0;
         for (int i = d.iFrom(0, 1); i < d.iTo(0, 1); i++)
@@ -242,13 +242,15 @@ final class GardensGroves {
                 if (!under(q)) continue;
                 for (int y = SEAL + 3; y < SY - 4; y++) {
                     int b = q * SY + y;
-                    if (mat[b] != AIR || vpart[b] != 0 || mat[b - 1] != AIR || mat[b + 1] != AIR || down[b] > 14) continue;
+                    if (mat[b] != AIR || vpart[b] != 0 || mat[b - 1] != AIR || mat[b + 1] != AIR) continue;
+                    int down = d.down(b);
+                    if (down > 14) continue;
                     double hold = 0;
                     for (int[] e : FOUR) {
                         byte m = mat[b + e[0] * sx + e[1] * SY];
                         hold = Math.max(hold, m == DEAD || m == VDEAD ? 1 : m == GardensDress.SKIN || m == DRIP ? 0.5 : m == STEM ? 0.35 : 0);
                     }
-                    if (hold <= 0 || !in(d.storeyAt(q, y - down[b] + 1), q)) continue;
+                    if (hold <= 0 || !in(d.storeyAt(q, y - down + 1), q)) continue;
                     double c = clump(wx, y, wz, SHELVES * hold);
                     if (c >= 1) continue;
                     long h = Hashing.mix(hs, wx, y, wz);

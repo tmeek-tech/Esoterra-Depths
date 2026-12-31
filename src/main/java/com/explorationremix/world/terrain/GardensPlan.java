@@ -314,6 +314,12 @@ final class GardensPlan {
         return Math.abs(tmp[0]) / Math.max(g, 0.3 / scale);
     }
 
+    /** A column's heat alone ({@link Col#hot}): what the vents' lives are dealt by. */
+    float heat(int wx, int wz) {
+        double x = wx, z = wz;
+        return (float) fbm2(P610, x / 95.0, z / 95.0, 2) + 0.5f * (float) n2(P611, x / 17.0, z / 17.0);
+    }
+
     /** The frame alone at a column (cheap enough for the sites' few points): every storey's base floor and weights. */
     Col frameAt(int wx, int wz) {
         Col c = new Col();
