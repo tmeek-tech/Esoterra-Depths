@@ -453,7 +453,13 @@ creatures had the old mod id.
 
   All of it together, in a player's own game on the test rig (4 cores that also draw, no graphics card, three threads for
   Distant Horizons 3.3.3) in a new place, 1336 1888 on seed 8675309: the whole view of 256 chunks was there 4 minutes and
-  50 seconds after joining. With 0.49.5 a tenth of it was there after 5 minutes, with holes close by.
+  50 seconds after joining. With 0.49.5 a tenth of it was there after 5 minutes, with holes close by. In another game, two
+  minutes after a jump to a second new place 3,000 blocks off, 92 % of the nearest 384 blocks were there. With 0.49.5 it was
+  7 %: of the 297 pieces it made in those two minutes, 272 lay round the place that had been left.
+
+  Distant Horizons 3.5.0 has its own ways round the holes and the loads, so those two parts stand aside there. It draws trees
+  in the rough land, which takes longer to make for it (12 to 15 pieces a second). New far land came without errors on it;
+  the deep layers' far caves, fog and fade have not been looked at with it yet.
 
   It still makes no far land while you fly faster than 20 blocks a second (`pauseIfMovingQuickly`), nor in single player
   while the server's last 100 ticks took 25 ms or more on average or two of them 50 ms (`limitIfServerUnhealthy`), as in
