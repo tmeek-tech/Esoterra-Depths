@@ -4,6 +4,7 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.creature.groups.MobGroupRules.Home;
 import com.explorationremix.creature.groups.MobGroupRules.Kind;
+import com.explorationremix.world.MadeLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -156,7 +157,7 @@ public final class MobGroupSpawner {
     }
 
     private static void lookRound(ServerLevel level, ServerPlayer p) {
-        if (p.isSpectator() || !spawningOn(level) || !level.isLoaded(p.blockPosition())) return;
+        if (p.isSpectator() || !spawningOn(level) || !MadeLand.at(level, p.blockPosition())) return;
         looks++;
         RandomSource r = level.random;
         int kept = kept(), most = most();
@@ -212,7 +213,7 @@ public final class MobGroupSpawner {
         int x = Mth.floor(p.getX() + Math.cos(a) * d), z = Mth.floor(p.getZ() + Math.sin(a) * d);
         // the members come out within the spread
         int m = MobGroupRules.SPREAD;
-        if (!level.hasChunksAt(x - m, z - m, x + m, z + m)) return null;
+        if (!MadeLand.within(level, x - m, z - m, x + m, z + m)) return null;
         return surfaceGround(level, x, z);
     }
 
@@ -265,7 +266,7 @@ public final class MobGroupSpawner {
             int x = Mth.floor(p.getX() + Math.cos(a) * d), z = Mth.floor(p.getZ() + Math.sin(a) * d);
             int y0 = Mth.clamp(Mth.floor(p.getY() + (r.nextDouble() * 2.0 - 1.0) * MobGroupRules.CAVE_HEIGHT),
                     level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - 3);
-            if (!level.hasChunksAt(x - s, z - s, x + s, z + s)) continue;
+            if (!MadeLand.within(level, x - s, z - s, x + s, z + s)) continue;
             int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             for (int i = 0; i < FLOOR_SCAN; i++) {
                 int y = y0 - i;
@@ -292,7 +293,7 @@ public final class MobGroupSpawner {
         RuinSites.Spot spot = RuinSites.spot(level, p, level.random);
         if (spot == null) return null;
         int x = spot.x(), z = spot.z(), s = MobGroupRules.SPREAD;
-        if (!level.hasChunksAt(x - s, z - s, x + s, z + s)) return null;
+        if (!MadeLand.within(level, x - s, z - s, x + s, z + s)) return null;
         BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
         int depth = 0;
         if (level.getFluidState(top).is(FluidTags.WATER) && level.canSeeSky(top.above()))
@@ -401,7 +402,7 @@ public final class MobGroupSpawner {
         int s = MobGroupRules.SPREAD;
         int x = at.getX() + r.nextInt(2 * s + 1) - s, z = at.getZ() + r.nextInt(2 * s + 1) - s;
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(x, at.getY(), z);
-        if (!level.isLoaded(q)) return null;
+        if (!MadeLand.at(level, q)) return null;
         if (placement == SpawnPlacements.Type.IN_WATER) {
             q.setY(at.getY() + r.nextInt(MobGroupRules.SPREAD_UP + MobGroupRules.SPREAD_DOWN + 1) - MobGroupRules.SPREAD_DOWN);
             return level.getFluidState(q).is(FluidTags.WATER) ? q.immutable() : null;

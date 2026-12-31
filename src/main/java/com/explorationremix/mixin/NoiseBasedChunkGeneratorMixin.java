@@ -124,8 +124,9 @@ public abstract class NoiseBasedChunkGeneratorMixin {
     }
 
     @ModifyVariable(method = "iterateNoiseColumn", at = @At("STORE"), ordinal = 0)
-    private NoiseChunk er$queryChunk(NoiseChunk chunk) {
+    private NoiseChunk er$queryChunk(NoiseChunk chunk, LevelHeightAccessor height) {
         ColumnQuery.bind(chunk);
+        if (height instanceof FarRows && chunk.aquifer() instanceof FarRows.Fluids f) f.er$farRows();
         return chunk;
     }
 

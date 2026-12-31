@@ -11,6 +11,7 @@ import com.explorationremix.creature.body.EmberWalk;
 import com.explorationremix.creature.body.LevelTerrain;
 import com.explorationremix.registry.ERParticles;
 import com.explorationremix.registry.ERSounds;
+import com.explorationremix.world.MadeLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -643,7 +644,7 @@ public class EmberUrchinEntity extends Monster {
             }
             clearLight();
         }
-        if (lightPos != null || !level.hasChunkAt(at)) return;
+        if (lightPos != null || !MadeLand.column(level, at)) return;
         BlockState here = level.getBlockState(at);
         if (!here.is(Blocks.AIR) && !here.is(Blocks.CAVE_AIR)) return;
         lightWas = here;
@@ -659,7 +660,7 @@ public class EmberUrchinEntity extends Monster {
     }
 
     private static void takeUp(ServerLevel l, BlockPos p, BlockState was) {
-        if (l.hasChunkAt(p) && l.getBlockState(p).is(Blocks.LIGHT)) l.setBlock(p, was, Block.UPDATE_CLIENTS);
+        if (MadeLand.column(l, p) && l.getBlockState(p).is(Blocks.LIGHT)) l.setBlock(p, was, Block.UPDATE_CLIENTS);
     }
 
     // ------------------------------------------------------------------------------------------------ for commands

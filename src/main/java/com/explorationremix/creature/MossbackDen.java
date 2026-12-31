@@ -3,6 +3,7 @@ package com.explorationremix.creature;
 import com.explorationremix.creature.climb.ClimbNodeEvaluator;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.terrain.Plans;
 import com.explorationremix.world.terrain.Route;
@@ -256,7 +257,7 @@ public class MossbackDen extends BaseEntityBlock {
             BlockPos c = i == 0 ? den : den.offset(r.nextInt(2 * reach + 1) - reach, r.nextInt(5) - 2, r.nextInt(2 * reach + 1) - reach);
             if (cx != Integer.MIN_VALUE && (SectionPos.blockToSectionCoord(c.getX()) != cx || SectionPos.blockToSectionCoord(c.getX() + 1) != cx
                     || SectionPos.blockToSectionCoord(c.getZ()) != cz || SectionPos.blockToSectionCoord(c.getZ() + 1) != cz)) continue;
-            if (!level.hasChunksAt(c.getX() - 1, c.getZ() - 1, c.getX() + 2, c.getZ() + 2)) continue;
+            if (!MadeLand.within(level, c.getX() - 1, c.getZ() - 1, c.getX() + 2, c.getZ() + 2)) continue;
             if (ClimbNodeEvaluator.classify(level, c.getX(), c.getY(), c.getZ(), 2, 1, 2) != ClimbNodeEvaluator.FLOOR) continue;
             m.moveTo(c.getX() + 1.0, c.getY() + 0.1, c.getZ() + 1.0, r.nextFloat() * 360.0F, 0.0F);
             if (!level.noCollision(m)) continue;
@@ -289,7 +290,7 @@ public class MossbackDen extends BaseEntityBlock {
             if (lizard.variant() != kind && level.getNearestPlayer(lizard, 64.0) == null) lizard.setVariant(kind);
         }
         DenRegistry.Den rec = reg.den(den);
-        boolean denGone = level.isLoaded(den) && !(level.getBlockEntity(den) instanceof Tile);
+        boolean denGone = MadeLand.at(level, den) && !(level.getBlockEntity(den) instanceof Tile);
         if (rec == null || denGone) {
             // its den is gone (broken, or one of the old plant-cave dens, retired): it roams on alone
             if (denGone) {

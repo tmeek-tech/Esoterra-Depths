@@ -5,6 +5,7 @@
   "plugin": "com.explorationremix.mixin.compat.CompatMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "AlexsPondMixin",
     "DhFarChunksMixin",
     "DhHalfMadeMixin",
     "DhHandDownMixin",

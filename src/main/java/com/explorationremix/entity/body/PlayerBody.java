@@ -2,6 +2,7 @@ package com.explorationremix.entity.body;
 
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.registry.EREntities;
+import com.explorationremix.world.MadeLand;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import net.minecraft.core.BlockPos;
@@ -271,7 +272,7 @@ public class PlayerBody extends Entity {
         BodyPose pose = BodyPose.rested(at, q, getX(), getY(), getZ());
         if (pose == null) return;
         double[] to = BodyPose.restsAt(at);
-        if (!level().hasChunkAt(BlockPos.containing(to[0], to[1], to[2]))) return;
+        if (!MadeLand.column(level(), BlockPos.containing(to[0], to[1], to[2]))) return;
         poseAt = now;
         setPos(to[0], to[1], to[2]);
         CompoundTag t = pose.save();

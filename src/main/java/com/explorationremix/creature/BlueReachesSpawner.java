@@ -4,6 +4,7 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.creature.BlueSpawnRules.Place;
 import com.explorationremix.registry.EREntities;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -85,7 +86,7 @@ public final class BlueReachesSpawner {
 
     private static void lookRound(ServerLevel level, ServerPlayer p) {
         int top = top(), bottom = bottom();
-        if (!level.isLoaded(p.blockPosition())) return;
+        if (!MadeLand.at(level, p.blockPosition())) return;
         Place place = placeAt(level, p.blockPosition());
         if (!BlueSpawnRules.playerCounts(p.isSpectator(), p.isCreative(), place, p.getY(), top, bottom)) return;
         boolean mobSpawning = level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
@@ -153,7 +154,7 @@ public final class BlueReachesSpawner {
     private static SkeinEntity.Placement skeinSpot(ServerLevel level, ServerPlayer p, int top, int bottom) {
         Vec3 c = ringPoint(level, p, BlueSpawnRules.SKEIN_FAR, top, bottom);
         int x = Mth.floor(c.x) - 1, z = Mth.floor(c.z) - 1, y0 = Mth.floor(c.y);
-        if (!level.hasChunksAt(x - 6, z - 6, x + 8, z + 8)) return null;
+        if (!MadeLand.within(level, x - 6, z - 6, x + 8, z + 8)) return null;
         for (int k = 0; k <= 2 * SKEIN_SCAN; k++) {
             // out from the ring's height, up and down by turns
             int y = y0 + ((k & 1) == 0 ? k / 2 : -(k + 1) / 2);
@@ -208,7 +209,7 @@ public final class BlueReachesSpawner {
     private static Vec3 swarmSpot(ServerLevel level, ServerPlayer p, boolean chasm, int top, int bottom) {
         Vec3 c = ringPoint(level, p, BlueSpawnRules.SWARM_FAR, top, bottom);
         BlockPos at = BlockPos.containing(c);
-        if (!level.hasChunksAt(at.getX() - 2, at.getZ() - 2, at.getX() + 2, at.getZ() + 2)) return null;
+        if (!MadeLand.within(level, at.getX() - 2, at.getZ() - 2, at.getX() + 2, at.getZ() + 2)) return null;
         if (!FireflySwarm.roomAt(level, at)) return null;
         Vec3 mid = Vec3.atCenterOf(at);
         // it is counted where its box stands, half a box under its centre

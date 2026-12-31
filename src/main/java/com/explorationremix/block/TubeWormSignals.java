@@ -1,6 +1,7 @@
 package com.explorationremix.block;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.world.MadeLand;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -167,7 +168,7 @@ public final class TubeWormSignals {
 
     /** The scare reaches the clump at {@code pos}: it snaps in with a faint tick, and passes it on. */
     static void arrive(ServerLevel level, Waves w, BlockPos pos, BlockPos start, long now) {
-        if (!level.isLoaded(pos)) return;
+        if (!MadeLand.at(level, pos)) return;
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof TubeWormsBlock)) return;
         w.reached.put(pos.asLong(), now);

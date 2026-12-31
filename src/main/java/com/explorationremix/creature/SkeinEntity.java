@@ -14,6 +14,7 @@ import com.explorationremix.creature.climb.ClimbNavigation;
 import com.explorationremix.creature.climb.ClimbNodeEvaluator;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.MadeLand;
 import com.explorationremix.world.terrain.Route;
 import com.explorationremix.world.terrain.Terrain;
 import net.minecraft.core.BlockPos;
@@ -1057,7 +1058,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     /** Whether the rift's ledge path {@code s} blocks along it lies in the Deep Dark there (where a cavern opens onto it). */
     private boolean darkOnPath(Route r, double s) {
         BlockPos p = BlockPos.containing(pathPoint(r, s).add(0, 0.35, 0));
-        return level().isLoaded(p) && level().getBiome(p).is(Biomes.DEEP_DARK);
+        return MadeLand.at(level(), p) && level().getBiome(p).is(Biomes.DEEP_DARK);
     }
 
     /** Where it stands on the rift's ledge path {@code s} blocks along it: {x, feet y, z} (see {@link Route#feetAt}). */
@@ -1068,7 +1069,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     private boolean loadedAt(double[] q) {
         int x = Mth.floor(q[0]), z = Mth.floor(q[1]);
-        return level().hasChunksAt(x - 2, z - 2, x + 2, z + 2);
+        return MadeLand.within(level(), x - 2, z - 2, x + 2, z + 2);
     }
 
     /**
@@ -1273,7 +1274,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         for (int dx = -r; dx <= r; dx++)
             for (int dz = -r; dz <= r; dz++) {
                 int x = bx + dx, z = bz + dz;
-                if (!level().hasChunksAt(x - 1, z - 1, x + 2, z + 2)) continue;
+                if (!MadeLand.within(level(), x - 1, z - 1, x + 2, z + 2)) continue;
                 for (int dy = -r - 1; dy <= r; dy++) {
                     int y = by + dy;
                     double d = Mth.square(x + 1.0 - p.x) + Mth.square(y + 0.35 - p.y) + Mth.square(z + 1.0 - p.z);
@@ -1304,7 +1305,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
 
     /** The Asurine Geodes are the Blue Reaches' refuge: no hunter goes there, and no one is struck there. */
     public boolean isRefuge(BlockPos p) {
-        return level().isLoaded(p) && level().getBiome(p).is(REFUGE);
+        return MadeLand.at(level(), p) && level().getBiome(p).is(REFUGE);
     }
 
     /**
@@ -1315,7 +1316,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
      * its edge: it is no refuge.
      */
     public boolean keepsOut(BlockPos p) {
-        if (!level().isLoaded(p)) return false;
+        if (!MadeLand.at(level(), p)) return false;
         var b = level().getBiome(p);
         return b.is(REFUGE) || b.is(Biomes.DEEP_DARK);
     }
@@ -1333,7 +1334,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     /** Whether it is in the Deep Dark (0.19.8): one left there by an older version leaves while nobody is near. */
     public boolean inDeepDark() {
         BlockPos p = blockPosition();
-        return level().isLoaded(p) && level().getBiome(p).is(Biomes.DEEP_DARK);
+        return MadeLand.at(level(), p) && level().getBiome(p).is(Biomes.DEEP_DARK);
     }
 
     /**
@@ -1354,7 +1355,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
                 double y = 1.0 - 2.0 * (i + 0.5) / n, flat = Math.sqrt(1.0 - y * y), a = i * golden;
                 if (Math.abs(y) >= bestRise) continue;
                 BlockPos p = BlockPos.containing(c.x + Math.cos(a) * flat * r, c.y + y * r, c.z + Math.sin(a) * flat * r);
-                if (!level().isLoaded(p) || keepsOut(p) || !level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) continue;
+                if (!MadeLand.at(level(), p) || keepsOut(p) || !level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) continue;
                 bestRise = Math.abs(y);
                 best = Vec3.atCenterOf(p);
             }
@@ -1620,7 +1621,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
         Vec3 goal = c.add(rotate(rel.normalize(), up, circleSide * CIRCLE_AHEAD).scale(CIRCLE_RADIUS / Math.cos(CIRCLE_AHEAD)));
         goal = goal.add(up.scale(at.subtract(goal).dot(up)));
         BlockPos gp = BlockPos.containing(goal);
-        boolean shut = !level().isLoaded(gp) || keepsOut(gp) || !level().getFluidState(gp).isEmpty();
+        boolean shut = !MadeLand.at(level(), gp) || keepsOut(gp) || !level().getFluidState(gp).isEmpty();
         if (shut || crawl.stalled > 5) {
             crawl.stalled = 0;
             if (++circleFlips > 2) stateLength = stateTicks;
@@ -2347,7 +2348,7 @@ public class SkeinEntity extends Monster implements ClimbMoveControl.Climber, IE
     /** A live level's loaded chunks; a world being made has the chunks in reach of the one being made. */
     @SuppressWarnings("deprecation")
     private static boolean loaded(LevelReader level, BlockPos p) {
-        return level instanceof Level l ? l.isLoaded(p) : level.hasChunkAt(p);
+        return level instanceof Level l ? MadeLand.at(l, p) : MadeLand.column(level, p);
     }
 
     @Override public boolean canBeLeashed(Player player) { return false; }

@@ -42,6 +42,9 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
             if (WIDE_FIRST.contains(name)) return dh.compareTo(new DefaultArtifactVersion("3.4")) < 0;
             return OLD_DH.contains(name) ? old : !name.equals("DhRoughHeightMixin") || !old;
         }
+        if (mixinClassName.endsWith(".AlexsPondMixin")) {
+            return installed("alexsmobs");
+        }
         if (mixinClassName.endsWith(".CitadelPartMixin")) {
             return installed("citadel");
         }
