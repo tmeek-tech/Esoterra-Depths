@@ -76,14 +76,14 @@ public final class GardensNoise {
 
     // ============================================================================================ noise
 
-    private static double fade(double t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
+    static double fade(double t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); }
 
     /**
      * The x, y and z of each hash's gradient (each has two of them, plus or minus 1, and a 0). Read from tables, as
      * which gradient comes next can't be guessed and a wrongly guessed branch costs more than the noise's arithmetic; a
      * 0 times a part of the offset adds nothing, so the sums are bit for bit those of picking the two parts.
      */
-    private static final double[] GX = new double[16], GY = new double[16], GZ = new double[16];
+    static final double[] GX = new double[16], GY = new double[16], GZ = new double[16];
 
     static {
         double[][] g = {GX, GY, GZ};
@@ -165,18 +165,23 @@ public final class GardensNoise {
      * d/dx, out[2] d/dz.
      */
     static void n2d(int[] p, double x, double z, double[] out) {
-        n3dxz(p, C35 * x - S35 * z, 0.4183, S35 * x + C35 * z, out);
+        n3dxz(p, C35 * x - S35 * z, SLICE, S35 * x + C35 * z, out);
         double dX = out[1], dZ = out[2];
         out[0] = out[0] * 1.25;
         out[1] = 1.25 * (dX * C35 + dZ * S35);
         out[2] = 1.25 * (-dX * S35 + dZ * C35);
     }
 
-    private static final double C35 = 0.8191520442889918, S35 = 0.573576436351046;
+    static final double C35 = 0.8191520442889918, S35 = 0.573576436351046;
+    /** How far over a lattice plane the 2D noise's slice lies. */
+    static final double SLICE = 0.4183;
 
-    /** A slice of the 3D noise away from the lattice planes, turned 35 degrees (noise.n2). */
+    /**
+     * A slice of the 3D noise away from the lattice planes, turned 35 degrees (noise.n2). {@link GardensRowNoise} gives the
+     * same for a whole row of places at once.
+     */
     public static double n2(int[] p, double x, double z) {
-        return n3(p, C35 * x - S35 * z, 0.4183, S35 * x + C35 * z) * 1.25;
+        return n3(p, C35 * x - S35 * z, SLICE, S35 * x + C35 * z) * 1.25;
     }
 
     public static double fbm2(int[] p, double x, double z, int octaves) {

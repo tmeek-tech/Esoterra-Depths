@@ -1,5 +1,6 @@
 package com.explorationremix.world.terrain;
 
+import static com.explorationremix.world.terrain.GardensBits.W;
 import static com.explorationremix.world.terrain.GardensPlan.K;
 import static com.explorationremix.world.terrain.GardensPlan.SEAL;
 import static com.explorationremix.world.terrain.GardensPlan.SY;
@@ -23,6 +24,9 @@ final class GardensRock {
 
         /** Whether any gate's room can reach this column (a quick out). */
         boolean near(int wx, int wz);
+
+        /** Whether any gate's room can reach any column from (xa, za) to (xb, zb): a whole window's quick out. */
+        default boolean near(int xa, int za, int xb, int zb) { return true; }
     }
 
     /** The 2D fields the carve reads, by world column. */
@@ -41,7 +45,8 @@ final class GardensRock {
     }
 
     final int x0, z0, nx, nz;
-    final boolean[] solid, talus;
+    /** The solid blocks, those of them that are rubble, and what the gates keep clear ({@link GardensBits}). */
+    final long[] solid, talus, kept;
 
     GardensRock(GardensPlan plan, Storeys st, Gates gates, int x0, int z0, int nx, int nz) {
         this.x0 = x0;
@@ -49,31 +54,32 @@ final class GardensRock {
         this.nx = nx;
         this.nz = nz;
         int n = nx * nz;
-        solid = new boolean[n * SY];
-        java.util.Arrays.fill(solid, true);
+        solid = new long[n * W];
         int[] p1 = plan.perm(plan.seed + 900), p2 = plan.perm(plan.seed + 901);
         float[] fl = new float[K], ce = new float[K], ro = new float[K];
+        boolean[] row = new boolean[SY];
+        kept = new long[n * W];
+        java.util.Arrays.fill(solid, -1L);
+        Carver carver = new Carver(p1, p2);
+        boolean gate = gates.near(x0, z0, x0 + nx - 1, z0 + nz - 1);
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++) {
-                int wx = x0 + i, wz = z0 + j, base = (i * nz + j) * SY;
+                int wx = x0 + i, wz = z0 + j, o = (i * nz + j) * W;
                 for (int k = 0; k < K; k++) {
                     fl[k] = st.floor(k, wx, wz);
                     ce[k] = st.ceil(k, wx, wz);
                     ro[k] = st.rough(k, wx, wz);
                 }
-                carveColumn(p1, p2, fl, ce, ro, wx, wz, gates, solid, base);
+                carver.carve(fl, ce, ro, wx, wz, solid, o);
+                if (!gate || !gates.near(wx, wz)) continue;
+                rooms(gates, wx, wz, solid, o);
+                for (int y = 0; y < SY; y++) row[y] = gates.keep(wx, y, wz);
+                GardensBits.pack(row, kept, o);
             }
         // rubble: kmax 12 everywhere, then 40 in the dome band and round the holes where storeys merge
-        boolean[] keep = new boolean[n * SY];
-        for (int i = 0; i < nx; i++)
-            for (int j = 0; j < nz; j++) {
-                int wx = x0 + i, wz = z0 + j;
-                if (!gates.near(wx, wz)) continue;
-                int base = (i * nz + j) * SY;
-                for (int y = 0; y < SY; y++) keep[base + y] = gates.keep(wx, y, wz);
-            }
-        boolean[] before = solid.clone();
-        talusRounds(solid, keep, null, 12, 3, 80);
+        talus = solid.clone();
+        long[] keep = kept.clone();
+        talusRounds(solid, keep, null, 12, 3, 80, nx, nz);
         boolean[] hole = new boolean[n];
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++) {
@@ -82,79 +88,112 @@ final class GardensRock {
                     hole[i * nz + j] = st.foot(k, wx, wz) && st.ceil(k, wx, wz) >= st.floor(k + 1, wx, wz) - 1f;
             }
         hole = GardensMath.dilateCross(hole, nx, nz, 4);
-        boolean[] keep2 = keep.clone();
         for (int i = 0; i < nx; i++)
             for (int j = 0; j < nz; j++) {
-                int q = i * nz + j, base = q * SY;
+                int q = i * nz + j;
                 if (hole[q]) continue;
-                float lb6 = st.lowBorder(x0 + i, z0 + j) + 6f;
-                for (int y = 0; y < SY; y++) if (!((float) y < lb6)) keep2[base + y] = true;
+                // the rows at or over the low border and six more
+                int from = Math.max(0, (int) Math.ceil(st.lowBorder(x0 + i, z0 + j) + 6f));
+                for (int w = 0; w < W; w++) keep[q * W + w] |= GardensBits.from(w, from);
             }
-        talusRounds(solid, keep2, null, 40, 3, 80);
-        talus = new boolean[n * SY];
-        for (int b = 0; b < talus.length; b++) talus[b] = solid[b] && !before[b];
+        talusRounds(solid, keep, null, 40, 3, 80, nx, nz);
+        for (int w = 0; w < talus.length; w++) talus[w] = solid[w] & ~talus[w];
     }
 
     /**
-     * {@link GardensNoise#n3} stays within this either way: a corner's part is at most the sum of its offsets along the
-     * three axes, and the corners' weights take each offset's mean to at most a half.
+     * {@link GardensNoise#n3} stays within this either way. A corner's gradient picks two of its three offsets, and the
+     * corners' weights add up to one: over a cell the sum of each corner's two longest offsets by its weight is at most
+     * 1.04 ({@code GardensRowsTest} works it out on a fine grid, and how much more there can be between its places).
      */
-    static final double N3_MAX = 1.5;
+    static final double N3_MAX = 1.07;
 
     /**
      * One column's carve (gen3.carve, layer.seal, the gate rooms) into {@code solid[base .. base + SY)}, which must come
      * in all rock: each storey open from its floor to its ceiling with rough walls, the seal rows, the gates' rooms.
-     * {@code rough} is each storey's wall roughness (read only where the storey is at least a block high). The noise is
-     * only asked where it could decide: a row further from the floor and the ceiling than it can move them is open or
-     * rock whatever it says.
+     * {@code rough} is each storey's wall roughness (read only where the storey is at least a block high).
      */
     static void carveColumn(int[] p1, int[] p2, float[] floor, float[] ceil, float[] rough, int wx, int wz, Gates gates,
                             boolean[] solid, int base) {
-        for (int k = 0; k < K; k++) {
-            float f = floor[k], c = ceil[k];
-            if (c - f < 1f) continue;
-            double rg = rough[k];
-            // the most the floor can move (0.2 r2) and the ceiling (r and r2), a hair over for the rounding
-            double most = N3_MAX * Math.abs(rg) + 1e-6, atFloor = 0.1 * most, r2Most = 0.5 * most;
-            int ya = Math.max(4, (int) f - 3), yb = Math.min(SY - 4, (int) c + 6);
-            for (int y = ya; y < yb; y++) {
-                if (!solid[base + y]) continue;
-                if (y < f - atFloor || y > c + most + r2Most) continue;
-                boolean overFloor = y > f + atFloor;
-                if (overFloor && y < c - most - r2Most) {
-                    solid[base + y] = false;
-                    continue;
-                }
-                double r = rg * GardensNoise.n3(p1, wx / 10.0, y / 8.0, wz / 10.0);
-                if (y > c + r + r2Most) continue;
-                if (overFloor && y < c + r - r2Most) {
-                    solid[base + y] = false;
-                    continue;
-                }
-                double r2 = 0.5 * rg * GardensNoise.n3(p2, wx / 4.5, y / 4.5, wz / 4.5);
-                if (y > f + 0.2 * r2 && y < c + r + r2) solid[base + y] = false;
-            }
-        }
-        for (int y = 0; y < SEAL; y++) solid[base + y] = true;
-        for (int y = SY - SEAL; y < SY; y++) solid[base + y] = true;
-        if (gates.near(wx, wz))
-            for (int y = 0; y < SY; y++) if (gates.open(wx, y, wz)) solid[base + y] = false;
+        long[] rock = new long[W];
+        java.util.Arrays.fill(rock, -1L);
+        new Carver(p1, p2).carve(floor, ceil, rough, wx, wz, rock, 0);
+        if (gates.near(wx, wz)) rooms(gates, wx, wz, rock, 0);
+        for (int y = 0; y < SY; y++) solid[base + y] = GardensBits.get(rock, y);
+    }
+
+    /** The gates' rooms in a column, opened. */
+    private static void rooms(Gates gates, int wx, int wz, long[] solid, int o) {
+        for (int y = 0; y < SY; y++) if (gates.open(wx, y, wz)) solid[o + (y >> 6)] &= ~(1L << y);
     }
 
     /**
-     * common.talus: rubble settles at the foot of every drop, round by round. An open block on a floor gets rubble when
-     * a neighbouring column has a floor 2..kmax higher that a player could walk off into this column (open all the way
-     * up to it), and {@code head} blocks of air stay over the rubble. Blocks in {@code keep} never take rubble; floors in
-     * {@code nosrc} shed none. Each round reads the rock as the last left it; only columns next to a change are looked
-     * at again, which gives the same rounds.
+     * {@link #carveColumn} but for the gates' rooms, for one column after another. The noise is only asked where it could
+     * decide: a row further from the floor and the ceiling than it can move them is open or rock whatever it says.
+     *
+     * <p>Holds its column's noises, so each thread needs its own.
      */
-    void talusRounds(boolean[] solid, boolean[] keep, boolean[] nosrc, int kmax, int head, int rounds) {
-        talusRounds(solid, keep, nosrc, kmax, head, rounds, nx, nz);
+    private static final class Carver {
+        private final GardensColumnNoise walls, grain;
+
+        Carver(int[] p1, int[] p2) {
+            walls = new GardensColumnNoise(p1);
+            grain = new GardensColumnNoise(p2);
+        }
+
+        /** The column whose words start at {@code o}, all rock before. */
+        void carve(float[] floor, float[] ceil, float[] rough, int wx, int wz, long[] solid, int o) {
+            boolean asked = false;
+            for (int k = 0; k < K; k++) {
+                float f = floor[k], c = ceil[k];
+                if (c - f < 1f) continue;
+                double rg = rough[k];
+                // the most the floor can move (0.2 r2) and the ceiling (r and r2), a hair over for the rounding
+                double most = N3_MAX * Math.abs(rg) + 1e-6, atFloor = 0.1 * most, r2Most = 0.5 * most;
+                int ya = Math.max(4, (int) f - 3), yb = Math.min(SY - 4, (int) c + 6);
+                // the rows over the floor and under the ceiling whatever the noise says
+                int from = Math.max(ya, (int) Math.floor(f + atFloor) + 1), to = Math.min(yb - 1, (int) Math.ceil(c - most - r2Most) - 1);
+                if (from <= to) GardensBits.fill(solid, o, from, to, false);
+                for (int y = ya; y < yb; y++) {
+                    if (y == from && from <= to) {
+                        y = to;
+                        continue;
+                    }
+                    if (!GardensBits.get(solid, (o << 6) + y)) continue;
+                    if (y < f - atFloor || y > c + most + r2Most) continue;
+                    boolean overFloor = y > f + atFloor;
+                    if (!asked) {
+                        asked = true;
+                        walls.at(wx / 10.0, wz / 10.0);
+                        grain.at(wx / 4.5, wz / 4.5);
+                    }
+                    double r = rg * walls.n3(y / 8.0);
+                    if (y > c + r + r2Most) continue;
+                    boolean open = overFloor && y < c + r - r2Most;
+                    if (!open) {
+                        double r2 = 0.5 * rg * grain.n3(y / 4.5);
+                        open = y > f + 0.2 * r2 && y < c + r + r2;
+                    }
+                    if (open) solid[o + (y >> 6)] &= ~(1L << y);
+                }
+            }
+            GardensBits.fill(solid, o, 0, SEAL - 1, true);
+            GardensBits.fill(solid, o, SY - SEAL, SY - 1, true);
+        }
     }
 
-    /** {@link #talusRounds(boolean[], boolean[], boolean[], int, int, int)} over any window of nx by nz columns. */
-    static void talusRounds(boolean[] solid, boolean[] keep, boolean[] nosrc, int kmax, int head, int rounds, int nx, int nz) {
+    /**
+     * common.talus: rubble settles at the foot of every drop, round by round, over any window of nx by nz columns. An
+     * open block on a floor gets rubble when a neighbouring column has a floor 2..kmax higher that a player could walk
+     * off into this column (open all the way up to it), and {@code head} blocks of air stay over the rubble. Blocks in
+     * {@code keep} never take rubble; floors in {@code nosrc} (null for none) shed none. Each round reads the rock as
+     * the last left it; only columns next to a change are looked at again, which gives the same rounds.
+     */
+    static void talusRounds(long[] solid, long[] keep, long[] nosrc, int kmax, int head, int rounds, int nx, int nz) {
         int n = nx * nz;
+        // the rows that may take rubble at all, and every column's floors: an open row on a solid one, open over it
+        long[] rows = new long[W], floors = new long[n * W];
+        for (int w = 0; w < W; w++) rows[w] = GardensBits.from(w, SEAL + 1) & ~GardensBits.from(w, SY - SEAL - head - 1);
+        for (int q = 0; q < n; q++) floors(solid, floors, q * W);
         boolean[] dirty = new boolean[n], next = new boolean[n];
         java.util.Arrays.fill(dirty, true);
         int[] add = new int[1024];
@@ -164,42 +203,28 @@ final class GardensRock {
                 for (int j = 1; j < nz - 1; j++) {
                     int q = i * nz + j;
                     if (!dirty[q]) continue;
-                    int base = q * SY;
-                    for (int y = SEAL + 1; y < SY - SEAL - head - 1; y++) {
-                        int b = base + y;
-                        if (solid[b] || !solid[b - 1]) continue;
-                        boolean ok = true;
-                        for (int jj = 1; jj <= head; jj++)
-                            if (solid[b + jj]) {
-                                ok = false;
-                                break;
-                            }
-                        if (!ok) continue;
-                        boolean fill = false;
-                        for (int d = 0; d < 4 && !fill; d++) {
-                            int ni = i + (d == 0 ? 1 : (d == 1 ? -1 : 0)), nj = j + (d == 2 ? 1 : (d == 3 ? -1 : 0));
-                            int nb = (ni * nz + nj) * SY;
-                            for (int jj = 2; jj <= kmax; jj++) {
-                                int yy = y + jj;
-                                if (yy + 1 >= SY || solid[base + yy] || solid[base + yy + 1]) break;
-                                if (solid[nb + yy - 1] && !solid[nb + yy] && !solid[nb + yy + 1]) {
-                                    if (nosrc == null || !nosrc[nb + yy - 1]) fill = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if (fill && !keep[b]) {
+                    int o = q * W;
+                    for (int w = 0; w < W; w++) {
+                        long c = floors[o + w] & rows[w] & ~keep[o + w];
+                        for (int h = 2; h <= head && c != 0; h++) c &= ~GardensBits.over(solid, o, w, h);
+                        for (; c != 0; c &= c - 1) {
+                            int y = (w << 6) + Long.numberOfTrailingZeros(c);
+                            // a floor beside this column counts while the column is open up to a row over it
+                            int top = GardensBits.first(solid, o, y + head + 1, SY - 1);
+                            int to = Math.min(y + kmax, (top < 0 ? SY : top) - 2);
+                            if (!sheds(floors, nosrc, o + nz * W, y + 2, to) && !sheds(floors, nosrc, o - nz * W, y + 2, to)
+                                    && !sheds(floors, nosrc, o + W, y + 2, to) && !sheds(floors, nosrc, o - W, y + 2, to)) continue;
                             if (na == add.length) add = java.util.Arrays.copyOf(add, na * 2);
-                            add[na++] = b;
+                            add[na++] = (o << 6) + y;
                         }
                     }
                 }
             if (na == 0) break;
             java.util.Arrays.fill(next, false);
+            for (int a = 0; a < na; a++) GardensBits.set(solid, add[a]);
             for (int a = 0; a < na; a++) {
-                int b = add[a];
-                solid[b] = true;
-                int q = b / SY, i = q / nz, j = q - i * nz;
+                int q = add[a] / SY, i = q / nz, j = q - i * nz;
+                floors(solid, floors, q * W);
                 next[q] = true;
                 if (i > 0) next[q - nz] = true;
                 if (i < nx - 1) next[q + nz] = true;
@@ -212,7 +237,17 @@ final class GardensRock {
         }
     }
 
-    boolean solidAt(int wx, int y, int wz) { return solid[((wx - x0) * nz + (wz - z0)) * SY + y]; }
+    /** The floors of the column whose words start at {@code o}: open rows on a solid one with an open row over them. */
+    private static void floors(long[] solid, long[] floors, int o) {
+        for (int w = 0; w < W; w++)
+            floors[o + w] = GardensBits.under(solid, o, w, 1) & ~solid[o + w] & ~GardensBits.over(solid, o, w, 1);
+    }
+
+    /** Whether the lowest floor among a column's rows {@code from..to} is there and sheds rubble. */
+    private static boolean sheds(long[] floors, long[] nosrc, int o, int from, int to) {
+        int y = GardensBits.first(floors, o, from, to);
+        return y >= 0 && (nosrc == null || !GardensBits.get(nosrc, (o << 6) + y - 1));
+    }
 
     /** The preview's gate rooms: a plain ellipsoid landing and straight passage stubs (layer.carve_landings). */
     static Gates previewGates(java.util.List<GardensGates.Gate> gs, double landR, double landHalf) {

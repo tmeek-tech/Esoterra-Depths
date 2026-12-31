@@ -45,114 +45,166 @@ final class GardensMath {
 
     /**
      * scipy.ndimage.distance_transform_edt of a mask over an (nx, nz) window: for every true cell the distance to the
-     * nearest false one (0 on false cells), exact (Felzenszwalb and Huttenlocher's two passes). A window with no false
-     * cell in reach gives {@code cap}. Results are capped at {@code cap}.
+     * nearest false one (0 on false cells), exact. A window with no false cell in reach gives {@code cap}. Results are
+     * capped at {@code cap}.
+     *
+     * <p>In whole numbers, the squared distances: first along each line of z in two sweeps, then along x (Felzenszwalb and
+     * Huttenlocher's lower envelope of parabolas). Between two false cells of a line along x nothing beyond them can be
+     * nearer than they are, so each stretch of true cells stands alone, and false cells cost nothing.
      */
-    static float[] edt(boolean[] mask, int nx, int nz, float cap) {
-        final double INF = 1e20;
-        double[] g = new double[nx * nz];
-        int n = Math.max(nx, nz);
-        double[] f = new double[n], d = new double[n], zz = new double[n + 1];
-        int[] v = new int[n];
-        // along z for each x: on a mask, the squared distance to the nearest false cell along the line (what the
-        // parabolas give on a line of zeros and INFs, exactly: whole numbers under 2^53), in two sweeps; a line with no
-        // false cell goes through the parabolas as before (0.39.5: this pass was a third of the transform)
+    static float[] edt(boolean[] mask, int nx, int nz, float cap) { return edt(mask, nx, nz, cap, 0); }
+
+    /**
+     * {@link #edt(boolean[], int, int, float)} without the cells within {@code rim} of the window's edge: they count for
+     * the others as ever, but their own distances stay 0.
+     */
+    static float[] edt(boolean[] mask, int nx, int nz, float cap, int rim) {
+        // from this square on a cell is as good as without a false one: the cap's, or one no window reaches (FAR's)
+        int none = (int) Math.min(Math.ceil((double) cap * cap), FAR * FAR);
+        // the squared distance along z, laid out line by line along x
+        int[] g = new int[nx * nz], line = new int[nz];
         for (int i = 0; i < nx; i++) {
-            int b = i * nz, last = -1;
-            for (int j = 0; j < nz; j++) {
-                if (!mask[b + j]) last = j;
-                d[j] = last;
+            int b = i * nz, d = FAR;
+            for (int j = 0; j < nz - rim; j++) {
+                d = mask[b + j] ? d + 1 : 0;
+                line[j] = d;
             }
-            if (last < 0) {
-                for (int j = 0; j < nz; j++) f[j] = INF;
-                dt1(f, nz, d, v, zz);
-                for (int j = 0; j < nz; j++) g[b + j] = d[j];
-                continue;
-            }
-            int next = -1;
-            for (int j = nz - 1; j >= 0; j--) {
-                if (!mask[b + j]) next = j;
-                int before = (int) d[j];
-                int dist = before < 0 ? next - j : next < 0 ? j - before : Math.min(j - before, next - j);
-                g[b + j] = (double) dist * dist;
+            d = FAR;
+            for (int j = nz - 1; j >= nz - rim; j--) d = mask[b + j] ? d + 1 : 0;
+            for (int j = nz - rim - 1, o = j * nx + i; j >= rim; j--, o -= nx) {
+                d = mask[b + j] ? d + 1 : 0;
+                int near = line[j] < d ? line[j] : d;
+                g[o] = near * near;
             }
         }
         float[] out = new float[nx * nz];
-        double cap2 = (double) cap * cap;
-        for (int j = 0; j < nz; j++) {
-            for (int i = 0; i < nx; i++) f[i] = g[i * nz + j];
-            dt1(f, nx, d, v, zz);
+        int[] v = new int[nx + 1], row = new int[nx];
+        double[] z = new double[nx + 2];
+        for (int j = rim; j < nz - rim; j++) {
+            System.arraycopy(g, j * nx, row, 0, nx);
             for (int i = 0; i < nx; i++) {
-                double s = d[i];
-                out[i * nz + j] = s >= cap2 ? cap : (float) Math.sqrt(s);
+                if (row[i] == 0) continue;
+                int a = i;
+                while (i < nx && row[i] != 0) i++;
+                // the true cells a to i - 1, with the false ones beside them (where the window holds them)
+                int from = Math.max(a, rim), to = Math.min(i, nx - rim);
+                if (from < to) stretch(row, Math.max(a - 1, 0), Math.min(i, nx - 1), from, to, none, v, z, out, j, nz, cap);
             }
         }
         return out;
     }
 
-    /** One dimension of the squared distance transform (lower envelope of parabolas). */
-    private static void dt1(double[] f, int n, double[] d, int[] v, double[] z) {
-        final double INF = 1e30;
-        int k = 0;
-        v[0] = 0;
-        z[0] = -INF;
-        z[1] = INF;
-        for (int q = 1; q < n; q++) {
-            int p = v[k];
-            double s = ((f[q] + (double) q * q) - (f[p] + (double) p * p)) / (2.0 * q - 2.0 * p);
-            while (s <= z[k]) {
-                k--;
-                p = v[k];
-                s = ((f[q] + (double) q * q) - (f[p] + (double) p * p)) / (2.0 * q - 2.0 * p);
+    /** Farther along a line than any window is wide (windows stay under 11,000 columns). */
+    private static final int FAR = 1 << 14;
+
+    /** The square roots of the whole numbers under 1600, as floats: every squared distance under the usual cap of 40. */
+    private static final float[] ROOTS = new float[1600];
+
+    static {
+        for (int s = 0; s < ROOTS.length; s++) ROOTS[s] = (float) Math.sqrt(s);
+    }
+
+    /** A stretch this short is looked through cell by cell. */
+    private static final int LOOK = 14;
+
+    /**
+     * The distances of cells a to b - 1 of a line along x, from the squares {@code g} of its cells lo to hi: into
+     * {@code out[i * nz + j]}.
+     */
+    private static void stretch(int[] g, int lo, int hi, int a, int b, int none, int[] v, double[] z, float[] out, int j, int nz, float cap) {
+        if (b - a <= LOOK) {
+            for (int i = a; i < b; i++) {
+                int best = g[i];
+                for (int d = 1, dd = 1; dd < best; dd += 2 * d + 1, d++) {
+                    boolean left = i - d >= lo, right = i + d <= hi;
+                    if (!left && !right) break;
+                    if (left && g[i - d] + dd < best) best = g[i - d] + dd;
+                    if (right && g[i + d] + dd < best) best = g[i + d] + dd;
+                }
+                out[i * nz + j] = root(best, none, cap);
             }
+            return;
+        }
+        int k = -1;
+        for (int q = lo; q <= hi; q++) {
+            if (g[q] >= none) continue;
+            double s = Double.NEGATIVE_INFINITY;
+            while (k >= 0) {
+                int p = v[k];
+                s = ((g[q] + q * q) - (g[p] + p * p)) / (2.0 * (q - p));
+                if (s > z[k]) break;
+                k--;
+            }
+            if (k < 0) s = Double.NEGATIVE_INFINITY;
             k++;
             v[k] = q;
             z[k] = s;
-            z[k + 1] = INF;
         }
+        if (k < 0) {
+            for (int i = a; i < b; i++) out[i * nz + j] = cap;
+            return;
+        }
+        z[k + 1] = Double.POSITIVE_INFINITY;
         k = 0;
-        for (int q = 0; q < n; q++) {
-            while (z[k + 1] < q) k++;
-            int p = v[k];
-            d[q] = (double) (q - p) * (q - p) + f[p];
+        for (int i = a; i < b; i++) {
+            while (z[k + 1] < i) k++;
+            int d = i - v[k];
+            out[i * nz + j] = root(d * d + g[v[k]], none, cap);
         }
+    }
+
+    private static float root(int s, int none, float cap) {
+        return s >= none ? cap : s < ROOTS.length ? ROOTS[s] : (float) Math.sqrt(s);
     }
 
     /**
      * scipy.ndimage.gaussian_filter (mode 'reflect', truncate 4) of a float32 window: along x, then along z, each pass
-     * accumulated in double and stored as float32, as scipy does.
+     * accumulated in double and stored as float32, as scipy does. Each pass runs a whole line at a time, one pair of
+     * neighbours after the other: every cell's sum in scipy's order, and loops the compiler makes into vectors.
      */
-    static float[] gaussian(float[] a, int nx, int nz, double sigma) {
-        int r = (int) (4.0 * sigma + 0.5);
+    static float[] gaussian(float[] a, int nx, int nz, double sigma) { return gaussian(a, nx, nz, sigma, 0); }
+
+    /** How many cells either way {@link #gaussian} reads. */
+    static int reach(double sigma) { return (int) (4.0 * sigma + 0.5); }
+
+    /**
+     * {@link #gaussian(float[], int, int, double)} without the cells within {@code rim} of the window's edge, which stay
+     * 0: only what lies within {@link #reach} of the others has to be there.
+     */
+    static float[] gaussian(float[] a, int nx, int nz, double sigma, int rim) {
+        int r = reach(sigma);
         double[] w = new double[2 * r + 1];
         double s2 = sigma * sigma;
         for (int i = -r; i <= r; i++) w[i + r] = Math.exp(-0.5 / s2 * (double) (i * i));
         double sum = pairwiseSum(w);
         for (int i = 0; i < w.length; i++) w[i] /= sum;
-        // scipy's correlate1d with a symmetric kernel: centre first, then the pairs from the farthest in
-        double[] line = new double[Math.max(nx, nz) + 2 * r];
-        float[] t = new float[nx * nz];
-        for (int j = 0; j < nz; j++) {
-            for (int q = -r; q < nx + r; q++) line[q + r] = a[reflect(q, nx) * nz + j];
-            for (int i = 0; i < nx; i++) {
-                int c = i + r;
-                double s = line[c] * w[r];
-                for (int q = -r; q < 0; q++) s += (line[c + q] + line[c - q]) * w[q + r];
-                t[i * nz + j] = (float) s;
-            }
-        }
+        // the cells of a line that the second pass reads: from skip on, n of them; it writes the kept ones
+        int skip = Math.max(0, rim - r), n = nz - 2 * skip, kept = nz - 2 * rim, first = r + rim - skip;
+        double[] in = new double[nx * nz], acc = new double[n], line = new double[n + 2 * r];
+        for (int i = skip; i < nx - skip; i++) for (int o = i * nz + skip, e = o + n; o < e; o++) in[o] = a[o];
         float[] out = new float[nx * nz];
-        for (int i = 0; i < nx; i++) {
-            int b = i * nz;
-            for (int q = -r; q < nz + r; q++) line[q + r] = t[b + reflect(q, nz)];
-            for (int j = 0; j < nz; j++) {
-                int c = j + r;
-                double s = line[c] * w[r];
-                for (int q = -r; q < 0; q++) s += (line[c + q] + line[c - q]) * w[q + r];
-                out[b + j] = (float) s;
+        // scipy's correlate1d with a symmetric kernel: centre first, then the pairs from the farthest in
+        for (int i = rim; i < nx - rim; i++) {
+            centre(in, i * nz + skip, w[r], acc, n);
+            for (int q = r; q > 0; q--) pair(in, reflect(i - q, nx) * nz + skip, reflect(i + q, nx) * nz + skip, w[r - q], acc, n);
+            for (int j = 0; j < n; j++) line[j + r] = (float) acc[j];
+            for (int q = 1; q <= r && skip == 0; q++) {
+                line[r - q] = line[r + reflect(-q, nz)];
+                line[r + nz - 1 + q] = line[r + reflect(nz - 1 + q, nz)];
             }
+            centre(line, first, w[r], acc, kept);
+            for (int q = r; q > 0; q--) pair(line, first - q, first + q, w[r - q], acc, kept);
+            for (int j = 0, o = i * nz + rim; j < kept; j++) out[o + j] = (float) acc[j];
         }
         return out;
+    }
+
+    private static void centre(double[] in, int o, double w, double[] acc, int n) {
+        for (int j = 0; j < n; j++) acc[j] = in[o + j] * w;
+    }
+
+    private static void pair(double[] in, int left, int right, double w, double[] acc, int n) {
+        for (int j = 0; j < n; j++) acc[j] += (in[left + j] + in[right + j]) * w;
     }
 
     /** numpy's pairwise sum of a short float64 array (up to 128 entries: eight running sums, then the rest). */

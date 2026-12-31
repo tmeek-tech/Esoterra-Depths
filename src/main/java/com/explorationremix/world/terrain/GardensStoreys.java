@@ -44,6 +44,8 @@ final class GardensStoreys {
     private final List<GardensGrove> groves;
     /** A list of world columns instead of a window (the game's lookups at a few columns), or null. */
     final int[] xs, zs;
+    /** The first and last column's x and z. */
+    private final double minX, minZ, maxX, maxZ;
 
     /**
      * The game's distance fields of the halls' and beds' footprints, worked out once per tile from a margin round it
@@ -62,18 +64,27 @@ final class GardensStoreys {
      */
     GardensStoreys(GardensPlan plan, int x0, int z0, int nx, int nz, Predicate<GardensPlan.VHall> use, float edtCap,
                    boolean openOnly) {
-        this(plan, x0, z0, nx, nz, null, null, use, edtCap, openOnly, null);
+        this(plan, x0, z0, nx, nz, null, null, use, edtCap, openOnly, null, ALL);
     }
 
     /** The game's window: the distance fields come from {@code edt}, so the window needs no margin for them. */
     GardensStoreys(GardensPlan plan, int x0, int z0, int nx, int nz, Predicate<GardensPlan.VHall> use, Edt edt) {
-        this(plan, x0, z0, nx, nz, null, null, use, 40f, false, edt);
+        this(plan, x0, z0, nx, nz, null, null, use, 40f, false, edt, ALL);
     }
 
     /** The game's lookups at a list of columns (any order, any spread), with the distance fields from {@code edt}. */
-    GardensStoreys(GardensPlan plan, int[] xs, int[] zs, Predicate<GardensPlan.VHall> use, Edt edt) {
-        this(plan, minOf(xs), minOf(zs), xs.length, 1, xs, zs, use, 40f, false, edt);
+    GardensStoreys(GardensPlan plan, int[] xs, int[] zs, Predicate<GardensPlan.VHall> use, Edt edt) { this(plan, xs, zs, use, edt, ALL); }
+
+    /**
+     * The same for some of the storeys only (bit k: storey k). Nothing on a storey hangs on another but its base floor
+     * and its style, which every one has; of the rest the others have nothing (their arrays are null).
+     */
+    GardensStoreys(GardensPlan plan, int[] xs, int[] zs, Predicate<GardensPlan.VHall> use, Edt edt, int storeys) {
+        this(plan, minOf(xs), minOf(zs), xs.length, 1, xs, zs, use, 40f, false, edt, storeys);
     }
+
+    /** Every storey. */
+    static final int ALL = (1 << K) - 1;
 
     private static int minOf(int[] a) {
         int m = Integer.MAX_VALUE;
@@ -120,7 +131,7 @@ final class GardensStoreys {
     }
 
     private GardensStoreys(GardensPlan plan, int x0, int z0, int nx, int nz, int[] xs, int[] zs,
-                           Predicate<GardensPlan.VHall> use, float edtCap, boolean openOnly, Edt edtSrc) {
+                           Predicate<GardensPlan.VHall> use, float edtCap, boolean openOnly, Edt edtSrc, int storeys) {
         this.plan = plan;
         this.x0 = x0;
         this.z0 = z0;
@@ -132,63 +143,160 @@ final class GardensStoreys {
         hot = new float[n];
         mound = new float[n];
         lb = new float[n];
-        float[] big = new float[n], cap6 = new float[n];
-        float[][] td = new float[K][n], tw = new float[K][n], cv = new float[K][n], pil = new float[K][n],
-                col = new float[K][n], hn = new float[K][n];
+        Noises r = new Noises();
         for (int k = 0; k < K; k++) {
             f[k] = new float[n];
             wd[k] = new float[n];
             wh[k] = new float[n];
             wb[k] = new float[n];
+            if ((storeys >> k & 1) == 0) continue;
             m0[k] = new float[n];
             mb[k] = new float[n];
+            r.storey(k);
         }
-        GardensPlan.Col c = new GardensPlan.Col();
-        int all = (1 << K) - 1;
-        for (int q = 0; q < n; q++) {
-            plan.column(X(q), Z(q), c, all);
-            {
-                hot[q] = c.hot;
-                mound[q] = c.mound;
-                lb[q] = c.lb;
-                big[q] = c.big;
-                cap6[q] = c.cap6;
-                for (int k = 0; k < K; k++) {
-                    f[k][q] = c.f[k];
-                    wd[k][q] = c.wd[k];
-                    wh[k][q] = c.wh[k];
-                    wb[k][q] = c.wb[k];
-                    td[k][q] = c.td[k];
-                    tw[k][q] = c.tw[k];
-                    m0[k][q] = c.m0[k];
-                    cv[k][q] = c.cv[k];
-                    mb[k][q] = c.mb[k];
-                    pil[k][q] = c.pil[k];
-                    col[k][q] = c.col[k];
-                    hn[k][q] = c.hn[k];
-                }
-            }
-        }
-        double minX = x0, minZ = z0, maxX = xs != null ? maxOf(xs) : x0 + nx - 1, maxZ = zs != null ? maxOf(zs) : z0 + nz - 1;
+        if (xs == null) byRows(r);
+        else byColumns(r, storeys);
+        minX = x0;
+        minZ = z0;
+        maxX = xs != null ? maxOf(xs) : x0 + nx - 1;
+        maxZ = zs != null ? maxOf(zs) : z0 + nz - 1;
         groves = openOnly ? List.of() : plan.grovesNear(minX, minZ, maxX, maxZ, GardensGrove.LID);
         for (int k = 0; k < K; k++) {
-            float[] fk = f[k];
-            // tunnels, shared by every style
-            boolean[] tunK = new boolean[n];
-            float[] htun = new float[n];
-            for (int q = 0; q < n; q++) {
-                tunK[q] = td[k][q] < tw[k][q];
-                htun[q] = 4f + 1.4f * clipF(1f - td[k][q] / tw[k][q], 0f, 1f);
+            List<GardensPlan.VHall> vh = List.of();
+            List<GardensPlan.Dome> ds = List.of();
+            if ((storeys >> k & 1) != 0) {
+                vh = new ArrayList<>();
+                for (GardensPlan.VHall v : plan.vhallsNear(k, minX, minZ, maxX, maxZ, RV0 + 6 + 1))
+                    if (use == null || use.test(v)) vh.add(v);
+                ds = plan.domesNear(k, minX, minZ, maxX, maxZ, 0);
             }
-            // halls, lifted round the vent halls
-            boolean[] hallK = new boolean[n];
-            float[] hh = new float[n], heaveH = new float[n], bumpK = new float[n];
-            List<GardensPlan.VHall> vh = new ArrayList<>();
-            for (GardensPlan.VHall v : plan.vhallsNear(k, minX, minZ, maxX, maxZ, RV0 + 6 + 1))
-                if (use == null || use.test(v)) vh.add(v);
             vhalls.add(vh);
-            float[] ucap = new float[n], cup = new float[n];
-            for (GardensPlan.VHall v : vh) {
+            domes.add(ds);
+            if ((storeys >> k & 1) != 0) new Storey(k, r).make(use, edtCap, openOnly, edtSrc);
+        }
+    }
+
+    /** The noises that only the making of the storeys reads, per column and per storey and column. */
+    private final class Noises {
+        final float[] big = new float[n], cap6 = new float[n];
+        final float[][] td = new float[K][], tw = new float[K][], cv = new float[K][], pil = new float[K][], col = new float[K][], hn = new float[K][];
+
+        void storey(int k) {
+            for (float[][] a : new float[][][]{td, tw, cv, pil, col, hn}) a[k] = new float[n];
+        }
+    }
+
+    /** A window's columns a row at a time (GardensRows: the same numbers for a third of the work). */
+    private void byRows(Noises to) {
+        GardensRows r = new GardensRows(plan, nz);
+        for (int i = 0; i < nx; i++) {
+            int o = i * nz;
+            r.columns(x0 + i, z0, nz);
+            System.arraycopy(r.hot, 0, hot, o, nz);
+            System.arraycopy(r.mound, 0, mound, o, nz);
+            System.arraycopy(r.lb, 0, lb, o, nz);
+            System.arraycopy(r.big, 0, to.big, o, nz);
+            System.arraycopy(r.cap6, 0, to.cap6, o, nz);
+            for (int k = 0; k < K; k++) {
+                System.arraycopy(r.f[k], 0, f[k], o, nz);
+                System.arraycopy(r.wd[k], 0, wd[k], o, nz);
+                System.arraycopy(r.wh[k], 0, wh[k], o, nz);
+                System.arraycopy(r.wb[k], 0, wb[k], o, nz);
+                System.arraycopy(r.m0[k], 0, m0[k], o, nz);
+                System.arraycopy(r.mb[k], 0, mb[k], o, nz);
+                System.arraycopy(r.td[k], 0, to.td[k], o, nz);
+                System.arraycopy(r.tw[k], 0, to.tw[k], o, nz);
+                System.arraycopy(r.cv[k], 0, to.cv[k], o, nz);
+                System.arraycopy(r.pil[k], 0, to.pil[k], o, nz);
+                System.arraycopy(r.col[k], 0, to.col[k], o, nz);
+                System.arraycopy(r.hn[k], 0, to.hn[k], o, nz);
+            }
+        }
+    }
+
+    /** A list's columns, one by one. */
+    private void byColumns(Noises to, int storeys) {
+        GardensPlan.Col c = new GardensPlan.Col();
+        for (int q = 0; q < n; q++) {
+            plan.column(xs[q], zs[q], c, storeys);
+            hot[q] = c.hot;
+            mound[q] = c.mound;
+            lb[q] = c.lb;
+            to.big[q] = c.big;
+            to.cap6[q] = c.cap6;
+            for (int k = 0; k < K; k++) {
+                f[k][q] = c.f[k];
+                wd[k][q] = c.wd[k];
+                wh[k][q] = c.wh[k];
+                wb[k][q] = c.wb[k];
+                if ((storeys >> k & 1) == 0) continue;
+                m0[k][q] = c.m0[k];
+                mb[k][q] = c.mb[k];
+                to.td[k][q] = c.td[k];
+                to.tw[k][q] = c.tw[k];
+                to.cv[k][q] = c.cv[k];
+                to.pil[k][q] = c.pil[k];
+                to.col[k][q] = c.col[k];
+                to.hn[k][q] = c.hn[k];
+            }
+        }
+    }
+
+    /**
+     * One storey on its way, step by step: its tunnels, halls, domes and beds, the groves' rooms, the gates' plumbing, and
+     * from them its footprint, floor and ceiling. (In steps of their own, and not in one go, for the game's compiler: it
+     * compiles a long method late and throws all of it away whenever one of its rare branches is first taken, and the plans
+     * ask for a storey of a column a hundred thousand times over in new land.)
+     */
+    private final class Storey {
+        final int k;
+        final Noises r;
+        final float[] fk, htun = new float[n], hh = new float[n], heaveH = new float[n], bumpK = new float[n], dhK = new float[n], ocK = new float[n], hbedK = new float[n];
+        final boolean[] tunK = new boolean[n], hallK = new boolean[n], sheetK = new boolean[n];
+        /** The groves' rooms and the lid over them, or null where there are none. */
+        float[] grK, lidK;
+
+        Storey(int k, Noises r) {
+            this.k = k;
+            this.r = r;
+            fk = f[k];
+        }
+
+        void make(Predicate<GardensPlan.VHall> use, float edtCap, boolean openOnly, Edt edtSrc) {
+            tunnels();
+            if (halls() && !openOnly) hallHeights(edtCap, edtSrc);
+            domes();
+            boolean anySheet = false;
+            for (int q = 0; q < n; q++) {
+                sheetK[q] = mb[k][q] > 0f && (r.pil[k][q] < 0.42f || r.col[k][q] > 0.35f);
+                anySheet |= sheetK[q];
+            }
+            if (anySheet && !openOnly) beds(edtSrc);
+            else if (anySheet) {
+                for (int q = 0; q < n; q++) if (sheetK[q]) hbedK[q] = 1.5f;
+            }
+            if (!groves.isEmpty()) groves();
+            // the gates' plumbing: at most three ways cross a gate's ring (with openOnly the caller works it out itself)
+            if ((k == 0 || k == K - 1) && !openOnly) plumbing(use);
+            close();
+        }
+
+        /** Tunnels, shared by every style. */
+        private void tunnels() {
+            float[] td = r.td[k], tw = r.tw[k];
+            for (int q = 0; q < n; q++) {
+                tunK[q] = td[q] < tw[q];
+                htun[q] = 4f + 1.4f * clipF(1f - td[q] / tw[q], 0f, 1f);
+            }
+        }
+
+        private float[] ucap, cup;
+
+        /** The halls, lifted round the vent halls; whether there are any. */
+        private boolean halls() {
+            ucap = new float[n];
+            cup = new float[n];
+            for (GardensPlan.VHall v : vhalls.get(k)) {
                 double rv = RV0 + 6 * v.u();
                 float rvF = (float) rv, uF = (float) v.u(), cupH = (float) (22 + 16 * v.u());
                 forBox((int) Math.floor(v.x() - rv - 1), (int) Math.ceil(v.x() + rv + 1),
@@ -210,33 +318,35 @@ final class GardensStoreys {
                 anyHall |= hallK[q];
             }
             bump[k] = bumpK;
-            if (anyHall && !openOnly) {
-                float[] edt;
-                if (edtSrc != null) {
-                    edt = new float[n];
-                    for (int q = 0; q < n; q++) if (hallK[q]) edt[q] = edtSrc.hall(k, X(q), Z(q));
-                } else {
-                    boolean[] fh = new boolean[n];
-                    for (int q = 0; q < n; q++) fh[q] = hallK[q] || tunK[q];
-                    edt = GardensMath.gaussian(GardensMath.edt(fh, nx, nz, edtCap), nx, nz, 1.5);
-                }
-                for (int q = 0; q < n; q++) {
-                    if (!hallK[q]) continue;
-                    float e = edt[q];
-                    float a = Math.min(Math.max(12f + 26f * big[q], 20f + 20f * ucap[q]),
-                            (2.4f + 1.15f * (float) Math.pow(Math.max(e, 0f), (double) 0.92f)) * cv[k][q]);
-                    float h = Math.max(a, Math.min(cup[q], 2.4f + 2.2f * e));
-                    h = Math.min(h, (float) HALL_CAP);
-                    hh[q] = h;
-                    heaveH[q] = 4f * mound[q] * clipF((h - 9f) / 10f, 0f, 1f) * (1f - bumpK[q]);
-                }
+            return anyHall;
+        }
+
+        private void hallHeights(float edtCap, Edt edtSrc) {
+            float[] edt;
+            if (edtSrc != null) {
+                edt = new float[n];
+                for (int q = 0; q < n; q++) if (hallK[q]) edt[q] = edtSrc.hall(k, X(q), Z(q));
+            } else {
+                boolean[] fh = new boolean[n];
+                for (int q = 0; q < n; q++) fh[q] = hallK[q] || tunK[q];
+                edt = GardensMath.gaussian(GardensMath.edt(fh, nx, nz, edtCap), nx, nz, 1.5);
             }
-            // domes, cut to a cave's shape by the storey's noise (GardensPlan.domeAt), worked out where they reach
-            float[] dhK = new float[n], ocK = new float[n];
-            List<GardensPlan.Dome> ds = plan.domesNear(k, minX, minZ, maxX, maxZ, 0);
-            domes.add(ds);
+            for (int q = 0; q < n; q++) {
+                if (!hallK[q]) continue;
+                float e = edt[q];
+                float a = Math.min(Math.max(12f + 26f * r.big[q], 20f + 20f * ucap[q]),
+                        (2.4f + 1.15f * (float) Math.pow(Math.max(e, 0f), (double) 0.92f)) * r.cv[k][q]);
+                float h = Math.max(a, Math.min(cup[q], 2.4f + 2.2f * e));
+                h = Math.min(h, (float) HALL_CAP);
+                hh[q] = h;
+                heaveH[q] = 4f * mound[q] * clipF((h - 9f) / 10f, 0f, 1f) * (1f - bumpK[q]);
+            }
+        }
+
+        /** Domes, cut to a cave's shape by the storey's noise (GardensPlan.domeAt), worked out where they reach. */
+        private void domes() {
             DomeCols dc = new DomeCols(k);
-            for (GardensPlan.Dome d : ds) {
+            for (GardensPlan.Dome d : GardensStoreys.this.domes.get(k)) {
                 double b = GardensPlan.domeReach(d.r());
                 float[] o1 = new float[1];
                 forBox((int) Math.floor(d.x() - b), (int) Math.floor(d.x() + b) + 1,
@@ -267,34 +377,28 @@ final class GardensStoreys {
                 }
             }
             oc[k] = ocK;
-            // beds
-            boolean[] sheetK = new boolean[n];
-            float[] hbedK = new float[n];
-            boolean anySheet = false;
+        }
+
+        private void beds(Edt edtSrc) {
+            float[] edtb;
+            if (edtSrc != null) {
+                edtb = new float[n];
+                for (int q = 0; q < n; q++) if (sheetK[q]) edtb[q] = edtSrc.sheet(k, X(q), Z(q));
+            } else edtb = GardensMath.gaussian(GardensMath.edt(sheetK, nx, nz, 40f), nx, nz, 1.2);
+            float[] hn = r.hn[k], col = r.col[k];
             for (int q = 0; q < n; q++) {
-                sheetK[q] = mb[k][q] > 0f && (pil[k][q] < 0.42f || col[k][q] > 0.35f);
-                anySheet |= sheetK[q];
-            }
-            if (anySheet && !openOnly) {
-                float[] edtb;
-                if (edtSrc != null) {
-                    edtb = new float[n];
-                    for (int q = 0; q < n; q++) if (sheetK[q]) edtb[q] = edtSrc.sheet(k, X(q), Z(q));
-                } else edtb = GardensMath.gaussian(GardensMath.edt(sheetK, nx, nz, 40f), nx, nz, 1.2);
-                for (int q = 0; q < n; q++) {
-                    if (!sheetK[q]) continue;
-                    float h = Math.min(hn[k][q], 1.5f + 1.3f * edtb[q]);
-                    if (k < K - 1 && col[k][q] > 0f) {
-                        float gap = Math.max(f[k + 1][q] - fk[q], 0f);
-                        h = Math.max(h, Math.min(Math.min(col[k][q] * (gap + 0.6f * hn[k][q]), 30f), 2f * edtb[q] + 4f));
-                    }
-                    hbedK[q] = h;
+                if (!sheetK[q]) continue;
+                float h = Math.min(hn[q], 1.5f + 1.3f * edtb[q]);
+                if (k < K - 1 && col[q] > 0f) {
+                    float gap = Math.max(f[k + 1][q] - fk[q], 0f);
+                    h = Math.max(h, Math.min(Math.min(col[q] * (gap + 0.6f * hn[q]), 30f), 2f * edtb[q] + 4f));
                 }
-            } else if (anySheet) {
-                for (int q = 0; q < n; q++) if (sheetK[q]) hbedK[q] = 1.5f;
+                hbedK[q] = h;
             }
-            // the Blacklight Groves' own rooms, which no gate is near (GardensGrove.of), and the rock over and under them
-            float[] grK = null, lidK = null;
+        }
+
+        /** The Blacklight Groves' own rooms, which no gate is near (GardensGrove.of), and the rock over and under them. */
+        private void groves() {
             for (GardensGrove g : groves) {
                 if (g.k != k && g.k != k + 1) continue;
                 if (lidK == null) java.util.Arrays.fill(lidK = new float[n], 999f);
@@ -305,69 +409,66 @@ final class GardensStoreys {
                     if (g.k == k) grK[q] = Math.max(grK[q], g.vault(X(q), Z(q), gap));
                 }
             }
-            // the gates' plumbing: at most three ways cross a gate's ring
-            if (k == 0 || k == K - 1) {
-                boolean[] open = new boolean[n];
-                for (int q = 0; q < n; q++) open[q] = hallK[q] || dhK[q] > 2.5f || sheetK[q] || tunK[q];
-                if (openOnly) {
-                    // the caller works the plumbing out on this window itself
-                } else {
-                    // as far as a lifeline can run: to the corner of the plumbing's 84-block window (the plugs stay
-                    // within GW_PLUG_OUT), so a single column and a window round it answer alike
-                    for (GardensGates.Gate g : plan.gates.near(minX + (maxX - minX) / 2, minZ + (maxZ - minZ) / 2,
-                            Math.hypot(maxX - minX, maxZ - minZ) / 2 + LIFE_REACH)) {
-                        if (g.entry() != (k == K - 1)) continue;
-                        GateWays gw = plan.gateWays(g, k, use);
-                        if (gw == null) continue;
-                        boolean touched = false;
-                        if (gw.lifeline != null) {
-                            // a tunnel joins a gate's room that no way leaves to the caves outside its ring
-                            double[] l = gw.lifeline;
-                            int pad = (int) Math.ceil(LIFE_W) + 1;
-                            int[] hit = {0};
-                            forBox((int) Math.floor(Math.min(l[0], l[2])) - pad, (int) Math.ceil(Math.max(l[0], l[2])) + pad,
-                                    (int) Math.floor(Math.min(l[1], l[3])) - pad, (int) Math.ceil(Math.max(l[1], l[3])) + pad, q -> {
-                                        double d = lifeDist(l, X(q), Z(q));
-                                        if (d >= LIFE_W) return;
-                                        tunK[q] = true;
-                                        htun[q] = Math.max(htun[q], 4f + 1.4f * (float) (1.0 - d / LIFE_W));
-                                        hit[0]++;
-                                    });
-                            touched = hit[0] > 0;
-                        }
-                        for (long cell : gw.plugged) {
-                            int q;
-                            if (xs != null) {
-                                q = listIndex((int) (cell >> 32), (int) cell);
-                                if (q < 0) continue;
-                            } else {
-                                int i = (int) (cell >> 32) - x0, j = (int) cell - z0;
-                                if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
-                                q = i * nz + j;
-                            }
-                            hallK[q] = false;
-                            tunK[q] = false;
-                            sheetK[q] = false;
-                            dhK[q] = 0f;
-                            touched = true;
-                        }
-                        if (xs != null && touched) {
-                            // a list of columns can hold the same column twice
-                            for (int q = 0; q < n; q++) {
-                                int qq = listIndex(xs[q], zs[q]);
-                                if (qq == q) continue;
-                                hallK[q] = hallK[qq];
-                                tunK[q] = tunK[qq];
-                                htun[q] = htun[qq];
-                                sheetK[q] = sheetK[qq];
-                                dhK[q] = dhK[qq];
-                            }
-                        }
-                        if (touched || (xs == null && gw.inside(x0, z0, nx, nz))) gateWays.add(gw);
+        }
+
+        private void plumbing(Predicate<GardensPlan.VHall> use) {
+            // as far as a lifeline can run: to the corner of the plumbing's 84-block window (the plugs stay
+            // within GW_PLUG_OUT), so a single column and a window round it answer alike
+            for (GardensGates.Gate g : plan.gates.near(minX + (maxX - minX) / 2, minZ + (maxZ - minZ) / 2,
+                    Math.hypot(maxX - minX, maxZ - minZ) / 2 + LIFE_REACH)) {
+                if (g.entry() != (k == K - 1)) continue;
+                GateWays gw = plan.gateWays(g, k, use);
+                if (gw == null) continue;
+                boolean touched = false;
+                if (gw.lifeline != null) {
+                    // a tunnel joins a gate's room that no way leaves to the caves outside its ring
+                    double[] l = gw.lifeline;
+                    int pad = (int) Math.ceil(LIFE_W) + 1;
+                    int[] hit = {0};
+                    forBox((int) Math.floor(Math.min(l[0], l[2])) - pad, (int) Math.ceil(Math.max(l[0], l[2])) + pad,
+                            (int) Math.floor(Math.min(l[1], l[3])) - pad, (int) Math.ceil(Math.max(l[1], l[3])) + pad, q -> {
+                                double d = lifeDist(l, X(q), Z(q));
+                                if (d >= LIFE_W) return;
+                                tunK[q] = true;
+                                htun[q] = Math.max(htun[q], 4f + 1.4f * (float) (1.0 - d / LIFE_W));
+                                hit[0]++;
+                            });
+                    touched = hit[0] > 0;
+                }
+                for (long cell : gw.plugged) {
+                    int q;
+                    if (xs != null) {
+                        q = listIndex((int) (cell >> 32), (int) cell);
+                        if (q < 0) continue;
+                    } else {
+                        int i = (int) (cell >> 32) - x0, j = (int) cell - z0;
+                        if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+                        q = i * nz + j;
+                    }
+                    hallK[q] = false;
+                    tunK[q] = false;
+                    sheetK[q] = false;
+                    dhK[q] = 0f;
+                    touched = true;
+                }
+                if (xs != null && touched) {
+                    // a list of columns can hold the same column twice
+                    for (int q = 0; q < n; q++) {
+                        int qq = listIndex(xs[q], zs[q]);
+                        if (qq == q) continue;
+                        hallK[q] = hallK[qq];
+                        tunK[q] = tunK[qq];
+                        htun[q] = htun[qq];
+                        sheetK[q] = sheetK[qq];
+                        dhK[q] = dhK[qq];
                     }
                 }
+                if (touched || (xs == null && gw.inside(x0, z0, nx, nz))) gateWays.add(gw);
             }
-            // footprint, floor and ceiling
+        }
+
+        /** Footprint, floor and ceiling. */
+        private void close() {
             boolean[] footK = new boolean[n], roomsK = new boolean[n];
             float[] fl = new float[n], ce = new float[n];
             for (int q = 0; q < n; q++) {
@@ -386,7 +487,7 @@ final class GardensStoreys {
                 float own = flo;
                 for (GardensGrove g : groves) if (g.k == k) flo = g.level(X(q), Z(q), flo);
                 float cei = fk[q] + hk + heaveB + Math.max(0f, flo - own);
-                if (k == K - 1) cei = smin(cei, cap6[q], 2f);
+                if (k == K - 1) cei = smin(cei, r.cap6[q], 2f);
                 cei = footK[q] ? Math.min(cei, CEIL_MAX) : flo - 5f;
                 fl[q] = flo;
                 ce[q] = cei;

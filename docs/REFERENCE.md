@@ -743,6 +743,34 @@ creatures had the old mod id.
   - While the game still lacks chunks in the player's view, but for its outermost two rings, Distant Horizons makes chunks for
     far land only on cores that are idle (`client.dh.FarPace`), as it did while the server was behind. Now that the server
     keeps up, they would have taken the computer from those the player stands on.
+* **Quicker chunks near you** (0.50.6): the Deep Gardens' shapes, two fifths of what new land cost, made lighter and ahead
+  of their chunks, with every block as it was.
+  - **Ahead of their chunks.** The layer is cut in tiles of 8 by 8 chunks. The first chunk to come to its blocks made the
+    tile, while the others stood waiting for it, each with one of the game's few threads for new chunks: 39 % of all their
+    time on the test rig. Now a tile is begun as soon as the first of its chunks is, some eight chunks before its blocks are
+    due, if a player's view will fill the land in (`world.gen.GardensSoon`, `world.terrain.GardensAhead`): those that chunks
+    wait for first, then the nearest, one at a time for every three cores. A chunk whose tile is not there yet steps aside,
+    and its thread takes the next chunk.
+  - **64 blocks at a time.** A tile is cut from a window of 208 by 208 columns and 192 rows, 8 million blocks. Which of them
+    are solid is kept as one bit a block, three numbers a column (`GardensBits`), and what the steps want to know of them
+    (floors, rubble's slopes, room over a floor, what floats, what the light meets, where the walls are) they ask for 64
+    rows at once. In the dressing every block that turns solid or open goes through `GardensDress.lay` or `take`, which
+    keep the bits right; plants come last and are open air to all of it.
+  - **A noise for a whole row or column.** `GardensRowNoise` works a noise out for a row of columns, `GardensColumnNoise` up
+    one column. Each keeps the plain noise's own order of sums, so that every number is the same to its last bit: a block
+    that rounded the other way would be another land. How far a noise can go at most (`GardensRock.N3_MAX`) tells where
+    it needn't be asked at all.
+  - **The vents' plans.** Which vents stand, and where, is worked out at single columns, 46,000 of them for a new place's
+    first tile. Four in five are asked for one storey, and all six were worked out; now it is only the one
+    (`GardensField.Pass.col`). Of the distance fields under them only the middle is worked out that is kept.
+    `GardensStoreys` makes a storey in many short steps for the game's compiler: it compiles a long method late and throws
+    all of it away whenever one of its rare branches is first taken, and single columns came slower the longer a game ran.
+  - A tile with its plans costs 1.7 seconds of work on the test rig, and cost 3.4 (104 tiles in ten places). A minute and a
+    half after a `/tp` to a place nobody has seen 116 chunks round the player are finished there, and were 20; after two
+    minutes 195, and were 91. Where a minute's fast flight ends 45 are finished half a minute after the stop, and were 14.
+  - A change here is checked by `GardensRowsTest` (rows, columns and single storeys against the plain ones),
+    `GardensBitsTest`, `GardensMathTest`, `GardensAheadTest` (which tile is made when, and whom it tells) and
+    `NoiseLayersTest.blueAndGardensUnchanged` (the layer's blocks).
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks

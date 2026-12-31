@@ -1,15 +1,19 @@
 package com.explorationremix.mixin;
 
 import com.explorationremix.world.gen.FarRows;
+import com.explorationremix.world.gen.GardensSoon;
 import com.explorationremix.world.nether.NetherGravel;
 import com.explorationremix.world.structure.BuildingLand;
 import com.explorationremix.world.surface.land.LoosePlants;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -30,6 +34,8 @@ import java.util.Set;
  * <p>0.50.1: a far chunk made in some rows alone ({@link FarRows}) takes the features of the biomes in those rows. Next to
  * chunks of the game's own, which hold every layer, it ran those of all the layers below too, and some of these plan their
  * whole layer round the chunk first: seconds of work for nothing.
+ *
+ * <p>0.50.6: a new chunk that begins has the Deep Gardens' shapes it will stand in begun, too ({@link GardensSoon}).
  */
 @Mixin(ChunkGenerator.class)
 public abstract class ChunkGeneratorMixin {
@@ -44,6 +50,12 @@ public abstract class ChunkGeneratorMixin {
         FarRows rows = FarRows.of(chunk);
         if (rows != null) rows.biomesRound(biomes, level, chunk.getPos());
         return biomes.retainAll(known);
+    }
+
+    @Inject(method = "createStructures", at = @At("HEAD"))
+    private void er$gardensSoon(RegistryAccess access, ChunkGeneratorStructureState state, StructureManager structures, ChunkAccess chunk,
+                                StructureTemplateManager templates, CallbackInfo ci) {
+        GardensSoon.begins(this, chunk);
     }
 
     @Inject(method = "createReferences", at = @At("TAIL"))

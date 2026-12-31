@@ -38,6 +38,8 @@ public final class GardensField {
     static final int T0 = 64, TE = 128, EM = 46, TS = 128, TB = 128, BM = 40;
     /** The distance fields are kept to 1/1024 of a block (as chars: they never pass 40). */
     static final float EDT_Q = 1024f;
+    /** A distance field with nothing in it: 0 everywhere. */
+    private static final char[] EMPTY = {};
     /**
      * The margins the decisions read round a tile, from the vents' sizes (GardensSites.GIRTH and TALL). The largest
      * bound t33 comes to about 59 at most, a deep vent's (at R 17.25 a foot of 28.4, its hood's 8, an apron of 20.4
@@ -73,8 +75,20 @@ public final class GardensField {
     private final Map<Long, Boolean> held = new ConcurrentHashMap<>();
     private final Lru<List<GardensSites.Site>> siteTiles = new Lru<>(256);
     private final Lru<List<GardensSites.Site>> decidedTiles = new Lru<>(256);
-    private final Lru<Tile> blockTiles = new Lru<>(16);
-    private final Semaphore heavy = new Semaphore(2);
+    /** How many block tiles are kept (3.6 MB each): a view's edge crosses six, and some lie made ahead of it. */
+    static final int KEPT = 24;
+    /** How many block tiles are made at once: one for every three cores or so, as each fills a core and a good deal of memory. */
+    private static final int AT_ONCE = Math.max(1, Math.min(4, (Runtime.getRuntime().availableProcessors() + 2) / 3));
+    private final Lru<Tile> blockTiles = new Lru<>(KEPT);
+    private final Semaphore heavy = new Semaphore(Math.max(2, AT_ONCE));
+    /** The block tiles made before their chunks need them (0.50.6). */
+    public final GardensAhead ahead = new GardensAhead(new GardensAhead.Tiles() {
+        @Override
+        public boolean made(int bx, int bz) { return blockTiles.made(key(bx, bz)); }
+
+        @Override
+        public CompletableFuture<?> tile(int bx, int bz) { return GardensField.this.tile(bx, bz); }
+    }, AT_ONCE);
     /** Counts and times (ns) of each kind of work, for /depths info and the checks. */
     final java.util.concurrent.atomic.AtomicLongArray stats = new java.util.concurrent.atomic.AtomicLongArray(16);
     static final int S_TIER0 = 0, S_EDT = 2, S_COL = 4, S_HELD = 6, S_SITES = 8, S_DECIDED = 10, S_TILE = 12, S_EDTB = 14;
@@ -141,38 +155,62 @@ public final class GardensField {
         Lru(int cap) { this.cap = cap; }
 
         V get(long key, LongFunction<V> make) {
-            CompletableFuture<V> f;
-            boolean mine = false;
+            CompletableFuture<V> f, mine = null;
             synchronized (map) {
                 f = map.get(key);
-                if (f == null) {
-                    f = new CompletableFuture<>();
-                    map.put(key, f);
-                    mine = true;
-                    if (map.size() > cap) {
-                        var it = map.entrySet().iterator();
-                        while (map.size() > cap && it.hasNext()) {
-                            var e = it.next();
-                            if (e.getValue().isDone()) it.remove();
-                            else if (map.size() > 2 * cap) it.remove();
-                        }
-                    }
-                }
+                if (f == null) f = mine = begin(key);
             }
-            if (mine) {
+            return mine != null ? fill(key, mine, make) : await(f);
+        }
+
+        /**
+         * The value as it comes: the one kept or being made, else a new one, made as soon as {@code when} runs what it is
+         * handed (once, on whatever thread it likes).
+         */
+        CompletableFuture<V> coming(long key, LongFunction<V> make, java.util.function.Consumer<Runnable> when) {
+            CompletableFuture<V> f, mine;
+            synchronized (map) {
+                f = map.get(key);
+                if (f != null) return f;
+                mine = begin(key);
+            }
+            when.accept(() -> {
                 try {
-                    V v = make.apply(key);
-                    f.complete(v);
-                    return v;
+                    fill(key, mine, make);
                 } catch (Throwable t) {
-                    synchronized (map) {
-                        map.remove(key, f);
-                    }
-                    f.completeExceptionally(t);
-                    throw t;
+                    // told to those who wait for the value; who asks next tries again
+                }
+            });
+            return mine;
+        }
+
+        /** A place for a value about to be made; the oldest go (called with the map held). */
+        private CompletableFuture<V> begin(long key) {
+            CompletableFuture<V> f = new CompletableFuture<>();
+            map.put(key, f);
+            if (map.size() > cap) {
+                var it = map.entrySet().iterator();
+                while (map.size() > cap && it.hasNext()) {
+                    var e = it.next();
+                    if (e.getValue().isDone()) it.remove();
+                    else if (map.size() > 2 * cap) it.remove();
                 }
             }
-            return await(f);
+            return f;
+        }
+
+        private V fill(long key, CompletableFuture<V> f, LongFunction<V> make) {
+            try {
+                V v = make.apply(key);
+                f.complete(v);
+                return v;
+            } catch (Throwable t) {
+                synchronized (map) {
+                    map.remove(key, f);
+                }
+                f.completeExceptionally(t);
+                throw t;
+            }
         }
 
         /** Whether the value for a key is made and kept: a look that makes nothing and waits for nothing. */
@@ -241,21 +279,8 @@ public final class GardensField {
         int x0 = tx * T0, z0 = tz * T0;
         for (int k = 0; k < K; k++)
             if (!plan.vhallsNear(k, x0, z0, x0 + T0 - 1, z0 + T0 - 1, GardensPlan.RV0 + 7).isEmpty()) t.m0[k] = new float[T0 * T0];
-        GardensPlan.Col c = new GardensPlan.Col();
-        int all = (1 << K) - 1;
-        for (int i = 0; i < T0; i++)
-            for (int j = 0; j < T0; j++) {
-                int q = i * T0 + j;
-                plan.column(x0 + i, z0 + j, c, all, true, true);
-                int b = 0;
-                for (int k = 0; k < K; k++) {
-                    if (c.m0[k] > 0f) b |= 1 << k;
-                    if (c.td[k] < c.tw[k]) b |= 1 << (8 + k);
-                    if (c.mb[k] > 0f && (c.pil[k] < 0.42f || c.col[k] > 0.35f)) b |= 1 << (16 + k);
-                    if (t.m0[k] != null) t.m0[k][q] = c.m0[k];
-                }
-                t.bits[q] = b;
-            }
+        GardensRows rows = new GardensRows(plan, T0);
+        for (int i = 0; i < T0; i++) rows.bits(x0 + i, z0, T0, t.bits, i * T0, t.m0);
         stat(S_TIER0, ts);
         return t;
     }
@@ -296,7 +321,7 @@ public final class GardensField {
     final class Pass implements GardensStoreys.Edt {
         final Predicate<GardensPlan.VHall> use;
         final boolean second;
-        private final Lru<char[][]> edt = new Lru<>(Integer.getInteger("gardens.edtCap", 160));
+        private final Lru<Lru<char[]>> edt = new Lru<>(Integer.getInteger("gardens.edtCap", 160));
         private final Lru<java.util.concurrent.atomic.AtomicReferenceArray<PCol>> cols =
                 new Lru<>(Integer.getInteger("gardens.colCap", 1024));
         private final Map<GardensStoreys.GateWays, java.util.Set<Long>> plugs = new ConcurrentHashMap<>();
@@ -345,17 +370,26 @@ public final class GardensField {
         /** The gate plumbing's own column key (GateWays.plugged packs columns this way, unmixed). */
         private long w(int x, int z) { return ((long) x << 32) | (z & 0xFFFFFFFFL); }
 
-        char[][] tile(int x, int z) {
-            int tx = Math.floorDiv(x, TE), tz = Math.floorDiv(z, TE);
-            return edt.get(key(tx, tz), k -> makeEdt(tx, tz));
+        /**
+         * The distance fields of a 128-block tile: storey k's halls at k, its bed sheets at K + k. Each is worked out on
+         * its own, when first asked for (most tiles are only asked for a storey or two, by the vents' decisions round
+         * the land that is being made), and kept as whole numbers; one with nothing in it is {@link #EMPTY}.
+         */
+        private Lru<char[]> tile(int x, int z) {
+            return edt.get(key(Math.floorDiv(x, TE), Math.floorDiv(z, TE)), k -> new Lru<>(2 * K));
         }
 
-        private char[][] makeEdt(int tx, int tz) {
+        private char[] field(int f, int x, int z) {
+            return tile(x, z).get(f, k -> makeField(f, Math.floorDiv(x, TE), Math.floorDiv(z, TE)));
+        }
+
+        private char[] makeField(int f, int tx, int tz) {
+            int n = TE + 2 * EM, x0 = tx * TE - EM, z0 = tz * TE - EM, k = f % K;
+            List<GardensPlan.VHall> lifting = f < K ? vhalls(k, x0, z0, x0 + n - 1, z0 + n - 1, GardensPlan.RV0 + 7) : List.of();
+            // the second pass's beds are the first's (nothing lifts them), and so are its halls where all that lift stand
+            if (second && lifting.size() == (f < K ? passA.vhalls(k, x0, z0, x0 + n - 1, z0 + n - 1, GardensPlan.RV0 + 7).size() : 0))
+                return passA.field(f, tx * TE, tz * TE);
             long ts = System.nanoTime();
-            int n = TE + 2 * EM, x0 = tx * TE - EM, z0 = tz * TE - EM;
-            char[][] out = new char[2 * K][];
-            boolean[] fh = new boolean[n * n], sh = new boolean[n * n];
-            float[] bump = new float[n * n];
             // the tier-0 tiles under the window, looked up once
             int ta = Math.floorDiv(x0, T0), tb = Math.floorDiv(z0, T0);
             int na = Math.floorDiv(x0 + n - 1, T0) - ta + 1, nb = Math.floorDiv(z0 + n - 1, T0) - tb + 1;
@@ -365,43 +399,54 @@ public final class GardensField {
                     int qa = ta + a, qb = tb + b;
                     t0s[a * nb + b] = tier0.get(key(qa, qb), kk -> makeTier0(qa, qb));
                 }
-            int[] ti = new int[n], tj = new int[n], ii = new int[n], jj = new int[n];
+            float[] bump = f < K && !lifting.isEmpty() ? bumps(lifting, x0, z0, n) : null;
+            boolean[] in = new boolean[n * n];
+            // the halls' field takes the tunnels in, but a tile without a hall needs none
+            int own = f < K ? 1 << k : 1 << (16 + k), with = f < K ? own | 1 << (8 + k) : own, any = 0;
             for (int i = 0; i < n; i++) {
-                ti[i] = Math.floorDiv(x0 + i, T0) - ta;
-                ii[i] = Math.floorMod(x0 + i, T0) * T0;
-                tj[i] = Math.floorDiv(z0 + i, T0) - tb;
-                jj[i] = Math.floorMod(z0 + i, T0);
-            }
-            for (int k = 0; k < K; k++) {
-                java.util.Arrays.fill(bump, 0f);
-                for (GardensPlan.VHall v : vhalls(k, x0, z0, x0 + n - 1, z0 + n - 1, GardensPlan.RV0 + 7)) {
-                    double rv = GardensPlan.RV0 + 6 * v.u();
-                    float rvF = (float) rv;
-                    int ia = Math.max(0, (int) Math.floor(v.x() - rv - 1) - x0), ib = Math.min(n - 1, (int) Math.ceil(v.x() + rv + 1) - x0);
-                    int ja = Math.max(0, (int) Math.floor(v.z() - rv - 1) - z0), jb = Math.min(n - 1, (int) Math.ceil(v.z() + rv + 1) - z0);
-                    for (int i = ia; i <= ib; i++)
-                        for (int j = ja; j <= jb; j++) {
-                            float b = GardensMath.rampF(1f - plan.dist(x0 + i, z0 + j, v.x(), v.z()) / rvF, 0, 1);
-                            if (b > bump[i * n + j]) bump[i * n + j] = b;
-                        }
-                }
-                boolean anyH = false, anyS = false;
-                for (int i = 0; i < n; i++)
-                    for (int j = 0; j < n; j++) {
-                        int q = i * n + j;
-                        Tier0 t = t0s[ti[i] * nb + tj[j]];
-                        int tq = ii[i] + jj[j];
-                        boolean hall = hallAt(t, tq, k, bump[q], x0 + i, z0 + j);
-                        anyH |= hall;
-                        fh[q] = hall || (t.bits[tq] >> (8 + k) & 1) != 0;
-                        sh[q] = (t.bits[tq] >> (16 + k) & 1) != 0;
-                        anyS |= sh[q];
+                int a = Math.floorDiv(x0 + i, T0) - ta, row = Math.floorMod(x0 + i, T0) * T0;
+                for (int j = 0; j < n; ) {
+                    int b = Math.floorDiv(z0 + j, T0) - tb, from = Math.floorMod(z0 + j, T0), m = Math.min(T0 - from, n - j), o = i * n + j;
+                    Tier0 t = t0s[a * nb + b];
+                    for (int c = 0; c < m; c++) {
+                        int bits = t.bits[row + from + c];
+                        any |= bits & own;
+                        in[o + c] = (bits & with) != 0;
                     }
-                if (anyH) out[k] = crop(GardensMath.gaussian(GardensMath.edt(fh, n, n, 40f), n, n, 1.5), n);
-                if (anyS) out[K + k] = crop(GardensMath.gaussian(GardensMath.edt(sh, n, n, 40f), n, n, 1.2), n);
+                    if (bump != null)
+                        for (int c = 0; c < m; c++) {
+                            if (!(bump[o + c] > 0f)) continue;
+                            // (the lift only ever adds halls: it is never below zero)
+                            if (hallAt(t, row + from + c, k, bump[o + c], x0 + i, z0 + j + c)) {
+                                in[o + c] = true;
+                                any |= own;
+                            }
+                        }
+                    j += m;
+                }
             }
+            double blur = f < K ? 1.5 : 1.2;
+            // only the tile's own middle is kept, so only that is worked out
+            char[] out = any == 0 ? EMPTY : crop(GardensMath.gaussian(GardensMath.edt(in, n, n, 40f, EM - GardensMath.reach(blur)), n, n, blur, EM), n);
             stat(second ? S_EDTB : S_EDT, ts);
             return out;
+        }
+
+        /** The lift's bump over a window of n by n columns, of the vent halls given. */
+        private float[] bumps(List<GardensPlan.VHall> lifting, int x0, int z0, int n) {
+            float[] bump = new float[n * n];
+            for (GardensPlan.VHall v : lifting) {
+                double rv = GardensPlan.RV0 + 6 * v.u();
+                float rvF = (float) rv;
+                int ia = Math.max(0, (int) Math.floor(v.x() - rv - 1) - x0), ib = Math.min(n - 1, (int) Math.ceil(v.x() + rv + 1) - x0);
+                int ja = Math.max(0, (int) Math.floor(v.z() - rv - 1) - z0), jb = Math.min(n - 1, (int) Math.ceil(v.z() + rv + 1) - z0);
+                for (int i = ia; i <= ib; i++)
+                    for (int j = ja; j <= jb; j++) {
+                        float b = GardensMath.rampF(1f - plan.dist(x0 + i, z0 + j, v.x(), v.z()) / rvF, 0, 1);
+                        if (b > bump[i * n + j]) bump[i * n + j] = b;
+                    }
+            }
+            return bump;
         }
 
         /** The tile's own part of a window's field, kept to 1/1024 of a block. */
@@ -416,46 +461,59 @@ public final class GardensField {
         }
 
         @Override
-        public float hall(int k, int x, int z) {
-            char[] a = tile(x, z)[k];
-            return a == null ? 0f : a[Math.floorMod(x, TE) * TE + Math.floorMod(z, TE)] / EDT_Q;
-        }
+        public float hall(int k, int x, int z) { return at(field(k, x, z), x, z); }
 
         @Override
-        public float sheet(int k, int x, int z) {
-            char[] a = tile(x, z)[K + k];
-            return a == null ? 0f : a[Math.floorMod(x, TE) * TE + Math.floorMod(z, TE)] / EDT_Q;
+        public float sheet(int k, int x, int z) { return at(field(K + k, x, z), x, z); }
+
+        private float at(char[] a, int x, int z) {
+            return a == EMPTY ? 0f : a[Math.floorMod(x, TE) * TE + Math.floorMod(z, TE)] / EDT_Q;
         }
 
-        /** This pass's storeys at one column, each worked out once and kept (in 16 by 16 chunks, filled as asked). */
-        PCol col(int x, int z) {
+        /** This pass's storeys at one column, all of them. */
+        PCol col(int x, int z) { return colOf(x, z, GardensStoreys.ALL); }
+
+        /** Storey k at one column (the others may be there or not). */
+        PCol col(int k, int x, int z) { return colOf(x, z, 1 << k); }
+
+        /**
+         * This pass's storeys at one column, those asked for (bit k: storey k) worked out once and kept, in 16 by 16
+         * chunks. The plans ask four columns in five about one storey only, and each storey left out saves its distance
+         * fields, too.
+         */
+        private PCol colOf(int x, int z, int storeys) {
             int cx = x >> 4, cz = z >> 4;
             java.util.concurrent.atomic.AtomicReferenceArray<PCol> ch =
                     cols.get(key(cx, cz), k -> new java.util.concurrent.atomic.AtomicReferenceArray<>(256));
             int i = (x & 15) << 4 | (z & 15);
             PCol c = ch.get(i);
             if (c == null) {
-                c = makeCol(this, x, z);
+                c = new PCol();
                 if (!ch.compareAndSet(i, null, c)) c = ch.get(i);
             }
+            int missing = storeys & ~c.made.get();
+            if (missing != 0) makeStoreys(this, c, x, z, missing);
             return c;
         }
     }
 
     // ================================================================================================ single columns
 
-    /** One column's storeys (a pass's), as the sites, the door test and the bands read them. */
+    /**
+     * One column's storeys (a pass's), as the sites, the door test and the bands read them: those in {@link #made}. Two
+     * threads that work out the same one write the same numbers.
+     */
     static final class PCol {
         final float[] floor = new float[K], ceil = new float[K], wh = new float[K], wb = new float[K], dh = new float[K],
                 bump = new float[K], rough = new float[K];
-        /** Bit k: storey k's footprint; bit 8 + k: its rooms. */
-        int bits;
+        final boolean[] foot = new boolean[K], rooms = new boolean[K];
         final byte[] dom = new byte[K];
-        float hot;
+        /** Bit k: storey k is here, set once all of it is. */
+        final AtomicInteger made = new AtomicInteger();
 
-        boolean foot(int k) { return (bits >> k & 1) != 0; }
+        boolean foot(int k) { return foot[k]; }
 
-        boolean rooms(int k) { return (bits >> (8 + k) & 1) != 0; }
+        boolean rooms(int k) { return rooms[k]; }
 
         /** The band at a row: the dominant style of the highest storey whose floor is at or under row + 1. */
         int bandAt(int y) {
@@ -512,50 +570,47 @@ public final class GardensField {
         GardensVents.CeilBelow ceilBelow() {
             return (k, x, z) -> {
                 if (k == 0) return -999f;
-                PCol c = col(x, z);
+                PCol c = pass.col(k - 1, x, z);
                 return c.foot(k - 1) ? c.ceil[k - 1] : -999f;
             };
         }
     }
 
-    private PCol makeCol(Pass pass, int x, int z) {
+    private void makeStoreys(Pass pass, PCol c, int x, int z, int storeys) {
         long ts = System.nanoTime();
-        GardensStoreys s = new GardensStoreys(plan, new int[]{x}, new int[]{z}, pass.use, pass);
-        PCol c = new PCol();
-        int bits = 0;
+        GardensStoreys s = new GardensStoreys(plan, new int[]{x}, new int[]{z}, pass.use, pass, storeys);
         for (int k = 0; k < K; k++) {
+            if ((storeys >> k & 1) == 0) continue;
             c.floor[k] = s.floor[k][0];
             c.ceil[k] = s.ceil[k][0];
             c.wh[k] = s.wh[k][0];
             c.wb[k] = s.wb[k][0];
             c.dh[k] = s.dh[k][0];
             c.bump[k] = s.bump[k][0];
-            if (s.foot[k][0]) bits |= 1 << k;
-            if (s.rooms[k][0]) bits |= 1 << (8 + k);
+            c.foot[k] = s.foot[k][0];
+            c.rooms[k] = s.rooms[k][0];
             c.dom[k] = (byte) s.dominant(k, 0);
             c.rough[k] = s.rough(k, 0);
         }
-        c.bits = bits;
-        c.hot = s.hot[0];
+        c.made.getAndAccumulate(storeys, (was, now) -> was | now);
         stat(S_COL, ts);
-        return c;
     }
 
     /** The fields the sites read, at single columns of one pass. */
     GardensSites.Fields fields(Memo m) {
         Pass p = m.pass;
         return new GardensSites.Fields() {
-            public float floor(int k, int x, int z) { return m.col(x, z).floor[k]; }
+            public float floor(int k, int x, int z) { return p.col(k, x, z).floor[k]; }
 
-            public float ceil(int k, int x, int z) { return m.col(x, z).ceil[k]; }
+            public float ceil(int k, int x, int z) { return p.col(k, x, z).ceil[k]; }
 
-            public boolean foot(int k, int x, int z) { return m.col(x, z).foot(k); }
+            public boolean foot(int k, int x, int z) { return p.col(k, x, z).foot(k); }
 
-            public boolean rooms(int k, int x, int z) { return m.col(x, z).rooms(k); }
+            public boolean rooms(int k, int x, int z) { return p.col(k, x, z).rooms(k); }
 
-            public float wh(int k, int x, int z) { return m.col(x, z).wh[k]; }
+            public float wh(int k, int x, int z) { return p.col(k, x, z).wh[k]; }
 
-            public float wb(int k, int x, int z) { return m.col(x, z).wb[k]; }
+            public float wb(int k, int x, int z) { return p.col(k, x, z).wb[k]; }
 
             public float m0(int k, int x, int z) { return m.m0(k, x, z); }
 
@@ -567,13 +622,13 @@ public final class GardensField {
 
             public boolean sheet(int k, int x, int z) { return sheetBit(k, x, z) && !p.plugged(k, x, z); }
 
-            public float domeH(int k, int x, int z) { return m.col(x, z).dh[k]; }
+            public float domeH(int k, int x, int z) { return p.col(k, x, z).dh[k]; }
 
-            public float bump(int k, int x, int z) { return m.col(x, z).bump[k]; }
+            public float bump(int k, int x, int z) { return p.col(k, x, z).bump[k]; }
 
-            public float hot(int x, int z) { return m.col(x, z).hot; }
+            public float hot(int x, int z) { return plan.heat(x, z); }
 
-            public int dom(int k, int x, int z) { return m.col(x, z).dom[k]; }
+            public int dom(int k, int x, int z) { return p.col(k, x, z).dom[k]; }
 
             public List<GardensPlan.VHall> vhalls(int k, double minX, double minZ, double maxX, double maxZ) {
                 List<GardensPlan.VHall> out = new ArrayList<>();
@@ -808,6 +863,19 @@ public final class GardensField {
      */
     void planAhead(int sx0, int sx1, int sz0, int sz1) {
         if (Thread.currentThread() instanceof Planner) return;
+        // waited for on a plain latch ({@link #await}: on the futures themselves, the spawn area's world generation pool
+        // had grown to two hundred workers by the time it was half made); a job that fails is left for the caller
+        for (CompletableFuture<?> f : plans(sx0, sx1, sz0, sz1)) {
+            try {
+                await(f);
+            } catch (CompletionException | java.util.concurrent.CancellationException e) {
+                // (see above)
+            }
+        }
+    }
+
+    /** The planners' jobs for the decided tiles sx0..sx1 by sz0..sz1 not yet made ({@link #planAhead}), begun, not waited for. */
+    private List<CompletableFuture<?>> plans(int sx0, int sx1, int sz0, int sz1) {
         Map<Long, CompletableFuture<List<GardensSites.Site>>> siteJobs = new ConcurrentHashMap<>();
         List<CompletableFuture<?>> jobs = new ArrayList<>();
         for (int a = sx0; a <= sx1; a++)
@@ -822,15 +890,7 @@ public final class GardensField {
                     return CompletableFuture.allOf(round.toArray(CompletableFuture[]::new)).thenRunAsync(() -> decided(sa, sb), Planners.POOL);
                 }));
             }
-        // waited for on a plain latch ({@link #await}: on the futures themselves, the spawn area's world generation pool
-        // had grown to two hundred workers by the time it was half made); a job that fails is left for the caller
-        for (CompletableFuture<?> f : jobs) {
-            try {
-                await(f);
-            } catch (CompletionException | java.util.concurrent.CancellationException e) {
-                // (see above)
-            }
-        }
+        return jobs;
     }
 
     /** The planners' job for a site tile, once per plan: done at once if the tile is made. */
@@ -853,11 +913,11 @@ public final class GardensField {
         return mine;
     }
 
-    /** {@link #planAhead} for the decided tiles {@link #ventsNear} reads over a box. */
-    private void planAheadOver(double minX, double minZ, double maxX, double maxZ) {
+    /** The first and last decided tile, along x and along z, that {@link #ventsNear} reads over a box. */
+    private static int[] decidedRound(double minX, double minZ, double maxX, double maxZ) {
         double r = VENT_REACH;
-        planAhead(Math.floorDiv((int) Math.floor(minX - r), TS), Math.floorDiv((int) Math.floor(maxX + r), TS),
-                Math.floorDiv((int) Math.floor(minZ - r), TS), Math.floorDiv((int) Math.floor(maxZ + r), TS));
+        return new int[]{Math.floorDiv((int) Math.floor(minX - r), TS), Math.floorDiv((int) Math.floor(maxX + r), TS),
+                Math.floorDiv((int) Math.floor(minZ - r), TS), Math.floorDiv((int) Math.floor(maxZ + r), TS)};
     }
 
     // ================================================================================================ blocks
@@ -906,6 +966,19 @@ public final class GardensField {
         return t;
     }
 
+    /**
+     * A block tile as it comes ({@link GardensAhead}): the one kept or being made, else one made now on the planners, first
+     * its vent decisions side by side, then its blocks. No thread waits for any of it.
+     */
+    CompletableFuture<Tile> tile(int bx, int bz) {
+        return blockTiles.coming(key(bx, bz), k -> makeTile(bx, bz), make -> {
+            int x0 = bx * TB - BM, z0 = bz * TB - BM, n = TB + 2 * BM;
+            int[] round = decidedRound(x0, z0, x0 + n, z0 + n);
+            CompletableFuture.allOf(plans(round[0], round[1], round[2], round[3]).toArray(CompletableFuture[]::new))
+                    .whenComplete((done, error) -> Planners.POOL.execute(make));
+        });
+    }
+
     /** A block's code | colour << 5 at layer row y (0 = the layer's bottom row), and for a giant glow cap the way its gills run from {@link #GILLS_AT} up. */
     public int packed(int x, int y, int z) { return tileAt(x, z).code(x, y, z); }
 
@@ -927,7 +1000,8 @@ public final class GardensField {
             throw new IllegalArgumentException("a block window without its margin");
         // the vent decisions first, outside the limit on heavy work (they make the lighter tiles they need), worked out
         // side by side on the planners
-        planAheadOver(x0, z0, x0 + nx, z0 + nz);
+        int[] round = decidedRound(x0, z0, x0 + nx, z0 + nz);
+        planAhead(round[0], round[1], round[2], round[3]);
         List<GardensSites.Site> sites = ventsNear(x0, z0, x0 + nx, z0 + nz);
         heavy.acquireUninterruptibly();
         try {
@@ -946,7 +1020,7 @@ public final class GardensField {
                 for (int k = 0; k < K; k++) if (st.floor[k][q] <= y + 1) kk = k;
                 return st.dominant(kk, q);
             };
-            GardensVentField vf = new GardensVentField(plan, gv, bands, cl, gates, x0, z0, nx, nz, rock.solid, rock.talus);
+            GardensVentField vf = new GardensVentField(plan, gv, bands, cl, rock);
             List<GardensSites.Site> copies = new ArrayList<>(sites.size());
             for (GardensSites.Site s : sites) copies.add(s.copy());
             vf.stampRound(copies);
@@ -977,7 +1051,7 @@ public final class GardensField {
                 fd.oil[k] = oilFoot[k];
                 fd.foot[k] = st.foot[k];
             }
-            GardensDress dr = new GardensDress(plan, gv, vf.grid, vf.vents, vf.doorOk, fd, gates, cx0, cz0, TB);
+            GardensDress dr = new GardensDress(plan, gv, vf.grid, vf.vents, vf.doorOk, fd, rock.kept, cx0, cz0, TB);
             dr.run();
             byte[] mat = vf.grid.mat, col = dr.colour;
             int di = cx0 - x0, dj = cz0 - z0, caps = 0;
@@ -1093,6 +1167,7 @@ public final class GardensField {
                             : Double.isNaN(s.outletDep) ? "" : " by an outlet") : ""));
         }
         out.add(statLine());
+        out.add(ahead.line());
         return out;
     }
 
