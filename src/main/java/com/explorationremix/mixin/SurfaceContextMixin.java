@@ -2,17 +2,25 @@ package com.explorationremix.mixin;
 
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.density.GroundBeard;
+import com.explorationremix.world.surface.SubBiomes;
 import com.explorationremix.world.terrain.UpperShapes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.function.Function;
 
 /**
  * 0.45.8: the land's ground runs down into the open ways of the Root Vaults' mouths. The game dresses only what lies near
@@ -25,6 +33,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * land's ground ends over their roofs ({@link UpperShapes#landEnds}).
  *
  * <p>0.49.4: and where a hill was cut back for a house, its ground goes down with the cut ({@link GroundBeard#soilTo}).
+ *
+ * <p>0.49.6: Distant Horizons (3.5.0 on) asks the rules for the top block of its first rough far land without a chunk; a
+ * sub-biome with its parent's ground has it there too ({@link SubBiomes#grounds}, as in {@link SurfaceSystemMixin}).
  */
 @Mixin(SurfaceRules.Context.class)
 public abstract class SurfaceContextMixin {
@@ -33,6 +44,12 @@ public abstract class SurfaceContextMixin {
     @Shadow private int blockX;
     @Shadow private int blockZ;
     @Shadow private int minSurfaceLevel;
+    @Mutable @Shadow @Final private Function<BlockPos, Holder<Biome>> biomeGetter;
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void er$parentsGroundFarAway(CallbackInfo ci) {
+        if (chunk == null) biomeGetter = SubBiomes.grounds(biomeGetter);
+    }
 
     @Inject(method = "getMinSurfaceLevel", at = @At(value = "FIELD", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER,
             target = "Lnet/minecraft/world/level/levelgen/SurfaceRules$Context;minSurfaceLevel:I"))

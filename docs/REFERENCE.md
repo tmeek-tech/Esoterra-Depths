@@ -423,6 +423,18 @@ creatures had the old mod id.
   Distant Horizons shows before it has chunks (a height and a biome a column) is found about thirty times as fast
   (`world.density.RockProbe`). `/depths farland` sets the rows by hand for a test, and `/depths samerough` checks the
   rough ground.
+
+  0.49.6 makes that rough land come at once. It is the first thing Distant Horizons shows of the whole view, and it came
+  no sooner than the finished land it stands in for: Distant Horizons looks for the ground of each column with some forty
+  looks at the pack's noise, and for each biome it has not met it makes 16 chunks to see which block tops most of it. In
+  the deep world it is now told both (`world.gen.FarGround`): the ground as the pack made it, without the caves that open
+  into it, so far hills have no single columns sunk to a cave's floor, and the block the surface rules lay on it. It also
+  evens out single low columns under the sea by the heights round each, and never emptied the list of those between one
+  column and the next (3.3.0 to 3.5.0), so over a sea it sorted thousands of heights for every column; that list is
+  emptied now. On the test rig, with three threads for Distant Horizons, it makes 40 to 62 pieces of 64 by 64 columns a
+  second, and made 3 before. `/depths samerough` holds the ground and blocks it is told against those of whole chunks: at
+  four places the ground was within 2 blocks in 79 to 86 % of the columns (81 to 92 % by Distant Horizons' own search, for
+  a chunk blends its noise between places 4 and 8 blocks apart), and the block the right one in 91 to 97 %.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole
@@ -438,6 +450,11 @@ creatures had the old mod id.
     dripstone's skin, the blackstone at the vents' feet, the plants) are worked out round the tile that is wanted, not
     over the whole window it is cut from.
   - This mod's noises read their gradients from a table instead of choosing them by branches a processor can't guess.
+  - Terrain Slabs looks for the steps of floors and ceilings at every block of a chunk from the grass down to the world's
+    floor, 200,000 places in a deep world, and asks the world about three blocks at each. That was a third to half of all
+    the work of far land. Since 0.49.6 the columns are read straight from the chunk (`world.compat.SlabScan`) and Terrain
+    Slabs is asked only about the few hundred places where a slab could go. It lays the same slabs. This stands in only
+    for the version it was read from, 4.1.2-beta; any other keeps its own way.
 * **Searches down a column** (0.39.5): a search from the top of a column for the first block of some kind, with
   nothing kept (`NoiseBasedChunkGenerator.iterateNoiseColumn` with no column), reads the Deep Gardens as plain
   deepslate and the vents' throats under them as the rock round them, when the block it looks for is none the noise

@@ -42,7 +42,7 @@ import java.util.concurrent.TimeUnit;
  * far land near enough to be seen made down to that layer's floor; and what was made without the layer before is made
  * again, nearest first. Far land made of the world's own chunks (where the player has been) holds every row anyway.
  *
- * <p>This names Distant Horizons' own classes (3.3.0 to 3.3.3), which its API has nothing for. If they are not what it
+ * <p>This names Distant Horizons' own classes (3.3.0 to 3.5.0), which its API has nothing for. If they are not what it
  * expects, it says so once and far land is made whole again.
  */
 final class FarCaves {
@@ -187,7 +187,7 @@ final class FarCaves {
                 for (int z = 8; z < WIDTH; z += 16) {
                     LongArrayList column = stored.tryGetColumnAtRelPos(x, z);
                     if (column == null || column.isEmpty() || FullDataPointUtil.getBottomY(column.getLong(column.size() - 1)) > bottom
-                            || stored.columnGenerationSteps.getByte(FullDataSourceV2.relativePosToIndex(x, z)) <= EDhApiWorldGenerationStep.SURFACE.value) return false;
+                            || stored.columnGenerationSteps.getByte(FullDataSourceV2.relativePosToIndex(x, z)) < EDhApiWorldGenerationStep.FEATURES.value) return false;
                 }
             return true;
         }

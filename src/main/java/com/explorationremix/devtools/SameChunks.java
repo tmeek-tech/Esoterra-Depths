@@ -140,6 +140,11 @@ final class SameChunks {
         source.sendSuccess(() -> Component.literal(line).withStyle(colour), false);
     }
 
+    /** The land's own chunk there: its biomes, rock and ground from the pack's floor up, before anything grows on it. */
+    static ProtoChunk land(ServerLevel level, NoiseBasedChunkGenerator gen, ChunkPos pos) {
+        return make(level, gen, pos, new Way("far land", true, FarLand.surfaceRows())).chunk;
+    }
+
     private static Made make(ServerLevel level, NoiseBasedChunkGenerator gen, ChunkPos pos, Way way) {
         RandomState random = level.getChunkSource().randomState();
         Registry<Biome> biomes = level.registryAccess().registryOrThrow(Registries.BIOME);

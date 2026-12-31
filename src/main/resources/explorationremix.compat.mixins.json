@@ -6,13 +6,17 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "DhFarChunksMixin",
+    "DhRoughHeightMixin",
     "DhRoughLandMixin",
-    "LithostitchedJigsawMixin"
+    "DhRoughTopsMixin",
+    "LithostitchedJigsawMixin",
+    "SlabScanMixin"
   ],
   "client": [
     "OculusBlockIdsMixin",
     "DhColumnsMixin",
     "DhFadeMixin",
+    "DhReloadsMixin",
     "CitadelPartMixin"
   ],
   "injectors": {

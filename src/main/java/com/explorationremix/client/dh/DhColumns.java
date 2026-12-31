@@ -9,7 +9,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
  * Distant Horizons turns each column of its data into what it draws (mixin.compat.DhColumnsMixin). Its threads that build
  * the far land call {@link #source} and then {@link #trim} for every column, so what is kept is read from volatile fields.
  *
- * <p>The point layout is read once from Distant Horizons' own {@code FullDataPointUtil} (the same in 3.3.0 to 3.4.1:
+ * <p>The point layout is read once from Distant Horizons' own {@code FullDataPointUtil} (the same in 3.3.0 to 3.5.0:
  * height from bit 32, bottom from bit 44, twelve bits each); if that fails the columns are left whole. Telling air from
  * rock takes its block mapping (DhBlocks, which names its classes); if that fails the columns are only trimmed.
  */

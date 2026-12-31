@@ -1,8 +1,11 @@
 package com.explorationremix.world.surface;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.SurfaceOracle;
 import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.Perlin;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -21,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * The biome overhaul's sub-biome stage (Phase 1, 17 Dec 2026): splits each parent biome's land among its sub-biomes
@@ -177,6 +181,14 @@ public final class SubBiomes {
     public Holder<Biome> ground(Holder<Biome> b) {
         Holder<Biome> other = grounds.get(b);
         return other != null ? other : b;
+    }
+
+    /** The biomes a surface rule is told, each as {@link #ground} has it in this world, or {@code biomes} itself where none differs. */
+    public static Function<BlockPos, Holder<Biome>> grounds(Function<BlockPos, Holder<Biome>> biomes) {
+        SurfaceOracle oracle = DeepWorld.subBiomeOracle();
+        SubBiomes subs = oracle == null ? null : oracle.subBiomes();
+        if (subs == null || !subs.sharesGround()) return biomes;
+        return pos -> subs.ground(biomes.apply(pos));
     }
 
     /** Built from the world's datapacks: every {@code esoterra_depths:sub_biome}, sorted by id. */
