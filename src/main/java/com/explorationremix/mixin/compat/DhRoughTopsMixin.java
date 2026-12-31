@@ -2,6 +2,8 @@ package com.explorationremix.mixin.compat;
 
 import com.explorationremix.world.compat.RoughPiece;
 import com.explorationremix.world.gen.FarGround;
+import com.explorationremix.world.gen.FarLand;
+import com.explorationremix.world.gen.FarTrees;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiDistantGeneratorMode;
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
@@ -13,6 +15,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -46,11 +49,14 @@ public abstract class DhRoughTopsMixin {
     @Unique private static final ThreadLocal<RoughPiece> er$PIECE = new ThreadLocal<>();
     /** The lands of its columns, the place over x first. */
     @Unique private static final ThreadLocal<Holder<Biome>[]> er$LANDS = new ThreadLocal<>();
+    /** What stands on it, null where nothing is to. */
+    @Unique private static final ThreadLocal<FarTrees.Trees> er$TREES = new ThreadLocal<>();
 
     @Unique private IDhApiLevelWrapper er$level;
     /** What lies on top of each biome met so far, or null once it could not be told. */
     @Unique private Map<Object, FarGround.Tops> er$tops;
     @Unique private Map<BlockState, IBlockStateWrapper> er$blocks;
+    @Unique private FarTrees er$trees;
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
     private void er$rememberTheLevel(@Coerce Object level, @Coerce Object chunks, CallbackInfo ci) {
@@ -79,15 +85,23 @@ public abstract class DhRoughTopsMixin {
         cir.setReturnValue(er$wrapped(tops.land()));
     }
 
-    /** A piece begins, and all its ground is told at once, and the lands on it. */
+    /** A piece begins, and all its ground is told at once, and the lands on it and their trees. */
     @Inject(method = "generateSurface(IIIIBLcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Lcom/seibel/distanthorizons/api/enums/worldGeneration/EDhApiDistantGeneratorMode;Ljava/util/function/Consumer;)V",
             at = @At("HEAD"), remap = false, require = 0)
     private void er$aPieceBegins(int chunkX, int chunkZ, int posX, int posZ, byte detail, IDhApiFullDataSource source, EDhApiDistantGeneratorMode mode,
                                  Consumer<IDhApiFullDataSource> done, CallbackInfo ci) {
         FarGround ground = er$groundOf(er$level);
         RoughPiece piece = ground == null ? null : ground.piece(chunkX * 16, chunkZ * 16, 1 << detail, source.getWidthInDataColumns());
+        FarTrees.Trees trees = piece == null || !FarLand.trees() ? null : er$growing().over(piece);
         er$PIECE.set(piece);
-        er$LANDS.set(piece == null ? null : ground.lands(piece));
+        er$TREES.set(trees);
+        er$LANDS.set(trees != null ? trees.lands() : piece != null ? ground.lands(piece) : null);
+    }
+
+    @Unique
+    private synchronized FarTrees er$growing() {
+        if (er$trees == null) er$trees = FarTrees.of((ServerLevel) er$level.getWrappedMcObject());
+        return er$trees;
     }
 
     /**
@@ -128,6 +142,40 @@ public abstract class DhRoughTopsMixin {
         return er$wrapped(tops.land(piece.column(level.getSeed(), piece.corner(x, z))));
     }
 
+    /** Its trees stand on the ground, where it lays nothing but air: the wood up to the lowest leaves, and those as one slab. */
+    @Inject(method = "populateApiDataPoints(Lcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;Ljava/util/ArrayList;IIZLcom/seibel/distanthorizons/core/wrapperInterfaces/block/IBlockStateWrapper;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;III)V",
+            at = @At(value = "INVOKE", target = "Lcom/seibel/distanthorizons/api/objects/data/IDhApiFullDataSource;setApiDataPointColumn(IILcom/seibel/distanthorizons/api/enums/worldGeneration/EDhApiWorldGenerationStep;Ljava/util/List;)Ljava/util/List;"),
+            remap = false, require = 0)
+    private void er$raiseTheTrees(IDhApiFullDataSource source, ArrayList<DhApiTerrainDataPoint> points, int waterHeight, int surfaceHeight, boolean cold,
+                                  IBlockStateWrapper block, IBiomeWrapper biome, int maxHeight, int x, int z, CallbackInfo ci) {
+        FarTrees.Trees trees = er$TREES.get();
+        if (trees == null || points.isEmpty()) return;
+        int q = x + source.getWidthInDataColumns() * z;
+        long leaves = trees.leaves()[q], wood = trees.wood()[q];
+        if ((leaves | wood) == 0) return;
+        DhApiTerrainDataPoint sky = points.remove(points.size() - 1);
+        int low = surfaceHeight + Long.numberOfTrailingZeros(leaves), high = surfaceHeight + Long.SIZE - Long.numberOfLeadingZeros(leaves);
+        int up = sky.bottomYBlockPos;
+        if (wood != 0) {
+            int top = surfaceHeight + Long.SIZE - Long.numberOfLeadingZeros(wood);
+            up = er$slab(points, up, surfaceHeight + Long.numberOfTrailingZeros(wood), leaves == 0 ? top : Math.min(top, low), trees.log()[q], sky, leaves == 0 ? 15 : FarTrees.SHADE);
+        }
+        if (leaves != 0) {
+            up = er$slab(points, up, low, high, trees.leaf()[q], sky, FarTrees.SHADE);
+            if (cold && waterHeight == Integer.MIN_VALUE) up = er$slab(points, up, up, up + 1, Blocks.SNOW_BLOCK.defaultBlockState(), sky, 15);
+        }
+        points.add(DhApiTerrainDataPoint.create((byte) 0, 0, 15, up, Math.max(up + 1, sky.topYBlockPos), sky.blockStateWrapper, sky.biomeWrapper));
+    }
+
+    /** Lays one block from {@code low} up to {@code high} on a column that is laid up to {@code from}, with air under it; how high the column is laid then. */
+    @Unique
+    private int er$slab(ArrayList<DhApiTerrainDataPoint> points, int from, int low, int high, BlockState block, DhApiTerrainDataPoint air, int lightUnder) {
+        if (high <= Math.max(from, low)) return from;
+        if (low > from) points.add(DhApiTerrainDataPoint.create((byte) 0, 0, lightUnder, from, low, air.blockStateWrapper, air.biomeWrapper));
+        points.add(DhApiTerrainDataPoint.create((byte) 0, 0, 15, Math.max(from, low), high, er$wrapped(block), air.biomeWrapper));
+        return high;
+    }
+
     @Unique
     private IBlockStateWrapper er$wrapped(BlockState block) {
         return er$blocks.computeIfAbsent(block, b -> (IBlockStateWrapper) DhApi.Delayed.wrapperFactory.getBlockStateWrapper(new Object[]{b}, er$level));
@@ -141,17 +189,16 @@ public abstract class DhRoughTopsMixin {
 
     /**
      * It asks the game for the land of every column, which looks for the ground there to tell, though here three columns in
-     * four only stand on a line between their neighbours: told by the height they have ({@link FarGround#lands}, 0.50.1).
+     * four only stand on a line between their neighbours: told by the height they have ({@link FarGround#lands}, 0.50.1), at
+     * the place that tells it.
      */
     @Inject(method = "getBiomeAtBlockPos(Lcom/seibel/distanthorizons/common/wrappers/worldGeneration/DhRoughSurfaceGenerator$GenParams_forge;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IServerLevelWrapper;III)Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/IBiomeWrapper;",
             at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private static void er$tellTheLand(@Coerce Object world, @Coerce Object level, int x, int above, int z, CallbackInfoReturnable<IBiomeWrapper> cir) {
         RoughPiece piece = er$PIECE.get();
-        IDhApiLevelWrapper own = (IDhApiLevelWrapper) level;
-        FarGround ground = piece == null ? null : er$groundOf(own);
-        if (ground == null) return;
+        if (piece == null) return;
         Holder<Biome> land = er$LANDS.get()[(x - piece.x0()) / piece.step() + piece.width() * ((z - piece.z0()) / piece.step())];
-        cir.setReturnValue((IBiomeWrapper) DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{land}, own));
+        cir.setReturnValue((IBiomeWrapper) DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{land}, (IDhApiLevelWrapper) level));
     }
 
     @Unique

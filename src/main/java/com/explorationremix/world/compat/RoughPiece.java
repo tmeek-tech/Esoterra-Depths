@@ -44,6 +44,13 @@ public record RoughPiece(int x0, int z0, int step, int width, int[] ground) {
         return ground[next] > ground[best] ? next : best;
     }
 
+    /** How high the land stands so many blocks from the piece's corner, on straight lines between the columns' corners; past its edge, as at the edge. */
+    public int at(int x, int z) {
+        int n = width + 1, a = Mth.clamp(x, 0, width * step - 1), b = Mth.clamp(z, 0, width * step - 1), c = a / step + n * (b / step);
+        double u = a % step / (double) step, v = b % step / (double) step;
+        return (int) Math.round((ground[c] * (1 - u) + ground[c + 1] * u) * (1 - v) + (ground[c + n] * (1 - u) + ground[c + n + 1] * u) * v);
+    }
+
     /**
      * Fills in the lands of the columns, the place over x first, as {@code at} tells them for the corner that tells of each.
      * Where columns are wider than a block, only every second corner each way is asked for (0.50.3): one between others of the

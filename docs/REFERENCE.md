@@ -646,6 +646,39 @@ creatures had the old mod id.
   On the test rig with settings as players have them, the whole view stood at its own width 28 to 35 seconds after the first
   land and half of it after 19 to 27, in six plays; 0.50.2 took 41 to 60 and 30 to 41, in three. The rig draws in software
   on the same four cores that make the land, so it shows as many frames meanwhile as before or up to a third fewer.
+
+  0.50.4 puts the trees on the rough land. Distant Horizons 3.3 has none there, so a wood was a meadow until its chunks were
+  made, for the far ones an hour later. Now the lands' own features grow them (`FarTrees`), on a stand-in for a world that
+  holds nothing but the rough ground and the water on it (`TreeLand`). Only those that grow trees are run, chunk by chunk and
+  with the dice they have there. A feature that asks for more of the world than that is left out with a line in the log and
+  shows only in finished chunks: one that grows trees must go by the level it is given, its heights and blocks, and never ask
+  for a chunk.
+  - Where the rough columns are a block apart (the nearest 384 blocks) the trees themselves are grown, block by block, with
+    16 blocks more of the land all round for those that reach in. So they are the ones that the chunks will have, at the
+    same places as far as the ground is the same. Pink petals are strewn first, as they keep cherry trees from coming up, and
+    a slab of Terrain Slabs lies at the foot of each step, as most trees do not stand on one.
+  - In the wider pieces only the places are looked for, by the features' own rules, in the piece's chunks and the ring of
+    chunks round it, or in one chunk of each column that is wider than a chunk. A tree that the same feature grew before
+    stands there, on the ground at that place and not on its column's highest. Each feature grows eight for each kind of soil
+    that its trees tell apart and each of three slopes, whatever the land, on the ground as it is at eight of the places
+    that it finds, ever more rarely, so that a new view does not wait for them; where one found no room, none stands. Which
+    soil that is, the column corner next to the place tells: a wide column's highest is bare rock on many a wooded hillside.
+  - A feature's rules are followed place by place (`FarTrees.follow`), with the same dice as in the game, which packs each
+    rule into a stream, though most places end at the first few.
+  - A tree shows on every column that its crown reaches over, with the leaves that are that far from its trunk, as Distant
+    Horizons shows leaves on a joined column where any block in it is under some: where 7 % of the blocks are under leaves,
+    24 % of the columns 16 blocks wide are. Counting only those that are mostly covered would thin the woods out until their
+    chunks are made. Columns 16 blocks wide and wider stay bare where only one block of a crown reaches in, as most of those
+    do in finished land.
+  - The rules that ask which land, height band or edge a place lies in (`NearLandFilter`, `HeightBandFilter`,
+    `EdgeDepthFilter`) go by the plan of the level they are given (`LandPlan`), here the rough columns' own. Asking the
+    world's plan about each tree would cost more than all else about them, so a new rule of that kind should do the same.
+  - In cold lands snow lies on them.
+  - `/depths sameground` holds them against finished chunks too. In 23 lands, with columns 1, 4 and 16 blocks wide, 32, 49 and
+    64 % of the rough land lie under leaves, of the finished 29, 45 and 67 %; 87, 85 and 89 % of the columns are under leaves
+    or open in both; and the trees' tops are 0.4, 2.1 and 2.1 blocks off.
+  - `dhFarTrees` (`[distantHorizons]`, on) turns them off. A piece costs about twice as much with them: on the test rig the
+    whole view stands at its own width 54 seconds after the first land, and 33 without.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole

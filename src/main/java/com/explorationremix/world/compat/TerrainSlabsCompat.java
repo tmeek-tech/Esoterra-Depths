@@ -465,7 +465,7 @@ public final class TerrainSlabsCompat {
 
     /** Terrain Slabs' slab for a block, or null. */
     @Nullable
-    static Block slabFor(Block block) {
+    public static Block slabFor(Block block) {
         if (SLAB_FOR == null) return null;
         try {
             return (Block) SLAB_FOR.invokeExact(block);

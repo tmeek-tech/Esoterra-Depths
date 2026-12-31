@@ -41,6 +41,7 @@ public final class ERClientConfig {
     public final ForgeConfigSpec.BooleanValue dhOnlySeenLayers;
     /** With Distant Horizons: the whole view of new land at once in wide, rough pieces, before any of it is made finely (client.dh.FarPace, 0.49.9). */
     public final ForgeConfigSpec.BooleanValue dhWideFirst;
+    public final ForgeConfigSpec.BooleanValue dhFarTrees;
     /**
      * The view shakes in the Basalt Galleries while the lava is about to rise and rising (client.LavaWarnings), in quakes
      * and tremors and when an eruption bursts nearby (0.9.0).
@@ -195,12 +196,14 @@ public final class ERClientConfig {
                 "is that layer too, filled in around you as you go down. In your own worlds only (not opened to LAN), and only",
                 "with dhLayers on. Off, far land is made the whole height of the world at once: slower everywhere, but a deep",
                 "layer's far caves are there the moment you come down.").define("dhOnlySeenLayers", true);
-        dhWideFirst = b.comment("Show the whole far view of new land at once in a few wide, rough pieces (the shape of the land and its ground, no",
-                "trees), then finer, and last the land near you with all that grows on it: not while you fly fast, and while the",
-                "game is busy only on the cores that have nothing else to do. Off, it comes as Distant Horizons makes it:",
+        dhWideFirst = b.comment("Show the whole far view of new land at once in a few wide, rough pieces (the shape of the land, its ground and",
+                "its trees), then finer, and last the land near you with all that grows on it: not while you fly fast, and while",
+                "the game is busy only on the cores that have nothing else to do. Off, it comes as Distant Horizons makes it:",
                 "everything within some 400 blocks finely before the land beyond it, and none at all while you fly fast or the",
                 "game is busy. In your own worlds only (not opened to LAN), with Distant Horizons 3.3, and only with dhLayers and",
                 "dhOnlySeenLayers on.").define("dhWideFirst", true);
+        dhFarTrees = b.comment("Trees on the first rough far land, where the land's own will stand once it is made finely. Off, it is bare until",
+                "then, and comes sooner.").define("dhFarTrees", true);
         b.pop();
         b.comment("How finely things are drawn. Lighter settings help a slower computer.").push("detail");
         creatureDetail = b.comment("How finely the busiest creatures are drawn far from you. FULL: every piece at every distance. BALANCED:",

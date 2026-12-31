@@ -2,6 +2,7 @@ package com.explorationremix.world.surface;
 
 import com.explorationremix.registry.ERWorldgen;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.LandPlan;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -40,7 +41,7 @@ public final class HeightBandFilter extends PlacementFilter {
     protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
         SurfaceOracle o = DeepWorld.installed() ? DeepWorld.oracle() : null;
         HeightBands hb = DeepWorld.bands();
-        if (o != null && hb != null) return bands.contains(o.band(pos.getX(), pos.getZ(), hb));
+        if (o != null && hb != null) return bands.contains(LandPlan.of(ctx.getLevel(), o).band(pos.getX(), pos.getZ(), hb));
         long seed = ctx.getLevel().getSeed();
         HeightBands f = fallback;
         if (f == null || fallbackSeed != seed) {

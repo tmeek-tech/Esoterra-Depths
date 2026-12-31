@@ -90,6 +90,13 @@ public final class FarGround {
             for (Laid<?> l : laid) top = l.on(biome, top, at);
             return top;
         }
+
+        /** The ground its trees grow on, before any snow falls. */
+        public BlockState soil(LaysGround.Column at) {
+            BlockState top = land;
+            for (Laid<?> l : laid) if (!l.drifts(biome)) top = l.on(biome, top, at);
+            return top;
+        }
     }
 
     /** Colder than this, a land is under snow at any height ({@link Biome#getBaseTemperature}). */

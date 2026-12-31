@@ -344,7 +344,10 @@ public final class SubBiomes {
      * oracle's resolved biome so a hidden landscape or a height restriction can still displace an edge. Use the same
      * column centre as resolve, including when a forest edge grows in several parent biomes.
      */
-    double edgeDepth(Holder<Biome> parent, Holder<Biome> resolved, int x, int z) {
+    public double edgeDepth(Holder<Biome> parent, Holder<Biome> resolved, int x, int z) { return edgeDepth(parent, resolved, x, z, land); }
+
+    /** The same with the lands round the column as {@code round} tells them (0.50.4, as {@link #resolve} for land seen from afar). */
+    public double edgeDepth(Holder<Biome> parent, Holder<Biome> resolved, int x, int z, Land round) {
         if (parent == resolved) return -1;
         Rules r = byLand.get(parent);
         if (r == null) return -1;
@@ -352,7 +355,7 @@ public final class SubBiomes {
             if (e.s.biome() != resolved) continue;
             int width = edgeWidth(e.s, x, z);
             if (width <= 0) continue;
-            int d = nearest(parent, e.with, x, z, width);
+            int d = nearest(parent, e.with, x, z, width, false, round);
             if (d >= 0) return (double) d / width;
         }
         return -1;

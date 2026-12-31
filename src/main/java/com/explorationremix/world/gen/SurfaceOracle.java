@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * what the world puts on it. The land it takes a part of stays at hand as the column's parent ({@link #parent}, {@link #land}):
  * the pack's own biome, or from 0.46.0 the land that the chart of {@link LandLayout} puts there.
  */
-public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
+public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPlan {
     /**
      * The 4x4 columns' table: 131072 of them, so the columns round the chunks being built (and the sea's reach round them,
      * 80 blocks) stay in it; at 65536 half of what spawn preparation asked for was worked out twice.
@@ -217,6 +217,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     public Paint paint(int x, int z) { return infos.computeIfAbsent(biome(x, z), SurfaceOracle::classify).paint; }
 
     /** The surface biome over a column: the sub-biome that takes the land's place there, else the land. */
+    @Override
     public Holder<Biome> biome(int x, int z) { return entry(x >> 2, z >> 2).biome; }
 
     /**
@@ -230,9 +231,19 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
         if (multiNoise == null) return source.getNoiseBiome(qx, QuartPos.fromBlock(y), qz, packSampler);
         LandEntry e = landEntry(qx, qz);
         SubBiomes s = subs;
-        if (s == null) return e.land;
-        int cx = QuartPos.toBlock(qx) + 2, cz = QuartPos.toBlock(qz) + 2, wide = Math.max(4, apart), half = wide / 2;
-        return s.resolve(e.land, cx, cz, y - seaLevel, e.temperature, (i, j) -> land(i - 2 + half & -wide, j - 2 + half & -wide));
+        return s == null ? e.land : s.resolve(e.land, QuartPos.toBlock(qx) + 2, QuartPos.toBlock(qz) + 2, y - seaLevel, e.temperature, round(Math.max(4, apart)));
+    }
+
+    /** The lands as columns {@code apart} blocks from each other tell them: each place has that of the nearest one. */
+    public SubBiomes.Land round(int apart) {
+        int half = apart / 2;
+        return (x, z) -> land(x - 2 + half & -apart, z - 2 + half & -apart);
+    }
+
+    @Override
+    public double edgeDepth(int x, int z) {
+        SubBiomes s = subs;
+        return s == null ? -1 : s.edgeDepth(parent(x, z), biome(x, z), x, z);
     }
 
     /** The land over a column, the parent of whatever sub-biome lies there: the chart's, or the pack's own biome without one. */
@@ -245,6 +256,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
      * The land over a column from its climate alone, without working out the ground: the sub-biomes' edges and hidden sites
      * ask it for many columns round each. Without a multi-noise biome source, the biome at sea level.
      */
+    @Override
     public Holder<Biome> land(int x, int z) { return landEntry(x >> 2, z >> 2).land; }
 
     private LandEntry landEntry(int qx, int qz) {
@@ -353,6 +365,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe {
     }
 
     /** The height band of a column, from its ground and climate (biome overhaul). */
+    @Override
     public HeightBands.Band band(int x, int z, HeightBands bands) {
         Entry e = entry(x >> 2, z >> 2);
         return bands.band(x, z, e.surface.y() - seaLevel, e.temperature);
