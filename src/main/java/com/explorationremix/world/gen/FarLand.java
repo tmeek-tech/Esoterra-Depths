@@ -3,9 +3,12 @@ package com.explorationremix.world.gen;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.terrain.Shape;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Which rows of the deep world Distant Horizons' far chunks are made in (0.45.7, {@link FarRows}): all of them unless the
@@ -16,6 +19,19 @@ public final class FarLand {
     /** Tells the rows for a group of far chunks (Distant Horizons' event), null for all of them. */
     @Nullable private static volatile Function<Object, FarRows> chooser;
 
+    /** How new far land comes (world.compat.WideFirst, 0.49.9). */
+    public enum Pace {
+        /** As Distant Horizons has it: each place at the width it is seen at, the nearest first, those near the player of chunks. */
+        NEAR_FIRST,
+        /** The whole view in a few wide, rough pieces before that. */
+        WIDE_FIRST,
+        /** The same, and for now nothing is made of chunks. */
+        ROUGH_ONLY
+    }
+
+    private static volatile Supplier<Pace> pace = () -> Pace.NEAR_FIRST;
+    private static volatile Function<ServerPlayer, Vec3> whereabouts = player -> null;
+
     private FarLand() {}
 
     /** From here on {@code rows} decides (called on Distant Horizons' threads), or nobody: then far chunks are whole. */
@@ -23,6 +39,18 @@ public final class FarLand {
 
     @Nullable
     public static Function<Object, FarRows> chooser() { return chooser; }
+
+    /** From here on {@code by} says how new far land comes (called often, on Distant Horizons' threads). */
+    public static void pace(Supplier<Pace> by) { pace = by; }
+
+    public static Pace pace() { return pace.get(); }
+
+    /** From here on {@code by} says where the server's players really are (called often, on Distant Horizons' threads). */
+    public static void whereabouts(Function<ServerPlayer, Vec3> by) { whereabouts = by; }
+
+    /** Where a player is by their own game, if that is this one, else null: a server that is behind learns of it late. */
+    @Nullable
+    public static Vec3 whereIs(ServerPlayer player) { return whereabouts.apply(player); }
 
     /** Distant Horizons is about to make the chunks of {@code event} on this thread. */
     public static void begin(Object event) {

@@ -81,7 +81,14 @@ final class FarCaves {
 
     private FarCaves() {}
 
-    static void start() { FarLand.choose(FarCaves::rows); }
+    static void start() {
+        FarLand.choose(FarCaves::rows);
+        FarLand.pace(FarPace::now);
+        FarLand.whereabouts(FarPace::whereIs);
+    }
+
+    /** Whether far land is made in the surface's rows alone: no deep layer's can be seen. */
+    static boolean surfaceOnly() { return view == null && on(); }
 
     /** Whether far land leaves layers out: only in the player's own game, where nobody else sees it from another height. */
     private static boolean on() {

@@ -7,9 +7,15 @@
   "mixins": [
     "DhFarChunksMixin",
     "DhHalfMadeMixin",
+    "DhHandDownMixin",
+    "DhKeepLandMixin",
+    "DhPlayerPlaceMixin",
+    "DhRoughForNowMixin",
     "DhRoughHeightMixin",
     "DhRoughLandMixin",
     "DhRoughTopsMixin",
+    "DhSavedBiomesMixin",
+    "DhWideQueueMixin",
     "LithostitchedJigsawMixin",
     "SlabScanMixin"
   ],
@@ -18,7 +24,12 @@
     "DhColumnsMixin",
     "DhFadeMixin",
     "DhHolesMixin",
+    "DhNapMixin",
+    "DhPauseMixin",
     "DhReloadsMixin",
+    "DhShowsWiderMixin",
+    "DhThreadsMixin",
+    "DhWideFirstMixin",
     "CitadelPartMixin"
   ],
   "injectors": {

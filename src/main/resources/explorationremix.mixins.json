@@ -19,6 +19,7 @@
     "accessor.NoiseInterpolatorAccessor",
     "accessor.BeardifierAccessor",
     "accessor.FluidStatusAccessor",
+    "accessor.LevelChunkSectionAccessor",
     "MinecraftServerMixin",
     "MinecraftServerDevSpawnMixin",
     "NoiseBasedChunkGeneratorMixin",

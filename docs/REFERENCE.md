@@ -452,8 +452,9 @@ creatures had the old mod id.
     since it was last loaded, ten where it is not drawn (`mixin.compat.DhReloadsMixin`): some ten loads for each.
 
   All of it together, in a player's own game on the test rig (4 cores that also draw, no graphics card, three threads for
-  Distant Horizons 3.3.3) in a new place, 1336 1888 on seed 8675309: the whole view of 256 chunks was there 4 minutes and
-  50 seconds after joining. With 0.49.5 a tenth of it was there after 5 minutes, with holes close by. In another game, two
+  Distant Horizons 3.3.3) in a new place, 1336 1888 on seed 8675309, with the game's own view at 3 chunks and Distant
+  Horizons' pause for a slow server off: the whole view of 256 chunks was there 4 minutes and 50 seconds after joining.
+  With 0.49.5 a tenth of it was there after 5 minutes, with holes close by. In another game, two
   minutes after a jump to a second new place 3,000 blocks off, 92 % of the nearest 384 blocks were there. With 0.49.5 it was
   7 %: of the 297 pieces it made in those two minutes, 272 lay round the place that had been left.
 
@@ -474,9 +475,54 @@ creatures had the old mod id.
   in the rough land, which takes longer to make for it (12 to 15 pieces a second). New far land came without errors on it;
   the deep layers' far caves, fog and fade have not been looked at with it yet.
 
-  It still makes no far land while you fly faster than 20 blocks a second (`pauseIfMovingQuickly`), nor in single player
-  while the server's last 100 ticks took 25 ms or more on average or two of them 50 ms (`limitIfServerUnhealthy`), as in
-  the first minute after you join or teleport into new land.
+  0.49.9 shows the whole view of new land within seconds and keeps it coming while you fly. Distant Horizons makes each place
+  at the width it is seen at, the nearest first: at its MEDIUM quality some 440 pieces for a view of 256 chunks, the 144
+  nearest of them of chunks. So the horizon came last, and in flight you had left the near ones behind before they were
+  there. Above 20 blocks a second (`pauseIfMovingQuickly`), just under the 21.8 of a sprint through the air in creative or
+  spectator mode, it makes none at all, nor in single player while the server's last 100 ticks took 25 ms or more on average
+  or two of them 50 ms (`limitIfServerUnhealthy`), as in the first minute after you join or teleport into new land. Now, in
+  the player's own deep world and with Distant Horizons 3.3 (`world.compat.WideFirst`):
+  - A place that shows nothing yet is first made rough in a piece four times as wide as its own, 1024 blocks at most: some 80
+    for the whole view. Its own pieces follow from near to far, all those under one wide piece before the next
+    (`DhWideFirstMixin`, `DhWideQueueMixin`).
+  - The wide piece is drawn until all the finer ones over it have land. Distant Horizons takes a piece that it has loaded with
+    nothing in it for one that is there, so it left a hole, whatever lay under it (`DhShowsWiderMixin`).
+  - A finer piece that is partly made does not wipe out the rest of its quarter of the wider one (`DhKeepLandMixin`).
+  - Wide land is copied down into every finer piece under it (340 for one of 1024 blocks) only when no new land is missing in
+    view. Only the making of the distance of chunks needs those copies, and they were a good part of all the work
+    (`DhHandDownMixin`).
+  - Where Distant Horizons would pause, rough land goes on, the pieces of 64 blocks too for now; those are made of chunks
+    when the pause is over (`DhPauseMixin`, `DhRoughForNowMixin`, `client.dh.FarPace`).
+  - While there are places that show nothing, making land goes before taking over the game's own chunks and passing changes
+    on (`DhThreadsMixin`); loading land that is there still goes before all.
+  - Pieces that wait to be made and that the view no longer wants, as the player has moved on, are dropped, and asked for anew
+    when it does. Distant Horizons never forgets a piece it has asked for (`DhWideFirstMixin`).
+
+  Two savings help any far land. Distant Horizons (up to 3.5.0) looks for new beacons every two seconds and spent those two
+  seconds asleep on one of its few threads (`DhNapMixin`). And of its loads, some 40 % were for pieces with finer ones drawn
+  over them: such a piece now waits a minute until it is loaded again, or until it comes to be drawn (`DhReloadsMixin`).
+
+  In a player's own world, far land is now made round where the player is, with any Distant Horizons up to 3.5.0. It went by the
+  place where the game's server has them, and a server that is behind, as in new land, learns of each step late: after a minute
+  of fast flight it had the player some 950 blocks back on the test rig, and for minutes after the landing the land that they
+  had left was worked out finely before that round them (`DhPlayerPlaceMixin`). Two minutes after such a landing, with the
+  pause for a slow server off, 81 % of the nearest 384 blocks were made of chunks; going by the server's place it was 30 %.
+
+  `dhWideFirst` (`[distantHorizons]`, on) turns the order off; the drawing, the keeping of land and the two savings stay.
+
+  On the same rig and in the same new place, now with settings as players have them (view distance 12, both of Distant
+  Horizons' pauses on): the rig's server is behind there nearly all the time, and after two minutes 0.49.8 had a quarter of
+  the nearest 384 blocks and 1 % of the land within 2048. Now, in three games, 46 to 84 % of the whole view showed after 10
+  seconds and 98 to 100 % after 30, and in a sprint through the air of a minute the land reached the horizon all the way,
+  where 0.49.8 made none.
+  With the computer left to Distant Horizons (its pause for a slow server off, the game's own view at 3 chunks) the whole
+  view is there after 30 seconds as well, and not after 4 minutes and 33. The nearest 384 blocks get their chunks about as
+  soon as before: 90 % of them after two minutes (89 %), 96 % after three (92 %).
+
+  Land read from saved chunks keeps its own biomes too. For Minecraft before 1.20.6, Distant Horizons (up to 3.5.0) passes
+  over them and takes all such land for plains, so land that a player had been to had the plains' grass, leaves and water
+  from afar (`DhSavedBiomesMixin`, `SavedBiomes`). What it has read before stays so until the player comes by again, or
+  until `data/DistantHorizons.sqlite` of the closed world is deleted.
 * **Quicker chunks** (0.45.7): what a chunk costs, with every block as it was. `/depths samechunks [count] [here|whole]`
   makes chunks both ways and compares them (`here`: side by side round you, for a village and its slopes).
   - The world's terrain noise is sorted once, and each chunk sets up its own copy from that instead of walking the whole
