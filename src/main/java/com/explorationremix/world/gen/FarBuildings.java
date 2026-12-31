@@ -56,12 +56,8 @@ public final class FarBuildings {
     private static final int REACH = 128;
     /** How many widths of columns a building is remembered in: up to 16 blocks. */
     private static final int WIDTHS = 5;
-    /**
-     * In columns up to so many blocks wide (within 384 blocks of the player at Distant Horizons' MEDIUM quality) buildings keep off the ways into the
-     * caves as they do in the game, so that none jumps once its land is made of chunks. Those farther off are planned as if there were none ({@link
-     * RoughColumns}), in a quarter of the time; most of them are the same.
-     */
-    private static final int CLOSE = 1;
+    /** So many squares are remembered: those of a view of 256 chunks seven times over. */
+    private static final int MANY = 1 << 13;
     /** Added to heights where they are packed. */
     private static final int OVER = 1 << 14;
 
@@ -112,15 +108,10 @@ public final class FarBuildings {
             Kept its = close ? this.close : far;
             b = its.get();
             if (b != null) return b;
-            long t = System.nanoTime(); // TRIAL
             StructureStart start = start(false);
-            tally(start == null ? "empty" : "plan far", t); t = System.nanoTime(); // TRIAL
-            if (start != null && close) start = start(true);
-            else if (start == null) its = far;
-            if (close && start != null) tally("plan close", t); t = System.nanoTime(); // TRIAL
-            Building raised = start == null ? null : raise(start, close);
-            if (start != null) tally(close ? "build close" : "build far", t); // TRIAL
-            return its.keep(raised);
+            if (start == null) return far.keep(null);
+            if (close) start = start(true);
+            return its.keep(start == null ? null : raise(start, close));
         }
     }
 
@@ -159,7 +150,7 @@ public final class FarBuildings {
         public final int x0, z0, x1, z1;
         private final Layer[] layers = new Layer[WIDTHS];
 
-        Building(StructureStart start, SiteGround ground, Layer blocks) {
+        Building(StructureStart start, SiteGround ground, Layer blocks, boolean close) {
             this.start = start;
             this.ground = ground;
             layers[0] = blocks;
@@ -167,6 +158,10 @@ public final class FarBuildings {
             z0 = Math.min(ground.z0, blocks.z0);
             x1 = Math.max(ground.x1, blocks.x0 + blocks.nx - 1);
             z1 = Math.max(ground.z1, blocks.z0 + blocks.nz - 1);
+            if (close) return;
+            // the blocks one by one take three times the room of all the wider columns together, and nobody asks for them here
+            layers[1] = joined(blocks);
+            layers[0] = null;
         }
 
         synchronized Layer layer(int width) {
@@ -190,10 +185,6 @@ public final class FarBuildings {
             return step == 1 ? its : Math.max(Math.max(its, ground.above(x + step, z, land)), Math.max(ground.above(x, z + step, land), ground.above(x + step, z + step, land)));
         }
     }
-
-    private static final Map<String, long[]> TALLY = new java.util.TreeMap<>(); // TRIAL
-    static void tally(String what, long since) { synchronized (TALLY) { long[] a = TALLY.computeIfAbsent(what, k -> new long[2]); a[0]++; a[1] += System.nanoTime() - since; } } // TRIAL
-    public static String tallied() { synchronized (TALLY) { StringBuilder b = new StringBuilder(); TALLY.forEach((k, a) -> b.append(k).append(' ').append(a[0]).append(" in ").append(a[1] / 1000000).append(" ms, ")); return b.toString(); } } // TRIAL
 
     /** What stands on a piece of rough land: {@code width} by {@code width} columns, each {@code step} blocks wide, told by their place over x first. */
     public static final class Standing {
@@ -255,11 +246,18 @@ public final class FarBuildings {
 
     private static final long[] NONE = {};
 
-    /** What stands on so many columns each way of rough land from its corner on; null where nothing does. In columns wider than 16 blocks a house is no more than a speck, so none are looked for. */
+    /**
+     * What stands on so many columns each way of rough land from its corner on; null where nothing does. In columns wider than 16 blocks a house is no more
+     * than a speck, so none are looked for.
+     *
+     * <p>In those a block wide (within 384 blocks of the player at Distant Horizons' MEDIUM quality) buildings keep off the ways into the caves as they do in
+     * the game, so that none jumps once its land is made of chunks. Farther off they are planned as if there were none ({@link RoughColumns}), in a tenth of
+     * the time; three in four are the same.
+     */
     @Nullable
     public Standing over(int x0, int z0, int step, int width) {
         if (!shows(step)) return null;
-        List<Building> here = near(x0, z0, x0 + width * step, z0 + width * step, step <= CLOSE);
+        List<Building> here = near(x0, z0, x0 + width * step, z0 + width * step, step == 1);
         return here.isEmpty() ? null : new Standing(x0, z0, step, width, here);
     }
 
@@ -316,6 +314,7 @@ public final class FarBuildings {
 
     /** The places in a square of chunks. */
     private List<Site> sites(int cx, int cz) {
+        if (cells.size() > MANY) cells.clear();
         return cells.computeIfAbsent(ChunkPos.asLong(cx, cz), k -> {
             List<Site> found = new ArrayList<>();
             for (StructureSet set : sets)
@@ -401,7 +400,7 @@ public final class FarBuildings {
             for (StructurePiece piece : start.getPieces()) piece.postProcess(land, level.structureManager(), generator, random, all, start.getChunkPos(), pivot);
             s.afterPlace(land, level.structureManager(), generator, random, all, start.getChunkPos(), new PiecesContainer(start.getPieces()));
             Layer blocks = blocks(land);
-            return blocks == null ? null : new Building(start, moved, blocks);
+            return blocks == null ? null : new Building(start, moved, blocks, close);
         } catch (RuntimeException | LinkageError e) {
             broken.add(s);
             ExplorationRemix.LOGGER.warn("{} needs more of the world than the rough far land has, so that shows it only once it is made of chunks", level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(s), e);

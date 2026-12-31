@@ -3,6 +3,7 @@ package com.explorationremix.world.gen;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.server.Bootstrap;
@@ -10,13 +11,13 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -29,13 +30,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The buildings of the rough far land (0.50.8): the ground their plans are told, and their blocks in columns joined as Distant Horizons joins them. */
 class FarBuildingsTest {
-    @BeforeAll
-    static void theGamesBlocks() {
+    // (before the blocks below)
+    static {
         SharedConstants.tryDetectVersion();
         try {
             Bootstrap.bootStrap();
         } catch (ExceptionInInitializerError e) {
             // Its last step, Forge's network, needs the mod loader, which no test has; the registries it began with are filled.
+        }
+        // nor has the loader numbered the blocks' states and told each whether it is solid
+        for (Block b : BuiltInRegistries.BLOCK) for (BlockState state : b.getStateDefinition().getPossibleStates()) {
+            if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) Block.BLOCK_STATE_REGISTRY.add(state);
+            state.initCache();
         }
     }
 

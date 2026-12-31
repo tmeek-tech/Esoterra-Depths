@@ -2,8 +2,8 @@ package com.explorationremix.world.structure;
 
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.DeepWorld;
-import com.explorationremix.world.gen.RoughColumns;
 import com.explorationremix.world.density.GroundBeard;
+import com.explorationremix.world.gen.RoughColumns;
 import com.explorationremix.world.terrain.BuildingGround;
 import com.explorationremix.world.terrain.UpperShapes;
 import it.unimi.dsi.fastutil.longs.LongSet;

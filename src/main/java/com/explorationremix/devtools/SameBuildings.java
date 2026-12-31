@@ -71,8 +71,9 @@ final class SameBuildings {
         for (FarBuildings.Site s : buildings.round(here.getX(), here.getZ(), radius)) {
             if (close.both + close.one >= most) break;
             StructureStart its = own(level, s);
-            boolean any = hold(level, s, its, true, close);
-            if (hold(level, s, its, false, far) | any) {
+            // (what is built as it is close by is told from afar, too)
+            boolean any = hold(level, s, its, false, far);
+            if (hold(level, s, its, true, close) | any) {
                 if (chunks > 0) blocks(level, s, chunks);
             } else empty++;
         }

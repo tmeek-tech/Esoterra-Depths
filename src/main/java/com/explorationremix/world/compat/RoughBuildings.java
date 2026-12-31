@@ -30,7 +30,8 @@ import java.util.Map;
  * <p>To plan the buildings of a view is as much work as all its land, so new land comes without them, and each piece of it is asked for once more
  * when no more is missing ({@link WideFirst}). Rough land that was saved without them gets them in the same way. Distant Horizons keeps for each column how far its
  * making has come. Between bare ground, as rough land is, and finished it knows two steps that none of its own columns has, and they count for it as
- * rough land does: one tells the columns laid here, and the other, on any one column, that all of the piece has been looked at.
+ * rough land does: one tells the columns laid here, and the other, on any one column, that all of the piece has been looked at. That one is put on a column
+ * of each {@link #SQUARE square}, so that it stays known when chunks take the place of a part of the piece.
  *
  * <p>This names Distant Horizons' own classes (3.3) and is only touched by the mixins for it.
  */
@@ -39,6 +40,8 @@ public final class RoughBuildings {
     private static final int SIDE = FullDataSourceV2.WIDTH;
     /** The crown of a tree that a house takes the place of goes too, so many blocks round its trunk. */
     private static final int CROWN = 3;
+    /** Of every square of so many columns each way one is marked. */
+    private static final int SQUARE = 16;
 
     /** What the steps of its columns tell of a piece: part of it has no land yet; there is rough land in it that was not looked at for buildings; or none of that. */
     enum Told { NOT_ALL_THERE, ROUGH, LOOKED_AT }
@@ -90,9 +93,7 @@ public final class RoughBuildings {
         // each width of the land has its own
         into.applyToParent = into.applyToChildren = null;
         try (FullDataSourceV2 there = level.getFullDataProvider().get(into.getPos())) {
-            long t = System.nanoTime(); // TRIAL
             if (there != null) WideFirst.changes(into.getPos(), raise(buildings, level.getServerLevelWrapper(), there, into));
-            com.explorationremix.ExplorationRemix.LOGGER.info("[trial] built on {} step {} in {} ms: {} {}", DhSectionPos.toString(into.getPos()), step(into.getPos()), (System.nanoTime() - t) / 1000000, WideFirst.changed(into.getPos()), FarBuildings.tallied()); // TRIAL
         }
     }
 
@@ -100,18 +101,29 @@ public final class RoughBuildings {
     private static int index(int column) { return FullDataSourceV2.relativePosToIndex(column % SIDE, column / SIDE); }
 
     private Seen raise() {
-        boolean[] rough = new boolean[SIDE * SIDE], felled = new boolean[SIDE * SIDE];
-        int looked = -1;
-        for (int q = 0; q < SIDE * SIDE; q++) if (rough[q] = there.columnGenerationSteps.getByte(index(q)) == EDhApiWorldGenerationStep.SURFACE.value) looked = q;
-        if (looked < 0) return seen;
+        boolean[] rough = new boolean[SIDE * SIDE], felled = new boolean[SIDE * SIDE], laid = new boolean[SIDE * SIDE];
+        boolean any = false;
+        for (int q = 0; q < SIDE * SIDE; q++) any |= rough[q] = there.columnGenerationSteps.getByte(index(q)) == EDhApiWorldGenerationStep.SURFACE.value;
+        if (!any) return seen;
         FarBuildings.Standing built = buildings.over(x0, z0, step, SIDE);
         if (built != null) {
             for (int q = 0; q < SIDE * SIDE; q++) if (rough[q] && built.on(q) && new BuiltColumn(slabs(q)).hasTrunk()) fell(q, felled);
-            for (int q = 0; q < SIDE * SIDE; q++) if (rough[q] && (felled[q] || built.reaches(q)) && build(built, q, felled[q])) looked = q;
+            for (int q = 0; q < SIDE * SIDE; q++) laid[q] = rough[q] && (felled[q] || built.reaches(q)) && build(built, q, felled[q]);
         }
-        if (seen == Seen.NOTHING && into != there) into.setApiDataPointColumn(looked % SIDE, looked / SIDE, LOOKED, there.getApiDataPointColumn(looked % SIDE, looked / SIDE));
-        into.columnGenerationSteps.set(index(looked), LOOKED.value);
+        for (int z = 0; z < SIDE; z += SQUARE) for (int x = 0; x < SIDE; x += SQUARE) mark(x, z, rough, laid);
         return seen;
+    }
+
+    /** Tells on one rough column of a square that it was looked at, on one laid anew if there is any, as the others have to be copied for it. */
+    private void mark(int fromX, int fromZ, boolean[] rough, boolean[] laid) {
+        int marked = -1;
+        for (int z = fromZ; z < fromZ + SQUARE; z++) for (int x = fromX; x < fromX + SQUARE; x++) {
+            int q = x + SIDE * z;
+            if (rough[q] && (marked < 0 || laid[q] && !laid[marked])) marked = q;
+        }
+        if (marked < 0) return;
+        if (!laid[marked] && into != there) into.setApiDataPointColumn(marked % SIDE, marked / SIDE, LOOKED, there.getApiDataPointColumn(marked % SIDE, marked / SIDE));
+        into.columnGenerationSteps.set(index(marked), LOOKED.value);
     }
 
     private static void fell(int column, boolean[] felled) {

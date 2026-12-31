@@ -78,16 +78,12 @@ public abstract class DhRoughForNowMixin {
         if (detail != 0 && piece instanceof FullDataSourceV2 land && WideFirst.here(serverLevel)) cir.setReturnValue(cir.getReturnValue().thenRun(() -> er$buildAtOnce(land)));
     }
 
-    @Unique private static int detail(FullDataSourceV2 land) { return com.seibel.distanthorizons.core.pos.DhSectionPos.getDetailLevel(land.getPos()) - 6; } // TRIAL
-
     @Unique
     private void er$buildAtOnce(FullDataSourceV2 land) {
         if (!WideFirst.buildsAtOnce(land.getPos())) return;
         FarBuildings buildings = er$buildings();
         if (buildings == null) return;
-        long t = System.nanoTime(); // TRIAL
-        RoughBuildings.Seen seen = RoughBuildings.raise(buildings, serverLevel.getServerLevelWrapper(), land, land);
-        com.explorationremix.ExplorationRemix.LOGGER.info("[trial] at once on {} step {} in {} ms: {}", com.seibel.distanthorizons.core.pos.DhSectionPos.toString(land.getPos()), 1 << detail(land), (System.nanoTime() - t) / 1000000, seen); // TRIAL
+        RoughBuildings.raise(buildings, serverLevel.getServerLevelWrapper(), land, land);
         WideFirst.built(land.getPos());
     }
 

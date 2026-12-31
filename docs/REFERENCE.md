@@ -686,16 +686,16 @@ creatures had the old mod id.
   included (`FarBuildings`): it picks the place, plans the pieces and builds them on a stand-in for a world that holds the
   ground round that one building (`SiteLand`). What is built is kept as the blocks over each column, and joined to columns 2
   to 16 blocks wide as Distant Horizons joins finished land.
-  - To plan the buildings of a view takes about @SHARE@ as long as all its land. So new land comes without them, as quickly as
-    before, and when no more is missing each piece is asked for once more, the nearest first and all of them before any is
+  - To plan and build what stands in a view takes two fifths as long as all its land. So new land comes without it, as quickly
+    as before, and when no more is missing each piece is asked for once more, the nearest first and all of them before any is
     made of chunks (`WideFirst.look`, `turn`). The land that is stored is read again, only the columns on which something
     stands or whose ground was moved for it are laid anew (`RoughBuildings`, `BuiltColumn`), and only a piece that looks
     otherwise than before is loaded again. Far land that a world has kept from an earlier version gets its buildings in the
     same way.
   - Distant Horizons stores for each column how far its making has come. Between rough and finished it knows two steps that
     none of its own columns ever has: here one tells the columns laid for a building, and the other, on any one column, that
-    the whole piece has been looked at, so that a world is looked through only once. Both count as rough land, which chunks
-    take the place of.
+    the whole piece has been looked at, so that a world is looked through only once (one column in each square of 16 by 16
+    has it, as chunks take the place of a part of a piece). Both count as rough land, which chunks take the place of.
   - Where a wider or a finer piece shows its buildings already, as the player comes nearer or goes, a piece gets them with
     its land. Otherwise a village would vanish while someone flies up to it, and come back.
   - A plan asks for the ground's height at each house and street, and one that is a block off changes how the rest of the
