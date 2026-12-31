@@ -4,6 +4,7 @@ import com.explorationremix.ExplorationRemix;
 import com.explorationremix.world.DeepWorld;
 import com.explorationremix.world.compat.RoughPiece;
 import com.explorationremix.world.gen.FarGround;
+import com.explorationremix.world.gen.FarTrees;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -96,12 +97,15 @@ final class SameGround {
         Tally all = new Tally();
         Map<Double, List<String>> lines = new TreeMap<>();
         Map<Holder<Biome>, FarGround.Tops> tops = new HashMap<>();
+        FarTrees trees = FarTrees.of(level);
+        double[][] sums = new double[TREE_STEPS.length][7];
         spots.forEach((biome, spot) -> {
             Tally l = new Tally();
             // what grows in one chunk reaches into the next
             for (int i = 0; i < side * side; i++) level.getChunk(spot[0] + i % side, spot[1] + i / side, ChunkStatus.FEATURES);
             for (int i = 0; i < side * side; i++) hold(level, ground, tops, l, spot[0], spot[1], spot[0] + i % side, spot[1] + i / side, side);
             if (l.columns == 0) return;
+            ExplorationRemix.LOGGER.info("[sameground] trees {} {}", String.format(Locale.ROOT, "%-34s", LandScan.id(biome)), trees(level, ground, trees, spot, side, sums));
             StringBuilder s = new StringBuilder(String.format(Locale.ROOT, "%-34s %5d columns: %5.1f%%", LandScan.id(biome), l.columns, 100.0 * l.plain / l.columns));
             for (int k = 0; k < STEPS.length; k++) {
                 all.of[k] += l.of[k];
@@ -120,8 +124,14 @@ final class SameGround {
         for (int k = 0; k < STEPS.length; k++) wide.append(String.format(Locale.ROOT, "%s %.1f%%, %.1f blocks off, %.1f too low (%d apart)", k == 0 ? "" : ";", all.share(k), all.off[k] / (double) Math.max(1, all.of[k]), all.higher[k] / (double) Math.max(1, all.of[k]), STEPS[k]));
         String sum = String.format(Locale.ROOT, "%d lands, %d columns: the ground's colour is the same in %.1f%% by each land's commonest block; with what its features lay and by how wide the rough columns are:%s; land by land in the log",
                 lines.values().stream().mapToInt(List::size).sum(), all.columns, 100.0 * all.plain / Math.max(1, all.columns), wide);
-        time(ground, oracle, at);
+        time(level, ground, oracle, trees, at);
         ExplorationRemix.LOGGER.info("[sameground] {}", sum);
+        for (int k = 0; k < sums.length; k++) {
+            double[] t = sums[k];
+            ExplorationRemix.LOGGER.info("[sameground] {}", String.format(Locale.ROOT, "columns %d apart under leaves: finished %.1f%%, rough %.1f%%, %.1f blocks higher, the same in %.1f%%, %.2f ms a chunk", TREE_STEPS[k],
+                    100 * t[1] / t[0], 100 * t[2] / t[0], t[4] / Math.max(1, t[3]), 100 * t[5] / t[0], t[6] / (t[0] * TREE_STEPS[k] * TREE_STEPS[k] / 256)));
+        }
+        time(level, ground, oracle, trees, at);
         source.sendSuccess(() -> Component.literal(sum), false);
         return all.columns;
     }
@@ -201,12 +211,13 @@ final class SameGround {
     }
 
     /**
-     * What whole pieces of 64 by 64 rough columns cost round a place: their heights, and their lands as they are told and as
-     * their own ground would tell them; the middle one of nine side by side. And how many columns get the same land by both.
+     * What whole pieces of 64 by 64 rough columns cost round a place: their heights, their lands as they are told and as
+     * their own ground would tell them, and in others next to them their lands and trees together; the middle one of nine
+     * side by side. And how many columns get the same land by both.
      */
-    private static void time(FarGround ground, SurfaceOracle oracle, BlockPos at) {
+    private static void time(ServerLevel level, FarGround ground, SurfaceOracle oracle, FarTrees trees, BlockPos at) {
         for (int step = 1; step <= 64; step *= 2) {
-            double[] high = new double[9], told = new double[9], own = new double[9];
+            double[] high = new double[9], told = new double[9], own = new double[9], wood = new double[9];
             int same = 0;
             for (int k = 0; k < 9; k++) {
                 int x0 = (at.getX() & -1024) + (k % 3 - 1) * 64 * step, z0 = (at.getZ() & -1024) + (k / 3 - 1) * 64 * step;
@@ -222,11 +233,70 @@ final class SameGround {
                 high[k] = (b - a) / 1e6;
                 told[k] = (c - b) / 1e6;
                 own[k] = (System.nanoTime() - c) / 1e6;
+                RoughPiece next = ground.piece(x0 + 3 * 64 * step, z0, step, 64);
+                long d = System.nanoTime();
+                trees.over(next);
+                wood[k] = (System.nanoTime() - d) / 1e6;
             }
-            Stream.of(high, told, own).forEach(Arrays::sort);
-            ExplorationRemix.LOGGER.info("[sameground] {}", String.format(Locale.ROOT, "a piece of 64 by 64 columns %d apart: %.1f ms for its heights, %.1f ms for its lands (%.1f by their own ground), the same in %.1f%%",
-                    step, high[4], told[4], own[4], 100.0 * same / (9 * 64 * 64)));
+            Stream.of(high, told, own, wood).forEach(Arrays::sort);
+            ExplorationRemix.LOGGER.info("[sameground] {}", String.format(Locale.ROOT, "a piece of 64 by 64 columns %d apart: %.1f ms for its heights, %.1f ms for its lands (%.1f by their own ground), the same in %.1f%%, %.1f ms for its lands and trees (%.1f to %.1f)",
+                    step, high[4], told[4], own[4], 100.0 * same / (9 * 64 * 64), wood[4], wood[0], wood[8]));
         }
+    }
+
+    /** Rough columns so far apart are held against the finished trees. */
+    private static final int[] TREE_STEPS = {1, 2, 4, 8, 16};
+
+    /**
+     * How much of a square of chunks shows leaves in rough columns so far apart, where a column does if any block in it is under
+     * some (as Distant Horizons lets it), finished and rough; how much higher the rough ones reach, how many columns have
+     * some or none in both, and the ms it took. Adds the columns, those with leaves finished, rough and both, and the sum of how much higher to {@code sums}.
+     */
+    private static String trees(ServerLevel level, FarGround ground, FarTrees trees, int[] spot, int side, double[][] sums) {
+        int n = 16 * side, x0 = spot[0] << 4, z0 = spot[1] << 4;
+        int[] top = new int[n * n];
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int c = 0; c < n * n; c++) {
+            int x = x0 + c % n, z = z0 + c / n;
+            ChunkAccess chunk = level.getChunk(x >> 4, z >> 4, ChunkStatus.FEATURES);
+            p.set(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15), z);
+            top[c] = Integer.MIN_VALUE;
+            for (BlockState s = chunk.getBlockState(p); p.getY() > level.getMinBuildHeight() && (s.isAir() || plant(s, level, p)); s = chunk.getBlockState(p.move(0, -1, 0)))
+                if (s.is(BlockTags.LEAVES)) {
+                    top[c] = p.getY() + 1;
+                    break;
+                }
+        }
+        StringBuilder s = new StringBuilder();
+        for (int k = 0; k < TREE_STEPS.length; k++) {
+            int step = TREE_STEPS[k], w = n / step, finished = 0, rough = 0, both = 0, same = 0;
+            RoughPiece piece = ground.piece(x0, z0, step, w);
+            long t = System.nanoTime();
+            FarTrees.Trees told = trees.over(piece);
+            double took = (System.nanoTime() - t) / 1e6, higher = 0;
+            for (int q = 0; q < w * w; q++) {
+                int real = Integer.MIN_VALUE;
+                for (int b = 0; b < step; b++) for (int a = 0; a < step; a++) real = Math.max(real, top[q % w * step + a + n * (q / w * step + b)]);
+                boolean is = real != Integer.MIN_VALUE, says = told.leaves()[q] != 0;
+                if (is) finished++;
+                if (says) rough++;
+                if (is == says) same++;
+                if (is && says) {
+                    both++;
+                    higher += piece.ground()[piece.corner(q % w, q / w)] + Long.SIZE - Long.numberOfLeadingZeros(told.leaves()[q]) - real;
+                }
+            }
+            double[] sum = sums[k];
+            sum[0] += w * w;
+            sum[1] += finished;
+            sum[2] += rough;
+            sum[3] += both;
+            sum[4] += higher;
+            sum[5] += same;
+            sum[6] += took;
+            s.append(String.format(Locale.ROOT, " %d: %.0f/%.0f%% %+.1f same %.0f%% %.1f ms;", step, 100.0 * finished / (w * w), 100.0 * rough / (w * w), higher / Math.max(1, both), 100.0 * same / (w * w), took));
+        }
+        return s.toString();
     }
 
     /** What stands on the ground: plants, trees, and all one can walk through. */

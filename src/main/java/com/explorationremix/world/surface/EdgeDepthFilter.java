@@ -2,6 +2,7 @@ package com.explorationremix.world.surface;
 
 import com.explorationremix.registry.ERWorldgen;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.LandPlan;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -47,10 +48,8 @@ public final class EdgeDepthFilter extends PlacementFilter {
     protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
         SurfaceOracle oracle = DeepWorld.subBiomeOracle();
         if (oracle == null || !oracle.isSourceOf(ctx.generator().getBiomeSource())) return false;
-        SubBiomes subs = oracle.subBiomes();
-        if (subs == null) return false;
         int x = (pos.getX() & ~3) + 2, z = (pos.getZ() & ~3) + 2;
-        double chance = ramp.keep(subs.edgeDepth(oracle.parent(x, z), oracle.biome(x, z), x, z));
+        double chance = ramp.keep(LandPlan.of(ctx.getLevel(), oracle).edgeDepth(x, z));
         return chance >= 1 || chance > 0 && random.nextDouble() < chance;
     }
 

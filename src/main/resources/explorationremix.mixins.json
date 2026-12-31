@@ -6,6 +6,8 @@
   "refmap": "explorationremix.refmap.json",
   "mixins": [
     "accessor.DimensionTypeAccessor",
+    "accessor.ChunkGeneratorAccessor",
+    "accessor.PlacementFilterAccessor",
     "accessor.NoiseGeneratorSettingsAccessor",
     "accessor.NoiseBasedChunkGeneratorAccessor",
     "accessor.SurfaceContextAccessor",

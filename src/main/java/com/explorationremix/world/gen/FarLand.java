@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
@@ -38,6 +39,7 @@ public final class FarLand {
     private static volatile Supplier<Pace> pace = () -> Pace.NEAR_FIRST;
     private static volatile IntUnaryOperator atOnce = making -> 0;
     private static volatile Function<ServerPlayer, Vec3> whereabouts = player -> null;
+    private static volatile BooleanSupplier trees = () -> true;
 
     private FarLand() {}
 
@@ -64,6 +66,11 @@ public final class FarLand {
     /** Where a player is by their own game, if that is this one, else null: a server that is behind learns of it late. */
     @Nullable
     public static Vec3 whereIs(ServerPlayer player) { return whereabouts.apply(player); }
+
+    /** From here on {@code by} says whether trees stand on the rough far land ({@link FarTrees}, 0.50.4; called often, on Distant Horizons' threads). */
+    public static void trees(BooleanSupplier by) { trees = by; }
+
+    public static boolean trees() { return trees.getAsBoolean(); }
 
     /** Distant Horizons is about to make the chunks of {@code event} on this thread. */
     public static void begin(Object event) {

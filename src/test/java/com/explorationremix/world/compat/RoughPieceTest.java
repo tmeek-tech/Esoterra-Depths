@@ -86,6 +86,19 @@ class RoughPieceTest {
         }
     }
 
+    /** A tree somewhere on a wide column stands on the slope between its corners, not on the height the column shows. */
+    @Test
+    void treesStandOnTheSlope() {
+        IntBinaryOperator hill = (x, z) -> 100 + x / 4 - z / 8;
+        for (int step = 1; step <= 64; step *= 2) {
+            RoughPiece p = RoughPiece.of(0, 0, step, WIDTH, hill);
+            for (int k = 0; k < 500; k++) {
+                int x = k * 7919 % (WIDTH * step), z = k * 104729 % (WIDTH * step);
+                assertEquals(hill.applyAsInt(x, z), p.at(x, z), 1, "step " + step + " block " + x + " " + z);
+            }
+        }
+    }
+
     /**
      * A wide piece asks for its lands at one corner in four, once each, and between lands also at the corners along the border: each
      * column still gets the land of the corner that tells of it, wherever a border runs straight, lies at a height or is the shore.

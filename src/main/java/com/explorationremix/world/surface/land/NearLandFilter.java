@@ -2,6 +2,7 @@ package com.explorationremix.world.surface.land;
 
 import com.explorationremix.registry.ERWorldgen;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.LandPlan;
 import com.explorationremix.world.gen.SurfaceOracle;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -42,10 +43,11 @@ public final class NearLandFilter extends PlacementFilter {
     protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
         SurfaceOracle oracle = DeepWorld.subBiomeOracle();
         if (oracle == null || !oracle.isSourceOf(ctx.generator().getBiomeSource())) return false;
+        LandPlan plan = LandPlan.of(ctx.getLevel(), oracle);
         for (int k = 0; k < 16; k++) {
             double a = Math.PI * k / 8, r = k % 2 == 0 ? reach : reach * 0.55;
             int x = pos.getX() + (int) (r * Math.cos(a)), z = pos.getZ() + (int) (r * Math.sin(a));
-            if (biomes.contains(lands ? oracle.land(x, z) : oracle.biome(x, z))) return true;
+            if (biomes.contains(lands ? plan.land(x, z) : plan.biome(x, z))) return true;
         }
         return false;
     }
