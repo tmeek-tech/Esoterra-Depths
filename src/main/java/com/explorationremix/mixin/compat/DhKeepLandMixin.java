@@ -25,7 +25,7 @@ import java.util.List;
  * so wipes out land the wider one has where the finer has none yet. Now those columns keep what they have
  * (world.compat.WideFirst, 0.49.9), and also where the finer piece only has a copy of the wider one's. And rough land is not
  * written over land that is there: it was handed on all the same up to the widest piece, five or six in all, which was a good
- * part of the work after the first view (0.50.1). And a piece that was looked through for buildings is stored even if it got none (0.50.8).
+ * part of the work after the first view (0.50.1). And a piece that was looked through for buildings is stored even if it got none (0.50.9).
  * Optional: applied only when Distant Horizons is installed (CompatMixinPlugin), and without it holes come and go in new far land.
  */
 @Pseudo

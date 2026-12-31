@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * {@code /depths samebuildings [radius] [most] [chunks]} (0.50.8): whether the villages, ruins and other buildings of the first rough far land
+ * {@code /depths samebuildings [radius] [most] [chunks]} (0.50.9): whether the villages, ruins and other buildings of the first rough far land
  * ({@link FarBuildings}) are the ones that the game will build. The nearest of them are planned both ways, as the rough land plans
  * them close by and far off, and held against the plans of the world's own chunks, piece by piece. Those far off may lie a block higher or lower, and have
  * none of the roads between the ruins. With {@code chunks} the blocks of those

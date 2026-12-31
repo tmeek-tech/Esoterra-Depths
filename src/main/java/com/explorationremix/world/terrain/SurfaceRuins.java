@@ -145,7 +145,7 @@ public final class SurfaceRuins {
         /** The sea level: ground lower than a block under it lies under water. */
         default int seaLevel() { return 63; }
 
-        /** Whether the paths and roads between the ruins are wanted too. They come last, so without them the ruins are the same (0.50.8). */
+        /** Whether the paths and roads between the ruins are wanted too. They come last, so without them the ruins are the same (0.50.9). */
         default boolean ways() { return true; }
     }
 

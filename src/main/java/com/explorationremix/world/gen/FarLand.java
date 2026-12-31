@@ -72,7 +72,7 @@ public final class FarLand {
 
     public static boolean trees() { return trees.getAsBoolean(); }
 
-    /** The same for villages, ruins and all else that is built there ({@link FarBuildings}, 0.50.8). */
+    /** The same for villages, ruins and all else that is built there ({@link FarBuildings}, 0.50.9). */
     public static void buildings(BooleanSupplier by) { buildings = by; }
 
     public static boolean buildings() { return buildings.getAsBoolean(); }

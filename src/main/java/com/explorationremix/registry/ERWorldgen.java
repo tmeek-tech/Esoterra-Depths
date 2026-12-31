@@ -135,6 +135,11 @@ public final class ERWorldgen {
     /** 0.46.0: one land's ground running over into the next in patches: sand, red sand, snow. */
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.LandBlendFeature.Config>> LAND_BLEND = FEATURES.register("land_blend",
             () -> new com.explorationremix.world.surface.land.LandBlendFeature());
+    /** 0.50.8: how the wind has laid the dry lands' sand, in slopes and in red sheets over the badlands; and its thin layers, laid last of all. */
+    public static final RegistryObject<Feature<com.explorationremix.world.surface.land.BlownSandFeature.Config>> BLOWN_SAND = FEATURES.register("blown_sand",
+            () -> new com.explorationremix.world.surface.land.BlownSandFeature());
+    public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration>> FINE_SAND = FEATURES.register("fine_sand",
+            () -> new com.explorationremix.world.surface.land.FineSandFeature());
     // 0.45.0 (biome overhaul, Phase 6): the ground along the sea, cliffs, stacks, dunes and banks of gravel
     public static final RegistryObject<Feature<com.explorationremix.world.surface.land.CoastGroundFeature.Config>> COAST_GROUND = FEATURES.register("coast_ground",
             () -> new com.explorationremix.world.surface.land.CoastGroundFeature());

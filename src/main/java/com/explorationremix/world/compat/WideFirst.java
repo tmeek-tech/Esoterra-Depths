@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * done. Here a place that shows nothing yet is first made four times as wide and rough, in a sixteenth of the pieces (some
  * 80 for the whole view). Its own pieces follow from near to far, rough as well, and only then are the finest made of
  * chunks, which takes some fifty times as long ({@link #turn}, 0.50.1; until then those near the player kept the others
- * waiting). Between the two, each piece whose rough land is there gets the villages and ruins on it ({@link RoughBuildings}, 0.50.8). What goes with it:
+ * waiting). Between the two, each piece whose rough land is there gets the villages and ruins on it ({@link RoughBuildings}, 0.50.9). What goes with it:
  * <ul>
  * <li>the wide piece is drawn until all the finer ones over it are there (mixin.compat.DhShowsWiderMixin),
  * <li>a finer piece that is only partly made does not wipe out the rest of the wide one (DhKeepLandMixin),

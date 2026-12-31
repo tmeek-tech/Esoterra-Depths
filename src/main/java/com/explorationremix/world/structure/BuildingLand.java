@@ -126,7 +126,7 @@ public final class BuildingLand {
     }
 
     /**
-     * How the land lies round what a start builds, for those who show the land without a chunk (world.gen.FarBuildings, 0.50.8). Null where its
+     * How the land lies round what a start builds, for those who show the land without a chunk (world.gen.FarBuildings, 0.50.9). Null where its
      * ground is the game's to shape.
      */
     @Nullable

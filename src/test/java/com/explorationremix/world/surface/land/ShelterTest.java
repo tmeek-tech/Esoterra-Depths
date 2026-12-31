@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.DoubleBinaryOperator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -100,6 +101,7 @@ class ShelterTest {
         assertSame(void.class, b.getMethod("tell", ResourceLocation.class, BiFunction.class).getReturnType());
         assertSame(BiFunction.class, b.getMethod("tops", ServerLevel.class).getReturnType());
         assertSame(double[].class, b.getMethod("wind", ServerLevel.class).getReturnType());
+        assertSame(double.class, b.getMethod("fine", int.class, int.class).getReturnType());
     }
 
     @Test
@@ -110,6 +112,21 @@ class ShelterTest {
         assertTrue(BuiltLand.told(StructureType.JIGSAW));
         assertFalse(BuiltLand.told(StructureType.DESERT_PYRAMID));
         assertNull(BuiltLand.near((ServerLevel) null, 0, 0, 15, 15));
+    }
+
+    /** Spires from before 0.4.0 gives two answers for a city, and later ones a third: how deep in sand it lies (0.50.8). */
+    @Test
+    void aTownTellsHowDeepInSandItLiesIfItKnows() {
+        DoubleBinaryOperator out = (x, z) -> 3, high = (x, z) -> 70.5, deep = (x, z) -> 0.62;
+        // at the world's end, where nothing else that runs in this JVM looks
+        int two = 29_000_000, three = 29_001_000;
+        BuiltLand.tell(new ResourceLocation("minecraft", "swamp_hut"),
+                (level, box) -> box.minX() == two ? new DoubleBinaryOperator[]{out, high} : box.minX() == three ? new DoubleBinaryOperator[]{out, high, deep} : null);
+        BuiltLand.Town old = BuiltLand.near((ServerLevel) null, two, 0, two + 15, 15), now = BuiltLand.near((ServerLevel) null, three, 0, three + 15, 15);
+        assertEquals(3, old.outside(0, 0));
+        assertEquals(70, old.ground(0, 0));
+        assertEquals(0, old.sand());
+        assertEquals(0.62, now.sand());
     }
 
     /** A piece whose height is known from the start. */

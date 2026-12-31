@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Villages, ruins and all else that {@link FarBuildings} knows of, put on rough far land that is there already (0.50.8): of a piece, the columns on which something
+ * Villages, ruins and all else that {@link FarBuildings} knows of, put on rough far land that is there already (0.50.9): of a piece, the columns on which something
  * stands and those whose ground was moved for it are laid anew ({@link BuiltColumn}), all others stay as they are.
  *
  * <p>To plan the buildings of a view is as much work as all its land, so new land comes without them, and each piece of it is asked for once more

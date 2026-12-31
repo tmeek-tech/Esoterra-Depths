@@ -42,7 +42,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * A stand-in for a level, for what grows ({@link TreeLand}, 0.50.4) or is built ({@link SiteLand}, 0.50.8) on the first rough far land:
+ * A stand-in for a level, for what grows ({@link TreeLand}, 0.50.4) or is built ({@link SiteLand}, 0.50.9) on the first rough far land:
  * its ground, and what is set on it. It loads no chunks, and what asks for one fails.
  */
 abstract class RoughLevel implements WorldGenLevel {

@@ -181,7 +181,7 @@ class RuinTownsTest {
         assertTrue(milestones > waysides * 0.25 && milestones < waysides * 0.6, "milestones among the remains: " + milestones + " of " + waysides);
     }
 
-    /** For land seen from afar a town is planned without its paths and roads, which are most of the work (0.50.8): its ruins are the very same. */
+    /** For land seen from afar a town is planned without its paths and roads, which are most of the work (0.50.9): its ruins are the very same. */
     @Test
     void aTownWithoutItsRoadsIsTheSame() {
         SurfaceRuins.Probe afar = new SurfaceRuins.Probe() {

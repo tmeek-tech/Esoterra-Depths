@@ -8,7 +8,7 @@ import javax.annotation.Nullable;
 import java.util.Arrays;
 
 /**
- * How the ground round a building was moved for it (world.structure.BuildingLand), for the rough far land (0.50.8): on its yard to its foot,
+ * How the ground round a building was moved for it (world.structure.BuildingLand), for the rough far land (0.50.9): on its yard to its foot,
  * and round that by what is worked out for every fourth column, as far as anyone asks, and lies on straight lines between those.
  */
 final class SiteGround {

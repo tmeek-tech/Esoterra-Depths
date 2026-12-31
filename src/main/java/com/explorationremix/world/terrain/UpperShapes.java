@@ -3727,7 +3727,7 @@ public final class UpperShapes {
     }
 
     /**
-     * Where the pack's ground lies in the columns asked for last, for those who ask nothing else of them (0.50.8): what builds villages does, some
+     * Where the pack's ground lies in the columns asked for last, for those who ask nothing else of them (0.50.9): what builds villages does, some
      * thousand times for each, and all the caves in a column take a hundred times as long to plan.
      */
     private static final class Grounds {

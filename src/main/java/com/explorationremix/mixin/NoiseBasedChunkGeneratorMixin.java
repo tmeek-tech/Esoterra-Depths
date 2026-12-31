@@ -122,7 +122,7 @@ public abstract class NoiseBasedChunkGeneratorMixin {
         return LevelHeightAccessor.create(floor, height.getMaxBuildHeight() - floor);
     }
 
-    /** A building worked out for the rough far land is told the rough land's columns ({@link RoughColumns}, 0.50.8). */
+    /** A building worked out for the rough far land is told the rough land's columns ({@link RoughColumns}, 0.50.9). */
     @Inject(method = "getBaseColumn", at = @At("HEAD"), cancellable = true)
     private void er$roughColumn(int x, int z, LevelHeightAccessor height, RandomState random, CallbackInfoReturnable<NoiseColumn> cir) {
         NoiseColumn rough = DeepWorld.installed() && DeepWorld.isDeepGenerator(this) ? RoughColumns.column(x, z, height) : null;

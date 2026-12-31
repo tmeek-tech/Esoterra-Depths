@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Nobody lives in the buildings of the first rough far land (0.50.8): they are only looked at, and by other threads than the server's. */
+/** Nobody lives in the buildings of the first rough far land (0.50.9): they are only looked at, and by other threads than the server's. */
 @Mixin(StructureTemplate.class)
 public abstract class StructureTemplateMixin {
     @Inject(method = "addEntitiesToWorld", at = @At("HEAD"), cancellable = true, remap = false, require = 0)

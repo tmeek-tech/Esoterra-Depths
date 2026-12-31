@@ -92,6 +92,7 @@ public final class ExplorationRemix {
         ERRecipes.SERIALIZERS.register(modBus);
         MinecraftForge.EVENT_BUS.register(DeepWorldInstaller.class);
         MinecraftForge.EVENT_BUS.register(com.explorationremix.world.surface.BiomeLooksModifier.class);
+        MinecraftForge.EVENT_BUS.register(com.explorationremix.world.surface.land.LandBefore.class);
         MinecraftForge.EVENT_BUS.register(RemixCommands.class);
         MinecraftForge.EVENT_BUS.register(ERRemaps.class);
         // The Basalt Galleries' lava cycle: its per-chunk record, the server side and the channel to the clients.

@@ -121,7 +121,7 @@ import java.util.Locale;
  *     <li>{@code /depths sameground [chunks] [radius]}: the ground its first rough far land shows against finished chunks',
  *     land by land (SameGround, 0.50.0)</li>
  *     <li>{@code /depths samebuildings [radius] [most] [chunks]}: the villages and ruins it shows against the game's own, piece
- *     by piece, and with {@code chunks} block by block (SameBuildings, 0.50.8)</li>
+ *     by piece, and with {@code chunks} block by block (SameBuildings, 0.50.9)</li>
  *     <li>{@code /depths farland whole|surface|from <y>|auto}: the rows Distant Horizons' far chunks are made in, for tests
  *     (FarLandCommands, 0.45.7)</li>
  *     <li>{@code /depths shapes}: what the Upper Caves' noise shapes hold over your column and whether you stand in one</li>

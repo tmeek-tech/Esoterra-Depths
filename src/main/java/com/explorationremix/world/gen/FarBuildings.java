@@ -42,7 +42,7 @@ import java.util.function.ToDoubleFunction;
 import java.util.stream.LongStream;
 
 /**
- * The villages, ruins and other buildings of the first rough far land of Distant Horizons (0.50.8), which has none of its own. Where
+ * The villages, ruins and other buildings of the first rough far land of Distant Horizons (0.50.9), which has none of its own. Where
  * one stands and what it is put together from follows from the seed and the shape of the land alone, so the game's own code tells it
  * without a chunk, and its pieces are built on a level that holds nothing but the rough ground ({@link SiteLand}).
  *

@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A house's template remembers which of its blocks are of a kind, in a map made for one thread. The game builds one chunk's houses at a
- * time, but Distant Horizons does so on threads of its own, and so do the buildings of its first rough far land (0.50.8): so
+ * time, but Distant Horizons does so on threads of its own, and so do the buildings of its first rough far land (0.50.9): so
  * here it is a map for many.
  */
 @Mixin(StructureTemplate.Palette.class)

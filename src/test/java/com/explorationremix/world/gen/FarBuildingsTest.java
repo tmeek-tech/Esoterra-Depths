@@ -28,7 +28,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The buildings of the rough far land (0.50.8): the ground their plans are told, and their blocks in columns joined as Distant Horizons joins them. */
+/** The buildings of the rough far land (0.50.9): the ground their plans are told, and their blocks in columns joined as Distant Horizons joins them. */
 class FarBuildingsTest {
     // (before the blocks below)
     static {

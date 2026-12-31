@@ -29,7 +29,7 @@ import java.util.function.Consumer;
  * A piece of Distant Horizons' finest far land is made rough at first, as the wider ones are ({@link WideFirst#roughForNow},
  * 0.49.9), and one that is all there by the time its turn comes is not made again (0.50.1): the game makes the chunks round
  * the player too, and Distant Horizons takes those over. And one whose rough land is there gets what is built on it
- * ({@link RoughBuildings}, 0.50.8). Optional: applied only when Distant Horizons is installed
+ * ({@link RoughBuildings}, 0.50.9). Optional: applied only when Distant Horizons is installed
  * (CompatMixinPlugin), and without it such pieces are always made of chunks.
  */
 @Pseudo

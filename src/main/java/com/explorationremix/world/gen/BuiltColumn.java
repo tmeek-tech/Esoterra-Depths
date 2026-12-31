@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A column of rough far land on which something is built, or whose ground was moved for that ({@link FarBuildings}, 0.50.8), made anew from the
+ * A column of rough far land on which something is built, or whose ground was moved for that ({@link FarBuildings}, 0.50.9), made anew from the
  * column as it was: from the world's bottom up the land, the water or ice on it, and over those by turns air and what grows there.
  */
 public final class BuiltColumn {

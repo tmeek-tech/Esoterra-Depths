@@ -107,7 +107,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
      */
     private final Climate.Sampler packSampler, sampler;
     private final DensityFunction density;
-    /** The same as the blocks of a chunk are told it: what is worked out at the corners of the noise cells only runs straight between them (0.50.8). */
+    /** The same as the blocks of a chunk are told it: what is worked out at the corners of the noise cells only runs straight between them (0.50.9). */
     private final DensityFunction blocks;
     private final BiomeSource source;
     @Nullable private final MultiNoiseBiomeSource multiNoise;
@@ -490,7 +490,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
     }
 
     /**
-     * The top solid block of the pack's terrain at a column just as its chunk has it, whatever cave of the pack's own opens there (0.50.8);
+     * The top solid block of the pack's terrain at a column just as its chunk has it, whatever cave of the pack's own opens there (0.50.9);
      * {@link #built} is a block off that at one column in twelve. This mod's own caves are not in it.
      */
     public int top(int x, int z) {

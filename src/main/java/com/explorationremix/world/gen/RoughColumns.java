@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.function.Supplier;
 
 /**
- * What a building's plan is told of the land while it is worked out for the rough far land ({@link FarBuildings}, 0.50.8): how high
+ * What a building's plan is told of the land while it is worked out for the rough far land ({@link FarBuildings}, 0.50.9): how high
  * the ground stands as its chunk will build it ({@link SurfaceOracle#top}), without the caves that open into it. To know those, all
  * the caves round a column have to be planned, which took nine tenths of a village's time. So the world's own noise is asked only for a
  * building near the player, and there only for the few columns next to a way into the caves.

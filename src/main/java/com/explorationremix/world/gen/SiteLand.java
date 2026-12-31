@@ -23,7 +23,7 @@ import java.util.Collection;
 
 /**
  * A level that holds nothing but the ground round one building, the water on it and what is built there, for a village's or a
- * ruin's own pieces to be built on ({@link FarBuildings}, 0.50.8). The ground is worked out chunk by chunk where a piece looks
+ * ruin's own pieces to be built on ({@link FarBuildings}, 0.50.9). The ground is worked out chunk by chunk where a piece looks
  * at it.
  */
 final class SiteLand extends RoughLevel {

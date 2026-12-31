@@ -53,7 +53,7 @@ public abstract class DhReloadsMixin {
     @Unique private final Set<Long> er$own = ConcurrentHashMap.newKeySet();
     @Unique private volatile boolean er$told;
 
-    /** It loads the four pieces round a changed one again too, which buildings in the midst of it have no need of (0.50.8). */
+    /** It loads the four pieces round a changed one again too, which buildings in the midst of it have no need of (0.50.9). */
     @Inject(method = "queuePosToReload", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void er$itsOwnChange(long pos, CallbackInfo ci) {
         RoughBuildings.Seen what = WideFirst.changed(pos);
