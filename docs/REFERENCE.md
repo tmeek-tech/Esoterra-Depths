@@ -710,6 +710,9 @@ creatures had the old mod id.
     trees grow where something stands.
   - Columns 32 blocks wide or wider show none, as a house is a speck in them. A structure of another mod that asks for more
     of the world than its ground is left out with a line in the log and shows only in finished chunks.
+  - That stand-in is neither the world nor the region round a chunk, by which another mod's structure can tell that it is only
+    looked at. The cities of Esoterra: Spires lay their outline then, as far as 114 blocks from the middle; the rest comes
+    with their chunks. Some twenty of them lie in a view of 256 chunks, and each takes the test rig two seconds to plan.
   - Distant Horizons 3.5 has some buildings of its own on its rough land, in columns up to 4 blocks wide, so there this does
     nothing (`WideFirst.builds`).
   - `/depths samebuildings [radius] [most] [chunks]` holds them against the game's own, piece by piece, and with `chunks`
