@@ -150,10 +150,6 @@ public final class ClientSetup {
             int land = net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos);
             return greened(land, 0.18F, 0.32F, 0.88F, land);
         }, ERBlocks.FAN_PALM.get());
-        // 0.49.3: the water running down the wet caves' walls, paler than what it runs into, as a thin film of it is
-        event.register((state, level, pos, tint) -> level == null || pos == null ? 0xFFD6E4F2
-                : paler(net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, pos), 0.62F),
-                com.explorationremix.registry.ERWetCaves.TRICKLE.get());
         // 0.44.2: the olive weeping ivy hangs a deep green in the lush caves under the jungles, olive in the Root Vaults
         event.register((state, level, pos, tint) -> level == null || pos == null ? -1
                 : greened(net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos), 0.26F, 0.31F, 1, 0x86FFD8),

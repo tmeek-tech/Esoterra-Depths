@@ -82,11 +82,10 @@ them and new places carved in:
   there a lush cave lies among them, green on the coloured rock.
 - **Glowworm Caverns**, the wide dark halls and lakes near the old floor: glowworms hang under their ceilings in winding
   bands, like the night sky, and the still water mirrors them. They hang in the Deep Gardens too.
-- **Foxfire Hollows** close under the swamps: dark peat over beds of pale clay, still pools the colour of the swamp's water
-  with duckweed on them, moss and roots hanging down, and gardens of foxfire, a fungus with a faint green glow. **Riverworn
-  Caves** along the rivers: walls of marble in blue-greys and white, swirled by the water, bars of sand and gravel by clear
-  pools, and white river crowfoot that glows on them. In both, water runs down the walls and drips from the ceilings, as it
-  does in the tunnels of the underground rivers.
+- **Foxfire Hollows** close under the swamps: Root Vaults with still, dark pools between shores of mud and peat, moss and
+  roots hanging down, and gardens of foxfire, a fungus with a faint green glow. Close under the **rivers** the caves are those
+  of the climate, green, painted or frozen, with clear pools, shores of sand and gravel to walk on, and white river crowfoot
+  that glows on the water. In both, water drips from the ceilings, as it does in the tunnels of the underground rivers.
 - **Plant caves**: about half of the ordinary caves grow plants, so a way down crosses one almost anywhere. Under cold
   ground they are the **Frost Fern Grotto**, blue frost moss and frosty ferns with rime glowing on the walls.
 - **Frozen lakes and falls**: in the cold caves every pool has clear ice over it that you can walk on, and every

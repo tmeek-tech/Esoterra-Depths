@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "esoterra_depths:upper/wet_cave_growth",
+  "step": "vegetal_decoration"
+}

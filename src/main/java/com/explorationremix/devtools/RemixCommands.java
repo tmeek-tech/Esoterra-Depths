@@ -77,7 +77,8 @@ import java.util.Locale;
  *     nine cells round you, set pieces first, or the noise layers' sampled floors), standing on its floor in open air;
  *     or the Silver Fern Rift, the Ivory Root Cavern, an entrance (rootvaults, tropical_rootvaults, frozen_rootvaults,
  *     sinkhole, oasis_hollow), the Frost Fern Grotto, a cave under a jungle (lush_fern_rift, lush_root_cavern) or one
- *     that takes its land's look (painted_caves, glowworm_caverns, foxfire_hollows, riverworn_caves)</li>
+ *     that takes its land's look (painted_caves, glowworm_caverns, foxfire_hollows; and riverworn_caves, the caves along
+ *     a river, which have been their climate's since 0.51.3)</li>
  *     <li>{@code /depths view <name> [n]}: a spot in that biome with a wide view into it, facing the view (for
  *     screenshots); n picks the Root Vaults' look (0 root halls, 1 teal grottos, 2 ravines; rootvaults outside the
  *     tropics, tropical_rootvaults under jungles and mangrove swamps), the frozen Root Vaults' snowy zone (0) or
@@ -778,7 +779,7 @@ public final class RemixCommands {
 
     /**
      * The Upper Caves' places the commands know besides the deep biomes: the entrances, the Frost Fern Grotto, the lush
-     * caves, the Painted Caves and Glowworm Caverns (0.46.3), and the caves under swamps and rivers (0.49.3).
+     * caves, the Painted Caves and Glowworm Caverns (0.46.3), and the caves under swamps and along rivers (0.49.3).
      */
     private static final String[] UPPER_PLACES = {"rootvaults", "tropical_rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow",
             "frost_fern_grotto", "lush_fern_rift", "lush_root_cavern", "painted_caves", "glowworm_caverns", "foxfire_hollows", "riverworn_caves",
@@ -886,6 +887,12 @@ public final class RemixCommands {
         return found.isEmpty() ? null : found.get(0);
     }
 
+    /** Whether a place lies in the caves along a river: these have been their climate's own since 0.51.3, no biome by themselves. */
+    private static boolean riverCave(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> b, int x, int y, int z) {
+        com.explorationremix.world.terrain.WetCaves wet = DeepWorld.wetCaves();
+        return wet != null && wet.at(x, y, z) == com.explorationremix.world.terrain.WetCaves.Kind.RIVER && com.explorationremix.world.gen.DeepBiomes.upperCave(b);
+    }
+
     /** Up to max blocks of a biome as {@link #findBiome} finds them, nearest first, each at least apart blocks from the others. */
     private static java.util.List<BlockPos> findBiomes(ServerLevel level, BlockPos from, net.minecraft.resources.ResourceLocation id, int max, int apart) {
         java.util.List<BlockPos> found = new java.util.ArrayList<>();
@@ -896,6 +903,7 @@ public final class RemixCommands {
         net.minecraft.world.level.biome.BiomeSource src = level.getChunkSource().getGenerator().getBiomeSource();
         net.minecraft.world.level.biome.Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
         com.explorationremix.world.gen.DeepBiomeResolver r = new com.explorationremix.world.gen.DeepBiomeResolver(src::getNoiseBiome, t);
+        boolean rivers = id.equals(com.explorationremix.world.gen.DeepBiomes.RIVERWORN_CAVES);
         int x0 = from.getX(), z0 = from.getZ();
         // Each look asks the Upper Caves' noise shapes, the pack's ground over them included, about a column of its own:
         // far rings cost minutes, all on the server's thread (a grotto-less spot froze the rig's server for over two).
@@ -912,7 +920,7 @@ public final class RemixCommands {
                 for (int y = t.shape.packFloor + 8; y <= t.shape.packFloor + 184; y += 8) {
                     var b = r.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), net.minecraft.core.QuartPos.fromBlock(y),
                             net.minecraft.core.QuartPos.fromBlock(z), sampler);
-                    if (!b.is(key)) continue;
+                    if (rivers ? !riverCave(b, x, y, z) : !b.is(key)) continue;
                     BlockPos at = new BlockPos(x, y, z);
                     if (found.stream().noneMatch(f -> f.closerThan(at, apart))) found.add(at);
                     if (found.size() >= max) return found;
@@ -1008,7 +1016,8 @@ public final class RemixCommands {
         }
         final int lk = look, ch = chill;
         final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> k = key;
-        java.util.function.Predicate<BlockPos> in = p -> level.getBiome(p).is(k) && (lk < 0 || (e != null && e.look(p.getX(), p.getZ()) == lk))
+        boolean rivers = k.location().equals(com.explorationremix.world.gen.DeepBiomes.RIVERWORN_CAVES);
+        java.util.function.Predicate<BlockPos> in = p -> (rivers ? riverCave(level.getBiome(p), p.getX(), p.getY(), p.getZ()) : level.getBiome(p).is(k)) && (lk < 0 || (e != null && e.look(p.getX(), p.getZ()) == lk))
                 && (ch < 0 || e != null && thawed(e, p) == (ch == 1));
         ViewFinder.View v = null;
         String extra = "";

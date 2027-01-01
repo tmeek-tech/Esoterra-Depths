@@ -251,8 +251,8 @@ public final class ERWorldgen {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> LIME_RIMS = FEATURES.register("lime_rims", () -> new com.explorationremix.world.feature.LimeRimFeature(NoneFeatureConfiguration.CODEC));
     // 0.46.3: the glowworms under the ceilings of the Glowworm Caverns, as thick as GlowwormSky has them
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> GLOWWORMS = FEATURES.register("glowworms", () -> new com.explorationremix.world.feature.GlowwormsFeature(NoneFeatureConfiguration.CODEC));
-    // 0.49.3: the pools and the visible rock of the caves under swamps and along rivers, and what grows, hangs and runs in them
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> WET_CAVE_ROCK = FEATURES.register("wet_cave_rock", () -> new com.explorationremix.world.feature.WetCaveRockFeature(NoneFeatureConfiguration.CODEC));
+    // 0.49.3: the caves close under swamps and along rivers; since 0.51.3 their pools with shores to walk on, and what grows there
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> WET_CAVE_POOLS = FEATURES.register("wet_cave_pools", () -> new com.explorationremix.world.feature.WetCavePoolsFeature(NoneFeatureConfiguration.CODEC));
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> WET_CAVE_GROWTH = FEATURES.register("wet_cave_growth", () -> new com.explorationremix.world.feature.WetCaveGrowthFeature(NoneFeatureConfiguration.CODEC));
     // the lava's pockets another mod's slab pass filled with water, given back in the Wasteland and the Galleries (fix round 3)
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> LAVA_POCKETS = FEATURES.register("lava_pockets", () -> new LavaPocketsFeature(NoneFeatureConfiguration.CODEC));

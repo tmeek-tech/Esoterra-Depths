@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "esoterra_depths:block/river_marble_4"
-  }
-}

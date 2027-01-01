@@ -39,6 +39,7 @@
     "JigsawPlacementMixin",
     "AboveBottomAnchorMixin",
     "SpringFeatureMixin",
+    "WaterloggedVegetationPatchFeatureMixin",
     "SnowLayerBlockMixin",
     "SpringClimateMixin",
     "OreFeatureMixin",

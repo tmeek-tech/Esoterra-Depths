@@ -10,7 +10,7 @@ import com.explorationremix.world.terrain.Hashing;
 final class DripSpots {
     private DripSpots() {}
 
-    /** What a drop comes off: a level ceiling, a bump or lip of it, the end of something that hangs or runs. */
+    /** What a drop comes off: a level ceiling, a bump or lip of it, the end of something that hangs. */
     static final int LEVEL = 0, LOW = 1, TIP = 2;
     /** The share of each that drips, at the usual amount. */
     private static final double[] SHARE = {0.045, 0.16, 0.24};

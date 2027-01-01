@@ -63,6 +63,20 @@ class ERRemapsTest {
     }
 
     @Test
+    void riverMarbleTurnsToStoneAndTheWaterOnTheWallsGoes() {
+        // 0.51.3 (Taran: "Can you get rid of the flowing water and river marble")
+        for (String b : new String[]{"pale_river_marble", "river_marble", "dark_river_marble"}) {
+            assertEquals("minecraft:stone", ERRemaps.blockTo(b), b);
+            assertEquals("minecraft:stone", ERRemaps.itemTo(b), b);
+        }
+        assertEquals("", ERRemaps.blockTo("trickle"));
+        for (String kept : new String[]{"peat", "foxfire", "river_crowfoot"}) {
+            assertNull(ERRemaps.blockTo(kept), kept + " stays");
+            assertNull(ERRemaps.itemTo(kept), kept + " stays");
+        }
+    }
+
+    @Test
     void theDensLitterAndMarksGoQuietly() {
         // 0.32.4 (Taran: "In Mossback dens can you remove the bone piles, the bone scraps, the shed skin, the spore stalks,
         // and the claw marks? Scatter a few bone blocks instead.")

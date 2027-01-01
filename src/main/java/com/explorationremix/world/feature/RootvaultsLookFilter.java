@@ -2,12 +2,17 @@ package com.explorationremix.world.feature;
 
 import com.explorationremix.registry.ERWorldgen;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.DeepBiomes;
 import com.explorationremix.world.terrain.Entrances;
+import com.explorationremix.world.terrain.Palette;
 import com.explorationremix.world.terrain.UpperShapes;
+import com.explorationremix.world.terrain.WetCaves;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementFilter;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
@@ -21,6 +26,8 @@ import java.util.Optional;
  * {@code cold}, also to entrances under snowy ground (true) or not (false). With {@code min_chill} or {@code max_chill}
  * (cold Root Vaults), also to spots at least or at most that far beyond the snowy zone round the openings
  * ({@link Entrances#chill}): plants deep inside, snow near the openings.
+ *
+ * <p>In the caves close under swamps and along rivers, which are Root Vaults under open ground too (0.51.3), a root hall's.
  */
 public final class RootvaultsLookFilter extends PlacementFilter {
     public static final Codec<RootvaultsLookFilter> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -56,10 +63,13 @@ public final class RootvaultsLookFilter extends PlacementFilter {
             // The noise shapes: the look by the ground's cover (and the warrens' mouths), cold by the ground, chill by
             // depth under a cold forest.
             int look = sh.look(pos.getX(), pos.getY(), pos.getZ());
+            boolean wet = wetCave(ctx, pos);
+            if (wet) look = WetCaves.look(look);
             if (look < 0 || !looks.contains(look)) return false;
             if (cold.isPresent() && sh.cold(pos.getX(), pos.getZ()) != cold.get()) return false;
             if (minChill.isEmpty() && maxChill.isEmpty()) return true;
             double c = sh.chill(pos.getX(), pos.getY(), pos.getZ());
+            if (c == Double.POSITIVE_INFINITY && wet) c = Palette.VAULT_SNOW_REACH;
             if (c == Double.POSITIVE_INFINITY) return false;
             return (minChill.isEmpty() || c >= minChill.get()) && (maxChill.isEmpty() || c <= maxChill.get());
         }
@@ -74,6 +84,14 @@ public final class RootvaultsLookFilter extends PlacementFilter {
         if (!s.cold || s.kind != Entrances.Kind.VAULTS) return false;
         double c = e.chill(s, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         return (minChill.isEmpty() || c >= minChill.get()) && (maxChill.isEmpty() || c <= maxChill.get());
+    }
+
+    /** Whether a spot lies in the Root Vaults or the Foxfire Hollows close under the wet lands, not in a pit beside them. */
+    private static boolean wetCave(PlacementContext ctx, BlockPos pos) {
+        WetCaves wet = DeepWorld.wetCaves();
+        if (wet == null || wet.at(pos.getX(), pos.getY(), pos.getZ()) == WetCaves.Kind.NONE) return false;
+        Holder<Biome> b = ctx.getLevel().getBiome(pos);
+        return b == DeepBiomes.rootvaults() || b == DeepBiomes.foxfireHollows() || b == DeepBiomes.area(Entrances.Area.FROZEN_ROOTVAULTS);
     }
 
     @Override

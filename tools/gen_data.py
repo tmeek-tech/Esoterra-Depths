@@ -398,15 +398,12 @@ BLOCKS = {
     "glowworms": ("Glowworms", "glowworms", {"glow_under": True}),
     # 0.47.0, the element caves' rocks, crystals and blooms (element_blocks.py), and the Deep Gardens' Blacklight Caps
     **element_blocks.BLOCKS,
-    # 0.49.3, the caves close under swamps and along rivers: their rock, what glows in them, and the water running down
-    # their walls (wet_caves.py)
+    # 0.49.3, the caves close under swamps and along rivers: the swamps' peat and what glows in both (wet_caves.py)
     **wet_caves.BLOCKS,
     # 0.51.1, the Deep Dark's plants, which grow out of sculk (sculk_plants.py)
     **sculk_plants.BLOCKS,
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
-           # 0.49.3: water running down a wall
-           "trickle",
            # 0.28.6: a den's bedding, as the den itself
            "mossback_nest",
            # 0.27.2: like budding amethyst, budding sapphire drops nothing, even to Silk Touch
@@ -450,8 +447,6 @@ BLOCK_TAGS = {
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         # 0.47.0: the element caves' rocks and crystals
                                         *element_blocks.STONE,
-                                        # 0.49.3: the river caves' marble
-                                        *wet_caves.MARBLE,
                                         # 0.46.3: the Painted Caves' selenite
                                         "small_selenite_bud", "medium_selenite_bud", "large_selenite_bud", "selenite_cluster",
                                         # the Deep Gardens: the vent field's dripstone, and the neon blocks grown on its rock

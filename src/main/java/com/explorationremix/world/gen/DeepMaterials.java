@@ -130,9 +130,6 @@ public final class DeepMaterials {
                 case COBALTITE_ORE -> ERElements.COBALTITE_ORE.get().defaultBlockState();
                 case MUD -> Blocks.MUD.defaultBlockState();
                 case PEAT -> ERWetCaves.PEAT.get().defaultBlockState();
-                case PALE_RIVER_MARBLE -> ERWetCaves.PALE_RIVER_MARBLE.get().defaultBlockState();
-                case RIVER_MARBLE -> ERWetCaves.RIVER_MARBLE.get().defaultBlockState();
-                case DARK_RIVER_MARBLE -> ERWetCaves.DARK_RIVER_MARBLE.get().defaultBlockState();
             };
             STATES.put(r, s);
             BY_ORDINAL[r.ordinal()] = s;

@@ -40,7 +40,7 @@ public final class ERTags {
     /** Natural rock and soil that plants, crystals and springs may grow on or out of; and since 0.49.3 that water drips from. */
     public static final TagKey<Block> CAVE_ROCK = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "cave_rock"));
 
-    /** 0.49.3: the rock and soil that the peat and the marble of the caves under swamps and along rivers take the place of. */
+    /** 0.49.3: the rock and soil that the pools of the caves under swamps and along rivers are sunk into, and their shores take the place of. */
     public static final TagKey<Block> WET_CAVE_ROCK = TagKey.create(Registries.BLOCK, new ResourceLocation(ExplorationRemix.MOD_ID, "wet_cave_rock"));
 
     /**

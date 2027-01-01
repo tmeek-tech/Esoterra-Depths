@@ -54,6 +54,9 @@ import java.util.Set;
  * was. Each lay on a floor or a wall, so nothing is left hanging. In 0.48.7
  * shingle left (Taran: "Can you replace shingle with gravel everywhere and remove shingle from the game?"): it turns into
  * vanilla's gravel, and its slab into Terrain Slabs' gravel slab, blocks and items (gravel where that mod is not in).
+ * In 0.51.3 the river caves of 0.49.3 lost their marble and the water running down their walls (Taran: "Can you get rid of
+ * the flowing water and river marble"): in a cave already made the marble turns into the stone it was laid in place of, blocks
+ * and items, and the water on its walls goes quietly.
  */
 public final class ERRemaps {
     private ERRemaps() {}
@@ -66,7 +69,10 @@ public final class ERRemaps {
     // Surface reeds used the same parts and waterlogged property as cattails. Keep both on upgrade.
     private static final String CATTAILS = ExplorationRemix.MOD_ID + ":cattails";
     private static final String GRAVEL = "minecraft:gravel", GRAVEL_SLAB = "terrain_slabs:gravel_slab";
+    private static final String STONE = "minecraft:stone";
     private static final Map<String, String> BLOCKS = Map.ofEntries(
+            Map.entry("pale_river_marble", STONE), Map.entry("river_marble", STONE), Map.entry("dark_river_marble", STONE),
+            Map.entry("trickle", ""),
             Map.entry("reeds", CATTAILS),
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", ""), Map.entry("icicle", ""),
             Map.entry("icicle_plant", ""),
@@ -79,6 +85,7 @@ public final class ERRemaps {
             Map.entry("grotto_ivy", IW + "ivy"), Map.entry("sage_bush", ""), Map.entry("cinder_chain", ""),
             Map.entry("shingle", GRAVEL), Map.entry("shingle_slab", GRAVEL_SLAB));
     private static final Map<String, String> ITEMS = Map.ofEntries(
+            Map.entry("pale_river_marble", STONE), Map.entry("river_marble", STONE), Map.entry("dark_river_marble", STONE),
             Map.entry("reeds", CATTAILS),
             Map.entry("frost_fern", IW + "frosty_fern"), Map.entry("tall_frost_fern", IW + "frosty_fern"),
             Map.entry("icicle", IW + "icicle"), Map.entry("silver_wall_fern", ExplorationRemix.MOD_ID + ":silver_fern"),

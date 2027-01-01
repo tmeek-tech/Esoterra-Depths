@@ -128,12 +128,12 @@ import element_looks  # noqa: E402  (0.47.0: the element caves' rocks, crystals 
 PAINTERS.update(element_looks.PAINTERS)
 import blacklight_caps  # noqa: E402  (0.47.0, 0.48.2: the Deep Gardens' ultraviolet mushroom)
 PAINTERS.update(blacklight_caps.PAINTERS)
-import wet_caves  # noqa: E402  (0.49.3: the rock, growth and running water of the caves under swamps and along rivers)
+import wet_caves  # noqa: E402  (0.49.3: the peat and the growth of the caves under swamps and along rivers)
 PAINTERS.update(wet_caves.PAINTERS)
 import sculk_plants  # noqa: E402  (0.51.1: the Deep Dark's plants)
 PAINTERS.update(sculk_plants.PAINTERS)
 # Textures the game plays as animations: what goes into their .mcmeta. Their frames lie one under another.
-ANIMATED = dict(glowworms.ANIMATED, **wet_caves.ANIMATED)
+ANIMATED = dict(glowworms.ANIMATED)
 
 # Emissive overlays: texture -> the colours lifted into <texture>_glow.png, which the models draw a second time at full
 # block light (gen_data.py), so those pixels glow even where the plant gives little or no light. The plant files add
