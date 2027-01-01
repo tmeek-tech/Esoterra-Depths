@@ -108,6 +108,19 @@ the **Sapphire Geodes**, lined with sapphire that grows its clusters as amethyst
 its ancient cities, moved down here from above. The long views stay open: nothing stands in the rift or the caverns only
 to cut them.
 
+The deep dark has **plants of its own**, six of them, and they grow only where sculk lies: in its halls, and in the part
+of an ancient city that the sculk has taken, in Spires' cities too.
+
+- **Sculk Feelers** cover its floors in drifts, with groves of **tall ones** in them, up to six blocks high and rolled up
+  at their ends like young ferns.
+- **Hush Lilies** stand in small groups, bone petals round a soft light.
+- **Ribferns**, whose fronds are ribs, keep to the feet of the walls, and **Sculk Ears** open on the walls themselves.
+- **Sculk Shroud** hangs from the ledges and the ceilings, up to eleven blocks long. You can climb it.
+
+They answer to sound. A step, a broken block or a voice sends a ring of pale light out through them, and the lilies near
+it fold shut and go dark until it has been quiet for a while. Sneak, and nothing stirs. So you can see that something
+walks there before you see what it is.
+
 Two caves here are made of what rare elements really come in. Every 600 by 600 blocks has one of each:
 
 - The **Kunzite Halls**: pink crystals as long as forty blocks lean across a hall over a still pool, some from wall to
@@ -384,8 +397,8 @@ with Complementary Reimagined on Oculus. **Not with** Better Combat: both replac
   health coming back, players' bodies, the nether gravel and the ruins on the surface.
 - `config/esoterra_depths-client.toml`, for each player: fog and particles, the screen shake, the crickets, how loud
   the wind, the night and the water are on the surface, the monsters' poses, the players' moves and how big they
-  are, ragdolls and the death view, blades through plants, and how the deep layers look far away with Distant
-  Horizons.
+  are, ragdolls and the death view, blades through plants, the light that sounds send through the deep dark's plants,
+  and how the deep layers look far away with Distant Horizons.
 - `serverconfig/esoterra_depths-runes.toml`, in each world: the runes' limits, and whether runes can hurt other
   players.
 

@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_0"
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_1"
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_2"
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/tall_sculk_feelers_2",
+        "y": 270
+      }
+    ]
+  }
+}

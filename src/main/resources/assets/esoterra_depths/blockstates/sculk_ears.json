@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "facing=north": [
+      {
+        "model": "esoterra_depths:block/sculk_ears_0"
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_1"
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_2"
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "esoterra_depths:block/sculk_ears_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_2",
+        "y": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "esoterra_depths:block/sculk_ears_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_2",
+        "y": 180
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "esoterra_depths:block/sculk_ears_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/sculk_ears_2",
+        "y": 270
+      }
+    ]
+  }
+}

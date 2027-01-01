@@ -1,0 +1,308 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#strands"
+  },
+  "elements": [
+    {
+      "from": [
+        2.5,
+        6,
+        4
+      ],
+      "to": [
+        7.5,
+        16,
+        4
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          5,
+          6,
+          4
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            0.0,
+            11.0,
+            10.0
+          ],
+          "texture": "#strands"
+        },
+        "north": {
+          "uv": [
+            11.0,
+            0.0,
+            6.0,
+            10.0
+          ],
+          "texture": "#strands"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        6,
+        4
+      ],
+      "to": [
+        7.5,
+        16,
+        4
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          5,
+          6,
+          4
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            0.0,
+            11.0,
+            10.0
+          ],
+          "texture": "#strands_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        },
+        "north": {
+          "uv": [
+            11.0,
+            0.0,
+            6.0,
+            10.0
+          ],
+          "texture": "#strands_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        2,
+        5.0
+      ],
+      "to": [
+        12,
+        16,
+        11.0
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            6.0,
+            0.0,
+            0.0,
+            14.0
+          ],
+          "texture": "#strands"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            14.0
+          ],
+          "texture": "#strands"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        2,
+        5.0
+      ],
+      "to": [
+        12,
+        16,
+        11.0
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            6.0,
+            0.0,
+            0.0,
+            14.0
+          ],
+          "texture": "#strands_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            14.0
+          ],
+          "texture": "#strands_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        8,
+        11
+      ],
+      "to": [
+        6.5,
+        16,
+        11
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          4,
+          8,
+          11
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            11.0,
+            0.0,
+            16.0,
+            8.0
+          ],
+          "texture": "#strands"
+        },
+        "north": {
+          "uv": [
+            16.0,
+            0.0,
+            11.0,
+            8.0
+          ],
+          "texture": "#strands"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        6,
+        13
+      ],
+      "to": [
+        12.5,
+        16,
+        13
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          10,
+          6,
+          13
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            0.0,
+            11.0,
+            10.0
+          ],
+          "texture": "#strands"
+        },
+        "north": {
+          "uv": [
+            11.0,
+            0.0,
+            6.0,
+            10.0
+          ],
+          "texture": "#strands"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        6,
+        13
+      ],
+      "to": [
+        12.5,
+        16,
+        13
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          10,
+          6,
+          13
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            0.0,
+            11.0,
+            10.0
+          ],
+          "texture": "#strands_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        },
+        "north": {
+          "uv": [
+            11.0,
+            0.0,
+            6.0,
+            10.0
+          ],
+          "texture": "#strands_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    }
+  ]
+}

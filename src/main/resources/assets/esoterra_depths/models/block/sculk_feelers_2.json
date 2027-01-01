@@ -1,0 +1,8 @@
+{
+  "parent": "esoterra_depths:block/template/sculk_feelers_2",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "feelers": "esoterra_depths:block/sculk_feelers",
+    "feelers_glow": "esoterra_depths:block/sculk_feelers_glow"
+  }
+}

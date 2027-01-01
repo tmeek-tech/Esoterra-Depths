@@ -1,0 +1,8 @@
+{
+  "parent": "esoterra_depths:block/template/hush_lily_shut_2",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "lily": "esoterra_depths:block/hush_lily",
+    "lily_glow": "esoterra_depths:block/hush_lily_glow"
+  }
+}
