@@ -293,21 +293,28 @@ def _runs(rows):
     return out
 
 
+# How far each piece of a stalk's second side lies out of the middle: it winds as the drawing does, never more than a pixel
+# from one piece to the next, and a length's end meets the next one's beginning.
+SWAY = {"1": (.5, 1, 0, -1, -.5), "2": (.5, 1, 0, -1, -.5), "3": (0, .5, 1, 0, -1, -.5, 0)}
+
+
 def _side(x, z, which, yaw, mirror, head, shift):
     """A stalk seen from its sheet's edge: without this it is a thread there, and a grove has some at every angle. Each piece
     of the drawing once more, across the sheet and where the piece is on it, so that the two cross in the stalk all the way
-    up; a head's lights too. A rolled-up head from its side is a straight stalk, as a young fern's is."""
+    up; a head's lights too. It is two pixels wide, so that the stalks stay slender, and one at the tip: a rolled-up head
+    from its side is a straight stalk, as a young fern's is."""
     (u, v), rows = (HEADS if head else STALKS)[which]
     w, h = len(rows[0]), len(rows)
     pieces = _runs(rows)
+    assert head or len(pieces) == len(SWAY[which])
     lights = [(y, 1, i, 1) for y, row in enumerate(rows) for i, c in enumerate(row) if c in "hi"]
     els = []
     for n, (top, tall, start, wide) in enumerate(pieces + lights):
-        # a stalk winds the other way too, and is back in the middle where one length meets the next
-        sway = 0 if head else round(2 * math.sin(2 * math.pi * (top + tall / 2) / h)) / 2
+        tip = head and top == 0
+        sway = 0 if head else SWAY[which][n]
         along = start + wide / 2 - w / 2 + shift
-        across = _plane(x, h - top - tall, z, wide, tall, (u + start, v + top), "#heads" if head else "#stalks", 90 if yaw <= 45 else 0, glow=head and n >= len(pieces),
-                        sheet_h=32 if head else 16)
+        across = _plane(x, h - top - tall, z, 1 if tip else min(wide, 2), tall, (u + start + (wide // 2 if tip else 0), v + top), "#heads" if head else "#stalks",
+                        90 if yaw <= 45 else 0, glow=head and n >= len(pieces), sheet_h=32 if head else 16)
         k = 0 if yaw <= 45 else 2
         for el in across:
             for end in ("from", "to"):
