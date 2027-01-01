@@ -729,8 +729,8 @@ creatures had the old mod id.
   - Cells of 4 by 8 by 4 blocks that can only be open sky or only be rock are told from their corners and not worked out
     block by block (`world.density.CellSpans`). Below the pack's floor, where it also counts how dense the rock is, they
     are worked out as before.
-  - The biomes round a chunk are asked for once, not for every block along its edges (`world.gen.ChunkBiomes`), and the
-    features that go on every floor pass over sections of nothing but rock or air.
+  - The biomes round a chunk are asked for once, not for every block along its edges (`world.gen.ChunkBiomes`). Since 0.51.0
+    a block whose eight nearest places are all of one biome is told so at once, without working out which is nearest.
   - The Deep Gardens' vents: a vent stands unless a stronger one stands too near. Where a cluster's vents can stand, how
     big they can be and which is the stronger follow from the seed alone, so only the clusters that could matter are
     fitted into their caves, an eighth of the columns read before (`GardensSites.standing`). The blocks' last touches (the
@@ -740,8 +740,9 @@ creatures had the old mod id.
   - Terrain Slabs looks for the steps of floors and ceilings at every block of a chunk from the grass down to the world's
     floor, 200,000 places in a deep world, and asks the world about three blocks at each. That was a third to half of all
     the work of far land. Since 0.49.6 the columns are read straight from the chunk (`world.compat.SlabScan`) and Terrain
-    Slabs is asked only about the few hundred places where a slab could go. It lays the same slabs. This stands in only
-    for the version it was read from, 4.1.2-beta; any other keeps its own way.
+    Slabs is asked only about the places where a slab could go (since 0.51.0 only about real steps, and those are found a row
+    of blocks at a time). It lays the same slabs. This stands in only for the version it was read from, 4.1.2-beta; any other
+    keeps its own way.
 * **Searches down a column** (0.39.5): a search from the top of a column for the first block of some kind, with
   nothing kept (`NoiseBasedChunkGenerator.iterateNoiseColumn` with no column), reads the Deep Gardens as plain
   deepslate and the vents' throats under them as the rock round them, when the block it looks for is none the noise
@@ -814,6 +815,49 @@ creatures had the old mod id.
   - A change here is checked by `GardensRowsTest` (rows, columns and single storeys against the plain ones),
     `GardensBitsTest`, `GardensMathTest`, `GardensAheadTest` (which tile is made when, and whom it tells) and
     `NoiseLayersTest.blueAndGardensUnchanged` (the layer's blocks).
+* **Lighter plants and ground cover** (0.51.0): the steps that dress a new chunk's rock and lay its plants, with every block as
+  it was. On the test rig a new chunk takes a sixth less of the chunk threads' time, 571 ms and not 683 (243 chunks in three
+  lands, two runs of each version, old and new right after each other): the ground cover 52 ms and not 126, all the features
+  71 and not 103. Distant Horizons' own far chunks take about a seventh less processor time (143 ms and not 171 in one land,
+  80 and not 92 in another), so 14 to 21 % more of them come in a second.
+  - **A section at a time.** A chunk keeps its blocks in sections of 4,096, each a short list of the kinds of block in it and
+    a number for every block. The game asks for blocks one by one, each time through the chunk, the section and the list, and
+    a deep world's chunk has 280,000. `world.gen.SectionReader` asks what each kind in the list is and unpacks the numbers
+    all at once. New code that looks over a whole chunk should read it that way.
+  - **The ground cover.** The game goes down each column twice, to find how thick the rock is and to lay grass, sand and the
+    caves' own stones on it, and four tenths of that work was the asking. `world.gen.GroundCover` is the same way through the
+    chunk over rows of small numbers: the surface rules are asked about the same blocks in the same order, with the same
+    answers to what they ask, and what they give is laid the same. The badlands' pillars and the frozen oceans' icebergs stay
+    the game's own. It leaves the game its way where another mod takes part in `SurfaceSystem` (one line in the log) and for
+    an old world's chunks that are being deepened.
+  - **How deep in the rock a block lies** (`Palette.Depth`) is asked only for the few walls of the frozen caves that ice and
+    snow could lie on. It looks at five columns and the pack's own caves beside them, and it was asked for every block of the
+    Root Vaults' rock and then mostly not used.
+  - **Plants on every floor.** Immersive Weathering's moss, frost and icicles try some 400 columns a chunk for their first
+    floor, their second and so on. `ColumnFloors` keeps sixteen blocks of a column as one number, and from one search to the
+    next it reads only those sections again whose blocks have changed since.
+  - **Steps for slabs** are found by whole rows (`SlabScan`), and Terrain Slabs is asked about a quarter of the places it was
+    asked about. **Dead ends** of caves are found with a third of the work (`DeadEnds`): a walk through a cave stops once it has
+    found more room than a dead end has. The **fireflies** and the **glowing gardens** read sections too.
+  - **Biomes.** The rules of the upper caves' rock asked twice for the biome of every block; most sections hold one alone,
+    and are asked once (`ChunkBiomes.ofSections`). The Wasteland's own biome is kept by column for each thread.
+  - **Distances.** The plan of the Blue Reaches' caverns worked out how far every cell of a cavern's edge lies from a point,
+    a hundred thousand times over, to take the least. It compares the squares now and works out the distance of the nearest
+    alone. (`Math.hypot` and a square root differ in the last bit one time in nine, and a plan can hang on it: where one
+    stands, don't put the other.)
+  - **One look for what a thread keeps.** The shapes of the caves are worked out by column and kept for each thread in a
+    `ThreadLocal`. Java keeps all of those in one table to a thread, and with the game's and the other mods' a hundred lie in
+    it, so that many were found only after a walk along it: a twentieth of all the work of new land. `PerThread` finds them in
+    one look. What is asked for at every block should be kept in one.
+  - **Checking a change here:** on a server started with `-Desoterra_depths.dev.checkCover=true`, `devtools.SameCover` lays the
+    ground cover of every new chunk both ways and compares block by block; the log counts the chunks. (0.51.0: 2,500 chunks
+    in ten lands, the Nether and the End among them, and 2,650 of Distant Horizons' far chunks, none different.)
+    `SectionReaderTest`, `ColumnFloorsTest`, `SlabScanTest`, `DeadEndsTest`, `PerThreadTest`, `ChunkBiomesTest`, `NetDarkTest` and
+    `PaletteLooksTest` hold the rest against the plain way.
+    Two builds' worlds as a whole can be compared too, but only if their chunks came in the same order, as sculk, dripstone
+    and joined tunnels go by what the chunks beside them hold. `tools/perf/fixedorder` of the test rig makes them come one
+    after the other, the same in every run. (0.51.0 against 0.50.9: 297 chunks in nine places, a jungle, the frozen Root
+    Vaults, the Nether and the End among them: of 73 million blocks not one is different.)
 * **Sounds** (0.20.9): each layer has an ambience of its own. In the mod's own upper caves, where the birds were, a soft
   far chorus of crickets sings (0.21.1; the client config can let it sing in the pack's caves too, wherever you are well
   underground), and now and then a cricket sings from the rock near you, going quiet when you come within a few blocks
