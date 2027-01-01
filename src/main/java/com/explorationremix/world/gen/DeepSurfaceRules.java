@@ -11,6 +11,7 @@ import com.explorationremix.world.terrain.Hashing;
 import com.explorationremix.world.terrain.HostRock;
 import com.explorationremix.world.terrain.LandCaves;
 import com.explorationremix.world.terrain.PaintedRock;
+import com.explorationremix.world.terrain.Palette;
 import com.explorationremix.world.terrain.Perlin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -172,6 +173,10 @@ public final class DeepSurfaceRules {
             LandCaves lands = DeepWorld.landCaves();
             ChunkAccess chunk = a.er$chunk();
             int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
+            Palette.Depth entDepth = ent == null ? null : ent::shell, shDepth = sh == null ? null : sh::shell;
+            // most sections hold one biome only, and need not be asked which a block's is (0.51.0)
+            Holder<Biome>[] ones = ChunkBiomes.ofSections(chunk);
+            int bottom = chunk.getMinBuildHeight();
             // Per column: the entrance's look and site under it. (The rule is made per chunk and asked block by block,
             // column by column.)
             Column col = new Column();
@@ -182,17 +187,20 @@ public final class DeepSurfaceRules {
                 }
                 // the pack's old bedrock floor, where band 1's band stone reaches up into it here and there (0.27.4)
                 if (y <= packFloor + 5) return t.palette.bandStoneAt(x, y, z) ? bandStone : deepslate;
-                if (sh != null) {
+                if (sh != null && col.formed(sh, x, z)) {
                     // The noise shapes' roots, icicles, stalactites and stalagmites, whatever biome holds them.
                     int f = sh.formation(x, y, z);
                     if (f != 0) return formation(sh, f, t.seed, x, y, z);
                 }
                 // The biome stored for this block's 4x4x4 cell, read one to two blocks off so borders are ragged.
-                long h = Hashing.mix(t.seed, x, y, z);
-                int bx = clamp(x + (int) (h & 3) - 1, minX, minX + 15);
-                int by = y + (int) ((h >>> 2) & 3) - 1;
-                int bz = clamp(z + (int) ((h >>> 4) & 3) - 1, minZ, minZ + 15);
-                Holder<Biome> b = chunk.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(by), QuartPos.fromBlock(bz));
+                Holder<Biome> b = ones[clamp(y - 1 - bottom >> 4, 0, ones.length - 1)];
+                if (b == null || b != ones[clamp(y + 2 - bottom >> 4, 0, ones.length - 1)]) {
+                    long h = Hashing.mix(t.seed, x, y, z);
+                    int bx = clamp(x + (int) (h & 3) - 1, minX, minX + 15);
+                    int by = y + (int) ((h >>> 2) & 3) - 1;
+                    int bz = clamp(z + (int) ((h >>> 4) & 3) - 1, minZ, minZ + 15);
+                    b = chunk.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(by), QuartPos.fromBlock(bz));
+                }
                 int above = a.er$stoneDepthAbove(), below = a.er$stoneDepthBelow();
                 boolean wet = a.er$waterHeight() != Integer.MIN_VALUE;
                 if (ent != null) {
@@ -202,14 +210,13 @@ public final class DeepSurfaceRules {
                     if (ours || col.open(ent, x, z) && ent.openWall(x, y, z)) {
                         col.at(ent, x, z);
                         int look = col.look < 0 ? Entrances.HALL : col.look;
-                        double shell = ent.shell(x, y, z);
                         Rock r;
-                        if (b == oasis || look == Entrances.HOLLOW) r = t.palette.oasis(x, y, z, above, below, wet, shell, col.red);
-                        else if (b == sinkhole || look == Entrances.SINKHOLE) r = t.palette.sinkhole(x, y, z, above, below, wet, shell, col.cold);
+                        if (b == oasis || look == Entrances.HOLLOW) r = t.palette.oasis(x, y, z, above, below, wet, col.red);
+                        else if (b == sinkhole || look == Entrances.SINKHOLE) r = t.palette.sinkhole(x, y, z, above, below, wet, entDepth, col.cold);
                         // A cold cluster is frozen throughout (its ravine walls near the ground lie in the surface
                         // biome: frozen too), thawing with distance from its openings.
-                        else if (b == frozen || col.cold) r = t.palette.frozenVaults(look, col.chill(ent, x, y, z), x, y, z, above, below, wet, shell);
-                        else r = t.palette.rootvaults(look, col.tropical, x, y, z, above, below, wet, shell);
+                        else if (b == frozen || col.cold) r = t.palette.frozenVaults(look, col.chill(ent, x, y, z), x, y, z, above, below, wet, entDepth);
+                        else r = t.palette.rootvaults(look, col.tropical, x, y, z, above, below, wet);
                         return DeepMaterials.state(r != null ? r : low(paint, x, y, z));
                     }
                 }
@@ -218,17 +225,17 @@ public final class DeepSurfaceRules {
                     // A sinkhole's pit walls up to two blocks under the ground keep its rock too.
                     if (ours || sh.openWall(x, y, z)) {
                         int look = sh.look(x, y, z);
-                        double shell = sh.shell(x, y, z);
                         Rock r;
-                        if (b == oasis || look == Entrances.HOLLOW) r = t.palette.oasis(x, y, z, above, below, wet, shell, sh.red(x, z));
-                        else if (b == sinkhole || look == Entrances.SINKHOLE) r = t.palette.sinkhole(x, y, z, above, below, wet, shell, sh.cold(x, z));
-                        else if (b == frozen || sh.cold(x, z)) r = t.palette.frozenVaults(look < 0 ? Entrances.HALL : look, sh.chill(x, y, z), x, y, z, above, below, wet, shell);
-                        else r = t.palette.rootvaults(look < 0 ? Entrances.HALL : look, sh.tropical(x, z), x, y, z, above, below, wet, shell);
+                        if (b == oasis || look == Entrances.HOLLOW) r = t.palette.oasis(x, y, z, above, below, wet, sh.red(x, z));
+                        else if (b == sinkhole || look == Entrances.SINKHOLE) r = t.palette.sinkhole(x, y, z, above, below, wet, shDepth, sh.cold(x, z));
+                        else if (b == frozen || sh.cold(x, z)) r = t.palette.frozenVaults(look < 0 ? Entrances.HALL : look, sh.chill(x, y, z), x, y, z, above, below, wet, shDepth);
+                        else r = t.palette.rootvaults(look < 0 ? Entrances.HALL : look, sh.tropical(x, z), x, y, z, above, below, wet);
                         return DeepMaterials.state(r != null ? r : low(paint, x, y, z));
                     }
                     // the Ivory Root Cavern's own cells keep its rock to their edge (0.33.6): read off the edge, the
                     // ground's granite blobs under a birch forest showed in its walls as red patches
-                    Holder<Biome> own = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
+                    Holder<Biome> own = ones[clamp(y - bottom >> 4, 0, ones.length - 1)];
+                    if (own == null) own = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
                     Holder<Biome> hall = b == rootCavern || lushCavern != null && b == lushCavern ? b : own;
                     if (hall == rootCavern || lushCavern != null && hall == lushCavern) {
                         boolean lip = above <= 2 && !wet && sh.hallLip(x, z);
@@ -321,6 +328,19 @@ public final class DeepSurfaceRules {
             red = s != null && s.red;
             tropical = s != null && s.tropical();
             open = look == Entrances.RAVINE || look == Entrances.SINKHOLE;
+        }
+
+        private int formX = Integer.MIN_VALUE, formZ = Integer.MIN_VALUE;
+        private boolean formed;
+
+        /** Whether the noise shapes have any formation in this column at all. */
+        boolean formed(UpperShapes sh, int x, int z) {
+            if (x != formX || z != formZ) {
+                formed = sh.formed(x, z);
+                formX = x;
+                formZ = z;
+            }
+            return formed;
         }
 
         /** How far the block lies past the snowy zone of the column's cold Root Vault cluster ({@link Entrances#chill}). */

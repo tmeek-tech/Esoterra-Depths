@@ -954,15 +954,17 @@ public final class GardensField {
         }
     }
 
-    private final ThreadLocal<Tile> last = new ThreadLocal<>();
+    /** The tile each thread asked last. */
+    private final PerThread<Tile[]> last = PerThread.withInitial(() -> new Tile[1]);
 
     /** The block tile holding column (x, z). */
     Tile tileAt(int x, int z) {
-        Tile t = last.get();
+        Tile[] asked = last.get();
+        Tile t = asked[0];
         if (t != null && x >= t.x0 && x < t.x0 + TB && z >= t.z0 && z < t.z0 + TB) return t;
         int bx = Math.floorDiv(x, TB), bz = Math.floorDiv(z, TB);
         t = blockTiles.get(key(bx, bz), k -> makeTile(bx, bz));
-        last.set(t);
+        asked[0] = t;
         return t;
     }
 
@@ -1317,7 +1319,7 @@ public final class GardensField {
         final long[] bits = new long[512];
     }
 
-    private final ThreadLocal<Under> under = ThreadLocal.withInitial(Under::new);
+    private final PerThread<Under> under = PerThread.withInitial(Under::new);
 
     /**
      * Whether a deep vent's throat opens a block under the layer (rows -72..-1: band 3, and the Wasteland's top, where

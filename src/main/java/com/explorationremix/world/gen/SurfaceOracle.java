@@ -1,6 +1,7 @@
 package com.explorationremix.world.gen;
 
 import com.explorationremix.ExplorationRemix;
+import com.explorationremix.world.terrain.PerThread;
 import com.explorationremix.world.terrain.Overhead;
 import com.explorationremix.world.terrain.Rock;
 import com.explorationremix.world.terrain.RootKind;
@@ -564,7 +565,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
         }
 
         private final DensityFunction wrapped;
-        private final ThreadLocal<Last> last = ThreadLocal.withInitial(Last::new);
+        private final PerThread<Last> last = PerThread.withInitial(Last::new);
 
         OnceABlock(DensityFunction wrapped) { this.wrapped = wrapped; }
 
@@ -603,7 +604,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
     private static final class BetweenCorners implements DensityFunction {
         private final DensityFunction wrapped;
         private final int w, h;
-        private final ThreadLocal<DensityTable> corners = ThreadLocal.withInitial(() -> new DensityTable(FLAT_BITS));
+        private final PerThread<DensityTable> corners = PerThread.withInitial(() -> new DensityTable(FLAT_BITS));
 
         BetweenCorners(DensityFunction wrapped, int w, int h) {
             this.wrapped = wrapped;
@@ -665,7 +666,7 @@ public final class SurfaceOracle implements Overhead, Upper.SurfaceProbe, LandPl
      */
     private static final class FlatAtY0 implements DensityFunction {
         private final DensityFunction wrapped;
-        private final ThreadLocal<DensityTable> columns = ThreadLocal.withInitial(() -> new DensityTable(FLAT_BITS));
+        private final PerThread<DensityTable> columns = PerThread.withInitial(() -> new DensityTable(FLAT_BITS));
 
         FlatAtY0(DensityFunction wrapped) { this.wrapped = wrapped; }
 

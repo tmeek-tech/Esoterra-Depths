@@ -118,7 +118,7 @@ public final class Terrain {
     private final Perlin detail;
     /** The den rifts' ledges and the roughness of their walls (0.14). */
     private final Perlin ledgeN, roughN;
-    private final ThreadLocal<Column[]> cache;
+    private final PerThread<Column[]> cache;
     /**
      * Tests only: band 1 and the den gates' carve try every den gate of the cell in every column, not only those whose
      * bounding box reaches it ({@link #densOf}). The answers must not change.
@@ -135,7 +135,7 @@ public final class Terrain {
      */
     Terrain(TerrainSettings settings, int packFloor, long seed, int deckShift, int capShift) {
         this.settings = settings;
-        this.cache = ThreadLocal.withInitial(() -> {
+        this.cache = PerThread.withInitial(() -> {
             Column[] a = new Column[1024];
             for (int i = 0; i < a.length; i++) a[i] = new Column();
             return a;

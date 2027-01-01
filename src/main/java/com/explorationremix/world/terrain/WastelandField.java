@@ -193,7 +193,7 @@ public final class WastelandField {
     final int sheets;
     /** The rise from one sheet to the next: {@link #STEP}, or more where the sheets run out under a high landing. */
     final double step;
-    private final ThreadLocal<Caches> cache;
+    private final PerThread<Caches> cache;
     /** The breakthrough noise both layers read (where they open into each other). */
     final Breakthrough breakthrough;
     /** The Galleries under the join (for {@link Join#under}), or null. */
@@ -242,7 +242,7 @@ public final class WastelandField {
         lavaWN = new Perlin(Hashing.mix(s, 16, 0, 0));
         lavaEN = new Perlin(Hashing.mix(s, 17, 0, 0));
         bumpN = new Perlin(Hashing.mix(s, 18, 0, 0));
-        cache = ThreadLocal.withInitial(Caches::new);
+        cache = PerThread.withInitial(Caches::new);
     }
 
     // ================================================================================================ columns
@@ -797,15 +797,37 @@ public final class WastelandField {
      * Pitchblende Hollow in them is a biome of its own, with the first blocks of its walls.
      */
     public DeepBiome biome(int x, int y, int z) {
-        PitchblendeHollow h = hollowNear(x, z);
+        Calm k = calm.get();
+        int i = (x & 31) << 5 | z & 31;
+        long at = (long) x << 32 | z & 0xFFFFFFFFL;
+        if (k.at[i] != at) {
+            PitchblendeHollow near = hollowNear(x, z);
+            boolean calm = ash(x, z) >= 0.5;
+            k.near[i] = near;
+            k.ash[i] = calm;
+            k.at[i] = at;
+        }
+        PitchblendeHollow h = k.near[i];
+        boolean ash = k.ash[i];
         if (h != null && y >= h.lakeRow - 9 && y <= h.lakeRow + h.h + 7) {
             // from the sheets alone, never the whole column
             PitchblendeHollow.Col c = new PitchblendeHollow.Col();
             h.column(c, x, z, sheetFloor(h.k, x, z), sheetFloor(h.k + 1, x, z));
             if (h.depth(c, y) < 5) return DeepBiome.PITCHBLENDE_HOLLOWS;
         }
-        return ash(x, z) >= 0.5 ? DeepBiome.ASH_HOLLOWS : DeepBiome.WASTELAND;
+        return ash ? DeepBiome.ASH_HOLLOWS : DeepBiome.WASTELAND;
     }
+
+    /** What {@link #biome} needs of the columns a thread asked about last, by their place in a square of 32: it is asked for every block of a column (0.51.0). */
+    private static final class Calm {
+        final long[] at = new long[32 * 32];
+        final PitchblendeHollow[] near = new PitchblendeHollow[at.length];
+        final boolean[] ash = new boolean[at.length];
+
+        Calm() { java.util.Arrays.fill(at, Long.MIN_VALUE); }
+    }
+
+    private final PerThread<Calm> calm = PerThread.withInitial(Calm::new);
 
     /** Whether the refuge's calm lies over a block: the Ash Hollows, or a Pitchblende Hollow in them. */
     public boolean refuge(int x, int y, int z) { return biome(x, y, z) != DeepBiome.WASTELAND; }

@@ -59,12 +59,12 @@ public final class Network {
     /** The Blue Reaches' noise rifts (0.21.7): their shape; the network keeps them clear of its works ({@link NetRifts}). */
     final BlueRifts rifts;
     /** Per worldgen thread: the pond sites seen lately ({@link NetRifts#pond}). */
-    final ThreadLocal<NetRifts.PondCache> pondCache = ThreadLocal.withInitial(NetRifts.PondCache::new);
+    final PerThread<NetRifts.PondCache> pondCache = PerThread.withInitial(NetRifts.PondCache::new);
     private final LoadingCache<Long, Net> nets;
     private final Cache<Long, List<Portal>> portalCache;
-    private final ThreadLocal<Col[]> cache;
+    private final PerThread<Col[]> cache;
     /** Per worldgen thread: a column apart from the ring, for the ponds' checks ({@link #scratch}). */
-    private final ThreadLocal<Col> scratchCol;
+    private final PerThread<Col> scratchCol;
     /** Statistics: plans made, and how often a column's lists had to grow. */
     final LongAdder plansMade = new LongAdder(), columnGrowths = new LongAdder();
     /** Tests only: the per-block pass computes everything everywhere instead of only inside a column's span. */
@@ -91,12 +91,12 @@ public final class Network {
         rifts = new BlueRifts(seed, shape);
         // the planned layers only: a column keeps nothing for the noise layers
         int layers = Math.min(shape.layerCount, Terrain.WASTELAND);
-        cache = ThreadLocal.withInitial(() -> {
+        cache = PerThread.withInitial(() -> {
             Col[] a = new Col[1024];
             for (int i = 0; i < a.length; i++) a[i] = new Col(layers);
             return a;
         });
-        scratchCol = ThreadLocal.withInitial(() -> {
+        scratchCol = PerThread.withInitial(() -> {
             Col c = new Col(layers);
             for (LCol l : c.l) l.noPonds = true;
             return c;

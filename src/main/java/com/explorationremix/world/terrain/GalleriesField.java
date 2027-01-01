@@ -521,7 +521,7 @@ public final class GalleriesField {
         }
     }
 
-    private final ThreadLocal<Caches> caches = ThreadLocal.withInitial(Caches::new);
+    private final PerThread<Caches> caches = PerThread.withInitial(Caches::new);
 
     /** The cell of lattice (coarse, i, j), from the thread's cache or built. */
     Cell cell(boolean coarse, int i, int j) {
@@ -1416,7 +1416,7 @@ public final class GalleriesField {
         ConeCache() { for (int k = 0; k < c.length; k++) { c[k] = new TCone(); e[k] = new ECone(); } sh.noCones = true; }
     }
 
-    private final ThreadLocal<ConeCache> coneCache = ThreadLocal.withInitial(ConeCache::new);
+    private final PerThread<ConeCache> coneCache = PerThread.withInitial(ConeCache::new);
 
     /** Cone lattice cell (i, j)'s draw: whether a cone stands, its apex, top and reach. */
     TCone tcone(int i, int j) {
@@ -1737,7 +1737,7 @@ public final class GalleriesField {
         BridgeCache() { for (int k = 0; k < b.length; k++) b[k] = new TBridge(); sh.noCones = true; }
     }
 
-    private final ThreadLocal<BridgeCache> bridgeCache = ThreadLocal.withInitial(BridgeCache::new);
+    private final PerThread<BridgeCache> bridgeCache = PerThread.withInitial(BridgeCache::new);
 
     /** Bridge lattice cell (i, j)'s draw: whether a bridge stands, and where (see {@link #BR_G}). */
     TBridge tbridge(int i, int j) {
@@ -3168,7 +3168,7 @@ public final class GalleriesField {
     final LoadingCache<Long, byte[]> siteTiles = CacheBuilder.newBuilder().maximumSize(SITE_CACHE).build(CacheLoader.from(k -> new byte[SITE_T * SITE_T]));
     final LoadingCache<Long, OpCell> rawCells = CacheBuilder.newBuilder().maximumSize(RAW_CACHE).build(CacheLoader.from(this::loadRaw));
     final LoadingCache<Long, Opening[]> openCells = CacheBuilder.newBuilder().maximumSize(OPEN_CACHE).build(CacheLoader.from(this::loadOpen));
-    private final ThreadLocal<NearCell[]> nearCells = ThreadLocal.withInitial(() -> new NearCell[1024]);
+    private final PerThread<NearCell[]> nearCells = PerThread.withInitial(() -> new NearCell[1024]);
 
     static long cellKey(int i, int j) { return (long) i << 32 | (j & 0xFFFFFFFFL); }
 
@@ -3181,7 +3181,7 @@ public final class GalleriesField {
      * and 0.22.4, whose high ground makes each ramp's check about twice as costly, ran past 7 minutes; holding its cells, a
      * resolution takes them all in 12.6 s (1.6 s without the drops).
      */
-    private final ThreadLocal<Pins> pins = ThreadLocal.withInitial(Pins::new);
+    private final PerThread<Pins> pins = PerThread.withInitial(Pins::new);
 
     private static final class Pins {
         int depth;
@@ -4389,7 +4389,7 @@ public final class GalleriesField {
      * A tube country stands where it carves runs: tubes whose mouths meet the landscape where it already is
      * ({@link TubeField#stands}). Elsewhere the Galleries ignore it (no massif, no tubes, pools or lining, no mouths).
      */
-    private final ThreadLocal<long[]> standCache = ThreadLocal.withInitial(() -> { long[] a = new long[64]; Arrays.fill(a, Long.MIN_VALUE); return a; });
+    private final PerThread<long[]> standCache = PerThread.withInitial(() -> { long[] a = new long[64]; Arrays.fill(a, Long.MIN_VALUE); return a; });
 
     /** Whether the tube country of the column (x, z)'s tube cell stands ({@link #countryStands}). */
     public boolean tubesAt(double x, double z) {

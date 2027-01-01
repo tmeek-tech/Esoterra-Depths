@@ -3,6 +3,7 @@ package com.explorationremix.world.feature;
 import com.explorationremix.ExplorationRemix;
 import com.explorationremix.config.ERConfig;
 import com.explorationremix.world.DeepWorld;
+import com.explorationremix.world.gen.SectionReader;
 import com.explorationremix.world.terrain.DeadEnds;
 import com.explorationremix.world.terrain.Shape;
 import com.mojang.serialization.Codec;
@@ -131,21 +132,30 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
         if (ny < 8) return null;
         DeadEnds.Grid g = new DeadEnds.Grid(x0, y0, z0, 24, ny, 24);
         byte[] open = new byte[24 * ny * 24], wet = new byte[open.length];
+        SectionReader reader = SectionReader.get();
+        SectionReader.Kinds look = rockOnly ? s -> open(s) != 0 || s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) || s.is(CAVE_ROCK) ? open(s) : 1
+                : JoinDeadEndsFeature::open;
+        byte[] kinds = new byte[SectionReader.SIZE];
+        int end = y0 + ny * DeadEnds.CELL;
         for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) {
             ChunkAccess ch = chunks[a * 3 + b];
-            for (int y = y0; y < y0 + ny * DeadEnds.CELL; y++) {
-                int si = ch.getSectionIndex(y);
+            for (int from = y0; from < end; from = (from | 15) + 1) {
+                int si = ch.getSectionIndex(from);
                 if (si < 0 || si >= ch.getSectionsCount()) continue;
                 LevelChunkSection sec = ch.getSection(si);
-                int j = (y - y0) / DeadEnds.CELL;
-                for (int lx = 0; lx < 16; lx++) for (int lz = 0; lz < 16; lz++) {
-                    int i = (a * 16 + lx) / DeadEnds.CELL, k = (b * 16 + lz) / DeadEnds.CELL;
-                    int n = g.index(i, j, k);
-                    if (sec.hasOnlyAir()) { open[n]++; continue; }
-                    BlockState s = sec.getBlockState(lx, y & 15, lz);
-                    if (!s.getFluidState().isEmpty()) { open[n]++; wet[n]++; }
-                    else if (s.isAir() || !s.blocksMotion()) open[n]++;
-                    else if (rockOnly && !s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) && !s.is(CAVE_ROCK)) open[n]++;
+                int all = sec.hasOnlyAir() ? 1 : reader.read(sec, look, kinds);
+                if (all == 0) continue;                                       // rock throughout
+                for (int y = from, to = Math.min(end, (from | 15) + 1); y < to; y++) {
+                    int j = (y - y0) / DeadEnds.CELL, at = (y & 15) << 8;
+                    for (int lz = 0; lz < 16; lz++) {
+                        int row = g.index(a * 8, j, (b * 16 + lz) / DeadEnds.CELL);
+                        for (int lx = 0; lx < 16; lx++, at++) {
+                            int kind = all != SectionReader.MIXED ? all : kinds[at];
+                            if (kind == 0) continue;
+                            open[row + lx / DeadEnds.CELL]++;
+                            if (kind == 2) wet[row + lx / DeadEnds.CELL]++;
+                        }
+                    }
                 }
             }
         }
@@ -160,6 +170,9 @@ public final class JoinDeadEndsFeature extends Feature<NoneFeatureConfiguration>
         }
         return g;
     }
+
+    /** What a block is to the grid: 0 for one that shuts a cave, 1 for an open one, 2 for a fluid. */
+    private static int open(BlockState s) { return !s.getFluidState().isEmpty() ? 2 : s.isAir() || !s.blocksMotion() ? 1 : 0; }
 
     /**
      * Carves a planned tunnel, a little bent, 3 to 4 blocks across, unless it would let water in (water may lie under

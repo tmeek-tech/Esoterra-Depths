@@ -56,12 +56,12 @@ public final class SwampPools {
     /** Per thread: the pools in reach of each 4x4 cell, direct-mapped by cell (as the sinkholes'). */
     private static final int CELL_BITS = 10;
     private static final Pool[] NONE = new Pool[0];
-    private final ThreadLocal<long[]> cellKeys = ThreadLocal.withInitial(() -> {
+    private final PerThread<long[]> cellKeys = PerThread.withInitial(() -> {
         long[] a = new long[1 << CELL_BITS];
         java.util.Arrays.fill(a, Long.MIN_VALUE);
         return a;
     });
-    private final ThreadLocal<Pool[][]> cellPools = ThreadLocal.withInitial(() -> new Pool[1 << CELL_BITS][]);
+    private final PerThread<Pool[][]> cellPools = PerThread.withInitial(() -> new Pool[1 << CELL_BITS][]);
 
     SwampPools(UpperShapes shapes, long s) {
         this.shapes = shapes;

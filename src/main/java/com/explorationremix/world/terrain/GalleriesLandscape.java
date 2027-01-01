@@ -42,7 +42,7 @@ final class GalleriesLandscape {
     }
 
     // ============================================================================================ climate
-    private final ThreadLocal<Patch[]> patches = ThreadLocal.withInitial(() -> new Patch[64]);
+    private final PerThread<Patch[]> patches = PerThread.withInitial(() -> new Patch[64]);
 
     /**
      * The patch of lattice cell (i, j), from a small per-thread cache. Its kind follows the landscape at its middle, so
@@ -218,7 +218,7 @@ final class GalleriesLandscape {
     }
 
     /** The mounds' draws a thread has read of late (a 5 x 5 window of cells is read per column: 16 x 16 slots). */
-    private final ThreadLocal<Mound[]> moundCache = ThreadLocal.withInitial(() -> {
+    private final PerThread<Mound[]> moundCache = PerThread.withInitial(() -> {
         Mound[] a = new Mound[256];
         for (int k = 0; k < a.length; k++) a[k] = new Mound();
         return a;

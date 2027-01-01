@@ -197,10 +197,10 @@ class PaletteLooksTest {
             boolean wet = r.nextInt(4) == 0;
             double shell = r.nextDouble() * 8;
             for (DeepBiome b : upper) hUpper = hUpper * 31 + nz(p.upperShell(b, x, y, z, above, below, wet));
-            hUpper = hUpper * 31 + nz(p.rootvaults(r.nextInt(3), r.nextBoolean(), x, y, z, above, below, wet, shell));
-            hCold = hCold * 31 + nz(p.frozenVaults(r.nextInt(3), r.nextDouble() * 32 - 4, x, y, z, above, below, wet, shell));
-            hUpper = hUpper * 31 + nz(p.sinkhole(x, y, z, above, below, wet, shell, r.nextBoolean()));
-            hUpper = hUpper * 31 + nz(p.oasis(x, y, z, above, below, wet, shell, r.nextBoolean()));
+            hUpper = hUpper * 31 + nz(p.rootvaults(r.nextInt(3), r.nextBoolean(), x, y, z, above, below, wet));
+            hCold = hCold * 31 + nz(p.frozenVaults(r.nextInt(3), r.nextDouble() * 32 - 4, x, y, z, above, below, wet, (a, b, c) -> shell));
+            hUpper = hUpper * 31 + nz(p.sinkhole(x, y, z, above, below, wet, (a, b, c) -> shell, r.nextBoolean()));
+            hUpper = hUpper * 31 + nz(p.oasis(x, y, z, above, below, wet, r.nextBoolean()));
             hCold = hCold * 31 + nz(p.frostGrotto(x, y, z, above, below, wet, Math.floorMod(x, 11) / 10.0));
         }
         // all six at once, so a re-pin sees every part that moved

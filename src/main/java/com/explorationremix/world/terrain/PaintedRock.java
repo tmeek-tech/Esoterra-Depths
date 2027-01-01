@@ -66,7 +66,7 @@ public final class PaintedRock {
         double swirl0, swirl1, ripple0, ripple1;
     }
 
-    private final ThreadLocal<Col[]> cols = ThreadLocal.withInitial(() -> {
+    private final PerThread<Col[]> cols = PerThread.withInitial(() -> {
         Col[] a = new Col[1024];
         for (int i = 0; i < a.length; i++) a[i] = new Col();
         return a;

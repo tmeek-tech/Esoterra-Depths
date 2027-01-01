@@ -164,6 +164,7 @@ final class NetDark {
         int node = -1;
         double cx, cz, f0, ceil, inR;    // deepest inside-cell core cell, its floor and ceiling, inscribed radius
         int[] boundary;                  // inside-cell core cells next to a non-core cell
+        double[] edgeX, edgeZ;           // and where the middles of those are
         int[] doors;                     // inside-cell core cells two cells (8 blocks) in from the core's edge: door sites
     }
 
@@ -268,10 +269,27 @@ final class NetDark {
             return F[t][i * N + k];
         }
 
+        void bound(Region g, int[] cells) {
+            g.boundary = cells;
+            g.edgeX = new double[cells.length];
+            g.edgeZ = new double[cells.length];
+            for (int i = 0; i < cells.length; i++) {
+                g.edgeX[i] = px(cells[i] / N);
+                g.edgeZ[i] = pz(cells[i] % N);
+            }
+        }
+
         /** Distance from (x, z) to the nearest boundary cell of region g (inside the cell). */
         double distTo(Region g, double x, double z) {
-            double best = 1e9;
-            for (int c : g.boundary) best = Math.min(best, Math.hypot(px(c / N) - x, pz(c % N) - z));
+            // by the squares, and the distance itself for the nearest alone (0.51.0; and for one that is as near but for the
+            // rounding, so that it is the least of all their distances to the last bit: a plan can hang on it)
+            double least = Double.MAX_VALUE, best = 1e9;
+            for (int i = 0; i < g.edgeX.length; i++) {
+                double dx = g.edgeX[i] - x, dz = g.edgeZ[i] - z, d = dx * dx + dz * dz;
+                if (d > least) continue;
+                least = d * (1 + 1e-12);
+                best = Math.min(best, Math.hypot(dx, dz));
+            }
             return best;
         }
 
@@ -365,7 +383,7 @@ final class NetDark {
                 if (edge) bnd.add(c);
                 if (dist[c] == 3) drs.add(c);
             }
-            g.boundary = bnd.stream().mapToInt(Integer::intValue).toArray();
+            p.bound(g, bnd.stream().mapToInt(Integer::intValue).toArray());
             g.doors = drs.stream().mapToInt(Integer::intValue).toArray();
             if (best >= 0) {
                 g.cx = p.px(best / N);

@@ -41,6 +41,7 @@ public interface SurfaceContextAccessor {
     }
     @Mutable @Accessor("steep") void er$steep(SurfaceRules.Condition steep);
     @Mutable @Accessor("abovePreliminarySurface") void er$abovePreliminarySurface(SurfaceRules.Condition above);
+    @Invoker("getMinSurfaceLevel") int er$minSurfaceLevel();
     @Invoker("updateXZ") void er$updateXZ(int x, int z);
     @Invoker("updateY") void er$updateY(int stoneDepthAbove, int stoneDepthBelow, int waterHeight, int x, int y, int z);
 }

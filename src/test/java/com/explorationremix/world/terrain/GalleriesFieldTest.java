@@ -1209,13 +1209,15 @@ class GalleriesFieldTest {
      * else). Pinned again for 0.22.4's high ground (it was cbaa417241585f09 and 2a337faf34895756): the tablelands' tops,
      * chasms, ledges and bridges ({@link GalleriesField#tableFloor}, {@link GalleriesField#chasmAt}), the ways down laid
      * against the tops, across a chasm on a span and down clear of one or on as a bridge to clear tops
-     * (GalleriesField.FOOT_CLEAR, BRIDGE_MAX), and an opened hole's own cells open through the layer's top. A change to
-     * the Galleries' shapes shows here: pin again only on purpose.
+     * (GalleriesField.FOOT_CLEAR, BRIDGE_MAX), and an opened hole's own cells open through the layer's top. Pinned again
+     * in 0.51.0 for 0.48.7's Ash Hollows, one patch round each reactor pool, which lie in the join's rows (it was
+     * b0c3c36f8ce9ac47 and bce4691cacc6b850; found by running it on the changes one by one). A change to the Galleries'
+     * shapes shows here: pin again only on purpose.
      */
     @Test
     void digestPinned() {
-        assertEquals("b0c3c36f8ce9ac47", digest(8675309), "seed 8675309");
-        assertEquals("bce4691cacc6b850", digest(12345), "seed 12345");
+        assertEquals("ec07ba2be8636d30", digest(8675309), "seed 8675309");
+        assertEquals("3e929b0d7e8b661b", digest(12345), "seed 12345");
     }
 
     static String digest(long seed) { return digest(new Terrain(TerrainSettings.defaults(), -64, seed), seed); }

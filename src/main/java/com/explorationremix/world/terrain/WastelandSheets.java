@@ -132,7 +132,7 @@ public final class WastelandSheets {
         final double[] sx = new double[16], sz = new double[16];
     }
 
-    private final ThreadLocal<Lattice> lattice = ThreadLocal.withInitial(Lattice::new);
+    private final PerThread<Lattice> lattice = PerThread.withInitial(Lattice::new);
 
     /**
      * Sheet k's F3 - F1 at the warped point (u, v) (blocks): {@link #cells}'s second output, bit for bit, without the

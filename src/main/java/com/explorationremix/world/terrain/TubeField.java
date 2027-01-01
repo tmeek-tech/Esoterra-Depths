@@ -271,7 +271,7 @@ public final class TubeField {
         gapN = new Perlin(Hashing.mix(s, 10, 0, 0));
         gapW = new Perlin(Hashing.mix(s, 11, 0, 0));
         hangN = new Perlin(Hashing.mix(s, 12, 0, 0));
-        cache = ThreadLocal.withInitial(() -> {
+        cache = PerThread.withInitial(() -> {
             Col[] a = new Col[1024];
             for (int i = 0; i < a.length; i++) a[i] = new Col();
             return a;
@@ -329,7 +329,7 @@ public final class TubeField {
         return new Country(ci, cj, true, ox, oz, ang, a, b, S, phase, nu, nv, gapSp, gapPh);
     }
 
-    private final ThreadLocal<Country[]> lastCountry = ThreadLocal.withInitial(() -> new Country[1]);
+    private final PerThread<Country[]> lastCountry = PerThread.withInitial(() -> new Country[1]);
 
     /** The country of the cell holding (x, z) (a per-thread one-entry cache of {@link #country}). */
     public Country countryAt(double x, double z) {
@@ -589,9 +589,9 @@ public final class TubeField {
      * 3.4 times the Gardens' rows, bar 3); 12 kept made 43 runs for 33 countries in that test's two regions.
      */
     static final int RUN_CACHE = 32;
-    private final ThreadLocal<Runs[]> runCache = ThreadLocal.withInitial(() -> new Runs[RUN_CACHE]);
+    private final PerThread<Runs[]> runCache = PerThread.withInitial(() -> new Runs[RUN_CACHE]);
     /** Whether a country stands, per thread, by a hash of its cell (key times 2, plus 1 where it stands). */
-    private final ThreadLocal<long[]> standCache = ThreadLocal.withInitial(() -> {
+    private final PerThread<long[]> standCache = PerThread.withInitial(() -> {
         long[] a = new long[256];
         java.util.Arrays.fill(a, Long.MIN_VALUE);
         return a;
@@ -1189,7 +1189,7 @@ public final class TubeField {
         final int[] beside = new int[8];
     }
 
-    private final ThreadLocal<Col[]> cache;
+    private final PerThread<Col[]> cache;
 
     Col column(int x, int z) {
         Col[] a = cache.get();
@@ -1329,7 +1329,7 @@ public final class TubeField {
         boolean valid, on;
     }
 
-    private final ThreadLocal<Site[]> sites = ThreadLocal.withInitial(() -> {
+    private final PerThread<Site[]> sites = PerThread.withInitial(() -> {
         Site[] a = new Site[512];
         for (int i = 0; i < a.length; i++) a[i] = new Site();
         return a;
@@ -1369,7 +1369,7 @@ public final class TubeField {
     }
 
     // ================================================================================================ pools
-    private final ThreadLocal<java.util.HashMap<Long, int[]>> dipCache = ThreadLocal.withInitial(java.util.HashMap::new);
+    private final PerThread<java.util.HashMap<Long, int[]>> dipCache = PerThread.withInitial(java.util.HashMap::new);
 
     /** A dip candidate's draw: {hash, cx, cz, radius}, or null when the grid cell holds none. */
     private double[] dipDraw(int gi, int gj) {
