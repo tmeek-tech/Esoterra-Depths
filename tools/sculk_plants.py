@@ -83,7 +83,8 @@ def _plane(x, y, z, w, h, uv, tex, yaw=0, lean=None, glow=True, sheet_w=16, shee
         el["rotation"] = {"origin": [_r(x), _r(y), _r(z)], "axis": axis, "angle": angle}
     out = [dict(el, faces={f: {"uv": u, "texture": tex} for f, u in faces.items()})]
     if glow:
-        out.append(dict(el, faces={f: dict({"uv": u, "texture": tex + "_glow"}, **_shine(REST)) for f, u in faces.items()}))
+        # with places of its own, so that whoever moves the two moves each of them once
+        out.append(dict(el, **{"from": list(el["from"]), "to": list(el["to"])}, faces={f: dict({"uv": u, "texture": tex + "_glow"}, **_shine(REST)) for f, u in faces.items()}))
     return out
 
 
@@ -278,21 +279,60 @@ def heads():
     return sheet(HEADS.values(), 16, 32)
 
 
+def _runs(rows):
+    """A stalk's drawing in pieces that keep their place and width: (top row, rows, first column, columns). Where a head rolls
+    over, its stalk is what lies farthest right."""
+    out = []
+    for y, row in enumerate(rows):
+        end = len(row.rstrip("."))
+        start = row.rfind(".", 0, end) + 1
+        if out and out[-1][2:] == (start, end - start):
+            out[-1] = (out[-1][0], out[-1][1] + 1, start, end - start)
+        else:
+            out.append((y, 1, start, end - start))
+    return out
+
+
+def _side(x, z, which, yaw, mirror, head, shift):
+    """A stalk seen from its sheet's edge: without this it is a thread there, and a grove has some at every angle. Each piece
+    of the drawing once more, across the sheet and where the piece is on it, so that the two cross in the stalk all the way
+    up; a head's lights too. A rolled-up head from its side is a straight stalk, as a young fern's is."""
+    (u, v), rows = (HEADS if head else STALKS)[which]
+    w, h = len(rows[0]), len(rows)
+    pieces = _runs(rows)
+    lights = [(y, 1, i, 1) for y, row in enumerate(rows) for i, c in enumerate(row) if c in "hi"]
+    els = []
+    for n, (top, tall, start, wide) in enumerate(pieces + lights):
+        # a stalk winds the other way too, and is back in the middle where one length meets the next
+        sway = 0 if head else round(2 * math.sin(2 * math.pi * (top + tall / 2) / h)) / 2
+        along = start + wide / 2 - w / 2 + shift
+        across = _plane(x, h - top - tall, z, wide, tall, (u + start, v + top), "#heads" if head else "#stalks", 90 if yaw <= 45 else 0, glow=head and n >= len(pieces),
+                        sheet_h=32 if head else 16)
+        k = 0 if yaw <= 45 else 2
+        for el in across:
+            for end in ("from", "to"):
+                el[end][k] = _r(el[end][k] + (-along if mirror else along))
+                el[end][2 - k] = _r(el[end][2 - k] + sway)
+            angle = yaw if yaw <= 45 else yaw - 90
+            if angle:
+                el["rotation"] = {"origin": [_r(x), 0, _r(z)], "axis": "y", "angle": angle}
+        els += across
+    return els
+
+
 def _stalk(x, z, which, yaw, mirror, head):
     (u, v), rows = (HEADS if head else STALKS)[which]
     w, h = len(rows[0]), len(rows)
     uv = (u + w, v, u, v + h) if mirror else (u, v)
     els = _plane(x, 0, z, w, h, uv, "#heads" if head else "#stalks", yaw, glow=head, sheet_h=32 if head else 16)
-    if head:
-        # the head's drawing is wider than the stalk's: lay it so that the stalk goes on where it was
-        off = HEAD_SHIFT[which] + (w - len(STALKS[which][1][0])) / 2
-        for el in els:
-            k = 2 if el["from"][0] == el["to"][0] else 0
-            s = -off if mirror else off
+    # a head's drawing is wider than its stalk's: lay it so that the stalk goes on where it was
+    shift = HEAD_SHIFT[which] + (w - len(STALKS[which][1][0])) / 2 if head else 0
+    for el in els:
+        k = 2 if el["from"][0] == el["to"][0] else 0
+        for end in ("from", "to"):
             # along z the picture runs the same way as along x (west face: from its near end to its far)
-            el["from"][k] = _r(el["from"][k] + s)
-            el["to"][k] = _r(el["to"][k] + s)
-    return els
+            el[end][k] = _r(el[end][k] + (-shift if mirror else shift))
+    return els + _side(x, z, which, yaw, mirror, head, shift)
 
 
 # ======================================================================================================= hush lily

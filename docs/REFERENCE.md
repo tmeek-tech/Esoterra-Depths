@@ -2723,7 +2723,8 @@ Taran, 1 Jan 2027: "Can you add some more sculk themed plants to give some more 
 cities?" and, with Spires 0.5.0: "Spires was updated in another conversation to overhaul ancient cities."
 
 Six plants, drawn in the game's own sculk and bone colours (`tools/sculk_plants.py`: pictures, models, looks), registered in
-`ERSculkPlants`:
+`ERSculkPlants`. A tall feeler's stalk is on a sheet of its own, and since 0.51.2 on a second one across it that follows the
+stalk piece by piece (`_side`), so that it is as thick from every side and never a thread:
 
 | Plant | Blocks | What it is | How it breaks |
 |---|---|---|---|
