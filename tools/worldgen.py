@@ -89,8 +89,9 @@ GARDENS_FOG = "#27264e"
 # Fog is the colour of the distance, water and water fog tint the water, grass and foliage tint ferns and leaves.
 #                       fog        water      water fog  grass      foliage
 LOOKS = {
-    # (0.51.3: their water light blue, as the caves under jungles' is, and no longer turquoise: under rivers they have pools)
-    "rootvaults":        ("#b4c27c", "#4a9ad8", "#123f5e", "#6fae58", "#5d9c48"),
+    # (0.51.3: their water the Painted Caves' light blue and no longer turquoise, as under rivers they have pools; bluer than it
+    # is to look, as their lichen's and berries' warm light turns it toward green)
+    "rootvaults":        ("#b4c27c", "#5c9af0", "#164070", "#6fae58", "#5d9c48"),
     "silver_fern_rift":  ("#93ab98", "#3aa9c2", "#0f4a5a", "#7fa86a", "#6f985a"),
     # 0.33.6 (Taran: "make them look pretty"; light blue, never cyan or warm): clear light blue pools over the white
     # beds, a deep blue under water, and a cool pale grey haze in place of the old khaki.
@@ -113,7 +114,7 @@ LOOKS = {
     # 0.49.3: under the swamps a thin green dusk over water as dark as theirs (since 0.51.3 the air and the plants nearer to
     # the Root Vaults', which they are); the second as the Root Vaults, for old chunks
     "foxfire_hollows":   ("#7f8d5b", "#37524c", "#0d1712", "#6b9048", "#5c803e"),
-    "riverworn_caves":   ("#b4c27c", "#4a9ad8", "#123f5e", "#6fae58", "#5d9c48"),
+    "riverworn_caves":   ("#b4c27c", "#5c9af0", "#164070", "#6fae58", "#5d9c48"),
     # 0.20.1 (Taran: light blue, never cyan): the grotto's water a pale light blue to match its ice, not turquoise.
     "frost_fern_grotto": ("#a9c8e0", "#7ab4f0", "#163f70", "#86aebd", "#6f98a8"),
     "lantern_lake":      ("#5f7fb2", "#3bd0c4", "#12655f", "#a89a6a", "#988a5a"),

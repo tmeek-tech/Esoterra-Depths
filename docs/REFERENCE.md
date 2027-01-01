@@ -2563,8 +2563,9 @@ and Tectonic's underground rivers keep their own looks.
 **Along the rivers** the caves take the biome of their climate (`DeepBiomeResolver.riverside`):
 
 * *What grows there stays*: lush caves, dripstone caves, the Frost Fern Grotto, Root Vaults.
-* *What the pack leaves bare* becomes Root Vaults; under cold land frozen Root Vaults; under deserts and badlands the
-  Painted Caves wherever the rock is painted; and under jungles, from 18 blocks down, lush caves.
+* *What the pack leaves bare* becomes Root Vaults, whose water is now light blue in every world (it was turquoise);
+  under cold land frozen Root Vaults; under deserts and badlands the Painted Caves wherever the rock is painted; and
+  under jungles, from 18 blocks down, lush caves.
 * *River crowfoot* (`RiverCrowfootBlock`, light 9) grows on some of the pools, white stars on light blue water, with
   sedge on the shores and ferns on the walls over them. None of them in the cold.
 * The biome `riverworn_caves` is left for the chunks that have it. New ones don't.
@@ -2588,9 +2589,10 @@ steps):
 * Along one wall of a passage a shore stays, two to four blocks wide; on the other the water may lap at the rock. That
   side changes from one stretch to the next.
 * No pond cuts a cave in two: where one would lie from wall to wall, a strip along the shorter wall stays dry. Passages
-  under four blocks wide have none. The pack's own water gets shores too where it is four blocks wide or more and no
-  more than three deep, and the lush caves' own clay pools leave the shore along one wall dry
-  (`WaterloggedVegetationPatchFeatureMixin`).
+  under four blocks wide have none.
+* The pack's own water gets shores too where it is four blocks wide or more and no more than three deep, and the lush
+  caves' own clay pools leave the shore along one wall dry (`WaterloggedVegetationPatchFeatureMixin`). Where one of the
+  pack's lakes would spill over its edge into a deeper cave, its outermost blocks are a bank instead.
 * The ground by the water goes by the land: sand and gravel, in the cold gravel, in the dry lands their own sand, under
   jungles clay and mud, under swamps mud and peat.
 * Each chunk lays its own blocks by what the rock was before any ponds, which the last two thousand chunks or so are
@@ -2614,7 +2616,19 @@ In chunks from before 0.51.3 the marble turns into stone, blocks and items, and 
 Settings: `foxfireHollows` and `riverwornCaves` under `upperCaves` in `esoterra_depths-world.toml`, for chunks made from
 then on, and `caves.drips` (0 to 4 times as many, 0 for none) and `caves.dripVolume` (0 to 2) in the client's.
 
-TABLE
+On the seed 8675309, all in new chunks:
+
+| What | Command |
+| --- | --- |
+| A Foxfire Hollow with a dark pond, moss and foxfire all round | `/tp @s -2054.5 23 7653.5 270 4` |
+| The same from its other end | `/tp @s -2040.5 23 7653.5 90 4` |
+| Foxfire and hanging moss round a great root | `/tp @s -1928.5 45 7747.5 120 -12` |
+| A river cave in temperate land, green as its Root Vaults | `/tp @s 261.5 41 20.5 210 4` |
+| A pond with crowfoot and a shore of sand | `/tp @s 246.5 41 49.5 150 4` |
+| Ponds along a deeper passage | `/tp @s 256.5 23 -67.5 120 5` |
+| A river cave in the badlands, its ponds under selenite | `/tp @s -336.5 23 -1181.5 -23 5` |
+| One under a jungle, moss and berries round its pond | `/tp @s -1683.5 35 3477.5 -82 19` |
+| An underground river of Tectonic's, dripping | `/tp @s 216.5 64 158.5 203 -4` |
 
 ### Caves of the elements (0.47.0)
 
