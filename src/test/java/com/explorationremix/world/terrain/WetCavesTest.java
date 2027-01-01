@@ -3,11 +3,7 @@ package com.explorationremix.world.terrain;
 import com.explorationremix.world.terrain.WetCaves.Kind;
 import org.junit.jupiter.api.Test;
 
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The caves close under the wet lands ({@link WetCaves}): under swamps and along rivers only, between the land's own soil and
- * the depth they give out at, in peat and clay or in swirled marble, with nothing lying where it would fall.
+ * the depth they give out at, and what their ponds and shores go by ({@link CavePoolsTest} has those themselves).
  */
 class WetCavesTest {
     private static final long[] SEEDS = {8675309L, 12345L, -42L};
@@ -87,71 +83,60 @@ class WetCavesTest {
         }
     }
 
-    /** Each look shows all its rocks, peat the most by far under swamps, and most walls more than one of them. */
+    /** On open floors a pond every dozen blocks or two, none within three blocks of another, and shores of every width. */
     @Test
-    void rocksInBeds() {
-        for (long seed : SEEDS) for (Kind kind : new Kind[]{Kind.BOG, Kind.RIVER}) {
+    void pondsApartAndShoresOfEveryWidth() {
+        for (long seed : SEEDS) {
             WetCaves wet = wet(seed);
-            Random r = new Random(seed);
-            Map<Rock, Integer> seen = new EnumMap<>(Rock.class);
-            int walls = 1500, plain = 0, turns = 0;
-            for (int k = 0; k < walls; k++) {
-                int x = r.nextInt(4000) - 2000, z = r.nextInt(4000) - 2000, from = 18 + r.nextInt(30);
-                Set<Rock> here = EnumSet.noneOf(Rock.class);
-                Rock last = null;
-                for (int y = from; y < from + 14; y++) {
-                    Rock at = wet.bed(kind, x, y, z);
-                    here.add(at);
-                    seen.merge(at, 1, Integer::sum);
-                    if (last != null && at != last) turns++;
-                    last = at;
+            int side = 400, near = 11, reach = WetCaves.POND;
+            double[][] ranks = new double[side][side];
+            for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) ranks[z][x] = wet.pondRank(x, z);
+            int[][] whose = new int[side][side];
+            int ponds = 0, water = 0, smallest = 999, largest = 0;
+            for (int z = near; z < side - near; z++) for (int x = near; x < side - near; x++) {
+                boolean first = true;
+                for (int dz = -near; dz <= near && first; dz++) for (int dx = -near; dx <= near && first; dx++)
+                    first = dx * dx + dz * dz >= near * near || ranks[z + dz][x + dx] <= ranks[z][x];
+                if (!first) continue;
+                int size = 0;
+                ponds++;
+                for (int dz = -reach - 1; dz <= reach + 1; dz++) for (int dx = -reach - 1; dx <= reach + 1; dx++) {
+                    if (!wet.pondReaches(x, z, x + dx, z + dz)) continue;
+                    assertTrue(Math.max(Math.abs(dx), Math.abs(dz)) <= reach);
+                    size++;
+                    for (int oz = -2; oz <= 2; oz++) for (int ox = -2; ox <= 2; ox++) {
+                        int other = whose[z + dz + oz][x + dx + ox];
+                        assertTrue(other == 0 || other == ponds, "seed " + seed + ": two ponds within two blocks at " + (x + dx) + " " + (z + dz));
+                    }
+                    whose[z + dz][x + dx] = ponds;
                 }
-                if (here.size() == 1) plain++;
+                water += size;
+                smallest = Math.min(smallest, size);
+                largest = Math.max(largest, size);
             }
-            double all = walls * 14.0;
-            String who = "seed " + seed + " " + kind + " " + seen + ", " + plain + " plain walls, " + turns / (double) walls + " turns a wall";
+            Random r = new Random(seed);
+            double least = 1, most = 0;
+            for (int k = 0; k < 40_000; k++) {
+                int x = r.nextInt(4000), y = r.nextInt(60), z = r.nextInt(4000);
+                double w = wet.shoreWidth(x, y, z);
+                least = Math.min(least, w);
+                most = Math.max(most, w);
+                assertTrue(wet.shoreGround(x, y, z) >= 0 && wet.shoreGround(x, y, z) <= 1);
+            }
+            double ground = (side - 2.0 * near) * (side - 2.0 * near);
+            String who = "seed " + seed + ": " + ponds + " ponds, one to " + Math.round(ground / ponds) + " blocks, of " + smallest + " to " + largest + " blocks, " + Math.round(100 * water / ground)
+                    + " % of the ground, shores " + least + " to " + most;
             System.out.println(who);
-            if (kind == Kind.BOG) {
-                assertEquals(EnumSet.of(Rock.CLAY, Rock.MUD, Rock.PEAT), seen.keySet(), who);
-                assertTrue(seen.get(Rock.PEAT) > all * 0.5 && seen.get(Rock.PEAT) < all * 0.8, who);
-                assertTrue(seen.get(Rock.CLAY) > all * 0.15, who);
-                assertTrue(plain < walls * 0.45, who);
-            } else {
-                assertEquals(EnumSet.of(Rock.CALCITE, Rock.PALE_RIVER_MARBLE, Rock.RIVER_MARBLE, Rock.DARK_RIVER_MARBLE), seen.keySet(), who);
-                for (int n : seen.values()) assertTrue(n > all * 0.09 && n < all * 0.4, who);
-                assertTrue(plain < walls * 0.12, who);
-            }
+            assertTrue(ground / ponds > 150 && ground / ponds < 450 && smallest < 25 && largest > 38, who);
+            assertTrue(least > 0.1 && least < 0.25 && most > 0.55 && most < 0.8, who);
         }
     }
 
-    /** What falls lies only on level floors; what shows behind and on ledges is the look's own rock. */
+    /** Under open ground and under that of other caves the Root Vaults there look as a root hall. */
     @Test
-    void nothingLiesWhereItFalls() {
-        WetCaves wet = wet(SEEDS[1]);
-        Random r = new Random(8);
-        Set<Rock> loose = EnumSet.of(Rock.SAND, Rock.GRAVEL);
-        int bars = 0;
-        for (int k = 0; k < 60_000; k++) {
-            int x = r.nextInt(3000), y = r.nextInt(60), z = r.nextInt(3000), floor = 1 + r.nextInt(9);
-            boolean under = r.nextBoolean();
-            for (Kind kind : new Kind[]{Kind.BOG, Kind.RIVER}) {
-                assertFalse(loose.contains(wet.skin(kind, x, y, z, floor, false, under)));
-                if (floor > 2) assertSame(wet.bed(kind, x, y, z), wet.skin(kind, x, y, z, floor, true, under));
-                if (loose.contains(wet.skin(kind, x, y, z, floor, true, under))) bars++;
-            }
-        }
-        assertTrue(bars > 1000, "" + bars);
-    }
-
-    /** The pools are up to three deep, and there are floors with and without them. */
-    @Test
-    void poolsOfEveryDepth() {
-        WetCaves wet = wet(SEEDS[2]);
-        Random r = new Random(2);
-        int[] deep = new int[4];
-        for (int k = 0; k < 40_000; k++) deep[wet.pool(k % 2 == 0 ? Kind.BOG : Kind.RIVER, r.nextInt(4000), r.nextInt(60), r.nextInt(4000))]++;
-        for (int n : deep) assertTrue(n > 1500, IntStream.of(deep).boxed().toList().toString());
-        assertTrue(deep[0] > 8_000 && deep[0] < 24_000, IntStream.of(deep).boxed().toList().toString());
+    void rootHallsUnderAnyGround() {
+        for (int look : new int[]{-1, Entrances.SINKHOLE, Entrances.HOLLOW, Entrances.HALL}) assertEquals(Entrances.HALL, WetCaves.look(look));
+        for (int look = 0; look < 6; look++) if (look != Entrances.SINKHOLE && look != Entrances.HOLLOW) assertEquals(look, WetCaves.look(look));
     }
 
     /** The same block answers the same whatever was asked before it, on any thread. */
@@ -167,7 +152,7 @@ class WetCavesTest {
         }
         IntStream.range(0, at.length).parallel().map(i -> at.length - 1 - i).forEach(i -> {
             assertSame(want[i], b.at(at[i][0], at[i][1], at[i][2]));
-            assertSame(a.bed(Kind.RIVER, at[i][0], at[i][1], at[i][2]), b.bed(Kind.RIVER, at[i][0], at[i][1], at[i][2]));
+            assertEquals(a.pondRank(at[i][0], at[i][2]), b.pondRank(at[i][0], at[i][2]));
         });
     }
 }

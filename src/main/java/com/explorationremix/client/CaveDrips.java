@@ -1,13 +1,11 @@
 package com.explorationremix.client;
 
 import com.explorationremix.ExplorationRemix;
-import com.explorationremix.block.TrickleBlock;
 import com.explorationremix.config.ERClientConfig;
 import com.explorationremix.registry.ERBlocks;
 import com.explorationremix.registry.ERParticles;
 import com.explorationremix.registry.ERSounds;
 import com.explorationremix.registry.ERTags;
-import com.explorationremix.registry.ERWetCaves;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
@@ -36,6 +34,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -47,14 +46,16 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
 
 import java.lang.ref.WeakReference;
+import java.util.Set;
 
 /**
  * Water dripping from the ceilings of the caves close under the wet lands (0.49.3, Taran: "make it so that caves near the
- * surface in swamps and rivers have their own look and dripping water"): in the Foxfire Hollows and the Riverworn Caves, and
- * in the tunnels Tectonic's rivers run through, which keep their own look. Each place drips by its own clock
- * ({@link DripSpots}): a drop gathers there, stretches, falls, and makes rings on still water or breaks on rock, and is heard
- * where it lands, softly, in vanilla's own dripstone drips. Nothing is heard that is not seen to fall near by: the drips
- * Taran had taken out of the upper caves (0.38.3) were in the biomes' air and came from nowhere.
+ * surface in swamps and rivers have their own look and dripping water"): in the Foxfire Hollows, in the caves along the
+ * rivers, whichever their climate's are (0.51.3), but for the frozen ones, and in the tunnels Tectonic's rivers run
+ * through. Each place drips by its own clock ({@link DripSpots}): a drop gathers there, stretches, falls, and makes rings
+ * on still water or breaks on rock, and is heard where it lands, softly, in vanilla's own dripstone drips. Nothing is
+ * heard that is not seen to fall near by: the drips Taran had taken out of the upper caves (0.38.3) were in the biomes'
+ * air and came from nowhere.
  *
  * <p>The ceilings round the camera are looked over a few columns a tick, and the places that drip are kept until they are left
  * behind. Client settings {@code caves.drips} and {@code caves.dripVolume}, and thinned by the game's own Particles option.
@@ -62,6 +63,10 @@ import java.lang.ref.WeakReference;
 @Mod.EventBusSubscriber(modid = ExplorationRemix.MOD_ID, value = Dist.CLIENT)
 public final class CaveDrips {
     private static final ResourceKey<Biome> HOLLOWS = key("foxfire_hollows"), RIVERWORN = key("riverworn_caves");
+    /** The caves that drip where a river runs over them: those that {@code WetCaves} gives pools, but for the frozen ones. */
+    private static final Set<ResourceKey<Biome>> BY_RIVERS = Set.of(key("rootvaults"), key("painted_caves"), Biomes.LUSH_CAVES, Biomes.DRIPSTONE_CAVES);
+    /** How far from a river's water its caves drip, and how deep under it. */
+    private static final int BANK = 20, DEEP = 50;
 
     private static ResourceKey<Biome> key(String id) { return ResourceKey.create(Registries.BIOME, new ResourceLocation(ExplorationRemix.MOD_ID, id)); }
 
@@ -97,6 +102,11 @@ public final class CaveDrips {
 
     private static final Long2ObjectOpenHashMap<Spot> SPOTS = new Long2ObjectOpenHashMap<>();
     private static WeakReference<ClientLevel> seen = new WeakReference<>(null);
+    /** Where rivers run round the camera, every {@value #STEP} blocks over a square of them, and its corner. */
+    private static final int STEP = 8, NODES = 2 * ((REACH + BANK) / STEP + 1) + 1;
+    private static final boolean[] RIVERS = new boolean[NODES * NODES];
+    private static int riverX, riverZ;
+    private static boolean anyRiver;
     private static int turn;
     private static long nearAt, heardAt;
     private static double was;
@@ -124,6 +134,7 @@ public final class CaveDrips {
         long time = level.getGameTime();
         if (time - nearAt >= 20 || time < nearAt) {
             nearAt = time;
+            rivers(level, ex, ey, ez);
             near = wetNear(level, ex, ey, ez);
         }
         if (near) for (int i = 0; i < COLUMNS; i++) {
@@ -150,8 +161,32 @@ public final class CaveDrips {
         }
     }
 
-    /** Whether anything within reach can be a wet cave: one of the two looks, or water as deep as the rivers' under rock. */
+    /** Looks for the rivers round a place by the biomes at the sea's level; none where the camera is far over or under their caves. */
+    private static void rivers(ClientLevel level, int x, int y, int z) {
+        int sea = level.getSeaLevel();
+        anyRiver = false;
+        riverX = (x >> 3) - NODES / 2;
+        riverZ = (z >> 3) - NODES / 2;
+        boolean out = y - DOWN > sea || y + UP < sea - DEEP;
+        for (int i = 0; i < RIVERS.length; i++)
+            anyRiver |= RIVERS[i] = !out && level.getNoiseBiome((riverX + i % NODES) * STEP >> 2, sea >> 2, (riverZ + i / NODES) * STEP >> 2).is(BiomeTags.IS_RIVER);
+    }
+
+    /** Whether a place lies under a river or its banks. */
+    private static boolean byRiver(ClientLevel level, int x, int y, int z) {
+        int sea = level.getSeaLevel();
+        if (!anyRiver || y > sea || y < sea - DEEP) return false;
+        for (int i = 0; i < RIVERS.length; i++) {
+            if (!RIVERS[i]) continue;
+            int dx = (riverX + i % NODES) * STEP - x, dz = (riverZ + i / NODES) * STEP - z;
+            if (dx * dx + dz * dz <= BANK * BANK) return true;
+        }
+        return false;
+    }
+
+    /** Whether anything within reach can be a wet cave: a swamp's or a river's, or water as deep as the rivers' under rock. */
     private static boolean wetNear(ClientLevel level, int x, int y, int z) {
+        if (anyRiver) return true;
         for (int dy = -DOWN; dy <= UP; dy += 4) for (int dz = -REACH; dz <= REACH; dz += 8) for (int dx = -REACH; dx <= REACH; dx += 8)
             if (wet(level.getNoiseBiome(x + dx >> 2, y + dy >> 2, z + dz >> 2))) return true;
         int sea = level.getSeaLevel();
@@ -159,6 +194,12 @@ public final class CaveDrips {
     }
 
     private static boolean wet(Holder<Biome> b) { return b.is(HOLLOWS) || b.is(RIVERWORN); }
+
+    /** Whether the caves at a place are wet ones. */
+    private static boolean wet(ClientLevel level, BlockPos p) {
+        Holder<Biome> b = level.getBiome(p);
+        return wet(b) || b.unwrapKey().filter(BY_RIVERS::contains).isPresent() && byRiver(level, p.getX(), p.getY(), p.getZ()) && level.getBrightness(LightLayer.SKY, p) == 0;
+    }
 
     /** Looks over one column for the places in it that drip, and forgets those that do no more. */
     private static void look(ClientLevel level, int x, int z, int eye, double amount, long time) {
@@ -184,7 +225,7 @@ public final class CaveDrips {
     /** The place under a ceiling as it drips, or null where it does not. */
     private static Spot spot(ClientLevel level, int x, int y, int z, BlockState ceiling, double amount, long time) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y + 1, z);
-        boolean tip = ceiling.is(ERBlocks.HANGING_MOSS.get()) || ceiling.is(Blocks.HANGING_ROOTS) || ceiling.is(ERWetCaves.TRICKLE.get());
+        boolean tip = ceiling.is(ERBlocks.HANGING_MOSS.get()) || ceiling.is(Blocks.HANGING_ROOTS);
         if (!tip && !(ceiling.is(ERTags.CAVE_ROCK) || ceiling.is(BlockTags.LOGS)) || !tip && !ceiling.isFaceSturdy(level, p, Direction.DOWN)) return null;
         int from = tip ? DripSpots.TIP : low(level, x, y + 1, z) ? DripSpots.LOW : DripSpots.LEVEL;
         if (!DripSpots.drips(x, y, z, from, amount)) return null;
@@ -209,18 +250,9 @@ public final class CaveDrips {
             break;
         }
         if (Double.isNaN(land) || y + 1 - land < FALL) return null;
-        if (!wet(level.getBiome(p.set(x, y, z))) && !(water && tunnel(level, x, y, z, at, ceiling) && DripSpots.drips(x, y, z, from, amount * TUNNEL))) return null;
+        if (!wet(level, p.set(x, y, z)) && !(water && tunnel(level, x, y, z, at, ceiling) && DripSpots.drips(x, y, z, from, amount * TUNNEL))) return null;
         int period = DripSpots.period(x, y, z);
         double px = tip ? x + 0.5 : x + DripSpots.at(x, y, z, 0), pz = tip ? z + 0.5 : z + DripSpots.at(x, y, z, 1), top = tip ? y + 1.3 : y + 1;
-        if (ceiling.is(ERWetCaves.TRICKLE.get())) {
-            // off the wall it ran down
-            top = y + 1;
-            for (Direction d : Direction.Plane.HORIZONTAL) if (ceiling.getValue(TrickleBlock.side(d))) {
-                px = x + 0.5 + 0.42 * d.getStepX();
-                pz = z + 0.5 + 0.42 * d.getStepZ();
-                break;
-            }
-        }
         return new Spot(px, top, pz, land, water, period, time + DripSpots.phase(x, y, z));
     }
 

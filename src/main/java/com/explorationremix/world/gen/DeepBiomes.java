@@ -40,7 +40,10 @@ public final class DeepBiomes {
     public static final ResourceLocation PAINTED_CAVES = new ResourceLocation(ExplorationRemix.MOD_ID, "painted_caves");
     public static final ResourceLocation GLOWWORM_CAVERNS = new ResourceLocation(ExplorationRemix.MOD_ID, "glowworm_caverns");
 
-    /** The caves close under the swamps, and those along the rivers (0.49.3). */
+    /**
+     * The caves close under the swamps (0.49.3), and those along the rivers as they were until 0.51.3: since then a river's
+     * caves are those of its climate ({@link DeepBiomeResolver}), and the biome stays for the chunks that hold it.
+     */
     public static final ResourceLocation FOXFIRE_HOLLOWS = new ResourceLocation(ExplorationRemix.MOD_ID, "foxfire_hollows");
     public static final ResourceLocation RIVERWORN_CAVES = new ResourceLocation(ExplorationRemix.MOD_ID, "riverworn_caves");
 
@@ -113,9 +116,8 @@ public final class DeepBiomes {
         foxfireHollows = registry.getHolder(ResourceKey.create(Registries.BIOME, FOXFIRE_HOLLOWS)).orElse(null);
         riverwornCaves = registry.getHolder(ResourceKey.create(Registries.BIOME, RIVERWORN_CAVES)).orElse(null);
         if (foxfireHollows == null || riverwornCaves == null)
-            ExplorationRemix.LOGGER.error("Biome {} or {} is missing; the caves under swamps or along rivers keep their usual look", FOXFIRE_HOLLOWS, RIVERWORN_CAVES);
+            ExplorationRemix.LOGGER.error("Biome {} or {} is missing; the caves under swamps keep their usual look, and chunks from before 0.51.3 lose a biome", FOXFIRE_HOLLOWS, RIVERWORN_CAVES);
         if (foxfireHollows != null && replaceCaveBiomes) set.add(foxfireHollows);
-        if (riverwornCaves != null && replaceCaveBiomes) set.add(riverwornCaves);
         set.addAll(surface); // the sub-biomes, after the deep biomes: their features are placed too
         all = Collections.unmodifiableSet(set); // insertion order: see union()
         lastBase = null;
@@ -164,7 +166,7 @@ public final class DeepBiomes {
     @Nullable
     public static Holder<Biome> foxfireHollows() { return replaceCaveBiomes ? foxfireHollows : null; }
 
-    /** The Riverworn Caves along the rivers, or null when switched off or missing. */
+    /** The Riverworn Caves of chunks from before 0.51.3, or null when switched off or missing. */
     @Nullable
     public static Holder<Biome> riverwornCaves() { return replaceCaveBiomes ? riverwornCaves : null; }
 

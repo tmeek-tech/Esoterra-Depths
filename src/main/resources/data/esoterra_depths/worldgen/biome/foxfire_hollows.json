@@ -3,12 +3,12 @@
   "temperature": 0.8,
   "downfall": 0.5,
   "effects": {
-    "fog_color": 4938300,
-    "sky_color": 4938300,
+    "fog_color": 8359259,
+    "sky_color": 8359259,
     "water_color": 3625548,
     "water_fog_color": 857874,
-    "grass_color": 6714172,
-    "foliage_color": 5924918,
+    "grass_color": 7049288,
+    "foliage_color": 6062142,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -126,13 +126,17 @@
       "minecraft:disk_gravel"
     ],
     [
-      "esoterra_depths:wet_caves/rock"
+      "esoterra_depths:rootvaults/moss_floor",
+      "esoterra_depths:rootvaults/moss_ceiling",
+      "esoterra_depths:rootvaults/ivy"
     ],
     [
       "minecraft:spring_water"
     ],
     [
-      "esoterra_depths:wet_caves/growth"
+      "esoterra_depths:rootvaults/hanging_roots",
+      "esoterra_depths:rootvaults/root_hairs",
+      "esoterra_depths:rootvaults/ferns"
     ],
     [
       "minecraft:freeze_top_layer"

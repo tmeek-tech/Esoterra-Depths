@@ -18,11 +18,13 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import com.explorationremix.world.terrain.Rock;
 import com.explorationremix.world.terrain.Terrain;
+import com.explorationremix.world.terrain.WetCaves;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -33,8 +35,8 @@ import javax.annotation.Nullable;
 /**
  * Surface rules for the deepened overworld. Before the pack's own: the deep layers' rock near open space (per biome, see
  * {@code Palette.shell}), deepslate where the pack's bedrock floor used to be, the set pieces' rock, the floors of the
- * caves near the surface (Root Vaults, frozen Root Vaults, sinkholes and oasis hollows) and the Frost Fern Grotto's ice
- * and snow. After the pack's own, so its grass, sand, snow and surface stone always win: the soil layer and the host
+ * caves near the surface (Root Vaults, frozen Root Vaults, sinkholes and oasis hollows, and the Foxfire Hollows, 0.51.3) and
+ * the Frost Fern Grotto's ice and snow. After the pack's own, so its grass, sand, snow and surface stone always win: the soil layer and the host
  * rock the caves near the surface are carved into ({@link HostRule}).
  */
 public final class DeepSurfaceRules {
@@ -167,9 +169,11 @@ public final class DeepSurfaceRules {
             Holder<Biome> fernRift = DeepBiomes.holder(DeepBiome.SILVER_FERN_RIFT), rootCavern = DeepBiomes.holder(DeepBiome.IVORY_ROOT_CAVERN);
             Holder<Biome> lushRift = DeepBiomes.lushRift(), lushCavern = DeepBiomes.lushCavern();
             Holder<Biome> paintedCaves = DeepBiomes.paintedCaves(), glowworms = DeepBiomes.glowwormCaverns();
-            Holder<Biome> hollows = DeepBiomes.foxfireHollows(), riverworn = DeepBiomes.riverwornCaves();
+            Holder<Biome> hollows = DeepBiomes.foxfireHollows(), lush = DeepBiomes.lushCaves();
             BlockState stone = DeepMaterials.state(Rock.STONE);
             PaintedRock paint = DeepWorld.painted();
+            HostRock host = DeepWorld.host();
+            WetCaves wets = DeepWorld.wetCaves();
             LandCaves lands = DeepWorld.landCaves();
             ChunkAccess chunk = a.er$chunk();
             int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
@@ -203,34 +207,42 @@ public final class DeepSurfaceRules {
                 }
                 int above = a.er$stoneDepthAbove(), below = a.er$stoneDepthBelow();
                 boolean wet = a.er$waterHeight() != Integer.MIN_VALUE;
+                boolean bog = b == hollows && hollows != null, vault = b == vaults || b == frozen || bog;
+                // 0.51.3: close under swamps and along rivers the Root Vaults run on under any ground, and where their floors
+                // are bare rock it is laid here: the pack's rules, which take a river's caves for its banks, would put turf there
+                boolean wetCave = (above <= 3 || vault) && wets != null && wets.at(x, y, z) != WetCaves.Kind.NONE;
+                boolean bare = wetCave && above <= 3 && y > HostRock.MIN_Y;
                 if (ent != null) {
-                    boolean ours = b == vaults || b == frozen || b == sinkhole || b == oasis;
+                    boolean ours = vault || b == sinkhole || b == oasis;
                     // A ravine's or sinkhole's walls up to two blocks under the ground keep their rock too; anything
                     // else under such a column (a plant cave further down) is dressed as its own biome below.
                     if (ours || col.open(ent, x, z) && ent.openWall(x, y, z)) {
                         col.at(ent, x, z);
-                        int look = col.look < 0 ? Entrances.HALL : col.look;
+                        int look = wetCave && vault ? WetCaves.look(col.look) : col.look < 0 ? Entrances.HALL : col.look;
                         Rock r;
                         if (b == oasis || look == Entrances.HOLLOW) r = t.palette.oasis(x, y, z, above, below, wet, col.red);
                         else if (b == sinkhole || look == Entrances.SINKHOLE) r = t.palette.sinkhole(x, y, z, above, below, wet, entDepth, col.cold);
                         // A cold cluster is frozen throughout (its ravine walls near the ground lie in the surface
                         // biome: frozen too), thawing with distance from its openings.
-                        else if (b == frozen || col.cold) r = t.palette.frozenVaults(look, col.chill(ent, x, y, z), x, y, z, above, below, wet, entDepth);
+                        else if (b == frozen || col.cold && !bog) r = t.palette.frozenVaults(look, col.chill(ent, x, y, z), x, y, z, above, below, wet, entDepth);
                         else r = t.palette.rootvaults(look, col.tropical, x, y, z, above, below, wet);
-                        return DeepMaterials.state(r != null ? r : low(paint, x, y, z));
+                        if (r == null && bare && vault) return ground(host, paint, stone, x, y, z);
+                        return DeepMaterials.state(bog && r == Rock.GRAVEL ? Rock.MUD : r != null ? r : low(paint, x, y, z));
                     }
                 }
                 if (sh != null) {
-                    boolean ours = b == vaults || b == frozen || b == sinkhole || b == oasis;
+                    boolean ours = vault || b == sinkhole || b == oasis;
                     // A sinkhole's pit walls up to two blocks under the ground keep its rock too.
                     if (ours || sh.openWall(x, y, z)) {
                         int look = sh.look(x, y, z);
+                        if (wetCave && vault) look = WetCaves.look(look);
                         Rock r;
                         if (b == oasis || look == Entrances.HOLLOW) r = t.palette.oasis(x, y, z, above, below, wet, sh.red(x, z));
                         else if (b == sinkhole || look == Entrances.SINKHOLE) r = t.palette.sinkhole(x, y, z, above, below, wet, shDepth, sh.cold(x, z));
-                        else if (b == frozen || sh.cold(x, z)) r = t.palette.frozenVaults(look < 0 ? Entrances.HALL : look, sh.chill(x, y, z), x, y, z, above, below, wet, shDepth);
+                        else if (b == frozen || !bog && sh.cold(x, z)) r = t.palette.frozenVaults(look < 0 ? Entrances.HALL : look, sh.chill(x, y, z), x, y, z, above, below, wet, shDepth);
                         else r = t.palette.rootvaults(look < 0 ? Entrances.HALL : look, sh.tropical(x, z), x, y, z, above, below, wet);
-                        return DeepMaterials.state(r != null ? r : low(paint, x, y, z));
+                        if (r == null && bare && vault) return ground(host, paint, stone, x, y, z);
+                        return DeepMaterials.state(bog && r == Rock.GRAVEL ? Rock.MUD : r != null ? r : low(paint, x, y, z));
                     }
                     // the Ivory Root Cavern's own cells keep its rock to their edge (0.33.6): read off the edge, the
                     // ground's granite blobs under a birch forest showed in its walls as red patches
@@ -261,14 +273,18 @@ public final class DeepSurfaceRules {
                     Rock r = t.palette.painted(x, y, z, above, below, wet, paint.paint(x, y, z));
                     if (r != null) return DeepMaterials.state(r);
                 }
-                // 0.49.3: under swamps and along rivers the rock is laid once the ores are in it (WetCaveRockFeature). Until
-                // then the floors are plain stone: the pack's rules, which take them for the land's, would put grass there
-                if (above <= 3 && y > HostRock.MIN_Y && b != null && (b == hollows || b == riverworn)) return stone;
+                if (bare && b != null && (b == paintedCaves || b == lush || b.is(Biomes.DRIPSTONE_CAVES))) return ground(host, paint, stone, x, y, z);
                 Rock layer = low(paint, x, y, z);
                 if (layer != null) return DeepMaterials.state(layer);
                 if (b == glowworms && lands != null) return DeepMaterials.state(t.palette.glowworms(x, y, z, above, below, wet, lands.layers()));
                 return null;
             };
+        }
+
+        /** The rock the caves near the surface are carved into, where the pack's own rules are not asked for it. */
+        private static BlockState ground(@Nullable HostRock host, @Nullable PaintedRock paint, BlockState stone, int x, int y, int z) {
+            BlockState s = HostRule.bare(host, paint, x, y, z);
+            return s != null ? s : stone;
         }
 
         /**

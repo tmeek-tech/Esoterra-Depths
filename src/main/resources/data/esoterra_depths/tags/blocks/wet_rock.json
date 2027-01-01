@@ -2,9 +2,6 @@
   "replace": false,
   "values": [
     "esoterra_depths:peat",
-    "esoterra_depths:pale_river_marble",
-    "esoterra_depths:river_marble",
-    "esoterra_depths:dark_river_marble",
     "minecraft:mud"
   ]
 }

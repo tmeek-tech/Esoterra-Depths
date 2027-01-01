@@ -1,16 +1,15 @@
-"""The caves close under the wet lands (0.49.3): the Foxfire Hollows under the swamps and the Riverworn Caves along the rivers.
+"""The caves close under the wet lands (0.49.3): the Foxfire Hollows under the swamps, and the caves along the rivers.
 
 Their blocks: textures, models and block states (gen_data.BLOCKS' kind "element", each with a maker below).
 
-  peat            what a swamp has buried of itself, under the hollows' ceilings and down their walls: lying layers of dark
-                  brown, a pale root in them here and there
-  river marble    the rivers' rock, polished by the water: grey-blue, in a pale and a dark shade besides, all three with the
-                  same broad soft hollows, so that a wall's bands run into each other
+  peat            what a swamp has buried of itself, by the hollows' pools: lying layers of dark brown, a pale root in them
+                  here and there
   foxfire         the glow of rotting wood: small fan-shaped caps on a wall in a net of glowing threads, upright ones on a
                   floor, threads and buttons under a ceiling, in a pale yellow-green (never cyan)
   river crowfoot  the river water-crowfoot (Ranunculus fluitans) as it might grow in the dark: small white stars on the
                   water, lit light blue from within, their green strands trailing under them
-  trickle         a film of water running down a wall, animated, in the colour of the biome's water
+
+(The river marble and the water that ran down the walls left in 0.51.3, Taran: "get rid of the flowing water and river marble".)
 
 Everything here is deterministic: the pictures only change when this file does.
 """
@@ -78,31 +77,12 @@ def _shade(fields, ramp, shares):
     return out
 
 
-def _worn(rng):
-    """Stone the water has polished: broad, lying hollows, each in shade under its upper lip and light along its lower one."""
-    p, q = rng.random() * 2 * math.pi, rng.random() * 2 * math.pi
-    drift, soft, fine = _noise(rng, 2, 3), _noise(rng, 4, 8), _noise(rng, 8, 16)
-    out = [[0.0] * 16 for _ in range(16)]
-    for y in range(16):
-        for x in range(16):
-            a = 2 * math.pi * x / 16
-            t = ((y + 1.2 * math.sin(a + p) + 0.7 * math.sin(2 * a + q) + 3 * (drift[y][x] - 0.5)) % 8) / 8
-            out[y][x] = 0.4 * t ** 1.5 + 0.36 * soft[y][x] + 0.24 * fine[y][x]
-    return out
-
-
 def _bedded(rng):
     """Peat: matted clods, lying, and none so long that it could pass for the grain of wood."""
     a, b, c = _noise(rng, 4, 6), _noise(rng, 6, 9), _noise(rng, 10, 16)
     return [[0.36 * a[y][x] + 0.36 * b[y][x] + 0.28 * c[y][x] for x in range(16)] for y in range(16)]
 
 
-MARBLE = {
-    "pale_river_marble": ("#99A5AC", "#A8B2B7", "#B6BFC2", "#C3CACB", "#D2D7D6"),
-    "river_marble": ("#76818A", "#838E95", "#909A9F", "#9DA6A9", "#ADB4B5"),
-    "dark_river_marble": ("#535E69", "#5F6A74", "#6B767F", "#77828A", "#879097"),
-}
-MARBLE_LOOKS = 4
 PEAT = ("#271D17", "#30241C", "#392B21", "#433327", "#4F3D2F")
 PEAT_LOOKS = 4
 _ROOT, _ROOT_END, _UNDER = hexc("#6B5744"), hexc("#574636"), hexc("#221914")
@@ -133,10 +113,6 @@ def names(bid, n):
 PAINTERS = {}
 for _k, _img in enumerate(_peat()):
     PAINTERS["block/" + names("peat", PEAT_LOOKS)[_k]] = lambda img=_img: img.copy()
-_worn_fields = [_worn(random.Random(13 + k)) for k in range(MARBLE_LOOKS)]
-for _bid, _ramp in MARBLE.items():
-    for _k, _img in enumerate(_shade(_worn_fields, _ramp, (8, 24, 37, 23, 8))):
-        PAINTERS["block/" + names(_bid, MARBLE_LOOKS)[_k]] = lambda img=_img: img.copy()
 
 
 # =========================================================================================================== foxfire
@@ -421,47 +397,6 @@ def _crowfoot(look):
     return {"ambientocclusion": False, "textures": {"particle": "#leaves"}, "elements": els}
 
 
-# =========================================================================================================== trickle
-TRICKLE_FRAMES = 16
-# the runs: where each lies across the tile, how wide it is, how far it strays, and its turn in the straying
-RUNS = [((3.2, 2.2, 1.1, .3), (8.8, 1.2, .8, 2.0), (12.6, 2.6, 1.2, 4.1)), ((3.2, 1.6, 1.5, .3), (8.8, 1.8, .5, 2.0), (12.6, 1.9, 1.7, 4.1))]
-
-
-def _trickle_frame(look, t):
-    """The film at one moment: the runs keep to their beds, and the light on them slides down."""
-    img = blank()
-    px = img.load()
-    for n, (x0, wide, stray, phase) in enumerate(RUNS[look]):
-        for y in range(16):
-            a = 2 * math.pi * y / 16
-            # both looks cross the tile's upper and lower edge at the same place
-            mid = x0 + stray * (math.sin(a + phase) - math.sin(phase)) * .8 + .4 * math.sin(2 * a)
-            w = wide * (1 + .25 * math.sin(a * 2 + phase * 3))
-            for x in range(16):
-                d = abs(x + .5 - mid) / (w / 2 + .35)
-                if d > 1.25:
-                    continue
-                # ripples running down, a little slower at the sides
-                s = math.sin(2 * math.pi * ((y - 16 * t) / 8 + .13 * n) + 1.4 * d) * .5 + .5 * math.sin(2 * math.pi * ((y - 16 * t) / 16) + 2.2 * n)
-                glint = s > .72 and d < .8
-                alpha = 225 if glint else 165 if d < .7 else 105
-                v = 255 if glint else 214 if s > .2 else 186
-                old = px[x, y]
-                if alpha > old[3]:
-                    px[x, y] = (v, v, v, alpha)
-    return img
-
-
-def trickle(look):
-    img = Image.new("RGBA", (16, 16 * TRICKLE_FRAMES))
-    for f in range(TRICKLE_FRAMES):
-        img.paste(_trickle_frame(look, f / TRICKLE_FRAMES), (0, 16 * f))
-    return img
-
-
-TRICKLE_ANIMATION = {"animation": {"frametime": 2}}
-
-
 # ============================================================================================================ makers
 def rock(bid, opts):
     """A whole block in a few looks; layered rock, so never on its side, but turned half round."""
@@ -498,23 +433,11 @@ def crowfoot_block(bid, opts):
         {"parent": "minecraft:item/generated", "textures": {"layer0": f"{ref(bid).split(':')[0]}:item/{bid}"}}
 
 
-def trickle_block(bid, opts):
-    """The film on each wall it runs down (properties north, east, south and west), in two looks that run into each other."""
-    models = {t: {"parent": template("trickle"), "render_type": "minecraft:translucent", "textures": {"water": ref(t)}} for t in names(bid, len(RUNS))}
-    parts = []
-    for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
-        parts.append({"when": {f: "true"}, "apply": [dict({"model": ref(m)}, **({"y": y} if y else {})) for m in models]})
-    return models, {"multipart": parts}, {"parent": "minecraft:item/generated", "textures": {"layer0": f"{ref(bid).split(':')[0]}:item/{bid}"}}
-
-
 TEMPLATES = {
     **{f"foxfire_wall_{k}": _growth(_net("south") + [e for c in look for e in _wall_cap(*c)]) for k, look in enumerate(WALL_LOOKS)},
     **{f"foxfire_floor_{k}": _growth([e for b in look for e in _bonnet(*b)]) for k, look in enumerate(FLOOR_LOOKS)},
     **{f"foxfire_ceiling_{k}": _growth(_net("up") + [_button(*b) for b in look]) for k, look in enumerate(CEILING_LOOKS)},
     **{f"river_crowfoot_{k}": _crowfoot(k) for k in range(CROWFOOT_LOOKS)},
-    "trickle": {"ambientocclusion": False, "textures": {"particle": "#water"}, "elements": [
-        {"from": [0, 0, .3], "to": [16, 16, .3], "shade": False,
-         "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#water", "tintindex": 0}, "north": {"uv": [16, 0, 0, 16], "texture": "#water", "tintindex": 0}}}]},
 }
 
 PAINTERS.update({
@@ -522,18 +445,11 @@ PAINTERS.update({
     **{"block/" + names("foxfire_threads", THREAD_LOOKS)[k]: (lambda k=k: threads(k)) for k in range(THREAD_LOOKS)},
     **{"block/" + names("river_crowfoot_leaves", CROWFOOT_LOOKS)[k]: (lambda k=k: crowfoot_leaves(k)) for k in range(CROWFOOT_LOOKS)},
     "block/river_crowfoot_flowers": crowfoot_flowers, "block/river_crowfoot_strands": crowfoot_strands, "item/river_crowfoot": crowfoot_item,
-    **{"block/" + names("trickle", len(RUNS))[k]: (lambda k=k: trickle(k)) for k in range(len(RUNS))},
-    "item/trickle": lambda: _trickle_frame(0, .3),
 })
 GLOW = {"block/" + n: set(THREAD_GLOW) for n in names("foxfire_threads", THREAD_LOOKS)}
-ANIMATED = {"block/" + n: TRICKLE_ANIMATION for n in names("trickle", len(RUNS))}
-ROCKS = ["peat", *MARBLE]
+ROCKS = ["peat"]
 BLOCKS = {
     "peat": ("Peat", "element", {"make": rock, "looks": PEAT_LOOKS}),
-    "pale_river_marble": ("Pale River Marble", "element", {"make": rock, "looks": MARBLE_LOOKS}),
-    "river_marble": ("River Marble", "element", {"make": rock, "looks": MARBLE_LOOKS}),
-    "dark_river_marble": ("Dark River Marble", "element", {"make": rock, "looks": MARBLE_LOOKS}),
     "foxfire": ("Foxfire", "element", {"make": foxfire_block, "glow_under": True}),
     "river_crowfoot": ("River Crowfoot", "element", {"make": crowfoot_block, "glow_under": True}),
-    "trickle": ("Trickle", "element", {"make": trickle_block, "no_item": True}),
 }

@@ -23,10 +23,13 @@ UPPER = ["rootvaults", "silver_fern_rift", "ivory_root_cavern",
          "lush_fern_rift", "lush_root_cavern",
          # 0.46.3: the caves that take the look of their land (caves_land.py)
          "painted_caves", "glowworm_caverns",
-         # 0.49.3: the caves close under the swamps and along the rivers (caves_wet.py)
+         # 0.49.3: the caves close under the swamps and along the rivers. Since 0.51.3 (Taran: "Riverworn Caves should mostly look
+         # like the caves of the climate they're in") a river's caves are its climate's own biomes (DeepBiomeResolver), and the
+         # second stays, empty, for the chunks that hold it
          "foxfire_hollows", "riverworn_caves"]
 # The entrances' biomes, whose features aim at their chambers (layer_range's grottos focus).
 ENTRANCE_BIOMES = {"rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow"}
+# The Foxfire Hollows, Root Vaults under a swamp (0.51.3), take part in some of the Root Vaults' features, which aim as before.
 # Since 0.5 the old bottom layer is the Wasteland (its look: basalt columns, ash ferns and cinder blooms) over a band and
 # the Basalt Galleries, which are lifeless: the new biomes are appended so the older ones keep their feature order.
 DEEP = ["lantern_lake", "ember_gardens", "rust_springs", "deep_blue_rift", "asurine_geodes", "basalt_galleries", "obsidian_tubes",
@@ -86,7 +89,8 @@ GARDENS_FOG = "#27264e"
 # Fog is the colour of the distance, water and water fog tint the water, grass and foliage tint ferns and leaves.
 #                       fog        water      water fog  grass      foliage
 LOOKS = {
-    "rootvaults":        ("#b4c27c", "#3cc4b4", "#0f5a55", "#6fae58", "#5d9c48"),
+    # (0.51.3: their water light blue, as the caves under jungles' is, and no longer turquoise: under rivers they have pools)
+    "rootvaults":        ("#b4c27c", "#4a9ad8", "#123f5e", "#6fae58", "#5d9c48"),
     "silver_fern_rift":  ("#93ab98", "#3aa9c2", "#0f4a5a", "#7fa86a", "#6f985a"),
     # 0.33.6 (Taran: "make them look pretty"; light blue, never cyan or warm): clear light blue pools over the white
     # beds, a deep blue under water, and a cool pale grey haze in place of the old khaki.
@@ -106,10 +110,10 @@ LOOKS = {
     # lakes run on into the Fern Rifts' streams without a change of colour
     "painted_caves":     ("#d6b08e", "#5c9af0", "#164070", "#8ab54a", "#6fa83a"),
     "glowworm_caverns":  ("#2c4c80", "#3a70c0", "#0a1c44", "#7a9c80", "#6a8c70"),
-    # 0.49.3: under the swamps a thin green dusk over water as dark as theirs, stained by the peat; along the rivers clear
-    # air the grey-blue of their marble, and the clearest light blue water
-    "foxfire_hollows":   ("#4b5a3c", "#37524c", "#0d1712", "#66733c", "#5a6836"),
-    "riverworn_caves":   ("#a3b7c9", "#62a8f2", "#174a7e", "#7fa86a", "#6f985a"),
+    # 0.49.3: under the swamps a thin green dusk over water as dark as theirs (since 0.51.3 the air and the plants nearer to
+    # the Root Vaults', which they are); the second as the Root Vaults, for old chunks
+    "foxfire_hollows":   ("#7f8d5b", "#37524c", "#0d1712", "#6b9048", "#5c803e"),
+    "riverworn_caves":   ("#b4c27c", "#4a9ad8", "#123f5e", "#6fae58", "#5d9c48"),
     # 0.20.1 (Taran: light blue, never cyan): the grotto's water a pale light blue to match its ice, not turquoise.
     "frost_fern_grotto": ("#a9c8e0", "#7ab4f0", "#163f70", "#86aebd", "#6f98a8"),
     "lantern_lake":      ("#5f7fb2", "#3bd0c4", "#12655f", "#a89a6a", "#988a5a"),
@@ -204,7 +208,7 @@ SOUNDS = {
     "lush_root_cavern": UPPER_QUIET,
     "painted_caves": UPPER_QUIET,
     "glowworm_caverns": UPPER_QUIET,
-    # (their drips are the client's, each heard where it falls: client.CaveDrips)
+    # (the drips under swamps and rivers are the client's, each heard where it falls: client.CaveDrips)
     "foxfire_hollows": UPPER_QUIET,
     "riverworn_caves": UPPER_QUIET,
     "frozen_rootvaults": FROZEN,
@@ -275,8 +279,7 @@ VANILLA_LEFT_OUT = {"frozen_rootvaults": {"minecraft:glow_lichen"}, "frost_fern_
                     "glowworm_caverns": {"minecraft:glow_lichen", "minecraft:underwater_magma"},
                     "painted_caves": {"minecraft:underwater_magma"},
                     # 0.49.3: the hollows are lit by their foxfire alone
-                    "foxfire_hollows": {"minecraft:glow_lichen", "minecraft:underwater_magma"},
-                    "riverworn_caves": {"minecraft:underwater_magma"}}
+                    "foxfire_hollows": {"minecraft:glow_lichen", "minecraft:underwater_magma"}}
 # What a cave takes over from vanilla's list for the land over it, before the rest of its step (as in vanilla's list, whose
 # order every biome must keep): the deserts' fossils, which the Painted Caves lie in the way of (0.46.3).
 VANILLA_KEPT = {("painted_caves", "underground_structures"): ["minecraft:fossil_upper"]}
@@ -595,7 +598,7 @@ def feature(name, step, biomes, configured, placement):
         if isinstance(p, dict) and p.get("type") == f"{MOD}:layer_range" and p.get("layer") == "upper" and "focus" not in p:
             if set(biomes) <= SET_PIECES:
                 p["focus"] = "pieces"
-            elif set(biomes) <= ENTRANCE_BIOMES:
+            elif set(biomes) <= ENTRANCE_BIOMES | {"foxfire_hollows"}:
                 p["focus"] = "grottos"
     # The game's count placement takes at most 256: a larger count becomes a count of k copies of each try.
     for i, p in enumerate(list(placement)):
@@ -609,6 +612,9 @@ def feature(name, step, biomes, configured, placement):
 def build_features():
     FEATURES.clear()
     rv = ["rootvaults"]
+    # 0.51.3 (Taran of the Foxfire Hollows: "I don't like how different they are to everywhere else"): they are Root Vaults
+    # with the vaults' own moss, ivy, ferns and roots. Not their lights, for the hollows are lit by their foxfire.
+    green = rv + ["foxfire_hollows"]
     # the caves under jungles (0.44.2) share the lights, caps and falls of the caves they are kin to; the rest of what
     # grows in them is caves_lush.py's
     RIFTS, HALLS = ["silver_fern_rift", "lush_fern_rift"], ["ivory_root_cavern", "lush_root_cavern"]
@@ -678,7 +684,7 @@ def build_features():
     # (TubeField.hang), and loose columns under them would double that look.
 
     # ---- underground decoration: moss, wall growth, crystals, machines
-    feature("rootvaults/moss_floor", "underground_decoration", rv, "minecraft:moss_patch",
+    feature("rootvaults/moss_floor", "underground_decoration", green, "minecraft:moss_patch",
             [count(16), SQUARE, layer(up)] + floor() + [looks(0, 1, 2), BIOME])
     feature("rootvaults/glow_lichen", "underground_decoration", rv + RIFTS + ["sinkhole"],
             {"type": "minecraft:multiface_growth", "config": {
@@ -688,7 +694,7 @@ def build_features():
                                      "minecraft:calcite", "minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:dripstone_block",
                                      "minecraft:moss_block"]}},
             [count(50), SQUARE, layer(up), BIOME])
-    feature("rootvaults/moss_ceiling", "underground_decoration", rv, "minecraft:moss_patch_ceiling",
+    feature("rootvaults/moss_ceiling", "underground_decoration", green, "minecraft:moss_patch_ceiling",
             [count(16), SQUARE, layer(up)] + ceiling() + [looks(1, 2), BIOME])
     # 0.43.2: the rift's own sapphires, which grew on every wall and ledge, grow only at the water's edge now (Taran,
     # 2026-12-22: "Have sapphire only generate near water or in its geodes."): deep_blue_rift/glow_gardens, with its plants.
@@ -722,7 +728,7 @@ def build_features():
     # ---- vegetation rework, part A: sheets of ivy and lichen, wall ferns and brackets, before the floor and ceiling
     # plants take their spots. Ivy covers walls and ceilings but never floors, where a climbable sheet slows walking.
     # Immersive Weathering's ivy, in place of the mod's grotto ivy, and none in the halls (Taran, 0.14.0).
-    feature("rootvaults/ivy", "underground_decoration", rv,
+    feature("rootvaults/ivy", "underground_decoration", green,
             attach(simple("immersive_weathering:ivy"), "walls_ceiling", 48, f"#{MOD}:cave_rock", radius=6, height=6),
             [count(24), SQUARE, layer(up), looks(1, 2), BIOME])
     # The rift redone by depth (0.14.5; Taran, 17 Nov: "Plants changing with depth is pretty"): green up top, the
@@ -806,12 +812,12 @@ def build_features():
             [count(80), SQUARE, layer("wasteland", above_water=True)] + ceiling(offset=uniform(-6, -3)) + [BIOME])
 
     # ---- vegetal decoration: roots, vines and plants
-    feature("rootvaults/hanging_roots", "vegetal_decoration", rv + ["frozen_rootvaults"],
+    feature("rootvaults/hanging_roots", "vegetal_decoration", green + ["frozen_rootvaults"],
             attach(simple("minecraft:hanging_roots"), "ceiling", 32, ["minecraft:rooted_dirt", "minecraft:dirt", "minecraft:moss_block"], radius=6, height=4),
             [count(14), SQUARE, layer(up)] + ceiling() + [looks(0), BIOME])
     # Root hairs under the trees' roots through the vaults (0.18.6: the strands, pillars and stubs of the noise shapes),
     # over the chunk's own columns from the ground down, so the sunken ways' tops in the surface's biome get them too.
-    feature("rootvaults/root_hairs", "vegetal_decoration", rv + ["frozen_rootvaults"], {"type": f"{MOD}:root_hairs", "config": {}}, [])
+    feature("rootvaults/root_hairs", "vegetal_decoration", green + ["frozen_rootvaults"], {"type": f"{MOD}:root_hairs", "config": {}}, [])
     feature("rootvaults/lantern_roots", "vegetal_decoration", rv,
             hanging_column("esoterra_depths:lantern_roots_plant", "esoterra_depths:lantern_roots", 0, 4),
             [count(20), SQUARE, layer(up)] + ceiling() + [looks(0), BIOME])
@@ -819,7 +825,7 @@ def build_features():
             [count(40), SQUARE, layer(up)] + ceiling() + [BIOME])
     feature("silver_fern_rift/cave_vines", "vegetal_decoration", ["silver_fern_rift"], berry_vines(1, 8, 0.5),
             [count(24), SQUARE, layer(up)] + ceiling() + [band("green"), BIOME])
-    feature("rootvaults/ferns", "vegetal_decoration", rv,
+    feature("rootvaults/ferns", "vegetal_decoration", green,
             patch({"type": "minecraft:weighted_state_provider", "entries": [
                 {"data": state("minecraft:fern"), "weight": 3}, {"data": state("minecraft:grass"), "weight": 2},
                 {"data": state("minecraft:large_fern"), "weight": 1}]},
@@ -1394,8 +1400,6 @@ def build_features():
     caves_lush.build_features()
     import caves_land
     caves_land.build_features()
-    import caves_wet
-    caves_wet.build_features()
 
 
 # The vanilla deep dark, moved down into the Blue Reaches: its sculk, which vanilla only places relative to the old
@@ -1440,6 +1444,12 @@ UPPER_MODIFIER_FEATURES = [
     # 0.45.9: the banks and the shafts of the swamps' pools and the trees raised over them; in every overworld chunk too, as a
     # pool's bank may lie outside its swamp
     ("upper/ways_in_pools", {"type": f"{MOD}:swamp_pools", "config": {"lands": cave_rims.POOLS}}, [], "#minecraft:is_overworld", "local_modifications"),
+    # 0.51.3 (Taran: "give the river caves some shores to walk on"): still pools with shores in the caves close under swamps and
+    # along rivers, whichever biome those are, and what grows by them. In every overworld chunk, as a river's caves lie in its
+    # climate's own biomes; where no such cave is near they do nothing. The pools come before Terrain Slabs lays its half
+    # steps, the growth after the caves' own plants.
+    ("upper/wet_cave_pools", {"type": f"{MOD}:wet_cave_pools", "config": {}}, [], "#minecraft:is_overworld", "local_modifications"),
+    ("upper/wet_cave_growth", {"type": f"{MOD}:wet_cave_growth", "config": {}}, [], "#minecraft:is_overworld", "vegetal_decoration"),
     # 0.25.3: the Cave Bats' colonies, hung from high ceilings all through the Upper Caves as each chunk is made
     # (CaveBatsFeature, BatHomes): in every overworld chunk, once a chunk's caves and plants are in.
     ("upper/cave_bats", {"type": f"{MOD}:cave_bats", "config": {}}, [], "#minecraft:is_overworld", "top_layer_modification"),
@@ -1574,13 +1584,13 @@ BLOCK_TAGS = {
     "element_rock": [f"{MOD}:{b}" for b in ("cleavelandite", "graphic_granite", "lepidolite", "pollucite", "pitchblende", "gummite",
                                             "reactor_pitchblende")] + [f"#{MOD}:reef_rock"],
     "painted_rock": PAINTED_ROCK + optional(["create:ochrum"]),
-    # 0.49.3: the rock and soil round the caves under swamps and along rivers, which WetCaveRockFeature lays their peat and
-    # marble in place of wherever it shows. Not an ore, nor what other hands or features have made (cobblestone, bricks, a
-    # geode's shell), nor the rooted dirt under the trees.
+    # 0.49.3: the rock and soil of the caves under swamps and along rivers, which their pools are sunk into and the sand, gravel,
+    # mud and peat of their shores take the place of (WetCavePoolsFeature, 0.51.3). Not an ore, nor what other hands or
+    # features have made (cobblestone, bricks, a geode's shell), nor the rooted dirt under the trees.
     "wet_cave_rock": ["#minecraft:base_stone_overworld", "minecraft:cobbled_deepslate", "minecraft:dirt", "minecraft:coarse_dirt",
                       "minecraft:grass_block", "minecraft:podzol", "minecraft:mud", "minecraft:gravel", "minecraft:sand", "minecraft:red_sand",
-                      "minecraft:basalt", "minecraft:clay"] + STAND_INS + optional(CREATE_STONES) + [f"#{MOD}:painted_rock"],
-    "wet_rock": [f"{MOD}:{b}" for b in ("peat", "pale_river_marble", "river_marble", "dark_river_marble")] + ["minecraft:mud"],
+                      "minecraft:basalt", "minecraft:clay", "minecraft:moss_block"] + STAND_INS + optional(CREATE_STONES) + [f"#{MOD}:painted_rock"],
+    "wet_rock": [f"{MOD}:peat", "minecraft:mud"],
     # what lies on the Painted Caves' floors, that their shores' sand may take the place of (ERTags.PAINTED_GROUND)
     "painted_ground": [f"#{MOD}:painted_rock", "#minecraft:terracotta", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:sand",
                        "minecraft:red_sand"],
@@ -1716,7 +1726,7 @@ def write_all(data_dir, res_dir, write):
     wg = os.path.join(data_dir, "worldgen")
     per_biome = {b: [[] for _ in STEPS] for b in OURS}
     for b, steps in [(b, ROOTVAULTS_VANILLA) for b in ("rootvaults", "frozen_rootvaults", "sinkhole", "oasis_hollow", "frost_fern_grotto",
-                                                             "painted_caves", "glowworm_caverns", "foxfire_hollows", "riverworn_caves")]:
+                                                             "painted_caves", "glowworm_caverns", "foxfire_hollows")]:
         for i, ids in enumerate(steps):
             per_biome[b][i].extend(VANILLA_KEPT.get((b, STEPS[i]), []))
             per_biome[b][i].extend(f for f in ids if f not in VANILLA_LEFT_OUT.get(b, ()))

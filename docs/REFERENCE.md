@@ -35,7 +35,7 @@ creatures had the old mod id.
 
 | Layer | Y range | Refuge | Main biome | Hunting ground |
 |---|---|---|---|---|
-| Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Painted Caves, Glowworm Caverns, Foxfire Hollows, Riverworn Caves, Silver Fern Rift, Ivory Root Cavern, and under jungles the Lush Fern Rift and the Lush Root Cavern | | |
+| Upper Caves | -64 and up | all safe: Root Vaults, sinkholes, oasis hollows, lush caves, Frost Fern Grotto, dripstone caves, Painted Caves, Glowworm Caverns, Foxfire Hollows, Silver Fern Rift, Ivory Root Cavern, and under jungles the Lush Fern Rift and the Lush Root Cavern | | |
 | Band 1 | -65 to -80 | | | |
 | Blue Reaches | -81 to -272 | Sapphire Geodes | Deep Blue Rift | deep dark |
 | Band 2 | -273 to -288 | | | |
@@ -254,8 +254,8 @@ creatures had the old mod id.
     a skylight, with fan palms, oasis grass, glowing dune lilies and sand (or ochre dust) trickling from the ceiling.
   * **Painted Caves** under the dry lands and **Glowworm Caverns** in the dark rock over the old floor (0.46.3): see
     "The caves take after the land over them" below.
-  * **Foxfire Hollows** close under the swamps and **Riverworn Caves** along the rivers, both dripping (0.49.3): see "The
-    caves under swamps and rivers" below.
+  * **Foxfire Hollows** close under the swamps, and close under the rivers the caves of their climate with pools and shores,
+    both dripping (0.49.3, 0.51.3): see "The caves under swamps and rivers" below.
   * **Gold** (0.28.7): the only gold above the first band is **Native Gold**, vanilla's gold ore under that name (the
     deepslate one is Deepslate Native Gold), in the badlands: about one badlands chunk in three holds a cluster of 3
     to 6, in the stone (or its granite, diorite and andesite) from y 32 up to the ground, always starting in a wall,
@@ -2545,79 +2545,76 @@ On seed `8675309`, spectator:
 | `-3.5 -52 -1116.5 90 -6` | the same lake from low over the water, lights mirrored in it |
 | `-56.5 -50.6 -1087.5 0 -28` | glowworms from close by, with their threads |
 
-### The caves under swamps and rivers (0.49.3)
+### The caves under swamps and rivers (0.49.3, calmer since 0.51.3)
 
 Taran, 30 Dec 2026: "Can you make it so that caves near the surface in swamps and rivers have their own look and
-dripping water?" Read as: the caves close under the swamps, and those under and beside the rivers, each take a look of
-their own, and in both water is seen and heard to come through the rock. Before, a swamp's caves were the same green
-Root Vaults as an oak wood's, and a river's were bare grey stone with the banks' grass on their floors.
+dripping water?" The first answer (0.49.3) gave each a rock of its own, peat and clay under the swamps and swirled
+marble along the rivers, pools from wall to wall and water running down the walls. Taran, 1 Jan 2027: "Those are both
+bigger changes than what I was hoping for. Can you get rid of the flowing water and river marble and give the river
+caves some shores to walk on? Riverworn Caves should mostly look like the caves of the climate they're in. I'm
+conflicted about the Foxfire Hollows because they look good but I don't like how different they are to everywhere else."
+So since 0.51.3 neither has rock of its own: both are the caves of their land, with still pools, shores, dripping water
+and a few plants on top.
 
-`world.terrain.WetCaves` says where each lies. A swamp's look reaches from 6 blocks under the ground to about 48 under
-the water, a river's as far down and 9 to 27 blocks out under its banks, both with edges that stray. They cover the
-pack's caves and the Root Vaults' tunnels there. Sinkholes, rifts, halls, frozen caves and Tectonic's underground rivers
-keep their own looks.
+`world.terrain.WetCaves` says where they lie: from 6 blocks under the ground to about 48 under the water, under every
+kind of swamp, and 9 to 27 blocks out under the banks of every river, all with edges that stray. Sinkholes, rifts, halls
+and Tectonic's underground rivers keep their own looks.
 
-**Foxfire Hollows** (`foxfire_hollows`), under every kind of swamp:
+**Along the rivers** the caves take the biome of their climate (`DeepBiomeResolver.riverside`):
 
-* *The rock* is what a swamp lays down: dark peat with bits of old root in it, over and between sagging beds of
-  blue-grey clay, with mud where one walks and moss in patches. Peat burns in a furnace for 20 seconds, digs with a
-  shovel, and things grow on it.
+* *What grows there stays*: lush caves, dripstone caves, the Frost Fern Grotto, Root Vaults.
+* *What the pack leaves bare* becomes Root Vaults; under cold land frozen Root Vaults; under deserts and badlands the
+  Painted Caves wherever the rock is painted; and under jungles, from 18 blocks down, lush caves.
+* *River crowfoot* (`RiverCrowfootBlock`, light 9) grows on some of the pools, white stars on light blue water, with
+  sedge on the shores and ferns on the walls over them. None of them in the cold.
+* The biome `riverworn_caves` is left for the chunks that have it. New ones don't.
+
+**Under the swamps** the **Foxfire Hollows** (`foxfire_hollows`) are Root Vaults with a swamp over them: the vaults'
+stone, dirt and moss, their ferns, ivy and roots, under any ground.
+
 * *Foxfire* is the light: a fungus of dead wood that glows a faint green for real. Small caps in steps on the walls and
   roots, bonnets on the floors, buttons under the ceilings, all in a net of glowing threads (`FoxfireBlock`, light 8).
   It grows in gardens some ten blocks across with dark between them.
-* *Still pools* up to three deep in the level floors, level with the peat round them, in the dark green of a swamp's
-  water, with duckweed on some. Ferns and sedge grow where moss lies on the floors, moss and roots hang from the
-  ceilings, and the roots of the trees above come through as they did.
+* *The pools* have a swamp's dark green water, with duckweed on some, and shores of mud and peat. Moss and roots hang
+  from the ceilings. Peat burns in a furnace for 20 seconds, digs with a shovel, and things grow on it.
 
-**Riverworn Caves** (`riverworn_caves`), along every river:
+**Ponds and shores** (`world.terrain.CavePools`, laid by `WetCavePoolsFeature` before Terrain Slabs lays its half
+steps):
 
-* *The rock* is marble in four tones, calcite, `pale_river_marble`, `river_marble` and `dark_river_marble`, whose bands
-  are pushed about sideways so that they turn over and end in hooks, as if the water had stirred them. All three new
-  ones are building blocks. Bars of sand and gravel lie on the level floors.
-* *River crowfoot* (`RiverCrowfootBlock`, light 9) is the light: white stars on clear light blue pools, green strands
-  trailing under them. Ferns hang on the walls over the water. Its item is set on water, as a lily pad's is.
+* Ponds of still water, up to nine blocks across and one or two deep, lie in the open parts of a cave, a dozen blocks or
+  two from one to the next (`WetCaves.pondRank`) and never within two blocks of each other. Where a floor is uneven the
+  water lies level with the pond's middle: what is a step higher is cut down, what is lower fills, and a step down
+  beside it is banked up, so none of it runs out.
+* Along one wall of a passage a shore stays, two to four blocks wide; on the other the water may lap at the rock. That
+  side changes from one stretch to the next.
+* No pond cuts a cave in two: where one would lie from wall to wall, a strip along the shorter wall stays dry. Passages
+  under four blocks wide have none. The pack's own water gets shores too where it is four blocks wide or more and no
+  more than three deep, and the lush caves' own clay pools leave the shore along one wall dry
+  (`WaterloggedVegetationPatchFeatureMixin`).
+* The ground by the water goes by the land: sand and gravel, in the cold gravel, in the dry lands their own sand, under
+  jungles clay and mud, under swamps mud and peat.
+* Each chunk lays its own blocks by what the rock was before any ponds, which the last two thousand chunks or so are
+  remembered by, so it comes out the same whichever chunk is made first.
 
-**The water.**
+**The water drips** (`client.CaveDrips`), in all of these caves but the frozen ones:
 
-* *It drips* (`client.CaveDrips`). A drop gathers under the ceiling, stretches, falls, and makes rings on still water or
-  breaks into beads on rock. Where it drips and how often hangs on the block alone (`DripSpots`), so a spot goes on
-  dripping when one comes back and every player sees the same ones: 4 or 5 of a hundred blocks of a level ceiling, 16 of
-  those that hang lower than their neighbours, 24 of the ends of moss, roots and running water, each every 2 to 10
-  seconds.
+* A drop gathers under the ceiling, stretches, falls, and makes rings on still water or breaks into beads on rock. Where
+  it drips and how often hangs on the block alone (`DripSpots`), so a spot goes on dripping when one comes back and
+  every player sees the same ones: 4 or 5 of a hundred blocks of a level ceiling, 16 of those that hang lower than their
+  neighbours, 24 of the ends of moss and roots, each every 2 to 10 seconds.
 * *It is heard where it lands*, softly, in vanilla's own dripstone drips: most of the drops at one's feet, few of those
   farther off, none beyond 18 blocks. The drips that were taken out of the upper caves in 0.38.3 came from nowhere and
-  had once rung like birds. No crickets sing here.
-* *It runs down the walls* (`TrickleBlock`), thin and see-through, from the ceiling to the floor, more along the rivers,
-  with rings where it meets a pool. It puts out what burns and goes with its wall. There is no item of it.
+  had once rung like birds. No crickets sing in the Foxfire Hollows.
 * The tunnels Tectonic's underground rivers run through drip too, about half as much, and are otherwise as they were.
+* No springs open in any of them (`SpringFeatureMixin`): nothing flows but the rivers themselves.
 
-*Only what shows* is peat or marble: one block deep, two under a floor (`WetCaveRockFeature`, the last thing laid of the
-underground). The pack's rock lies behind it with its ores, Core's too, and an ore that shows stays where it is. Terrain
-Slabs' half steps of grey stone are taken out of both looks again.
+In chunks from before 0.51.3 the marble turns into stone, blocks and items, and the water on the walls goes
+(`ERRemaps`); their peat and their pools stay as they are.
 
 Settings: `foxfireHollows` and `riverwornCaves` under `upperCaves` in `esoterra_depths-world.toml`, for chunks made from
 then on, and `caves.drips` (0 to 4 times as many, 0 for none) and `caves.dripVolume` (0 to 2) in the client's.
 
-Numbers, on seed `8675309`, for a square of 15 by 15 chunks of each:
-
-* Making the chunks takes no longer than in 0.49.0 (one run of each build: swamp 70 s then 68 s, river 60 s then 57 s),
-  and `/depths samechunks` finds the same blocks whichever way a chunk is made.
-* 82 % of the Riverworn Caves' open space can be walked, climbed or swum to from under the sky without digging. The
-  swamp's square has no way in at all: the pools one dives down through (0.45.9) are about one to every 180 chunks of
-  swamp since 0.48.1.
-
-Places on that seed, in creative or spectator mode:
-
-| What | Command |
-| --- | --- |
-| A Foxfire Hollow with a pool, moss and foxfire all round | `/tp @s -2054.5 23 7653.5 270 4` |
-| The same from its other end | `/tp @s -2040.5 23 7653.5 90 4` |
-| Foxfire up a wall under a cypress swamp | `/tp @s -1928.5 45 7747.5 120 -12` |
-| A Riverworn Cave with a chain of pools | `/tp @s 261.5 41 20.5 210 4` |
-| Marble bands over clear water | `/tp @s 265.5 42 -15.5 0 4` |
-| Crowfoot between two marble banks | `/tp @s 246.5 41 49.5 150 4` |
-| Water running down a wall | `/tp @s 262.5 41 -47.5 300 -12` |
-| An underground river of Tectonic's, dripping | `/tp @s 216.5 64 158.5 203 -4` |
+TABLE
 
 ### Caves of the elements (0.47.0)
 
@@ -3293,7 +3290,7 @@ gains energy as from a full hit. A shield still blocks everything, as ever.
 | `/depths tp bedrock` | the bedrock landing of the last layer's network in this cell |
 | `/depths dengates` | the Mossback dens' gates in the nine cells round you, nearest first, with the top of each ramp and where each den's crack meets a Silver Fern Rift; works from the server console |
 | `/depths tp denlink [along]` | onto the floor of the nearest den's crack to the rifts, `along` blocks from the den's middle (20 if not given; negative: that far short of the rift), facing on to the rift; `/depths dengates link [along]` says the spot without moving you |
-| `/depths tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow`, `frost_fern_grotto`, `painted_caves`, `glowworm_caverns`, `foxfire_hollows`, `riverworn_caves`, `lush_fern_rift` and `lush_root_cavern` (the last two under jungles only) |
+| `/depths tp biome <name>` | a deep biome's nearest chamber in the nine cells round you, set pieces first, on an open floor; also the Upper Caves' `rootvaults`, `frozen_rootvaults`, `sinkhole`, `oasis_hollow`, `frost_fern_grotto`, `painted_caves`, `glowworm_caverns`, `foxfire_hollows`, `riverworn_caves` (since 0.51.3 the nearest cave along a river, whatever its biome), `lush_fern_rift` and `lush_root_cavern` (the last two under jungles only) |
 | `/depths view <name> [n]` | a spot with a wide view into a biome, facing it (n: Root Vaults look 0 to 2, `tropical_rootvaults` the same in a jungle or mangrove cluster, frozen Root Vaults 0 the snowy zone round the openings or 1 the thawed halls deep inside, oasis rock 0 sand or 1 red, or the n-th place of a deep biome); also `lush_veridium`, where a Root Vault's descent opens into a lush cave, and `rootvaults_mouth [1]`, the nearest Root Vault mouth (1: a frozen one) seen from inside, looking up it at the daylight |
 | `/depths entrances [cells]` | the Upper Caves' entrances in the 64-block cells round you: how many cells of each cover got one and why the others did not, and the nearest of each kind; works from the server console with `execute positioned` |
 | `/depths seas find [radius]` | the Root Vaults' tunnels against the sea within that many blocks (200 if not given, at most 1000), a column every 4 blocks: how many columns of the sea, of the land near it and of the land further off lie over them, now and with the sea not kept off, and the nearest shores where they ran on under the sea before |

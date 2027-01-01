@@ -29,10 +29,10 @@ import net.minecraft.world.level.biome.Climate;
  * biome carried underground) become plant caves wherever the growth field says so ({@link PlantCaves}), lush caves or,
  * under cold ground, the Frost Fern Grotto, never within 18 blocks of the ground. Under the dry lands they and the lush
  * caves become the Painted Caves instead, but for the hearts of the plant caves, and in the dark rock under every warm
- * land what stays bare the Glowworm Caverns ({@link LandCaves}, 0.46.3). Close under the swamps and along the rivers the
- * Root Vaults, the lush and dripstone caves and the pack's ordinary ones are the Foxfire Hollows and the Riverworn Caves
- * ({@link WetCaves}, 0.49.3), but for the grottoes under cold ground. The pack's other cave biomes (dripstone caves) keep
- * their places elsewhere. Tectonic's underground rivers keep the biome the pack gives them: no plant cave in or near one,
+ * land what stays bare the Glowworm Caverns ({@link LandCaves}, 0.46.3). Close under the swamps the Root Vaults, the lush and
+ * dripstone caves and the pack's ordinary ones are the Foxfire Hollows ({@link WetCaves}, 0.49.3), but for the grottoes
+ * under cold ground; and close under the rivers what the pack leaves bare takes the caves of the climate (0.51.3, see
+ * {@link #riverside}). The pack's other cave biomes (dripstone caves) keep their places elsewhere. Tectonic's underground rivers keep the biome the pack gives them: no plant cave in or near one,
  * and the pack's own lush caves there take the surface biome ({@link PlantCaves#nearRiver}).
  */
 public final class DeepBiomeResolver implements BiomeResolver {
@@ -47,7 +47,7 @@ public final class DeepBiomeResolver implements BiomeResolver {
     private final PlantCaves plants;
     private final LandCaves lands;
     private final WetCaves wet;
-    private final Holder<Biome> frost, lush, lushRift, lushCavern, painted, glowworms, hollows, riverworn;
+    private final Holder<Biome> frost, lush, lushRift, lushCavern, painted, glowworms, hollows;
     private final boolean replace;
     /** The ground round the buildings near the chunk, null where none stands in its land. */
     @javax.annotation.Nullable
@@ -74,7 +74,6 @@ public final class DeepBiomeResolver implements BiomeResolver {
         this.glowworms = DeepBiomes.glowwormCaverns();
         this.wet = DeepWorld.wetCaves();
         this.hollows = DeepBiomes.foxfireHollows();
-        this.riverworn = DeepBiomes.riverwornCaves();
         this.replace = DeepBiomes.rootvaults() != null;
     }
 
@@ -109,17 +108,18 @@ public final class DeepBiomeResolver implements BiomeResolver {
             if (p == UpperShapes.PIECE_COLD_HALL && frost != null) return frost;
             Entrances.Area a = shapes.areaAt(x, y, z);
             if (a != null) {
-                Holder<Biome> h = a == Entrances.Area.ROOTVAULTS ? wet(x, y, z) : null;
+                Holder<Biome> h = a == Entrances.Area.ROOTVAULTS && wet(x, y, z) == WetCaves.Kind.BOG ? hollows : null;
                 if (h == null) h = DeepBiomes.area(a);
                 if (h != null) return h;
             }
         }
         if (replace) {
-            Holder<Biome> h = wet(x, y, z);
-            if (h != null && !overhead.at(x, z).cold()) return h;
-            // under cold land the frost keeps its grottoes, and only the bare caves along a river are worn by it
+            WetCaves.Kind kind = wet(x, y, z);
+            boolean bog = kind == WetCaves.Kind.BOG && hollows != null;
+            if (bog && !overhead.at(x, z).cold()) return hollows;
             Holder<Biome> b = ordinary(qx, qy, qz, sampler, x, y, z);
-            return h == null || b == frost ? b : h;
+            if (bog) return b == frost ? b : hollows; // under cold land the frost keeps its grottoes
+            return kind == WetCaves.Kind.RIVER ? riverside(b, x, y, z) : b;
         }
         return ordinary(qx, qy, qz, sampler, x, y, z);
     }
@@ -138,19 +138,30 @@ public final class DeepBiomeResolver implements BiomeResolver {
     }
 
     /**
-     * The Foxfire Hollows or the Riverworn Caves (0.49.3), for the pack's caves and the Root Vaults' tunnels close under a
-     * swamp or along a river; null elsewhere. The rifts, halls and sinkholes keep their own looks, as do Tectonic's
-     * underground rivers and the glowworms' halls under the dark rock's contact.
+     * Whether the pack's caves and the Root Vaults' tunnels at a block lie close under a swamp or along a river (0.49.3).
+     * The rifts, halls and sinkholes keep their own looks, as do Tectonic's underground rivers and the glowworms' halls under
+     * the dark rock's contact.
      */
-    private Holder<Biome> wet(int x, int y, int z) {
-        if (wet == null || overhead == null) return null;
-        Holder<Biome> h = switch (wet.at(x, y, z)) {
-            case NONE -> null;
-            case BOG -> hollows;
-            case RIVER -> riverworn;
-        };
-        if (h == null || lands != null && glowworms != null && lands.at(x, y, z, false, y) == LandCaves.Kind.GLOWWORM) return null;
-        return plants != null && plants.nearRiver(x, y, z) ? null : h; // last, as it is the dearest
+    private WetCaves.Kind wet(int x, int y, int z) {
+        WetCaves.Kind kind = wet == null || overhead == null ? WetCaves.Kind.NONE : wet.at(x, y, z);
+        if (kind == WetCaves.Kind.NONE || lands != null && glowworms != null && lands.at(x, y, z, false, y) == LandCaves.Kind.GLOWWORM) return WetCaves.Kind.NONE;
+        return plants != null && plants.nearRiver(x, y, z) ? WetCaves.Kind.NONE : kind; // last, as it is the dearest
+    }
+
+    /**
+     * The caves along a river (0.51.3, Taran: "Riverworn Caves should mostly look like the caves of the climate they're in"):
+     * what grows there stays, and what the pack leaves bare are the Root Vaults, frozen ones under cold land, the Painted
+     * Caves wherever a dry land's rock is painted, and lush caves deep enough under a jungle. Until then a biome of their own,
+     * in marble.
+     */
+    private Holder<Biome> riverside(Holder<Biome> b, int x, int y, int z) {
+        if (b.is(Biomes.LUSH_CAVES) || b.is(Biomes.DRIPSTONE_CAVES) || b.is(FORGE_CAVE) || b.is(FORGE_UNDERGROUND)) return b;
+        Holder<Biome> h;
+        if (overhead.at(x, z).cold()) h = DeepBiomes.area(Entrances.Area.FROZEN_ROOTVAULTS);
+        else if (lands != null && lands.dry(x, z)) h = lands.paintedRock().paint(x, y, z) != Overhead.Paint.NONE ? painted : null;
+        else if (lush != null && shapes != null && overhead.low(x, z) - (y + 1) >= PlantCaves.MIN_DEPTH && shapes.underJungle(x, z)) h = lush;
+        else h = DeepBiomes.area(Entrances.Area.ROOTVAULTS);
+        return h != null ? h : b;
     }
 
     /** How far under the sea a swamp keeps its own biome, in blocks: its water and all that shows of its bed. */

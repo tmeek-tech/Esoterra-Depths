@@ -3,12 +3,12 @@
   "temperature": 0.8,
   "downfall": 0.5,
   "effects": {
-    "fog_color": 10729417,
-    "sky_color": 10729417,
-    "water_color": 6465778,
-    "water_fog_color": 1526398,
-    "grass_color": 8366186,
-    "foliage_color": 7313498,
+    "fog_color": 11846268,
+    "sky_color": 11846268,
+    "water_color": 4889304,
+    "water_fog_color": 1195870,
+    "grass_color": 7319128,
+    "foliage_color": 6134856,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -87,56 +87,14 @@
   "features": [
     [],
     [],
-    [
-      "minecraft:amethyst_geode"
-    ],
-    [
-      "minecraft:monster_room",
-      "minecraft:monster_room_deep"
-    ],
     [],
     [],
-    [
-      "minecraft:ore_dirt",
-      "minecraft:ore_gravel",
-      "minecraft:ore_granite_upper",
-      "minecraft:ore_granite_lower",
-      "minecraft:ore_diorite_upper",
-      "minecraft:ore_diorite_lower",
-      "minecraft:ore_andesite_upper",
-      "minecraft:ore_andesite_lower",
-      "minecraft:ore_tuff",
-      "minecraft:ore_coal_upper",
-      "minecraft:ore_coal_lower",
-      "minecraft:ore_iron_upper",
-      "minecraft:ore_iron_middle",
-      "minecraft:ore_iron_small",
-      "minecraft:ore_gold",
-      "minecraft:ore_gold_lower",
-      "minecraft:ore_redstone",
-      "minecraft:ore_redstone_lower",
-      "minecraft:ore_diamond",
-      "minecraft:ore_diamond_large",
-      "minecraft:ore_diamond_buried",
-      "minecraft:ore_lapis",
-      "minecraft:ore_lapis_buried",
-      "minecraft:ore_copper",
-      "minecraft:disk_sand",
-      "minecraft:disk_clay",
-      "minecraft:disk_gravel"
-    ],
-    [
-      "esoterra_depths:wet_caves/rock"
-    ],
-    [
-      "minecraft:spring_water"
-    ],
-    [
-      "minecraft:glow_lichen",
-      "esoterra_depths:wet_caves/growth"
-    ],
-    [
-      "minecraft:freeze_top_layer"
-    ]
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
   ]
 }

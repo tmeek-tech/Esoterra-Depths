@@ -1,87 +1,87 @@
 package com.explorationremix.world.feature;
 
 import com.explorationremix.world.compat.TerrainSlabsCompat;
+import com.explorationremix.world.gen.SectionReader;
+import com.explorationremix.world.terrain.CavePools;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
-import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.material.FluidState;
 
 /**
- * What is rock, air and water in a chunk and {@value #PAD} blocks round it, as rows of bits: which rock shows in a cave, or
- * which floor would hold a pool, is then asked of a whole row at once (0.49.3). Bit {@code x + PAD} of a row is the block at
- * {@code x}, counted from the chunk's corner.
+ * What is rock, water and air in a chunk and the eight round it, as rows of bits ({@link CavePools}): which floor would hold a
+ * pool, or what may grow on a wall, is then asked of a whole row at once (0.49.3). Bit {@code x + PAD} of a row is the block
+ * at {@code x}, counted from the chunk's corner.
  *
- * <p>Terrain Slabs has laid its half steps by then. They count as what was there before them, so that a cave reads the same
- * whether the chunk beside it has its slabs yet or not: a step's foot on a floor is open (and kept in {@link #steps}), the
- * lowest block of a step in a ceiling is rock.
+ * <p>A chunk beside this one may be finished. Its plants and the half steps Terrain Slabs laid on its floors count as the open
+ * space they stand in, the half steps of its ceilings as the rock they were, and the ice on its pools as their water, so that
+ * a cave reads the same whichever of its chunks is made first.
  */
 final class CaveRows {
-    static final int PAD = 2, WIDE = 16 + 2 * PAD, ALL = (1 << WIDE) - 1;
+    static final int PAD = CavePools.PAD, WIDE = CavePools.WIDE;
     /** The bits of the chunk's own blocks. */
-    static final int OWN = 0xFFFF << PAD;
+    static final long OWN = 0xFFFFL << PAD;
 
-    final int low, high, minX, minZ;
-    final int[] rock, air, water, steps;
+    private static final byte OPEN = 0, AIR = 1, ROCK = 2, WATER = 3, ODD = 4;
 
-    CaveRows(WorldGenLevel level, ChunkPos cp, int low, int high) {
+    final int low, high;
+    /** Full blocks, still water, air, and what is none of it and no pool may cover. */
+    final long[] rock, water, air, odd;
+
+    CaveRows(WetCaveBiomes chunks, int low, int high) {
         this.low = low;
         this.high = high;
-        minX = cp.getMinBlockX();
-        minZ = cp.getMinBlockZ();
-        int n = (high - low + 1) * WIDE;
-        rock = new int[n];
-        air = new int[n];
-        water = new int[n];
-        steps = new int[n];
-        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
-            ChunkAccess chunk = level.getChunk(cp.x + dx, cp.z + dz);
-            int x0 = dx < 0 ? 16 - PAD : 0, x1 = dx > 0 ? PAD - 1 : 15, z0 = dz < 0 ? 16 - PAD : 0, z1 = dz > 0 ? PAD - 1 : 15;
+        rock = CavePools.rows(low, high);
+        water = CavePools.rows(low, high);
+        air = CavePools.rows(low, high);
+        odd = CavePools.rows(low, high);
+        SectionReader reader = SectionReader.get();
+        byte[] kinds = new byte[SectionReader.SIZE];
+        for (int cz = 0; cz < 3; cz++) for (int cx = 0; cx < 3; cx++) {
+            ChunkAccess chunk = chunks.chunk(cx, cz);
             for (int from = low; from <= high; from = (from >> 4 << 4) + 16) {
-                int to = Math.min(high, from | 15);
-                LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(from));
-                if (section.hasOnlyAir()) {
-                    int bits = ((1 << x1 - x0 + 1) - 1) << x0 + 16 * dx + PAD;
-                    for (int y = from; y <= to; y++) for (int z = z0; z <= z1; z++) air[row(y, z + 16 * dz)] |= bits;
-                    continue;
-                }
-                for (int y = from; y <= to; y++) for (int z = z0; z <= z1; z++) {
-                    int i = row(y, z + 16 * dz), r = 0, a = 0, w = 0, foot = 0;
-                    for (int x = x0; x <= x1; x++) {
-                        BlockState s = section.getBlockState(x, y & 15, z);
-                        int bit = 1 << x + 16 * dx + PAD;
-                        if (s.isAir()) a |= bit;
-                        else if (s.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) r |= bit;
-                        else {
-                            Direction on = TerrainSlabsCompat.stepOf(s);
-                            if (on == Direction.UP) {
-                                r |= bit;
-                                continue;
-                            }
-                            if (s.getFluidState().is(FluidTags.WATER)) w |= bit;
-                            else if (on == Direction.DOWN) a |= bit;
-                            if (on == Direction.DOWN) foot |= bit;
-                        }
+                int all = reader.read(chunk.getSection(chunk.getSectionIndex(from)), CaveRows::kind, kinds), to = Math.min(high, from | 15);
+                for (int y = from; y <= to; y++) for (int z = 0; z < 16; z++) {
+                    int i = (y - low) * WIDE + 16 * cz + z;
+                    if (all != SectionReader.MIXED) {
+                        add(i, all, 0xFFFFL << 16 * cx);
+                        continue;
                     }
-                    rock[i] |= r;
-                    air[i] |= a;
-                    water[i] |= w;
-                    steps[i] |= foot;
+                    for (int x = 0, at = (y & 15) << 8 | z << 4; x < 16; x++) add(i, kinds[at | x], 1L << 16 * cx + x);
                 }
             }
         }
     }
 
+    private void add(int row, int kind, long bits) {
+        switch (kind) {
+            case AIR -> air[row] |= bits;
+            case ROCK -> rock[row] |= bits;
+            case WATER -> water[row] |= bits;
+            case ODD -> odd[row] |= bits;
+            default -> {}
+        }
+    }
+
+    private static byte kind(BlockState s) {
+        if (s.isAir()) return AIR;
+        Direction step = TerrainSlabsCompat.stepOf(s);
+        if (step == Direction.UP) return ROCK;
+        FluidState f = s.getFluidState();
+        if (!f.isEmpty()) return f.is(FluidTags.WATER) && f.isSource() ? WATER : ODD;
+        if (s.is(Blocks.ICE)) return WATER;
+        if (solid(s)) return ROCK;
+        return step == null && (s.hasBlockEntity() || s.is(BlockTags.RAILS) || s.is(BlockTags.FENCES) || s.is(Blocks.COBWEB)) ? ODD : OPEN;
+    }
+
+    /** Whether a block fills its space, or did before Terrain Slabs made a ceiling's half step of it. */
+    static boolean solid(BlockState s) { return s.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || TerrainSlabsCompat.stepOf(s) == Direction.UP; }
+
     /** The row at a height and a depth counted from the chunk's corner. */
     int row(int y, int z) { return (y - low) * WIDE + z + PAD; }
-
-    /** The bits of a row whose own block and both neighbours in it are set. */
-    static int whole(int r) { return r & r << 1 & r >> 1; }
-
-    /** The bits of a row that are set or lie beside one that is. */
-    static int spread(int r) { return (r | r << 1 | r >> 1) & ALL; }
 }

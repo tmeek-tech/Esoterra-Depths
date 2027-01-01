@@ -231,11 +231,13 @@ public final class ERConfig {
         upperGlowwormCaverns = b.comment("The wide halls at the bottom of the Upper Caves, most of them with a lake in them, are the Glowworm Caverns:",
                         "colonies of tiny light blue lights on their ceilings. Off: bare dark halls, as before 0.46.3.")
                 .define("glowwormCaverns", true);
-        upperFoxfireHollows = b.comment("The caves close under the swamps, down to about 50 blocks under the water, are the Foxfire Hollows: dark peat over beds of",
-                        "clay, still dark pools, hanging moss, and pale green foxfire for light. Off: Root Vaults, lush caves or bare stone.")
+        upperFoxfireHollows = b.comment("The caves close under the swamps, down to about 50 blocks under the water, are the Foxfire Hollows: Root Vaults with pale",
+                        "green foxfire for light, hanging moss, and still dark pools with mud and peat on their shores. Off: Root Vaults, lush caves",
+                        "or bare stone.")
                 .define("foxfireHollows", true);
-        upperRiverwornCaves = b.comment("The caves under the rivers and their banks, as far down, are the Riverworn Caves: swirled bands of white and blue-grey",
-                        "marble, clear light blue pools with glowing flowers on them, and water running down the walls. Off: bare stone.")
+        upperRiverwornCaves = b.comment("The caves under the rivers and their banks, as far down, are those of the land the river runs through (Root Vaults, frozen",
+                        "ones in the cold, Painted Caves, lush caves under jungles), with still pools that have shores to walk on. Off: what the",
+                        "pack has there, mostly bare stone.")
                 .define("riverwornCaves", true);
         upperDenRifts = b.comment("Each Mossback den gate is a deep rift: a ferny crack from the den's ledge on the old floor down into the Blue",
                         "Reaches, with a walkable floor, and the band between the two layers is plain rock you can dig. Off: the den gates' old",

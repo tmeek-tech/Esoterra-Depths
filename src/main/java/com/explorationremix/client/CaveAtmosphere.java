@@ -105,8 +105,8 @@ public final class CaveAtmosphere {
         FOG_REACH.put(FROST_FERN_GROTTO, 1.2F);
         FOG_REACH.put(PAINTED_CAVES, 1.5F);      // dry, clear air
         FOG_REACH.put(GLOWWORM_CAVERNS, 1.4F);   // the lights are to be seen right across a lake
-        FOG_REACH.put(FOXFIRE_HOLLOWS, 1.15F);   // the damp air under a swamp
-        FOG_REACH.put(RIVERWORN_CAVES, 1.4F);
+        FOG_REACH.put(FOXFIRE_HOLLOWS, 1.2F);   // the damp air under a swamp
+        FOG_REACH.put(RIVERWORN_CAVES, 1.3F);   // (in chunks from before 0.51.3, as the Root Vaults')
         // Deep Gardens round 2, the vent field: one dark, cool, clear air for all of it (0.48.3; before, each band's own)
         for (ResourceKey<Biome> garden : List.of(SEEP_BEDS, CHIMNEY_HALLS, VENT_DOMES, BLACKLIGHT_GROVES, STARLIT_SEEPS)) FOG_REACH.put(garden, 1.15F);
         // 0.47.0, the elements' caves: a Kunzite Hall is to be seen from end to end, the hollows' air is as still as the ash's round them
@@ -133,10 +133,8 @@ public final class CaveAtmosphere {
         // The painted caves' light is the selenite's, near white, so that every layer shows its own colour (vanilla's dim light
         // turns them all brown), and their pale walls carry it on: the layers can be made out right across a hall.
         LIGHT_TINT.put(PAINTED_CAVES, new float[]{1.0F, 0.92F, 0.86F, 0.85F, 1, 1.4F});
-        // The caves close under the wet lands (0.49.3): the foxfire's pale green on black peat, and a cool near white on the
-        // rivers' marble, so that its bands show their own colours; the marble throws a little of it back.
-        LIGHT_TINT.put(FOXFIRE_HOLLOWS, new float[]{0.88F, 1.0F, 0.78F, 0.7F, 1, 2.6F});
-        LIGHT_TINT.put(RIVERWORN_CAVES, new float[]{0.8F, 0.91F, 1.0F, 0.85F, 1, 2.8F});
+        // The foxfire's pale green under the swamps (0.49.3; on plain rock since 0.51.3, which throws enough of it back).
+        LIGHT_TINT.put(FOXFIRE_HOLLOWS, new float[]{0.88F, 1.0F, 0.78F, 0.7F, 1, 1.6F});
         // A cool light under the Frost Fern Grotto's ice.
         LIGHT_TINT.put(FROST_FERN_GROTTO, new float[]{0.62F, 0.8F, 1.0F, 0.4F});
         // The elements' caves are lit by their minerals: near white with a breath of pink from the great crystals, so that
