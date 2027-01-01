@@ -21,6 +21,7 @@ import wet_tiles
 import plants_jungle
 import element_blocks
 import wet_caves
+import sculk_plants
 import glowcaps
 import glowworms
 import surface
@@ -400,6 +401,8 @@ BLOCKS = {
     # 0.49.3, the caves close under swamps and along rivers: their rock, what glows in them, and the water running down
     # their walls (wet_caves.py)
     **wet_caves.BLOCKS,
+    # 0.51.1, the Deep Dark's plants, which grow out of sculk (sculk_plants.py)
+    **sculk_plants.BLOCKS,
 }
 NO_DROP = {"band_stone", "mossback_den", "grazed_filament_grass",
            # 0.49.3: water running down a wall
@@ -430,7 +433,9 @@ BLOCK_TAGS = {
                                  # Upper Caves rework
                                  "frostberry_vine", "frostberry_vine_plant", "trailing_grass", "trailing_grass_plant",
                                  # 0.21.7: the lichen streaks down the noise rifts' walls
-                                 "thick_blue_lichen"],
+                                 "thick_blue_lichen",
+                                 # 0.51.1: the torn skin hanging in the Deep Dark
+                                 "sculk_shroud", "sculk_shroud_plant"],
     # Frost moss is ground, as vanilla's moss is: ferns, flowers and saplings grow on it (Immersive Weathering's frosty
     # ferns only grow on #minecraft:dirt), and moss patches may spread over it.
     ("minecraft", "dirt"): ["frost_moss", "peat"],
@@ -438,7 +443,9 @@ BLOCK_TAGS = {
                                     # 0.28.6: a den's heaped moss, as vanilla's moss
                                     "moss_heap", "frost_moss_heap",
                                     # 0.39.9: wisteria's leaves and clover, as vanilla's leaves and pink petals
-                                    "wisteria_leaves", "white_wisteria_leaves", "clover"],
+                                    "wisteria_leaves", "white_wisteria_leaves", "clover",
+                                    # 0.51.1: as vanilla's sculk
+                                    "sculk_ears"],
     ("minecraft", "mineable/pickaxe"): ["steam_vent", "chalk", "flinty_chalk", "salt_crust", "salt_pan", "yellow_salt_crust", "orange_salt_crust", "sapphire_block", "budding_sapphire", "small_sapphire_bud", "medium_sapphire_bud", "large_sapphire_bud",
                                         "sapphire_cluster", "amber_shard", "ember_crust", "smooth_ember_crust",
                                         # 0.47.0: the element caves' rocks and crystals
@@ -843,6 +850,7 @@ def _mushrooms(count, glow=True):
 TEMPLATES = {
     **element_blocks.TEMPLATES,
     **wet_caves.TEMPLATES,
+    **sculk_plants.TEMPLATES,
     **vent_caps.TEMPLATES,
     **plants_jungle.TEMPLATES,
     **glowworms.TEMPLATES,

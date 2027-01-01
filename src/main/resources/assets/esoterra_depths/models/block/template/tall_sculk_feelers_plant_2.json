@@ -1,0 +1,125 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#stalks"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        0,
+        9
+      ],
+      "to": [
+        8.0,
+        16,
+        9
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          5,
+          0,
+          9
+        ],
+        "axis": "y",
+        "angle": -45
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            0.0,
+            0.0,
+            16.0
+          ],
+          "texture": "#stalks"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            16.0
+          ],
+          "texture": "#stalks"
+        }
+      }
+    },
+    {
+      "from": [
+        8.5,
+        0,
+        5
+      ],
+      "to": [
+        13.5,
+        16,
+        5
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          11,
+          0,
+          5
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            11.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#stalks"
+        },
+        "north": {
+          "uv": [
+            16.0,
+            0.0,
+            11.0,
+            16.0
+          ],
+          "texture": "#stalks"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        0,
+        9.5
+      ],
+      "to": [
+        10.5,
+        16,
+        14.5
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            6.0,
+            0.0,
+            11.0,
+            16.0
+          ],
+          "texture": "#stalks"
+        },
+        "east": {
+          "uv": [
+            11.0,
+            0.0,
+            6.0,
+            16.0
+          ],
+          "texture": "#stalks"
+        }
+      }
+    }
+  ]
+}

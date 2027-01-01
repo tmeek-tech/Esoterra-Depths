@@ -130,6 +130,8 @@ import blacklight_caps  # noqa: E402  (0.47.0, 0.48.2: the Deep Gardens' ultravi
 PAINTERS.update(blacklight_caps.PAINTERS)
 import wet_caves  # noqa: E402  (0.49.3: the rock, growth and running water of the caves under swamps and along rivers)
 PAINTERS.update(wet_caves.PAINTERS)
+import sculk_plants  # noqa: E402  (0.51.1: the Deep Dark's plants)
+PAINTERS.update(sculk_plants.PAINTERS)
 # Textures the game plays as animations: what goes into their .mcmeta. Their frames lie one under another.
 ANIMATED = dict(glowworms.ANIMATED, **wet_caves.ANIMATED)
 
@@ -144,6 +146,7 @@ GLOW = {
 GLOW.update(plants.GLOW)
 GLOW.update(element_looks.GLOW)
 GLOW.update(wet_caves.GLOW)
+GLOW.update(sculk_plants.GLOW)
 GLOW.update(giant_skein.GLOW)  # 0.28.9: the Rift Trophy's lit tip
 
 

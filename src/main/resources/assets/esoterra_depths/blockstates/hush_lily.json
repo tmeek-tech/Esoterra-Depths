@@ -1,0 +1,98 @@
+{
+  "variants": {
+    "open=true": [
+      {
+        "model": "esoterra_depths:block/hush_lily_open_0"
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_1"
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_2"
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_open_2",
+        "y": 270
+      }
+    ],
+    "open=false": [
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_0"
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_0",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_0",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_0",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_1"
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_1",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_1",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_1",
+        "y": 270
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_2"
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_2",
+        "y": 90
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_2",
+        "y": 180
+      },
+      {
+        "model": "esoterra_depths:block/hush_lily_shut_2",
+        "y": 270
+      }
+    ]
+  }
+}

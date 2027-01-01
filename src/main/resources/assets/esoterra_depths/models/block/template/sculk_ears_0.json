@@ -1,0 +1,1364 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#ears"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        7.5,
+        14
+      ],
+      "to": [
+        8.0,
+        14.5,
+        14
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            0.5,
+            0.5,
+            7.5
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        14,
+        13
+      ],
+      "to": [
+        7.5,
+        15,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            5.0,
+            10
+          ],
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            5.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            9.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        14,
+        13
+      ],
+      "to": [
+        7.5,
+        15,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            5.0,
+            11
+          ],
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        7,
+        13.5
+      ],
+      "to": [
+        6.5,
+        8,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            3.0,
+            10
+          ],
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            3.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            7.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        7,
+        13.5
+      ],
+      "to": [
+        6.5,
+        8,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            3.0,
+            11
+          ],
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        9,
+        13.25
+      ],
+      "to": [
+        2.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            5,
+            10
+          ],
+          "rotation": 90,
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            1.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            5.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        9,
+        13.25
+      ],
+      "to": [
+        2.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            5,
+            11
+          ],
+          "rotation": 90,
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        9,
+        13.25
+      ],
+      "to": [
+        8.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            5,
+            10
+          ],
+          "rotation": 90,
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            1.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            5.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        9,
+        13.25
+      ],
+      "to": [
+        8.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          7,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            5,
+            11
+          ],
+          "rotation": 90,
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        9.5,
+        4.5,
+        14.5
+      ],
+      "to": [
+        14.5,
+        8.5,
+        14.5
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            7.5,
+            0.5,
+            12.5,
+            4.5
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        8,
+        13.5
+      ],
+      "to": [
+        14.0,
+        9,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            4.0,
+            10
+          ],
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            4.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            8.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        8,
+        13.5
+      ],
+      "to": [
+        14.0,
+        9,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            4.0,
+            11
+          ],
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        4,
+        14.0
+      ],
+      "to": [
+        14.0,
+        5,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            4.0,
+            10
+          ],
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            4.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            8.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        4,
+        14.0
+      ],
+      "to": [
+        14.0,
+        5,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            4.0,
+            11
+          ],
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        9.0,
+        5,
+        13.75
+      ],
+      "to": [
+        10.0,
+        8,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            3,
+            10
+          ],
+          "rotation": 90,
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            1.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            5.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        9.0,
+        5,
+        13.75
+      ],
+      "to": [
+        10.0,
+        8,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            3,
+            11
+          ],
+          "rotation": 90,
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        14.0,
+        5,
+        13.75
+      ],
+      "to": [
+        15.0,
+        8,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            3,
+            10
+          ],
+          "rotation": 90,
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            1.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            5.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            14
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        14.0,
+        5,
+        13.75
+      ],
+      "to": [
+        15.0,
+        8,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          4,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            3,
+            11
+          ],
+          "rotation": 90,
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        11.5,
+        15
+      ],
+      "to": [
+        13.0,
+        14.5,
+        15
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            15.5,
+            5.5,
+            12.5,
+            8.5
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        14,
+        14
+      ],
+      "to": [
+        12.5,
+        15,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            2.0,
+            10
+          ],
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            2.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            6.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        14,
+        14
+      ],
+      "to": [
+        12.5,
+        15,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            2.0,
+            11
+          ],
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        11,
+        14.5
+      ],
+      "to": [
+        12.5,
+        12,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            2.0,
+            10
+          ],
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            2.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            6.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            12
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        11,
+        14.5
+      ],
+      "to": [
+        12.5,
+        12,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            2.0,
+            11
+          ],
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        9.5,
+        12,
+        14.25
+      ],
+      "to": [
+        10.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            2,
+            10
+          ],
+          "rotation": 90,
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            1.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            5.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            13
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            13
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        9.5,
+        12,
+        14.25
+      ],
+      "to": [
+        10.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            2,
+            11
+          ],
+          "rotation": 90,
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        12.5,
+        12,
+        14.25
+      ],
+      "to": [
+        13.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            9,
+            2,
+            10
+          ],
+          "rotation": 90,
+          "texture": "#ears"
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            1.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            5.0,
+            14
+          ],
+          "texture": "#ears"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            3,
+            13
+          ],
+          "texture": "#ears"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            3,
+            13
+          ],
+          "texture": "#ears"
+        }
+      }
+    },
+    {
+      "from": [
+        12.5,
+        12,
+        14.25
+      ],
+      "to": [
+        13.5,
+        14,
+        16
+      ],
+      "rotation": {
+        "origin": [
+          11.5,
+          11,
+          16
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            2,
+            11
+          ],
+          "rotation": 90,
+          "texture": "#ears_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    }
+  ]
+}

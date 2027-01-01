@@ -1,0 +1,9 @@
+{
+  "parent": "esoterra_depths:block/template/tall_sculk_feelers_plant_foot_1",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "stalks": "esoterra_depths:block/tall_sculk_feelers_stalks",
+    "feelers": "esoterra_depths:block/sculk_feelers",
+    "feelers_glow": "esoterra_depths:block/sculk_feelers_glow"
+  }
+}

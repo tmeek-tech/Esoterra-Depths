@@ -170,6 +170,7 @@ creatures had the old mod id.
   and nowhere else. The gardens are planted once the walking ways are dug, and whatever still loses its block to a later
   pass goes with it, so no plant or lichen hangs in the air. Worlds keep the plants they were made with; new chunks get
   the gardens.
+  The deep dark's own plants grow wherever sculk lies (0.51.1): see "Plants of the deep dark" below.
 * **Stone chests** (0.30.0): every chest of an ancient city (its ice box's and the golden apple's in its heart too) and
   of the Galleries' ruins is a stone chest, carved from polished deepslate with a small arch on its front, holding the
   loot it always held. Its heavy lid slides back over the box as it opens, slower than a wooden lid (16 ticks to its
@@ -2715,6 +2716,59 @@ On seed `12345`, spectator:
 | `-320 -691.6 180 70 -14` | Nickel Falls (first `/depths lava set calm`, then `/depths lava freeze`) |
 | `242 -729 -113 47 -8` | a Cobalt Garden: pink in the calm. `/depths lava set rise 3` turns it, for players who are not spectators |
 | `-66 -722 -252 103 -13` | a Chromite Reef |
+
+### Plants of the deep dark (0.51.1)
+
+Taran, 1 Jan 2027: "Can you add some more sculk themed plants to give some more atmosphere to the Deep Dark and Spires' ancient
+cities?" and, with Spires 0.5.0: "Spires was updated in another conversation to overhaul ancient cities."
+
+Six plants, drawn in the game's own sculk and bone colours (`tools/sculk_plants.py`: pictures, models, looks), registered in
+`ERSculkPlants`:
+
+| Plant | Blocks | What it is | How it breaks |
+|---|---|---|---|
+| Sculk Feelers | `sculk_feelers` | a sensor's tendrils as ground cover, in four looks | built over like grass, drops to shears |
+| Tall Sculk Feelers | `tall_sculk_feelers` and `_plant` | the same on stalks with rolled-up ends; bone meal grows them up to 8 blocks | drops itself |
+| Hush Lily | `hush_lily` | bone petals round a small light (light 6), in three looks | drops itself |
+| Ribfern | `ribfern` | a fern whose fronds are ribs, in two looks | drops itself |
+| Sculk Shroud | `sculk_shroud` and `_plant` | torn skin hanging in strands, climbed like vines; bone meal grows it | drops itself |
+| Sculk Ears | `sculk_ears` | small cups on a wall, their hollows turned to the room, in three looks | drops itself |
+
+**Where they grow** (`world.feature.SculkGardens` plans, `SculkPlanting` reads the chunk and plants). All of them root in sculk
+blocks and nowhere else, so they follow the sculk: in the natural halls, and in the part of a city of Spires that it has taken.
+What the sculk has left alone stays bare. No sculk is laid for them.
+
+* Feelers lie in drifts about ten blocks wide with open ground between them, over about a quarter of the sculk's floors. In the
+  middle of some drifts they grow tall, one block at a grove's edge and up to six at its heart.
+* Hush lilies stand alone or in groups of up to ten, some fifteen blocks apart, so that from one light the next can be seen, and
+  by still water.
+* Ribferns keep to the feet of walls, one place in nine, never two side by side.
+* Shrouds hang in groups, most from the edges of ledges, up to 11 blocks long, and end three blocks over the floor where there is
+  the room for it.
+* Ears open in clusters on the walls, most of them in the lowest nine blocks.
+* Nothing grows beside a sensor or a shrieker, and nothing taller than short feelers within two blocks of one: what listens
+  must be seen. Lilies, ribferns and groves need level ground, and leave a wall's narrow steps alone.
+
+It is no biome feature but the last step of a chunk's decoration (`mixin.SculkPlantingMixin`), because Spires lays a city at the
+end of it, over whatever stood there, and keeps other features out. It works the same with any mod that lays sculk in the Blue
+Reaches by then. The game's patches of sculk run on over a chunk's edge into chunks that were planted before, so each chunk plans
+the nearest 8 blocks of its neighbours again with its own. Everything is a function of the place and the seed, so nothing is
+planted twice and no edge shows (`SculkGardensTest`). A chunk without sculk costs a look at its sections' palettes, one with sculk
+about two milliseconds, a third of a percent of a new chunk's work.
+
+**They answer to sound.**
+
+* *Ripples* (`client.SculkRipples`): every sound of a player, a creature, a block or a record player in the world starts a ring
+  there, which runs out at 0.7 blocks a tick and lights each plant as it passes. The louder the sound, the brighter the ring and
+  the farther it goes: 8 blocks for a step, 14 for a voice, 32 for a Warden's. Nothing in the world changes and the server takes
+  no part. Each picture that lights up has a second one, `<name>_lit`, that is added over the plant. There are at most 24 rings at
+  a time, and nothing farther than 64 blocks is lit. `caves.sculkRipples` in `esoterra_depths-client.toml` turns them off. They
+  come from the sounds the client is told of, so they also show with the volume turned down.
+* *Hush lilies* (`HushLilyBlock`, `HushLilyBlockEntity`) hear what a sculk sensor would hear within 12 blocks, by the same rules:
+  sneaking and wool keep it from them. They fold and go dark as the ring reaches them, the nearest first, and open again after 8
+  to 11 quiet seconds. They give no redstone signal, they don't wake a shrieker, and they make no sound of their own.
+
+Old chunks keep what they have; new ones get the plants.
 
 ### The gardens' looks (0.48.3)
 

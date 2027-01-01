@@ -1,0 +1,8 @@
+{
+  "parent": "esoterra_depths:block/template/ribfern_0",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "big": "esoterra_depths:block/ribfern",
+    "small": "esoterra_depths:block/ribfern_small"
+  }
+}

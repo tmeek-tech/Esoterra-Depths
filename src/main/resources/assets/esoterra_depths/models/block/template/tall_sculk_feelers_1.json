@@ -1,0 +1,266 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#heads"
+  },
+  "elements": [
+    {
+      "from": [
+        10,
+        0,
+        4.0
+      ],
+      "to": [
+        10,
+        16,
+        13.0
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            9.0,
+            0.0,
+            0.0,
+            8.0
+          ],
+          "texture": "#heads"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            9.0,
+            8.0
+          ],
+          "texture": "#heads"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        0,
+        4.0
+      ],
+      "to": [
+        10,
+        16,
+        13.0
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            9.0,
+            0.0,
+            0.0,
+            8.0
+          ],
+          "texture": "#heads_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            9.0,
+            8.0
+          ],
+          "texture": "#heads_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        0,
+        8
+      ],
+      "to": [
+        7.0,
+        12,
+        8
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          5,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            9.0,
+            2.0,
+            15.0,
+            8.0
+          ],
+          "texture": "#heads"
+        },
+        "north": {
+          "uv": [
+            15.0,
+            2.0,
+            9.0,
+            8.0
+          ],
+          "texture": "#heads"
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        0,
+        8
+      ],
+      "to": [
+        7.0,
+        12,
+        8
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          5,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            9.0,
+            2.0,
+            15.0,
+            8.0
+          ],
+          "texture": "#heads_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        },
+        "north": {
+          "uv": [
+            15.0,
+            2.0,
+            9.0,
+            8.0
+          ],
+          "texture": "#heads_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        11.0,
+        0,
+        12.5
+      ],
+      "to": [
+        17.0,
+        8,
+        12.5
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          11,
+          0,
+          12.5
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            8.0,
+            0.0,
+            12.0
+          ],
+          "texture": "#heads"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            8.0,
+            6.0,
+            12.0
+          ],
+          "texture": "#heads"
+        }
+      }
+    },
+    {
+      "from": [
+        11.0,
+        0,
+        12.5
+      ],
+      "to": [
+        17.0,
+        8,
+        12.5
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          11,
+          0,
+          12.5
+        ],
+        "axis": "y",
+        "angle": -22.5
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            6.0,
+            8.0,
+            0.0,
+            12.0
+          ],
+          "texture": "#heads_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        },
+        "north": {
+          "uv": [
+            0.0,
+            8.0,
+            6.0,
+            12.0
+          ],
+          "texture": "#heads_glow",
+          "forge_data": {
+            "block_light": 7,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    }
+  ]
+}

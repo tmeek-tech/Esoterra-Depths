@@ -27,6 +27,7 @@
     "MinecraftServerDevSpawnMixin",
     "NoiseBasedChunkGeneratorMixin",
     "ChunkGeneratorMixin",
+    "SculkPlantingMixin",
     "BiomeSourceMixin",
     "MultiNoiseBiomeSourceMixin",
     "MappedRegistryMixin",
@@ -93,6 +94,7 @@
   ],
   "client": [
     "client.LightTextureMixin",
+    "client.SoundVolumeAccessor",
     "client.DimensionSpecialEffectsMixin",
     "client.CaveSkyMixin",
     "client.RuneHandRendererMixin",
